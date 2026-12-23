@@ -44,6 +44,7 @@ from pitloom.core.field_conflict import (
     ConflictSide,
     FieldConflict,
     ruled_conflict,
+    selected_from,
     with_conflict,
 )
 
@@ -153,6 +154,7 @@ def resolve_dependency_with_conflict(
 
 def group_version_conflicts(
     conflicts: Iterable[FieldConflict | None],
+    pin: ConflictSide | None = None,
 ) -> tuple[FieldConflict, ...]:
     """The *conflicts* of the declared strings one package collapsed from,
     in order, as held together
@@ -160,9 +162,19 @@ def group_version_conflicts(
     whose versions lose to one lock version (two extras with different
     ranges) are one record of every candidate, the lock's once; empty when
     none conflicted. Printed by
-    :func:`~pitloom.core.field_conflict.conflict_candidates`."""
+    :func:`~pitloom.core.field_conflict.conflict_candidates`.
+
+    *pin* is the exact pin whose claim the package's ``version`` entry is
+    of (:meth:`~pitloom.assemble.spdx3._dep_groups.DependencyGroup.pin_side`).
+    Where the lock's version stood over a range, the pin gives that version
+    too, so its claim is the ``selected`` candidate (ruled 2026-12-21, step
+    8 Q18 B)."""
     held: tuple[FieldConflict, ...] = ()
     for conflict in conflicts:
-        if conflict is not None:
-            held = with_conflict(held, conflict)
+        if conflict is None:
+            continue
+        # Before the fold: a pin the lock's spelling breaks and a range the
+        # lock breaks have one winner only once both name the pin.
+        found = conflict if pin is None else selected_from(conflict, pin)
+        held = with_conflict(held, found)
     return held

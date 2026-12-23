@@ -30,6 +30,7 @@ The contract, for every function here:
 
 from __future__ import annotations
 
+import functools
 import re
 from collections import deque
 
@@ -156,10 +157,17 @@ def sanitize_url(url: str, *, weak: bool = True) -> str:
     name holds a secret only sometimes (``code``, ``sort_key``: one the
     detector does not refuse) keeps its value: a text compared in memory,
     never one written out."""
+    mask = functools.partial(mask_param, weak=weak)
     masked = _replaced_userinfo(url, _WHOLE_OPENER, "://***:***@", whole=True)
-    return sub_params(
-        WHOLE_PARAM_RE, lambda param: mask_param(param, weak=weak), masked
-    )
+    if masked != url:
+        return sub_params(WHOLE_PARAM_RE, mask, masked)
+    # A secret value may hold the ``/`` that ends the search for a user
+    # information (``https://u:p?token=a/b&u@h``): masked, it is searched
+    # again.
+    masked = sub_params(WHOLE_PARAM_RE, mask, url)
+    if masked == url:
+        return url
+    return _replaced_userinfo(masked, _WHOLE_OPENER, "://***:***@", whole=True)
 
 
 def strip_secret_params(url: str, *, weak: bool = True) -> str:

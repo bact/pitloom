@@ -12,8 +12,9 @@ See also: [conflicts.md](conflicts.md) (the plan), [inventory.md](inventory.md)
 (the sites), [questions.md](questions.md) and
 [questions-7-to-12.md](questions-7-to-12.md) (Q1 to Q13 ruled, Q1
 cutting the output change into three; Q15 ruled and built; Q16 ruled
-2026-12-21, built by #795; Q14 ruled 2026-12-21, not built),
-[questions-17-to-18.md](questions-17-to-18.md) (Q17, Q18, from 8.1b, ruled 2026-12-21, not built),
+2026-12-21, built by #795; Q14 ruled 2026-12-21, built 2026-12-23),
+[questions-17-to-18.md](questions-17-to-18.md) (Q17, Q18, from 8.1b, ruled 2026-12-21; Q18 built 2026-12-23),
+[rulings-14-18-as-built.md](rulings-14-18-as-built.md),
 [content-facts.md](../wiring-step-2/content-facts.md)
 (the rule of the steps), the step pages whose pull requests this one
 waits for: [step 3](../wiring-step-3/pull-requests.md),
@@ -145,9 +146,9 @@ model change of step 8 Q13 b touches.
 | Site | Field | Now | Why |
 | --- | --- | --- | --- |
 | C2-setuptools (`_setuptools_conflicts.py`, `_record`) | `name`, `version` | typed: `setup.py`'s value `selected`, slot the field name; `setup.cfg`'s `passed-over`; `rule` `source-order` | conflict.md, rule 5 (`setup.py` over `setup.cfg`); the two are one statement |
-| C2-setuptools | `license` | left: today's candidates, the one kept first | no status fits (below); its sides' entries are today's strings, not claims (step 7's) |
+| C2-setuptools | `license` | left then; typed since 2026-12-23 ([Q14 as built](rulings-14-18-as-built.md)) | no status fitted; its sides' entries are today's strings, not claims (step 7's) |
 | C2-installed (`_installed_reconcile.py`, `_reconcile_conflict_checked_field`) | `version` | typed: the static value `selected`, the installed one `passed-over`, `source-order` | conflict.md, rule 5 (static over installed) |
-| C2-installed | `license` | left, as above | as above |
+| C2-installed | `license` | as above | as above |
 | both sites on one field | `version` | one record of three candidates when the second comparison has the winner and rule of the record held last; else the second is held apart | a candidate set is every claim for the field (conflict.md, "Definitions"); no record gets a second winner |
 
 Left as today's candidates at either site, whatever the field: a side
@@ -157,7 +158,7 @@ its own `rule` or `value`: step 8 Q13 b, not built); a record that
 `conflict_problems` reports. None was met in the sweep's corpus for
 `name` or `version`.
 
-Ruled 2026-12-21 (B), not built: the status of a licence that stands over
+Ruled 2026-12-21 (B), built 2026-12-23: the status of a licence that stands over
 another inside one statement, now
 [step 8 Q14](questions-14-to-16.md#step-8-q14-a-licence-over-another-in-one-statement-ruled).
 
@@ -224,10 +225,11 @@ Held as today then: [Q15](questions-14-to-16.md#step-8-q15-a-placeholder-over-a-
 conflicts": the lock's version stands, no record, built by #796:
 [questions-17-to-18.md](questions-17-to-18.md)), [Q16](questions-14-to-16.md#step-8-q16-an-empty-stated-value-as-a-candidate-ruled)
 (the uv entry with no version; ruled 2026-12-21: absent, no
-candidate, built by #795), and ruled 2026-12-21, not built: [Q17](questions-17-to-18.md) (a
-`locked_dependency` candidate's value), [Q18](questions-17-to-18.md)
-(a pin that agrees with the lock beside a range that does not: the
-record selects the lock's candidate, the entry is the pin's claim).
+candidate, built by #795), and ruled 2026-12-21: [Q17](questions-17-to-18.md) (a
+`locked_dependency` candidate's value; not built), [Q18](questions-17-to-18.md)
+([built](rulings-14-18-as-built.md) 2026-12-23;
+a pin that agrees with the lock beside a range that does not: the
+record selected the lock's candidate, the entry is the pin's claim).
 For 8.2b (Q3): the `selected` pin is the list's claim as read, the
 element's entry that claim `parsed` with `Rule: explicit-pin`; the
 record keeps the order written, not `ordered_conflict`'s.

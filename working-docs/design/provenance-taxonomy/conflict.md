@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -86,11 +86,14 @@ whether it takes part in a comparison.
 
 | Status | Definition |
 | --- | --- |
-| `selected` | fills a slot that takes one value; when other candidates were passed over, the slot's rule says why |
+| `selected` | fills a slot that takes one value, or, by a rule, the declared one; when other candidates were passed over, the slot's rule says why |
 | `coexisting` | fills the declared licence slot together with other values; no rule chose between them |
 | `passed-over` | fills no slot; kept in the record only: another candidate stood, or the claim's asserter has no slot |
 
 `passed-over` does not say the value is wrong, only that another stood.
+
+Step 8 Q14 (B): a declared licence kept by a rule is `selected`
+([as built](wiring-step-8/rulings-14-18-as-built.md)).
 
 **Ruled (owner, 2026-12-08): a licence that a source names without
 declaring it** (a near miss, a tie, a partial notice, several texts) is
