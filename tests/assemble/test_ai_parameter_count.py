@@ -21,7 +21,6 @@ from typing import Any
 
 import pytest
 
-from pitloom.assemble.spdx3.document import build, build_model
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
@@ -33,6 +32,7 @@ from pitloom.core.model_parameters import (
 )
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import ProvenanceConfig
+from tests._assembling import build, build_model
 from tests.warning_helpers import logged_warnings
 
 _CREATION = CreationMetadata(creation_datetime="2026-01-01T00:00:00Z")

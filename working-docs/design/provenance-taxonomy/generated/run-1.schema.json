@@ -412,17 +412,45 @@
     "setting": {
       "additionalProperties": {"maxLength": 2048, "minLength": 1, "type": "string"},
       "properties": {
+        "content_type_detector": {
+          "pattern": "^(?:off|auto|magika|extension)$",
+          "type": "string"
+        },
         "dataset_hash_size": {"pattern": "^(?:[0-9]{1,20} B)$", "type": "string"},
+        "download_size": {"pattern": "^(?:[0-9]{1,20} B)$", "type": "string"},
+        "file_header_read": {"pattern": "^(?:on|off)$", "type": "string"},
         "hub_fetch_limit": {"pattern": "^(?:fixed)$", "type": "string"},
         "hub_timeout": {
           "pattern": "^(?:(0|[1-9][0-9]{0,19})(\\.[0-9]{0,19}[1-9])? s)$",
           "type": "string"
         },
+        "id_registry": {"pattern": "^(?:on|off)$", "type": "string"},
+        "local_enrichment": {"pattern": "^(?:on|off)$", "type": "string"},
+        "lock_file_use": {"pattern": "^(?:on|off)$", "type": "string"},
         "model_extract_size": {"pattern": "^(?:[0-9]{1,20} B)$", "type": "string"},
         "model_reader": {"pattern": "^(?:all|safe-only)$", "type": "string"},
+        "model_usage_scan": {"pattern": "^(?:on|off)$", "type": "string"},
+        "network_access": {"pattern": "^(?:on|off)$", "type": "string"},
+        "project_build": {"pattern": "^(?:off|isolated|environment)$", "type": "string"},
+        "provenance_detail": {"pattern": "^(?:minimal|full)$", "type": "string"},
+        "provenance_format": {
+          "pattern": "^(?:annotation|comment|both)$",
+          "type": "string"
+        },
+        "provenance_scan": {"pattern": "^(?:on|off)$", "type": "string"},
+        "provenance_scan_timeout": {
+          "pattern": "^(?:(0|[1-9][0-9]{0,19})(\\.[0-9]{0,19}[1-9])? s)$",
+          "type": "string"
+        },
         "reader_field_limit": {"pattern": "^(?:fixed)$", "type": "string"},
         "reader_model_limit": {"pattern": "^(?:fixed)$", "type": "string"},
-        "size_number_limit": {"pattern": "^(?:fixed)$", "type": "string"}
+        "relationship_description": {"pattern": "^(?:on|off)$", "type": "string"},
+        "size_number_limit": {"pattern": "^(?:fixed)$", "type": "string"},
+        "source_metadata": {"pattern": "^(?:auto|always|never)$", "type": "string"},
+        "source_metadata_size": {
+          "pattern": "^(?:unbounded|[0-9]{1,20} B)$",
+          "type": "string"
+        }
       },
       "propertyNames": {"pattern": "^(?=.{1,64}$)[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"},
       "type": "object"

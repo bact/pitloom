@@ -79,6 +79,7 @@ __all__ = [
     "require_model_extract_override",
     "resolve_fetch_policy",
     "resolve_standalone_config",
+    "with_fetch_policy",
 ]
 
 
@@ -404,4 +405,15 @@ def resolve_fetch_policy(
         ),
         offline=cfg.offline,
         check_url=check_url,
+    )
+
+
+def with_fetch_policy(
+    pitloom_config: PitloomConfig | None, policy: RemoteFetchPolicy
+) -> PitloomConfig:
+    """*pitloom_config* (default: the built-in defaults) with the download
+    cap *policy* fetched under: what the generator that reads the fetched
+    files is given, so that its run record holds the cap in force."""
+    return dataclasses.replace(
+        pitloom_config or PitloomConfig(), max_download_bytes=policy.max_bytes
     )

@@ -34,7 +34,6 @@ from pitloom.__main__ import main
 from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3 import deps_installed
 from pitloom.assemble.spdx3.deps_pypi import _extract_pypi_license
-from pitloom.assemble.spdx3.document import build_deployed
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.project import ProjectMetadata
@@ -48,6 +47,7 @@ from pitloom.extract.project._pyproject_license import (
 )
 from pitloom.extract.project.hatchling import _resolve_hatchling_license
 from pitloom.extract.project.pyproject import read_pyproject
+from tests._assembling import build_deployed
 from tests._code_records import coded
 from tests._license_graph import license_elements
 from tests.assemble.conftest import _FakeMetadata

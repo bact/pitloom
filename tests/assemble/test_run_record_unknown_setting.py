@@ -25,9 +25,10 @@ import pytest
 from pitloom.assemble import generate_merged_sbom, generate_wheel_sbom
 from pitloom.assemble.spdx3._run_record import run_statement
 from pitloom.assemble.spdx3.run_record_check import unknown_settings
-from pitloom.core.run_settings import RUN_SETTING_NAMES, RunSettings
+from pitloom.core.run_settings import RUN_SETTING_NAMES
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages.fragments import say_settings_unknown
+from tests._assembling import ALL_SETTINGS_RUN
 from tests.assemble.test_run_record_remerge import _wheel
 
 pytestmark = pytest.mark.platform  # fragments on disk
@@ -82,15 +83,15 @@ def _lines(caplog: pytest.LogCaptureFixture) -> list[str]:
 def test_the_record_is_adopted_and_the_setting_kept_and_said(
     graph: _Graph, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    newer = _with(graph, network_access="off", a_new_limit="65536 B")
+    newer = _with(graph, a_new_word="off", a_new_limit="65536 B")
     folder = _write(tmp_path / "m", newer)
     with caplog.at_level(logging.INFO):
         merged = generate_merged_sbom(folder)
     (line,) = _lines(caplog)
     assert line.startswith("Merge: FILE=0.json ELEMENT=")
-    assert line.endswith("a_new_limit, network_access")
-    (found,) = [s for s in _statements(merged) if "network_access" in s["setting"]]
-    assert found["setting"]["network_access"] == "off"
+    assert line.endswith("a_new_limit, a_new_word")
+    (found,) = [s for s in _statements(merged) if "a_new_word" in s["setting"]]
+    assert found["setting"]["a_new_word"] == "off"
     assert found["setting"]["a_new_limit"] == "65536 B"
     # Its default reaches its run's files, as a known record's does.
     hashed = {
@@ -141,7 +142,7 @@ def test_a_known_record_says_nothing(
 
 
 def test_only_settings_not_of_this_version_are_unknown() -> None:
-    statement = run_statement(RunSettings(asks_hub=True), {})
+    statement = run_statement(ALL_SETTINGS_RUN, {})
     assert set(statement["setting"]) == set(RUN_SETTING_NAMES)
     assert not unknown_settings(statement)
     statement["setting"].update(z_one="1", a_one="1")
@@ -164,7 +165,7 @@ def test_the_line_counts_the_settings_and_names_ten(
 
 
 def test_loom_merge_says_it_on_stderr(graph: _Graph, tmp_path: Path) -> None:
-    folder = _write(tmp_path / "m", _with(graph, network_access="off"))
+    folder = _write(tmp_path / "m", _with(graph, a_new_word="off"))
     out = tmp_path / "out.json"
     done = subprocess.run(
         [sys.executable, "-m", "pitloom", "merge", str(folder), "-o", str(out)],
@@ -178,4 +179,4 @@ def test_loom_merge_says_it_on_stderr(graph: _Graph, tmp_path: Path) -> None:
         if line.endswith(f"[{_CODE}]")
     ]
     assert len(said) == 1 and said[0].startswith("INFO: Merge: FILE=")
-    assert "network_access" in out.read_text(encoding="utf-8")
+    assert "a_new_word" in out.read_text(encoding="utf-8")

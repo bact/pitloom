@@ -26,13 +26,13 @@ from pitloom.assemble.spdx3.document import (
     _deduplicated_locked_dependencies,
     _extract_locked_version_map,
     _locked_transitive_only_dependencies,
-    build,
 )
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid
 from pitloom.core.project import ProjectMetadata
 from pitloom.export.spdx3_json import Spdx3JsonExporter
+from tests._assembling import build
 from tests.extract.lock.lock_lines_shared import said, said_once
 
 from .conftest import _make_ci

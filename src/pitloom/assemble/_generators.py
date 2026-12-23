@@ -31,6 +31,7 @@ from pitloom._sbom_io import (
 )
 from pitloom.assemble._generators_project_options import (
     warn_if_metadata_without_config,
+    with_lockfile_choice,
 )
 from pitloom.assemble._generators_pypi import generate_pypi_sbom
 from pitloom.assemble._generators_shared import _sync_registry, archive_project_dir
@@ -65,6 +66,7 @@ from pitloom.core.provenance_scan_options import (
     ScanArgument,
     provenance_scan_argument,
 )
+from pitloom.core.run_route import run_settings_of
 from pitloom.core.walk_rules import without_registry_copies
 from pitloom.enrich import kit_runner, run_enrichers_for_models, without_scan
 from pitloom.extract.project import resolve_project_with_lockfile
@@ -257,7 +259,8 @@ def generate_project_sbom(
     # build-flag WARNING: is the first thing this call logs.
     build_options = build_options.settle_target(target_path)
 
-    if project_target_kind(target_path) == SDIST:
+    kind = project_target_kind(target_path)
+    if kind == SDIST:
         # Every option is passed, so an INERT[SDIST] entry needs no change
         # here.
         settle_inert(
@@ -319,6 +322,7 @@ def generate_project_sbom(
             provenance_scan=scan_given,
         ),
     )
+    cfg = with_lockfile_choice(cfg, kind, use_lockfile)
     # Looked for before the scan and any build: a kit that is not there
     # fails fast. None for an sdist archive, whose models are not scanned,
     # also when a library caller's own config asks for the scan.
@@ -420,6 +424,12 @@ def generate_project_sbom(
         registry=resolved_registry,
         enrichment_results_by_model=enrichment_results_by_model,
         **cfg.assemble_options,
+        run_settings=run_settings_of(
+            cfg,
+            kind,
+            has_registry=resolved_registry is not None,
+            build_options=build_options,
+        ),
     )
 
     if target_path.is_dir():

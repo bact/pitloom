@@ -12,9 +12,11 @@ See also:
 
 from __future__ import annotations
 
+import dataclasses
 from pathlib import Path
 
 from pitloom.core.config import PitloomConfig
+from pitloom.core.inert_options import PROJECT
 from pitloom.core.no_effect import warn_no_effect
 from pitloom.core.project import ProjectMetadata
 
@@ -38,3 +40,14 @@ def warn_if_metadata_without_config(
         ["project_metadata"],
         "without pitloom_config (the project's metadata is read again from it)",
     )
+
+
+def with_lockfile_choice(
+    config: PitloomConfig, kind: str, use_lockfile: bool | None
+) -> PitloomConfig:
+    """*config* with the caller's *use_lockfile*, which decided the metadata
+    read, kept for the run record; *config* itself when it was not given, or
+    for an sdist (*kind*), where the option has no effect."""
+    if use_lockfile is None or kind != PROJECT:
+        return config
+    return dataclasses.replace(config, use_lockfile=use_lockfile)

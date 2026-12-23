@@ -6,37 +6,45 @@
 """The settings of a run that the run record lists, and their names.
 
 A setting is listed when a ``Reason`` on a claim or a source outcome can
-point at it, every one of them, in the alphabetical order of RFC 8785,
-also when it cannot act on the route (then with what was in force). A
-setting is named for what it limits, ``<what>_<dimension>`` in snake_case
-(a property name); a size is written exactly, in bytes, with its unit
-(``4294967296 B``); a limit no flag changes is ``fixed`` (the many limits
-of the model readers are two such settings, by what a limit stops: one
-field, or the whole model); a value is kebab-case. The reason a limit leaves is
-``over-`` and the setting's name with ``_`` as ``-``
-(:func:`setting_reason`).
+point at it (a limit, a gate) or when it shapes the output
+(:mod:`pitloom.core.output_settings`), every one of them, in the
+alphabetical order of RFC 8785, also when it cannot act on the route (then
+with what was in force). A limit is named for what it limits,
+``<what>_<dimension>`` in snake_case (a property name); a size is written
+exactly, in bytes, with its unit (``4294967296 B``); a limit no flag
+changes is ``fixed`` (the many limits of the model readers are two such
+settings, by what a limit stops: one field, or the whole model); a value
+is kebab-case. The reason a limit leaves is ``over-`` and the setting's
+name with ``_`` as ``-`` (:func:`setting_reason`).
 
 See also: :mod:`pitloom.assemble.spdx3._run_record` (the statement and its
-Annotation) and :mod:`pitloom.core.clone_mark` (the gate on a remote
+Annotation), :mod:`pitloom.core.run_route` (a run's settings from its
+configuration) and :mod:`pitloom.core.clone_mark` (the gate on a remote
 clone's model readers).
 """
 
 from __future__ import annotations
 
-import dataclasses
 from dataclasses import dataclass
-from decimal import Decimal
 from typing import Final, Literal
 
+from pitloom.core._setting_text import (
+    SECONDS_PATTERN,
+    SIZE_PATTERN,
+    seconds_text,
+    size_text,
+)
 from pitloom.core.clone_mark import in_remote_clone, remote_clone_trusted
 from pitloom.core.internal_error import InternalError
 from pitloom.core.model_extract_limit import (
     DEFAULT_MAX_DATASET_HASH_BYTES,
     DEFAULT_MAX_MODEL_EXTRACT_BYTES,
 )
+from pitloom.core.output_settings import OUTPUT_SETTING_NAMES, OutputSettings
 
 __all__ = [
     "APPLIES_TO_WORDS",
+    "LIMIT_SETTINGS",
     "MODEL_READERS_ALL",
     "MODEL_READERS_SAFE_ONLY",
     "READER_LIMIT_SETTINGS",
@@ -52,6 +60,7 @@ __all__ = [
     "SETTING_READER_MODEL_LIMIT",
     "SETTING_SIZE_NUMBER_LIMIT",
     "SECONDS_PATTERN",
+    "SIZE_PATTERN",
     "SOCKET_TIMEOUT_SECONDS",
     "ModelReaders",
     "RunSettings",
@@ -98,28 +107,6 @@ SETTING_HUB_TIMEOUT: Final = "hub_timeout"
 #: a request, the dependency lookups' and the Git redirect check's, and the
 #: Croissant fetch's 30 seconds (``fetch_json``), a whole read of one file.
 SOCKET_TIMEOUT_SECONDS: float = 30.0
-#: The one form of a time in the run record (:func:`seconds_text`): a
-#: decimal with no exponent, no sign, no leading zero, no trailing zero
-#: after the point, then `` s``.
-SECONDS_PATTERN: Final = r"(0|[1-9][0-9]{0,19})(\.[0-9]{0,19}[1-9])? s"
-
-
-def seconds_text(seconds: float) -> str:
-    """*seconds* as the run record writes a time: the shortest decimal that
-    is the float (no exponent, nothing rounded), its trailing zeros and a
-    bare point dropped, then `` s`` (``30.0`` is ``30 s``, ``1e-05`` is
-    ``0.00001 s``).
-
-    Raises:
-        pitloom.core.internal_error.InternalError: *seconds* is negative
-            or not finite: no time limit is.
-    """
-    value = Decimal(repr(float(seconds)))
-    if not value.is_finite() or value.is_signed():
-        raise InternalError(f"no time limit is {seconds!r} seconds")
-    return f"{format(value.normalize(), 'f')} s"
-
-
 #: The model extract cap (``max-model-extract-bytes``).
 SETTING_MODEL_EXTRACT_SIZE: Final = "model_extract_size"
 #: Which model readers may run (``--trust-model-files``).
@@ -132,16 +119,22 @@ SETTING_READER_FIELD_LIMIT: Final = "reader_field_limit"
 SETTING_READER_MODEL_LIMIT: Final = "reader_model_limit"
 #: The largest size or count the SBOM writes, 2**53-1 (canonical JSON).
 SETTING_SIZE_NUMBER_LIMIT: Final = "size_number_limit"
+#: The settings that stop a read, or a number from being written: the only
+#: ones a ``Reason`` is named after (:func:`setting_reason`).
+LIMIT_SETTINGS: Final[frozenset[str]] = frozenset(
+    {
+        SETTING_DATASET_HASH_SIZE,
+        SETTING_HUB_FETCH_LIMIT,
+        SETTING_HUB_TIMEOUT,
+        SETTING_MODEL_EXTRACT_SIZE,
+        SETTING_READER_FIELD_LIMIT,
+        SETTING_READER_MODEL_LIMIT,
+        SETTING_SIZE_NUMBER_LIMIT,
+    }
+)
 #: Every setting of the run record, in its written (RFC 8785) order.
-RUN_SETTING_NAMES: Final[tuple[str, ...]] = (
-    SETTING_DATASET_HASH_SIZE,
-    SETTING_HUB_FETCH_LIMIT,
-    SETTING_HUB_TIMEOUT,
-    SETTING_MODEL_EXTRACT_SIZE,
-    SETTING_MODEL_READER,
-    SETTING_READER_FIELD_LIMIT,
-    SETTING_READER_MODEL_LIMIT,
-    SETTING_SIZE_NUMBER_LIMIT,
+RUN_SETTING_NAMES: Final[tuple[str, ...]] = tuple(
+    sorted({*LIMIT_SETTINGS, SETTING_MODEL_READER, *OUTPUT_SETTING_NAMES})
 )
 #: The two settings of the model readers' fixed limits: each stands for
 #: several limits, so a source outcome for one names the limit reached in
@@ -172,10 +165,10 @@ def setting_reason(name: str) -> str:
     ``over-`` and *name* with ``_`` as ``-``.
 
     Raises:
-        pitloom.core.internal_error.InternalError: *name* is not a limit
-            of the run record.
+        pitloom.core.internal_error.InternalError: *name* is no limit
+            of the run record (:data:`LIMIT_SETTINGS`).
     """
-    if name not in RUN_SETTING_NAMES or name == SETTING_MODEL_READER:
+    if name not in LIMIT_SETTINGS:
         raise InternalError(f"no limit of the run record is named {name!r}")
     return "over-" + name.replace("_", "-")
 
@@ -197,6 +190,9 @@ class RunSettings:
     """What was in force during a run, for its run record.
 
     Attributes:
+        output: The settings that shaped the SBOM, with no default: ``None``
+            only for a merge's own record, whose run writes no claim (each
+            fragment's record holds those of its run).
         dataset_hash_size: ``max-dataset-hash-bytes``, in bytes.
         model_extract_size: ``max-model-extract-bytes``, in bytes.
         model_readers: :data:`MODEL_READERS_ALL` or
@@ -206,30 +202,29 @@ class RunSettings:
             runs"; the condition of ``hub_access`` too).
     """
 
+    output: OutputSettings | None
     dataset_hash_size: int = DEFAULT_MAX_DATASET_HASH_BYTES
     model_extract_size: int = DEFAULT_MAX_MODEL_EXTRACT_BYTES
     model_readers: ModelReaders = MODEL_READERS_ALL
     asks_hub: bool = False
 
-    def asking_hub(self, asks: bool) -> RunSettings:
-        """These settings, with :attr:`asks_hub` *asks*: the one place a
-        run says it asked the Hub (the model route's Hub branch)."""
-        return dataclasses.replace(self, asks_hub=asks)
-
     def written(self) -> dict[str, str]:
         """Each setting by name, as the run record writes it: a size in
         bytes or a time in seconds with its unit (the time in force when
-        the record is written), a word, or :data:`SETTING_FIXED`; the
-        Hub's settings only when the run asks the Hub (:attr:`asks_hub`),
-        in the same (RFC 8785) order."""
+        the record is written), a word, or :data:`SETTING_FIXED`; those of
+        :attr:`output`, when there are any; the Hub's settings only when
+        the run asks the Hub (:attr:`asks_hub`), in the same (RFC 8785)
+        order."""
         written = {
-            SETTING_DATASET_HASH_SIZE: f"{self.dataset_hash_size} B",
-            SETTING_MODEL_EXTRACT_SIZE: f"{self.model_extract_size} B",
+            SETTING_DATASET_HASH_SIZE: size_text(self.dataset_hash_size),
+            SETTING_MODEL_EXTRACT_SIZE: size_text(self.model_extract_size),
             SETTING_MODEL_READER: self.model_readers,
             SETTING_READER_FIELD_LIMIT: SETTING_FIXED,
             SETTING_READER_MODEL_LIMIT: SETTING_FIXED,
             SETTING_SIZE_NUMBER_LIMIT: SETTING_FIXED,
         }
+        if self.output is not None:
+            written.update(self.output.written())
         if self.asks_hub:
             written[SETTING_HUB_FETCH_LIMIT] = SETTING_FIXED
             written[SETTING_HUB_TIMEOUT] = seconds_text(SOCKET_TIMEOUT_SECONDS)

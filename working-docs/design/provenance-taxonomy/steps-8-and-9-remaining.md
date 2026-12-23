@@ -96,7 +96,7 @@ letter marks a slice the review cut in two, each its own pull request.
 | 3b | `conflict/2` for project metadata | 8.2a | 1, 2; question 1 taken |
 | 3c | `conflict/2` for base models | none (**review**) | 3a, 3b; questions 6, 11 |
 | 4a | a merge skips a setting it does not know | step 9 Q5 C, RG-S3 | now |
-| 4b | output-shaping settings in the run record | C7 | 4a; question 2 taken |
+| 4b | output-shaping settings in the run record | C7 | built, branch `run-record-output-settings` (on 4a's); question 2 taken |
 | 5 | `enrichment/2`, with its schema | 8.3c | now; question 4 taken |
 | 6a | `artifact-metadata/3`, with its schema | 8.3b | 4b (the setting, same files) |
 | 6b | one run-record scope per element | 8.5 | 4b (same files) |

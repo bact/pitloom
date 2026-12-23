@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from typing import TypedDict
 
 from pitloom.core.bool_arguments import check_bool_fields
@@ -37,11 +37,6 @@ from pitloom.core.provenance import (
     require_provenance_choices,
 )
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
-from pitloom.core.run_settings import (
-    ModelReaders,
-    RunSettings,
-    model_readers_in_force,
-)
 from pitloom.logging_config import configure_logging
 from pitloom.messages.config import (
     Parameter,
@@ -116,7 +111,6 @@ class AssembleOptions(TypedDict):
     provenance: ProvenanceConfig
     offline: bool
     content_type_detector: str
-    run_settings: RunSettings
 
 
 @dataclass
@@ -354,36 +348,14 @@ class PitloomConfig:
 
         One place to add a setting ``build()`` starts consuming, so a
         surface that already has a resolved config (the Hatchling hook,
-        ``embed-wheel --project-dir``) cannot forget it.
+        ``embed-wheel --project-dir``) cannot forget it. The run's own
+        settings, for its run record, are made per route
+        (:func:`pitloom.core.run_route.run_settings_of`).
         """
         return AssembleOptions(
             provenance=self.provenance,
             offline=self.offline,
             content_type_detector=self.content_type_detector,
-            run_settings=self.run_settings,
-        )
-
-    def wheel_assemble_options(self, model_readers: ModelReaders) -> AssembleOptions:
-        """:attr:`assemble_options` for a wheel's route, whose gate let
-        *model_readers* run
-        (:func:`pitloom.core.run_settings.model_readers_in_force`)."""
-        options = self.assemble_options
-        options["run_settings"] = replace(
-            options["run_settings"], model_readers=model_readers
-        )
-        return options
-
-    @property
-    def run_settings(self) -> RunSettings:
-        """The settings the run record lists
-        (:mod:`pitloom.core.run_settings`): the two size caps as set here,
-        and the model readers that may run, as the reading of a remote
-        clone has them now (:func:`pitloom.core.run_settings.model_readers_in_force`).
-        A wheel's route sets its own (``trust_model_files``)."""
-        return RunSettings(
-            dataset_hash_size=self.max_dataset_hash_bytes,
-            model_extract_size=self.max_model_extract_bytes,
-            model_readers=model_readers_in_force(),
         )
 
     @property

@@ -9,12 +9,10 @@ from __future__ import annotations
 
 import json
 
-from pitloom.assemble.spdx3.document import (
-    build,
-)
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.project import PhantomDependency, ProjectFile, ProjectMetadata
+from tests._assembling import build
 
 
 def test_phantom_dependency_creates_package_and_dependency_relationship() -> None:

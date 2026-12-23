@@ -27,6 +27,7 @@ from pitloom.cli.options import (
 )
 from pitloom.cli.options_config import explicit_config_and_options
 from pitloom.core.build_options import BuildOptions
+from pitloom.core.config_cascade import ConfigOverrides, resolve_standalone_config
 from pitloom.core.given_path import TypedPath
 from pitloom.core.inert_options import (
     GIT_MODEL,
@@ -72,7 +73,11 @@ def _write_model_sbom(
         # Consumed by the fetch too (run_remote): it lifts the clone's gate,
         # and the cap bounds the checkout.
         options.pop("trust_model_files", None)
-        options.pop("max_download_bytes", None)
+        cap = options.pop("max_download_bytes", None)
+        # Kept for the run record: the cap the checkout was fetched under.
+        pitloom_config = resolve_standalone_config(
+            pitloom_config, ConfigOverrides(max_download_bytes=cap)
+        )
         # generate_model_sbom() takes it, and could not tell the clone's file
         # from a local one: settled here, so no kit runs on a clone.
         settle_inert(

@@ -24,6 +24,7 @@ import os
 import shutil
 import sys
 from pathlib import Path
+from typing import Any
 
 #: The exit status of a project that already sets the provenance table.
 EXIT_CONFIGURED = 3
@@ -80,10 +81,26 @@ def main(argv: list[str]) -> int:
         registry=None,
         enrichment_results_by_model=enriched,
         **config.assemble_options,
+        **_run_settings(config),
     )
     text = exporter.to_json(pretty=True, credentials=config.credential_policy)
     Path("sbom.json").write_bytes(text.encode("utf-8"))
     return 0
+
+
+def _run_settings(config: Any) -> dict[str, Any]:
+    """The hook's ``run_settings`` argument; none for a tree whose
+    ``assemble_options`` still holds it."""
+    # pylint: disable=import-outside-toplevel
+    from pitloom.core.inert_options import HOOK
+
+    try:
+        from pitloom.core.run_route import run_settings_of
+    except ImportError:
+        return {}
+    # pylint: enable=import-outside-toplevel
+    made = run_settings_of(config, HOOK, has_registry=False, build_options=None)
+    return {"run_settings": made}
 
 
 if __name__ == "__main__":

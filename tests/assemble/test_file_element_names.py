@@ -23,10 +23,10 @@ import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom import generate
-from pitloom.assemble.spdx3.document import build
 from pitloom.core.document import DocumentModel
 from pitloom.core.path_below import nfc
 from pitloom.core.project import ProjectFile, ProjectMetadata
+from tests._assembling import build
 from tests.registry_helpers import make_registry
 
 pytestmark = pytest.mark.platform

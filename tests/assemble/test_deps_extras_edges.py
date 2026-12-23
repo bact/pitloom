@@ -24,11 +24,11 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble import generate_wheel_sbom
 from pitloom.assemble.spdx3.deps import add_dependencies
-from pitloom.assemble.spdx3.document import build_deployed
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid
 from pitloom.core.requirements import flatten_optional_dependencies
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract.project.pyproject import read_pyproject
+from tests._assembling import build_deployed
 from tests._code_records import coded
 from tests.assemble.conftest import _make_ci, _make_dummy_wheel
 from tests.id_registry.package_ids_base import MAIN, build_doc, make_doc

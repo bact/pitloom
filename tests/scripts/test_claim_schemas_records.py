@@ -35,7 +35,7 @@ from pitloom.core import claim as cm
 from pitloom.core.claim.conflict import conflict_statement, parse_conflict_statement
 from pitloom.core.claim.entry import ClaimEntry, stand_in_text
 from pitloom.core.provenance import provenance_note
-from pitloom.core.run_settings import RunSettings
+from tests._assembling import DEFAULT_RUN
 from tests.scripts import _claim_schemas as cs
 
 pytestmark = pytest.mark.platform  # it loads a script by its path
@@ -84,7 +84,7 @@ def _fields() -> _Statement:
 
 def _run() -> _Statement:
     scope = {"namespace": "https://example.org/d", "element": ["urn:example:e"]}
-    return run_statement(RunSettings(), scope)
+    return run_statement(DEFAULT_RUN, scope)
 
 
 def _candidate(status: cm.CandidateStatus, **changes: Any) -> cm.Candidate:

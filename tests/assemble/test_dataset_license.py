@@ -19,7 +19,6 @@ from typing import Any
 
 import pytest
 
-from pitloom.assemble.spdx3.document import build_model
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.dataset_metadata import (
     DatasetMetadata,
@@ -27,6 +26,7 @@ from pitloom.core.dataset_metadata import (
     FurtherLicences,
 )
 from pitloom.extract.dataset import read_dataset_card
+from tests._assembling import build_model
 from tests._author_routes import CREATED
 from tests._license_graph import text_behind
 from tests._spdx3_validate import assert_spdx3_valid

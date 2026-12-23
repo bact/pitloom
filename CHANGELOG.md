@@ -71,6 +71,8 @@ and this project adheres to
   `[fragment-invalid/provenance]`; at `detail = "full"` the comment line holds
   only the entries `minimal` keeps; a setting of a later version is kept, with
   `INFO:` `[fragment-unsupported/setting]` ([#694], [#000])
+- The run record lists the settings that shape the SBOM (`provenance_detail`,
+  `network_access` and 14 more); a merge's own record, its limits only ([#000])
 - An `[over-cap]` line takes its run-record setting as a variant
   (`dataset-hash-size`, `model-extract-size`, `size-number-limit`); reader
   limits are `reader-model-limit`, `reader-field-limit`; one note form,

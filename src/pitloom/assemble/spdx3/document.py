@@ -149,7 +149,7 @@ def build(
     offline: bool = False,
     content_type_detector: str = "auto",
     identity_info_due: Callable[[], bool] | None = None,
-    run_settings: RunSettings | None = None,
+    run_settings: RunSettings,
 ) -> Spdx3JsonExporter:
     """Assemble SPDX 3 elements from a :class:`~pitloom.core.document.DocumentModel`.
 
@@ -175,7 +175,7 @@ def build(
     record on the main package
     (:func:`~pitloom.assemble.spdx3.provenance_acquisition.acquisition_provenance`),
     written last so that no other element's id changes for it. The run
-    record of *run_settings* (default: every default in force) comes after
+    record of *run_settings* (what was in force, no default) comes after
     every other Annotation
     (:func:`~pitloom.assemble.spdx3._run_record.add_run_record`).
     """

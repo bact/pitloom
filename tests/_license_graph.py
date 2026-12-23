@@ -27,7 +27,6 @@ from pitloom.assemble.spdx3 import deps_installed, deps_pypi
 from pitloom.assemble.spdx3._license_elements import text_ref
 from pitloom.assemble.spdx3.deps import add_dependencies
 from pitloom.assemble.spdx3.deps_license import _apply_license
-from pitloom.assemble.spdx3.document import build, build_deployed
 from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.config import FragmentConfig
@@ -38,6 +37,7 @@ from pitloom.core.models import _clear_doc_counters, compute_doc_uuid
 from pitloom.core.project import ProjectMetadata
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract.project.hatchling import metadata_from_hatchling
+from tests._assembling import build, build_deployed
 from tests.assemble.conftest import _FakeMetadata, _make_ci
 from tests.provenance_helpers import statement_entries
 

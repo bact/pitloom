@@ -24,7 +24,7 @@ before the release at the cost named, as no name is frozen until the tag.
 | # | Question | Recommended | Holds up | Work goes on? |
 | --- | --- | --- | --- | --- |
 | 1 | when `conflict/2` is written | A, in step 8 | 3b | taken |
-| 2 | the settings recorded: names, values, the merge's record | A, as asked for | 4b | taken, names shown in the PR |
+| 2 | the settings recorded: names, values, the merge's record | A, as asked for | 4b, built | taken, names shown in the PR |
 | 3 | the id of an entry a merge writes out | A | 13 | taken |
 | 4 | a dataset's field name in `enrichment/2` | B | 5 | taken |
 | 5 | `eligibility_rule` beside a `reason` | A, not both | 2 | taken |

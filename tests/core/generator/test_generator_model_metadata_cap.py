@@ -14,12 +14,12 @@ from __future__ import annotations
 
 import json
 
-from pitloom.assemble.spdx3.document import build
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import ProvenanceConfig
+from tests._assembling import build
 
 
 def test_build_respects_max_source_metadata_bytes_end_to_end() -> None:

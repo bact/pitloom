@@ -277,7 +277,7 @@ def _build_deployed_document_envelope(
     doc_uuid: str,
     spdx_ci: spdx3.CreationInfo,
     exporter: Spdx3JsonExporter,
-    run_settings: RunSettings | None = None,
+    run_settings: RunSettings,
 ) -> None:
     """Build and register the Sbom and SpdxDocument wrapper elements, and
     the run record of *run_settings*, last."""
@@ -322,7 +322,7 @@ def build_deployed(
     provenance: ProvenanceConfig | None = None,
     offline: bool = False,
     content_type_detector: str = "auto",
-    run_settings: RunSettings | None = None,
+    run_settings: RunSettings,
 ) -> Spdx3JsonExporter:
     """Assemble SPDX 3 elements for a deployed environment, with the run
     record of *run_settings* last.

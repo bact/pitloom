@@ -20,7 +20,6 @@ from typing import Any
 import pytest
 from licenseid import resolve as licenseid_resolve
 
-from pitloom.assemble.spdx3.document import build, build_model
 from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core.config import FragmentConfig
 from pitloom.core.creation import CreationMetadata
@@ -28,6 +27,7 @@ from pitloom.core.document import DocumentModel
 from pitloom.core.project import ProjectFile, ProjectMetadata
 from pitloom.extract import _license_resolve
 from pitloom.extract.remote.huggingface import read_huggingface
+from tests._assembling import build, build_model
 from tests._license_graph import (
     graph_of,
     license_elements,

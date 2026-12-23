@@ -32,7 +32,6 @@ from pitloom.assemble.spdx3 import _display_text, _document_model, ai
 from pitloom.assemble.spdx3._document_model import (
     _ai_model_identity,
     build_enrichment_fragment,
-    build_model,
 )
 from pitloom.assemble.spdx3.ai import add_ai_models
 from pitloom.core.ai_metadata import AiModelMetadata
@@ -42,6 +41,7 @@ from pitloom.core.provenance import ProvenanceConfig
 from pitloom.enrich.base import EnrichedField, EnrichmentResult
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract.license_refs import classifier_expression
+from tests._assembling import build_model
 
 from .conftest import _DOC_NAME, _DOC_UUID, _make_ci
 

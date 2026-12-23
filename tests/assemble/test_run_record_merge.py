@@ -141,9 +141,8 @@ def test_two_pitloom_runs_of_one_setting_fold_into_one_reaching_both(
     _write(folder, "a.json", one)
     _write(folder, "b.json", two)
     merged = _graph(generate_merged_sbom(folder))
-    records = list(_reached(merged).values())
-    assert len(records) == 1
-    reached = records[0]
+    own, reached = sorted(_reached(merged).values(), key=len)
+    assert not own  # the merge's own record: it wrote no element
     for run in (one, two):
         packages = {str(e["spdxId"]) for e in run if e["type"] == "ai_AIPackage"}
         assert packages <= reached
@@ -162,9 +161,13 @@ def test_a_run_of_other_settings_keeps_its_own_record_and_scope(
     _write(folder, "a.json", one)
     _write(folder, "b.json", two)
     reached = _reached(_graph(generate_merged_sbom(folder)))
-    assert len(reached) == 2
+    assert len(reached) == 3  # each run's, and the merge's own
     safe = next(ids for key, ids in reached.items() if "safe-only" in key)
-    rest = next(ids for key, ids in reached.items() if "safe-only" not in key)
+    rest = next(
+        ids
+        for key, ids in reached.items()
+        if "safe-only" not in key and "provenance_detail" in key
+    )
     two_ids = {str(e["spdxId"]) for e in two if e["type"] == "ai_AIPackage"}
     assert two_ids <= safe and not two_ids & rest
 
@@ -193,7 +196,7 @@ def test_a_scope_that_is_no_map_reaches_nothing(scope: Any) -> None:
 
 def _run_record(record_id: str, namespace: str) -> spdx3.Annotation:
     """A run record of every default setting, reaching *namespace*."""
-    statement = run_statement(RunSettings(), {"namespace": namespace})
+    statement = run_statement(RunSettings(output=None), {"namespace": namespace})
     return spdx3.Annotation(
         spdxId=record_id,
         annotationType=spdx3.AnnotationType.other,

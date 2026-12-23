@@ -40,9 +40,11 @@ from pitloom.core.config import PitloomConfig
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.enrich_config import EnrichConfig
+from pitloom.core.inert_options import EMBED_PROJECT
 from pitloom.core.internal_error import InternalError
 from pitloom.core.models import get_wheel_files, merkle_root_of_files
 from pitloom.core.project import ProjectFile, ProjectMetadata
+from pitloom.core.run_route import run_settings_of
 from pitloom.core.walk_rules import warn_registry_left_out, without_registry_copies
 from pitloom.enrich import kit_runner, run_enrichers_for_models
 from pitloom.enrich.provenance_kit import KitRunner
@@ -475,6 +477,12 @@ def build_sbom_from_project_and_wheel(
             file_cache.identity_info_due if file_cache is not None else None
         ),
         **pitloom_config.assemble_options,
+        run_settings=run_settings_of(
+            pitloom_config,
+            EMBED_PROJECT,
+            has_registry=registry is not None,
+            build_options=build_options,
+        ),
     )
     # Fragments merge only into a project directory's SBOM, as for
     # `loom project` (assemble/_generators.py): not an sdist's, even from

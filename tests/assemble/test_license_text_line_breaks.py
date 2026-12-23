@@ -30,7 +30,6 @@ from hatchling.plugin.manager import PluginManager
 
 from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3._license_elements import _without_blank_ends
-from pitloom.assemble.spdx3.document import build_model
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract._core_metadata import (
@@ -40,6 +39,7 @@ from pitloom.extract._core_metadata import (
 from pitloom.extract.project.installed import _parse_installed_metadata
 from pitloom.extract.project.sdist import read_sdist
 from pitloom.extract.wheel import _populate_metadata_from_email
+from tests._assembling import build_model
 from tests._license_graph import (
     dependency_graph,
     deployed,

@@ -26,11 +26,11 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import generate_wheel_sbom
-from pitloom.assemble.spdx3.document import build, build_model
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.project import ProjectFile, ProjectMetadata
 from pitloom.extract.project.sdist import read_sdist
+from tests._assembling import build, build_model
 from tests._code_records import coded
 from tests._license_graph import (
     dependency_graph,

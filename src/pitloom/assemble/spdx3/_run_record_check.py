@@ -29,6 +29,7 @@ from typing import Any, Final
 
 from pitloom.core import claim as cm
 from pitloom.core.evidence import VERIFIED_USING_FIELD
+from pitloom.core.output_settings import OUTPUT_SETTING_SHAPES
 from pitloom.core.run_settings import (
     APPLIES_TO_WORDS,
     MODEL_READERS_ALL,
@@ -43,6 +44,7 @@ from pitloom.core.run_settings import (
     SETTING_READER_FIELD_LIMIT,
     SETTING_READER_MODEL_LIMIT,
     SETTING_SIZE_NUMBER_LIMIT,
+    SIZE_PATTERN,
     run_record_text,
 )
 
@@ -66,7 +68,7 @@ RUN_RECORD_KEYS: Final = frozenset(
 )
 SCOPE_KEYS: Final = frozenset({"namespace", "element"})
 ASKED_KEYS: Final = frozenset({"target", "version", "revision"})
-_SIZE: Final = re.compile(r"[0-9]{1,20} B")
+_SIZE: Final = re.compile(SIZE_PATTERN)
 _FIXED: Final = re.compile(SETTING_FIXED)
 #: The shape of each setting's value, matched whole.
 SETTING_VALUE_SHAPES: Final[Mapping[str, re.Pattern[str]]] = {
@@ -78,6 +80,7 @@ SETTING_VALUE_SHAPES: Final[Mapping[str, re.Pattern[str]]] = {
     SETTING_READER_FIELD_LIMIT: _FIXED,
     SETTING_READER_MODEL_LIMIT: _FIXED,
     SETTING_SIZE_NUMBER_LIMIT: _FIXED,
+    **{name: re.compile(shape) for name, shape in OUTPUT_SETTING_SHAPES.items()},
 }
 #: The name of a setting: snake_case, of a bounded length.
 UNKNOWN_SETTING_PATTERN: Final = r"(?=.{1,64}$)[a-z][a-z0-9]*(?:_[a-z0-9]+)*"

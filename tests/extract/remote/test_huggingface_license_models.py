@@ -13,12 +13,12 @@ from unittest.mock import create_autospec, patch
 import pytest
 from licenseid import LicenseDetector
 
-from pitloom.assemble.spdx3.document import build_model
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.extract.remote.huggingface import (
     read_huggingface,
 )
 from pitloom.extract.remote.huggingface_fetch import _resolve_license
+from tests._assembling import build_model
 from tests._author_routes import CREATED
 from tests.extract.remote.hf_patches._hf_patches_base import fake_hub
 from tests.extract.remote.hf_patches._hf_patches_embeddings import (

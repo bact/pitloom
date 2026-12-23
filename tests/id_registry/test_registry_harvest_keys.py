@@ -26,7 +26,6 @@ import pytest
 
 from pitloom.assemble import generate_project_sbom
 from pitloom.assemble._generators_shared import _sync_registry
-from pitloom.assemble.spdx3.document import build, build_deployed
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.project import ProjectMetadata
@@ -39,6 +38,7 @@ from pitloom.id_registry import (
     save_registry,
 )
 from pitloom.id_registry._ambiguous import _ambiguous_keys
+from tests._assembling import build, build_deployed
 from tests._license_graph import fragment_graph, write_fragment
 from tests.id_registry._registry_harvest_shared import (
     _CI,

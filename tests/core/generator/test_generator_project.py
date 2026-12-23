@@ -28,12 +28,13 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3._document_main_package import build_main_package
-from pitloom.assemble.spdx3.document import _magika_version, build
+from pitloom.assemble.spdx3.document import _magika_version
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.config import PitloomConfig
 from pitloom.core.creation import CreationMetadata, Creator
 from pitloom.core.document import DocumentModel
 from pitloom.core.project import ProjectFile, ProjectMetadata
+from tests._assembling import build
 from tests._license_graph import license_values
 from tests.assemble.conftest import _FakeMetadata
 

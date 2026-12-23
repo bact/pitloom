@@ -35,6 +35,7 @@ from pitloom.core.config import PitloomConfig
 from pitloom.core.config_cascade import (
     require_model_extract_override,
     resolve_fetch_policy,
+    with_fetch_policy,
 )
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.credential_policy import CredentialPolicy
@@ -158,20 +159,14 @@ def _read_download(
             line=CONFIG_UNSAFE_PYPI_LINE,
             file=download.filename,
         )
-    # The sdist's own [tool.pitloom] is never read: the defaults stand in.
-    config = (
-        PitloomConfig()
-        if options["pitloom_config"] is None
-        else options["pitloom_config"]
+    # Read here, as generate_project_sbom() would, so the caller gets it. The
+    # sdist's own [tool.pitloom] is never read: *options* holds a config.
+    metadata, _, _ = resolve_project_with_lockfile(
+        download.path, options.get("use_lockfile"), options["pitloom_config"]
     )
-    # Read here, as generate_project_sbom() would, so the caller gets it.
-    metadata, config, _ = resolve_project_with_lockfile(
-        download.path, options.get("use_lockfile"), config
-    )
-    sdist_options: dict[str, Any] = {**options, "pitloom_config": config}
     sbom = generate_project_sbom(
         download.path,
-        **sdist_options,
+        **options,
         project_metadata=metadata,
         acquisition=acquisition,
     )
@@ -288,7 +283,7 @@ def generate_pypi_sbom_with_download(
         "creation_metadata": creation_metadata,
         "pretty": pretty,
         "describe_relationship": describe_relationship,
-        "pitloom_config": pitloom_config,
+        "pitloom_config": with_fetch_policy(pitloom_config, policy),
         "id_registry": id_registry,
         "provenance": provenance,
         "offline": offline,

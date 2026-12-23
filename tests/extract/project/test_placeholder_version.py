@@ -32,7 +32,6 @@ from hatchling.plugin.manager import PluginManager
 
 from pitloom import __main__
 from pitloom.assemble import generate_project_sbom
-from pitloom.assemble.spdx3 import build
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.project import ProjectMetadata
@@ -40,6 +39,7 @@ from pitloom.extract._core_metadata import folder_metadata_source
 from pitloom.extract.project import read_project
 from pitloom.extract.project.installed import read_installed_metadata
 from pitloom.extract.project.pyproject import read_pyproject
+from tests._assembling import build
 from tests.assemble.conftest import _make_sdist
 from tests.extract.project.test_setuptools_merge import write_project
 

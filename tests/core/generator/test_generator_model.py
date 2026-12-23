@@ -22,13 +22,13 @@ from pathlib import Path
 
 import pytest
 
-from pitloom.assemble.spdx3.document import build, build_deployed
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.model_usage import ModelUsage, UsageAccess
 from pitloom.core.project import FilesOrigin, ProjectFile, ProjectMetadata
 from pitloom.id_registry import IdRegistry
+from tests._assembling import build, build_deployed
 
 
 def test_assembler_ai_model_with_inputs_outputs() -> None:

@@ -29,10 +29,10 @@ import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom import __main__
-from pitloom.assemble.spdx3.document import build_model
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.base_model_display import BaseDetail, id_to_title
 from pitloom.core.creation import CreationMetadata
+from tests._assembling import build_model
 from tests._author_routes import isolate
 from tests.warning_helpers import logged_warnings
 

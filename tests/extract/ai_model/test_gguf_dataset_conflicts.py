@@ -24,10 +24,10 @@ from pathlib import Path
 import pytest
 
 from pitloom.assemble import generate_model_sbom
-from pitloom.assemble.spdx3.document import build_model
 from pitloom.core.creation import CreationMetadata
 from pitloom.extract.ai_model.gguf import read_gguf
 from pitloom.logging_config import CODE_ATTR
+from tests._assembling import build_model
 from tests._wheel_fixtures import run_cli
 from tests.extract.ai_model.gguf_builders import STRING, UINT32, gguf_file, kv, string
 

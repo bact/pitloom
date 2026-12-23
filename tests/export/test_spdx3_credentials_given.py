@@ -24,7 +24,6 @@ from urllib.parse import unquote
 import pytest
 
 from pitloom.assemble import ConfigOverrides, embed_wheel_sbom
-from pitloom.assemble.spdx3.document import build_model
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.export._spdx3_credentials import (
@@ -32,6 +31,7 @@ from pitloom.export._spdx3_credentials import (
     find_graph_credentials,
 )
 from pitloom.messages import code_of
+from tests._assembling import build_model
 from tests._author_routes import CREATED, write_wheel
 
 #: The ``refuse`` mode: these tests are about what is refused.

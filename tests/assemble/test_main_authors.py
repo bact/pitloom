@@ -20,12 +20,11 @@ import pytest
 
 from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3 import deps_installed
-from pitloom.assemble.spdx3._document_deployed import build_deployed
-from pitloom.assemble.spdx3.document import build
 from pitloom.core.creation import CreationMetadata, Creator
 from pitloom.core.document import DocumentModel
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import ProvenanceConfig
+from tests._assembling import build, build_deployed
 from tests.assemble.conftest import _FakeMetadata
 
 _ANN = '{name = "Ann", email = "ann@example.com"}'

@@ -41,11 +41,11 @@ from pitloom.assemble.spdx3.deps_installed import (
     _resolve_version,
 )
 from pitloom.assemble.spdx3.deps_originator import _resolve_metadata_url
-from pitloom.assemble.spdx3.document import build
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.pep508 import parse_requirement
 from pitloom.core.project import ProjectMetadata
+from tests._assembling import build
 
 
 @pytest.mark.parametrize(

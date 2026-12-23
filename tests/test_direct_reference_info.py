@@ -26,10 +26,10 @@ import pytest
 
 from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3 import deps, deps_pypi
-from pitloom.assemble.spdx3.document import build
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.project import ProjectMetadata
+from tests._assembling import build
 from tests._author_routes import CREATED, hook_sbom, isolate
 from tests._code_records import coded
 from tests.assemble.embed_surfaces_shared import run_cli

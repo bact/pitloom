@@ -26,7 +26,9 @@ from pitloom.core.config_cascade import ConfigOverrides, resolve_standalone_conf
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.core.document import DocumentModel
+from pitloom.core.inert_options import ENV
 from pitloom.core.provenance import ProvenanceConfig
+from pitloom.core.run_route import run_settings_of
 from pitloom.extract.env import read_environment
 from pitloom.id_registry import IdRegistry, resolve_registry
 from pitloom.logging_config import configure_logging
@@ -105,6 +107,12 @@ def generate_env_sbom(
         env_tree=env_tree,
         registry=resolved_registry,
         **cfg.assemble_options,
+        run_settings=run_settings_of(
+            cfg,
+            ENV,
+            has_registry=resolved_registry is not None,
+            build_options=None,
+        ),
     )
 
     # Before the registry is written: a refused SBOM leaves it unchanged.

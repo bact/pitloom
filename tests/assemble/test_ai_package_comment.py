@@ -26,7 +26,6 @@ from pitloom.assemble.spdx3._ai_package_comment import (
     package_comment,
     writing_tool_line,
 )
-from pitloom.assemble.spdx3.document import build_model
 from pitloom.core.ai_metadata import (
     AiModelFormat,
     AiModelFormatInfo,
@@ -39,6 +38,7 @@ from pitloom.core.model_name_cap import (
 from pitloom.core.model_parameters import PARAMETER_COUNT_NOTE
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.extract.ai_model.onnx import read_onnx
+from tests._assembling import build_model
 
 _CREATION = CreationMetadata(creation_datetime="2026-01-01T00:00:00Z")
 _FORMAT = "Model file format: onnx\nModel file format version: 9"

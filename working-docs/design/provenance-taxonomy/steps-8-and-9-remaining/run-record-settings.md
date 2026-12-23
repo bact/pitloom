@@ -32,6 +32,45 @@ Recorded today (read, `RunSettings.written`): `dataset_hash_size`,
 `reader_model_limit`, `size_number_limit`; in a Hub run also
 `hub_fetch_limit`, `hub_timeout`.
 
+## State and decisions (4b)
+
+**Built** 2026-12-23, branch `run-record-output-settings`, on 4a's. The names
+and shapes are in `core/output_settings.py`; the one constructor is
+`run_settings_of` (`core/run_route.py`), called by each generator with its
+target kind of `core/inert_options.py`; `run_settings` left
+`AssembleOptions`, and no builder has a default for it. The user's page is
+the run record's (`docs/metadata-provenance-run-record.md`).
+
+**Taken, owner to confirm** (each reversible before the tag):
+
+- **2 a** the 16 names and values of the table below, as proposed. **2 b** the
+  word asked for. **2 c** the environment is left out. **2 d** the merge's own
+  record keeps the limits only, so it no longer folds with a run's: a merged
+  SBOM holds one more record than before.
+- **A setting that cannot act on the route** is written as configured
+  (`lock_file_use: on` for a wheel). An *optional* step (enrichment, content
+  types, model usage scan, relationship descriptions, provenance scan) is
+  `off` on a kind that never takes it, by the table of
+  `core/inert_options.py`: `on` would claim a step that did not run.
+- **An option dropped with "has no effect"** never reaches the record:
+  `--no-extract-file-header` on a wheel leaves `on`, while the key in a
+  `--config` file gives `off`. The alternative, recording dropped flags,
+  would need each route to carry them on.
+- **`id_registry`** is whether the route resolved a registry, so `off` for a
+  Hub model, which uses none.
+- **`download_size`** is the cap the fetch ran under, on the Git and PyPI
+  routes too, where the fetch consumes the option before the SBOM is built.
+- **`content_type_detector`** is `off` when content types are not detected.
+  The detector named then still steers whether a dependency's authors file is
+  typed: that use is not visible in the record.
+- **The `[fragment-invalid/provenance]` warning** "reaches none" is said only
+  when *no* record of the fragment reaches a hashed element: a merged SBOM's
+  own record reaches nothing by design, so merging it again warned each time.
+
+**Left-out list, as code:** `tests/core/test_run_route.py` holds it with a
+reason per field and flag; a new `PitloomConfig` field or a new flag of a
+command that writes an SBOM fails there until it is on one side.
+
 ## Two pull requests
 
 - **4a, the reader first** (Q5 C of step 9, gate RG-S3; needs nothing).

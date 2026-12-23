@@ -28,10 +28,10 @@ import pytest
 from hatchling.plugin.manager import PluginManager
 
 from pitloom.assemble import generate_env_sbom, generate_project_sbom
-from pitloom.assemble.spdx3.document import build
 from pitloom.core.config import PitloomConfig
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.plugins._hatch_document import build_document_model
+from tests._assembling import build
 from tests._wheel_fixtures import run_cli, write_wheel
 
 pytestmark = pytest.mark.platform

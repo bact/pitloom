@@ -25,10 +25,6 @@ from pitloom.assemble import (
     generate,
     generate_model_sbom,
 )
-from pitloom.assemble.spdx3.document import (
-    build,
-    build_model,
-)
 from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core.config import FragmentConfig, PitloomConfig
 from pitloom.core.creation import CreationMetadata
@@ -38,6 +34,7 @@ from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract.ai_model import read_ai_model
 from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.messages.network import OFFLINE_UNUSABLE
+from tests._assembling import build, build_model
 
 from ..conftest import (
     _AI_MODEL_FIXTURES,

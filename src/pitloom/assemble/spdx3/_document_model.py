@@ -54,7 +54,7 @@ from pitloom.core.creation import CreationMetadata
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid, generate_spdx_id
 from pitloom.core.provenance import ProvenanceConfig
-from pitloom.core.run_settings import RunSettings, model_readers_in_force
+from pitloom.core.run_settings import RunSettings
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.id_registry import (
@@ -322,11 +322,10 @@ def build_model(
     provenance: ProvenanceConfig | None = None,
     enrichment_results: list[EnrichmentResult] | None = None,
     digest: HexDigests | None = None,
-    run_settings: RunSettings | None = None,
+    run_settings: RunSettings,
 ) -> Spdx3JsonExporter:
     """Assemble a standalone SPDX 3 SBOM for a single AI model file, with
-    the run record of *run_settings* last (default: every default in
-    force, the model readers as the route's gate has them).
+    the run record of *run_settings* (what was in force, no default) last.
 
     *entity_spdx_id* is the model's *registry* hit, if any. Every id
     *registry* holds for a looked-up type is reserved
@@ -481,7 +480,7 @@ def build_model(
         spdx_ci,
         doc_name,
         doc_uuid,
-        run_settings or RunSettings(model_readers=model_readers_in_force()),
+        run_settings,
     )
     finish_built_document(exporter)
 

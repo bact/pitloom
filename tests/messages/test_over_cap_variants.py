@@ -22,10 +22,10 @@ import pytest
 from pitloom.core.claim import CATALOGUE_TO_REASON, REASONS
 from pitloom.core.internal_error import InternalError
 from pitloom.core.run_settings import (
+    LIMIT_SETTINGS,
     RUN_SETTING_NAMES,
     SETTING_HUB_FETCH_LIMIT,
     SETTING_HUB_TIMEOUT,
-    SETTING_MODEL_READER,
     setting_reason,
 )
 from pitloom.logging_config import CODE_ATTR
@@ -48,11 +48,8 @@ _VARIANT_CODES = sorted(code for code in MESSAGES if code.startswith(_PREFIX))
 #: SBOM, and its line keeps the code it had (the bare ``over-cap``,
 #: ``download-timeout``) until the catalogue names it for its setting.
 _HUB_LIMITS = (SETTING_HUB_FETCH_LIMIT, SETTING_HUB_TIMEOUT)
-#: Every size setting of the run record with a variant: the readers
-#: setting is no cap.
-_CAP_SETTINGS = [
-    s for s in RUN_SETTING_NAMES if s not in (SETTING_MODEL_READER, *_HUB_LIMITS)
-]
+#: Every limit of the run record with a variant.
+_CAP_SETTINGS = sorted(LIMIT_SETTINGS - set(_HUB_LIMITS))
 #: A cap of each setting, as its caller makes it.
 _CAPS = {
     "dataset_hash_size": Cap(
@@ -86,7 +83,7 @@ def _setting_of(code: str) -> str:
 
 def test_each_variant_is_a_setting_of_the_run_record() -> None:
     assert _VARIANT_CODES  # not vacuous
-    assert {_setting_of(c) for c in _VARIANT_CODES} <= set(RUN_SETTING_NAMES)
+    assert {_setting_of(c) for c in _VARIANT_CODES} <= LIMIT_SETTINGS
     assert {_PREFIX + s.replace("_", "-") for s in SETTING_VARIANTS} == set(
         _VARIANT_CODES
     )
@@ -103,7 +100,7 @@ def test_each_size_setting_has_a_variant_and_a_reason(setting: str) -> None:
 
 @pytest.mark.parametrize("setting", _HUB_LIMITS)
 def test_a_hub_limit_has_its_reason_and_no_variant_yet(setting: str) -> None:
-    assert setting in RUN_SETTING_NAMES
+    assert setting in LIMIT_SETTINGS <= set(RUN_SETTING_NAMES)
     assert setting_reason(setting) in REASONS
     assert setting_reason(setting) == "over-" + setting.replace("_", "-")
     assert _PREFIX + setting.replace("_", "-") not in MESSAGES

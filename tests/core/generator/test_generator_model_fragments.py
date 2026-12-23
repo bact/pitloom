@@ -25,11 +25,11 @@ from pathlib import Path
 import pytest
 
 from pitloom.assemble import enrich_model, generate_model_sbom, generate_project_sbom
-from pitloom.assemble.spdx3.document import build_model
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.creation import CreationMetadata
 from pitloom.id_registry import DEFAULT_ID_REGISTRY_FILENAME, IdRegistry
 from pitloom.messages import code_of
+from tests._assembling import build_model
 
 from ..conftest import _AI_MODEL_ROOT, _write_smoke_project
 

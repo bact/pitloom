@@ -189,18 +189,30 @@ class RunReach:
 
     def open_fragment(self, fragment_set: spdx3.SHACLObjectSet, file: str) -> None:
         """Check, resolve and adopt the run records of the fragment *file*
-        about to merge (see the module); drop a malformed list of source
+        about to merge (see the module); warn when it has records and none of
+        them reaches a hashed element of a kind their defaults hold for (a
+        merged SBOM's own record reaches nothing, by design: its fragments'
+        records do); drop a malformed list of source
         outcomes (:mod:`pitloom.assemble.spdx3._fragments_outcomes`); warn
         of a statement this schema cannot read."""
         objects = list(fragment_set.objects)
         self.scoped = {}
         dropped = []
+        unreached: list[tuple[str, int]] = []
+        reached_any = False
         for annotation, statement in _records(objects):
             if not run_record_is_valid(statement):
                 warn_run_record(log, file, str(annotation.spdxId))
                 dropped.append(annotation)
-            else:
-                self._adopt(annotation, statement, objects, file)
+                continue
+            record_id = str(annotation.spdxId)
+            hashed, reached = self._adopt(annotation, statement, objects, file)
+            reached_any = reached_any or bool(reached)
+            if hashed and not reached:
+                unreached.append((record_id, hashed))
+        if not reached_any:
+            for record_id, number in unreached:
+                warn_run_record(log, file, record_id, unreached=number)
         for annotation in dropped:
             fragment_set.objects.discard(annotation)
         if dropped:
@@ -214,11 +226,12 @@ class RunReach:
         statement: dict[str, Any],
         objects: list[spdx3.SHACLObject],
         file: str,
-    ) -> None:
+    ) -> tuple[int, int]:
         """Resolve a valid record to its fragment's elements, say what it
-        names outside them or that it reaches none of its fragment's hashed
-        ones, and the settings it holds that this version does not know (kept
-        as written), and put it on the merged document (see the module)."""
+        names outside them and the settings it holds that this version does
+        not know (kept as written), and put it on the merged document (see
+        the module). Return how many hashed elements of its kinds the
+        fragment has, and how many of them it reaches."""
         record_id = str(annotation.spdxId)
         unknown = unknown_settings(statement)
         if unknown:
@@ -227,13 +240,11 @@ class RunReach:
         if outside:
             warn_run_record(log, file, record_id, outside=outside)
         kinds = default_kinds(statement)
-        hashed = [
-            o
+        hashed = {
+            id(o)
             for o in objects
             if type(o).__name__ in kinds and getattr(o, "verifiedUsing", None)
-        ]
-        if hashed and not {id(e) for e in reached} & {id(o) for o in hashed}:
-            warn_run_record(log, file, record_id, unreached=len(hashed))
+        }
         if self.root_id is not None:
             digest = hashlib.sha256(canonical_json(statement).encode("utf-8"))
             hexdigest = digest.hexdigest()[:_DIGEST_CHARS]
@@ -243,6 +254,7 @@ class RunReach:
         for element in reached:
             members[id(element)] = element
             self.scoped.setdefault(id(element), set()).add(str(annotation.spdxId))
+        return len(hashed), len(hashed & {id(e) for e in reached})
 
     def kept(self, obj: spdx3.SHACLObject) -> None:
         """*obj* joins the document: its values are its run's."""

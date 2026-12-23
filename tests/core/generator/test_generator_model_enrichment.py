@@ -22,13 +22,13 @@ from pathlib import Path
 import pytest
 
 from pitloom.assemble import generate_model_sbom
-from pitloom.assemble.spdx3.document import build, build_model
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.config_cascade import load_config_file
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
 from pitloom.core.document import DocumentModel
 from pitloom.core.project import ProjectMetadata
+from tests._assembling import build, build_model
 
 from ..conftest import (
     _AI_LICENSE_CASES,

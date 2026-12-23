@@ -28,10 +28,10 @@ from unittest.mock import patch
 from ntia_conformance_checker import RuleBasedChecker, get_spec
 
 from pitloom.assemble import generate_model_sbom, generate_project_sbom
-from pitloom.assemble.spdx3.document import build_model
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
 from pitloom.core.file_hash import HexDigests
+from tests._assembling import build_model
 from tests._author_routes import CREATED
 from tests._wheel_models import safetensors_bytes
 from tests.extract.remote.hf_patches._hf_patches_base import (

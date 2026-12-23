@@ -32,10 +32,10 @@ from typing import Any
 
 import pytest
 
-from pitloom.assemble.spdx3.document import build
 from pitloom.core.document import DocumentModel
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.wheel import read_wheel
+from tests._assembling import build
 from tests._author_routes import (
     CREATED,
     ONE_AUTHOR_LINE,

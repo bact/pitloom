@@ -16,11 +16,11 @@ from unittest.mock import patch
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3.document import build_deployed
 from pitloom.core import claim as cm
 from pitloom.extract import env as env_module
 from pitloom.extract.env import read_environment
 from pitloom.messages import code_of
+from tests._assembling import build_deployed
 from tests.id_registry.package_ids_base import make_doc
 
 #: Today's ``package`` entry of each package of an environment.

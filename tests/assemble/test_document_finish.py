@@ -30,14 +30,9 @@ import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3 import _document_deployed, _document_model, document
-from pitloom.assemble.spdx3._document_deployed import build_deployed
 from pitloom.assemble.spdx3._document_finish import finish_built_document
-from pitloom.assemble.spdx3._document_model import (
-    build_enrichment_fragment,
-    build_model,
-)
+from pitloom.assemble.spdx3._document_model import build_enrichment_fragment
 from pitloom.assemble.spdx3._fragments_relationships import amend_relationships
-from pitloom.assemble.spdx3.document import build as build_doc
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.creation import CreationMetadata, Creator
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
@@ -47,6 +42,8 @@ from pitloom.core.model_usage import ModelUsage, UsageAccess
 from pitloom.core.project import ProjectFile, ProjectMetadata
 from pitloom.enrich.base import EnrichedField, EnrichmentResult
 from pitloom.export.spdx3_json import Spdx3JsonExporter
+from tests._assembling import build as build_doc
+from tests._assembling import build_deployed, build_model
 from tests.assemble.embed_surfaces_shared import run_cli
 from tests.assemble.test_fragments_relationships import _coded
 

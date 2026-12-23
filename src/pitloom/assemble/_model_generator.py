@@ -45,6 +45,7 @@ from pitloom.core.provenance_scan_options import (
     ScanArgument,
     provenance_scan_argument,
 )
+from pitloom.core.run_route import run_settings_of
 from pitloom.enrich import kit_runner, run_model_enrichers
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.extract.model_target import model_path_of
@@ -183,8 +184,9 @@ def generate_model_sbom(
         source_str = source_str.strip()
         require_hf_model_id(source_str)  # refused before any option settles
     scan_given = provenance_scan_argument(provenance_scan)
+    kind = HF if is_hf else MODEL_FILE
     settle_inert(
-        HF if is_hf else MODEL_FILE,
+        kind,
         source_str,
         {
             # With a scan, a local model's run may use the network too.
@@ -206,6 +208,7 @@ def generate_model_sbom(
             pretty=pretty,
             describe_relationship=describe_relationship,
             max_source_metadata_bytes=max_source_metadata_bytes,
+            max_download_bytes=max_download_bytes if is_hf else None,
             credentials=credentials,
             provenance_scan=scan_given,
         ),
@@ -256,7 +259,12 @@ def generate_model_sbom(
         provenance=cfg.provenance,
         enrichment_results=enrichment_results,
         digest=digest,
-        run_settings=cfg.run_settings.asking_hub(is_hf),  # the one place
+        run_settings=run_settings_of(
+            cfg,
+            kind,
+            has_registry=resolved_registry is not None,
+            build_options=None,
+        ),
     )
 
     sbom_json = exporter.to_json(

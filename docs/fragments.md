@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-04
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -51,7 +51,8 @@ its schema lacks is unreadable (no entry is read from it); each gives a
 not know is kept as written, with
 `INFO: Merge: FILE=<file> ELEMENT=<spdx-id>: run record adopted; kept as written <number> setting(s) this version does not know: <entries> [fragment-unsupported/setting]`. A valid record whose scope
 reaches none of its fragment's hashed files or models (an empty scope, or one
-naming only packages) is adopted but warned the same way. Every such line
+naming only packages) is adopted, but warned the same way when no record of
+the fragment reaches one. Every such line
 names the fragment's file (`FILE=`) before `ELEMENT=`. A kept licence keeps its own `name`
 and `comment`. Fields merge into the kept element: lists as a union,
 `ai_hyperparameter` and `ai_metric` entries by key (a missing value is

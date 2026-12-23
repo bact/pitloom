@@ -30,7 +30,6 @@ import pytest
 from pitloom import __main__
 from pitloom.assemble import generate_model_sbom
 from pitloom.assemble._model_generator import enrich_model
-from pitloom.assemble.spdx3._document_model import build_model
 from pitloom.assemble.spdx3.ai import model_lookup_key
 from pitloom.core.ai_metadata import (
     AiModelFormat,
@@ -45,6 +44,7 @@ from pitloom.core.model_name_cap import (
 )
 from pitloom.core.project import ProjectFile
 from pitloom.extract.scanner_project import scan_project_for_ai_models
+from tests._assembling import build_model
 from tests._wheel_models import safetensors_bytes
 from tests.extract.ai_model.gguf_builders import STRING, gguf_file, kv, string
 from tests.id_registry.surfaces_base import demo_project

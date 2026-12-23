@@ -19,10 +19,10 @@ from pathlib import Path
 
 import pytest
 
-from pitloom.assemble.spdx3.document import build_model
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.file_hash import HexDigests
+from tests._assembling import build_model
 from tests._network import assert_spdx3_validate_ok
 
 _VALID_SBOM = {

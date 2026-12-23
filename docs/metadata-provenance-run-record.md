@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -40,18 +40,35 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
     "namespace": "https://spdx.org/spdxdocs/llama-b53e9a01-56ba-5c33-a348-a7e135d058b5"
   },
   "setting": {
+    "content_type_detector": "off",
     "dataset_hash_size": "4294967296 B",
+    "download_size": "536870912 B",
+    "file_header_read": "on",
+    "id_registry": "off",
+    "local_enrichment": "off",
+    "lock_file_use": "on",
     "model_extract_size": "536870912 B",
     "model_reader": "all",
+    "model_usage_scan": "off",
+    "network_access": "on",
+    "project_build": "off",
+    "provenance_detail": "minimal",
+    "provenance_format": "both",
+    "provenance_scan": "off",
     "reader_field_limit": "fixed",
     "reader_model_limit": "fixed",
-    "size_number_limit": "fixed"
+    "relationship_description": "off",
+    "size_number_limit": "fixed",
+    "source_metadata": "auto",
+    "source_metadata_size": "unbounded"
   }
 }
 ```
 
-- `setting` lists every setting in every run (but the Hub's, below), also one that cannot act on
-  the route (`model_extract_size` in a project SBOM), with what was in force.
+- `setting` lists the settings that shape the SBOM
+  ([below](#the-settings-that-shape-the-sbom)) and the limits of the run, in
+  every run (but the Hub's two, below), also one that cannot act on the route
+  (`model_extract_size` in a project SBOM), with what was in force.
   `dataset_hash_size` is `max-dataset-hash-bytes`; `model_extract_size` is
   `max-model-extract-bytes`; `model_reader` is `all` or `safe-only` (a wheel
   or Git route without `--trust-model-files`); `size_number_limit` is `fixed`
@@ -101,9 +118,11 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   document, under the id `<document>#RunRecord-<16 hex>`, the start of the
   SHA-256 of its statement: two runs of one document id (a wheel read with
   and without `--trust-model-files`) keep two records, and a merged SBOM can
-  be merged again. Records equal scope aside fold into one (the merged
-  document's own, when equal to it), whose scope reaches the elements of
-  each run; a record that differs stays, with its scope. A record reaches
+  be merged again. The merge's own record (`#RunRecord-1`) lists the limits
+  only, none of the settings that shape an SBOM: the runs that wrote the
+  fragments chose those. Records equal scope aside fold into one, whose scope
+  reaches the elements of each run; a record that differs stays, with its
+  scope, so two runs with different settings keep both values. A record reaches
   only the elements that came in with it: a scope naming an element outside
   its own fragment reaches none of it. A record that is not well formed (an
   unknown key, a setting's value of the wrong shape, a forged default, an
@@ -116,8 +135,10 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   kept as written, and an `INFO:` with `[fragment-unsupported/setting]` names
   it. A new or changed key is a new version of the schema.
   A valid record whose scope reaches none of its fragment's hashed files or
-  models (an empty scope, or one naming only packages) is adopted, with a
-  `WARNING:` of the same code. Each such line names the fragment's file
+  models (an empty scope, or one naming only packages) is adopted; when no
+  record of the fragment reaches one, each gets a `WARNING:` of the same
+  code (a merged SBOM's own record reaches nothing by design, beside those
+  that do). Each such line names the fragment's file
   (`FILE=`) before `ELEMENT=`.
 - A default reaches a hash only if the run that wrote the record wrote it.
   When a merge folds two elements into one and the hashes of the result are
@@ -132,6 +153,47 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   both. A merge of SBOMs written with `format = "comment"` adds no
   Annotation: a merge reads no configuration, so the format comes from the
   SBOMs.
+
+## The settings that shape the SBOM
+
+Two SBOMs of one input that differ by a setting differ in the run record
+too. Each setting is a word or a size, the same on every surface (a flag, a
+`[tool.pitloom]` key, a library argument, the Hatchling hook, an input of the
+GitHub Action) and on every machine:
+
+| `setting` | What it records | Values |
+| --- | --- | --- |
+| `content_type_detector` | `content-type.enabled`, `.detector` | `off` (content types not detected), `auto`, `magika`, `extension` |
+| `download_size` | `max-download-bytes` | a size, `536870912 B` |
+| `file_header_read` | `extract-file-header` | `on`, `off` |
+| `id_registry` | `id-registry` | `on`, `off` (no registry was used) |
+| `local_enrichment` | `enrich` | `on`, `off` |
+| `lock_file_use` | `use-lockfile` | `on`, `off` |
+| `model_usage_scan` | `scan-model-usage` | `on`, `off` |
+| `network_access` | `offline` | `on`, `off` (`offline = true`) |
+| `project_build` | `--allow-build`, `--no-build-isolation` | `off`, `isolated`, `environment` (the running one) |
+| `provenance_detail` | `provenance.detail` | `minimal`, `full` |
+| `provenance_format` | `provenance.format` | `annotation`, `comment`, `both` |
+| `provenance_scan` | `--provenance-scan` | `on`, `off` |
+| `provenance_scan_timeout` | `--provenance-scan-timeout` | `600 s`; only when the scan is on |
+| `relationship_description` | `describe-relationship` | `on`, `off` |
+| `source_metadata` | `provenance.preserve-source-metadata` | `auto`, `always`, `never` |
+| `source_metadata_size` | `provenance.max-source-metadata-bytes` | `unbounded` (0, the default), else a size, `65536 B` |
+
+- The word is the one asked for, not what came of it: `auto` is `auto` with
+  and without `magika` installed; which detector read a file is in that
+  file's own entry.
+- A setting that cannot act on the target (`lock_file_use` for a wheel) is
+  listed as configured. An optional step the target never takes
+  (`local_enrichment` for an installed environment, `relationship_description`
+  from the Hatchling hook or in an embedded SBOM) is `off`, whatever a key
+  says. A flag left out with a "has no effect" `WARNING:` is not recorded.
+- No path, command, address, credential, time of day or environment variable
+  is in the record: an ID registry is `on`, the kit's scan is `on`.
+- Not listed: what the creation information says already (creators, tools,
+  time, comment), what leaves the SBOM as it is (`pretty`, the output's
+  name, URL credentials), and a content type override, which is on its
+  file's own entry.
 
 ## The download record: a file read from a PyPI URL
 

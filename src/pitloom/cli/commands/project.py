@@ -30,6 +30,7 @@ from pitloom.cli.options import (
 from pitloom.cli.options_config import add_archive_project_dir_argument, run_options
 from pitloom.cli.verbose import log_verbose_options
 from pitloom.core.build_options import BuildOptions
+from pitloom.core.config_cascade import ConfigOverrides, apply_overrides
 from pitloom.core.current_dir import absolute_path, current_dir
 from pitloom.core.given_path import TypedPath
 from pitloom.core.inert_options import (
@@ -83,7 +84,11 @@ def generate_project_from_args(
         options = {k: v for k, v in options.items() if k not in settled}
         # Consumed by the fetch (run_remote), not by the local project read.
         options.pop("trust_model_files", None)
-        options.pop("max_download_bytes", None)
+        cap = options.pop("max_download_bytes", None)
+        # Kept for the run record: the cap the checkout was fetched under.
+        pitloom_config = apply_overrides(
+            pitloom_config, ConfigOverrides(max_download_bytes=cap)
+        )
     kind = project_target_kind(project_dir)
     generate_project_sbom(
         project_dir,

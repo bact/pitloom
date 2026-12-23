@@ -25,7 +25,6 @@ import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3.dataset import add_datasets_for_model
-from pitloom.assemble.spdx3.document import build as build_doc
 from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.creation import CreationMetadata, Creator
@@ -34,6 +33,7 @@ from pitloom.core.document import DocumentModel
 from pitloom.core.models import _clear_doc_counters, generate_spdx_id
 from pitloom.core.project import ProjectMetadata
 from pitloom.export.spdx3_json import Spdx3JsonExporter
+from tests._assembling import build as build_doc
 from tests._spdx3_validate import assert_spdx3_valid
 
 from .conftest import _DOC_NAME, _DOC_UUID, _make_ci, _make_meta

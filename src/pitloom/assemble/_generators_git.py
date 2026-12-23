@@ -27,7 +27,7 @@ from pitloom.assemble._model_generator import generate_model_sbom
 from pitloom.core.bool_arguments import checked_bools
 from pitloom.core.build_options import REMOTE_REPOSITORY_REASON, BuildOptions
 from pitloom.core.config import PitloomConfig
-from pitloom.core.config_cascade import resolve_fetch_policy
+from pitloom.core.config_cascade import resolve_fetch_policy, with_fetch_policy
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.core.current_dir import absolute_path
@@ -186,7 +186,7 @@ def generate_git_sbom(
                         "creation_metadata": creation_metadata,
                         "pretty": pretty,
                         "describe_relationship": describe_relationship,
-                        "pitloom_config": pitloom_config,
+                        "pitloom_config": with_fetch_policy(pitloom_config, policy),
                         "id_registry": id_registry,
                         "provenance": provenance,
                         "enrich": enrich,
@@ -216,9 +216,7 @@ def generate_git_sbom(
                 pretty=pretty,
                 describe_relationship=describe_relationship,
                 project_metadata=project_metadata,
-                pitloom_config=PitloomConfig()
-                if pitloom_config is None
-                else pitloom_config,
+                pitloom_config=with_fetch_policy(pitloom_config, policy),
                 id_registry=id_registry,
                 provenance=provenance,
                 enrich=enrich,

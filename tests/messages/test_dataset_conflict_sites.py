@@ -23,7 +23,6 @@ from typing import Any
 
 import pytest
 
-from pitloom.assemble.spdx3.document import build_model
 from pitloom.core.ai_metadata import (
     AiModelFormat,
     AiModelFormatInfo,
@@ -38,6 +37,7 @@ from pitloom.core.model_name_cap import (
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages import trusted_message
 from pitloom.messages.datasets import DATASET_CONFLICT, DatasetModel
+from tests._assembling import build_model
 from tests._wheel_fixtures import run_cli
 from tests._wheel_models import write_model_wheel
 from tests.extract.ai_model.gguf_builders import STRING, UINT32, gguf_file, kv, string

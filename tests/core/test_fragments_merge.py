@@ -220,9 +220,6 @@ def test_unification_annotation_records_sha256_merge() -> None:
     import hashlib
 
     # pylint: disable=import-outside-toplevel
-    from pitloom.assemble.spdx3.document import build
-
-    # pylint: disable=import-outside-toplevel
     from pitloom.core.document import DocumentModel
 
     # pylint: disable=import-outside-toplevel
@@ -230,6 +227,9 @@ def test_unification_annotation_records_sha256_merge() -> None:
         ProjectFile,
         ProjectMetadata,
     )
+
+    # pylint: disable=import-outside-toplevel
+    from tests._assembling import build
 
     model_bytes = b"MODELDATA" * 100
     sha = hashlib.sha256(model_bytes).hexdigest()

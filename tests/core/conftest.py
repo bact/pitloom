@@ -31,7 +31,6 @@ from typing import Any, cast
 from unittest.mock import patch
 
 from pitloom import loom
-from pitloom.assemble.spdx3.document import build
 from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.config import FragmentConfig
@@ -44,6 +43,7 @@ from pitloom.id_registry import (
     DEFAULT_ID_REGISTRY_FILENAME,
     IdRegistry,
 )
+from tests._assembling import build
 from tests._license_graph import license_value, text_behind
 from tests.provenance_helpers import statement_entries
 
