@@ -25,6 +25,7 @@ from __future__ import annotations
 from pathlib import Path, PureWindowsPath
 from typing import Any
 
+from pitloom.core.locked_hash import HashCandidate, KeyPath, LockedHash
 from pitloom.extract._extract_utils import filename_from_url
 from pitloom.extract.lock._hash import (
     index_packages_by_name_and_version,
@@ -40,15 +41,17 @@ from pitloom.extract.lock.common import (
 __all__ = ["extract_uv_lock_hashes"]
 
 
-def _artifact_hash_candidates(pkg: dict[str, Any]) -> list[tuple[str | None, str]]:
-    """Return ``(filename, sha256_digest)`` candidates for one ``[[package]]``
+def _artifact_hash_candidates(
+    pkg: dict[str, Any], where: KeyPath
+) -> list[HashCandidate]:
+    """Return the SHA-256 candidates of the package at *where*, one ``[[package]]``
     entry's ``sdist`` table and each of its ``wheels`` entries. Each
     artifact's ``hash`` is a single ``"sha256:<hex>"`` string (unlike
     ``pylock.toml``'s multi-algorithm table) -- a non-sha256-prefixed
     value is simply not a candidate, not an error.
     """
-    candidates: list[tuple[str | None, str]] = []
-    for artifact in package_artifacts(pkg):
+    candidates: list[HashCandidate] = []
+    for place, artifact in package_artifacts(pkg, where):
         raw_hash = artifact.get("hash")
         if not isinstance(raw_hash, str) or not raw_hash.startswith("sha256:"):
             continue
@@ -59,13 +62,14 @@ def _artifact_hash_candidates(pkg: dict[str, Any]) -> list[tuple[str | None, str
             filename = filename_from_url(raw_url)
         elif isinstance(raw_path, str) and raw_path:
             filename = PureWindowsPath(raw_path).name or None
-        candidates.append((filename, raw_hash.removeprefix("sha256:")))
+        digest = raw_hash.removeprefix("sha256:")
+        candidates.append(HashCandidate(filename, digest, (*place, "hash")))
     return candidates
 
 
 def extract_uv_lock_hashes(
     project_dir: Path, locked_dependencies: list[str]
-) -> dict[str, str] | None:
+) -> dict[str, LockedHash] | None:
     """Read ``uv.lock`` next to ``pyproject.toml`` and return a hex SHA-256
     digest per PEP 503-canonicalized package name, for exactly the entries
     of *locked_dependencies* (the already-resolved output of
@@ -94,7 +98,7 @@ def extract_uv_lock_hashes(
         locked_dependencies,
         lambda name, ver: (
             candidate
-            for pkg in index.get((name, version_key(ver)), [])
-            for candidate in _artifact_hash_candidates(pkg)
+            for place, pkg in index.get((name, version_key(ver)), [])
+            for candidate in _artifact_hash_candidates(pkg, ("package", place))
         ),
     )

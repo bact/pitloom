@@ -27,10 +27,7 @@ import pytest
 from pitloom.assemble import generate_project_sbom
 from pitloom.core import claim as cm
 from pitloom.core.creation import CreationMetadata
-from pitloom.core.field_conflict import (
-    UntypedConflict,
-    conflict_candidates,
-)
+from pitloom.core.field_conflict import conflict_candidates
 from pitloom.extract.project import read_project
 from pitloom.extract.project.setuptools import read_setuptools
 from tests.extract.project._conflict_record_support import (
@@ -118,31 +115,6 @@ def test_setuptools_values_that_agree_record_nothing(
 @pytest.mark.parametrize(
     ("cfg", "py", "kept"),
     [
-        ("license = Apache-2.0", "license='MIT'", ["MIT", "Apache-2.0"]),
-        (
-            "license = Apache-2.0",
-            "classifiers=['License :: OSI Approved :: MIT License']",
-            ["Apache-2.0", "MIT License"],
-        ),
-    ],
-    ids=["py-kept", "cfg-kept"],
-)
-def test_a_setuptools_licence_conflict_is_left_untyped(
-    cfg: str, py: str, kept: list[str], tmp_path: Path
-) -> None:
-    """A licence's conflict is held as ``conflict/1`` writes it, the one
-    kept first, whichever file states it."""
-    write_project(tmp_path, f"[metadata]\nname = p\n{cfg}\n", py)
-    metadata, _ = read_setuptools(tmp_path, quiet=True)
-    (held,) = metadata.field_conflicts["license"]
-    assert isinstance(held, UntypedConflict)
-    assert [candidate["value"] for candidate in held.candidates] == kept
-    assert held.candidates[0]["source"] == metadata.provenance["license"]
-
-
-@pytest.mark.parametrize(
-    ("cfg", "py", "kept"),
-    [
         ("version = 1.0.0", "'UNKNOWN'", "1.0.0"),
         ("version = UNKNOWN", "'1.0.0'", "1.0.0"),  # the other side
         # alone: no version (ruled 2026-12-09, Q15 a "A")
@@ -193,7 +165,7 @@ def test_the_installed_fixture_holds_a_typed_record() -> None:
     )
 
 
-def test_the_setuptools_fixture_holds_two_typed_records_and_the_licence() -> None:
+def test_the_setuptools_fixture_holds_three_typed_records() -> None:
     metadata = read_project(_FIXTURES / "setuptools-conflict", quiet=True)[0]
     assert list(metadata.field_conflicts) == ["name", "version", "license"]
     assert labels(the_record(metadata.field_conflicts["name"])) == [
@@ -204,15 +176,16 @@ def test_the_setuptools_fixture_holds_two_typed_records_and_the_licence() -> Non
         ("2.0.0", "setup.py"),
         ("1.0.0", "setup.cfg"),
     ]
-    (licence,) = metadata.field_conflicts["license"]
-    assert isinstance(licence, UntypedConflict)
+    assert labels(the_record(metadata.field_conflicts["license"])) == [
+        ("Apache-2.0", "setup.py"),
+        ("MIT", "setup.cfg"),
+    ]
 
 
-def test_three_sources_of_a_version_are_one_record() -> None:
+def test_three_sources_of_a_field_are_one_record() -> None:
     """``setup.py``, ``setup.cfg`` and the in-tree ``.egg-info`` each state
-    another version: one record, ``setup.py``'s the one winner, the two
-    others ``passed-over`` in the order met. The licence's two conflicts
-    stay two, untyped."""
+    another version and licence: one record a field, ``setup.py``'s the one
+    winner, the two others ``passed-over`` in the order met."""
     fixture = _FIXTURES / "setuptools-installed-conflict"
     metadata = read_project(fixture, quiet=True)[0]
     assert metadata.version == "2.0.0"
@@ -223,7 +196,11 @@ def test_three_sources_of_a_version_are_one_record() -> None:
         ("3.0.0", "PKG-INFO"),
     ]
     licences = metadata.field_conflicts["license"]
-    assert [type(found) for found in licences] == [UntypedConflict] * 2
+    assert labels(the_record(licences)) == [
+        ("Apache-2.0", "setup.py"),
+        ("MIT", "setup.cfg"),
+        ("BSD-3-Clause", "PKG-INFO"),
+    ]
     assert [c["value"] for c in conflict_candidates(licences)] == [
         "Apache-2.0",
         "MIT",

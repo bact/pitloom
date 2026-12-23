@@ -58,7 +58,9 @@ def test_real_world_beautifulsoup4_min_hash() -> None:
 
     hashes = extract_pipfile_lock_hashes(project_dir, deps)
     assert hashes is not None
-    assert hashes[canonicalize_name("beautifulsoup4")] == _BEAUTIFULSOUP4_MIN_HASH
+    assert (
+        hashes[canonicalize_name("beautifulsoup4")].digest == _BEAUTIFULSOUP4_MIN_HASH
+    )
 
 
 def test_missing_dependency_omitted_not_error() -> None:
@@ -98,8 +100,8 @@ def test_entry_pinned_version_invalid_specifier_returns_none() -> None:
 
 
 def test_hash_candidates_non_list_returns_empty() -> None:
-    assert _hash_candidates("not-a-list") == []
-    assert _hash_candidates(None) == []
+    assert _hash_candidates("not-a-list", "foo") == []
+    assert _hash_candidates(None, "foo") == []
 
 
 def test_index_by_name_and_version_skips_malformed_entries() -> None:
@@ -122,7 +124,10 @@ def test_index_by_name_and_version_pep440_equivalence() -> None:
     # Querying with '1.0.0' should find the '1.0' entry via PEP 440 equivalence
     entries = index.get(("foo", version_key("1.0.0")), [])
     assert len(entries) == 1
-    assert _hash_candidates(entries[0]["hashes"]) == [(None, digest)]
+    name, entry = entries[0]
+    assert _hash_candidates(entry["hashes"], name) == [
+        (None, digest, ("default", "foo", "hashes", 0))
+    ]
 
 
 def test_missing_pipfile_spec_marker_returns_none() -> None:

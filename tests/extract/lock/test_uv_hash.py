@@ -7,8 +7,11 @@
 (:mod:`pitloom.extract.lock.uv_hash`).
 """
 
+from __future__ import annotations
+
 import tempfile
 from pathlib import Path
+from typing import Any
 
 from packaging.utils import canonicalize_name
 
@@ -21,6 +24,12 @@ from pitloom.extract.lock.uv_hash import (
 REAL_WORLD_LOCKS = (
     Path(__file__).parent.parent.parent / "fixtures" / "real-world-locks" / "uv"
 )
+
+
+def _artifacts(pkg: dict[str, Any]) -> list[tuple[str | None, str]]:
+    """The file and digest of each candidate of *pkg*."""
+    found = _artifact_hash_candidates(pkg, ("package", 0))
+    return [(one.file, one.digest) for one in found]
 
 
 def _write_lock(tmp_dir: Path, body: str) -> None:
@@ -44,7 +53,7 @@ def test_real_world_flask_jinja2_wheel_hash() -> None:
 
     hashes = extract_uv_lock_hashes(project_dir, deps)
     assert hashes is not None
-    assert hashes[canonicalize_name("jinja2")] == _JINJA2_WHEEL_HASH
+    assert hashes[canonicalize_name("jinja2")].digest == _JINJA2_WHEEL_HASH
 
 
 def test_missing_lock_version_marker_returns_none(tmp_path: Path) -> None:
@@ -92,10 +101,10 @@ def test_locked_dependency_not_a_single_exact_pin_skipped() -> None:
 
 
 def test_artifact_hash_candidates_skips_non_sha256_hash() -> None:
-    assert not _artifact_hash_candidates(
+    assert not _artifacts(
         {"sdist": {"url": "pkg.tar.gz", "hash": "md5:deadbeef"}, "wheels": []}
     )
-    assert _artifact_hash_candidates(
+    assert _artifacts(
         {
             "sdist": None,
             "wheels": [{"url": "pkg.whl", "hash": "sha256:" + "b" * 64}],
@@ -105,7 +114,7 @@ def test_artifact_hash_candidates_skips_non_sha256_hash() -> None:
 
 def test_artifact_hash_candidates_strips_url_query_and_fragment() -> None:
     digest = "c" * 64
-    candidates = _artifact_hash_candidates(
+    candidates = _artifacts(
         {
             "wheels": [
                 {
@@ -121,9 +130,9 @@ def test_artifact_hash_candidates_strips_url_query_and_fragment() -> None:
 def test_artifact_hash_candidates_non_list_wheels_degrades_gracefully() -> None:
     """Malformed non-list wheels must not crash with TypeError."""
     # pylint: disable-next=use-implicit-booleaness-not-comparison
-    assert _artifact_hash_candidates({"wheels": 123}) == []
+    assert _artifacts({"wheels": 123}) == []
     # pylint: disable-next=use-implicit-booleaness-not-comparison
-    assert _artifact_hash_candidates({"wheels": "not-a-list"}) == []
+    assert _artifacts({"wheels": "not-a-list"}) == []
 
 
 def test_wheels_tiebreak_sorts_by_filename_not_url_hash_path() -> None:
@@ -147,20 +156,20 @@ def test_wheels_tiebreak_sorts_by_filename_not_url_hash_path() -> None:
         )
         hashes = extract_uv_lock_hashes(tmp_path, ["pkg==1.0"])
         assert hashes is not None
-        assert hashes["pkg"] == hash2
+        assert hashes["pkg"].digest == hash2
 
 
 def test_artifact_hash_candidates_pathless_url_gives_none_filename() -> None:
     """A URL with no path component (e.g. 'https://example.com') should
     produce filename=None, not the domain name."""
     digest = "d" * 64
-    candidates = _artifact_hash_candidates(
+    candidates = _artifacts(
         {"wheels": [{"url": "https://example.com", "hash": "sha256:" + digest}]}
     )
     assert candidates == [(None, digest)]
 
     # Trailing-slash URL should also produce None
-    candidates2 = _artifact_hash_candidates(
+    candidates2 = _artifacts(
         {"wheels": [{"url": "https://example.com/", "hash": "sha256:" + digest}]}
     )
     assert candidates2 == [(None, digest)]
@@ -169,7 +178,7 @@ def test_artifact_hash_candidates_pathless_url_gives_none_filename() -> None:
 def test_artifact_hash_candidates_handles_missing_or_invalid_url() -> None:
     """Artifacts with missing or non-string URLs should produce None filename."""
     digest = "e" * 64
-    candidates = _artifact_hash_candidates(
+    candidates = _artifacts(
         {
             "wheels": [
                 {"hash": "sha256:" + digest},  # missing url
@@ -182,7 +191,7 @@ def test_artifact_hash_candidates_handles_missing_or_invalid_url() -> None:
 
 def test_artifact_hash_candidates_supports_path() -> None:
     digest = "f" * 64
-    candidates = _artifact_hash_candidates(
+    candidates = _artifacts(
         {
             "wheels": [
                 {

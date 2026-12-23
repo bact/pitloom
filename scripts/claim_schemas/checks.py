@@ -92,8 +92,9 @@ IN_PART: Final[Mapping[str, str]] = {
         "cannot compare"
     ),
     "selected-repeated": (
-        "`maxContains` 1: one `selected` candidate in a record, which is one "
-        "per slot only once the slot rules hold"
+        "`maxContains` 1: one candidate `selected` as the declared licence and "
+        "one in another slot, which is one per slot only once the slot rules "
+        "hold"
     ),
     "grade-pair-invalid": (
         "two places that differ, none below 0; a place past the last "
