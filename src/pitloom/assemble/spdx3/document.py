@@ -12,6 +12,7 @@ handling are split into
 :mod:`pitloom.assemble.spdx3._document_main_package`,
 :mod:`pitloom.assemble.spdx3._document_files`,
 :mod:`pitloom.assemble.spdx3._document_model`,
+:mod:`pitloom.assemble.spdx3._document_enrichment`,
 :mod:`pitloom.assemble.spdx3._document_deployed`, and
 :mod:`pitloom.assemble.spdx3._document_locked_deps` respectively, and the names
 in ``__all__`` are re-exported below, so each is importable from this module.
@@ -25,10 +26,11 @@ from typing import Any
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._ai_batches import ModelBatches
+from pitloom.assemble.spdx3._ai_batches import ModelBatches, settled_model_ids
 from pitloom.assemble.spdx3._dep_groups import project_dependencies
 from pitloom.assemble.spdx3._document_conflicts import attach_metadata_field_conflicts
 from pitloom.assemble.spdx3._document_deployed import build_deployed
+from pitloom.assemble.spdx3._document_enrichment import build_enrichment_fragment
 from pitloom.assemble.spdx3._document_file_hits import resolve_file_hits
 from pitloom.assemble.spdx3._document_files import (
     _add_package_files,
@@ -51,7 +53,6 @@ from pitloom.assemble.spdx3._document_main_package import (
 )
 from pitloom.assemble.spdx3._document_model import (
     _ai_model_identity,
-    build_enrichment_fragment,
     build_model,
 )
 from pitloom.assemble.spdx3._licensing_profiles import apply_licensing_profiles
@@ -73,6 +74,7 @@ from pitloom.assemble.spdx3.provenance_acquisition import (
     acquisition_provenance,
     asked_of,
 )
+from pitloom.core.base_model_caller import with_caller_bases
 from pitloom.core.document import DocumentModel, document_uuid
 from pitloom.core.models import _clear_doc_counters, generate_spdx_id
 from pitloom.core.provenance import ProvenanceConfig
@@ -131,10 +133,13 @@ def _with_recorded_keys(
 
 
 def _prepared(doc: DocumentModel) -> DocumentModel:
-    """*doc* with canonical dependencies, its Git LFS pointers reported (once
-    per document: every surface builds through here)."""
+    """*doc* with canonical dependencies and a library caller's base models
+    settled (:func:`~pitloom.core.base_model_caller.with_caller_bases`), its
+    Git LFS pointers reported (once per document: every surface builds
+    through here)."""
     report_lfs_pointers(doc.project.files)
-    return _with_canonical_dependencies(doc)
+    models = [with_caller_bases(model) for model in doc.ai_models]
+    return _with_canonical_dependencies(dataclasses.replace(doc, ai_models=models))
 
 
 # pylint: disable-next=too-many-arguments,too-many-locals,too-many-statements
@@ -376,7 +381,7 @@ def build(
     # --- AI models (and their associated datasets) ---
     models = ModelBatches(
         doc.ai_models,
-        model_hits.ids,
+        settled_model_ids(doc.ai_models, model_hits.ids, metadata.name, doc_uuid),
         enrichment_results_by_model,
         lambda batch, hits, enrichment: add_ai_models(
             ai_models=batch,

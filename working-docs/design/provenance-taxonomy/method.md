@@ -157,7 +157,7 @@ format or product name; no basis word (`detected`, `declared`,
 | `derived` | `element-count` | count of array elements, archive members, layers or labels, each met by Pitloom's read of the part that holds them: always `measured`. A count a header states and Pitloom takes as it is is not this technique but `stated-count` (ruled 2026-12-17): a CRFsuite feature count, a GGUF array of fixed-size elements | `array_length` (an array whose elements were each met), `member_count` |
 | `derived` | `packed-version` | integer decoded as a packed version; `declared`, as it rests on the integer the file states | `semver_bit_packed` |
 | `derived` | `code-lookup` | a header code mapped to its documented meaning; `declared`, as it rests on the code the file states | `crfsuite_model_type` |
-| `derived` | `format-signature` | a file's format or container told from its signature bytes (taken for wiring step 3, not ruled; registered in PR 3.0, first used by site Y3 in PR 3.2); also a model's format (`model_format`) told by its file's bytes, or a model directory's by a marker file in it, `Location` the marker ([format-fact.md](../../implementation/model-claims-replay/format-fact.md)) | (none: Y3 writes no `Method` today) |
+| `derived` | `format-signature` | a file's format or container told from its signature bytes (taken for wiring step 3; final, owner, 2026-12-23, R-72; registered in PR 3.0, first used by site Y3 in PR 3.2); also a model's format (`model_format`) told by its file's bytes, or a model directory's by a marker file in it, `Location` the marker ([format-fact.md](../../implementation/model-claims-replay/format-fact.md)) | (none: Y3 writes no `Method` today) |
 | `derived` | `caller-frame` | the calling script found by stack inspection | `inspect_caller (tool: ..., function: ...)` |
 | `derived` | `environment-inspection` | a value read from an installed environment (ruled 2026-12-09, step 5; in place of the proposed `installed-version`; class from the step 5 claims page) | the note `Version resolved: Build-time environment (importlib.metadata)` |
 | `matched` | `installed-requirement-match` | a requirement in installed metadata matched to an installed package (RULED 2026-12-09, owner "B"; class `matched`, basis `detected`, `Tool: pipdeptree <version>`: the builder's pick, [wiring-step-5/output-change-rulings.md](wiring-step-5/output-change-rulings.md)) | (none: no edge entry before) |
@@ -171,10 +171,10 @@ format or product name; no basis word (`detected`, `declared`,
 | `synthesized` | `format-implied` | a value the format implies and the file does not state | `derived_from_format` |
 | `synthesized` | `label-summary` | a description written from a label list | `generated_from_labels` |
 | `synthesized` | `identifier-composition` | a value built from an identifier by a fixed pattern (ruled 2026-12-09, step 6 Q-a; a Hub dataset's page from its id, step 3 Q-d) | -- |
-| `synthesized` | `relation-implied` | a value set from the kind of relationship another claim states: a dataset's role taken from the base model's relation (a fine-tune's card datasets are `finetunedOn`). Final (owner, 2026-12-20; provisional from 2026-12-15, [below](#model-provenance-four-techniques-two-final)); written by `core/dataset_roles.py` since slice 6 of the replay | (none on `main`; the old stack's `dataset_role_from_base_model_relation`) |
+| `synthesized` | `relation-implied` | a value set from the kind of relationship another claim states: a dataset's role taken from the base model's relation (a fine-tune's card datasets are `finetunedOn`). Final (owner, 2026-12-20; provisional from 2026-12-15, [below](#model-provenance-four-techniques-all-final)); written by `core/dataset_roles.py` since slice 6 of the replay | (none on `main`; the old stack's `dataset_role_from_base_model_relation`) |
 | `synthesized` | `same-folder-grouping` | several model files judged to be one model (serialisations of it), because they lie in one folder whose configuration file describes a model; a listing of a model directory's files is no judgement and gets no claim. Final (2026-12-17); written since slice 3 of the replay, on a primary's entry under the key `other_serialization`, and since slice 7 on a variant's entry under `variant_of` | `extract/_model_grouping_attach.py`, `extract/_model_variants.py` |
-| `matched` | `weight-comparison` | the model, among a reference set, whose weights best match this one's, by a tool's similarity measure (a scan; a comparison with one named model is no best match); `Tool` names it. Provisional (2026-12-15); written by `enrich/provenance_kit/_enricher.py` | (none) |
-| `matched` | `architecture-comparison` | the model, among a reference set, whose stated configuration best matches this one's, by a tool's similarity measure (a scan, as above); `Tool` names it. Provisional (as `weight-comparison`); written by `enrich/provenance_kit/_enricher.py` | (none) |
+| `matched` | `weight-comparison` | the model, among a reference set, whose weights best match this one's, by a tool's similarity measure (a scan; a comparison with one named model is no best match); `Tool` names it. Final (owner, 2026-12-21); written by `enrich/provenance_kit/_enricher.py` | (none) |
+| `matched` | `architecture-comparison` | the model, among a reference set, whose stated configuration best matches this one's, by a tool's similarity measure (a scan, as above); `Tool` names it. Final (as `weight-comparison`); written by `enrich/provenance_kit/_enricher.py` | (none) |
 | `synthesized` | `stand-in-root` | a root package standing for an environment | `synthetic environment root` |
 
 Not registered: `dependency-tree` (ruled 2026-12-09 and withdrawn the same day, owner "B": no site uses it; a true resolver's tree gets a word when a site needs one; owner to confirm).
@@ -318,7 +318,7 @@ matches no licence text; a negation, or several names with no "either"
 or "or", gives no id (the outcome `inconclusive`, [reason.md](reason.md)); how the names of an
 "either ... or" sentence become one expression.
 
-## Model provenance: four techniques (two final)
+## Model provenance: four techniques (all final)
 
 Moved for size to [method-model-techniques.md](method-model-techniques.md):
 `relation-implied`, `same-folder-grouping`, `weight-comparison` and

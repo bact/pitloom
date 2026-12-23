@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-06
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -16,8 +16,8 @@ Findings from the Pitloom adoption of LicenseID, kept so they are not lost.
 - **Status:** drafted, not yet filed upstream.
 - **Where to file:** the LicenseID repository, as one issue.
 - **Who files:** the maintainer.
-- **Pitloom dependency:** Pitloom requires `licenseid>=0.10.1,<0.11`
-  ([adoption-0-10-1.md](adoption-0-10-1.md)).
+- **Pitloom dependency:** Pitloom requires `licenseid>=0.10.4,<0.11`
+  ([licence-families-built.md](licence-families-built.md)).
 
 ## Index of findings
 

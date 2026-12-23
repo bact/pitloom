@@ -255,14 +255,27 @@ def test_a_failed_fetch_is_one_coded_warning(
     assert "\n" not in line and "\x1b" not in line
 
 
-def test_a_length_no_number_holds_is_not_a_declared_length(
-    host: FakePypi, caplog: pytest.LogCaptureFixture
+@pytest.mark.parametrize("digits", [21, 4300])
+def test_a_length_past_any_file_is_not_a_declared_length(
+    host: FakePypi, digits: int, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """Python refuses to read a text of 4,301 digits as a number."""
-    nines = (("Content-Length", "9" * 5000),)
+    nines = (("Content-Length", "9" * digits),)
     host.routes[_PATH] = Route(body=_TEXT, headers=nines, length=-1)
     assert _fetch() == AuthorsText(_TEXT)
     assert not _said(caplog)
+
+
+def test_a_length_python_refuses_to_read_is_no_crash(
+    host: FakePypi, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Python refuses to read a text of 4,301 digits as a number. Its HTTP
+    client ignores such a length or, from some 3.14 release, fails on it:
+    the text is read, or the failure is said once."""
+    nines = (("Content-Length", "9" * 5000),)
+    host.routes[_PATH] = Route(body=_TEXT, headers=nines, length=-1)
+    found, codes = _fetch(), [code for code, _ in _said(caplog)]
+    failed = AuthorsText(None, failure=cm.REASON_DOWNLOAD_NETWORK_FAILED)
+    assert (found, codes) in [(AuthorsText(_TEXT), []), (failed, [_FAILED])]
 
 
 def test_a_declared_length_never_sets_what_is_read(host: FakePypi) -> None:
@@ -286,16 +299,17 @@ def test_a_dependency_asks_and_warns_once(
     """The whole route: a refused redirect composes the sentence, records a
     ``refused`` outcome and guesses the content type by extension; a second
     dependency of the same repository asks and says nothing more."""
-    host.routes["/o/r/-/raw/HEAD/AUTHORS.md"] = redirect("/users/sign_in")
+    host.routes["/o/r/-/raw/HEAD/AUTHORS.txt"] = redirect("/users/sign_in")
     repo = "http://gitlab.com/o/r.git"
     found = [
-        resolve_remote_authors_file(repo, "AUTHORS.md", False, "auto") for _ in range(2)
+        resolve_remote_authors_file(repo, "AUTHORS.txt", False, "auto")
+        for _ in range(2)
     ][-1]
-    page = "http://gitlab.com/o/r/-/blob/HEAD/AUTHORS.md"
+    page = "http://gitlab.com/o/r/-/blob/HEAD/AUTHORS.txt"
     refused = cm.REASON_ADDRESS_REFUSED
-    assert found == AuthorsFile(page, "text/markdown", None, False, refused)
+    assert found == AuthorsFile(page, "text/plain", None, False, refused)
     assert len(host.seen) == len(_said(caplog)) == 1
-    outcome = attribution(repo, "AUTHORS.md", found).outcome
+    outcome = attribution(repo, "AUTHORS.txt", found).outcome
     assert outcome is not None and not cm.outcome_problems(outcome)
     assert (outcome.outcome, outcome.reason) == (cm.OUTCOME_REFUSED, refused)
 

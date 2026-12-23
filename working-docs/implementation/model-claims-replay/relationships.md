@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-15
-Last-Modified: 2026-12-18
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -48,7 +48,7 @@ key that names what the relationship says.**
   not chosen.
 - The one place `emit_provenance` is called with a Relationship as its
   subject is a licence relationship whose value was normalised
-  (`assemble/spdx3/deps_license.py`, `_build_license_relationship`,
+  (`assemble/spdx3/_license_relationship.py`, `build_license_relationship`,
   field `license`, still in the old form until step 7). So an entry on a
   Relationship can be written; no claim in the claim form is.
 

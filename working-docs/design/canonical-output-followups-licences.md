@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-30
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -220,7 +220,7 @@ origin; KB is [known-bugs.md](known-bugs.md).
 - **Why it matters:** the concluded licence can change with an upgrade and
   no input change: a release can rank a near-variant beside the
   verbatim licence, or stop doing so. Pitloom pins
-  `licenseid>=0.10.1,<0.11` (a floor and the next minor);
+  `licenseid>=0.10.4,<0.11` (a floor and the next minor);
   Python version effects on scores are not measured.
 - **Options:** state determinism per (Pitloom, LicenseID) versions, as
   provenance records (`Tool: licenseid==<v>`); run the corpus

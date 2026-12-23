@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-22
-Last-Modified: 2026-12-22
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -72,6 +72,7 @@ Surrounding white space is ignored in every row.
 | e-mail | `UNKNOWN` | exact, upper case |
 | URL (project or dependency) | `UNKNOWN` | exact, upper case |
 | project version | `UNKNOWN` | exact, upper case |
+| description (compared between `setup.py` and `setup.cfg` only) | `UNKNOWN` | exact, upper case |
 | dependency pin (`===`) | `UNKNOWN` | any |
 | dataset text field (card, Croissant) | `unknown`, `noassertion`, `n/a` | any |
 
@@ -126,7 +127,8 @@ filled by a later reference that states the field.
 A conflict needs two sources that Pitloom compares. For project, dependency,
 dataset and lock file metadata, these are:
 
-- `setup.py` against `setup.cfg`: name, version and licence;
+- `setup.py` against `setup.cfg`: name, version, licence, description,
+  `author`, `author_email` and the `Homepage` and `Source` URLs;
 - declared metadata against an installed `.egg-info` or `.dist-info`: version
   and licence;
 - the project's stated licence against the licence Pitloom detects in its
@@ -196,10 +198,11 @@ An exact pin whose environment marker is false in the Python interpreter
 Pitloom runs in (`six==1.10; python_version < "3"`) does not apply here, so
 the lock's version is used, with one `INFO:`
 (`dependency-pin-conflict/marker`) and no conflict. When another pin of the
-package does apply here and differs from the lock, that pin stands, and the
-package is listed once, at its version. With no locked version the pin is
-kept as declared, and so is one whose marker cannot be decided (it names an
-extra). The SBOM of such a project can therefore differ between two Python
+package certainly applies here and differs from the lock, that pin stands, and
+this requirement joins its package. A range of the package still takes the
+lock's version, a package of its own. With no locked version the pin is kept
+as declared, and so is one whose marker cannot be decided (it names an extra);
+an extra's pin takes no other requirement with it. The SBOM of such a project can therefore differ between two Python
 versions or platforms.
 
 ### How real values are compared
@@ -209,6 +212,9 @@ versions or platforms.
 | project name | not the same PEP 503 name (`Demo_x` and `demo-x` agree) |
 | project version | not the same PEP 440 release (`1.0` and `1.0.0` agree) |
 | licence | not the same licence once both are read (`mit`, `MIT` and `MIT License` agree) |
+| description | not the same words in the same order; white space is ignored |
+| `author`, `author_email` | not the same set of names and addresses (letter case counts), unless the two files' options together name what `setup.cfg` names alone |
+| project URL | not the same text once stripped, under one label |
 | exact dependency pin | the locked version is not allowed by the pin |
 | dependency range | the locked version does not satisfy it |
 | lock file entries | not the same PEP 440 release |
@@ -216,14 +222,24 @@ versions or platforms.
 | dataset licence | not the same licence once both are read (`mit` and `MIT` agree) |
 | other dataset field | the two texts are not identical (`Alice` and `alice` differ) |
 
+Between `setup.py` and `setup.cfg`, a `file:` description of `setup.cfg` is
+not compared, as Pitloom does not read the file. Only the `Homepage` and
+`Source` URLs, which the package holds, are compared, under the same label
+spelling; the record's field is `project_url.Homepage` or
+`project_url.Source`. A record holds each option's text, which can name no
+author the SBOM holds (an invalid address). `embed-wheel --project-dir` takes only the authors
+from the project, so only the `authors` record reaches its SBOM, though the
+warnings for the project's other fields are printed too.
+
 ### What is kept and said
 
 | Comparison | Kept | Said |
 | --- | --- | --- |
-| `setup.py`, `setup.cfg` | `setup.py`'s; for a licence, a `license` field beats a classifier | a conflict annotation and one `WARNING:` (`metadata-conflict`) |
+| `setup.py`, `setup.cfg` | `setup.py`'s; for a licence, a `license` field beats a classifier; for a URL label, the one the merged table holds | a conflict annotation and one `WARNING:` (`metadata-conflict`) |
 | declared, installed | the declared value | the same |
-| stated licence, detected licence | both: `hasDeclaredLicense` and `hasConcludedLicense` | a conflict annotation |
-| dependency's free-text licence, different licence in its files | both, each `hasDeclaredLicense` | a conflict annotation |
+| a family of licences (`BSD License`), a licence of it, from two sources of a project or a dataset | the licence of the family | one `INFO:` (`license-ambiguous/family`) |
+| stated licence, detected licence | both: `hasDeclaredLicense` and `hasConcludedLicense` | a conflict annotation; none when the stated one names only the family of the other |
+| dependency's free-text licence, different licence in its files | both, each `hasDeclaredLicense` | the same; with only the family stated, the files' is also `hasConcludedLicense` |
 | exact pin, lock | the declared pin | a conflict annotation and one `WARNING:` (`dependency-pin-conflict`) |
 | range, lock | the locked version | the same |
 | exact pin whose marker is false here, lock | the locked version | one `INFO:` (`dependency-pin-conflict/marker`) |

@@ -229,7 +229,8 @@ two places:
   exactly (e.g. `requests==2.31.0`) and the lock file separately
   resolved it to a version that doesn't normalise the same way (e.g.
   `2.31.1`), Pitloom logs a `WARNING:` but keeps the *declared* pin.
-  Only [a pin for another environment](stated-values.md#a-pin-for-another-environment) gives way. A pin to the placeholder `UNKNOWN`
+  [A pin for another environment](stated-values.md#a-pin-for-another-environment)
+  gives way. A pin to the placeholder `UNKNOWN`
   (`six===UNKNOWN`, or `six===unknown`: `===` ignores letter case) is no
   version and never conflicts. Every placeholder clause is dropped,
   wherever it stands in the requirement, when a lock gives a real
@@ -246,9 +247,10 @@ two places:
   - a lone `six===UNKNOWN` with no lock stands as declared, silently,
     unless another string pins `six` (`six==1`): it joins that package.
 
-  Each drop (a joined lone pin too) is said once per package by an
+  Each drop (a joined pin too) is said once per package by an
   `INFO:` (`dependency-pin-conflict/placeholder`), except where the
-  range's `WARNING:` says the placeholder pin gave way. The mirror holds too: a locked
+  range's `WARNING:` says so, or the pin beside it is for
+  another environment. The mirror holds too: a locked
   `six===UNKNOWN` (in `requirements.txt` or `Pipfile.lock`, any letter
   case) is no locked version. It is dropped, with one `INFO:` per
   package (the same code), so a real pin for `six` in the same file
@@ -257,7 +259,7 @@ two places:
   did not name `six`. `pylock.toml`, `uv.lock`, `poetry.lock` and
   `pdm.lock` hold a PEP 440 version, so `UNKNOWN` there is a malformed
   entry: skipped with a `WARNING:` (`lock-entry-malformed`), with the
-  same result. Either direction, a genuine disagreement also
+  same result. A genuine disagreement also
   adds a `conflict` Annotation (`field: "dependency_version"`) to the
   generated SBOM, not just a stderr `WARNING:` -- see [Metadata
   provenance](metadata-provenance.md#how-a-dependency-version-source-is-chosen).

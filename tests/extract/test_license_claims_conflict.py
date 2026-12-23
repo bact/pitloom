@@ -22,6 +22,7 @@ from pitloom.core.claim import (
     COEXISTING,
     COMPATIBLE,
     CONCLUDED_LICENSE_SLOT,
+    CONCLUSION_NARROWED,
     CONCLUSION_SOLE_STATEMENT,
     CONCLUSION_STATED_TIE,
     CONCLUSION_STATEMENTS_AGREE,
@@ -90,7 +91,8 @@ def _value(text: str, label: str) -> LicenseStatement:
     return found
 
 
-BSD_NAME = _value("BSD License", "License")
+UNREAD_NAME = _value("Public Domain", "License")
+BSD_FAMILY = _value("BSD License", "License")
 
 
 def records(*statements: LicenseStatement, **kwargs: Any) -> ClaimRecords:
@@ -199,14 +201,14 @@ def test_an_unknown_relation_is_not_graded() -> None:
 
 
 def test_a_value_that_names_no_licence_is_passed_over_as_not_comparable() -> None:
-    found = records(BSD_NAME, stated("BSD-3-Clause"), element="e")
+    found = records(UNREAD_NAME, stated("BSD-3-Clause"), element="e")
     record = found.conflict
     assert record is not None
     assert [
         (c.value, c.status, c.slot, c.rule, c.reason, c.note) for c in record.candidates
     ] == [
         ("BSD-3-Clause", COEXISTING, DECLARED_LICENSE_SLOT, None, None, None),
-        ("BSD License", PASSED_OVER, None, RULE_NOT_COMPARABLE, None, None),
+        ("Public Domain", PASSED_OVER, None, RULE_NOT_COMPARABLE, None, None),
         ("BSD-3-Clause", SELECTED, CONCLUDED_LICENSE_SLOT, None, None, None),
     ]
     # The rule is the candidate's, not a slot's.
@@ -217,8 +219,32 @@ def test_a_value_that_names_no_licence_is_passed_over_as_not_comparable() -> Non
     ]
 
 
+def test_a_family_beside_its_member_is_a_claim_and_no_conflict() -> None:
+    """The family is declared as stated, the member concluded as
+    ``narrowed``: nothing is passed over, so there is no record."""
+    found = records(BSD_FAMILY, stated("BSD-3-Clause"))
+    assert found.conflict is None
+    assert found.outcomes == ()
+    assert [(c.value, c.asserter, c.rule) for c in found.claims] == [
+        ("BSD License", ORIGINATOR, None),
+        ("BSD-3-Clause", ORIGINATOR, None),
+        ("BSD-3-Clause", SBOM_TOOL, CONCLUSION_NARROWED),
+    ]
+
+
+def test_a_licence_outside_the_family_is_a_conflict() -> None:
+    record = records(BSD_FAMILY, stated("MIT")).conflict
+    assert record is not None
+    assert [(c.value, c.status, c.rule) for c in record.candidates] == [
+        ("BSD License", COEXISTING, None),
+        ("MIT", COEXISTING, None),
+    ]
+    assert record.grades == (Grade((0, 1), COMPATIBLE),)
+    assert record.no_conclusion == NO_CONCLUSION_DIFFERS
+
+
 def test_a_value_left_out_alone_makes_no_record() -> None:
-    found = records(BSD_NAME)
+    found = records(UNREAD_NAME)
     assert (found.claims, found.conflict) == ((), None)
     assert found.outcomes[0].reason == NO_CLAIM_NAMES_NO_LICENSE
 
@@ -238,7 +264,7 @@ def test_a_value_left_out_with_no_text_kept_is_reported() -> None:
     ("statement", "left_out"),
     [
         (made(typed.NO_MATCH, "README", label="License"), ("License",)),
-        (_value("BSD License", "Other"), ("License",)),
+        (_value("Public Domain", "Other"), ("License",)),
     ],
     ids=["a-file-of-the-label", "label-not-left-out"],
 )
@@ -319,13 +345,13 @@ def test_a_tie_a_stated_id_settles_lists_the_tied_licence_that_lost() -> None:
     stated id settles on is concluded, so only the other is passed over
     (ruled 2026-12-08); the candidates passed over keep the statements'
     order."""
-    found = records(stated("MIT"), TIE, BSD_NAME)
+    found = records(stated("MIT"), TIE, UNREAD_NAME)
     record = found.conflict
     assert record is not None
     assert [(c.value, c.status, c.rule, c.reason) for c in record.candidates] == [
         ("MIT", COEXISTING, None, None),
         ("JSON", PASSED_OVER, None, NO_CLAIM_TIE_UNBROKEN),
-        ("BSD License", PASSED_OVER, RULE_NOT_COMPARABLE, None),
+        ("Public Domain", PASSED_OVER, RULE_NOT_COMPARABLE, None),
         ("MIT", SELECTED, None, None),
     ]
     assert record.rules == ((CONCLUDED_LICENSE_SLOT, CONCLUSION_STATED_TIE),)
@@ -360,7 +386,7 @@ def test_a_near_miss_beside_a_concluded_licence_is_passed_over() -> None:
 
 
 def test_a_rule_with_no_constant_is_reported_and_not_written() -> None:
-    statements = [BSD_NAME, stated("MIT")]
+    statements = [UNREAD_NAME, stated("MIT")]
     conclusion = Conclusion("MIT", "made-up", left_out=("License",))
     found = conclusion_claims(statements, conclusion, tool=TOOL)
     assert found.claims[-1].rule is None

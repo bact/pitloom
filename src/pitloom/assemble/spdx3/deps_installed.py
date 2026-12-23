@@ -15,7 +15,7 @@ import logging
 import re
 from importlib.metadata import PackageNotFoundError, distribution
 from importlib.metadata import version as get_package_version
-from typing import TYPE_CHECKING, Final, Literal
+from typing import Final, Literal
 
 from packaging.requirements import InvalidRequirement
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -65,10 +65,6 @@ from pitloom.messages.dependencies import (
     REQUIREMENT_INVALID,
     say_declared_placeholder,
 )
-
-if TYPE_CHECKING:
-    pass
-
 
 #: Where a dependency's version came from (:func:`_resolve_version`): an
 #: exact pin of its requirement, the project's lock, or the environment

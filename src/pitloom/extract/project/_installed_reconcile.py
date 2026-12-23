@@ -36,6 +36,7 @@ from pitloom.extract.project._field_agreement import (
     gives_way,
     stated,
 )
+from pitloom.extract.project._licence_family import settle_family
 from pitloom.messages import emit
 from pitloom.messages.metadata import (
     INSTALLED_LINE,
@@ -115,7 +116,9 @@ def _reconcile_conflict_checked_field(
     no placeholder
     (:func:`~pitloom.extract.project._field_agreement.gives_way`; a
     placeholder version is held as no value, so only a licence meets
-    this); an installed placeholder gives way to static's value. Two
+    this); an installed placeholder gives way to static's value. A licence
+    that names only a family gives way to the other side's licence of it
+    (:func:`~pitloom.extract.project._licence_family.settle_family`). Two
     stated values that do not agree
     (:func:`~pitloom.extract.project._field_agreement.disagree`, which
     never counts a placeholder) are a conflict, static kept."""
@@ -131,6 +134,14 @@ def _reconcile_conflict_checked_field(
     ):
         _take_installed(merged, installed, field_name, provenance_key)
         return
+    sides = (
+        ConflictSide(static_side.value, static.provenance[provenance_key]),
+        ConflictSide(installed_side.value, installed.provenance[provenance_key]),
+    )
+    if field_name == "license_name" and settle_family(
+        merged, sides, str(project_dir), quiet=quiet
+    ):
+        return
     if not disagree(field_name, static_side.value, installed_side.value):
         return
 
@@ -142,11 +153,7 @@ def _reconcile_conflict_checked_field(
     add_conflict(
         merged,
         provenance_key,
-        source_order_conflict(
-            provenance_key,
-            ConflictSide(static_side.value, static.provenance[provenance_key]),
-            ConflictSide(installed_side.value, installed.provenance[provenance_key]),
-        ),
+        source_order_conflict(provenance_key, *sides),
     )
     if not quiet:
         emit(

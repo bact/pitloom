@@ -215,7 +215,7 @@ def _key(legacy: str, *new: str, note: str = "") -> LegacyMapping:
     )
 
 
-#: The 15 segment keys of today (the 11 of ``PROVENANCE_SEGMENT_KEYS``,
+#: The 16 segment keys of today (the 12 of ``PROVENANCE_SEGMENT_KEYS``,
 #: ``Source``, ``Evidence``, ``Reason`` and the numbered family) and the
 #: new keys each becomes (renames-and-migration.md, "Keys").
 LEGACY_KEYS: Final[tuple[LegacyMapping, ...]] = (
@@ -227,6 +227,7 @@ LEGACY_KEYS: Final[tuple[LegacyMapping, ...]] = (
     _key("Evidence", "Basis"),
     _key("Reason", "Reason", note="Note when free text (skills)"),
     _key("Normalized-From", "Written"),
+    _key("Narrowed-From", "Rule", note="narrowed, of the conclusion's claim"),
     _key("Deprecated-License-Id", "Superseded"),
     _key("Package", "Package"),
     _key("Note", "Note"),

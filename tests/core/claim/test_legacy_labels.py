@@ -184,11 +184,11 @@ def test_label_kinds_follow_source_md(legacy: str, kind: str) -> None:
 
 
 def test_keys_cover_every_segment_key() -> None:
-    """The keys of the code are the 15 rows: the 11 segment keys, Source,
+    """The keys of the code are the 16 rows: the 12 segment keys, Source,
     Evidence, Reason, and the numbered family."""
     mapped = {row.legacy for row in LEGACY_KEYS}
     assert PROVENANCE_SEGMENT_KEYS | {"Source", "Evidence", "Reason"} <= mapped
-    assert len(LEGACY_KEYS) == 15
+    assert len(LEGACY_KEYS) == 16
     assert mapped - PROVENANCE_SEGMENT_KEYS - {"Source", "Evidence", "Reason"} == {
         "Resolution-<n> / Expansion-<n>"
     }
@@ -200,6 +200,7 @@ def test_keys_cover_every_segment_key() -> None:
         ("Field", ("Location",)),
         ("File", ("Container",)),
         ("Normalized-From", ("Written",)),
+        ("Narrowed-From", ("Rule",)),
         ("Deprecated-License-Id", ("Superseded",)),
         ("Method", ("Method", "Technique")),
         ("Role", ("Asserter", "Basis")),

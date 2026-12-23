@@ -110,7 +110,7 @@ def test_a_fields_statement_reads_a_location_list() -> None:
 
 
 def test_the_format_signature_technique() -> None:
-    """Registered, ``derived``, with no old word (taken, not ruled)."""
+    """Registered, ``derived``, with no old word (final)."""
     entry = cm.TECHNIQUES_BY_NAME[cm.TECHNIQUE_FORMAT_SIGNATURE]
     assert (entry.method_class, entry.was) == ("derived", ())
     claim = cm.Claim(

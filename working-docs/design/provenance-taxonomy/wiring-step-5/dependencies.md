@@ -109,9 +109,8 @@ The questions as they were put:
   entries list their routes and what Pitloom did on each; this route is
   none of them. Options: a new line in the `download-*` family; add
   this route to the existing entries; stay silent.
-- (e) A fact: `access-denied` is marked provisional in
-  `core/claim/_vocab.py`, and this is the second route that writes it
-  (after the Hub route).
+- (e) A fact: `access-denied` (final, owner, 2026-12-23) has this as the
+  second route that writes it (after the Hub route).
 
 **Not built, OPEN (owner): the run-record default `attribution_text`**
 (`sbom-tool`, `synthesized`, `template-composition`, `inferred`). The
