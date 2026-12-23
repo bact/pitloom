@@ -178,6 +178,7 @@ MARKERS: dict[str, tuple[str, ...]] = {
         "an empty repository (no commits)",
         "; nothing fetched",
     ),
+    "git-swhid-unusable": ("which a SWHID cannot hold",),
     "git-url-invalid": (
         "only http and https URLs are fetched",
         "the URL names no host",

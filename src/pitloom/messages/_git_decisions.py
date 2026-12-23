@@ -6,8 +6,9 @@
 """What a Git URL fetch decided and went on from, each said after
 :data:`~pitloom.messages.GIT_FRAME` (``Git source: ``):
 ``git-redirect-unusable`` (the URL could not be checked for a redirect),
-``git-filter-unusable`` (the server refused the blob filter) and
-``git-link-unsafe`` (symbolic links removed from the checkout).
+``git-filter-unusable`` (the server refused the blob filter),
+``git-link-unsafe`` (symbolic links removed from the checkout) and
+``git-swhid-unusable`` (a SHA-256 commit id).
 
 See also: :mod:`pitloom.messages._git` (what stops a fetch) and
 :mod:`pitloom.extract.remote.git` (the fetch).
@@ -93,4 +94,32 @@ GIT_LINK_UNSAFE: Final = Message(
     since=_SINCE,
 )
 
-ENTRIES: Final = (GIT_REDIRECT_UNUSABLE, GIT_FILTER_UNUSABLE, GIT_LINK_UNSAFE)
+#: A commit id no SWHID can hold.
+GIT_SWHID_UNUSABLE: Final = Message(
+    code="git-swhid-unusable",
+    condition="unusable",
+    lines=(
+        Line(
+            level="INFO",
+            template="URL=%(url)s: the commit id is SHA-256, which a SWHID "
+            "cannot hold; the commit is stated in the download location only",
+        ),
+    ),
+    summary="The repository uses SHA-256 commit ids. A SWHID names a commit "
+    "by its SHA-1 id, so the commit read has none.",
+    did="Wrote no swhid external identifier; the download location holds the "
+    "repository and the full commit id.",
+    effect="none",
+    actor="none",
+    advice="nothing to do: the commit is in the download location of the "
+    "element the SBOM describes.",
+    subject_key="URL",
+    since="0.26.0",
+)
+
+ENTRIES: Final = (
+    GIT_REDIRECT_UNUSABLE,
+    GIT_FILTER_UNUSABLE,
+    GIT_LINK_UNSAFE,
+    GIT_SWHID_UNUSABLE,
+)

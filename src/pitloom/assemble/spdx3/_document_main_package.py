@@ -21,6 +21,7 @@ from pitloom.assemble.spdx3.creation_info import (
     parse_iso_datetime,
     to_spdx3_datetime,
 )
+from pitloom.assemble.spdx3.provenance_git import add_git_state
 from pitloom.core.document import DocumentModel
 from pitloom.core.models import build_pypi_purl, generate_spdx_id
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
@@ -177,6 +178,8 @@ def build_main_package(
         # A downloaded archive: the exact file fetched is what the package
         # describes, not the project's own statement of where its source is.
         main_package.software_downloadLocation = doc.acquisition.file_url
+    elif doc.git_state is not None:
+        add_git_state(main_package, doc.git_state)
     elif download_label is not None:
         main_package.software_downloadLocation = metadata.urls[download_label]
     home_page = _stated_url(metadata.urls, HOME_PAGE_LABEL)

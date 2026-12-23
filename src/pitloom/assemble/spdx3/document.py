@@ -73,6 +73,7 @@ from pitloom.assemble.spdx3.provenance_acquisition import (
     acquisition_provenance,
     asked_of,
 )
+from pitloom.assemble.spdx3.provenance_git import asked_of_git, git_provenance
 from pitloom.core.document import DocumentModel, document_uuid
 from pitloom.core.models import _clear_doc_counters, generate_spdx_id
 from pitloom.core.provenance import ProvenanceConfig
@@ -407,15 +408,21 @@ def build(
         offline=offline,
     )
 
-    # --- How a downloaded archive was obtained: after every other element,
+    # --- How a downloaded archive or checkout was obtained: after every other element,
     # so the record shifts no other id and a local file's SBOM is the same
     # but for it ---
     asked: dict[str, str] | None = None
+    obtained: dict[str, str] = {}
     if doc.acquisition is not None:
         asked = asked_of(doc.acquisition)
+        obtained = acquisition_provenance(doc.acquisition)
+    elif doc.git_state is not None:
+        asked = asked_of_git(doc.git_state)
+        obtained = git_provenance(doc.git_state)
+    if obtained:
         emit_provenance(
             subject=main_package,
-            provenance=acquisition_provenance(doc.acquisition),
+            provenance=obtained,
             creation_info=spdx_ci,
             doc_name=metadata.name,
             doc_uuid=doc_uuid,

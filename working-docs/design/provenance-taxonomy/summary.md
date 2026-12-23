@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -103,7 +103,7 @@ review of that commit:
 | Model readers (3) | typed claims (#699, #706); output in the claim form (#717); the type only when observed (#726); limits and failures (#728) | - |
 | Project metadata (4) | output in the claim form (#691, #707) | - |
 | Dependencies (5) | typed claims (#693); output in the claim form, in part (#721) | the rest of 5.2; the attribution-text follow-up built in part (#739): the fetched claim and the failed outcome; the run-record default is OPEN, see [dependencies.md](wiring-step-5/dependencies.md#the-attribution-text-follow-up) |
-| Remote routes (6) | typed claims (#701); the sweep's offline drivers (#724); output in the claim form, in part (#715) | 6.3 (a Git address's commit and ref) |
+| Remote routes (6) | typed claims (#701); the sweep's offline drivers (#724); output in the claim form, in part (#715); 6.3, a Git address's commit and ref | the rows left in [deferred-state.md](wiring-step-6/deferred-state.md) |
 | Licences (7) | typed modules (#676 to #678); the output-neutral half (#709, #719) but for what [typed-claims-rest-built.md](wiring-step-7/typed-claims-rest-built.md#not-built) lists: W14, W18, W19 not typed; W12, W15 to W17 left to steps 3 and 6 (`classifier_provenance` stays for W12) | 7.2, 7.3 (the output) |
 | Conflict, other records (8) | `conflict/1` escape (#702); `unification/2` (#703); typed `conflict/2`: printer, parser, checks, not written (#714); typed records held for a project's name and version (8.1a, #725) and a dependency's version (8.1b, #731), output-neutral; a project version `UNKNOWN` never written (Q15, #732) | `conflict/2` in SBOMs (8.2a-c); step 8 Q13 |
 | Final switch, release 0.26.0 (9) | three renames (#712); old-form report (#716); schema and term-page generator (#723) | the rest of step 9; Q1 to Q19 ruled (Q19: 2026-12-21) |

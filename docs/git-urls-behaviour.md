@@ -167,6 +167,50 @@ every message the Git route prints.
   local one, and written to the current directory. `-o -` writes the SBOM to
   stdout.
 
+## The commit in the SBOM
+
+The commit that was read is on the element the SBOM describes (the project's
+`software_Package`, or the `ai_AIPackage` of a model file), in two places:
+
+```text
+software_downloadLocation: git+https://gitlab.example.org/g/p@<commit>#subdirectory=<folder>
+externalIdentifier, type swhid: swh:1:rev:<commit>;origin=https://gitlab.example.org/g/p
+```
+
+- The repository is the one cloned, so the address a redirect led to
+  (often with `.git` added). It is written without user information, query and
+  fragment, and a part that has the shape of a known access token is masked
+  (`ghp_***`), whatever the credential mode.
+- `#subdirectory=` is there when a folder was read, percent-encoded. SPDX 3
+  fixes no syntax for such a location; this is the one `pip` and Package URL use. A model
+  file's own name is not in it.
+- The download location is this one even when the project's metadata names a
+  `Source` or `Homepage` URL.
+- A repository whose commit ids are SHA-256 gets no `swhid`, which holds SHA-1
+  ids only; an `INFO:` says so
+  ([`git-swhid-unusable`](message-codes-git.md#git-swhid-unusable)).
+
+Each value has a [claim](metadata-provenance.md#content-facts-the-claim-form)
+that says which branch or tag it was asked for by:
+
+```text
+download_location: Source: https://gitlab.example.org/g/p | Kind: repository | Location: refs/tags/v1.2 | Asserter: originator | Basis: declared
+swhid: Source: https://gitlab.example.org/g/p | Kind: repository | Location: refs/tags/v1.2 | Asserter: originator | Basis: declared
+```
+
+`Rule: default-branch` stands in for the location when the URL named no branch,
+tag or commit; a URL that named the commit has neither. Like every plain
+statement of a manifest, card or repository, both claims are written only with
+`detail = "full"`, in the Annotation: the default detail and the comment form
+hold the two values without them.
+
+When the server moved the repository (more than `http` to `https`, or a
+trailing `/` or `.git`), an Azure DevOps `version` named no branch, tag or
+commit, or the URL gave the id of an annotated tag (git reads the commit it
+marks), the run record keeps the address asked for
+([`asked`](metadata-provenance-run-record.md)), again without credentials,
+query and fragment.
+
 ## Messages
 
 Every URL that is changed, refused or not followed is said, never silently:
@@ -180,6 +224,7 @@ Every URL that is changed, refused or not followed is said, never silently:
 | `INFO:` | `Git source: URL=<url>: '<path>' is a file, not a directory; read as the file named [target-ambiguous/git-page]` | a folder page whose path is a file: the file is read as the one the URL named (a model file, or else its folder) |
 | `INFO:` | `Git source: URL=<url>: the query and fragment have no effect; cut [query-no-effect]` | the URL held a query or fragment that names no ref |
 | `INFO:` | `Git source: URL=<url>: the version names no branch, tag or commit; the default branch is read [query-no-effect]` | a page URL's version query (Azure DevOps) names none |
+| `INFO:` | `Git source: URL=<url>: the commit id is SHA-256, which a SWHID cannot hold; the commit is stated in the download location only [git-swhid-unusable]` | the repository's commit ids are SHA-256 |
 | `INFO:` | `FILE=<file>: not an AI model file; reading its directory` | the file URL named a file whose name no model has, and that is not a model or is missing (`loom generate`) |
 | `INFO:` | `FILE=<file>: no Python project; reading this AI model file` | `loom generate` on a folder with no project and one model |
 | `INFO:` | `FILE=<file>: the one AI model file; reading it` | `loom model` on a folder with one model |

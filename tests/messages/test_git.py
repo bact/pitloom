@@ -89,7 +89,7 @@ _ENTRIES = [
     (
         GIT_URL_INVALID,
         ("git-url-invalid", "invalid", "not-written", "user"),
-        _shapes(*[("ERROR", "url")] * 6),
+        _shapes(*[("ERROR", "url")] * 7, ("ERROR", "url limit")),
     ),
     (
         GIT_REF_NOT_FOUND,

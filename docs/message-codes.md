@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-30
-Last-Modified: 2026-11-15
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -45,7 +45,7 @@ the table of prefixes.
 - [Dependencies](message-codes-dependencies.md): 8 codes
 - [PyPI](message-codes-pypi.md): 13 codes
 - [Network](message-codes-network.md): 14 codes
-- [Git URLs](message-codes-git.md): 8 codes
+- [Git URLs](message-codes-git.md): 9 codes
 - [URL credentials](message-codes-url-credentials.md): 9 codes
 - [ID registry](message-codes-id-registry.md): 5 codes
 - [ID registry ids and keys](message-codes-id-registry-ids.md): 16 codes
@@ -143,6 +143,7 @@ the table of prefixes.
 | [`git-ref-not-found`](message-codes-git.md#git-ref-not-found) | ERROR | 0.25.0 |
 | [`git-repository-unusable`](message-codes-git.md#git-repository-unusable) | ERROR | 0.25.0 |
 | [`git-repository-unusable/empty`](message-codes-git.md#git-repository-unusableempty) | ERROR | 0.25.0 |
+| [`git-swhid-unusable`](message-codes-git.md#git-swhid-unusable) | INFO | 0.26.0 |
 | [`git-url-invalid`](message-codes-git.md#git-url-invalid) | ERROR | 0.25.0 |
 | [`hf-url-invalid`](message-codes-targets.md#hf-url-invalid) | ERROR | 0.25.0 |
 | [`hook-no-effect`](message-codes-build.md#hook-no-effect) | INFO | 0.25.0 |

@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-16
-Last-Modified: 2026-12-22
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -475,8 +475,9 @@ credentials out of URLs:
   masked either.
 - A Git URL's query and fragment are dropped before the clone URL is built, so
   a `?token=` value never reaches `git`'s command line or the clone's
-  `.git/config`; the URL as given is still checked in the SBOM. User
-  information (`https://user:token@host`) is kept off them too.
+  `.git/config`. User information (`https://user:token@host`) is kept off them
+  too. Neither is in the repository URL the SBOM writes, where a token's shape
+  is masked.
 
 Pitloom is not a secret scanner. A credential that no rule here matches, or
 that stands in prose, is written to the SBOM as it is in the source.

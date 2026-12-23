@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -46,7 +46,7 @@ fixed mapping:
 
 | Property | URL label |
 | --- | --- |
-| `software_downloadLocation` | `Source`, else `Homepage` |
+| `software_downloadLocation` | `Source`, else `Homepage`; from a [Git URL](git-urls-behaviour.md#the-commit-in-the-sbom), the repository and commit read |
 | `software_homePage` | `Homepage` |
 
 Labels are matched by their exact spelling. So `project_url.Source` stands
