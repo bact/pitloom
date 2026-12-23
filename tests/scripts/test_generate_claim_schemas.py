@@ -286,10 +286,10 @@ def test_the_closed_lists_of_a_schema_are_the_registries() -> None:
 def test_an_outcome_with_or_without_a_reason_has_an_optional_reason(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    records = cs.part("records")
-    assert ")?" not in records.outcome_pattern().split("Outcome: ")[1].split("Note")[0]
+    outcome = cs.part("outcome")
+    assert ")?" not in outcome.outcome_pattern().split("Outcome: ")[1].split("Note")[0]
     monkeypatch.setattr(cm, "outcome_problems", lambda outcome: ())
-    pattern = records.outcome_pattern()
+    pattern = outcome.outcome_pattern()
     assert f"(?:{'|'.join(cm.OUTCOMES)})(?: \\| Reason: (?:" in pattern
     assert pattern.split("Outcome: ")[1].split("Note")[0].count(")?") == 1
 

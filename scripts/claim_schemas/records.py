@@ -12,7 +12,8 @@ so a key the code adds or renames stops the generator until it is given
 a type. The unification and the enrichment record have no key set in the
 code: their keys are listed here, and a test holds them to their writers.
 
-See also: :mod:`scripts.claim_schemas.claim` (a claim record) and
+See also: :mod:`scripts.claim_schemas.claim` (a claim record),
+:mod:`scripts.claim_schemas.outcome` (a source outcome) and
 ``tests/scripts/test_claim_schemas_records.py``.
 """
 
@@ -51,6 +52,7 @@ from scripts.claim_schemas.claim import (
     facet_rules,
     rule_words,
 )
+from scripts.claim_schemas.outcome import source_outcome
 from scripts.claim_schemas.parts import (
     DRAFT,
     NOTE,
@@ -67,7 +69,7 @@ from scripts.claim_schemas.parts import (
     words,
 )
 
-__all__ = ["SOURCE_OUTCOME_FILE", "outcome_pattern", "record_rules", "schemas"]
+__all__ = ["SOURCE_OUTCOME_FILE", "record_rules", "schemas"]
 
 #: The file of the schema of a source outcome, which has no marker.
 SOURCE_OUTCOME_FILE: Final = "source-outcome.schema.json"
@@ -75,10 +77,6 @@ SOURCE_OUTCOME_FILE: Final = "source-outcome.schema.json"
 _UNIFICATION_KIND: Final = "unification"
 #: The ``kind`` of an enrichment record, as its writer spells it.
 _ENRICHMENT_KIND: Final = "enrichment"
-#: A value of the string form: no ``|`` (the sanitiser writes ``/``) and
-#: no line break (escaped).
-_VALUE: Final = r"[^|\n\r]*"
-_JOIN: Final = r" \| "
 
 
 def _file(marker: str) -> str:
@@ -93,59 +91,6 @@ def _document(title: str, marker: str | None, body: Schema) -> Schema:
     if marker is not None:
         head["$id"] = marker + "/schema.json"
     return {**head, **body}
-
-
-def _outcome_ends() -> list[str]:
-    """Each way an outcome string may end its ``Outcome`` and ``Reason``:
-    asked of :func:`pitloom.core.claim.outcome_problems`, one outcome and
-    one reason at a time."""
-    probe = cm.SourceRef(label="s", kind=cm.SOURCE_KINDS[0])
-    reasons: list[str] = []
-    for outcome in cm.OUTCOMES:
-        reasons += [r for r in cm.reasons_of_outcome(outcome) if r not in reasons]
-    by_reasons: dict[tuple[str | None, ...], list[str]] = {}
-    for outcome in cm.OUTCOMES:
-        allowed = tuple(
-            reason
-            for reason in (None, *reasons)
-            if not cm.outcome_problems(
-                cm.SourceOutcome(source=probe, outcome=outcome, reason=reason)
-            )
-        )
-        if allowed:
-            by_reasons.setdefault(allowed, []).append(outcome)
-    ends: list[str] = []
-    for allowed, outcomes in by_reasons.items():
-        named = "|".join(reason for reason in allowed if reason is not None)
-        end = f"(?:{'|'.join(outcomes)})"
-        if named:
-            reason = f"{_JOIN}Reason: (?:{named})"
-            end += f"(?:{reason})?" if None in allowed else reason
-        ends.append(end)
-    return ends
-
-
-def outcome_pattern() -> str:
-    """The pattern of an outcome string
-    (:func:`pitloom.core.claim.outcome_string`): its keys in their one
-    order, ``Source`` and ``Kind`` always, the outcomes that are recorded,
-    each with the reasons it may carry."""
-    segments: Final = {
-        "Source": f"Source: {_VALUE}",
-        "Kind": f"{_JOIN}Kind: (?:{'|'.join(cm.SOURCE_KINDS)})",
-        "Location": f"(?:{_JOIN}Location: {_VALUE})?",
-        "Container": f"(?:{_JOIN}Container: {_VALUE})?",
-        "Listed": f"(?:{_JOIN}Listed: {_VALUE})?",
-        "Outcome": f"{_JOIN}Outcome: (?:{'|'.join(_outcome_ends())})",
-        "Reason": "",
-        "Note": f"(?:{_JOIN}Note: {_VALUE})?",
-    }
-    same_keys("source outcome", segments, cm.OUTCOME_KEY_ORDER)
-    return "^" + "".join(segments[key] for key in cm.OUTCOME_KEY_ORDER) + "$"
-
-
-def _source_outcome() -> Schema:
-    return {"type": "string", "pattern": outcome_pattern()}
 
 
 def _field_map(claim: Schema) -> Schema:
@@ -194,7 +139,7 @@ def _fields() -> Schema:
     same_keys("fields statement", properties, cm.V2_STATEMENT_KEYS)
     return {
         **closed(properties, ["schema", "kind"]),
-        "$defs": {"claim": claim_schema(), "source_outcome": _source_outcome()},
+        "$defs": {"claim": claim_schema(), "source_outcome": source_outcome()},
     }
 
 
@@ -500,6 +445,6 @@ def schemas() -> dict[str, Schema]:
             _enrichment(),
         ),
         SOURCE_OUTCOME_FILE: _document(
-            "Pitloom provenance: source outcome", None, _source_outcome()
+            "Pitloom provenance: source outcome", None, source_outcome()
         ),
     }

@@ -456,7 +456,7 @@ credentials out of URLs:
 - An `ssh` user name that looks like a value (`ssh://abcdeftokenvalue@host`) is
   only warned of, as a weak value.
 - A file name in a URL field that is scp-shaped (`meet-10:30@ab:c.txt`) is
-  found as a credential: accept its fingerprint.
+  found: accept its fingerprint.
 - In a log line, after `Bearer` or `Basic` with no `Authorization` header name
   before it (or after another scheme in one), a credential under 8 characters,
   of letters only with no single lower-case letter among capitals
@@ -472,7 +472,7 @@ credentials out of URLs:
 - Logs that are not Pitloom's own: a third-party library's warning or log line
   and a Hatchling traceback are not masked (`urllib3` and `requests` log lines
   are, once Pitloom has set up its logging), and a line break in a password can
-  split a traceback line so that its parts are not recognised.
+  split a traceback line so its parts are not recognised.
 - The GitHub Action prints `::add-mask::` for the credential-shaped parts of a
   URL in its `project-path`, `model`, `args` and `accept-url-credentials`
   inputs (user information, password, query and fragment; a piece under 6
@@ -480,9 +480,9 @@ credentials out of URLs:
   inputs before the step runs: only a `${{ secrets.NAME }}` value is hidden
   from the start. The decoded form of a percent-encoded password is not masked.
 - A Git URL's query and fragment are dropped before the clone URL is built, so
-  a `?token=` value never reaches `git`'s command line or the clone's
-  `.git/config`. User information (`https://user:token@host`) is kept off them
-  too. Neither is in the repository URL the SBOM writes, where a token's shape
-  is masked.
+  a `?token=` never reaches `git`'s command line or the clone's
+  `.git/config`, nor does user information (`https://user:token@host`).
+  Neither is in the repository URL the SBOM writes, where a token's shape is
+  masked.
 
 A credential no rule here matches is written as in the source.
