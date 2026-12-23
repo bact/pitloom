@@ -29,7 +29,6 @@ import os
 
 from pitloom.core.internal_error import InternalError
 from pitloom.core.unkept_params import shown_masked
-from pitloom.core.url_masking import masked_given_path
 from pitloom.messages._emit import CodedValueError, emit
 from pitloom.messages._field_writers import cut_name
 from pitloom.messages._options import (
@@ -117,7 +116,7 @@ _log = logging.getLogger(__name__)
 def warn_registry_key_credentials_skipped(log: logging.Logger, url: str) -> None:
     """The one ``WARNING:`` on *log* that an SBOM element with the registry
     key or id *url* (masked here) is left out of the ID registry."""
-    shown = masked_given_path(url)
+    shown = shown_masked(url)
     emit(
         log,
         CREDENTIALS_UNSAFE_REGISTRY,
@@ -132,7 +131,7 @@ def warn_registry_key_kept(log: logging.Logger, url: str) -> None:
     """The one ``WARNING:`` on *log*, once per *url* (masked here) and
     process, that the registry key *url* is stored as written (the ``warn``
     mode)."""
-    shown = masked_given_path(url)
+    shown = shown_masked(url)
     emit(
         log,
         CREDENTIALS_UNSAFE_REGISTRY,
@@ -155,7 +154,7 @@ def warn_registry_file_entry_kept(
         logging.WARNING,
         line=REGISTRY_FILE_KEPT_LINE,
         once=f"{CREDENTIALS_UNSAFE_REGISTRY.code}:file:{os.fspath(file)}:{key}",
-        url=masked_given_path(key),
+        url=shown_masked(key),
         path=file,
     )
 
@@ -164,7 +163,7 @@ def registry_key_credentials_error(url: str) -> CodedValueError:
     """The error for a registry key *url* that holds credentials, shown
     masked."""
     return CodedValueError(
-        CREDENTIALS_UNSAFE_REGISTRY, line=KEY_LINE, url=masked_given_path(url)
+        CREDENTIALS_UNSAFE_REGISTRY, line=KEY_LINE, url=shown_masked(url)
     )
 
 
@@ -174,7 +173,7 @@ def registry_namespace_credentials_error(namespace: str) -> CodedValueError:
     return CodedValueError(
         CREDENTIALS_UNSAFE_REGISTRY,
         line=NAMESPACE_CREDENTIALS_LINE,
-        url=masked_given_path(namespace),
+        url=shown_masked(namespace),
     )
 
 
@@ -342,7 +341,7 @@ def registry_file_refused_error(
     return CodedValueError(
         CREDENTIALS_UNSAFE_REGISTRY,
         line=REGISTRY_FILE_REFUSED_LINE,
-        url=masked_given_path(key),
+        url=shown_masked(key),
         path=file,
     )
 

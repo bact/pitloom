@@ -137,7 +137,7 @@ Stated as written:
 
 A URL with such a value in free text or in an id is one `WARNING: ... the SBOM
 states it as written [credentials-unsafe]`. In free text a URL starts at its
-scheme and ends at white space, a quote (`"`), `<`, `>`, `\` or a backtick, so
+scheme and ends at white space, a quote (`"`, `'`), `<`, `>`, `\` or a backtick, so
 `acme/m?code=...` there is told of only when the same text is also masked as a
 value elsewhere: that value's line is then the warning, since the SBOM still
 holds what was masked. A file's path is not told of.

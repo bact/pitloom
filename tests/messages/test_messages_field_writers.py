@@ -20,20 +20,25 @@ from collections.abc import Callable
 import pytest
 
 from pitloom.assemble import generate_model_sbom
+from pitloom.core.quote_source import given_path_text
 from pitloom.extract.remote import RemoteSourceError, fetch_git_project
 from pitloom.extract.remote._git_credentials import split_credentials
 from pitloom.extract.remote._http_errors import shown_url
 from pitloom.extract.remote.pypi_url import parse_pypi_url
+from pitloom.log_masking import masked_text
+from pitloom.logging_config import loggable
 from pitloom.messages import escaped_name, url_text
 from pitloom.messages._field_writers import (
     NAME_CHARACTERS,
     NAME_CUT_MARK,
+    cut_and_escaped,
     cut_entity_text,
     entity_text,
     failure_text,
     file_text,
     free_name_text,
     free_text,
+    masked,
 )
 
 _BODY = "T0KEN" + "aB3" * 10 + "x"
@@ -165,3 +170,16 @@ def test_a_name_s_parameter_is_masked_with_a_space_in_its_name(
     """``gguf-py`` writes ``model-key`` as ``Model Key``."""
     shown = write("acme/m?Model Key=S1&Access Token=S2 S3&id=4")
     assert shown == "acme/m?Model Key=***&Access Token=***&id=4"
+
+
+@pytest.mark.parametrize(
+    "text", ["bad; token = x at line 3 of file", "m?Access Token=S1 S2&id=4"]
+)
+def test_a_text_without_a_code_parameter_keeps_its_tail(text: str) -> None:
+    """No more is masked than :func:`pitloom.log_masking.masked_text` and
+    ``given_path_text`` do."""
+    assert masked(text) == masked_text(text)
+    assert entity_text(text) == loggable(given_path_text(text))
+    assert cut_entity_text(text) == cut_and_escaped(given_path_text(text))
+    assert text.rpartition(" ")[2] in masked(text)
+    assert "S1" not in entity_text(f"{text}&code=1&Access Token=S1 S2")

@@ -42,6 +42,7 @@ __all__ = [
     "holds_mask",
     "mask_located",
     "mask_spaced",
+    "mask_spaced_beside",
     "mask_unkept",
     "mask_value",
     "search_text",
@@ -231,6 +232,13 @@ def mask_spaced(shown: str) -> str:
         if at.start < at.end and not shown.startswith(_MASK, at.start)
     ]
     return _rewritten(shown, spans, _MASK)
+
+
+def mask_spaced_beside(shown: str) -> str:
+    """:func:`mask_spaced` of *shown*, prose perhaps, when it holds a
+    ``code`` or ``model_key`` parameter too: else its ``; token = x at line
+    3`` is a sentence, already masked, whose end is kept."""
+    return mask_spaced(shown) if any(_values(shown)) else shown
 
 
 def shown_masked(text: str) -> str:

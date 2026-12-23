@@ -189,7 +189,7 @@ def test_a_canonical_text_is_read_back() -> None:
         assert canonical_value(text) is None
 
 
-@pytest.mark.parametrize("quote", ['"', "<", ">", "\\", "`", " "])
+@pytest.mark.parametrize("quote", ['"', "'", "<", ">", "\\", "`", " "])
 def test_a_url_in_a_foreign_text_ends_where_it_is_quoted(
     quote: str, caplog: pytest.LogCaptureFixture
 ) -> None:

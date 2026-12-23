@@ -62,7 +62,7 @@ __all__ = ["Stated", "mask_graph_values", "mask_object_values"]
 
 #: A URL in free text: to white space, or a character that ends one where it
 #: is quoted or stands in markup or JSON.
-_URL_RE: Final = re.compile(rf"{URL_AS_PATH_RE.pattern}[^\s\"<>\\`]*")
+_URL_RE: Final = re.compile(rf"{URL_AS_PATH_RE.pattern}[^\s\"'<>\\`]*")
 #: A text that is one URL.
 _ONE_URL_RE: Final = re.compile(rf"{URL_AS_PATH_RE.pattern}\S*")
 
