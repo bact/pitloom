@@ -71,9 +71,11 @@ review before each release tag. See
   library's edge, a pin's marker and the authors fetch built), the hash
   entries and the run-record default for packages left; step 6's output change (#715) and sweep (#724), 6.3
   (a Git address's commit and ref) left; step 7 writers typed, same
-  output (#709, #719), output change 7.2, 7.3 left; step 8 typed records
+  output (#709, #719), output change 7.2, 7.3 left, planned in
+  eleven slices, 7.2a first
+  ([output-plan.md](provenance-taxonomy/wiring-step-7/output-plan.md)); step 8 typed records
   8.1a (#725) and 8.1b (#731), Q15 for the project's version (#732), the
-  candidate's role from its claim open (#775), the rest left; step 9's
+  candidate's role from its claim (#775), the rest left; step 9's
   schema and term-page generator (#723) and 9.2b, a `|` or `\` escaped
   and notes a list (#736), the rest left. Since: a `Source` path is
   project-relative, NFC, with `Listed` when the disk spells it otherwise
@@ -89,10 +91,10 @@ review before each release tag. See
   [handover-0-25-2.md](provenance-taxonomy/handover-0-25-2.md); ids change
   once (hazard 1 of
   [renames-and-migration.md](provenance-taxonomy/renames-and-migration.md)).
-- [ ] **Wiring step 8, the conflict record and the other statement kinds** (planned 2026-12-09; the 12 questions ruled 2026-12-09; built: #702, #703, #714, #725, #731, #732; open: #775; Q14, Q16 to Q18 ruled 2026-12-21; Q16 built by #795, the others not; the "UNKNOWN never conflicts" ruling of 2026-12-22 built by #796, user docs `docs/stated-values.md` by #797).
-  See [wiring-step-8/conflicts.md](provenance-taxonomy/wiring-step-8/conflicts.md).
+- [ ] **Wiring step 8, the conflict record and the other statement kinds** (planned 2026-12-09; the 12 questions ruled 2026-12-09; built: #702, #703, #714, #725, #731, #732, #775; Q14, Q16 to Q18 ruled 2026-12-21; Q16 built by #795, the others in progress; the "UNKNOWN never conflicts" ruling of 2026-12-22 built by #796, user docs `docs/stated-values.md` by #797).
+  What is left, in slices: [steps-8-and-9-remaining.md](provenance-taxonomy/steps-8-and-9-remaining.md). See [wiring-step-8/conflicts.md](provenance-taxonomy/wiring-step-8/conflicts.md).
 - [ ] **Wiring step 9, the final switch and the release** (planned 2026-12-09, #704; 18 questions ruled 2026-12-09, Q19 ruled 2026-12-21 (B); built: #712, #716, #723, #736 (9.2b); 56 items measured).
-  See [wiring-step-9/final-switch.md](provenance-taxonomy/wiring-step-9/final-switch.md).
+  What is left: [the same page](provenance-taxonomy/steps-8-and-9-remaining.md). See [wiring-step-9/final-switch.md](provenance-taxonomy/wiring-step-9/final-switch.md).
 - [ ] **Model provenance replayed on the claim model** (#79; owner, 2026-12-15): the work of #589 and #618 to #621, re-applied
   in slices; its rulings extend and adjust how claims are recorded. Built: #750, #755, #757 to #766, #776. See
   [model-claims-replay/README.md](../implementation/model-claims-replay/README.md).
@@ -121,8 +123,9 @@ review before each release tag. See
 - [ ] **A setting for a licence variant nothing states** (D1, ruled
   2026-12-04: `only`, the default, `or-later` or `none`; the concluded
   licence only). Partly built: `conclude(convention=)` of the typed
-  modules, which nothing calls; no CLI flag or `pyproject.toml` key, and
-  the step 7 plan names none. See
+  modules, which nothing calls; no CLI flag or `pyproject.toml` key; planned
+  as slice 7.2d of
+  [output-plan.md](provenance-taxonomy/wiring-step-7/output-plan.md). See
   [reconcile-0-25-2.md](provenance-taxonomy/reconcile-0-25-2.md).
 - [ ] **Licence files read beside a stated licence** (D11): absorbed by
   wiring step 7, PR 7.2, not built
@@ -194,7 +197,7 @@ Not built in 0.21.0 (decided 2026-10-23):
 - [ ] **A wheel's own licence files give no licence** (they feed the
   copyright text only): reading them is in wiring step 7, PR 7.2 (D11;
   [licences.md](provenance-taxonomy/wiring-step-7/licences.md)); choosing
-  them by `License-File:` is in no plan. See
+  them by `License-File:` goes with it (slice 7.2f). See
   [license-pr276-followups.md](license-pr276-followups.md#a-to-fix).
 - [ ] **Metadata-only AI model readers**: bounded pure-Python header readers
   replacing library reads, parity-tested; HDF5 last. TensorFlow Lite (#764)

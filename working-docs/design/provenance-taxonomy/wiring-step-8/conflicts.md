@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -20,6 +20,9 @@ each with the owner's ruling, and what was not checked),
 [content-facts.md](../wiring-step-2/content-facts.md) (the step table
 and the rule of the steps), [licences.md](../wiring-step-7/licences.md)
 (step 7, which leaves the licence record to this step).
+
+Status now, item by item: [steps-8-and-9-remaining.md](../steps-8-and-9-remaining.md)
+(2026-12-23; Q14 to Q18 are ruled since, Q15 and Q16 built).
 
 Status (2026-12-09): a plan. Twelve questions are ruled; one more,
 [step 8 Q13](questions-7-to-12.md#step-8-q13-what-a-candidate-holds-of-its-claim-ruled),
