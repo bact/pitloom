@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from typing import Final, Literal
 
-# Outcome of a source (basis.md, "Outcome of a source"); the provisional
+# Outcome of a source (basis.md, "Outcome of a source"); the
 # fifth, a source read that gave no claim (reason.md, 2026-12-08), then a
 # source that gave claims and not all of it was used (ruled 2026-12-08,
 # widened 2026-12-09).
@@ -31,7 +31,6 @@ OUTCOME_USED: Final = "used"
 OUTCOME_UNAVAILABLE: Final = "unavailable"
 OUTCOME_REFUSED: Final = "refused"
 OUTCOME_FAILED: Final = "failed"
-#: Provisional.
 OUTCOME_INCONCLUSIVE: Final = "inconclusive"
 #: The source gave claims and not all of it was used: a limit stopped the
 #: reading of a field or part, Pitloom does not support an entry of it, or
@@ -49,9 +48,8 @@ OUTCOMES: Final[tuple[Outcome, ...]] = (
 # Reason why a source gave nothing (basis.md, "Reason codes"; reason.md):
 # the limits, each `over-` and the name of its setting in the run record
 # with `_` as `-` (flip-rulings.md, O-14), then the five other reasons
-# written today, then the provisional names of the cases that have none
-# yet (a reader not run, a file outside the project, a missing library or
-# licence database, access denied), then the ruled names of the model
+# written first, then a reader not run, a missing library or licence
+# database and access denied, then the ruled names of the model
 # readers (wiring step 3), then the two of model provenance, then the
 # two of a tool Pitloom runs (ruled 2026-12-21): one held to a local
 # cache, one that did not finish.
@@ -63,13 +61,8 @@ REASON_DOWNLOAD_NETWORK_FAILED: Final = "download-network-failed"
 REASON_LFS_POINTER: Final = "lfs-pointer"
 REASON_FILE_UNREADABLE: Final = "file-unreadable"
 REASON_DIR_UNLISTABLE: Final = "dir-unlistable"
-#: Provisional.
 REASON_READER_NOT_RUN: Final = "reader-not-run"
-#: Provisional.
-REASON_OUTSIDE_PROJECT: Final = "outside-project"
-#: Provisional.
 REASON_TOOL_MISSING: Final = "tool-missing"
-#: Provisional.
 REASON_ACCESS_DENIED: Final = "access-denied"
 #: A library Pitloom needs is present and does not behave as Pitloom
 #: requires (ruled 2026-12-09); ``Note`` names the library.
@@ -128,7 +121,6 @@ REASONS: Final[tuple[str, ...]] = (
     REASON_FILE_UNREADABLE,
     REASON_DIR_UNLISTABLE,
     REASON_READER_NOT_RUN,
-    REASON_OUTSIDE_PROJECT,
     REASON_TOOL_MISSING,
     REASON_ACCESS_DENIED,
     REASON_TOOL_INCOMPATIBLE,
@@ -151,14 +143,15 @@ REASONS: Final[tuple[str, ...]] = (
 REASON_ENTRY_UNSUPPORTED: Final = "entry-unsupported"
 
 # Reasons of the fifth outcome, a source read that gave no claim
-# (reason.md, 2026-12-08, in the order of its table); all provisional.
+# (reason.md, 2026-12-08, in the order of its table); all provisional
+# but ``no-weight-signals``.
 NO_CLAIM_SEVERAL_TEXTS: Final = "several-texts"
 NO_CLAIM_PARTIAL_NOTICE: Final = "partial-notice"
 NO_CLAIM_NEAR_MISS: Final = "near-miss"
 NO_CLAIM_TIE_UNBROKEN: Final = "tie-unbroken"
 NO_CLAIM_NO_MATCH: Final = "no-match"
 NO_CLAIM_NAMES_NO_LICENSE: Final = "names-no-license"
-#: Ruled 2026-12-21 (provisional name): a tool's report says it computed
+#: Ruled 2026-12-21: a tool's report says it computed
 #: no weight signals for the model (a Model Provenance Kit run whose
 #: ``has_weight_signals`` is false), so it matched nothing it could tell.
 NO_CLAIM_NO_WEIGHT_SIGNALS: Final = "no-weight-signals"

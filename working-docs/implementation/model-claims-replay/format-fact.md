@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-18
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -230,7 +230,8 @@ branch, a fixed creation time.
 Owner rulings on one page, [open-rulings.md](open-rulings.md): R-30 to R-33
 ([formats and readers](open-rulings/formats-and-readers.md)); R-71 to R-73
 ([vocabulary and schema](open-rulings/vocabulary-and-schema.md)); R-85 ([output
-shape](open-rulings/output-shape.md)).
+shape](open-rulings/output-shape.md)). R-71 to R-73 (points 2 to 4) are ruled as
+built (owner, 2026-12-23).
 
 1. **SPDX home**: two `comment` lines (decision 1), FG-39. Alternative: an
    artifact-metadata `property.*` entry.

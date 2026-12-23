@@ -46,7 +46,7 @@ is in [Measured or declared](#measured-or-declared):
 | `packed-version` | `derived` | (`Basis: declared`) An ONNX integer `model_version` decoded as bit-packed SemVer. |
 | `format-signature` | `derived` | (`Basis: measured`) A model's format told by its own bytes (`model_format`): a magic, a header only that format opens, an HDF5 file's `/@keras_version`; a model directory's by a marker file in it (`Location`: the marker). A PyTorch file told to be a raw pickle, not a ZIP. Bytes told under the file's suffix only (Core ML, OpenVINO, an unconfirmed GGUF or CRFsuite magic) say `Note: admitted by its .mlmodel suffix`. |
 | `file-extension` | `synthesized` | (`Kind: artifact-name`, `Basis: inferred`) A model's format told by its file's suffix (`model_format`), its bytes no signature; `Note: its bytes open a ZIP archive` (or a pickle) when they were checked. |
-| `conventional-file-name` | `synthesized` | The same, told by the exact name the format gives its file (`flax_model.msgpack`, `rust_model.ot`). The name is provisional. |
+| `conventional-file-name` | `synthesized` | The same, told by the exact name the format gives its file (`flax_model.msgpack`, `rust_model.ot`). |
 | `list-split` | `parsed` | An ONNX `model_author` split on its commas; with `Change: split`. A name that holds a comma (`Doe, Jane`) is split too. |
 | `url-path` | `parsed` | A GGUF training dataset's name, the Hugging Face Hub id in its `repo_url`. |
 | `identifier-composition` | `synthesized` | A GGUF training dataset's download location, its Hub page built from the Hub id taken from the model-path URL its `repo_url` holds (`Basis: inferred`; the location is that key). A `repo_url` that is already the page is read as stated. |

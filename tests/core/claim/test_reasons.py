@@ -51,7 +51,6 @@ def test_every_reason_has_one_class_and_every_class_is_used() -> None:
         ("dir-unlistable", "fault"),
         ("lfs-pointer", "reference"),
         ("reader-not-run", "policy"),
-        ("outside-project", "policy"),
         ("tool-missing", "not-able"),
         ("weights-undecoded", "not-able"),
         ("no-reader", "not-able"),
@@ -73,7 +72,6 @@ def test_every_reason_has_one_class_and_every_class_is_used() -> None:
         "dir",
         "lfs",
         "reader",
-        "outside",
         "means",
         "weights",
         "no-reader",
@@ -101,7 +99,6 @@ def test_reasons_of_class_keeps_vocab_order_and_empty_if_unknown() -> None:
     )
     assert reasons_of_class("policy") == (
         "reader-not-run",
-        "outside-project",
         "address-refused",
         "not-cached",
     )
@@ -180,7 +177,8 @@ def test_catalogue_covers_every_reason_written_today() -> None:
         assert code in keys or keys == [f"over-cap/{code[len('over-') :]}"]
 
 
-def test_a_family_keeps_its_reason_and_a_variant_may_have_its_own() -> None:
+def test_a_message_with_no_source_outcome_has_no_reason() -> None:
     assert CATALOGUE_TO_REASON["file-unreadable"] == "file-unreadable"
-    assert CATALOGUE_TO_REASON["file-unreadable/outside-project"] == "outside-project"
-    assert REASON_TO_CLASS["outside-project"] == "policy"
+    # No source outcome stands behind this message, so it has no reason.
+    assert "file-unreadable/outside-project" not in CATALOGUE_TO_REASON
+    assert "outside-project" not in REASON_TO_CLASS

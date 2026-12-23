@@ -65,16 +65,11 @@ UNWRITTEN_LISTED: frozenset[str] = frozenset(
     }
 )
 #: Registered, not written, and not in the table.
-UNWRITTEN_UNLISTED: frozenset[str] = frozenset(
-    {
-        "outside-project",  # no writer; no row
-    }
-)
+UNWRITTEN_UNLISTED: frozenset[str] = frozenset()
 #: The claim-package constant of each unwritten reason: a message code
 #: shares the spelling of some, so the constant is what a writer imports.
 _CONSTANTS = {
     "lfs-pointer": "REASON_LFS_POINTER",
-    "outside-project": "REASON_OUTSIDE_PROJECT",
 }
 
 

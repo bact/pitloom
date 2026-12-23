@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-22
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -34,9 +34,10 @@ An alternative is marked *Suggested* where the source states none.
 | [Vocabulary and schema](open-rulings/vocabulary-and-schema.md) | 11 | R-71 to R-81 |
 | [Output shape](open-rulings/output-shape.md) | 8 | R-82 to R-89 |
 | Total | 89 | |
-| [Answer sheet](open-rulings/answer-sheet.md): one pass over the open points | 81 open | R-08 to R-89 without R-78: (a) 28 to confirm, (b) 47 to pick, (c) 6 close calls |
+| [Answer sheet](open-rulings/answer-sheet.md): one pass over the open points | 75 open | R-08 to R-89 without R-71 to R-76 and R-78: (a) 26 to confirm, (b) 43 to pick, (c) 6 close calls |
 
-R-01 to R-07 are ruled (2026-12-21, in the group file) and R-78 is ruled B.
+R-01 to R-07 are ruled (2026-12-21, in the group file), R-71 to R-76 are ruled as
+recommended (2026-12-23), and R-78 is ruled B.
 
 ## How to read the recommendations
 
@@ -171,12 +172,12 @@ All seven are ruled (2026-12-21); the table keeps the recommendations as made.
 
 | Id | Point | Recommendation | Confidence |
 | --- | --- | --- | --- |
-| R-71 | file-extension for a format told by a suffix | keep | medium |
-| R-72 | A marker file as format-signature | keep | medium |
-| R-73 | conventional-file-name technique | keep | medium |
-| R-74 | The outcome word inconclusive | keep | high |
-| R-75 | The reason no-weight-signals | keep | high |
-| R-76 | Provisional reasons with no model writer | third | medium |
+| R-71 | file-extension for a format told by a suffix; ruled as recommended, 2026-12-23 | keep | medium |
+| R-72 | A marker file as format-signature; ruled as recommended, 2026-12-23 | keep | medium |
+| R-73 | conventional-file-name technique; ruled as recommended, 2026-12-23 | keep | medium |
+| R-74 | The outcome word inconclusive; ruled as recommended, 2026-12-23 | keep | high |
+| R-75 | The reason no-weight-signals; ruled as recommended, 2026-12-23 | keep | high |
+| R-76 | Provisional reasons with no model writer; ruled as recommended, 2026-12-23 | third | medium |
 | R-77 | Weights kept outside the model file | keep | high |
 | R-78 | Closed lists in a published schema (Q19); ruled B, 2026-12-21 | alternative | medium |
 | R-79 | Reason-Class written beside the reason | keep | medium |
@@ -265,8 +266,8 @@ settled; they are not in the groups.
 - README: where a `relation-implied` role and several base models sit: ruled,
   default kept (questions 4, 5 and 9 of [slice-6.md](slice-6.md#ruled-by-the-owner)).
 - README: a word for a format recognised by a file's name: format-fact built
-  `conventional-file-name` (`core/model_format_entry.py`); its name stays open as
-  a point of the vocabulary group.
+  `conventional-file-name` (`core/model_format_entry.py`); its name was ruled
+  final on 2026-12-23 (R-73).
 - Slice 3: `no-reader` and `same-folder-grouping` final: ruled 2026-12-17.
 - Slice 10, item 2 (one blob, two element counts): ruled 2026-12-21.
 - FG-34 to FG-45 renumbering (slice 8 point 15, slice 9 item 6, slice 10 item 7,

@@ -381,7 +381,7 @@ the relationship `descendantOf`). What the kit adds beside it:
 | A confirmed match that is not recorded (named by no Hugging Face model id, or by the model's own name) and no other | No claim, and no `no-match` outcome either: the runs did match |
 | A run that did not finish properly (stopped at the time limit, its output over the cap, exited with an error status, wrote nothing, broke off, or left running after its kill) | A source outcome `failed`, reason `tool-failed`, its note saying why in fixed words, beside any claim |
 | A run whose output is no report Pitloom reads | A source outcome `failed`, reason `tool-incompatible`, its note saying why in fixed words, beside any claim |
-| A report saying the kit computed no weight signals | No claim, no compare; a source outcome `inconclusive`, reason `no-weight-signals` (provisional), note `no weight signals` |
+| A report saying the kit computed no weight signals | No claim, no compare; a source outcome `inconclusive`, reason `no-weight-signals`, note `no weight signals` |
 | A `compare` not run, its base model not in the local Hugging Face cache | A source outcome `refused`, reason `not-cached`, beside any claim of the scan |
 
 A disagreement is said, never resolved for you; both records stay and the

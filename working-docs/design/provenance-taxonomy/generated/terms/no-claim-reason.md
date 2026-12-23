@@ -21,4 +21,4 @@ See also: [../README.md](../README.md) (every generated file) and
 | `tie-unbroken` | none in the code | provisional |
 | `no-match` | none in the code | provisional |
 | `names-no-license` | none in the code | provisional |
-| `no-weight-signals` | none in the code | provisional |
+| `no-weight-signals` | none in the code |  |

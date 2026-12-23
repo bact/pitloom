@@ -46,7 +46,7 @@ See also: [../README.md](../README.md) (every generated file) and
 | `vcs-tag` | `synthesized` | a version a build backend makes from the nearest tag of a repository |  |
 | `file-name-stem` | `synthesized` | a name made from the file name |  |
 | `file-extension` | `synthesized` | content type looked up from the file name's extension |  |
-| `conventional-file-name` | `synthesized` | a file's format told from the exact file name its format's convention gives it (provisional name) | provisional |
+| `conventional-file-name` | `synthesized` | a file's format told from the exact file name its format's convention gives it |  |
 | `format-implied` | `synthesized` | a value the format implies and the file does not state |  |
 | `label-summary` | `synthesized` | a description written from a label list |  |
 | `identifier-composition` | `synthesized` | a value built from an identifier by a fixed pattern |  |

@@ -52,8 +52,8 @@ Two reasons are of another kind, for a source that was read and gave no
 claim (a [source outcome](metadata-provenance-source-outcomes.md)
 `inconclusive`), both of a run of the
 [Model Provenance Kit](model-provenance-kit.md): `no-match`, a scan whose
-reference set holds no model the weights match, and `no-weight-signals`
-(provisional), a report saying the kit computed no weight signals for
+reference set holds no model the weights match, and `no-weight-signals`,
+a report saying the kit computed no weight signals for
 the model.
 
 ## See also

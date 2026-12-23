@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-28
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -98,6 +98,14 @@ rule 2 of [README.md](README.md): `reader-not-run`, `outside-project`,
 `tool-missing` (a library, database or program Pitloom needs is absent;
 not "dependency", which means a package relationship in an SBOM) and
 `access-denied`. Left: the class names, provisional as said below.
+
+**Ruled (owner, 2026-12-23, R-76): three are final, one waits.**
+`reader-not-run`, `tool-missing` and `access-denied` are final. The reason
+`outside-project` (class `policy`: a file outside the project, which
+Pitloom does not read) is **not in the code**: no writer records a source
+outcome for that case. It is kept here for the day one does; add it back
+to `core/claim/_vocab_outcome.py` and `_reasons.py` with that writer. The
+message code `file-unreadable/outside-project` is another thing and stays.
 
 The questions as asked on 2026-11-28:
 
@@ -333,7 +341,7 @@ the SBOM must tell apart. The two cut differently
 | Catalogue family | Reasons behind it | Class |
 | --- | --- | --- |
 | `file-unreadable` | `file-unreadable` | `fault` |
-| `file-unreadable` (variant `outside-project`) | `outside-project` | `policy` |
+| `file-unreadable` (variant `outside-project`) | none in the code; `outside-project` when a writer exists | `policy` |
 | `library-missing` | `tool-missing` | `not-able` |
 | `license-db-missing` | `tool-missing` | `not-able` |
 

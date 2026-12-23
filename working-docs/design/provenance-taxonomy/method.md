@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -11,7 +11,7 @@ SPDX-License-Identifier: CC0-1.0
 See also: [README.md](README.md) (the claim model),
 [basis.md](basis.md), [change.md](change.md),
 [method-model-techniques.md](method-model-techniques.md) (four
-techniques of model provenance, two of them provisional),
+techniques of model provenance),
 [renames-and-migration.md](renames-and-migration.md) (every old `Method`
 value), [resweep-rulings.md](resweep-rulings.md) (rulings C4 and C7 of
 2026-11-28, written in here). Replaces section 1 of
@@ -166,7 +166,7 @@ format or product name; no basis word (`detected`, `declared`,
 | `synthesized` | `vcs-tag` | a version a build backend makes from the nearest tag of a repository, both on a tag and off one (ruled 2026-12-08, [wiring-step-4/claims.md](wiring-step-4/claims.md); registered in PR 4.2, written by PDM `scm`) | `pdm_dynamic_version(scm)` |
 | `synthesized` | `file-name-stem` | a name made from the file name | `file_name_stem` |
 | `synthesized` | `file-extension` | content type looked up from the file name's extension; also a model's format told by its file's suffix alone (`model_format`, `Kind: artifact-name`) | `extension_guess` |
-| `synthesized` | `conventional-file-name` | a file's format told from the exact file name its format's convention gives it (`flax_model.msgpack`, `rust_model.ot`). Provisional (2026-12-18, [format-fact.md](../../implementation/model-claims-replay/format-fact.md)) | (none) |
+| `synthesized` | `conventional-file-name` | a file's format told from the exact file name its format's convention gives it (`flax_model.msgpack`, `rust_model.ot`). Final (owner, 2026-12-23; [format-fact.md](../../implementation/model-claims-replay/format-fact.md)) | (none) |
 | `synthesized` | `format-implied` | a value the format implies and the file does not state | `derived_from_format` |
 | `synthesized` | `label-summary` | a description written from a label list | `generated_from_labels` |
 | `synthesized` | `identifier-composition` | a value built from an identifier by a fixed pattern (ruled 2026-12-09, step 6 Q-a; a Hub dataset's page from its id, step 3 Q-d) | -- |

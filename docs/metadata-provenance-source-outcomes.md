@@ -127,7 +127,7 @@ off, or was left running after its kill) and `tool-incompatible` when it
 wrote output Pitloom cannot read as a report; its `Note` names each run and
 why in fixed words (never the kit's own text). A report saying the kit
 computed no weight signals for the model is `Outcome: inconclusive`, reason
-`no-weight-signals` (provisional). A run that failed beside a claim (of
+`no-weight-signals`. A run that failed beside a claim (of
 another run, or of the model card) still leaves its own `Outcome: failed`,
 its `Note` naming the runs that failed. A compare not started because its
 base model is not in the local Hugging Face cache leaves one more, beside
