@@ -35,6 +35,7 @@ from pitloom.export._spdx3_credentials._find import (
     graph_strings,
 )
 from pitloom.export._spdx3_credentials._mask import Stated
+from pitloom.export._spdx3_credentials._statements import as_url
 from pitloom.messages.url_credentials import (
     refused_error,
     say_accepted,
@@ -85,7 +86,8 @@ def check_graph_credentials(
     written (``embed-wheel --sbom``): its keys need not be the compact names
     of :data:`URL_FIELDS` (an expanded IRI, a prefixed key, a value object,
     an ``@context``), so every string in it is read too, as a whole URL
-    value: a string that is not a URL holds no finding.
+    value (a statement Pitloom writes by its strings and keys, not whole): a
+    string that is not a URL holds no finding.
 
     Raises:
         pitloom.messages.CodedValueError: ``credentials-unsafe/refused``, in
@@ -168,10 +170,10 @@ def _address(text: str) -> str:
     surrounding white space, so a locator (stripped, a bidi character
     percent-encoded) and the statement it was written from (padded, the
     character escaped) are one; of a text holding a URL
-    (``datasets:https://...``), the URL's."""
+    (``datasets:https://...``), the URL's; of one with no scheme, with one."""
     shown = unescape_display_controls_any(shown_masked(text)).strip()
     url = URL_AS_PATH_RE.search(shown)
-    return shown if url is None else shown[url.start() :]
+    return as_url(shown) if url is None else shown[url.start() :]
 
 
 # pylint: disable-next=too-few-public-methods

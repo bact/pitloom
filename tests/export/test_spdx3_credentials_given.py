@@ -26,11 +26,13 @@ import pytest
 from pitloom.assemble import ConfigOverrides, embed_wheel_sbom
 from pitloom.assemble.spdx3.document import build_model
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.claim import SCHEMA_BASE
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.export._spdx3_credentials import (
     check_graph_credentials,
     find_graph_credentials,
 )
+from pitloom.export._spdx3_credentials._find import graph_strings
 from pitloom.messages import code_of
 from tests._author_routes import CREATED, write_wheel
 
@@ -168,3 +170,47 @@ def test_a_model_named_by_an_ssh_account_is_written_with_a_warning(
         build_model(
             AiModelMetadata(name=name.replace("git@", "git:S3CRET@")), CREATED
         ).to_json(credentials=_REFUSE)
+
+
+_TOKEN = "ghp_" + "a1B2" * 9
+_OTHER = "https://h.example/x?token=OTHER"
+
+
+@pytest.mark.parametrize(
+    ("statement", "pointer"),
+    [
+        ({"a": [{"b": f"see {_URL}"}]}, "/statement/a/0/b"),
+        ({"a": [{_URL: 1}]}, "/statement/a/0/https:~1~1***:***@h.example~1x"),
+        ({"a": {"b": f"x/{_TOKEN}"}}, "/statement/a/b"),
+        ({"a": {f"x/{_TOKEN}": {}}}, "/statement/a/x~1ghp_***"),
+        (
+            {"field": {f"x.{_URL}": {}}},
+            "/statement/field/x.https:~1~1***:***@h.example~1x",
+        ),
+    ],
+    ids=["value", "key", "value-token", "key-token", "field-key"],
+)
+def test_each_string_and_key_of_a_statement_is_read_not_its_text(
+    statement: dict[str, Any], pointer: str
+) -> None:
+    """A given SBOM's statement of Pitloom's, at any depth: what reading it
+    as one value found is found, each beside another credential."""
+    schema = SCHEMA_BASE + "enrichment/2"
+    text = json.dumps({"schema": schema, "z": _OTHER, "m:x@y:z": "", **statement})
+    element = {"contentType": "application/json", "statement": text}
+    found = find_graph_credentials([element], every_string=True)
+    assert [item.pointer for item in found] == [pointer, "/statement/z"]
+
+
+@pytest.mark.parametrize("content_type", ["application/json", "text/plain"])
+def test_a_statement_of_another_schema_is_read_as_one_value(content_type: str) -> None:
+    text = json.dumps(["https://h.example", _OTHER])
+    element = {"contentType": content_type, "statement": text}
+    found = find_graph_credentials([element], every_string=True)
+    assert [item.pointer for item in found] == ["/statement"]
+
+
+def test_the_strings_of_a_graph_are_as_written_and_as_read_back() -> None:
+    text = json.dumps({"schema": SCHEMA_BASE + "enrichment/2", "a": 'say "x"'})
+    element = {"contentType": "application/json", "statement": text, "summary": "s"}
+    assert {text, "s", 'say "x"'} <= set(graph_strings([element]))

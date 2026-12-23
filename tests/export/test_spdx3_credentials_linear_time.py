@@ -14,12 +14,19 @@ tests/core/url_masking/test_url_masking_linear_time.py (the masker alone).
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
+from unittest import mock
 
 import pytest
 
+from pitloom.core.claim import SCHEMA_BASE
 from pitloom.core.credential_policy import CredentialPolicy
-from pitloom.export._spdx3_credentials import check_graph_credentials
+from pitloom.export._spdx3_credentials import (
+    _find,
+    check_graph_credentials,
+    find_graph_credentials,
+)
 from tests._linear_time import assert_linear_time
 
 #: The time a run takes depends on the operating system's clock and
@@ -48,3 +55,21 @@ def test_a_long_value_is_checked_in_linear_time(shape: str) -> None:
     assert_linear_time(
         lambda text: check_graph_credentials([{field: text}], _REFUSE), make, short
     )
+
+
+def test_a_pointer_is_made_for_a_finding_only() -> None:
+    """Masking a key costs more than reading most values: no pointer is
+    written for a value that holds no credential."""
+    record = {"value": "d", "source": "a.py"}
+    statement = json.dumps({"schema": SCHEMA_BASE + "fields/2", "field": {"k": record}})
+    element = {
+        "spdxId": "urn:a",
+        "contentType": "application/json",
+        "statement": statement,
+        "comment": "Metadata provenance: name: Source: x.py | Method: y",
+    }
+    held = {"software_homePage": "https://u:p@h.example/"}
+    with mock.patch.object(_find, "pointer_text", autospec=True) as made:
+        assert not find_graph_credentials([element] * 5, every_string=True)
+        assert not made.called
+        assert len(find_graph_credentials([element, held])) == made.call_count == 1

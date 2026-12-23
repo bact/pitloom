@@ -30,7 +30,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.core.canonical_json import canonical_json, canonical_value
 from pitloom.core.claim import SOURCE_OUTCOME_KEY
-from pitloom.core.claim.entry import add_record
+from pitloom.core.claim.entry import joined_records
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_keys import DATASET_KEY, ENRICHED_DATASET_PREFIX
 from pitloom.core.provenance import (
@@ -138,22 +138,22 @@ def _record(
         head, colon, rest = field_of.partition(":")
         of = head
     # A loop, not a comprehension: fewer stack frames per nesting level.
-    mapping: dict[str, Any] = {}
+    items: list[tuple[str, Any]] = []
     for name, item in node.items():
         if name == "field" and colon:
-            mapping[name] = head + colon + _leaf(rest, head, head, stated)
+            items.append((name, head + colon + _leaf(rest, head, head, stated)))
         elif key == "field" and name.startswith(ENRICHED_DATASET_PREFIX):
             # ``enrichment/2`` names a dataset in a key: ``dataset.<name>``.
             rest = name.removeprefix(ENRICHED_DATASET_PREFIX)
             shown = _leaf(rest, DATASET_KEY, DATASET_KEY, stated)
             entry = _statement(item, DATASET_KEY, of, stated)
             # Two names that differ in a masked value only are both kept.
-            add_record(mapping, ENRICHED_DATASET_PREFIX + shown, entry)
+            items.append((ENRICHED_DATASET_PREFIX + shown, entry))
         else:
             held = name in OF_FIELD_KEYS or name == "note"
             under = (key if of is None else of) if held else of
-            mapping[name] = _statement(item, name, under, stated)
-    return mapping
+            items.append((name, _statement(item, name, under, stated)))
+    return joined_records(items)
 
 
 def _statement(node: Any, key: str, of: str | None, stated: Stated) -> Any:

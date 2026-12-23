@@ -21,11 +21,11 @@ from typing import Final
 from pitloom.core.claim import FIELDS_SCHEMA_V1, FIELDS_SCHEMA_V2, SCHEMA_BASE
 
 __all__ = [
-    "DATASET_READING",
     "ENTRY_SEPARATOR",
     "FIELD_SEPARATOR",
     "IDENTIFIER_READING",
     "JSON_CONTENT_TYPE",
+    "KEY_READING",
     "NOTE_READING",
     "NOTE_SEPARATOR",
     "NOT_READ",
@@ -53,9 +53,6 @@ class Reading:
     scp: bool = True
     account: bool = True
     embedded: bool = False
-    #: Read a value that starts with ``/`` or ``\\`` as a URL with no scheme
-    #: too (``//u:p@h/d``).
-    relative: bool = False
 
 
 #: An identifier Pitloom or a merged document stores: read for a URL or a
@@ -183,22 +180,21 @@ NOT_READ: Final[dict[str, str]] = {}
 #: release among them, is not read.
 PITLOOM_SCHEMA_PREFIX: Final = SCHEMA_BASE
 JSON_CONTENT_TYPE: Final = "application/json"
-#: Pitloom's field provenance statements, each with the pointer of the map
+#: Pitloom's field provenance statements, each with the key of the map
 #: whose entries of today's form join their notes (:data:`NOTE_SEPARATOR`):
 #: version 1 ``fields`` (a statement of a fragment written before the claim
 #: form), version 2 ``legacy`` (a claim record's ``note`` is one value).
 NOTE_MAPS: Final[dict[str, str]] = {
-    FIELDS_SCHEMA_V1: "/fields/",
-    FIELDS_SCHEMA_V2: "/legacy/",
+    FIELDS_SCHEMA_V1: "fields",
+    FIELDS_SCHEMA_V2: "legacy",
 }
 #: A string of Pitloom's statement or provenance comment is read as a URL
 #: field: a dependency's direct reference (``foo @ https://h/x``) is stated
 #: whole in a note, a model's ``source_url`` in its artifact metadata.
 NOTE_READING: Final = Reading()
-#: The name of a dataset, a claim's ``value`` or in its key: any text of a
-#: model card, so an address with no scheme too. No other string is read so:
-#: one that starts with ``/`` is a path, a comment.
-DATASET_READING: Final = Reading(relative=True)
+#: A key of such a statement in a given SBOM: a file's name may look like an
+#: scp-style address.
+KEY_READING: Final = Reading(scp=False, embedded=True)
 #: How :func:`pitloom.core.provenance.parse_provenance_value` joins notes.
 NOTE_SEPARATOR: Final = " | "
 

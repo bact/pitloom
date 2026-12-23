@@ -4,7 +4,8 @@
 
 """A credential in the name of a dataset a model card lists, any text: said
 or refused whatever its shape, an address with no scheme too, and shown in no
-line, its pointer included; no other string is read with no scheme.
+line, its pointer included, when the SBOM is made and when it is given
+(``embed-wheel --sbom``); no other string is read with no scheme.
 
 See also: tests/export/test_spdx3_credentials_statements.py (the pointers).
 """
@@ -22,15 +23,20 @@ from typing import Any
 
 import pytest
 
-from pitloom.assemble import enrich_model, generate_model_sbom
+from pitloom.assemble import (
+    ConfigOverrides,
+    embed_wheel_sbom,
+    enrich_model,
+    generate_model_sbom,
+)
 from pitloom.assemble.spdx3.provenance import ENRICHMENT_SCHEMA_URL
-from pitloom.core.claim import FIELDS_SCHEMA_V2
 from pitloom.core.credential_policy import CredentialPolicy
+from pitloom.core.untrusted_text import escape_display_controls
 from pitloom.export._spdx3_credentials import find_graph_credentials
-from pitloom.export._spdx3_credentials._statements import escape_token
+from pitloom.export._spdx3_credentials._statements import pointer_text
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages import code_of
-from tests._author_routes import CREATED
+from tests._author_routes import CREATED, write_wheel
 from tests.cli.shared import SAFETENSORS_FIXTURE
 
 _SECRET = "SEKRIT1"
@@ -41,6 +47,8 @@ _NAMES = {
     "one-separator": f"/bob:{_SECRET}@h.example/d",
     "backslashes": f"\\\\bob:{_SECRET}@h.example/d",
     "control": f"\u202e//bob:{_SECRET}@h.example/d",
+    "escaped-control": f"\u202ebob:{_SECRET}@h.example/d",
+    "c0-control": f"\x07//bob:{_SECRET}@h.example/d",
     "url": f"https://bob:{_SECRET}@h.example/d",
 }
 
@@ -66,8 +74,28 @@ def _fragment(model: Path, policy: CredentialPolicy) -> str:
     return enrich_model(model, creation_metadata=CREATED, credentials=policy)
 
 
+def _given(model: Path, policy: CredentialPolicy) -> str:
+    """The SBOM of *model*, whose lines are not kept, given to a wheel."""
+    logging.disable()
+    try:
+        text = _model_sbom(model, CredentialPolicy())
+    finally:
+        logging.disable(logging.NOTSET)
+    sbom = model.with_name("given.json")
+    sbom.write_text(text, encoding="utf-8")
+    wheel = write_wheel(
+        model.parent, "Metadata-Version: 2.4\nName: model\nVersion: 1.0\n"
+    )
+    embed_wheel_sbom(
+        wheel, sbom_path=sbom, overrides=ConfigOverrides(credentials=policy)
+    )
+    return text
+
+
 @pytest.mark.platform
-@pytest.mark.parametrize("route", [_model_sbom, _fragment], ids=["model", "enrich"])
+@pytest.mark.parametrize(
+    "route", [_model_sbom, _fragment, _given], ids=["model", "enrich", "given"]
+)
 @pytest.mark.parametrize("shape", _NAMES)
 def test_a_credential_in_a_dataset_s_name_is_told_and_never_shown(
     shape: str,
@@ -77,7 +105,9 @@ def test_a_credential_in_a_dataset_s_name_is_told_and_never_shown(
 ) -> None:
     model = tmp_path / "model.safetensors"
     shutil.copyfile(SAFETENSORS_FIXTURE, model)
-    card = f"---\ndatasets: [{json.dumps(_NAMES[shape])}]\n---\n"
+    # Another credential's line shows none of it.
+    names = [_NAMES[shape], "https://h.example/x?token=OTHER"]
+    card = f"---\ndatasets: {json.dumps(names)}\n---\n"
     (tmp_path / "README.md").write_text(card, encoding="utf-8")
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         assert _SECRET in route(model, CredentialPolicy())
@@ -86,7 +116,9 @@ def test_a_credential_in_a_dataset_s_name_is_told_and_never_shown(
         for r in caplog.records
         if getattr(r, CODE_ATTR, "") == "credentials-unsafe/written"
     ]
-    assert any("/statement/field/dataset." in r.getMessage() for r in told)
+    # One line a name: no statement is read as one value.
+    assert len(told) == 2
+    assert all("/statement/field/dataset." in r.getMessage() for r in told)
     with caplog.at_level(logging.WARNING), pytest.raises(ValueError) as caught:
         route(model, CredentialPolicy(refuse=True))
     assert code_of(caught.value) == "credentials-unsafe/refused"
@@ -96,8 +128,23 @@ def test_a_credential_in_a_dataset_s_name_is_told_and_never_shown(
 @pytest.mark.parametrize("shape", _NAMES)
 def test_each_key_of_a_pointer_is_masked(shape: str) -> None:
     for head in ("", "dataset."):
-        token = escape_token(head + _NAMES[shape])
-        assert _SECRET not in token and token.startswith(head) and "***" in token
+        text = pointer_text((head + escape_display_controls(_NAMES[shape]),))
+        assert _SECRET not in text and text.startswith("/" + head) and "***" in text
+
+
+def test_a_masked_parameter_with_no_scheme_is_told_once(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The name masked and its key as read are one address."""
+    model = tmp_path / "model.safetensors"
+    shutil.copyfile(SAFETENSORS_FIXTURE, model)
+    (tmp_path / "README.md").write_text(
+        f"---\ndatasets: ['//h.example/d?code={_SECRET}']\n---\n", encoding="utf-8"
+    )
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        text = _model_sbom(model, CredentialPolicy())
+    assert _SECRET not in text + caplog.text
+    assert sum("code=***" in r.getMessage() for r in caplog.records) == 1
 
 
 @pytest.mark.parametrize(
@@ -114,7 +161,7 @@ def test_each_key_of_a_pointer_is_masked(shape: str) -> None:
     ],
 )
 def test_a_key_with_no_credential_is_as_written(key: str, token: str) -> None:
-    assert escape_token(key) == token
+    assert pointer_text((key, "0")) == f"/{token}/0"
 
 
 _URL = _NAMES["user"]
@@ -128,15 +175,11 @@ _URL = _NAMES["user"]
                 "schema": ENRICHMENT_SCHEMA_URL,
                 "field": {"dataset.d": [{"value": "d"}, {"value": _URL}]},
             },
-            "/statement/field/dataset.d/1/value",
-        ),
-        (
-            {"schema": FIELDS_SCHEMA_V2, "field": {"dataset": {"value": _URL}}},
-            "/statement/field/dataset/value",
+            None,
         ),
         (
             {"schema": ENRICHMENT_SCHEMA_URL, "field": {f"dataset.{_URL}": {}}},
-            "/statement/field/dataset.~1~1***:***@h.example~1d",
+            "/statement/field/dataset.https:~1~1***:***@h.example~1d",
         ),
         (
             {
@@ -150,7 +193,7 @@ _URL = _NAMES["user"]
             None,
         ),
         (
-            {"schema": ENRICHMENT_SCHEMA_URL, "other": {"dataset": {"value": _URL}}},
+            {"schema": ENRICHMENT_SCHEMA_URL, "other": {f"dataset.{_URL}": {}}},
             None,
         ),
         ({"schema": ENRICHMENT_SCHEMA_URL, "field": "dataset"}, None),
@@ -168,8 +211,7 @@ _URL = _NAMES["user"]
         ),
     ],
     ids=[
-        "value-in-list",
-        "fields-value",
+        "value-no-key-names",
         "key-only",
         "path-of-a-source",
         "another-field",
@@ -185,4 +227,4 @@ def test_only_a_dataset_s_name_is_read_with_no_scheme(
     found = find_graph_credentials(_statement(**statement))
     assert [item.pointer for item in found] == ([] if pointer is None else [pointer])
     for item in found:
-        assert item.value == _URL and item.shown == "//***:***@h.example/d"
+        assert item.value == item.shown == f"https:{_URL}"

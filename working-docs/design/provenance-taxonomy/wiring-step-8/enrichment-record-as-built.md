@@ -48,9 +48,22 @@ has its `value`. `changes`, `before`, `after` and `role` are gone.
 6. Two datasets whose names differ only in a masked URL value, or that
    read alike once a control character is escaped, share a key and are a
    list, in the order of the card.
-7. The credential check reads a dataset's name (its claim's `value` and
-   the key) that starts with `/` or `\` as an address with no scheme:
-   `//u:p@h/d`, `//h/d?token=T`. `enrichment/1` was refused for it because
-   its field, `datasets://...`, looked like a URL. One separator counts too,
-   as it did there, so a dataset named `/me@work/d` is still told of. No
-   other string is read so.
+7. The credential check reads a dataset's name, in the claim's key, that
+   starts with `/` or `\` as an address with no scheme: `//u:p@h/d`,
+   `//h/d?token=T`. `enrichment/1` was refused for it because its field,
+   `datasets://...`, looked like a URL. One separator counts too, as it did
+   there, so a dataset named `/me@work/d` is still told of. No other string
+   is read so. The line and the fingerprint are of the name with `https:`
+   in front. The `value` needs no such reading: it is always the key's name,
+   in a list too.
+   - `TOKEN@host:o/r` as a dataset name is no longer found: an scp-style
+     address with no password. `enrichment/1` found it only because
+     `datasets:` stood in front of it (`user:password@host`), and refused
+     `git@github.com:o/r`, which holds no secret, by the same accident.
+8. A dataset name that holds the six characters `\u202e` as text now gives
+   the `[text-unsafe]` line, as a file or key name with them does.
+9. A given SBOM (`embed-wheel --sbom`): a statement Pitloom writes is read
+   by its strings and keys, at any depth, each for a URL or a token anywhere
+   in it, and no longer as one value too. That reading showed one string's
+   secret in the line of another's, and found what only the join of two
+   strings made (a URL in one, `h/d?token=T` in the next).

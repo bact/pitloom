@@ -46,11 +46,12 @@ from pitloom.export._spdx3_credentials._fields import (
     Reading,
 )
 from pitloom.export._spdx3_credentials._statements import (
-    escape_token,
+    KeyPath,
+    Value,
+    json_nodes,
     keyed,
-    masked_relative,
     outcome_values,
-    relative_url,
+    pointer_text,
     statement_values,
 )
 
@@ -95,9 +96,6 @@ class GraphFinding:
 #: A value of a comment entry: its key, the value read back and the same
 #: value as written (``None`` when the two are alike).
 _Read = tuple[str, str, "str | None"]
-#: A value read: its pointer, the value read back, how it is read, the
-#: value as written.
-_Value = tuple[str, str, Reading, "str | None"]
 
 
 def _entry_values(source: str, claims: bool) -> list[_Read]:
@@ -151,8 +149,8 @@ def _today_values(text: str) -> list[_Read]:
     return found
 
 
-def _comment_values(comment: str) -> Iterator[_Read]:
-    """Each ``(pointer, value)`` of *comment*: of each line that is
+def _comment_values(comment: str) -> Iterator[Value]:
+    """Each value of *comment*: of each line that is
     Pitloom's provenance comment of either form
     (:data:`PROVENANCE_COMMENT_PREFIX`, :data:`CLAIM_COMMENT_PREFIX`), each
     entry's segments, read from its source as the annotation's entry is
@@ -178,78 +176,89 @@ def _comment_values(comment: str) -> Iterator[_Read]:
     for line in comment.split("\n"):
         if line.startswith(SOURCE_OUTCOME_COMMENT_PREFIX):
             text = line[len(SOURCE_OUTCOME_COMMENT_PREFIX) :]
-            at = f"/{SOURCE_OUTCOME_KEY}/{outcomes}"
+            at = (SOURCE_OUTCOME_KEY, str(outcomes))
             outcomes += 1
-            for pointer, value in keyed(at, outcome_values(text)):
-                yield pointer, value, None
+            for path, value in keyed(at, outcome_values(text)):
+                yield path, value, NOTE_READING, ()
             continue
         claims = line.startswith(CLAIM_COMMENT_PREFIX)
         prefix = CLAIM_COMMENT_PREFIX if claims else PROVENANCE_COMMENT_PREFIX
         if not line.startswith(prefix):
             continue
         for entry in line[len(prefix) :].split(ENTRY_SEPARATOR):
-            yield from _entry_pointers(entry, claims)
+            yield from _entry_paths(entry, claims)
 
 
-def _entry_pointers(entry: str, claims: bool) -> Iterator[_Read]:
-    """The ``(pointer, value)`` of one comment *entry* of a line of claim
-    strings (*claims*) or of today's form."""
+def _entry_paths(entry: str, claims: bool) -> Iterator[Value]:
+    """Each value of one comment *entry* of a line of claim strings
+    (*claims*) or of today's form."""
     name, sep, source = entry.partition(FIELD_SEPARATOR)
     if not sep:
         return
-    at = escape_token(unescape_provenance_comment_part(name, field=True))
+    at = unescape_provenance_comment_part(name, field=True)
     for key, value, written in _entry_values(source, claims):
-        yield f"/{at}/{escape_token(key)}" if key else f"/{at}", value, written
+        yield (
+            (at, key) if key else (at,),
+            value,
+            NOTE_READING,
+            () if written is None else (written,),
+        )
 
 
-def _values(element: dict[str, Any], every_string: bool) -> Iterator[_Value]:
-    """Each ``(pointer, value, reading, as written)`` of *element* read
-    (*as written*: :func:`_entry_values`; ``None`` but for a comment value
-    of today's form whose text as written differs), in key order
-    (as the output writes it); with *every_string*, each other string of
-    it too, as a URL field (:func:`check_graph_credentials`). Iterative: a
-    merged document's nesting cannot exhaust the stack."""
-    stack: list[tuple[str, str, Any, dict[str, Any]]] = [("", "", element, {})]
+def _values(element: dict[str, Any], every_string: bool) -> Iterator[Value]:
+    """Each value of *element* read (its other form is the value as written:
+    :func:`_entry_values`), in key order (as the output writes it); with
+    *every_string*, each other string of it too, as a URL field
+    (:func:`check_graph_credentials`). Iterative: a merged document's
+    nesting cannot exhaust the stack."""
+    stack: list[tuple[KeyPath, str, Any, dict[str, Any]]] = [((), "", element, {})]
     while stack:
-        pointer, key, node, parent = stack.pop()
+        path, key, node, parent = stack.pop()
         if isinstance(node, dict):
             stack.extend(
-                (f"{pointer}/{escape_token(k)}", k, node[k], node)
-                for k in sorted(node, reverse=True)
+                ((*path, k), k, node[k], node) for k in sorted(node, reverse=True)
             )
         elif isinstance(node, list):
             stack.extend(
-                (f"{pointer}/{index}", key, node[index], parent)
+                ((*path, str(index)), key, node[index], parent)
                 for index in range(len(node) - 1, -1, -1)
             )
         elif isinstance(node, str):
-            yield from _string_values(pointer, key, node, parent)
-            if every_string and key not in URL_FIELDS:
-                yield pointer, node, URL_READING, None
+            yield from _string_values(path, key, node, parent, every_string)
 
 
 def _string_values(
-    pointer: str, key: str, node: str, parent: dict[str, Any]
-) -> Iterator[_Value]:
+    path: KeyPath, key: str, node: str, parent: dict[str, Any], every_string: bool
+) -> Iterator[Value]:
     """The values :func:`_values` reads in the string *node* of *key* at
-    *pointer*, *parent* the object holding it."""
+    *path*, *parent* the object holding it. With *every_string*, a
+    statement Pitloom writes is not read as one value too: its line would
+    show what the masker reads in no URL."""
     if key in URL_FIELDS:
-        yield pointer, node, URL_FIELDS[key], None
-    elif key == "statement" and parent.get("contentType") == JSON_CONTENT_TYPE:
-        for at, value, reading in statement_values(node):
-            yield at, value, reading, None
+        yield path, node, URL_FIELDS[key], ()
+        return
+    own = False
+    if key == "statement" and parent.get("contentType") == JSON_CONTENT_TYPE:
+        for at, value, reading, others in statement_values(
+            node, every_string=every_string
+        ):
+            yield (*path, *at), value, reading, others
+            own = True
     elif key == "comment":
-        for at, value, written in _comment_values(node):
-            yield f"{pointer}{at}", value, NOTE_READING, written
+        for at, value, reading, others in _comment_values(node):
+            yield (*path, *at), value, reading, others
+    if every_string and not own:
+        yield path, node, URL_READING, ()
 
 
 def graph_strings(graph: list[dict[str, Any]]) -> Iterator[str]:
     """Every string of *graph*, in graph order: each string value of each
     element as written (a description, a name and other prose included),
-    and each value read back in a statement Pitloom writes or in its
+    then each value read back in a statement Pitloom writes or in its
     provenance comment (:func:`_values`)."""
     for element in graph:
-        for _, value, _, _ in _values(element, True):
+        yield from (node for _, node in json_nodes(element) if isinstance(node, str))
+        for _, value, _, _ in _values(element, False):
             yield value
 
 
@@ -264,30 +273,17 @@ def element_name(element: dict[str, Any]) -> str:
     return shown_masked(name if isinstance(name, str) else str(name))
 
 
-def _first_hit(read: str, reading: Reading) -> tuple[str, Finding] | None:
+def _first_hit(read: str, reading: Reading) -> Finding | None:
     """The first strong credential in *read*, else the first weak one, read
-    as *reading* says, after the text a line shows; ``None`` for none. That
-    text is *read*, or, when only a scheme shows the credential
-    (:func:`~pitloom.export._spdx3_credentials._statements.relative_url`),
-    *read* masked: the masker of a line reads no URL in it."""
-    hits = [(read, hit) for hit in _hits(read, reading)]
-    url = relative_url(read) if reading.relative else None
-    if url is not None:
-        shown = masked_relative(read)
-        hits += [(shown, hit) for hit in _hits(url, reading)]
-    return next((hit for hit in hits if not hit[1].weak), hits[0] if hits else None)
-
-
-def _hits(text: str, reading: Reading) -> tuple[Finding, ...]:
-    """Each credential in *text*, read as *reading* says."""
-    return find_url_credentials(
-        text, scp=reading.scp, account=reading.account, embedded=reading.embedded
+    as *reading* says; ``None`` for none."""
+    hits = find_url_credentials(
+        read, scp=reading.scp, account=reading.account, embedded=reading.embedded
     )
+    return next((hit for hit in hits if not hit.weak), hits[0] if hits else None)
 
 
 def _read_hit(value: str, reading: Reading) -> tuple[str, Finding] | None:
-    """*value* as read (as a line shows it: :func:`_first_hit`) and the
-    first strong credential in it, else the first
+    """*value* as read and the first strong credential in it, else the first
     weak one; ``None`` for none. Read as written, then with every
     display escape written back, whichever field holds it
     (:func:`~pitloom.core.untrusted_text.unescape_display_controls_any`):
@@ -297,27 +293,24 @@ def _read_hit(value: str, reading: Reading) -> tuple[str, Finding] | None:
     weak = None
     for read in dict.fromkeys((value, unescape_display_controls_any(value))):
         hit = _first_hit(read, reading)
-        if hit is not None and not hit[1].weak:
-            return hit
-        weak = weak or hit
+        if hit is not None and not hit.weak:
+            return read, hit
+        if weak is None and hit is not None:
+            weak = (read, hit)
     return weak
 
 
 def _value_hit(
-    value: str, reading: Reading, written: str | None
+    value: str, reading: Reading, others: tuple[str, ...]
 ) -> tuple[str, str, Finding] | None:
     """The text a credential is found in, the text read and the hit:
-    :func:`_read_hit` of *value*, read back; when it finds none, the first
-    hit in *written*, the same value as written, when given. As written
-    only: its display escapes are the read-back value's, whose unescaped
-    view :func:`_read_hit` reads."""
-    hit = _read_hit(value, reading)
-    if hit is not None:
-        return value, hit[0], hit[1]
-    if written is None:
-        return None
-    first = _first_hit(written, reading)
-    return None if first is None else (written, *first)
+    :func:`_read_hit` of *value*, and when it finds none, of each of its *others*
+    (:data:`~pitloom.export._spdx3_credentials._statements.Value`)."""
+    for text in dict.fromkeys((value, *others)):
+        hit = _read_hit(text, reading)
+        if hit is not None:
+            return text, *hit
+    return None
 
 
 def find_graph_credentials(
@@ -331,10 +324,10 @@ def find_graph_credentials(
     written: its fingerprint is what an acceptance names."""
     found: dict[str, GraphFinding] = {}
     for element in graph:
-        for pointer, value, reading, written in _values(element, every_string):
+        for path, value, reading, others in _values(element, every_string):
             if value in found and not found[value].finding.weak:
                 continue
-            hit = _value_hit(value, reading, written)
+            hit = _value_hit(value, reading, others)
             if hit is None:
                 continue
             text, read, first = hit
@@ -342,7 +335,7 @@ def find_graph_credentials(
                 continue
             found[text] = GraphFinding(
                 element_name(element),
-                pointer,
+                pointer_text(path),
                 fingerprint(text),
                 first,
                 text,
