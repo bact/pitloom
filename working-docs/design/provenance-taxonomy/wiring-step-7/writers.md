@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-08
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -59,7 +59,7 @@ A licence provenance string is made by a reader, travels as a plain
 | --- | --- | --- | --- |
 | the package's own fields Annotation | the document builders, from `metadata.provenance` | `license`, `license_concluded` | 59 and 40 |
 | the licence element (`LicenseExpression`, `SimpleLicensingText`) | `_license_elements.py`, `_get_or_create_expression` (191) and `_get_or_create_text_body` (232) | `license` | 104 and 2 |
-| the licence relationship | `deps_license.py`, `_build_license_relationship` (92), only when the element existed already and this source's value was normalised | `license` | 2 |
+| the licence relationship | `_license_relationship.py`, `build_license_relationship`, only when the element existed already and this source's value was normalised | `license` | 2 |
 
 So the licence of the main package is written twice (on the package
 and on the element), a dependency's once (on the element), and a

@@ -25,10 +25,13 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 import pitloom.assemble.spdx3._deps_pin_checks as pin_checks_mod
 import pitloom.assemble.spdx3.deps_installed as deps_installed_mod
+from pitloom.assemble.spdx3._dep_declared_pin import (
+    _extract_exact_pin,
+    _extract_pin_from_unparseable,
+)
 from pitloom.assemble.spdx3._dep_groups import project_dependencies
 from pitloom.assemble.spdx3.deps_installed import (
     _enrich_from_installed,
-    _extract_exact_pin,
     _resolve_version,
 )
 from pitloom.assemble.spdx3.document import _prefetch_combined_release_info
@@ -383,17 +386,12 @@ def test_parse_dep_name_unparseable_without_operators() -> None:
 
 def test_extract_pin_from_unparseable_no_exact_operators() -> None:
     """_extract_pin_from_unparseable returns None when neither == nor === is present."""
-    assert (
-        deps_installed_mod._extract_pin_from_unparseable("invalid pkg >= 1.0") is None
-    )
+    assert _extract_pin_from_unparseable("invalid pkg >= 1.0") is None
 
 
 def test_extract_pin_from_unparseable_compound_operator_without_comma() -> None:
     """Requirement containing multiple operators without commas is rejected."""
-    assert (
-        deps_installed_mod._extract_pin_from_unparseable("invalid pkg > 1.0 == 2.0")
-        is None
-    )
+    assert _extract_pin_from_unparseable("invalid pkg > 1.0 == 2.0") is None
 
 
 def test_is_exact_pin_conflict_none_req() -> None:

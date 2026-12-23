@@ -118,7 +118,10 @@ def disagree(field_name: str, a: str | None, b: str | None) -> bool:
     with a real value, and two placeholders say nothing to disagree on;
     conflict.md, item 2: a placeholder that gave way is never a conflict;
     ruled 2026-12-22, "UNKNOWN never conflicts") and they do not agree
-    (:func:`values_agree`). Which value stands where one is a placeholder is
+    (:func:`values_agree`). A licence that names only a family of the other
+    is settled before
+    (:func:`~pitloom.extract.project._licence_family.settle_family`). Which
+    value stands where one is a placeholder is
     :func:`gives_way`."""
     first, second = stated(field_name, a), stated(field_name, b)
     if first is None or second is None:

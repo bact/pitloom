@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-30
-Last-Modified: 2026-11-15
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -42,14 +42,14 @@ the table of prefixes.
 - [Files and size caps](message-codes-files.md): 14 codes
 - [Text and documents](message-codes-text.md): 6 codes
 - [Lock files](message-codes-lock-files.md): 7 codes
-- [Dependencies](message-codes-dependencies.md): 8 codes
+- [Dependencies](message-codes-dependencies.md): 9 codes
 - [PyPI](message-codes-pypi.md): 13 codes
 - [Network](message-codes-network.md): 14 codes
 - [Git URLs](message-codes-git.md): 8 codes
 - [URL credentials](message-codes-url-credentials.md): 9 codes
 - [ID registry](message-codes-id-registry.md): 5 codes
 - [ID registry ids and keys](message-codes-id-registry-ids.md): 16 codes
-- [Licences](message-codes-licences.md): 10 codes
+- [Licences](message-codes-licences.md): 11 codes
 - [SBOM fragments](message-codes-fragments.md): 11 codes
 - [SBOM fragment merges](message-codes-fragment-merges.md): 5 codes
 - [Wheels](message-codes-wheels.md): 12 codes
@@ -96,6 +96,7 @@ the table of prefixes.
 | [`datetime-unpinned`](message-codes-config.md#datetime-unpinned) | INFO | 0.25.0 |
 | [`dependency-name-ambiguous`](message-codes-dependencies.md#dependency-name-ambiguous) | INFO | 0.25.0 |
 | [`dependency-pin-conflict`](message-codes-dependencies.md#dependency-pin-conflict) | WARNING | 0.25.0 |
+| [`dependency-pin-conflict/marker`](message-codes-dependencies.md#dependency-pin-conflictmarker) | INFO | 0.26.0 |
 | [`dependency-pin-conflict/placeholder`](message-codes-dependencies.md#dependency-pin-conflictplaceholder) | INFO | 0.26.0 |
 | [`digest-invalid`](message-codes-pypi.md#digest-invalid) | ERROR | 0.24.0 |
 | [`dir-unlistable`](message-codes-files.md#dir-unlistable) | ERROR, WARNING | 0.22.0 |
@@ -166,6 +167,7 @@ the table of prefixes.
 | [`library-unusable`](message-codes-models.md#library-unusable) | ERROR, WARNING | 0.23.0 |
 | [`library-unusable/hatchling`](message-codes-models.md#library-unusablehatchling) | ERROR | 0.25.0 |
 | [`license-ambiguous`](message-codes-licences.md#license-ambiguous) | WARNING | 0.25.0 |
+| [`license-ambiguous/family`](message-codes-licences.md#license-ambiguousfamily) | INFO | 0.26.0 |
 | [`license-ambiguous/notice`](message-codes-licences.md#license-ambiguousnotice) | INFO | 0.25.2 |
 | [`license-ambiguous/several-texts`](message-codes-licences.md#license-ambiguousseveral-texts) | INFO | 0.25.2 |
 | [`license-conflict`](message-codes-licences.md#license-conflict) | WARNING | 0.25.0 |

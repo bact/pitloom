@@ -165,6 +165,16 @@ and this project adheres to
   ([#809])
 - A setuptools project whose `setup.py` and `setup.cfg` give different descriptions,
   authors or URLs records a conflict and warns; `setup.py` still wins ([#815])
+- A bundled library told by its suffix alone (`pkg/libbar.so`) is `contains`,
+  not `dependsOn`; one in a vendoring directory stays `dependsOn` ([#817])
+- An exact pin whose environment marker is false here gives way to the lock's
+  version, with an `INFO:` `[dependency-pin-conflict/marker]`, or to the exact
+  pin that applies here ([#817])
+- A stated family (`BSD License`) is no conflict with a file's licence of it,
+  which is concluded with a `Narrowed-From` note; LicenseID 0.10.4 required
+  ([#819])
+- A dataset reference whose further licences are dropped in a merge is now said
+  (`dataset-conflict`) ([#819])
 
 ### Fixed
 
@@ -219,6 +229,8 @@ and this project adheres to
 - Merging no longer drops a second custom `extension` of an element ([#806])
 - Ctrl-C and the time limit also stop a Git that has closed its output; Ctrl-C
   no longer ends, at times, in a `read of closed file` trace ([#810])
+- A dependency's authors file: an HTML page or a redirect away from the file
+  (a sign-in page) is refused; a failed fetch says a coded `WARNING:` ([#817])
 - A base model stated as `UNKNOWN` or `N/A` gives no package or relationship;
   `none` states that there is none; each is said once, `INFO:` ([#820])
 - Any word of a card's `base_model_relation` is recorded (`derivation:
@@ -281,6 +293,8 @@ and this project adheres to
 [#809]: https://github.com/bact/pitloom/pull/809
 [#810]: https://github.com/bact/pitloom/pull/810
 [#815]: https://github.com/bact/pitloom/pull/815
+[#817]: https://github.com/bact/pitloom/pull/817
+[#819]: https://github.com/bact/pitloom/pull/819
 [#820]: https://github.com/bact/pitloom/pull/820
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
