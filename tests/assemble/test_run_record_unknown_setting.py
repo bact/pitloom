@@ -159,18 +159,23 @@ def test_only_settings_not_of_this_version_are_unknown() -> None:
 
 
 @pytest.mark.parametrize(
-    ("count", "last"),
-    [(1, "s00"), (10, "s09"), (11, "s09")],
+    ("count", "said"),
+    [
+        (1, "1 setting(s) this version does not know: s00"),
+        (10, "10 setting(s) this version does not know: s00, s01"),
+        (11, "11 setting(s) this version does not know, among them: s00, s01"),
+    ],
     ids=["one", "all", "more"],
 )
 def test_the_line_counts_the_settings_and_names_ten(
-    count: int, last: str, caplog: pytest.LogCaptureFixture
+    count: int, said: str, caplog: pytest.LogCaptureFixture
 ) -> None:
     names = tuple(f"s{n:02}" for n in range(count))
     with caplog.at_level(logging.INFO):
         say_settings_unknown(logging.getLogger("pitloom.x"), "a.json", "urn:r", names)
     (line,) = _lines(caplog)
-    assert line.endswith(last) and f"kept as written {count} setting(s)" in line
+    assert f"kept as written {said}" in line
+    assert line.endswith(names[:10][-1])
 
 
 @pytest.mark.parametrize("surface", ["library", "hook"])

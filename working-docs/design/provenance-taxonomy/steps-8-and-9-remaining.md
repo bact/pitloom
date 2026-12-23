@@ -252,7 +252,7 @@ byte-identical across `detail`, `format`, file headers, content types and
 offline, though the SBOMs differ.
 
 - **4a, first:** a merge skips a setting it does not know with one `INFO:`
-  and keeps the record (step 9 Q5 C; today the whole record is lost).
+  and keeps the record (step 9 Q5 C; built).
 - **4b:** sixteen settings (provenance detail and format, network access,
   lock file use, file headers, the content-type detector, enrichment, the
   usage scan, relationship text, source metadata and its size, the download

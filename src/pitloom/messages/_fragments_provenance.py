@@ -103,20 +103,25 @@ FRAGMENT_INVALID_PROVENANCE: Final = Message(
 )
 
 #: Settings of a run record a later Pitloom added: a new setting keeps
-#: the schema's version, so the record is adopted. The first
-#: :data:`SHOWN_SETTINGS` are named.
+#: the schema's version, so the record is adopted.
 SETTINGS_UNKNOWN_LINE: Final = Line(
     level="INFO",
     template=f"{_ELEMENT}run record adopted; kept as written %(number)s "
     "setting(s) this version does not know: %(entries)s",
 )
+#: The same, over :data:`SHOWN_SETTINGS` settings: the first are named.
+SETTINGS_UNKNOWN_MANY_LINE: Final = Line(
+    level="INFO",
+    template=f"{_ELEMENT}run record adopted; kept as written %(number)s "
+    "setting(s) this version does not know, among them: %(entries)s",
+)
 
 FRAGMENT_UNSUPPORTED_SETTING: Final = Message(
     code="fragment-unsupported/setting",
     condition="unsupported",
-    lines=(SETTINGS_UNKNOWN_LINE,),
+    lines=(SETTINGS_UNKNOWN_LINE, SETTINGS_UNKNOWN_MANY_LINE),
     summary="The run record of an SBOM fragment holds a setting this version "
-    "of Pitloom does not know: a later version wrote the fragment.",
+    "of Pitloom does not know: usually a later version wrote the fragment.",
     did="Adopted the record and kept the setting as written; the record's "
     "other settings and its defaults are read as usual.",
     effect="none",
