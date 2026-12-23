@@ -17,6 +17,7 @@ import json
 import logging
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -24,6 +25,7 @@ from pitloom import __main__
 from pitloom.assemble import generate_project_sbom
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.field_conflict import conflict_candidates
+from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project.setuptools import read_setuptools
 from tests.assemble.embed_surfaces_shared import run_cli
 from tests.extract.project._conflict_record_support import labels, the_record
@@ -48,6 +50,26 @@ def _cfg_kept(cfg: str, py: str) -> tuple[str, str, str, str]:
 
 
 _URLS = "project_urls =\n    "
+
+
+def _check_said_and_kept(
+    metadata: ProjectMetadata, expected: dict[str, _Sides], messages: list[str]
+) -> None:
+    """One line per record of *expected*, naming both values, and the kept
+    one is what *metadata* holds."""
+    lines = [m for m in messages if "setup.py and setup.cfg disagree" in m]
+    assert len(lines) == sum(len(sides) for sides in expected.values())
+    for field, sides in expected.items():
+        for kept_value, kept_file, dropped_value, dropped_file in sides:
+            said = (
+                f": {field}: setup.py and setup.cfg disagree; kept {kept_file}'s "
+                f"'{kept_value}', dropped {dropped_file}'s '{dropped_value}'"
+            )
+            assert any(said in line for line in lines), (said, lines)
+            if field == "description":
+                assert metadata.description == kept_value
+            elif field.startswith("project_url."):
+                assert metadata.urls[field.partition(".")[2]].strip() == kept_value
 
 
 @pytest.mark.parametrize(
@@ -251,19 +273,7 @@ def test_two_files_that_differ(
             assert len(pair) == 2
             found.setdefault(field, []).append((*pair[0], *pair[1]))
     assert found == expected
-    lines = [m for m in caplog.messages if "setup.py and setup.cfg disagree" in m]
-    assert len(lines) == sum(len(sides) for sides in expected.values())
-    for field, sides in expected.items():
-        for kept_value, kept_file, dropped_value, dropped_file in sides:
-            said = (
-                f": {field}: setup.py and setup.cfg disagree; kept {kept_file}'s "
-                f"'{kept_value}', dropped {dropped_file}'s '{dropped_value}'"
-            )
-            assert any(said in line for line in lines), (said, lines)
-            if field == "description":
-                assert metadata.description == kept_value
-            elif field.startswith("project_url."):
-                assert metadata.urls[field.partition(".")[2]].strip() == kept_value
+    _check_said_and_kept(metadata, expected, caplog.messages)
 
 
 def test_quiet_records_without_a_line(
@@ -305,6 +315,37 @@ _FIELDS = [
 ]
 
 
+def _conflict_values(
+    graph: list[dict[str, Any]], package_id: str
+) -> list[tuple[str, list[str]]]:
+    """``(field, values)`` of each conflict statement of *graph*, each about
+    the package *package_id*; a URL label's candidates name their key."""
+    found = []
+    for element in graph:
+        statement = json.loads(element.get("statement", "{}"))
+        if statement.get("kind") != "conflict":
+            continue
+        assert element["subject"] == package_id
+        if statement["field"] == "project_url.Source":
+            sources = [c["source"] for c in statement["candidates"]]
+            assert "Location: project_urls.Source |" in sources[0]
+            assert "Location: metadata.project_urls.Source |" in sources[1]
+        values = [c["value"] for c in statement["candidates"]]
+        found.append((statement["field"], values))
+    return found
+
+
+def _build(
+    surface: str, project: Path, out: Path, monkeypatch: pytest.MonkeyPatch
+) -> str:
+    """The SBOM of *project* on *surface* (``cli`` writes it to *out*)."""
+    if surface == "library":
+        created = CreationMetadata(creation_datetime="2026-01-01T00:00:00Z")
+        return generate_project_sbom(project, creation_metadata=created, offline=True)
+    run_cli(["project", str(project), "--offline", "-o", str(out)], monkeypatch)
+    return out.read_text(encoding="utf-8")
+
+
 @pytest.mark.parametrize("surface", ["cli", "library"])
 def test_the_sbom_states_each_conflict(
     surface: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -318,18 +359,8 @@ def test_the_sbom_states_each_conflict(
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("SOURCE_DATE_EPOCH", "0")
 
-    def build(name: str) -> str:
-        if surface == "library":
-            created = CreationMetadata(creation_datetime="2026-01-01T00:00:00Z")
-            return generate_project_sbom(
-                project, creation_metadata=created, offline=True
-            )
-        out = tmp_path / name
-        run_cli(["project", str(project), "--offline", "-o", str(out)], monkeypatch)
-        return out.read_text(encoding="utf-8")
-
-    sbom = build("a.json")
-    assert sbom == build("b.json")
+    sbom = _build(surface, project, tmp_path / "a.json", monkeypatch)
+    assert sbom == _build(surface, project, tmp_path / "b.json", monkeypatch)
     graph = json.loads(sbom)["@graph"]
     (package,) = [
         e for e in graph if e["type"] == "software_Package" and e["name"] == "p"
@@ -337,18 +368,7 @@ def test_the_sbom_states_each_conflict(
     assert package["description"] == "py"
     assert package["software_homePage"] == "https://p"
     assert package["software_downloadLocation"] == "https://p/src"
-    found = []
-    for element in graph:
-        statement = json.loads(element.get("statement", "{}"))
-        if statement.get("kind") != "conflict":
-            continue
-        assert element["subject"] == package["spdxId"]
-        values = [c["value"] for c in statement["candidates"]]
-        if statement["field"] == "project_url.Source":
-            sources = [c["source"] for c in statement["candidates"]]
-            assert "Location: project_urls.Source |" in sources[0]
-            assert "Location: metadata.project_urls.Source |" in sources[1]
-        found.append((statement["field"], values))
+    found = _conflict_values(graph, package["spdxId"])
     assert sorted(found) == sorted(_FIELDS)
 
 
