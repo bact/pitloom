@@ -45,7 +45,7 @@ candidates. After, as `conflict/2` will write it:
   names no rule for `declared_license`. Two sibling checks had to follow:
   `no-conclusion-with-selected` no longer counts a licence selected as the
   declared one (it is no conclusion), and the schema's "one `selected`" is
-  one in the declared slot and one elsewhere.
+  one in each known slot of a licence.
 - **The claim of an entry**: a licence entry is still today's string (step
   7.3 converts it). Its printers return a `LegacyEntry`
   (`core/claim/entry.py`), a `str` that keeps the claim it was printed

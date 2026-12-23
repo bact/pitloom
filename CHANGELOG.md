@@ -262,6 +262,8 @@ and this project adheres to
   share the model's name and no ID registry tells them apart ([#820])
 - Credential masking keeps a `;` after `***`, and hides a `u:p@` that was shown
   when a secret parameter after it held a `/` ([#822])
+- The credential check of a build or a merge reads each value of a key given
+  twice in a provenance statement, not only the last ([#833])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -324,6 +326,7 @@ and this project adheres to
 [#825]: https://github.com/bact/pitloom/pull/825
 [#826]: https://github.com/bact/pitloom/pull/826
 [#000]: https://github.com/bact/pitloom/pull/000
+[#833]: https://github.com/bact/pitloom/pull/833
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

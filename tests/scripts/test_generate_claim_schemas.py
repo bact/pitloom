@@ -211,7 +211,6 @@ def test_same_keys_says_a_key_only_one_side_has() -> None:
     parts.same_keys("a record", ["a", "b"], {"b", "a"})
     with pytest.raises(ValueError, match="a record: .* disagree on b, c$"):
         parts.same_keys("a record", ["a", "b"], ["a", "c"])
-    assert parts.ordered({"b", "x", "a", "w"}, ["a", "b", "c"]) == ["a", "b", "w", "x"]
 
 
 def test_the_script_puts_the_repository_root_on_the_path_once(
@@ -258,39 +257,45 @@ def test_a_schema_names_its_draft_its_address_and_only_known_keywords() -> None:
         assert _all_keywords(schema) <= keywords()
 
 
-def test_the_closed_lists_of_a_schema_are_the_registries() -> None:
+def test_a_key_refuses_the_known_words_that_are_another_keys() -> None:
     claim = cs.schema(cs.FIELDS)["$defs"]["claim"]
-    listed = {key: value.get("enum") for key, value in claim["properties"].items()}
-    assert listed["asserter"] == list(cm.ASSERTERS)
-    assert listed["basis"] == list(cm.BASES)
-    assert listed["kind"] == list(cm.SOURCE_KINDS)
-    assert listed["reason"] == list(cm.REASONS)
-    assert listed["method"] == [m for m in cm.METHOD_CLASSES if m != cm.READ]
-    assert listed["rule"] == [*cm.SELECTION_RULES, *cm.CONCLUSION_RULES]
-    assert cm.STAND_IN_NAME not in listed["technique"]
-    assert set(listed["technique"]) | set(cm.STAND_IN_TECHNIQUES) == set(
-        cm.TECHNIQUES_BY_NAME
-    )
-    assert claim["properties"]["change"]["items"]["enum"] == list(cm.CHANGE_KINDS)
-    assert set(claim["properties"]) == {key.lower() for key in cm.KEY_ORDER}
+    held = claim["properties"]
+    reasons = {
+        *cm.REASONS,
+        *cm.VOCABULARIES["reason"],
+        *cm.NO_CLAIM_REASONS,
+        *cm.NO_CONCLUSION_REASONS,
+    }
+    word = {"$ref": "#/$defs/word"}
+    for key in ("asserter", "basis", "kind", "rule"):
+        assert held[key] == word, key
+    assert held["change"]["items"] == word
+    assert held["method"] == {**word, "not": {"const": cm.READ}}
+    assert held["technique"] == {**word, "not": {"enum": [*cm.STAND_IN_TECHNIQUES]}}
+    assert set(held["reason"]["not"]["enum"]) == reasons - set(cm.REASONS)
+    assert set(held) == {key.lower() for key in cm.KEY_ORDER}
     assert claim["required"] == ["asserter", "basis"]
     assert claim["additionalProperties"] is False
     default = cs.schema(cs.RUN)["$defs"]["default"]
     assert default["required"] == ["applies_to", "asserter", "basis"]
-    candidate = cs.schema(cs.CONFLICT)["$defs"]["candidate"]
-    assert candidate["properties"]["status"]["enum"] == list(cm.CANDIDATE_STATUSES)
-    assert candidate["properties"]["rule"]["enum"] == list(cm.SELECTION_RULES)
+    conflict = cs.schema(cs.CONFLICT)
+    candidate = conflict["$defs"]["candidate"]["properties"]
+    assert candidate["status"] == word
+    assert candidate["rule"]["not"]["enum"] == list(cm.CONCLUSION_RULES)
+    naming = set(cm.NAMING_NO_CLAIM_REASONS)
+    assert set(candidate["reason"]["not"]["enum"]) == reasons - naming
+    nothing = conflict["properties"]["no_conclusion"]["not"]["enum"]
+    assert set(nothing) == reasons - set(cm.NO_CONCLUSION_REASONS)
 
 
-def test_an_outcome_with_or_without_a_reason_has_an_optional_reason(
+def test_an_outcome_is_refused_only_what_the_check_refuses(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    records = cs.part("records")
-    assert ")?" not in records.outcome_pattern().split("Outcome: ")[1].split("Note")[0]
-    monkeypatch.setattr(cm, "outcome_problems", lambda outcome: ())
-    pattern = records.outcome_pattern()
-    assert f"(?:{'|'.join(cm.OUTCOMES)})(?: \\| Reason: (?:" in pattern
-    assert pattern.split("Outcome: ")[1].split("Note")[0].count(")?") == 1
+    outcome = cs.part("outcome")
+    assert len(outcome.source_outcome()["not"]["anyOf"]) > len(cm.OUTCOMES)
+    monkeypatch.setattr(cm, "outcome_problems", lambda _outcome: ())
+    # A line break is refused whatever the check says.
+    assert outcome.source_outcome()["not"] == {"anyOf": [{"pattern": "[\\n\\r]"}]}
 
 
 def test_the_terms_with_no_definition_are_counted_on_the_page() -> None:
