@@ -110,13 +110,20 @@ def _differ(field_name: str, mine: Any, theirs: Any) -> bool:
 
 
 def _settle_family(
-    target: DatasetMetadata, other: DatasetMetadata, say_on: logging.Logger
+    target: DatasetMetadata,
+    other: DatasetMetadata,
+    model: DatasetModel,
+    say_on: logging.Logger,
 ) -> bool:
     """Whether one of the two licences names only a family (``BSD
     License``) the other is a licence of
     (:func:`~pitloom.extract._license_family.narrowing`). When so, *target*
     states the member, its provenance with the family's name as
-    ``Narrowed-From``, and one ``INFO:`` (``license-ambiguous/family``) says it."""
+    ``Narrowed-From``, and one ``INFO:`` (``license-ambiguous/family``) says it.
+    Not when either reference lists further licences: the family is then
+    one of several, and which one the other narrows is not known."""
+    if target.further_licenses or other.further_licenses:
+        return False
     # Lazy: the import is circular at the top level, as in _differ.
     # pylint: disable-next=import-outside-toplevel
     from pitloom.extract._license_family import narrowing, tag_narrowed_from
@@ -128,9 +135,9 @@ def _settle_family(
         _fill(target, other, "license")
     if "license" in target.provenance:
         target.provenance["license"] = tag_narrowed_from(
-            target.provenance["license"], found
+            target.provenance["license"], found.family
         )
-    say_dataset_family(say_on, target.name, found.family, found.member)
+    say_dataset_family(say_on, model, target.name, found.family, found.member)
     return True
 
 
@@ -157,9 +164,11 @@ def merge_dataset_into(
             continue
         if _is_unset(mine):
             _fill(target, other, item.name)
-        elif item.name == "license" and _settle_family(target, other, say_on):
+        elif item.name in warned:
+            continue  # said to conflict, the first kept
+        elif item.name == "license" and _settle_family(target, other, model, say_on):
             continue
-        elif _differ(item.name, mine, theirs) and item.name not in warned:
+        elif _differ(item.name, mine, theirs):
             warned.add(item.name)
             warn_dataset_conflict(say_on, model, target.name, item.name)
 

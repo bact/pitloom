@@ -34,6 +34,8 @@ __all__ = [
     "in_named_family",
     "named_family",
     "narrowing",
+    "same_family",
+    "split_narrowed_from",
     "tag_narrowed_from",
 ]
 
@@ -68,6 +70,12 @@ def named_family(value: str | None) -> str | None:
     return None if in_family(_PROBE_ID, name) is None else name
 
 
+def same_family(first: str, second: str) -> bool:
+    """Whether two names :func:`named_family` gave are one family's: a
+    classifier is also spelled by its last part alone (``BSD License``)."""
+    return first.rpartition(" :: ")[2] == second.rpartition(" :: ")[2]
+
+
 def in_named_family(family: str, licence: str) -> bool | None:
     """Whether *licence*, one SPDX id (or one ``WITH`` an exception), is in
     *family*, a name :func:`named_family` gave; ``None`` when LicenseID
@@ -90,10 +98,20 @@ def narrowing(first: str | None, second: str | None) -> Narrowing | None:
     return None
 
 
-def tag_narrowed_from(provenance: str, found: Narrowing) -> str:
-    """*provenance*, the entry of the member of *found*, with the key
-    ``Narrowed-From``: the value another source states, which names only
-    the family. An entry that has the key already is kept as it is."""
+def tag_narrowed_from(provenance: str, family: str) -> str:
+    """*provenance*, the entry of a licence, with the key ``Narrowed-From``:
+    the value another source states, which names only its *family*. An
+    entry that has the key already is kept as it is."""
     if NARROWED_FROM_KEY.lower() in parse_provenance_value(provenance):
         return provenance
-    return provenance_segment(provenance, NARROWED_FROM_KEY, found.family)
+    return provenance_segment(provenance, NARROWED_FROM_KEY, family)
+
+
+def split_narrowed_from(provenance: str) -> tuple[str, str | None]:
+    """*provenance* without the ``Narrowed-From`` that
+    :func:`tag_narrowed_from` ended it with, and the family's name; as
+    given, and ``None``, when it has none."""
+    family = parse_provenance_value(provenance).get(NARROWED_FROM_KEY.lower())
+    if family is None:
+        return provenance, None
+    return provenance.rpartition(f" | {NARROWED_FROM_KEY}: ")[0], family

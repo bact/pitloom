@@ -37,15 +37,18 @@ def settle_family(
     family the other is a licence of. When so, *metadata* states the
     member, by its own source's entry with the family's name as
     ``Narrowed-From``, and one ``INFO:`` (``license-ambiguous/family``) says it
-    unless *quiet*. *project_dir* names the project in that line."""
+    unless *quiet*. *project_dir* names the project in that line. Not when
+    *metadata* holds a conflict of the licence: a third source states
+    another, and the record lists every side."""
+    key = provenance_key_for("license_name")
+    if metadata.field_conflicts.get(key):
+        return False
     found = narrowing(sides[0].value, sides[1].value)
     if found is None:
         return False
     member = sides[1] if found.family_first else sides[0]
     metadata.license_name = member.value
-    metadata.provenance[provenance_key_for("license_name")] = tag_narrowed_from(
-        member.entry, found
-    )
+    metadata.provenance[key] = tag_narrowed_from(member.entry, found.family)
     if not quiet:
         say_project_family(log, project_dir, found.family, found.member)
     return True

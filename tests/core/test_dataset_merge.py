@@ -305,6 +305,51 @@ def test_a_family_gives_way_to_its_licence(
     ]
 
 
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [("BSD License", "BSD-3-Clause"), ("BSD-3-Clause", "BSD License")],
+)
+@pytest.mark.parametrize("listing", [0, 1])
+def test_a_family_among_several_licences_is_not_settled(
+    first: str, second: str, listing: int, caplog: pytest.LogCaptureFixture
+) -> None:
+    """No licence a source lists is lost, and none is said to be narrowed."""
+    caplog.set_level(logging.INFO)
+    refs = [_ref("trainedOn", license=first), _ref("testedOn", license=second)]
+    further = FurtherLicences(("MIT",), "the card")
+    refs[listing].metadata.further_licenses = further
+    metadata = _one(refs).metadata
+    assert metadata.license == first
+    assert metadata.further_licenses == (None if listing else further)
+    assert [getattr(r, CODE_ATTR) for r in caplog.records] == ["dataset-conflict"]
+
+
+def test_a_licence_said_to_conflict_is_kept(caplog: pytest.LogCaptureFixture) -> None:
+    """After "kept the first", a third reference changes nothing."""
+    caplog.set_level(logging.INFO)
+    values = ("BSD License", "MIT", "BSD-3-Clause")
+    metadata = _one([_ref("trainedOn", license=v) for v in values]).metadata
+    assert metadata.license == "BSD License"
+    assert [getattr(r, CODE_ATTR) for r in caplog.records] == ["dataset-conflict"]
+
+
+@pytest.mark.parametrize(
+    ("model", "shown"),
+    [(_MODEL, "FILE=m.gguf"), (DatasetModel(name="o/m"), "MODEL='o/m'")],
+    ids=["file", "name"],
+)
+def test_the_family_line_names_the_model(
+    model: DatasetModel, shown: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Said once for each model that references the dataset."""
+    caplog.set_level(logging.INFO)
+    refs = [_ref("trainedOn", license=v) for v in ("BSD License", "BSD-3-Clause")]
+    for one in (DatasetModel(name="another"), model, model):
+        merge_dataset_references(refs, model=one)
+    assert len(caplog.records) == 2
+    assert shown in caplog.records[1].getMessage()
+
+
 def test_a_family_with_no_entry_gives_way_too(
     caplog: pytest.LogCaptureFixture,
 ) -> None:

@@ -319,27 +319,17 @@ def test_a_relation_names_one_level_or_none() -> None:
     assert not Relation(SILENT, (VARIANT,), LEFT).conflict
 
 
-@pytest.mark.parametrize(
-    ("family", "expression", "kind", "levels", "term"),
-    [
-        ("BSD License", "BSD-3-Clause OR MIT", SILENT, (MEMBER,), "BSD-3-Clause"),
-        ("BSD License", "Apache-2.0 OR MIT", DIFFERS, (FAMILY,), "Apache-2.0"),
-        ("BSD License", "LicenseRef-a OR MIT", DIFFERS, (FAMILY,), "MIT"),
-    ],
-    ids=["a-member", "no-member", "ref-and-other"],
-)
-def test_a_family_is_compared_with_each_term(
-    family: str, expression: str, kind: str, levels: tuple[str, ...], term: str
-) -> None:
-    """A family of one term corroborates the expression, which is the side
-    to conclude."""
-    name, stated = _named(family), _read(expression)
-    there, back = relate(name, stated), relate(stated, name)
-    assert (there.kind, there.levels, there.term) == (kind, levels, term)
-    assert (back.kind, back.levels, back.term) == (kind, levels, term)
-    silent = kind == SILENT
-    assert there.specific == (RIGHT if silent else None)
-    assert back.specific == (LEFT if silent else None)
+@pytest.mark.parametrize("expression", ["BSD-3-Clause OR MIT", "Apache-2.0 OR MIT"])
+def test_no_family_is_told_of_an_expression_of_several(expression: str) -> None:
+    """LicenseID answers ``None``: neither a member nor a licence outside."""
+    name, stated = _named("BSD License"), _read(expression)
+    for found in (relate(name, stated), relate(stated, name)):
+        assert (found.kind, found.reason) == (UNKNOWN, MEMBER_NOT_TOLD)
+
+
+def test_a_familys_two_spellings_are_the_same() -> None:
+    short, whole = "BSD License", "License :: OSI Approved :: BSD License"
+    assert relate(_named(short), _named(whole)).kind == SAME
 
 
 def test_a_member_licenseid_cannot_tell_is_unknown(

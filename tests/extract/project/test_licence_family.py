@@ -68,6 +68,20 @@ def test_the_member_stands_beside_installed_metadata(
     assert static.license_name == static_value  # the input is not changed
 
 
+def test_a_third_licence_keeps_every_source_in_the_conflict(tmp_path: Path) -> None:
+    """``setup.cfg`` states a licence outside the family ``setup.py`` names:
+    the installed member settles nothing, and the record lists all three."""
+    write_project(
+        tmp_path, "[metadata]\nname = p\nlicense = MIT\n", "license='BSD License'"
+    )
+    static, _ = read_setuptools(tmp_path)
+    _, installed = licence_pair("BSD License", "BSD-3-Clause")
+    merged = reconcile_installed_metadata(static, installed, tmp_path, quiet=True)
+    held = conflict_candidates(merged.field_conflicts["license"])
+    assert merged.license_name == "BSD License"
+    assert [c["value"] for c in held] == ["BSD License", "MIT", "BSD-3-Clause"]
+
+
 def test_quiet_says_nothing(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
     static, installed = licence_pair("BSD License", "BSD-3-Clause")
     with caplog.at_level(logging.INFO):

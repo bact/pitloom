@@ -162,9 +162,9 @@ and this project adheres to
   not text is left out, no longer written as text ([#809])
 - The `[reader-unsafe/remote]` line says "listed without their own metadata"
   ([#809])
-- A stated family (`BSD License`) is no conflict with a licence of it: the
-  file's `BSD-3-Clause` is concluded, with `Narrowed-From`; for a dependency
-  too. Requires LicenseID 0.10.4 ([#000])
+- A stated family (`BSD License`) is no conflict with a file's licence of it,
+  which is concluded with a `Narrowed-From` note; LicenseID 0.10.4 required
+  ([#000])
 
 ### Fixed
 

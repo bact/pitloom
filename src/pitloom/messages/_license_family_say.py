@@ -12,11 +12,14 @@ See also: :mod:`pitloom.messages._license_family` (the entry).
 from __future__ import annotations
 
 import logging
+from typing import Any
 
+from pitloom.messages._datasets_say import DatasetModel
 from pitloom.messages._emit import emit
 from pitloom.messages._license_family import (
     DATASET_FAMILY_LINE,
     LICENSE_FAMILY,
+    MODEL_DATASET_FAMILY_LINE,
     PROJECT_FAMILY_LINE,
 )
 
@@ -41,17 +44,24 @@ def say_project_family(
 
 
 def say_dataset_family(
-    log: logging.Logger, dataset: str, family: str, member: str
+    log: logging.Logger, model: DatasetModel, dataset: str, family: str, member: str
 ) -> None:
-    """The same of two references to *dataset*."""
+    """The same of two references of *model* to *dataset*, once per model,
+    dataset and pair."""
+    named: dict[str, Any]
+    if model.file is not None:
+        line, named = DATASET_FAMILY_LINE, {"file": model.file}
+    else:
+        line, named = MODEL_DATASET_FAMILY_LINE, {"model": str(model.name)}
     emit(
         log,
         LICENSE_FAMILY,
         logging.INFO,
-        line=DATASET_FAMILY_LINE,
-        once=f"license-family|dataset|{dataset}|{family}|{member}",
+        line=line,
+        once=f"license-family|{named}|{dataset}|{family}|{member}",
         dataset=dataset,
         dataset_field="license",
         license=family,
         expression=member,
+        **named,
     )

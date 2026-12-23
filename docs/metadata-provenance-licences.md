@@ -110,7 +110,9 @@ outside it (`MIT`) it is one. The families and their members are
 LicenseID's. The value is the classifier's name, or the whole classifier,
 as PyPI spells it. A name LicenseID reads as one licence (`MIT License`) is
 that licence, not a family, and a pair LicenseID cannot tell (the family
-against `BSD-3-Clause OR MIT`) stays a conflict.
+against `BSD-3-Clause OR MIT`) stays a conflict. So does a family beside a
+member when a third metadata source states a licence outside the family, or
+one of two dataset references lists several licences.
 
 | Where the two values meet | What is recorded |
 | --- | --- |
@@ -120,9 +122,9 @@ against `BSD-3-Clause OR MIT`) stays a conflict.
 | Two references of a model to one dataset | The member declared, with the same `INFO:`. |
 
 `Narrowed-From` in the provenance is the value that named only the family.
-For a licence from a licence file it is on the package's
-`hasConcludedLicense` relationship, never on the licence element, which
-other packages may share:
+It is on the package's (or the dataset's) relationship to the member, never
+on the licence element, which other packages may share. For a licence from a
+licence file:
 
 ```text
 Metadata provenance: license: Source: LICENSE | Method: licenseid_detection | Rule: single-text | Tool: licenseid==0.10.4 | Narrowed-From: BSD License

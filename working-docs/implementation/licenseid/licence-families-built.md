@@ -45,10 +45,16 @@ nothing changed there. Wiring step 7, PR 7.2, adds the comparison and calls
 the typed modules, which know the families.
 
 The note is the provenance key `Narrowed-From: BSD License` after the
-member's entry. Where a licence file gave the member it sits on the
-`hasConcludedLicense` relationship (comment and Annotation), because the
-licence element is shared by every package with that licence. It is kept at
-`detail = "minimal"`.
+member's entry. It sits on the package's relationship to the member (comment
+and Annotation), because the licence element is shared by every package with
+that licence: `build_license_elements` takes it off a metadata entry before
+it makes the element (`split_narrowed_from`). It is kept at `detail =
+"minimal"`.
+
+Two sources are not settled when a third states a licence outside the pair
+(the metadata holds a conflict: its record lists all three), nor two dataset
+references of which one lists several licences: replacing the family's value
+would drop the others.
 
 ## Sweeps
 
@@ -76,15 +82,20 @@ licence element is shared by every package with that licence. It is kept at
    says "concludes"; both stated and detected licence stay declared, as #569
    ruled for a dependency.
 3. **Two metadata sources**: the member takes the declared licence whichever
-   source came first, with an `INFO:`, not a silent choice.
+   source came first, with an `INFO:`, not a silent choice. Beside a third,
+   conflicting source nothing is settled, as before.
 4. **The key's name**, `Narrowed-From`, after `Normalized-From`.
+5. **A family beside an expression of several licences** (`BSD-3-Clause OR
+   MIT`) stays a conflict: `in_family()` answers `None`. The typed modules
+   say `unknown` there too.
 
 ## Left open
 
 In the ledger, "A licence name LicenseID knows as no family still
 conflicts"
 ([licences-and-licenseid.md](../../design/known-bugs/licences-and-licenseid.md)):
-a short header that hides the classifier, two spellings of one family, a
+a short header that hides the classifier, two spellings of one family (one
+family in the typed modules, a conflict in the output), a
 family's name LicenseID reads as an id (`LGPLv2`), several classifiers, and a
 notice or a tie a stated family could settle. Also:
 

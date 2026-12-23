@@ -154,12 +154,20 @@ def test_a_family_is_narrowed_to_its_member(monkeypatch: pytest.MonkeyPatch) -> 
     assert conclude([family, notice]) == Conclusion(None, reason=NOTICE_NOT_AGREED)
 
 
-def test_a_family_of_one_term_is_not_held_against_the_other_terms() -> None:
-    either = stated("BSD-3-Clause OR MIT")
-    family = read_statement("BSD License", StatementSource("License"))
-    assert family is not None
-    found = conclude([either, stated("MIT"), family])
-    assert (found.expression, found.rule) == ("BSD-3-Clause OR MIT", NARROWED)
+@pytest.mark.parametrize(
+    ("other", "expression"),
+    [("BSD-3-Clause", "BSD-3-Clause"), ("BSD-3-Clause OR MIT", None)],
+    ids=["member", "expression"],
+)
+def test_two_spellings_of_a_family_are_one(other: str, expression: str | None) -> None:
+    """Both spellings are narrowed by a member; LicenseID cannot tell
+    whether an expression of several is of the family."""
+    names = [
+        read_statement(name, StatementSource("License"))
+        for name in ("BSD License", "License :: OSI Approved :: BSD License")
+    ]
+    found = conclude([*(n for n in names if n is not None), stated(other)])
+    assert found.expression == expression
 
 
 @pytest.mark.parametrize(

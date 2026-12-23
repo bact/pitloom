@@ -56,6 +56,7 @@ _FAMILY = 'license = {text = "BSD License"}\n'
 _HEADER = "License: BSD License\n"
 _CLASSIFIER = "License :: OSI Approved :: BSD License"
 _PACKAGE = "https://example.com/Package-1"
+_STATED = "Source: pyproject.toml | Field: project.license"
 
 
 def _noted(graph: list[dict[str, Any]]) -> list[tuple[str, str]]:
@@ -80,10 +81,10 @@ def _conflicts(graph: list[dict[str, Any]]) -> list[list[str]]:
 
 @pytest.mark.parametrize("surface", sorted(_SURFACES))
 @pytest.mark.parametrize(
-    ("file", "concluded", "noted", "conflicts"),
+    ("file", "noted", "conflicts"),
     [
-        ("BSD-3-Clause", ["BSD-3-Clause"], [(_CONCLUDED, "BSD License")], []),
-        ("MIT", ["MIT"], [], [["BSD License", "MIT"]]),
+        ("BSD-3-Clause", [(_CONCLUDED, "BSD License")], []),
+        ("MIT", [], [["BSD License", "MIT"]]),
     ],
     ids=["member", "outside"],
 )
@@ -92,14 +93,13 @@ def test_a_projects_file_narrows_its_family_on_every_route(
     monkeypatch: pytest.MonkeyPatch,
     surface: str,
     file: str,
-    concluded: list[str],
     noted: list[tuple[str, str]],
     conflicts: list[list[str]],
 ) -> None:
     monkeypatch.chdir(tmp_path)
     variant = (_FAMILY, _HEADER, {"LICENSE": f"{file}\n".encode()})
     graph = _SURFACES[surface](tmp_path, variant, monkeypatch)
-    assert _package_licences(graph)[1] == concluded
+    assert _package_licences(graph)[1] == [file]
     assert "BSD License" in license_targets(graph)
     assert _noted(graph) == noted
     assert _conflicts(graph) == conflicts
@@ -121,9 +121,10 @@ def test_a_wheels_family_is_narrowed_by_the_project_directory(tmp_path: Path) ->
 
 def _two(
     first: str,
-    second: str,
+    second: str | None,
     *,
     dependency: bool = False,
+    stated: str = _STATED,
     entry: str = "Source: LICENSE",
     config: ProvenanceConfig | None = None,
     before: str | None = None,
@@ -137,10 +138,9 @@ def _two(
     ci = _make_ci()
     exporter.add_creation_info(ci)
     doc = (ci, "two", doc_uuid, exporter)
-    stated = "Source: pyproject.toml | Field: project.license"
     relationships: list[spdx3.Relationship | None] = []
     if before is not None:
-        relationships += build_license_elements(before, f"{_PACKAGE}0", stated, *doc)
+        relationships += build_license_elements(before, f"{_PACKAGE}0", _STATED, *doc)
     if dependency:
         relationships += build_license_elements(
             first,
@@ -253,6 +253,18 @@ def test_the_shared_element_never_holds_the_note(before: str | None) -> None:
     relationship says its licence was narrowed."""
     graph = _two("BSD License", "BSD-3-Clause", before=before)
     assert _noted(graph) == [(_CONCLUDED, "BSD License")]
+
+
+@pytest.mark.parametrize("before", [None, "BSD-3-Clause"], ids=["made", "reused"])
+@pytest.mark.parametrize("second", [None, "BSD-3-Clause", "MIT"])
+def test_a_note_of_two_metadata_sources_is_the_packages(
+    before: str | None, second: str | None
+) -> None:
+    """The note settled between two sources of the declared licence leaves
+    the shared element, whichever package made it, for the relationship."""
+    stated = "Source: PKG-INFO | Narrowed-From: BSD License"
+    graph = _two("BSD-3-Clause", second, stated=stated, before=before)
+    assert _noted(graph) == [(_DECLARED, "BSD License")]
 
 
 @pytest.mark.parametrize("detail", ["minimal", "full"])

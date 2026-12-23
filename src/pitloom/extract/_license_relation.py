@@ -32,10 +32,11 @@ See also: :mod:`pitloom.extract._license_statement` (a statement) and
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final, Literal, NamedTuple
 
-from pitloom.extract._license_family import in_named_family, named_family
+from pitloom.extract._license_family import in_named_family, named_family, same_family
 from pitloom.extract._license_resolve import resolve_declared_value
 from pitloom.extract._license_statement import NO_MATCH, LicenseStatement
 from pitloom.extract._license_variant import variant_twins
@@ -176,9 +177,7 @@ def _nearness(relation: Relation) -> tuple[int, int]:
     return _NEARNESS.index(relation.kind), _LEVEL_NEARNESS.index(level)
 
 
-def _against_expression(
-    one: _Term, several: tuple[_Term, ...], whole: Side
-) -> Relation:
+def _against_expression(one: _Term, several: Sequence[_Term], whole: Side) -> Relation:
     """How the single term *one* relates to an expression of *several*,
     the *whole* side: its nearest term. A term it is the same as, or says
     less than, corroborates the expression, which is the side to conclude;
@@ -219,29 +218,24 @@ def _family_against_term(family: str, term: _Term, side: Side) -> Relation:
 
 def _against_family(family: str, other: LicenseStatement, side: Side) -> Relation:
     """How *family* relates to *other*, the statement on *side*: the same
-    family, else by *other*'s nearest term, which is the *term* of the
-    relation when *other* has several."""
+    family, else whether *other*'s one term is in it. LicenseID cannot
+    tell of an expression of several."""
     theirs = statement_family(other)
     if theirs is not None:
         return (
             Relation(SAME)
-            if theirs == family
+            if same_family(theirs, family)
             else Relation(UNKNOWN, reason=TWO_FAMILIES)
         )
     terms = _terms(other)
     if not terms:
         return Relation(UNKNOWN, reason=NO_LICENCE_NAMED)
-    found = [
-        replace(
-            _family_against_term(family, term, side),
-            term=term.text if len(terms) > 1 else None,
-        )
-        for term in terms
-    ]
-    return min(found, key=_nearness)
+    if len(terms) > 1:
+        return Relation(UNKNOWN, reason=MEMBER_NOT_TOLD)
+    return _family_against_term(family, terms[0], side)
 
 
-def _relate_terms(ours: tuple[_Term, ...], theirs: tuple[_Term, ...]) -> Relation:
+def _relate_terms(ours: Sequence[_Term], theirs: Sequence[_Term]) -> Relation:
     """How two expressions relate, by their terms *ours* (left) and *theirs*."""
     if not ours or not theirs:
         return Relation(UNKNOWN, reason=NO_LICENCE_NAMED)

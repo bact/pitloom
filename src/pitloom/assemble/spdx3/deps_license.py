@@ -45,6 +45,7 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract._license import classify_license
+from pitloom.extract._license_family import split_narrowed_from
 
 
 def _mapped_elements(
@@ -197,13 +198,17 @@ def build_license_elements(
         encoder=encoder,
         escapes=escapes,
     )
+    # The note is this package's: never on the element, which others share.
+    license_provenance, narrowed = split_narrowed_from(license_provenance)
     declared = element_of(license_id, license_provenance)
     if not (concluded_license_id or other_declared_id):
         if declared is None:
             return None, None
         if is_license_concluded(parse_provenance_value(license_provenance)):
-            return None, relate(declared, spdx3.RelationshipType.hasConcludedLicense)
-        return relate(declared, spdx3.RelationshipType.hasDeclaredLicense), None
+            kind = spdx3.RelationshipType.hasConcludedLicense
+            return None, relate(declared, kind, narrowed=narrowed)
+        kind = spdx3.RelationshipType.hasDeclaredLicense
+        return relate(declared, kind, narrowed=narrowed), None
 
     # Each candidate goes through the same classification, so a casing or
     # spelling difference ("mit" vs "MIT", "MIT AND MIT" vs "MIT") is one
@@ -220,7 +225,9 @@ def build_license_elements(
     )
     found = family_of_sides(declared, concluded)
 
-    related = relate_pair((declared, concluded), second_type, found, relate, exporter)
+    related = relate_pair(
+        (declared, concluded), second_type, found, narrowed, relate, exporter
+    )
     if (
         declared is not None
         and concluded is not None

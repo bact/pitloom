@@ -20,6 +20,7 @@ from pitloom.extract._license_family import (
     Narrowing,
     named_family,
     narrowing,
+    split_narrowed_from,
     tag_narrowed_from,
 )
 
@@ -102,11 +103,13 @@ def test_a_pair_licenseid_cannot_tell_is_no_member(
 
 def test_the_familys_name_is_a_key_of_the_entry() -> None:
     """Read back under its own key, escaped, and written once."""
-    found = Narrowing("BSD | License", "BSD-3-Clause", True)
-    noted = tag_narrowed_from("Source: LICENSE", found)
+    family = "BSD | License"
+    noted = tag_narrowed_from("Source: LICENSE", family)
     assert noted == "Source: LICENSE | Narrowed-From: BSD \\u007c License"
     assert parse_provenance_value(noted) == {
         "source": "LICENSE",
         "narrowed-from": "BSD | License",
     }
-    assert tag_narrowed_from(noted, found) == noted
+    assert tag_narrowed_from(noted, family) == noted
+    assert split_narrowed_from(noted) == ("Source: LICENSE", family)
+    assert split_narrowed_from("Source: LICENSE") == ("Source: LICENSE", None)
