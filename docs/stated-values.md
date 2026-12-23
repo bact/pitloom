@@ -209,6 +209,14 @@ licence is a conflict. A stated SPDX id is never compared with the files.
 | dataset licence | not the same licence once both are read (`mit` and `MIT` agree) |
 | other dataset field | the two texts are not identical (`Alice` and `alice` differ) |
 
+Between `setup.py` and `setup.cfg`, a `file:` description of `setup.cfg` is
+not compared, as Pitloom does not read the file. Only the `Homepage` and
+`Source` URLs, which the package holds, are compared, under the same label
+spelling; the record's field is `project_url.Homepage` or
+`project_url.Source`. `embed-wheel --project-dir` takes only the authors
+from the project, so only the `authors` record reaches its SBOM, though the
+warnings for the project's other fields are printed too.
+
 ### What is kept and said
 
 | Comparison | Kept | Said |

@@ -15,10 +15,12 @@ from __future__ import annotations
 
 import json
 import logging
+import sys
 from pathlib import Path
 
 import pytest
 
+from pitloom import __main__
 from pitloom.assemble import generate_project_sbom
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.field_conflict import conflict_candidates
@@ -126,6 +128,18 @@ _URLS = "project_urls =\n    "
             id="address-added",
         ),
         pytest.param(
+            "author = Ann\nauthor_email = a@x.org\n",
+            "author_email='Ann <a@x.org>'",
+            {},
+            id="same-author-written-as-one",
+        ),
+        pytest.param(
+            "author_email = a@x.org\n",
+            "author_email='nope@'",
+            {"authors": [_py_kept("nope@", "a@x.org")]},
+            id="invalid-address-hides-one",
+        ),
+        pytest.param(
             "author_email = Ann <a@x.org>, b@x.org\n",
             "author_email='b@x.org,   Ann  <a@x.org>'",
             {},
@@ -216,11 +230,12 @@ def test_two_files_that_differ(
     lines = [m for m in caplog.messages if "setup.py and setup.cfg disagree" in m]
     assert len(lines) == sum(len(sides) for sides in expected.values())
     for field, sides in expected.items():
-        for kept_value, kept_file, _, _ in sides:
-            assert any(
-                f": {field}: " in line and f"kept {kept_file}'s" in line
-                for line in lines
+        for kept_value, kept_file, dropped_value, dropped_file in sides:
+            said = (
+                f": {field}: setup.py and setup.cfg disagree; kept {kept_file}'s "
+                f"'{kept_value}', dropped {dropped_file}'s '{dropped_value}'"
             )
+            assert any(said in line for line in lines), (said, lines)
             if field == "description":
                 assert metadata.description == kept_value
             elif field.startswith("project_url."):
@@ -316,3 +331,28 @@ def test_the_statements_keep_the_order_of_the_records(tmp_path: Path) -> None:
         (field, [c["value"] for c in conflict_candidates(held)])
         for field, held in metadata.field_conflicts.items()
     ] == _FIELDS
+
+
+@pytest.mark.parametrize("refuse", [False, True], ids=["warn", "refuse"])
+def test_a_dropped_url_with_a_password_is_written_and_checked(
+    refuse: bool,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """``setup.cfg``'s URL, overridden, is a candidate of the conflict: the
+    credential check reads it."""
+    write_project(tmp_path, _NAMED + "url = https://u:pw@h/c\n", "url='https://h/c'")
+    monkeypatch.chdir(tmp_path)
+
+    out = tmp_path / "out.spdx3.json"
+    argv = ["project", str(tmp_path), "--offline", "-o", str(out)]
+    if refuse:
+        monkeypatch.setattr(sys, "argv", ["loom", *argv, "--refuse-url-credentials"])
+        assert __main__.main() == 1
+        assert not out.exists()
+        return
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        run_cli(argv, monkeypatch)
+    assert "https://u:pw@h/c" in out.read_text(encoding="utf-8")
+    assert any("credential" in line for line in caplog.messages)

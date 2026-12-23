@@ -201,14 +201,22 @@ def _record_description(
     _record(metadata, "description", sides, True, report)
 
 
-def _named(value: str | None, field: AuthorField) -> frozenset[tuple[str, str]]:
-    """The ``(name, address)`` of each author an option's *value* names;
-    empty when it names none."""
-    names, addresses = (value, None) if field == "author" else (None, value)
+def _authors_of(values: dict[str, str | None]) -> frozenset[tuple[str, str]]:
+    """The ``(name, address)`` of each author the ``author`` and
+    ``author_email`` of *values* name together."""
     return frozenset(
         (author.get("name", ""), author.get("email", ""))
-        for author in read_author_fields(names, addresses, quiet=True)
+        for author in read_author_fields(
+            values.get("author"), values.get("author_email"), quiet=True
+        )
     )
+
+
+def _named(value: str | None, field: AuthorField) -> frozenset[tuple[str, str]]:
+    """The authors one option's *value* names on its own; empty when it names
+    none."""
+    key = "author" if field == "author" else "author_email"
+    return _authors_of({key: value})
 
 
 def _record_authors(
@@ -218,15 +226,26 @@ def _record_authors(
     report: ConflictReport,
 ) -> None:
     """Each author option whose two values name different authors, one record
-    per option."""
+    per option. None when the two files' options together name what
+    ``setup.cfg`` names alone: ``author_email = "Ann <a@x.org>"`` against
+    ``author = Ann`` and ``author_email = a@x.org``."""
+    found: list[tuple[SetupOption, SetupOption]] = []
+    effective: dict[str, str | None] = {}
     for key, field in _AUTHOR_OPTIONS:
         py_option, cfg_option = py.get(key), cfg.get(key)
-        if not (py_option and cfg_option and py_option.given):
+        effective[key] = None if cfg_option is None else cfg_option.value
+        if not (py_option and py_option.given and is_real(field, py_option.value)):
             continue
-        py_named = _named(py_option.value, field)
-        cfg_named = _named(cfg_option.value, field)
-        if not (py_named and cfg_named) or py_named == cfg_named:
+        effective[key] = py_option.value
+        if not (cfg_option and is_real(field, cfg_option.value)):
             continue
+        if _named(py_option.value, field) != _named(cfg_option.value, field):
+            found.append((py_option, cfg_option))
+    if not found or _authors_of(effective) == _authors_of(
+        {key: None if (o := cfg.get(key)) is None else o.value for key in effective}
+    ):
+        return
+    for py_option, cfg_option in found:
         sides = _option_sides(py_option, cfg_option, "authors")
         _record(metadata, "authors", sides, True, report)
 

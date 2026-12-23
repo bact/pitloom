@@ -149,7 +149,13 @@ and licence are. Built. Choices made while building, taken, owner to confirm:
   as written, as the two tables are merged.
 - One record per author option (`author`, `author_email`), both under the field
   `authors`; one per URL label, under `project_url.<label>`.
-- Authors are compared as a set; an address keeps its letter case.
+- Authors are compared as a set; an address keeps its letter case. No record
+  when both files' author options together name what `setup.cfg` names alone.
+- A dropped value is written as stated, credentials included, as
+  `docs/url-credentials.md` says of a value; the credential check reads it.
+- `embed-wheel --project-dir` records only the `authors` conflict (the other
+  fields are the wheel's) and still prints every line of the project read.
+- Two differing author options give two lines both under `authors`.
 
 **From the ledger** (options on
 [questions-14-to-16.md](../../design/provenance-taxonomy/wiring-step-8/questions-14-to-16.md)):

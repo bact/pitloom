@@ -16,8 +16,9 @@ literal, blank, of a type it does not read) is not an option here and
 ``setup.cfg``'s is used, with a ``WARNING:``. A placeholder name,
 licence, author or version (``UNKNOWN``; each file's reader drops the
 version's) gives way to a real one in the other file, with no conflict
-and no line. A real disagreement on the name, the licence or the version
-is recorded as a conflict.
+and no line. A real
+disagreement on the name, the version, the licence, the description, an
+author option or a held URL label is recorded as a conflict.
 
 See also: :mod:`pitloom.extract.project._setuptools_build` (the
 :class:`~pitloom.core.project.ProjectMetadata` built from them),

@@ -249,26 +249,17 @@ from setuptools:
   `UNKNOWN`, no author is written for that field. See
   [How Pitloom reads a stated value](stated-values.md).
 - When `setup.py` overrides a different real name, version, licence,
-  description, author or URL of `setup.cfg`, Pitloom keeps `setup.py`'s,
-  records the other as a conflict annotation and gives one `WARNING:` per
-  difference. For the licence, a real `license` field in either file beats a
-  classifier, as in the built wheel. An absent or `UNKNOWN` value is no
-  difference.
-  - A description differs beyond its white space. A `setup.cfg` `file:`
-    description is not compared, as Pitloom does not read the file.
-  - `author` and `author_email` are compared apart, each by the names and
-    addresses it names, in any order.
-  - Only the `Homepage` and `Source` URLs, which the package holds, are
-    compared, under the same label spelling, as `project_url.Homepage` and
-    `project_url.Source`. Where `setup.cfg`'s `project_urls` `Homepage`
-    stands over `setup.py`'s `url`, `setup.cfg`'s is kept.
-- A different `python_requires` is kept from `setup.py` with no record and no
-  warning: the SBOM holds no Python requirement.
+  description, author, or `Homepage` or `Source` URL of `setup.cfg`, Pitloom
+  keeps `setup.py`'s, records the other as a conflict annotation and gives one
+  `WARNING:` per difference
+  ([how values are compared](stated-values.md#how-real-values-are-compared)).
+  A licence or `Homepage` can keep `setup.cfg`'s: a `license` field beats a
+  classifier, and a `project_urls` label beats `url`. A different
+  `python_requires` gives no record: the SBOM holds no Python requirement.
 
-Only a directory is read this way; an sdist or wheel carries the metadata
-setuptools already merged. With `detail = "full"` provenance, an author entry
-built from both files has two claims, `setup.py`'s first, each naming the keys
-of its file ([project metadata](metadata-provenance-project.md#claims)).
+Only a directory is read this way; an sdist or wheel is merged already. With
+`detail = "full"`, authors built from both files have a claim per file
+([project metadata](metadata-provenance-project.md#claims)).
 
 ### Enrich an SBOM
 

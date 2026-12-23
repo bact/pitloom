@@ -129,4 +129,8 @@ def adopt_project_authors(
         return False
     metadata.authors = list(project.authors)
     metadata.provenance["authors"] = source
+    # The authors are the project's, so what its files disagree on in them
+    # is recorded with them; its other fields are the wheel's.
+    if "authors" in project.field_conflicts:
+        metadata.field_conflicts["authors"] = project.field_conflicts["authors"]
     return True
