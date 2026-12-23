@@ -70,7 +70,9 @@ review before each release tag. See
   of a text not fetched; tree, hash entries and the run-record default
   for packages left); step 6's output change (#715) and sweep (#724), 6.3
   (a Git address's commit and ref) left; step 7 writers typed, same
-  output (#709, #719), output change 7.2, 7.3 left; step 8 typed records
+  output (#709, #719), output change 7.2, 7.3 left, planned in
+  eleven slices, 7.2a first
+  ([output-plan.md](provenance-taxonomy/wiring-step-7/output-plan.md)); step 8 typed records
   8.1a (#725) and 8.1b (#731), Q15 for the project's version (#732), the
   candidate's role from its claim open (#775), the rest left; step 9's
   schema and term-page generator (#723) and 9.2b, a `|` or `\` escaped
@@ -120,8 +122,9 @@ review before each release tag. See
 - [ ] **A setting for a licence variant nothing states** (D1, ruled
   2026-12-04: `only`, the default, `or-later` or `none`; the concluded
   licence only). Partly built: `conclude(convention=)` of the typed
-  modules, which nothing calls; no CLI flag or `pyproject.toml` key, and
-  the step 7 plan names none. See
+  modules, which nothing calls; no CLI flag or `pyproject.toml` key; planned
+  as slice 7.2d of
+  [output-plan.md](provenance-taxonomy/wiring-step-7/output-plan.md). See
   [reconcile-0-25-2.md](provenance-taxonomy/reconcile-0-25-2.md).
 - [ ] **Licence files read beside a stated licence** (D11): absorbed by
   wiring step 7, PR 7.2, not built
@@ -193,7 +196,7 @@ Not built in 0.21.0 (decided 2026-10-23):
 - [ ] **A wheel's own licence files give no licence** (they feed the
   copyright text only): reading them is in wiring step 7, PR 7.2 (D11;
   [licences.md](provenance-taxonomy/wiring-step-7/licences.md)); choosing
-  them by `License-File:` is in no plan. See
+  them by `License-File:` goes with it (slice 7.2f). See
   [license-pr276-followups.md](license-pr276-followups.md#a-to-fix).
 - [ ] **Metadata-only AI model readers**: bounded pure-Python header readers
   replacing library reads, parity-tested; HDF5 last. TensorFlow Lite (#764)

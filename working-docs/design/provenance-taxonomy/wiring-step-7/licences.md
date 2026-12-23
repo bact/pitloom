@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-08
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -8,13 +8,15 @@ SPDX-License-Identifier: CC0-1.0
 
 # Wiring step 7: licences, the plan
 
-See also: [writers.md](writers.md) (who writes licence provenance
-today, W1 to W21, C1 to C3), [typed-run.md](typed-run.md) (the typed
+See also: [output-plan.md](output-plan.md) (**PR 7.2 and 7.3 in slices,
+and what is out of date on this page**, 2026-12-23),
+[writers.md](writers.md) (the writers, W1 to W21, C1 to C3),
+[typed-run.md](typed-run.md) (the typed
 modules beside today's reader), [no-record.md](no-record.md) (readings
 with no record; the entries without a `Rule`),
 [agreement-conflict.md](agreement-conflict.md) (where two sources are
-compared), [questions.md](questions.md) (the seven questions, all answered
-by the owner on 2026-12-09; not checked), [content-facts.md](../wiring-step-2/content-facts.md) (the
+compared), [questions.md](questions.md) (Q1 to Q7, ruled 2026-12-09),
+[content-facts.md](../wiring-step-2/content-facts.md) (the
 step table and the rule of the steps),
 [handover-0-25-2.md](../handover-0-25-2.md) and
 [reconcile-0-25-2.md](../reconcile-0-25-2.md) (D1 to D11).
@@ -22,7 +24,7 @@ step table and the rule of the steps),
 Status (2026-12-09): PR 7.0 and PR 7.1 are built in two pull
 requests, both merged (#709, #719): the output-neutral half of step 7,
 except for what is listed. The output change (PR 7.2, PR 7.3) is a
-plan.
+plan, cut into slices in [output-plan.md](output-plan.md).
 
 - PR 7.0: items 1, 2 and 4 (`agrees`), of item 3 the statement's path
   only, of item 5 the byte comparison and the corpus. Not built: the
@@ -35,9 +37,8 @@ plan.
 As built, with what was left out and why:
 [typed-claims-built.md](typed-claims-built.md) (the first; it holds the
 questions open for the owner) and
-[typed-claims-rest-built.md](typed-claims-rest-built.md). The owner answered all
-seven questions on 2026-12-09 and the plan follows the answers.
-Written on `main` at 00c1801, the runs made on 2026-12-08. Each number
+[typed-claims-rest-built.md](typed-claims-rest-built.md). Written on
+`main` at 00c1801, the runs made on 2026-12-08. Each number
 names how it was obtained; the list of what was not checked is in
 [questions.md](questions.md#not-checked).
 
