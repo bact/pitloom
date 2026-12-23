@@ -145,7 +145,7 @@ wrong value; what goes stale stays inside the old Annotation.
 | --- | --- |
 | an old fragment restates a generated value | its comment entry is dropped; its Annotation keeps the claim `generated_from_labels` |
 | a `not_measured` entry is superseded | the comment entry is dropped; the old Annotation keeps `not_measured` for a field that now has a value |
-| one model in fragments of two releases, equal ids | a `WARNING: ... statement differs [fragment-conflict]` per Annotation; the first fragment's is kept |
+| one model in fragments of two releases, equal ids | both statements stay, the later under a new number (once: the first one, with a `[fragment-conflict]` `WARNING:`) |
 | a base with provenance in old Annotations only (library route) | a generated value is not seen as generated: the base's is kept, the fragment's dropped with a warning |
 | a credential in an old artifact-metadata statement, `loom merge --refuse-url-credentials` | exit 0, the credential is written, no line; `main` before this pull request refused it (O-8, as ruled) |
 | unification, conflict, enrichment statements | nothing reads them; kept |

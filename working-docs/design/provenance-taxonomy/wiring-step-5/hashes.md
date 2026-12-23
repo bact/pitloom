@@ -55,7 +55,8 @@ owner to confirm:
   a `not-measured` entry win over a measured one. Taken, owner to confirm:
   two statements of one id that differ no longer give a
   `[fragment-conflict]` `WARNING:` (none is dropped), and the renumbering is
-  said on a `DEBUG` line only;
+  said on a `DEBUG` line only. So an SBOM of v0.25.2 merged with a present one
+  of the same document id keeps the statements of both forms;
 - known limit (owner): the pulled file then holds its measured hashes and
   the stated `oid`, but one claim, the pointer's (`declared`): the measured
   ones have none. With the pulled tree's SBOM first the merge used to drop
