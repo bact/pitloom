@@ -43,6 +43,7 @@ from pitloom.extract._license import (
     tag_deprecated_license_ids,
     tag_license_normalization,
 )
+from pitloom.extract._license_family import split_narrowed_from
 from pitloom.extract.license_refs import classifier_terms
 
 
@@ -98,6 +99,9 @@ class LicenseElement(NamedTuple):
     #: Whether *provenance* carries a note of its own (a normalisation, a
     #: deprecated id): it is per source, so a reused element needs it again.
     noted: bool
+    #: The family's name of the source provenance's ``Narrowed-From``, which
+    #: neither *provenance* nor the element holds; ``None`` for none.
+    narrowed: str | None = None
 
     @property
     def is_noassertion(self) -> bool:
@@ -353,7 +357,7 @@ def _is_noted(provenance: str, source_provenance: str) -> bool:
 
 
 # pylint: disable-next=too-many-arguments
-def get_or_create_license_element(
+def _resolved_element(
     license_id: str,
     license_provenance: str,
     creation_info: spdx3.CreationInfo,
@@ -365,21 +369,7 @@ def get_or_create_license_element(
     encoder: ProvenanceEncoder | None = None,
     escapes: StatementEscapes | None = None,
 ) -> LicenseElement | None:
-    """Get or create the licence element for *license_id*, deduped by
-    ``(kind, value)`` (an expression and a text of the same string stay
-    apart). Leading blank space and the final line breaks are dropped and
-    lines of blank space emptied first, here only, so every surface records
-    one text (a file or a TOML string keeps them, a wheel's ``METADATA``
-    drops them); the rest is kept as written. The dedup key is that text
-    stripped (the classifier's value), so ``"Foo "`` and ``"Foo"``,
-    differing only in trailing spaces, share the first-seen element.
-    ``None`` when *license_id* states no licence (blank).
-    ``NOASSERTION``, ``NONE`` and ``UNKNOWN`` give the named individual, never
-    an element; the relationship then carries the source's provenance.
-    The provenance statement of an element made here is noted in *escapes*
-    when display-escaped: the collector of the model stating the licence,
-    if any (a reused element was the first stater's to note).
-    """
+    """The element of :func:`get_or_create_license_element`."""
     license_id = _without_blank_ends(license_id)
     terms = classifier_terms(license_id.strip())
     if terms:
@@ -442,3 +432,49 @@ def get_or_create_license_element(
         encoder,
         escapes=escapes,
     )
+
+
+# pylint: disable-next=too-many-arguments
+def get_or_create_license_element(
+    license_id: str,
+    license_provenance: str,
+    creation_info: spdx3.CreationInfo,
+    doc_name: str,
+    doc_uuid: str,
+    exporter: Spdx3JsonExporter,
+    *,
+    provenance_config: ProvenanceConfig | None = None,
+    encoder: ProvenanceEncoder | None = None,
+    escapes: StatementEscapes | None = None,
+) -> LicenseElement | None:
+    """Get or create the licence element for *license_id*, deduped by
+    ``(kind, value)`` (an expression and a text of the same string stay
+    apart). Leading blank space and the final line breaks are dropped and
+    lines of blank space emptied first, here only, so every surface records
+    one text (a file or a TOML string keeps them, a wheel's ``METADATA``
+    drops them); the rest is kept as written. The dedup key is that text
+    stripped (the classifier's value), so ``"Foo "`` and ``"Foo"``,
+    differing only in trailing spaces, share the first-seen element.
+    ``None`` when *license_id* states no licence (blank).
+    ``NOASSERTION``, ``NONE`` and ``UNKNOWN`` give the named individual, never
+    an element; the relationship then carries the source's provenance.
+    The provenance statement of an element made here is noted in *escapes*
+    when display-escaped: the collector of the model stating the licence,
+    if any (a reused element was the first stater's to note). A
+    ``Narrowed-From`` of *license_provenance* is the stating package's, not
+    the element's, which others share: it is given apart
+    (:attr:`LicenseElement.narrowed`).
+    """
+    provenance, narrowed = split_narrowed_from(license_provenance)
+    element = _resolved_element(
+        license_id,
+        provenance,
+        creation_info,
+        doc_name,
+        doc_uuid,
+        exporter,
+        provenance_config=provenance_config,
+        encoder=encoder,
+        escapes=escapes,
+    )
+    return None if element is None else element._replace(narrowed=narrowed)

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-04
-Last-Modified: 2026-12-08
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -237,7 +237,9 @@ there, and most dependencies conclude by `sole-statement`.
   is never concluded" (D5).
 - **A family name beside a file** (`License: Apache Software License`,
   an Apache notice or text in the files): member `silent`, once LicenseID
-  has families; until then as today (two declared, or the files'
+  has families (built 2026-12-23,
+  [licence-families-built.md](../../implementation/licenseid/licence-families-built.md));
+  until then as today (two declared, or the files'
   licence).
 - **An agreeing `License` header folded into the file's id (D7).**
   Proposed: ruling 1 of 2026-12-03 read strictly. A header that holds a

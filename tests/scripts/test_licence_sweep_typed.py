@@ -43,7 +43,7 @@ pytestmark = pytest.mark.platform
 _FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 _MIT = (_FIXTURES / "license-texts" / "six-1.17.0-LICENSE").read_bytes()
 _MIT_CLASSIFIER = "License :: OSI Approved :: MIT License"
-_BSD_CLASSIFIER = "License :: OSI Approved :: BSD License"
+_BSD_CLASSIFIER = "License :: Public Domain"
 
 
 def _no_path(text: str, path: Path) -> bool:

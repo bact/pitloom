@@ -255,18 +255,29 @@ def is_vague_license_value(value: str | None) -> bool:
     return value is not None and value.strip().lower() in VAGUE_LICENSE_VALUES
 
 
+def same_value(first: str, second: str) -> bool:
+    """Whether two classified values are one: equal, or a ``License ::``
+    classifier and its name (its last part, ``BSD License``)."""
+    prefix = "License :: "
+    names = [
+        v.rpartition(" :: ")[2] if v.startswith(prefix) else v for v in (first, second)
+    ]
+    return names[0] == names[1]
+
+
 def same_licence(first: str, second: str) -> bool:
     """Whether *first* and *second* state one licence once classified
     (:func:`classify_license`): ``mit`` and ``MIT``, ``GPL-2.0+`` and
     ``GPL-2.0-or-later``, ``MIT License`` and ``MIT`` (LicenseID reads each
     as its id), ``mit OR apache-2.0`` and ``Apache-2.0 OR MIT``; text that
-    is no expression (a licence URL) only as written. The placeholders
+    is no expression (a licence URL) only as written, but for a classifier
+    and its name (:func:`same_value`). The placeholders
     ``NOASSERTION`` and ``UNKNOWN`` read as one value; a value that states
     none compares as empty."""
     one, other = (classify_license(v, warn=False) for v in (first, second))
     if one is None or other is None:
         return one is None and other is None
-    return one.value == other.value
+    return same_value(one.value, other.value)
 
 
 def is_weak_licence(value: str | None) -> bool:

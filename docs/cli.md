@@ -248,18 +248,18 @@ from setuptools:
   `UNKNOWN` gives way to the other file's in the same way; when both are
   `UNKNOWN`, no author is written for that field. See
   [How Pitloom reads a stated value](stated-values.md).
-- When `setup.py` overrides a different real name, licence or version of
-  `setup.cfg`, Pitloom keeps `setup.py`'s, records the other as a conflict
-  annotation and gives one `WARNING:` per field. A different
-  `python_requires` is kept from `setup.py` with no record and no warning: the
-  SBOM holds no Python requirement. For the
-  licence, a real `license` field in either file beats a classifier, as in the
-  built wheel.
+- When `setup.py` overrides a different real name, version, licence,
+  description, author, or `Homepage` or `Source` URL of `setup.cfg`, Pitloom
+  keeps `setup.py`'s, records the other as a conflict annotation and gives one
+  `WARNING:` per difference
+  ([how values are compared](stated-values.md#how-real-values-are-compared)).
+  A licence or `Homepage` can keep `setup.cfg`'s: a `license` field beats a
+  classifier, and a `project_urls` label beats `url`. A different
+  `python_requires` gives no record: the SBOM holds no Python requirement.
 
-Only a directory is read this way; an sdist or wheel carries the metadata
-setuptools already merged. With `detail = "full"` provenance, an author entry
-built from both files has two claims, `setup.py`'s first, each naming the keys
-of its file ([project metadata](metadata-provenance-project.md#claims)).
+Only a directory is read this way; an sdist or wheel is merged already. With
+`detail = "full"`, authors built from both files have a claim per file
+([project metadata](metadata-provenance-project.md#claims)).
 
 ### Enrich an SBOM
 

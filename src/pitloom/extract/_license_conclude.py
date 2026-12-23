@@ -12,7 +12,9 @@ convention for a variant nothing states, and gives one licence with the
 rule that decided it, or none with the reason. A relation that
 ``differs`` or is ``unknown`` concludes nothing; from ``same`` the
 licence, from ``silent`` the side that says more. A value that names no
-licence is left out; a statement that declares none and names only
+licence and no family of licences is left out; one that names a family
+(``BSD License``) agrees with a member and is never what is concluded; a
+statement that declares none and names only
 licences the others conflict with blocks. A guessed variant appears
 here only, by ``variant-default``, never in a declared licence.
 
@@ -43,6 +45,7 @@ from pitloom.extract._license_relation import (
     VARIANT,
     Relation,
     relate,
+    statement_family,
 )
 from pitloom.extract._license_rules import (
     STATED_AGREES,
@@ -121,7 +124,8 @@ class Conclusion:
     *relations* found between the statements that took part; for ``None``
     the *reason*, and for :data:`STATEMENT_BLOCKS` the statement
     (*blocked_by*, its path, else its label). *left_out*: the labels of
-    the values that name no licence, which took no part."""
+    the values that name no licence, or only a family LicenseID can tell
+    nothing of, which took no part."""
 
     expression: str | None
     rule: str | None = None
@@ -141,34 +145,74 @@ class _Pair(NamedTuple):
 
 def _names_nothing(statement: LicenseStatement) -> bool:
     """Whether *statement* is a value, short or long, that names no
-    licence LicenseID reads (``BSD License``, the terms of a proprietary
-    licence): it cannot be compared, so it is left out of the relations.
+    licence LicenseID reads and no family of licences (``Public Domain``,
+    the terms of a proprietary licence): it cannot be compared, so it is
+    left out of the relations.
     A file's text that matches nothing is no such value."""
     return (
         statement.expression is None
         and statement.path is None
         and statement.outcome == NO_MATCH
+        and statement_family(statement) is None
     )
 
 
+def _part(pair: _Pair) -> tuple[int, int] | None:
+    """The claim of *pair* that corroborates one term of the other, a stated
+    expression, and that other; ``None`` when neither does."""
+    relation = pair.relation
+    if relation.term is None or relation.specific is None:
+        return None
+    if relation.specific == LEFT:
+        return pair.second, pair.first
+    return pair.first, pair.second
+
+
 def _pairs(claims: Sequence[LicenseStatement]) -> list[_Pair]:
-    """Every pair of *claims* with its relation."""
-    return [
+    """Every pair of *claims* with its relation, but for what a family of
+    licences (``BSD License``) says nothing about: a claim LicenseID cannot
+    compare it with (``BSD-2-Clause OR Apache-2.0``), and a licence outside
+    it that corroborates a term of that claim (the ``Apache-2.0`` file)."""
+    pairs = [
         _Pair(i, j, relate(claims[i], claims[j]))
         for i, j in combinations(range(len(claims)), 2)
     ]
+    families = {i for i, c in enumerate(claims) if statement_family(c) is not None}
+    untold = {
+        frozenset((p.first, p.second))
+        for p in pairs
+        if p.relation.kind == UNKNOWN and families & {p.first, p.second}
+    }
+    parts = [part for part in map(_part, pairs) if part is not None]
+    excused = {
+        frozenset((family, single))
+        for family in families
+        for single, whole in parts
+        if frozenset((family, whole)) in untold
+    }
+    return [
+        p
+        for p in pairs
+        if frozenset((p.first, p.second)) not in untold
+        and not (
+            p.relation.kind == DIFFERS and frozenset((p.first, p.second)) in excused
+        )
+    ]
+
+
+def _untold(family: LicenseStatement, claims: Sequence[LicenseStatement]) -> bool:
+    """Whether *family*, a value that names a family of licences, says
+    nothing of any of *claims* (:func:`_pairs`): it is left out, as a name
+    of no licence is."""
+    last = len(claims)
+    return bool(claims) and all(p.second != last for p in _pairs([*claims, family]))
 
 
 def _counted(pairs: Sequence[_Pair]) -> list[_Pair]:
     """*pairs* without those of two claims that each corroborate a term of
     a stated expression: the licence files of ``MIT OR Apache-2.0`` differ
     from each other and agree with it (D6)."""
-    corroborating = set()
-    for pair in pairs:
-        relation = pair.relation
-        if relation.term is not None and relation.specific is not None:
-            single = pair.second if relation.specific == LEFT else pair.first
-            corroborating.add(single)
+    corroborating = {part[0] for part in map(_part, pairs) if part is not None}
     return [
         pair
         for pair in pairs
@@ -358,9 +402,15 @@ def conclude(
     read alone, and the *convention* for a variant none states
     (:data:`CONVENTIONS`).
 
-    A value that names no licence LicenseID reads (``BSD License``)
-    takes no part: it neither agrees nor conflicts
-    (:attr:`Conclusion.left_out`).
+    A value that names no licence LicenseID reads and no family of
+    licences (``Public Domain``) takes no part: it neither agrees nor
+    conflicts (:attr:`Conclusion.left_out`). One that names a family
+    (``BSD License``) takes part once another statement declares a licence:
+    a member of the family is concluded (:data:`NARROWED`), a licence
+    outside it differs. What LicenseID cannot tell of a family (an
+    expression of several licences) counts for nothing, nor does the family
+    against a file that corroborates a term of it, and a family of which
+    nothing is told is left out. It makes no notice a declaration.
 
     Nothing is concluded, with the reason, when: a statement holds the
     texts of several licences; two statements ``differ`` at any level or
@@ -379,7 +429,12 @@ def conclude(
     """
     if convention not in CONVENTIONS:
         raise InternalError(f"unknown licence variant convention: {convention!r}")
-    left_out = tuple(s.label for s in statements if _names_nothing(s))
+    claims = [s for s in statements if s.expression is not None]
+    left_out = tuple(
+        s.label
+        for s in statements
+        if _names_nothing(s) or (statement_family(s) and _untold(s, claims))
+    )
     return replace(_concluded(statements, convention), left_out=left_out)
 
 
@@ -396,7 +451,8 @@ def _concluded(
     joined = _join_notices(claims, statements)
     if joined.blocked is not None:
         return Conclusion(None, None, (joined.blocked,), STATEMENTS_DIFFER)
-    decided, winner = _decide(joined.claims, statements, convention)
+    families = [s for s in statements if statement_family(s) and not _untold(s, claims)]
+    decided, winner = _decide([*joined.claims, *families], statements, convention)
     blocker = None if winner is None else _blocker(winner, statements)
     if blocker is None:
         return decided
