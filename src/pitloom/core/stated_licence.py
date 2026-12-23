@@ -1,0 +1,53 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""What each source of one element says of its licence, as written.
+
+A reader records every licence it finds, also one that loses to another
+in its cascade, as a :class:`StatedLicence`: the text and its source, not
+interpreted. A merge of two metadata joins both sides' lists
+(:func:`joined_licences`), whichever licence it keeps.
+
+See also: :mod:`pitloom.extract._license_reading` (which reads them, when
+asked) and :attr:`pitloom.core.project.ProjectMetadata.stated_licences`.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from typing import NamedTuple
+
+from pitloom.core.claim import SourceRef
+from pitloom.core.lfs_pointer import is_pointer_text
+
+__all__ = ["StatedLicence", "joined_licences", "stated_licences"]
+
+
+class StatedLicence(NamedTuple):
+    """One source's licence: *text*, as written (an id, an expression, a
+    name, a licence text); *source*, where it is; *is_file*, whether the
+    text is a whole licence file, not a value."""
+
+    text: str
+    source: SourceRef
+    is_file: bool = False
+
+
+def stated_licences(
+    *stated: tuple[str | None, SourceRef],
+) -> tuple[StatedLicence, ...]:
+    """Each value of *stated* with its source, in the order given; not one
+    that is absent, blank or a whole Git LFS pointer (a licence file not
+    pulled, written in as its text), which states no licence."""
+    return tuple(
+        StatedLicence(text, source)
+        for text, source in stated
+        if text is not None and text.strip() and not is_pointer_text(text)
+    )
+
+
+def joined_licences(*groups: Iterable[StatedLicence]) -> tuple[StatedLicence, ...]:
+    """The licences of *groups*, the first group first, each once."""
+    return tuple(dict.fromkeys(licence for group in groups for licence in group))

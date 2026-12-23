@@ -36,7 +36,8 @@ from pitloom.core.field_origin import (
     project_url_field,
 )
 from pitloom.core.legacy_entry import claims_entry
-from pitloom.core.project import ProjectMetadata, provenance_key_for
+from pitloom.core.project import ProjectMetadata
+from pitloom.core.provenance_keys import provenance_key_for
 from pitloom.core.value_strength import is_real
 from pitloom.extract._core_metadata import first_license, license_from_classifiers
 from pitloom.extract.authors import AuthorField, read_author_fields

@@ -19,7 +19,8 @@ from __future__ import annotations
 import logging
 
 from pitloom.core.field_conflict import ConflictSide
-from pitloom.core.project import ProjectMetadata, provenance_key_for
+from pitloom.core.project import ProjectMetadata
+from pitloom.core.provenance_keys import provenance_key_for
 from pitloom.extract._license_family import narrowing, tag_narrowed_from
 from pitloom.messages.licences import say_project_family
 

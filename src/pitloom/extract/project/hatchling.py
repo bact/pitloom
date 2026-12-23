@@ -33,7 +33,11 @@ from pitloom.core.field_origin import (
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.requirements import normalize_dependency_specifier
-from pitloom.extract._core_metadata import license_or_classifier
+from pitloom.core.stated_licence import StatedLicence, stated_licences
+from pitloom.extract._core_metadata import (
+    license_from_classifiers,
+    license_or_classifier,
+)
 from pitloom.extract._extract_utils import field_declared
 from pitloom.extract._license import (
     apply_in_package_license_files,
@@ -207,6 +211,24 @@ def _resolve_hatchling_license(core: Any, provenance: dict[str, str]) -> str | N
     return license_name
 
 
+def _hatchling_licences(core: Any) -> tuple[StatedLicence, ...]:
+    """What ``project.license`` and the ``License ::`` classifiers each say
+    of the licence, as Hatchling core holds them: both, not only the one
+    :func:`_resolve_hatchling_license` picks."""
+    try:
+        expression = core.license_expression or None
+        licence = expression or core.license or None
+    except OSError:
+        expression = licence = None
+    return stated_licences(
+        (licence, _stated_origin(core, expression).ref),
+        (
+            license_from_classifiers(core.classifiers or []),
+            _licence_origin("classifiers").ref,
+        ),
+    )
+
+
 def _license_table(core: Any) -> dict[str, Any] | None:
     """The ``license`` table ``[project]`` states, raw; ``None`` when it
     states a string or nothing, or ``core.config`` is unreadable (as for
@@ -313,6 +335,7 @@ def metadata_from_hatchling(
         readme=readme,
         requires_python=requires_python,
         license_name=license_name,
+        stated_licences=_hatchling_licences(core),
         keywords=list(core.keywords or []),
         authors=authors,
         urls=urls,

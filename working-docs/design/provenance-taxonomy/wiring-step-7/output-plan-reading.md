@@ -57,8 +57,28 @@ in the order of `ordered_conflict`; a licence the concluded one holds
 (`holds_licence`: `MIT` in `MIT OR Apache-2.0`, `GPL-2.0` beside
 `GPL-2.0-only`) is not passed over, nor is a family of licences, which has a
 claim of its own. **Run:** the licence sweep against `licence-families` moves
-nothing, the typed trial included, which records no candidates. The second
-part, the carrying, is not built.
+nothing, the typed trial included, which records no candidates.
+
+**The second part, the carrying, is built (2026-12-23)**, and differs from the
+list below in four points:
+
+- the carried value is `StatedLicence` (`core/stated_licence.py`: the text as
+  written, its `SourceRef`, whether it is a whole file), in the field
+  `ProjectMetadata.stated_licences`: `core` may not import `extract`.
+  `LicenceReading` and `read_licences` (`extract/_license_reading.py`) read it
+  when asked;
+- the provenance keys moved out of `core/project.py`
+  (`core/provenance_keys.py`), not `ProjectFile`;
+- both lists are joined in `merge_project_metadata`, not in
+  `placeholder_merge.py`; `settle_family` needs no change, both its sides are
+  carried before it is asked;
+- `embed-wheel` carries the project directory's files only when the wheel
+  states a licence: with none, no file is read today, and reading one could say
+  a line (a file over the cap). 7.2b decides whether to read them.
+
+**Left to 7.2b**, as ruled there: the archived `pyproject.toml` of an sdist that
+has a `PKG-INFO` is not carried; a `file` table and the same file on disk are
+two entries with equal text.
 
 **Files.**
 

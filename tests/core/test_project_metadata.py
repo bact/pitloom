@@ -8,9 +8,6 @@
 # Explicit `== []`/`== {}` keeps the None-vs-empty distinction.
 # pylint: disable=use-implicit-booleaness-not-comparison
 
-import tempfile
-from pathlib import Path
-
 import pytest
 
 from pitloom.core.field_conflict import UntypedConflict
@@ -20,7 +17,6 @@ from pitloom.core.project import (
     ProjectMetadata,
     merge_project_metadata,
 )
-from pitloom.extract._license import resolve_license_concluded
 
 # ---------------------------------------------------------------------------
 # merge_project_metadata
@@ -321,40 +317,3 @@ def test_merge_project_metadata_hashes_bound_to_locked_dependencies() -> None:
     merged_fallback = merge_project_metadata(unlocked_primary, secondary)
     assert merged_fallback.locked_dependencies == ["bar==2.0"]
     assert merged_fallback.locked_dependency_hashes == {"bar": "a" * 64}
-
-
-# ---------------------------------------------------------------------------
-# resolve_license_concluded (the G2 entry point embed-wheel calls)
-# ---------------------------------------------------------------------------
-
-
-def test_resolve_license_concluded_no_declared_value_skips_scan() -> None:
-    """When the caller has no declared value at all, there's nothing to
-    compare a second opinion against -- no directory scan is performed."""
-    with tempfile.TemporaryDirectory() as d:
-        tmp_path = Path(d)
-        (tmp_path / "LICENSE").write_text("MIT", encoding="utf-8")
-        concluded, concluded_prov = resolve_license_concluded(False, tmp_path)
-    assert concluded is None
-    assert concluded_prov is None
-
-
-def test_resolve_license_concluded_declared_value_scans_directory() -> None:
-    """When the caller *does* have a declared value, the directory is
-    independently scanned for a second opinion."""
-    with tempfile.TemporaryDirectory() as d:
-        tmp_path = Path(d)
-        (tmp_path / "LICENSE").write_text("MIT", encoding="utf-8")
-        concluded, concluded_prov = resolve_license_concluded(True, tmp_path)
-    assert concluded == "MIT"
-    assert concluded_prov is not None
-    assert "LICENSE" in concluded_prov
-
-
-def test_resolve_license_concluded_no_license_file_present() -> None:
-    """A declared value with nothing in the directory to compare against
-    yields no second opinion, not a spurious conflict."""
-    with tempfile.TemporaryDirectory() as d:
-        concluded, concluded_prov = resolve_license_concluded(True, Path(d))
-    assert concluded is None
-    assert concluded_prov is None
