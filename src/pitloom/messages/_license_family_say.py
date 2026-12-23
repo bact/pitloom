@@ -48,11 +48,14 @@ def say_dataset_family(
 ) -> None:
     """The same of two references of *model* to *dataset*, once per model,
     dataset and pair."""
+    # Any: emit() also has typed keywords, which a dict of str cannot match.
     named: dict[str, Any]
     if model.file is not None:
-        line, named = DATASET_FAMILY_LINE, {"file": model.file}
+        line = DATASET_FAMILY_LINE
+        named = {"file": model.file}
     else:
-        line, named = MODEL_DATASET_FAMILY_LINE, {"model": str(model.name)}
+        line = MODEL_DATASET_FAMILY_LINE
+        named = {"model": str(model.name)}
     emit(
         log,
         LICENSE_FAMILY,

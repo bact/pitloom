@@ -119,6 +119,7 @@ def test_a_wheels_family_is_narrowed_by_the_project_directory(tmp_path: Path) ->
     assert _conflicts(graph) == []
 
 
+# pylint: disable-next=too-many-arguments
 def _two(
     first: str,
     second: str | None,
