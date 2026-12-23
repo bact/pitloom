@@ -91,7 +91,9 @@ nothing from the folder, while a model with no reader does?
   their own (a fact not recorded is lost). A failed or refused read stays empty:
   the file may be no model. Confidence: medium.
 
-Ruling:
+Ruling: C, fill for a gated read and a missing library (the file is sound);
+a failed or refused read takes nothing of the folder (owner, 2026-12-23). Not
+built.
 
 ### R-41 Container of a model named on its own
 
