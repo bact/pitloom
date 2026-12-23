@@ -38,6 +38,8 @@ from pitloom.core.legacy_entry import (
 )
 
 __all__ = [
+    "DOWNLOAD_LOCATION_LABELS",
+    "HOME_PAGE_LABEL",
     "PROJECT_URL_FIELD",
     "FieldOrigin",
     "backend_tool",
@@ -102,6 +104,16 @@ def backend_tool(distribution: str) -> str:
     """The ``Tool`` of a value a build backend's library read:
     *distribution* and its installed version (``flit-core 4.2.0``)."""
     return versioned_tool(distribution, version(distribution))
+
+
+# The URL labels of the main package's home page and download location, exact
+# spelling: the fixed mapping from a project's URL table to the package
+# (ruled 2026-12-08, Q8 point 1).
+#: The URL label of the home page.
+HOME_PAGE_LABEL: Final = "Homepage"
+#: The URL labels its download location is taken from, the first stated one
+#: first. With :data:`HOME_PAGE_LABEL`, the only labels an element holds.
+DOWNLOAD_LOCATION_LABELS: Final = ("Source", HOME_PAGE_LABEL)
 
 
 def project_url_field(label: str) -> str:
