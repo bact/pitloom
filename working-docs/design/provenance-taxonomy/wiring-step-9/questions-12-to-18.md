@@ -309,7 +309,7 @@ schema](../../../implementation/model-claims-replay/open-rulings/vocabulary-and-
 
 New, from the review of the schema generator (9.0c,
 [claim-schema-generator.md](../../../implementation/claim-schema-generator.md)).
-Open. Holds up 9.6, where the schemas are published (this page's
+Ruled B, at the end of this question. Held up 9.6, where the schemas are published (this page's
 reading, not ruled). The file keeps its name, `questions-12-to-18.md`,
 so that no link to it moves.
 

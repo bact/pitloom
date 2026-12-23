@@ -163,7 +163,7 @@ step 8 Q14 (a licence over another in one statement) and Q16 (an empty
 stated value as a candidate); Q15's extension to a dependency's version
 and other words (Q15 is ruled for the project's own version; its build,
 #732, merged after the review's commit). Q14 and Q16 to Q18 are ruled
-(owner, 2026-12-21), not built; Q17 and Q18 are on
+(owner, 2026-12-21); Q16 is built (#795), the others not; Q17 and Q18 are on
 [questions-17-to-18.md](../../design/provenance-taxonomy/wiring-step-8/questions-17-to-18.md).
 
 ## Step 9: final switch and output shape
@@ -189,7 +189,7 @@ records although the SBOMs differ; no `format`, `detail`, `offline`,
 `use-lockfile`, `extract-file-header`, `content-type`, `enrich`, no tool
 versions. Question as C gives it: should output-shaping settings
 (`detail`, `format`, `offline`) be recorded? (The "every setting"
-sentence is a fix either way.)
+sentence is a fix either way.) **Ruled (owner, 2026-12-23): recorded**; plan: [slice 4](../../design/provenance-taxonomy/steps-8-and-9-remaining/run-record-settings.md).
 
 **D7. Old statements carried by a merge.** Example (RAN): `loom merge` on
 `main` of two 0.25.2 SBOMs: exit 0, only `INFO: merge: merged 2
@@ -209,7 +209,7 @@ pages, while the design pages record each as ruled (`inconclusive` and
 its 6 reasons, the 6 no-conclusion values, `not-comparable`,
 `license-name`, `reader-not-run`, `outside-project`, `tool-missing`,
 `access-denied`; `split` added 2026-12-08, its ruling not quoted). B asks
-the owner to confirm the list; then `PROVISIONAL` is emptied.
+the owner to confirm the list; then `PROVISIONAL` is emptied. Since: emptied by #802 and #803.
 
 **B7. Field names in messages.** Example (RAN): the SBOM keys are
 singular (`property.label`, `hyperparameter.`, `output`), the warning
