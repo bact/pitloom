@@ -75,9 +75,9 @@ Checked in the code, by name.
 | licences.md, "Before" examples | `Tool: licenseid==0.10.1` | the same form, now with the installed version |
 
 Still true: nothing Pitloom writes calls `read_statement`, `conclude` or
-`conclusion_claims`; `conflict/1` is written in `build_license_elements`; the
-stable order of passed-over candidates and the comparison with the members of an
-expression by canonical id (PR 7.0, item 3) are not built.
+`conclusion_claims`; `conflict/1` is written by `emit_licence_conflict`
+(`_license_second.py`), called from `build_license_elements`. The rest of PR 7.0
+item 3 is built (7.2a, first part).
 
 ## What 7.2 takes over from `licence-families`
 
@@ -91,10 +91,10 @@ License`. LicenseID's floor becomes `>=0.10.4,<0.11`.
 | On the branch | In step 7 |
 | --- | --- |
 | `extract/_license_family.py`: `named_family`, `in_named_family`, `narrowing`, `Narrowing` | stay: the typed `relate()` asks the first two |
-| typed: `statement_family` (`_license_relation.py`); `relate()` is `silent` at the member, `differs` at the family; `conclude()` gives rule `narrowed`; `statement_claims` gives the family a claim of its own (`Value: BSD License`) | stay; 7.2b and 7.2c call them, so the rule needs no code of its own. Run: `BSD License` beside the BSD-3-Clause text gives two declared claims and `Rule: narrowed`, no conflict record: option A of question 4 |
-| `assemble/spdx3/_license_second.py` (`differ`, `family_of_sides`, `emit_licence_conflict`) and `_license_relationship.py` (`build_license_relationship(narrowed=)`), both moved out of `deps_license.py` (495 lines after) | 7.2b ends their use for the root, 7.2c for a dependency; left: the `conflict/1` writer that 8.1c takes |
+| typed: `statement_family` (`_license_relation.py`); `relate()` is `silent` at the member, `differs` at the family; `conclude()` gives rule `narrowed`; `statement_claims` gives the family a claim of its own (`Value: BSD License`) | stay; 7.2b and 7.2c call them, so the rule needs no code of its own. Run: `BSD License` beside the BSD-3-Clause text gives two declared claims and `Rule: narrowed`, no conflict record: option A of question 4. Beside an expression of several licences the relation is `unknown`, the family is left out and the expression concluded |
+| `assemble/spdx3/_license_second.py` (`differ`, `family_of_sides`, `relate_pair`, `emit_licence_conflict`) and `_license_relationship.py` (`build_license_relationship(narrowed=)`), both moved out of `deps_license.py` (495 lines after) | 7.2b ends their use for the root, 7.2c for a dependency; left: the `conflict/1` writer that 8.1c takes |
 | a dependency with a family and its member: two declared, no conflict, a `hasConcludedLicense` to the member | 7.2c keeps the three relationships; the conclusion comes from `conclude()` |
-| the note on the `hasConcludedLicense` relationship (comment and Annotation, kept at `minimal`) | no longer written, 7.2b for the root and 7.2c for a dependency: the conclusion's claim says `Rule: narrowed` and the family is a declared claim beside it (question 10) |
+| the note on the licence relationship, never on the licence element (`split_narrowed_from` in `get_or_create_license_element`; comment and Annotation, kept at `minimal`) | no longer written, 7.2b for the root and 7.2c for a dependency: the conclusion's claim says `Rule: narrowed` and the family is a declared claim beside it (question 10) |
 | `extract/project/_licence_family.py`, `settle_family` (the manifest against the installed metadata, `setup.py` against `setup.cfg`): the member becomes `license_name`, its entry gets `Narrowed-From`; the same in `core/dataset_merge` | stay through 7.2, so the key, `tag_narrowed_from`, its row in `_legacy_labels.py` and its test in `_is_high_signal` stay too; 7.2a keeps both sides' statements; 7.3a (project) and 7.3b (dataset) turn the note into claims |
 | the message `license-ambiguous/family` (`INFO:`, `say_project_family`, `say_dataset_family`), said at those two sites only | stays as it is; no line is added for a root or a dependency |
 | its open points A to D | A (`License: BSD` beside the classifier) and B are the branch's; C (the level `member` for two ids of one family) changes typed results only; D (where the note sits) ends with question 10 |

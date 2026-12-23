@@ -39,6 +39,8 @@ KINDS: tuple[str, ...] = (
     "conflict lost",
     "provenance key changed",
     "provenance value changed",
+    "source outcome gained",
+    "source outcome lost",
     "root changed",
     "stderr line changed",
     "sbom bytes changed",
@@ -116,6 +118,9 @@ def _element(before: Record, after: Record) -> Iterator[Move]:
     yield from _concluded(before["concluded"], after["concluded"])
     yield from _multiset("conflict", before["conflicts"], after["conflicts"])
     yield from _provenance(before, after)
+    yield from _multiset(
+        "source outcome", before.get("outcomes", []), after.get("outcomes", [])
+    )
     if before["root"] != after["root"]:
         yield "root changed", before["root"], after["root"]
 

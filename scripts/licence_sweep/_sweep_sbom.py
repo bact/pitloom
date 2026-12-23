@@ -30,6 +30,8 @@ ROLES = {"hasDeclaredLicense": "declared", "hasConcludedLicense": "concluded"}
 #: length (a licence text quoted in ``normalized-from``).
 LONG = 120
 Node = Mapping[str, Any]
+#: The provenance entries of each licence field: its keys, one for each claim.
+Entries = dict[str, list[dict[str, str]]]
 
 
 def short(value: object) -> str:
@@ -103,30 +105,46 @@ def _conflict_line(statement: Mapping[str, Any]) -> str:
     return " || ".join(parts)
 
 
-def _keys(fields: Mapping[str, Any]) -> dict[str, str]:
-    return {k: short(v) for k, v in sorted(fields.items())}
+def _keys(entry: Mapping[str, Any]) -> dict[str, str]:
+    """The keys of one provenance entry, each value :func:`short`; a source
+    that agrees with a claim key by key (``agrees.0.source``)."""
+    keys: dict[str, str] = {}
+    for name, value in sorted(entry.items()):
+        agrees = value if name == "agrees" and isinstance(value, list) else []
+        if not agrees:
+            keys[name] = short(value)
+        for place, other in enumerate(agrees):
+            held = other if isinstance(other, dict) else {"source": other}
+            keys |= {f"agrees.{place}.{k}": short(v) for k, v in sorted(held.items())}
+    return keys
 
 
-def _licence_keys(statement: dict[str, Any]) -> dict[str, dict[str, str]]:
-    """The provenance keys of each licence field of a fields statement: a
-    fields/2 statement holds them under "legacy" until the licence area
-    writes claims, a fields/1 statement under "fields"."""
-    found: dict[str, dict[str, str]] = {}
-    for entries in (statement.get("fields"), statement.get("legacy")):
-        for name, keys in entries.items() if isinstance(entries, dict) else ():
-            if str(name).startswith("license") and isinstance(keys, dict):
-                found[str(name)] = _keys(keys)
+def _licence_keys(statement: dict[str, Any]) -> Entries:
+    """The provenance entries of each licence field of a fields statement:
+    a fields/2 statement holds a claim, or a list of the claims of several
+    sources, under "field" and an entry of today's form under "legacy"; a
+    fields/1 statement holds them under "fields"."""
+    found: Entries = {}
+    for form in ("fields", "legacy", "field"):
+        entries = statement.get(form)
+        for name, held in entries.items() if isinstance(entries, dict) else ():
+            each = held if isinstance(held, list) else [held]
+            keys = [_keys(entry) for entry in each if isinstance(entry, dict)]
+            if str(name).startswith("license") and keys:
+                found[str(name)] = keys
     return found
 
 
 def _annotations(
     nodes: Iterable[Node],
-) -> tuple[dict[str, list[str]], dict[str, dict[str, dict[str, str]]]]:
-    """The licence conflicts by subject, and the provenance keys of each
-    licence field (``license``, ``license_concluded``) by subject: an
-    element, a relationship or a licence element."""
+) -> tuple[dict[str, list[str]], dict[str, Entries], dict[str, list[str]]]:
+    """The licence conflicts by subject, the provenance entries of each
+    licence field (``license``, ``license_concluded``) by subject (an
+    element, a relationship or a licence element), and the source outcomes
+    by subject, in the order written."""
     conflicts: dict[str, list[str]] = defaultdict(list)
-    provenance: dict[str, dict[str, dict[str, str]]] = defaultdict(dict)
+    provenance: dict[str, Entries] = defaultdict(dict)
+    outcomes: dict[str, list[str]] = defaultdict(list)
     for node in nodes:
         if node.get("type") != "Annotation":
             continue
@@ -135,11 +153,20 @@ def _annotations(
         if statement.get("kind") == "conflict" and statement.get("field") == "license":
             conflicts[subject].append(_conflict_line(statement))
         provenance[subject].update(_licence_keys(statement))
-    return conflicts, provenance
+        listed = statement.get("source_outcome")
+        outcomes[subject] += map(short, listed if isinstance(listed, list) else [])
+    return conflicts, provenance, outcomes
 
 
-def _entry(role: str, value: str, where: str, field: str, keys: dict[str, str]) -> Any:
-    return {"role": role, "value": value, "on": where, "field": field, "keys": keys}
+def _claims(
+    role: str, value: str, where: str, field: str, claims: list[dict[str, str]]
+) -> list[dict[str, Any]]:
+    """One entry for each of *claims*; of several, each with its place, so
+    that another order is a move."""
+    entry = {"role": role, "value": value, "on": where, "field": field}
+    if len(claims) == 1:
+        return [{**entry, "keys": claims[0]}]
+    return [{**entry, "keys": keys, "place": i} for i, keys in enumerate(claims)]
 
 
 def _new_record(target: str, name: str, root: bool) -> dict[str, Any]:
@@ -152,13 +179,14 @@ def _new_record(target: str, name: str, root: bool) -> dict[str, Any]:
         "concluded": [],
         "conflicts": [],
         "provenance": [],
+        "outcomes": [],
     }
 
 
 def _licence_entries(
     relation: Node,
     by_id: Mapping[str, Node],
-    provenance: Mapping[str, dict[str, dict[str, str]]],
+    provenance: Mapping[str, Entries],
     users: Mapping[str, int],
 ) -> Iterator[tuple[str, str, list[Any]]]:
     """For each licence of *relation*: its role, how it is written, and
@@ -171,20 +199,21 @@ def _licence_entries(
             ("rel", str(relation.get("spdxId"))),
             ("licence", licence),
         ):
-            for field, keys in provenance.get(subject, {}).items():
-                entry = _entry(role, value, where, field, keys)
-                entry["shared"] = users[licence] if where == "licence" else 1
-                entries.append(entry)
+            shared = users[licence] if where == "licence" else 1
+            for field, claims in provenance.get(subject, {}).items():
+                found = _claims(role, value, where, field, claims)
+                entries += [{**entry, "shared": shared} for entry in found]
         yield role, value, entries
 
 
-def _own_entries(fields: Mapping[str, dict[str, str]]) -> list[Any]:
+def _own_entries(fields: Entries) -> list[Any]:
     """The provenance an element's own Annotation gives its licence
     fields: ``license_concluded`` is the concluded one's."""
     entries = []
-    for field, keys in fields.items():
+    for field, claims in fields.items():
         role = "concluded" if field.endswith("concluded") else "declared"
-        entries.append({**_entry(role, "", "element", field, keys), "shared": 1})
+        found = _claims(role, "", "element", field, claims)
+        entries += [{**entry, "shared": 1} for entry in found]
     return entries
 
 
@@ -198,7 +227,8 @@ class _Graph:
     relations: list[Node]
     users: Counter[str]
     conflicts: dict[str, list[str]]
-    provenance: dict[str, dict[str, dict[str, str]]]
+    provenance: dict[str, Entries]
+    outcomes: dict[str, list[str]]
 
 
 def _graph(document: Mapping[str, Any]) -> _Graph:
@@ -214,7 +244,7 @@ def _graph(document: Mapping[str, Any]) -> _Graph:
         if node.get("type") == "software_Sbom"
         for root in node.get("rootElement", [])
     }
-    conflicts, provenance = _annotations(nodes)
+    conflicts, provenance, outcomes = _annotations(nodes)
     by_id = {str(n["spdxId"]): n for n in nodes if "spdxId" in n}
     stated: dict[str, list[str]] = defaultdict(list)
     for relation in relations:
@@ -235,6 +265,7 @@ def _graph(document: Mapping[str, Any]) -> _Graph:
         users=Counter(str(t) for r in relations for t in r.get("to", [])),
         conflicts=conflicts,
         provenance=provenance,
+        outcomes=outcomes,
     )
 
 
@@ -263,6 +294,7 @@ def element_records(target: str, document: Mapping[str, Any]) -> list[dict[str, 
     for spdx_id in sorted(graph.roots | set(facts)):
         record = fact(spdx_id)
         record["provenance"].extend(_own_entries(graph.provenance.get(spdx_id, {})))
+        record["outcomes"].extend(graph.outcomes.get(spdx_id, []))
         for key in ("declared", "concluded", "conflicts"):
             record[key].sort()
         record["provenance"].sort(key=lambda p: json.dumps(p, sort_keys=True))

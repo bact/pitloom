@@ -51,6 +51,15 @@ readings and relations are gone by then. Without this slice each later one
 invents its own way to hand them over. No message, setting, doc or
 skill changes.
 
+**Cut in two (2026-12-23).** The first part is built: the rest of item 3 and the
+sweep's reader (the two bullets marked *built*). The record's candidates stand
+in the order of `ordered_conflict`; a licence the concluded one holds
+(`holds_licence`: `MIT` in `MIT OR Apache-2.0`, `GPL-2.0` beside
+`GPL-2.0-only`) is not passed over, nor is a family of licences, which has a
+claim of its own. **Run:** the licence sweep against `licence-families` moves
+nothing, the typed trial included, which records no candidates. The second
+part, the carrying, is not built.
+
 **Files.**
 
 - New `extract/_license_reading.py`: `LicenceReading`, the statements of one
@@ -63,11 +72,11 @@ skill changes.
   Hatchling, sdist, wheel and installed readers.
 - `extract/_license.py`: `apply_in_package_license` fills it beside
   `license_name` and `license_concluded`, and still decides as today.
-- The rest of PR 7.0 item 3, in `_license_claims_conflict.py` and
+- *Built.* The rest of PR 7.0 item 3, in `_license_claims_conflict.py` and
   `_license_relation.py`: a stable order of the passed-over candidates; a stated
   value compared with the members of an expression by canonical id.
-- `scripts/licence_sweep/_sweep_sbom.py`: `_licence_keys` reads `fields` and
-  `legacy`; it learns `field`, a list of claims under one field, `agrees` and
+- *Built.* `scripts/licence_sweep/_sweep_sbom.py`: `_licence_keys` read `fields`
+  and `legacy`; it learns `field`, a list of claims under one field, `agrees` and
   `source_outcome`. This is needed by 7.2b, not only by 7.3.
 - Where one source's licence replaces another's before the builder: the
   placeholder merge, `_installed_reconcile.py`, `_setuptools_conflicts.py`

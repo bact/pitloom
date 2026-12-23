@@ -39,6 +39,7 @@ from pitloom.core.claim import (
     Grade,
     SourceRef,
 )
+from pitloom.core.claim.conflict import ordered_conflict
 from pitloom.core.internal_error import InternalError
 from pitloom.extract import _license_conclude as conclude
 from pitloom.extract import _license_rules as rules
@@ -52,7 +53,13 @@ from pitloom.extract._license_claims import (
     statement_facets,
     statement_source,
 )
-from pitloom.extract._license_relation import DIFFERS, VARIANT, relate
+from pitloom.extract._license_relation import (
+    DIFFERS,
+    VARIANT,
+    holds_licence,
+    relate,
+    statement_family,
+)
 
 #: The licence that excludes any licence (a grade of its own).
 _NONE: Final = "NONE"
@@ -124,21 +131,48 @@ class _Passed(NamedTuple):
     unmapped: tuple[Unmapped, ...]
 
 
+def _named_only(
+    statement: typed.LicenseStatement,
+    source: SourceRef,
+    conclusion: conclude.Conclusion,
+    tool: str,
+) -> list[Candidate]:
+    """Each licence *statement* names without declaring it, passed over; not
+    one the concluded licence holds
+    (:func:`~pitloom.extract._license_relation.holds_licence`), which lost
+    nothing."""
+    reason = NAMING_REASONS[statement.outcome]
+    concluded = conclusion.expression
+    found: list[Candidate] = []
+    for licence in statement.candidates:
+        if concluded is not None and holds_licence(concluded, licence):
+            continue
+        # Named by the reading, never declared: the detection is Pitloom's.
+        claim = replace(
+            statement_facets(statement, source, licence, tool),
+            asserter=vocab.SBOM_TOOL,
+            basis=vocab.DETECTED,
+        )
+        found.append(_candidate(claim, vocab.PASSED_OVER, None, reason=reason))
+    return found
+
+
 def _passed_over(
     statements: Sequence[typed.LicenseStatement],
     sources: Sequence[SourceRef],
     conclusion: conclude.Conclusion,
     tool: str,
 ) -> _Passed:
-    """The candidates of *statements* that fill no slot, in the order of
-    the statements: each value left out (it cannot be compared), and each
-    licence a statement names without declaring it, whether or not a
-    licence is concluded (only the blocker's when one blocks)."""
+    """The candidates of *statements* that fill no slot: each value left out
+    (it cannot be compared; a family of licences has a claim of its own),
+    and each licence a statement names without declaring it
+    (:func:`_named_only`), whether or not a licence is concluded (only the
+    blocker's when one blocks)."""
     found: list[Candidate] = []
     unmapped: list[Unmapped] = []
     blocks = conclusion.reason == conclude.STATEMENT_BLOCKS
     for statement, source in zip(statements, sources, strict=True):
-        if statement.expression is not None:
+        if statement.expression is not None or statement_family(statement):
             continue
         if statement.path is None and statement.label in conclusion.left_out:
             if statement.written is None:
@@ -151,21 +185,10 @@ def _passed_over(
             found.append(_candidate(claim, vocab.PASSED_OVER, None, rule=rule))
             continue
         place = statement.path or statement.label
-        if statement.outcome not in NAMING_REASONS or (
-            blocks and place != conclusion.blocked_by
+        if statement.outcome in NAMING_REASONS and (
+            not blocks or place == conclusion.blocked_by
         ):
-            continue
-        reason = NAMING_REASONS[statement.outcome]
-        for licence in statement.candidates:
-            if licence == conclusion.expression:  # the concluded one lost nothing
-                continue
-            # Named by the reading, never declared: the detection is Pitloom's.
-            claim = replace(
-                statement_facets(statement, source, licence, tool),
-                asserter=vocab.SBOM_TOOL,
-                basis=vocab.DETECTED,
-            )
-            found.append(_candidate(claim, vocab.PASSED_OVER, None, reason=reason))
+            found += _named_only(statement, source, conclusion, tool)
     return _Passed(tuple(found), tuple(unmapped))
 
 
@@ -239,7 +262,8 @@ def _conflict(
     element: str | None,
 ) -> tuple[ConflictRecord | None, tuple[Unmapped, ...]]:
     """The conflict record of the *declared* claims, the candidates
-    *passed* over and the *concluded* claim, in that order: made when two
+    *passed* over and the *concluded* claim, in the one order of
+    :func:`~pitloom.core.claim.conflict.ordered_conflict`: made when two
     candidates stand and either nothing is concluded or one was passed
     over."""
     candidates = [
@@ -267,7 +291,7 @@ def _conflict(
         rules=tuple(slot_rules),
         no_conclusion=no_conclusion,
     )
-    return record, unmapped
+    return ordered_conflict(record), unmapped
 
 
 def conclusion_claims(

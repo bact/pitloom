@@ -113,6 +113,65 @@ def test_element_records_read_licences_conflicts_and_provenance(
     assert on_rel[0]["keys"]["file"].endswith("/200")
 
 
+def _claims_graph(licence: Any, *outcomes: str) -> dict[str, Any]:
+    """The graph with a fields/2 statement on ``b``: *licence* its licence
+    claims, *outcomes* its source outcomes."""
+    graph = _graph()
+    statement = {
+        "field": {"license": licence, "name": {"source": "x"}},
+        "legacy": {"license_concluded": {"rule": "single-text"}},
+        "source_outcome": list(outcomes),
+    }
+    graph["@graph"].append(_annotation("b", statement))
+    return graph
+
+
+def test_claims_and_source_outcomes_of_a_version_2_statement_are_read(
+    sweep: dict[str, ModuleType],
+) -> None:
+    first = {"source": "LICENSE", "agrees": [{"source": "a"}, "b"]}
+    several = [first, {"source": "codemeta.json", "agrees": []}]
+    read = sweep["_sweep_sbom"].element_records
+    record = read("t", _claims_graph(several, "Source: NOTICE", "Source: COPYING"))[1]
+    own = [p for p in record["provenance"] if p["on"] == "element"]
+    own.sort(key=lambda p: (p["field"], p.get("place", 0)))
+    keys = {"source": "LICENSE", "agrees.0.source": "a", "agrees.1.source": "b"}
+    assert [(p["field"], p.get("place"), p["keys"]) for p in own] == [
+        ("license", 0, keys),
+        ("license", 1, {"source": "codemeta.json", "agrees": "[]"}),
+        ("license_concluded", None, {"rule": "single-text"}),
+    ]
+    assert record["outcomes"] == ["Source: NOTICE", "Source: COPYING"]
+    (one,) = [
+        p
+        for p in read("t", _claims_graph(first))[1]["provenance"]
+        if (p["on"], p["field"]) == ("element", "license")
+    ]
+    assert (one["keys"], "place" in one) == (keys, False)
+
+
+def test_another_order_of_claims_and_an_outcome_are_moves(
+    sweep: dict[str, ModuleType],
+) -> None:
+    read, diff = sweep["_sweep_sbom"].element_records, sweep["_sweep_diff"].diff_records
+    claims = [{"source": "a"}, {"source": "b"}]
+    base = read("t", _claims_graph(claims, "Source: NOTICE"))
+    assert not diff(base, read("t", _claims_graph(claims, "Source: NOTICE")))
+    turned = read("t", _claims_graph(claims[::-1], "Source: NOTICE"))
+    assert list(diff(base, turned)) == ["provenance value changed"]
+    moves = diff(base, read("t", _claims_graph(claims, "Source: COPYING")))
+    assert list(moves) == ["source outcome gained", "source outcome lost"]
+
+
+@pytest.mark.parametrize("held", ["text", ["text"], []])
+def test_a_licence_field_that_is_no_claim_is_no_entry(
+    sweep: dict[str, ModuleType], held: Any
+) -> None:
+    record = sweep["_sweep_sbom"].element_records("t", _claims_graph(held))[1]
+    fields = {p["field"] for p in record["provenance"] if p["on"] == "element"}
+    assert fields == {"license_concluded"}
+
+
 def test_a_root_with_no_licence_still_has_a_record(
     sweep: dict[str, ModuleType],
 ) -> None:

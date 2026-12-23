@@ -181,7 +181,7 @@ merged as #719):
 | W12, W15, W16, W17 | steps 6 and 3 | not this step's |
 | `Claim.agrees` | PR 7.0, item 4 | built; no writer sets it yet (PR 7.3) |
 | the sweep extension (`scripts/licence_sweep`) | PR 7.0, item 5 | built: the SBOM byte comparison and the corpus; the `fields/2` reader is left for PR 7.3 |
-| a stable order of the candidates passed over; the stated value compared with the members of an expression by canonical id | PR 7.0, item 3 | not built: both are in the conflict part of the typed modules, which nothing wired reads yet; they go with the reading (PR 7.2) |
+| a stable order of the candidates passed over; the stated value compared with the members of an expression by canonical id | PR 7.0, item 3 | built with 7.2a (2026-12-23): `ordered_conflict` and `holds_licence`, called by `_license_claims_conflict.py` |
 | a claim per licence file for the copyright notices | PR 7.3 | not built: one entry of joined names today; two claims are an output change |
 | the `file` table's facets printed (`project.license.file`) | PR 7.3 | not built: today's entry names `project.license`, or the file read; the claim holds the ruled place |
 | `Tool` written `name==version`, not `name <version>` as a claim's `Tool` is (`pitloom.core.installed_tool.versioned_tool`): `assemble/spdx3/_document_files.py:195` (`magika==`, a content type's entry) | a follow-up | found in the review of PR #721 (step 5); the licence writers' three were moved to the space form by the second pull request, whose licence entry still prints `licenseid==<version>` on purpose (`core/legacy_licence_entry.py`) |
