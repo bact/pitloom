@@ -187,9 +187,9 @@ GENERATED_VALUE_CONFLICT: Final = Message(
     since=_SINCE,
 )
 
-#: What a relationship line says once its element is named: two comments
-#: (one kept, the comments joined on it), or two values of another
-#: property (both kept).
+#: What a relationship line says once its element is named: comments joined
+#: on the one kept, or both kept for a property that differs (for the type
+#: ``other``, the comment too).
 _COMMENTS_JOINED: Final = (
     "relationship also stated as %(reference)s with another comment; "
     "one kept, both comments on it"
@@ -225,16 +225,18 @@ RELATIONSHIP_CONFLICT: Final = Message(
     "listing one member file under two roles, or using one file with two "
     "accesses). Their comments differ, or another property "
     "(such as completeness, startTime or endTime) holds two values. For the "
-    "type other, a comment, name, description or summary that differs, or "
-    "is stated by one only, is such a property.",
+    "type other, a comment, name, description, summary, extension or list "
+    "of external references, identifiers or integrity methods that differs, "
+    "or is stated by one only, is such a property.",
     did="Kept one relationship, the project's own, else the lowest id (a "
     "trailing number compared as a number), with "
     "the other's comment joined to its own (a part already there not again) "
     "and every reference to the other id pointing at it; the other's "
     "creationInfo (who stated it, and when) is not kept. When another "
     "property differs, or for the type other the comment, kept both "
-    "relationships as two statements; comments of the type other are never "
-    "joined. No statement either source made is dropped.",
+    "relationships as two statements; the comments of two relationships of "
+    "the type other under two ids are never joined. No statement either "
+    "source made is dropped.",
     effect="none",
     actor="none",
     advice="Nothing to fix: a fragment amends a relationship of the base "

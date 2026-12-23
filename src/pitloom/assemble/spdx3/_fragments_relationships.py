@@ -29,11 +29,14 @@ A property both state with two values (``completeness`` ``complete`` and
 statements: both are kept. ``completeness`` ``noAssertion`` is a
 placeholder, not a value: an explicit one replaces it.
 
-The type ``other`` says nothing about what the relationship is; its
-``comment``, ``name``, ``description`` and ``summary`` do. Two ``other``
-relationships are one statement only when all four are equal (an absent or
-empty one differs from a stated one), so their comments are never joined.
-(Under one ``spdxId`` they are one element, not two relationships.)
+The type ``other`` says nothing about what the relationship is; its other
+properties do. Two ``other`` relationships are one statement only when their
+texts (``comment``, ``name``, ``description``, ``summary``) and their lists
+(``extension``, ``externalIdentifier``, ``externalRef``, ``verifiedUsing``)
+are equal, an absent or empty one differing from a stated one, so this fold
+never joins their comments. An ``Annotation`` is an element of its own: it
+does not keep two apart, and moves to the one kept. (Under one ``spdxId``
+they are one element, not two relationships, and the element merge joins.)
 
 See also: :mod:`pitloom.assemble.spdx3.fragments` (the merge) and
 :func:`pitloom.assemble.spdx3._document_finish.finish_built_document`
@@ -73,13 +76,17 @@ log = logging.getLogger(__name__)
 
 #: The properties of a relationship's identity (equal within a group).
 _IDENTITY_PROPS: Final = frozenset({"from_", "relationshipType", "scope", "to"})
-#: The properties that say what an ``other`` relationship is.
-_OTHER_SAYS: Final = frozenset({"comment", "description", "name", "summary"})
+#: The properties that say what an ``other`` relationship is: its texts, then
+#: its lists.
+_OTHER_TEXTS: Final = frozenset({"comment", "description", "name", "summary"})
+_OTHER_LISTS: Final = frozenset(
+    {"extension", "externalIdentifier", "externalRef", "verifiedUsing"}
+)
 #: An id's trailing number, compared as a number (:func:`_natural_id`).
 _TRAILING_NUMBER: Final = re.compile(r"^(.*?)(\d+)$")
-#: The pairs of ids (kept, other) whose ``INFO:`` is said, so a pass that
-#: groups them again does not say it twice.
-_Said: TypeAlias = set[tuple[str, str]]
+#: The pairs of ids (kept, other) one pass kept apart, each with the
+#: property that differs.
+_Apart: TypeAlias = dict[tuple[str, str], str]
 
 
 def _natural_id(spdx_id: str) -> tuple[str, int, str]:
@@ -108,10 +115,13 @@ def _weak(prop: str, value: Any) -> bool:
     return _is_empty(value) or (prop == COMPLETENESS and is_no_assertion(value))
 
 
-def _said_value(prop: str, value: Any) -> str:
-    """*value* of one of :data:`_OTHER_SAYS`, absent as empty, a comment in
-    the form a fold would leave it
+def _said_value(prop: str, value: Any) -> str | frozenset[Any]:
+    """*value* of one of :data:`_OTHER_TEXTS` or :data:`_OTHER_LISTS`,
+    absent as empty: a list in no order, a comment in the form a fold would
+    leave it
     (:func:`~pitloom.assemble.spdx3._fragments_flip.one_comment_form`)."""
+    if prop in _OTHER_LISTS:
+        return frozenset(_normalize_value(item) for item in value or ())
     text = str(value or "")
     return one_comment_form(text) if prop == "comment" else text
 
@@ -132,9 +142,10 @@ def _first_conflict(kept: spdx3.Relationship, other: spdx3.Relationship) -> str 
     """The first property (by name) that makes *kept* and *other* (one
     identity) two statements, or ``None``: one both state with two single
     values (:func:`_clashes`); for the type ``other`` also one of
-    :data:`_OTHER_SAYS` that differs, stated by one side only included."""
+    :data:`_OTHER_TEXTS` or :data:`_OTHER_LISTS` that differs, stated by
+    one side only included."""
     says = (
-        _OTHER_SAYS
+        _OTHER_TEXTS | _OTHER_LISTS
         if kept.relationshipType == spdx3.RelationshipType.other
         else frozenset()
     )
@@ -153,10 +164,10 @@ def _first_conflict(kept: spdx3.Relationship, other: spdx3.Relationship) -> str 
 def _fold(kept: spdx3.Relationship, other: spdx3.Relationship, merge: bool) -> None:
     """Fold *other* into *kept* (no conflict between them); one ``INFO:``
     when *kept*'s comment gains a part of *other*'s."""
-    mine = kept.comment
+    mine = one_comment_form(str(kept.comment or ""))
     _merge_properties(kept, other, _IDENTITY_PROPS)
     kept_id, other_id = require_spdx_id(kept), require_spdx_id(other)
-    if not _is_empty(mine) and kept.comment != mine:
+    if mine and kept.comment != mine:
         say_relationship_comments_joined(
             log, spdx_id=kept_id, other_id=other_id, merge=merge
         )
@@ -165,28 +176,18 @@ def _fold(kept: spdx3.Relationship, other: spdx3.Relationship, merge: bool) -> N
 
 
 def _amend_group(
-    rels: list[spdx3.Relationship], id_map: dict[str, str], said: _Said, merge: bool
+    rels: list[spdx3.Relationship], id_map: dict[str, str], apart: _Apart, merge: bool
 ) -> None:
     """Fold each of *rels* (one statement, kept first) into the first kept
-    one it does not conflict with, noting its id in *id_map*; keep it
-    apart, with one ``INFO:`` per pair in *said*, when it conflicts with
-    every kept one."""
+    one it does not conflict with, noting its id in *id_map*; keep it, noted
+    in *apart*, when it conflicts with every kept one."""
     kept: list[spdx3.Relationship] = [rels[0]]
     for rel in rels[1:]:
         clashes = [(k, _first_conflict(k, rel)) for k in kept]
         target = next((k for k, prop in clashes if prop is None), None)
         if target is None:
             first, prop = clashes[0]  # rel clashes with every kept one
-            pair = require_spdx_id(first), require_spdx_id(rel)
-            if pair not in said:
-                said.add(pair)
-                say_relationship_both_kept(
-                    log,
-                    spdx_id=pair[0],
-                    other_id=pair[1],
-                    prop=prop or "",
-                    merge=merge,
-                )
+            apart[require_spdx_id(first), require_spdx_id(rel)] = prop or ""
             kept.append(rel)
             continue
         _fold(target, rel, merge)
@@ -194,11 +195,11 @@ def _amend_group(
 
 
 def _amend_once(
-    exporter: Spdx3JsonExporter, own_ids: frozenset[str], said: _Said, merge: bool
-) -> dict[str, str]:
+    exporter: Spdx3JsonExporter, own_ids: frozenset[str], merge: bool
+) -> tuple[dict[str, str], _Apart]:
     """One pass of :func:`amend_relationships`: each folded id mapped to
-    the id of the one kept; the folded ones removed and every reference
-    re-pointed."""
+    the id of the one kept, and the pairs kept apart; the folded ones
+    removed and every reference re-pointed."""
 
     def order(rel: spdx3.Relationship) -> tuple[Any, ...]:
         spdx_id = require_spdx_id(rel)
@@ -209,16 +210,17 @@ def _amend_once(
     for rel in sorted(rels, key=order):
         groups.setdefault(_edge_key(rel), []).append(rel)
     id_map: dict[str, str] = {}
+    apart: _Apart = {}
     for group in groups.values():
         if len(group) > 1:
-            _amend_group(group, id_map, said, merge)
+            _amend_group(group, id_map, apart, merge)
     if id_map:
         objects = exporter.object_set.objects
         for obj in [o for o in objects if getattr(o, "spdxId", None) in id_map]:
             objects.remove(obj)
         rewrite_references(objects, id_map)
         exporter.object_set.create_index()
-    return id_map
+    return id_map, apart
 
 
 def amend_relationships(
@@ -239,11 +241,17 @@ def amend_relationships(
     is kept first, so a fragment amends the project's edge and its id
     stays; else the lowest id. Neither depends on the order the fragments
     merged in. Repeated until nothing folds: a relationship whose end was a
-    folded one can restate another once re-pointed; each pair kept apart
-    is said once."""
+    folded one can restate another once re-pointed. The pairs the last pass
+    kept apart, all in the document, are said, one ``INFO:`` each."""
     id_map: dict[str, str] = {}
-    said: _Said = set()
-    while folded := _amend_once(exporter, own_ids, said, merge):
+    while True:
+        folded, apart = _amend_once(exporter, own_ids, merge)
+        if not folded:
+            break
         id_map = {old: folded.get(new, new) for old, new in id_map.items()}
         id_map.update(folded)
+    for (kept_id, other_id), prop in apart.items():
+        say_relationship_both_kept(
+            log, spdx_id=kept_id, other_id=other_id, prop=prop, merge=merge
+        )
     return id_map

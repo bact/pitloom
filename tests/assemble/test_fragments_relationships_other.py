@@ -4,8 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Two relationships of the type ``other``: one statement only when their
-comment, name, description and summary are equal too, else both kept and
-no comment joined; in a merge (library and CLI, both file orders), in a
+texts (comment, name, ...) and lists (externalRef, ...) are equal too, else
+both kept and no comment joined; in a merge (library and CLI, both file orders), in a
 project build with a fragment and in one build.
 
 See also: tests/assemble/test_fragments_relationships.py (the rule for
@@ -27,15 +27,18 @@ from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._license_graph import fragment_graph
 from tests.assemble.embed_surfaces_shared import demo_project
 from tests.assemble.test_fragments_relationships import (
+    _BASE,
     _FRAG,
     _KEPT,
     _MERGES,
     _OTHER,
     _PROJECT_SURFACES,
+    _annotation,
     _base,
     _coded,
     _edge,
     _merged,
+    _note,
     _relationships,
     _same,
 )
@@ -47,7 +50,20 @@ _A = "distilled from"
 _B = "weight match: sharesWeightsWith"
 #: A source outcome's line, which a fold keeps once however often it is given.
 _LINE = "Source outcome/1: Source: a | Kind: card | Outcome: failed | Reason: r"
+_REF = {"type": "ExternalRef", "locator": ["https://example.org/a"]}
+_REF_B = _REF | {"locator": ["https://example.org/b"]}
+_ID = {
+    "type": "ExternalIdentifier",
+    "externalIdentifierType": "other",
+    "identifier": "i",
+}
+_HASH = {"type": "Hash", "algorithm": "sha256", "hashValue": "a" * 64}
 _SAID = ("comment", "name", "description", "summary", "completeness")
+
+
+def _extension(kind: str | list[str], of: str = "E") -> dict[str, Any]:
+    """An extension of a type the bindings do not know."""
+    return {"type": f"https://example.org/{of}", "https://example.org/kind": kind}
 
 
 def _other(spdx_id: str, **extra: Any) -> dict[str, Any]:
@@ -113,6 +129,40 @@ def test_two_comments_of_other_are_two_statements(
             "completeness",
             id="completeness",
         ),
+        pytest.param(
+            {"description": "d"}, {}, "description", id="description-one-side"
+        ),
+        pytest.param({"comment": _A}, {"comment": f"{_A} "}, "comment", id="space"),
+        pytest.param({"externalRef": [_REF]}, {}, "externalRef", id="ref-one-side"),
+        pytest.param(
+            {"externalRef": [_REF]}, {"externalRef": [_REF_B]}, "externalRef", id="ref"
+        ),
+        pytest.param({}, {"externalIdentifier": [_ID]}, "externalIdentifier", id="id"),
+        pytest.param({"verifiedUsing": [_HASH]}, {}, "verifiedUsing", id="hash"),
+        pytest.param(
+            {"extension": [_extension("distilled")]},
+            {"extension": [_extension("teacher")]},
+            "extension",
+            id="extension-value",
+        ),
+        pytest.param(
+            {"extension": [_extension("x")]},
+            {"extension": [_extension("x", "F")]},
+            "extension",
+            id="extension-type",
+        ),
+        pytest.param(
+            {"externalRef": [_REF, _REF_B], "extension": [_extension("x")]},
+            {"externalRef": [_REF_B, _REF], "extension": [_extension("x")]},
+            None,
+            id="equal-lists-in-another-order",
+        ),
+        pytest.param(
+            {"extension": [_extension("x")]},
+            {"extension": [_extension(["x"])]},
+            None,
+            id="one-value-and-a-list-of-it",
+        ),
         pytest.param({"comment": _A}, {"comment": _A}, None, id="equal-comment"),
         pytest.param({}, {}, None, id="nothing-said"),
         pytest.param({"comment": ""}, {}, None, id="empty-is-absent"),
@@ -127,6 +177,12 @@ def test_two_comments_of_other_are_two_statements(
             {"comment": f"{_LINE}\n{_LINE}"},
             None,
             id="one-comment-form",
+        ),
+        pytest.param(
+            {"comment": f"{_LINE}\n{_LINE}"},
+            {"comment": _LINE},
+            None,
+            id="one-comment-form-swapped",
         ),
     ],
 )
@@ -240,3 +296,47 @@ def test_one_build_keeps_two_other_statements_apart(
         f"{doc}Relationship-{n} with another comment; both kept"
         for n in (2, 4)
     ]
+
+
+def test_an_annotation_keeps_no_two_apart_and_moves(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fragment = fragment_graph([_other(_OTHER, comment=_A), _note(_OTHER)], _FRAG)
+    base = _base(_other(_KEPT, comment=_A))
+    sbom = _same(_merged(tmp_path, base, fragment, monkeypatch))
+    assert _statements(sbom) == [(_KEPT, {"comment": _A})]
+    assert _annotation(sbom)["subject"] == _KEPT
+
+
+def test_a_union_keeps_both_extensions_of_an_unknown_type(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Another type than ``other`` still unites its lists; an extension the
+    bindings do not know is told apart by its type and its properties."""
+    held = [_extension("x"), _extension("y"), _extension("x", "F")]
+    fragment = fragment_graph([_edge(_OTHER, extension=held)], _FRAG)
+    base = _base(_edge(_KEPT, extension=held[:1]))
+    (edge,) = _relationships(_same(_merged(tmp_path, base, fragment, monkeypatch)))
+    kinds = [(e["type"][-1], e["https://example.org/kind"]) for e in edge["extension"]]
+    assert kinds == [("E", ["x"]), ("E", ["y"]), ("F", ["x"])]
+
+
+def test_a_line_names_only_relationships_the_document_holds(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Two edges on a folded edge are compared again once re-pointed: the
+    pair of an earlier pass, one id of which is gone, is not said."""
+
+    def on(number: int, end: str, comment: str) -> dict[str, Any]:
+        ends = {"from": end, "to": [f"{_BASE}#base"]}
+        return _other(f"{_FRAG}#Relationship-{number}", comment=comment, **ends)
+
+    edges = [_edge(_OTHER), on(11, _KEPT, "a"), on(14, _KEPT, "b"), on(12, _OTHER, "b")]
+    fragment = fragment_graph(edges, _FRAG)
+    with caplog.at_level(logging.INFO):
+        sbom = _same(_merged(tmp_path, _base(_edge(_KEPT)), fragment, monkeypatch))
+    ids = {e["spdxId"] for e in _relationships(sbom)}
+    assert ids == {_KEPT, *(f"{_FRAG}#Relationship-{n}" for n in (11, 12))}
+    said = _coded(caplog)
+    assert len(said) == 2  # once per input order
+    assert all("Relationship-12 with another comment" in line for line in said)

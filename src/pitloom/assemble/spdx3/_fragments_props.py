@@ -85,12 +85,22 @@ def _normalize_value(value: Any) -> Any:
 
 
 def _signature(obj: spdx3.SHACLObject) -> tuple[Any, ...]:
-    """Return a comparable signature of *obj*'s content."""
+    """Return a comparable signature of *obj*'s content; of an extension of
+    a type the bindings do not know, its type and its properties, which the
+    class does not declare (one value and a list of it are the same: the
+    serialisation writes the list)."""
     parts: list[Any] = [type(obj).__name__]
     for pyname in sorted(_class_properties(obj)):
         if pyname in _SKIP_MERGE_PROPS:
             continue
         parts.append((pyname, _normalize_value(getattr(obj, pyname, None))))
+    if isinstance(obj, spdx3.SHACLExtensibleObject):
+        parts.append(str(obj.get_type()))
+        undeclared = sorted(k[1] for k in obj.property_keys() if k[0] is None)
+        for iri in undeclared:
+            value = obj[iri]
+            values = value if isinstance(value, list) else [value]
+            parts.append((iri, _normalize_value(values)))
     return tuple(parts)
 
 

@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-17
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -40,9 +40,10 @@ relationship per SPDX 3.0.1 type its roles map to
 (`assemble/spdx3/dataset_roles.role_relationships`). Two roles on one type
 (`trainedOn` and `finetunedOn`, or `finetunedOn` and `pretrainedOn`) give
 one edge whose comment names every approximated role in the table's order
-(`dataset role: finetunedOn, pretrainedOn`), whatever the references' order: a merge's relationship
-dedupe keys on (from, type, to), so two edges of one type would fold to
-whichever sorts first. A blank role is `other` commented `no role stated`,
+(`dataset role: finetunedOn, pretrainedOn`), whatever the references' order, so that the
+relationship fold ([fragment-relationship-amend.md](fragment-relationship-amend.md))
+finds no two edges of one type from one build to join (or, for `other`, to
+keep apart). A blank role is `other` commented `no role stated`,
 with a `dataset-field-invalid` `WARNING:`. The `loom` SDK uses the same rule:
 `add_validation_dataset()` is the role `validatedOn`.
 

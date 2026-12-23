@@ -294,8 +294,9 @@ To add to a relationship the base SBOM already has (a `comment` on its
 (and `scope`), with an id of your own. Not the base's id: under it a second
 `completeness` or time is a `fragment-conflict` and dropped. The merge keeps
 one relationship with both comments. Not for `relationshipType` `other`: a
-different comment, name, description or summary makes it a second
-relationship, so copy the base's exactly to add `Annotation`s to it.
+property that differs (comment, name, description, summary, `externalRef`, ...)
+makes it a second relationship, so copy the base's exactly to add
+`Annotation`s to it.
 
 ## 3. Pre-merge check (mandatory)
 

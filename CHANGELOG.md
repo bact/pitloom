@@ -177,8 +177,8 @@ and this project adheres to
 - A conflict candidate's `role` follows its own claim: a detection is
   `detected`, a library caller's concluded licence `sbomAuthorSupplied` ([#775])
 - A relationship stated twice (a merge or one build) is kept once with both
-  comments and annotations; another class, scope, completeness or time stays
-  apart ([#777])
+  comments and annotations; another class, scope, completeness or time, or an
+  `other` that says something else, stays apart ([#777], [#000])
 - An `sbom-basename` holding `"<>|?*` is refused when read, on every platform,
   no longer a late `OSError` on Windows ([#784])
 - PDM file discovery no longer leaves a build directory in the temp directory
@@ -203,8 +203,7 @@ and this project adheres to
   install's too, is declared, the file's concluded ([#800])
 - A `code` or `model_key` parameter's value is masked in every URL, name,
   version and minted id; in free text it stays, with a `WARNING:` ([#801])
-- Two `other` relationships between the same elements are kept apart when their
-  comment, name, description or summary differs, not joined ([#000])
+- Merging no longer drops a second custom `extension` of an element ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
