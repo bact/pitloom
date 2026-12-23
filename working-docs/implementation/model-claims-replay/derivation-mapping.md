@@ -212,10 +212,10 @@ card names base models:
   library caller's `finetune` beside a card's `merge` keeps a role with
   no claim). The enricher passes the relation as `unapplied`
   (`CardBases.unapplied`): the claim carries no value.
-- A fragment (`loom enrich`) cannot add it to the base document's edge:
-  the run reports the statements it related
-  (`EnrichmentResult.related_held`) and the fragment says
-  `field-not-recordable/fragment-relation` once per such base (section 7).
+- A fragment (`loom enrich`) adds it to the base document's edge: the run
+  reports the statements it related and the word
+  (`EnrichmentResult.related_held`), and the fragment restates the edge
+  (section 7).
 
 Alternatives not taken:
 
@@ -282,33 +282,47 @@ naming no stated base give none.
 Owner rulings on one page, [open-rulings.md](open-rulings.md): R-11 ([lineage
 and datasets](open-rulings/lineage-and-datasets.md)).
 
-A card `base_model_relation` value outside the four Hub words is ignored
-silently (`card_base_model_relation` returns `None`): an absent fact, not
-a read failure. A word from another source still reaches the comment as
-spelt (section 1, "another word").
+Built (#820, R-11): a card `base_model_relation` value outside the four Hub
+words (read in any letter case, `hub_relation`; a changed case has `Change:
+form` on the claim) is recorded as spelt (section 1, "another word"):
+`derivation: distill`, with its claim and no implied dataset role. It is
+attacker text: white space collapsed to one line, cut as a model's name is
+(`cap_model_name`, said, `Change: cut` on the claim), its `;` and `,` escaped
+in the comment. Beside a Hub tag of the same base model it does not hide the
+tag's word (nor does a card's `converted`, which only a GGUF source states as
+its own: `leaves_no_tag`): both are in the comment, each with its claim, and the tag's gives
+the dataset role. A blank word is
+absent; a value that is no text is `card-malformed`. A Hub card whose
+`base_model` is `none`, `[]`, a placeholder or the model itself has its
+relation recorded of none, with the local route's `Note`, and so has one with
+no `base_model` when the Hub adds no `base_model:` tag; with one, it is left to
+the tags. A placeholder (`unknown`, `n/a`) or `none` states no relation, one
+`INFO:` (`model-field-invalid/base-placeholder`): the owner's default for a
+placeholder base model, applied to the word. A Hub tag is read as a relation
+tag only with one of the four words, since any other
+`base_model:<word>:<id>` may be something else.
+
+A stated base model that is a placeholder is read by the same row
+(`core/base_model_words.py`, value-strength row `base-model`): `UNKNOWN`,
+`NOASSERTION` and `N/A` draw nothing and the next source is asked; `none`
+beside no base model is `base_model: []`; `[none, org/x]` keeps `org/x`.
+`gguf-py` writes a card's `N/A` as `https://huggingface.co/N/A`, so a Hub URL
+is read by the id it names.
 
 ## 7. A fragment and a base the base document drew
 
 Owner rulings on one page, [open-rulings.md](open-rulings.md): R-12 ([lineage
 and datasets](open-rulings/lineage-and-datasets.md)).
 
-`loom enrich` / `enrich_model()` cannot change the relationships of a
-base model the base document drew (the model file names it). When the
-card states a relation of that base (it names that base, or names none:
-section 3a) and the file does not, the fragment
-writes no second edge and says once per base model:
-`WARNING: FORMAT=... FILE=...: base model <base>, which the model file
-states, is stated with a relation the model file does not state; an
-enrichment fragment cannot add it; loom model --enrich records it
-[field-not-recordable/fragment-relation]` (the library line names
-`generate_model_sbom(enrich=True)`). A base only the card names is drawn
-by the fragment with its relation. A card relation recorded on no edge
-(section 3a) relates no base: the fragment carries its claim in the
-enrichment record and says nothing.
-
-- Alternative not taken: write a second, commented `descendantOf` in the
-  fragment. A merge would hold two edges to one base, one without the
-  relation.
+Built (#820, R-12). When the card states a relation of a base model the base
+document drew (it names that base, or names none: section 3a) and the file
+does not, `loom enrich` / `enrich_model()` restates `descendantOf` with
+`derivation: <word>` (an adapter's also `dependsOn`), and the merge folds it
+into the base document's edge: [fragment-relationship-amend.md, The enrich
+route](../fragment-relationship-amend.md#the-enrich-route-built-000). A base
+only the card names is drawn by the fragment with its relation. A card
+relation recorded on no edge (section 3a) relates no base: the fragment
+carries its claim in the enrichment record and says nothing.
 
 ## 8. Format gap
 
@@ -322,13 +336,13 @@ The ledger entry is FG-45 in
 Owner rulings on one page, [open-rulings.md](open-rulings.md): R-13 to R-14
 ([lineage and datasets](open-rulings/lineage-and-datasets.md)).
 
-- q1(d) / #766-10: a library caller's own base-model text as an
-  sbom-author claim, with a conflict record against the file and card.
+- q1(d) / #766-10: built (#820, R-13), `core/base_model_caller.py`. A
+  model holds the base models as Pitloom read them (`base_models_read`);
+  others are a library caller's. The caller's are drawn, each with an
+  `sbom-author` claim (one the source also states keeps the source's), and
+  a difference by the fold is one `conflict/1` record.
 - Online Hub rename lookup: resolve a relation tag's repository through
   the Hub's redirect to match a renamed stated base, instead of the INFO
   of section 5.
-- A fragment cannot amend the relation of an edge the model's document
-  already holds (needs the fragment-relationship-amend work). Today it
-  says so: section 7.
 - A later SPDX version's column in `DERIVATION_EDGES`, once a proposed
   type is accepted.

@@ -59,6 +59,7 @@ from pathlib import Path, PurePosixPath
 from typing import TypeVar
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
+from pitloom.core.base_model_caller import mark_read
 from pitloom.core.claim import REASON_READER_NOT_RUN, SourceRef
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.legacy_entry import place_entry
@@ -197,6 +198,7 @@ def _settled(
     reached (*reached*, the reader's)."""
     reached += cap_and_warn(meta, fmt, loggable(candidate.physical_path))
     record_partial(meta, candidate, reached)
+    mark_read(meta)  # its claims now name the file by the candidate's label
     return meta
 
 
@@ -245,7 +247,7 @@ def _read_confirmed(
     """:func:`read_model_candidate` of *candidate*, whose header confirmed
     a format (*found*): the entry, read or format-only, carries how."""
     meta = _entry(candidate, found.model_format, listed=listed, sidecars=sidecars)
-    meta.format_info.recognition = found
+    meta.format_info.mark_recognised(found)
     return meta
 
 

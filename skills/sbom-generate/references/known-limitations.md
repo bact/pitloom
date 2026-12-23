@@ -57,6 +57,9 @@ no licence relationship -- Pitloom never asserts a licence it was not told
   comment `extras: a, b`, even when a lock resolved it. Never read a
   lifecycle from an extra's name (`dev`, `test`): say it is optional,
   nothing more. `loom env` edges are plain `dependsOn`.
+- A bundled native library is `dependsOn` only in a vendoring directory
+  (`<package>.libs/`, `.dylibs/`); one told by its suffix alone may be the
+  project's own, so the project `contains` it.
 - Every `[project].authors` entry is `originatedBy` of the main package;
   maintainers are not. The authors never make the copyright text: it is the
   notice lines found in the project's own `LICENSE`/`COPYING` files, else

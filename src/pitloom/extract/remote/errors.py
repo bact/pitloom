@@ -33,7 +33,10 @@ class RemoteSourceError(Exception):
     its files,
     ``huggingface.download-failed``, ``huggingface.download-timeout``,
     ``huggingface.too-large``, ``huggingface.url-refused``,
-    ``huggingface.too-many-redirects``, ``huggingface.save-failed``; and any
+    ``huggingface.too-many-redirects``, ``huggingface.save-failed``; for a
+    dependency's authors file, never raised to a caller,
+    ``authors-file.download-failed``, ``authors-file.download-timeout``,
+    ``authors-file.url-refused``, ``authors-file.too-many-redirects``; and any
     code a caller's own URL check raises through :class:`RemoteSourceError`);
     the message is for the user. *pitloom_code* is the catalogued code of
     the condition when it has one, shared by the routes: ``over-cap`` for

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -146,16 +146,17 @@ the site-by-site measurement of the technique words:
 (0 unexplained over 81 inputs, every `spdxId` unchanged); real examples:
 [output-change-examples.md](output-change-examples.md).
 
-Waits for a later row, each with its reason:
+Waits for a later row, each with its reason and, checked in the code on
+2026-12-23, its state:
 
-| Part | Why not here |
-| --- | --- |
-| the tree (D11, R2, R3), a library found by its suffix alone (D10's fallback), the attribution sentence (D8) | measured not to fit a ruled word, or no source to print ([output-change-rulings.md](output-change-rulings.md)): today's form kept, owner questions |
-| the hash entries H1 to H4 | the location of the file entry used (Q3) needs each of the five hash readers to pass it on; `merkle-root` needs the leaves' basis |
-| `network_access`, `lock_file_size`, `pypi_answer_size`, `authors_file_size` | settings go with the outcomes whose reasons point at them (RR-2); none of those outcomes is written yet |
-| `failed` lookups, `Package: <name>==<release>`, `Rule: latest` | online only; a 404 is not told apart (finding 2) |
-| the several-versions conflict record on `locked_dependency` | step 8's form |
-| the run-record defaults `package_url`, `primary_purpose` | names proposed; no second default-lookup source is added here, so step 9's P5 to P8 do not bite yet |
+| Part | Why not here | State (2026-12-23) |
+| --- | --- | --- |
+| the tree (D11, R2, R3), a library found by its suffix alone (D10's fallback), the attribution sentence (D8) | measured not to fit a ruled word, or no source to print ([output-change-rulings.md](output-change-rulings.md)): today's form kept, owner questions | built: the tree in #721 as a kept inference and a note; a library found by its suffix alone is `contains` with no edge claim, and the authors fetch refuses a page that is not the file (rulings of 2026-12-23) |
+| the hash entries H1 to H4 | the location of the file entry used (Q3) needs each of the five hash readers to pass it on; `merkle-root` needs the leaves' basis | left: the next pull request |
+| `network_access`, `lock_file_size`, `pypi_answer_size`, `authors_file_size` | settings go with the outcomes whose reasons point at them (RR-2); none of those outcomes is written yet | left |
+| `failed` lookups, `Package: <name>==<release>`, `Rule: latest` | online only; a 404 is not told apart (finding 2) | left for the PyPI lookup; the authors fetch tells a 404 apart |
+| the several-versions conflict record on `locked_dependency` | step 8's form | typed in 8.1b (#731); held, not written |
+| the run-record defaults `package_url`, `primary_purpose` | names proposed; no second default-lookup source is added here, so step 9's P5 to P8 do not bite yet | left: needs a second default per run record ([../default-lookup.md](../default-lookup.md)) |
 
 One real "before" for each kind of change, from the runs of
 [inventory.md](inventory.md); each "after" is drawn by hand from the

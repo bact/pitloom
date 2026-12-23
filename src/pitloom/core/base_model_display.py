@@ -52,6 +52,7 @@ from pitloom.core.unkept_params import mask_unkept, mask_value
 __all__ = [
     "BaseDetail",
     "BaseIdentity",
+    "ReadBases",
     "base_identity",
     "entry_key",
     "id_to_title",
@@ -96,6 +97,22 @@ class BaseDetail(NamedTuple):
     url: str | None = None
     repo: bool = False
     repo_url: str | None = None
+
+
+class ReadBases(NamedTuple):
+    """A model's base models as Pitloom left them when it read a source of
+    them: the *texts*, the *details* and the *relations* of each by its
+    index (``base_models``, ``base_model_details`` and
+    ``base_model_relations_at`` of
+    :class:`~pitloom.core.ai_metadata.AiModelMetadata`), and their
+    provenance *entry* (``""``: none). A library caller
+    that states other base models differs from it
+    (:mod:`pitloom.core.base_model_caller`)."""
+
+    texts: tuple[str, ...]
+    details: dict[int, BaseDetail]
+    relations: dict[int, tuple[str, ...]]
+    entry: str = ""
 
 
 if TYPE_CHECKING:

@@ -288,7 +288,7 @@ reasons.
 | Reason | Class | Meaning |
 | --- | --- | --- |
 | `over-hub-fetch-limit` | `limit` (ruled 2026-12-09, Q18) | a fixed cap of the Hub route stopped a fetch: a file over the cap of its kind, or a dataset past the 20 looked up; it names the run-record setting `hub_fetch_limit` (value `fixed`), the exact limit in `Note` |
-| `address-refused` | `policy` (ruled 2026-12-09, Q18) | a Hub file whose download redirects to a host not allowed: `Outcome: refused` on that file's source |
+| `address-refused` | `policy` (ruled 2026-12-09, Q18) | a Hub file whose download redirects to a host not allowed, or a dependency's authors file whose fetch redirects away from the file (ruled 2026-12-23): `Outcome: refused` on that file's source |
 
 The classes of both were ruled on 2026-12-09
 ([below](#ruled-2026-12-09-the-class-names-and-three-classes)). The same ruling (Q4) adds the run-record setting `hub_access`

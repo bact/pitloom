@@ -50,7 +50,7 @@ each `<name>` (the values page says what each is), after at most one prefix from
 the table of prefixes.
 
 - [AI models](messages-models.md): 15 codes
-- [Model fields](messages-model-fields.md): 14 codes
+- [Model fields](messages-model-fields.md): 15 codes
 - [Fields not recordable](messages-model-fields-unrecordable.md): 4 codes
 - [Model formats not read](messages-model-formats.md): 4 codes
 - [Model Provenance Kit](messages-provenance-kit.md): 8 codes
@@ -65,14 +65,14 @@ the table of prefixes.
 - [Files and size caps](messages-files.md): 14 codes
 - [Text and documents](messages-text.md): 6 codes
 - [Lock files](messages-lock-files.md): 7 codes
-- [Dependencies](messages-dependencies.md): 8 codes
+- [Dependencies](messages-dependencies.md): 9 codes
 - [PyPI](messages-pypi.md): 13 codes
 - [Network](messages-network.md): 14 codes
 - [Git URLs](messages-git.md): 8 codes
 - [URL credentials](messages-url-credentials.md): 9 codes
 - [ID registry](messages-id-registry.md): 5 codes
 - [ID registry ids and keys](messages-id-registry-ids.md): 16 codes
-- [Licences](messages-licences.md): 10 codes
+- [Licences](messages-licences.md): 11 codes
 - [SBOM fragments](messages-fragments.md): 12 codes
 - [SBOM fragment merges](messages-fragment-merges.md): 5 codes
 - [Wheels](messages-wheels.md): 12 codes
@@ -80,265 +80,268 @@ the table of prefixes.
 - [Datasets and loom runs](messages-datasets.md): 6 codes
 - [Values](messages-values.md): what each `<name>` in a line is
 
-| Code | Level | Since |
-| --- | --- | --- |
-| [`archive-member-conflict`](messages-wheels.md#archive-member-conflict) | WARNING | 0.25.0 |
-| [`archive-member-invalid`](messages-wheels.md#archive-member-invalid) | WARNING | 0.25.0 |
-| [`archive-member-unsafe`](messages-wheels.md#archive-member-unsafe) | WARNING | 0.25.0 |
-| [`author-ambiguous`](messages-authors.md#author-ambiguous) | WARNING, INFO | 0.25.0 |
-| [`author-invalid`](messages-authors.md#author-invalid) | WARNING | 0.25.0 |
-| [`base-model-ambiguous`](messages-provenance-match.md#base-model-ambiguous) | WARNING, INFO | 0.26.0 |
-| [`base-model-conflict`](messages-provenance-match.md#base-model-conflict) | WARNING | 0.26.0 |
-| [`build-code-unsafe`](messages-build.md#build-code-unsafe) | WARNING | 0.25.0 |
-| [`build-failed`](messages-build.md#build-failed) | WARNING | 0.25.0 |
-| [`build-processes-unsafe`](messages-build.md#build-processes-unsafe) | WARNING, INFO | 0.25.0 |
-| [`build-timeout`](messages-build.md#build-timeout) | WARNING | 0.25.0 |
-| [`caller-info-unreadable`](messages-datasets.md#caller-info-unreadable) | WARNING | 0.25.0 |
-| [`card-malformed`](messages-text.md#card-malformed) | WARNING | 0.23.0 |
-| [`config-invalid`](messages-config.md#config-invalid) | ERROR | 0.25.0 |
-| [`config-malformed`](messages-config.md#config-malformed) | ERROR, WARNING | 0.25.0 |
-| [`config-moved`](messages-config.md#config-moved) | ERROR | 0.25.0 |
-| [`config-unknown-key`](messages-config.md#config-unknown-key) | ERROR, WARNING | 0.25.0 |
-| [`config-unsafe`](messages-targets.md#config-unsafe) | INFO | 0.23.4 |
-| [`config-unsafe/build-code`](messages-targets.md#config-unsafebuild-code) | WARNING | 0.23.4 |
-| [`credentials-unsafe`](messages-url-credentials.md#credentials-unsafe) | WARNING | 0.25.0 |
-| [`credentials-unsafe/accepted`](messages-url-credentials.md#credentials-unsafeaccepted) | WARNING | 0.25.0 |
-| [`credentials-unsafe/git-line-break`](messages-url-credentials.md#credentials-unsafegit-line-break) | WARNING | 0.25.0 |
-| [`credentials-unsafe/git-userinfo`](messages-url-credentials.md#credentials-unsafegit-userinfo) | ERROR | 0.25.0 |
-| [`credentials-unsafe/http-clear`](messages-url-credentials.md#credentials-unsafehttp-clear) | WARNING | 0.25.0 |
-| [`credentials-unsafe/masked`](messages-url-credentials.md#credentials-unsafemasked) | INFO | 0.26.0 |
-| [`credentials-unsafe/refused`](messages-url-credentials.md#credentials-unsaferefused) | ERROR | 0.25.0 |
-| [`credentials-unsafe/registry`](messages-url-credentials.md#credentials-unsaferegistry) | ERROR, WARNING | 0.25.0 |
-| [`credentials-unsafe/written`](messages-url-credentials.md#credentials-unsafewritten) | WARNING | 0.25.0 |
-| [`dataset-conflict`](messages-datasets.md#dataset-conflict) | WARNING | 0.25.0 |
-| [`dataset-conflict/spelling`](messages-datasets.md#dataset-conflictspelling) | INFO | 0.25.0 |
-| [`dataset-field-invalid`](messages-datasets.md#dataset-field-invalid) | WARNING | 0.25.0 |
-| [`dataset-name-missing`](messages-datasets.md#dataset-name-missing) | ERROR | 0.25.0 |
-| [`datetime-missing`](messages-fragments.md#datetime-missing) | WARNING | 0.25.0 |
-| [`datetime-not-recordable`](messages-wheel-sboms.md#datetime-not-recordable) | WARNING, INFO | 0.25.0 |
-| [`datetime-unpinned`](messages-config.md#datetime-unpinned) | INFO | 0.25.0 |
-| [`dependency-name-ambiguous`](messages-dependencies.md#dependency-name-ambiguous) | INFO | 0.25.0 |
-| [`dependency-pin-conflict`](messages-dependencies.md#dependency-pin-conflict) | WARNING | 0.25.0 |
-| [`dependency-pin-conflict/placeholder`](messages-dependencies.md#dependency-pin-conflictplaceholder) | INFO | 0.26.0 |
-| [`digest-invalid`](messages-pypi.md#digest-invalid) | ERROR | 0.24.0 |
-| [`dir-unlistable`](messages-files.md#dir-unlistable) | ERROR, WARNING | 0.22.0 |
-| [`dist-info-ambiguous`](messages-wheels.md#dist-info-ambiguous) | ERROR, WARNING | 0.25.0 |
-| [`dist-info-conflict`](messages-wheels.md#dist-info-conflict) | WARNING | 0.25.0 |
-| [`dist-info-missing`](messages-wheels.md#dist-info-missing) | ERROR, WARNING | 0.25.0 |
-| [`download-network-failed`](messages-network.md#download-network-failed) | ERROR, WARNING | 0.24.0 |
-| [`download-timeout`](messages-network.md#download-timeout) | ERROR, WARNING | 0.24.0 |
-| [`dynamic-field-needs-build`](messages-metadata.md#dynamic-field-needs-build) | WARNING | 0.25.0 |
-| [`dynamic-field-unusable`](messages-metadata.md#dynamic-field-unusable) | WARNING | 0.25.0 |
-| [`environment-unreadable`](messages-dependencies.md#environment-unreadable) | ERROR | 0.25.0 |
-| [`extra-gate-ambiguous`](messages-dependencies.md#extra-gate-ambiguous) | WARNING | 0.25.0 |
-| [`extra-gate-unusable`](messages-dependencies.md#extra-gate-unusable) | WARNING | 0.25.0 |
-| [`field-not-recordable`](messages-model-fields-unrecordable.md#field-not-recordable) | INFO | 0.23.0 |
-| [`field-not-recordable/fragment`](messages-model-fields-unrecordable.md#field-not-recordablefragment) | WARNING | 0.25.2 |
-| [`field-not-recordable/fragment-base-model`](messages-model-fields-unrecordable.md#field-not-recordablefragment-base-model) | WARNING | 0.26.0 |
-| [`field-not-recordable/fragment-relation`](messages-model-fields-unrecordable.md#field-not-recordablefragment-relation) | WARNING | 0.26.0 |
-| [`file-ambiguous`](messages-pypi.md#file-ambiguous) | INFO | 0.24.0 |
-| [`file-discovery-conflict`](messages-file-discovery.md#file-discovery-conflict) | WARNING | 0.25.0 |
-| [`file-discovery-needs-build`](messages-file-discovery.md#file-discovery-needs-build) | WARNING | 0.25.0 |
-| [`file-discovery-unusable`](messages-file-discovery.md#file-discovery-unusable) | WARNING | 0.25.0 |
-| [`file-unreadable`](messages-files.md#file-unreadable) | ERROR, WARNING | 0.22.0 |
-| [`file-unreadable/linked-hub-repo`](messages-files.md#file-unreadablelinked-hub-repo) | WARNING | 0.26.0 |
-| [`file-unreadable/not-declared-encoding`](messages-files.md#file-unreadablenot-declared-encoding) | WARNING | 0.25.2 |
-| [`file-unreadable/not-utf8`](messages-files.md#file-unreadablenot-utf8) | ERROR, WARNING | 0.22.0 |
-| [`file-unreadable/outside-model`](messages-files.md#file-unreadableoutside-model) | WARNING | 0.26.0 |
-| [`file-unreadable/outside-project`](messages-files.md#file-unreadableoutside-project) | WARNING | 0.22.0 |
-| [`file-unreadable/outside-repository`](messages-files.md#file-unreadableoutside-repository) | WARNING | 0.23.4 |
-| [`file-unwritable`](messages-build.md#file-unwritable) | ERROR, WARNING | 0.25.0 |
-| [`file-unwritable/mode`](messages-build.md#file-unwritablemode) | WARNING | 0.25.0 |
-| [`fragment-conflict`](messages-fragment-merges.md#fragment-conflict) | WARNING | 0.25.0 |
-| [`fragment-digest-invalid`](messages-fragments.md#fragment-digest-invalid) | WARNING | 0.25.0 |
-| [`fragment-hash-conflict`](messages-fragment-merges.md#fragment-hash-conflict) | WARNING | 0.25.0 |
-| [`fragment-id-conflict`](messages-fragment-merges.md#fragment-id-conflict) | WARNING | 0.25.0 |
-| [`fragment-invalid`](messages-fragments.md#fragment-invalid) | WARNING | 0.25.0 |
-| [`fragment-invalid/provenance`](messages-fragments.md#fragment-invalidprovenance) | WARNING | 0.26.0 |
-| [`fragment-missing`](messages-fragments.md#fragment-missing) | ERROR | 0.25.0 |
-| [`fragment-unreadable`](messages-fragments.md#fragment-unreadable) | WARNING | 0.25.0 |
-| [`fragment-unsupported/setting`](messages-fragments.md#fragment-unsupportedsetting) | INFO | 0.26.0 |
-| [`fragment-unusable`](messages-fragments.md#fragment-unusable) | WARNING | 0.25.0 |
-| [`generated-value-conflict`](messages-fragment-merges.md#generated-value-conflict) | INFO | 0.25.0 |
-| [`git-filter-unusable`](messages-git.md#git-filter-unusable) | INFO | 0.25.0 |
-| [`git-link-unsafe`](messages-git.md#git-link-unsafe) | INFO | 0.25.0 |
-| [`git-missing`](messages-git.md#git-missing) | ERROR | 0.25.0 |
-| [`git-redirect-unusable`](messages-git.md#git-redirect-unusable) | INFO | 0.25.0 |
-| [`git-ref-not-found`](messages-git.md#git-ref-not-found) | ERROR | 0.25.0 |
-| [`git-repository-unusable`](messages-git.md#git-repository-unusable) | ERROR | 0.25.0 |
-| [`git-repository-unusable/empty`](messages-git.md#git-repository-unusableempty) | ERROR | 0.25.0 |
-| [`git-url-invalid`](messages-git.md#git-url-invalid) | ERROR | 0.25.0 |
-| [`hf-url-invalid`](messages-targets.md#hf-url-invalid) | ERROR | 0.25.0 |
-| [`hook-no-effect`](messages-build.md#hook-no-effect) | INFO | 0.25.0 |
-| [`hub-response-invalid`](messages-network.md#hub-response-invalid) | WARNING | 0.25.0 |
-| [`hub-revision-unpinned`](messages-network.md#hub-revision-unpinned) | WARNING | 0.25.0 |
-| [`hub-revision-unpinned/url`](messages-network.md#hub-revision-unpinnedurl) | WARNING | 0.25.1 |
-| [`hyperparameter-conflict`](messages-model-fields.md#hyperparameter-conflict) | WARNING | 0.22.0 |
-| [`index-path-no-effect`](messages-id-registry-ids.md#index-path-no-effect) | WARNING | 0.25.0 |
-| [`input-not-found`](messages-targets.md#input-not-found) | ERROR, WARNING | 0.23.4 |
-| [`input-not-found/fragment`](messages-targets.md#input-not-foundfragment) | WARNING | 0.25.0 |
-| [`input-not-found/hub`](messages-targets.md#input-not-foundhub) | ERROR | 0.25.0 |
-| [`installed-metadata-ambiguous`](messages-metadata.md#installed-metadata-ambiguous) | WARNING | 0.25.0 |
-| [`installed-metadata-unusable`](messages-metadata.md#installed-metadata-unusable) | WARNING | 0.25.0 |
-| [`interrupted`](messages-build.md#interrupted) | ERROR, WARNING | 0.25.0 |
-| [`json-malformed`](messages-text.md#json-malformed) | ERROR, WARNING | 0.23.0 |
-| [`json-malformed/bom`](messages-text.md#json-malformedbom) | WARNING | 0.25.0 |
-| [`lfs-pointer`](messages-models.md#lfs-pointer) | ERROR, WARNING | 0.22.0 |
-| [`lfs-pointer-malformed`](messages-models.md#lfs-pointer-malformed) | ERROR, WARNING | 0.22.0 |
-| [`lfs-pointer/shipped`](messages-models.md#lfs-pointershipped) | WARNING | 0.22.0 |
-| [`library-missing`](messages-models.md#library-missing) | ERROR, WARNING | 0.22.0 |
-| [`library-unusable`](messages-models.md#library-unusable) | ERROR, WARNING | 0.23.0 |
-| [`library-unusable/hatchling`](messages-models.md#library-unusablehatchling) | ERROR | 0.25.0 |
-| [`license-ambiguous`](messages-licences.md#license-ambiguous) | WARNING | 0.25.0 |
-| [`license-ambiguous/notice`](messages-licences.md#license-ambiguousnotice) | INFO | 0.25.2 |
-| [`license-ambiguous/several-texts`](messages-licences.md#license-ambiguousseveral-texts) | INFO | 0.25.2 |
-| [`license-conflict`](messages-licences.md#license-conflict) | WARNING | 0.25.0 |
-| [`license-db-missing`](messages-licences.md#license-db-missing) | WARNING, INFO | 0.25.0 |
-| [`license-db-unusable`](messages-licences.md#license-db-unusable) | WARNING | 0.25.0 |
-| [`license-expression-invalid`](messages-licences.md#license-expression-invalid) | WARNING | 0.25.0 |
-| [`license-expression-invalid/resolved`](messages-licences.md#license-expression-invalidresolved) | INFO | 0.25.0 |
-| [`license-expression-malformed`](messages-licences.md#license-expression-malformed) | WARNING | 0.25.0 |
-| [`license-relationship-invalid`](messages-licences.md#license-relationship-invalid) | ERROR, WARNING | 0.24.0 |
-| [`lock-entry-conflict`](messages-lock-files.md#lock-entry-conflict) | WARNING | 0.25.0 |
-| [`lock-entry-malformed`](messages-lock-files.md#lock-entry-malformed) | WARNING | 0.25.0 |
-| [`lock-entry-unsupported`](messages-lock-files.md#lock-entry-unsupported) | WARNING | 0.26.0 |
-| [`lock-file-conflict`](messages-lock-files.md#lock-file-conflict) | WARNING | 0.25.0 |
-| [`lock-file-malformed`](messages-lock-files.md#lock-file-malformed) | WARNING | 0.25.0 |
-| [`lock-file-unusable`](messages-lock-files.md#lock-file-unusable) | WARNING | 0.25.0 |
-| [`lock-file-wrong-format`](messages-lock-files.md#lock-file-wrong-format) | WARNING | 0.25.0 |
-| [`metadata-conflict`](messages-metadata.md#metadata-conflict) | WARNING | 0.25.0 |
-| [`metadata-invalid`](messages-metadata.md#metadata-invalid) | ERROR, WARNING | 0.25.0 |
-| [`metadata-invalid/kept`](messages-metadata.md#metadata-invalidkept) | WARNING | 0.26.0 |
-| [`metadata-malformed`](messages-metadata.md#metadata-malformed) | ERROR, WARNING | 0.25.0 |
-| [`metadata-no-effect`](messages-metadata.md#metadata-no-effect) | WARNING | 0.25.0 |
-| [`metadata-no-effect/empty`](messages-metadata.md#metadata-no-effectempty) | INFO | 0.26.0 |
-| [`metadata-no-effect/placeholder`](messages-metadata.md#metadata-no-effectplaceholder) | INFO | 0.26.0 |
-| [`model-ambiguous`](messages-models.md#model-ambiguous) | ERROR, INFO | 0.23.4 |
-| [`model-ambiguous/over-cap`](messages-models.md#model-ambiguousover-cap) | ERROR | 0.23.4 |
-| [`model-config-conflict`](messages-provenance-match.md#model-config-conflict) | WARNING | 0.26.0 |
-| [`model-field-conflict`](messages-model-fields.md#model-field-conflict) | WARNING | 0.23.0 |
-| [`model-field-conflict/base-model-path`](messages-model-fields.md#model-field-conflictbase-model-path) | INFO | 0.26.0 |
-| [`model-field-conflict/base-model-spelling`](messages-model-fields.md#model-field-conflictbase-model-spelling) | INFO | 0.26.0 |
-| [`model-field-conflict/base-model-tie`](messages-model-fields.md#model-field-conflictbase-model-tie) | INFO | 0.26.0 |
-| [`model-field-conflict/base-relation-tag`](messages-model-fields.md#model-field-conflictbase-relation-tag) | INFO | 0.26.0 |
-| [`model-field-conflict/base-relation-tags`](messages-model-fields.md#model-field-conflictbase-relation-tags) | INFO | 0.26.0 |
-| [`model-field-conflict/card-base-models`](messages-model-fields.md#model-field-conflictcard-base-models) | WARNING | 0.26.0 |
-| [`model-field-conflict/card-dataset-role`](messages-model-fields.md#model-field-conflictcard-dataset-role) | INFO | 0.26.0 |
-| [`model-field-invalid`](messages-model-fields.md#model-field-invalid) | WARNING | 0.25.0 |
-| [`model-field-invalid/base-dot-segment`](messages-model-fields.md#model-field-invalidbase-dot-segment) | WARNING | 0.26.0 |
-| [`model-field-invalid/own-base`](messages-model-fields.md#model-field-invalidown-base) | WARNING | 0.25.2 |
-| [`model-field-unreadable`](messages-model-fields.md#model-field-unreadable) | WARNING | 0.23.0 |
-| [`model-file-missing`](messages-datasets.md#model-file-missing) | WARNING | 0.25.0 |
-| [`model-unreadable`](messages-models.md#model-unreadable) | WARNING | 0.22.0 |
-| [`model-wrong-format`](messages-models.md#model-wrong-format) | ERROR, WARNING | 0.22.0 |
-| [`no-reader`](messages-model-formats.md#no-reader) | INFO | 0.26.0 |
-| [`offline-unusable`](messages-network.md#offline-unusable) | ERROR, WARNING | 0.24.0 |
-| [`option-conflict`](messages-options.md#option-conflict) | ERROR | 0.25.0 |
-| [`option-invalid`](messages-options.md#option-invalid) | ERROR | 0.25.0 |
-| [`option-missing`](messages-options.md#option-missing) | ERROR | 0.25.0 |
-| [`option-missing/project-dir`](messages-options.md#option-missingproject-dir) | INFO | 0.25.0 |
-| [`option-no-effect`](messages-options.md#option-no-effect) | WARNING, INFO | 0.25.0 |
-| [`over-cap`](messages-files.md#over-cap) | ERROR, WARNING | 0.22.0 |
-| [`over-cap/dataset-hash-size`](messages-files.md#over-capdataset-hash-size) | WARNING | 0.26.0 |
-| [`over-cap/model-extract-size`](messages-files.md#over-capmodel-extract-size) | WARNING | 0.26.0 |
-| [`over-cap/reader-field-limit`](messages-files.md#over-capreader-field-limit) | WARNING | 0.26.0 |
-| [`over-cap/reader-model-limit`](messages-files.md#over-capreader-model-limit) | WARNING | 0.26.0 |
-| [`over-cap/size-number-limit`](messages-files.md#over-capsize-number-limit) | WARNING | 0.26.0 |
-| [`parameter-count-invalid`](messages-model-fields.md#parameter-count-invalid) | WARNING | 0.22.0 |
-| [`project-name-missing`](messages-metadata.md#project-name-missing) | ERROR, WARNING | 0.25.0 |
-| [`project-not-found`](messages-targets.md#project-not-found) | ERROR | 0.23.4 |
-| [`project-not-found/model-files`](messages-targets.md#project-not-foundmodel-files) | ERROR | 0.23.4 |
-| [`project-or-model-not-found`](messages-targets.md#project-or-model-not-found) | ERROR | 0.23.4 |
-| [`project-unreadable`](messages-authors.md#project-unreadable) | WARNING | 0.25.0 |
-| [`project-version-missing`](messages-metadata.md#project-version-missing) | INFO | 0.26.0 |
-| [`provenance-kit-missing`](messages-provenance-kit.md#provenance-kit-missing) | ERROR | 0.26.0 |
-| [`provenance-kit-unsupported`](messages-provenance-kit.md#provenance-kit-unsupported) | WARNING | 0.26.0 |
-| [`provenance-report-malformed`](messages-provenance-match.md#provenance-report-malformed) | WARNING | 0.26.0 |
-| [`provenance-scan-no-effect`](messages-provenance-kit.md#provenance-scan-no-effect) | WARNING | 0.26.0 |
-| [`provenance-scan-no-effect/offline`](messages-provenance-kit.md#provenance-scan-no-effectoffline) | INFO | 0.26.0 |
-| [`provenance-scan-unsafe`](messages-provenance-kit.md#provenance-scan-unsafe) | WARNING | 0.26.0 |
-| [`provenance-scan-unusable`](messages-provenance-kit.md#provenance-scan-unusable) | WARNING | 0.26.0 |
-| [`provenance-scan-unusable/kit-command`](messages-provenance-kit.md#provenance-scan-unusablekit-command) | ERROR | 0.26.0 |
-| [`provenance-scan-unusable/start`](messages-provenance-kit.md#provenance-scan-unusablestart) | ERROR | 0.26.0 |
-| [`pypi-response-invalid`](messages-pypi.md#pypi-response-invalid) | ERROR, WARNING | 0.24.0 |
-| [`pypi-url-invalid`](messages-pypi.md#pypi-url-invalid) | ERROR | 0.24.0 |
-| [`pypi-url-unusable`](messages-pypi.md#pypi-url-unusable) | ERROR | 0.24.0 |
-| [`query-no-effect`](messages-network.md#query-no-effect) | INFO | 0.24.0 |
-| [`reader-unsafe`](messages-models.md#reader-unsafe) | INFO | 0.22.0 |
-| [`reader-unsafe/remote`](messages-models.md#reader-unsaferemote) | INFO | 0.23.4 |
-| [`reference-not-found`](messages-fragments.md#reference-not-found) | ERROR, WARNING | 0.25.0 |
-| [`reference-not-found/dataset`](messages-fragments.md#reference-not-founddataset) | WARNING | 0.25.0 |
-| [`registry-conflict`](messages-id-registry-ids.md#registry-conflict) | WARNING | 0.25.0 |
-| [`registry-conflict/concurrent`](messages-id-registry-ids.md#registry-conflictconcurrent) | WARNING | 0.25.0 |
-| [`registry-conflict/file-set`](messages-id-registry-ids.md#registry-conflictfile-set) | WARNING | 0.25.0 |
-| [`registry-conflict/held`](messages-id-registry-ids.md#registry-conflictheld) | INFO | 0.25.0 |
-| [`registry-conflict/spelling`](messages-id-registry-ids.md#registry-conflictspelling) | WARNING | 0.25.0 |
-| [`registry-conflict/type`](messages-id-registry-ids.md#registry-conflicttype) | WARNING | 0.25.0 |
-| [`registry-entry-missing`](messages-id-registry-ids.md#registry-entry-missing) | WARNING | 0.25.0 |
-| [`registry-entry-missing/key-case`](messages-id-registry-ids.md#registry-entry-missingkey-case) | WARNING, INFO | 0.25.2 |
-| [`registry-file-missing`](messages-id-registry.md#registry-file-missing) | ERROR, WARNING | 0.25.0 |
-| [`registry-hash-conflict`](messages-id-registry-ids.md#registry-hash-conflict) | WARNING, INFO | 0.25.0 |
-| [`registry-hash-conflict/gate`](messages-id-registry-ids.md#registry-hash-conflictgate) | INFO | 0.25.0 |
-| [`registry-hash-missing`](messages-id-registry-ids.md#registry-hash-missing) | WARNING, INFO | 0.25.0 |
-| [`registry-identity-missing`](messages-id-registry-ids.md#registry-identity-missing) | INFO | 0.25.0 |
-| [`registry-key-ambiguous`](messages-id-registry-ids.md#registry-key-ambiguous) | WARNING, INFO | 0.25.0 |
-| [`registry-key-moved`](messages-id-registry-ids.md#registry-key-moved) | INFO | 0.25.0 |
-| [`registry-malformed`](messages-id-registry.md#registry-malformed) | ERROR, WARNING | 0.25.0 |
-| [`registry-path-key-unusable`](messages-id-registry-ids.md#registry-path-key-unusable) | WARNING, INFO | 0.25.0 |
-| [`registry-unknown-key`](messages-id-registry.md#registry-unknown-key) | ERROR, WARNING | 0.25.0 |
-| [`registry-unusable`](messages-id-registry.md#registry-unusable) | ERROR, WARNING | 0.25.0 |
-| [`registry-wrong-format`](messages-id-registry.md#registry-wrong-format) | ERROR, WARNING | 0.25.0 |
-| [`relationship-conflict`](messages-fragment-merges.md#relationship-conflict) | INFO | 0.26.0 |
-| [`release-file-not-found`](messages-pypi.md#release-file-not-found) | ERROR | 0.24.0 |
-| [`release-file-not-found/compatible-wheel`](messages-pypi.md#release-file-not-foundcompatible-wheel) | ERROR | 0.24.0 |
-| [`release-file-not-found/sdist`](messages-pypi.md#release-file-not-foundsdist) | ERROR | 0.24.0 |
-| [`release-not-found`](messages-pypi.md#release-not-found) | ERROR | 0.24.0 |
-| [`release-unpinned`](messages-pypi.md#release-unpinned) | INFO | 0.24.0 |
-| [`release-unpinned/prerelease`](messages-pypi.md#release-unpinnedprerelease) | INFO | 0.24.0 |
-| [`release-unpinned/yanked`](messages-pypi.md#release-unpinnedyanked) | INFO | 0.24.0 |
-| [`release-unusable`](messages-pypi.md#release-unusable) | INFO | 0.24.0 |
-| [`requirement-invalid`](messages-dependencies.md#requirement-invalid) | WARNING | 0.25.0 |
-| [`requirement-unusable`](messages-dependencies.md#requirement-unusable) | WARNING | 0.25.0 |
-| [`sbom-invalid`](messages-fragments.md#sbom-invalid) | ERROR, WARNING | 0.25.0 |
-| [`sbom-name-conflict`](messages-wheel-sboms.md#sbom-name-conflict) | ERROR | 0.25.0 |
-| [`sbom-name-invalid`](messages-options.md#sbom-name-invalid) | WARNING | 0.25.0 |
-| [`sbom-wrong-format`](messages-fragments.md#sbom-wrong-format) | ERROR | 0.25.0 |
-| [`serialization-ambiguous`](messages-model-formats.md#serialization-ambiguous) | INFO | 0.26.0 |
-| [`serialization-ambiguous/marker`](messages-model-formats.md#serialization-ambiguousmarker) | INFO | 0.26.0 |
-| [`serialization-ambiguous/nested`](messages-model-formats.md#serialization-ambiguousnested) | INFO | 0.26.0 |
-| [`source-date-epoch-invalid`](messages-config.md#source-date-epoch-invalid) | ERROR | 0.25.0 |
-| [`target-ambiguous`](messages-targets.md#target-ambiguous) | INFO | 0.23.4 |
-| [`target-ambiguous/git-page`](messages-targets.md#target-ambiguousgit-page) | INFO | 0.25.0 |
-| [`target-ambiguous/hf-url`](messages-targets.md#target-ambiguoushf-url) | INFO | 0.25.0 |
-| [`target-ambiguous/hf-url-path`](messages-targets.md#target-ambiguoushf-url-path) | WARNING | 0.25.2 |
-| [`target-wrong-format`](messages-targets.md#target-wrong-format) | ERROR | 0.25.0 |
-| [`temp-dir-unusable`](messages-build.md#temp-dir-unusable) | ERROR, WARNING | 0.24.0 |
-| [`temp-dir-unwritable`](messages-build.md#temp-dir-unwritable) | WARNING | 0.25.0 |
-| [`text-malformed`](messages-text.md#text-malformed) | WARNING | 0.23.0 |
-| [`text-malformed/registry`](messages-text.md#text-malformedregistry) | ERROR, WARNING | 0.25.0 |
-| [`text-unsafe`](messages-text.md#text-unsafe) | WARNING | 0.25.0 |
-| [`url-moved`](messages-network.md#url-moved) | INFO | 0.24.0 |
-| [`url-moved/hf-endpoint`](messages-network.md#url-movedhf-endpoint) | INFO | 0.24.0 |
-| [`url-moved/hub-id`](messages-network.md#url-movedhub-id) | WARNING | 0.25.2 |
-| [`url-moved/hub-id-case`](messages-network.md#url-movedhub-id-case) | INFO | 0.25.2 |
-| [`url-unsafe`](messages-network.md#url-unsafe) | ERROR, WARNING | 0.24.0 |
-| [`url-unsafe/hf-endpoint`](messages-network.md#url-unsafehf-endpoint) | WARNING | 0.24.0 |
-| [`url-unsafe/host-spelling`](messages-network.md#url-unsafehost-spelling) | ERROR | 0.24.0 |
-| [`usage-unparseable`](messages-models.md#usage-unparseable) | WARNING | 0.22.1 |
-| [`usage-unparseable/mention`](messages-models.md#usage-unparseablemention) | INFO | 0.22.1 |
-| [`usage-unusable`](messages-models.md#usage-unusable) | WARNING | 0.22.1 |
-| [`wheel-invalid`](messages-wheels.md#wheel-invalid) | ERROR | 0.25.0 |
-| [`wheel-name-conflict`](messages-wheels.md#wheel-name-conflict) | INFO | 0.26.0 |
-| [`wheel-name-conflict/sdist`](messages-wheels.md#wheel-name-conflictsdist) | INFO | 0.26.0 |
-| [`wheel-sbom-ambiguous`](messages-wheel-sboms.md#wheel-sbom-ambiguous) | ERROR | 0.25.0 |
-| [`wheel-sbom-conflict`](messages-wheel-sboms.md#wheel-sbom-conflict) | ERROR, WARNING | 0.25.0 |
-| [`wheel-sbom-conflict/held`](messages-wheel-sboms.md#wheel-sbom-conflictheld) | WARNING, INFO | 0.25.0 |
-| [`wheel-sbom-missing`](messages-wheel-sboms.md#wheel-sbom-missing) | ERROR | 0.25.0 |
-| [`wheel-sbom-unusable`](messages-wheel-sboms.md#wheel-sbom-unusable) | WARNING | 0.25.0 |
-| [`wheel-sbom-wrong-format`](messages-wheel-sboms.md#wheel-sbom-wrong-format) | WARNING | 0.25.0 |
-| [`wheel-unreadable`](messages-wheels.md#wheel-unreadable) | ERROR | 0.25.0 |
-| [`wheel-unusable`](messages-wheels.md#wheel-unusable) | ERROR | 0.25.0 |
-| [`wheel-unusable/signed`](messages-wheels.md#wheel-unusablesigned) | ERROR, INFO | 0.25.0 |
+| Code | Level |
+| --- | --- |
+| [`archive-member-conflict`](messages-wheels.md#archive-member-conflict) | WARNING |
+| [`archive-member-invalid`](messages-wheels.md#archive-member-invalid) | WARNING |
+| [`archive-member-unsafe`](messages-wheels.md#archive-member-unsafe) | WARNING |
+| [`author-ambiguous`](messages-authors.md#author-ambiguous) | WARNING, INFO |
+| [`author-invalid`](messages-authors.md#author-invalid) | WARNING |
+| [`base-model-ambiguous`](messages-provenance-match.md#base-model-ambiguous) | WARNING, INFO |
+| [`base-model-conflict`](messages-provenance-match.md#base-model-conflict) | WARNING |
+| [`build-code-unsafe`](messages-build.md#build-code-unsafe) | WARNING |
+| [`build-failed`](messages-build.md#build-failed) | WARNING |
+| [`build-processes-unsafe`](messages-build.md#build-processes-unsafe) | WARNING, INFO |
+| [`build-timeout`](messages-build.md#build-timeout) | WARNING |
+| [`caller-info-unreadable`](messages-datasets.md#caller-info-unreadable) | WARNING |
+| [`card-malformed`](messages-text.md#card-malformed) | WARNING |
+| [`config-invalid`](messages-config.md#config-invalid) | ERROR |
+| [`config-malformed`](messages-config.md#config-malformed) | ERROR, WARNING |
+| [`config-moved`](messages-config.md#config-moved) | ERROR |
+| [`config-unknown-key`](messages-config.md#config-unknown-key) | ERROR, WARNING |
+| [`config-unsafe`](messages-targets.md#config-unsafe) | INFO |
+| [`config-unsafe/build-code`](messages-targets.md#config-unsafebuild-code) | WARNING |
+| [`credentials-unsafe`](messages-url-credentials.md#credentials-unsafe) | WARNING |
+| [`credentials-unsafe/accepted`](messages-url-credentials.md#credentials-unsafeaccepted) | WARNING |
+| [`credentials-unsafe/git-line-break`](messages-url-credentials.md#credentials-unsafegit-line-break) | WARNING |
+| [`credentials-unsafe/git-userinfo`](messages-url-credentials.md#credentials-unsafegit-userinfo) | ERROR |
+| [`credentials-unsafe/http-clear`](messages-url-credentials.md#credentials-unsafehttp-clear) | WARNING |
+| [`credentials-unsafe/masked`](messages-url-credentials.md#credentials-unsafemasked) | INFO |
+| [`credentials-unsafe/refused`](messages-url-credentials.md#credentials-unsaferefused) | ERROR |
+| [`credentials-unsafe/registry`](messages-url-credentials.md#credentials-unsaferegistry) | ERROR, WARNING |
+| [`credentials-unsafe/written`](messages-url-credentials.md#credentials-unsafewritten) | WARNING |
+| [`dataset-conflict`](messages-datasets.md#dataset-conflict) | WARNING |
+| [`dataset-conflict/spelling`](messages-datasets.md#dataset-conflictspelling) | INFO |
+| [`dataset-field-invalid`](messages-datasets.md#dataset-field-invalid) | WARNING |
+| [`dataset-name-missing`](messages-datasets.md#dataset-name-missing) | ERROR |
+| [`datetime-missing`](messages-fragments.md#datetime-missing) | WARNING |
+| [`datetime-not-recordable`](messages-wheel-sboms.md#datetime-not-recordable) | WARNING, INFO |
+| [`datetime-unpinned`](messages-config.md#datetime-unpinned) | INFO |
+| [`dependency-name-ambiguous`](messages-dependencies.md#dependency-name-ambiguous) | INFO |
+| [`dependency-pin-conflict`](messages-dependencies.md#dependency-pin-conflict) | WARNING |
+| [`dependency-pin-conflict/marker`](messages-dependencies.md#dependency-pin-conflictmarker) | INFO |
+| [`dependency-pin-conflict/placeholder`](messages-dependencies.md#dependency-pin-conflictplaceholder) | INFO |
+| [`digest-invalid`](messages-pypi.md#digest-invalid) | ERROR |
+| [`dir-unlistable`](messages-files.md#dir-unlistable) | ERROR, WARNING |
+| [`dist-info-ambiguous`](messages-wheels.md#dist-info-ambiguous) | ERROR, WARNING |
+| [`dist-info-conflict`](messages-wheels.md#dist-info-conflict) | WARNING |
+| [`dist-info-missing`](messages-wheels.md#dist-info-missing) | ERROR, WARNING |
+| [`download-network-failed`](messages-network.md#download-network-failed) | ERROR, WARNING |
+| [`download-timeout`](messages-network.md#download-timeout) | ERROR, WARNING |
+| [`dynamic-field-needs-build`](messages-metadata.md#dynamic-field-needs-build) | WARNING |
+| [`dynamic-field-unusable`](messages-metadata.md#dynamic-field-unusable) | WARNING |
+| [`environment-unreadable`](messages-dependencies.md#environment-unreadable) | ERROR |
+| [`extra-gate-ambiguous`](messages-dependencies.md#extra-gate-ambiguous) | WARNING |
+| [`extra-gate-unusable`](messages-dependencies.md#extra-gate-unusable) | WARNING |
+| [`field-not-recordable`](messages-model-fields-unrecordable.md#field-not-recordable) | INFO |
+| [`field-not-recordable/fragment`](messages-model-fields-unrecordable.md#field-not-recordablefragment) | WARNING |
+| [`field-not-recordable/fragment-base-model`](messages-model-fields-unrecordable.md#field-not-recordablefragment-base-model) | WARNING |
+| [`field-not-recordable/fragment-merge`](messages-model-fields-unrecordable.md#field-not-recordablefragment-merge) | WARNING, INFO |
+| [`file-ambiguous`](messages-pypi.md#file-ambiguous) | INFO |
+| [`file-discovery-conflict`](messages-file-discovery.md#file-discovery-conflict) | WARNING |
+| [`file-discovery-needs-build`](messages-file-discovery.md#file-discovery-needs-build) | WARNING |
+| [`file-discovery-unusable`](messages-file-discovery.md#file-discovery-unusable) | WARNING |
+| [`file-unreadable`](messages-files.md#file-unreadable) | ERROR, WARNING |
+| [`file-unreadable/linked-hub-repo`](messages-files.md#file-unreadablelinked-hub-repo) | WARNING |
+| [`file-unreadable/not-declared-encoding`](messages-files.md#file-unreadablenot-declared-encoding) | WARNING |
+| [`file-unreadable/not-utf8`](messages-files.md#file-unreadablenot-utf8) | ERROR, WARNING |
+| [`file-unreadable/outside-model`](messages-files.md#file-unreadableoutside-model) | WARNING |
+| [`file-unreadable/outside-project`](messages-files.md#file-unreadableoutside-project) | WARNING |
+| [`file-unreadable/outside-repository`](messages-files.md#file-unreadableoutside-repository) | WARNING |
+| [`file-unwritable`](messages-build.md#file-unwritable) | ERROR, WARNING |
+| [`file-unwritable/mode`](messages-build.md#file-unwritablemode) | WARNING |
+| [`fragment-conflict`](messages-fragment-merges.md#fragment-conflict) | WARNING |
+| [`fragment-digest-invalid`](messages-fragments.md#fragment-digest-invalid) | WARNING |
+| [`fragment-hash-conflict`](messages-fragment-merges.md#fragment-hash-conflict) | WARNING |
+| [`fragment-id-conflict`](messages-fragment-merges.md#fragment-id-conflict) | WARNING |
+| [`fragment-invalid`](messages-fragments.md#fragment-invalid) | WARNING |
+| [`fragment-invalid/provenance`](messages-fragments.md#fragment-invalidprovenance) | WARNING |
+| [`fragment-missing`](messages-fragments.md#fragment-missing) | ERROR |
+| [`fragment-unreadable`](messages-fragments.md#fragment-unreadable) | WARNING |
+| [`fragment-unsupported/setting`](messages-fragments.md#fragment-unsupportedsetting) | INFO |
+| [`fragment-unusable`](messages-fragments.md#fragment-unusable) | WARNING |
+| [`generated-value-conflict`](messages-fragment-merges.md#generated-value-conflict) | INFO |
+| [`git-filter-unusable`](messages-git.md#git-filter-unusable) | INFO |
+| [`git-link-unsafe`](messages-git.md#git-link-unsafe) | INFO |
+| [`git-missing`](messages-git.md#git-missing) | ERROR |
+| [`git-redirect-unusable`](messages-git.md#git-redirect-unusable) | INFO |
+| [`git-ref-not-found`](messages-git.md#git-ref-not-found) | ERROR |
+| [`git-repository-unusable`](messages-git.md#git-repository-unusable) | ERROR |
+| [`git-repository-unusable/empty`](messages-git.md#git-repository-unusableempty) | ERROR |
+| [`git-url-invalid`](messages-git.md#git-url-invalid) | ERROR |
+| [`hf-url-invalid`](messages-targets.md#hf-url-invalid) | ERROR |
+| [`hook-no-effect`](messages-build.md#hook-no-effect) | INFO |
+| [`hub-response-invalid`](messages-network.md#hub-response-invalid) | WARNING |
+| [`hub-revision-unpinned`](messages-network.md#hub-revision-unpinned) | WARNING |
+| [`hub-revision-unpinned/url`](messages-network.md#hub-revision-unpinnedurl) | WARNING |
+| [`hyperparameter-conflict`](messages-model-fields.md#hyperparameter-conflict) | WARNING |
+| [`index-path-no-effect`](messages-id-registry-ids.md#index-path-no-effect) | WARNING |
+| [`input-not-found`](messages-targets.md#input-not-found) | ERROR, WARNING |
+| [`input-not-found/fragment`](messages-targets.md#input-not-foundfragment) | WARNING |
+| [`input-not-found/hub`](messages-targets.md#input-not-foundhub) | ERROR |
+| [`installed-metadata-ambiguous`](messages-metadata.md#installed-metadata-ambiguous) | WARNING |
+| [`installed-metadata-unusable`](messages-metadata.md#installed-metadata-unusable) | WARNING |
+| [`interrupted`](messages-build.md#interrupted) | ERROR, WARNING |
+| [`json-malformed`](messages-text.md#json-malformed) | ERROR, WARNING |
+| [`json-malformed/bom`](messages-text.md#json-malformedbom) | WARNING |
+| [`lfs-pointer`](messages-models.md#lfs-pointer) | ERROR, WARNING |
+| [`lfs-pointer-malformed`](messages-models.md#lfs-pointer-malformed) | ERROR, WARNING |
+| [`lfs-pointer/shipped`](messages-models.md#lfs-pointershipped) | WARNING |
+| [`library-missing`](messages-models.md#library-missing) | ERROR, WARNING |
+| [`library-unusable`](messages-models.md#library-unusable) | ERROR, WARNING |
+| [`library-unusable/hatchling`](messages-models.md#library-unusablehatchling) | ERROR |
+| [`license-ambiguous`](messages-licences.md#license-ambiguous) | WARNING |
+| [`license-ambiguous/family`](messages-licences.md#license-ambiguousfamily) | INFO |
+| [`license-ambiguous/notice`](messages-licences.md#license-ambiguousnotice) | INFO |
+| [`license-ambiguous/several-texts`](messages-licences.md#license-ambiguousseveral-texts) | INFO |
+| [`license-conflict`](messages-licences.md#license-conflict) | WARNING |
+| [`license-db-missing`](messages-licences.md#license-db-missing) | WARNING, INFO |
+| [`license-db-unusable`](messages-licences.md#license-db-unusable) | WARNING |
+| [`license-expression-invalid`](messages-licences.md#license-expression-invalid) | WARNING |
+| [`license-expression-invalid/resolved`](messages-licences.md#license-expression-invalidresolved) | INFO |
+| [`license-expression-malformed`](messages-licences.md#license-expression-malformed) | WARNING |
+| [`license-relationship-invalid`](messages-licences.md#license-relationship-invalid) | ERROR, WARNING |
+| [`lock-entry-conflict`](messages-lock-files.md#lock-entry-conflict) | WARNING |
+| [`lock-entry-malformed`](messages-lock-files.md#lock-entry-malformed) | WARNING |
+| [`lock-entry-unsupported`](messages-lock-files.md#lock-entry-unsupported) | WARNING |
+| [`lock-file-conflict`](messages-lock-files.md#lock-file-conflict) | WARNING |
+| [`lock-file-malformed`](messages-lock-files.md#lock-file-malformed) | WARNING |
+| [`lock-file-unusable`](messages-lock-files.md#lock-file-unusable) | WARNING |
+| [`lock-file-wrong-format`](messages-lock-files.md#lock-file-wrong-format) | WARNING |
+| [`metadata-conflict`](messages-metadata.md#metadata-conflict) | WARNING |
+| [`metadata-invalid`](messages-metadata.md#metadata-invalid) | ERROR, WARNING |
+| [`metadata-invalid/kept`](messages-metadata.md#metadata-invalidkept) | WARNING |
+| [`metadata-malformed`](messages-metadata.md#metadata-malformed) | ERROR, WARNING |
+| [`metadata-no-effect`](messages-metadata.md#metadata-no-effect) | WARNING |
+| [`metadata-no-effect/empty`](messages-metadata.md#metadata-no-effectempty) | INFO |
+| [`metadata-no-effect/placeholder`](messages-metadata.md#metadata-no-effectplaceholder) | INFO |
+| [`model-ambiguous`](messages-models.md#model-ambiguous) | ERROR, INFO |
+| [`model-ambiguous/over-cap`](messages-models.md#model-ambiguousover-cap) | ERROR |
+| [`model-config-conflict`](messages-provenance-match.md#model-config-conflict) | WARNING |
+| [`model-field-conflict`](messages-model-fields.md#model-field-conflict) | WARNING |
+| [`model-field-conflict/base-model-path`](messages-model-fields.md#model-field-conflictbase-model-path) | INFO |
+| [`model-field-conflict/base-model-spelling`](messages-model-fields.md#model-field-conflictbase-model-spelling) | INFO |
+| [`model-field-conflict/base-model-tie`](messages-model-fields.md#model-field-conflictbase-model-tie) | INFO |
+| [`model-field-conflict/base-relation-tag`](messages-model-fields.md#model-field-conflictbase-relation-tag) | INFO |
+| [`model-field-conflict/base-relation-tags`](messages-model-fields.md#model-field-conflictbase-relation-tags) | INFO |
+| [`model-field-conflict/card-base-models`](messages-model-fields.md#model-field-conflictcard-base-models) | WARNING |
+| [`model-field-conflict/card-dataset-role`](messages-model-fields.md#model-field-conflictcard-dataset-role) | INFO |
+| [`model-field-invalid`](messages-model-fields.md#model-field-invalid) | WARNING |
+| [`model-field-invalid/base-dot-segment`](messages-model-fields.md#model-field-invalidbase-dot-segment) | WARNING |
+| [`model-field-invalid/base-placeholder`](messages-model-fields.md#model-field-invalidbase-placeholder) | INFO |
+| [`model-field-invalid/own-base`](messages-model-fields.md#model-field-invalidown-base) | WARNING |
+| [`model-field-unreadable`](messages-model-fields.md#model-field-unreadable) | WARNING |
+| [`model-file-missing`](messages-datasets.md#model-file-missing) | WARNING |
+| [`model-unreadable`](messages-models.md#model-unreadable) | WARNING |
+| [`model-wrong-format`](messages-models.md#model-wrong-format) | ERROR, WARNING |
+| [`no-reader`](messages-model-formats.md#no-reader) | INFO |
+| [`offline-unusable`](messages-network.md#offline-unusable) | ERROR, WARNING |
+| [`option-conflict`](messages-options.md#option-conflict) | ERROR |
+| [`option-invalid`](messages-options.md#option-invalid) | ERROR |
+| [`option-missing`](messages-options.md#option-missing) | ERROR |
+| [`option-missing/project-dir`](messages-options.md#option-missingproject-dir) | INFO |
+| [`option-no-effect`](messages-options.md#option-no-effect) | WARNING, INFO |
+| [`over-cap`](messages-files.md#over-cap) | ERROR, WARNING |
+| [`over-cap/dataset-hash-size`](messages-files.md#over-capdataset-hash-size) | WARNING |
+| [`over-cap/model-extract-size`](messages-files.md#over-capmodel-extract-size) | WARNING |
+| [`over-cap/reader-field-limit`](messages-files.md#over-capreader-field-limit) | WARNING |
+| [`over-cap/reader-model-limit`](messages-files.md#over-capreader-model-limit) | WARNING |
+| [`over-cap/size-number-limit`](messages-files.md#over-capsize-number-limit) | WARNING |
+| [`parameter-count-invalid`](messages-model-fields.md#parameter-count-invalid) | WARNING |
+| [`project-name-missing`](messages-metadata.md#project-name-missing) | ERROR, WARNING |
+| [`project-not-found`](messages-targets.md#project-not-found) | ERROR |
+| [`project-not-found/model-files`](messages-targets.md#project-not-foundmodel-files) | ERROR |
+| [`project-or-model-not-found`](messages-targets.md#project-or-model-not-found) | ERROR |
+| [`project-unreadable`](messages-authors.md#project-unreadable) | WARNING |
+| [`project-version-missing`](messages-metadata.md#project-version-missing) | INFO |
+| [`provenance-kit-missing`](messages-provenance-kit.md#provenance-kit-missing) | ERROR |
+| [`provenance-kit-unsupported`](messages-provenance-kit.md#provenance-kit-unsupported) | WARNING |
+| [`provenance-report-malformed`](messages-provenance-match.md#provenance-report-malformed) | WARNING |
+| [`provenance-scan-no-effect`](messages-provenance-kit.md#provenance-scan-no-effect) | WARNING |
+| [`provenance-scan-no-effect/offline`](messages-provenance-kit.md#provenance-scan-no-effectoffline) | INFO |
+| [`provenance-scan-unsafe`](messages-provenance-kit.md#provenance-scan-unsafe) | WARNING |
+| [`provenance-scan-unusable`](messages-provenance-kit.md#provenance-scan-unusable) | WARNING |
+| [`provenance-scan-unusable/kit-command`](messages-provenance-kit.md#provenance-scan-unusablekit-command) | ERROR |
+| [`provenance-scan-unusable/start`](messages-provenance-kit.md#provenance-scan-unusablestart) | ERROR |
+| [`pypi-response-invalid`](messages-pypi.md#pypi-response-invalid) | ERROR, WARNING |
+| [`pypi-url-invalid`](messages-pypi.md#pypi-url-invalid) | ERROR |
+| [`pypi-url-unusable`](messages-pypi.md#pypi-url-unusable) | ERROR |
+| [`query-no-effect`](messages-network.md#query-no-effect) | INFO |
+| [`reader-unsafe`](messages-models.md#reader-unsafe) | INFO |
+| [`reader-unsafe/remote`](messages-models.md#reader-unsaferemote) | INFO |
+| [`reference-not-found`](messages-fragments.md#reference-not-found) | ERROR, WARNING |
+| [`reference-not-found/dataset`](messages-fragments.md#reference-not-founddataset) | WARNING |
+| [`registry-conflict`](messages-id-registry-ids.md#registry-conflict) | WARNING |
+| [`registry-conflict/concurrent`](messages-id-registry-ids.md#registry-conflictconcurrent) | WARNING |
+| [`registry-conflict/file-set`](messages-id-registry-ids.md#registry-conflictfile-set) | WARNING |
+| [`registry-conflict/held`](messages-id-registry-ids.md#registry-conflictheld) | INFO |
+| [`registry-conflict/spelling`](messages-id-registry-ids.md#registry-conflictspelling) | WARNING |
+| [`registry-conflict/type`](messages-id-registry-ids.md#registry-conflicttype) | WARNING |
+| [`registry-entry-missing`](messages-id-registry-ids.md#registry-entry-missing) | WARNING |
+| [`registry-entry-missing/key-case`](messages-id-registry-ids.md#registry-entry-missingkey-case) | WARNING, INFO |
+| [`registry-file-missing`](messages-id-registry.md#registry-file-missing) | ERROR, WARNING |
+| [`registry-hash-conflict`](messages-id-registry-ids.md#registry-hash-conflict) | WARNING, INFO |
+| [`registry-hash-conflict/gate`](messages-id-registry-ids.md#registry-hash-conflictgate) | INFO |
+| [`registry-hash-missing`](messages-id-registry-ids.md#registry-hash-missing) | WARNING, INFO |
+| [`registry-identity-missing`](messages-id-registry-ids.md#registry-identity-missing) | INFO |
+| [`registry-key-ambiguous`](messages-id-registry-ids.md#registry-key-ambiguous) | WARNING, INFO |
+| [`registry-key-moved`](messages-id-registry-ids.md#registry-key-moved) | INFO |
+| [`registry-malformed`](messages-id-registry.md#registry-malformed) | ERROR, WARNING |
+| [`registry-path-key-unusable`](messages-id-registry-ids.md#registry-path-key-unusable) | WARNING, INFO |
+| [`registry-unknown-key`](messages-id-registry.md#registry-unknown-key) | ERROR, WARNING |
+| [`registry-unusable`](messages-id-registry.md#registry-unusable) | ERROR, WARNING |
+| [`registry-wrong-format`](messages-id-registry.md#registry-wrong-format) | ERROR, WARNING |
+| [`relationship-conflict`](messages-fragment-merges.md#relationship-conflict) | INFO |
+| [`release-file-not-found`](messages-pypi.md#release-file-not-found) | ERROR |
+| [`release-file-not-found/compatible-wheel`](messages-pypi.md#release-file-not-foundcompatible-wheel) | ERROR |
+| [`release-file-not-found/sdist`](messages-pypi.md#release-file-not-foundsdist) | ERROR |
+| [`release-not-found`](messages-pypi.md#release-not-found) | ERROR |
+| [`release-unpinned`](messages-pypi.md#release-unpinned) | INFO |
+| [`release-unpinned/prerelease`](messages-pypi.md#release-unpinnedprerelease) | INFO |
+| [`release-unpinned/yanked`](messages-pypi.md#release-unpinnedyanked) | INFO |
+| [`release-unusable`](messages-pypi.md#release-unusable) | INFO |
+| [`requirement-invalid`](messages-dependencies.md#requirement-invalid) | WARNING |
+| [`requirement-unusable`](messages-dependencies.md#requirement-unusable) | WARNING |
+| [`sbom-invalid`](messages-fragments.md#sbom-invalid) | ERROR, WARNING |
+| [`sbom-name-conflict`](messages-wheel-sboms.md#sbom-name-conflict) | ERROR |
+| [`sbom-name-invalid`](messages-options.md#sbom-name-invalid) | WARNING |
+| [`sbom-wrong-format`](messages-fragments.md#sbom-wrong-format) | ERROR |
+| [`serialization-ambiguous`](messages-model-formats.md#serialization-ambiguous) | INFO |
+| [`serialization-ambiguous/marker`](messages-model-formats.md#serialization-ambiguousmarker) | INFO |
+| [`serialization-ambiguous/nested`](messages-model-formats.md#serialization-ambiguousnested) | INFO |
+| [`source-date-epoch-invalid`](messages-config.md#source-date-epoch-invalid) | ERROR |
+| [`target-ambiguous`](messages-targets.md#target-ambiguous) | INFO |
+| [`target-ambiguous/git-page`](messages-targets.md#target-ambiguousgit-page) | INFO |
+| [`target-ambiguous/hf-url`](messages-targets.md#target-ambiguoushf-url) | INFO |
+| [`target-ambiguous/hf-url-path`](messages-targets.md#target-ambiguoushf-url-path) | WARNING |
+| [`target-wrong-format`](messages-targets.md#target-wrong-format) | ERROR |
+| [`temp-dir-unusable`](messages-build.md#temp-dir-unusable) | ERROR, WARNING |
+| [`temp-dir-unwritable`](messages-build.md#temp-dir-unwritable) | WARNING |
+| [`text-malformed`](messages-text.md#text-malformed) | WARNING |
+| [`text-malformed/registry`](messages-text.md#text-malformedregistry) | ERROR, WARNING |
+| [`text-unsafe`](messages-text.md#text-unsafe) | WARNING |
+| [`url-moved`](messages-network.md#url-moved) | INFO |
+| [`url-moved/hf-endpoint`](messages-network.md#url-movedhf-endpoint) | INFO |
+| [`url-moved/hub-id`](messages-network.md#url-movedhub-id) | WARNING |
+| [`url-moved/hub-id-case`](messages-network.md#url-movedhub-id-case) | INFO |
+| [`url-unsafe`](messages-network.md#url-unsafe) | ERROR, WARNING |
+| [`url-unsafe/hf-endpoint`](messages-network.md#url-unsafehf-endpoint) | WARNING |
+| [`url-unsafe/host-spelling`](messages-network.md#url-unsafehost-spelling) | ERROR |
+| [`usage-unparseable`](messages-models.md#usage-unparseable) | WARNING |
+| [`usage-unparseable/mention`](messages-models.md#usage-unparseablemention) | INFO |
+| [`usage-unusable`](messages-models.md#usage-unusable) | WARNING |
+| [`wheel-invalid`](messages-wheels.md#wheel-invalid) | ERROR |
+| [`wheel-name-conflict`](messages-wheels.md#wheel-name-conflict) | INFO |
+| [`wheel-name-conflict/sdist`](messages-wheels.md#wheel-name-conflictsdist) | INFO |
+| [`wheel-sbom-ambiguous`](messages-wheel-sboms.md#wheel-sbom-ambiguous) | ERROR |
+| [`wheel-sbom-conflict`](messages-wheel-sboms.md#wheel-sbom-conflict) | ERROR, WARNING |
+| [`wheel-sbom-conflict/held`](messages-wheel-sboms.md#wheel-sbom-conflictheld) | WARNING, INFO |
+| [`wheel-sbom-missing`](messages-wheel-sboms.md#wheel-sbom-missing) | ERROR |
+| [`wheel-sbom-unusable`](messages-wheel-sboms.md#wheel-sbom-unusable) | WARNING |
+| [`wheel-sbom-wrong-format`](messages-wheel-sboms.md#wheel-sbom-wrong-format) | WARNING |
+| [`wheel-unreadable`](messages-wheels.md#wheel-unreadable) | ERROR |
+| [`wheel-unusable`](messages-wheels.md#wheel-unusable) | ERROR |
+| [`wheel-unusable/signed`](messages-wheels.md#wheel-unusablesigned) | ERROR, INFO |
 
 A line may start with one prefix before its text:
 

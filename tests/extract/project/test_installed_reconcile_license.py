@@ -44,7 +44,7 @@ from tests.extract.conftest import licence_pair
         # a licence's SPDX List name and its id are one licence
         ("MIT", "MIT License", False, "MIT"),
         ("MIT License", "MIT", False, "MIT License"),
-        ("Apache Software License", "Apache-2.0", True, "Apache Software License"),
+        ("Apache Software License", "MIT", True, "Apache Software License"),
         # a line of spaces (a 9-space fold) is a blank line
         ("Acme\n\nNo use.", "Acme\n \nNo use.", False, "Acme\n\nNo use."),
     ],

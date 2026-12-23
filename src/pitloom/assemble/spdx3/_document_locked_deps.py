@@ -27,9 +27,9 @@ from typing import Any
 
 from packaging.utils import canonicalize_name
 
+from pitloom.assemble.spdx3._dep_declared_pin import _extract_exact_pin
 from pitloom.assemble.spdx3._dep_groups import ProjectDependencies
 from pitloom.assemble.spdx3.deps import _parse_dep_name
-from pitloom.assemble.spdx3.deps_installed import _extract_exact_pin
 from pitloom.assemble.spdx3.deps_pypi import _prefetch_pypi_release_infos
 from pitloom.core.locked_conflict import SeveralVersions
 from pitloom.core.project import ProjectMetadata

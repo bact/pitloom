@@ -15,10 +15,8 @@ from __future__ import annotations
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._ai_base_model import (
-    _add_base_model_lineage,
-    name_key,
-)
+from pitloom.assemble.spdx3._ai_base_model import _add_base_model_lineage
+from pitloom.assemble.spdx3._ai_base_model_identity import name_key
 from pitloom.assemble.spdx3._ai_member_files import add_member_files
 from pitloom.assemble.spdx3._ai_originators import add_model_originators
 from pitloom.assemble.spdx3._ai_package import (
@@ -31,6 +29,7 @@ from pitloom.assemble.spdx3._ai_package import (
     _source_metadata_blob,
     finish_ai_package,
     finish_display_text,
+    mint_model_id,
     package_provenance,
 )
 from pitloom.assemble.spdx3._ai_registry_hits import (
@@ -165,7 +164,7 @@ def _add_single_ai_model(
     doc_name: str,
     doc_uuid: str,
     exporter: Spdx3JsonExporter,
-    entity_spdx_id: str | None,
+    model_spdx_id: str,
     config: ProvenanceConfig,
     encoder: ProvenanceEncoder | None,
     lineage_ctx: _LineageContext,
@@ -173,9 +172,8 @@ def _add_single_ai_model(
     """Assemble elements and relationships for a single AI model; return
     its package's spdxId.
 
-    *entity_spdx_id* is the pre-resolved registry hit from
-    :func:`resolve_ai_model_entity_hits` (or ``None`` on a miss) -- never
-    looked up here. The package's ``verifiedUsing`` is the SHA-256 and
+    *model_spdx_id* is the package's id, settled by
+    :func:`add_ai_models`. The package's ``verifiedUsing`` is the SHA-256 and
     SHA-512 of the model's own ``software_File`` in the document, when it
     has one (new ``Hash`` elements, never shared with the file's)."""
     file_id = of_model_file(ai_model, file_spdx_ids)
@@ -184,7 +182,7 @@ def _add_single_ai_model(
         creation_info,
         doc_name,
         doc_uuid,
-        entity_spdx_id=entity_spdx_id,
+        entity_spdx_id=model_spdx_id,
         digest=(
             None
             if file_id is None
@@ -332,17 +330,20 @@ def add_ai_models(
         doc_uuid=doc_uuid,
         exporter=exporter,
     )
+    hits = resolved_entity_ids or []
+    # Before any base model's stub: the first id of a name is a described
+    # model's, the one an enrichment fragment of that model names.
+    model_ids = [
+        (hits[index] if index < len(hits) else None)
+        or mint_model_id(ai_model, doc_name, doc_uuid)
+        for index, ai_model in enumerate(ai_models)
+    ]
     ids: list[str] = []
     for index, ai_model in enumerate(ai_models):
         model_enrichment_results = (
             enrichment_results_by_model[index]
             if enrichment_results_by_model and index < len(enrichment_results_by_model)
             else []
-        )
-        entity_spdx_id = (
-            resolved_entity_ids[index]
-            if resolved_entity_ids and index < len(resolved_entity_ids)
-            else None
         )
         ids.append(
             _add_single_ai_model(
@@ -354,7 +355,7 @@ def add_ai_models(
                 doc_name,
                 doc_uuid,
                 exporter,
-                entity_spdx_id,
+                model_ids[index],
                 config,
                 encoder,
                 lineage_ctx,

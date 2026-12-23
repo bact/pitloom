@@ -65,6 +65,7 @@ output does not show them yet.
 | author, maintainer, e-mail, URL | `UNKNOWN` | - |
 | version (of the project) | `UNKNOWN`: exact, upper case, after stripping the surrounding white space (ruled 2026-12-09, step 8 Q15 C; [questions-14-to-16.md](wiring-step-8/questions-14-to-16.md#step-8-q15-a-placeholder-over-a-real-value-ruled)). Not `0.0.0` (a valid version, which setuptools writes for a missing one), not `unknown`. Pitloom's own `"unknown"` fallback for an unresolved dependency version is not a source's word; it becomes an absent version: ruled 2026-12-08, [method.md](method.md), "Stand-ins". A dependency's exact pin: `===UNKNOWN`, compared as `packaging` compares `===` (`str.lower`; the `pin` row, built 2026-12-22, below) | - |
 | name of a model | an exporter's default graph name | - |
+| base model (a card's `base_model`, a GGUF entry, a library caller's; a card's `base_model_relation`) | the words of the dataset row: built as the `base-model` row (2026-12-23) | `none` (any case): the model has no base model |
 | dataset text field (card, Croissant) | `unknown`, `noassertion`, `n/a` (any case): read since before this page; built as the `dataset` row (2026-12-21) | - |
 | any other text field | none read today. `N/A`, `n/a`, `TBD`, `-` are a proposal for the code stage (ruled 2026-11-23: not adopted here; the class is the taxonomy's, the word list is data, to be added with real inputs and a before and after sweep) | - |
 
@@ -97,7 +98,8 @@ A value that is not text is `real`. The table has one row per field
 type: `licence` (`NOASSERTION`, `UNKNOWN`; `NONE`; any case), `name`,
 `author` and `version` (`UNKNOWN`, exact), and `dataset` (`unknown`,
 `noassertion`, `n/a`, any case; any text field of a dataset card or a
-Croissant file). The rows' readers:
+Croissant file); `base-model` (2026-12-23) has the `dataset` row's words, one
+set, and `none`. The rows' readers:
 
 - `core/placeholder_words.py` (`is_placeholder_word`) reads the rows for
   the name, the author and the version.
@@ -105,6 +107,8 @@ Croissant file). The rows' readers:
   licence row. `classify_license` and `is_weak_licence` give the same
   answers as before, and `ClassifiedLicense.strength` names a kind's
   class.
+- `core/base_model_words.py` and `core/base_model_card.py` read the base
+  model row.
 - `core/dataset_metadata.py` (`is_placeholder`) and `core/dataset_merge.py`
   read the dataset row.
 - The conflict rule of the project metadata

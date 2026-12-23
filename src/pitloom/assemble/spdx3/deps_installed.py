@@ -15,17 +15,18 @@ import logging
 import re
 from importlib.metadata import PackageNotFoundError, distribution
 from importlib.metadata import version as get_package_version
-from typing import TYPE_CHECKING, Final, Literal, NamedTuple
+from typing import Final, Literal
 
-from packaging.requirements import InvalidRequirement, Requirement
-from packaging.specifiers import InvalidSpecifier
+from packaging.requirements import InvalidRequirement
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._dep_declared_pin import (
+    DeclaredPin,
+    _declared_pin,
+)
 from pitloom.assemble.spdx3._deps_license_files import with_dist_license_files
 from pitloom.assemble.spdx3._deps_pin_checks import (
     is_exact_pin_conflict,
-    is_placeholder_pin,
-    is_real_version,
     satisfies_constraint,
 )
 from pitloom.assemble.spdx3.deps_license import WeakLicense, _apply_license
@@ -43,7 +44,6 @@ from pitloom.assemble.spdx3.provenance import (
     ProvenanceEncoder,
 )
 from pitloom.core.models import build_pypi_purl
-from pitloom.core.pep440 import parse_specifier_set
 from pitloom.core.pep508 import parse_requirement
 from pitloom.core.provenance import (
     ProvenanceConfig,
@@ -54,7 +54,7 @@ from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract._core_metadata_license import core_metadata_license_with_source
 from pitloom.extract._extract_utils import pkg_meta_get
-from pitloom.extract.lock.common import is_same_version, single_exact_pin
+from pitloom.extract.lock.common import is_same_version
 from pitloom.messages import emit
 from pitloom.messages.dependencies import (
     DEPENDENCY_PIN_CONFLICT,
@@ -65,11 +65,6 @@ from pitloom.messages.dependencies import (
     REQUIREMENT_INVALID,
     say_declared_placeholder,
 )
-
-if TYPE_CHECKING:
-    from packaging.specifiers import SpecifierSet
-
-_VERSION_OPERATORS = ("===", "~=", "!=", "==", ">=", "<=", ">", "<")
 
 #: Where a dependency's version came from (:func:`_resolve_version`): an
 #: exact pin of its requirement, the project's lock, or the environment
@@ -137,112 +132,15 @@ def _parse_dep_name(dep: str) -> str:
     return named.group(1) if named else dep.strip()
 
 
-def _extract_pin_from_unparseable(dep: str) -> str | None:
-    """Extract an exact pin (== or ===) from an unparseable requirement string."""
-    dep_spec = dep.split(";", 1)[0] if ";" in dep else dep
-    if not dep_spec or "," in dep_spec:
-        return None
-    for op in ("===", "=="):
-        if op not in dep_spec:
-            continue
-        prefix, pin_part = dep_spec.split(op, 1)
-        if any(other in prefix for other in _VERSION_OPERATORS):
-            return None
-        pin_part = pin_part.strip()
-        if not pin_part or "*" in pin_part:
-            return None
-        try:
-            exact = single_exact_pin(parse_specifier_set(f"{op}{pin_part}"))
-            return exact[1] if exact is not None else None
-        except InvalidSpecifier:
-            return None
-    return None
-
-
-def _extract_exact_pin(dep: str) -> tuple[Requirement | None, str | None]:
-    """Parse *dep* into a Requirement and extract an exact pin (== or ===),
-    if any of its (possibly several) specifier clauses is one.
-
-    Unlike :func:`pitloom.extract.lock.common.single_exact_pin` (which
-    requires the *entire* specifier set to be one exact pin -- correct for
-    a lock file's own ``version`` field, always a single specifier), a
-    general PEP 508 dependency string can legitimately combine an exact
-    pin with another clause (e.g. ``foo==1.2.3,!=1.2.3.dev0``) and still be
-    fully determined by that pin. Requiring the specifier set to contain
-    *only* the pin would wrongly treat such a dependency as unpinned,
-    letting a conflicting *locked_version* override a declared exact
-    version -- the opposite of "explicit pin beats local environment".
-    """
-    try:
-        req = parse_requirement(dep)
-    except InvalidRequirement:
-        return None, _extract_pin_from_unparseable(dep)
-    return req, _exact_pin_of(req.specifier)
-
-
-def _exact_pin_of(specifier: SpecifierSet) -> str | None:
-    """The version of the first exact pin (``==`` or ``===``, no
-    wildcard) among *specifier*'s clauses in text order, else ``None``:
-    sorted, as an older ``packaging`` iterates them in hash order."""
-    for spec in sorted(specifier, key=str):
-        if spec.operator in ("==", "===") and "*" not in spec.version:
-            return spec.version
-    return None
-
-
-class DeclaredPin(NamedTuple):
-    """A dependency string's requirement and exact pin as compared with the
-    lock (:func:`_declared_pin`); *dropped*: the placeholder pin's clause
-    dropped from *req*, as written (``===unknown``), else ``None``."""
-
-    req: Requirement | None
-    pinned: str | None
-    dropped: str | None = None
-
-    @property
-    def gave_way(self) -> bool:
-        """Whether a placeholder pin's clause was dropped."""
-        return self.dropped is not None
-
-
-def _declared_pin(dep: str, locked_version: str | None) -> DeclaredPin:
-    """:func:`_extract_exact_pin` of *dep*, except that a placeholder pin
-    (``===UNKNOWN``) is no claim: every placeholder clause, wherever it
-    stands in *dep*, is dropped, and the rest of *dep* is read as declared,
-    when the lock states a real *locked_version* or another clause remains
-    (value-strength.md, rule 2). A lone placeholder with no lock is held as
-    declared. *dep* that does not parse gives way only to a lock's real
-    version, and then states no constraint that can be read."""
-    req, pinned = _extract_exact_pin(dep)
-    lock_is_real = is_real_version(locked_version)
-    if req is None:
-        if lock_is_real and is_placeholder_pin(pinned):
-            return DeclaredPin(None, None, f"==={pinned}")
-        return DeclaredPin(req, pinned)
-    # Sorted: an older packaging iterates the clauses in hash order.
-    placeholders = sorted(
-        str(spec) for spec in req.specifier if is_placeholder_pin(spec.version)
-    )
-    rest = [str(spec) for spec in req.specifier if str(spec) not in placeholders]
-    if not placeholders or not (lock_is_real or rest):
-        return DeclaredPin(req, pinned)
-    # *req* is this call's own parse: no caller holds it yet. Each clause
-    # was parsed once already, so this parse cannot raise.
-    req.specifier = parse_specifier_set(",".join(rest))
-    return DeclaredPin(req, _exact_pin_of(req.specifier), placeholders[0])
-
-
 def _check_locked(
     dep_name: str, dep: str, declared: DeclaredPin, locked_version: str
 ) -> bool:
     """Say when *locked_version*, which stands, does not meet *dep*'s
     constraint (*declared*, as :func:`_declared_pin` reads it), or cannot
     be checked against it; whether the line said that a placeholder pin
-    gave way. Over a placeholder pin that gave way, the line names the
-    clauses compared (``>=2``), as the conflict record holds them; else the
-    string."""
-    req = declared.req
-    satisfies = satisfies_constraint(req, locked_version)
+    gave way. The line names what was compared (:meth:`DeclaredPin.compared`),
+    as the conflict record holds it."""
+    satisfies = satisfies_constraint(declared.req, locked_version)
     if satisfies:
         return False
     if satisfies is None:
@@ -262,9 +160,33 @@ def _check_locked(
         line=LOCKED_OVER_PLACEHOLDER_LINE if declared.gave_way else LOCKED_KEPT_LINE,
         package=dep_name,
         kept=locked_version,
-        dropped=str(req.specifier) if declared.gave_way and req else dep,
+        dropped=declared.compared(dep),
     )
     return declared.gave_way
+
+
+def _say_locked(
+    dep_name: str,
+    dep: str,
+    declared: DeclaredPin,
+    locked_version: str,
+    *,
+    said: set[str],
+) -> None:
+    """Say what *locked_version* stands over: the constraint it does not
+    meet (:func:`_check_locked`), then the placeholder pin dropped unless
+    that line says it. An exact pin whose marker is false here, when the
+    two differ, is left to the caller that knows the package's other
+    strings (:func:`~pitloom.assemble.spdx3._dep_groups.group_dependencies`)."""
+    said_by_check = _check_locked(dep_name, dep, declared, locked_version)
+    if (
+        declared.dropped is not None
+        and not said_by_check
+        and not declared.left_for(locked_version)
+    ):
+        say_declared_placeholder(
+            log, dep_name, declared.dropped, said=said, kept=locked_version
+        )
 
 
 def _resolve_version(
@@ -282,6 +204,8 @@ def _resolve_version(
     (``==`` or ``===``) declared directly on the dependency is authoritative;
     it cannot be silently overridden by whatever happens to be installed in
     Pitloom's own execution environment or a conflicting lock file entry.
+    An exact pin whose environment marker is false here leaves the cascade
+    when the lock states a version (:func:`_declared_pin`).
 
     Likewise, a *locked_version* provided by a project lock file (PEP 751
     ``pylock.toml``, ``uv.lock``, ``poetry.lock``, etc.) for a direct dependency
@@ -328,11 +252,8 @@ def _resolve_version(
         return pinned, VERSION_FROM_PIN
 
     if locked_version is not None:
-        said_by_check = warn and _check_locked(dep_name, dep, declared, locked_version)
-        if warn and not said_by_check and declared.dropped is not None:
-            say_declared_placeholder(
-                log, dep_name, declared.dropped, said=memo, kept=locked_version
-            )
+        if warn:
+            _say_locked(dep_name, dep, declared, locked_version, said=memo)
         return locked_version, VERSION_FROM_LOCK
 
     if warn and declared.dropped is not None:

@@ -150,8 +150,9 @@ Person Jane, Organization "Ann and others"); a name field is now cut only next
 to an address, so that string is one `Organization`
 ([metadata-provenance-authors.md](../../docs/metadata-provenance-authors.md)).
 
-Edge scope by source (decided 2026-10-11): declared required, locked
-transitive and phantom dependencies are `dependsOn` + `runtime` (a declared
+Edge scope by source (decided 2026-10-11; a bundled library outside a
+vendoring directory is `contains` since the ruling of 2026-12-23): declared
+required, locked transitive and vendored libraries are `dependsOn` + `runtime` (a declared
 requirement or bundled code is needed to run); `loom env` edges stay a plain
 `Relationship`: an installed package gives a version, not evidence that
 something is used at runtime (it may be a development tool or an extra the

@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
+from pitloom.core.base_model_caller import mark_read
 from pitloom.core.claim import TECHNIQUE_CODE_LOOKUP, Claim
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.internal_error import reraise_internal
@@ -449,4 +450,5 @@ def read_gguf(model_path: Path) -> AiModelMetadata:
         provenance=provenance,
     )
     drop_own_source(model)
+    mark_read(model)
     return model
