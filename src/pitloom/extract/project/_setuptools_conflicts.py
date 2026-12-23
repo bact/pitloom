@@ -5,11 +5,17 @@
 
 """Where ``setup.py`` and ``setup.cfg`` state different real values: the
 conflicts recorded on the :class:`~pitloom.core.project.ProjectMetadata`
-built from them. A placeholder that gave way to the other file's value
-is none
-(:func:`~pitloom.extract.project._field_agreement.disagree`), nor is a
-licence that names only a family the other file's is a licence of
+built from them, in this order: name, version, licence, description, authors
+(``author`` and ``author_email`` apart), then each URL label an element
+holds. An absent or placeholder value is no side of a conflict,
+nor is a licence that names only a family the other file's is a licence of
 (:func:`~pitloom.extract.project._licence_family.settle_family`).
+
+Each value is compared as Pitloom reads its field
+(:func:`~pitloom.extract.project._field_agreement.disagree` for the first
+three): a description with its white space collapsed, an author field as the
+authors it names (in any order; an address with its letter case), a URL
+stripped, under the exact label the two tables are merged by.
 
 See also: :mod:`pitloom.extract.project._setuptools_options` (the options
 and the metadata), :mod:`pitloom.extract.project._field_agreement` (the
@@ -23,19 +29,32 @@ import logging
 from typing import NamedTuple
 
 from pitloom.core.field_conflict import ConflictSide, source_order_conflict
-from pitloom.core.field_origin import FieldOrigin
+from pitloom.core.field_origin import (
+    DOWNLOAD_LOCATION_LABELS,
+    HOME_PAGE_LABEL,
+    FieldOrigin,
+    project_url_field,
+)
+from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata, provenance_key_for
+from pitloom.core.value_strength import is_real
 from pitloom.extract._core_metadata import first_license, license_from_classifiers
+from pitloom.extract.authors import AuthorField, read_author_fields
 from pitloom.extract.project._field_agreement import (
     add_conflict,
     conflict_text,
     disagree,
 )
 from pitloom.extract.project._licence_family import settle_family
+from pitloom.extract.project._setuptools_build import option_urls, url_parts
+from pitloom.extract.project._setuptools_claims import SETUP_PY
 from pitloom.extract.project._setuptools_options import (
     SetupOption,
     SetupOptions,
+    merge_setup_options,
     option_claim_entry,
+    option_located,
+    option_origin,
 )
 from pitloom.messages import emit
 from pitloom.messages.metadata import (
@@ -104,34 +123,51 @@ _OVERRIDE_CHECKED = (
     ("version", "version"),
 )
 
+#: The author options, each compared on its own, as setuptools merges them.
+_AUTHOR_OPTIONS: tuple[tuple[str, AuthorField], ...] = (
+    ("author", "author"),
+    ("author_email", "email"),
+)
 
-def record_setuptools_conflicts(
+#: The URL labels compared: those an element holds.
+_URL_LABELS = tuple(dict.fromkeys((HOME_PAGE_LABEL, *DOWNLOAD_LOCATION_LABELS)))
+
+
+def _option_sides(
+    py_option: SetupOption, cfg_option: SetupOption, field_name: str
+) -> tuple[ConflictSide, ConflictSide]:
+    """The two options' values as the sides of *field_name*'s conflict."""
+    return (
+        ConflictSide(py_option.value, option_claim_entry(py_option, field_name)),
+        ConflictSide(cfg_option.value, option_claim_entry(cfg_option, field_name)),
+    )
+
+
+def _record_overrides(
     metadata: ProjectMetadata,
     cfg: SetupOptions,
     py: SetupOptions,
     report: ConflictReport,
-    *,
-    licence_from: FieldOrigin | None,
 ) -> None:
-    """Record where the two files state different real values: the name
-    and version ``setup.py`` overrides, and the licence each
-    file states on its own (:func:`own_licence`), whichever file's is kept
-    (a ``license`` field beats a classifier): ``setup.py``'s when
-    *licence_from*, where the kept licence is stated
-    (:class:`~pitloom.extract.project._setuptools_build.SetuptoolsProject`),
-    is where ``setup.py`` states its own. A licence of the family the
-    other file names becomes the metadata's."""
+    """The name and version ``setup.py`` overrides."""
     for field_name, key in _OVERRIDE_CHECKED:
         py_option, cfg_option = py.get(key), cfg.get(key)
         if not (py_option and cfg_option and py_option.given):
             continue
         if not disagree(field_name, py_option.value, cfg_option.value):
             continue
-        sides = (
-            ConflictSide(py_option.value, option_claim_entry(py_option, field_name)),
-            ConflictSide(cfg_option.value, option_claim_entry(cfg_option, field_name)),
-        )
+        sides = _option_sides(py_option, cfg_option, field_name)
         _record(metadata, field_name, sides, True, report)
+
+
+def _record_licence(
+    metadata: ProjectMetadata,
+    cfg: SetupOptions,
+    py: SetupOptions,
+    report: ConflictReport,
+    licence_from: FieldOrigin | None,
+) -> None:
+    """The licence each file states on its own (:func:`own_licence`)."""
     py_licence, py_option = own_licence(py)
     cfg_licence, cfg_option = own_licence(cfg)
     # A placeholder never conflicts (disagree): it gave way to the other.
@@ -147,3 +183,133 @@ def record_setuptools_conflicts(
         return
     py_wins = licence_from is not None and licence_from == py_option.origin
     _record(metadata, "license_name", licence_sides, py_wins, report)
+
+
+def _record_description(
+    metadata: ProjectMetadata,
+    cfg: SetupOptions,
+    py: SetupOptions,
+    report: ConflictReport,
+) -> None:
+    """Two descriptions that differ beyond their white space. ``setup.cfg``'s
+    ``file:`` directive is not compared: Pitloom does not read the file, so
+    the text the option states is not known."""
+    py_option, cfg_option = py.get("description"), cfg.get("description")
+    if not (py_option and cfg_option and py_option.given):
+        return
+    py_value, cfg_value = py_option.value, cfg_option.value
+    if not (is_real("description", py_value) and is_real("description", cfg_value)):
+        return
+    if cfg_value.startswith("file:") or py_value.split() == cfg_value.split():
+        return
+    sides = _option_sides(py_option, cfg_option, "description")
+    _record(metadata, "description", sides, True, report)
+
+
+def _authors_of(values: dict[str, str | None]) -> frozenset[tuple[str, str]]:
+    """The ``(name, address)`` of each author the ``author`` and
+    ``author_email`` of *values* name together."""
+    return frozenset(
+        (author.get("name", ""), author.get("email", ""))
+        for author in read_author_fields(
+            values.get("author"), values.get("author_email"), quiet=True
+        )
+    )
+
+
+def _named(value: str | None, field: AuthorField) -> frozenset[tuple[str, str]]:
+    """The authors one option's *value* names on its own; empty when it names
+    none."""
+    key = "author" if field == "author" else "author_email"
+    return _authors_of({key: value})
+
+
+def _record_authors(
+    metadata: ProjectMetadata,
+    cfg: SetupOptions,
+    py: SetupOptions,
+    report: ConflictReport,
+) -> None:
+    """Each author option whose two values name different authors, one record
+    per option. None when the two files' options together name what
+    ``setup.cfg`` names alone: ``author_email = "Ann <a@x.org>"`` against
+    ``author = Ann`` and ``author_email = a@x.org``."""
+    found: list[tuple[SetupOption, SetupOption]] = []
+    effective: dict[str, str | None] = {}
+    for key, field in _AUTHOR_OPTIONS:
+        py_option, cfg_option = py.get(key), cfg.get(key)
+        effective[key] = None if cfg_option is None else cfg_option.value
+        if not (py_option and py_option.given and is_real(field, py_option.value)):
+            continue
+        effective[key] = py_option.value
+        if not (cfg_option and is_real(field, cfg_option.value)):
+            continue
+        if _named(py_option.value, field) != _named(cfg_option.value, field):
+            found.append((py_option, cfg_option))
+    if not found or _authors_of(effective) == _authors_of(
+        {key: None if (o := cfg.get(key)) is None else o.value for key in effective}
+    ):
+        return
+    for py_option, cfg_option in found:
+        sides = _option_sides(py_option, cfg_option, "authors")
+        _record(metadata, "authors", sides, True, report)
+
+
+def _record_urls(
+    metadata: ProjectMetadata,
+    cfg: SetupOptions,
+    py: SetupOptions,
+    report: ConflictReport,
+) -> None:
+    """Each held URL label the two files give different URLs: the file whose
+    URL the merged table holds is kept, which is ``setup.cfg`` where its
+    ``project_urls`` label stands over ``setup.py``'s ``url``."""
+    py_urls, cfg_urls = option_urls(py), option_urls(cfg)
+    merged = url_parts(merge_setup_options(cfg, py), cfg)
+    for label in _URL_LABELS:
+        py_part, cfg_part = py_urls.get(label), cfg_urls.get(label)
+        if not (py_part and cfg_part):
+            continue
+        if not (is_real("url", py_part.value) and is_real("url", cfg_part.value)):
+            continue
+        if py_part.value.strip() == cfg_part.value.strip():
+            continue
+        field_name = project_url_field(label)
+        py_side, cfg_side = (
+            ConflictSide(
+                part.value,
+                claims_entry(
+                    (
+                        option_located(part.option)
+                        if part.part is None
+                        else option_located(part.option).at_part(part.part)
+                    ).claim_of(field_name)
+                ),
+            )
+            for part in (py_part, cfg_part)
+        )
+        py_wins = option_origin(merged[label].option).file == SETUP_PY
+        _record(metadata, field_name, (py_side, cfg_side), py_wins, report)
+
+
+def record_setuptools_conflicts(
+    metadata: ProjectMetadata,
+    cfg: SetupOptions,
+    py: SetupOptions,
+    report: ConflictReport,
+    *,
+    licence_from: FieldOrigin | None,
+) -> None:
+    """Record where the two files state different real values, ``setup.py``'s
+    kept: the name, the version, the description, each author option and
+    each held URL label (where ``setup.cfg``'s stands, it is kept); and the
+    licence each file states on its own (:func:`own_licence`), whichever
+    file's is kept (a ``license`` field beats a classifier): ``setup.py``'s
+    when *licence_from*, where the kept licence is stated
+    (:class:`~pitloom.extract.project._setuptools_build.SetuptoolsProject`),
+    is where ``setup.py`` states its own."""
+    _record_overrides(metadata, cfg, py, report)
+    _record_licence(metadata, cfg, py, report, licence_from)
+    _record_description(metadata, cfg, py, report)
+    _record_authors(metadata, cfg, py, report)
+    _record_urls(metadata, cfg, py, report)

@@ -4,8 +4,10 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """When two metadata sources agree on a field, and how a disagreement is
-recorded -- the one rule for every producer of
-:attr:`~pitloom.core.project.ProjectMetadata.field_conflicts`.
+recorded in :attr:`~pitloom.core.project.ProjectMetadata.field_conflicts`:
+the rule for the name, version and licence (the description, authors and URLs
+of ``setup.py`` and ``setup.cfg`` have their own,
+:mod:`pitloom.extract.project._setuptools_conflicts`).
 
 See also: :mod:`pitloom.extract.project._installed_reconcile` (static vs
 in-tree installed metadata),
@@ -63,7 +65,7 @@ def conflict_text(value: object) -> str:
 #: conflict is recorded (never silently substituted).
 CONFLICT_CHECKED_FIELDS = frozenset({"version", "license_name"})
 
-#: Fields only ever gap-filled from a second source -- equality semantics
+#: Fields only ever gap-filled from installed metadata -- equality semantics
 #: are too fuzzy to flag as a conflict (e.g. ``Summary`` free text), or no
 #: element holds the value, so no conflict is recorded for it
 #: (``requires_python``; ruled 2026-12-08, Q8).
@@ -118,9 +120,8 @@ def disagree(field_name: str, a: str | None, b: str | None) -> bool:
     ruled 2026-12-22, "UNKNOWN never conflicts") and they do not agree
     (:func:`values_agree`). A licence that names only a family of the other
     is settled before
-    (:func:`~pitloom.extract.project._licence_family.settle_family`). The
-    one rule of both producers of
-    ``field_conflicts``; which value stands where one is a placeholder is
+    (:func:`~pitloom.extract.project._licence_family.settle_family`). Which
+    value stands where one is a placeholder is
     :func:`gives_way`."""
     first, second = stated(field_name, a), stated(field_name, b)
     if first is None or second is None:
