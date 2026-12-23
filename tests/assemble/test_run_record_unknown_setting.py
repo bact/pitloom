@@ -22,13 +22,22 @@ from typing import Any
 
 import pytest
 
-from pitloom.assemble import generate_merged_sbom, generate_wheel_sbom
+from pitloom.assemble import (
+    generate_merged_sbom,
+    generate_project_sbom,
+    generate_wheel_sbom,
+)
 from pitloom.assemble.spdx3._run_record import run_statement
 from pitloom.assemble.spdx3.run_record_check import unknown_settings
 from pitloom.core.run_settings import RUN_SETTING_NAMES, RunSettings
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages.fragments import say_settings_unknown
 from tests.assemble.test_run_record_remerge import _wheel
+from tests.extract.conftest import (
+    make_hook,
+    staged_sbom,
+    write_pyproject_with_pitloom_config,
+)
 
 pytestmark = pytest.mark.platform  # fragments on disk
 
@@ -87,7 +96,8 @@ def test_the_record_is_adopted_and_the_setting_kept_and_said(
     with caplog.at_level(logging.INFO):
         merged = generate_merged_sbom(folder)
     (line,) = _lines(caplog)
-    assert line.startswith("Merge: FILE=0.json ELEMENT=")
+    (own,) = [e["spdxId"] for e in newer if '"kind": "run"' in e.get("statement", "")]
+    assert line.startswith(f"Merge: FILE=0.json ELEMENT={own}: ")
     assert line.endswith("a_new_limit, network_access")
     (found,) = [s for s in _statements(merged) if "network_access" in s["setting"]]
     assert found["setting"]["network_access"] == "off"
@@ -161,6 +171,32 @@ def test_the_line_counts_the_settings_and_names_ten(
         say_settings_unknown(logging.getLogger("pitloom.x"), "a.json", "urn:r", names)
     (line,) = _lines(caplog)
     assert line.endswith(last) and f"kept as written {count} setting(s)" in line
+
+
+@pytest.mark.parametrize("surface", ["library", "hook"])
+def test_a_project_build_keeps_the_setting_of_its_fragment(
+    graph: _Graph,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    surface: str,
+) -> None:
+    project = _write(tmp_path / "p", _with(graph, new_one="on"))
+    write_pyproject_with_pitloom_config(
+        project, '[tool.pitloom]\noffline = true\nfragment.files = ["0.json"]\n'
+    )
+    with caplog.at_level(logging.INFO):
+        if surface == "library":
+            built = generate_project_sbom(project)
+        else:
+            hook = make_hook(str(project), {})
+            build_data: dict[str, Any] = {}
+            hook.initialize("standard", build_data)
+            staged = staged_sbom(build_data)
+            assert staged is not None
+            built = staged.read_text(encoding="utf-8")
+            hook.finalize("standard", build_data, "")
+    assert [s for s in _statements(built) if s["setting"].get("new_one") == "on"]
+    assert len(_lines(caplog)) == 1
 
 
 def test_loom_merge_says_it_on_stderr(graph: _Graph, tmp_path: Path) -> None:

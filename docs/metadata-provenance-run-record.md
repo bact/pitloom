@@ -114,7 +114,8 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   A setting a later Pitloom added does not make a record malformed: a new
   setting keeps the schema's version, so the record is adopted, the setting
   kept as written, and an `INFO:` with `[fragment-unsupported/setting]` names
-  it. A new or changed key is a new version of the schema.
+  it. Its name is snake_case, of at most 64 characters, and its value printable
+  text of 1 to 2048; anything else is malformed. A new or changed key is a new version of the schema.
   A valid record whose scope reaches none of its fragment's hashed files or
   models (an empty scope, or one naming only packages) is adopted, with a
   `WARNING:` of the same code. Each such line names the fragment's file

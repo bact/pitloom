@@ -469,6 +469,9 @@ def test_the_limits_with_no_code_are_what_the_list_says() -> None:
     unsorted = _run()
     unsorted["default"]["verified_using"]["applies_to"] = ["model", "file"]
     assert cs.meets(cs.RUN, unsorted) and not run_record_is_valid(unsorted)
+    hidden = _run()
+    hidden["setting"]["new_one"] = "a\u202e"
+    assert cs.meets(cs.RUN, hidden) and not run_record_is_valid(hidden)
     both = _fields()
     both["legacy"]["name"] = {}
     assert cs.meets(cs.FIELDS, both)
@@ -477,8 +480,7 @@ def test_the_limits_with_no_code_are_what_the_list_says() -> None:
     }
     unruled = _fields()
     unruled["source_outcome"][0] = "Source: a | Outcome: used"
-    # The statement's reader parses an outcome; the outcome's rules are
-    # another check's, and the schema says them.
+    # The reader parses an outcome; its rules are another check's.
     assert not cm.parse_fields_statement_v2(unruled).problems
     assert cm.outcome_text_problems(unruled["source_outcome"][0])
     assert not cs.meets(cs.FIELDS, unruled)
@@ -489,9 +491,7 @@ def test_the_limits_with_no_code_are_what_the_list_says() -> None:
 
 
 def test_a_legacy_entry_holds_its_notes_as_a_list() -> None:
-    """Ruling 1A: ``note`` is a list of exact strings, never one joined
-    string, in the version the generator writes (an older fragment's
-    string is read by the credential check, not by this schema)."""
+    """Ruling 1A: ``note`` is a list of exact strings, never one string."""
     value = " | ".join(provenance_note(n) for n in ("a |", "b"))
     statement = json.loads(PitloomV2Encoder().encode({"declared_constraint": value}))
     assert statement["legacy"]["declared_constraint"]["note"] == ["a |", "b"]

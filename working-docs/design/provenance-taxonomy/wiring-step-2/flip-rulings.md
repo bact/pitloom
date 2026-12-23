@@ -305,8 +305,8 @@ document).
 
 Built (2026-12-09), taken, not ruled (the redesign of RR-3's run record
 handling): (a) a run record that fails its check (a key outside `schema`,
-`kind`, `setting`, `default`, `scope`; an unknown setting or a value of the
-wrong shape; a default for an unknown field or one that fails the default
+`kind`, `setting`, `default`, `scope`; an unknown setting (adopted since step 9 Q5 C was built, unless
+malformed) or a value of the wrong shape; a default for an unknown field or one that fails the default
 check; an old plural key) is not adopted: it is left out of the merge, no
 default reaches its run's elements, and a `WARNING:` with
 `[fragment-invalid/provenance]` says so; (b) a valid record reaches only the

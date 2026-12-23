@@ -65,7 +65,9 @@ four gaps and none of the rest, and would be a second copy of the keys.
 - Five schemas: `fields-2`, `run-1`, `conflict-2`, `unification-2`
   (`$id`: the marker plus `/schema.json`) and `source-outcome` (a string
   with a `pattern`; no marker of its own, so no `$id`).
-- Each object is closed (`additionalProperties: false`); each closed list
+- Each object is closed (`additionalProperties: false`), but for the
+  `setting` map of `run/1`: a name it does not list is a snake_case name
+  with a text (step 9 Q19, B). Each closed list
   is the registry's tuple, in the registry's order; required keys;
   conditional rules as `if`/`then`, `dependentRequired`, `contains`.
 - Simple tables are derived by calling the code (`ALLOWED_PAIRS`,
@@ -204,12 +206,12 @@ written here. The 114:
   (`REASON_TO_CLASS`); their page has no class column.
 - **A page per vocabulary**, where Q4 (ruled A) names a page per term.
 - **Closed schemas and later words**: every closed list is an `enum`,
-  and the `setting` map of `run/1` is closed, so a published schema
-  refuses a word or a setting added later. Step 9 Q5 is ruled: "After
+  so a published schema refuses a word added later (the `setting` map is
+  open). Step 9 Q5 is ruled: "After
   the release a new setting or closed-list word keeps the schema
   version: an older reader skips it with one `INFO:`, and the record is
   still used." A reader holding the old schema would so reject a valid
-  newer statement of the same version. Not decided here: open as
+  newer statement of the same version. Ruled, not built for the lists:
   [Q19](../design/provenance-taxonomy/wiring-step-9/questions-12-to-18.md#q19-closed-lists-in-a-published-schema-against-q5).
 - **Markers with no schema**: real SBOMs carry today `conflict/1`
   (plural `candidates`), `enrichment/1` and `artifact-metadata/2`, none

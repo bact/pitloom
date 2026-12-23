@@ -48,7 +48,8 @@ formed (an unknown key, a wrong value, a forged default, an old
 plural key, no `scope`) is not adopted, and a `fields/2` statement with a key
 its schema lacks is unreadable (no entry is read from it); each gives a
 `WARNING:` with `[fragment-invalid/provenance]`. A setting this version does
-not know is kept as written, with
+not know is kept as written when its name is snake_case (at most 64
+characters) and its value printable text (at most 2048), with
 `INFO: Merge: FILE=<file> ELEMENT=<spdx-id>: run record adopted; kept as written <number> setting(s) this version does not know: <entries> [fragment-unsupported/setting]`. A valid record whose scope
 reaches none of its fragment's hashed files or models (an empty scope, or one
 naming only packages) is adopted but warned the same way. Every such line

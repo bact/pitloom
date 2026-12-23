@@ -111,9 +111,10 @@ Of the 82 problem codes of `pitloom.core.claim.PROBLEM_CODES`, the schemas say
   list of it.
 - An entry of `legacy` is any object: the old form, which leaves with its
   writers.
-- An `asked` text of a run record is any string of its length: the check also
-  refuses one with a character that is not printable (`str.isprintable`), which
-  JSON Schema has no keyword for.
+- An `asked` text of a run record, and the value of a setting this version does
+  not know, is any string of its length: the check also refuses one with a
+  character that is not printable (`str.isprintable`), which JSON Schema has no
+  keyword for.
 - Narrower than the reader: an empty `resolution` or `expansion` list is refused
   (the reader takes it; none is written).
 - Narrower than the reader: a number such as `1.0` is an integer to JSON Schema

@@ -168,7 +168,8 @@ flags: one case that an input reaches the record).
   `messages/fragments.py` (4a's line);
   `docs/metadata-provenance-run-record.md`, `docs/configuration-subtables.md`.
 - **Tests that must fail without 4a:** a merge adopts a record with an
-  unknown setting, says one `INFO:` (once for a repeated input), keeps the
+  unknown setting, says one `INFO:` for each record adopted (a fragment listed twice says
+  it twice, as the `WARNING:` of a malformed one does), keeps the
   files' hash default; a known name with a wrong value is still refused.
 - **Tests that must fail without 4b:** one parametrised case per setting:
   two runs that differ only in it have different run records (assert the
