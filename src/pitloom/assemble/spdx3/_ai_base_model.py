@@ -8,7 +8,10 @@ in the document, or a stub) and the ``descendantOf`` relationship to it.
 
 See also: :mod:`pitloom.assemble.spdx3._ai_package` for the package itself,
 :mod:`pitloom.assemble.spdx3._ai_base_model_stated` (the statements, and
-what is said of them).
+what is said of them),
+:mod:`pitloom.assemble.spdx3._ai_base_model_identity` (which base model a
+package is), :mod:`pitloom.assemble.spdx3._ai_base_model_amend` (a
+fragment's).
 """
 
 from __future__ import annotations
@@ -16,10 +19,11 @@ from __future__ import annotations
 import logging
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Final, NamedTuple, cast
+from typing import NamedTuple, cast
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._ai_base_model_identity import name_key, names_base
 from pitloom.assemble.spdx3._ai_base_model_several import (
     say_paths,
     say_shared,
@@ -33,6 +37,11 @@ from pitloom.assemble.spdx3._ai_base_model_stated import (
     say_unmatched_tags,
     stated_of,
 )
+from pitloom.assemble.spdx3._ai_lineage_ids import (
+    LINEAGE_ID_WIDTH,
+    lineage_prefix,
+    stub_prefix,
+)
 from pitloom.assemble.spdx3._ai_originators import originator_agents
 from pitloom.assemble.spdx3._ai_package import (
     _LineageContext,
@@ -45,28 +54,16 @@ from pitloom.assemble.spdx3._display_text import (
     BASE_MODEL_RELATIONSHIP,
 )
 from pitloom.assemble.spdx3.model_derivations import derivation_edges
-from pitloom.core.ai_metadata import (
-    AiModelMetadata,
-)
+from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_display import (
     BaseIdentity,
     joined_identity,
     same_base,
     statement_hub_id,
-    without_written,
 )
 from pitloom.core.base_model_fold import BaseFold, BaseGroup, lead_index
-from pitloom.core.base_model_key import (
-    base_model_identity,
-    name_keys,
-    package_key,
-    spellings,
-)
-from pitloom.core.base_models import (
-    BaseRelations,
-    base_relations,
-    model_bases,
-)
+from pitloom.core.base_model_key import name_keys, spellings
+from pitloom.core.base_models import BaseRelations, base_relations, model_bases
 from pitloom.core.model_stub import (
     BASE_MODEL_REF_COMMENT,
     BASE_MODEL_STUB_COMMENT,
@@ -81,34 +78,6 @@ from pitloom.messages.model_fields import (
 
 log = logging.getLogger(__name__)
 
-#: The spdxId prefix of a lineage relationship, and the digits of its
-#: number: zero-padded, so a model's relationships, made in stated order,
-#: sort in that order (a few hundred at most: each source's cap is 100).
-LINEAGE_ID: Final = "Relationship-lineage"
-LINEAGE_ID_WIDTH: Final = 3
-
-
-def name_key(package: spdx3.ai_AIPackage) -> str:
-    """What *package*'s name is compared by
-    (:func:`~pitloom.core.base_model_key.package_key`: a Hub
-    repository id in any letter case is one model, ``Org-A/Llama`` is
-    ``org-a/llama``; any other name is itself)."""
-    return package_key(str(package.name))
-
-
-def _stated_identity(package: spdx3.ai_AIPackage) -> frozenset[str]:
-    """The keys the base model each locator of the stub *package* names
-    is compared by
-    (:func:`~pitloom.core.base_model_key.base_model_identity`):
-    a locator keeps a URL parameter's value that its name leaves out
-    (``?model_key=llama``); none for a package that is no stub."""
-    keys: frozenset[str] = frozenset()
-    for ref in package.externalRef:
-        if isinstance(ref, spdx3.ExternalRef) and ref.comment == BASE_MODEL_REF_COMMENT:
-            for locator in ref.locator:
-                keys |= base_model_identity(str(locator))
-    return keys
-
 
 def _finds(
     obj: spdx3.ai_AIPackage,
@@ -119,16 +88,13 @@ def _finds(
     """Whether the package *obj* is the base model of *identity* (whose
     name compares as *names*): a stub this document drew, by the identity
     it stands for (:func:`~pitloom.core.base_model_display.same_base`);
-    any other package by its name, and when the identity holds more than
-    the name (a URL parameter's value the name leaves out), only when its
-    locator names the same model (:func:`_stated_identity`)."""
+    any other package as
+    :func:`~pitloom.assemble.spdx3._ai_base_model_identity.names_base`
+    says."""
     drawn = ctx.base_identities.get(require_spdx_id(obj))
     if drawn is not None:
         return same_base(drawn, identity)
-    if name_key(obj) not in names:
-        return False
-    plain = without_written(identity.keys)
-    return plain == names or bool(_stated_identity(obj) & plain)
+    return names_base(obj, names, identity)
 
 
 class BaseName(NamedTuple):
@@ -143,6 +109,18 @@ class BaseName(NamedTuple):
     url: str | None
     hub: bool = True
     unlocated: bool = False
+
+
+def base_name(lead: Stated, located: Stated | None) -> BaseName:
+    """What names the package of the base model *lead* leads, at its
+    locator, else at that of *located* (``None``: none)."""
+    url = lead.url if located is None else located.url
+    return BaseName(
+        lead.key,
+        url,
+        hub=statement_hub_id(*lead.statement) is not None,
+        unlocated=url is None and _states_url(lead),
+    )
 
 
 def find_or_create_base_pkg(
@@ -192,7 +170,16 @@ def find_or_create_base_pkg(
         return found_id, None
     pkg_name = cap_related_name(named.key, "base model name", ai_model)
     base_spdx_id = generate_spdx_id(
-        f"AIPackage-{pkg_name}", doc_name=ctx.doc_name, doc_uuid=ctx.doc_uuid
+        stub_prefix(
+            pkg_name,
+            ctx,
+            named.key,
+            named.url,
+            identity.version,
+            identity.organization,
+        ),
+        doc_name=ctx.doc_name,
+        doc_uuid=ctx.doc_uuid,
     )
     base_pkg = spdx3.ai_AIPackage(
         spdxId=base_spdx_id, name=pkg_name, creationInfo=ctx.creation_info
@@ -378,26 +365,23 @@ class _Drawing:
         another model an earlier base model found is said as that one's
         spelling)."""
         lead, located = leads
-        url = lead.url if located is None else located.url
-        named = BaseName(
-            lead.key,
-            url,
-            hub=statement_hub_id(*lead.statement) is not None,
-            unlocated=url is None and _states_url(lead),
-        )
         stub_id, stub = find_or_create_base_pkg(
-            named, self.ctx, self.ai_model, identity, frozenset(self.made)
+            base_name(lead, located),
+            self.ctx,
+            self.ai_model,
+            identity,
+            frozenset(self.made),
         )
         if stub is not None:
             self.made.add(stub_id)
             self.created.append((BASE_MODEL, stub))
-        self.created += _add_detail(stub_id, self.ctx, self.ai_model)
+        self.created += add_detail(stub_id, self.ctx, self.ai_model)
         say_spellings(self.ai_model, members, lead)
         if stub_id in self.drawn:
             say_spellings(self.ai_model, [lead], self.drawn[stub_id])
             return
         self.drawn[stub_id] = lead
-        self.created += _lineage_edges(
+        self.created += lineage_edges(
             self.from_id, stub_id, related.relations, self.ctx
         )
 
@@ -411,7 +395,7 @@ def _states_url(stated: Stated) -> bool:
     )
 
 
-def _add_detail(
+def add_detail(
     stub_id: str, ctx: _LineageContext, ai_model: AiModelMetadata
 ) -> list[tuple[str, spdx3.Element]]:
     """Put the version and the organisation of the identity the stub
@@ -451,7 +435,7 @@ def _holds_edge(ctx: _LineageContext, from_id: str, rel_type: str, to_id: str) -
     )
 
 
-def _lineage_edges(
+def lineage_edges(
     from_id: str, base_spdx_id: str, relations: tuple[str, ...], ctx: _LineageContext
 ) -> list[tuple[str, spdx3.Element]]:
     """The relationships between *from_id* and *base_spdx_id* for the
@@ -480,7 +464,7 @@ def _lineage_edges(
             doc_uuid=ctx.doc_uuid,
             creation_info=ctx.creation_info,
             rel_class=rel_class,
-            id_suffix=LINEAGE_ID,
+            id_suffix=lineage_prefix(start, edge.rel_type, edge.scope, end, ctx),
             id_width=LINEAGE_ID_WIDTH,
             **scoped,
         )

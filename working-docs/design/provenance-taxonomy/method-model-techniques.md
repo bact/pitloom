@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-16
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -83,7 +83,7 @@ set, that best matches). What they do not cover:
 | the score of a match | no facet | `Note` |
 | the identity of the reference set | the claim key `Reference` (owner, slice 8; [basis.md](basis.md), "What a reader can check again": the kit's data ships apart from the tool and the format has no property for it) | `Reference: <set name> sha256:<hex>`, on a scan's claim only; what names the set: slice-8.md |
 | a scan that ran and matched nothing | a source read that gave no claim | outcome `inconclusive`, reason `no-match` (existing) |
-| a kit that could not run | a source that gave nothing | a kit that is not there stops the command (owner, slice 8), so `tool-missing` has no writer; a run that gave no report is outcome `failed`, reason `tool-incompatible` (existing; provisional for a timeout: slice-8.md) |
+| a kit that could not run | a source that gave nothing | a kit that is not there stops the command (owner, slice 8), so `tool-missing` has no writer; a run that gave no report is outcome `failed`, reason `tool-failed`; `tool-incompatible` is for output Pitloom cannot read (slice-8.md) |
 
 ## A note for the readers that count (slices 9 and 10)
 

@@ -35,13 +35,12 @@ from __future__ import annotations
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._ai_base_model import (
-    LINEAGE_ID,
-    LINEAGE_ID_WIDTH,
     BaseName,
     base_model_lineage_from,
     find_or_create_base_pkg,
 )
-from pitloom.assemble.spdx3._ai_base_model_stated import say_related_held
+from pitloom.assemble.spdx3._ai_base_model_amend import restated_lineage
+from pitloom.assemble.spdx3._ai_lineage_ids import LINEAGE_ID_WIDTH, lineage_prefix
 from pitloom.assemble.spdx3._ai_package import _LineageContext
 from pitloom.assemble.spdx3._display_text import (
     BASE_MODEL,
@@ -100,7 +99,7 @@ def add_weight_matches(
             doc_name=ctx.doc_name,
             doc_uuid=ctx.doc_uuid,
             creation_info=ctx.creation_info,
-            id_suffix=LINEAGE_ID,
+            id_suffix=lineage_prefix(from_id, edge.rel_type, None, to_id, ctx),
             id_width=LINEAGE_ID_WIDTH,
             comment=edge.comment,
         )
@@ -143,9 +142,9 @@ def fragment_lineage(
     :attr:`~pitloom.enrich.base.EnrichmentResult.held_bases`, folded with
     the model file's by the rule of every route: none the base document
     drew, :mod:`pitloom.enrich._readme_base_models`), with the lines those
-    statements call for (and what it cannot add of the base models the
-    base document drew,
-    :func:`~pitloom.assemble.spdx3._ai_base_model_stated.say_related_held`),
+    statements call for, each relationship to a base model the base
+    document drew whose relation the run learned, restated
+    (:func:`~pitloom.assemble.spdx3._ai_base_model_amend.restated_lineage`),
     and the models a Model Provenance Kit run found
     its weights to match; from the package *ai_package_spdx_id* of the base
     document, named as *model* is."""
@@ -160,9 +159,8 @@ def fragment_lineage(
             ai_package_spdx_id, own_key, model, ctx, run_from=held
         )
     )
-    say_related_held(
-        model, next((r.related_held for r in enrichment_results if r.related_held), ())
-    )
+    learned = next((r.related_held for r in enrichment_results if r.related_held), {})
+    related += restated_lineage(ai_package_spdx_id, model, held, learned, ctx)
     related += add_weight_matches(
         ai_package_spdx_id, own_key, model, ctx, escapes=escapes
     )

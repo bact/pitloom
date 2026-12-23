@@ -24,6 +24,7 @@ import pytest
 
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_model_caller import mark_read
 from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.base_models import CARD_NO_BASE_DRAWN_NOTE, CARD_STATES_NO_BASE_NOTE
 from pitloom.core.claim.entry import entry_claims
@@ -244,7 +245,8 @@ def test_a_relation_read_twice_is_stated_once(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("card", "note"),
     [
-        ("base_model: org/a\nbase_model_relation: distilled\n", None),
+        ("base_model: org/a\nbase_model_relation: ' '\n", None),
+        ("base_model: org/a\nbase_model_relation: N/A\n", None),
         ("base_model: org/a\nbase_model_relation: [quantized]\n", None),
         (
             "base_model: []\nbase_model_relation: quantized\n",
@@ -252,12 +254,12 @@ def test_a_relation_read_twice_is_stated_once(tmp_path: Path) -> None:
         ),
         ("base_model_relation: quantized\n", CARD_NO_BASE_DRAWN_NOTE),
     ],
-    ids=["not-a-hub-word", "not-text", "no-base", "bases-absent"],
+    ids=["blank", "placeholder", "not-text", "no-base", "bases-absent"],
 )
-def test_no_relation_without_a_hub_word_and_a_card_base(
+def test_no_relation_without_a_word_and_a_card_base(
     tmp_path: Path, card: str, note: str | None
 ) -> None:
-    """No edge; a Hub word with no base model is recorded, with its
+    """No edge; a word with no base model is recorded, with its
     *note*."""
     model = AiModelMetadata(name="m")
     fields = _enrich(tmp_path, card, model)
@@ -271,14 +273,22 @@ def test_no_relation_without_a_hub_word_and_a_card_base(
 def test_a_held_entry_in_another_form_is_its_own_candidate(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """A library caller's own text is no claims: each of its base models
-    is a candidate with that text as its source."""
+    """A library caller's own text is the ``Note`` of its claim: each of
+    its base models is a candidate of the SBOM author's."""
     model = AiModelMetadata(
         name="m", base_models=["org/x"], provenance={"base_model": "my notes"}
     )
     _enrich(tmp_path, "base_model: org/a\n", model)
-    assert _candidates(model)[0] == ("org/x", "my notes")
-    assert len(_warned(caplog)) == 1
+    candidates = list(conflict_candidates(model.base_model_conflicts))
+    first, second = candidates[0], candidates[-1]
+    assert len(candidates) == 2
+    assert (first["value"], first["role"]) == ("org/x", "sbomAuthorSupplied")
+    assert first["source"].endswith(
+        "Kind: caller | Asserter: sbom-author | Basis: declared | Note: my notes"
+    )
+    assert (second["value"], second["role"]) == ("org/a", "declared")
+    (line,) = _warned(caplog)
+    assert ": model card and library caller differ on 2 base model(s)" in line
 
 
 @pytest.mark.parametrize(
@@ -303,3 +313,15 @@ def test_a_local_path_and_the_entry_written_from_it_do_not_differ(
     codes = [getattr(r, "pitloom_code", None) for r in caplog.records]
     assert (_CODE in codes) is differ
     assert bool(model.base_model_conflicts) is differ
+
+
+def test_an_entry_with_no_claim_of_each_is_one_source(tmp_path: Path) -> None:
+    """Base models held as read under an entry that is no claim are
+    candidates of that entry."""
+    model = AiModelMetadata(name="m", base_models=["o/a"])
+    model.provenance["base_model"] = "by hand"
+    mark_read(model)
+    (tmp_path / "README.md").write_bytes(b"---\nbase_model: o/b\n---\n")
+    ReadmeEnricher().enrich(model, model_dir=tmp_path)
+    first, *_ = conflict_candidates(model.base_model_conflicts)
+    assert (first["value"], first["source"]) == ("o/a", "by hand")

@@ -32,11 +32,11 @@ but does not write, marked so:
 | `reader-not-run` | `model_reader` | A model reader that did not run, `model_reader` being `safe-only`: a [source outcome](metadata-provenance-source-outcomes.md). |
 | `over-hub-timeout`, `over-hub-fetch-limit` | `hub_timeout`, `hub_fetch_limit` | A Hugging Face Hub request or file past the route's fixed limits: a [source outcome](metadata-provenance-source-outcomes.md). |
 | `access-denied` | -- | The Hugging Face Hub's API, or the host of a dependency's authors file, refused the request (HTTP 401 or 403): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. |
-| `address-refused` | -- | A Hugging Face Hub file whose download address was refused (a redirect to a host not allowed): a [source outcome](metadata-provenance-source-outcomes.md) `refused`. |
+| `address-refused` | -- | A Hugging Face Hub file whose download address was refused (a redirect to a host not allowed), or a dependency's authors file whose address redirects away from the file (`[url-unsafe]`): a [source outcome](metadata-provenance-source-outcomes.md) `refused`. |
 | `entry-unsupported` | -- | An entry of a lock or pin file that Pitloom does not support (a directory, path, VCS or URL source, a version per marker), the package in its `Note`: a [source outcome](metadata-provenance-source-outcomes.md) `partial`. |
 | `file-unreadable`, `dir-unlistable` | -- | The system refused to read the file, or to list the directory. |
-| `download-network-failed` | -- | A request that failed: a Hugging Face Hub file or API request (the code of the `WARNING:` that said why), or a dependency's authors file (an HTTP status other than 401, 403 or 404, a connection that failed, or an answer shorter than the length it declared; no line): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. |
-| `download-timeout` | -- | A dependency's authors file whose request waited over 5 seconds at one step (connecting or reading): a [source outcome](metadata-provenance-source-outcomes.md) `failed` (no line). |
+| `download-network-failed` | -- | A request that failed: a Hugging Face Hub file or API request (the code of the `WARNING:` that said why), or a dependency's authors file (an HTTP status other than 401, 403, 404 or 410, a connection that failed, an answer shorter than the length it declared, or an HTML page in place of the file; the `WARNING:` that said why): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. |
+| `download-timeout` | -- | A dependency's authors file not read whole within 10 seconds (the code of its `WARNING:`): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. |
 | `lfs-pointer` | -- | The code of the `WARNING:` that would say why. Registered; not written by this version. |
 
 A reason over a setting's limit is `over-` and the setting's name, and the

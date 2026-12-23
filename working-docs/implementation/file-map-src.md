@@ -23,7 +23,9 @@ pitloom/
 │       │   ├── spdx3/  # SPDX 3 specific (future: spdx23, cyclonedx)
 │       │   │   ├── _agents.py  # The one generic Agent per name (originators, supplier, dataset creators)
 │       │   │   ├── _ai_base_model.py  # Base-model stub and descendantOf lineage
+│       │   │   ├── _ai_base_model_identity.py  # Which base model an ai_AIPackage is, read from what it carries
 │       │   │   ├── _ai_batches.py  # AI models of a project document in two batches: read, then formats with no reader
+│       │   │   ├── _ai_lineage_ids.py  # Id prefixes of base-model stubs and lineage relationships
 │       │   │   ├── _ai_member_files.py  # Member files of an AI model: File elements and contains / hasMetadata edges
 │       │   │   ├── _ai_originators.py  # Model originators and supplier as Agents
 │       │   │   ├── _ai_package.py  # AIPackage creation and optional field mapping
@@ -37,8 +39,10 @@ pitloom/
 │       │   │   ├── _document_files.py  # File-element assembly
 │       │   │   ├── _document_lfs.py  # One WARNING per kind of Git LFS pointer in a document
 │       │   │   ├── _document_locked_deps.py  # Locked-dependency dedup, conflicts, exact-version pins
+│       │   │   ├── _document_enrichment.py  # Enrichment fragment of a model
 │       │   │   ├── _document_main_package.py # Creation objects and the main package of a project SBOM
 │       │   │   ├── _document_model.py  # Single-AI-model assembly
+│       │   │   ├── _fragments_base_stubs.py  # An enrichment fragment's base models joined to those of the documents that hold the model
 │       │   │   ├── _fragments_envelope.py  # SpdxDocument envelope of a merge output
 │       │   │   ├── _fragments_equal.py  # Two JSON texts that say the same, in any spelling
 │       │   │   ├── _fragments_evidence.py # A not_measured provenance entry that a merge made untrue
@@ -50,6 +54,7 @@ pitloom/
 │       │   │   ├── _fragments_props.py  # Property compare and merge helpers
 │       │   │   ├── _fragments_read.py  # Read one SPDX 3 JSON-LD fragment file into an object set
 │       │   │   ├── _fragments_refs.py  # Referential-integrity check of a merged graph
+│       │   │   ├── _fragments_same_name.py  # Lineage of an enrichment of one of several models of a name, left out
 │       │   │   ├── _fragments_unify.py  # Fragment entity unification and deduplication
 │       │   │   ├── _license_elements.py  # The one place a licence value becomes a licence element
 │       │   │   ├── _licensing_profiles.py  # Licensing profiles a graph needs in profileConformance

@@ -7,7 +7,8 @@
 
 :func:`statement_claims` turns one licence statement read alone
 (:class:`~pitloom.extract._license_statement.LicenseStatement`) into the
-``originator`` claim of the licence it declares, or, when it declares
+``originator`` claim of the licence it declares (or of the family of
+licences it names, ``BSD License``), or, when it declares
 none, a source outcome ``inconclusive`` (read, no claim) with its reason.
 A read value carries the steps LicenseID took from what was written, from
 the reading the statement holds (no second lookup).
@@ -51,6 +52,7 @@ from pitloom.core.project import project_relative_or_fallback
 from pitloom.extract import _license_statement as typed
 from pitloom.extract._license_change import value_change
 from pitloom.extract._license_notice import is_licence_file_name
+from pitloom.extract._license_relation import statement_family
 from pitloom.extract._licenseid_tool import licenseid_tool
 
 
@@ -176,18 +178,19 @@ def statement_claims(
     element: str | None = None,
 ) -> ClaimRecords:
     """The records of *statement*, about *element*: the ``originator``
-    claim of the licence it declares, or the outcome ``inconclusive`` with
-    its reason when it declares none. *source* is where it was read
-    (:func:`statement_source` when ``None``: a value's kind is then
-    reported missing); *tool* the one ``Tool`` of its match and change
-    steps (when ``None``: :func:`licenseid_tool` for a match, the
-    resolver's own for a change)."""
+    claim of the licence it declares, or of the family it names
+    (:func:`~pitloom.extract._license_relation.statement_family`), or the
+    outcome ``inconclusive`` with its reason when it does neither.
+    *source* is where it was read (:func:`statement_source` when ``None``:
+    a value's kind is then reported missing); *tool* the one ``Tool`` of
+    its match and change steps (when ``None``: :func:`licenseid_tool` for
+    a match, the resolver's own for a change)."""
     unmapped: tuple[Unmapped, ...] = ()
     if source is None:
         source = statement_source(statement)
         if source.kind is None:
             unmapped = (Unmapped("source-kind", statement.label, statement.label),)
-    expression = statement.expression
+    expression = statement.expression or statement_family(statement)
     if expression is not None:
         claim = statement_facets(
             statement, source, expression, tool or licenseid_tool()

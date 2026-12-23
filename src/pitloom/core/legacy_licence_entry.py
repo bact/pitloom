@@ -45,7 +45,7 @@ RESOLUTION_METHOD: Final = "licenseid_resolution"
 def legacy_tool_text(tool: str) -> str:
     """*tool*, a claim's ``Tool`` in the space form
     (:func:`pitloom.core.installed_tool.versioned_tool`:
-    ``licenseid 0.10.1``), as today's licence entry writes it:
+    ``licenseid 0.10.4``), as today's licence entry writes it:
     ``<name>==<version>``, split at the first space; a tool with no
     version (no space) as it is."""
     name, space, found = tool.partition(" ")

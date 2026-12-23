@@ -26,6 +26,7 @@ import pytest
 
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
 from pitloom.enrich.provenance_kit import (
+    MATCH_FIELD,
     ProvenanceKitEnricher,
     _kit_loaded,
     _runner,
@@ -274,7 +275,7 @@ def test_a_folder_with_both_files_is_scanned_and_kept_only_as_loaded(
     ProvenanceKitEnricher(runner).enrich(model, model_dir=_both(tmp_path / "ft"))
     runs = [r["argv"][0] for r in kit_record(kit_dir)]
     assert runs == (["scan", "compare"] if kept else ["scan"])
-    assert bool(model.provenance) == kept and not model.source_outcome
+    assert (MATCH_FIELD in model.provenance) == kept and not model.source_outcome
     said = [m for m in caplog.messages if "not compared with declared base" in m]
     assert len(said) == (0 if kept else 1)
     lines = [

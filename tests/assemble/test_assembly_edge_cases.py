@@ -13,6 +13,7 @@ See also:
 
 from __future__ import annotations
 
+import http.client
 import tempfile
 from datetime import datetime, timezone
 from importlib.metadata import PackageNotFoundError
@@ -21,7 +22,7 @@ from unittest.mock import MagicMock, patch
 from urllib.error import URLError
 
 import pytest
-from packaging.requirements import InvalidRequirement
+from packaging.requirements import InvalidRequirement, Requirement
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._deps_authors_file import (
@@ -58,6 +59,7 @@ from pitloom.core.model_usage import ModelUsage, UsageAccess
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract._file_headers import guess_content_type
 from pitloom.extract.dependency_authors import dependency_author_pairs
+from tests._fake_opener import fake_opener
 
 
 def _make_ci() -> spdx3.CreationInfo:
@@ -75,32 +77,29 @@ def test_provenance_encoder_protocol_raises_not_implemented() -> None:
 
 
 def test_parse_dep_name_invalid_requirement_fallbacks() -> None:
-    """_parse_dep_name falls back to operator split or strip on InvalidRequirement."""
-    with patch(
-        "pitloom.assemble.spdx3.deps_installed.Requirement",
-        side_effect=InvalidRequirement("invalid syntax"),
+    """_parse_dep_name falls back to the leading name, or strip, on a string
+    that is no PEP 508 requirement."""
+    for dep, name in (
+        ("pkg-name>=1.0.0; no_such_marker", "pkg-name"),
+        ("  no simple name  ", "no simple name"),
     ):
-        assert _parse_dep_name("pkg-name>=1.0.0") == "pkg-name"
-        assert _parse_dep_name("  simple-name  ") == "simple-name"
+        with pytest.raises(InvalidRequirement):
+            Requirement(dep)
+        assert _parse_dep_name(dep) == name
 
 
 def test_resolve_version_invalid_requirement_fallbacks() -> None:
     """_resolve_version returns version after == or unknown on invalid requirement."""
+    pinned, ranged = (f"mypkg {spec}; no_such_marker" for spec in ("== 2.3.4", ">= 1"))
+    for dep in (pinned, ranged):
+        with pytest.raises(InvalidRequirement):
+            Requirement(dep)
     with patch(
         "pitloom.assemble.spdx3.deps_installed.get_package_version",
         side_effect=PackageNotFoundError("not found"),
     ):
-        with patch(
-            "pitloom.assemble.spdx3.deps_installed.Requirement",
-            side_effect=InvalidRequirement("syntax error"),
-        ):
-            ver1, src1 = _resolve_version("mypkg", "mypkg == 2.3.4")
-            assert ver1 == "2.3.4"
-            assert src1 == "pin"
-
-            ver2, src2 = _resolve_version("mypkg", "mypkg >= 1.0")
-            assert ver2 == "unknown"
-            assert src2 is None
+        assert _resolve_version("mypkg", pinned) == ("2.3.4", "pin")
+        assert _resolve_version("mypkg", ranged) == ("unknown", None)
 
 
 def test_enrich_from_installed_unknown_version_skips_purl() -> None:
@@ -293,6 +292,58 @@ def test_deps_pypi_fetch_release_info_mocked() -> None:
         assert _fetch_pypi_release_info("badpkg", None) is None
 
 
+def test_resolve_remote_authors_file_locator_only(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An unknown host, a failed fetch and an ssh:// repository: a locator
+    and no text."""
+    # _resolve_remote_authors_file with an unrecognised host: no known
+    # blob/raw URL scheme, so it returns the bare repo URL with no fetch.
+    loc, ctype, text, *_ = resolve_remote_authors_file(
+        "https://bitbucket.org/foo/bar",
+        "AUTHORS",
+        offline=False,
+        content_type_detector="auto",
+    )
+    assert loc == "https://bitbucket.org/foo/bar"
+    assert ctype is None
+    assert text is None
+
+    # A text that makes no URL: as it is, nothing raised.
+    assert resolve_remote_authors_file(
+        "https://[/foo/bar", "AUTHORS", offline=False, content_type_detector="auto"
+    ) == AuthorsFile("https://[/foo/bar", None, None)
+
+    # _resolve_remote_authors_file falls back to a locator-only result when
+    # the raw-content fetch fails, without making a real network call.
+    def fail(_url: str) -> http.client.HTTPResponse:
+        raise URLError("simulated network failure")
+
+    opener = fake_opener(monkeypatch, fail)
+    loc2, _, text2, *_ = resolve_remote_authors_file(
+        "https://github.com/foo/bar",
+        "AUTHORS",
+        offline=False,
+        content_type_detector="auto",
+    )
+    assert opener.urls == ["https://raw.githubusercontent.com/foo/bar/HEAD/AUTHORS"]
+    assert loc2 == "https://github.com/foo/bar/blob/HEAD/AUTHORS"
+    assert text2 is None
+
+    # A GitLab repository of another scheme (ssh://) has a locator but its
+    # raw URL is not http(s): not fetched, no error raised to be swallowed.
+    loc3, ctype3, text3, *_ = resolve_remote_authors_file(
+        "ssh://gitlab.com/foo/bar.git",
+        "AUTHORS.md",
+        offline=False,
+        content_type_detector="auto",
+    )
+    assert len(opener.urls) == 1
+    assert loc3 == "ssh://gitlab.com/foo/bar/-/blob/HEAD/AUTHORS.md"
+    assert ctype3 == guess_content_type(b"", "AUTHORS.md", method="extension")[0]
+    assert text3 is None
+
+
 def test_deps_originator_edge_branches() -> None:
     """dependency_author_pairs, _parse_project_urls, remote authors edge branches."""
     assert not dependency_author_pairs("p", "", "  ")
@@ -311,46 +362,6 @@ def test_deps_originator_edge_branches() -> None:
     mock_pkg.get_all.return_value = ["no_comma_here", "Home, https://example.com"]
     urls = _parse_project_urls(mock_pkg)
     assert urls == {"home": "https://example.com"}
-
-    # _resolve_remote_authors_file with an unrecognised host: no known
-    # blob/raw URL scheme, so it returns the bare repo URL with no fetch.
-    loc, ctype, text, *_ = resolve_remote_authors_file(
-        "https://bitbucket.org/foo/bar",
-        "AUTHORS",
-        offline=False,
-        content_type_detector="auto",
-    )
-    assert loc == "https://bitbucket.org/foo/bar"
-    assert ctype is None
-    assert text is None
-
-    # _resolve_remote_authors_file falls back to a locator-only result when
-    # the raw-content fetch fails, without making a real network call.
-    with patch(
-        "urllib.request.urlopen", side_effect=URLError("simulated network failure")
-    ):
-        loc2, _, text2, *_ = resolve_remote_authors_file(
-            "https://github.com/foo/bar",
-            "AUTHORS",
-            offline=False,
-            content_type_detector="auto",
-        )
-    assert loc2 == "https://github.com/foo/bar/blob/HEAD/AUTHORS"
-    assert text2 is None
-
-    # A GitLab repository of another scheme (ssh://) has a locator but its
-    # raw URL is not http(s): not fetched, no error raised to be swallowed.
-    with patch("urllib.request.urlopen") as urlopen:
-        loc3, ctype3, text3, *_ = resolve_remote_authors_file(
-            "ssh://gitlab.com/foo/bar.git",
-            "AUTHORS.md",
-            offline=False,
-            content_type_detector="auto",
-        )
-    urlopen.assert_not_called()
-    assert loc3 == "ssh://gitlab.com/foo/bar/-/blob/HEAD/AUTHORS.md"
-    assert ctype3 == guess_content_type(b"", "AUTHORS.md", method="extension")[0]
-    assert text3 is None
 
     # get_or_create_originator_agent with remote authors contentType
     exporter = Spdx3JsonExporter()

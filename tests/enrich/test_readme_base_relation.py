@@ -20,18 +20,22 @@ and a fragment) and :mod:`tests.core.test_dataset_roles`.
 
 from __future__ import annotations
 
+import dataclasses
 from pathlib import Path
 
 import pytest
 
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_model_caller import mark_read, settle_caller_bases
 from pitloom.core.base_models import (
     CARD_NO_BASE_DRAWN_NOTE,
     CARD_NO_BASE_RELATION_NOTE,
     CARD_STATES_NO_BASE_NOTE,
     CARD_UNAPPLIED_RELATION_NOTE,
 )
+from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.model_name_cap import cap_model_name
 from pitloom.enrich.readme import ReadmeEnricher
 from tests.core._dataset_roles_support import (
     CARD_FT,
@@ -60,9 +64,9 @@ _STATES_NONE = _noted(CARD_STATES_NO_BASE_NOTE)
 
 def _enrich(
     tmp_path: Path, card: str, model: AiModelMetadata
-) -> tuple[AiModelMetadata, tuple[int, ...]]:
-    """Enrich *model* from *card*: the model, and the model file's
-    statements the run states the card's relation of; the relation's
+) -> tuple[AiModelMetadata, dict[int, str]]:
+    """Enrich *model* from *card*: the model, and the relation the run
+    states of each statement of the model file; the relation's
     enrichment field is there exactly when the run records its claim."""
     (tmp_path / "README.md").write_text(f"---\n{card}---\n\n# m\n", encoding="utf-8")
     result = ReadmeEnricher().enrich(model, model_dir=tmp_path)
@@ -90,30 +94,30 @@ def _role(model: AiModelMetadata) -> tuple[str, object]:
             {0: ("finetune",)},
             _CLAIM,
             ("finetunedOn", _ROLE),
-            (),
+            {0: "finetune"},
         ),
-        (["o/x"], "", {0: ("finetune",)}, _NOTED, _NOTED_ROLE, (0,)),
+        (["o/x"], "", {0: ("finetune",)}, _NOTED, _NOTED_ROLE, {0: "finetune"}),
         (
             ["o/x", "o/y"],
             "",
             {0: ("finetune",), 1: ("finetune",)},
             _NOTED,
             _NOTED_ROLE,
-            (0, 1),
+            {0: "finetune", 1: "finetune"},
         ),
-        (["o/x"], "base_model: []\n", {}, *_STATES_NONE, ()),
-        (None, "base_model: []\n", {}, *_STATES_NONE, ()),
-        (None, "", {}, *_UNDRAWN, ()),
-        (["m", " "], "", {}, *_UNDRAWN, ()),
+        (["o/x"], "base_model: []\n", {}, *_STATES_NONE, {}),
+        (None, "base_model: []\n", {}, *_STATES_NONE, {}),
+        (None, "", {}, *_UNDRAWN, {}),
+        (["m", " "], "", {}, *_UNDRAWN, {}),
         (
             ["o/x"],
             "base_model: M\n",
             {0: ("finetune",)},
             _NOTED,
             _NOTED_ROLE,
-            (0,),
+            {0: "finetune"},
         ),
-        (None, "base_model: [m, ' ']\n", {}, *_UNDRAWN, ()),
+        (None, "base_model: [m, ' ']\n", {}, *_UNDRAWN, {}),
     ],
     ids=[
         "card-names-one-of-two",
@@ -135,11 +139,11 @@ def test_the_card_s_relation_is_of_its_bases_else_the_file_s(
     related: dict[int, tuple[str, ...]],
     claim: str | None,
     role: tuple[str, object],
-    held: tuple[int, ...],
+    held: dict[int, str],
 ) -> None:
     """*related*: the relations stated of each statement; *claim*: the
-    relation's claim; *held*: the model file's statements the run states
-    the relation of (a fragment says it cannot)."""
+    relation's claim; *held*: what the run states of the model
+    file's statements (a fragment restates it)."""
     model, related_held = _enrich(
         tmp_path, card + _FT, AiModelMetadata(name="m", base_models=bases)
     )
@@ -158,7 +162,7 @@ def test_a_relation_the_model_states_of_a_base_stands(tmp_path: Path) -> None:
     model.provenance["base_model_relation"] = claims_entry(OTHER_KIND)
     _, held = _enrich(tmp_path, _FT, model)
     assert model.base_model_relations_at == {0: ("converted",), 1: ("finetune",)}
-    assert held == (1,)
+    assert held == {1: "finetune"}
     assert str(model.provenance["base_model_relation"]).splitlines()[1] == _NOTED
     assert _role(model) == _NOTED_ROLE
 
@@ -202,3 +206,65 @@ def test_a_library_caller_s_one_relation_stands(
     stated = str(model.provenance["base_model_relation"])
     assert stated.endswith(f" | Note: {CARD_UNAPPLIED_RELATION_NOTE}")
     assert _role(model) == role
+
+
+@pytest.mark.parametrize(
+    ("word", "stated", "change"),
+    [
+        (" FineTune", "finetune", " | Change: form"),
+        ("x" * 2000, cap_model_name("x" * 2000), " | Change: cut"),
+        ("distill", "distill", ""),
+    ],
+    ids=["another-case", "cut", "as-written"],
+)
+def test_a_changed_word_says_how(
+    tmp_path: Path, word: str, stated: str, change: str
+) -> None:
+    model = AiModelMetadata(name="m")
+    _enrich(tmp_path, f'base_model: o/b\nbase_model_relation: "{word}"\n', model)
+    assert model.base_model_relations_at == {0: (stated,)}
+    claim = str(model.provenance["base_model_relation"])
+    assert claim == _CLAIM + change
+
+
+def test_the_caller_s_word_in_another_case_is_the_card_s(tmp_path: Path) -> None:
+    model = AiModelMetadata(name="m", base_models=["o/b"])
+    model.base_model_relations_at = {0: ("FineTune",)}
+    _, held = _enrich(tmp_path, "base_model: o/b\n" + _FT, model)
+    assert model.base_model_relations_at == {0: ("FineTune",)} and not held
+
+
+def test_a_caller_after_the_card_differs_from_both(tmp_path: Path) -> None:
+    """What the run leaves is marked as read, so a later list is a
+    caller's: one record, each candidate once, and the claim of the
+    relation of the card's dropped base model gone."""
+    file_claim = dataclasses.replace(OTHER_KIND, field="base_model")
+    model = AiModelMetadata(name="m", base_models=["o/file"])
+    model.provenance["base_model"] = claims_entry(file_claim)
+    mark_read(model)
+    _enrich(tmp_path, "base_model: o/card\n" + _FT, model)
+    assert model.base_model_conflicts
+    model.base_models = ["o/mine", "o/file"]
+    settle_caller_bases(model)
+    assert len(model.base_model_conflicts) == 1
+    values = [c["value"] for c in conflict_candidates(model.base_model_conflicts)]
+    assert values == ["o/mine", "o/file", "o/card"]
+    assert "base_model_relation" not in model.provenance
+
+
+@pytest.mark.parametrize("value", ["[finetune]", "5", "true", "{a: 1}"])
+def test_a_relation_that_is_no_text_is_said_once(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, value: str
+) -> None:
+    card = f"base_model: o/b\nbase_model_relation: {value}\n"
+    for name in ("m", "m2"):
+        model = AiModelMetadata(name=name)
+        _enrich(tmp_path, card, model)
+        assert model.base_models == ["o/b"] and not model.base_model_relations_at
+    (line,) = [
+        r.getMessage()
+        for r in caplog.records
+        if getattr(r, "pitloom_code", "") == "card-malformed"
+    ]
+    assert line.startswith("FILE=")
+    assert "model card base_model_relation is not a text; no relation" in line
