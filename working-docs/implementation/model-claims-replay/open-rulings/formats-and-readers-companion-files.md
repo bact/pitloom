@@ -42,7 +42,7 @@ Keep only the tokenizer's class and vocabulary size?
   in the sense of #795. A local read must share that rule.)
 
 Ruling: C, the class, the vocabulary size and the stated maximum length, with
-the Hub route's "no limit" rule (owner, 2026-12-23). Built (#000).
+the Hub route's "no limit" rule (owner, 2026-12-23). Built (#809).
 
 ### R-38 A file over a limit is refused
 
@@ -94,7 +94,7 @@ nothing from the folder, while a model with no reader does?
 
 Ruling: C, fill for a gated read and a missing library (the file is sound);
 a failed or refused read takes nothing of the folder (owner, 2026-12-23). Built
-(#000).
+(#809).
 
 ### R-41 Container of a model named on its own
 
@@ -223,7 +223,7 @@ Is a blank hyperparameter string kept as stated, while a blank name is no name?
   2026-12-21 says empty is absent.)
 
 Ruling: B, a blank value is absent: no entry, no line (owner, 2026-12-23). Built
-(#000).
+(#809).
 
 ### R-48 Wheel and sdist members
 

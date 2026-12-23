@@ -61,7 +61,7 @@ reach, less the files a folder's config does not describe
 | five `generation_config.json` keys | `ai_hyperparameter` `generation.*` | kept, one claim each |
 | `tokenizer_class` (`tokenizer_config.json`) | `ai_hyperparameter` `tokenizer.class` | kept as the property `tokenizer_class`, claim |
 | number of `model.vocab` entries (`tokenizer.json`) | `ai_hyperparameter` `tokenizer.vocab_size` | kept as the property `tokenizer_vocabulary_size`, claim `derived` / `element-count` / `measured` |
-| `model_max_length` (`tokenizer_config.json`) | `ai_hyperparameter` `tokenizer.*` | kept as the property `tokenizer_max_length`, claim (R-37, #000); no entry from 10^20 up |
+| `model_max_length` (`tokenizer_config.json`) | `ai_hyperparameter` `tokenizer.*` | kept as the property `tokenizer_max_length`, claim (R-37, #809); no entry from 10^20 up |
 | `bos_token`, `eos_token`, `unk_token`, `pad_token` (`tokenizer_config.json`) | `ai_hyperparameter` `tokenizer.*` | **not written** (the ruling keeps the tokenizer's class and vocabulary size) |
 | tokenizer algorithm (`model.type`), `pre_tokenizer.type`, number of merges | `ai_hyperparameter` `tokenizer.*` | **not written** |
 | number of added tokens; number of special ones | `ai_hyperparameter` `tokenizer.added_token_count`, `special_token_count` | **not written** (the count of special entries by the owner's ruling; the added count with it) |
@@ -309,7 +309,7 @@ statement, and so would a trainer's `optimizer.pt`.
 - **A model whose own read gave nothing** takes the folder's facts, and
   lists its files, when its source outcome leaves the file sound
   (`no-reader`, `reader-not-run`, `tool-missing`:
-  `_model_sidecar_facts.SOUND_UNREAD`; R-40, #000), as a model with no
+  `_model_sidecar_facts.SOUND_UNREAD`; R-40, #809), as a model with no
   reader always did. One that failed or was refused over a limit takes
   nothing.
 
@@ -368,7 +368,7 @@ model](open-rulings/formats-and-readers-companion-files.md)); R-86, R-88 to R-89
   file being a primary), or only the folder's primary taking the facts;
   the trainer's files as a pattern (`optimizer*.pt`, `scheduler*.pt`)
   rather than names, which would also catch a renamed model file.
-- **A model whose own read gave nothing.** Ruled (R-40, built by #000):
+- **A model whose own read gave nothing.** Ruled (R-40, built by #809):
   filled for a gated read and a missing library, not for a failed or
   refused read.
 - **A folder's on-disk name in `Container` for a model named on its
@@ -421,7 +421,7 @@ model](open-rulings/formats-and-readers-companion-files.md)); R-86, R-88 to R-89
 - **The entries of the files share the model's per-field limits** and
   its `partial` outcome: a hyperparameter cut there is said in the
   model's own `over-cap` line. *Alternative*: an outcome on the file.
-- **A blank hyperparameter string.** Ruled (R-47, built by #000): absent,
+- **A blank hyperparameter string.** Ruled (R-47, built by #809): absent,
   as a blank name is, on both routes. A non-empty list of scalars is a
   stated value on both; an empty list, a list holding anything else and an
   object are not.
@@ -439,7 +439,7 @@ model](open-rulings/formats-and-readers-companion-files.md)); R-86, R-88 to R-89
   source outcome `unavailable` / `lfs-pointer` (registered, not written).
 - **`contains` for a config file.** SPDX 3.0.1 has `hasMetadata`, whose
   meaning fits `config.json` and not a vocabulary; one relationship type
-  for all nine files was kept (FG-34); since R-86 (#000) `config.json` and
+  for all nine files was kept (FG-34); since R-86 (#809) `config.json` and
   `generation_config.json` have a `hasMetadata` beside it.
 - **The limits on `tokenizer.json`** (64 MiB, the old stack's, and
   16,777,216 tokens walked, set in the third review) are not ruled; its
