@@ -219,6 +219,7 @@ def test_a_value_masked_beside_one_that_stands_is_said_as_written(
     [
         ({"spdxId": "https://f.example/p?code=***-1&session=S"}, [_WEAK]),
         ({"spdxId": "https://f.example/p?code=***-1"}, []),
+        ({"spdxId": "https://f.example/p?code%3D%2A%2A%2A"}, [_WEAK]),
         ({"software_homePage": "https://h/?%3D_key=***"}, [_INFO]),
         ({"comment": f"Built from {_URL} by hand"}, [_WEAK]),
         ({"name": f"{_URL}&a=1 ", "software_homePage": f"{_URL}&a=1"}, [_INFO]),

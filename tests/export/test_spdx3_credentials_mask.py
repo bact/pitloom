@@ -467,14 +467,6 @@ def test_6_each_string_field_is_of_one_kind() -> None:
     assert passed_on == _PASSED_ON
 
 
-def test_an_id_with_an_encoded_mask_is_said_as_written(
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    """An encoded ``***`` in a merged id is written as it is, not masked."""
-    graph = [{"type": "software_File", "spdxId": "https://h/x?code%3D%2A%2A%2A"}]
-    assert [code for code, _ in _lines(graph, caplog)] == [_WEAK]
-
-
 def test_the_exporter_masks_before_a_description_quotes_a_name() -> None:
     exporter = Spdx3JsonExporter()
     info = spdx_model.CreationInfo(
