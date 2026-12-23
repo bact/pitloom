@@ -141,7 +141,7 @@ entries come first; fixed entries stay in the last section for history.
   file's licence (S, upstream).** What is left of "a G2 conflict where a
   generic licence name narrows": a name of a family (`BSD License`, `Apache
   Software License`) beside a licence of it is no conflict since the
-  adoption of LicenseID 0.10.4 (#000,
+  adoption of LicenseID 0.10.4 (#819,
   [licence-families-built.md](../../implementation/licenseid/licence-families-built.md)).
   Open: a short `License` header (`BSD`, `Expat license`, `PSFL`) that hides
   the classifier naming the family; a family's

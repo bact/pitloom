@@ -140,7 +140,7 @@ def _public(module: object) -> set[str]:
 
 def test_the_two_modules_define_each_name_once() -> None:
     """A name of the second module seen in the first is the same object,
-    imported for ``PROVISIONAL`` and ``VOCABULARIES``, never a second
+    imported for ``VOCABULARIES``, never a second
     definition; and the second module holds its four vocabularies whole."""
     shared = _public(_vocab) & _public(_vocab_outcome)
     assert {"REASONS", "OUTCOMES", "NO_CLAIM_REASONS"} <= shared

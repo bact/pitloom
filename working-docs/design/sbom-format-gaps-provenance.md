@@ -159,7 +159,8 @@ ledger's.
 - Fact to record: why a field has no value or no source (a file over a
   size cap, a library missing, a file outside the project, a host
   refused), and the class of that reason (`fault`, `limit`, `policy`,
-  `denied`, `reference`, `not-able`; names provisional)
+  `denied`, `reference`, `unable`; names ruled, `unable` still spelt
+  `not-able` in the code)
 - Pitloom today: the reason is recorded in the claim and source-outcome
   records of an Annotation; the class is ruled to be written beside it
   (owner, 2026-12-09, Q12 of step 9), not built

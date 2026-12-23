@@ -8,7 +8,7 @@ SPDX-License-Identifier: CC0-1.0
 
 # LicenseID 0.10.2: what it answers, what Pitloom has not adopted
 
-Status: the licence families are built (2026-12-23, #000,
+Status: the licence families are built (2026-12-23, #819,
 [licence-families-built.md](../implementation/licenseid/licence-families-built.md)),
 with the requirement `licenseid>=0.10.4,<0.11`; the exception texts are not.
 Measured 2026-12-11 with 0.10.1 and 0.10.2: no public name is
