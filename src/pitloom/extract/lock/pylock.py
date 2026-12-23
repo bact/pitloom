@@ -35,6 +35,7 @@ from packaging.markers import InvalidMarker
 from packaging.utils import canonicalize_name
 
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.marker_tree import evaluate_marker_tree
 from pitloom.core.pep508 import parse_marker
 from pitloom.extract.lock.common import (
     find_first_present_key,
@@ -77,7 +78,8 @@ _NON_REGISTRY_SOURCE_KEYS = ("vcs", "directory", "archive")
 #: :func:`_group_marker_excludes`). Every other PEP 508 marker variable
 #: (``python_version``, ``sys_platform``, etc.) is deliberately left
 #: unevaluated, the same "no marker evaluation" limitation this format
-#: shares with every sibling lock format -- evaluating those against
+#: shares with every sibling lock format (a declared pin's marker is
+#: evaluated: :mod:`pitloom.core.marker_here`) -- evaluating those against
 #: Pitloom's own running interpreter/platform would make the SBOM's
 #: contents depend on which machine generated it, violating this repo's
 #: determinism requirement.
@@ -292,53 +294,6 @@ def _evaluate_group_leaf(
     return member if op in ("==", "in") else not member
 
 
-def _all3(values: list[bool | None]) -> bool | None:
-    """3-valued ``all()``: ``False`` if any value is ``False``, else
-    ``None`` if any value is ``None``, else ``True``."""
-    if any(v is False for v in values):
-        return False
-    return None if any(v is None for v in values) else True
-
-
-def _any3(values: list[bool | None]) -> bool | None:
-    """3-valued ``any()``: ``True`` if any value is ``True``, else
-    ``None`` if any value is ``None``, else ``False``."""
-    if any(v is True for v in values):
-        return True
-    return None if any(v is None for v in values) else False
-
-
-def _evaluate_group_node(
-    node: Any, environment: dict[str, frozenset[str]]
-) -> bool | None:
-    """Recursively evaluate one node of a parsed
-    ``packaging.markers.Marker``'s tree (a leaf tuple, or a list of
-    nodes interleaved with ``"and"``/``"or"`` operator strings) using
-    3-valued group/extras-only logic -- see :func:`_group_marker_excludes`.
-
-    PEP 508 gives ``and`` higher precedence than ``or``, but
-    ``Marker()._markers`` doesn't nest same-precedence-level terms to
-    reflect that -- an unparenthesised ``A or B and C`` is one flat list
-    ``[A, "or", B, "and", C]``, not ``[A, "or", [B, "and", C]]``. A plain
-    left-to-right fold over that list would compute ``(A or B) and C``
-    instead of the correct ``A or (B and C)``. Grouping every term at
-    each ``"or"`` boundary into its own list -- mirroring
-    ``packaging.markers._evaluate_markers()``'s own ``groups``
-    algorithm, just with 3-valued ``all``/``any`` instead of Python's
-    real ones -- restores that precedence regardless of how flat or
-    nested the parsed tree is.
-    """
-    if isinstance(node, tuple):
-        return _evaluate_group_leaf(node, environment)
-    groups: list[list[bool | None]] = [[]]
-    for item in node:
-        if item == "or":
-            groups.append([])
-        elif item != "and":
-            groups[-1].append(_evaluate_group_node(item, environment))
-    return _any3([_all3(group) for group in groups])
-
-
 def _group_marker_excludes(
     marker_str: str, environment: dict[str, frozenset[str]], name: str
 ) -> bool:
@@ -347,7 +302,8 @@ def _group_marker_excludes(
     *environment* -- ``True`` only when that's certain from the group/
     extras clauses alone.
 
-    Uses 3-valued logic over the marker's parsed tree: a clause testing
+    Uses 3-valued logic over the marker's parsed tree
+    (:func:`~pitloom.core.marker_tree.evaluate_marker_tree`): a clause testing
     ``extras``/``dependency_groups`` membership evaluates to a concrete
     ``True``/``False`` against *environment*; every other PEP 508 marker
     variable (``python_version``, ``sys_platform``, etc.) evaluates to
@@ -363,9 +319,11 @@ def _group_marker_excludes(
     non-group markers.
     """
     try:
-        # pylint: disable-next=protected-access
-        tree = parse_marker(marker_str)._markers  # noqa: SLF001
-        return _evaluate_group_node(tree, environment) is False
+        marker = parse_marker(marker_str)
+        judged = evaluate_marker_tree(
+            marker, lambda leaf: _evaluate_group_leaf(leaf, environment)
+        )
+        return judged is False
     except (InvalidMarker, TypeError, ValueError) as exc:
         reraise_internal(exc)
         say_lock_entry(

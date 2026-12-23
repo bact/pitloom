@@ -18,12 +18,12 @@ dependency enrichment.
 
 from __future__ import annotations
 
+import http.client
 import io
 import threading
 from email.message import Message
 from importlib.metadata import PackageNotFoundError
 from typing import Any
-from unittest.mock import MagicMock, patch
 from urllib.error import HTTPError, URLError
 
 import pytest
@@ -44,6 +44,7 @@ from pitloom.core.models import _clear_doc_counters, compute_doc_uuid, generate_
 from pitloom.core.project import ProjectMetadata
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract._extract_utils import fetch_json
+from tests._fake_opener import answer, fake_opener
 from tests._network import skip_on_network_error
 from tests._network_retry import retry_on_transient_server_error
 
@@ -287,18 +288,11 @@ def test_apply_originator_creates_others_external_ref() -> None:
     assert ref.comment == "Refers to OTHER_AUTHORS.md"
 
 
-def test_resolve_remote_authors_file_offline_and_errors() -> None:
+def test_resolve_remote_authors_file_offline_and_errors(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Test offline behaviour and network-failure fallback for remote authors
-    files.
-
-    ``ftp://`` as the *repo_url* scheme does not exercise the function's
-    "disallowed scheme" ``ValueError`` branch: ``_resolve_remote_authors_file``
-    only inspects ``netloc`` (which ``urlparse`` populates the same way
-    regardless of scheme) and always builds an ``https://`` raw-content URL
-    for recognised hosts, so a non-http(s) *repo_url* still reaches the real
-    fetch path. This test therefore mocks the fetch instead of relying on a
-    real network call.
-    """
+    files."""
     # Test offline returns immediately without trying to fetch
     locator, ctype, content, *_ = resolve_remote_authors_file(
         "https://github.com/foo/pkg",
@@ -312,13 +306,17 @@ def test_resolve_remote_authors_file_offline_and_errors() -> None:
 
     # Test the URLError/OSError fallback path returns a locator-only result,
     # without making a real network call.
-    with patch("urllib.request.urlopen", side_effect=URLError("simulated failure")):
-        locator, ctype, content, *_ = resolve_remote_authors_file(
-            "https://github.com/foo/pkg-offline-fallback",
-            "AUTHORS",
-            offline=False,
-            content_type_detector="auto",
-        )
+    def fail(_url: str) -> http.client.HTTPResponse:
+        raise URLError("simulated failure")
+
+    opener = fake_opener(monkeypatch, fail)
+    locator, ctype, content, *_ = resolve_remote_authors_file(
+        "https://github.com/foo/pkg-offline-fallback",
+        "AUTHORS",
+        offline=False,
+        content_type_detector="auto",
+    )
+    assert len(opener.urls) == 1
     assert locator == "https://github.com/foo/pkg-offline-fallback/blob/HEAD/AUTHORS"
     assert ctype is None
     assert content is None
@@ -334,36 +332,39 @@ def test_resolve_remote_authors_file_offline_and_errors() -> None:
     assert locator2 == locator
     assert ctype2 == ctype
     assert content2 == content
+    assert len(opener.urls) == 1
 
 
-def test_resolve_remote_authors_file_closes_http_error() -> None:
+def test_resolve_remote_authors_file_closes_http_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """A 404 on the authors file falls back to the locator and closes the
     ``HTTPError``, which otherwise warns at garbage collection on 3.14."""
     exc = HTTPError("https://example.com/x", 404, "Not Found", Message(), io.BytesIO())
     assert not exc.fp.closed
     resolve_remote_authors_file.cache_clear()
-    with patch("urllib.request.urlopen", side_effect=exc):
-        locator, _ctype, content, *_ = resolve_remote_authors_file(
-            "https://github.com/foo/pkg-http-404",
-            "AUTHORS",
-            offline=False,
-            content_type_detector="auto",
-        )
+
+    def fail(_url: str) -> http.client.HTTPResponse:
+        raise exc
+
+    fake_opener(monkeypatch, fail)
+    locator, _ctype, content, *_ = resolve_remote_authors_file(
+        "https://github.com/foo/pkg-http-404",
+        "AUTHORS",
+        offline=False,
+        content_type_detector="auto",
+    )
     resolve_remote_authors_file.cache_clear()
     assert locator == "https://github.com/foo/pkg-http-404/blob/HEAD/AUTHORS"
     assert content is None
     assert exc.fp.closed
 
 
-@patch("urllib.request.urlopen")
 def test_resolve_remote_authors_file_success_and_branches(
-    mock_urlopen: MagicMock,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Test successful URL fetch and other repository branches."""
-    # Mock successful response
-    mock_response = MagicMock()
-    mock_response.read.return_value = b"Author1\nAuthor2"
-    mock_urlopen.return_value.__enter__.return_value = mock_response
+    fake_opener(monkeypatch, lambda _url: answer(b"Author1\nAuthor2"))
 
     # Test github.com with successful fetch
     locator, _ctype, content, *_ = resolve_remote_authors_file(

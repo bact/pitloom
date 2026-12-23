@@ -22,6 +22,7 @@ from pitloom.messages._dependency import (
     DEPENDENCY_NOT_CONVERTIBLE_LINE,
     DEPENDENCY_NOT_PEP_508_LINE,
     DEPENDENCY_PIN_CONFLICT,
+    DEPENDENCY_PIN_NOT_HERE,
     DEPENDENCY_PIN_PLACEHOLDER,
     DEPENDENCY_UNLISTED_OPTIONAL_LINE,
     DIRECT_REFERENCE_LINE,
@@ -39,6 +40,7 @@ from pitloom.messages._dependency import (
     LOCKED_OVER_PLACEHOLDER_LINE,
     LOCKED_PLACEHOLDER_LINE,
     LOCKED_UNCHECKED_LINE,
+    PIN_NOT_HERE_LINE,
     PLACEHOLDER_DROPPED_LINE,
     REQUIRED_LINE,
     REQUIREMENT_INVALID,
@@ -65,14 +67,17 @@ from pitloom.messages._environment_say import (
 )
 from pitloom.messages._lock_say import (
     Cause,
-    say_declared_placeholder,
     say_direct_reference,
-    say_locked_placeholder,
     warn_extra_gate_ambiguous,
     warn_extra_gate_unusable,
     warn_required_not_pep508,
     warn_skipped_dependency,
     warn_skipped_extra_entry,
+)
+from pitloom.messages._pin_say import (
+    say_declared_placeholder,
+    say_locked_placeholder,
+    say_pin_not_here,
 )
 
 __all__ = [
@@ -85,6 +90,7 @@ __all__ = [
     "DEPENDENCY_NOT_CONVERTIBLE_LINE",
     "DEPENDENCY_NOT_PEP_508_LINE",
     "DEPENDENCY_PIN_CONFLICT",
+    "DEPENDENCY_PIN_NOT_HERE",
     "DEPENDENCY_PIN_PLACEHOLDER",
     "DEPENDENCY_UNLISTED_OPTIONAL_LINE",
     "DIRECT_REFERENCE_LINE",
@@ -110,6 +116,7 @@ __all__ = [
     "NO_DEPENDENCY_KEY",
     "NO_OUTPUT",
     "NO_PACKAGE_KEY",
+    "PIN_NOT_HERE_LINE",
     "PLACEHOLDER_DROPPED_LINE",
     "REQUIRED_LINE",
     "REQUIREMENT_INVALID",
@@ -124,6 +131,7 @@ __all__ = [
     "say_declared_placeholder",
     "say_direct_reference",
     "say_locked_placeholder",
+    "say_pin_not_here",
     "warn_extra_gate_ambiguous",
     "warn_extra_gate_unusable",
     "warn_required_not_pep508",

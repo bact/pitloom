@@ -197,13 +197,14 @@ _INTRO: Final = (
 
 
 def _index(site: Site) -> list[str]:
-    """The index's table: each code linked to its page. The summary is on the
-    page, so the index stays small as the catalogue grows."""
+    """The index's table: each code linked to its page. The summary and the
+    release are on the page (``codes_table``), so the index stays small as
+    the catalogue grows."""
     rows = [
-        f"| [`{code}`]({site.link(code)}) | {levels(m)} | {m.since} |"
+        f"| [`{code}`]({site.link(code)}) | {levels(m)} |"
         for code, m in sorted(MESSAGES.items())
     ]
-    return ["| Code | Level | Since |", "| --- | --- | --- |", *rows]
+    return ["| Code | Level |", "| --- | --- |", *rows]
 
 
 def page_list(site: Site) -> list[str]:
