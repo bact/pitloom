@@ -29,8 +29,22 @@ both statements are in a `conflict/1` record of `base_model`, with one
 `WARNING:`
 ([`model-field-conflict/card-base-models`](message-codes-model-fields.md#model-field-conflictcard-base-models));
 a source that states nothing is no conflict. A base model only the file
-names is labelled a probable base of the model it was converted from. A
-card's `base_model` (a local card's or a Hub model's) that names no model
+names is labelled a probable base of the model it was converted from.
+
+A base model stated as `UNKNOWN`, `NOASSERTION` or `N/A`, in any letter
+case, is a placeholder: it has no package and no relationship, and the next
+source is asked. `none` on its own states that the model has no base model,
+as `base_model: []` does; beside a base model it is left out. Each is said,
+`INFO:`
+([`model-field-invalid/base-placeholder`](message-codes-model-fields.md#model-field-invalidbase-placeholder)).
+An id such as `org/none` is a base model.
+
+A library caller that sets a model's `base_models` states them itself:
+their claims have `Asserter: sbom-author`. Where they differ from the ones
+Pitloom read, only the caller's are linked, and both are in a `conflict/1`
+record, with the same `WARNING:`; a local card's are added to the caller's.
+
+A card's `base_model` (a local card's or a Hub model's) that names no model
 (a mapping, a number, a boolean, a list item that is no text) is said once
 ([`card-malformed`](message-codes-text.md#card-malformed)).
 
@@ -38,7 +52,8 @@ card's `base_model` (a local card's or a Hub model's) that names no model
 
 The `comment` of a base model's `descendantOf` says how the model was
 derived from it: `derivation: <word>` (`finetune`, `adapter`,
-`quantized`, `merge`, `converted`; two words comma-separated when two
+`quantized`, `merge`, `converted`, or any other word a card states, such as
+`distill`, as it spells it; two words comma-separated when two
 sources state them of one base model). No relation stated, no comment.
 SPDX 3.0.1 has no relationship type for any of them. An adapter also gets
 a `LifecycleScopedRelationship` `dependsOn`, scope `runtime`, to its base
@@ -60,9 +75,8 @@ Where the relation comes from:
   (`base_model: []`) puts its relation on no edge either; its claim's
   `Note` is `the card states no base model`. In each case the dataset
   role follows the recorded relation.
-  An enrichment fragment cannot add it to the base document's edge and
-  says so once per base model, `WARNING:`
-  ([`field-not-recordable/fragment-relation`](message-codes-model-fields-unrecordable.md#field-not-recordablefragment-relation)).
+  A word the Hub does not define gives the dataset no role, and a
+  placeholder (`unknown`) or `none` states no relation.
 - A GGUF file's `general.source.repo_url` (else `general.source.url`) is
   one more base model, the model it was converted from, with `converted`;
   a source that names the model itself is no base model and states no
@@ -168,8 +182,9 @@ so
 naming whether the name, the link or both differ. `loom model --enrich`
 records both.
 
-A fragment cannot add a card's relation to a base model the model file
-names, which the base SBOM already links: one `WARNING:` per base model
-([`field-not-recordable/fragment-relation`](message-codes-model-fields-unrecordable.md#field-not-recordablefragment-relation)).
+When a card states a relation of a base model the model file names, which
+the base SBOM already links, the fragment holds that `descendantOf` again,
+with the relation in its `comment`, and a copy of the base model's package.
+A merge joins them to the base SBOM's: one relationship, with the relation.
 A base model only the card names is drawn in the fragment, with the
-relation. `loom model --enrich` records it.
+relation.

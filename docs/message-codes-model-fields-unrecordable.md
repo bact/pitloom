@@ -23,7 +23,6 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 | [`field-not-recordable`](#field-not-recordable) | INFO | A model holds a value for a G7 SBOM for AI element that SPDX 3.0.1 has no property for (the model architecture). | 0.23.0 |
 | [`field-not-recordable/fragment`](#field-not-recordablefragment) | WARNING | A local model card gives the download location of a dataset the model file already names (a Hub dataset page). An enrichment fragment (loom enrich, enrich_model()) has no element it can merge into that dataset, so it cannot carry the location. Said once per dataset. | 0.25.2 |
 | [`field-not-recordable/fragment-base-model`](#field-not-recordablefragment-base-model) | WARNING | A local model card names, by a Hugging Face id, a base model the model file names another way (a GGUF display name llama.cpp wrote from that id) or with no link. The model's own SBOM names the package by the id, with its Hub link; an enrichment fragment (loom enrich, enrich_model()) cannot change the base document's package. Said once per base model, only for another name (not only another letter case), a link the package lacks, or both, as the line names. | 0.26.0 |
-| [`field-not-recordable/fragment-relation`](#field-not-recordablefragment-relation) | WARNING | A local model card states how the model was derived (its base_model_relation) from a base model the model file also names (the card names that base, or names no base model at all), and the model file states no such relation. The model's own SBOM puts the relation on that base model's relationships; an enrichment fragment (loom enrich, enrich_model()) cannot change the relationships the base document holds. A base model only the card names is drawn in the fragment, with the relation. Said once per base model. | 0.26.0 |
 
 ### `field-not-recordable`
 
@@ -91,29 +90,4 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   WARNING: FORMAT=<format> FILE=<file>: base model <base> names the one the model file states as <kept-base>; an enrichment fragment cannot rename that package; generate_model_sbom(enrich=True) records it [field-not-recordable/fragment-base-model]
   WARNING: FORMAT=<format> FILE=<file>: base model <base> names the one the model file states as <kept-base> with no link; an enrichment fragment cannot add it; loom model --enrich records it [field-not-recordable/fragment-base-model]
   WARNING: FORMAT=<format> FILE=<file>: base model <base> names the one the model file states as <kept-base> with no link; an enrichment fragment cannot add it; generate_model_sbom(enrich=True) records it [field-not-recordable/fragment-base-model]
-  ```
-
-### `field-not-recordable/fragment-relation`
-
-- **Level**: WARNING.
-- **Means**: A local model card states how the model was derived (its
-  base_model_relation) from a base model the model file also names (the card
-  names that base, or names no base model at all), and the model file states no
-  such relation. The model's own SBOM puts the relation on that base model's
-  relationships; an enrichment fragment (loom enrich, enrich_model()) cannot
-  change the relationships the base document holds. A base model only the card
-  names is drawn in the fragment, with the relation. Said once per base model.
-- **SBOM effect**: thinner: the SBOM says less than reading the input would.
-- **Pitloom did**: Wrote the fragment with no second relationship to that base
-  model: the merged SBOM keeps the relationships the model file states; the
-  model's SBOM made with enrichment (loom model --enrich,
-  generate_model_sbom(enrich=True)) carries the relation.
-- **Tell the user**: the merged SBOM lacks the model card's relation to that
-  base model; generating the model's SBOM with enrichment, as the line says,
-  records it. Do not run it for them.
-- **Lines**:
-
-  ```text
-  WARNING: FORMAT=<format> FILE=<file>: base model <base>, which the model file states, is stated with a relation the model file does not state; an enrichment fragment cannot add it; loom model --enrich records it [field-not-recordable/fragment-relation]
-  WARNING: FORMAT=<format> FILE=<file>: base model <base>, which the model file states, is stated with a relation the model file does not state; an enrichment fragment cannot add it; generate_model_sbom(enrich=True) records it [field-not-recordable/fragment-relation]
   ```

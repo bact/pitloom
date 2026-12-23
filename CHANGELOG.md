@@ -42,7 +42,8 @@ and this project adheres to
 - Those files are files the model `contains`, with hashes; their claims have
   the kind `companion-file`, their failures a source outcome ([#759])
 - `--enrich` reads a local card's `base_model_relation` onto its bases, else the
-  file's unrelated ones, else records it; a fragment warns ([#762], [#776])
+  file's unrelated ones, else records it; a fragment's joins the base SBOM's
+  relationship when merged ([#762], [#776], [#000])
 - Read model files of one model in a folder with a Hugging Face `config.json`
   get `hasVariant` and a `variant_of` claim ([#763])
 - TensorFlow Lite and Core ML `.mlmodel` readers: name, description, version,
@@ -204,6 +205,12 @@ and this project adheres to
 - A `code` or `model_key` parameter's value is masked in every URL, name,
   version and minted id; in free text it stays, with a `WARNING:` ([#801])
 - Merging no longer drops a second custom `extension` of an element ([#806])
+- A base model stated as `UNKNOWN` or `N/A` gives no package or relationship;
+  `none` states that there is none; each is said once, `INFO:` ([#000])
+- Any word of a card's `base_model_relation` is recorded (`derivation:
+  distill`), not only the Hub's four ([#000])
+- A base model or file format a library caller states has an `sbom-author`
+  claim; base models that differ from the source's give a conflict ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -255,6 +262,7 @@ and this project adheres to
 [#800]: https://github.com/bact/pitloom/pull/800
 [#801]: https://github.com/bact/pitloom/pull/801
 [#806]: https://github.com/bact/pitloom/pull/806
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

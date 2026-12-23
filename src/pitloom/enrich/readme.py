@@ -37,7 +37,10 @@ from typing import Any, ClassVar
 import yaml
 
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.base_models import card_base_model_relation
+from pitloom.core.base_model_card import (
+    card_base_model_relation,
+    say_unread_card_relation,
+)
 from pitloom.core.dataset_merge import dataset_model, merge_dataset_into
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.dataset_names import CARD_DATASETS_CAP, dataset_key
@@ -418,11 +421,11 @@ class ReadmeEnricher:
         # surrogate no output can hold.
         license_value = frontmatter.get("license")
         datasets_value = frontmatter.get("datasets")
+        relation_value = frontmatter.get("base_model_relation")
+        say_unread_card_relation(relation_value, str(card_path))
         read = {
             "base_model": base_model_texts(frontmatter.get("base_model"), card_path),
-            "base_model_relation": card_base_model_relation(
-                frontmatter.get("base_model_relation")
-            ),
+            "base_model_relation": card_base_model_relation(relation_value),
             "license": license_value if isinstance(license_value, str) else None,
             "datasets": (
                 [e for e in each_once(datasets_value) if isinstance(e, str)]

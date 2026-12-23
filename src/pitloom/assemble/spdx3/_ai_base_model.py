@@ -8,7 +8,8 @@ in the document, or a stub) and the ``descendantOf`` relationship to it.
 
 See also: :mod:`pitloom.assemble.spdx3._ai_package` for the package itself,
 :mod:`pitloom.assemble.spdx3._ai_base_model_stated` (the statements, and
-what is said of them).
+what is said of them),
+:mod:`pitloom.assemble.spdx3._ai_base_model_amend` (a fragment's).
 """
 
 from __future__ import annotations
@@ -45,9 +46,7 @@ from pitloom.assemble.spdx3._display_text import (
     BASE_MODEL_RELATIONSHIP,
 )
 from pitloom.assemble.spdx3.model_derivations import derivation_edges
-from pitloom.core.ai_metadata import (
-    AiModelMetadata,
-)
+from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_display import (
     BaseIdentity,
     joined_identity,
@@ -62,11 +61,7 @@ from pitloom.core.base_model_key import (
     package_key,
     spellings,
 )
-from pitloom.core.base_models import (
-    BaseRelations,
-    base_relations,
-    model_bases,
-)
+from pitloom.core.base_models import BaseRelations, base_relations, model_bases
 from pitloom.core.model_stub import (
     BASE_MODEL_REF_COMMENT,
     BASE_MODEL_STUB_COMMENT,
@@ -143,6 +138,18 @@ class BaseName(NamedTuple):
     url: str | None
     hub: bool = True
     unlocated: bool = False
+
+
+def base_name(lead: Stated, located: Stated | None) -> BaseName:
+    """What names the package of the base model *lead* leads, at its
+    locator, else at that of *located* (``None``: none)."""
+    url = lead.url if located is None else located.url
+    return BaseName(
+        lead.key,
+        url,
+        hub=statement_hub_id(*lead.statement) is not None,
+        unlocated=url is None and _states_url(lead),
+    )
 
 
 def find_or_create_base_pkg(
@@ -378,15 +385,12 @@ class _Drawing:
         another model an earlier base model found is said as that one's
         spelling)."""
         lead, located = leads
-        url = lead.url if located is None else located.url
-        named = BaseName(
-            lead.key,
-            url,
-            hub=statement_hub_id(*lead.statement) is not None,
-            unlocated=url is None and _states_url(lead),
-        )
         stub_id, stub = find_or_create_base_pkg(
-            named, self.ctx, self.ai_model, identity, frozenset(self.made)
+            base_name(lead, located),
+            self.ctx,
+            self.ai_model,
+            identity,
+            frozenset(self.made),
         )
         if stub is not None:
             self.made.add(stub_id)
@@ -397,7 +401,7 @@ class _Drawing:
             say_spellings(self.ai_model, [lead], self.drawn[stub_id])
             return
         self.drawn[stub_id] = lead
-        self.created += _lineage_edges(
+        self.created += lineage_edges(
             self.from_id, stub_id, related.relations, self.ctx
         )
 
@@ -451,7 +455,7 @@ def _holds_edge(ctx: _LineageContext, from_id: str, rel_type: str, to_id: str) -
     )
 
 
-def _lineage_edges(
+def lineage_edges(
     from_id: str, base_spdx_id: str, relations: tuple[str, ...], ctx: _LineageContext
 ) -> list[tuple[str, spdx3.Element]]:
     """The relationships between *from_id* and *base_spdx_id* for the

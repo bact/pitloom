@@ -397,7 +397,7 @@ Each needs an owner's word before any change.
 - A card's `base_model: UNKNOWN`, `N/A` or `none` draws a package of that
   name and a `descendantOf` edge (probed). No placeholder word is read for a
   base model; the ruling of 2026-11-23 adds words only with real inputs and
-  a sweep. **Ruled (owner, 2026-12-23), not built:** `UNKNOWN` and `N/A` are
+  a sweep. **Ruled (owner, 2026-12-23), built (#000):** `UNKNOWN` and `N/A` are
   absent, so the next source is asked; `none` states that there is no base; no
   package is written for any of them, and an `INFO:` says so.
 - The Hub route keeps a hyperparameter of any type and a `model_type` of

@@ -244,26 +244,3 @@ def _relationships(exporter: Spdx3JsonExporter) -> list[str]:
         for o in exporter.object_set.objects
         if isinstance(o, spdx3.Relationship)
     )
-
-
-@pytest.mark.parametrize(
-    ("held", "warned"),
-    [(("finetune",), False), ((), True), (("quantized",), True)],
-    ids=["repeated", "base-states-none", "base-states-another"],
-)
-def test_a_fragment_says_only_a_relation_the_base_document_lacks(
-    caplog: pytest.LogCaptureFixture, held: tuple[str, ...], warned: bool
-) -> None:
-    """A run's statement of a base model the base document drew: a
-    relation the base document's statement already states is no relation
-    the fragment fails to add."""
-    caplog.set_level(logging.INFO, logger="pitloom")
-    model = AiModelMetadata(
-        name="m",
-        base_models=["org/a", "org/a"],
-        base_model_relations_at={0: held, 1: ("finetune",)}
-        if held
-        else {1: ("finetune",)},
-    )
-    assert not lineage(model, run_from=1)[0]
-    assert len(said(caplog, "field-not-recordable/fragment-relation")) == warned

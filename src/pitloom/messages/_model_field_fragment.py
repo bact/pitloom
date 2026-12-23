@@ -5,10 +5,8 @@
 
 """What an enrichment fragment cannot carry onto the base document
 (``field-not-recordable/fragment``: a dataset location;
-``/fragment-base-model``: a base model's name or link;
-``/fragment-relation``: a model card's relation to a base model the model
-file names), each line ended by what records it on each surface (the hook
-makes no fragment).
+``/fragment-base-model``: a base model's name or link), each line
+ended by what records it on each surface (the hook makes no fragment).
 
 See also: :mod:`pitloom.messages._model_field` (the family's other
 entries, and its catalogue order).
@@ -24,12 +22,10 @@ from pitloom.messages._types import Line, Message
 __all__ = [
     "FIELD_NOT_RECORDABLE_FRAGMENT",
     "FIELD_NOT_RECORDABLE_FRAGMENT_BASE",
-    "FIELD_NOT_RECORDABLE_FRAGMENT_RELATION",
     "FRAGMENT_BASE_LINK_LINES",
     "FRAGMENT_BASE_NAME_LINES",
     "FRAGMENT_BASE_RENAME_LINES",
     "FRAGMENT_DATASET_FILL_LINES",
-    "FRAGMENT_RELATION_LINES",
 ]
 
 _FRAGMENT_RECORDS: Final = ("loom model --enrich", "generate_model_sbom(enrich=True)")
@@ -118,39 +114,6 @@ FIELD_NOT_RECORDABLE_FRAGMENT_BASE: Final = Message(
     "file does (the line says whether its name, its link or both differ); "
     "generating the model's SBOM with enrichment, as the line says, records "
     "both. Do not run it for them.",
-    subject_key="FILE",
-    since="0.26.0",
-)
-
-#: A relation a run states of a base model the base document drew without
-#: it, which an enrichment fragment cannot add to its descendantOf.
-FRAGMENT_RELATION_LINES: Final = _fragment_lines(
-    "FORMAT=%(format)s FILE=%(file)s: base model %(base)s, which the model "
-    "file states, is stated with a relation the model file does not state; "
-    "an enrichment fragment cannot add it"
-)
-
-FIELD_NOT_RECORDABLE_FRAGMENT_RELATION: Final = Message(
-    code="field-not-recordable/fragment-relation",
-    condition="not-recordable",
-    lines=FRAGMENT_RELATION_LINES.members,
-    summary="A local model card states how the model was derived (its "
-    "base_model_relation) from a base model the model file also names (the "
-    "card names that base, or names no base model at all), and "
-    "the model file states no such relation. The model's own SBOM puts the "
-    "relation on that base model's relationships; an enrichment fragment "
-    "(loom enrich, enrich_model()) cannot change the relationships the base "
-    "document holds. A base model only the card names is drawn in the "
-    "fragment, with the relation. Said once per base model.",
-    did="Wrote the fragment with no second relationship to that base model: "
-    "the merged SBOM keeps the relationships the model file states; the "
-    "model's SBOM made with enrichment (loom model --enrich, "
-    "generate_model_sbom(enrich=True)) carries the relation.",
-    effect="thinner",
-    actor="user",
-    advice="Tell the user the merged SBOM lacks the model card's relation to "
-    "that base model; generating the model's SBOM with enrichment, as the "
-    "line says, records it. Do not run it for them.",
     subject_key="FILE",
     since="0.26.0",
 )

@@ -250,7 +250,7 @@ def test_a_fragment_draws_the_base_models_its_run_added(
         creation_info=ci, doc_name=_DOC_NAME, doc_uuid=_DOC_UUID, exporter=exporter
     )
     results = [EnrichmentResult("readme", fields, held_bases=held)]
-    fragment_lineage(model, results, "urn:m", ctx, StatementEscapes())
+    fragment_lineage(model, results, "urn:m", (ctx, lambda: ctx), StatementEscapes())
     assert edges(exporter, "urn:m") == want
 
 
@@ -270,7 +270,7 @@ def test_a_fragment_takes_the_run_start_any_result_reports() -> None:
         EnrichmentResult("other", []),
         EnrichmentResult("readme", [added], held_bases=1),
     ]
-    fragment_lineage(model, results, "urn:m", ctx, StatementEscapes())
+    fragment_lineage(model, results, "urn:m", (ctx, lambda: ctx), StatementEscapes())
     assert edges(exporter, "urn:m") == [("org/card", None)]
 
 
@@ -466,7 +466,7 @@ def test_a_fragment_s_own_name_is_compared_as_a_package_name() -> None:
     )
     field = EnrichedField("base_models:0", None, "plain name", "declared", "x")
     results = [EnrichmentResult("readme", [field], held_bases=0)]
-    fragment_lineage(model, results, "urn:m", ctx, StatementEscapes())
+    fragment_lineage(model, results, "urn:m", (ctx, lambda: ctx), StatementEscapes())
     assert edges(exporter, "urn:m") == [("plain name", None)]
 
 

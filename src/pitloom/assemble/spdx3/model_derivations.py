@@ -40,6 +40,7 @@ from pitloom.core.base_models import (
     RELATION_MERGE,
     RELATION_QUANTIZED,
 )
+from pitloom.core.provenance import escape_provenance_comment_part
 
 __all__ = [
     "DERIVATION_COMMENT_PREFIX",
@@ -96,8 +97,11 @@ def derivation_edges(
     *relations*, in *version*
     (:func:`~pitloom.assemble.spdx3.relationship_edges.table_edges` of
     :data:`DERIVATION_EDGES`; another word: a commented ``descendantOf``).
-    None stated: a ``descendantOf`` with no comment."""
+    None stated: a ``descendantOf`` with no comment. A card states such a
+    word: it is written as one part of the comment
+    (:func:`~pitloom.core.provenance.escape_provenance_comment_part`)."""
+    words = [escape_provenance_comment_part(word) for word in relations]
     edges = table_edges(
-        relations, DERIVATION_EDGES, version, DERIVATION_COMMENT_PREFIX, _derived
+        words, DERIVATION_EDGES, version, DERIVATION_COMMENT_PREFIX, _derived
     )
     return edges or [EdgeSpec(spdx3.RelationshipType.descendantOf)]

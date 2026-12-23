@@ -16,7 +16,8 @@ The class names are those of the taxonomy's vocabulary
 See also: :mod:`pitloom.core.placeholder_words` (a project's version and
 name read through it), :mod:`pitloom.extract._license_classify` (the
 licence classifier built on it), :mod:`pitloom.core.dataset_metadata`
-(a dataset's text fields).
+(a dataset's text fields), :mod:`pitloom.core.base_model_words` (a stated
+base model).
 """
 
 from __future__ import annotations
@@ -70,7 +71,15 @@ class Stated(Generic[_Value]):
 
 #: The field types that have a row in the table.
 FieldType = Literal[
-    "licence", "name", "author", "email", "url", "version", "pin", "dataset"
+    "licence",
+    "name",
+    "author",
+    "email",
+    "url",
+    "version",
+    "pin",
+    "dataset",
+    "base-model",
 ]
 
 #: The SPDX licence words for "no assertion" and "none".
@@ -79,6 +88,8 @@ LICENCE_NONE: Final = "NONE"
 #: What setuptools writes for a field it has no value of, and reads back
 #: as none (``setuptools._core_metadata``): exact, upper case.
 _LEGACY_UNKNOWN: Final = "UNKNOWN"
+#: What a card or a dataset file writes for "no information", in any case.
+_NO_INFORMATION: Final = frozenset({"unknown", "noassertion", "n/a"})
 
 
 def _as_written(text: str) -> str:
@@ -120,7 +131,10 @@ _WORDS: Final[dict[FieldType, _Words]] = {
     "pin": _Words(frozenset({_LEGACY_UNKNOWN.lower()}), fold=str.lower),
     # Any text field of a dataset card or a Croissant file; ``NONE`` is
     # none of its words (for its licence that is the licence row's).
-    "dataset": _Words(frozenset({"unknown", "noassertion", "n/a"}), fold=str.casefold),
+    "dataset": _Words(_NO_INFORMATION, fold=str.casefold),
+    # A stated base model, and the word a card states its relation by: the
+    # dataset row's words, and ``none``, there is no base model.
+    "base-model": _Words(_NO_INFORMATION, frozenset({"none"}), str.casefold),
 }
 
 

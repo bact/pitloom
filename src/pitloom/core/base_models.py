@@ -18,7 +18,10 @@ one model (two letter cases of a Hub id, a Hub URL and its id) into one
 package and one relationship, said by one ``INFO:``
 (:mod:`pitloom.assemble.spdx3._ai_base_model`); their claims stay apart.
 
-See also: :mod:`pitloom.extract.remote.huggingface_field` (the Hub card),
+See also: :mod:`pitloom.core.base_model_card` (reading a card's
+``base_model``), :mod:`pitloom.core.base_model_words` (a stated text that
+names none), :mod:`pitloom.core.base_model_caller` (a library caller's),
+:mod:`pitloom.extract.remote.huggingface_field` (the Hub card),
 :mod:`pitloom.enrich.readme` (a local card) and
 :mod:`pitloom.extract.ai_model._gguf_base_models` (a GGUF header).
 """
@@ -34,16 +37,11 @@ from pitloom.core import claim as cm
 from pitloom.core.base_model_display import BaseDetail, statement_is_own
 from pitloom.core.base_model_fold import BaseFold, fold_bases
 from pitloom.core.base_model_key import base_model_identity
+from pitloom.core.base_model_words import StatedBase, base_strength
 from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.legacy_entry import claims_entry
-from pitloom.core.repeated_objects import first_of_each
-from pitloom.messages import emit
+from pitloom.core.value_strength import Strength
 from pitloom.messages.files import Cap, warn_over_cap
-from pitloom.messages.text import (
-    CARD_BASE_ITEMS_LINE,
-    CARD_BASE_SHAPE_LINE,
-    CARD_MALFORMED,
-)
 
 if TYPE_CHECKING:
     from pitloom.core.ai_metadata import AiModelMetadata
@@ -54,8 +52,6 @@ __all__ = [
     "BASE_MODEL_RELATION_FIELD",
     "BASE_MODELS_ENRICHED",
     "BASE_MODEL_RELATION_TAGS_CAP",
-    "CARD_BASE_MODEL_POINTER",
-    "CARD_BASE_MODEL_RELATION_POINTER",
     "CARD_NO_BASE_DRAWN_NOTE",
     "CARD_NO_BASE_RELATION_NOTE",
     "CARD_RELATION_UNAPPLIED_NOTES",
@@ -70,16 +66,13 @@ __all__ = [
     "RELATION_MERGE",
     "RELATION_QUANTIZED",
     "BaseRelations",
-    "StatedBase",
     "base_models_entry",
     "base_relations",
-    "card_base_model_relation",
-    "card_base_models",
     "distinct_bases",
     "model_bases",
-    "say_unread_card_bases",
     "stated_base_models",
     "stated_bases",
+    "stated_relations",
 ]
 
 log = logging.getLogger(__name__)
@@ -101,7 +94,9 @@ RELATION_MERGE: Final = "merge"
 RELATION_CONVERTED: Final = "converted"
 #: The kinds of relation to a base model the Hugging Face Hub defines (a
 #: card's ``base_model_relation``, a ``base_model:<relation>:<id>`` tag).
-#: A source stating another value states none.
+#: A card's other word is kept as stated
+#: (:func:`~pitloom.core.base_model_card.card_base_model_relation`); a tag's
+#: is no relation tag.
 BASE_MODEL_RELATIONS: Final = frozenset(
     {RELATION_FINETUNE, RELATION_QUANTIZED, RELATION_MERGE, RELATION_ADAPTER}
 )
@@ -122,11 +117,6 @@ BASE_MODEL_RELATION_TAGS_CAP: Final = Cap(
     MAX_BASE_MODELS, "entry", "base-model-relation-tags"
 )
 
-#: The key of a card's base models, and the JSON Pointer of the key.
-_CARD_KEY: Final = "base_model"
-CARD_BASE_MODEL_POINTER: Final = "#/base_model"
-#: The JSON Pointer of a card's relation to its base models.
-CARD_BASE_MODEL_RELATION_POINTER: Final = "#/base_model_relation"
 #: The ``Note`` of the claim of a card's ``base_model_relation`` when the
 #: card names no base model: the relation is then stated of the base models
 #: the model file names, and of the dataset role it implies.
@@ -155,93 +145,6 @@ CARD_RELATION_UNAPPLIED_NOTES: Final = frozenset(
         CARD_STATES_NO_BASE_NOTE,
     }
 )
-
-
-class StatedBase(NamedTuple):
-    """One base model as a source states it: its *text* (a card's as stated,
-    white space and all; a GGUF entry's stripped), the
-    *location* it was read at (a JSON Pointer of a card, or the GGUF keys of
-    its entry that state it) and the *detail* a GGUF entry states beside
-    the text (``None``: a source that states none)."""
-
-    text: str
-    location: str | tuple[str, ...]
-    detail: BaseDetail | None = None
-
-
-def card_base_models(card: object) -> Iterable[StatedBase] | None:
-    """The base models a model card's front matter *card* states under
-    ``base_model``, in order: a string is one (``#/base_model``), each
-    string of a list one (``#/base_model/<index>``). ``[]`` for an empty
-    list (the card states there is none); ``None`` when it states none:
-    absent, blank, another type, or a list with no string that is not
-    blank. An entry that is no string or is blank is left out, silently,
-    as is a repeat of an object listed before it
-    (:func:`~pitloom.core.repeated_objects.first_of_each`: a YAML alias), so
-    each text is read once and the cost of a list is bounded by the card's
-    size, not by the expansion of its aliases. The list is walked whole
-    (a reader's cap, :func:`distinct_bases`, bounds what is kept, not what
-    is read); each text is kept as stated, its surrounding white space
-    too (``gguf-py`` writes a GGUF entry from it so; each comparison
-    strips it)."""
-    value = card.get(_CARD_KEY) if isinstance(card, dict) else None
-    if isinstance(value, str):
-        blank = not value or value.isspace()
-        return None if blank else [StatedBase(value, CARD_BASE_MODEL_POINTER)]
-    if not isinstance(value, list):
-        return None
-    if not value:
-        return []
-    named = [
-        (index, item)
-        for index, item in enumerate(first_of_each(value))
-        if isinstance(item, str) and item and not item.isspace()
-    ]
-    if not named:
-        return None
-    return (
-        StatedBase(item, f"{CARD_BASE_MODEL_POINTER}/{index}") for index, item in named
-    )
-
-
-def say_unread_card_bases(value: object, card: str) -> None:
-    """Say what of a card's ``base_model`` *value* names no model, naming
-    the card *card* (a local card's path, a Hub model's page): one
-    ``WARNING:`` for a value of another shape than a text or a list (a
-    mapping, a number, true/false), and one for a list holding items that
-    are no text (``card-malformed``), each once per card. ``None`` (no
-    statement) and a text say nothing."""
-    if isinstance(value, list):
-        unread = sum(not isinstance(item, str) for item in value)
-        if unread:
-            emit(
-                log,
-                CARD_MALFORMED,
-                logging.WARNING,
-                line=CARD_BASE_ITEMS_LINE,
-                once=f"card-base-items:{card}",
-                file=card,
-                number=unread,
-            )
-    elif value is not None and not isinstance(value, str):
-        emit(
-            log,
-            CARD_MALFORMED,
-            logging.WARNING,
-            line=CARD_BASE_SHAPE_LINE,
-            once=f"card-base-shape:{card}",
-            file=card,
-        )
-
-
-def card_base_model_relation(value: object) -> str | None:
-    """A card's ``base_model_relation`` *value* when it is one of
-    :data:`BASE_MODEL_RELATIONS` as written (white space around it
-    stripped); ``None`` for any other value, silently: the card states no
-    relation the Hub defines."""
-    if isinstance(value, str) and value.strip() in BASE_MODEL_RELATIONS:
-        return value.strip()
-    return None
 
 
 def distinct_bases(
@@ -330,8 +233,10 @@ class ModelBases(NamedTuple):
 def model_bases(model: AiModelMetadata, own_key: str) -> ModelBases:
     """The base models *model* (whose name compares as *own_key*) states
     (:func:`stated_bases`), each text stripped (``gguf-py``'s entry
-    written from its text as stated), a blank one left out, one
-    naming the model itself
+    written from its text as stated), one that names no base model left out
+    (blank, a placeholder, ``none``:
+    :func:`~pitloom.core.base_model_words.base_strength`), one naming the
+    model itself
     (:func:`~pitloom.core.base_model_display.statement_is_own`) set aside,
     and the rest folded into base models
     (:func:`~pitloom.core.base_model_fold.fold_bases`): what the
@@ -342,7 +247,7 @@ def model_bases(model: AiModelMetadata, own_key: str) -> ModelBases:
     own: list[int] = []
     for index, (raw, detail) in enumerate(stated_bases(model)):
         text = raw.strip()
-        if not text:
+        if base_strength(text, detail) is not Strength.REAL:
             continue
         if statement_is_own(own_key, text, detail):
             own.append(index)
@@ -371,7 +276,7 @@ class ModelRelations(NamedTuple):
     unmatched: list[str]
 
 
-def _stated_relations(model: AiModelMetadata, bases: ModelBases) -> list[set[str]]:
+def stated_relations(model: AiModelMetadata, bases: ModelBases) -> list[set[str]]:
     """What the statements naming each base model of *bases* state of it
     (:attr:`~pitloom.core.ai_metadata.AiModelMetadata.base_model_relations_at`),
     a statement naming several of each of them."""
@@ -392,7 +297,7 @@ def base_relations(model: AiModelMetadata, bases: ModelBases) -> ModelRelations:
     (:func:`model_bases`), in the order of its fold: what the statements
     naming it state (a card's relation of each base the card names, or of
     the file's when it names none; ``converted`` of a GGUF file's source;
-    :func:`_stated_relations`);
+    :func:`stated_relations`);
     when they state none, the first relation tag's whose id names it
     (:attr:`~pitloom.core.ai_metadata.AiModelMetadata.base_model_relations`,
     each tag's identity computed once; none names it: none); when the
@@ -400,7 +305,7 @@ def base_relations(model: AiModelMetadata, bases: ModelBases) -> ModelRelations:
     model. The rule the assembler puts a relation on each ``descendantOf``
     by; with the tags that name no base model."""
     groups = bases.fold.groups
-    stated = _stated_relations(model, bases)
+    stated = stated_relations(model, bases)
     tags = model.base_model_relations
     one = model.base_model_relation or model.extra_data.get("hf.base_model_relation")
     keyed = [(base_model_identity(of), of, rel) for of, rel in (tags or {}).items()]

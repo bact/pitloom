@@ -72,7 +72,7 @@ def test_a_folder_scan_is_claimed_of_the_loaded_file_only(
     folder = folder_of(tmp_path / "ft", dict.fromkeys(names))
     models = _enriched(folder, kit_dir, names)
     assert [r["argv"][0] for r in kit_record(kit_dir)] == ["scan", "compare"]
-    claimed = {name for name, model in models.items() if model.provenance}
+    claimed = {name for name, m in models.items() if MATCH_FIELD in m.provenance}
     assert claimed == {"model.safetensors"}
     entry = models["model.safetensors"].provenance[MATCH_FIELD]
     assert isinstance(entry, ClaimEntry)
@@ -124,7 +124,7 @@ def test_a_folder_whose_loaded_file_is_none_of_its_models_is_not_run(
     models = _enriched(folder, kit_dir, names)
     assert kit_record(kit_dir) == []
     for model in models.values():
-        assert not model.provenance and not model.source_outcome
+        assert MATCH_FIELD not in model.provenance and not model.source_outcome
     assert _coded(caplog, "provenance-scan-no-effect") == [
         f"FILE=ft/{name}: not scanned with provenancekit: {why}" for name in names
     ]
@@ -142,7 +142,7 @@ def test_a_report_of_no_weight_signals_gives_no_claim_and_no_compare(
     models = _enriched(folder, kit_dir, ("model.safetensors",), "noweights")
     model = models["model.safetensors"]
     assert [r["argv"][0] for r in kit_record(kit_dir)] == ["scan"]
-    assert not model.provenance and not model.weight_matches
+    assert MATCH_FIELD not in model.provenance and not model.weight_matches
     (outcome,) = model.source_outcome
     assert (outcome.outcome, outcome.reason, outcome.note) == (
         cm.OUTCOME_INCONCLUSIVE,

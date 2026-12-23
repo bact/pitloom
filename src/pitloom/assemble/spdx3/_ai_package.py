@@ -207,7 +207,7 @@ def _model_where(ai_model: AiModelMetadata) -> tuple[str, str]:
     read: the ``file`` field masks, then escapes."""
     return (
         _source_metadata_blob(ai_model)[0],  # "huggingface" for a Hub model
-        ai_model.format_info.shown_path or ai_model.url or ai_model.resolve_name()[0],
+        ai_model.shown_source,
     )
 
 

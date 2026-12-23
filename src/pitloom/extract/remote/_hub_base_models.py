@@ -8,7 +8,7 @@ them: the card's ``base_model`` list and ``base_model_relation``, the Hub's
 ``base_model:<relation>:<id>`` tags, and the claim of each.
 
 See also: :mod:`pitloom.extract.remote.huggingface_field` (the other
-fields) and :mod:`pitloom.core.base_models` (the relation words).
+fields) and :mod:`pitloom.core.base_model_card` (the card's words).
 """
 
 from __future__ import annotations
@@ -19,20 +19,24 @@ from collections.abc import Mapping
 from typing import Any, NamedTuple
 
 from pitloom.core import claim as cm
+from pitloom.core.base_model_card import (
+    CARD_BASE_MODEL_POINTER,
+    CARD_BASE_MODEL_RELATION_POINTER,
+    card_base_model_relation,
+    card_base_models,
+    say_unread_card_bases,
+    say_unread_card_relation,
+)
 from pitloom.core.base_model_key import base_model_identity
+from pitloom.core.base_model_words import base_strength
 from pitloom.core.base_models import (
     BASE_MODEL_FIELD,
     BASE_MODEL_RELATION_FIELD,
     BASE_MODEL_RELATION_TAGS_CAP,
     BASE_MODEL_RELATIONS,
-    CARD_BASE_MODEL_POINTER,
-    CARD_BASE_MODEL_RELATION_POINTER,
     CARD_BASE_MODELS_CAP,
     base_models_entry,
-    card_base_model_relation,
-    card_base_models,
     distinct_bases,
-    say_unread_card_bases,
 )
 from pitloom.core.field_conflict import (
     ConflictCandidate,
@@ -40,6 +44,7 @@ from pitloom.core.field_conflict import (
     UntypedConflict,
 )
 from pitloom.core.source_metadata import model_cap
+from pitloom.core.value_strength import Strength
 from pitloom.extract.remote._hub_claims import HubRepo, card_claim, tag_claim
 from pitloom.messages import emit
 from pitloom.messages.files import warn_over_cap
@@ -80,7 +85,9 @@ class TagRelations(NamedTuple):
 def tag_relations(info_tags: list[str], where: str) -> TagRelations:
     """The relation of the first ``base_model:<relation>:<id>`` tag and its
     place, the relation each such tag states of the base model its id
-    names (the first tag's of an id named twice), and each tag read; at
+    names (the first tag's of an id named twice; none of a placeholder,
+    :func:`~pitloom.core.base_model_words.base_strength`), and each tag
+    read; at
     most :data:`~pitloom.core.base_models.BASE_MODEL_RELATION_TAGS_CAP`
     tags read, with one ``WARNING:`` naming the model *where* past them."""
     first: str | None = None
@@ -101,7 +108,7 @@ def tag_relations(info_tags: list[str], where: str) -> TagRelations:
         read += 1
         if first is None:
             first, first_at = relation, index
-        if of.strip():
+        if base_strength(of) is Strength.REAL:
             relations.setdefault(of.strip(), relation)
             tags.append(RelationTag(index, of.strip(), relation))
     return TagRelations(first, first_at, relations, tuple(tags))
@@ -111,7 +118,7 @@ def extract_base_models(
     hf_data: dict[str, Any], provenance: dict[str, str], repo: HubRepo, *, card: str
 ) -> list[str] | None:
     """The base models the card of *repo* states
-    (:func:`~pitloom.core.base_models.card_base_models`), each once, at most
+    (:func:`~pitloom.core.base_model_card.card_base_models`), each once, at most
     :data:`~pitloom.core.base_models.MAX_BASE_MODELS`, with one ``WARNING:``
     naming the model when more are stated; their entry, one claim per base
     model, goes in *provenance*; ``[]``, with the claim of the empty list,
@@ -119,8 +126,11 @@ def extract_base_models(
     nothing. What of the card's ``base_model`` names no model is said, as
     of a local card, naming the card by the repository id it was read
     from, *card*, as a card that does not parse is named
-    (:func:`~pitloom.core.base_models.say_unread_card_bases`)."""
+    (:func:`~pitloom.core.base_model_card.say_unread_card_bases`), and so
+    is a relation that states none
+    (:func:`~pitloom.core.base_model_card.say_unread_card_relation`)."""
     card_data: dict[str, Any] = hf_data.get("card_data") or {}
+    say_unread_card_relation(card_data.get("base_model_relation"), card)
     say_unread_card_bases(card_data.get("base_model"), card)
     stated = card_base_models(card_data)
     if stated is None:
@@ -140,7 +150,7 @@ def card_relations_at(
     hf_data: dict[str, Any], base_models: list[str] | None
 ) -> dict[int, tuple[str, ...]]:
     """The relation the card states (its ``base_model_relation``,
-    :func:`~pitloom.core.base_models.card_base_model_relation`) of each of
+    :func:`~pitloom.core.base_model_card.card_base_model_relation`) of each of
     its *base_models*, by index; none when it states none."""
     card_data: dict[str, Any] = hf_data.get("card_data") or {}
     relation = card_base_model_relation(card_data.get("base_model_relation"))
@@ -153,7 +163,7 @@ def card_relation(
     card_data: Mapping[str, Any], extra_data: Mapping[str, Any]
 ) -> str | None:
     """The relation the card states of its base models
-    (:func:`~pitloom.core.base_models.card_base_model_relation`), when it
+    (:func:`~pitloom.core.base_model_card.card_base_model_relation`), when it
     states some (*extra_data* holds ``hf.base_model``); else ``None``."""
     if "hf.base_model" not in extra_data:
         return None

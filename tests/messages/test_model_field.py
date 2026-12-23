@@ -60,7 +60,6 @@ from pitloom.messages.model_fields import (
 from pitloom.messages.model_fields_unrecordable import (
     FIELD_NOT_RECORDABLE,
     FIELD_NOT_RECORDABLE_FRAGMENT,
-    FIELD_NOT_RECORDABLE_FRAGMENT_RELATION,
 )
 from tests._message_drift import SAMPLES
 from tests.extract.ai_model.gguf_builders import UINT8, UINT32, array, gguf_file, kv
@@ -78,7 +77,6 @@ def test_the_entries() -> None:
         "field-not-recordable",
         "field-not-recordable/fragment",
         "field-not-recordable/fragment-base-model",
-        "field-not-recordable/fragment-relation",
         "model-field-invalid",
         "model-field-invalid/own-base",
         "model-field-invalid/base-dot-segment",
@@ -86,7 +84,6 @@ def test_the_entries() -> None:
     assert [m.since for m in ENTRIES] == ["0.23.0"] * 2 + ["0.26.0"] * 2 + [
         "0.23.0",
         "0.25.2",
-        "0.26.0",
         "0.26.0",
         "0.25.0",
         "0.25.2",
@@ -102,12 +99,10 @@ def test_the_entries() -> None:
         ("thinner", "user"),
         ("thinner", "user"),
         ("thinner", "user"),
-        ("thinner", "user"),
         ("weaker", "user"),
     ]
     assert FIELD_NOT_RECORDABLE.levels == {"INFO"}
     assert FIELD_NOT_RECORDABLE_FRAGMENT.levels == {"WARNING"}
-    assert FIELD_NOT_RECORDABLE_FRAGMENT_RELATION.levels == {"WARNING"}
     assert MODEL_FIELD_CONFLICT_CARD_DATASET_ROLE.levels == {"INFO"}
 
 
@@ -120,6 +115,7 @@ def test_the_base_model_entries() -> None:
         ("model-field-conflict/base-model-path", "none"),
         ("model-field-conflict/base-relation-tag", "none"),
         ("model-field-conflict/base-relation-tags", "none"),
+        ("model-field-invalid/base-placeholder", "none"),
     ]
     assert [len(m.lines) for m in LINEAGE_ENTRIES[:3]] == [4, 1, 3]
     assert all(

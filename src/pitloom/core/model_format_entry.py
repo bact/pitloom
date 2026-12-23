@@ -18,6 +18,9 @@ Rule             Claim
 ``suffix``       the file's name (``artifact-name``): ``sbom-tool``,
                  ``synthesized``, ``file-extension``, ``inferred``
 ``file-name``    as ``suffix``, technique ``conventional-file-name``
+none             the library caller that states it (``caller``):
+                 ``sbom-author``, ``declared``
+                 (:func:`~pitloom.core.invocation.caller_claim`)
 ===============  ======================================================
 
 A name-decided format whose bytes were seen to open a generic container
@@ -47,6 +50,7 @@ from pitloom.core.claim.technique_names import (
     TECHNIQUE_CONVENTIONAL_FILE_NAME,
     TECHNIQUE_FILE_EXTENSION,
 )
+from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.model_format_recognition import (
     BY_FILE_NAME,
@@ -131,11 +135,16 @@ def _signature_note(info: _RecognisedFile, found: FormatRecognition) -> str | No
 def format_claim(info: _RecognisedFile) -> cm.Claim | None:
     """The claim of *info*'s format, by how it was recognised
     (:attr:`~pitloom.core.ai_metadata.AiModelFormatInfo.recognition`);
-    ``None`` when Pitloom recognised none, or recognised another format
-    than the one *info* holds (a reader that tells a finer format records
-    that claim itself)."""
+    a library caller's, when Pitloom recognised none and *info* holds one
+    (every route of Pitloom's own records how it recognised a format);
+    ``None`` when *info* holds none, or Pitloom recognised another than it
+    holds (a reader that tells a finer format records that claim itself)."""
     found = info.recognition
-    if found is None or found.model_format != info.model_format:
+    if found is None:
+        if info.model_format == AiModelFormat.UNKNOWN:
+            return None
+        return caller_claim(MODEL_FORMAT_KEY)
+    if found.model_format != info.model_format:
         return None
     if found.rule in (BY_SIGNATURE, BY_MARKER):
         location = found.marker if found.rule == BY_MARKER else None
@@ -161,8 +170,8 @@ def format_claim(info: _RecognisedFile) -> cm.Claim | None:
 
 def format_entries(info: _RecognisedFile) -> dict[str, cm.ClaimText]:
     """The provenance entry of *info*'s format under its key
-    (:data:`~pitloom.core.model_keys.MODEL_FORMAT_KEY`), when Pitloom
-    recognised it (:func:`format_claim`); empty otherwise.
+    (:data:`~pitloom.core.model_keys.MODEL_FORMAT_KEY`), when it has a
+    claim (:func:`format_claim`); empty otherwise.
 
     Raises:
         pitloom.core.internal_error.InternalError: As

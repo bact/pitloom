@@ -10,11 +10,12 @@ one of several pages by sort order (``/base-model-tie``), a card's local
 path kept apart from a GGUF file's entries (``/base-model-path``); a
 Hugging Face Hub relation tag naming no base model the model states
 (``/base-relation-tag``); tags naming one with two relations
-(``/base-relation-tags``).
+(``/base-relation-tags``); a stated base model or relation that is a
+placeholder or ``none`` (``model-field-invalid/base-placeholder``).
 
 See also: :mod:`pitloom.messages._model_field` (the family's other
-entries), :mod:`pitloom.messages._model_field_fragment` (a relation an
-enrichment fragment cannot add) and
+entries), :mod:`pitloom.messages._model_field_fragment` (what an
+enrichment fragment cannot change) and
 :mod:`pitloom.assemble.spdx3._ai_base_model` (the lineage that says it).
 """
 
@@ -229,10 +230,50 @@ MODEL_FIELD_CONFLICT_BASE_RELATION_TAGS: Final = Message(
     since="0.26.0",
 )
 
+#: A placeholder stated as a base model, or a ``none`` beside a base model.
+BASE_PLACEHOLDER_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s: base model %(base)s names no model; left out",
+)
+#: ``none`` stated: there is no base model.
+BASE_NONE_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s: base model %(base)s states that there is none; "
+    "none recorded",
+)
+#: A card's ``base_model_relation`` that is a placeholder or ``none``.
+BASE_RELATION_PLACEHOLDER_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s: base_model_relation %(entry)s states no relation; "
+    "left out",
+)
+MODEL_FIELD_INVALID_BASE_PLACEHOLDER: Final = Message(
+    code="model-field-invalid/base-placeholder",
+    condition="invalid",
+    lines=(
+        BASE_PLACEHOLDER_LINE,
+        BASE_NONE_LINE,
+        BASE_RELATION_PLACEHOLDER_LINE,
+    ),
+    summary="A model card, a GGUF file or a library caller states as a base "
+    "model, or a card as its base_model_relation, a word that names none: "
+    "UNKNOWN, N/A or NOASSERTION (no information), or none (there is none), "
+    "in any case. A repository of such a name (org/none) is a base model.",
+    did="Wrote no package and no relationship for it. UNKNOWN and the like "
+    "state nothing, so the next source is asked; none is the statement that "
+    "there is no base model, unless the same source names one beside it.",
+    effect="none",
+    actor="none",
+    advice="Nothing to do: the word is no base model.",
+    subject_key="FILE",
+    since="0.26.0",
+)
+
 ENTRIES: Final = (
     MODEL_FIELD_CONFLICT_BASE_MODEL_SPELLING,
     MODEL_FIELD_CONFLICT_BASE_MODEL_TIE,
     MODEL_FIELD_CONFLICT_BASE_MODEL_PATH,
     MODEL_FIELD_CONFLICT_BASE_RELATION_TAG,
     MODEL_FIELD_CONFLICT_BASE_RELATION_TAGS,
+    MODEL_FIELD_INVALID_BASE_PLACEHOLDER,
 )

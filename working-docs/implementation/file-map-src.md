@@ -37,6 +37,7 @@ pitloom/
 │       │   │   ├── _document_files.py  # File-element assembly
 │       │   │   ├── _document_lfs.py  # One WARNING per kind of Git LFS pointer in a document
 │       │   │   ├── _document_locked_deps.py  # Locked-dependency dedup, conflicts, exact-version pins
+│       │   │   ├── _document_enrichment.py  # Enrichment fragment of a model
 │       │   │   ├── _document_main_package.py # Creation objects and the main package of a project SBOM
 │       │   │   ├── _document_model.py  # Single-AI-model assembly
 │       │   │   ├── _fragments_envelope.py  # SpdxDocument envelope of a merge output

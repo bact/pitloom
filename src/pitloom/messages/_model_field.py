@@ -34,7 +34,6 @@ from pitloom.logging_config import field_loss_suffix
 from pitloom.messages._model_field_fragment import (
     FIELD_NOT_RECORDABLE_FRAGMENT,
     FIELD_NOT_RECORDABLE_FRAGMENT_BASE,
-    FIELD_NOT_RECORDABLE_FRAGMENT_RELATION,
 )
 from pitloom.messages._types import Line, Message
 
@@ -193,10 +192,26 @@ CARD_BASES_DIFFER_LINE: Final = Line(
     template="FILE=%(file)s: model card and model file differ on %(number)s "
     "base model(s); each either names linked, the difference recorded",
 )
+#: A local model card and a library caller state different base models.
+CARD_CALLER_BASES_DIFFER_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: model card and library caller differ on %(number)s "
+    "base model(s); each either names linked, the difference recorded",
+)
+#: A library caller states other base models than the model Pitloom read.
+CALLER_BASES_DIFFER_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: library caller and model source differ on "
+    "%(number)s base model(s); the caller's linked, the difference recorded",
+)
 MODEL_FIELD_CONFLICT_CARD_BASE_MODELS: Final = Message(
     code="model-field-conflict/card-base-models",
     condition="conflict",
-    lines=(CARD_BASES_DIFFER_LINE,),
+    lines=(
+        CARD_BASES_DIFFER_LINE,
+        CARD_CALLER_BASES_DIFFER_LINE,
+        CALLER_BASES_DIFFER_LINE,
+    ),
     summary="An enrichment run (--enrich, loom enrich) read a local model "
     "card whose base_model names base models the model file does not, or "
     "the other way round, both stating something: a GGUF file's "
@@ -205,18 +220,22 @@ MODEL_FIELD_CONFLICT_CARD_BASE_MODELS: Final = Message(
     "when the converted model's own card names no base, or one it cannot "
     "read), as is a card's empty list; a source that states nothing is no "
     "difference. In most such repositories the file names the bases of the "
-    "model it was converted from, and the card the model itself.",
+    "model it was converted from, and the card the model itself. Or a "
+    "library caller states base models that the card, or the model as Pitloom "
+    "read it (its file or the Hub), does not.",
     did="Linked every base model either names (one descendantOf each; it "
     "claims an ancestor, not a direct parent), the card's "
     "base_model_relation only on the card's ones; recorded each statement "
     "of both in the conflict record of base_model, a base model only the "
     "file names labelled as a probable base of the model it was converted "
-    "from. The line names the card and how many base models one of them "
-    "states alone.",
+    "from. Of a library caller's and the model's own, linked only the "
+    "caller's. The line names the card or the model, the two sources and how "
+    "many base models one of them states alone.",
     effect="none",
     actor="user",
-    advice="Tell the user that the card and the model file name different "
-    "base models and that the SBOM links each, with the difference in the "
+    advice="Tell the user that the two sources the line names state different "
+    "base models and that the SBOM links each (or only the caller's, as the "
+    "line says), with the difference in the "
     "conflict record; a base model only the file names is likely one "
     "generation further back. Do not edit the file or the card for them.",
     subject_key="FILE",
@@ -369,7 +388,6 @@ ENTRIES: Final = (
     FIELD_NOT_RECORDABLE,
     FIELD_NOT_RECORDABLE_FRAGMENT,
     FIELD_NOT_RECORDABLE_FRAGMENT_BASE,
-    FIELD_NOT_RECORDABLE_FRAGMENT_RELATION,
     MODEL_FIELD_INVALID,
     MODEL_FIELD_INVALID_OWN_BASE,
     MODEL_FIELD_INVALID_BASE_DOT_SEGMENT,

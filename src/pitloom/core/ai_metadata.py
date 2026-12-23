@@ -34,7 +34,7 @@ from pitloom.core._ai_model_format import AiModelFormat as AiModelFormat
 from pitloom.core._ai_model_format import (  # noqa: F401
     model_file_suffixes as model_file_suffixes,
 )
-from pitloom.core.base_model_display import BaseDetail
+from pitloom.core.base_model_display import BaseDetail, ReadBases
 from pitloom.core.claim import SourceOutcome
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.field_conflict import FieldConflict
@@ -196,6 +196,10 @@ class AiModelMetadata:
     base_model_relations: dict[str, str] | None = None
     # The relations the source of base_models[index] states of that base.
     base_model_relations_at: dict[int, tuple[str, ...]] = field(default_factory=dict)
+    # The three as Pitloom read them (None: no source of them read), so that
+    # a caller's own base models are told apart. Written only by
+    # pitloom.core.base_model_caller.mark_read().
+    base_models_read: ReadBases | None = None
 
     # General model metadata
     domain: list[str] = field(default_factory=list)
@@ -331,6 +335,12 @@ class AiModelMetadata:
         or archive member's last component), so POSIX parsing is exact.
         """
         return cap_model_name(PurePosixPath(self.format_info.file_name or "").stem)
+
+    @property
+    def shown_source(self) -> str:
+        """What a message names this model by, as read: its file's path, else
+        its URL, else its name (the ``file`` field masks, then escapes)."""
+        return self.format_info.shown_path or self.url or self.resolve_name()[0]
 
     def name_cut_length(self) -> int | None:
         """The length, in code points, of the name :meth:`resolve_name`

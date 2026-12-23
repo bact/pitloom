@@ -50,8 +50,8 @@ each `<name>` (the values page says what each is), after at most one prefix from
 the table of prefixes.
 
 - [AI models](messages-models.md): 15 codes
-- [Model fields](messages-model-fields.md): 14 codes
-- [Fields not recordable](messages-model-fields-unrecordable.md): 4 codes
+- [Model fields](messages-model-fields.md): 15 codes
+- [Fields not recordable](messages-model-fields-unrecordable.md): 3 codes
 - [Model formats not read](messages-model-formats.md): 4 codes
 - [Model Provenance Kit](messages-provenance-kit.md): 8 codes
 - [Model Provenance Kit findings](messages-provenance-match.md): 4 codes
@@ -135,7 +135,6 @@ the table of prefixes.
 | [`field-not-recordable`](messages-model-fields-unrecordable.md#field-not-recordable) | INFO | 0.23.0 |
 | [`field-not-recordable/fragment`](messages-model-fields-unrecordable.md#field-not-recordablefragment) | WARNING | 0.25.2 |
 | [`field-not-recordable/fragment-base-model`](messages-model-fields-unrecordable.md#field-not-recordablefragment-base-model) | WARNING | 0.26.0 |
-| [`field-not-recordable/fragment-relation`](messages-model-fields-unrecordable.md#field-not-recordablefragment-relation) | WARNING | 0.26.0 |
 | [`file-ambiguous`](messages-pypi.md#file-ambiguous) | INFO | 0.24.0 |
 | [`file-discovery-conflict`](messages-file-discovery.md#file-discovery-conflict) | WARNING | 0.25.0 |
 | [`file-discovery-needs-build`](messages-file-discovery.md#file-discovery-needs-build) | WARNING | 0.25.0 |
@@ -225,6 +224,7 @@ the table of prefixes.
 | [`model-field-conflict/card-dataset-role`](messages-model-fields.md#model-field-conflictcard-dataset-role) | INFO | 0.26.0 |
 | [`model-field-invalid`](messages-model-fields.md#model-field-invalid) | WARNING | 0.25.0 |
 | [`model-field-invalid/base-dot-segment`](messages-model-fields.md#model-field-invalidbase-dot-segment) | WARNING | 0.26.0 |
+| [`model-field-invalid/base-placeholder`](messages-model-fields.md#model-field-invalidbase-placeholder) | INFO | 0.26.0 |
 | [`model-field-invalid/own-base`](messages-model-fields.md#model-field-invalidown-base) | WARNING | 0.25.2 |
 | [`model-field-unreadable`](messages-model-fields.md#model-field-unreadable) | WARNING | 0.23.0 |
 | [`model-file-missing`](messages-datasets.md#model-file-missing) | WARNING | 0.25.0 |

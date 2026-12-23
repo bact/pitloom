@@ -1,0 +1,142 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+"""What a library caller states of a model it hands to Pitloom is a claim of
+the SBOM author's, whose source is the calling script, on every route a
+model is assembled by: its base models (owner ruling R-13) and its file
+format (R-33).
+
+See also: :mod:`tests.core.test_base_model_caller` (the claims) and
+:mod:`tests.core.test_model_format_entry` (a recognised format).
+"""
+
+# pylint: disable=missing-function-docstring
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from pitloom.assemble import generate_model_sbom
+from pitloom.assemble.spdx3.document import (
+    build,
+    build_enrichment_fragment,
+    build_model,
+)
+from pitloom.core.ai_metadata import (
+    AiModelFormat,
+    AiModelFormatInfo,
+    AiModelMetadata,
+)
+from pitloom.core.document import DocumentModel
+from pitloom.core.project import ProjectMetadata
+from pitloom.enrich.readme import ReadmeEnricher
+from pitloom.extract.ai_model.reader import read_ai_model
+from tests._author_routes import CREATED
+from tests._model_fixtures import fixture_path, has_reader_library
+from tests.assemble.test_enrich_base_relation import _model
+
+pytestmark = pytest.mark.platform  # files read, the caller's path written
+
+_CALLER = '"asserter": "sbom-author", "basis": "declared", "kind": "caller"'
+
+
+def _build(model: AiModelMetadata) -> str:
+    project = ProjectMetadata(name="p", version="1")
+    return build(DocumentModel(project=project, ai_models=[model])).to_json()
+
+
+_ROUTES: dict[str, Callable[[AiModelMetadata], str]] = {
+    "model": lambda model: build_model(model, CREATED).to_json(),
+    "project": _build,
+}
+
+
+def _statements(text: str) -> list[str]:
+    graph: list[dict[str, Any]] = json.loads(text)["@graph"]
+    return [e["statement"] for e in graph if e.get("type") == "Annotation"]
+
+
+def _fact(text: str, name: str) -> list[str]:
+    """The claims of the field *name* in each ``fields`` record."""
+    values = [json.loads(statement) for statement in _statements(text)]
+    fields = [value["field"] for value in values if value["kind"] == "fields"]
+    return [json.dumps(field[name]) for field in fields if name in field]
+
+
+@pytest.mark.parametrize("route", sorted(_ROUTES))
+def test_the_caller_s_base_models_and_format(route: str) -> None:
+    model = AiModelMetadata(
+        name="m",
+        format_info=AiModelFormatInfo(model_format=AiModelFormat.ONNX),
+        base_models=["org/a", "org/b"],
+    )
+    text = _ROUTES[route](model)
+    for field, count in (("base_model", 2), ("model_format", 1)):
+        (entry,) = _fact(text, field)
+        assert entry.count(_CALLER) == count, entry
+        assert "test_caller_stated_facts.py" in entry
+    assert '"descendantOf"' in text
+    assert not model.provenance  # the caller's object is not written
+
+
+@pytest.mark.parametrize("route", sorted(_ROUTES))
+def test_a_caller_against_the_model_file(
+    route: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The caller's base model is drawn; both are in one ``conflict/1``."""
+    model = read_ai_model(_model(tmp_path, "org/a", None))
+    assert not [s for s in _statements(_ROUTES[route](model)) if "conflict/1" in s]
+    model.base_models = ["org/b"]
+    text = _ROUTES[route](model)
+    (record,) = [s for s in _statements(text) if "conflict/1" in s]
+    assert "sbomAuthorSupplied" in record and "org/b" in record and "org/a" in record
+    lines = [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
+    assert [line for line in lines if "library caller and model source" in line]
+    drawn = [e.get("name") for e in json.loads(text)["@graph"]]
+    assert "org/b" in drawn and "https://huggingface.co/org/a" not in drawn
+    assert "org/a" not in drawn
+
+
+def test_a_card_against_the_caller(tmp_path: Path) -> None:
+    """The card's base models are added to the caller's (the union), the
+    relation the card states restated in the fragment of both."""
+    _model(tmp_path, None, "org/a")
+    model = AiModelMetadata(name="m", base_models=["org/b", "org/a"])
+    result = ReadmeEnricher().enrich(model, model_dir=tmp_path)
+    assert result.related_held == {1: "finetune"}
+    assert model.base_models == ["org/b", "org/a"]
+    text = build_model(model, CREATED, enrichment_results=[result]).to_json()
+    (record,) = [s for s in _statements(text) if "conflict/1" in s]
+    assert "sbomAuthorSupplied" in record
+    fragment = build_enrichment_fragment(model, [result], CREATED).to_json()
+    edges = [
+        e.get("comment")
+        for e in json.loads(fragment)["@graph"]
+        if e.get("relationshipType") == "descendantOf"
+    ]
+    assert edges == ["derivation: finetune"]
+
+
+@pytest.mark.parametrize(
+    "fmt", [AiModelFormat.GGUF, AiModelFormat.ONNX, AiModelFormat.SAFETENSORS]
+)
+def test_a_format_pitloom_recognised_is_no_caller_s(fmt: AiModelFormat) -> None:
+    if not has_reader_library(fmt):
+        pytest.skip("reader library not installed")
+    path = fixture_path(fmt)
+    for text in (
+        generate_model_sbom(path, creation_metadata=CREATED),
+        build_model(read_ai_model(path), CREATED).to_json(),
+    ):
+        (entry,) = _fact(text, "model_format")
+        assert "sbom-tool" in entry and "caller" not in entry
+    # The caller says which format to read the file as.
+    told = read_ai_model(path, model_format=fmt)
+    (entry,) = _fact(build_model(told, CREATED).to_json(), "model_format")
+    assert _CALLER in entry

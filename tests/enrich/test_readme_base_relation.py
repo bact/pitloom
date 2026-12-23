@@ -60,9 +60,9 @@ _STATES_NONE = _noted(CARD_STATES_NO_BASE_NOTE)
 
 def _enrich(
     tmp_path: Path, card: str, model: AiModelMetadata
-) -> tuple[AiModelMetadata, tuple[int, ...]]:
-    """Enrich *model* from *card*: the model, and the model file's
-    statements the run states the card's relation of; the relation's
+) -> tuple[AiModelMetadata, dict[int, str]]:
+    """Enrich *model* from *card*: the model, and the relation the run
+    states of each statement of the model file; the relation's
     enrichment field is there exactly when the run records its claim."""
     (tmp_path / "README.md").write_text(f"---\n{card}---\n\n# m\n", encoding="utf-8")
     result = ReadmeEnricher().enrich(model, model_dir=tmp_path)
@@ -90,30 +90,30 @@ def _role(model: AiModelMetadata) -> tuple[str, object]:
             {0: ("finetune",)},
             _CLAIM,
             ("finetunedOn", _ROLE),
-            (),
+            {0: "finetune"},
         ),
-        (["o/x"], "", {0: ("finetune",)}, _NOTED, _NOTED_ROLE, (0,)),
+        (["o/x"], "", {0: ("finetune",)}, _NOTED, _NOTED_ROLE, {0: "finetune"}),
         (
             ["o/x", "o/y"],
             "",
             {0: ("finetune",), 1: ("finetune",)},
             _NOTED,
             _NOTED_ROLE,
-            (0, 1),
+            {0: "finetune", 1: "finetune"},
         ),
-        (["o/x"], "base_model: []\n", {}, *_STATES_NONE, ()),
-        (None, "base_model: []\n", {}, *_STATES_NONE, ()),
-        (None, "", {}, *_UNDRAWN, ()),
-        (["m", " "], "", {}, *_UNDRAWN, ()),
+        (["o/x"], "base_model: []\n", {}, *_STATES_NONE, {}),
+        (None, "base_model: []\n", {}, *_STATES_NONE, {}),
+        (None, "", {}, *_UNDRAWN, {}),
+        (["m", " "], "", {}, *_UNDRAWN, {}),
         (
             ["o/x"],
             "base_model: M\n",
             {0: ("finetune",)},
             _NOTED,
             _NOTED_ROLE,
-            (0,),
+            {0: "finetune"},
         ),
-        (None, "base_model: [m, ' ']\n", {}, *_UNDRAWN, ()),
+        (None, "base_model: [m, ' ']\n", {}, *_UNDRAWN, {}),
     ],
     ids=[
         "card-names-one-of-two",
@@ -135,11 +135,11 @@ def test_the_card_s_relation_is_of_its_bases_else_the_file_s(
     related: dict[int, tuple[str, ...]],
     claim: str | None,
     role: tuple[str, object],
-    held: tuple[int, ...],
+    held: dict[int, str],
 ) -> None:
     """*related*: the relations stated of each statement; *claim*: the
-    relation's claim; *held*: the model file's statements the run states
-    the relation of (a fragment says it cannot)."""
+    relation's claim; *held*: what the run states of the model
+    file's statements (a fragment restates it)."""
     model, related_held = _enrich(
         tmp_path, card + _FT, AiModelMetadata(name="m", base_models=bases)
     )
@@ -158,7 +158,7 @@ def test_a_relation_the_model_states_of_a_base_stands(tmp_path: Path) -> None:
     model.provenance["base_model_relation"] = claims_entry(OTHER_KIND)
     _, held = _enrich(tmp_path, _FT, model)
     assert model.base_model_relations_at == {0: ("converted",), 1: ("finetune",)}
-    assert held == (1,)
+    assert held == {1: "finetune"}
     assert str(model.provenance["base_model_relation"]).splitlines()[1] == _NOTED
     assert _role(model) == _NOTED_ROLE
 

@@ -199,15 +199,26 @@ build the ids follow the input order anyway, so a reordered input already
 gives another document); `fragment-conflict` for two names on two ids (both
 kept, ruled).
 
-## Follow-up for PR #762 (carry over)
+## The enrich route (built, #000)
 
-Once this lands, the enrich route on #762 writes the amended edge instead of
-`WARNING: [field-not-recordable/fragment-relation]`: the fragment restates
-`model descendantOf base` (same `from`, type, `to`; any id of its own) with
-the relation comment (`derivation: <word>` after the model-derivation-mapping
-rename) and its claim `Annotation` on that edge. The merge keeps the base's
-edge id, joins the comment, and moves the claim's `subject` to it. Drop the
-`fragment-relation` variant if nothing else says it.
+`loom enrich` writes the amended edge (owner ruling R-12), in
+`assemble/spdx3/_ai_base_model_amend.py`: the fragment restates
+`model descendantOf base` (same `from`, type, `to`; an id of its own) with
+the comment `derivation: <word>`, only the words the base document does not
+draw. The `to` is found by drawing the pre-run base models again in the
+base document's id sequence, so it needs no reading of that document. The
+relation's claim stays in the enrichment record of the model (derivation
+mapping 4: the claim is on the model's field, not on the edge).
+
+The fragment also holds a copy of the base model's package, equal to the
+base document's: the merge folds it by id. Without it, merging a fragment
+into a document that names the package by another id (another project, a
+base model that is itself one of the project's models) would be refused for
+a dangling reference; with it, that document gains one more package and edge.
+
+A merged edge joins comments by part, so a file's `converted` and a card's
+`finetune` read `derivation: converted; derivation: finetune`, where
+`loom model --enrich` writes `derivation: converted, finetune`.
 
 ## Before/after SBOM diff against main (a90a028e), fold in every builder
 
@@ -223,10 +234,9 @@ interpreter, only `PYTHONPATH=src` differing; stdout/stderr also compared.
 | `loom enrich` of the GGUF and of the safetensors file | byte-identical |
 | `loom env` (the active environment, 1194 elements) | 2 elements fewer: `dependsOn` `Relationship-299` (= `-298`: Package-72 to Package-85) and `-383` (= `-382`: Package-114 to Package-25), each an equal duplicate of the edge before it (pipdeptree listing one requirement twice); nothing else changed; no reference to either |
 
-No lost element or relationship that is not a true duplicate. `loom enrich`
-cannot restate a base edge on this branch (it says
-`field-not-recordable/fragment-relation`), so no `enrich` + `merge` amend
-route exists to test; #762 adds it (see above).
+No lost element or relationship that is not a true duplicate. At that time
+`loom enrich` could not restate a base edge; the route is tested in
+`tests/assemble/test_enrich_base_relation_merged.py` (see above).
 
 Tests through the entry points: `loom merge` (library and CLI, both file
 orders), the project library, CLI and Hatchling hook

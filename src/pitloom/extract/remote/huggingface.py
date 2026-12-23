@@ -81,6 +81,7 @@ from pitloom.core.ai_metadata import (
     AiModelMetadata,
     AiModelUsage,
 )
+from pitloom.core.base_model_caller import mark_read
 from pitloom.core.dataset_roles import imply_dataset_roles
 from pitloom.core.fetch_policy import RemoteFetchPolicy
 from pitloom.core.internal_error import reraise_internal
@@ -307,4 +308,5 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
     # A fine-tune's (or an adapter's) card datasets are its fine-tuning data.
     imply_dataset_roles(meta, meta.datasets, tag_data.relation_pointers)
     settle_read_text(meta, "huggingface", url_text(hf_url))
+    mark_read(meta)
     return meta

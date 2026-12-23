@@ -250,15 +250,25 @@ def test_a_name_with_no_suffix_names_none() -> None:
 
 @pytest.mark.parametrize(
     ("found", "fmt"),
-    [(None, _F.GGUF), (FormatRecognition(_F.HDF5, BY_SIGNATURE), _F.KERAS)],
-    ids=["none-recognised", "reader-told-another"],
+    [(None, _F.UNKNOWN), (FormatRecognition(_F.HDF5, BY_SIGNATURE), _F.KERAS)],
+    ids=["none-stated", "reader-told-another"],
 )
-def test_no_claim_without_a_recognition_of_this_format(
+def test_no_claim_of_no_format_or_of_a_finer_one(
     found: FormatRecognition | None, fmt: AiModelFormat
 ) -> None:
     info = _info(found, fmt)
     assert format_claim(info) is None
     assert not format_entries(info)
+
+
+def test_a_format_a_caller_states_is_the_sbom_author_s() -> None:
+    """Owner ruling R-33: one ``declared`` claim, of the calling script."""
+    claim = format_claim(_info(None))
+    assert claim is not None and claim.source is not None
+    assert (claim.asserter, claim.basis) == (cm.SBOM_AUTHOR, cm.DECLARED)
+    assert (claim.method, claim.technique, claim.note) == (None, None, None)
+    assert claim.source.kind == cm.KIND_CALLER
+    assert claim.source.label.endswith("test_model_format_entry.py")
 
 
 def test_the_entry_is_the_claims_text_under_its_key() -> None:

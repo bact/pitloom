@@ -28,7 +28,8 @@ from types import MappingProxyType
 from typing import Any, NamedTuple
 
 from pitloom.core import claim as cm
-from pitloom.core.base_models import BASE_MODEL_FIELD, CARD_BASE_MODEL_POINTER
+from pitloom.core.base_model_card import CARD_BASE_MODEL_POINTER
+from pitloom.core.base_models import BASE_MODEL_FIELD
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.dataset_names import CARD_DATASETS_CAP
 from pitloom.core.dataset_roles import CARD_DATASET_ROLE
