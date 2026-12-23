@@ -240,26 +240,25 @@ def _holds(field: str, candidate: cm.Candidate, claim: cm.Claim) -> bool:
     return _source_text(field, candidate) == cm.claim_string(claim)
 
 
-def _slot_of(field: str, claim: cm.Claim) -> str:
-    """The slot *claim* stands in when it is the one kept of *field*: the
-    declared licence's for a licence, else the field's name."""
-    if field == cm.LICENSE_FIELD:
-        return cm.licence_slot(claim.asserter, claim.kind) or field
-    return field
+def _slot_of(field: str) -> str:
+    """The slot the kept value of *field* stands in: the declared
+    licence's for a licence, else the field's name. A licence claim that
+    has another slot breaks a rule of the record."""
+    return cm.DECLARED_LICENSE_SLOT if field == cm.LICENSE_FIELD else field
 
 
 def _ruled_record(
     field: str, rule: str, kept: ConflictSide, dropped: ConflictSide
 ) -> cm.ConflictRecord | None:
     """The record of *kept* (``selected``) over *dropped* (``passed-over``)
-    by *rule*, in that order; ``None``, with a ``DEBUG`` line, when a side
-    is not one claim with a text value, a claim has a facet that a
-    candidate has no place for, or the record breaks a rule of
+    by *rule*, in that order. ``None`` when a side is not one claim with a
+    text value, and, with a ``DEBUG`` line, when a claim has a facet that a
+    candidate has no place for or the record breaks a rule of
     :func:`~pitloom.core.claim.conflict_problems`."""
     kept_claim, dropped_claim = _one_claim(kept), _one_claim(dropped)
     if kept_claim is None or dropped_claim is None:
         return None
-    slot = _slot_of(field, kept_claim)
+    slot = _slot_of(field)
     pair = (
         claim_candidate(kept_claim, kept.value, cm.SELECTED, slot, kept.value_type),
         claim_candidate(

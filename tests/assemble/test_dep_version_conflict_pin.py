@@ -16,9 +16,11 @@ from __future__ import annotations
 
 import dataclasses
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 
+from pitloom.assemble.spdx3 import deps
 from pitloom.assemble.spdx3._dep_claims import dependency_entries
 from pitloom.assemble.spdx3._dep_groups import DependencyGroup, group_dependencies
 from pitloom.assemble.spdx3._dep_version_conflict import group_version_conflicts
@@ -32,6 +34,7 @@ from pitloom.core.field_conflict import (
 )
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.lock_origin import LockOrigin, lock_provenance
+from tests._license_graph import _new_document
 
 
 def _list(label: str) -> cm.Claim:
@@ -170,6 +173,34 @@ def test_a_pin_the_lock_breaks_is_its_record_already() -> None:
     held = _held(group)
     assert held == group_version_conflicts(d.conflict for d in group.declared)
     assert [_record(c).candidates[0].value for c in held] == ["3.5.0", "3.5"]
+
+
+def test_the_build_holds_the_pins_claim() -> None:
+    """``add_dependencies`` passes the pin on: the record is held only, so
+    no SBOM shows it."""
+    held: list[tuple[FieldConflict, ...]] = []
+
+    def spy(*args: Any) -> tuple[FieldConflict, ...]:
+        held.append(group_version_conflicts(*args))
+        return held[-1]
+
+    exporter, creation_info, doc_uuid = _new_document("main")
+    with patch.object(deps, "group_version_conflicts", spy):
+        deps.add_dependencies(
+            ["idna==3.6", "idna[x]>=4"],
+            _DECLARED,
+            "https://x/1#Package-1",
+            creation_info,
+            "main",
+            doc_uuid,
+            exporter,
+            offline=True,
+            locked_versions={"idna": "3.6"},
+            locked_provenance=_LOCK,
+        )
+    ((conflict,),) = held
+    selected = [c for c in _record(conflict).candidates if c.status == cm.SELECTED]
+    assert [c.source.label for c in selected if c.source] == ["pyproject.toml"]
 
 
 def test_two_spellings_of_the_version_are_two_records() -> None:

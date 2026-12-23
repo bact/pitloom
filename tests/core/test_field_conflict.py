@@ -261,8 +261,10 @@ def test_a_licence_kept_by_an_order_is_selected_as_the_declared_one() -> None:
     ]
     assert record.rules == (("declared_license", "source-order"),)
     assert not cm.conflict_problems(record)
-    other = _side("MIT", dataclasses.replace(_PY, asserter="other-party"))
-    assert isinstance(source_order_conflict("license", other, dropped), UntypedConflict)
+    for asserter in ("other-party", "sbom-author"):
+        other = _side("MIT", dataclasses.replace(_PY, asserter=asserter))
+        conflict = source_order_conflict("license", other, dropped)
+        assert isinstance(conflict, UntypedConflict), asserter
 
 
 def test_a_second_selection_with_the_same_winner_joins_the_record() -> None:
