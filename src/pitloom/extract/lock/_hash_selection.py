@@ -21,6 +21,8 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
+from pitloom.core.locked_hash import HashCandidate, KeyPath
+
 __all__ = ["select_sha256_hash"]
 
 _SHA256_HEX_LEN = 64
@@ -35,13 +37,12 @@ def _is_valid_sha256(digest: object) -> bool:
     )
 
 
-def select_sha256_hash(candidates: Iterable[tuple[str | None, str]]) -> str | None:
-    """Deterministically select one lowercase hex SHA-256 digest among
-    *candidates*, each a ``(filename, digest)`` pair.
+def select_sha256_hash(candidates: Iterable[HashCandidate]) -> HashCandidate | None:
+    """Deterministically select one of *candidates*, its digest in lowercase.
 
-    *filename* is ``None`` when the source format doesn't associate one
+    Its ``file`` is ``None`` when the source format doesn't associate one
     with its hash (e.g. ``Pipfile.lock``'s bare ``hashes`` list); a
-    malformed (wrong-length or non-hex) *digest* is treated as absent,
+    malformed (wrong-length or non-hex) digest is treated as absent,
     not an error -- a bad hash string in a lock file is a data-quality
     problem in that file, not something this selection step should raise
     on.
@@ -50,27 +51,27 @@ def select_sha256_hash(candidates: Iterable[tuple[str | None, str]]) -> str | No
     other artifact (typically an sdist); ties within a category are
     broken by sorting filenames, and a candidate with no filename at all
     is only used when no filenamed candidate exists, broken by sorting
-    the raw digest strings themselves. This is a *stable, deterministic*
+    the raw digest strings themselves. Two entries of one file and one
+    digest differ only by their place: the first in the document is taken,
+    since the claim's ``Location`` names it. This is a *stable, deterministic*
     tie-break, not a claim that the chosen artifact is somehow more
     correct than the others -- relying on whatever order a JSON/TOML
     source happens to list candidates in would make the choice depend on
     an ordering this repo has no contract with, violating the "SBOMs
     must be bit-for-bit identical" requirement.
     """
-    valid: list[tuple[str | None, str]] = [
-        (name if isinstance(name, str) and name else None, digest.lower())
-        for name, digest in candidates
+    valid = [
+        HashCandidate(
+            name if isinstance(name, str) and name else None, digest.lower(), where
+        )
+        for name, digest, where in candidates
         if _is_valid_sha256(digest)
     ]
-    if not valid:
-        return None
+    return min(valid, key=_preference, default=None)
 
-    wheels = [c for c in valid if c[0] is not None and c[0].lower().endswith(".whl")]
-    if wheels:
-        return min(wheels, key=lambda c: (c[0] or "", c[1]))[1]
 
-    named = [c for c in valid if c[0] is not None]
-    if named:
-        return min(named, key=lambda c: (c[0] or "", c[1]))[1]
-
-    return min(digest for _name, digest in valid)
+def _preference(candidate: HashCandidate) -> tuple[bool, bool, str, str, KeyPath]:
+    """The order *candidate* is chosen by, the lowest first."""
+    name = candidate.file or ""
+    is_wheel = name.lower().endswith(".whl")
+    return not is_wheel, not name, name, candidate.digest, candidate.where

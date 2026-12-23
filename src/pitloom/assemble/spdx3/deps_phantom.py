@@ -26,10 +26,12 @@ from pitloom.core.claim.technique_names import (
     TECHNIQUE_LIBRARY_FILE_SUFFIX,
 )
 from pitloom.core.dependency_claims import DEPENDENCY, PRIMARY_PURPOSE
+from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.lfs_pointer import pointer_entry
 from pitloom.core.models import build_relationship, generate_spdx_id
-from pitloom.core.project import PhantomDependency
+from pitloom.core.phantom_dependency import PhantomDependency
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export.spdx3_json import (
     Spdx3JsonExporter,
@@ -41,6 +43,24 @@ from pitloom.extract.copyright_notices import COPYRIGHT_NOASSERTION
 __all__ = ["add_phantom_dependencies", "bundled_library_entries"]
 
 
+def _hash_entry(dep: PhantomDependency) -> str:
+    """The ``verified_using`` entry of the bundled library *dep*, which has a
+    digest: measured from its file's bytes, or the ``oid`` a Git LFS pointer
+    in its place states."""
+    if dep.digest_stated:
+        return pointer_entry(dep.file_path)
+    return claims_entry(
+        cm.Claim(
+            field=VERIFIED_USING_FIELD,
+            source=cm.SourceRef(label=dep.file_path, kind=cm.KIND_ARTIFACT_CONTENT),
+            asserter=cm.SBOM_TOOL,
+            method=cm.DERIVED,
+            technique=cm.TECHNIQUE_CONTENT_HASH,
+            basis=cm.MEASURED,
+        )
+    )
+
+
 def bundled_library_entries(dep: PhantomDependency) -> dict[str, str]:
     """The provenance entries of the bundled library *dep*, each naming its
     file (kind ``artifact-name``), ``sbom-tool``, ``synthesized``,
@@ -48,7 +68,9 @@ def bundled_library_entries(dep: PhantomDependency) -> dict[str, str]:
     its ``primary_purpose`` (``library``) told by the file name's suffix
     (``library-file-suffix``); and its ``dependency``
     (``bundled-library``) only when it was found in a vendoring tool's
-    directory (else the project ``contains`` it)."""
+    directory (else the project ``contains`` it). Its hash, when it has one,
+    has an entry of its own (:func:`_hash_entry`): the run record's default
+    is a file's and a model's, not a package's."""
     found = cm.Claim(
         field="name",
         source=cm.SourceRef(label=dep.file_path, kind=cm.KIND_ARTIFACT_NAME),
@@ -69,6 +91,8 @@ def bundled_library_entries(dep: PhantomDependency) -> dict[str, str]:
             found, field=DEPENDENCY, technique=TECHNIQUE_BUNDLED_LIBRARY
         )
         entries[DEPENDENCY] = claims_entry(edge)
+    if dep.digest_sha256 is not None:
+        entries[VERIFIED_USING_FIELD] = _hash_entry(dep)
     return entries
 
 

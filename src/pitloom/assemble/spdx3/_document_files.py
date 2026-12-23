@@ -28,7 +28,7 @@ from pitloom.assemble.spdx3.provenance import ProvenanceEncoder, emit_provenance
 from pitloom.core.document import DocumentModel
 from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.file_hash import HexDigests
-from pitloom.core.lfs_pointer import LfsPointer, pointer_entry
+from pitloom.core.lfs_pointer import pointer_entry
 from pitloom.core.models import build_relationship, generate_spdx_id
 from pitloom.core.path_below import nfc
 from pitloom.core.project import ProjectFile, project_relative_or_fallback
@@ -68,19 +68,10 @@ _FILE_TYPE_TO_SOFTWARE_PURPOSE: dict[str, str] = {
 _LICENSE_TAG = "SPDX-License-Identifier"
 
 
-def _stand_in_pointer(package_file: ProjectFile) -> LfsPointer | None:
-    """The Git LFS pointer of a checkout's *package_file*, recorded by its
-    ``oid`` (no SHA-512 read), else ``None``: an archive's pointer keeps
-    its own digests (:func:`~pitloom.core.file_hash.digest_fields`)."""
-    if package_file.digest_sha512 is not None:
-        return None
-    return package_file.lfs_pointer
-
-
 def _verified_using(package_file: ProjectFile) -> list[spdx3.Hash]:
     """*package_file*'s ``verifiedUsing``: the pointer's ``oid`` when it
     stands in for the content, else the digests read."""
-    pointer = _stand_in_pointer(package_file)
+    pointer = package_file.stand_in_pointer
     if pointer is not None:
         return lfs_pointer_hashes(pointer)
     # Optional only for get_wheel_files(skip_merkle_root=True)
@@ -200,7 +191,7 @@ def _emit_file_header_metadata(
             content_type = provenance_segment(source, "Method", "extension_guess")
         field_provenance["content_type"] = content_type
 
-    if _stand_in_pointer(package_file) is not None:
+    if package_file.stand_in_pointer is not None:
         field_provenance[VERIFIED_USING_FIELD] = pointer_entry(label)
 
     if package_file.file_contributors:

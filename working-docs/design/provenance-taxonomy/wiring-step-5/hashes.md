@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -22,6 +22,29 @@ artefact is `other-party`; a PyPI file digest is `other-party`,
 Keys in this page written before 2026-12-09 are in their plural form;
 the naming ruling ([questions.md](questions.md#names-are-singular))
 makes them singular at each output change.
+
+**Built 2026-12-23** (PR of the hash entries), with these choices taken,
+owner to confirm:
+
+- the location in a JSON document is a JSON Pointer, as on every other
+  route of JSON: `#/default/<name>/hashes/<j>` for `Pipfile.lock` and
+  `#/urls/<n>/digests/sha256` for the index, not the
+  dotted form of the tables below; a TOML key with a dot is quoted
+  (`metadata.files."ruamel.yaml"[0].hash`);
+- two entries of one file and digest: the first place is named;
+- a lock entry of today's form (a library caller's, no claims) gives the
+  hash and no entry;
+- a bundled library whose digest is a Git LFS pointer's `oid` (`loom
+  embed-wheel` and the hook read built files, so not seen in a run) gets the
+  pointer's claim, not `measured`;
+- no root over a stated `oid`: the document's id is still made from the
+  root over all the leaves, so `git lfs pull` changes no id. No `INFO:`
+  line of its own: the `[lfs-pointer]` `WARNING:` already says to clone
+  with Git LFS.
+
+Tests: `tests/extract/lock/test_hash_location.py` (every real lock of the
+fixtures: the location leads back to the digest),
+`tests/assemble/test_dep_hash_claims.py`.
 
 Read in the code at `5b267982` and counted in the runs of
 [inventory.md](inventory.md). No hash has an entry today.
