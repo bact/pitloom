@@ -67,7 +67,7 @@ CASES = {
     "pypi-wheel-only",
     "pypi-yanked",
 }
-GIT_CASES = {"git-model-file", "git-project"}
+GIT_CASES = {"git-model-file", "git-moved", "git-project", "git-tag-folder"}
 
 
 def _get(url: str, timeout: float = 30.0) -> tuple[int, bytes]:

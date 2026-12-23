@@ -21,7 +21,8 @@ from typing import Any
 
 from packaging.utils import canonicalize_name
 
-from pitloom.core.project import ProjectMetadata, provenance_key_for
+from pitloom.core.project import ProjectMetadata
+from pitloom.core.provenance_keys import provenance_key_for
 from pitloom.core.requirements import (
     warn_skipped_dependency,
     warn_skipped_extra_entry,

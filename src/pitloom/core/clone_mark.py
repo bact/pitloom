@@ -40,6 +40,7 @@ __all__ = [
     "remote_clone_root",
     "remote_clone_trusted",
     "remote_clone_url",
+    "repository_url",
 ]
 
 
@@ -80,7 +81,7 @@ def reading_remote_clone(
     any route and in any order, only this block's entry is removed."""
     shown = None
     if url is not None:
-        shown = _without_userinfo(url)
+        shown = repository_url(url)
     block = _Block(root, trust_model_files, shown)
     _BLOCKS.set((*_BLOCKS.get(), block))
     try:
@@ -175,7 +176,7 @@ def clone_path(path: str | os.PathLike[str]) -> str | None:
     )
 
 
-def _without_userinfo(url: str) -> str:
+def repository_url(url: str) -> str:
     """*url* with its user information dropped
     (:func:`pitloom.core.url_masking.split_userinfo`, the rule the masker
     and the Git credential split share) and each secret parameter written as

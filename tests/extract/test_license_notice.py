@@ -226,7 +226,7 @@ def test_a_statement_that_names_only_other_licences_blocks(
     for weak, by in ((near, "pkg/LICENSE"), (tie, "LICENSE")):
         for statements in ([stated("ISC"), weak], [weak, stated("ISC")]):
             assert conclude(statements) == Conclusion(
-                None, reason=STATEMENT_BLOCKS, blocked_by=by
+                None, reason=STATEMENT_BLOCKS, blocked_by=(by,)
             )
         agreed = conclude([stated("MIT"), weak])
         assert (agreed.expression, agreed.reason) == ("MIT", None)
@@ -241,7 +241,7 @@ def test_a_blocker_is_not_the_reason_when_the_claims_conflict() -> None:
     """Two stated licences that differ are the reason, not the file."""
     near = LicenseStatement("LICENSE", MATCHED, NEAR_MISS, candidates=("ISC",))
     found = conclude([stated("MIT"), stated("Apache-2.0"), near])
-    assert (found.reason, found.blocked_by) == ("differs", None)
+    assert (found.reason, found.blocked_by) == ("differs", ())
 
 
 def test_a_blocker_is_held_against_the_licence_concluded() -> None:
@@ -263,7 +263,7 @@ def test_a_blocker_is_held_against_the_licence_concluded() -> None:
     for statements in ([stated("GPL-2.0"), later, near], [later, near]):
         found = conclude(statements)
         assert (found.expression, found.reason) == (None, STATEMENT_BLOCKS)
-        assert found.blocked_by == "LICENSE"
+        assert found.blocked_by == ("LICENSE",)
 
 
 def test_rule_x_does_not_follow_the_order_of_twins(

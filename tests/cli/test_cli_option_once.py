@@ -21,6 +21,7 @@ import pytest
 
 from pitloom import __main__
 from pitloom.assemble import _model_generator
+from pitloom.core.ai_metadata import AiModelMetadata
 from tests.assemble.conftest import _make_dummy_wheel
 from tests.cli._option_reach_targets import HF_URL
 from tests.cli._option_reach_targets import fill as _fill
@@ -98,7 +99,9 @@ def test_ignored_option_warns_exactly_once_end_to_end(
     paths = _paths(tmp_path)
     paths["wheel2"] = str(_make_dummy_wheel(tmp_path / "dist2", "other", "2.0.0"))
     # The Hugging Face fetch is the only network step; stand in for it.
-    monkeypatch.setattr(_model_generator, "read_huggingface", lambda _s, **_k: object())
+    monkeypatch.setattr(
+        _model_generator, "read_huggingface", lambda _s, **_k: AiModelMetadata()
+    )
     monkeypatch.setattr(
         _model_generator, "build_model", lambda *_a, **_k: _FakeExporter()
     )

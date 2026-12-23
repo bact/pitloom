@@ -242,5 +242,5 @@ def test_a_notice_with_a_restriction_blocks_with_the_real_reader() -> None:
     assert mit is not None
     restricted = conclude([mit, _read(_APACHE_HEADER + "\nNo commercial use.\n")])
     assert (restricted.expression, restricted.reason) == (None, STATEMENT_BLOCKS)
-    assert restricted.blocked_by == "LICENSE"
+    assert restricted.blocked_by == ("LICENSE",)
     assert conclude([mit, _read(_APACHE_HEADER)]).reason == STATEMENTS_DIFFER

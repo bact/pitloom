@@ -27,6 +27,7 @@ from pitloom.core.acquisition import Acquisition
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.file_identity import on_disk_name
+from pitloom.core.git_state import GitState
 from pitloom.core.models import archive_base_name, compute_doc_uuid
 from pitloom.core.path_below import nfc
 from pitloom.core.phantom_dependency import PhantomDependency
@@ -205,6 +206,9 @@ class DocumentModel:
         acquisition: How the archive described was downloaded (see
             :class:`~pitloom.core.acquisition.Acquisition`); ``None`` for a
             local target.
+        git_state: What the Git address given resolved to (see
+            :class:`~pitloom.core.git_state.GitState`); ``None`` for any
+            other target.
     """
 
     project: ProjectMetadata
@@ -215,6 +219,7 @@ class DocumentModel:
     identity_seed: str | None = None
     files_origin: FilesOrigin = FilesOrigin()
     acquisition: Acquisition | None = None
+    git_state: GitState | None = None
 
 
 def document_uuid(doc: DocumentModel, merkle_root: str | None = None) -> str:

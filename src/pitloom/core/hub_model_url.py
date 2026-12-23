@@ -18,11 +18,13 @@ import re
 from typing import Final
 from urllib.parse import unquote
 
+from pitloom.core.asked_address import asked_text
 from pitloom.core.hub_areas import HUB_GIT_AREAS, HUB_HOST_PATTERN, HUB_URL_FLAGS
 
 __all__ = [
     "DEFAULT_BRANCH_NAMES",
     "HUB_MODEL_URL_RE",
+    "asked_of_hub_url",
     "hub_url_model_id",
     "url_path",
     "url_revision",
@@ -139,3 +141,21 @@ def url_path(source: str) -> str | None:
     if segments is None or segments[0] == "commit":
         return None
     return "/".join(segments[1 + _revision_width(segments) :]) or None
+
+
+def asked_of_hub_url(source: str, read: str | None) -> dict[str, str] | None:
+    """What the run record keeps of the Hub target *source* (key ``asked``)
+    when it names a revision other than *read*, the commit the model's files
+    were read at (``None``: not known): the repository's address as typed,
+    without the page's part (``target``), and the revision as written
+    (``revision``), an access token's shape in either masked. ``None`` when
+    it names no revision (:func:`url_revision`), or the commit read."""
+    text = source.strip()
+    revision = url_revision(text)
+    url_match = HUB_MODEL_URL_RE.match(text)
+    if url_match is None or revision is None or revision.lower() == read:
+        return None
+    return {
+        "target": asked_text(text[: url_match.end(1)]),
+        "revision": asked_text(revision),
+    }

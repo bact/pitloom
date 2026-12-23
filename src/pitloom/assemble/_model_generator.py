@@ -37,6 +37,8 @@ from pitloom.core.config_cascade import (
 )
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.credential_policy import CredentialPolicy
+from pitloom.core.git_state import GitState
+from pitloom.core.hub_model_url import asked_of_hub_url
 from pitloom.core.inert_options import (
     HF,
     MODEL_FILE,
@@ -108,6 +110,7 @@ def generate_model_sbom(
     check_url: Callable[[str], None] | None = None,
     credentials: CredentialPolicy | None = None,
     provenance_scan: ScanArgument = None,
+    git_state: GitState | None = None,
 ) -> str:
     """Generate an Analyzed SPDX 3 AIBOM for a local model file or HF repository.
 
@@ -138,6 +141,12 @@ def generate_model_sbom(
     caller that copied it to a temporary directory names it as its user
     knows it (its path in a Git repository). The SBOM names the file by its
     own name alone either way.
+
+    *git_state* is what the Git address of the file resolved to (set by
+    :func:`~pitloom.assemble.generate_git_sbom`): the commit read on the
+    model, and what the run record keeps of the address. A Hugging Face URL
+    that names a revision is kept in the run record too, as its files are
+    read at the default branch.
 
     *credentials* (:class:`~pitloom.core.credential_policy.CredentialPolicy`)
     adds to the credentials *pitloom_config* accepts.
@@ -223,6 +232,7 @@ def generate_model_sbom(
     # is never run on a Hub model, also when a caller's own config asks.
     runner = None if is_hf else kit_runner(cfg.enrich)
     enrichment_results: list[EnrichmentResult] = []
+    asked: dict[str, str] | None = None
 
     resolved_registry: IdRegistry | None = None
     if is_hf:
@@ -233,6 +243,7 @@ def generate_model_sbom(
             check_url=check_url,
         )
         model = read_huggingface(source_str, policy=policy)
+        asked = asked_of_hub_url(source_str, model.version)
         entity_spdx_id = digest = None
     else:
         model_path = model_path_of(Path(source), subject=source_str)
@@ -271,6 +282,8 @@ def generate_model_sbom(
             has_registry=resolved_registry is not None,
             build_options=None,
         ),
+        git_state=git_state,
+        asked=asked,
     )
 
     sbom_json = exporter.to_json(

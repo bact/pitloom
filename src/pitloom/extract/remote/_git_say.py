@@ -32,7 +32,7 @@ from pitloom.extract.remote._http_errors import remote_error, shown_url
 from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.extract.remote.git_url import GitPage, GitTarget
 from pitloom.messages import GIT_FRAME, emit
-from pitloom.messages.git import GIT_LINK_UNSAFE
+from pitloom.messages.git import GIT_LINK_UNSAFE, GIT_SWHID_UNUSABLE
 from pitloom.messages.network import (
     QUERY_LINE,
     QUERY_NO_EFFECT,
@@ -62,8 +62,9 @@ __all__ = [
     "folder_to_read",
     "no_target_hint_error",
     "project_hint_error",
-    "say_resolution",
+    "say_no_swhid",
     "say_not_a_repository",
+    "say_resolution",
 ]
 
 
@@ -136,6 +137,20 @@ def say_resolution(url: str, clone_url: str, target: GitTarget, page: GitPage) -
             line=VERSION_IGNORED_LINE,
             frame=GIT_FRAME,
             url=values["url"],
+        )
+
+
+def say_no_swhid(clone_url: str, commit: str) -> None:
+    """One ``INFO:`` when *commit*, read from *clone_url*, is a SHA-256 id,
+    which no SWHID holds: the SBOM states it in the download location
+    alone."""
+    if len(commit) != 40:
+        emit(
+            log,
+            GIT_SWHID_UNUSABLE,
+            logging.INFO,
+            frame=GIT_FRAME,
+            url=shown_url(clone_url),
         )
 
 

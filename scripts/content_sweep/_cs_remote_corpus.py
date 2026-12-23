@@ -26,7 +26,7 @@ from pathlib import Path
 
 from _cs_corpus import Case
 from _cs_remote_driver import TIMEOUT_ENV
-from _cs_remote_git import MODEL_PATH, REPOS
+from _cs_remote_git import MODEL_PATH, MOVED, REPOS, SUBFOLDER, TAG
 
 __all__ = [
     "CONFIGS",
@@ -114,6 +114,8 @@ _PYPI: dict[str, tuple[str, str, int]] = {
 _GIT = {
     "git-project": ("project", f"/{REPOS[0]}"),
     "git-model-file": ("model", f"/{REPOS[1]}/-/blob/main/{MODEL_PATH}"),
+    "git-moved": ("project", f"/{MOVED}"),
+    "git-tag-folder": ("project", f"/{REPOS[0]}/-/tree/{TAG}/{SUBFOLDER}"),
 }
 
 

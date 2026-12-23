@@ -287,9 +287,9 @@ def _query_page(
     if "_git" in raw[1:-1]:
         index = raw.index("_git", 1)
         version = (query.get("version") or [""])[0]
-        kind = _AZURE_VERSIONS.get(version[:2])
+        kind = _AZURE_VERSIONS.get(version[:2]) if version[2:] else None
         path = (query.get("path") or [""])[0]
-        if not (path or kind):
+        if not (path or version):
             return None
         return GitPage(
             _with_path(parts, raw[: index + 2]),

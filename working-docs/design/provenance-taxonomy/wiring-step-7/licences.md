@@ -27,9 +27,8 @@ except for what is listed. The output change (PR 7.2, PR 7.3) is a
 plan, cut into slices in [output-plan.md](output-plan.md).
 
 - PR 7.0: items 1, 2 and 4 (`agrees`), of item 3 the statement's path
-  only, of item 5 the byte comparison and the corpus. Not built: the
-  stable order and the comparison by canonical id (item 3), the
-  `fields/2` reader of the sweep (item 5).
+  only, of item 5 the byte comparison and the corpus. The rest of
+  item 3 and the `fields/2` reader (item 5) are built with 7.2a.
 - PR 7.1: W1 to W11, W13, W20, W21 and the copyright notices print
   today's string from a claim (W6 since step 4). Not typed: W14 (no
   source), W18 and W19 (the Hub dataset code is being rewritten).
