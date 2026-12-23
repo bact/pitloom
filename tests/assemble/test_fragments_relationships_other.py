@@ -61,7 +61,7 @@ _HASH = {"type": "Hash", "algorithm": "sha256", "hashValue": "a" * 64}
 _SAID = ("comment", "name", "description", "summary", "completeness")
 
 
-def _extension(kind: str | list[str], of: str = "E") -> dict[str, Any]:
+def _extension(kind: Any, of: str = "E") -> dict[str, Any]:
     """An extension of a type the bindings do not know."""
     return {"type": f"https://example.org/{of}", "https://example.org/kind": kind}
 
@@ -162,6 +162,12 @@ def test_two_comments_of_other_are_two_statements(
             {"extension": [_extension(["x"])]},
             None,
             id="one-value-and-a-list-of-it",
+        ),
+        pytest.param(
+            {"extension": [_extension(["x", "y"])]},
+            {"extension": [_extension(["y", "x"])]},
+            None,
+            id="values-in-another-order",
         ),
         pytest.param({"comment": _A}, {"comment": _A}, None, id="equal-comment"),
         pytest.param({}, {}, None, id="nothing-said"),
@@ -340,3 +346,35 @@ def test_a_line_names_only_relationships_the_document_holds(
     said = _coded(caplog)
     assert len(said) == 2  # once per input order
     assert all("Relationship-12 with another comment" in line for line in said)
+
+
+@pytest.mark.parametrize("rel_type", ["other", "dependsOn"])
+@pytest.mark.parametrize(
+    "value",
+    ["NaN", [], ["x"], "x", 1, True, 1.5],
+    ids=["nan", "empty", "list", "text", "int", "bool", "float"],
+)
+def test_merging_the_output_again_adds_nothing(
+    value: Any, rel_type: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The bindings read ``NaN`` as a float, which does not equal itself,
+    and leave an empty list out of what they write."""
+    said = {"relationshipType": rel_type, "extension": [_extension(value)]}
+    fragment = fragment_graph([_edge(_OTHER, **said)], _FRAG)
+    first = _same(_merged(tmp_path, _base(_edge(_KEPT, **said)), fragment, monkeypatch))
+    (tmp_path / "again").mkdir()
+    again = _merged(tmp_path / "again", json.loads(first), fragment, monkeypatch)
+    for sbom in again.values():
+        (edge,) = _relationships(sbom)
+        assert len(edge["extension"]) == 1
+
+
+def test_an_object_in_an_extension_is_refused_by_what_it_is(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The bindings write no nested object: the merge fails with their line,
+    not with one of the comparison."""
+    fragment = fragment_graph([_edge(_OTHER, extension=[_extension({"a": 1})])], _FRAG)
+    base = _base(_edge(_KEPT, extension=[_extension("a")]))
+    with pytest.raises(TypeError, match="Unsupported serialized type"):
+        _merged(tmp_path, base, fragment, monkeypatch)
