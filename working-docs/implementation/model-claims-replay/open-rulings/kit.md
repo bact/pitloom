@@ -296,4 +296,6 @@ no range enforced; `pipeline_score` can be a metadata score on a
   another: write it on the claim of the technique its tier says. Confidence:
   low.
 
-Ruling:
+Ruling: third option, `pipeline_score` on the claim of the technique its tier
+says; caps and no range as built; read the kit's report format first (owner,
+2026-12-23). Not built.

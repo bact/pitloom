@@ -11,9 +11,9 @@ SPDX-License-Identifier: CC0-1.0
 See also: [open-rulings.md](../open-rulings.md) (the index and the summary
 tables) and the group files it lists, which hold each entry in full.
 
-For one fast pass over the 41 points still open: 36 in (b) and 5 in (c). All of
-(a), R-11 to R-13, R-18, R-33, R-37, R-40, R-47, R-71 to R-73 and R-76 are ruled
-as recommended (owner, 2026-12-23), and R-78 is ruled B. The rows of the ruled ones are kept as asked. Re-checked on 2026-12-22 against `main` at 5b98faa3, after #792,
+For one fast pass over the 37 points still open: 36 in (b) and R-86 in (c). All of
+(a), R-11 to R-13, R-18 to R-20, R-33, R-37, R-40, R-43, R-47, R-70 to R-73 and
+R-76 are ruled as recommended (owner, 2026-12-23), and R-78 is ruled B. The rows of the ruled ones are kept as asked. Re-checked on 2026-12-22 against `main` at 5b98faa3, after #792,
 #795, #796 and #797. The lines here are advice; every other
 `Ruling:` line is blank.
 
@@ -349,7 +349,7 @@ when `peft` is absent from the kit's environment.
   `tokenizer_config.json`), and whether a consumer you target looks for
   `hasMetadata`.
 
-**R-70 Caps of the kit's report.**
+**R-70 Caps of the kit's report.** Ruled C (owner, 2026-12-23).
 
 - A (built): 10 matches, 1,000 items, nesting 16, no score range;
   `pipeline_score` can sit on a `weight-comparison` claim.
@@ -358,7 +358,7 @@ when `peft` is absent from the kit's environment.
 - Settles it: the kit's report format (what `pipeline_score` is at each tier
   and its range), already a deferred study.
 
-**R-43 Config files not in UTF-8.**
+**R-43 Config files not in UTF-8.** Ruled A (owner, 2026-12-23).
 
 - A (built, leaning): a UTF-16 `config.json` is parsed; a UTF-16
   `tokenizer.json` gives `json-malformed` (probed).
@@ -374,13 +374,15 @@ when `peft` is absent from the kit's environment.
 - Settles it: your number. 512 MiB refuses most base models; 8 GiB is
   suggested. The sizes of the bases you expect to fetch would fix it.
 
-**R-19 Lineage fetch: base models per generation** (not built).
+**R-19 Lineage fetch: base models per generation** (not built). Ruled: depth 0
+and 1 only (owner, 2026-12-23).
 
 - Options: depth 0 and 1 only (leaning); a bound per generation; no bound.
 - Settles it: whether anything will read a base model of generation 2.
   Nothing does today.
 
-**R-20 Lineage fetch: depth and base model cards** (not built).
+**R-20 Lineage fetch: depth and base model cards** (not built). Ruled: the same
+depth (owner, 2026-12-23).
 
 - Options: the same depth governs reading a base model's card for datasets
   (leaning), or a setting of its own.

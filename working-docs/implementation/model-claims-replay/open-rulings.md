@@ -34,7 +34,7 @@ An alternative is marked *Suggested* where the source states none.
 | [Vocabulary and schema](open-rulings/vocabulary-and-schema.md) | 11 | R-71 to R-81 |
 | [Output shape](open-rulings/output-shape.md) | 8 | R-82 to R-89 |
 | Total | 89 | |
-| [Answer sheet](open-rulings/answer-sheet.md): one pass over the open points | 41 open | (a) all ruled; (b) 36 to pick, (c) 5 close calls |
+| [Answer sheet](open-rulings/answer-sheet.md): one pass over the open points | 37 open | (a) all ruled; (b) 36 to pick, (c) 1 close call (R-86) |
 
 R-01 to R-07 are ruled (2026-12-21, in the group file), R-71 to R-76 are ruled as
 recommended (2026-12-23), and R-78 is ruled B.
@@ -100,8 +100,8 @@ All seven are ruled (2026-12-21); the table keeps the recommendations as made.
 | R-16 | Lineage fetch: who downloads | keep | high |
 | R-17 | Lineage fetch: where downloads go | third | medium |
 | R-18 | Lineage fetch: byte cap; ruled, 2026-12-23 | third | low |
-| R-19 | Lineage fetch: base models per generation | third | low |
-| R-20 | Lineage fetch: depth and base model cards | alternative | low |
+| R-19 | Lineage fetch: base models per generation; ruled, 2026-12-23 | third | low |
+| R-20 | Lineage fetch: depth and base model cards; ruled, 2026-12-23 | alternative | low |
 | R-21 | Lineage fetch: reason for a depth refusal | keep | medium |
 
 ### Formats and readers
@@ -134,7 +134,7 @@ All seven are ruled (2026-12-21); the table keeps the recommendations as made.
 | R-40 | A model whose own read gave nothing; ruled, 2026-12-23 | third | medium |
 | R-41 | Container of a model named on its own | keep | medium |
 | R-42 | NaN and Infinity in a config | keep | medium |
-| R-43 | Config files not in UTF-8 | keep | low |
+| R-43 | Config files not in UTF-8; ruled, 2026-12-23 | keep | low |
 | R-44 | An unexpected exception in a companion read; ruled, 2026-12-23 | keep | high |
 | R-45 | loom enrich reads none of the files; ruled, 2026-12-23 | keep | high |
 | R-46 | Entries share the model's per-field limits | keep | medium |
@@ -166,7 +166,7 @@ All seven are ruled (2026-12-21); the table keeps the recommendations as made.
 | R-67 | compare is Method matched with no technique; ruled, 2026-12-23 | keep | high |
 | R-68 | A Not Matched compare | keep | medium |
 | R-69 | A scan of a folder; ruled, 2026-12-23 | keep | high |
-| R-70 | Caps of the report | third | low |
+| R-70 | Caps of the report; ruled, 2026-12-23 | third | low |
 
 ### Vocabulary and schema
 
