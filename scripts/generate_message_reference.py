@@ -27,8 +27,8 @@ in the SBOM. The output has LF line endings, no dates and no line over 80
 characters outside a table or a code block, and never starts a line with
 ``<``, so it is byte-for-byte reproducible and lints clean. A generated page
 with no topic is an orphan, and a file over :data:`MAX_BYTES` or
-:data:`MAX_LINES` is refused: split a topic in ``_topics.py`` (the script never
-deletes a file).
+:data:`MAX_LINES` is refused: split a topic in ``_topics.py``, or a values
+part in ``values.py`` (the script never deletes a file).
 
     python scripts/generate_message_reference.py            # update (--write)
     python scripts/generate_message_reference.py --check   # exit 1 if stale
@@ -352,7 +352,8 @@ def too_big(name: str, data: bytes) -> str | None:
     if len(data) > MAX_BYTES or lines > MAX_LINES:
         return (
             f"{name}: {len(data)} bytes, {lines} lines; over {MAX_BYTES} bytes "
-            f"or {MAX_LINES} lines; split a topic in pitloom/messages/_topics.py"
+            f"or {MAX_LINES} lines; split a topic (pitloom/messages/_topics.py) "
+            "or a values part (scripts/message_reference/values.py)"
         )
     return None
 

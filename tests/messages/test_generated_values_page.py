@@ -16,6 +16,7 @@ from __future__ import annotations
 import importlib.util
 import string
 import sys
+from dataclasses import replace
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -99,3 +100,11 @@ def test_the_values_pages_are_expected_pages_and_never_orphans() -> None:
         for part in gen.VALUE_PARTS:
             assert site.values_path(part) in gen.expected_pages(site)
             assert site.values_path(part) not in gen.orphans(site)
+
+
+def test_a_name_no_page_takes_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    name = sorted(_used())[0]
+    odd = {**FIELDS, name: replace(FIELDS[name], shown="<URL>")}
+    monkeypatch.setattr(sys.modules[gen.values_blocks.__module__], "FIELDS", odd)
+    with pytest.raises(ValueError, match=name):
+        gen.values_pages(gen.SITES[0])

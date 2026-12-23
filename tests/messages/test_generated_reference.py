@@ -213,7 +213,7 @@ _RENDERS: list[tuple[str, Callable[[], str]]] = [
         for topic in TOPIC_TITLES
     ),
     *(
-        (f"{path.parent.name}-{path.stem}", lambda t=text: t)
+        (f"{path.parts[-3]}-{path.stem}", lambda t=text: t)
         for site in gen.SITES
         for path, text in gen.values_pages(site).items()
     ),

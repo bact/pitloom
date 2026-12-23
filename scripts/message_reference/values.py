@@ -36,12 +36,21 @@ def _letters(part: str) -> str:
 
 def value_names(part: str) -> list[str]:
     """Every name a line, a prefix or a summary uses that *part* holds, the
-    lines' first."""
+    lines' first.
+
+    Raises:
+        ValueError: A name is shown with no first letter from ``a`` to ``z``,
+            so no page would list it.
+    """
     first, last = part.split("-")
     used = sorted({n for m in MESSAGES.values() for ln in m.lines for n in ln.fields})
     framed = {n for f in FRAMES for n in f.fields}
     used += sorted((framed | {n for s in SUMMARIES for n in s.fields}) - set(used))
-    return [n for n in used if first <= FIELDS[n].shown.lstrip("'<")[0] <= last]
+    initials = {n: FIELDS[n].shown.lstrip("'<")[0] for n in used}
+    stray = [n for n, letter in initials.items() if not "a" <= letter <= "z"]
+    if stray:
+        raise ValueError(f"no values page takes the name of: {', '.join(stray)}")
+    return [n for n, letter in initials.items() if first <= letter <= last]
 
 
 def values_link(part: str, name: str) -> list[str]:
