@@ -151,7 +151,7 @@ word, `weights-undecoded` not covering it?
   (re-checked 2026-12-22: same option; the reason no longer rests on closed
   lists.)
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-23).
 
 ### R-78 Closed lists in a published schema (Q19)
 
@@ -207,7 +207,7 @@ request?
   pull request; one change of the schemas, term pages and user tables, not two.
   Confidence: high.
 
-Ruling:
+Ruling: rename with step 9's pull request (owner, 2026-12-23).
 
 ### R-81 conflict/2
 

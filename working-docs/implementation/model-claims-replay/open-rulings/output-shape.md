@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-22
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -34,7 +34,10 @@ project, model, deployed, enrichment fragment), not only at a merge?
   shared finishing step is the identity rule every route shares. Confidence:
   high.
 
-Ruling:
+Ruling: keep as built, with care for the type `other`: two of them between the
+same elements can be different others, so other metadata may have to be looked
+at too (owner, 2026-12-23). What is compared:
+[fragment-relationship-amend.md](../../fragment-relationship-amend.md).
 
 ### R-83 Conflicting completeness or time (#777 b)
 
@@ -49,7 +52,7 @@ Does a conflicting `completeness` or time keep both edges, with a coded INFO?
   are two statements; folding them drops one, and neither is the stronger. The
   `INFO:` says what was kept. Confidence: high.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-23).
 
 ### R-84 A restatement under the base's own spdxId (#777 c)
 
@@ -111,7 +114,7 @@ Are a TensorFlow Lite model's operators and signatures written as properties
 - Recommended: keep as built -- a fact not recorded is lost even after formats
   improve; FG-37 records the gap. Confidence: high.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-23).
 
 ### R-88 Properties visible in an annotation only
 
@@ -129,7 +132,8 @@ config hyperparameters already reach `ai_hyperparameter`.
   maps untruly. Stated hyperparameters already reach the element. Confidence:
   high.
 
-Ruling:
+Ruling: keep as built; the hyperparameter slot is for real hyperparameters only
+(owner, 2026-12-23).
 
 ### R-89 A model's own type against the folder's
 
