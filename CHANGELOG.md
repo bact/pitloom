@@ -163,6 +163,8 @@ and this project adheres to
   not text is left out, no longer written as text ([#809])
 - The `[reader-unsafe/remote]` line says "listed without their own metadata"
   ([#809])
+- A setuptools project whose `setup.py` and `setup.cfg` give different descriptions,
+  authors or URLs records a conflict and warns; `setup.py` still wins ([#815])
 
 ### Fixed
 
@@ -278,6 +280,7 @@ and this project adheres to
 [#806]: https://github.com/bact/pitloom/pull/806
 [#809]: https://github.com/bact/pitloom/pull/809
 [#810]: https://github.com/bact/pitloom/pull/810
+[#815]: https://github.com/bact/pitloom/pull/815
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
