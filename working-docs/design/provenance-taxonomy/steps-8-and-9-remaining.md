@@ -113,7 +113,7 @@ letter marks a slice the review cut in two, each its own pull request.
 | 15 | ledger; run-record points | 9.5a, 9.5b | script now; final run after 14 |
 | 16 | publish; release | 9.6, 9.7 | all |
 
-Can run beside each other now: 4a, 5, 8, 9, 12a; 3b after 1 and 2 (3b and 5 both edit
+Can run beside each other now: 5, 8, 9, 12a; 3b after 1 and 2 (3b and 5 both edit
 `provenance.py`, in different functions). Other work in progress on 2026-12-23: 6.3 (Git
 ref and commit), the rest of 5, step 7 (7.2), the Model Provenance Kit, and
 `setup.py`/`setup.cfg`. None blocks 4a, 4b, 5, 6 or 8. The `setup.py`
@@ -252,7 +252,7 @@ byte-identical across `detail`, `format`, file headers, content types and
 offline, though the SBOMs differ.
 
 - **4a, first:** a merge skips a setting it does not know with one `INFO:`
-  and keeps the record (step 9 Q5 C; today the whole record is lost).
+  and keeps the record (step 9 Q5 C; built).
 - **4b:** sixteen settings (provenance detail and format, network access,
   lock file use, file headers, the content-type detector, enrichment, the
   usage scan, relationship text, source metadata and its size, the download

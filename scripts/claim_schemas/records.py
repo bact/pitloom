@@ -28,6 +28,7 @@ from pitloom.assemble.spdx3.run_record_check import (
     RUN_RECORD_KEYS,
     SCOPE_KEYS,
     SETTING_VALUE_SHAPES,
+    UNKNOWN_SETTING_MAX,
     UNKNOWN_SETTING_PATTERN,
 )
 from pitloom.core import claim as cm
@@ -222,7 +223,10 @@ def _run() -> Schema:
         "setting": {
             "type": "object",
             "properties": settings,
-            "propertyNames": {"pattern": f"^{UNKNOWN_SETTING_PATTERN}$"},
+            "propertyNames": {
+                "pattern": f"^{UNKNOWN_SETTING_PATTERN}$",
+                "maxLength": UNKNOWN_SETTING_MAX,
+            },
             "additionalProperties": one_text,
         },
         "default": closed(defaults, []),

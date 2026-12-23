@@ -69,8 +69,7 @@ and this project adheres to
   renamed keys: [changes since 0.25.2] ([#694], [#705])
 - `loom merge` checks fragments' run records, warning
   `[fragment-invalid/provenance]`; at `detail = "full"` the comment line holds
-  only the entries `minimal` keeps; a setting of a later version is kept, with
-  `INFO:` `[fragment-unsupported/setting]` ([#694], [#000])
+  only the entries `minimal` keeps ([#694])
 - An `[over-cap]` line takes its run-record setting as a variant
   (`dataset-hash-size`, `model-extract-size`, `size-number-limit`); reader
   limits are `reader-model-limit`, `reader-field-limit`; one note form,
@@ -163,6 +162,8 @@ and this project adheres to
   not text is left out, no longer written as text ([#809])
 - The `[reader-unsafe/remote]` line says "listed without their own metadata"
   ([#809])
+- `loom merge` keeps a run record setting it does not know, with one `INFO:`
+  `[fragment-unsupported/setting]`, instead of dropping the record ([#000])
 
 ### Fixed
 
