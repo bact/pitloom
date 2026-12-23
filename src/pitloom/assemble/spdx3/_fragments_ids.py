@@ -51,7 +51,8 @@ def rename_id_clash(
     same type with a conflicting digest); log the one ``WARNING:`` and
     return the new id. A relationship held by another of other ends
     (:func:`~pitloom.assemble.spdx3._fragments_refs.same_lineage`) is two
-    statements, not a clash of elements: one ``INFO:``.
+    statements, not a clash of elements: one ``INFO:``. Two Annotations are
+    two statements a build numbered alike, both kept: a ``DEBUG`` line.
 
     Call before *obj* is indexed or its references are rewritten: a
     reference to it is a linked object and follows the new id."""
@@ -59,11 +60,14 @@ def rename_id_clash(
     type_name = type(obj).__name__
     new_id = mint_extra_id(namespace, type_id_prefix(type_name), *taken)
     algorithm = hash_conflict(obj, holder) if type(holder) is type(obj) else None
-    if (
-        algorithm is None
-        and type(holder) is type(obj)
-        and isinstance(obj, spdx3.Relationship)
-    ):
+    two_statements = algorithm is None and type(holder) is type(obj)
+    if two_statements and isinstance(obj, spdx3.Annotation):
+        obj.spdxId = new_id
+        log.debug(
+            "Merge: two statements hold the id %s; the later is now %s.", old_id, new_id
+        )
+        return new_id
+    if two_statements and isinstance(obj, spdx3.Relationship):
         obj.spdxId = new_id
         say_relationship_both_kept(
             log, spdx_id=old_id, other_id=new_id, prop="to", merge=True

@@ -123,6 +123,28 @@ def test_an_entry_the_element_holds_is_not_replaced(
         assert _vu_entry(merged, target) is None
 
 
+def test_an_entry_in_the_second_of_two_annotations_is_not_restated(
+    hashed: tuple[list[Any], str], tmp_path: Path
+) -> None:
+    """An element may hold two ``fields`` Annotations: the first by id says
+    nothing of the hashes, the second does."""
+    graph, target = hashed
+    claims: dict[str, dict[str, Any]] = {
+        "a": {"name": {"asserter": "user", "basis": "declared"}},
+        "b": {"verified_using": {"asserter": "user", "basis": "declared"}},
+    }
+    held = []
+    for letter, claim in claims.items():
+        statement = {"schema": FIELDS_SCHEMA_V2, "kind": "fields", "field": claim}
+        annotation = _annotation(target, statement, graph)
+        annotation["spdxId"] += f"-{letter}"
+        held.append(annotation)
+    merged = _merge(tmp_path / "m", a=_edited(hashed, None, *held), b=_other(target))
+    for annotation in held:
+        kept = _element(merged, annotation["spdxId"])["statement"]
+        assert json.loads(kept) == json.loads(annotation["statement"])
+
+
 def test_a_foreign_sha1_on_a_hashed_file_gets_the_entry_for_the_measured_ones(
     hashed: tuple[list[Any], str], tmp_path: Path
 ) -> None:
