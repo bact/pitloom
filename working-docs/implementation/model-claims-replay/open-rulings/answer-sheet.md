@@ -11,9 +11,9 @@ SPDX-License-Identifier: CC0-1.0
 See also: [open-rulings.md](../open-rulings.md) (the index and the summary
 tables) and the group files it lists, which hold each entry in full.
 
-For one fast pass over the 46 points still open: 41 in (b) and 5 in (c). All of
-(a), R-11, R-18, R-40, R-71 to R-73 and R-76 are ruled as recommended (owner,
-2026-12-23), and R-78 is ruled B. The rows of the ruled ones are kept as asked. Re-checked on 2026-12-22 against `main` at 5b98faa3, after #792,
+For one fast pass over the 41 points still open: 36 in (b) and 5 in (c). All of
+(a), R-11 to R-13, R-18, R-33, R-37, R-40, R-47, R-71 to R-73 and R-76 are ruled
+as recommended (owner, 2026-12-23), and R-78 is ruled B. The rows of the ruled ones are kept as asked. Re-checked on 2026-12-22 against `main` at 5b98faa3, after #792,
 #795, #796 and #797. The lines here are advice; every other
 `Ruling:` line is blank.
 
@@ -119,7 +119,8 @@ told by a file's whole name (Flax, `rust_model.ot`)?
 
 Recommended against the built default first.
 
-**R-12 A fragment amends the relation edge** (high).
+**R-12 A fragment amends the relation edge** (high). Ruled B (owner,
+2026-12-23).
 
 - A (built): `loom enrich` says a `WARNING:` of the code
   `field-not-recordable/fragment-relation`; the enriched SBOM's edge has no
@@ -129,6 +130,7 @@ Recommended against the built default first.
   quotes go. Ruled in principle on 2026-12-21; #777 built the fold.
 
 **R-47 A blank hyperparameter string.** Changed on re-check (was keep, high).
+Ruled B (owner, 2026-12-23).
 
 - A (built): `"torch_dtype": ""` is written as an `ai_hyperparameter` entry
   with the value `""` (probed), on both routes.
@@ -136,14 +138,15 @@ Recommended against the built default first.
   2026-12-21 (#795) counts an empty text as absent where the format gives it
   no meaning; a blank `model_type` is already left out.
 
-**R-13 A library caller's base model text.**
+**R-13 A library caller's base model text.** Ruled B (owner, 2026-12-23).
 
 - A (built): the claim's asserter is `originator`.
 - B (recommended): `Asserter: sbom-author`, and a `conflict/1` record where
   it differs from the file or the card. One asserter is not passed off as
   another.
 
-**R-33 A format a library caller states.** Follows R-13.
+**R-33 A format a library caller states.** Follows R-13: ruled B with it
+(owner, 2026-12-23).
 
 - A (built): the format line, no claim.
 - B (recommended): one `declared` claim, `Asserter: sbom-author`.
@@ -164,7 +167,7 @@ C (owner, 2026-12-23).
 - B (recommended): look each member up first, mint only for a file the
   registry does not hold. One identity rule for both routes.
 
-**R-37 Which tokenizer facts are kept.**
+**R-37 Which tokenizer facts are kept.** Ruled C (owner, 2026-12-23).
 
 - A (built): class and vocabulary size only.
 - B: every stated fact and count as properties.

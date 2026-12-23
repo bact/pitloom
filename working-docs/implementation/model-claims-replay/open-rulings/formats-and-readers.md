@@ -207,7 +207,8 @@ stay a line with no claim?
   The asserter word exists (`core/claim/_vocab.py:57`), so the source's
   objection no longer holds. Follows R-13. Confidence: medium.
 
-Ruling:
+Ruling: B, one `declared` claim, `Asserter: sbom-author`, following R-13
+(owner, 2026-12-23). Not built.
 
 ### R-34 Core ML bundles unread
 
