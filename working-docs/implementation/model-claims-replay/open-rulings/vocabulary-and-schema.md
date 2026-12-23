@@ -224,4 +224,6 @@ exist in `core/claim`; every conflict Annotation is `conflict/1`.
   string changes; do it once, with the readers of step 9. R-68 waits on it.
   Confidence: medium.
 
-Ruling:
+Ruling: neither; in step 8, in three pull requests by area, as
+[step 8 Q1](../../../design/provenance-taxonomy/wiring-step-8/questions.md) had
+ruled (owner, 2026-12-24).

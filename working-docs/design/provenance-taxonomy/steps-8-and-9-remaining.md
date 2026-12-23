@@ -93,7 +93,7 @@ letter marks a slice the review cut in two, each its own pull request.
 | 1 | typed records: Q14 B, Q18 B | 8.1a | built on the branch `conflict-record-rulings` |
 | 2 | a candidate holds its claim: Q13 b, `eligibility_rule`, Q17 B | 8.2's groundwork | 1 merged (same `field_conflict.py`); the step 7 session (`_license_claims_conflict.py` builds candidates); question 5 taken |
 | 3a | base-model conflicts typed, output-neutral | none (**review**) | 2; the kit session (`_ai_weight_match.py`); question 11 for the union |
-| 3b | `conflict/2` for project metadata | 8.2a | 1, 2; question 1 taken |
+| 3b | `conflict/2` for project metadata | 8.2a | 1, 2; question 1 ruled A |
 | 3c | `conflict/2` for base models | none (**review**) | 3a, 3b; questions 6, 11 |
 | 4a | a merge skips a setting it does not know | step 9 Q5 C, RG-S3 | built |
 | 4b | output-shaping settings in the run record | C7 | 4a; question 2 taken |

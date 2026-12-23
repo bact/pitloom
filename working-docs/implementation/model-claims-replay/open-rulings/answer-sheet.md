@@ -11,7 +11,7 @@ SPDX-License-Identifier: CC0-1.0
 See also: [open-rulings.md](../open-rulings.md) (the index and the summary
 tables) and the group files it lists, which hold each entry in full.
 
-For one fast pass over the 36 points still open, all in (b). All of
+For one fast pass over the 35 points still open, all in (b). All of
 (a) and (c), R-11 to R-13, R-18 to R-20, R-33, R-37, R-40, R-43, R-47, R-70 to R-73 and
 R-76 are ruled as recommended (owner, 2026-12-23), and R-78 is ruled B. The rows of the ruled ones are kept as asked. Re-checked on 2026-12-22 against `main` at 5b98faa3, after #792,
 #795, #796 and #797. The lines here are advice; every other
@@ -26,8 +26,9 @@ What blocks 0.26.0: that release freezes every name it writes (step 9, "a
 released term is never renamed"), so no word may still be provisional.
 R-71 to R-76 are ruled, and so are `no-match`, `split` and the 13 licence words
 (owner, 2026-12-23): `PROVISIONAL` (`core/claim/_vocab.py`) is empty.
-**R-79, R-80, R-81** set what the step 9 pull request holds: R-80 is ruled, and
-the default of R-79 and R-81 stands if they are not. Nothing else blocks. The second part of (b)
+**R-79, R-80, R-81** set what the step 9 pull request holds: R-80 is ruled,
+R-81 is ruled into step 8 (owner, 2026-12-24), and the default of R-79 stands if
+it is not. Nothing else blocks. The second part of (b)
 changes SBOM content, so it is best ruled before the release too.
 
 ## (a) Bulk confirm
@@ -109,9 +110,10 @@ told by a file's whole name (Flax, `rust_model.ot`)?
   then.
 - B: now; every source outcome gains `Reason-Class`, goldens change twice.
 
-**R-81 `conflict/2`: now or with step 9?**
+**R-81 `conflict/2`: now or with step 9?** Ruled: in step 8, in three pull
+requests by area (owner, 2026-12-24).
 
-- A (default, recommended): with step 9; every conflict Annotation stays
+- A (default, recommended here): with step 9; every conflict Annotation stays
   `conflict/1` until then. R-68 waits on it.
 - B: now; every conflict Annotation's schema string changes at once.
 
