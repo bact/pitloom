@@ -22,7 +22,7 @@ from unittest.mock import MagicMock, patch
 from urllib.error import URLError
 
 import pytest
-from packaging.requirements import InvalidRequirement
+from packaging.requirements import InvalidRequirement, Requirement
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._deps_authors_file import (
@@ -77,32 +77,29 @@ def test_provenance_encoder_protocol_raises_not_implemented() -> None:
 
 
 def test_parse_dep_name_invalid_requirement_fallbacks() -> None:
-    """_parse_dep_name falls back to operator split or strip on InvalidRequirement."""
-    with patch(
-        "pitloom.assemble.spdx3.deps_installed.Requirement",
-        side_effect=InvalidRequirement("invalid syntax"),
+    """_parse_dep_name falls back to the leading name, or strip, on a string
+    that is no PEP 508 requirement."""
+    for dep, name in (
+        ("pkg-name>=1.0.0; no_such_marker", "pkg-name"),
+        ("  no simple name  ", "no simple name"),
     ):
-        assert _parse_dep_name("pkg-name>=1.0.0") == "pkg-name"
-        assert _parse_dep_name("  simple-name  ") == "simple-name"
+        with pytest.raises(InvalidRequirement):
+            Requirement(dep)
+        assert _parse_dep_name(dep) == name
 
 
 def test_resolve_version_invalid_requirement_fallbacks() -> None:
     """_resolve_version returns version after == or unknown on invalid requirement."""
+    pinned, ranged = (f"mypkg {spec}; no_such_marker" for spec in ("== 2.3.4", ">= 1"))
+    for dep in (pinned, ranged):
+        with pytest.raises(InvalidRequirement):
+            Requirement(dep)
     with patch(
         "pitloom.assemble.spdx3.deps_installed.get_package_version",
         side_effect=PackageNotFoundError("not found"),
     ):
-        with patch(
-            "pitloom.assemble.spdx3.deps_installed.Requirement",
-            side_effect=InvalidRequirement("syntax error"),
-        ):
-            ver1, src1 = _resolve_version("mypkg", "mypkg == 2.3.4")
-            assert ver1 == "2.3.4"
-            assert src1 == "pin"
-
-            ver2, src2 = _resolve_version("mypkg", "mypkg >= 1.0")
-            assert ver2 == "unknown"
-            assert src2 is None
+        assert _resolve_version("mypkg", pinned) == ("2.3.4", "pin")
+        assert _resolve_version("mypkg", ranged) == ("unknown", None)
 
 
 def test_enrich_from_installed_unknown_version_skips_purl() -> None:
