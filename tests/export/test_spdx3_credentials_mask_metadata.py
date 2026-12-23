@@ -237,6 +237,7 @@ def test_a_value_masked_beside_one_that_stands_is_said_as_written(
     ids=[
         "minted-beside",
         "minted",
+        "encoded-mask",
         "odd-name",
         "comment",
         "padded",
