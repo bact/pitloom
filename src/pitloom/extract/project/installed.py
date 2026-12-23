@@ -42,6 +42,7 @@ from pitloom.extract._core_metadata import (
 )
 from pitloom.extract._core_metadata_license import (
     core_metadata_licence_origin,
+    core_metadata_licences,
     core_metadata_license_with_source,
 )
 from pitloom.extract._extract_utils import field_declared, to_str_list
@@ -337,9 +338,9 @@ def _parse_installed_metadata(
         metadata.requires_python = msg.get("Requires-Python", "") or None
         provenance["requires_python"] = core_metadata_entry("requires_python", source)
 
-    license_name, license_source = core_metadata_license_with_source(
-        msg, core_metadata_licence_origin(source)
-    )
+    origin = core_metadata_licence_origin(source)
+    metadata.stated_licences = core_metadata_licences(msg, origin)
+    license_name, license_source = core_metadata_license_with_source(msg, origin)
     if license_name is not None:
         # A declared-but-empty header collapses to None; provenance still
         # records it as declared.

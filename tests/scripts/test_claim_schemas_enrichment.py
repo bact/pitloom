@@ -54,7 +54,7 @@ def test_the_writer_s_record_meets_the_schema_that_names_its_keys() -> None:
 
 
 _FAULTS: dict[str, Callable[[_Statement], object]] = {
-    "word": lambda s: s["field"]["license"].update(asserter="nobody"),
+    "word": lambda s: s["field"]["license"].update(asserter="No Body"),
     "no-value": lambda s: s["field"]["license"].pop("value"),
     "no-value-in-list": lambda s: s["field"]["base_model"][1].pop("value"),
     "list-of-one": lambda s: s["field"]["base_model"].pop(),

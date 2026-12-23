@@ -5,10 +5,13 @@
 """The rules of the generated schemas agree with the checks of the claim
 model: over grids of claims, candidates and source outcomes built as the
 code builds them, a record meets its schema exactly when the check finds
-no problem (for a conflict record: no problem a schema says).
+no problem (for a conflict record: no problem a schema says). Each word
+of a grid is a registered one: a schema accepts another on purpose.
 
-See also: ``scripts/claim_schemas/claim.py`` (the rules, written by hand)
-and ``tests/scripts/test_claim_schemas_records.py`` (whole statements).
+See also: ``scripts/claim_schemas/claim.py`` (the rules, written by hand),
+``tests/scripts/test_claim_schemas_later_words.py`` (a word registered
+later) and ``tests/scripts/test_claim_schemas_records.py`` (whole
+statements).
 """
 
 # pylint: disable=missing-function-docstring
@@ -16,13 +19,18 @@ and ``tests/scripts/test_claim_schemas_records.py`` (whole statements).
 from __future__ import annotations
 
 import itertools
+from dataclasses import replace
 from typing import Any, cast
 
 import pytest
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.conflict import conflict_statement
-from pitloom.core.claim.technique_names import TECHNIQUE_MERKLE_ROOT
+from pitloom.core.claim.outcome_names import OUTCOME_USED
+from pitloom.core.claim.technique_names import (
+    TECHNIQUE_MERKLE_ROOT,
+    TECHNIQUE_WEIGHT_COMPARISON,
+)
 from tests.scripts import _claim_schemas as cs
 
 pytestmark = pytest.mark.platform  # it loads a script by its path
@@ -43,10 +51,10 @@ _TECHNIQUES = (
     cm.TECHNIQUE_POINTER_OID,
     cm.TECHNIQUE_LICENSE_NAME,
     cm.TECHNIQUE_LICENSE_TEXT,
+    TECHNIQUE_WEIGHT_COMPARISON,
     cm.TECHNIQUE_CONTENT_HASH,
     cm.TECHNIQUE_VCS_TAG,
     cm.STAND_IN_NAME,
-    "not-registered",
 )
 
 
@@ -108,7 +116,7 @@ def test_a_claim_meets_the_schema_when_its_technique_and_tool_are_right() -> Non
 
 
 def test_a_claim_meets_the_schema_when_its_bounds_and_reason_are_right() -> None:
-    reasons = (None, cm.REASON_FILE_UNREADABLE, cm.NO_CLAIM_NEAR_MISS, "no-reason")
+    reasons = (None, cm.REASON_FILE_UNREADABLE, cm.NO_CLAIM_NEAR_MISS)
     claims = [
         cm.Claim(
             field="f",
@@ -127,7 +135,7 @@ def test_a_claim_meets_the_schema_when_its_bounds_and_reason_are_right() -> None
             reasons,
             (None, "1 B"),
             (None, "v"),
-            (None, cm.RULE_LATEST, cm.CONCLUSION_NARROWED, "no-rule-of-ours"),
+            (None, cm.RULE_LATEST, cm.CONCLUSION_NARROWED),
         )
     ]
     assert _disagreements(claims) == []
@@ -195,10 +203,12 @@ _AGREEING: tuple[cm.Agreeing, ...] = (
         tool="t 1",
     ),
     cm.Agreeing(source=""),
-    cm.Agreeing(source="b", kind=cast("cm.SourceKind", "shelf")),
-    cm.Agreeing(source="b", asserter=cast("cm.Asserter", "nobody")),
-    cm.Agreeing(source="b", basis=cast("cm.Basis", "felt")),
-    cm.Agreeing(source="b", method=cast("cm.MethodClass", "guessed")),
+    cm.Agreeing(source="b", kind=cast("cm.SourceKind", "Shelf")),
+    cm.Agreeing(source="b", asserter=cast("cm.Asserter", "no body")),
+    cm.Agreeing(source="b", basis=cast("cm.Basis", "felt-")),
+    cm.Agreeing(source="b", method=cast("cm.MethodClass", "gu--essed")),
+    cm.Agreeing(source="b", technique="Not Kebab"),
+    cm.Agreeing(source="b", technique="any-kebab"),
 )
 
 
@@ -216,35 +226,28 @@ def test_an_agrees_entry_meets_the_schema_as_the_check_says(
     assert _agrees(claim), entry
 
 
-def test_an_agrees_entry_technique_is_any_string_to_the_schema() -> None:
-    """In part (checks.md): the check asks kebab-case, the schema does
-    not."""
-    claim = cm.Claim(
-        field="f",
-        source=cm.SourceRef(label="a", kind=cm.KIND_MANIFEST),
-        asserter=cm.ORIGINATOR,
-        basis=cm.DECLARED,
-        agrees=(cm.Agreeing(source="b", technique="Not Kebab"),),
-    )
-    codes = {found.code for found in cm.claim_problems(claim)}
-    assert codes == {"technique-not-kebab"}
-    assert cs.meets(cs.FIELDS, cm.claim_record(claim), "claim")
+_PASSED = cm.Candidate(
+    value="other",
+    status=cm.PASSED_OVER,
+    asserter=cm.OTHER_PARTY,
+    basis=cm.DECLARED,
+    source=cm.SourceRef(label="b", kind=cm.KIND_REGISTRY),
+)
 
 
 def _record(field: str, candidate: cm.Candidate) -> cm.ConflictRecord:
-    other = cm.Candidate(
-        value="other",
-        status=cm.PASSED_OVER,
-        asserter=cm.OTHER_PARTY,
-        basis=cm.DECLARED,
-        source=cm.SourceRef(label="b", kind=cm.KIND_REGISTRY),
-    )
-    return cm.ConflictRecord(field=field, candidates=(candidate, other))
+    return cm.ConflictRecord(field=field, candidates=(candidate, _PASSED))
 
 
 def _candidates(field: str) -> list[cm.ConflictRecord]:
-    slots = (None, cm.DECLARED_LICENSE_SLOT, cm.CONCLUDED_LICENSE_SLOT, "name")
-    kinds: tuple[cm.SourceKind, ...] = (cm.KIND_MANIFEST, cm.KIND_LINKED_DOCUMENT)
+    slots = [None, cm.DECLARED_LICENSE_SLOT, cm.CONCLUDED_LICENSE_SLOT]
+    if field != cm.LICENSE_FIELD:
+        slots.append(field)
+    kinds: tuple[cm.SourceKind, ...] = (
+        cm.KIND_MANIFEST,
+        cm.KIND_FRAGMENT,
+        cm.KIND_LINKED_DOCUMENT,
+    )
     return [
         _record(
             field,
@@ -270,7 +273,8 @@ def _candidates(field: str) -> list[cm.ConflictRecord]:
 
 @pytest.mark.parametrize("field", [cm.LICENSE_FIELD, "name"])
 def test_a_candidate_meets_the_schema_as_the_conflict_check_says(field: str) -> None:
-    said = {code for code, _, word, _ in _CHECKS.code_rows() if word == "yes"}
+    """Both ways, but for the slot of another field: that it is the
+    field's name is not said."""
     records = _candidates(field)
     assert len(records) > 1000
     unsound: list[Any] = []
@@ -282,16 +286,57 @@ def test_a_candidate_meets_the_schema_as_the_conflict_check_says(field: str) -> 
         accepted += meets
         if not meets and not codes:
             unsound.append(record.candidates[0])
-        if meets and codes & said:
-            missed.append((record.candidates[0], sorted(codes & said)))
-        if field == cm.LICENSE_FIELD and meets != (not codes):
+        if meets and codes - {"slot-not-of-field"}:
             missed.append((record.candidates[0], sorted(codes)))
     assert (unsound, missed) == ([], [])
     assert 0 < accepted < len(records)
 
 
+@pytest.mark.parametrize("field", [cm.LICENSE_FIELD, "name"])
+def test_two_selected_candidates_meet_the_schema_as_the_check_says(field: str) -> None:
+    """One ``selected`` per slot, the rule that chose a declared licence,
+    and nothing concluded beside a concluded value."""
+    slots = [cm.DECLARED_LICENSE_SLOT, cm.CONCLUDED_LICENSE_SLOT]
+    if field != cm.LICENSE_FIELD:
+        slots = [field]
+    # The asserter whose licence fills the slot.
+    by: dict[str, cm.Asserter] = {cm.DECLARED_LICENSE_SLOT: cm.ORIGINATOR}
+    seen = set()
+    for held, rule, nothing in itertools.product(
+        (h for size in (0, 1, 2, 3) for h in itertools.product(slots, repeat=size)),
+        (None, cm.RULE_LATEST, cm.RULE_NO_RULE),
+        (None, cm.NO_CONCLUSION_DIFFERS),
+    ):
+        chosen = [
+            cm.Candidate(
+                value=f"v{index}",
+                status=cm.SELECTED,
+                slot=slot,
+                asserter=by.get(slot, cm.SBOM_AUTHOR),
+                basis=cm.DECLARED,
+                source=cm.SourceRef(label="a", kind=cm.KIND_CONFIG),
+            )
+            for index, slot in enumerate(held)
+        ]
+        passed = [replace(_PASSED, value=value) for value in ("x", "y")]
+        record = cm.ConflictRecord(
+            field=field,
+            candidates=(*chosen, *passed),
+            rules=() if rule is None else ((slots[0], rule),),
+            no_conclusion=nothing,
+        )
+        sound = not cm.conflict_problems(record)
+        assert cs.meets(cs.CONFLICT, conflict_statement(record)) == sound, record
+        seen.add((len(held), sound))
+    assert {(0, True), (1, True), (1, False), (2, False), (3, False)} <= seen
+    assert ((2, True) in seen) == (field == cm.LICENSE_FIELD)
+
+
+_REASON_LISTS = ("reason", "no-claim-reason", "no-conclusion-reason")
+
+
 def test_an_outcome_string_meets_the_pattern_when_the_check_finds_no_problem() -> None:
-    reasons = (None, *cm.REASONS[:2], *cm.NO_CLAIM_REASONS[:2], "no-reason")
+    reasons = (None, *(r for name in _REASON_LISTS for r in cm.VOCABULARIES[name]))
     kinds: tuple[cm.SourceKind | None, ...] = (None, cm.KIND_CARD)
     locations: tuple[str | tuple[str, ...] | None, ...] = (None, "a", ("a", "b"))
     seen = set()
@@ -310,6 +355,21 @@ def test_an_outcome_string_meets_the_pattern_when_the_check_finds_no_problem() -
     assert seen == {True, False}
 
 
+def test_an_outcome_names_a_file_as_its_folder_lists_it() -> None:
+    """``Listed`` and ``Container`` are file names, not words."""
+    source = cm.SourceRef(
+        label="M\u00f6del File.bin",
+        kind=cm.KIND_ARTIFACT_CONTENT,
+        container="My_Demo-1.0-py3-none-any.whl",
+        listed="Mo\u0308del File.bin",
+    )
+    outcome = cm.SourceOutcome(source=source, outcome=OUTCOME_USED)
+    text = cm.outcome_string(outcome)
+    assert " | Container: My_Demo" in text and " | Listed: Mo" in text
+    assert not cm.outcome_text_problems(text)
+    assert cs.meets(cs.OUTCOME, text)
+
+
 @pytest.mark.parametrize(
     "text",
     [
@@ -321,7 +381,7 @@ def test_an_outcome_string_meets_the_pattern_when_the_check_finds_no_problem() -
         "Source: a | Kind: card | Outcome: used | Basis: declared",
         "Source: a | Kind: card | Outcome: used\n",
         "Source: a | Kind: card",
-        "Source: a | Kind: cards | Outcome: used",
+        "Source: a | Kind: Card | Outcome: used",
     ],
     ids=["empty", "tail", "join", "order", "twice", "key", "lf", "none", "kind"],
 )

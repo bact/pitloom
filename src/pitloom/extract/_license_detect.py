@@ -22,6 +22,7 @@ from pitloom.core.lfs_pointer import log_pointer_not_read, parse_lfs_pointer
 from pitloom.core.path_confine import open_inside
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.project import project_relative_or_fallback
+from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license_entries import (
     LicenceOrigin,
     file_origin,
@@ -186,6 +187,13 @@ class LicenseCandidate(NamedTuple):
     value: str
     origin: LicenceOrigin
     file: str
+
+
+def candidate_licence(candidate: LicenseCandidate) -> StatedLicence:
+    """*candidate* as a stated licence: a whole file, or the value of a key
+    of one (``CITATION.cff``'s ``license``)."""
+    source = candidate.origin.ref
+    return StatedLicence(candidate.value, source, is_file=source.location is None)
 
 
 def member_file(label: str, archive: str | None) -> str:

@@ -35,6 +35,7 @@ from pitloom.export._spdx3_credentials._fields import (
     PITLOOM_SCHEMA_PREFIX,
     Reading,
 )
+from pitloom.export._spdx3_credentials._hit import read_hit
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
@@ -226,14 +227,43 @@ def statement_values(
 
 
 def _hidden_values(hidden: object, at: At) -> Iterator[Value]:
-    """Each string and key of *hidden*, a value a repeated key of the
-    statement at *at* hides."""
+    """Each string (:func:`_hidden_parts`) and key of *hidden*, a value a
+    repeated key of the statement at *at* hides."""
     for _, node in json_nodes(hidden, at):
         if isinstance(node, str):
-            yield at, node, IDENTIFIER_READING, ()
+            yield from ((at, *part, ()) for part in _hidden_parts(node))
         elif isinstance(node, dict):
             for _, key, reading, others in _key_values(node, at, "field", True):
                 yield at, key, reading, others
+
+
+def _hidden_parts(text: str) -> list[tuple[str, Reading]]:
+    """What is read of the hidden string *text*, which may be a note, joined
+    notes or a source outcome string: of each part ``Key: value`` or note,
+    the value, and the part or its key; *text* whole only when it holds what
+    no part does, so one secret is one finding."""
+    found: list[tuple[str, Reading]] = []
+    for part in text.split(NOTE_SEPARATOR):
+        key, sep, value = part.partition(": ")
+        if not sep:
+            found.append((part, IDENTIFIER_READING))
+            continue
+        found.append((value, IDENTIFIER_READING))
+        whole, alone = (part, NOTE_READING), (key, IDENTIFIER_READING)
+        found.append(whole if _strength(*whole) >= _strength(*alone) else alone)
+    whole = (text, NOTE_READING)
+    if _strength(*whole) > max(_strength(*one) for one in found):
+        found.append(whole)
+    return found
+
+
+def _strength(text: str, reading: Reading) -> int:
+    """How strong a credential *text* holds, read as *reading*: 0 for none,
+    1 for a weak one, 2."""
+    hit = read_hit(text, reading)
+    if hit is None:
+        return 0
+    return 1 if hit[1].weak else 2
 
 
 def _key_values(

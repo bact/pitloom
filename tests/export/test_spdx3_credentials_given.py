@@ -4,9 +4,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Tests for :mod:`pitloom.export._spdx3_credentials` on a given SBOM
-(``embed-wheel --sbom``, every string read) and on an id whose credential
-only a percent-decode shows: no line or error shows a secret at any decode
-depth.
+(``embed-wheel --sbom``, every string read), on an id whose credential only
+a percent-decode shows, and on a statement that gives a key twice: no line
+or error shows a secret at any decode depth.
 
 See also: test_spdx3_credentials.py and test_spdx3_credentials_references.py
 in this folder, tests/core/url_masking/test_url_masking_decode.py (the
@@ -25,7 +25,11 @@ from urllib.parse import unquote
 import pytest
 
 from pitloom import __main__
-from pitloom.assemble import ConfigOverrides, embed_wheel_sbom
+from pitloom.assemble import (
+    ConfigOverrides,
+    embed_wheel_sbom,
+    generate_merged_sbom,
+)
 from pitloom.assemble.spdx3.document import build_model
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.claim import SCHEMA_BASE
@@ -37,6 +41,7 @@ from pitloom.export._spdx3_credentials import (
 from pitloom.export._spdx3_credentials._find import graph_strings
 from pitloom.messages import code_of
 from tests._author_routes import CREATED, write_wheel
+from tests.cli.shared import FRAGMENT_FIXTURE
 
 #: The ``refuse`` mode: these tests are about what is refused.
 _REFUSE = CredentialPolicy(refuse=True)
@@ -220,13 +225,15 @@ def test_the_strings_of_a_graph_are_as_written_and_as_read_back() -> None:
 
 _OWN = f'"schema":"{SCHEMA_BASE}fields/2"'
 #: A statement that gives a key twice: a JSON reader keeps the last value,
-#: the statement is embedded with both.
+#: the SBOM holds the statement with both.
 _TWICE: dict[str, str] = {
     "value": f'{{{_OWN},"a":"{_URL}","a":"ok"}}',
     "schema": f'{{"schema":"{_URL}",{_OWN}}}',
     "below": f'{{{_OWN},"a":[{{"b":{{"c":["{_URL}"]}},"b":1,"b":2}}]}}',
     "key-below": f'{{{_OWN},"a":{{"{_URL}":1}},"a":1}}',
     "dataset": f'{{{_OWN},"field":{{"dataset.{_URL[6:]}":1}},"field":{{}}}}',
+    "note": f'{{{_OWN},"legacy":{{"n":{{"note":"why | {_URL}: b","note":"ok"}}}}}}',
+    "outcome": f'{{{_OWN},"source_outcome":["Source: {_URL}"],"source_outcome":[]}}',
 }
 
 
@@ -299,3 +306,69 @@ def test_the_line_of_a_segment_s_value_shows_nothing_of_its_key() -> None:
     element = {"contentType": "application/json", "statement": json.dumps(data)}
     found = find_graph_credentials([element], every_string=True)
     assert [item.shown for item in found] == [_URL]
+
+
+_SCP = "u:S3CRET@h.example:o/r"
+
+
+@pytest.mark.parametrize("every_string", [False, True], ids=["build", "given"])
+@pytest.mark.parametrize(
+    ("hidden", "values"),
+    [
+        (f"why | {_SCP}", [_SCP]),
+        (f"why | {_URL}", [_URL]),
+        (f"{_URL} | why", [_URL]),
+        (f"Source: {_SCP} | Outcome: used", [_SCP]),
+        (f"{_URL}: b", [f"{_URL}: b"]),
+        (f"see {_URL}: b", [f"see {_URL}"]),
+        (f"{_URL} | Note: {_SCP}", [_URL, _SCP]),
+        ("https://u:S3CRET | x@h.example/", ["https://u:S3CRET | x@h.example/"]),
+        (f"https://h.example/?code=a | {_URL}", ["https://h.example/?code=a", _URL]),
+        ("why | nothing: here", []),
+    ],
+    ids=["scp", "url", "first", "segment", "key", "word-key"]
+    + ["two", "whole", "weak-and-strong", "none"],
+)
+def test_a_hidden_string_is_read_in_parts_each_secret_once(
+    hidden: str, values: list[str], every_string: bool
+) -> None:
+    """The value of a finding is what an accepted fingerprint names."""
+    text = f'{{{_OWN},"a":{json.dumps(hidden)},"a":"ok"}}'
+    element = {"contentType": "application/json", "statement": text}
+    found = find_graph_credentials([element], every_string=every_string)
+    assert [item.value for item in found] == values
+
+
+def test_a_key_given_once_hides_nothing() -> None:
+    text = f'{{{_OWN},"a":"{_URL}","b":"ok"}}'
+    element = {"contentType": "application/json", "statement": text}
+    assert [item.pointer for item in find_graph_credentials([element])] == [
+        "/statement/a"
+    ]
+
+
+@pytest.mark.platform
+@pytest.mark.parametrize("name", sorted(_TWICE.keys() - {"outcome"}))
+def test_a_merge_refuses_a_value_a_repeated_key_hides(
+    name: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """But an outcome of no known kind, which a merge drops, said."""
+    data = json.loads(FRAGMENT_FIXTURE.read_bytes())
+    package = next(e for e in data["@graph"] if e["type"].endswith("Package"))
+    note = {
+        "type": "Annotation",
+        "spdxId": "https://ex.org/note",
+        "creationInfo": package["creationInfo"],
+        "annotationType": "other",
+        "subject": package["spdxId"],
+        "contentType": "application/json",
+        "statement": _TWICE[name],
+    }
+    data["@graph"].append(note)
+    (tmp_path / "a.json").write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(ValueError, match="refused") as refused:
+        generate_merged_sbom(tmp_path, credentials=_REFUSE)
+    assert code_of(refused.value) == _REFUSED
+    said = capsys.readouterr()
+    assert "/statement" in said.err
+    assert not _shows_a_secret(said.out + said.err + str(refused.value))

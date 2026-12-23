@@ -199,6 +199,7 @@ pitloom/
 │       │   │   ├── _check.py  # check_graph_credentials(): warn/refuse/accept per policy, stale fingerprints
 │       │   │   ├── _fields.py  # URL_FIELDS, REFERENCE_FIELDS, NOT_READ, Reading; statement/comment separators
 │       │   │   ├── _find.py  # find_graph_credentials(), GraphFinding: the walk of fields and comments
+│       │   │   ├── _hit.py  # read_hit(): the credential in one value
 │       │   │   └── _statements.py  # statement_values(), pointer_text(): the strings of a JSON statement, each pointer masked
 │       │   ├── hashes.py  # sha256_of, file_digests_of: read an element's SHA-256/SHA-512
 │       │   ├── spdx3_describe.py  # One way to name an SPDX 3 element or value in a message

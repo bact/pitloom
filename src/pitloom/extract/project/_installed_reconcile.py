@@ -24,7 +24,9 @@ import logging
 from pathlib import Path
 
 from pitloom.core.field_conflict import ConflictSide, source_order_conflict
-from pitloom.core.project import ProjectMetadata, provenance_key_for
+from pitloom.core.project import ProjectMetadata
+from pitloom.core.provenance_keys import provenance_key_for
+from pitloom.core.stated_licence import joined_licences
 from pitloom.core.url_table import filled_urls
 from pitloom.core.value_strength import Stated, Strength
 from pitloom.extract._extract_utils import field_declared
@@ -245,6 +247,9 @@ def reconcile_installed_metadata(
     merged = static.replace_with_fresh_containers()
     merged.version_placeholder_files = (
         static.version_placeholder_files + installed.version_placeholder_files
+    )
+    merged.stated_licences = joined_licences(
+        static.stated_licences, installed.stated_licences
     )
     for f in dataclasses.fields(ProjectMetadata):
         if f.name in CONFLICT_CHECKED_FIELDS:

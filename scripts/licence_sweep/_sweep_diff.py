@@ -39,8 +39,11 @@ KINDS: tuple[str, ...] = (
     "conflict lost",
     "provenance key changed",
     "provenance value changed",
+    "source outcome gained",
+    "source outcome lost",
     "root changed",
     "stderr line changed",
+    "stderr order changed",
     "sbom bytes changed",
     "outcome changed",
     "reading changed",
@@ -81,11 +84,16 @@ def _multiset(kind: str, before: list[str], after: list[str]) -> Iterator[Move]:
         yield f"{kind} gained", [], gained
 
 
+def _place(entry: Record) -> str:
+    return f"[{entry['place']}]" if entry.get("place") else ""
+
+
 def _key_triples(provenance: list[Record]) -> list[list[str]]:
     """Which key stands where: (role, where and field, key), sorted,
-    each once."""
+    each once; the second claim of one field is ``field[1]``, so a claim
+    more or less is a move."""
     triples = {
-        (p["role"], f"{p['on']}.{p['field']}", key)
+        (p["role"], f"{p['on']}.{p['field']}{_place(p)}", key)
         for p in provenance
         for key in p["keys"]
     }
@@ -111,11 +119,16 @@ def _provenance(before: Record, after: Record) -> Iterator[Move]:
 
 
 def _element(before: Record, after: Record) -> Iterator[Move]:
+    """Another order of the same source outcomes is no move here: only
+    ``sbom bytes changed`` tells it."""
     if before["declared"] != after["declared"]:
         yield "declared changed", before["declared"], after["declared"]
     yield from _concluded(before["concluded"], after["concluded"])
     yield from _multiset("conflict", before["conflicts"], after["conflicts"])
     yield from _provenance(before, after)
+    yield from _multiset(
+        "source outcome", before.get("outcomes", []), after.get("outcomes", [])
+    )
     if before["root"] != after["root"]:
         yield "root changed", before["root"], after["root"]
 
@@ -125,6 +138,8 @@ def _target(before: Record, after: Record) -> Iterator[Move]:
     lost, gained = sorted((was - now).elements()), sorted((now - was).elements())
     if lost or gained:
         yield "stderr line changed", lost, gained
+    elif before["stderr"] != after["stderr"]:
+        yield "stderr order changed", before["stderr"], after["stderr"]
     # Any move of the document, a licence fact or not.
     was_bytes, now_bytes = before.get("sbom_sha256"), after.get("sbom_sha256")
     if was_bytes != now_bytes:

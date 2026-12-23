@@ -31,8 +31,6 @@ from pitloom.core.provenance import (
     unescape_provenance_value,
 )
 from pitloom.core.unkept_params import shown_masked
-from pitloom.core.untrusted_text import unescape_display_controls_any
-from pitloom.core.url_masking import find_url_credentials
 from pitloom.export._spdx3_credentials._fields import (
     CLAIM_COMMENT_PREFIX,
     ENTRY_SEPARATOR,
@@ -45,6 +43,7 @@ from pitloom.export._spdx3_credentials._fields import (
     URL_READING,
     Reading,
 )
+from pitloom.export._spdx3_credentials._hit import read_hit
 from pitloom.export._spdx3_credentials._statements import (
     At,
     Value,
@@ -271,41 +270,14 @@ def element_name(element: dict[str, Any]) -> str:
     return shown_masked(name if isinstance(name, str) else str(name))
 
 
-def _first_hit(read: str, reading: Reading) -> Finding | None:
-    """The first strong credential in *read*, else the first weak one, read
-    as *reading* says; ``None`` for none."""
-    hits = find_url_credentials(
-        read, scp=reading.scp, account=reading.account, embedded=reading.embedded
-    )
-    return next((hit for hit in hits if not hit.weak), hits[0] if hits else None)
-
-
-def _read_hit(value: str, reading: Reading) -> tuple[str, Finding] | None:
-    """*value* as read and the first strong credential in it, else the first
-    weak one; ``None`` for none. Read as written, then with every
-    display escape written back, whichever field holds it
-    (:func:`~pitloom.core.untrusted_text.unescape_display_controls_any`):
-    the display escape of a build or a merge runs before this check, as
-    text, percent-encoded or in JSON by the property, so a format character
-    in front of a scheme or inside a parameter name hides nothing."""
-    weak = None
-    for read in dict.fromkeys((value, unescape_display_controls_any(value))):
-        hit = _first_hit(read, reading)
-        if hit is not None and not hit.weak:
-            return read, hit
-        if weak is None and hit is not None:
-            weak = (read, hit)
-    return weak
-
-
 def _value_hit(
     value: str, reading: Reading, others: tuple[str, ...]
 ) -> tuple[str, str, Finding] | None:
     """The text a credential is found in, the text read and the hit:
-    :func:`_read_hit` of *value*, and when it finds none, of each of its *others*
+    :func:`read_hit` of *value*, and when it finds none, of each of its *others*
     (:data:`~pitloom.export._spdx3_credentials._statements.Value`)."""
     for text in dict.fromkeys((value, *others)):
-        hit = _read_hit(text, reading)
+        hit = read_hit(text, reading)
         if hit is not None:
             return text, *hit
     return None
