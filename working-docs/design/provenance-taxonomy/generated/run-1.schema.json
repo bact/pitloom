@@ -410,7 +410,7 @@
       "type": "object"
     },
     "setting": {
-      "additionalProperties": false,
+      "additionalProperties": {"maxLength": 2048, "minLength": 1, "type": "string"},
       "properties": {
         "dataset_hash_size": {"pattern": "^(?:[0-9]{1,20} B)$", "type": "string"},
         "hub_fetch_limit": {"pattern": "^(?:fixed)$", "type": "string"},
@@ -424,7 +424,7 @@
         "reader_model_limit": {"pattern": "^(?:fixed)$", "type": "string"},
         "size_number_limit": {"pattern": "^(?:fixed)$", "type": "string"}
       },
-      "required": [],
+      "propertyNames": {"pattern": "^(?=.{1,64}$)[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"},
       "type": "object"
     }
   },

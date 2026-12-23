@@ -271,7 +271,10 @@ def test_the_fields_schema_refuses_what_its_reader_reports(
 
 _RUN_FAULTS: list[tuple[str, Callable[[_Statement], None]]] = [
     ("kind", _set(("kind",), "runs")),
-    ("setting", _set(("setting", "hub_file_timeout"), "1 s")),
+    ("setting-name", _set(("setting", "hub-file-timeout"), "1 s")),
+    ("setting-name-long", _set(("setting", "a" * 65), "1 s")),
+    ("setting-empty", _set(("setting", "hub_file_timeout"), "")),
+    ("setting-number", _set(("setting", "hub_file_timeout"), 1)),
     ("size", _set(("setting", "dataset_hash_size"), "1 kB")),
     ("size-long", _set(("setting", "dataset_hash_size"), "1" * 21 + " B")),
     ("fixed", _set(("setting", "size_number_limit"), "9 B")),
@@ -328,6 +331,8 @@ def test_the_run_schema_refuses_what_the_merge_refuses(
         _set(("default", "verified_using", "source"), "a"),
         _set(("setting", "hub_timeout"), "2.5 s"),
         _set(("setting", "hub_fetch_limit"), "fixed"),
+        _set(("setting", "hub_file_timeout"), "1 s"),
+        _set(("setting", "a" * 64), "x" * 2048),
         _set(("asked",), {"target": "t", "version": "1", "revision": "r"}),
     ],
     ids=[
@@ -338,6 +343,8 @@ def test_the_run_schema_refuses_what_the_merge_refuses(
         "source",
         "seconds",
         "fetch-limit",
+        "new-setting",
+        "new-setting-longest",
         "asked",
     ],
 )

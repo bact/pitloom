@@ -69,7 +69,8 @@ and this project adheres to
   renamed keys: [changes since 0.25.2] ([#694], [#705])
 - `loom merge` checks fragments' run records, warning
   `[fragment-invalid/provenance]`; at `detail = "full"` the comment line holds
-  only the entries `minimal` keeps ([#694])
+  only the entries `minimal` keeps; a setting of a later version is kept, with
+  `INFO:` `[fragment-unsupported/setting]` ([#694], [#000])
 - An `[over-cap]` line takes its run-record setting as a variant
   (`dataset-hash-size`, `model-extract-size`, `size-number-limit`); reader
   limits are `reader-model-limit`, `reader-field-limit`; one note form,

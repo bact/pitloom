@@ -8,7 +8,9 @@
 (not adopted), one whose scope names elements outside its fragment (they
 get no default from it), a ``fields`` statement holding a key its
 schema has not (not read), and a list of source outcomes that breaks the
-grammar or the rules of an outcome (dropped from its statement).
+grammar or the rules of an outcome (dropped from its statement); and what
+a later Pitloom wrote that this one does not know, a setting of a run
+record (``fragment-unsupported/setting``: kept as written).
 
 See also: :mod:`pitloom.messages._fragments_say` (its helpers),
 :mod:`pitloom.assemble.spdx3._run_record_merge` (the caller)
@@ -21,6 +23,9 @@ from typing import Final
 
 from pitloom.messages._fragments import MERGE_PREFIX
 from pitloom.messages._types import ASK_FIRST, Line, Message
+
+#: The most setting names a line lists.
+SHOWN_SETTINGS: Final = 10
 
 #: Every line's start: the prefix, the fragment's file and the element.
 _ELEMENT: Final = f"{MERGE_PREFIX}FILE=%(file)s ELEMENT=%(spdx_id)s: "
@@ -77,8 +82,8 @@ FRAGMENT_INVALID_PROVENANCE: Final = Message(
         SOURCE_OUTCOME_INVALID_LINE,
     ),
     summary="A provenance record of an SBOM fragment breaks the rules of "
-    "its schema: a run record with an unknown key, a setting or default "
-    "Pitloom does not write, or a scope naming elements of another "
+    "its schema: a run record with an unknown key, a setting's value or a "
+    "default Pitloom does not write, or a scope naming elements of another "
     "fragment, or a scope reaching none of the fragment's hashed files and "
     "models; a fields statement with a key its schema has not; or a list of "
     "source outcomes that is not a list of distinct, valid outcome strings.",
@@ -97,4 +102,29 @@ FRAGMENT_INVALID_PROVENANCE: Final = Message(
     since="0.26.0",
 )
 
-ENTRIES: Final = (FRAGMENT_INVALID_PROVENANCE,)
+#: Settings of a run record a later Pitloom added: a new setting keeps
+#: the schema's version, so the record is adopted. The first
+#: :data:`SHOWN_SETTINGS` are named.
+SETTINGS_UNKNOWN_LINE: Final = Line(
+    level="INFO",
+    template=f"{_ELEMENT}run record adopted; kept as written %(number)s "
+    "setting(s) this version does not know: %(entries)s",
+)
+
+FRAGMENT_UNSUPPORTED_SETTING: Final = Message(
+    code="fragment-unsupported/setting",
+    condition="unsupported",
+    lines=(SETTINGS_UNKNOWN_LINE,),
+    summary="The run record of an SBOM fragment holds a setting this version "
+    "of Pitloom does not know: a later version wrote the fragment.",
+    did="Adopted the record and kept the setting as written; the record's "
+    "other settings and its defaults are read as usual.",
+    effect="none",
+    actor="none",
+    advice="Nothing to do. A Pitloom as new as the one that wrote the "
+    "fragment knows the setting.",
+    subject_key="ELEMENT",
+    since="0.26.0",
+)
+
+ENTRIES: Final = (FRAGMENT_INVALID_PROVENANCE, FRAGMENT_UNSUPPORTED_SETTING)

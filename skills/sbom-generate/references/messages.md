@@ -73,7 +73,7 @@ the table of prefixes.
 - [ID registry](messages-id-registry.md): 5 codes
 - [ID registry ids and keys](messages-id-registry-ids.md): 16 codes
 - [Licences](messages-licences.md): 10 codes
-- [SBOM fragments](messages-fragments.md): 11 codes
+- [SBOM fragments](messages-fragments.md): 12 codes
 - [SBOM fragment merges](messages-fragment-merges.md): 5 codes
 - [Wheels](messages-wheels.md): 12 codes
 - [Embedded SBOMs](messages-wheel-sboms.md): 8 codes
@@ -157,6 +157,7 @@ the table of prefixes.
 | [`fragment-invalid/provenance`](messages-fragments.md#fragment-invalidprovenance) | WARNING | 0.26.0 |
 | [`fragment-missing`](messages-fragments.md#fragment-missing) | ERROR | 0.25.0 |
 | [`fragment-unreadable`](messages-fragments.md#fragment-unreadable) | WARNING | 0.25.0 |
+| [`fragment-unsupported/setting`](messages-fragments.md#fragment-unsupportedsetting) | INFO | 0.26.0 |
 | [`fragment-unusable`](messages-fragments.md#fragment-unusable) | WARNING | 0.25.0 |
 | [`generated-value-conflict`](messages-fragment-merges.md#generated-value-conflict) | INFO | 0.25.0 |
 | [`git-filter-unusable`](messages-git.md#git-filter-unusable) | INFO | 0.25.0 |
