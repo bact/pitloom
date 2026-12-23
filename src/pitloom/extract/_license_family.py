@@ -25,7 +25,11 @@ from typing import Final, NamedTuple
 
 from licenseid import in_family
 
-from pitloom.core.provenance import parse_provenance_value, provenance_segment
+from pitloom.core.provenance import (
+    parse_provenance_value,
+    provenance_segment,
+    without_provenance_segment,
+)
 from pitloom.extract._license_classify import classify_license
 
 __all__ = [
@@ -101,16 +105,10 @@ def tag_narrowed_from(provenance: str, family: str) -> str:
 
 
 def split_narrowed_from(provenance: str) -> tuple[str, str | None]:
-    """*provenance* without its ``Narrowed-From`` segment (in any case, as
-    :func:`~pitloom.core.provenance.parse_provenance_value` reads a key),
+    """*provenance* without its ``Narrowed-From`` segment
+    (:func:`~pitloom.core.provenance.without_provenance_segment`),
     and the family's name; as given, and ``None``, when it has none."""
-    key = NARROWED_FROM_KEY.lower()
-    family = parse_provenance_value(provenance).get(key)
+    family = parse_provenance_value(provenance).get(NARROWED_FROM_KEY.lower())
     if family is None:
         return provenance, None
-    kept = [
-        segment.strip()
-        for segment in provenance.split("|")
-        if segment.partition(":")[0].strip().lower() != key
-    ]
-    return " | ".join(kept), family
+    return without_provenance_segment(provenance, NARROWED_FROM_KEY), family

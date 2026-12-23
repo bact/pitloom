@@ -321,6 +321,16 @@ def provenance_segment(base: str, key: str, value: str) -> str:
     return f"{base} | {key}: {sanitize_provenance_text(value)}"
 
 
+def _is_segment_of(segment: str, key: str) -> bool:
+    return segment.partition(":")[0].strip().lower() == key.lower()
+
+
+def without_provenance_segment(value: str, key: str) -> str:
+    """*value*, a provenance string, without its segments of *key* (any case)."""
+    kept = [s.strip() for s in value.split("|") if not _is_segment_of(s, key)]
+    return " | ".join(kept)
+
+
 def provenance_note(text: str) -> str:
     """*text*, free text (a declared requirement, a sentence holding a URL),
     as one provenance note segment, through :func:`sanitize_provenance_text`:

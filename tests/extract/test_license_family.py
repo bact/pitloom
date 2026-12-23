@@ -113,6 +113,6 @@ def test_the_familys_name_is_a_key_of_the_entry() -> None:
     assert tag_narrowed_from(noted, family) == noted
     assert split_narrowed_from(noted) == ("Source: LICENSE", family)
     # a caller's entry: a key in any case, other segments after it
-    mixed = "Source: x | narrowed-from: BSD License | Tool: t"
+    mixed = "Source: x | narrowed-from : BSD License | Tool: t"
     assert split_narrowed_from(mixed) == ("Source: x | Tool: t", "BSD License")
     assert split_narrowed_from("Source: LICENSE") == ("Source: LICENSE", None)
