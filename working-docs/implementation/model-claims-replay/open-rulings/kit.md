@@ -299,3 +299,20 @@ no range enforced; `pipeline_score` can be a metadata score on a
 Ruling: third option, `pipeline_score` on the claim of the technique its tier
 says; caps and no range as built; read the kit's report format first (owner,
 2026-12-23). Not built.
+
+Read of kit 1.2.0 (2026-12-23): the tier does not say what `pipeline_score` is,
+so the ruling cannot be built as worded; owner to rule again. `decide()`
+(`provenancekit/core/scoring.py`), the one source of the score for `scan` and
+`compare`, sets it from the weight identity score whenever that exists, at every
+tier (capped for a `wvc` under 0.01, or for shallow weight evidence), and from
+the MFI score only when there is no identity score. So a tier 1/2 match with
+weights has a weight score (`compare-finetune-confirmed.json`: tier 1,
+`pipeline_score` 0.8293, `identity_score` 0.8293, `mfi_score` 1.0), and writing
+it on the `architecture-comparison` claim by tier would pass weight evidence off
+as metadata evidence. The kit's `models/results.py` module docstring says
+tier 1/2 gives the MFI score; the code does not.
+
+The case the point guards against cannot reach a claim: Pitloom writes claims
+for confirmed matches only (`weights_agree` and `Confirmed Match`), which need
+an identity score, and `pipeline_score` then equals it. Recommended: keep as
+built, no code change. Confidence: high for 1.2.x, the only supported versions.
