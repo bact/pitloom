@@ -48,11 +48,14 @@ owner to confirm:
   `[fragment-hash-conflict]` `WARNING:`;
 - a merge of the SBOMs of one project from before and after `git lfs pull`
   (one document id) keeps the root's claim and the pointer's, in either
-  order: an id both give to `Annotation`s of two elements or two kinds is
-  two statements, the later renumbered, and two `fields/2` statements of one
-  element are united per field (`_fragments_annotations.py`,
-  `_fragments_fields.py`). Taken, owner to confirm: the renumbering is said
-  on a `DEBUG` line only, since no statement is lost;
+  order: two `Annotation`s of one id are one only when they say the same of
+  the same element, else both stay, the later renumbered
+  (`_fragments_annotations.py`). Rejected: uniting two `fields/2` statements
+  per field, which attached a claim to a value it does not describe and let
+  a `not-measured` entry win over a measured one. Taken, owner to confirm:
+  two statements of one id that differ no longer give a
+  `[fragment-conflict]` `WARNING:` (none is dropped), and the renumbering is
+  said on a `DEBUG` line only;
 - known limit: the pulled file then holds both its measured hashes and the
   stated `oid`, and one claim, the pointer's (one claim per field).
 

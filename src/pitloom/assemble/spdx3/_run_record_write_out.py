@@ -51,9 +51,10 @@ _WRITTEN_OUT: Final = "VerifiedUsing"
 
 def _fields_annotations(exporter: Spdx3JsonExporter) -> dict[str, spdx3.Annotation]:
     """The ``fields`` provenance Annotation of each element, by subject;
-    of two on one subject, the first by id (the choice never depends on
-    the order of the object set)."""
+    of two on one subject, the one with an entry of the hashes, else the
+    first by id (the choice never depends on the order of the object set)."""
     found: dict[str, spdx3.Annotation] = {}
+    with_hashes: dict[str, spdx3.Annotation] = {}
     annotations = [
         o for o in exporter.object_set.objects if isinstance(o, spdx3.Annotation)
     ]
@@ -63,10 +64,14 @@ def _fields_annotations(exporter: Spdx3JsonExporter) -> dict[str, spdx3.Annotati
         except (ValueError, RecursionError) as exc:
             reraise_internal(exc)
             continue
-        if fields_annotation(statement) is not None:
-            subject = obj.subject
-            found.setdefault(str(getattr(subject, "spdxId", None) or subject), obj)
-    return found
+        fields = fields_annotation(statement)
+        if fields is None:
+            continue
+        subject = str(getattr(obj.subject, "spdxId", None) or obj.subject)
+        found.setdefault(subject, obj)
+        if VERIFIED_USING_FIELD in fields.entries():
+            with_hashes.setdefault(subject, obj)
+    return {**found, **with_hashes}
 
 
 def _claim(element: object, hashes: Iterable[tuple[str, str]]) -> cm.ClaimText:

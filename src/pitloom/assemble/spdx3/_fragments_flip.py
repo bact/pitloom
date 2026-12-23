@@ -19,8 +19,8 @@ The rule: the claim form is kept wherever it loses nothing.
   claim agrees with; a claim that does not read whole never does), read
   through the project fields' names, labels and retired fields
   (:mod:`pitloom.assemble.spdx3._fragments_flip_project`). Else neither is
-  preferred: the merge's conflict rule keeps the first and says so
-  (``[fragment-conflict]``).
+  preferred: they are two statements, and both Annotations stay
+  (:mod:`pitloom.assemble.spdx3._fragments_annotations`).
 - A merged comment: an entry of a field Pitloom writes no entry for
   (``readme``, ``keywords``, ``requires_python``) goes from either line;
   an entry of the legacy form goes only when the claims

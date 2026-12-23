@@ -195,7 +195,8 @@ class _MergeIndex:
         self.exporter = exporter
         self.namespace = namespace
         #: The document's Annotations as the current fragment finds them.
-        self.annotations = AnnotationsAbout((), (), {})
+        self.annotations = AnnotationsAbout((), (), (), {})
+        self.own_objects = tuple(exporter.object_set.objects)
         self.by_hash: dict[tuple[str, str], spdx3.Element] = {}
         self.sources: dict[str, set[str]] = {}
         self.note_source("", exporter.object_set.objects)
@@ -466,7 +467,7 @@ def _merge_fragment_set(
         str(o.spdxId) for o in objects if isinstance(o, spdx3.Element) and o.spdxId
     }
     index.annotations = AnnotationsAbout(
-        index.exporter.object_set.objects, objects, id_map
+        index.exporter.object_set.objects, objects, index.own_objects, id_map
     )
     for obj in objects:
         if isinstance(obj, _ENVELOPE_TYPES):

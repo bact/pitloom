@@ -245,9 +245,8 @@ and this project adheres to
   share the model's name and no ID registry tells them apart ([#820])
 - Credential masking keeps a `;` after `***`, and hides a `u:p@` that was shown
   when a secret parameter after it held a `/` ([#822])
-- A merge of SBOMs of one document id that number their annotations differently
-  (before and after `git lfs pull`) loses no provenance statement; two of one
-  element are united ([#000])
+- A merge keeps both of two annotations of one id that say different things,
+  as SBOMs from before and after `git lfs pull` may hold; one was dropped ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
