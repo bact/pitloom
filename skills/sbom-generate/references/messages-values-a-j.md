@@ -57,7 +57,7 @@ prefix uses.
 | `<elements>` | G7 elements, comma-separated, each with where its value is written (`model-architecture (written in ai_typeOfModel)`) or `(not recorded)` |
 | `<entities>` | names or keys, comma-separated, each as given, a URL's credentials masked; in quotes, escaped, when it holds a control character |
 | `<entity>` | an element's name or ID registry key (a path, a dataset or model name, `name@version`), as given, a URL's credentials masked; in quotes, escaped, when it holds a control character, cut to 500 characters (`...` after it when cut) |
-| `<entries>` | the unknown keys, sorted, comma-separated, each as the file names it; in quotes, escaped, when it holds a control character |
+| `<entries>` | the unknown keys or settings, comma-separated, as the file names them; one in quotes, escaped, holds a control character |
 | `<entry>` | an archive member, a metadata key, a path in a wheel or an installed-metadata directory (`demo-1.0.dist-info`), as the file names it; in quotes, escaped, when it holds a control character |
 | `<entry-count>` | how many entries, `1 entry` or `N entries` |
 | `<entry-key>` | the key of a dictionary entry (`DictionaryEntry`), on one line, a URL's credentials masked, cut to 120 characters (`...` after it when cut), in quotes, escaped when it holds a control character |

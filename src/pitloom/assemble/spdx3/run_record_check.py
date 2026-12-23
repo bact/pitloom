@@ -4,8 +4,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The rules of a run record, for a caller outside the package: its key
-sets, the shape of each setting's value, the fields a default may be
-written for and the check itself.
+sets, the shape of each setting's value, the name a setting may have, the fields a
+default may be written for, the check itself and the settings it does not
+know.
 
 See also: :mod:`pitloom.assemble.spdx3._run_record_check` (the code) and
 :mod:`pitloom.assemble.spdx3._run_record` (the writer).
@@ -20,7 +21,10 @@ from pitloom.assemble.spdx3._run_record_check import (
     RUN_RECORD_KEYS,
     SCOPE_KEYS,
     SETTING_VALUE_SHAPES,
+    UNKNOWN_SETTING_MAX,
+    UNKNOWN_SETTING_PATTERN,
     run_record_is_valid,
+    unknown_settings,
 )
 
 __all__ = [
@@ -30,5 +34,8 @@ __all__ = [
     "RUN_RECORD_KEYS",
     "SCOPE_KEYS",
     "SETTING_VALUE_SHAPES",
+    "UNKNOWN_SETTING_MAX",
+    "UNKNOWN_SETTING_PATTERN",
     "run_record_is_valid",
+    "unknown_settings",
 ]
