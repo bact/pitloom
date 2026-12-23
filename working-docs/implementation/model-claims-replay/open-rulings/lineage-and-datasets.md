@@ -108,7 +108,9 @@ silently?
   would be written `derivation: unknown` under this option; say if that word
   should be left out instead.)
 
-Ruling:
+Ruling: C, record the word: `derivation: distill` in the edge's comment with its
+claim, no implied dataset role; a blank word stays absent (owner, 2026-12-23).
+Not built.
 
 ### R-12 Fragment amends the relation edge
 
@@ -251,7 +253,8 @@ What is the byte cap's default, and is it per file, per model or per run?
   Default: a few GiB (8 GiB suggested), since 512 MiB refuses most base models;
   the number is the owner's. Confidence: low.
 
-Ruling:
+Ruling: per model, 8 GiB by default, a setting of its own, counted on bytes
+received (owner, 2026-12-23). Not built.
 
 ### R-19 Lineage fetch: base models per generation
 
