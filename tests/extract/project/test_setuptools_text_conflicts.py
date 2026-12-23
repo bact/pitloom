@@ -140,6 +140,30 @@ _URLS = "project_urls =\n    "
             id="invalid-address-hides-one",
         ),
         pytest.param(
+            "author = Ann\nauthor_email = a@x.org, b@x.org\n",
+            "author='Bob', author_email='b@x.org, a@x.org'",
+            {"authors": [_py_kept("Bob", "Ann")]},
+            id="one-option-reordered-beside-a-difference",
+        ),
+        pytest.param(
+            "author = Ann\nauthor_email = a@x.org\n",
+            "author='Ann <a@x.org>'",
+            {"authors": [_py_kept("Ann <a@x.org>", "Ann")]},
+            id="cfg-address-kept-beside-py-author",
+        ),
+        pytest.param(
+            f"{_URLS}Source = https://c\n",
+            "project_urls={'Source': '  https://c '}",
+            {},
+            id="project-urls-spaces",
+        ),
+        pytest.param(
+            f"{_URLS}Homepage = https://c\n",
+            "url='https://p', project_urls={}",
+            {"project_url.Homepage": [_cfg_kept("https://c", "https://p")]},
+            id="py-empty-project-urls",
+        ),
+        pytest.param(
             "author_email = Ann <a@x.org>, b@x.org\n",
             "author_email='b@x.org,   Ann  <a@x.org>'",
             {},
@@ -320,6 +344,10 @@ def test_the_sbom_states_each_conflict(
             continue
         assert element["subject"] == package["spdxId"]
         values = [c["value"] for c in statement["candidates"]]
+        if statement["field"] == "project_url.Source":
+            sources = [c["source"] for c in statement["candidates"]]
+            assert "Location: project_urls.Source |" in sources[0]
+            assert "Location: metadata.project_urls.Source |" in sources[1]
         found.append((statement["field"], values))
     assert sorted(found) == sorted(_FIELDS)
 

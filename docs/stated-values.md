@@ -200,7 +200,7 @@ licence is a conflict. A stated SPDX id is never compared with the files.
 | project version | not the same PEP 440 release (`1.0` and `1.0.0` agree) |
 | licence | not the same licence once both are read (`mit`, `MIT` and `MIT License` agree) |
 | description | not the same words in the same order; white space is ignored |
-| `author`, `author_email` | not the same set of names and addresses (letter case counts) |
+| `author`, `author_email` | not the same set of names and addresses (letter case counts), unless the two files' options together name what `setup.cfg` names alone |
 | project URL | not the same text once stripped, under one label |
 | exact dependency pin | the locked version is not allowed by the pin |
 | dependency range | the locked version does not satisfy it |
@@ -213,7 +213,8 @@ Between `setup.py` and `setup.cfg`, a `file:` description of `setup.cfg` is
 not compared, as Pitloom does not read the file. Only the `Homepage` and
 `Source` URLs, which the package holds, are compared, under the same label
 spelling; the record's field is `project_url.Homepage` or
-`project_url.Source`. `embed-wheel --project-dir` takes only the authors
+`project_url.Source`. A record holds each option's text, which can name no
+author the SBOM holds (an invalid address). `embed-wheel --project-dir` takes only the authors
 from the project, so only the `authors` record reaches its SBOM, though the
 warnings for the project's other fields are printed too.
 
