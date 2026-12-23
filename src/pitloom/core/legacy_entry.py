@@ -43,6 +43,7 @@ from typing import Final
 
 from pitloom.core import claim as cm
 from pitloom.core.claim import entry as ce
+from pitloom.core.claim.technique_names import TECHNIQUE_MERKLE_ROOT
 from pitloom.core.claim.text_edit import contained_claim_text
 from pitloom.core.evidence import NOT_MEASURED, evidence_segment
 from pitloom.core.internal_error import InternalError
@@ -256,7 +257,8 @@ def record_legacy_claim(
 
 
 def _checked(claim: cm.Claim) -> cm.Claim:
-    """*claim*, once it breaks no rule and has a source.
+    """*claim*, once it breaks no rule and has a source; a Merkle root of an
+    element's own files has none.
 
     Raises:
         pitloom.core.internal_error.InternalError: It does not (every
@@ -266,7 +268,7 @@ def _checked(claim: cm.Claim) -> cm.Claim:
     if problems:
         codes = ", ".join(p.code for p in problems)
         raise InternalError(f"a claim written as an entry breaks: {codes}")
-    if claim.source is None:
+    if claim.source is None and claim.technique != TECHNIQUE_MERKLE_ROOT:
         raise InternalError("a claim entry needs a claim with a source")
     return claim
 

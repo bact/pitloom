@@ -293,6 +293,11 @@ BAD_CLAIMS: dict[str, tuple[Claim, dict[str, Any], tuple[str, ...]]] = {
     ),
     "no-source-orig": (ORIG, {"source": None}, ("source-missing",)),
     "no-source-derived": (HASH, {"source": None}, ("source-missing",)),
+    "no-source-root-of-other": (
+        HASH,
+        {"source": None, "technique": "merkle-root", "asserter": "other-party"},
+        ("basis-tool-only", "asserter-not-tool", "source-missing"),
+    ),
     "no-source-other": (
         ORIG,
         {

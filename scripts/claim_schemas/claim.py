@@ -24,6 +24,7 @@ from typing import Final
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.agrees import AGREES_KEY, AGREES_VOCABULARIES
+from pitloom.core.claim.technique_names import TECHNIQUE_MERKLE_ROOT
 from scripts.claim_schemas.parts import (
     TEXT,
     Rule,
@@ -281,7 +282,14 @@ def _tool_and_source_rules(source: bool) -> list[Rule]:
             Rule(
                 ("source-missing",),
                 {
-                    "if": holds(asserter=cm.SBOM_TOOL, method=cm.SYNTHESIZED),
+                    "if": {
+                        "anyOf": [
+                            holds(asserter=cm.SBOM_TOOL, method=cm.SYNTHESIZED),
+                            holds(
+                                asserter=cm.SBOM_TOOL, technique=TECHNIQUE_MERKLE_ROOT
+                            ),
+                        ]
+                    },
                     "else": has("source"),
                 },
             )

@@ -31,6 +31,7 @@ from packaging.requirements import InvalidRequirement
 from packaging.utils import canonicalize_name
 
 from pitloom.core.extra_gate import is_extra_gated
+from pitloom.core.locked_hash import LockedHash
 from pitloom.core.pep508 import parse_requirement
 from pitloom.core.project import ProjectMetadata
 from pitloom.messages.lock_files import Said
@@ -49,7 +50,7 @@ __all__ = [
 #: *wanted*.
 ExtraPinExtractor = Callable[[Path, str, frozenset[str], Said], list[str]]
 
-_HashExtractor = Callable[[Path, list[str]], dict[str, str] | None]
+_HashExtractor = Callable[[Path, list[str]], dict[str, LockedHash] | None]
 
 
 def packages_named(packages: object, wanted: Set[str]) -> Iterator[dict[str, Any]]:

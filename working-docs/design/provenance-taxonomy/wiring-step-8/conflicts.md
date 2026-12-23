@@ -213,7 +213,8 @@ lossless handling of `|` is open for step 9, its design not ruled.
 
 - The winner is the candidate with `status: selected` in a slot that
   takes one value; in the declared licence slot all stand, `coexisting`
-  (ruled: conflict.md, "Candidate status").
+  (ruled: conflict.md, "Candidate status"), but a licence kept by a rule
+  is `selected` there (ruled since: Q14 B).
 - The rule is in `rule`, per slot, and also on the standing claim, the
   element's own entry, as `Rule:` (proposed reading of two rulings:
   step 5, Q2, "`Rule: explicit-pin` only where two candidates were in

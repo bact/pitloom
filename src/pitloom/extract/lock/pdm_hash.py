@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from pitloom.core.locked_hash import LockedHash
 from pitloom.extract.lock._hash import (
     index_packages_by_name_and_version,
     resolve_locked_hashes,
@@ -36,7 +37,7 @@ __all__ = ["extract_pdm_lock_hashes"]
 
 def extract_pdm_lock_hashes(
     project_dir: Path, locked_dependencies: list[str]
-) -> dict[str, str] | None:
+) -> dict[str, LockedHash] | None:
     """Read ``pdm.lock`` next to ``pyproject.toml`` and return a hex
     SHA-256 digest per PEP 503-canonicalized package name, for exactly the
     entries of *locked_dependencies* (the already-resolved output of
@@ -64,7 +65,9 @@ def extract_pdm_lock_hashes(
         locked_dependencies,
         lambda name, ver: (
             candidate
-            for pkg in index.get((name, version_key(ver)), [])
-            for candidate in sha256_file_entry_candidates(pkg.get("files"))
+            for place, pkg in index.get((name, version_key(ver)), [])
+            for candidate in sha256_file_entry_candidates(
+                pkg.get("files"), ("package", place, "files")
+            )
         ),
     )

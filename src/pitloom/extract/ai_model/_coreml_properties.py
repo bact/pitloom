@@ -25,9 +25,9 @@ from types import MappingProxyType
 from typing import Any, Final
 
 from pitloom.core.canonical_json import canonical_json
+from pitloom.core.field_origin import json_pointer
 from pitloom.core.model_keys import property_key
 from pitloom.extract.ai_model._content_claims import (
-    json_pointer,
     record_looked_up,
     record_model_claim,
 )

@@ -103,7 +103,9 @@ every message the Git route prints.
   pointer file in the checkout, and Pitloom never fetches its content. The SBOM
   lists it with the pointer's `oid` as its SHA-256 (no SHA-512; the hash
   comment says the content was not read, and the file's provenance is `Technique:
-  pointer-oid | Basis: declared`), so the hash is the same after `git lfs pull`. The stated size
+  pointer-oid | Basis: declared`), so the hash is the same after `git lfs pull`. The
+  package itself then has no hash (no Merkle root over a hash Pitloom did not
+  measure). The stated size
   is only recorded in that comment. A pointer named like an AI model (`.onnx`,
   `.gguf`, ...) is listed as a file only, with no AI package; a pointer named
   by its own URL is an error (see [Model files](git-urls.md#model-files)). No content type,
