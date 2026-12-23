@@ -83,8 +83,7 @@ sources and precedence](dependency-sources.md) for which lock file wins and
 what counts as "resolved".
 
 Generate an **Analyzed SBOM** from a built wheel (a bundled native library
-becomes a package: a [phantom dependency](dependency-sources.md) in a
-vendoring tool's directory, else content of the wheel):
+becomes a package, a [phantom dependency](dependency-sources.md) or content):
 
 ```bash
 loom wheel path/to/mypackage-1.0.0-py3-none-any.whl -o sbom.spdx3.json

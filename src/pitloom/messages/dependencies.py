@@ -67,15 +67,17 @@ from pitloom.messages._environment_say import (
 )
 from pitloom.messages._lock_say import (
     Cause,
-    say_declared_placeholder,
     say_direct_reference,
-    say_locked_placeholder,
-    say_pin_not_here,
     warn_extra_gate_ambiguous,
     warn_extra_gate_unusable,
     warn_required_not_pep508,
     warn_skipped_dependency,
     warn_skipped_extra_entry,
+)
+from pitloom.messages._pin_say import (
+    say_declared_placeholder,
+    say_locked_placeholder,
+    say_pin_not_here,
 )
 
 __all__ = [

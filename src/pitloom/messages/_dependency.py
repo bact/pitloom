@@ -18,7 +18,8 @@ A skipped dependency is said by its cause (:data:`CAUSE_LINES`); the cause
 picks the code and the line. A direct reference's URL is never printed:
 its name only.
 
-See also: :mod:`pitloom.messages._lock_say` (the helpers that say them),
+See also: :mod:`pitloom.messages._lock_say` and
+:mod:`pitloom.messages._pin_say` (the helpers that say them),
 :mod:`pitloom.messages.dependencies` (the public names),
 :mod:`pitloom.core.requirements` (the expansion of extras).
 """

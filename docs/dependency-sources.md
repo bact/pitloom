@@ -115,8 +115,8 @@ How a dependency is related to the project:
 
 | Where it is declared | Relationship | Lifecycle scope |
 | :--- | :--- | :---: |
-| `[project].dependencies`, any locked transitive dependency, or a bundled (phantom) library in a vendoring tool's directory (`<package>.libs/`, `.dylibs/`) | `dependsOn` (a `LifecycleScopedRelationship`) | `runtime` |
-| A bundled library told by its file suffix alone (`pkg/libbar.so`): it may be the project's own | `contains` | none |
+| `[project].dependencies`, any locked transitive dependency, or a library bundled in `<package>.libs/` or `.dylibs/` | `dependsOn` (a `LifecycleScopedRelationship`) | `runtime` |
+| Any other bundled library (`pkg/libbar.so`) | `contains` | none |
 | Only under one or more extras, locked or not | `hasOptionalDependency`, comment `extras: a, b` (sorted) | none |
 | Both | `dependsOn`, as above | `runtime` |
 
@@ -192,7 +192,7 @@ fill in what looks like a gap.
 **A lock entry that can't be resolved to one exact version is left out,
 not guessed.** `uv.lock` in particular can record the same package
 pinned to genuinely different versions for different Python versions in
-one file; Pitloom doesn't evaluate a lock's environment markers to pick one, so
+one file; Pitloom doesn't evaluate a lock's markers to pick one, so
 such a dependency is simply omitted from the additional (transitive)
 list rather than added with a possibly-wrong version. Check stderr for a
 `WARNING:` naming the skipped package (`lock-entry-conflict`, or
@@ -228,18 +228,9 @@ two places:
   resolved version is used (see above); when it's already pinned
   exactly (e.g. `requests==2.31.0`) and the lock file separately
   resolved it to a version that doesn't normalise the same way (e.g.
-  `2.31.1`), Pitloom logs a `WARNING:` but keeps the *declared* pin --
-  the lock's differing value never silently overrides an exact pin the
-  project itself declared. The exception is a pin for another environment:
-  when its marker is false in the Python interpreter Pitloom runs in
-  (`six==1.10; python_version < "3"`), the pin does not apply here, so the
-  lock's version is used, with one `INFO:`
-  (`dependency-pin-conflict/marker`) and no conflict. When
-  another pin of the package does apply here and differs from the lock, that
-  pin stands and the package is listed once, at its version. The SBOM of such a
-  project can therefore differ between two Python versions or platforms.
-  With no locked version the pin is kept as declared, and so is one whose
-  marker cannot be decided (it names an extra). A pin to the placeholder `UNKNOWN`
+  `2.31.1`), Pitloom logs a `WARNING:` but keeps the *declared* pin.
+  Only [a pin for another
+  environment](stated-values.md#a-pin-for-another-environment) gives way. A pin to the placeholder `UNKNOWN`
   (`six===UNKNOWN`, or `six===unknown`: `===` ignores letter case) is no
   version and never conflicts. Every placeholder clause is dropped,
   wherever it stands in the requirement, when a lock gives a real
