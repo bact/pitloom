@@ -34,6 +34,7 @@ from pitloom.core.config_cascade import ConfigOverrides, apply_overrides
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.embed import embed_wheel_sbom
 from pitloom.messages import MESSAGES, code_of
+from pitloom.messages.config import SIZE_MAXIMUM
 from tests.argument_errors import integer_refusal
 from tests.assemble.conftest import _make_dummy_wheel
 from tests.test_config_key_surfaces import (
@@ -58,6 +59,24 @@ def _subcommands(flag: str = "--max-source-metadata-bytes") -> list[str]:
     )
 
 
+_SIZES = [
+    "max_dataset_hash_bytes",
+    "max_download_bytes",
+    "max_model_extract_bytes",
+    "provenance_max_source_metadata_bytes",
+]
+
+
+def _config_of(name: str, value: Any) -> PitloomConfig:
+    given: dict[str, Any] = {name: value}
+    return PitloomConfig(**given)
+
+
+def _id(value: Any) -> str:
+    """A short test id: the text of a very long integer is refused."""
+    return "huge" if value == 16**4000 else repr(value)
+
+
 _SOURCE = "--max-source-metadata-bytes"
 _MODEL = "--max-model-extract-bytes"
 
@@ -69,11 +88,22 @@ _MODEL = "--max-model-extract-bytes"
         (_SOURCE, "-1", f"argument {_SOURCE}: must be 0 (no cap) or an integer"),
         (_SOURCE, "5", "of at least 8, got an integer 5"),
         (_SOURCE, "x", "must be an integer, got a string 'x'"),
+        (_SOURCE, str(SIZE_MAXIMUM + 1), "must be at most 2^63-1, got"),
+        (_MODEL, str(SIZE_MAXIMUM + 1), "must be at most 2^63-1, got"),
         (_MODEL, "0", f"argument {_MODEL}: must be an integer of at least 1, got"),
         (_MODEL, "-1", "of at least 1, got an integer -1"),
         (_MODEL, "abc", "must be an integer, got a string 'abc'"),
     ],
-    ids=["src-neg", "src-5", "src-x", "model-0", "model-neg", "model-abc"],
+    ids=[
+        "src-neg",
+        "src-5",
+        "src-x",
+        "src-huge",
+        "model-huge",
+        "model-0",
+        "model-neg",
+        "model-abc",
+    ],
 )
 def test_flag_refuses_a_bad_value_on_every_subcommand(
     command: str,
@@ -187,13 +217,26 @@ def test_library_refuses_an_invalid_budget(
 
 
 def test_a_library_config_names_itself_in_the_error() -> None:
-    config = PitloomConfig(provenance_max_source_metadata_bytes=3)
     with pytest.raises(
         ValueError,
         match=r"^PitloomConfig\.provenance_max_source_metadata_bytes: must be",
     ) as exc:
-        _ = config.provenance
+        PitloomConfig(provenance_max_source_metadata_bytes=3)
     assert code_of(exc.value) == "option-invalid"
+
+
+@pytest.mark.parametrize("bad", [-1, 1.5, True, SIZE_MAXIMUM + 1, 16**4000], ids=_id)
+@pytest.mark.parametrize("name", _SIZES)
+def test_a_library_config_refuses_a_bad_size_when_made(name: str, bad: Any) -> None:
+    """Before a build, a download or a scan, also where nothing uses it."""
+    with pytest.raises(
+        integer_refusal(bad), match=rf"^PitloomConfig\.{name}: must be"
+    ) as exc:
+        _config_of(name, bad)
+    assert code_of(exc.value) == "option-invalid"
+    assert getattr(_config_of(name, SIZE_MAXIMUM), name) == SIZE_MAXIMUM
+    kept = getattr(_config_of(name, np.int64(9)), name)
+    assert (kept, type(kept)) == (9, int)
 
 
 @pytest.mark.parametrize("call", ["overrides", "provenance-config", "pitloom-config"])

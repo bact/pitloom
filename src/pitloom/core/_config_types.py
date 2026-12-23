@@ -29,6 +29,9 @@ from pitloom.core.model_extract_limit import (
     DEFAULT_MAX_DATASET_HASH_BYTES,
     DEFAULT_MAX_DOWNLOAD_BYTES,
     DEFAULT_MAX_MODEL_EXTRACT_BYTES,
+    require_max_dataset_hash_bytes,
+    require_max_download_bytes,
+    require_max_model_extract_bytes,
 )
 from pitloom.core.provenance import (
     DEFAULT_PROVENANCE_SCHEMA,
@@ -243,8 +246,8 @@ class PitloomConfig:
 
     def __post_init__(self) -> None:
         """Refuse a bad ``bool`` field, ``accept_url_credentials`` entry,
-        ``url_credentials``, ``id_registry`` or ``sbom_basename`` when the
-        config is built, as ``loom.Run`` refuses one, not at its first use.
+        ``url_credentials``, size, ``id_registry`` or ``sbom_basename`` when
+        the config is built, as ``loom.Run`` refuses one, not at its first use.
         A ``sbom_basename`` with white space or a trailing ``.spdx3.json``
         keeps its base, with one ``WARNING:`` naming
         ``PitloomConfig.sbom_basename``; ``None`` is no name (the
@@ -253,16 +256,21 @@ class PitloomConfig:
         Raises:
             pitloom.messages.CodedTypeError: a ``bool`` field holds another
                 type (``"false"`` is never read as either value), the mode
-                is not a string, ``id_registry`` is not a path or
-                ``sbom_basename`` not a string (``option-invalid``).
+                is not a string, a size (``max_dataset_hash_bytes``,
+                ``max_model_extract_bytes``, ``max_download_bytes``,
+                ``provenance_max_source_metadata_bytes``) is not an integer,
+                ``id_registry`` is not a path or ``sbom_basename`` not a
+                string (``option-invalid``).
             ValueError: an entry is not a fingerprint, the mode is neither
-                warn nor refuse, ``id_registry`` is given as empty (which
-                :class:`pathlib.Path` would read as the current directory),
+                warn nor refuse, a size is one its option does not take,
+                ``id_registry`` is given as empty (which :class:`pathlib.Path`
+                would read as the current directory),
                 or ``sbom_basename`` is empty or not a plain file name
                 (``option-invalid``).
         """
         check_bool_fields(self)
         _ = self.credential_policy
+        self._check_sizes()
         if self.id_registry is not None:
             require_path_argument(self.id_registry, "PitloomConfig.id_registry")
         if self.id_registry is not None and is_empty_input(self.id_registry):
@@ -284,6 +292,17 @@ class PitloomConfig:
             # then, so a library caller's own logger set-up is kept.
             configure_logging()
         self.sbom_basename = sbom_base_name(base, where)
+
+    def _check_sizes(self) -> None:
+        """Refuse a size its option does not take; keep it as an ``int``."""
+        for name, check in (
+            ("max_model_extract_bytes", require_max_model_extract_bytes),
+            ("max_dataset_hash_bytes", require_max_dataset_hash_bytes),
+            ("max_download_bytes", require_max_download_bytes),
+            ("provenance_max_source_metadata_bytes", require_max_source_metadata_bytes),
+        ):
+            size = check(getattr(self, name), Parameter(f"PitloomConfig.{name}"))
+            setattr(self, name, size)
 
     @property
     def credential_policy(self) -> CredentialPolicy:

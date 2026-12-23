@@ -52,8 +52,8 @@ Available on `project`/`generate`/`model`/`enrich`/`wheel`/`embed-wheel`/`env`
   Over it is an `ERROR:` ([`over-cap`](message-codes-files.md#over-cap)) and no
   SBOM is written; a Hugging Face file over it is left out with a
   `WARNING:` and the rest is read. A
-  positive integer: `0` or a negative value exits 2, even where it has no
-  effect. Raise it for one run only when you trust the project. See [SBOM from
+  positive integer of at most 2^63-1: any other value exits 2, even where it
+  has no effect. Raise it for one run only when you trust the project. See [SBOM from
   a PyPI URL](pypi-urls.md#size-limit).
 - `--use-lockfile` / `--no-use-lockfile` -- only on `project`/`generate` (the
   other targets never read a lock file) and `enrich` (for `--project-dir`
@@ -125,8 +125,8 @@ Available on `project`/`generate`/`model`/`enrich`/`wheel`/`embed-wheel`/`env`
   beats `--config`'s `max-model-extract-bytes` (512 MiB by default). A
   model over it records a [source
   outcome](metadata-provenance-source-outcomes.md), reason
-  `over-model-extract-size`. A positive integer: `0` or a negative value
-  exits 2, even where it has no effect.
+  `over-model-extract-size`. A positive integer of at most 2^63-1: any
+  other value exits 2, even where it has no effect.
 - `--refuse-url-credentials` (also on `merge`, `id generate` and `id import`)
   -- write no SBOM (exit 1) when a URL field value holds a credential; by
   default the SBOM is written with one `WARNING:` per value. Same as

@@ -68,7 +68,7 @@ def run_settings_of(
     for (enrichment, content types, the scan for model usage, relationship
     descriptions, the provenance scan), is off on a kind that never takes
     it, whatever *config* says. An option left out with a "has no effect"
-    line never reached *config*.
+    line never reached *config*, but ``offline`` on a local model.
 
     *has_registry* is whether the route resolved an ID registry;
     *build_options* those of the file discovery, settled, ``None`` for a
@@ -78,11 +78,11 @@ def run_settings_of(
     Hugging Face Hub model is the one that asks the Hub.
 
     Raises:
-        pitloom.messages.CodedTypeError: *config* was built in code with a
-            cap (dataset hash, model extract, download) that is no integer
-            (``option-invalid``).
-        pitloom.messages.CodedValueError: One of them is below 1
-            (``option-invalid``).
+        pitloom.messages.CodedTypeError: A cap (dataset hash, model extract,
+            download) was set to no integer after *config* was made, which
+            checks each itself (``option-invalid``).
+        pitloom.messages.CodedValueError: One of them was set so to an
+            integer its option does not take (``option-invalid``).
     """
     inert = INERT[kind]
     scan = None if "provenance_scan" in inert else config.provenance_scan

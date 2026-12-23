@@ -414,7 +414,7 @@ _GENERAL: Final[Mapping[str, Field]] = MappingProxyType(
             r".+",
             free_name_text,
             "<base-name>",
-            "the SBOM base name used (the file is named <base-name>.spdx3.json), "
+            "the SBOM base name used (in <base-name>.spdx3.json), "
             f"cut to {NAME_CHARACTERS} characters (`...` after it when cut); "
             "escaped when it holds a control character",
             free=True,

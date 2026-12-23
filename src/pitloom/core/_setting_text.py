@@ -24,7 +24,8 @@ __all__ = ["SECONDS_PATTERN", "SIZE_PATTERN", "seconds_text", "size_text"]
 #: after the point, then `` s``.
 SECONDS_PATTERN: Final = r"(0|[1-9][0-9]{0,19})(\.[0-9]{0,19}[1-9])? s"
 #: The one form of a size in the run record (:func:`size_text`). Of any
-#: length: no option has an upper bound, and a merge takes what a run wrote.
+#: length: the options' own bound (:data:`pitloom.messages.config.SIZE_MAXIMUM`)
+#: is not the record's, and a merge takes what a run wrote.
 SIZE_PATTERN: Final = r"[0-9]+ B"
 
 

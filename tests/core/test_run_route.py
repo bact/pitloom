@@ -42,6 +42,7 @@ from pitloom.core.run_route import run_settings_of
 from pitloom.core.run_settings import RunSettings, run_record_id
 from pitloom.core.untrusted_text import DISPLAY_CONTROLS
 from pitloom.messages import CodedValueError
+from pitloom.messages.config import SIZE_MAXIMUM
 from tests._assembling import ALL_SETTINGS_RUN, DEFAULT_RUN
 
 _DEFAULTS = {
@@ -207,15 +208,15 @@ def test_a_value_of_the_wrong_shape_is_refused(name: str) -> None:
     "cap", ["max_dataset_hash_bytes", "max_download_bytes", "max_model_extract_bytes"]
 )
 def test_a_cap_that_is_none_is_refused(cap: str) -> None:
-    """A configuration built in code is never parsed: ``-1 B`` is no size."""
-    given: dict[str, Any] = {cap: -1}
+    """The backstop: a field can be set after the configuration checked it."""
+    config = PitloomConfig()
+    setattr(config, cap, -1)
     with pytest.raises(CodedValueError, match=f"PitloomConfig.{cap}"):
-        _output(PitloomConfig(**given))
+        _output(config)
 
 
-def test_a_size_of_any_length_is_one_a_merge_takes() -> None:
-    """No size option has an upper bound: what a run writes is well formed."""
-    size = 10**21
+def test_the_largest_size_is_one_a_merge_takes() -> None:
+    size = SIZE_MAXIMUM
     config = PitloomConfig(
         max_dataset_hash_bytes=size,
         max_download_bytes=size,
@@ -232,7 +233,7 @@ def _is_id(text: str) -> bool:
     return run_record_is_valid(run_statement(DEFAULT_RUN, scope))
 
 
-def test_an_id_holds_what_pitloom_writes_and_no_hidden_character() -> None:
+def test_an_id_takes_what_iri_segment_keeps_but_a_non_ascii_space() -> None:
     """Every character :func:`iri_segment` keeps is taken, but a white space
     of another script; every control, invisible or bidi one, white space but
     U+0020 as before, surrogate and private-use one is refused."""

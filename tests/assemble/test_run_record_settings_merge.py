@@ -4,8 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """A merge of runs of different settings keeps each record, and its own holds
-the limits only; what a run writes (a size of any length, an id with a
-non-ASCII letter) is well formed for it; "reaches none" is said of a
+the limits and ``model_reader`` only; what a run writes (the largest size, an
+id with a non-ASCII letter) is well formed for it; "reaches none" is said of a
 fragment, not of one of its records.
 
 See also: tests/assemble/test_run_record_merge.py (the scopes) and
@@ -31,6 +31,7 @@ from pitloom.core.config import PitloomConfig
 from pitloom.core.output_settings import OUTPUT_SETTING_NAMES
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.run_settings import RUN_SETTING_NAMES
+from pitloom.messages.config import SIZE_MAXIMUM
 from tests.assemble._run_record import run_records
 from tests.assemble.conftest import _make_dummy_wheel
 
@@ -119,11 +120,13 @@ def test_a_fragment_with_no_hashed_element_is_quiet(
     assert "run record" not in caplog.text
 
 
-def test_a_size_of_over_twenty_digits_is_adopted(
+def test_the_largest_size_is_adopted(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     wheel = _make_dummy_wheel(tmp_path / "dist", "demo", "1.0.0")
-    config = PitloomConfig(max_dataset_hash_bytes=10**21, max_download_bytes=10**21)
+    config = PitloomConfig(
+        max_dataset_hash_bytes=SIZE_MAXIMUM, max_download_bytes=SIZE_MAXIMUM
+    )
     sbom = generate_wheel_sbom(wheel, pitloom_config=config)
     merged = generate_merged_sbom(_fragments(tmp_path / "f", sbom))
     assert "run record" not in caplog.text

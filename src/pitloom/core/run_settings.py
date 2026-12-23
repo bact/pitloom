@@ -98,9 +98,11 @@ def run_record_text(value: object) -> bool:
 #: :data:`pitloom.core.untrusted_text.DISPLAY_CONTROLS` (invisible or bidi),
 #: a surrogate, a private-use character and those RFC 3987 leaves out of an
 #: IRI. A fixed list, so that every Python version and the JSON schema agree;
-#: it takes every id Pitloom writes, a name's non-ASCII letters included
-#: (:func:`pitloom.core.iri.iri_segment`), but one with a white space of
-#: another script (U+00A0, U+3000), which that function keeps.
+#: it takes the ids Pitloom writes, a name's non-ASCII letters included, but
+#: for two kinds: one with a non-ASCII space that
+#: :func:`pitloom.core.iri.iri_segment` keeps (U+00A0, U+1680, U+2000 to
+#: U+200A, U+202F, U+205F, U+3000), and one over :data:`RUN_RECORD_TEXT_MAX`
+#: characters (a very long name). A merge does not adopt such a record.
 RUN_RECORD_ID_PATTERN: Final = (
     r"[^\u0000-\u001f\u007f-\u00a0\u00ad\u034f\u061c\u1680\u180e"
     r"\u2000-\u200f\u2028-\u202f\u205f-\u2064\u2066-\u206f\u3000"

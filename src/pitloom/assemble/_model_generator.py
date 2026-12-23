@@ -214,7 +214,11 @@ def generate_model_sbom(
         credentials=credentials,
         provenance_scan=scan_given,
     )
-    cfg = resolve_standalone_config(pitloom_config, overrides_without(overrides, inert))
+    # offline is kept: nothing used the network, as the run record then says.
+    dropped = [name for name in inert if name != "offline"]
+    cfg = resolve_standalone_config(
+        pitloom_config, overrides_without(overrides, dropped)
+    )
     # Made before the model is read: a kit that is not there fails fast. It
     # is never run on a Hub model, also when a caller's own config asks.
     runner = None if is_hf else kit_runner(cfg.enrich)

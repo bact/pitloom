@@ -120,17 +120,21 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   SHA-256 of its statement: two runs of one document id (a wheel read with
   and without `--trust-model-files`) keep two records, and a merged SBOM can
   be merged again. The merge's own record (`#RunRecord-1`) lists the limits
-  only, none of the settings that shape an SBOM: the runs that wrote the
-  fragments chose those. Records equal scope aside fold into one, whose scope
+  and `model_reader` only, none of the settings that shape an SBOM: the runs
+  that wrote the fragments chose those. Records equal scope aside fold into one, whose scope
   reaches the elements of each run; a record that differs stays, with its
   scope, so two runs with different settings keep both values. A record reaches
   only the elements that came in with it: a scope naming an element outside
   its own fragment reaches none of it. A record that is not well formed (an
   unknown key, a setting's value of the wrong shape, a forged default, an
-  old plural key such as `settings`, `defaults` or `scope.elements`, or no
-  `scope`) is not adopted: it is left out of the merge, no default reaches
-  its run's elements, and a `WARNING:` with `[fragment-invalid/provenance]`
-  says so.
+  old plural key such as `settings`, `defaults` or `scope.elements`, no
+  `scope`, or an id in `scope` with a control, invisible or non-ASCII space
+  character or of over 2048 characters) is not adopted: it is left out of the
+  merge, no default reaches its run's elements, and a `WARNING:` with `[fragment-invalid/provenance]`
+  says so. Two of Pitloom's own records are refused so: of a model file or
+  project with a non-ASCII space in its name (U+00A0, U+1680, U+2000 to
+  U+200A, U+202F, which macOS writes in the names of screenshots, U+205F,
+  U+3000), and with a name so long that the document's id is over the 2048.
   A setting a later Pitloom added does not make a record malformed: a new setting
   keeps the schema's version, so the record is adopted, the setting kept as
   written, and an `INFO:` with `[fragment-unsupported/setting]` names it (the
@@ -192,7 +196,9 @@ GitHub Action) and on every machine:
   step the target never takes (`local_enrichment` for an installed
   environment, `relationship_description` from the Hatchling hook or in an
   embedded SBOM) is `off`, whatever a key says. A flag left out with a "has no
-  effect" `WARNING:` is not recorded, on any surface.
+  effect" `WARNING:` is not recorded, on any surface; `--offline` on a local
+  model file, which has no effect "except in the run record", is
+  (`network_access` is `off`).
 - No path, command, address, credential, time of day or environment variable
   is in the record: an ID registry is `on`, the kit's scan is `on`.
 - Not listed: what the creation information says already (creators, tools,

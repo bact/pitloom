@@ -20,6 +20,7 @@ from typing import Any
 
 import pytest
 
+from pitloom._embed_generate import _BYTE_CAPS
 from pitloom.assemble import (
     enrich_model,
     generate_model_sbom,
@@ -28,10 +29,10 @@ from pitloom.assemble import (
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.config import PitloomConfig
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
-from pitloom.embed import ConfigOverrides, embed_wheel_sbom
+from pitloom.embed import ConfigOverrides, EmbedFileCache, embed_wheel_sbom
 from pitloom.enrich.provenance_kit._runner import KitRunner
 from pitloom.extract.project import read_project
-from pitloom.messages import CodedValueError
+from pitloom.messages import CodedTypeError, CodedValueError
 from tests._fake_kit import install_fake_launch, write_fake_kit
 from tests._model_fixtures import fixture_path
 from tests.assemble._run_record_targets import (
@@ -62,7 +63,7 @@ _DROPPED: dict[str, dict[str, Any]] = {
         "trust_model_files": True,
         "max_download_bytes": 50_000_000,
     },
-    "model": {"offline": True, "max_download_bytes": 50_000_000},
+    "model": {"max_download_bytes": 50_000_000},
     "embed": {
         "enrich": False,
         "extract_file_header": False,
@@ -121,6 +122,21 @@ def test_an_option_with_no_effect_is_not_recorded(
     assert json.loads(given) == json.loads(without)
 
 
+def test_offline_on_a_local_model_is_recorded_and_changes_nothing_else(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """No network is asked for, and is what happened: the record says so."""
+    without = _dropping("model", tmp_path, {})
+    caplog.clear()
+    given = _dropping("model", tmp_path, {"offline": True})
+    assert "provenance scan, except in the run record (nothing else" in caplog.text
+    assert output_settings(without)["network_access"] == "on"
+    assert output_settings(given)["network_access"] == "off"
+    on, off = (r"\"network_access\":\"on\"", r"\"network_access\":\"off\"")
+    assert given.count(off) == 1
+    assert json.loads(given.replace(off, on)) == json.loads(without)
+
+
 @pytest.mark.parametrize("cap", ["max_download_bytes", "max_model_extract_bytes"])
 def test_an_invalid_cap_an_embed_cannot_use_is_still_refused(
     cap: str, tmp_path: Path
@@ -133,6 +149,21 @@ def test_an_invalid_cap_an_embed_cannot_use_is_still_refused(
             project_dir=write_project(tmp_path / "p"),
             overrides=ConfigOverrides(**given),
         )
+
+
+@pytest.mark.parametrize("bad", [[1], -1, 16**4000], ids=["list", "minus", "huge"])
+@pytest.mark.parametrize("cap", [name for name, _ in _BYTE_CAPS])
+def test_a_batch_refuses_an_invalid_cap_as_one_wheel_does(
+    cap: str, bad: Any, tmp_path: Path
+) -> None:
+    """Checked before the batch's memo, which a list cannot be a key of."""
+    wheel = _make_dummy_wheel(tmp_path / "dist", "demo", "1.0.0")
+    overrides = ConfigOverrides(**{cap: bad})
+    with (
+        EmbedFileCache() as cache,
+        pytest.raises((CodedTypeError, CodedValueError), match=f"^{cap}: must be"),
+    ):
+        embed_wheel_sbom(wheel, overrides=overrides, file_cache=cache)
 
 
 @pytest.mark.parametrize("asked_by", ["argument", "config"])

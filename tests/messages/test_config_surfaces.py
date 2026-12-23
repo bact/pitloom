@@ -55,6 +55,10 @@ _CASES = {
         "[tool.pitloom]\nmax-model-extract-bytes = 0",
         "[tool.pitloom] max-model-extract-bytes",
     ),
+    "size": (
+        "[tool.pitloom]\nmax-download-bytes = 0x1" + "0" * 4000,
+        "[tool.pitloom] max-download-bytes",
+    ),
     "budget": (
         "[tool.pitloom.provenance]\nmax-source-metadata-bytes = 3",
         "[tool.pitloom.provenance] max-source-metadata-bytes",
@@ -140,6 +144,7 @@ _FOUND = {
     "boolean": "a string 'maybe'",
     "integer": "a string 'maybe'",
     "positive": "an integer 0",
+    "size": "an integer of 40 digits or more",
     "budget": "an integer 3",
     "string": "an integer 5",
     "non-empty": "a string ''",

@@ -192,6 +192,13 @@ def test_bad_keyword_fails_before_the_run(
     assert loom._active_run is None  # pylint: disable=protected-access
 
 
+def _set_later(ceiling: int) -> PitloomConfig:
+    """A config changed after it was made, which refuses *ceiling* itself."""
+    config = PitloomConfig()
+    config.max_dataset_hash_bytes = ceiling
+    return config
+
+
 @pytest.mark.parametrize(
     ("config", "needle", "code"),
     [
@@ -210,13 +217,13 @@ def test_bad_keyword_fails_before_the_run(
             "config-invalid",
         ),
         (
-            PitloomConfig(max_dataset_hash_bytes=0),
+            _set_later(0),
             "PitloomConfig.max_dataset_hash_bytes: "
             "must be an integer of at least 1, got an integer 0",
             "option-invalid",
         ),
         (
-            PitloomConfig(max_dataset_hash_bytes=True),
+            _set_later(True),
             "PitloomConfig.max_dataset_hash_bytes: "
             "must be an integer, got a boolean true",
             "option-invalid",

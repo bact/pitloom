@@ -16,7 +16,6 @@ and :mod:`pitloom._embed_build_sbom` (the project-backed Build SBOM and
 from __future__ import annotations
 
 import dataclasses
-import functools
 import logging
 from collections.abc import Callable
 from pathlib import Path
@@ -201,10 +200,10 @@ def _settle_embed_options(
     overrides: ConfigOverrides,
     file_cache: EmbedFileCache | None,
 ) -> ConfigOverrides:
-    """Warn about every option in *given* that *kind* cannot use, and
-    validate the byte caps (:data:`_BYTE_CAPS`) -- once per batch through
-    *file_cache* when given, so a batch warns once, as
-    :meth:`EmbedFileCache.settle` does for the build flags. Returns
+    """Warn about every option in *given* that *kind* cannot use,
+    once per batch through *file_cache* when given, as
+    :meth:`EmbedFileCache.settle` does for the build flags; before that,
+    validate the byte caps (:data:`_BYTE_CAPS`). Returns
     *overrides* with the caps validated and every option *kind* cannot use
     cleared, so the per-wheel :func:`apply_overrides` finds nothing left to
     warn about and none is taken for a setting in force."""
@@ -220,16 +219,9 @@ def _settle_embed_options(
         return check(value)  # even if inert
 
     # The caps are checked first: an invalid one is an error, not an inert
-    # warning.
-    caps: dict[str, int | None] = {}
-    for name, check in _BYTE_CAPS:
-        if file_cache is None:
-            caps[name] = normalise(name, check)
-        else:
-            caps[name] = file_cache.once(
-                (name, getattr(overrides, name)),
-                functools.partial(normalise, name, check),
-            )
+    # warning. For each wheel, as the check says no line, and never keyed on
+    # in *file_cache*: a value not checked yet may have no hash.
+    caps = {name: normalise(name, check) for name, check in _BYTE_CAPS}
     if file_cache is None:
         settle()
     else:

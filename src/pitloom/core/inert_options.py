@@ -119,6 +119,13 @@ _MODEL_NO_NETWORK = (
     "for a local model file without a provenance scan (nothing else here "
     "uses the network)"
 )
+#: The same for a target whose SBOM has a run record: ``offline`` is kept
+#: there (:mod:`pitloom.assemble._model_generator`), as no network is also
+#: what happened.
+_MODEL_NO_NETWORK_RECORDED = (
+    "for a local model file without a provenance scan, except in the run "
+    "record (nothing else here uses the network)"
+)
 _HF_NO_REGISTRY = "for a Hugging Face model (its ids are not looked up in a registry)"
 _HF_NO_LOCAL_ENRICH = (
     "for a Hugging Face model (its model card is already parsed natively)"
@@ -241,7 +248,7 @@ _ROWS: dict[str, dict[str, str]] = {
     MODEL_FILE: {
         **_MODEL_FILE_ROW,
         **_NO_GATE_ROW,
-        "offline": _MODEL_NO_NETWORK,
+        "offline": _MODEL_NO_NETWORK_RECORDED,
         "use_lockfile": _NO_LOCKFILE,
         "project_dir": _NOT_AN_ARCHIVE,
     },

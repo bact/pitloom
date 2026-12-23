@@ -91,9 +91,9 @@ def new_merge_document(fragments_dir: Path, names: list[str]) -> Spdx3JsonExport
         spdx3.ProfileIdentifierType.software,
     ]
     exporter.add_document(document)
-    # The merging run's own record: the limits alone, at their defaults. It
-    # writes no claim, so no setting that shapes the output is its own; each
-    # fragment's record holds those of its run.
+    # The merging run's own record: the limits and ``model_reader``, at
+    # their defaults. It writes no claim, so no other setting that shapes the
+    # output is its own; each fragment's record holds those of its run.
     add_run_record(
         exporter,
         require_spdx_id(document),

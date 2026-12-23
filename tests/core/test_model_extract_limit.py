@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import argparse
+import re
 from collections.abc import Callable
 
 import numpy as np
@@ -26,9 +27,12 @@ from tests.argument_errors import integer_refusal
 
 _FILE = ConfigPlace("tool.pitloom").at("k")
 _PARAM = Parameter("pc")
+_OVER = "must be at most 2^63-1, got an integer"
 
 
-@pytest.mark.parametrize("value", [1, 512, np.int64(7), np.uint8(3)], ids=repr)
+@pytest.mark.parametrize(
+    "value", [1, 512, 2**63 - 1, np.int64(7), np.uint8(3)], ids=repr
+)
 @pytest.mark.parametrize("where", [_FILE, _PARAM], ids=["file", "parameter"])
 def test_ceiling_accepts_any_index_integer_as_int(
     value: object, where: ConfigPlace | Parameter
@@ -48,6 +52,8 @@ def test_ceiling_accepts_any_index_integer_as_int(
         (None, "must be an integer, got None"),
         (0, "must be an integer of at least 1, got an integer 0"),
         (-1, "must be an integer of at least 1, got an integer -1"),
+        (2**63, f"{_OVER} 9223372036854775808"),
+        (10**100, f"{_OVER} of 40 digits or more"),
         (np.int64(0), "must be an integer of at least 1, got an integer 0"),
     ],
     ids=repr,
@@ -71,7 +77,7 @@ def test_ceiling_rejects_and_names_its_stage(
     a library parameter ``option-invalid`` (never picked from the text), a
     ``TypeError`` for a value that is no integer."""
     error = ValueError if code == "config-invalid" else integer_refusal(value)
-    with pytest.raises(error, match=message) as exc:
+    with pytest.raises(error, match=re.escape(message)) as exc:
         require_positive_ceiling(value, where)
     assert str(exc.value).startswith(prefix)
     assert code_of(exc.value) == code
@@ -111,6 +117,7 @@ def test_argparse_type_accepts_plain_integers(text: str) -> None:
         ("-1", "must be an integer of at least 1, got an integer -1"),
         ("abc", "must be an integer, got a string 'abc'"),
         ("1.5", "must be an integer, got a string '1.5'"),
+        ("9" * 100, f"{_OVER} of 40 digits or more"),
         ("4GiB", "must be an integer, got a string '4GiB'"),
     ],
 )

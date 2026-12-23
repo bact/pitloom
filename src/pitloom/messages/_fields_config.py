@@ -97,8 +97,7 @@ CONFIG_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             one_of(tuple(EXPECTED.values())),
             expected_text,
             "<expected>",
-            "what the value must be: "
-            + "; ".join(f"`{text}`" for text in EXPECTED.values()),
+            "what it must be: " + "; ".join(f"`{text}`" for text in EXPECTED.values()),
         ),
         "got": Field(
             FOUND_PATTERN,

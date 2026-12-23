@@ -30,6 +30,7 @@ from pitloom.core.untrusted_text import (
     escape_lone_surrogates,
 )
 from pitloom.messages.config import (
+    SIZE_MAXIMUM,
     ConfigPlace,
     Parameter,
     invalid_type,
@@ -86,7 +87,8 @@ def budget_problem(value: object) -> str | None:
     """Why *value* is no metadata budget: the ``expected`` id (see
     :data:`~pitloom.messages.config.EXPECTED`) ``"integer"`` (not an integer;
     a ``bool`` or a ``float`` is none) or ``"budget"`` (negative, or below
-    :data:`MIN_SOURCE_METADATA_BYTES` without being ``0``), else ``None``. The
+    :data:`MIN_SOURCE_METADATA_BYTES` without being ``0``) or ``"size"`` (over
+    :data:`~pitloom.messages.config.SIZE_MAXIMUM`), else ``None``. The
     pure check of :func:`require_max_source_metadata_bytes`, which the
     command-line flag route calls instead of its raise."""
     if isinstance(value, bool):
@@ -95,6 +97,8 @@ def budget_problem(value: object) -> str | None:
         number = operator.index(value)  # type: ignore[arg-type]
     except TypeError:
         return "integer"
+    if number > SIZE_MAXIMUM:
+        return "size"
     return "budget" if number != 0 and number < MIN_SOURCE_METADATA_BYTES else None
 
 
@@ -118,8 +122,8 @@ def require_max_source_metadata_bytes(
     Raises:
         TypeError: at a ``Parameter`` stage, *value* is not an integer
             (a :class:`~pitloom.messages.CodedTypeError`).
-        ValueError: *value* is negative or below the minimum without
-            being ``0``, or any invalid value from a file
+        ValueError: *value* is negative, below the minimum without being
+            ``0`` or over the maximum, or any invalid value from a file
             (``config-invalid``); a
             :class:`~pitloom.messages.CodedValueError`.
     """
