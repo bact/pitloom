@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -275,3 +275,23 @@ ledger's.
   (Q8, point 2, the rule for every area)
 - Status: noted
 - Date: 2026-12-09
+
+### FG-46 No licence expression says "some licence of this family"
+
+- Format and version: SPDX 3.0.1, and the SPDX licence expression syntax
+- Element or property: `simplelicensing_LicenseExpression`; a relationship
+  between two licences
+- Fact to record: a package states a family of licences (`BSD License`, a
+  trove classifier), not which one; its licence file is one of them
+- Pitloom today: the family is a `LicenseRef-loom-text-<hash>` with its name
+  as text, `hasDeclaredLicense`; the member (`BSD-3-Clause`) is
+  `hasConcludedLicense`, with `Narrowed-From: BSD License` in the
+  provenance of that relationship
+- Why imprecise: a consumer sees two unlike licences; that one is of the
+  other is only in a comment and an Annotation of Pitloom's own schema
+- Proposal: a relationship from a licence to its family, or registered
+  `LicenseRef-` ids for the classifier families
+- Evidence:
+  [licence-families-built.md](../implementation/licenseid/licence-families-built.md)
+- Status: noted
+- Date: 2026-12-23

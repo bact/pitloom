@@ -384,10 +384,9 @@ declined or fixed entry with its outcome.
   metadata, its licence files or its PyPI record: the originator's
   statement
 - Pitloom today: since #569, `hasDeclaredLicense` (asserter-licence.md:
-  Pitloom concludes nothing about a dependency, except the member of a
-  licence family its metadata names, FG-46), so `COMP-007` reports every
-  other dependency as `missing`; the `sbom-enrich` skill's FSCT row says this is
-  expected, not a defect in the SBOM
+  Pitloom concludes nothing about a dependency; the one exception: FG-46), so
+  `COMP-007` reports the others as `missing`, expected, as the `sbom-enrich`
+  skill's FSCT row says
 - Why imprecise: the mapping reads FSCT's licence element as concluded
   only, so it undercounts declared licences
 - Proposal: decide whether FSCT accepts a declared licence for `COMP-007`;
@@ -484,8 +483,8 @@ FG-23 (a download location that names a repository or a home page) and
 FG-24 (no syntax for a version control download location), FG-25 (a wheel's
 name has no one spelling), FG-26 (nothing says why a field is absent) and
 FG-27 to FG-29 (a package's Python requirement, keywords and readme, which
-no property holds) are there too, and FG-30 (a model file's framework)
-and FG-31 (a dependency's declared requirement).
+no property holds) are there too, FG-30 (a model file's framework),
+FG-31 (a dependency's declared requirement) and FG-46 (a licence family).
 
 FG-32 (no relationship marks a file as another serialisation of a model),
 FG-33 (no element says a directory is the model), FG-34 (no relationship
@@ -499,23 +498,3 @@ cannot say how a model derives from its base) are in
 [sbom-format-gaps-ai-models.md](sbom-format-gaps-ai-models.md).
 FG-40 to FG-42 (what a comparison of model weights finds) are in
 [sbom-format-gaps-model-provenance.md](sbom-format-gaps-model-provenance.md).
-
-### FG-46 No licence expression says "some licence of this family"
-
-- Format and version: SPDX 3.0.1, and the SPDX licence expression syntax
-- Element or property: `simplelicensing_LicenseExpression`; a relationship
-  between two licences
-- Fact to record: a package states a family of licences (`BSD License`, a
-  trove classifier), not which one; its licence file is one of them
-- Pitloom today: the family is a `LicenseRef-loom-text-<hash>` with its name
-  as text, `hasDeclaredLicense`; the member (`BSD-3-Clause`) is
-  `hasConcludedLicense`, with `Narrowed-From: BSD License` in the
-  provenance of that relationship
-- Why imprecise: a consumer sees two unlike licences; that one is of the
-  other is only in a comment and an Annotation of Pitloom's own schema
-- Proposal: a relationship from a licence to its family, or registered
-  `LicenseRef-` ids for the classifier families
-- Evidence:
-  [licence-families-built.md](../implementation/licenseid/licence-families-built.md)
-- Status: noted
-- Date: 2026-12-23

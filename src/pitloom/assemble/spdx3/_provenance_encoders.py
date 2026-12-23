@@ -254,6 +254,15 @@ def _says_how(found: Claim) -> bool:
     )
 
 
+#: The parsed keys that say how a value was got or changed.
+_HIGH_SIGNAL_KEYS = (
+    "method",
+    "normalized-from",
+    "narrowed-from",
+    "deprecated-license-id",
+)
+
+
 def _is_high_signal(entry: dict[str, str]) -> bool:
     """Return whether a parsed field-provenance entry carries high signal: a
     method, a normalisation, a family narrowed to a licence, a non-manifest
@@ -263,11 +272,8 @@ def _is_high_signal(entry: dict[str, str]) -> bool:
     must survive even from a transparent source). A source naming several
     manifests (``setup.py, setup.cfg``) is a manifest read."""
     if (
-        entry.get("method")
+        any(entry.get(key) for key in _HIGH_SIGNAL_KEYS)
         or EVIDENCE_KEY in entry
-        or entry.get("normalized-from")
-        or entry.get("narrowed-from")
-        or entry.get("deprecated-license-id")
         or _is_classifier(entry.get("location", ""))
     ):
         return True

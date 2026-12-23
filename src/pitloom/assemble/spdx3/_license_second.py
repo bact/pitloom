@@ -12,6 +12,7 @@ written) and :mod:`pitloom.extract._license_family` (the family rule).
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import NamedTuple
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -32,6 +33,7 @@ __all__ = [
     "differ",
     "emit_licence_conflict",
     "family_of_sides",
+    "relate_pair",
 ]
 
 #: The ``conflict/1`` roles of a package's two licence slots, for a licence
@@ -70,6 +72,34 @@ def differ(first: LicenseElement, second: LicenseElement) -> bool:
     if first.is_noassertion or second.is_noassertion:
         return False
     return first.value != second.value
+
+
+def relate_pair(
+    pair: tuple[LicenseElement | None, LicenseElement | None],
+    second_type: str,
+    found: Narrowing | None,
+    relate: Callable[..., spdx3.Relationship],
+    exporter: Spdx3JsonExporter,
+) -> tuple[spdx3.Relationship | None, spdx3.Relationship | None]:
+    """The relationships to the two licences of *pair*, the first declared,
+    the second of *second_type*. *found*, when one names the family of the
+    other, is noted on the conclusion of the member: the second relationship,
+    else (both declared) one more, added to *exporter*."""
+    declare = spdx3.RelationshipType.hasDeclaredLicense
+    conclude = spdx3.RelationshipType.hasConcludedLicense
+
+    def slot(element: LicenseElement | None, kind: str) -> spdx3.Relationship | None:
+        if element is None:
+            return None
+        member = found is not None and element.value == found.member
+        noted = found if member and second_type != declare else None
+        return relate(element, kind, narrowed=noted)
+
+    related = slot(pair[0], declare), slot(pair[1], second_type)
+    if found is not None and second_type == declare:
+        member = pair[1] if found.family_first else pair[0]
+        exporter.add_relationship(relate(member, conclude, narrowed=found))
+    return related
 
 
 def emit_licence_conflict(

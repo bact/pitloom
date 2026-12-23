@@ -24,7 +24,6 @@ from pitloom.assemble.spdx3._display_text import (
     StatementEscapes,
 )
 from pitloom.assemble.spdx3._license_elements import (
-    LicenseElement,
     get_or_create_license_element,
 )
 from pitloom.assemble.spdx3._license_relationship import build_license_relationship
@@ -35,6 +34,7 @@ from pitloom.assemble.spdx3._license_second import (
     differ,
     emit_licence_conflict,
     family_of_sides,
+    relate_pair,
 )
 from pitloom.assemble.spdx3.provenance import (
     ProvenanceEncoder,
@@ -220,27 +220,13 @@ def build_license_elements(
     )
     found = family_of_sides(declared, concluded)
 
-    def slot(
-        element: LicenseElement | None, relationship_type: str
-    ) -> spdx3.Relationship | None:
-        """The relationship to *element*, with the family's note when it is
-        the member and no conclusion of its own holds the note."""
-        if element is None:
-            return None
-        member = found is not None and element.value == found.member
-        noted = found if member and not other_declared_id else None
-        return relate(element, relationship_type, narrowed=noted)
-
-    rel_declared = slot(declared, spdx3.RelationshipType.hasDeclaredLicense)
-    rel_concluded = slot(concluded, second_type)
-    if declared is None or concluded is None:
-        return rel_declared, rel_concluded
-    if found is not None:
-        if other_declared_id:
-            conclude = spdx3.RelationshipType.hasConcludedLicense
-            member = concluded if found.family_first else declared
-            exporter.add_relationship(relate(member, conclude, narrowed=found))
-    elif differ(declared, concluded):
+    related = relate_pair((declared, concluded), second_type, found, relate, exporter)
+    if (
+        declared is not None
+        and concluded is not None
+        and found is None
+        and differ(declared, concluded)
+    ):
         emit_licence_conflict(
             package_spdx_id,
             (
@@ -255,7 +241,7 @@ def build_license_elements(
             exporter,
             escapes,
         )
-    return rel_declared, rel_concluded
+    return related
 
 
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments

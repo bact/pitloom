@@ -58,7 +58,14 @@ licence element is shared by every package with that licence. It is kept at
   files, one answer moved: numpy 2.5.5 `numpy/random/LICENSE.md`,
   `BSD-3-Clause` (0.9402) to none (`several texts`). So the raised floor
   alone changes no SBOM licence here.
-- **This change against `main`, both on 0.10.4**: SWEEP_RESULT
+- **This change against `main`, both on 0.10.4**: 447 licence files and 1,156 records
+  (projects, sdists, built cases, a model, the installed environment). 13
+  conflicts are gone and 12 dependency elements gain a concluded licence
+  (colorama, pip-audit, rfc8785, safetensors, trove-classifiers; colorama in
+  seven more SBOMs); the 13th is the built case of a project. No declared
+  or concluded licence is lost or changed, no conflict gained, no stderr line
+  moved. The typed modules, over 164 distributions, conclude the same
+  licence for each; 25 now say `narrowed` where they left the classifier out
 
 ## Taken, owner to confirm
 

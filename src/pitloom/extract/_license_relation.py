@@ -241,6 +241,19 @@ def _against_family(family: str, other: LicenseStatement, side: Side) -> Relatio
     return min(found, key=_nearness)
 
 
+def _relate_terms(ours: tuple[_Term, ...], theirs: tuple[_Term, ...]) -> Relation:
+    """How two expressions relate, by their terms *ours* (left) and *theirs*."""
+    if not ours or not theirs:
+        return Relation(UNKNOWN, reason=NO_LICENCE_NAMED)
+    if len(ours) > 1 and len(theirs) > 1:
+        return Relation(UNKNOWN, reason=SEVERAL_TERMS)
+    if len(theirs) > 1:
+        return _against_expression(ours[0], theirs, RIGHT)
+    if len(ours) > 1:
+        return _against_expression(theirs[0], ours, LEFT)
+    return _compare(ours[0], theirs[0])
+
+
 def relate(left: LicenseStatement, right: LicenseStatement) -> Relation:
     """How the statements *left* and *right* relate, by their expressions.
 
@@ -263,17 +276,7 @@ def relate(left: LicenseStatement, right: LicenseStatement) -> Relation:
         return _between(_against_family(family, right, RIGHT), left, right)
     if (family := statement_family(right)) is not None:
         return _between(_against_family(family, left, LEFT), left, right)
-    ours, theirs = _terms(left), _terms(right)
-    if not ours or not theirs:
-        return _between(Relation(UNKNOWN, reason=NO_LICENCE_NAMED), left, right)
-    mine, yours = ours[0], theirs[0]
-    if len(ours) > 1 and len(theirs) > 1:
-        return _between(Relation(UNKNOWN, reason=SEVERAL_TERMS), left, right)
-    if len(theirs) > 1:
-        return _between(_against_expression(mine, theirs, RIGHT), left, right)
-    if len(ours) > 1:
-        return _between(_against_expression(yours, ours, LEFT), left, right)
-    return _between(_compare(mine, yours), left, right)
+    return _between(_relate_terms(_terms(left), _terms(right)), left, right)
 
 
 def _between(
