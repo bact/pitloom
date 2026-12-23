@@ -242,10 +242,19 @@ def test_a_statement_read_that_declares_none_is_inconclusive(
 
 
 def test_the_value_of_a_real_short_name_names_no_licence() -> None:
-    statement = typed.read_statement("BSD License", StatementSource("License"))
+    statement = typed.read_statement("Public Domain", StatementSource("License"))
     assert statement is not None
     found = statement_claims(statement, source=MANIFEST_SOURCE)
     assert found.outcomes[0].reason == NO_CLAIM_NAMES_NO_LICENSE
+
+
+def test_a_name_of_a_family_is_declared_as_stated() -> None:
+    statement = typed.read_statement("BSD License", StatementSource("License"))
+    assert statement is not None and statement.expression is None
+    found = statement_claims(statement, source=MANIFEST_SOURCE)
+    assert (found.outcomes, found.unmapped) == ((), ())
+    (claim,) = found.claims
+    assert (claim.value, claim.basis, claim.change) == ("BSD License", DECLARED, None)
 
 
 @pytest.mark.parametrize(

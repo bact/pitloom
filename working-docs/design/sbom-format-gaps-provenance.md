@@ -162,7 +162,8 @@ ledger's.
 - Fact to record: why a field has no value or no source (a file over a
   size cap, a library missing, a file outside the project, a host
   refused), and the class of that reason (`fault`, `limit`, `policy`,
-  `denied`, `reference`, `not-able`; names provisional)
+  `denied`, `reference`, `unable`; names ruled, `unable` still spelt
+  `not-able` in the code)
 - Pitloom today: the reason is recorded in the claim and source-outcome
   records of an Annotation; the class is ruled to be written beside it
   (owner, 2026-12-09, Q12 of step 9), not built
@@ -278,3 +279,23 @@ ledger's.
   (Q8, point 2, the rule for every area)
 - Status: noted
 - Date: 2026-12-09
+
+### FG-46 No licence expression says "some licence of this family"
+
+- Format and version: SPDX 3.0.1, and the SPDX licence expression syntax
+- Element or property: `simplelicensing_LicenseExpression`; a relationship
+  between two licences
+- Fact to record: a package states a family of licences (`BSD License`, a
+  trove classifier), not which one; its licence file is one of them
+- Pitloom today: the family is a `LicenseRef-loom-text-<hash>` with its name
+  as text, `hasDeclaredLicense`; the member (`BSD-3-Clause`) is
+  `hasConcludedLicense`, with `Narrowed-From: BSD License` in the
+  provenance of that relationship
+- Why imprecise: a consumer sees two unlike licences; that one is of the
+  other is only in a comment and an Annotation of Pitloom's own schema
+- Proposal: a relationship from a licence to its family, or registered
+  `LicenseRef-` ids for the classifier families
+- Evidence:
+  [licence-families-built.md](../implementation/licenseid/licence-families-built.md)
+- Status: noted
+- Date: 2026-12-23

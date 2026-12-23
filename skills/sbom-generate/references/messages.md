@@ -72,7 +72,7 @@ the table of prefixes.
 - [URL credentials](messages-url-credentials.md): 9 codes
 - [ID registry](messages-id-registry.md): 5 codes
 - [ID registry ids and keys](messages-id-registry-ids.md): 16 codes
-- [Licences](messages-licences.md): 10 codes
+- [Licences](messages-licences.md): 11 codes
 - [SBOM fragments](messages-fragments.md): 11 codes
 - [SBOM fragment merges](messages-fragment-merges.md): 5 codes
 - [Wheels](messages-wheels.md): 12 codes
@@ -190,6 +190,7 @@ the table of prefixes.
 | [`library-unusable`](messages-models.md#library-unusable) | ERROR, WARNING | 0.23.0 |
 | [`library-unusable/hatchling`](messages-models.md#library-unusablehatchling) | ERROR | 0.25.0 |
 | [`license-ambiguous`](messages-licences.md#license-ambiguous) | WARNING | 0.25.0 |
+| [`license-ambiguous/family`](messages-licences.md#license-ambiguousfamily) | INFO | 0.26.0 |
 | [`license-ambiguous/notice`](messages-licences.md#license-ambiguousnotice) | INFO | 0.25.2 |
 | [`license-ambiguous/several-texts`](messages-licences.md#license-ambiguousseveral-texts) | INFO | 0.25.2 |
 | [`license-conflict`](messages-licences.md#license-conflict) | WARNING | 0.25.0 |

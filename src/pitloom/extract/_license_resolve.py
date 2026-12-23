@@ -115,7 +115,7 @@ class DeclaredResolution:
     """What LicenseID read in a declared value: the *expression* to record,
     its *category*, the *steps* it took (``separator``, ``version_spelling``,
     ...), the qualifier steps (*expansions*) apart, whether it *decided*
-    something beyond form, the *tool* that read it (``licenseid 0.10.1``),
+    something beyond form, the *tool* that read it (``licenseid 0.10.4``),
     each *deprecated* id whose successors are ambiguous, as
     ``ID (ID-only or ID-or-later)``, and its *operands* in the order
     written, so that a writer renders each from the answer that made the

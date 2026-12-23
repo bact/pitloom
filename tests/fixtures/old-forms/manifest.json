@@ -1,0 +1,269 @@
+{
+ "files": {
+  "hand/credential-line.spdx3.json": {
+   "command": "hand edit of v0.25.2/data.spdx3.json",
+   "forms": [
+    "caller-entry",
+    "comment-line",
+    "credential-in-line",
+    "fields/1",
+    "old-host"
+   ],
+   "ref": "v0.25.2",
+   "sha256": "efc146d6a60e5d76e1c09943d0ab2af7cd0c6399ac7d0453bddcf1a9954960bd"
+  },
+  "hand/credential-note.spdx3.json": {
+   "command": "hand edit of step-2a/project.spdx3.json",
+   "forms": [
+    "comment-line",
+    "conflict/1",
+    "credential-in-line",
+    "credential-in-statement",
+    "fields/1",
+    "new-host"
+   ],
+   "ref": "2924fb0781c43c72e8be3d1b2483adcc9278f45b",
+   "sha256": "1682ca8cf6de78e24345f8ff2a37362788d181bada419ef61072261e92c6700e"
+  },
+  "hand/credential-statement-step-2a.spdx3.json": {
+   "command": "hand edit of step-2a/data.spdx3.json",
+   "forms": [
+    "caller-entry",
+    "comment-line",
+    "credential-in-statement",
+    "fields/1",
+    "new-host"
+   ],
+   "ref": "2924fb0781c43c72e8be3d1b2483adcc9278f45b",
+   "sha256": "cc64be792bd9dff554cb796adbe20acad28a4c49daeac1e6679e590aed606063"
+  },
+  "hand/credential-statement.spdx3.json": {
+   "command": "hand edit of v0.25.2/data.spdx3.json",
+   "forms": [
+    "caller-entry",
+    "comment-line",
+    "credential-in-statement",
+    "fields/1",
+    "old-host"
+   ],
+   "ref": "v0.25.2",
+   "sha256": "223b744aa374cbbdfd881dc5ea877521eee0b4df2480451788a079c0ba3f9d7b"
+  },
+  "hand/other-domain.spdx3.json": {
+   "command": "hand edit of v0.25.2/fasttext.spdx3.json",
+   "forms": [
+    "artifact-metadata/2",
+    "comment-line",
+    "fields/1",
+    "generated-name",
+    "old-host"
+   ],
+   "ref": "v0.25.2",
+   "sha256": "da34a49f24b25688bdfd6d921ab0c2cbf8784f77c24da82bd9802a05a62df27c"
+  },
+  "step-2/data.spdx3.json": {
+   "command": "python train.py",
+   "forms": [
+    "caller-entry",
+    "comment-line",
+    "comment-line/2",
+    "fields/2",
+    "legacy-map",
+    "new-host",
+    "typed-claim"
+   ],
+   "ref": "88edb03115d46d27ca4a122b8189d811ccc9857b",
+   "sha256": "a40e8e852b694cb4d8d5fd9191606395b34b91231afec166aa21c06116d382b3"
+  },
+  "step-2/loom.spdx3.json": {
+   "command": "python train.py",
+   "forms": [
+    "caller-entry",
+    "comment-line",
+    "comment-line/2",
+    "fields/2",
+    "legacy-map",
+    "new-host",
+    "typed-claim"
+   ],
+   "ref": "88edb03115d46d27ca4a122b8189d811ccc9857b",
+   "sha256": "a8e5aa7c92ff1f8423d097ca0fc28592eda7bc60e40782230d0b090f3b1c57fe"
+  },
+  "step-2/merged.spdx3.json": {
+   "command": "loom merge fragments -o out.json",
+   "forms": [
+    "caller-entry",
+    "comment-line",
+    "comment-line/2",
+    "fields/2",
+    "legacy-map",
+    "new-host",
+    "run/1",
+    "typed-claim",
+    "unification/2"
+   ],
+   "ref": "88edb03115d46d27ca4a122b8189d811ccc9857b",
+   "sha256": "ab9c0747e26ff93cdfd7e63aaaafeaf7aab20e028b3201cf60902d52ac04044f"
+  },
+  "step-2/model.spdx3.json": {
+   "command": "loom model model --offline --no-creation-tool --enrich -o out.json",
+   "forms": [
+    "artifact-metadata/2",
+    "comment-line",
+    "comment-line/2",
+    "enrichment/1",
+    "fields/2",
+    "generated-name",
+    "legacy-map",
+    "new-host",
+    "run/1",
+    "typed-claim"
+   ],
+   "ref": "88edb03115d46d27ca4a122b8189d811ccc9857b",
+   "sha256": "cf749746c8138139f52410069bdbdb23782fc519adcd3ee09d53ac35cb5eac38"
+  },
+  "step-2/project.spdx3.json": {
+   "command": "loom project project --offline --no-creation-tool --extract-file-header --content-type --content-type-method extension -o out.json",
+   "forms": [
+    "comment-line",
+    "conflict/1",
+    "fields/2",
+    "legacy-map",
+    "new-host",
+    "run/1"
+   ],
+   "ref": "88edb03115d46d27ca4a122b8189d811ccc9857b",
+   "sha256": "c7b932752cfa4000395f0fe4fda7e24c92fb6d54b1f6e98747ddfcd6b7ebccc5"
+  },
+  "step-2a/data-capped.spdx3.json": {
+   "command": "python train.py",
+   "forms": [
+    "caller-entry",
+    "comment-line",
+    "fields/1",
+    "new-host",
+    "not-measured-entry"
+   ],
+   "ref": "2924fb0781c43c72e8be3d1b2483adcc9278f45b",
+   "sha256": "e903540dd26bd34fa0049cd9f88dd8cc4649b254e5fbf86774ea9da53878aee8"
+  },
+  "step-2a/data.spdx3.json": {
+   "command": "python train.py",
+   "forms": [
+    "caller-entry",
+    "comment-line",
+    "fields/1",
+    "new-host"
+   ],
+   "ref": "2924fb0781c43c72e8be3d1b2483adcc9278f45b",
+   "sha256": "c7cecac4a82acbf52b32093c71e879ae35651f8c34b47c75dde5fcd37b129a94"
+  },
+  "step-2a/model.spdx3.json": {
+   "command": "loom model model --offline --no-creation-tool --enrich -o out.json",
+   "forms": [
+    "artifact-metadata/2",
+    "comment-line",
+    "enrichment/1",
+    "fields/1",
+    "generated-name",
+    "new-host"
+   ],
+   "ref": "2924fb0781c43c72e8be3d1b2483adcc9278f45b",
+   "sha256": "6685f40097e6e152289da63cd2a5a27474f87c35f98c834f659ab42b4515b007"
+  },
+  "step-2a/project.spdx3.json": {
+   "command": "loom project project --offline --no-creation-tool --extract-file-header --content-type --content-type-method extension -o out.json",
+   "forms": [
+    "comment-line",
+    "conflict/1",
+    "fields/1",
+    "new-host"
+   ],
+   "ref": "2924fb0781c43c72e8be3d1b2483adcc9278f45b",
+   "sha256": "f59389c31d669996a5b686b890d114f7dd43de963184796e23da4bdfea15aa5c"
+  },
+  "v0.25.2/data-capped.spdx3.json": {
+   "command": "python train.py",
+   "forms": [
+    "caller-entry",
+    "comment-line",
+    "fields/1",
+    "not-measured-entry",
+    "old-host"
+   ],
+   "ref": "v0.25.2",
+   "sha256": "8f1b34b324856c893c0aa44bfd371c67666824464cc7efd9d6010421143069f7"
+  },
+  "v0.25.2/data.spdx3.json": {
+   "command": "python train.py",
+   "forms": [
+    "caller-entry",
+    "comment-line",
+    "fields/1",
+    "old-host"
+   ],
+   "ref": "v0.25.2",
+   "sha256": "a2fc0e8877ebd0ee1363a5d6fe840142c94d81e123e3f42142e2b5f556dc68aa"
+  },
+  "v0.25.2/fasttext.spdx3.json": {
+   "command": "loom model sentimentdemo.bin --offline --no-creation-tool -o out.json",
+   "forms": [
+    "artifact-metadata/2",
+    "comment-line",
+    "fields/1",
+    "generated-name",
+    "old-host"
+   ],
+   "ref": "v0.25.2",
+   "sha256": "60ae669ae944f826a6f7e025dff2e0c789d3ea5cb384bb0ad568708671ac130e"
+  },
+  "v0.25.2/loom.spdx3.json": {
+   "command": "python train.py",
+   "forms": [
+    "caller-entry",
+    "comment-line",
+    "fields/1",
+    "old-host"
+   ],
+   "ref": "v0.25.2",
+   "sha256": "fccaa99cc33d3b047ee0a471fe0b235b780763705a358ed4ff6e87c0008ca0a9"
+  },
+  "v0.25.2/merged.spdx3.json": {
+   "command": "loom merge fragments -o out.json",
+   "forms": [
+    "caller-entry",
+    "comment-line",
+    "fields/1",
+    "old-host",
+    "unification/1"
+   ],
+   "ref": "v0.25.2",
+   "sha256": "5a558beb1e59384d522b130962bed930521edecfbd5ed4960870e8d115bca50b"
+  },
+  "v0.25.2/model.spdx3.json": {
+   "command": "loom model model --offline --no-creation-tool --enrich -o out.json",
+   "forms": [
+    "artifact-metadata/2",
+    "comment-line",
+    "enrichment/1",
+    "fields/1",
+    "generated-name",
+    "old-host"
+   ],
+   "ref": "v0.25.2",
+   "sha256": "17c460e4bf140fc9ca8c7a3d1af87b04109a00207e5a5fdcae6e51f5778ebaf4"
+  },
+  "v0.25.2/project.spdx3.json": {
+   "command": "loom project project --offline --no-creation-tool --extract-file-header --content-type --content-type-method extension -o out.json",
+   "forms": [
+    "comment-line",
+    "conflict/1",
+    "fields/1",
+    "old-host"
+   ],
+   "ref": "v0.25.2",
+   "sha256": "3d68268d264e219a3a1c0319d3ea54f360a1233571620b8940ea8e16102061e8"
+  }
+ },
+ "source_date_epoch": 1767225600
+}

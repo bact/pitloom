@@ -64,7 +64,8 @@ def _value(text: str, label: str) -> LicenseStatement:
     return found
 
 
-BSD_NAME = _value("BSD License", "License")
+UNREAD_NAME = _value("Public Domain", "License")
+BSD_FAMILY = _value("BSD License", "License")
 NEAR = made(typed.NEAR_MISS, candidates=("Apache-2.0",))
 TIE = made(typed.TIE, "COPYING", candidates=("JSON", "MIT"))
 SEVERAL = made(typed.SEVERAL_TEXTS, "NOTICE", candidates=("Apache-2.0", "MIT"))
@@ -86,7 +87,8 @@ STATEMENTS: dict[str, LicenseStatement] = {
     "near-miss": NEAR,
     "several-texts": SEVERAL,
     "no-match": made(typed.NO_MATCH, "README.md"),
-    "names-no-licence": BSD_NAME,
+    "names-no-licence": UNREAD_NAME,
+    "names-a-family": BSD_FAMILY,
 }
 
 
@@ -151,7 +153,7 @@ def test_each_statement_concluded_alone_breaks_no_rule(name: str) -> None:
 def test_each_conclusion_rule_on_a_record_breaks_no_rule(rule: str) -> None:
     """A conclusion beside a value left out: the record holds the selected
     candidate with its rule."""
-    statements = [BSD_NAME, stated("MIT")]
+    statements = [UNREAD_NAME, stated("MIT")]
     found = _records(statements, Conclusion("MIT", rule, left_out=("License",)))
     assert found.conflict is not None
     assert found.conflict.rules[-1][1] in CONCLUSION_RULES
@@ -188,8 +190,10 @@ CONCLUDED: dict[str, list[LicenseStatement]] = {
     "blocked": [stated("MIT"), NEAR, TIE],
     "tie-alone": [TIE],
     "several-beside-value": [stated("MIT"), SEVERAL],
-    "left-out": [BSD_NAME, stated("BSD-3-Clause")],
-    "tie-settled": [stated("MIT"), TIE, BSD_NAME],
+    "left-out": [UNREAD_NAME, stated("BSD-3-Clause")],
+    "narrowed": [BSD_FAMILY, stated("BSD-3-Clause")],
+    "outside-the-family": [BSD_FAMILY, stated("MIT")],
+    "tie-settled": [stated("MIT"), TIE, UNREAD_NAME],
     "near-miss-concluded": [
         stated("GPL-2.0"),
         made(typed.NEAR_MISS, candidates=("GPL-2.0-or-later",)),

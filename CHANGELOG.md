@@ -168,6 +168,11 @@ and this project adheres to
   ([#809])
 - A setuptools project whose `setup.py` and `setup.cfg` give different descriptions,
   authors or URLs records a conflict and warns; `setup.py` still wins ([#815])
+- A stated family (`BSD License`) is no conflict with a file's licence of it,
+  which is concluded with a `Narrowed-From` note; LicenseID 0.10.4 required
+  ([#819])
+- A dataset reference whose further licences are dropped in a merge is now said
+  (`dataset-conflict`) ([#819])
 
 ### Fixed
 
@@ -277,6 +282,7 @@ and this project adheres to
 [#000]: https://github.com/bact/pitloom/pull/000
 [#810]: https://github.com/bact/pitloom/pull/810
 [#815]: https://github.com/bact/pitloom/pull/815
+[#819]: https://github.com/bact/pitloom/pull/819
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

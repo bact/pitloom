@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -82,7 +82,8 @@ Today:
 - **Fact**: what became of each source consulted for a value (used,
   refused, a reader not run, over a size limit), and why a property has
   no value, in a class (`fault`, `limit`, `policy`, `denied`,
-  `reference`, `not-able`; names provisional).
+  `reference`, `unable`; names ruled, `unable` still spelt `not-able` in the
+  code).
 - **SPDX 3.0.1**: absence states nothing. The nearest terms are narrow:
   [`security_justificationType`][just-301] for a VEX status only;
   [`NoAssertionElement`][noassert-301] and `NoneElement` wherever the
