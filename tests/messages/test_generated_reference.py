@@ -168,16 +168,14 @@ def test_the_index_and_the_pages_list_every_code_in_order() -> None:
         rows = [r for r in gen.render(site).splitlines() if r.startswith("| [`")]
         assert [r.split("`")[1] for r in rows] == sorted(MESSAGES)
         assert {r.count(" | ") for r in rows} == {1}
-        for code in MESSAGES:
-            assert f"]({site.link(code)})" in gen.render(site)
+        assert all(f"]({site.link(code)})" in gen.render(site) for code in MESSAGES)
         for topic in TOPIC_TITLES:
             page = gen.render_page(site, topic).splitlines()
             rows = [r for r in page if r.startswith("| [`")]
             codes = sorted(c for c in MESSAGES if topic_of(c) == topic)
             assert [r.split("`")[1] for r in rows] == codes
             assert {r.count(" | ") for r in rows} == {3}
-            since = [r.split(" | ")[-1].removesuffix(" |") for r in rows]
-            assert since == [MESSAGES[c].since for c in codes]
+            assert [r[-8:-2] for r in rows] == [MESSAGES[c].since for c in codes]
     assert sorted(_sections()) == sorted(MESSAGES)
     assert gen.slug("lfs-pointer/shipped") == "lfs-pointershipped"
 
