@@ -13,16 +13,16 @@ See also: [../README.md](../README.md) (every generated file) and
 
 11 terms, in the order of the code; 11 with no definition in the code.
 
-| Term | Definition | Name |
-| --- | --- | --- |
-| `strength` | none in the code |  |
-| `synthesized-yields` | none in the code |  |
-| `basis-order` | none in the code |  |
-| `explicit-pin` | none in the code |  |
-| `source-order` | none in the code |  |
-| `latest` | none in the code |  |
-| `running-environment` | none in the code |  |
-| `default-branch` | none in the code |  |
-| `tie-break` | none in the code |  |
-| `no-rule` | none in the code |  |
-| `not-comparable` | none in the code | provisional |
+| Term | Definition |
+| --- | --- |
+| `strength` | none in the code |
+| `synthesized-yields` | none in the code |
+| `basis-order` | none in the code |
+| `explicit-pin` | none in the code |
+| `source-order` | none in the code |
+| `latest` | none in the code |
+| `running-environment` | none in the code |
+| `default-branch` | none in the code |
+| `tie-break` | none in the code |
+| `no-rule` | none in the code |
+| `not-comparable` | none in the code |

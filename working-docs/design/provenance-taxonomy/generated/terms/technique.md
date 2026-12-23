@@ -13,44 +13,44 @@ See also: [../README.md](../README.md) (every generated file) and
 
 39 terms, in the order of the code; 0 with no definition in the code.
 
-| Term | Class | Definition | Name |
-| --- | --- | --- | --- |
-| `file-directive` | `read` | content of the file a file: directive names |  |
-| `pointer-oid` | `read` | the digest a pointer file states for the content it stands for |  |
-| `stated-count` | `read` | a count as a header states it (an array's length, a number of records), taken as it is: Pitloom did not count the things |  |
-| `module-attribute` | `parsed` | the string assigned to a named attribute of a module, found in its source without running it |  |
-| `module-docstring` | `parsed` | the first line of a module's docstring, found in its source without running it |  |
-| `call-keyword` | `parsed` | a literal keyword argument of a named call, found in source without running it |  |
-| `list-split` | `parsed` | one text split into several values |  |
-| `copyright-lines` | `parsed` | copyright-shaped lines of a licence file |  |
-| `url-path` | `parsed` | an identifier picked out of the path of a URL the source states |  |
-| `tag-prefix` | `parsed` | the rest of a list item after a fixed prefix |  |
-| `first-paragraph` | `parsed` | the first prose paragraph of a card's body, by a fixed rule of what is not prose |  |
-| `license-name` | `parsed` | a licence named in prose, looked up to its id (provisional name) | provisional |
-| `license-text` | `matched` | a licence text matched to an SPDX id |  |
-| `content-type` | `matched` | file content matched to a media type |  |
-| `content-hash` | `derived` | digest of the bytes read |  |
-| `file-stat` | `derived` | a size from the file system, content not read |  |
-| `byte-count` | `derived` | size counted from the bytes read |  |
-| `tensor-element-sum` | `derived` | the sum, over every tensor the file lists, of the product of its shape |  |
-| `element-count` | `derived` | count of array elements, archive members, layers or labels, each met by Pitloom's read of the part that holds them |  |
-| `packed-version` | `derived` | integer decoded as a packed version |  |
-| `code-lookup` | `derived` | a header code mapped to its documented meaning |  |
-| `format-signature` | `derived` | a file's format or container told from its signature bytes |  |
-| `caller-frame` | `derived` | the calling script found by stack inspection |  |
-| `environment-inspection` | `derived` | a value read from an installed environment |  |
-| `installed-requirement-match` | `matched` | a requirement in installed metadata matched to an installed package |  |
-| `bundled-library` | `synthesized` | a library found vendored inside another package |  |
-| `library-file-suffix` | `synthesized` | an element recognised as a native library by its file name suffix |  |
-| `template-composition` | `synthesized` | text built from values by a fixed template |  |
-| `vcs-tag` | `synthesized` | a version a build backend makes from the nearest tag of a repository |  |
-| `file-name-stem` | `synthesized` | a name made from the file name |  |
-| `file-extension` | `synthesized` | content type looked up from the file name's extension |  |
-| `conventional-file-name` | `synthesized` | a file's format told from the exact file name its format's convention gives it |  |
-| `format-implied` | `synthesized` | a value the format implies and the file does not state |  |
-| `label-summary` | `synthesized` | a description written from a label list |  |
-| `identifier-composition` | `synthesized` | a value built from an identifier by a fixed pattern |  |
-| `relation-implied` | `synthesized` | a value set from the kind of relationship another claim states |  |
-| `same-folder-grouping` | `synthesized` | several model files judged to be one model, because they lie in one folder whose configuration file describes a model; a listing of a directory's files is no judgement and has no claim |  |
-| `weight-comparison` | `matched` | the model, among a reference set, whose weights best match this one's, by a tool's similarity measure: a scan's result, never a comparison with one named model |  |
-| `architecture-comparison` | `matched` | the model, among a reference set, whose stated configuration best matches this one's, by a tool's similarity measure: a scan's result, never a comparison with one named model |  |
+| Term | Class | Definition |
+| --- | --- | --- |
+| `file-directive` | `read` | content of the file a file: directive names |
+| `pointer-oid` | `read` | the digest a pointer file states for the content it stands for |
+| `stated-count` | `read` | a count as a header states it (an array's length, a number of records), taken as it is: Pitloom did not count the things |
+| `module-attribute` | `parsed` | the string assigned to a named attribute of a module, found in its source without running it |
+| `module-docstring` | `parsed` | the first line of a module's docstring, found in its source without running it |
+| `call-keyword` | `parsed` | a literal keyword argument of a named call, found in source without running it |
+| `list-split` | `parsed` | one text split into several values |
+| `copyright-lines` | `parsed` | copyright-shaped lines of a licence file |
+| `url-path` | `parsed` | an identifier picked out of the path of a URL the source states |
+| `tag-prefix` | `parsed` | the rest of a list item after a fixed prefix |
+| `first-paragraph` | `parsed` | the first prose paragraph of a card's body, by a fixed rule of what is not prose |
+| `license-name` | `parsed` | a licence named in prose, looked up to its id |
+| `license-text` | `matched` | a licence text matched to an SPDX id |
+| `content-type` | `matched` | file content matched to a media type |
+| `content-hash` | `derived` | digest of the bytes read |
+| `file-stat` | `derived` | a size from the file system, content not read |
+| `byte-count` | `derived` | size counted from the bytes read |
+| `tensor-element-sum` | `derived` | the sum, over every tensor the file lists, of the product of its shape |
+| `element-count` | `derived` | count of array elements, archive members, layers or labels, each met by Pitloom's read of the part that holds them |
+| `packed-version` | `derived` | integer decoded as a packed version |
+| `code-lookup` | `derived` | a header code mapped to its documented meaning |
+| `format-signature` | `derived` | a file's format or container told from its signature bytes |
+| `caller-frame` | `derived` | the calling script found by stack inspection |
+| `environment-inspection` | `derived` | a value read from an installed environment |
+| `installed-requirement-match` | `matched` | a requirement in installed metadata matched to an installed package |
+| `bundled-library` | `synthesized` | a library found vendored inside another package |
+| `library-file-suffix` | `synthesized` | an element recognised as a native library by its file name suffix |
+| `template-composition` | `synthesized` | text built from values by a fixed template |
+| `vcs-tag` | `synthesized` | a version a build backend makes from the nearest tag of a repository |
+| `file-name-stem` | `synthesized` | a name made from the file name |
+| `file-extension` | `synthesized` | content type looked up from the file name's extension |
+| `conventional-file-name` | `synthesized` | a file's format told from the exact file name its format's convention gives it |
+| `format-implied` | `synthesized` | a value the format implies and the file does not state |
+| `label-summary` | `synthesized` | a description written from a label list |
+| `identifier-composition` | `synthesized` | a value built from an identifier by a fixed pattern |
+| `relation-implied` | `synthesized` | a value set from the kind of relationship another claim states |
+| `same-folder-grouping` | `synthesized` | several model files judged to be one model, because they lie in one folder whose configuration file describes a model; a listing of a directory's files is no judgement and has no claim |
+| `weight-comparison` | `matched` | the model, among a reference set, whose weights best match this one's, by a tool's similarity measure: a scan's result, never a comparison with one named model |
+| `architecture-comparison` | `matched` | the model, among a reference set, whose stated configuration best matches this one's, by a tool's similarity measure: a scan's result, never a comparison with one named model |
