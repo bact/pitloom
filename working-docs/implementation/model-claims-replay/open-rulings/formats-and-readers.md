@@ -208,7 +208,7 @@ stay a line with no claim?
   objection no longer holds. Follows R-13. Confidence: medium.
 
 Ruling: B, one `declared` claim, `Asserter: sbom-author`, following R-13
-(owner, 2026-12-23). Built (#000).
+(owner, 2026-12-23). Built (#820).
 
 ### R-34 Core ML bundles unread
 

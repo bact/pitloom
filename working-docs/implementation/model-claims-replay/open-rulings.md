@@ -220,15 +220,15 @@ built.
 - R-07 (third): keep the locator on both releases and say the sort-order join;
   the name spelt as an id stays.
 - R-11 (third): keep an unknown card relation word as stated (`derivation:
-  <word>`), or at least say it. Built (#000).
+  <word>`), or at least say it. Built (#820).
 - R-12 (alternative): the fragment restates the edge and the merge amends it;
-  the `fragment-relation` variant goes. Built (#000).
+  the `fragment-relation` variant goes. Built (#820).
 - R-13 (alternative): a library caller's base-model text is an `sbom-author`
-  claim, with the conflict record. Built (#000).
+  claim, with the conflict record. Built (#820).
 - R-29 (alternative): look a member file up in the ID registry before minting
   `File-member-N`.
 - R-33 (alternative): a caller-stated format gets a `declared` claim, asserter
-  `sbom-author` (follows R-13). Built (#000).
+  `sbom-author` (follows R-13). Built (#820).
 - R-37 (third): add the stated maximum length, which the Hub route already
   writes.
 - R-40 (third): a gated model and one whose library is missing take the folder's

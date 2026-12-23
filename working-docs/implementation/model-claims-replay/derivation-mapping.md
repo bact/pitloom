@@ -282,7 +282,7 @@ naming no stated base give none.
 Owner rulings on one page, [open-rulings.md](open-rulings.md): R-11 ([lineage
 and datasets](open-rulings/lineage-and-datasets.md)).
 
-Built (#000, R-11): a card `base_model_relation` value outside the four Hub
+Built (#820, R-11): a card `base_model_relation` value outside the four Hub
 words (read in any letter case, `hub_relation`; a changed case has `Change:
 form` on the claim) is recorded as spelt (section 1, "another word"):
 `derivation: distill`, with its claim and no implied dataset role. It is
@@ -314,7 +314,7 @@ is read by the id it names.
 Owner rulings on one page, [open-rulings.md](open-rulings.md): R-12 ([lineage
 and datasets](open-rulings/lineage-and-datasets.md)).
 
-Built (#000, R-12). When the card states a relation of a base model the base
+Built (#820, R-12). When the card states a relation of a base model the base
 document drew (it names that base, or names none: section 3a) and the file
 does not, `loom enrich` / `enrich_model()` restates `descendantOf` with
 `derivation: <word>` (an adapter's also `dependsOn`), and the merge folds it
@@ -336,7 +336,7 @@ The ledger entry is FG-45 in
 Owner rulings on one page, [open-rulings.md](open-rulings.md): R-13 to R-14
 ([lineage and datasets](open-rulings/lineage-and-datasets.md)).
 
-- q1(d) / #766-10: built (#000, R-13), `core/base_model_caller.py`. A
+- q1(d) / #766-10: built (#820, R-13), `core/base_model_caller.py`. A
   model holds the base models as Pitloom read them (`base_models_read`);
   others are a library caller's. The caller's are drawn, each with an
   `sbom-author` claim (one the source also states keeps the source's), and

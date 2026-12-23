@@ -110,7 +110,7 @@ silently?
 
 Ruling: C, record the word: `derivation: distill` in the edge's comment with its
 claim, no implied dataset role; a blank word stays absent (owner, 2026-12-23).
-Built (#000).
+Built (#820).
 
 ### R-12 Fragment amends the relation edge
 
@@ -141,7 +141,7 @@ draws?
 
 Ruling: B, the fragment restates `descendantOf` with the comment
 `derivation: <word>` and the merge joins it; the `WARNING:` variant goes
-(owner, 2026-12-23). Built (#000).
+(owner, 2026-12-23). Built (#820).
 
 ### R-13 A library caller's base model text
 
@@ -165,7 +165,7 @@ conflict record against the file and the card (q1(d), #766-10)?
   only there are one base, so no record.)
 
 Ruling: B, `Asserter: sbom-author`, and a conflict record where it differs from
-the file or the card (owner, 2026-12-23). Built (#000).
+the file or the card (owner, 2026-12-23). Built (#820).
 
 ### R-14 Online Hub rename lookup
 

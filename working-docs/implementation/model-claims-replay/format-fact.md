@@ -151,7 +151,7 @@ a name) needs an answer.
     page's note 20 said so already).
 
 14. **A format a library caller states has the caller's claim** (owner
-    ruling R-33, built in #000): one that calls `read_ai_model(path,
+    ruling R-33, built in #820): one that calls `read_ai_model(path,
     model_format=X)` or builds an `AiModelMetadata` states the format
     itself, `Kind: caller`, `Asserter: sbom-author`, `Basis: declared`
     (`core/invocation.caller_claim`). The CLI, hook and scans never take
@@ -253,5 +253,5 @@ built (owner, 2026-12-23).
 9. Ruled (2026-12-21): the renamed-file `Note` stays and the
    `file-name-stem` claim says the same; a name-needed signature always
    names its suffix (decision 15).
-10. Ruled (2026-12-23), built (#000): a caller-stated format has a
+10. Ruled (2026-12-23), built (#820): a caller-stated format has a
     `declared` claim, `sbom-author` (decision 14).

@@ -199,7 +199,7 @@ build the ids follow the input order anyway, so a reordered input already
 gives another document); `fragment-conflict` for two names on two ids (both
 kept, ruled).
 
-## The enrich route (built, #000)
+## The enrich route (built, #820)
 
 `loom enrich` writes the amended edge (owner ruling R-12), in
 `assemble/spdx3/_ai_base_model_amend.py`: the fragment states

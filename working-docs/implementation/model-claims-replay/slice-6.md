@@ -175,7 +175,7 @@ Each with the alternative not taken.
     slice 5's `field-not-recordable/fragment`. A base model only the card
     names is drawn in the fragment, with the relation. *Not taken*: a new
     relationship in the fragment duplicating the base's edge (a merge
-    would hold two `descendantOf` for one base). Replaced by #000: the
+    would hold two `descendantOf` for one base). Replaced by #820: the
     fragment restates the edge and the merge folds it.
 
 ## The parity sweep
@@ -284,7 +284,7 @@ and 2026-12-21), and where each lands:
 | 5 | keep `trainedOn` with a `Note`, or a `conflict/1` (decision 2) | default kept: a fine-tune narrows "datasets used to train", no conflict | - |
 | 6 | `relation-implied` leaves `PROVISIONAL` | final | this commit (`_vocab.PROVISIONAL`, the registry, the tests, the generated term page, the design pages) |
 | 7 | retype a Hub card's `dataset:<id>` tags (decision 10) | default kept: typed like the list (the `base_model` tag itself carries the relation) | - |
-| 8 | a fragment's relation onto the base's `descendantOf` (decision 12) | proper fix: a merge amends an existing edge (PR fragment-relationship-amend, which also ends the silent dedupe of edges differing in comment) | built in #000; the `field-not-recordable/fragment-relation` `WARNING:` is gone |
+| 8 | a fragment's relation onto the base's `descendantOf` (decision 12) | proper fix: a merge amends an existing edge (PR fragment-relationship-amend, which also ends the silent dedupe of edges differing in comment) | built in #820; the `field-not-recordable/fragment-relation` `WARNING:` is gone |
 | 9 | the role of a drawn base's relation, not the first tag's (decision 4) | each drawn base's own relation | this commit (`drawn_base_relations`) |
 
 Relation provenance (2026-12-21): a relation the card states
