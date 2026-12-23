@@ -237,8 +237,9 @@ warnings for the project's other fields are printed too.
 | --- | --- | --- |
 | `setup.py`, `setup.cfg` | `setup.py`'s; for a licence, a `license` field beats a classifier; for a URL label, the one the merged table holds | a conflict annotation and one `WARNING:` (`metadata-conflict`) |
 | declared, installed | the declared value | the same |
-| stated licence, detected licence | both: `hasDeclaredLicense` and `hasConcludedLicense` | a conflict annotation |
-| dependency's free-text licence, different licence in its files | both, each `hasDeclaredLicense` | a conflict annotation |
+| a family of licences (`BSD License`), a licence of it, from two sources of a project or a dataset | the licence of the family | one `INFO:` (`license-ambiguous/family`) |
+| stated licence, detected licence | both: `hasDeclaredLicense` and `hasConcludedLicense` | a conflict annotation; none when the stated one names only the family of the other |
+| dependency's free-text licence, different licence in its files | both, each `hasDeclaredLicense` | the same; with only the family stated, the files' is also `hasConcludedLicense` |
 | exact pin, lock | the declared pin | a conflict annotation and one `WARNING:` (`dependency-pin-conflict`) |
 | range, lock | the locked version | the same |
 | exact pin whose marker is false here, lock | the locked version | one `INFO:` (`dependency-pin-conflict/marker`) |

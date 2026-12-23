@@ -169,6 +169,11 @@ and this project adheres to
 - An exact pin whose environment marker is false here gives way to the lock's
   version, with an `INFO:` `[dependency-pin-conflict/marker]`, or to the exact
   pin that applies here ([#817])
+- A stated family (`BSD License`) is no conflict with a file's licence of it,
+  which is concluded with a `Narrowed-From` note; LicenseID 0.10.4 required
+  ([#819])
+- A dataset reference whose further licences are dropped in a merge is now said
+  (`dataset-conflict`) ([#819])
 
 ### Fixed
 
@@ -280,6 +285,7 @@ and this project adheres to
 [#810]: https://github.com/bact/pitloom/pull/810
 [#815]: https://github.com/bact/pitloom/pull/815
 [#817]: https://github.com/bact/pitloom/pull/817
+[#819]: https://github.com/bact/pitloom/pull/819
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

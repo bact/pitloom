@@ -9,8 +9,8 @@ SPDX-License-Identifier: CC0-1.0
 # LicenseID 0.10.4: notes back to its maintainer
 
 Status: measured 2026-12-23 against the maintainer's handover on 0.10.2 to
-0.10.4. Pitloom `main` at `e80927f6` (0.25.2), requirement unchanged
-(`licenseid>=0.10.1,<0.11`), Linux, Python 3.13.
+0.10.4. Pitloom `main` at `e80927f6` (0.25.2), requirement then
+`licenseid>=0.10.1,<0.11`, Linux, Python 3.13.
 
 See also: [licenseid-0-10-2-adoption.md](../../design/licenseid-0-10-2-adoption.md)
 (what Pitloom has not adopted), [upstream-issues.md](upstream-issues.md),
@@ -71,7 +71,7 @@ Both were probed with constructed input through `licenseid.detect()`.
 | --- | --- |
 | Exception texts (C5, D4) | numpy gives `GCC-exception-3.1`, no expression. Pitloom does not read `exceptions` yet: Apache-2.0 then the LLVM exception gives no licence and no message in `loom project` |
 | certifi (C6, D3) | no answer (`below threshold`), as 0.10.1 |
-| Licence families | `family_of()` and `in_family()` answer as described (the `None` cases tried: `-only` and bare GNU against "or later", a memberless classifier, the MPL twin). Not called by Pitloom. Pitloom keeps no family table, so none to remove |
+| Licence families | `family_of()` and `in_family()` answer as described (the `None` cases tried: `-only` and bare GNU against "or later", a memberless classifier, the MPL twin). Called by Pitloom since the adoption ([licence-families-built.md](licence-families-built.md)). Pitloom keeps no family table, so none to remove |
 | `relation()` | no request yet |
 
 ## Not checked
