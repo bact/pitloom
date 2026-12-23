@@ -25,6 +25,10 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import generate_model_sbom
+from pitloom.core import claim as cm
+from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.claim.entry import entry_claims
+from pitloom.extract.remote.huggingface import read_huggingface
 from tests._author_routes import CREATED
 from tests.extract.remote.hf_patches._hf_patches_base import _patch_hf_calls
 
@@ -116,6 +120,108 @@ def test_each_base_model_with_two_relations_has_its_record_said_once(
     ]
     (line,) = said
     assert "of 2 base model(s), the first o/a" in line
+
+
+def _hub_model(
+    word: str, tags: list[str], bases: list[str] | None = None
+) -> AiModelMetadata:
+    """The Hub model whose card states *word* of *bases* and one dataset."""
+    card = {"base_model": bases or ["o/b"], "base_model_relation": word}
+    card["datasets"] = ["o/d"]
+    info = {"id": _OWN, "author": "acme", "tags": tags}
+    with _patch_hf_calls(card_data=card, hub_info=info):
+        return read_huggingface(_OWN)
+
+
+def _relation_claims(model: AiModelMetadata) -> list[tuple[str, str]]:
+    """The kind of source and the location of each relation claim."""
+    entry = model.provenance["base_model_relation"]
+    assert isinstance(entry, cm.ClaimText)
+    claims = [c.source for c in entry_claims(entry) or ()]
+    return [(str(s.kind), str(s.location)) for s in claims if s is not None]
+
+
+_CARD_CLAIM = ("card", "#/base_model_relation")
+
+
+@pytest.mark.parametrize(
+    ("word", "tags", "claims", "role", "cites"),
+    [
+        (
+            "distill",
+            ["x", "base_model:adapter:o/z", "base_model:finetune:O/B"],
+            [_CARD_CLAIM, ("registry", "#/tags/2")],
+            "finetunedOn",
+            "#/tags/2",
+        ),
+        (
+            "none",
+            ["base_model:FineTune:o/b"],
+            [("registry", "#/tags/0")],
+            "finetunedOn",
+            "#/tags/0",
+        ),
+        ("distill", ["base_model:finetune:o/z"], [_CARD_CLAIM], "trainedOn", None),
+        (
+            "Finetune",
+            ["base_model:adapter:o/b"],
+            [_CARD_CLAIM],
+            "finetunedOn",
+            "#/base_model_relation",
+        ),
+    ],
+    ids=[
+        "unknown-and-tag",
+        "tag-in-another-case",
+        "unknown-and-another-s-tag",
+        "known-in-another-case",
+    ],
+)
+def test_a_card_s_word_beside_a_tag(
+    word: str,
+    tags: list[str],
+    claims: list[tuple[str, str]],
+    role: str,
+    cites: str | None,
+) -> None:
+    """A word the Hub does not define stands beside a tag's relation of the
+    base model, each with its claim; the known one implies the datasets'
+    role, at its own source."""
+    model = _hub_model(word, tags)
+    assert _relation_claims(model) == claims
+    (dataset,) = model.datasets
+    assert dataset.relationship_type == role
+    entry = str(dataset.metadata.provenance.get("relationship_type", ""))
+    assert (cites or "") in entry
+    assert ("(Hub tag only)" in entry) == ("/tags/" in str(cites))
+
+
+def test_an_unknown_word_beside_the_tags_of_two_bases(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Each base model's first tag has its claim; a disagreement of tags
+    that are drawn is recorded."""
+    tags = ["base_model:merge:o/b", "base_model:adapter:o/a", "base_model:merge:o/a"]
+    bases = ["o/a", "o/b", "o/c"]
+    model = _hub_model("distill", tags, bases)
+    assert _relation_claims(model) == [
+        _CARD_CLAIM,
+        ("registry", "#/tags/0"),
+        ("registry", "#/tags/1"),
+    ]
+    card = {"base_model": bases, "base_model_relation": "distill"}
+    comments, records, said = _run(card, tags, caplog)
+    assert sorted(str(c) for c in comments if c) == [
+        "derivation: adapter, distill",
+        "derivation: distill",
+        "derivation: merge, distill",
+    ]
+    assert len(records) == len(said) == 1
+
+
+def test_a_cut_word_says_so() -> None:
+    model = _hub_model("x" * 2000, [])
+    assert "Change: cut" in model.provenance["base_model_relation"]
 
 
 @pytest.mark.parametrize(

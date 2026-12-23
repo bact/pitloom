@@ -246,7 +246,7 @@ def _read_confirmed(
     """:func:`read_model_candidate` of *candidate*, whose header confirmed
     a format (*found*): the entry, read or format-only, carries how."""
     meta = _entry(candidate, found.model_format, listed=listed, sidecars=sidecars)
-    meta.format_info.recognition = found
+    meta.format_info.mark_recognised(found)
     return meta
 
 

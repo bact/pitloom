@@ -208,7 +208,7 @@ and this project adheres to
 - A base model stated as `UNKNOWN` or `N/A` gives no package or relationship;
   `none` states that there is none; each is said once, `INFO:` ([#000])
 - Any word of a card's `base_model_relation` is recorded (`derivation:
-  distill`), not only the Hub's four ([#000])
+  distill`), the Hub's four in any letter case, beside a Hub tag's ([#000])
 - A base model or file format a library caller states has an `sbom-author`
   claim; base models that differ from the source's give a conflict ([#000])
 

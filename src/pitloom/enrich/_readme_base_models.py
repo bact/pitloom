@@ -54,6 +54,7 @@ from pitloom.core.base_model_caller import mark_read, settle_caller_bases
 from pitloom.core.base_model_card import (
     CARD_BASE_MODEL_POINTER,
     CARD_BASE_MODEL_RELATION_POINTER,
+    CardRelation,
     card_base_models,
     say_unread_card_bases,
 )
@@ -71,6 +72,7 @@ from pitloom.core.base_models import (
     base_models_entry,
     base_relations,
     distinct_bases,
+    hub_relation,
     model_bases,
     stated_bases,
 )
@@ -193,7 +195,7 @@ def add_card_base_models(
     model: AiModelMetadata,
     value: object,
     card_path: Path,
-    relation: str | None = None,
+    relation: CardRelation | None = None,
 ) -> CardBases:
     """Add to *model* each base model the card at *card_path* states under
     ``base_model`` (*value*, :func:`base_model_texts`) in a spelling the
@@ -219,7 +221,10 @@ def add_card_base_models(
 
 
 def _add_card_bases(
-    model: AiModelMetadata, value: object, card_path: Path, relation: str | None
+    model: AiModelMetadata,
+    value: object,
+    card_path: Path,
+    relation: CardRelation | None,
 ) -> CardBases:
     """:func:`add_card_base_models`, of a *model* whose own base models are
     settled."""
@@ -271,7 +276,10 @@ def _add_card_bases(
 
 
 def _names_none(
-    model: AiModelMetadata, states_none: bool, relation: str | None, card_path: Path
+    model: AiModelMetadata,
+    states_none: bool,
+    relation: CardRelation | None,
+    card_path: Path,
 ) -> CardBases:
     """What the card at *card_path*, which names no base model, does to
     *model*: its *relation* stated as :func:`_relate_unnamed` says, absent
@@ -290,12 +298,15 @@ def _names_none(
         entry = model.provenance.get(BASE_MODEL_FIELD, "")
         record_difference(model, held, entry, CardSide((), (), claim), card_path)
     return CardBases(
-        fields + _states_none(model, claim), None, {}, relation if fields else None
+        fields + _states_none(model, claim),
+        None,
+        {},
+        relation.word if relation else None,
     )
 
 
 def _relate_unnamed(
-    model: AiModelMetadata, relation: str | None, card_path: Path
+    model: AiModelMetadata, relation: CardRelation | None, card_path: Path
 ) -> _Related:
     """State the *relation* of the card at *card_path*, which names no base
     model the SBOM draws, of each base model the model file names that no
@@ -314,7 +325,7 @@ def _relate_unnamed(
     drawn = bool(model_bases(model, own_name_key(model)).stated)
     note = CARD_UNAPPLIED_RELATION_NOTE if drawn else CARD_NO_BASE_DRAWN_NOTE
     fields = _record_relation(model, relation, card_path, note)
-    return _Related(fields, {}, relation if fields else None)
+    return _Related(fields, {}, relation.word if relation else None)
 
 
 def _draws_any(model: AiModelMetadata, named: list[int]) -> bool:
@@ -379,7 +390,7 @@ def _unrelated_bases(model: AiModelMetadata) -> list[int]:
 
 def _add_relation(
     model: AiModelMetadata,
-    relation: str | None,
+    relation: CardRelation | None,
     named: list[int],
     card_path: Path,
     note: str | None = None,
@@ -393,15 +404,15 @@ def _add_relation(
     at: dict[int, str] = {}
     for index in named:
         held = model.base_model_relations_at.get(index, ())
-        if relation not in held:
-            model.base_model_relations_at[index] = (*held, relation)
-            at[index] = relation
+        if relation.word not in map(hub_relation, held):
+            model.base_model_relations_at[index] = (*held, relation.word)
+            at[index] = relation.word
     return _Related(_record_relation(model, relation, card_path, note), at, None)
 
 
 def _record_relation(
     model: AiModelMetadata,
-    relation: str | None,
+    relation: CardRelation | None,
     card_path: Path,
     note: str | None = None,
 ) -> list[EnrichedField]:
@@ -417,6 +428,7 @@ def _record_relation(
             BASE_MODEL_RELATION_FIELD,
         ),
         note=note,
+        change=relation.change,
     )
     before = model.provenance.get(BASE_MODEL_RELATION_FIELD)
     held_claims = entry_claims(before) if isinstance(before, ClaimText) else ()
@@ -427,7 +439,7 @@ def _record_relation(
         EnrichedField(
             field=BASE_MODEL_RELATION_FIELD,
             before=None,
-            after=relation,
+            after=relation.word,
             role="declared",
             source=claims_entry(claim),
         )

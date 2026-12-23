@@ -354,9 +354,7 @@ def test_a_fragment_compares_its_model_s_own_name_by_its_key(
     )
     added = EnrichedField("base_models:0", None, "org/m", "declared", "x")
     results = [EnrichmentResult("readme", [added], held_bases=0)]
-    assert not fragment_lineage(
-        model, results, "urn:m", (ctx, lambda: ctx), StatementEscapes()
-    )
+    assert not fragment_lineage(model, results, "urn:m", ctx, StatementEscapes())
     assert not _of(exporter, spdx3.Relationship)
     warned = [r for r in caplog.records if r.levelno == logging.WARNING]
     assert [getattr(r, "pitloom_code", None) for r in warned] == [

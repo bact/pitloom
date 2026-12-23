@@ -155,7 +155,10 @@ a name) needs an answer.
     model_format=X)` or builds an `AiModelMetadata` states the format
     itself, `Kind: caller`, `Asserter: sbom-author`, `Basis: declared`
     (`core/invocation.caller_claim`). The CLI, hook and scans never take
-    this path: each records a recognition. *Replaced*: the line with no
+    this path: each records a recognition. A format set on a model after
+    Pitloom read it is the caller's too: `AiModelFormatInfo.mark_recognised`
+    keeps the format as the reader left it (`read_format`), so a finer
+    format the reader told itself is not taken for one. *Replaced*: the line with no
     claim.
 15. **A name-decided format whose deciding name is not its source's
     names it in `Note`** (`named m.onnx in the distribution`): a Git URL

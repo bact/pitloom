@@ -105,6 +105,10 @@ giving it two names keep the project's name, with a `fragment-conflict`
 `WARNING:` (`name differs`, as above) per other name, whatever their order. `loom merge` has no project document, so there the
 earlier fragment's name is kept.
 
+A `loom enrich` fragment names a base model of its model by a package of its
+own; the merge joins it to the one the SBOM already links that model to, if
+exactly one is it ([Enrichment fragments](ai-model-formats-base-models.md#enrichment-fragments)).
+
 A fragment element whose `spdxId` an element of another type
 already holds is not unified with it: both are kept, and the fragment's
 element gets a new id in the merged document's namespace, with

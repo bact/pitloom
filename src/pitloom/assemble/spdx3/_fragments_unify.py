@@ -42,6 +42,7 @@ from pitloom.assemble.spdx3._fragments_props import (
     _merge_properties,
     _signature,
 )
+from pitloom.assemble.spdx3._fragments_refs import lineage_of_others
 from pitloom.assemble.spdx3._run_record_merge import RunReach, element_hashes
 from pitloom.export.hashes import sha256_of
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
@@ -180,6 +181,9 @@ class _MergeIndex:
         self.namespace = namespace
         self.by_hash: dict[tuple[str, str], spdx3.Element] = {}
         self.sources: dict[str, set[str]] = {}
+        #: The lineage the fragments state of models they do not hold, as
+        #: loaded (:mod:`pitloom.assemble.spdx3._fragments_base_stubs`).
+        self.lineage: list[spdx3.Relationship] = []
         self.note_source("", exporter.object_set.objects)
         self.structural: dict[type, list[spdx3.SHACLObject]] = {}
         #: The base's models; :meth:`ModelNames.finish` settles their names.
@@ -232,7 +236,9 @@ class _MergeIndex:
 
     def note_source(self, source: str, objects: Iterable[spdx3.SHACLObject]) -> None:
         """Record that *source* (the base document, ``""``, or a fragment
-        path) holds an id in each of *objects*' namespaces."""
+        path) holds an id in each of *objects*' namespaces, and what lineage
+        it states of another document's models."""
+        self.lineage += lineage_of_others(objects)
         for obj in objects:
             spdx_id = getattr(obj, "spdxId", None)
             if spdx_id:

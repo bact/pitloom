@@ -180,8 +180,8 @@ def test_the_library_restates_it_too(tmp_path: Path) -> None:
 
 
 def test_a_base_model_no_link_names_is_restated_alike(tmp_path: Path) -> None:
-    """The fragment's copy of the package of a base model known by its name
-    alone has the comment the base document's has."""
+    """The fragment's package of a base model known by its name alone says
+    what the base document's does, under an id of the fragment's."""
     _model(tmp_path, None, None)
     model = AiModelMetadata(name="m", base_models=["My Base 7B"])
     result = ReadmeEnricher().enrich(model, model_dir=tmp_path)
@@ -193,5 +193,7 @@ def test_a_base_model_no_link_names_is_restated_alike(tmp_path: Path) -> None:
         (stub,) = [
             e for e in json.loads(text)["@graph"] if e.get("name") == "My Base 7B"
         ]
-        stubs.append((stub["spdxId"], stub["comment"], stub.get("externalRef")))
-    assert stubs[0] == stubs[1]
+        stubs.append(
+            (stub.pop("spdxId").split("#")[0], stub["comment"], stub.get("externalRef"))
+        )
+    assert stubs[0][1:] == stubs[1][1:] and stubs[0][0] != stubs[1][0]

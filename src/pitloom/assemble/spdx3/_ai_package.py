@@ -32,10 +32,11 @@ from pitloom.assemble.spdx3.creation_info import to_spdx3_datetime
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.core.base_model_display import BaseIdentity
 from pitloom.core.canonical_json import canonical_json
+from pitloom.core.claim import ClaimText
 from pitloom.core.creation import iso_datetime_or_none
 from pitloom.core.file_hash import HexDigests
-from pitloom.core.model_format_entry import format_entries
-from pitloom.core.model_keys import INPUT_KEY, OUTPUT_KEY
+from pitloom.core.model_format_entry import format_entries, format_restated
+from pitloom.core.model_keys import INPUT_KEY, MODEL_FORMAT_KEY, OUTPUT_KEY
 from pitloom.core.model_name_cap import (
     MODEL_NAME_CAP,
     cap_model_name,
@@ -348,9 +349,13 @@ def package_provenance(ai_model: AiModelMetadata) -> dict[str, str]:
     name shown (:meth:`~pitloom.core.ai_metadata.AiModelMetadata.
     resolve_name`) and the claim of how Pitloom recognised its file's format
     (:func:`~pitloom.core.model_format_entry.format_entries`), unless a
-    reader recorded its own claim of the format. The one provenance every
+    reader recorded its own claim of the format and the format still is that
+    one (a library caller's own words stand). The one provenance every
     surface writes for the package."""
     provenance = ai_model.resolve_name()[1]
+    recorded = provenance.get(MODEL_FORMAT_KEY)
+    if isinstance(recorded, ClaimText) and format_restated(ai_model.format_info):
+        del provenance[MODEL_FORMAT_KEY]
     for key, entry in format_entries(ai_model.format_info).items():
         provenance.setdefault(key, entry)
     return provenance

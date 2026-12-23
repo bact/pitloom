@@ -20,18 +20,22 @@ and a fragment) and :mod:`tests.core.test_dataset_roles`.
 
 from __future__ import annotations
 
+import dataclasses
 from pathlib import Path
 
 import pytest
 
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_model_caller import mark_read, settle_caller_bases
 from pitloom.core.base_models import (
     CARD_NO_BASE_DRAWN_NOTE,
     CARD_NO_BASE_RELATION_NOTE,
     CARD_STATES_NO_BASE_NOTE,
     CARD_UNAPPLIED_RELATION_NOTE,
 )
+from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.model_name_cap import cap_model_name
 from pitloom.enrich.readme import ReadmeEnricher
 from tests.core._dataset_roles_support import (
     CARD_FT,
@@ -202,3 +206,47 @@ def test_a_library_caller_s_one_relation_stands(
     stated = str(model.provenance["base_model_relation"])
     assert stated.endswith(f" | Note: {CARD_UNAPPLIED_RELATION_NOTE}")
     assert _role(model) == role
+
+
+@pytest.mark.parametrize(
+    ("word", "stated", "change"),
+    [
+        (" FineTune", "finetune", " | Change: form"),
+        ("x" * 2000, cap_model_name("x" * 2000), " | Change: cut"),
+        ("distill", "distill", ""),
+    ],
+    ids=["another-case", "cut", "as-written"],
+)
+def test_a_changed_word_says_how(
+    tmp_path: Path, word: str, stated: str, change: str
+) -> None:
+    model = AiModelMetadata(name="m")
+    _enrich(tmp_path, f'base_model: o/b\nbase_model_relation: "{word}"\n', model)
+    assert model.base_model_relations_at == {0: (stated,)}
+    claim = str(model.provenance["base_model_relation"])
+    assert claim == _CLAIM + change
+
+
+def test_the_caller_s_word_in_another_case_is_the_card_s(tmp_path: Path) -> None:
+    model = AiModelMetadata(name="m", base_models=["o/b"])
+    model.base_model_relations_at = {0: ("FineTune",)}
+    _, held = _enrich(tmp_path, "base_model: o/b\n" + _FT, model)
+    assert model.base_model_relations_at == {0: ("FineTune",)} and not held
+
+
+def test_a_caller_after_the_card_differs_from_both(tmp_path: Path) -> None:
+    """What the run leaves is marked as read, so a later list is a
+    caller's: one record, each candidate once, and the claim of the
+    relation of the card's dropped base model gone."""
+    file_claim = dataclasses.replace(OTHER_KIND, field="base_model")
+    model = AiModelMetadata(name="m", base_models=["o/file"])
+    model.provenance["base_model"] = claims_entry(file_claim)
+    mark_read(model)
+    _enrich(tmp_path, "base_model: o/card\n" + _FT, model)
+    assert model.base_model_conflicts
+    model.base_models = ["o/mine", "o/file"]
+    settle_caller_bases(model)
+    assert len(model.base_model_conflicts) == 1
+    values = [c["value"] for c in conflict_candidates(model.base_model_conflicts)]
+    assert values == ["o/mine", "o/file", "o/card"]
+    assert "base_model_relation" not in model.provenance

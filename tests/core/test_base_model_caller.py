@@ -15,6 +15,7 @@ See also: :mod:`tests.assemble.test_caller_stated_facts` (the SBOM) and
 from __future__ import annotations
 
 import copy
+import dataclasses
 import logging
 from typing import Any
 
@@ -27,9 +28,15 @@ from pitloom.core.base_model_caller import (
     settle_caller_bases,
     with_caller_bases,
 )
+from pitloom.core.base_model_conflict import base_candidate
 from pitloom.core.base_model_display import BaseDetail
+from pitloom.core.base_models import CARD_NO_BASE_DRAWN_NOTE
 from pitloom.core.claim.entry import entry_claims
-from pitloom.core.field_conflict import conflict_candidates
+from pitloom.core.field_conflict import (
+    ConflictCandidate,
+    UntypedConflict,
+    conflict_candidates,
+)
 from pitloom.core.legacy_entry import claims_entry
 
 _CONFLICT = "model-field-conflict/card-base-models"
@@ -245,3 +252,112 @@ def test_a_source_with_no_claim_of_each_gives_no_conflict() -> None:
     model.base_models = ["org/b"]
     settle_caller_bases(model)
     assert not model.base_model_conflicts and _stated(model) == [_CALLER]
+
+
+_FT = "base_model_relation"
+
+
+def _relation(kind: Any, location: str, note: str | None = None) -> cm.Claim:
+    source = cm.SourceRef(label="s", kind=kind, location=location)
+    return cm.Claim(
+        field=_FT, source=source, asserter=cm.ORIGINATOR, basis=cm.DECLARED, note=note
+    )
+
+
+_CONVERTED = _relation(cm.KIND_ARTIFACT_CONTENT, "k")
+_CARD = _relation(cm.KIND_CARD, "#/r")
+_UNAPPLIED = _relation(cm.KIND_CARD, "#/r", CARD_NO_BASE_DRAWN_NOTE)
+_TAGGED = _relation(cm.KIND_REGISTRY, "#/tags/0")
+
+
+@pytest.mark.parametrize(
+    ("kept", "claims"),
+    [
+        (["org/a", "org/z"], [_CONVERTED]),
+        (["org/b", "org/z"], [_CARD]),
+        (["org/c", "org/z"], [_TAGGED]),
+        (["org/z"], []),
+        (["org/a", "org/b", "org/c", "org/z"], [_CONVERTED, _CARD, _TAGGED]),
+    ],
+    ids=["file-s", "card-s", "tag-s", "none", "all"],
+)
+def test_the_claim_of_a_dropped_base_s_relation_goes_with_it(
+    kept: list[str], claims: list[cm.Claim]
+) -> None:
+    model = _read("org/a", "org/b", "org/c")
+    model.base_model_relations_at[1] = ("distill",)
+    model.base_model_relations = {"org/c": "merge"}
+    model.provenance[_FT] = claims_entry(_CONVERTED, _CARD, _TAGGED)
+    mark_read(model)
+    model.base_models = kept
+    settle_caller_bases(model)
+    entry = model.provenance.get(_FT)
+    held = entry_claims(entry) if isinstance(entry, cm.ClaimText) else ()
+    assert [c.source for c in held or ()] == [c.source for c in claims]
+
+
+def test_a_relation_claim_that_is_of_no_base_or_the_caller_s_stays() -> None:
+    model = _read("org/a")
+    model.provenance[_FT] = claims_entry(_CONVERTED, _UNAPPLIED)
+    model.base_models = ["org/z"]
+    settle_caller_bases(model)
+    assert model.provenance[_FT] == claims_entry(_UNAPPLIED)
+    model.base_models, model.provenance[_FT] = ["org/y"], "my own words"
+    settle_caller_bases(model)
+    assert model.provenance[_FT] == "my own words"
+
+
+def test_a_caller_after_a_recorded_conflict_repeats_no_candidate() -> None:
+    """One candidate per value and source, whatever its Note, with the
+    record already there; its Note is kept."""
+    model = _read("org/a", "org/b")
+    noted = [
+        base_candidate("org/a", dataclasses.replace(_claim("k0"), note="file only")),
+        base_candidate("org/b", _claim("k1")),
+    ]
+    model.base_model_conflicts = (UntypedConflict(tuple(noted)),)
+    model.base_models = ["org/z", "org/b"]
+    settle_caller_bases(model)
+    (record,) = model.base_model_conflicts
+    values = [c["value"] for c in conflict_candidates((record,))]
+    assert values == ["org/z", "org/b", "org/a"]
+    assert conflict_candidates((record,))[2] == noted[0]
+
+
+def test_a_typed_conflict_stays_beside_the_caller_s() -> None:
+    model = _read("org/a")
+    typed = cm.ConflictRecord(field="base_model", candidates=(), rules=())
+    model.base_model_conflicts = (typed,)
+    model.base_models = ["org/z"]
+    settle_caller_bases(model)
+    assert model.base_model_conflicts[0] is typed
+    assert len(model.base_model_conflicts) == 2
+
+
+def test_a_source_that_is_no_claim_keys_as_it_is() -> None:
+    """A held candidate of another writer is kept, never joined."""
+    model = _read("org/a")
+    foreign: ConflictCandidate = {"value": "org/a", "role": "declared", "source": "x|"}
+    model.base_model_conflicts = (UntypedConflict((foreign,)),)
+    model.base_models = ["org/z"]
+    settle_caller_bases(model)
+    found = conflict_candidates(model.base_model_conflicts)
+    assert [c["value"] for c in found] == ["org/z", "org/a", "org/a"]
+
+
+def test_a_difference_of_a_file_entry_s_detail_is_one() -> None:
+    """The source's detail counts: one name, two releases."""
+    model = _read("org/a")
+    model.base_model_details = {0: BaseDetail(False, version="2")}
+    model.base_models = ["org/a", "org/a"]
+    settle_caller_bases(model)
+    assert model.base_model_conflicts
+
+
+def test_an_entry_no_base_model_is_left_of_goes() -> None:
+    """Placeholders alone: an entry the caller wrote of them is no claim
+    of what stands."""
+    model = AiModelMetadata(name="m", base_models=["N/A"])
+    model.provenance["base_model"] = "mine"
+    settle_caller_bases(model)
+    assert model.base_models is None and "base_model" not in model.provenance

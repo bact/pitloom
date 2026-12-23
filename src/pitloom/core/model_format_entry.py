@@ -62,7 +62,13 @@ from pitloom.core.model_format_recognition import (
 from pitloom.core.model_keys import MODEL_FORMAT_KEY
 from pitloom.core.model_name_entry import renamed_note
 
-__all__ = ["CONTAINER_NOTE", "SUFFIX_NOTE", "format_claim", "format_entries"]
+__all__ = [
+    "CONTAINER_NOTE",
+    "SUFFIX_NOTE",
+    "format_claim",
+    "format_entries",
+    "format_restated",
+]
 
 #: The ``Note`` of a format a name decided, whose bytes open a container.
 CONTAINER_NOTE: Final = "its bytes open a %s"
@@ -89,6 +95,7 @@ class _RecognisedFile(Protocol):
     container: str | None
     model_format: AiModelFormat
     recognition: FormatRecognition | None
+    read_format: AiModelFormat | None
 
 
 def _source(
@@ -132,15 +139,23 @@ def _signature_note(info: _RecognisedFile, found: FormatRecognition) -> str | No
     return _joined(renamed_note(info), SUFFIX_NOTE % suffix if suffix else None)
 
 
+def format_restated(info: _RecognisedFile) -> bool:
+    """Whether a library caller gave *info* another format than the one it
+    had when Pitloom read the file
+    (:attr:`~pitloom.core.ai_metadata.AiModelFormatInfo.read_format`)."""
+    return info.read_format not in (None, info.model_format)
+
+
 def format_claim(info: _RecognisedFile) -> cm.Claim | None:
     """The claim of *info*'s format, by how it was recognised
     (:attr:`~pitloom.core.ai_metadata.AiModelFormatInfo.recognition`);
     a library caller's, when Pitloom recognised none and *info* holds one
-    (every route of Pitloom's own records how it recognised a format);
+    (every route of Pitloom's own records how it recognised a format), or
+    holds another than Pitloom left (:func:`format_restated`);
     ``None`` when *info* holds none, or Pitloom recognised another than it
     holds (a reader that tells a finer format records that claim itself)."""
     found = info.recognition
-    if found is None:
+    if found is None or format_restated(info):
         if info.model_format == AiModelFormat.UNKNOWN:
             return None
         return caller_claim(MODEL_FORMAT_KEY)

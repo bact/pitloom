@@ -15,11 +15,14 @@ See also: :mod:`tests.core.test_base_models` (what a card states) and
 from __future__ import annotations
 
 import logging
+from typing import Any
 
 import pytest
 
+from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_card import (
+    CardRelation,
     card_base_model_relation,
     card_base_models,
     say_unread_card_bases,
@@ -141,17 +144,23 @@ def test_a_card_s_placeholder_is_left_out_and_said_once(
         ("merge", "merge"),
         ("adapter", "adapter"),
         ("distill", "distill"),
-        ("Finetune", "Finetune"),
+        (" FineTune ", ("finetune", {"kinds": ("form",)})),
+        ("Distill", "Distill"),
         ("two\n  words", "two words"),
-        (_LONG, cap_model_name(_LONG)),
+        (_LONG, (cap_model_name(_LONG), {"kinds": ("cut",)})),
     ],
     ids=lambda v: str(v)[:12],
 )
-def test_the_word_a_card_s_relation_states(value: object, expected: str | None) -> None:
-    """Owner ruling R-11: a word the Hub does not define is recorded."""
+def test_the_word_a_card_s_relation_states(value: object, expected: Any) -> None:
+    """Owner ruling R-11: a word the Hub does not define is recorded; the
+    Hub's own in any letter case; a changed one says how."""
     found = card_base_model_relation(value)
-    assert found == expected
-    assert found is None or len(found) <= MAX_MODEL_NAME_CHARS
+    if isinstance(expected, tuple):
+        word, change = expected
+        assert found == CardRelation(word, cm.ChangeSteps(**change))
+    else:
+        assert found == (None if expected is None else CardRelation(expected))
+    assert found is None or len(found.word) <= MAX_MODEL_NAME_CHARS
 
 
 @pytest.mark.parametrize(

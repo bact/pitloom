@@ -23,6 +23,7 @@ pitloom/
 │       │   ├── spdx3/  # SPDX 3 specific (future: spdx23, cyclonedx)
 │       │   │   ├── _agents.py  # The one generic Agent per name (originators, supplier, dataset creators)
 │       │   │   ├── _ai_base_model.py  # Base-model stub and descendantOf lineage
+│       │   │   ├── _ai_base_model_identity.py  # Which base model an ai_AIPackage is, read from what it carries
 │       │   │   ├── _ai_batches.py  # AI models of a project document in two batches: read, then formats with no reader
 │       │   │   ├── _ai_member_files.py  # Member files of an AI model: File elements and contains / hasMetadata edges
 │       │   │   ├── _ai_originators.py  # Model originators and supplier as Agents
@@ -40,6 +41,7 @@ pitloom/
 │       │   │   ├── _document_enrichment.py  # Enrichment fragment of a model
 │       │   │   ├── _document_main_package.py # Creation objects and the main package of a project SBOM
 │       │   │   ├── _document_model.py  # Single-AI-model assembly
+│       │   │   ├── _fragments_base_stubs.py  # An enrichment fragment's base models joined to the merged document's
 │       │   │   ├── _fragments_envelope.py  # SpdxDocument envelope of a merge output
 │       │   │   ├── _fragments_equal.py  # Two JSON texts that say the same, in any spelling
 │       │   │   ├── _fragments_evidence.py # A not_measured provenance entry that a merge made untrue

@@ -22,6 +22,7 @@ from pitloom.core import claim as cm
 from pitloom.core.base_model_card import (
     CARD_BASE_MODEL_POINTER,
     CARD_BASE_MODEL_RELATION_POINTER,
+    CardRelation,
     card_base_model_relation,
     card_base_models,
     say_unread_card_bases,
@@ -37,6 +38,7 @@ from pitloom.core.base_models import (
     CARD_BASE_MODELS_CAP,
     base_models_entry,
     distinct_bases,
+    hub_relation,
 )
 from pitloom.core.field_conflict import (
     ConflictCandidate,
@@ -54,7 +56,7 @@ __all__ = [
     "card_relation",
     "card_relations_at",
     "extract_base_models",
-    "relation_claim",
+    "relation_claims",
     "tag_relation_conflicts",
     "tag_relations",
 ]
@@ -99,6 +101,7 @@ def tag_relations(info_tags: list[str], where: str) -> TagRelations:
         relation, colon, of = tag.removeprefix("base_model:").partition(":")
         if not (tag.startswith("base_model:") and colon):
             continue
+        relation = hub_relation(relation)
         if relation not in BASE_MODEL_RELATIONS:
             continue
         if read == BASE_MODEL_RELATION_TAGS_CAP.limit:
@@ -156,12 +159,12 @@ def card_relations_at(
     relation = card_base_model_relation(card_data.get("base_model_relation"))
     if relation is None or not base_models:
         return {}
-    return dict.fromkeys(range(len(base_models)), (relation,))
+    return dict.fromkeys(range(len(base_models)), (relation.word,))
 
 
 def card_relation(
     card_data: Mapping[str, Any], extra_data: Mapping[str, Any]
-) -> str | None:
+) -> CardRelation | None:
     """The relation the card states of its base models
     (:func:`~pitloom.core.base_model_card.card_base_model_relation`), when it
     states some (*extra_data* holds ``hf.base_model``); else ``None``."""
@@ -170,21 +173,35 @@ def card_relation(
     return card_base_model_relation(card_data.get("base_model_relation"))
 
 
-def relation_claim(
+def relation_claims(
     card_data: Mapping[str, Any],
     extra_data: Mapping[str, Any],
     relation_at: int | None,
+    tags: tuple[RelationTag, ...],
     repo: HubRepo,
-) -> cm.Claim:
-    """The claim of the relation to the base models the model states: the
+) -> list[cm.Claim]:
+    """The claims of the relation to the base models the model states: the
     card's (the originator's, ``declared``) when the card states it of its
-    base models, else the first relation tag's (at *relation_at*): another
-    party's, and ``inferred``, as the Hub may have inferred it."""
-    if card_relation(card_data, extra_data):
-        return card_claim(
-            BASE_MODEL_RELATION_FIELD, CARD_BASE_MODEL_RELATION_POINTER, repo
-        )
-    return _tag_relation_claim(relation_at)
+    base models, then, when its word is none the Hub defines, that of the
+    first of the relation *tags* naming each base model, which is drawn
+    beside it (:func:`~pitloom.core.base_models.base_relations`); of a card
+    that states none, the first tag's alone (at *relation_at*). A tag's is
+    another party's, and ``inferred``, as the Hub may have inferred it."""
+    stated = card_relation(card_data, extra_data)
+    if stated is None:
+        return [_tag_relation_claim(relation_at)]
+    claim = card_claim(
+        BASE_MODEL_RELATION_FIELD, CARD_BASE_MODEL_RELATION_POINTER, repo
+    )
+    claims = [dataclasses.replace(claim, change=stated.change)]
+    if stated.word not in BASE_MODEL_RELATIONS:
+        named = {
+            naming[0].at
+            for base in extra_data["hf.base_model"]
+            if (naming := _naming(tags, base))
+        }
+        claims += [_tag_relation_claim(at) for at in sorted(named)]
+    return claims
 
 
 def _tag_relation_claim(at: int | None) -> cm.Claim:
@@ -209,7 +226,7 @@ def tag_relation_conflicts(
 ) -> tuple[FieldConflict, ...]:
     """The disagreements of the relation *tags* naming one of the
     *base_models* (each in any spelling) with two relations, when the card
-    states none of its own (*card_states_relation* false): one
+    states none the Hub defines (*card_states_relation* false): one
     ``conflict/1`` record per such base model, its tags in tag order, the
     first (whose relation the lineage keeps) first; one ``INFO:`` naming
     the model *where*, how many base models and the first."""

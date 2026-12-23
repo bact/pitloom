@@ -17,9 +17,11 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterator
-from typing import Final
+from typing import Final, NamedTuple
 
+from pitloom.core import claim as cm
 from pitloom.core.base_model_words import StatedBase, say_no_base, settle_bases
+from pitloom.core.base_models import hub_relation
 from pitloom.core.model_name_cap import MODEL_NAME_CAP, cap_model_name
 from pitloom.core.repeated_objects import first_of_each
 from pitloom.core.value_strength import is_real, strength_of
@@ -36,6 +38,7 @@ from pitloom.messages.text import (
 )
 
 __all__ = [
+    "CardRelation",
     "CARD_BASE_MODEL_POINTER",
     "CARD_BASE_MODEL_RELATION_POINTER",
     "card_base_model_relation",
@@ -51,6 +54,15 @@ _CARD_KEY: Final = "base_model"
 CARD_BASE_MODEL_POINTER: Final = "#/base_model"
 #: The JSON Pointer of a card's relation to its base models.
 CARD_BASE_MODEL_RELATION_POINTER: Final = "#/base_model_relation"
+
+
+class CardRelation(NamedTuple):
+    """How a card says its model was derived from its base models: the
+    *word*, and how it differs from the card's (*change*, for its claim;
+    ``None``: as written)."""
+
+    word: str
+    change: cm.ChangeSteps | None = None
 
 
 def _statements(value: object) -> Iterator[StatedBase]:
@@ -122,16 +134,23 @@ def say_unread_card_bases(value: object, card: str) -> None:
         )
 
 
-def card_base_model_relation(value: object) -> str | None:
+def card_base_model_relation(value: object) -> CardRelation | None:
     """A card's ``base_model_relation`` *value*: one of
-    :data:`~pitloom.core.base_models.BASE_MODEL_RELATIONS`, or any other
+    :data:`~pitloom.core.base_models.BASE_MODEL_RELATIONS`, in any letter
+    case (:func:`~pitloom.core.base_models.hub_relation`), or any other
     word, kept as stated (its letter case too) on one line, cut as a model's
     name is (:func:`~pitloom.core.model_name_cap.cap_model_name`); ``None``
     when it states no relation: no text, blank, a placeholder or ``none``
     (said by :func:`say_unread_card_relation`)."""
     if not isinstance(value, str) or not is_real("base-model", value):
         return None
-    return cap_model_name(" ".join(value.split()))
+    text = " ".join(value.split())
+    word = hub_relation(text)
+    if word != text:
+        return CardRelation(word, cm.ChangeSteps(kinds=(cm.CHANGE_FORM,)))
+    if (word := cap_model_name(text)) != text:
+        return CardRelation(word, cm.ChangeSteps(kinds=(cm.CHANGE_CUT,)))
+    return CardRelation(word)
 
 
 def say_unread_card_relation(value: object, card: str) -> None:

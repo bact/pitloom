@@ -227,7 +227,9 @@ RELATIONSHIP_CONFLICT: Final = Message(
     "(such as completeness, startTime or endTime) holds two values. For the "
     "type other, a comment, name, description, summary, extension or list "
     "of external references, identifiers or integrity methods that differs, "
-    "or is stated by one only, is such a property.",
+    "or is stated by one only, is such a property. Or a fragment relates "
+    "a model to a base model that two of the model's own base models are "
+    "(the property to).",
     did="Kept one relationship, the project's own, else the lowest id (a "
     "trailing number compared as a number), with "
     "the other's comment joined to its own (a part already there not again) "

@@ -53,8 +53,10 @@ A card's `base_model` (a local card's or a Hub model's) that names no model
 The `comment` of a base model's `descendantOf` says how the model was
 derived from it: `derivation: <word>` (`finetune`, `adapter`,
 `quantized`, `merge`, `converted`, or any other word a card states, such as
-`distill`, as it spells it; two words comma-separated when two
-sources state them of one base model). No relation stated, no comment.
+`distill`, as it spells it; two words comma-separated, in this order, when
+two sources state them of one base model, by whatever route). The Hub's
+four words are read in any letter case (`Finetune` is `finetune`); a `;`, a
+`,` or a line break in another word is escaped (`\u002c`). No relation stated, no comment.
 SPDX 3.0.1 has no relationship type for any of them. An adapter also gets
 a `LifecycleScopedRelationship` `dependsOn`, scope `runtime`, to its base
 (it cannot run without it); a converted model's base also gets a
@@ -82,7 +84,8 @@ Where the relation comes from:
   a source that names the model itself is no base model and states no
   relation.
 - A Hub tag `base_model:<relation>:<id>` gives the relation of the base
-  model its id names where the card states none (the first 100 tags
+  model its id names where the card states none, or beside a card's word
+  the Hub does not define, each with its claim (the first 100 tags
   read). A tag naming no stated base model is said once, `INFO:`
   ([`model-field-conflict/base-relation-tag`](message-codes-model-fields.md#model-field-conflictbase-relation-tag));
   two naming one base model with two relations keep the first tag's, said
@@ -92,7 +95,9 @@ Where the relation comes from:
   statement and no tag states one of.
 
 The claim of `base_model_relation` says which source stated it: the
-card's or the GGUF file's is `declared`, a tag's `inferred`.
+card's or the GGUF file's is `declared`, a tag's `inferred`; a word in
+another letter case has `Change: form`, one cut for its length `Change:
+cut`.
 
 ## Spellings of one model
 
@@ -184,7 +189,12 @@ records both.
 
 When a card states a relation of a base model the model file names, which
 the base SBOM already links, the fragment holds that `descendantOf` again,
-with the relation in its `comment`, and a copy of the base model's package.
-A merge joins them to the base SBOM's: one relationship, with the relation.
+with the relation in its `comment`, to a package of its own for the base
+model. A merge looks for that base model among the ones the base SBOM links
+the same model to, by the rules above (name, link, `version`,
+`organization`), and joins the two: one relationship, with the relation, and
+the base SBOM's package unchanged. With none, or two, that match, the
+fragment's package and relationship stay (two: one `INFO:`,
+[`relationship-conflict`](message-codes-fragment-merges.md#relationship-conflict)).
 A base model only the card names is drawn in the fragment, with the
 relation.

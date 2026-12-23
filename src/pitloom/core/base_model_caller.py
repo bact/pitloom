@@ -33,14 +33,26 @@ from pitloom.core.base_model_conflict import (
     one_sided,
 )
 from pitloom.core.base_model_display import ReadBases
+from pitloom.core.base_model_key import own_name_key
 from pitloom.core.base_model_words import StatedBase, say_no_base, settle_bases
 from pitloom.core.base_models import (
     BASE_MODEL_FIELD,
+    BASE_MODEL_RELATION_FIELD,
+    CARD_RELATION_UNAPPLIED_NOTES,
+    RELATION_CONVERTED,
     base_models_entry,
+    base_relations,
+    model_bases,
     stated_base_models,
 )
-from pitloom.core.field_conflict import UntypedConflict, with_conflict
+from pitloom.core.claim.entry import entry_claims
+from pitloom.core.field_conflict import (
+    ConflictCandidate,
+    FieldConflict,
+    UntypedConflict,
+)
 from pitloom.core.invocation import caller_claim
+from pitloom.core.legacy_entry import claims_entry
 from pitloom.messages import emit
 from pitloom.messages.model_fields import (
     CALLER_BASES_DIFFER_LINE,
@@ -158,6 +170,33 @@ def _claims(
     return claims or [caller], sources
 
 
+def _candidate_key(candidate: ConflictCandidate) -> tuple[str, str]:
+    """What tells *candidate* apart: its value and its source without the
+    ``Note``, which says how one comparison counted it."""
+    source = candidate["source"]
+    parsed = cm.parse_claim_string(source, field=BASE_MODEL_FIELD)
+    if not parsed.problems:
+        source = cm.claim_string(dataclasses.replace(parsed.claim, note=None))
+    return str(candidate["value"]), source
+
+
+def _joined_conflicts(
+    held: tuple[FieldConflict, ...],
+    callers: list[ConflictCandidate],
+    sources: list[ConflictCandidate],
+) -> tuple[FieldConflict, ...]:
+    """*held*, the conflicts of the base models, as one record with the
+    difference of the *callers* candidates, which stand first, from the
+    *sources*': each candidate once (:func:`_candidate_key`), one held
+    already with the ``Note`` it has there."""
+    listed: dict[tuple[str, str], ConflictCandidate] = {}
+    earlier = [c for h in held if isinstance(h, UntypedConflict) for c in h.candidates]
+    for candidate in [*callers, *earlier, *sources]:
+        listed.setdefault(_candidate_key(candidate), candidate)
+    typed = (h for h in held if not isinstance(h, UntypedConflict))
+    return (*typed, UntypedConflict(tuple(listed.values())))
+
+
 def _record_conflict(
     model: AiModelMetadata, claims: list[cm.Claim], sources: tuple[cm.Claim, ...]
 ) -> None:
@@ -180,16 +219,13 @@ def _record_conflict(
     number, _ = one_sided(both, range(count), range(count, count + len(read.texts)))
     if not number:
         return
-    candidates = [
-        base_candidate(text, claim)
-        for text, claim in zip(held or [""], claims, strict=True)
-    ]
-    for text, claim in zip(read.texts or [""], sources, strict=True):
-        candidate = base_candidate(text, claim)
-        if candidate not in candidates:
-            candidates.append(candidate)
-    model.base_model_conflicts = with_conflict(
-        model.base_model_conflicts, UntypedConflict(tuple(candidates))
+    model.base_model_conflicts = _joined_conflicts(
+        model.base_model_conflicts,
+        [base_candidate(*pair) for pair in zip(held or [""], claims, strict=True)],
+        [
+            base_candidate(*pair)
+            for pair in zip(read.texts or [""], sources, strict=True)
+        ],
     )
     emit(
         log,
@@ -201,6 +237,36 @@ def _record_conflict(
     )
 
 
+def _drop_relation_claims(model: AiModelMetadata) -> None:
+    """Leave out of *model* each claim of a relation that is stated of no
+    base model it still states: a model file's (``converted``) when none
+    has that relation, a card's when none has another, a Hub tag's when no
+    tag names one. A claim recorded of no base model stays."""
+    entry = model.provenance.get(BASE_MODEL_RELATION_FIELD)
+    held = entry_claims(entry) if isinstance(entry, cm.ClaimText) else None
+    if not held:
+        return
+    words = set().union(*model.base_model_relations_at.values())
+    related = base_relations(model, model_bases(model, own_name_key(model)))
+    kept = []
+    for claim in held:
+        kind = None if claim.source is None else claim.source.kind
+        if kind == cm.KIND_CARD:
+            unapplied = claim.note in CARD_RELATION_UNAPPLIED_NOTES
+            stated = unapplied or bool(words - {RELATION_CONVERTED})
+        elif kind == cm.KIND_REGISTRY:
+            stated = any(one.tag is not None for one in related.per_base)
+        else:
+            stated = RELATION_CONVERTED in words
+        if stated:
+            kept.append(claim)
+    if len(kept) == len(held):
+        return
+    del model.provenance[BASE_MODEL_RELATION_FIELD]
+    if kept:
+        model.provenance[BASE_MODEL_RELATION_FIELD] = claims_entry(*kept)
+
+
 def settle_caller_bases(model: AiModelMetadata) -> None:
     """Settle the base models a library caller states of *model*, in place;
     nothing when they are the ones Pitloom read (:func:`mark_read`). A
@@ -208,8 +274,9 @@ def settle_caller_bases(model: AiModelMetadata) -> None:
     states nothing, so the base models the source states stand (``None``:
     it states none); ``none`` beside no base model states that there is
     none. Each base model has its claim (:func:`_claims`), what the reader
-    recorded beside one moves with it, and a difference from the source is
-    recorded (:func:`_record_conflict`)."""
+    recorded beside one moves with it (the claim of a relation stated of a
+    base model left out goes: :func:`_drop_relation_claims`), and a
+    difference from the source is recorded (:func:`_record_conflict`)."""
     if not _is_callers(model):
         return
     texts = stated_base_models(model)
@@ -252,5 +319,7 @@ def settle_caller_bases(model: AiModelMetadata) -> None:
     entry = model.provenance.get(BASE_MODEL_FIELD, "")
     if claims_of_bases(entry, len(model.base_models)) != tuple(claims):
         model.provenance[BASE_MODEL_FIELD] = base_models_entry(claims, cut=False)
+    if read is not None:
+        _drop_relation_claims(model)
     _record_conflict(model, claims, sources)
     mark_read(model)

@@ -9,7 +9,9 @@ in the document, or a stub) and the ``descendantOf`` relationship to it.
 See also: :mod:`pitloom.assemble.spdx3._ai_package` for the package itself,
 :mod:`pitloom.assemble.spdx3._ai_base_model_stated` (the statements, and
 what is said of them),
-:mod:`pitloom.assemble.spdx3._ai_base_model_amend` (a fragment's).
+:mod:`pitloom.assemble.spdx3._ai_base_model_identity` (which base model a
+package is), :mod:`pitloom.assemble.spdx3._ai_base_model_amend` (a
+fragment's).
 """
 
 from __future__ import annotations
@@ -21,6 +23,7 @@ from typing import Final, NamedTuple, cast
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._ai_base_model_identity import name_key, names_base
 from pitloom.assemble.spdx3._ai_base_model_several import (
     say_paths,
     say_shared,
@@ -52,15 +55,9 @@ from pitloom.core.base_model_display import (
     joined_identity,
     same_base,
     statement_hub_id,
-    without_written,
 )
 from pitloom.core.base_model_fold import BaseFold, BaseGroup, lead_index
-from pitloom.core.base_model_key import (
-    base_model_identity,
-    name_keys,
-    package_key,
-    spellings,
-)
+from pitloom.core.base_model_key import name_keys, spellings
 from pitloom.core.base_models import BaseRelations, base_relations, model_bases
 from pitloom.core.model_stub import (
     BASE_MODEL_REF_COMMENT,
@@ -83,28 +80,6 @@ LINEAGE_ID: Final = "Relationship-lineage"
 LINEAGE_ID_WIDTH: Final = 3
 
 
-def name_key(package: spdx3.ai_AIPackage) -> str:
-    """What *package*'s name is compared by
-    (:func:`~pitloom.core.base_model_key.package_key`: a Hub
-    repository id in any letter case is one model, ``Org-A/Llama`` is
-    ``org-a/llama``; any other name is itself)."""
-    return package_key(str(package.name))
-
-
-def _stated_identity(package: spdx3.ai_AIPackage) -> frozenset[str]:
-    """The keys the base model each locator of the stub *package* names
-    is compared by
-    (:func:`~pitloom.core.base_model_key.base_model_identity`):
-    a locator keeps a URL parameter's value that its name leaves out
-    (``?model_key=llama``); none for a package that is no stub."""
-    keys: frozenset[str] = frozenset()
-    for ref in package.externalRef:
-        if isinstance(ref, spdx3.ExternalRef) and ref.comment == BASE_MODEL_REF_COMMENT:
-            for locator in ref.locator:
-                keys |= base_model_identity(str(locator))
-    return keys
-
-
 def _finds(
     obj: spdx3.ai_AIPackage,
     names: frozenset[str],
@@ -114,16 +89,13 @@ def _finds(
     """Whether the package *obj* is the base model of *identity* (whose
     name compares as *names*): a stub this document drew, by the identity
     it stands for (:func:`~pitloom.core.base_model_display.same_base`);
-    any other package by its name, and when the identity holds more than
-    the name (a URL parameter's value the name leaves out), only when its
-    locator names the same model (:func:`_stated_identity`)."""
+    any other package as
+    :func:`~pitloom.assemble.spdx3._ai_base_model_identity.names_base`
+    says."""
     drawn = ctx.base_identities.get(require_spdx_id(obj))
     if drawn is not None:
         return same_base(drawn, identity)
-    if name_key(obj) not in names:
-        return False
-    plain = without_written(identity.keys)
-    return plain == names or bool(_stated_identity(obj) & plain)
+    return names_base(obj, names, identity)
 
 
 class BaseName(NamedTuple):
@@ -395,7 +367,7 @@ class _Drawing:
         if stub is not None:
             self.made.add(stub_id)
             self.created.append((BASE_MODEL, stub))
-        self.created += _add_detail(stub_id, self.ctx, self.ai_model)
+        self.created += add_detail(stub_id, self.ctx, self.ai_model)
         say_spellings(self.ai_model, members, lead)
         if stub_id in self.drawn:
             say_spellings(self.ai_model, [lead], self.drawn[stub_id])
@@ -415,7 +387,7 @@ def _states_url(stated: Stated) -> bool:
     )
 
 
-def _add_detail(
+def add_detail(
     stub_id: str, ctx: _LineageContext, ai_model: AiModelMetadata
 ) -> list[tuple[str, spdx3.Element]]:
     """Put the version and the organisation of the identity the stub

@@ -90,9 +90,9 @@ def build_enrichment_fragment(
     element, conflicting content" and silently drop one, exactly the
     failure this separate namespace avoids. ``ai_package_spdx_id`` is an
     exception: it is a *reference* to an element that already lives in
-    the base document's namespace, so it keeps using the base identity. So
-    does each base model's package whose relationship the fragment restates
-    (:mod:`pitloom.assemble.spdx3._ai_base_model_amend`).
+    the base document's namespace, so it keeps using the base identity. A
+    base model's package has an id of the fragment's, which the merge
+    resolves (:mod:`pitloom.assemble.spdx3._ai_base_model_amend`).
     ``merge_fragments()`` unifies ``Agent``/``Tool`` elements by
     structural equality (same name/type) when spdxIds don't match, so this
     fragment's own freshly-minted "Pitloom" Agent still collapses into the
@@ -101,7 +101,7 @@ def build_enrichment_fragment(
     though the ids themselves differ pre-merge.
     """
     model = with_caller_bases(model)
-    doc_name, base_doc_uuid, ai_package_spdx_id = _ai_model_identity(
+    doc_name, _, ai_package_spdx_id = _ai_model_identity(
         model,
         doc_identity=base_doc_identity,
         entity_spdx_id=entity_spdx_id,
@@ -112,6 +112,8 @@ def build_enrichment_fragment(
         version=model.version or "unknown",
         dependencies=[],
         merkle_root=None,
+        # Two models of one project: each fragment has ids of its own.
+        identity_seed=None if base_doc_identity is None else ai_package_spdx_id,
     )
     _clear_doc_counters(doc_uuid)
 
@@ -148,16 +150,6 @@ def build_enrichment_fragment(
         if dataset_ref.metadata.name in dataset_creation_info
     ]
 
-    def base_context() -> _LineageContext:
-        """The base document's id sequence, once it named the model."""
-        _ai_model_identity(model, doc_identity=base_doc_identity, registry=registry)
-        return _LineageContext(
-            creation_info=spdx_ci,
-            doc_name=doc_name,
-            doc_uuid=base_doc_uuid,
-            exporter=Spdx3JsonExporter(),
-        )
-
     fragment_context = _LineageContext(
         creation_info=spdx_ci,
         doc_name=doc_name,
@@ -168,7 +160,7 @@ def build_enrichment_fragment(
         model,
         enrichment_results,
         ai_package_spdx_id,
-        (fragment_context, base_context),
+        fragment_context,
         escapes,
     )
     if new_datasets:

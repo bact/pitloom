@@ -401,7 +401,7 @@ def read_directory_candidate(
         info.source_label, info.source_listed, info.file_name = label, listed_as, label
     info.file_path_relative = candidate.distribution_path
     info.physical_path = candidate.physical_path
-    info.recognition = candidate.recognition
+    info.mark_recognised(candidate.recognition)
     meta = AiModelMetadata(format_info=info)
     meta.source_outcome.append(
         no_reader_outcome(

@@ -283,10 +283,14 @@ Owner rulings on one page, [open-rulings.md](open-rulings.md): R-11 ([lineage
 and datasets](open-rulings/lineage-and-datasets.md)).
 
 Built (#000, R-11): a card `base_model_relation` value outside the four Hub
-words is recorded as spelt, letter case too (section 1, "another word"):
+words (read in any letter case, `hub_relation`; a changed case has `Change:
+form` on the claim) is recorded as spelt (section 1, "another word"):
 `derivation: distill`, with its claim and no implied dataset role. It is
 attacker text: white space collapsed to one line, cut as a model's name is
-(`cap_model_name`, said), its `;` escaped in the comment. A blank word is
+(`cap_model_name`, said, `Change: cut` on the claim), its `;` and `,` escaped
+in the comment. Beside a Hub tag of the same base model it does not hide the
+tag's word: both are in the comment, each with its claim, and the tag's gives
+the dataset role. A blank word is
 absent. A placeholder (`unknown`, `n/a`) or `none` states no relation, one
 `INFO:` (`model-field-invalid/base-placeholder`): the owner's default for a
 placeholder base model, applied to the word. A Hub tag is read as a relation

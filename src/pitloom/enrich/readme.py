@@ -423,9 +423,10 @@ class ReadmeEnricher:
         datasets_value = frontmatter.get("datasets")
         relation_value = frontmatter.get("base_model_relation")
         say_unread_card_relation(relation_value, str(card_path))
+        relation = card_base_model_relation(relation_value)
         read = {
             "base_model": base_model_texts(frontmatter.get("base_model"), card_path),
-            "base_model_relation": card_base_model_relation(relation_value),
+            "base_model_relation": None if relation is None else relation.word,
             "license": license_value if isinstance(license_value, str) else None,
             "datasets": (
                 [e for e in each_once(datasets_value) if isinstance(e, str)]
@@ -438,6 +439,8 @@ class ReadmeEnricher:
             warn_lone_surrogates(log, file=card_path)
         license_value, datasets_value = read["license"], read["datasets"]
         base_value = read["base_model"]
+        if relation is not None:
+            relation = relation._replace(word=read["base_model_relation"])
 
         source = provenance_segment(
             provenance_source(card_path.name), "Method", "yaml_frontmatter"
@@ -462,9 +465,7 @@ class ReadmeEnricher:
             model.license = license_value.strip()
             model.provenance["license"] = source
 
-        bases = add_card_base_models(
-            model, base_value, card_path, read["base_model_relation"]
-        )
+        bases = add_card_base_models(model, base_value, card_path, relation)
         changed += bases.fields
         filled: list[str] = []
         if isinstance(datasets_value, list):

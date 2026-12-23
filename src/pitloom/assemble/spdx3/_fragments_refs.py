@@ -19,6 +19,7 @@ what this finds; it re-exports the helpers here).
 from __future__ import annotations
 
 import inspect
+from collections.abc import Iterable
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -46,6 +47,22 @@ def _endpoint_id(value: str | spdx3.Element | None) -> str | None:
     if value is None or isinstance(value, str):
         return value
     return str(value.spdxId) if value.spdxId else None
+
+
+def lineage_of_others(
+    objects: Iterable[spdx3.SHACLObject],
+) -> list[spdx3.Relationship]:
+    """The ``descendantOf`` relationships among *objects*, one document's,
+    from an element that is none of them: what an enrichment fragment states
+    of a model another document describes."""
+    held = {getattr(obj, "spdxId", None) for obj in objects}
+    return [
+        obj
+        for obj in objects
+        if isinstance(obj, spdx3.Relationship)
+        and obj.relationshipType == spdx3.RelationshipType.descendantOf
+        and _endpoint_id(obj.from_) not in held
+    ]
 
 
 def _find_dangling_references(

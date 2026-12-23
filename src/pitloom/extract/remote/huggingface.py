@@ -82,6 +82,7 @@ from pitloom.core.ai_metadata import (
     AiModelUsage,
 )
 from pitloom.core.base_model_caller import mark_read
+from pitloom.core.base_models import BASE_MODEL_RELATIONS
 from pitloom.core.dataset_roles import imply_dataset_roles
 from pitloom.core.fetch_policy import RemoteFetchPolicy
 from pitloom.core.internal_error import reraise_internal
@@ -292,7 +293,11 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
         base_model_relation_conflicts=tag_relation_conflicts(
             tag_data.relation_tags,
             base_models,
-            bool(card_relations_at(hf_data, base_models)),
+            any(
+                word in BASE_MODEL_RELATIONS
+                for words in card_relations_at(hf_data, base_models).values()
+                for word in words
+            ),
             hf_url,
         ),
         type_of_model=type_of_model,

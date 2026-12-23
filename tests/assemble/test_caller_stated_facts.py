@@ -33,12 +33,16 @@ from pitloom.core.ai_metadata import (
     AiModelFormatInfo,
     AiModelMetadata,
 )
+from pitloom.core.base_model_caller import with_caller_bases
 from pitloom.core.document import DocumentModel
+from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.project import ProjectMetadata
 from pitloom.enrich.readme import ReadmeEnricher
 from pitloom.extract.ai_model.reader import read_ai_model
+from pitloom.extract.scanner_wheel import scan_wheel_for_ai_models
 from tests._author_routes import CREATED
 from tests._model_fixtures import fixture_path, has_reader_library
+from tests._wheel_models import write_model_wheel
 from tests.assemble.test_enrich_base_relation import _model
 
 pytestmark = pytest.mark.platform  # files read, the caller's path written
@@ -140,3 +144,30 @@ def test_a_format_pitloom_recognised_is_no_caller_s(fmt: AiModelFormat) -> None:
     told = read_ai_model(path, model_format=fmt)
     (entry,) = _fact(build_model(told, CREATED).to_json(), "model_format")
     assert _CALLER in entry
+
+
+def test_a_format_set_after_reading_is_the_caller_s() -> None:
+    model = read_ai_model(fixture_path(AiModelFormat.SAFETENSORS))
+    model.format_info.model_format = AiModelFormat.ONNX
+    (entry,) = _fact(build_model(model, CREATED).to_json(), "model_format")
+    assert _CALLER in entry and "sbom-tool" not in entry
+
+
+def test_base_models_set_on_a_scanned_model_differ_from_the_scan_s(
+    tmp_path: Path,
+) -> None:
+    """The scan marks what it read once its claims name the file as listed
+    in its wheel, so the difference cites those."""
+    held = _model(tmp_path, "org/a", None).read_bytes()
+    wheel = write_model_wheel(tmp_path, {"demo/m.gguf": held})
+    # pylint: disable-next=unbalanced-tuple-unpacking
+    (model,) = scan_wheel_for_ai_models(
+        wheel, scan_usage=False, usage_hint=lambda: False, max_bytes=10**9, trust=True
+    )
+    assert with_caller_bases(model) is model
+    stated = model.provenance["base_model"]
+    assert "demo/m.gguf" in stated
+    model.base_models = ["org/z"]
+    (conflict,) = with_caller_bases(model).base_model_conflicts
+    sources = [c["source"] for c in conflict_candidates((conflict,))]
+    assert sources[1:] == [stated]

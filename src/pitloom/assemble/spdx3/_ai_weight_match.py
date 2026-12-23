@@ -32,8 +32,6 @@ both fields) and :mod:`pitloom.assemble.spdx3._ai_base_model`.
 
 from __future__ import annotations
 
-from collections.abc import Callable
-
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._ai_base_model import (
@@ -136,7 +134,7 @@ def fragment_lineage(
     model: AiModelMetadata,
     enrichment_results: list[EnrichmentResult],
     ai_package_spdx_id: str,
-    contexts: tuple[_LineageContext, Callable[[], _LineageContext]],
+    ctx: _LineageContext,
     escapes: StatementEscapes,
 ) -> list[tuple[str, spdx3.Element]]:
     """What an enrichment run adds to *model*'s lineage, in a fragment:
@@ -147,12 +145,10 @@ def fragment_lineage(
     drew, :mod:`pitloom.enrich._readme_base_models`), with the lines those
     statements call for, each relationship to a base model the base
     document drew whose relation the run learned, restated
-    (:func:`~pitloom.assemble.spdx3._ai_base_model_amend.restated_lineage`,
-    *contexts* as there: the fragment's and the base document's),
+    (:func:`~pitloom.assemble.spdx3._ai_base_model_amend.restated_lineage`),
     and the models a Model Provenance Kit run found
     its weights to match; from the package *ai_package_spdx_id* of the base
     document, named as *model* is."""
-    ctx = contexts[0]
     own_key = own_name_key(model)
     held = next(
         (r.held_bases for r in enrichment_results if r.held_bases is not None), None
@@ -165,7 +161,7 @@ def fragment_lineage(
         )
     )
     learned = next((r.related_held for r in enrichment_results if r.related_held), {})
-    related += restated_lineage(ai_package_spdx_id, model, held, learned, contexts)
+    related += restated_lineage(ai_package_spdx_id, model, held, learned, ctx)
     related += add_weight_matches(
         ai_package_spdx_id, own_key, model, ctx, escapes=escapes
     )

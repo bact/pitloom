@@ -69,6 +69,7 @@ __all__ = [
     "base_models_entry",
     "base_relations",
     "distinct_bases",
+    "hub_relation",
     "model_bases",
     "stated_base_models",
     "stated_bases",
@@ -100,6 +101,9 @@ RELATION_CONVERTED: Final = "converted"
 BASE_MODEL_RELATIONS: Final = frozenset(
     {RELATION_FINETUNE, RELATION_QUANTIZED, RELATION_MERGE, RELATION_ADAPTER}
 )
+
+#: Every relation Pitloom knows: the Hub's, and ``converted``.
+_KNOWN_RELATIONS: Final = BASE_MODEL_RELATIONS | {RELATION_CONVERTED}
 
 #: The list field an enrichment record names a base model it adds by,
 #: ``base_models:<text>`` (:class:`~pitloom.enrich.base.EnrichedField`).
@@ -145,6 +149,15 @@ CARD_RELATION_UNAPPLIED_NOTES: Final = frozenset(
         CARD_STATES_NO_BASE_NOTE,
     }
 )
+
+
+def hub_relation(word: str) -> str:
+    """The Hub's relation word *word* spells (:data:`BASE_MODEL_RELATIONS`,
+    in any letter case and with any white space around it), else *word* as
+    it is: how every route reads a relation before the word counts as one
+    Pitloom does not know."""
+    known = word.strip().lower()
+    return known if known in BASE_MODEL_RELATIONS else word
 
 
 def distinct_bases(
@@ -260,8 +273,9 @@ def model_bases(model: AiModelMetadata, own_key: str) -> ModelBases:
 class BaseRelations(NamedTuple):
     """How a model was derived from one base model it draws: the
     *relations* stated of it (none: ``()``), and the id of the Hub relation
-    tag that states them (*tag*; ``None``: a source states them of the
-    base it names, or a library caller of every base)."""
+    tag that states the one the Hub defines (*tag*; ``None``: a source
+    states them of the base it names, or a library caller of every
+    base)."""
 
     relations: tuple[str, ...]
     tag: str | None = None
@@ -279,16 +293,21 @@ class ModelRelations(NamedTuple):
 def stated_relations(model: AiModelMetadata, bases: ModelBases) -> list[set[str]]:
     """What the statements naming each base model of *bases* state of it
     (:attr:`~pitloom.core.ai_metadata.AiModelMetadata.base_model_relations_at`),
-    a statement naming several of each of them."""
+    a statement naming several of each of them; one of the Hub's words in
+    its own spelling (:func:`hub_relation`)."""
     groups = bases.fold.groups
     stated: list[set[str]] = [set() for _ in groups]
     at = model.base_model_relations_at
+
+    def words(member: int) -> Iterable[str]:
+        return map(hub_relation, at.get(bases.stated[member][0], ()))
+
     for position, group in enumerate(groups):
         for member in group.members:
-            stated[position].update(at.get(bases.stated[member][0], ()))
+            stated[position].update(words(member))
     for member, positions in bases.fold.shared:
         for position in positions:
-            stated[position].update(at.get(bases.stated[member][0], ()))
+            stated[position].update(words(member))
     return stated
 
 
@@ -298,7 +317,8 @@ def base_relations(model: AiModelMetadata, bases: ModelBases) -> ModelRelations:
     naming it state (a card's relation of each base the card names, or of
     the file's when it names none; ``converted`` of a GGUF file's source;
     :func:`stated_relations`);
-    when they state none, the first relation tag's whose id names it
+    when they state none, or only words the Hub does not define, also the
+    first relation tag's whose id names it
     (:attr:`~pitloom.core.ai_metadata.AiModelMetadata.base_model_relations`,
     each tag's identity computed once; none names it: none); when the
     model states no such tags (``None``), its one relation of every base
@@ -308,24 +328,23 @@ def base_relations(model: AiModelMetadata, bases: ModelBases) -> ModelRelations:
     stated = stated_relations(model, bases)
     tags = model.base_model_relations
     one = model.base_model_relation or model.extra_data.get("hf.base_model_relation")
-    keyed = [(base_model_identity(of), of, rel) for of, rel in (tags or {}).items()]
+    keyed = [
+        (base_model_identity(of), of, hub_relation(rel))
+        for of, rel in (tags or {}).items()
+    ]
     found: list[BaseRelations] = []
     for position, group in enumerate(groups):
-        if stated[position]:
-            found.append(BaseRelations(tuple(sorted(stated[position]))))
-        elif tags is None:
-            found.append(BaseRelations((str(one),) if one else ()))
+        words = sorted(stated[position])
+        if tags is None and not words:
+            found.append(BaseRelations((hub_relation(str(one)),) if one else ()))
+            continue
+        tag = None
+        if not _KNOWN_RELATIONS.intersection(words):
+            tag = next((t for t in keyed if t[0] & group.identity.keys), None)
+        if tag is None:
+            found.append(BaseRelations(tuple(words)))
         else:
-            found.append(
-                next(
-                    (
-                        BaseRelations((rel,), of)
-                        for keys, of, rel in keyed
-                        if keys & group.identity.keys
-                    ),
-                    BaseRelations(()),
-                )
-            )
+            found.append(BaseRelations(tuple(sorted({*words, tag[2]})), tag[1]))
     unmatched = [
         of
         for keys, of, _ in keyed

@@ -5,16 +5,16 @@
 """How an enrichment fragment amends the relationships to the base models
 its base document drew: it restates each one an enrichment run learned a
 relation of (a model card's ``base_model_relation``), with only that
-relation, and the merge folds it into the base document's
-(:mod:`pitloom.assemble.spdx3._fragments_relationships`).
+relation.
 
-A relationship is one with another only when both name the same ends, so
-the base model's package is found by the id the base document gives it: its
-base models are drawn again, as they were before the run, in that
-document's id sequence. The fragment holds a copy of that package, equal to
-the base document's, which the merge folds away: a base document that does
-not hold it (another project, a base model that is itself a model of the
-project) then gains the package, never a reference to nothing.
+The fragment does not hold the base document, so it never says which of its
+packages a base model is: it draws a stub of its own, under an id of its
+own, with all that identifies the base model (its name, locator, version and
+organisation, as the model stated them before the run). The merge joins the
+stub to the base model of that identity the same model has in the base
+document, and the relationship then to the base document's
+(:mod:`pitloom.assemble.spdx3._fragments_base_stubs`). In a document that
+has none, stub and relationship stay: what they state is true there too.
 
 See also: :mod:`pitloom.assemble.spdx3._ai_base_model` (the drawing) and
 :mod:`pitloom.assemble.spdx3._document_enrichment` (the fragment).
@@ -23,20 +23,22 @@ See also: :mod:`pitloom.assemble.spdx3._ai_base_model` (the drawing) and
 from __future__ import annotations
 
 import dataclasses
-from collections.abc import Callable, Mapping
-from typing import TYPE_CHECKING, cast
+from collections.abc import Mapping
+from typing import TYPE_CHECKING
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._ai_base_model import (
+    add_detail,
     base_name,
     find_or_create_base_pkg,
     lineage_edges,
 )
-from pitloom.assemble.spdx3._ai_base_model_stated import stated_of
+from pitloom.assemble.spdx3._ai_base_model_stated import Stated, stated_of
 from pitloom.assemble.spdx3._ai_package import _LineageContext
 from pitloom.assemble.spdx3._display_text import BASE_MODEL
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_model_fold import BaseGroup
 from pitloom.core.base_model_key import own_name_key
 from pitloom.core.base_models import (
     ModelBases,
@@ -45,6 +47,7 @@ from pitloom.core.base_models import (
     stated_base_models,
     stated_relations,
 )
+from pitloom.export.spdx3_json import require_spdx_id
 
 __all__ = ["restated_lineage"]
 
@@ -109,40 +112,24 @@ def _learned(
     ]
 
 
-def _base_ids(
-    base: AiModelMetadata, drawn: ModelBases, ctx: _LineageContext
-) -> list[str]:
-    """The id of the package of each base model of *drawn* (*base*'s), each
-    drawn again in *ctx*, a context of the base document's id sequence, in
-    the base document's order. Nothing is said: the base document said it."""
-    # Each statement from the last on would be said.
-    stated = {one.at: one for one in stated_of(base, len(base.base_models or ()))}
-    bases = [stated[index] for index, _ in drawn.stated]
-    ids: list[str] = []
-    for group in drawn.fold.groups:
-        located = None if group.located is None else bases[group.located]
-        named = base_name(bases[group.lead], located)
-        found = find_or_create_base_pkg(
-            named, ctx, base, group.identity, frozenset(ids)
-        )
-        ids.append(found[0])
-    return ids
-
-
-def _copy_of(stub_id: str, base_ctx: _LineageContext, ctx: _LineageContext) -> Element:
-    """A copy, in the fragment of *ctx*, of the package *stub_id* that
-    *base_ctx* drew, equal to it but for its creation."""
-    stub = cast(spdx3.ai_AIPackage, base_ctx.exporter.object_set.find_by_id(stub_id))
-    copy = spdx3.ai_AIPackage(
-        spdxId=stub_id,
-        name=stub.name,
-        creationInfo=ctx.creation_info,
-        externalRef=list(stub.externalRef),
+def _draw_stub(
+    base: AiModelMetadata, bases: list[Stated], group: BaseGroup, ctx: _LineageContext
+) -> tuple[str, list[Element]]:
+    """Draw in the fragment of *ctx* a stub of the base model that the
+    statements of *group* (indices into *bases*, those of *base*) name, by
+    its lead and at its locator: never one the fragment holds already (a
+    base model the run added is another); return its id and what was created,
+    labelled."""
+    held = frozenset(
+        require_spdx_id(obj)
+        for obj in ctx.exporter.object_set.objects
+        if isinstance(obj, spdx3.ai_AIPackage)
     )
-    if stub.comment:
-        copy.comment = stub.comment
-    ctx.exporter.add_package(copy)
-    return (BASE_MODEL, copy)
+    located = None if group.located is None else bases[group.located]
+    named = base_name(bases[group.lead], located)
+    stub_id, stub = find_or_create_base_pkg(named, ctx, base, group.identity, held)
+    created: list[Element] = [] if stub is None else [(BASE_MODEL, stub)]
+    return stub_id, created + add_detail(stub_id, ctx, base)
 
 
 def restated_lineage(
@@ -150,33 +137,29 @@ def restated_lineage(
     model: AiModelMetadata,
     held: int | None,
     related: Mapping[int, str],
-    contexts: tuple[_LineageContext, Callable[[], _LineageContext]],
+    ctx: _LineageContext,
 ) -> list[Element]:
     """The relationships from the package *from_id* to each base model the
     base document drew that say what an enrichment run learned of it: a
     ``descendantOf`` with the comment ``derivation: <word>`` (and an
-    adapter's ``dependsOn``), each with an id of the fragment's own, and a
-    copy of the package they name; labelled. *held* is the index of the
-    first base model the run added (``None``: it added none), *related* the
-    relation it stated of earlier ones. *contexts*: the fragment's, and
-    what makes one of the base document's id sequence, called only when
-    there is something to restate."""
-    count = len(stated_base_models(model))
-    first = count if held is None else held
+    adapter's ``dependsOn``), and the stub each names, in the fragment of
+    *ctx*; labelled. *held* is the index of the first base model the run
+    added (``None``: it added none), *related* the relation it stated of
+    earlier ones."""
+    first = len(stated_base_models(model)) if held is None else held
     run = {i: words for i, words in model.base_model_relations_at.items() if i >= first}
     run.update((index, (word,)) for index, word in related.items())
     if not run or not first:
         return []
     base = _before_run(model, first, related)
     drawn = model_bases(base, own_name_key(model))
-    learned = _learned(model, base, drawn, run)
-    if not any(learned):
-        return []
-    ctx = contexts[0]
-    base_ctx = contexts[1]()
+    # Each statement from the last on would be said: the base document said it.
+    stated = {one.at: one for one in stated_of(base, first)}
+    bases = [stated[index] for index, _ in drawn.stated]
     created: list[Element] = []
-    for stub_id, words in zip(_base_ids(base, drawn, base_ctx), learned, strict=True):
+    learned = _learned(model, base, drawn, run)
+    for group, words in zip(drawn.fold.groups, learned, strict=True):
         if words:
-            created.append(_copy_of(stub_id, base_ctx, ctx))
-            created += lineage_edges(from_id, stub_id, words, ctx)
+            stub_id, made = _draw_stub(base, bases, group, ctx)
+            created += made + lineage_edges(from_id, stub_id, words, ctx)
     return created

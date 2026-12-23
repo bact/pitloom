@@ -202,23 +202,45 @@ kept, ruled).
 ## The enrich route (built, #000)
 
 `loom enrich` writes the amended edge (owner ruling R-12), in
-`assemble/spdx3/_ai_base_model_amend.py`: the fragment restates
-`model descendantOf base` (same `from`, type, `to`; an id of its own) with
-the comment `derivation: <word>`, only the words the base document does not
-draw. The `to` is found by drawing the pre-run base models again in the
-base document's id sequence, so it needs no reading of that document. The
+`assemble/spdx3/_ai_base_model_amend.py`: the fragment states
+`model descendantOf base` (the base document's `from`) with the comment
+`derivation: <word>`, only the words the base document does not draw. The
 relation's claim stays in the enrichment record of the model (derivation
 mapping 4: the claim is on the model's field, not on the edge).
 
-The fragment also holds a copy of the base model's package, equal to the
-base document's: the merge folds it by id. Without it, merging a fragment
-into a document that names the package by another id (another project, a
-base model that is itself one of the project's models) would be refused for
-a dangling reference; with it, that document gains one more package and edge.
+The `to` is a stub of the fragment's own, under an id of its own, with all
+that identifies the base model (name, locator, version, organisation). The
+fragment never guesses the id the base document gave it: a project numbers
+the base models of all its models in one sequence, can draw a base model as
+one of its own models, or a registry settles the id, and one model's fragment
+sees none of that. (Built first by redrawing the model's bases from counter
+1: the relation could land on another model's base of the same name, and a
+copied stub fold into a real model. Rejected.)
 
-A merged edge joins comments by part, so a file's `converted` and a card's
-`finetune` read `derivation: converted; derivation: finetune`, where
-`loom model --enrich` writes `derivation: converted, finetune`.
+The merge resolves the stub (`assemble/spdx3/_fragments_base_stubs.py`):
+
+- It looks at each `descendantOf` a fragment states from an element the
+  fragment does not hold, and only at the targets of the *same model's* other
+  `descendantOf` edges in the merged document.
+- A target is the stub's base model by the identity every route compares by
+  (`_ai_base_model_identity.py`): a stub by name, locator, version and
+  organisation (`same_base`), a real model by the rule the base document drew
+  that edge by (`names_base`).
+- Exactly one: the stub goes (with an organisation only it names), every
+  reference names the target, and nothing is written on the target. The two
+  edges are then one statement and fold as above, the base document's kept.
+- None (a base model only the card names, a document that relates the model to
+  others) or several: the stub and its edge stay, a true statement, once.
+  Several say one `INFO:` (`relationship-conflict`, property `to`). None says
+  nothing: it cannot be told from a base model only the card names.
+- Each fragment of one project's models has a document id of its own (the
+  model's package id is in its seed), so two models' fragments share no id.
+
+The parts of a comment that say `derivation:` fold into one
+(`model_derivations.fold_derivations`), each word once in the order
+`derivation_edges` writes: a file's `converted` and a card's `finetune` read
+`derivation: finetune, converted` by `loom model --enrich`, by a merge, and
+by a merge of the two.
 
 ## Before/after SBOM diff against main (a90a028e), fold in every builder
 

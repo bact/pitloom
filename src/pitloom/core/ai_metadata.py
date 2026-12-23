@@ -76,6 +76,9 @@ class AiModelFormatInfo:
     # How the format was recognised, by the scan or the reader's dispatch;
     # None: not by Pitloom (a hand-built model, a Hub model with no file)
     recognition: FormatRecognition | None = None
+    # model_format as Pitloom left it when it read the file
+    # (mark_recognised): another one now is a library caller's. None: not read
+    read_format: AiModelFormat | None = None
 
     # Version of the model file format (e.g. "v2" for Keras v2, "1.0" for NumPy 1.0)
     format_version: str | None = None
@@ -96,6 +99,12 @@ class AiModelFormatInfo:
 
     # Set by pitloom.extract.ai_model.limits.settle_read_text: see shown_path
     logged_path: str | None = None
+
+    def mark_recognised(self, found: FormatRecognition | None) -> None:
+        """Record how Pitloom recognised the file (*found*; ``None``: the
+        caller told the format), and its format as read."""
+        self.recognition = found
+        self.read_format = self.model_format
 
     @property
     def shown_path(self) -> str | None:

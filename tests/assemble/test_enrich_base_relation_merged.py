@@ -174,8 +174,9 @@ def test_a_relation_of_every_base_model_the_file_names(
 def test_a_fragment_of_another_document_names_its_own_package(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The fragment holds a copy of the base model's package, so a base
-    document that does not hold it gets no reference to nothing."""
+    """The fragment holds a package of its own for the base model, saying
+    what the base document's does, so a document that has none gets no
+    reference to nothing."""
     isolate(tmp_path, monkeypatch)
     model = _project(tmp_path / "p", "finetune")
     fragment = tmp_path / "f.json"
@@ -187,7 +188,8 @@ def test_a_fragment_of_another_document_names_its_own_package(
     base = tmp_path / "base.json"
     _loom(monkeypatch, "model", model, "-o", base)
     (drawn,) = (e for e in _graph(base) if e.get("name") == "org/base")
-    ignored = {"creationInfo", "originatedBy"}
+    assert drawn["spdxId"] != stub["spdxId"]
+    ignored = {"creationInfo", "originatedBy", "spdxId"}
     assert {k: v for k, v in stub.items() if k not in ignored} == {
         k: v for k, v in drawn.items() if k not in ignored
     }
