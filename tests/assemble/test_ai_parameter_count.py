@@ -200,8 +200,10 @@ def test_the_note_comes_first_then_the_format_biases_and_provenance(
     model = _model(count, provenance=dict(_PROVENANCE))
     model.usage.known_biases = ["b1", "b2"]
     comment = _package(_single(model, fmt))["comment"]
-    shown = [_PROV if line.startswith(_PROV) else line for line in comment.split("\n")]
-    assert shown == lines
+    # The format the caller states has a line of its own (a claim).
+    prov = _PROV.partition(":")[0]
+    shown = [_PROV if line.startswith(prov) else line for line in comment.split("\n")]
+    assert list(dict.fromkeys(shown)) == lines
 
 
 @pytest.mark.parametrize("fmt", ["annotation", "both"])

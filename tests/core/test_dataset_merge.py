@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import logging
+from itertools import permutations
 from typing import Any
 
 import pytest
@@ -20,6 +21,7 @@ from pitloom.core.dataset_metadata import (
     DatasetReference,
     FurtherLicences,
 )
+from pitloom.logging_config import CODE_ATTR
 from pitloom.messages.datasets import DatasetModel
 
 _MODEL = DatasetModel(file="m.gguf")
@@ -271,6 +273,123 @@ def test_a_licence_is_compared_as_an_expression(
     merged = _one([_ref("trainedOn", license=first), _ref("testedOn", license=second)])
     assert merged.metadata.license == first
     assert bool(caplog.records) is warns
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "kept"),
+    [
+        ("BSD License", "BSD-3-Clause", 1),
+        ("BSD-3-Clause", "BSD License", 0),
+    ],
+    ids=["family-first", "member-first"],
+)
+def test_a_family_gives_way_to_its_licence(
+    first: str, second: str, kept: int, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The licence of the family stands, by its own source, with what goes
+    with it; one ``INFO:``, no conflict."""
+    caplog.set_level(logging.INFO)
+    entries = ["Source: a", "Source: b"]
+    refs = [
+        _ref(role, license=value, provenance={"license": entry})
+        for role, value, entry in zip(
+            ("trainedOn", "testedOn"), (first, second), entries, strict=True
+        )
+    ]
+    metadata = _one([*refs, refs[0]]).metadata
+    assert metadata.license == "BSD-3-Clause"
+    assert metadata.provenance == {
+        "license": f"{entries[kept]} | Narrowed-From: BSD License"
+    }
+    assert [getattr(r, CODE_ATTR) for r in caplog.records] == [
+        "license-ambiguous/family"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [("BSD License", "BSD-3-Clause"), ("BSD-3-Clause", "BSD License")],
+)
+@pytest.mark.parametrize("listing", [0, 1])
+def test_a_family_among_several_licences_is_not_settled(
+    first: str, second: str, listing: int, caplog: pytest.LogCaptureFixture
+) -> None:
+    """No licence a source lists is lost, and none is said to be narrowed."""
+    caplog.set_level(logging.INFO)
+    refs = [_ref("trainedOn", license=first), _ref("testedOn", license=second)]
+    further = FurtherLicences(("MIT",), "the card")
+    refs[listing].metadata.further_licenses = further
+    metadata = _one(refs).metadata
+    assert metadata.license == first
+    assert metadata.further_licenses == (None if listing else further)
+    assert [getattr(r, CODE_ATTR) for r in caplog.records] == ["dataset-conflict"]
+
+
+def test_two_spellings_of_a_family_leave_the_member(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.WARNING)
+    values = ("BSD License", "License :: OSI Approved :: BSD License", "BSD-3-Clause")
+    for order in permutations(values):
+        metadata = _one([_ref("trainedOn", license=v) for v in order]).metadata
+        assert metadata.license == "BSD-3-Clause"
+    assert not caplog.records
+
+
+@pytest.mark.parametrize("dropped", [True, False])
+def test_dropped_further_licences_are_said(
+    dropped: bool, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.WARNING)
+    one = _ref("trainedOn", license="BSD License")
+    several = _ref(
+        "testedOn",
+        license="License :: OSI Approved :: BSD License",
+        further_licenses=FurtherLicences(("MIT",), "dataset card"),
+    )
+    _one([one, several] if dropped else [several, one])
+    assert len(caplog.records) == int(dropped)
+
+
+def test_a_licence_said_to_conflict_is_kept(caplog: pytest.LogCaptureFixture) -> None:
+    """After "kept the first", a third reference changes nothing."""
+    caplog.set_level(logging.INFO)
+    values = ("BSD License", "MIT", "BSD-3-Clause")
+    metadata = _one([_ref("trainedOn", license=v) for v in values]).metadata
+    assert metadata.license == "BSD License"
+    assert [getattr(r, CODE_ATTR) for r in caplog.records] == ["dataset-conflict"]
+
+
+@pytest.mark.parametrize(
+    ("model", "shown"),
+    [(_MODEL, "FILE=m.gguf"), (DatasetModel(name="o/m"), "MODEL='o/m'")],
+    ids=["file", "name"],
+)
+def test_the_family_line_names_the_model(
+    model: DatasetModel, shown: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Said once for each model that references the dataset."""
+    caplog.set_level(logging.INFO)
+    refs = [_ref("trainedOn", license=v) for v in ("BSD License", "BSD-3-Clause")]
+    for one in (DatasetModel(name="another"), model, model):
+        merge_dataset_references(refs, model=one)
+    assert len(caplog.records) == 2
+    assert shown in caplog.records[1].getMessage()
+
+
+def test_a_family_with_no_entry_gives_way_too(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """No entry is made up; a licence outside the family still warns."""
+    caplog.set_level(logging.WARNING)
+    refs = [_ref("trainedOn", license=v) for v in ("BSD License", "BSD-3-Clause")]
+    metadata = _one(refs).metadata
+    assert (metadata.license, metadata.provenance) == ("BSD-3-Clause", {})
+    assert not caplog.records
+    assert _one([refs[0], _ref("testedOn", license="MIT")]).metadata.license == (
+        "BSD License"
+    )
+    assert len(caplog.records) == 1
 
 
 def test_free_text_is_compared_as_written(caplog: pytest.LogCaptureFixture) -> None:

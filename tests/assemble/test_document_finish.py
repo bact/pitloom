@@ -29,9 +29,14 @@ from unittest import mock
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3 import _document_deployed, _document_model, document
+from pitloom.assemble.spdx3 import (
+    _document_deployed,
+    _document_enrichment,
+    _document_model,
+    document,
+)
+from pitloom.assemble.spdx3._document_enrichment import build_enrichment_fragment
 from pitloom.assemble.spdx3._document_finish import finish_built_document
-from pitloom.assemble.spdx3._document_model import build_enrichment_fragment
 from pitloom.assemble.spdx3._fragments_relationships import amend_relationships
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.creation import CreationMetadata, Creator
@@ -173,7 +178,7 @@ def _deployed(_model_unused: AiModelMetadata) -> Spdx3JsonExporter:
     [
         (document, "project"),
         (_document_model, "model"),
-        (_document_model, "enrichment"),
+        (_document_enrichment, "enrichment"),
         (_document_deployed, "env"),
     ],
     ids=["project", "model", "enrichment", "env"],

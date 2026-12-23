@@ -27,6 +27,7 @@ import logging
 import pytest
 from packaging.specifiers import Specifier
 
+from pitloom.assemble.spdx3._dep_declared_pin import DeclaredPin, _declared_pin
 from pitloom.assemble.spdx3._dep_groups import group_dependencies
 from pitloom.assemble.spdx3._deps_pin_checks import (
     is_exact_pin_conflict,
@@ -36,8 +37,6 @@ from pitloom.assemble.spdx3._deps_pin_checks import (
 from pitloom.assemble.spdx3.deps_installed import (
     VERSION_FROM_LOCK,
     VERSION_FROM_PIN,
-    DeclaredPin,
-    _declared_pin,
     _resolve_version,
 )
 from pitloom.assemble.spdx3.deps_originator import _resolve_metadata_url

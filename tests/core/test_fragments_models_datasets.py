@@ -272,10 +272,12 @@ def test_a_scanned_model_merges_with_a_loom_fragment_of_the_same_model(
     assert package["originatedBy"] == [e["spdxId"] for e in agents]
     assert "suppliedBy" not in package
     # The merge derives the note: the first line, not a "; " segment; the
-    # format line follows it
+    # format line follows it, then the claims of the format and the fragment
     assert package["comment"].startswith(
-        f"{PARAMETER_COUNT_NOTE}\nModel file format: gguf\nMetadata provenance: "
+        f"{PARAMETER_COUNT_NOTE}\nModel file format: gguf\n"
     )
+    assert "model_format: Source: " in package["comment"]
+    assert "\nMetadata provenance: package: Source: " in package["comment"]
     assert package["comment"].count(PARAMETER_COUNT_NOTE) == 1
     # "7B" is dropped with one WARNING: naming the key, the kept and dropped value
     (warning,) = logged_warnings(caplog)

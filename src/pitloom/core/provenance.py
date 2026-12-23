@@ -190,13 +190,16 @@ def unescape_provenance_comment_part(text: str, *, field: bool = False) -> str:
 #: ``Value`` carries a fact no SPDX property holds (a downloaded archive's
 #: URL or digest, :mod:`pitloom.assemble.spdx3.provenance_acquisition`).
 #: ``Rule`` names the rule that decided a licence read from a licence file
-#: (:mod:`pitloom.extract._license_rules`).
+#: (:mod:`pitloom.extract._license_rules`). ``Narrowed-From`` holds the name
+#: of a family of licences another source states, of which the licence is one
+#: (:mod:`pitloom.extract._license_family`).
 PROVENANCE_SEGMENT_KEYS: frozenset[str] = frozenset(
     {
         "Deprecated-License-Id",
         "Field",
         "File",
         "Method",
+        "Narrowed-From",
         "Normalized-From",
         "Note",
         "Package",
@@ -320,6 +323,16 @@ def provenance_segment(base: str, key: str, value: str) -> str:
     if key not in PROVENANCE_SEGMENT_KEYS and not _NUMBERED_SEGMENT_KEY.fullmatch(key):
         raise InternalError(f"unknown provenance segment key: {key!r}")
     return f"{base} | {key}: {sanitize_provenance_text(value)}"
+
+
+def _is_segment_of(segment: str, key: str) -> bool:
+    return segment.partition(":")[0].strip().lower() == key.lower()
+
+
+def without_provenance_segment(value: str, key: str) -> str:
+    """*value*, a provenance string, without its segments of *key* (any case)."""
+    kept = [s.strip() for s in value.split("|") if not _is_segment_of(s, key)]
+    return " | ".join(kept)
 
 
 def provenance_note(text: str) -> str:

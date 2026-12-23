@@ -235,6 +235,8 @@ LOCK_ARTEFACT_ENTRIES: Final[frozenset[str]] = frozenset({"hash", "size", "url"}
 CALLER_ARGUMENTS: Final[Mapping[str, Asserter]] = MappingProxyType(
     {
         "license_concluded": SBOM_AUTHOR,
+        "base_models": SBOM_AUTHOR,
+        "model_format": SBOM_AUTHOR,
         "license_name": ORIGINATOR,
         "declared_license": ORIGINATOR,
     }

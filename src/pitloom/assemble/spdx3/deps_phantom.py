@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import dataclasses
 from collections.abc import Collection, Sequence
+from typing import Any
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -47,7 +48,7 @@ def bundled_library_entries(dep: PhantomDependency) -> dict[str, str]:
     its ``primary_purpose`` (``library``) told by the file name's suffix
     (``library-file-suffix``); and its ``dependency``
     (``bundled-library``) only when it was found in a vendoring tool's
-    directory."""
+    directory (else the project ``contains`` it)."""
     found = cm.Claim(
         field="name",
         source=cm.SourceRef(label=dep.file_path, kind=cm.KIND_ARTIFACT_NAME),
@@ -69,6 +70,20 @@ def bundled_library_entries(dep: PhantomDependency) -> dict[str, str]:
         )
         entries[DEPENDENCY] = claims_entry(edge)
     return entries
+
+
+def _library_edge(dep: PhantomDependency) -> dict[str, Any]:
+    """The kind of the relationship from the main package to the library
+    *dep*: ``dependsOn`` (scope ``runtime``) for one in a vendoring tool's
+    directory; ``contains`` for one found by its suffix alone, which may be
+    the project's own file."""
+    if not dep.vendored:
+        return {"rel_type": spdx3.RelationshipType.contains}
+    return {
+        "rel_type": REQUIRED_EDGE.rel_type,
+        "rel_class": spdx3.LifecycleScopedRelationship,
+        "scope": REQUIRED_EDGE.scope,
+    }
 
 
 def _add_relationship(
@@ -94,7 +109,9 @@ def add_phantom_dependencies(
     resolved_ids: Sequence[str | None] | None = None,
     not_looked_up: Collection[int] = frozenset(),
 ) -> None:
-    """Build SPDX elements for bundled phantom binary dependencies.
+    """Build SPDX elements for bundled phantom binary dependencies: a
+    package each, its relationship to the main package
+    (:func:`_library_edge`) and to its file.
 
     *resolved_ids*, when given, holds one pre-resolved registry id (or
     ``None``) per entry of *phantom_deps*, in order. *not_looked_up* holds
@@ -139,12 +156,10 @@ def add_phantom_dependencies(
             build_relationship(
                 from_id=main_package_spdx_id,
                 to_ids=[require_spdx_id(dep_package)],
-                rel_type=REQUIRED_EDGE.rel_type,
                 doc_name=doc_name,
                 doc_uuid=doc_uuid,
                 creation_info=creation_info,
-                rel_class=spdx3.LifecycleScopedRelationship,
-                scope=REQUIRED_EDGE.scope,
+                **_library_edge(dep),
             ),
         )
 

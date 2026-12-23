@@ -27,6 +27,7 @@ from typing import Any
 import pytest
 
 from pitloom.core import claim as cm
+from pitloom.core.base_model_caller import mark_read
 from pitloom.core.claim.outcome_names import REASON_TOOL_FAILED
 from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.legacy_entry import claims_entry
@@ -247,6 +248,7 @@ def test_a_compare_beside_no_claim_of_the_card_names_the_model() -> None:
     base = "distilbert/distilgpt2"
     model = _model(base)
     del model.provenance[BASE_FIELD]
+    mark_read(model)
     _enrich(model, _compare(_COMPARED, base))
     (only,) = _claims(model)
     assert (only.value, only.agrees) == (base, ())

@@ -13,12 +13,12 @@ digest conflicts: :mod:`~pitloom.assemble.spdx3._fragments_hashes`; ids:
 :mod:`~pitloom.assemble.spdx3._fragments_model_names`; the values Pitloom
 generated for it: :mod:`~pitloom.assemble.spdx3._fragments_generated`; a
 superseded ``not_measured`` entry:
-:mod:`~pitloom.assemble.spdx3._fragments_evidence`),
+:mod:`~pitloom.assemble.spdx3._fragments_evidence`; an enrichment's base
+models: :mod:`~pitloom.assemble.spdx3._fragments_base_stubs`),
 :mod:`pitloom.assemble.spdx3._fragments_refs` for the dangling-reference check,
 :mod:`pitloom.assemble.spdx3._fragments_relationships` for a relationship
-stated twice
-and :mod:`pitloom.assemble.spdx3._fragments_envelope` for ``loom merge``'s
-document envelope.
+stated twice and :mod:`pitloom.assemble.spdx3._fragments_envelope` for
+``loom merge``'s document envelope.
 """
 
 from __future__ import annotations
@@ -30,6 +30,7 @@ from pathlib import Path
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._fragments_base_stubs import join_base_stubs
 from pitloom.assemble.spdx3._fragments_ids import mint_extra_id
 from pitloom.assemble.spdx3._fragments_license_ranges import (
     find_license_range_violations,
@@ -180,8 +181,7 @@ def _fragment_is_missing(fragment_path: Path) -> bool:
 def _amend_relationships(
     exporter: Spdx3JsonExporter, index: _MergeIndex, roots: list[str]
 ) -> list[str]:
-    """Fold each relationship stated twice
-    (:func:`~pitloom.assemble.spdx3._fragments_relationships.amend_relationships`),
+    """Fold each relationship stated twice (:func:`amend_relationships`),
     the document's own kept first; return *roots* with a folded id as the
     one kept."""
     folded = amend_relationships(exporter, merge=True, own_ids=index.own_relationships)
@@ -455,6 +455,8 @@ def merge_fragments(
         # registry-pinned must not depend on the order.
         index.note_source(str(fragment_file(project_dir, frag)), loaded[0].objects)
         loaded_fragments.append((frag, *loaded))
+    # Before an id folds: a merged SBOM may hold a fragment's id, joined.
+    join_base_stubs(exporter.object_set, [part for _, part, _ in loaded_fragments])
 
     for frag, fragment_set, frag_doc_id in loaded_fragments:
         if frag_doc_id and frag_doc_id not in {

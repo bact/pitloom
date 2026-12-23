@@ -20,8 +20,8 @@ technique rows) and the user pages `docs/ai-model-formats.md`,
 
 Every AI model element Pitloom writes from a file or a directory now says
 which format it is, and the format version where the reader has one, with
-a claim of how Pitloom knows (when Pitloom recognised it: decision 14
-names the library calls that state the format themselves). Until now the format was only the
+a claim of how Pitloom knows (a format a library call states itself has
+the caller's claim: decision 14). Until now the format was only the
 artifact-metadata annotation's `format`, and no element held the format
 version; mapping d5 gave no claim for a recognition, since no element
 held the value. This change makes the value an element's, so d5's reason
@@ -83,7 +83,7 @@ a name) needs an answer.
 | Keras HDF5 generation (`v1`, `v2`) | the same | `code-lookup`, declared, `Location: /@keras_version`; a `keras_version` whose major part is no number (`dev`) tells none: no line, no claim |
 | `.keras` `v3` | the same | `format-implied`, inferred, no `Location` |
 | a Hub model (no file) | none | none: its format is unknown |
-| a format a library caller names (`read_ai_model(path, model_format=X)`) or a model it builds | `Model file format: X` | none: Pitloom recognised nothing (decision 14) |
+| a format a library caller names (`read_ai_model(path, model_format=X)`) or a model it builds | `Model file format: X` | `caller`, sbom-author, declared (decision 14) |
 
 ## Decisions
 
@@ -150,13 +150,16 @@ a name) needs an answer.
     `version`**, and the claim names the file it came from (the user
     page's note 20 said so already).
 
-14. **A format Pitloom did not recognise has its line and no claim**: a
-    library caller of `read_ai_model(path, model_format=X)` or one that
-    builds an `AiModelMetadata` states the format itself; the line is
-    written from `model_format`, the claim only from a recognition.
-    *Alternative*: a `declared` claim with the caller as asserter (no
-    asserter word names a library caller; the CLI, hook and scans never
-    take this path).
+14. **A format a library caller states has the caller's claim** (owner
+    ruling R-33, built in #820): one that calls `read_ai_model(path,
+    model_format=X)` or builds an `AiModelMetadata` states the format
+    itself, `Kind: caller`, `Asserter: sbom-author`, `Basis: declared`
+    (`core/invocation.caller_claim`). The CLI, hook and scans never take
+    this path: each records a recognition. A format set on a model after
+    Pitloom read it is the caller's too: `AiModelFormatInfo.mark_recognised`
+    keeps the format as the reader left it (`read_format`), so a finer
+    format the reader told itself is not taken for one. *Replaced*: the line with no
+    claim.
 15. **A name-decided format whose deciding name is not its source's
     names it in `Note`** (`named m.onnx in the distribution`): a Git URL
     clone labels a file by its path in the clone (`assets/m.bin`), and a
@@ -250,5 +253,5 @@ built (owner, 2026-12-23).
 9. Ruled (2026-12-21): the renamed-file `Note` stays and the
    `file-name-stem` claim says the same; a name-needed signature always
    names its suffix (decision 15).
-10. **No claim for a caller-stated format** (decision 14). Alternative: a
-    `declared` claim with a caller asserter.
+10. Ruled (2026-12-23), built (#820): a caller-stated format has a
+    `declared` claim, `sbom-author` (decision 14).

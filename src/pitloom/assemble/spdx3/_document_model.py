@@ -7,7 +7,9 @@
 :mod:`pitloom.assemble.spdx3.document`.
 
 See also: :mod:`pitloom.assemble.spdx3.document`, the public entry point
-that re-exports :func:`build_enrichment_fragment` and :func:`build_model`.
+that re-exports :func:`build_model`, and
+:mod:`pitloom.assemble.spdx3._document_enrichment` (an enrichment fragment
+of the same model).
 """
 
 from __future__ import annotations
@@ -16,13 +18,12 @@ import logging
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._ai_base_model import name_key
+from pitloom.assemble.spdx3._ai_base_model_identity import name_key
 from pitloom.assemble.spdx3._ai_member_files import add_member_files
 from pitloom.assemble.spdx3._ai_originators import add_model_originators
 from pitloom.assemble.spdx3._ai_package import package_provenance
 from pitloom.assemble.spdx3._ai_weight_match import (
     add_weight_matches,
-    fragment_lineage,
 )
 from pitloom.assemble.spdx3._display_text import StatementEscapes
 from pitloom.assemble.spdx3._document_finish import finish_built_document
@@ -36,7 +37,6 @@ from pitloom.assemble.spdx3.ai import (
     _LineageContext,
     add_model_license,
     finish_ai_package,
-    finish_display_text,
 )
 from pitloom.assemble.spdx3.creation_info import (
     build_creation_info,
@@ -50,6 +50,7 @@ from pitloom.assemble.spdx3.provenance import (
     resolve_encoder,
 )
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_model_caller import with_caller_bases
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid, generate_spdx_id
@@ -62,11 +63,6 @@ from pitloom.id_registry import (
     IdRegistry,
     IdRegistrySession,
     model_name_key,
-)
-from pitloom.messages import emit
-from pitloom.messages.model_fields_unrecordable import (
-    FIELD_NOT_RECORDABLE_FRAGMENT,
-    FRAGMENT_DATASET_FILL_LINES,
 )
 
 log = logging.getLogger(__name__)
@@ -168,150 +164,6 @@ def _ai_model_identity(
     return doc_name, doc_uuid, ai_package_spdx_id
 
 
-# pylint: disable-next=too-many-locals
-def build_enrichment_fragment(
-    model: AiModelMetadata,
-    enrichment_results: list[EnrichmentResult],
-    creation_metadata: CreationMetadata | None = None,
-    *,
-    entity_spdx_id: str | None = None,
-    base_doc_identity: tuple[str, str] | None = None,
-    registry: IdRegistry | None = None,
-) -> Spdx3JsonExporter:
-    """Assemble a standalone enrichment-only SPDX 3 fragment.
-
-    Contains only what an enrichment run adds -- N3 CreationInfo(s)/Tool(s),
-    any newly-created dataset elements, and the E1/E2 "enrichment" Annotation
-    -- against the exact ``ai_AIPackage`` spdxId the intended base document
-    would assign for the same model (see :func:`_ai_model_identity`). No
-    ``ai_AIPackage``, ``software_Sbom``, or ``SpdxDocument`` element is
-    included: this is a bare ``@graph`` fragment meant for
-    ``merge_fragments()``, matching the wrapper-free shape
-    ``working-docs/design/sbom-fragments/README.md`` documents and
-    :mod:`pitloom.loom` already produces.
-
-    ``entity_spdx_id``/``base_doc_identity``/``registry`` are forwarded to
-    :func:`_ai_model_identity` -- see that function's docstring for when
-    each applies. Without either, this defaults to the single-model
-    identity (correct when the fragment is meant to merge into a
-    ``build_model()``-produced base document, e.g. from ``loom model``);
-    pass ``base_doc_identity`` when the base document instead comes from
-    ``generate_project_sbom()``/the Hatchling build hook, since those use
-    a *different*, project-derived identity scheme for the same model's
-    ``ai_AIPackage`` -- referencing the wrong one produces a fragment
-    whose ``Annotation.subject``/dataset ``Relationship.from`` point at an
-    id that does not exist in the merged result.
-
-    Every element this function mints (CreationInfo(s), Tool(s), Agent(s),
-    any new dataset package, the Annotation) is built under its own
-    ``doc_uuid``, deliberately distinct from the base document's --
-    ``generate_spdx_id``'s per-prefix counters are purely
-    sequential-by-call-order within a single build, so reusing the base
-    document's ``doc_uuid`` here would risk an accidental id collision
-    with an unrelated base-document element once merged (e.g. this
-    fragment's lone "enrichment" Annotation landing on ``Annotation-1``
-    while the base document's own first annotation is something else
-    entirely) -- ``merge_fragments()`` would then treat them as "the same
-    element, conflicting content" and silently drop one, exactly the
-    failure this separate namespace avoids. ``ai_package_spdx_id`` is the
-    one exception: it is a *reference* to an element that already lives in
-    the base document's namespace, so only it keeps using the base
-    identity. ``merge_fragments()`` unifies ``Agent``/``Tool`` elements by
-    structural equality (same name/type) when spdxIds don't match, so this
-    fragment's own freshly-minted "Pitloom" Agent still collapses into the
-    base document's real one after merge -- N3's "same createdBy identity"
-    requirement (see :func:`build_enrichment_creation_info`) holds even
-    though the ids themselves differ pre-merge.
-    """
-    doc_name, _base_doc_uuid, ai_package_spdx_id = _ai_model_identity(
-        model,
-        doc_identity=base_doc_identity,
-        entity_spdx_id=entity_spdx_id,
-        registry=registry,
-    )
-    doc_uuid = compute_doc_uuid(
-        name=f"{doc_name}-enrichment",
-        version=model.version or "unknown",
-        dependencies=[],
-        merkle_root=None,
-    )
-    _clear_doc_counters(doc_uuid)
-
-    exporter = Spdx3JsonExporter()
-    spdx_ci, agents, tools = build_creation_info(
-        creation_metadata or CreationMetadata(), doc_name, doc_uuid
-    )
-    exporter.add_creation_info(spdx_ci)
-    for agent in agents:
-        exporter.add_agent(agent)
-    for tool in tools:
-        exporter.object_set.add(tool)
-
-    dataset_creation_info, annotation_groups = build_enrichment_elements(
-        enrichment_results, spdx_ci, doc_name, doc_uuid, exporter
-    )
-    # A location filled into a dataset the base SBOM already holds: this
-    # fragment has no element of that dataset to carry it.
-    for name in dict.fromkeys(
-        name for result in enrichment_results for name in result.filled_datasets
-    ):
-        emit(
-            log,
-            FIELD_NOT_RECORDABLE_FRAGMENT,
-            logging.WARNING,
-            line=FRAGMENT_DATASET_FILL_LINES,
-            dataset=name,
-        )
-
-    escapes = StatementEscapes()
-    new_datasets = [
-        dataset_ref
-        for dataset_ref in model.datasets
-        if dataset_ref.metadata.name in dataset_creation_info
-    ]
-    related = fragment_lineage(
-        model,
-        enrichment_results,
-        ai_package_spdx_id,
-        _LineageContext(
-            creation_info=spdx_ci,
-            doc_name=doc_name,
-            doc_uuid=doc_uuid,
-            exporter=exporter,
-        ),
-        escapes,
-    )
-    if new_datasets:
-        related += add_datasets_for_model(
-            ai_package_spdx_id=ai_package_spdx_id,
-            ai_model=model,
-            datasets=new_datasets,
-            creation_info=spdx_ci,
-            doc_name=doc_name,
-            doc_uuid=doc_uuid,
-            exporter=exporter,
-            dataset_creation_info=dataset_creation_info,
-            escapes=escapes,
-        )
-
-    for enrich_ci, changes in annotation_groups:
-        exporter.add_annotation(
-            build_enrichment_annotation(
-                subject_spdx_id=ai_package_spdx_id,
-                changes=changes,
-                creation_info=enrich_ci,
-                annotation_spdx_id=generate_spdx_id(
-                    "Annotation", doc_name=doc_name, doc_uuid=doc_uuid
-                ),
-                escapes=escapes,
-            )
-        )
-    finish_display_text(model, related, escapes=escapes)
-    finish_built_document(exporter)
-
-    return exporter
-
-
 # pylint: disable-next=too-many-locals,too-many-arguments
 def build_model(
     model: AiModelMetadata,
@@ -336,6 +188,7 @@ def build_model(
     prov_cfg = provenance or ProvenanceConfig()
     encoder: ProvenanceEncoder = resolve_encoder(prov_cfg.schema)
 
+    model = with_caller_bases(model)
     exporter = Spdx3JsonExporter()
     doc_name, doc_uuid, _ = _ai_model_identity(model)
     _start_doc_ids(doc_name, doc_uuid, registry, _unlooked_keys(model))

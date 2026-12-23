@@ -12,18 +12,18 @@ offline. The method
 reaches that decision only through the assembler, so a surface that drops it
 fetches anyway.
 
-No real network access: ``urllib.request.urlopen`` is replaced and records
-every request. See :mod:`tests.assemble.test_embed_build_seam` for the
-argument-level counterpart, and :mod:`tests.assemble.embed_surfaces_shared`
+No real network access: the HTTP client's opener is replaced and records
+every request (tests/_fake_opener.py). See
+:mod:`tests.assemble.test_embed_build_seam` for the argument-level
+counterpart, and :mod:`tests.assemble.embed_surfaces_shared`
 for the surfaces run here.
 """
 
 from __future__ import annotations
 
-import urllib.request
+import http.client
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
 from urllib.error import URLError
 
 import pytest
@@ -31,25 +31,13 @@ import pytest
 from pitloom.assemble import generate_wheel_sbom
 from pitloom.assemble.spdx3._deps_authors_file import resolve_remote_authors_file
 from pitloom.core.creation import CreationMetadata
+from tests._fake_opener import answer, fake_opener
 from tests.assemble._run_record import run_settings, without_run_record
 from tests.assemble.conftest import _FakeMetadata
 from tests.assemble.embed_surfaces_shared import RUNNERS, config_toml, demo_wheel
 
 _AUTHORS_HOST = "raw.githubusercontent.com"
 _AUTHORS_URL = f"https://{_AUTHORS_HOST}/example/fakedep/HEAD/AUTHORS.txt"
-
-
-class _Response:
-    """A minimal ``urlopen()`` result."""
-
-    def __enter__(self) -> _Response:
-        return self
-
-    def __exit__(self, *_exc: object) -> None:
-        return None
-
-    def read(self, _size: int = -1) -> bytes:
-        return b"Jane Doe\n"
 
 
 @pytest.fixture(autouse=True)
@@ -65,18 +53,14 @@ def _fresh_authors_cache() -> Iterator[None]:
 def _requests_fixture(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """Record every URL opened and serve the authors host. The refusal of
     any other host is a backstop: ``tests/conftest.py`` already stubs the
-    PyPI lookup, so nothing else is expected to reach ``urlopen``."""
-    urls: list[str] = []
+    PyPI lookup, so nothing else is expected to reach the opener."""
 
-    def _urlopen(request: Any, *_args: Any, **_kwargs: Any) -> _Response:
-        url = getattr(request, "full_url", str(request))
-        urls.append(url)
+    def serve(url: str) -> http.client.HTTPResponse:
         if _AUTHORS_HOST not in url:
             raise URLError("blocked in test")
-        return _Response()
+        return answer(b"Jane Doe\n")
 
-    monkeypatch.setattr(urllib.request, "urlopen", _urlopen)
-    return urls
+    return fake_opener(monkeypatch, serve).urls
 
 
 @pytest.fixture(autouse=True)
