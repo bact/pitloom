@@ -121,12 +121,14 @@ def info_key(
 
 
 def _held_hashes(registry: IdRegistry, key: str) -> set[str | None]:
-    """The hashes held for the dataset *key*, as given and display-escaped
+    """The hashes held for the dataset path *key*, as given and display-escaped
     (the spellings a lookup tries)."""
     spellings = (key, escape_display_controls(key))
     return {
         entry.sha256
-        for entry in (registry.get(DATASET_PACKAGE_TYPE, s) for s in spellings)
+        for entry in (
+            registry.get(DATASET_PACKAGE_TYPE, s, path=True) for s in spellings
+        )
         if entry is not None
     }
 

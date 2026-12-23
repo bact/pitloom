@@ -29,6 +29,7 @@ from pitloom.core.namespace_problems import (
     NAMESPACE_PROBLEMS,
     NAMESPACE_RELATIVE,
 )
+from pitloom.core.unkept_params import mask_value
 from pitloom.core.untrusted_text import DISPLAY_CONTROLS
 from pitloom.core.url_masking import holds_url_credentials
 from pitloom.messages.options import namespace_invalid
@@ -110,8 +111,10 @@ def is_iri_segment(value: str) -> bool:
 
 
 def doc_namespace(doc_name: str, doc_uuid: str) -> str:
-    """Return the SPDX document namespace for (*doc_name*, *doc_uuid*)."""
-    return f"{SPDX_DOCS_BASE}{iri_segment(doc_name)}-{doc_uuid}"
+    """Return the SPDX document namespace for (*doc_name*, *doc_uuid*), the
+    name as the document states it
+    (:func:`~pitloom.core.unkept_params.mask_value`)."""
+    return f"{SPDX_DOCS_BASE}{iri_segment(mask_value(doc_name))}-{doc_uuid}"
 
 
 _SCHEME = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*:(?=.)")

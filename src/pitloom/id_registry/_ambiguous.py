@@ -27,6 +27,7 @@ from pitloom.id_registry._types import (
     _element_key,
     model_name_key,
     package_key,
+    stated_key,
 )
 from pitloom.messages import emit
 from pitloom.messages.id_registry_ids import NAME_HELD_LINE, REGISTRY_KEY_AMBIGUOUS
@@ -118,7 +119,8 @@ def _element_key_of(obj: Any) -> tuple[str, str] | None:
     none): the key a run's lookup of it records, so a harvest, ``id import``
     and a merged fragment write one key for one release. An ``ai_AIPackage``'s
     is its :func:`~pitloom.id_registry._types.model_name_key`, as a lookup by
-    name is."""
+    name is. Any but a file's as an SBOM states it
+    (:func:`~pitloom.id_registry._types.stated_key`)."""
     name = getattr(obj, "name", None)
     if not name or not getattr(obj, "spdxId", None):
         return None
@@ -130,7 +132,7 @@ def _element_key_of(obj: Any) -> tuple[str, str] | None:
         name = package_key(name, version if isinstance(version, str) else None)
     elif type_name == AI_PACKAGE_TYPE:
         name = model_name_key(name)
-    return _element_key(type_name=type_name, name=name)
+    return _element_key(type_name=type_name, name=stated_key(type_name, name))
 
 
 def _written_key(obj: Any, keys: RecordedKeys | None) -> WrittenKey | None:

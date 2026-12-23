@@ -12,12 +12,14 @@ See also: [messages-url-credentials.md](messages-url-credentials.md) (the
 `credentials-unsafe` codes, generated from the catalogue),
 [id-registry.md](id-registry.md) (the ID registry's own lines).
 
-Pitloom rewrites no value it writes but one: a base model's locator has its
-`code` or `model_key` value masked (`?code=***`), unless the URL holds a
-credential besides (then it is written as stated). That masked value is told
-as `INFO: ... [credentials-unsafe/masked]`, or as the `credentials-unsafe`
-warning when another string of the SBOM (a description, a statement's text)
-states that address with a value. A URL-typed field of the SBOM that
+Pitloom rewrites one thing only: the value of a `code` or `model_key`
+parameter is masked (`?code=***`) in each URL, name and version, and in each id
+made from a name, unless that text holds a credential besides (then it is
+written as stated). Each is told as `INFO: ... [credentials-unsafe/masked]`.
+Free text (a description, a licence text, any model metadata that is not one
+URL or a name, version or link field), a file's path and an id of a merged
+fragment are written as stated; a URL with such a value in free text or an id
+is told as the `credentials-unsafe` warning. A URL-typed field of the SBOM that
 holds a credential is, by default (the `warn` mode), **written into the SBOM
 as it is**, with one `WARNING: ... [credentials-unsafe/written]` per value
 and exit 0. In the `refuse` mode (`[tool.pitloom] url-credentials =
@@ -36,8 +38,8 @@ and exit 0. In the `refuse` mode (`[tool.pitloom] url-credentials =
   provenance:` comment). A value's kind starts in its first word, so a
   character in front of it hides nothing (`!https://user:pass@host` is
   found); a URL after the first white space is prose. A name, a
-  description, README text or any other prose is never read (only searched,
-  as literal text, for a masked locator's address). A file given
+  description, README text or any other prose is never read (only searched
+  for a `code` or `model_key` value). A file given
   to `embed-wheel --sbom` is the exception: every string of it is read as a
   whole value (a `name` that is a credentialed URL counts; a sentence
   holding one does not).
@@ -51,7 +53,7 @@ and exit 0. In the `refuse` mode (`[tool.pitloom] url-credentials =
   ending in `_key` that names no kind of secret key (`sort_key`; `api_key`
   is a credential), or an `ssh` user name alone (`git@`). The SBOM states
   it as written; relay the line. Where every such parameter's value is
-  written `***` (a base model's `code` or `model_key`), the line is
+  written `***` (Pitloom masks `code` and `model_key`), the line is
   `INFO: ... the SBOM states its value masked [credentials-unsafe/masked]`
   instead: nothing to relay.
 

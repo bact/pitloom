@@ -60,13 +60,15 @@ def _ai_model_label(ai_model: AiModelMetadata, index: int) -> str:
     )
 
 
-def _info_gate_miss(registry: IdRegistry, claimant: str, key: str) -> None:
+def _info_gate_miss(registry: IdRegistry, claimant: str, lookup: LookupKey) -> None:
     """The one ``registry-hash-conflict`` ``INFO:`` for a model whose lookup,
     gated by its file's SHA-256, missed: for *claimant* when *registry* holds an
-    entry under *key* (or its display-escaped spelling, as a session tries
+    entry under *lookup*'s key (or its display-escaped spelling, as a session tries
     it), whatever its SHA-256. Read only: nothing is claimed."""
-    spellings = (key, escape_display_controls(key))
-    if any(registry.get(AI_PACKAGE_TYPE, name) is not None for name in spellings):
+    if any(
+        registry.get(AI_PACKAGE_TYPE, name, path=lookup.path) is not None
+        for name in (lookup.key, escape_display_controls(lookup.key))
+    ):
         emit(
             log,
             REGISTRY_HASH_CONFLICT,
@@ -91,7 +93,7 @@ def lookup_model_id(
     registry = session.registry
     if registry is None or digest is None:
         return session.lookup_key(claimant, AI_PACKAGE_TYPE, lookup)
-    on_miss = functools.partial(_info_gate_miss, registry, claimant, lookup.key)
+    on_miss = functools.partial(_info_gate_miss, registry, claimant, lookup)
     return session.lookup_key(
         claimant, AI_PACKAGE_TYPE, lookup, sha256=digest, on_miss=on_miss
     )
@@ -143,7 +145,8 @@ class ModelHits:
         order), so a minted id is harvested under it; a hit's own recorded
         key wins (:meth:`~pitloom.id_registry.IdRegistrySession.record_key`)."""
         for spdx_id, lookup in zip(model_ids, self.keys, strict=True):
-            self.session.record_key(spdx_id, AI_PACKAGE_TYPE, lookup.key)
+            key = lookup.written(AI_PACKAGE_TYPE)
+            self.session.record_key(spdx_id, AI_PACKAGE_TYPE, key)
 
 
 def resolve_ai_model_entity_hits(

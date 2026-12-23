@@ -33,13 +33,11 @@ from pitloom.core.hub_model_url import (
 )
 from pitloom.core.hub_repo_id import hub_repo_key, is_hub_repo_id
 from pitloom.core.model_name_cap import cap_model_name
+from pitloom.core.unkept_params import mask_unkept, mask_value, strip_unkept
 from pitloom.core.untrusted_text import escape_display_controls
 from pitloom.core.url_masking import (
-    holds_url_credentials,
-    mask_named_params,
     sanitize_url,
     split_userinfo,
-    strip_named_params,
     strip_secret_params,
 )
 
@@ -59,7 +57,6 @@ __all__ = [
     "own_name_key",
     "package_key",
     "spellings",
-    "written_locator",
 ]
 
 _URL_RE: Final = re.compile(r"https?://", re.IGNORECASE)
@@ -84,10 +81,6 @@ _PATH: Final = "path"
 _REVISION: Final = "revision"
 #: The path parts a client collapses (RFC 3986, section 5.2.4).
 _DOT_SEGMENTS: Final = frozenset({".", ".."})
-#: The parameters only possibly a credential whose value is no part of a
-#: base model's identity (:func:`base_model_identity`): a name leaves the
-#: value out, so two values would be two packages of one name.
-_NO_IDENTITY_PARAMS: Final = frozenset({"code", "model_key"})
 
 
 class _Read(NamedTuple):
@@ -223,23 +216,8 @@ def _read_url(text: str, *, weak: bool) -> _Read:
     name, hosted = _url_name(bare, weak=weak)
     if dotted or not hosted:
         return _Read(name, None, dotted=dotted)
-    located = written_locator(text)
+    located = mask_value(text)
     return _Read(name, located if _URL_TAIL_RE.search(located) else located.rstrip("/"))
-
-
-def written_locator(url: str) -> str:
-    """The URL *url* as a base model's locator is written: the value of a
-    ``code`` or ``model_key`` parameter masked (``***``), being no part of
-    the model (owner ruling R-05) and possibly a secret; the rest as
-    written. A URL that holds a credential besides
-    (:func:`~pitloom.core.url_masking.holds_url_credentials`, as an SBOM's
-    URL field is read: ``?token=``, ``user:pass@``) is written as it is:
-    the SBOM states it as the source does all the same, so it is the one
-    value, of one fingerprint, the credential check warns of, refuses or
-    finds accepted."""
-    if holds_url_credentials(url, account=True):
-        return url
-    return mask_named_params(url, _NO_IDENTITY_PARAMS)
 
 
 def base_model_key(base_model_str: str) -> tuple[str, str | None]:
@@ -259,12 +237,12 @@ def base_model_key(base_model_str: str) -> tuple[str, str | None]:
     other URL (a Hub site page too) is its locator as written, less the
     trailing slashes of one with no query and no fragment and with the
     value of a ``code`` or ``model_key`` parameter masked (``***``, owner
-    ruling R-05; :func:`written_locator`), and is named by
+    ruling R-05; :func:`~pitloom.core.unkept_params.mask_value`), and is named by
     :func:`_url_name`, with no locator when it states no host; any other
-    text (``hf.co/o/m``, a plain name) names itself and states no
-    locator."""
+    text (``hf.co/o/m``, a plain name) names itself, with such a value
+    masked, and states no locator."""
     read = _read(base_model_str)
-    return read.name, read.locator
+    return mask_value(read.name), read.locator
 
 
 def dot_segment_part(base_model_str: str) -> str | None:
@@ -334,13 +312,12 @@ def _url_name(bare: str, *, weak: bool = True) -> tuple[str, bool]:
     *weak* false (an identity, compared in memory and never written), a
     parameter whose name is only possibly a credential (``sort_key``,
     ``session``) keeps its value, so two that differ by it are two models,
-    but for ``code`` and ``model_key`` (:data:`_NO_IDENTITY_PARAMS`): two
-    that differ only by their values are one.
+    but for ``code`` and ``model_key``
+    (:func:`~pitloom.core.unkept_params.strip_unkept`): two that differ
+    only by their values are one.
     With no host (``https://``, ``https:///m``) it is a plain text, no
     locator."""
-    stripped = strip_secret_params(bare, weak=weak)
-    if not weak:
-        stripped = strip_named_params(stripped, _NO_IDENTITY_PARAMS)
+    stripped = strip_secret_params(strip_unkept(bare), weak=weak)
     masked = sanitize_url(stripped, weak=weak)
     tail = _URL_TAIL_RE.search(masked)
     cut = len(masked) if tail is None else tail.start()
@@ -363,7 +340,9 @@ def package_key(name: str) -> str:
     revision percent-decoded once (``refs%2Fpr%2F1``
     is ``refs/pr/1``, ``v%31`` is ``v1``) and otherwise as written
     (``refs/heads/v1`` is not ``v1``: a tag and a branch may differ); any
-    other name is itself."""
+    other name is itself, the value of a ``code`` or ``model_key``
+    parameter in it masked (as an SBOM read back states it)."""
+    name = mask_unkept(name)
     at = _hub_at(name)
     if at is not None:
         return f"{hub_repo_key(at[0])}@{unquote(at[1])}"

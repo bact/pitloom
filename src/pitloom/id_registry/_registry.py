@@ -21,18 +21,16 @@ import logging
 import os
 from collections.abc import Sequence
 from pathlib import Path
-from typing import cast
 from uuid import uuid4
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom._sbom_io import refuse_empty_path
 from pitloom.core.bool_arguments import checked_bools
 from pitloom.core.current_dir import absolute_path
-from pitloom.core.given_path import TypedPath
 from pitloom.core.internal_error import InternalError
 from pitloom.core.iri import doc_namespace, iri_segment, namespace_problem
 from pitloom.core.path_below import nfc
+from pitloom.core.unkept_params import mask_value
 from pitloom.core.walk_rules import same_path
 from pitloom.id_registry._ambiguous import RecordedHashes, RecordedKeys
 from pitloom.id_registry._counters import (
@@ -54,6 +52,8 @@ from pitloom.id_registry._format import (
 from pitloom.id_registry._generate import index_files
 from pitloom.id_registry._harvest import _harvest_elements, _sorted_by_spdx_id
 from pitloom.id_registry._harvest._skip import check_entries_credentials
+from pitloom.id_registry._held import held_entries, held_entry
+from pitloom.id_registry._path_arguments import input_path, path_argument
 from pitloom.id_registry._persist import (
     Rebase,
     added_ids,
@@ -67,6 +67,7 @@ from pitloom.id_registry._types import (
     _element_key,
     _require_names,
     is_utf8_text,
+    stated_key,
     type_id_prefix,
 )
 from pitloom.id_registry.import_keys import import_keys, report_imported
@@ -101,40 +102,6 @@ from pitloom.messages.text import registry_name_error
 log = logging.getLogger("pitloom.id_registry")
 
 __all__ = ["IdRegistry"]
-
-
-def _input_path(value: object) -> Path:
-    """*value*, a path :meth:`IdRegistry.generate` indexes, as
-    :func:`_path_argument` gives it; an empty one is a path where nothing
-    is (``input-not-found``, as ``loom id generate ''`` says), not an
-    option's error.
-
-    Raises:
-        pitloom.messages.CodedTypeError: *value* is not a path
-            (``option-invalid``).
-        pitloom.messages.CodedFileNotFoundError: *value* is spelt ``""``.
-    """
-    require_path_argument(value, "paths")
-    refuse_empty_input(cast("str | os.PathLike[str]", value), "PATH")
-    return _path_argument(value, "paths")
-
-
-def _path_argument(value: object, name: str) -> Path:
-    """*value*, given to the parameter *name* that takes a path, as a
-    :class:`~pathlib.Path` keeping its spelling (a ``str`` as a
-    :class:`~pitloom.core.given_path.TypedPath`).
-
-    Raises:
-        pitloom.messages.CodedTypeError: *value* is not a path
-            (``option-invalid``).
-        pitloom.messages.CodedValueError: *value* is spelt ``""``, which
-            :class:`pathlib.Path` would read as the current directory
-            (``option-invalid``, ``non-empty``).
-    """
-    refuse_empty_path(value, name)
-    if isinstance(value, Path):
-        return value
-    return TypedPath(cast("str | os.PathLike[str]", value))
 
 
 class IdRegistry:
@@ -174,9 +141,9 @@ class IdRegistry:
     ) -> None:
         configure_logging()  # a library entry: every method logs through it
         #: The registry file, a ``str`` held as a path keeping its spelling.
-        self.path: Path | None = None if path is None else _path_argument(path, "path")
+        self.path: Path | None = None if path is None else path_argument(path, "path")
         if project_root is not None:
-            project_root = _path_argument(project_root, "project_root")
+            project_root = path_argument(project_root, "project_root")
         self.namespace = require_registry_namespace(namespace)
         #: The ``refuse`` mode for a key or file entry holding a credential.
         self.refuse_credentials = refuse_credentials
@@ -264,7 +231,7 @@ class IdRegistry:
                 ``--id-registry`` is.
         """
         configure_logging()
-        path = _path_argument(path, "path")
+        path = path_argument(path, "path")
         contents = read_registry_file(path)
         check_entries_credentials(contents.elements, path, refuse=refuse_credentials)
         registry = cls(
@@ -344,9 +311,13 @@ class IdRegistry:
             added=new_id_count(merged, base, contents.elements),
         )
 
-    def get(self, type_name: str, name: str) -> RegistryEntry | None:
-        """Return the entry for *name* under *type_name*, or ``None``."""
-        return self.elements.get(_element_key(type_name=type_name, name=name))
+    @checked_bools
+    def get(
+        self, type_name: str, name: str, *, path: bool = False
+    ) -> RegistryEntry | None:
+        """Return the entry for *name* (with *path*, a path key) under
+        *type_name*, or ``None``."""
+        return held_entry(self.elements, type_name, name, path=path)
 
     @checked_bools
     def lookup(
@@ -357,22 +328,21 @@ class IdRegistry:
         sha256: str | None = None,
         pin_without_hash: bool = False,
         miss_hashed: bool = False,
+        path: bool = False,
     ) -> str | None:
-        """Return the ``spdxId`` of the first of *names* registered under
-        *type_name*, or ``None``.
+        """Return the ``spdxId`` of the first of *names* (with *path*, path
+        keys) registered under *type_name*, or ``None``.
 
         With *sha256*, an entry recording the same SHA-256 (any case) is a
         hit; an entry with no hash is one only with *pin_without_hash* (an
         explicit pin, held for any content), so then only an entry
         recording another hash misses. Without *sha256*, the entry's hash is
         ignored (with *miss_hashed*, a hashed entry misses: no content vouches
-        for it), and so is *pin_without_hash*. The first of *names* to hit wins."""
+        for it), and so is *pin_without_hash*. The first to hit wins
+        (:func:`~pitloom.id_registry._held.held_entries`)."""
         _require_names(names)
         wanted = sha256.lower() if sha256 is not None else None
-        for name in names:
-            entry = self.get(type_name, name)
-            if entry is None:
-                continue
+        for entry in held_entries(self.elements, type_name, names, path=path):
             if wanted is None:
                 if miss_hashed and entry.sha256 is not None:
                     continue
@@ -382,8 +352,7 @@ class IdRegistry:
         return None
 
     def _named(self) -> Path | str:
-        """The registry file as a message names it: :attr:`path` (as
-        given), or ``(no file)`` for a registry that has none."""
+        """:attr:`path` as a message names it, ``(no file)`` for none."""
         return "(no file)" if self.path is None else self.path
 
     def require_project_root(self, project_root: Path) -> None:
@@ -467,7 +436,7 @@ class IdRegistry:
         """
         if not prefix:  # register() refuses an empty type name
             raise InternalError("ID registry: no id prefix for an empty type name")
-        prefix = iri_segment(prefix)
+        prefix = iri_segment(mask_value(prefix))
         self._reserve_held()
         held = {entry.spdx_id for entry in self.elements.values()}
         number = self.id_counters.get(prefix, 0) + 1
@@ -484,8 +453,19 @@ class IdRegistry:
         self.id_counters[prefix] = number
         return f"{self.namespace}#{prefix}-{number}"
 
-    def register(self, type_name: str, name: str, *, sha256: str | None = None) -> str:
-        """Register *name* under *type_name* and return its ``spdxId``.
+    @checked_bools
+    def register(
+        self,
+        type_name: str,
+        name: str,
+        *,
+        sha256: str | None = None,
+        path: bool = False,
+    ) -> str:
+        """Register *name* under *type_name* and return its ``spdxId``. A
+        new entry's key is the name as an SBOM states it
+        (:func:`~pitloom.id_registry._types.stated_key`); with *path*, *name*
+        is a path key, kept as it is.
 
         No entry: mint (prefix :func:`type_id_prefix`) and store *sha256*.
         An entry and no *sha256*, or an equal one: reuse it unchanged, so an
@@ -520,9 +500,10 @@ class IdRegistry:
             if not is_utf8_text(text):
                 raise registry_name_error(label, text)
         check_key_credentials(type_name, name, refuse=self.refuse_credentials)
-        key = _element_key(type_name=type_name, name=name)
+        stated = name if path else stated_key(type_name, name)
+        key = _element_key(type_name=type_name, name=stated)
         given = sha256.lower() if sha256 is not None else None
-        existing = self.elements.get(key)
+        existing = held_entry(self.elements, type_name, name, path=path, sha256=given)
         if existing is not None:
             if given is None or existing.sha256 == given:
                 return existing.spdx_id
@@ -596,9 +577,9 @@ class IdRegistry:
             raise invalid_type(Parameter("paths"), "list-of-paths", paths)
         index_files(
             self,
-            [_input_path(path) for path in paths],
-            _path_argument(project_root, "project_root"),
-            None if exclude is None else _path_argument(exclude, "exclude"),
+            [input_path(path) for path in paths],
+            path_argument(project_root, "project_root"),
+            None if exclude is None else path_argument(exclude, "exclude"),
             explicit=explicit,
         )
 
@@ -629,7 +610,7 @@ class IdRegistry:
         """
         require_path_argument(sbom_path, "sbom_path")
         refuse_empty_input(sbom_path, "SBOM file")
-        sbom_path = _path_argument(sbom_path, "sbom_path")
+        sbom_path = path_argument(sbom_path, "sbom_path")
         sorted_objects = read_sbom_objects(sbom_path)
         self._reserve_held()
         if not self.elements:
@@ -710,7 +691,7 @@ class IdRegistry:
         given = self.path if path is None else path
         if given is None:
             raise CodedValueError(REGISTRY_FILE_MISSING, line=SAVE_PATH_MISSING_LINE)
-        target = _path_argument(given, "path")
+        target = path_argument(given, "path")
         where = absolute_path(target)  # a gone cwd is DIR=., not a failed write
         root = (
             self.project_root if self.project_root is not None else registry_dir(where)

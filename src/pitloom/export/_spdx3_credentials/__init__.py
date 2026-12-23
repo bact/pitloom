@@ -5,10 +5,11 @@
 
 """The check of an SBOM whose URL-typed fields hold a credential: the one
 check every surface's SBOM passes (the exporter's last step, and
-``embed-wheel --sbom`` on the file it embeds). A value is never rewritten:
-in the ``warn`` mode (the default) it is stated as written with a
-``WARNING:``; in the ``refuse`` mode the SBOM is refused unless the run
-accepts the value by its fingerprint.
+``embed-wheel --sbom`` on the file it embeds). It rewrites no value (the
+exporter masks a ``code`` or ``model_key`` one before:
+:func:`mask_graph_values`): in the ``warn`` mode (the default) it is
+stated as written with a ``WARNING:``; in the ``refuse`` mode the SBOM is
+refused unless the run accepts the value by its fingerprint.
 
 Only the fields of :data:`URL_FIELDS`, every string of a JSON statement
 Pitloom writes (an annotation whose ``schema`` is under
@@ -20,8 +21,9 @@ description, any other comment line or other prose is not (a README example
 must not block a build; finding secrets in prose is a secret scanner's
 job).
 
-Split into :mod:`._fields` (what is read), :mod:`._find` (the walk) and
-:mod:`._check` (the check); this package re-exports their public names.
+Split into :mod:`._fields` (what is read), :mod:`._mask` (the masking),
+:mod:`._find` (the walk) and :mod:`._check` (the check); this package
+re-exports their public names.
 
 See also: :mod:`pitloom.export.spdx3_json` (the exporter),
 :func:`pitloom.core.url_masking.find_url_credentials` (the detector),
@@ -43,6 +45,11 @@ from pitloom.export._spdx3_credentials._find import (
     GraphFinding,
     find_graph_credentials,
 )
+from pitloom.export._spdx3_credentials._mask import (
+    Stated,
+    mask_graph_values,
+    mask_object_values,
+)
 
 __all__ = [
     "NOT_READ",
@@ -51,6 +58,9 @@ __all__ = [
     "REFERENCE_FIELDS",
     "URL_FIELDS",
     "GraphFinding",
+    "Stated",
     "check_graph_credentials",
     "find_graph_credentials",
+    "mask_graph_values",
+    "mask_object_values",
 ]

@@ -35,6 +35,7 @@ from pitloom.core.provenance import (
     unescape_provenance_comment_part,
     unescape_provenance_value,
 )
+from pitloom.core.unkept_params import shown_masked
 from pitloom.core.untrusted_text import unescape_display_controls_any
 from pitloom.core.url_masking import find_url_credentials, masked_given_path
 from pitloom.export._spdx3_credentials._fields import (
@@ -385,8 +386,8 @@ def element_name(element: dict[str, Any]) -> str:
         return "(the document's top level)"
     if not name:
         kind = element.get("type") or "an element"
-        return masked_given_path(f"({kind} without an id)")
-    return masked_given_path(name if isinstance(name, str) else str(name))
+        return shown_masked(f"({kind} without an id)")
+    return shown_masked(name if isinstance(name, str) else str(name))
 
 
 def _first_hit(read: str, reading: Reading) -> Finding | None:

@@ -28,11 +28,6 @@ from pitloom.core.base_model_key import (
     names_hub_revision,
     package_key,
 )
-from pitloom.core.url_masking import (
-    mask_named_params,
-    sanitize_url,
-    strip_named_params,
-)
 
 #: A bare id is a path asked of the file system.
 pytestmark = pytest.mark.platform
@@ -192,19 +187,6 @@ def test_an_identity_keeps_no_secret_value() -> None:
     identity = base_model_identity(f"{_GET}?code=SECRETVAL&token=TOKENVAL")
     assert identity
     assert not any("SECRETVAL" in k or "TOKENVAL" in k for k in identity)
-
-
-def test_a_named_parameter_alone_loses_its_value() -> None:
-    """``strip_named_params`` leaves user information and any other
-    parameter as they are, for ``sanitize_url`` to mask."""
-    url = "https://u:pw@e.org/get?code=A&id=3&token=T#code=B"
-    stripped = strip_named_params(url, frozenset({"code"}))
-    assert stripped == "https://u:pw@e.org/get?code&id=3&token=T#code"
-    assert (
-        sanitize_url(stripped) == "https://***:***@e.org/get?code&id=3&token=***#code"
-    )
-    masked = mask_named_params(url, frozenset({"code"}))
-    assert masked == "https://u:pw@e.org/get?code=***&id=3&token=T#code=***"
 
 
 @pytest.mark.parametrize(

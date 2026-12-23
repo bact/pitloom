@@ -32,12 +32,15 @@ from pitloom.messages import (
 from pitloom.messages.url_credentials import (
     refused_error,
     registry_file_refused_error,
+    registry_key_credentials_error,
+    registry_namespace_credentials_error,
     say_accepted,
     say_refused,
     say_stale_fingerprint,
     say_weak,
     say_written,
     warn_registry_file_entry_kept,
+    warn_registry_key_credentials_skipped,
     warn_registry_key_kept,
 )
 
@@ -302,3 +305,31 @@ def test_registry_warnings_in_the_warn_mode_once_per_value(
     assert _one_line([loaded], "WARNING", code).endswith(
         f"; ID registry file 'ids.json' is loaded as it is; remove the entry [{code}]"
     )
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "https://h/acme%2Fm%3FAccess%20Token=SECT#P-1",
+        "acme/m?Model Key=S0 SECT&Access Token=S1 SECT&id=4",
+    ],
+)
+def test_no_registry_line_shows_a_spaced_parameter(
+    capsys: pytest.CaptureFixture[str], key: str
+) -> None:
+    """A model writer spells ``access-token`` as ``Access Token``."""
+    log = logging.getLogger("pitloom.id_registry")
+
+    def say() -> None:
+        warn_registry_key_kept(log, key)
+        warn_registry_key_credentials_skipped(log, key)
+        warn_registry_file_entry_kept(log, "ids.json", key)
+
+    lines = _lines(capsys, say)
+    assert len(lines) == 3
+    lines += [
+        str(registry_key_credentials_error(key)),
+        str(registry_namespace_credentials_error(key)),
+        str(registry_file_refused_error("ids.json", key)),
+    ]
+    assert not [line for line in lines if "SECT" in line or "***" not in line]

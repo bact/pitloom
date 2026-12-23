@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-16
-Last-Modified: 2026-12-19
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -279,6 +279,11 @@ The script's own string matters only for a dataset with no path below the root.
 - A key held by several elements is skipped (see [What a registry
   pins](id-registry.md#what-a-registry-pins)).
 
+A model or dataset whose own path holds a `code` or `model_key` value
+(`data;code=1/`) is named `data;code=***` in the SBOM. An import keeps the entry
+its path already has; with no such entry it stores the masked name, which a path
+lookup does not read, so declare such a path first with `id generate -e`.
+
 ## Fallbacks print `INFO:`
 
 Every deviation from the key rules prints one `INFO: ID registry: ...` per
@@ -411,7 +416,8 @@ generate` alone starts afresh, with new ids.
 
 ## Credentials in a key
 
-A key is stored as written, so a key that, as a whole value, is a URL, a
+A key is stored as written (but for a `code` or `model_key` value in a name,
+[masked](url-credentials.md#what-is-masked)), so a key that, as a whole value, is a URL, a
 PURL or an scp-style address (`alice:password@host:path`, a dotless one
 such as `build:42@ci:linux` too) and holds user information, a secret query
 value (`token`, `api_key`, `signature`...) or an access token (`ghp_...`),

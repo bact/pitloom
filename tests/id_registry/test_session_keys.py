@@ -205,7 +205,7 @@ def test_alias_sees_an_id_registered_after_a_miss() -> None:
     registered = registry.register(FILE_TYPE, "src/demo/n.py", sha256=_A)
     assert _lookup(session, _LAYOUT, "demo/n.py", _A) == (registered, 0)
 
-    session.register_id("r", FILE_TYPE, "src/demo/m.py", sha256=_A)
+    session.register_id("r", FILE_TYPE, LookupKey("src/demo/m.py"), sha256=_A)
     assert _lookup(session, _LAYOUT, "demo/m.py", _A) == (None, 0)  # claimed
 
 
@@ -227,7 +227,7 @@ def test_record_key_setdefault_hit_wins() -> None:
 def test_recorded_keys_read_only_and_absent_for_unrecorded() -> None:
     registry = _registry()
     session = IdRegistrySession(registry)
-    registered = session.register_id("r", FILE_TYPE, "new.py", sha256=_A)
+    registered = session.register_id("r", FILE_TYPE, LookupKey("new.py"), sha256=_A)
     view = session.recorded_keys()
 
     assert registered is not None

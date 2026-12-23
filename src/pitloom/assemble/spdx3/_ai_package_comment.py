@@ -23,6 +23,7 @@ from pitloom.core.model_name_cap import (
     cap_model_name,
 )
 from pitloom.core.model_parameters import with_parameter_count_note
+from pitloom.core.unkept_params import mask_value
 
 #: The line naming the model file's format (an
 #: :class:`~pitloom.core.ai_metadata.AiModelFormat` value), and its version.
@@ -56,7 +57,9 @@ def writing_tool_line(info: AiModelFormatInfo) -> str | None:
     """The :data:`WRITING_TOOL_LINE` of *info*'s writing tool and its
     version (one line, capped as a model name is: :func:`_one_line`), or
     ``None`` when the file names no tool."""
-    named = _one_line(f"{info.writing_tool or ''} {info.writing_tool_version or ''}")
+    # Each masked alone: one line of both would read the version as the value.
+    tool, version = info.writing_tool or "", info.writing_tool_version or ""
+    named = _one_line(f"{mask_value(tool)} {mask_value(version)}")
     return WRITING_TOOL_LINE % named if named else None
 
 

@@ -14,6 +14,7 @@ reads them) and :mod:`pitloom.export._spdx3_credentials._check` (the check).
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Final
 
@@ -27,15 +28,19 @@ __all__ = [
     "NOTE_READING",
     "NOTE_SEPARATOR",
     "NOT_READ",
+    "OF_FIELD_KEYS",
     "PITLOOM_SCHEMA_PREFIX",
     "PROVENANCE_COMMENT_PREFIX",
     "NOTE_MAPS",
     "CLAIM_COMMENT_PREFIX",
     "REFERENCE_FIELDS",
     "SOURCE_OUTCOME_COMMENT_PREFIX",
+    "STATEMENT_ID_KEYS",
     "URL_FIELDS",
     "URL_READING",
+    "VALUE_FIELDS",
     "Reading",
+    "is_value_key",
 ]
 
 
@@ -111,6 +116,58 @@ URL_FIELDS: Final[dict[str, Reading]] = {
     "security_locator": URL_READING,
     **dict.fromkeys(sorted(REFERENCE_FIELDS), IDENTIFIER_READING),
 }
+
+#: Each field whose string is a value Pitloom may mask a part of
+#: (:mod:`pitloom.export._spdx3_credentials._mask`): a URL, a name (but a
+#: file's, its path, and a licence's that is its text) or a version. No
+#: other field's string is changed: an id's, or free text.
+VALUE_FIELDS: Final = frozenset(
+    {
+        *(key for key, reading in URL_FIELDS.items() if reading is URL_READING),
+        *("name", "software_packageVersion"),
+    }
+)
+#: The keys of Pitloom's statements that hold an id of the SBOM.
+STATEMENT_ID_KEYS: Final = frozenset({"element", "namespace", "ref", "unified"})
+#: The keys of Pitloom's statements and comment that hold a value of the
+#: field the record is of (``field``, else the key the record stands under).
+OF_FIELD_KEYS: Final = frozenset({"after", "before", "value", "written"})
+
+
+def _plain_key(key: str) -> str:
+    """*key* in lower case, without its ``_`` and ``-``."""
+    return key.lower().replace("_", "").replace("-", "")
+
+
+#: The keys that hold a name, a version or a link: Pitloom's own fields, the
+#: SPDX fields of :data:`VALUE_FIELDS`, and what model files and model cards
+#: use (as :func:`_plain_key` writes them).
+_VALUE_KEYS: Final = frozenset(
+    _plain_key(key)
+    for key in (
+        *VALUE_FIELDS,
+        *("name", "basename", "title", "author", "organization", "finetune"),
+        *("quantized_by", "originator", "version", "size_label", "uuid", "doi"),
+        *("url", "repo_url", "project_url", "download_url", "source_url", "link"),
+        *("homepage", "website", "repository", "dataset", "datasets"),
+        *("base_model", "base_models", "dependency_version", "download_location"),
+        *("model_name", "_name_or_path", "model_id", "repo_id", "ss_sd_model_name"),
+        *("license_name", "license_link", "producer_name", "producer_version"),
+        *("writing_tool", "writing_tool_version", "format_version"),
+    )
+)
+#: What parts a key: a dot, an index in brackets.
+_KEY_PARTS_RE: Final = re.compile(r"[.\[\]]+")
+
+
+def is_value_key(key: str) -> bool:
+    """Whether the last part of *key*, indexes dropped
+    (``general.base_model.0.name``, ``datasets[1]``), is the whole name of a
+    key that holds a name, a version or a link; any other key's string is
+    free text."""
+    parts = [p for p in _KEY_PARTS_RE.split(key) if p and not p.isdigit()]
+    return bool(parts) and _plain_key(parts[-1]) in _VALUE_KEYS
+
 
 #: The ``anyURI`` fields of the SPDX 3.0.1 model not read, each with why.
 #: Every ``anyURI`` field is in :data:`URL_FIELDS` or here (a drift test).

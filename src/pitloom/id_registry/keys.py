@@ -35,6 +35,7 @@ from pitloom.id_registry._types import (
     package_key,
     package_version_key,
     split_package_key,
+    stated_key,
 )
 
 if TYPE_CHECKING:
@@ -58,6 +59,7 @@ __all__ = [
     "path_key",
     "project_prefix",
     "split_package_key",
+    "stated_key",
 ]
 
 #: The suffix of a wheel's ``<name>-<version>.data`` directory: its members
@@ -91,6 +93,10 @@ class LookupKey(NamedTuple):
     alias: Alias = Alias.NONE
     path: bool = False
     base: str = ""
+
+    def written(self, type_name: str) -> str:
+        """The key an element of *type_name* is recorded under."""
+        return self.key if self.path else stated_key(type_name, self.key)
 
 
 def _listdir(directory: str) -> list[str]:
@@ -293,7 +299,7 @@ def alias_candidates(
     wanted, key = sha256.lower(), nfc(key)
     found = []
     for held, shorter in _alias_pairs(key, base):
-        entry = registry.get(type_name, held)
+        entry = registry.get(type_name, held, path=True)
         if entry is not None and entry.sha256 == wanted:
             found.append((held, shorter))
     if not found:

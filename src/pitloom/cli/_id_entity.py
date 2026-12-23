@@ -31,6 +31,7 @@ from pitloom.id_registry import (
     split_package_key,
 )
 from pitloom.id_registry.import_keys import name_key_reason
+from pitloom.id_registry.keys import LookupKey
 from pitloom.messages import emit, say_summary
 from pitloom.messages.id_registry import ENTITY_STORED_AS
 from pitloom.messages.id_registry_ids import (
@@ -56,13 +57,15 @@ __all__ = [
 class EntityEntry(NamedTuple):
     """What ``-e NAME:TYPE`` is stored as."""
 
-    #: The key.
+    #: The key, a name as given: the registry masks it as it stores it.
     key: str
     #: The SHA-256 it is gated by, or ``None``.
     sha256: str | None
     #: Whether the key is NAME spelt otherwise (a path key, a package's
     #: ``NAME@VERSION`` normalised): :func:`say_stored_as` says it.
     respelt: bool
+    #: Whether the key is a path key.
+    path: bool = False
 
 
 # pylint: disable-next=too-few-public-methods
@@ -131,7 +134,7 @@ def _package_entry(name: str) -> EntityEntry:
 
 def _dataset_entry(
     registry: IdRegistry, path: Path, name: str, max_bytes: int
-) -> tuple[str, str | None]:
+) -> tuple[LookupKey, str | None]:
     """A dataset's key and digest: its path key and the digest its loom
     package carries (hashing at most *max_bytes*) when it exists below the
     root; else *name* and none,
@@ -139,11 +142,11 @@ def _dataset_entry(
     key = artifact_key(registry, path=path, name=name)
     if not key.path:
         _info_pin_without_hash(name, name_key_reason(path))
-        return name, None
+        return LookupKey(name), None
     digest, reason = _pin_digest(registry, path, max_bytes)
     if digest is None:
         _info_pin_without_hash(key.key, reason)
-    return key.key, digest
+    return key, digest
 
 
 def _info_pin_without_hash(key: str, why: str) -> None:
@@ -161,7 +164,7 @@ def _info_pin_without_hash(key: str, why: str) -> None:
 
 def _file_entry(
     registry: IdRegistry, path: Path, type_name: str, name: str
-) -> tuple[str, str | None]:
+) -> tuple[LookupKey, str | None]:
     """A model's or a file's key and SHA-256: its path key and the file's
     SHA-256 (streamed) when it is a regular file below the root, as every
     lookup of it is; else *name* (a model's through
@@ -169,7 +172,7 @@ def _file_entry(
     case) and none, with one ``registry-path-key-unusable`` ``INFO:``."""
     key = artifact_key(registry, path=path, name=name)
     if key.path and is_regular_file(path):
-        return key.key, sha256_file(path)
+        return key, sha256_file(path)
     by_name = name
     if type_name == AI_PACKAGE_TYPE:
         reason = KEY_MODEL_PIN
@@ -184,7 +187,7 @@ def _file_entry(
         entity=name,
         key_reason=reason,
     )
-    return by_name, None
+    return LookupKey(by_name), None
 
 
 def entity_entry(
@@ -209,5 +212,5 @@ def entity_entry(
     elif type_name in (AI_PACKAGE_TYPE, FILE_TYPE):
         key, digest = _file_entry(registry, path, type_name, name)
     else:
-        key, digest = name, None
-    return EntityEntry(key, digest, respelt=key != name)
+        key, digest = LookupKey(name), None
+    return EntityEntry(key.key, digest, respelt=key.key != name, path=key.path)

@@ -22,12 +22,14 @@ See also: :mod:`pitloom.core.scalar_text` (a scalar's text outside JSON).
 from __future__ import annotations
 
 import base64
+import json
 import math
 from collections.abc import Mapping
 from typing import Any, cast
 
 import rfc8785
 
+from pitloom.core.internal_error import reraise_internal
 from pitloom.core.scalar_text import (
     BOOLEAN,
     FLOAT,
@@ -100,6 +102,32 @@ def canonical_json_bytes(value: object) -> bytes:
 def canonical_json(value: object) -> str:
     """*value*, made :func:`json_safe`, as RFC 8785 text."""
     return canonical_json_bytes(value).decode("utf-8")
+
+
+def json_int(text: str) -> int | float:
+    """A JSON integer literal as a double, as RFC 8785 reads every number:
+    it writes no integer beyond +-(2**53 - 1) as a number (:func:`json_safe`
+    makes it a string), so such a literal is a double's spelling (``1e16``
+    as ``10000000000000000``), which as an integer would be made a string. A
+    literal beyond any double stays an integer."""
+    as_float = float(text)
+    return as_float if math.isfinite(as_float) else int(text)
+
+
+def canonical_value(text: str) -> object:
+    """The value of the JSON *text* when :func:`canonical_json` writes that
+    value as *text* again; ``None`` for any other text (not JSON, not in
+    RFC 8785 form: a repeated key, ``1.0e5``, ``NaN``).
+
+    Raises:
+        RecursionError: *text* is nested too deeply.
+    """
+    try:
+        value: object = json.loads(text, parse_int=json_int)
+        return value if canonical_json(value) == text else None
+    except ValueError as exc:
+        reraise_internal(exc)
+        return None
 
 
 def indent_canonical(text: str, indent: int = 2) -> str:

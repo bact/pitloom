@@ -49,6 +49,7 @@ from pitloom.id_registry._types import (
     AI_PACKAGE_TYPE,
     DATASET_PACKAGE_TYPE,
     RegistryEntry,
+    stated_key,
 )
 from pitloom.logging_config import loggable
 from pitloom.messages import emit
@@ -122,7 +123,9 @@ def _held_under(
     index: SpdxIdIndex, spdx_id: str, written: WrittenKey
 ) -> list[tuple[str, str]]:
     """The other keys of *written*'s type holding *spdx_id*, sorted; none
-    for a recorded key (R-keep applies to a name only)."""
+    for a recorded key (R-keep applies to a name only). A key that masks to
+    this one (:func:`~pitloom.id_registry._types.stated_key`) counts too: an
+    earlier Pitloom's raw name, which a lookup still finds, or a file's path."""
     if written.recorded:
         return []
     key = written.key
@@ -133,6 +136,18 @@ def _held_under(
     )
 
 
+def _own_entry(
+    registry: IdRegistry, index: SpdxIdIndex, spdx_id: str, key: tuple[str, str]
+) -> RegistryEntry | None:
+    """The entry a write of *spdx_id* under *key* replaces: the one holding
+    that id under *key* or, a run's harvest, under the raw name *key* masks
+    (its SHA-256 is kept, :func:`_release_stale_keys_for_id`), else *key*'s."""
+    raw = sorted(k for k in index.keys.get(spdx_id, ()) if stated_key(*k) == key[1])
+    own = sorted((k for k in raw if k[0] == key[0]), key=lambda k: k != key)
+    held = [*own, key]
+    return next((registry.elements[k] for k in held if k in registry.elements), None)
+
+
 #: R-keep's skipped (spdxId, written key) pairs -> the first key, sorted,
 #: holding that id that no written element moves (:func:`_r_kept`).
 _KeptBy = dict[tuple[str, tuple[str, str]], tuple[str, str]]
@@ -141,8 +156,9 @@ _KeptBy = dict[tuple[str, tuple[str, str]], tuple[str, str]]
 def _log_r_kept(written: WrittenKey, held: tuple[str, str], *, imported: bool) -> None:
     """The one line for an element R-keep skips, its id held under *held*:
     an ``INFO:`` for ``id import`` (*imported*, ``registry-conflict/held``),
-    DEBUG with no code for a run's merged fragment."""
-    if imported:
+    DEBUG with no code for a run's merged fragment, or where *held* is the
+    same key once masked: a lookup finds it."""
+    if imported and stated_key(*held) != written.key[1]:
         emit(
             log,
             REGISTRY_CONFLICT_HELD,
@@ -452,7 +468,7 @@ def _import_sbom_element(
         _log_r_kept(written, held, imported=imported)
         return
     sha256 = _own_sha256(obj, key[0], imported=imported, hashes=hashes)
-    existing = registry.elements.get(key)
+    existing = _own_entry(registry, state.index, spdx_id, key)
     if _stale_over(existing, sha256, written, imported=imported):
         say_content_gate(key, spdx_id, existing.spdx_id, older=True)
         return

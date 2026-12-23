@@ -332,11 +332,10 @@ class LoomElements:
             return
         log_one_dataset(kept, name)
         registry = self._session.registry
-        other = (
-            None
-            if registry is None
-            else registry.get(DATASET_PACKAGE_TYPE, self._package_key(name).key)
-        )
+        other = None
+        if registry is not None:
+            lookup = self._package_key(name)
+            other = registry.get(DATASET_PACKAGE_TYPE, lookup.key, path=lookup.path)
         if other is not None and other.spdx_id != package.spdxId:
             emit(
                 log,

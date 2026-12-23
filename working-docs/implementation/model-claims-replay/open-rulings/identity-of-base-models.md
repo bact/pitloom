@@ -130,15 +130,29 @@ Ruling: the existing `INFO:` on a parameter that may be a credential no longer
 says the SBOM states it as written where the value is masked; it says the value
 is masked in the SBOM (owner, 2026-12-21: "agree with masking. reword").
 
-Ruling: one exception, as built (owner, 2026-12-22): a locator
-that also holds another credential (`?token=`, `user:pass@`, `bob@` on
+Ruling: one exception, as built (owner, 2026-12-22): a locator (in a value:
+any link) that also holds another credential (`?token=`, `user:pass@`, `bob@` on
 `https`) is written as stated, its `code` or `model_key` value unmasked
-(`written_locator`, `core/base_model_key.py`). Why: the SBOM states that
-credential all the same (warned of, or refused), and the user accepts it by the
-fingerprint of the URL as the source writes it, the one origin/main gave;
+(`mask_value`, `core/unkept_params.py`), in every place the SBOM states it.
+Why: the SBOM states that credential all the same (warned of, or refused), and
+the user accepts it by the fingerprint of the URL as the source writes it, the
+one origin/main gave;
 masking `code` alone gave the locator a second fingerprint, so an accepted URL
 was refused in the `refuse` mode. The credential check cannot map a masked
 value back to its source, which it never sees.
+
+Ruling: mask only values that are URLs, names or versions; free text and ids
+from merged files are written as stated, with a `WARNING:` (owner, 2026-12-22).
+Built: one reading (`core/unkept_params.py`), one step in the exporter
+(`export/_spdx3_credentials/_mask.py`) by one table of fields
+(`VALUE_FIELDS`), and the same reading where an id is made of a name. A string of
+copied metadata is a value only when it is one whole URL, or when the last part
+of its key is in a closed set of name, version and link keys (`is_value_key`,
+`_fields.py`); any other is free text, and so is a whole statement not in the
+form Pitloom writes (`canonical_value`). The ID registry keys a name as the SBOM
+states it (`stated_key`), looked up as given first. Rejected:
+masking inside free text and in ids Pitloom did not make, where each spelling
+needed its own pattern and a masked id left its references dangling.
 
 ### R-06 Non-text base model items in a Hub card
 
