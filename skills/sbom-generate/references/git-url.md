@@ -121,6 +121,12 @@ URL is read by the host's conventions. Rules to state to the user:
   For a model file named by its own URL a pointer is an `ERROR:` (`... Git LFS
   pointer, content not fetched ...; clone with git lfs, then run on the
   file`): relay it; do not clone for the user.
+- The commit read is in the SBOM, on the package or model it describes: in
+  `software_downloadLocation` (`git+<url>@<commit>#subdirectory=<folder>`) and
+  as an `externalIdentifier` of type `swhid` (none for a SHA-256 repository,
+  one `INFO: ... [git-swhid-unusable]`). The branch or tag asked for is in their
+  provenance entries, at `detail = "full"` only. A repository the server moved:
+  the address typed is in the run record, key `asked`.
 - A relative `--id-registry` is relative to where `loom` runs, not to the
   checkout. The output file is named as for a local project
   (`<name>-<version>.spdx3.json`).

@@ -217,6 +217,7 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "git-redirect-unusable",
             "git-ref-not-found",
             "git-repository-unusable",
+            "git-swhid-unusable",
             "git-url-invalid",
         ),
         "url-credentials": ("credentials-unsafe",),

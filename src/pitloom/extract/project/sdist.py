@@ -48,6 +48,7 @@ from pitloom.extract._core_metadata import (
 )
 from pitloom.extract._core_metadata_license import (
     core_metadata_licence_origin,
+    core_metadata_licences,
     core_metadata_license_with_source,
 )
 from pitloom.extract._license import apply_in_package_license_files
@@ -103,9 +104,8 @@ def _parse_pkg_info(
     msg = email.message_from_string(pkg_info_text)
     name = stated_name(msg.get("Name"))
     summary = msg.get("Summary")
-    license_name, license_source = core_metadata_license_with_source(
-        msg, core_metadata_licence_origin(source)
-    )
+    origin = core_metadata_licence_origin(source)
+    license_name, license_source = core_metadata_license_with_source(msg, origin)
     license_name = license_name or None
     requires_python = msg.get("Requires-Python")
 
@@ -113,6 +113,7 @@ def _parse_pkg_info(
         name=name or UNKNOWN_NAME,
         description=summary,
         license_name=license_name,
+        stated_licences=core_metadata_licences(msg, origin),
         requires_python=requires_python,
     )
     version = noted_version(metadata, msg.get("Version"), PKG_INFO)

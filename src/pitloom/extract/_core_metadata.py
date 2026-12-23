@@ -163,7 +163,7 @@ _logger = logging.getLogger(__name__)
 _CATEGORY_CLASSIFIER = "License :: OSI Approved"
 
 
-def _licence_classifiers(classifiers: Iterable[object]) -> list[str]:
+def stated_licence_classifiers(classifiers: Iterable[object]) -> tuple[str, ...]:
     """The ``License ::`` classifiers in *classifiers*, sorted, no repeats,
     without a trove parent of another one (``License :: OSI Approved`` next
     to ``License :: OSI Approved :: MIT License`` is a category, not a
@@ -176,7 +176,8 @@ def _licence_classifiers(classifiers: Iterable[object]) -> list[str]:
         and c.startswith("License ::")
         and c != _CATEGORY_CLASSIFIER
     }
-    return sorted(c for c in found if not any(o.startswith(c + " ::") for o in found))
+    named = (c for c in found if not any(o.startswith(c + " ::") for o in found))
+    return tuple(sorted(named))
 
 
 def _classifier_names(classifiers: Iterable[str]) -> list[str]:
@@ -190,7 +191,7 @@ def licence_classifier_names(classifiers: Iterable[object]) -> list[str]:
     """The licence names the ``License ::`` classifiers in *classifiers*
     give (categories and trove parents left out), sorted, no repeats: more
     than one is several licences."""
-    return _classifier_names(_licence_classifiers(classifiers))
+    return _classifier_names(stated_licence_classifiers(classifiers))
 
 
 def license_from_classifiers(classifiers: Iterable[str]) -> str | None:
@@ -217,7 +218,7 @@ def _warn_several_classifiers(classifiers: Iterable[str], recorded: str) -> None
     """One ``WARNING:`` per set when *recorded* is the ``AND`` of several
     licence classifiers, ``license-ambiguous``."""
     if len(licence_classifier_names(classifiers)) > 1:
-        found = _licence_classifiers(classifiers)
+        found = stated_licence_classifiers(classifiers)
         emit(
             _logger,
             LICENSE_AMBIGUOUS,

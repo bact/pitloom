@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -32,7 +32,7 @@ folder is named.
 | H7, a composed `download_url`; `hf.url` | two run-record defaults | not built. Ruled: Q11 A; `identifier-composition` and one default for the composed Hub URL ("Step 6 Q-a A", 2026-12-09). It is the second default-lookup source, so it waits for a follow-up pull request with the checks P5 to P8 of step 9 Q8; until then `hf.url` keeps today's `extra_data` table entry and a composed `download_url` has no entry, as before |
 | H11, H12 | an entry per part | built: `test_hub_route_claims.py`, `test_each_model_entry_is_its_claim` (`extra_data.hf.<key>`, `extra_list.hf.<key>`) |
 | every card and file claim | `Rule: default-branch` on each claim of a file read at the default branch (Q9, ruled E) | built (`HubRepo.unpinned`): `test_hub_route_claims.py`, `test_files_read_at_the_default_branch_say_so` |
-| the run record, Hub route | the key `asked`: `target` and `revision` for a URL naming a revision; `target` for a moved repository | the revision: not built, waits for 6.3. The moved repository: superseded by ruling "D" with `hub_model_name`: the SBOM writes the id typed, so nothing written differs from what was asked and no `asked` is due |
+| the run record, Hub route | the key `asked`: `target` and `revision` for a URL naming a revision; `target` for a moved repository | the revision: built with 6.3 (`tests/extract/remote/test_hub_asked.py`). The moved repository: superseded by ruling "D" with `hub_model_name`: the SBOM writes the id typed, so nothing written differs from what was asked and no `asked` is due |
 | D4 `keywords` | no entry | built: the Hub dataset reader writes no `keywords` entry (step 4, Q8: no SBOM property holds them); no SBOM byte changes, as assembly dropped it; `test_huggingface_dataset.py`, `test_hub_route_claims.py`, `test_each_dataset_entry_is_its_claim` |
 | `hf.license_name`, `hf.license_raw` | their claims | not built, waits for step 7 (under today's `extra_data` table entry) |
 | H5 `generation.<key>` | the printed location | built (`generation_config.json`, `#/<key>`): `test_hub_route_claims.py`, `_MODEL` |

@@ -27,6 +27,7 @@ from pitloom.cli.options import (
 )
 from pitloom.cli.options_config import explicit_config_and_options
 from pitloom.core.build_options import BuildOptions
+from pitloom.core.git_state import GitState
 from pitloom.core.given_path import TypedPath
 from pitloom.core.inert_options import (
     GIT_MODEL,
@@ -53,6 +54,7 @@ from pitloom.messages.pypi import (
 from pitloom.messages.targets import MODEL_FILE_KIND, say_input_not_found
 
 
+# pylint: disable-next=too-many-arguments
 def _write_model_sbom(
     args: argparse.Namespace,
     source: Path | str,
@@ -61,10 +63,12 @@ def _write_model_sbom(
     kind: str,
     subject: str,
     shown: str | None = None,
+    git_state: GitState | None = None,
 ) -> None:
     """Write the SBOM of the model *source* to *output_path*, with
     ``--config`` and every option resolved against it; the options *kind*
-    cannot use are said once against *subject*."""
+    cannot use are said once against *subject*. *git_state*: as
+    :func:`~pitloom.assemble.generate_model_sbom`."""
     pitloom_config, options = explicit_config_and_options(args)
     if kind == GIT_MODEL:
         # The fetch consumed it: a file of the clone is read with no network.
@@ -83,6 +87,7 @@ def _write_model_sbom(
         output_path=output_path,
         pitloom_config=pitloom_config,
         shown=shown,
+        git_state=git_state,
         **forward_options(kind, subject, generate_model_sbom, options),
     )
 
@@ -94,6 +99,7 @@ def generate_model_from_args(
     kind: str,
     subject: str,
     shown: str | None = None,
+    git_state: GitState | None = None,
 ) -> Path:
     """Generate the SBOM of the local model file *model_path* from parsed
     arguments; return the output path it was written to: ``-o``, else the
@@ -104,14 +110,21 @@ def generate_model_from_args(
     :data:`~pitloom.core.inert_options.GIT_MODEL`, whose ``--offline`` the
     fetch consumed) and ``loom generate`` on a Git URL. The options *kind*
     cannot use are said once against *subject*; messages name the file
-    *shown* (default: *model_path*).
+    *shown* (default: *model_path*). *git_state* is what the Git URL
+    resolved to.
     """
     output_path = _resolve_model_output_path(args.output, model_path.resolve())
     if args.verbose:
         named = model_path.resolve() if shown is None else shown
         log_verbose(MODEL_FILE=named, OUTPUT_PATH=output_path)
     _write_model_sbom(
-        args, model_path, output_path, kind=kind, subject=subject, shown=shown
+        args,
+        model_path,
+        output_path,
+        kind=kind,
+        subject=subject,
+        shown=shown,
+        git_state=git_state,
     )
     return output_path
 

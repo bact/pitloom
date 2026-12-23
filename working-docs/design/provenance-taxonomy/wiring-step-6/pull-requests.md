@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -31,7 +31,8 @@ See also: [remote-routes.md](remote-routes.md) (the step page),
 No release from `main` in between, as for every step.
 
 Built so far: PR 6.1 (merged, GitHub PR 701), PR 6.0 (merged, GitHub
-PR 724) and PR 6.2 (merged, GitHub PR 715); PR 6.3 is left. PR 6.0: the sweep's
+PR 724), PR 6.2 (merged, GitHub PR 715) and PR 6.3
+([git-state.md](git-state.md)). PR 6.0: the sweep's
 remote-route mode (`python scripts/content_sweep --remote`), its corpus
 of 36 cases on loopback servers, its classes and its runs are in
 [remote-routes-sweep.md](../../../implementation/remote-routes-sweep.md)
@@ -340,6 +341,9 @@ format-gap entry for its syntax, FG-24 of
 [sbom-format-gaps-provenance.md](../../sbom-format-gaps-provenance.md).
 This session's note, not ruled: a repository that uses SHA-256 gets no
 `swhid`, and the run says so.
+
+Built 2026-12-23: what was built, what was decided on the way and is for
+the owner to confirm, and what is left are in [git-state.md](git-state.md).
 
 ## The proof
 

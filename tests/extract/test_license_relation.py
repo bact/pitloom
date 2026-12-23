@@ -39,6 +39,7 @@ from pitloom.extract._license_relation import (
     VARIANT,
     Level,
     Relation,
+    holds_licence,
     relate,
     statement_family,
 )
@@ -353,3 +354,24 @@ def test_a_member_licenseid_cannot_tell_is_unknown(
 )
 def test_only_a_value_names_a_family(statement: LicenseStatement) -> None:
     assert statement_family(statement) is None
+
+
+@pytest.mark.parametrize(
+    ("expression", "licence", "held"),
+    [
+        ("MIT", "MIT", True),
+        ("MIT OR Apache-2.0", "Apache-2.0", True),
+        ("MIT OR Apache-2.0", "MIT OR Apache-2.0", True),
+        ("MIT OR Apache-2.0", "Apache-2.0 AND MIT", False),
+        ("GPL-2.0-only", "GPL-2.0", True),
+        ("GPL-2.0", "GPL-2.0-only", False),
+        ("GPL-2.0-only", "GPL-2.0-or-later", False),
+        ("Apache-2.0 WITH LLVM-exception", "Apache-2.0", False),
+        ("MIT", "not a licence", False),
+        ("NONE", "MIT", False),
+    ],
+)
+def test_the_licences_an_expression_holds(
+    expression: str, licence: str, held: bool
+) -> None:
+    assert holds_licence(expression, licence) is held

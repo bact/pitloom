@@ -100,7 +100,7 @@ Kinds of move: record gained or lost; declared changed; concluded
 gained, lost or changed; conflict gained or lost; provenance key
 changed (a key appears on, or leaves, a role's licences); provenance
 value changed (same keys and licences, another value); root changed;
-stderr line changed; SBOM bytes changed (the digest of the SBOM text,
+stderr line changed, or stderr order changed (the same lines); SBOM bytes changed (the digest of the SBOM text,
 the working directory's path replaced as in stderr, so a change no
 record shows is still a move); outcome changed; reading changed (per stated
 value, `own` among them); detection changed (LicenseID's rows); typed

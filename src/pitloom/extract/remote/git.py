@@ -39,39 +39,37 @@ from __future__ import annotations
 
 import logging
 import os
-import posixpath
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
-from urllib.parse import urlsplit
 
 from pitloom.core.bool_arguments import checked_bools
 from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.core.fetch_policy import RemoteFetchPolicy
-from pitloom.core.hub_areas import hub_area_url_short, hub_url_dot_segment
+from pitloom.core.git_state import GitState
 from pitloom.core.internal_error import InternalError
 from pitloom.core.temp_dirs import temp_dir
 from pitloom.core.url_masking import CHECKOUT_DIR_PREFIX
-from pitloom.extract.remote._git_credentials import host_is_plain
 from pitloom.extract.remote._git_folder import subproject_hint
+from pitloom.extract.remote._git_read_url import read_git_url
 from pitloom.extract.remote._git_redirect import resolve_git_url
 from pitloom.extract.remote._git_run import GitRunner
 from pitloom.extract.remote._git_say import (
     drop_outside_links,
     folder_to_read,
     project_hint_error,
+    say_no_swhid,
     say_not_a_repository,
     say_resolution,
 )
+from pitloom.extract.remote._git_state import git_state_of
 from pitloom.extract.remote._http_errors import remote_error, shown_url
 from pitloom.extract.remote._hub_url import refuse_hub_model_target
 from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.extract.remote.git_url import (
     GitPage,
     GitTarget,
-    parse_git_page,
-    scheme_allowed,
     split_ref,
 )
 from pitloom.extract.remote.pypi_url import is_pypi_url
@@ -82,18 +80,10 @@ from pitloom.messages.git import (
     GIT_EMPTY_LINE,
     GIT_FILTER_UNUSABLE,
     GIT_REPOSITORY_EMPTY,
-    GIT_URL_HOST_LINE,
-    GIT_URL_HUB_AREA_LINE,
-    GIT_URL_INVALID,
-    GIT_URL_NO_REPOSITORY_LINE,
-    GIT_URL_PATH_LINE,
-    GIT_URL_SCHEME_LINE,
 )
 from pitloom.messages.network import (
-    GIT_HOST_SPELLING_LINE,
     OFFLINE_LINE,
     OFFLINE_UNUSABLE,
-    URL_HOST_SPELLING,
 )
 from pitloom.messages.pypi import (
     GIT_PYPI_URL_LINE,
@@ -124,7 +114,8 @@ class GitCheckout:
     ``folder`` is the directory Pitloom reads: the checkout, or the folder
     the URL named; ``whole_repository`` says which. ``commit`` is the commit
     checked out. ``file`` is the file the URL named, relative to ``folder``;
-    empty for a folder URL.
+    empty for a folder URL. ``state`` is what the SBOM states of the fetch
+    (``None``: a checkout no fetch made).
     """
 
     folder: str
@@ -135,6 +126,7 @@ class GitCheckout:
     whole_repository: bool
     file: str = ""
     trust_model_files: bool = False
+    state: GitState | None = None
 
     @contextmanager
     def explaining_failures(self) -> Iterator[None]:
@@ -260,7 +252,7 @@ def _prepare(
     refuse_hub_model_target(url, line=HUB_MODEL_NOT_GIT_LINE)
     # The URL is read first, as the PyPI and Hugging Face routes read theirs:
     # an invalid one is ``git.url-invalid`` offline too.
-    page = _read_url(url, shown)
+    page = read_git_url(url, shown)
     if policy.offline:
         raise RemoteSourceError(
             "git.offline",
@@ -273,90 +265,20 @@ def _prepare(
     drop_outside_links(work_dir, clone_url)
     folder, file = folder_to_read(work_dir, target, url)
     commit = _head(runner, work_dir, shown)
-    subdir = os.path.relpath(os.path.realpath(folder), os.path.realpath(work_dir))
+    below = os.path.relpath(os.path.realpath(folder), os.path.realpath(work_dir))
+    subdir = "" if below == "." else below.replace(os.sep, "/")
+    state = git_state_of(url, (clone_url, page, target), commit, subdir)
+    say_no_swhid(clone_url, commit)
     return GitCheckout(
         folder=folder,
         repo_url=clone_url,
         ref=target.ref,
         commit=commit,
-        subdir="" if subdir == "." else subdir.replace(os.sep, "/"),
-        whole_repository=subdir == ".",
+        subdir=subdir,
+        whole_repository=not subdir,
         file=file,
+        state=state,
     )
-
-
-def _read_url(url: str, shown: str) -> GitPage:
-    """The page *url* names.
-
-    Raises:
-        RemoteSourceError: ``git.url-invalid``, a scheme other than http(s),
-            no host, no repository path, a Hugging Face URL with a ``.`` or
-            ``..`` path part or an area URL short of
-            ``<area>/<owner>/<name>`` (``git-url-invalid``), a host that
-            is not plain
-            (:func:`_host_as_typed`, ``url-unsafe/host-spelling``) or a path
-            that leaves the checkout.
-    """
-    if not scheme_allowed(url.strip()):
-        raise remote_error(
-            "git.url-invalid", GIT_URL_INVALID, GIT_URL_SCHEME_LINE, url=shown
-        )
-    if not _names_host(url.strip()):
-        raise remote_error(
-            "git.url-invalid", GIT_URL_INVALID, GIT_URL_HOST_LINE, url=shown
-        )
-    if not _host_as_typed(url.strip()):
-        raise RemoteSourceError(
-            "git.url-invalid",
-            GIT_HOST_SPELLING_LINE.render({"url": shown}),
-            pitloom_code=URL_HOST_SPELLING.code,
-        )
-    page = parse_git_page(url)
-    # A host alone (https://github.com/, or /./ and /.. that a client
-    # collapses to the root) names no repository to clone.
-    if not posixpath.normpath(urlsplit(page.plain_url).path or "/").strip("/"):
-        raise remote_error(
-            "git.url-invalid", GIT_URL_INVALID, GIT_URL_NO_REPOSITORY_LINE, url=shown
-        )
-    # A Hub path's parts decide its route and whether it is short, so a
-    # client's collapsing of /./ or /../ must not change what they name.
-    if hub_url_dot_segment(url):
-        raise remote_error(
-            "git.url-invalid", GIT_URL_INVALID, GIT_URL_PATH_LINE, url=shown
-        )
-    # /kernels/<org> (which the Hub redirects to /<org>/kernels) or
-    # /spaces alone names no Space, dataset or kernel to clone.
-    if hub_area_url_short(url):
-        raise remote_error(
-            "git.url-invalid", GIT_URL_INVALID, GIT_URL_HUB_AREA_LINE, url=shown
-        )
-    return page
-
-
-def _names_host(url: str) -> bool:
-    """Whether *url* names a host, or is a ``file:`` URL, which names none
-    by design (allowed by tests alone): git would resolve a host a URL with
-    none (``https://``, ``https://u@/o/r``) does not spell. *url* is one
-    :func:`scheme_allowed` accepted, so it parses."""
-    parts = urlsplit(url)
-    return bool(parts.hostname) or parts.scheme.lower() == "file"
-
-
-def _host_as_typed(url: str) -> bool:
-    """Whether the host of *url* is plain (:func:`host_is_plain`); a
-    ``file:`` URL, which names none (:func:`_names_host`), is. curl maps
-    another spelling (``pypi%2Eorg``, a full-width dot) to a host the URL's
-    text does not name, which no check of that text (a PyPI host is never
-    cloned) would see; a host holding ``=``, ``!`` or white space, or
-    starting with ``-``, names none; and a bracketed name (``[v1.x]``)
-    would lose its brackets in the clone URL and name a DNS host.
-
-    *url* is one :func:`scheme_allowed` accepted, so it parses: a URL
-    ``urlsplit`` refuses never reaches here."""
-    parts = urlsplit(url)
-    if not parts.hostname:
-        return parts.scheme.lower() == "file"
-    return host_is_plain(parts)
 
 
 def _resolve(
