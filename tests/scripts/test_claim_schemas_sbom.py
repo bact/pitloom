@@ -14,17 +14,27 @@ built from synthetic claims, and the faults a schema refuses).
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 
 import pytest
 
 from pitloom.assemble import generate_project_sbom
 from tests._author_routes import CREATED, isolate
+from tests.cli.shared import SAFETENSORS_FIXTURE
 from tests.scripts import _claim_schemas as cs
 
 pytestmark = pytest.mark.platform  # it writes a project and loads a script
 
-_NAMES = (cs.FIELDS, cs.RUN, cs.CONFLICT, cs.UNIFICATION)
+_NAMES = (cs.FIELDS, cs.RUN, cs.CONFLICT, cs.UNIFICATION, cs.ENRICHMENT)
+
+_CARD = """\
+---
+license: mit
+base_model: [org/a, org/b]
+datasets: [squad, "https://huggingface.co/datasets/org/d"]
+---
+"""
 
 _PYPROJECT = """\
 [build-system]
@@ -50,8 +60,12 @@ def test_every_statement_of_an_sbom_meets_its_schema(
     (project / "demo").mkdir(parents=True)
     (project / "demo" / "__init__.py").write_text("", encoding="utf-8")
     (project / "pyproject.toml").write_text(_PYPROJECT, encoding="utf-8")
+    shutil.copyfile(SAFETENSORS_FIXTURE, project / "demo" / "model.safetensors")
+    (project / "demo" / "README.md").write_text(_CARD, encoding="utf-8")
     sbom = json.loads(
-        generate_project_sbom(project, creation_metadata=CREATED, offline=True)
+        generate_project_sbom(
+            project, creation_metadata=CREATED, offline=True, enrich=True
+        )
     )
     by_marker = {
         cs.schema(name)["properties"]["schema"]["const"]: name for name in _NAMES
@@ -64,4 +78,4 @@ def test_every_statement_of_an_sbom_meets_its_schema(
         name = by_marker[statement["schema"]]
         assert cs.meets(name, statement), statement
         seen.add(name)
-    assert {cs.FIELDS, cs.RUN} <= seen
+    assert {cs.FIELDS, cs.RUN, cs.ENRICHMENT} <= seen

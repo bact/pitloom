@@ -244,6 +244,7 @@ def test_a_schema_names_its_draft_its_address_and_only_known_keywords() -> None:
         cs.RUN: cm.RUN_SCHEMA,
         cs.CONFLICT: cm.CONFLICT_SCHEMA,
         cs.UNIFICATION: cm.SCHEMA_BASE + "unification/2",
+        cs.ENRICHMENT: cm.SCHEMA_BASE + "enrichment/2",
     }
     names = {name for name in _FILES if name.endswith(".json")}
     assert names == {*markers, cs.OUTCOME}

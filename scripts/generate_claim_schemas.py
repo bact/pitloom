@@ -9,8 +9,9 @@ The code is the source of truth. The script writes, under
 ``working-docs/design/provenance-taxonomy/generated/``:
 
 * one JSON Schema (draft 2020-12) per record kind: the ``fields``
-  statement, the run record, the conflict record, the unification record
-  and a source outcome (``scripts/claim_schemas/records.py``);
+  statement, the run record, the conflict record, the unification
+  record, the enrichment record and a source outcome
+  (``scripts/claim_schemas/records.py``);
 * ``checks.md``: each problem code of the claim model's checks, and
   whether a schema says it (``scripts/claim_schemas/checks.py``);
 * ``terms/<vocabulary>.md``, one page per vocabulary, and

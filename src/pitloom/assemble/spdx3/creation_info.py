@@ -13,12 +13,14 @@ Used by both the document assembler (CLI / Hatchling build hook) and the
 
 from __future__ import annotations
 
+import dataclasses
 from datetime import datetime, timezone
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.__about__ import __version__
-from pitloom.assemble.spdx3.provenance import EnrichedFieldEntry
+from pitloom.core.claim import Claim
+from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.creation import (
     VALID_CREATOR_TYPES,
     CreationMetadata,
@@ -29,17 +31,13 @@ from pitloom.core.creation import (
     resolve_source_date_epoch,
 )
 from pitloom.core.internal_error import InternalError
-from pitloom.core.model_name_cap import (
-    cap_model_name,
-)
+from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.model_keys import ENRICHED_DATASET_PREFIX
+from pitloom.core.model_name_cap import cap_model_name
 from pitloom.core.models import build_pypi_purl, generate_spdx_id
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.messages.config import Parameter, invalid_value
-
-#: What starts the ``field`` of an enrichment's new dataset
-#: (:class:`~pitloom.enrich.base.EnrichedField`), before its name.
-_DATASET_FIELD = "datasets:"
 
 #: Pitloom's own PURL, stable/known ahead of time (no PyPI lookup needed --
 #: name and running version are always known locally). SPDX 3.0.1's ``Tool``
@@ -316,13 +314,13 @@ def build_enrichment_elements(
     exporter: Spdx3JsonExporter,
 ) -> tuple[
     dict[str, spdx3.CreationInfo],
-    list[tuple[spdx3.CreationInfo, list[EnrichedFieldEntry]]],
+    list[tuple[spdx3.CreationInfo, dict[str, ClaimEntry]]],
 ]:
     """Build N3 CreationInfo(s)/Tool(s) for each non-empty enrichment result.
 
     Returns a dataset-name -> CreationInfo override map (for datasets the
     enrichment run newly created) and a list of ``(enrichment CreationInfo,
-    changed-field entries)`` pairs, one per non-empty *enrichment_results*
+    entry of each field added)`` pairs, one per non-empty *enrichment_results*
     entry -- i.e. one group per enrichment *source*. Shared by every
     assembly path that attaches enrichment evidence to a subject element
     (single-model SBOMs, project-level SBOMs, standalone enrichment
@@ -343,7 +341,7 @@ def build_enrichment_elements(
     (who/when the whole document was assembled, a different fact).
     """
     dataset_creation_info: dict[str, spdx3.CreationInfo] = {}
-    annotation_groups: list[tuple[spdx3.CreationInfo, list[EnrichedFieldEntry]]] = []
+    annotation_groups: list[tuple[spdx3.CreationInfo, dict[str, ClaimEntry]]] = []
     for result in enrichment_results:
         if not result.fields:
             continue
@@ -355,26 +353,19 @@ def build_enrichment_elements(
         )
         exporter.add_creation_info(enrich_ci)
         exporter.object_set.add(enrich_tool)
-        changes: list[EnrichedFieldEntry] = []
-        for enriched_field in result.fields:
-            field, after = enriched_field.field, enriched_field.after
-            if field.startswith(_DATASET_FIELD):
-                dataset_name = field.removeprefix(_DATASET_FIELD)
+        added: dict[str, list[Claim]] = {}
+        for enriched in result.fields:
+            field, claim = enriched.field, enriched.claim
+            if field.startswith(ENRICHED_DATASET_PREFIX):
+                dataset_name = field.removeprefix(ENRICHED_DATASET_PREFIX)
                 dataset_creation_info[dataset_name] = enrich_ci  # as read
                 # The statement names the dataset as its package does.
-                field = _DATASET_FIELD + cap_model_name(dataset_name)
-                if isinstance(after, str):
-                    after = cap_model_name(after)
-            changes.append(
-                EnrichedFieldEntry(
-                    field=field,
-                    before=enriched_field.before,
-                    after=after,
-                    role=enriched_field.role,
-                    source=enriched_field.source,
-                )
-            )
-        annotation_groups.append((enrich_ci, changes))
+                shown = cap_model_name(dataset_name)
+                field = ENRICHED_DATASET_PREFIX + shown
+                claim = dataclasses.replace(claim, value=shown)
+            added.setdefault(field, []).append(claim)
+        entries = {field: claims_entry(*claims) for field, claims in added.items()}
+        annotation_groups.append((enrich_ci, entries))
     return dataset_creation_info, annotation_groups
 
 

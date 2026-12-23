@@ -100,12 +100,12 @@ _STATEMENTS: dict[str, tuple[dict[str, Any], str]] = {
         },
         "/statement/candidates/1/value",
     ),
-    "enrichment-before": (
+    "enrichment-value": (
         {
             "schema": _SCHEMAS["enrichment"],
-            "changes": [{"field": "homepage", "before": _URL, "after": "x"}],
+            "field": {"base_model": [{"value": "x"}, {"value": _URL}]},
         },
-        "/statement/changes/0/before",
+        "/statement/field/base_model/1/value",
     ),
     "unification-fragment": (
         {"schema": _SCHEMAS["unification"], "fragment": [_URL]},

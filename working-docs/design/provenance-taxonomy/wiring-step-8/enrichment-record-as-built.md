@@ -1,0 +1,46 @@
+---
+Created: 2026-12-23
+Last-Modified: 2026-12-23
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# 8.3c as built: `enrichment/2`
+
+See also: [pull-requests.md](pull-requests.md) (row 8.3c),
+[questions-7-to-12.md](questions-7-to-12.md) (Q7) and
+[steps-8-and-9-remaining.md](../steps-8-and-9-remaining.md) (question 4).
+
+The record is `schema`, `kind` and `field`, a map from a key to a claim
+record, or to a list for several, as in a `fields` statement. Each claim
+has its `value`. `changes`, `before`, `after` and `role` are gone.
+
+- An enricher returns `EnrichedField(field, claim)`. The assembler groups
+  the claims by key and prints them with the printer of the `fields`
+  statement; no record is written by hand.
+- `enrich/readme.py` makes a claim for the licence and for each dataset.
+  Their entries on the element are printed from that claim, in today's
+  text, until 7.3 converts them. A run with the old and the new code on
+  one model and card differs in the enrichment statement only.
+- The exporter's credential mask reads the dataset's name in the key.
+  It still reads `datasets:<name>` of an `enrichment/1` fragment, which a
+  merge carries as it is.
+- The schema is `generated/enrichment-2.schema.json`: a `fields` map whose
+  claims each need a `value`.
+
+## Taken, owner to confirm
+
+1. A claim has its `location` (`#/license`, `#/datasets/<index>`), as the
+   base model claims have. The sketch of question 4 shows none.
+2. A field with several values has one key and a list: `base_model`, not
+   `base_models:<n>`; `base_model_match`, not `base_model_match:<model>`.
+3. A card that states no base model (`base_model: []`) is `base_model`
+   with the value `""`, as the conflict record states it.
+4. A dataset read from its Hub page address has the method `parsed` and
+   the technique `url-path`, as its element's entry says. The old record
+   said `yaml_frontmatter`.
+5. The value of a kit comparison is the claim's own: the declared base
+   model it agrees with.
+6. Two datasets whose names differ only in a masked URL value share a key
+   and are a list.

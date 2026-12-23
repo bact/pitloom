@@ -275,10 +275,9 @@ def test_enrichment_creation_info_and_annotation_present() -> None:
         and json.loads(a["statement"]).get("kind") == "enrichment"
     ]
     assert len(enrichment_anns) == 1
-    changes = json.loads(enrichment_anns[0]["statement"])["changes"]
-    assert {c["field"] for c in changes} == {
+    assert set(json.loads(enrichment_anns[0]["statement"])["field"]) == {
         "license",
-        "datasets:enrichment-integration-dataset",
+        "dataset.enrichment-integration-dataset",
     }
 
 

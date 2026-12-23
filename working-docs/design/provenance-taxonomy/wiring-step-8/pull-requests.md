@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-22
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -78,7 +78,7 @@ output change can follow 4.2.
 | 8.2c | `conflict/2` for licences: candidates passed over, `grade`, `no_conclusion`, and a `WARNING:` (conflict.md, item 6); each licence candidate inherits 7.3's per-operand change steps (`Resolution-<n>`, `Expansion-<n>`, as `resolution` and `expansion` lists in its record; licences.md, "Licence steps per operand") | changes | 8.1c and PR 7.3 merged; Q1, Q2 (ruled) | **no** (as 8.1c, and `messages/`) |
 | 8.3a | `unification/2`: `fragments` becomes `fragment` | changes (merges only) | nothing | **built** in #703 (2026-12-09): `assemble/spdx3/provenance.py` (`build_unification_annotation`: the marker and the JSON key), `docs/fragments.md`, three of the tests of [inventory.md](inventory.md#tests-that-pin-todays-forms) and a new `tests/core/test_fragments_unification_record.py`. This row said "`fragments.py` (one call)": wrong, the builder's parameter keeps the name `fragments`, so the call is as it was |
 | 8.3b | (two property names in the record, `label` and `archive_content`, are singular already: step 3's output change, 717, owner 2026-12-09) `artifact-metadata/3`: the keys `value_type`, `truncated`, `truncated_key_count`, `truncated_key`; `maxEntries` goes (the run record's `reader_field_limit`, ruled for step 3); `maxMetadataBytes` becomes a run-record setting `<what>_<dimension>` (name proposed: `source_metadata_size`); the builder checks whether `truncated` and `truncated_key_count` are derivable from `truncated_key` and drops them if that list is never cut (the check agreed, its outcome not ruled) | changes (model SBOMs) | Q8 (ruled: B); PR 3.4 merged (it writes `reader_field_limit`) | **partly**: `assemble/spdx3/_provenance_artifact_metadata.py` and its docs and tests are free; the setting touches `_run_record.py` (PR 2.4, 3.4) |
-| 8.3c | `enrichment/2` in the shape of a `fields` statement: `field`, a map from field name to claim record; no `before`, `role` or `change` list (ruled: Q7) | changes | PR 3.3 merged (the claim form of W17's entries); Q7 (ruled) | **no**: `provenance.py`, `creation_info.py`, `enrich/base.py`, `enrich/readme.py` (W17, step 3), `ai.py`, `_document_model.py` |
+| 8.3c | `enrichment/2` in the shape of a `fields` statement: `field`, a map from field name to claim record; no `before`, `role` or `change` list (ruled: Q7) | changes | PR 3.3 merged (the claim form of W17's entries); Q7 (ruled) | **built** (2026-12-23), with its schema: [enrichment-record-as-built.md](enrichment-record-as-built.md) |
 | 8.4 | a record at the selections with none (conflict.md's 7, the measured page's 6, the measured value against a stated one) | changes; at the 7 rows no value written today is lost (ruled: Q5, A: `tie-break`, and `source-order` for ONNX's repeated key and configured fragments) | Q5, Q9 (ruled); 8.2a; each site's area merged (3.3 for ONNX, 4.2, 5.2, 7.3, 6.2 for a Hub card against its files) | **no**, but `fragment-conflict` (`assemble/spdx3/_fragments_props.py`) touches no area's files and can go first after 8.2a |
 | 8.5 | the run-record points (ruled: Q6, A): an element in at most one scope; in two that differ it leaves both, its entries are written out, with an `INFO:` line | changes (merges only) | Q6 (ruled); PR 2.4 and 3.4 merged | **no**: `assemble/spdx3/_run_record_merge.py`, `_run_record_check.py`, `_run_record_write_out.py` |
 
@@ -260,7 +260,7 @@ better is read. Tables and proof:
 | 8.2a-c | `metadata-provenance.md` (the conflict section), `metadata-provenance-licences.md` (8.2c), `dependency-sources.md` (8.2b), `message-codes-metadata.md` if a line changes | `sbom-enrich/SKILL.md` changes (ruled: Q11): the skill reads `conflict/2` before it proposes a value for a field that has one, and says so in its report | one bullet for the record, merged across 8.2a-c |
 | 8.3a | `fragments.md` | `sbom-enrich/references/examples.md` read again | one bullet |
 | 8.3b | `metadata-provenance-artifact-metadata.md`, `metadata-reading-back.md`, `ai-model-formats-fields.md` | `sbom-generate/references/known-limitations-ai-models.md` and the pages of [inventory.md](inventory.md#docs-and-skills-that-show-the-old-forms) | one bullet |
-| 8.3c | the enrichment section of `metadata-provenance.md` (to write: none shows the record today) | the grep and the fresh read (below); no skill quotes a key of `enrichment/1` (measured 2026-12-09) | one bullet |
+| 8.3c | "What an enrichment run added" in `metadata-provenance-model-claims.md` (`metadata-provenance.md` is at its size limit, and links to it) | the grep and the fresh read (below); no skill quotes a key of `enrichment/1` (measured 2026-12-09) | one bullet |
 | 8.4 | each site's page (`fragments.md`, `dependency-sources.md`, the model pages) | each message the skills quote, if a line changes | one bullet per area |
 | 8.5 | `metadata-provenance.md`, "The run record" | none | one bullet |
 

@@ -79,12 +79,10 @@ def test_a_confirmed_match_is_two_claims_of_the_tool(
     ).replace(_NOTE, _ARCH_NOTE)
     assert model.weight_matches == ["gpt2"] and model.base_models is None
     assert not model.base_model_conflicts and not model.source_outcome
-    assert [(f.field, f.before, f.after, f.role) for f in result.fields] == [
-        (f"{MATCH_FIELD}:gpt2", None, "gpt2", "detected")
-    ] * 2
-    assert [f.source for f in result.fields] == [
-        cm.claim_text(weights),
-        cm.claim_text(architecture),
+    # The run's record names the very claims of the model's entry.
+    assert [(f.field, f.claim) for f in result.fields] == [
+        (MATCH_FIELD, weights),
+        (MATCH_FIELD, architecture),
     ]
     assert _said(caplog) == [
         (
@@ -236,9 +234,7 @@ def test_a_compare_agrees_with_the_card_and_names_the_base_it_ran_with() -> None
     )
     assert (only.value, only.technique, only.reference) == (base, None, None)
     assert not model.weight_matches and not model.base_model_conflicts
-    assert [(f.field, f.after) for f in result.fields] == [
-        (f"{MATCH_FIELD}:{base}", base)
-    ]
+    assert [(f.field, f.claim) for f in result.fields] == [(MATCH_FIELD, only)]
 
 
 def test_a_compare_beside_no_claim_of_the_card_names_the_model() -> None:

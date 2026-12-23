@@ -19,8 +19,7 @@ See Also:
 from __future__ import annotations
 
 import json
-from collections.abc import Sequence
-from typing import Any, TypedDict
+from collections.abc import Mapping, Sequence
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -38,6 +37,8 @@ from pitloom.assemble.spdx3._provenance_encoders import (
     TRANSPARENT_SOURCES,
     PitloomV2Encoder,
     ProvenanceEncoder,
+    claim_entry_record,
+    display_claims,
     display_statement,
     encode_display,
     filter_high_signal,
@@ -51,6 +52,7 @@ from pitloom.assemble.spdx3._provenance_fields_read import (
 )
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import SCHEMA_BASE, SourceOutcome
+from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.models import generate_spdx_id
 from pitloom.core.project import ConflictCandidate
@@ -68,8 +70,8 @@ UNIFICATION_SCHEMA_URL = SCHEMA_BASE + "unification/2"
 #: Statement-schema URL for a multi-source field-value disagreement (G2).
 CONFLICT_SCHEMA_URL = SCHEMA_BASE + "conflict/1"
 
-#: Statement-schema URL for an enrichment run's field changes (E1/E2).
-ENRICHMENT_SCHEMA_URL = SCHEMA_BASE + "enrichment/1"
+#: Statement-schema URL for what an enrichment run added (E1/E2).
+ENRICHMENT_SCHEMA_URL = SCHEMA_BASE + "enrichment/2"
 
 __all__ = [
     "CONFLICT_SCHEMA_URL",
@@ -83,7 +85,6 @@ __all__ = [
     "VALID_PROVENANCE_DETAIL",
     "VALID_PROVENANCE_FORMATS",
     "ConflictCandidate",
-    "EnrichedFieldEntry",
     "PitloomV2Encoder",
     "ProvenanceEncoder",
     "annotation_fields_statement",
@@ -174,34 +175,28 @@ def build_conflict_annotation(
     )
 
 
-class EnrichedFieldEntry(TypedDict):
-    """One field an enrichment run changed on a single element (E1/E2)."""
-
-    field: str
-    before: Any
-    after: Any
-    role: str
-    source: str
-
-
 def build_enrichment_annotation(
     subject_spdx_id: str,
-    changes: list[EnrichedFieldEntry],
+    added: Mapping[str, ClaimEntry],
     creation_info: spdx3.CreationInfo,
     annotation_spdx_id: str,
     *,
     escapes: StatementEscapes | None = None,
 ) -> spdx3.Annotation:
-    """Return an Annotation recording what an enrichment run changed,
-    display-escaped (text from a model card) and noted in *escapes*."""
+    """Return an Annotation recording what an enrichment run added (E1/E2),
+    the claims of each field *added*, each with its value, as a ``fields``
+    statement writes them (a list for several); display-escaped (text from
+    a model card) and noted in *escapes*."""
     statement = {
         "schema": ENRICHMENT_SCHEMA_URL,
         "kind": "enrichment",
-        "changes": changes,
+        "field": {
+            field: claim_entry_record(field, entry) for field, entry in added.items()
+        },
     }
     return build_json_annotation(
         subject_spdx_id,
-        display_statement(statement).note_into(escapes, subject_spdx_id),
+        display_claims(statement, dict(added)).note_into(escapes, subject_spdx_id),
         creation_info,
         annotation_spdx_id,
     )

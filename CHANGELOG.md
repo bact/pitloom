@@ -162,6 +162,8 @@ and this project adheres to
   not text is left out, no longer written as text ([#809])
 - The `[reader-unsafe/remote]` line says "listed without their own metadata"
   ([#809])
+- The record of what an enrichment run added is `enrichment/2`: a `field` map of
+  claims with their `value`, no `changes`, `before`, `after` or `role` ([#000])
 
 ### Fixed
 
@@ -269,6 +271,7 @@ and this project adheres to
 [#806]: https://github.com/bact/pitloom/pull/806
 [#809]: https://github.com/bact/pitloom/pull/809
 [#810]: https://github.com/bact/pitloom/pull/810
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

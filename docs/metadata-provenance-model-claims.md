@@ -270,6 +270,45 @@ outcome](metadata-provenance-source-outcomes.md) `partial` with the same
 A model type that holds no weights (a Core ML `identity` or `normalizer`)
 has no parameter count claim and no outcome: there is nothing to count.
 
+## What an enrichment run added
+
+A run that adds something to a model (`--enrich`, `loom enrich`,
+`--provenance-scan`) leaves one more `Annotation` on the model's package for
+each source it read: an `enrichment/2` record, whose creation information
+names the run's own tool (`pitloom.enrich.readme`,
+`pitloom.enrich.provenance_kit`) and when it ran. It has the shape of a
+`fields/2` statement with the `field` map only, and each claim has its
+`value`. From a card with `license: mit`, two `base_model` entries and the
+dataset `squad` (shortened: each claim also has `"asserter": "originator"`,
+`"basis": "declared"`, `"kind": "card"` and `"source": "README.md"`):
+
+```json
+{
+  "field": {
+    "base_model": [
+      {"location": "#/base_model/0", "value": "org/base-a"},
+      {"location": "#/base_model/1", "value": "org/base-b"}
+    ],
+    "dataset.squad": {"location": "#/datasets/0", "value": "squad"},
+    "license": {"location": "#/license", "value": "mit"}
+  },
+  "kind": "enrichment",
+  "schema": "https://bact.github.io/pitloom/provenance/enrichment/2"
+}
+```
+
+| Key | What was added |
+| --- | --- |
+| `license` | the licence the card states, where the model file states none |
+| `dataset.<name>` | a dataset the model file does not name, by the name of its package; `Method: parsed`, `Technique: url-path` when the card gives the address of its Hub page |
+| `base_model` | a base model only the card names, one claim each; the value `""`: the card states there is none (`base_model: []`) |
+| `base_model_relation` | the card's word for how the model was derived |
+| `base_model_match` | a model whose weights the [Model Provenance Kit](model-provenance-kit.md) matched, one claim for each technique |
+
+A field with one value holds one claim, a field with several a list. Two
+datasets whose names differ only in a value masked in the SBOM
+(`?code=***`) share one key and are such a list.
+
 ## Entries kept in the older form
 
 A licence (`license`) stays in the older form (`Source: <file> | Field:

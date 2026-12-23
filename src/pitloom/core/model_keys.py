@@ -22,6 +22,7 @@ from typing import Final
 __all__ = [
     "ARCHIVE_CONTENT_PROPERTY",
     "DATASET_KEY",
+    "ENRICHED_DATASET_PREFIX",
     "HYPERPARAMETER_PREFIX",
     "INPUT_KEY",
     "LABEL_PROPERTY",
@@ -34,6 +35,9 @@ __all__ = [
 
 #: The key of a model's training datasets (``datasets``).
 DATASET_KEY: Final = "dataset"
+#: What starts the key of one dataset, before its name, in the record of
+#: what an enrichment run added (``dataset.squad``).
+ENRICHED_DATASET_PREFIX: Final = f"{DATASET_KEY}."
 #: The key of a model's inputs (``inputs``).
 INPUT_KEY: Final = "input"
 #: The key of a model's outputs (``outputs``).

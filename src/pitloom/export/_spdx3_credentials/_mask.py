@@ -31,6 +31,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.core.canonical_json import canonical_json, canonical_value
 from pitloom.core.claim import SOURCE_OUTCOME_KEY
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.model_keys import DATASET_KEY, ENRICHED_DATASET_PREFIX
 from pitloom.core.provenance import (
     escape_provenance_comment_part,
     unescape_provenance_comment_part,
@@ -124,6 +125,19 @@ def _segments(text: str, of: str, stated: Stated) -> str:
     return NOTE_SEPARATOR.join(parts)
 
 
+def _add_entry(fields: dict[str, Any], name: str, entry: Any) -> None:
+    """Add *entry* to *fields* under *name*, as a list with an entry held
+    there: two names that differ in a masked value only are both kept."""
+    if name not in fields:
+        fields[name] = entry
+        return
+    held = fields[name]
+    found: list[Any] = []
+    for one in (held, entry):
+        found += one if isinstance(one, list) else [one]
+    fields[name] = found
+
+
 def _record(
     node: dict[str, Any], key: str, of: str | None, stated: Stated
 ) -> dict[str, Any]:
@@ -132,14 +146,20 @@ def _record(
     head = colon = rest = ""
     # Of a record, a name; of a ``fields/2`` statement, the map of its records.
     if isinstance(field_of, str):
-        # A dataset's entry names it in its field: ``datasets:<name>``.
+        # ``enrichment/1`` names a dataset in its field: ``datasets:<name>``.
         head, colon, rest = field_of.partition(":")
         of = head
     # A loop, not a comprehension: fewer stack frames per nesting level.
-    mapping = {}
+    mapping: dict[str, Any] = {}
     for name, item in node.items():
         if name == "field" and colon:
             mapping[name] = head + colon + _leaf(rest, head, head, stated)
+        elif key == "field" and name.startswith(ENRICHED_DATASET_PREFIX):
+            # ``enrichment/2`` names a dataset in a key: ``dataset.<name>``.
+            rest = name.removeprefix(ENRICHED_DATASET_PREFIX)
+            shown = _leaf(rest, DATASET_KEY, DATASET_KEY, stated)
+            entry = _statement(item, DATASET_KEY, of, stated)
+            _add_entry(mapping, ENRICHED_DATASET_PREFIX + shown, entry)
         else:
             held = name in OF_FIELD_KEYS or name == "note"
             under = (key if of is None else of) if held else of

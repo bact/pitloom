@@ -39,9 +39,10 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
 from pitloom.core.provenance import ProvenanceConfig
-from pitloom.enrich.base import EnrichedField, EnrichmentResult
+from pitloom.enrich.base import EnrichmentResult
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract.license_refs import classifier_expression
+from tests._enrichment import card_field
 
 from .conftest import _DOC_NAME, _DOC_UUID, _make_ci
 
@@ -91,12 +92,9 @@ def _enrichment(case: str, datasets: bool = False) -> list[EnrichmentResult]:
     """One enrichment change; *datasets* adds the two dataset elements it
     creates (the enrichment-fragment route builds only those)."""
     after = f"s{_RLO}" if case == "enrichment" else "s"
-    fields = [EnrichedField("summary", None, after, "detected", "Source: README")]
+    fields = [card_field("summary", after)]
     if datasets:
-        fields += [
-            EnrichedField(f"datasets:{name}", None, name, "detected", "Source: README")
-            for name in ("d", "e")
-        ]
+        fields += [card_field(f"dataset.{name}", name) for name in ("d", "e")]
     return [EnrichmentResult(source_name="readme", fields=fields)]
 
 

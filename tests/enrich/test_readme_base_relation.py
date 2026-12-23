@@ -33,6 +33,7 @@ from pitloom.core.base_models import (
 )
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.enrich.readme import ReadmeEnricher
+from tests._enrichment import found_fields
 from tests.core._dataset_roles_support import (
     CARD_FT,
     IMPLIED,
@@ -66,7 +67,7 @@ def _enrich(
     enrichment field is there exactly when the run records its claim."""
     (tmp_path / "README.md").write_text(f"---\n{card}---\n\n# m\n", encoding="utf-8")
     result = ReadmeEnricher().enrich(model, model_dir=tmp_path)
-    fields = [(f.field, f.after) for f in result.fields]
+    fields = found_fields(result)
     assert any(field == "base_model_relation" for field, _ in fields) == (
         LOCAL in str(model.provenance.get("base_model_relation", ""))
     )

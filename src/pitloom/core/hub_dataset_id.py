@@ -29,9 +29,11 @@ from pitloom.messages.files import Cap
 
 __all__ = [
     "CARD_DATASETS_FIELD",
+    "CARD_DATASETS_POINTER",
     "CardDatasetSource",
     "HUB_DATASETS_PREFIX",
     "HUB_DATASET_ID_METHOD",
+    "card_dataset_pointers",
     "hub_card_dataset",
     "hub_card_datasets",
     "hub_dataset_page",
@@ -43,6 +45,8 @@ HUB_DATASET_ID_METHOD: Final = "hub_dataset_id"
 #: The provenance ``Field`` of a model card's ``datasets`` list, on the Hub
 #: or in a local card.
 CARD_DATASETS_FIELD: Final = "model card YAML (datasets)"
+#: The JSON Pointer of that list in the card's front matter.
+CARD_DATASETS_POINTER: Final = "#/datasets"
 #: The Hub's dataset pages: the prefix of ``<prefix><id>``.
 HUB_DATASETS_PREFIX: Final = "https://huggingface.co/datasets/"
 
@@ -82,6 +86,18 @@ def hub_dataset_page(url: str) -> str | None:
     area, _, hub_id = parts.path.strip("/").partition("/")
     # a Hub id has at most one "/": a deeper path is no Hub id
     return hub_id if area == "datasets" and is_hub_dataset_id(hub_id) else None
+
+
+def card_dataset_pointers(items: Iterable[object]) -> dict[str, str]:
+    """The JSON Pointer of each text of a model card's ``datasets`` list
+    *items*, by the text as :func:`hub_card_dataset` reads it (no
+    surrounding white space): the first place it stands at. An item that is
+    no text is left out, and counts for the places after it."""
+    where: dict[str, str] = {}
+    for index, item in enumerate(items):
+        if isinstance(item, str):
+            where.setdefault(item.strip(), f"{CARD_DATASETS_POINTER}/{index}")
+    return where
 
 
 class CardDatasetSource(NamedTuple):

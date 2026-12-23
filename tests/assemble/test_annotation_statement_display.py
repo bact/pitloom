@@ -36,19 +36,21 @@ from pitloom.assemble.spdx3._provenance_encoders import (
 )
 from pitloom.assemble.spdx3.creation_info import build_enrichment_elements
 from pitloom.assemble.spdx3.provenance import (
-    EnrichedFieldEntry,
     annotation_fields_statement,
     build_enrichment_annotation,
     build_provenance_annotation,
 )
+from pitloom.core.claim.entry import entry_claims
+from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.model_name_cap import (
     MAX_MODEL_NAME_CHARS,
     cap_model_name,
 )
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.untrusted_text import DISPLAY_CONTROLS
-from pitloom.enrich.base import EnrichedField, EnrichmentResult
+from pitloom.enrich.base import EnrichmentResult
 from pitloom.export.spdx3_json import Spdx3JsonExporter
+from tests._enrichment import card_field
 from tests.warning_helpers import logged_warnings
 
 from .conftest import _DOC_NAME, _DOC_UUID, _make_ci
@@ -137,18 +139,16 @@ def test_two_keys_escaping_alike_are_one_entry_in_any_order(
 
 
 def test_an_enrichment_statement_is_escaped() -> None:
-    change = EnrichedFieldEntry(
-        field="datasets:o/d\u202es",
-        before=None,
-        after="o/d\u202es",
-        role="detected",
-        source=_SOURCE,
-    )
+    name = "o/d\u202es"
+    claim = card_field(f"dataset.{name}", name).claim
     annotation = build_enrichment_annotation(
-        _SUBJECT, [change], _make_ci(), "urn:example#Annotation-1"
+        _SUBJECT,
+        {f"dataset.{name}": claims_entry(claim)},
+        _make_ci(),
+        "urn:example#Annotation-1",
     )
-    (shown,) = _decoded(annotation)["changes"]
-    assert (shown["field"], shown["after"]) == ("datasets:o/d\\u202es", "o/d\\u202es")
+    ((field, shown),) = _decoded(annotation)["field"].items()
+    assert (field, shown["value"]) == ("dataset.o/d\\u202es", "o/d\\u202es")
 
 
 @pytest.mark.parametrize(
@@ -160,34 +160,22 @@ def test_an_enriched_dataset_is_named_as_its_package(name: str) -> None:
     result = EnrichmentResult(
         source_name="readme",
         fields=[
-            EnrichedField(f"datasets:{name}", None, name, "detected", _SOURCE),
-            EnrichedField("license", None, "x" * 2000, "declared", _SOURCE),
+            card_field(f"dataset.{name}", name),
+            card_field("license", "x" * 2000),
         ],
     )
-    by_name, ((_, (dataset, licence)),) = build_enrichment_elements(
+    by_name, ((_, added),) = build_enrichment_elements(
         [result], _make_ci(), _DOC_NAME, _DOC_UUID, Spdx3JsonExporter()
     )
     assert list(by_name) == [name]  # the lookup key stays as read
     capped = cap_model_name(name)
     assert (capped != name) == (len(name) > MAX_MODEL_NAME_CHARS)
-    assert (dataset["field"], dataset["after"]) == (f"datasets:{capped}", capped)
-    assert licence["after"] == "x" * 2000  # a name cap, for dataset names only
-
-
-def test_an_enriched_dataset_value_other_than_text_is_kept() -> None:
-    """Only a name is capped: a dataset entry whose value is not text keeps
-    it as it is; its field still names the capped name."""
-    name = "n" * (MAX_MODEL_NAME_CHARS + 1)
-    after = {"name": name}
-    result = EnrichmentResult(
-        source_name="readme",
-        fields=[EnrichedField(f"datasets:{name}", None, after, "detected", _SOURCE)],
-    )
-    _, ((_, (dataset,)),) = build_enrichment_elements(
-        [result], _make_ci(), _DOC_NAME, _DOC_UUID, Spdx3JsonExporter()
-    )
-    assert dataset["field"] == f"datasets:{cap_model_name(name)}"
-    assert dataset["after"] == after
+    values = {
+        field: [claim.value for claim in entry_claims(entry) or ()]
+        for field, entry in added.items()
+    }
+    # A name cap, for dataset names only.
+    assert values == {f"dataset.{capped}": [capped], "license": ["x" * 2000]}
 
 
 @pytest.mark.platform
@@ -207,8 +195,8 @@ def test_loom_enrich_writes_no_control_from_a_card(
         for element in json.loads(out.read_bytes())["@graph"]
         if "provenance/enrichment/" in element.get("statement", "")
     ]
-    (change,) = [c for s in statements for c in json.loads(s)["changes"]]
-    assert change["field"] == "datasets:o/d\\u202es"
+    (added,) = [json.loads(statement)["field"] for statement in statements]
+    assert list(added) == ["dataset.o/d\\u202es"]
     assert not any(_has_control(statement) for statement in statements)
     named = [m.rsplit(" in ", 1)[1] for m in logged_warnings(caplog) if "bidi" in m]
     assert named == ["dataset name, statement"]

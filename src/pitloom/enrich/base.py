@@ -16,48 +16,38 @@ the ``enrichment`` Annotation (E1/E2); see
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+import dataclasses
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, ClassVar, Protocol
+from typing import ClassVar, Protocol
 
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.claim import Claim
 
 
 @dataclass(frozen=True)
 class EnrichedField:
-    """One field an enrichment run changed.
+    """One value an enrichment run added.
 
     Attributes:
-        field: Field name. A scalar field on ``AiModelMetadata`` uses its
-            own name (``"license"``); a new list entry (e.g. a dataset
-            reference) uses ``"<list-field>:<identity>"``
-            (``"datasets:tiny-imagenet"``) so each addition is its own
-            entry rather than one opaque list-diff -- this is what lets
-            the assemble layer match a specific new element back to the
-            enrichment run that created it (N3), and lets the E1/E2
-            Annotation list one entry per actual change, matching G2's
-            per-candidate shape.
-        before: Value before enrichment (``None`` for a new list entry).
-        after: Value after enrichment.
-        role: Epistemic-process label, reusing G2's exact vocabulary
-            (``"declared"``/``"detected"``/``"externalReported"``/
-            ``"inferred"`` -- see
-            :class:`~pitloom.assemble.spdx3.provenance.ConflictCandidate`).
-            A deterministic parser (like the README frontmatter enricher)
-            is ``"detected"``, or ``"declared"`` for the subject's own
-            statement it reads (a model card's licence), never
-            ``"inferred"`` -- that role is reserved for genuine AI-agent
-            judgment.
-        source: A ``"Key: Value | Key: Value"`` provenance string, same
-            convention used everywhere else
-            (:func:`~pitloom.core.provenance.parse_provenance_value`).
+        field: The key of the value in the enrichment record: the provenance
+            key of the field it is of (``"license"``, ``"base_model"``: a
+            field of several values has one entry each), or, for a new
+            dataset, :data:`~pitloom.core.model_keys.ENRICHED_DATASET_PREFIX`
+            and its name (``"dataset.squad"``), by which the assemble layer
+            finds the element the run created (N3).
+        claim: The claim of the value: the one the element's own entry
+            states, with the value as its ``value`` (``""``: the source
+            states there is none).
     """
 
     field: str
-    before: Any
-    after: Any
-    role: str
-    source: str
+    claim: Claim
+
+    @classmethod
+    def of(cls, field: str, claim: Claim, value: str) -> EnrichedField:
+        """*value*, added under the key *field*, by *claim*."""
+        return cls(field, dataclasses.replace(claim, value=value))
 
 
 @dataclass(frozen=True)
@@ -68,7 +58,7 @@ class EnrichmentResult:
         source_name: Short, stable identity for this source
             (``"readme"``, ``"openssf_scorecard"``, ...) -- becomes part
             of the ``Tool`` name in N3's enrichment ``CreationInfo``.
-        fields: Every field this run changed. Empty means a genuine no-op
+        fields: Every value this run added. Empty means a genuine no-op
             (e.g. no README found, or every candidate field was already
             populated) -- callers should not emit a ``CreationInfo`` or
             Annotation for an empty result.
@@ -88,8 +78,8 @@ class EnrichmentResult:
     """
 
     source_name: str
-    fields: list[EnrichedField] = field(default_factory=list)
-    filled_datasets: list[str] = field(default_factory=list)
+    fields: list[EnrichedField] = dataclasses.field(default_factory=list)
+    filled_datasets: list[str] = dataclasses.field(default_factory=list)
     held_bases: int | None = None
     related_held: tuple[int, ...] = ()
 

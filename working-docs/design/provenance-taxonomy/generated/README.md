@@ -18,6 +18,7 @@ See also: [../README.md](../README.md) (the taxonomy), [checks.md](checks.md)
 | File | Title | Address |
 | --- | --- | --- |
 | [conflict-2.schema.json](conflict-2.schema.json) | Pitloom provenance: conflict record | `https://bact.github.io/pitloom/provenance/conflict/2/schema.json` |
+| [enrichment-2.schema.json](enrichment-2.schema.json) | Pitloom provenance: enrichment record | `https://bact.github.io/pitloom/provenance/enrichment/2/schema.json` |
 | [fields-2.schema.json](fields-2.schema.json) | Pitloom provenance: fields statement | `https://bact.github.io/pitloom/provenance/fields/2/schema.json` |
 | [run-1.schema.json](run-1.schema.json) | Pitloom provenance: run record | `https://bact.github.io/pitloom/provenance/run/1/schema.json` |
 | [source-outcome.schema.json](source-outcome.schema.json) | Pitloom provenance: source outcome | none |

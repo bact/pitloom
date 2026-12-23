@@ -13,6 +13,7 @@ See also: tests/export/test_spdx3_credentials_mask.py (the invariants).
 
 from __future__ import annotations
 
+import copy
 import json
 import logging
 import re
@@ -173,7 +174,8 @@ def test_a_statement_with_nothing_to_mask_is_equal(text: str) -> None:
     that is a list too."""
     shapes = _statements(text, "urn:a?b=1")
     written = "\n".join(p.read_text("utf-8") for p in _SOURCES.rglob("*.py"))
-    assert set(shapes) == set(re.findall(r'SCHEMA_BASE \+ "([^"]+)"', written))
+    older = {"enrichment/1"}  # of a fragment merged
+    assert set(shapes) - older == set(re.findall(r'SCHEMA_BASE \+ "([^"]+)"', written))
     shapes["fields/2 of two"] = {"field": {"a:b": {"written": text}, "c": [text]}}
     shapes["other"] = {"field": [text, {"field": None, "note": text}, 1, None]}
     for name, shape in shapes.items():
@@ -275,16 +277,45 @@ def test_what_a_line_says_of_a_value(
     assert sorted(code for code, _ in said) == sorted(codes)
 
 
-def test_a_dataset_s_change_says_its_address_once(
-    caplog: pytest.LogCaptureFixture,
+@pytest.mark.parametrize(
+    "stated",
+    [
+        {"changes": [{"field": f"datasets:{_URL}", "after": _URL}]},
+        {"field": {f"dataset.{_URL}": {"value": _URL}}},
+    ],
+    ids=["enrichment-1", "enrichment-2"],
+)
+def test_an_added_dataset_says_its_address_once(
+    stated: dict[str, Any], caplog: pytest.LogCaptureFixture
 ) -> None:
-    change = {"field": f"datasets:{_URL}", "after": _URL}
-    graph = [
-        _annotation(canonical_json({"schema": _BASE + "x/1", "changes": [change]}))
-    ]
+    graph = [_annotation(canonical_json({"schema": _BASE + "x/1", **stated}))]
     lines = _said(graph, caplog)
     assert [code for code, _ in lines] == [_INFO]
     assert "code=S" not in graph[0]["statement"]
+
+
+def test_datasets_named_alike_once_masked_are_each_kept() -> None:
+    """Two or more names that differ in a masked value only share a key:
+    a list of their records, one that is a list already joined to it."""
+    urls = [f"https://h.example/d?code={code}" for code in ("A", "B", "C")]
+    records = [
+        {"location": f"#/datasets/{at}", "value": url} for at, url in enumerate(urls)
+    ]
+    entries: list[Any] = [records[0], [records[1], records[1]], records[2]]
+    names = [f"dataset.{url}" for url in urls]
+    field = {**dict(zip(names, entries, strict=True)), "license": {"value": "mit"}}
+    graph = [_annotation(canonical_json({"schema": _BASE + "x/1", "field": field}))]
+    mask_graph_values(graph)
+    masked = "https://h.example/d?code=***"
+    assert json.loads(graph[0]["statement"])["field"] == {
+        f"dataset.{masked}": [
+            {"location": f"#/datasets/{at}", "value": masked} for at in (0, 1, 1, 2)
+        ],
+        "license": {"value": "mit"},
+    }
+    once = copy.deepcopy(graph)
+    mask_graph_values(graph)
+    assert graph == once
 
 
 @pytest.mark.parametrize("first", ["", "\f", "\n\x0b  ", "\\u000c", "\\u202e"])

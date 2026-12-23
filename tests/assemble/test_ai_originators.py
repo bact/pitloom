@@ -37,7 +37,8 @@ from pitloom.core.model_name_cap import (
     cap_model_name,
 )
 from pitloom.core.project import ProjectMetadata
-from pitloom.enrich.base import EnrichedField, EnrichmentResult
+from pitloom.enrich.base import EnrichmentResult
+from tests._enrichment import card_field
 from tests.warning_helpers import logged_warnings
 
 _FIXED = "2026-01-01T00:00:00Z"
@@ -467,15 +468,7 @@ def test_a_shared_agent_has_the_documents_creation_info_whoever_builds_it_first(
         "a": [
             EnrichmentResult(
                 source_name="readme",
-                fields=[
-                    EnrichedField(
-                        field="datasets:ds",
-                        before=None,
-                        after="ds",
-                        role="detected",
-                        source="Source: README.md",
-                    )
-                ],
+                fields=[card_field("dataset.ds", "ds")],
             )
         ],
         "b": [],

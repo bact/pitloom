@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-08
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -47,6 +47,8 @@ The provenance reference is split by topic:
 - [Project metadata](metadata-provenance-project.md) -- the claims of the
   main package's name, version, description, authors and URLs, the fields
   that get none, and the stand-in marks.
+- [What an enrichment run added](metadata-provenance-model-claims.md#what-an-enrichment-run-added)
+  -- the `enrichment/2` record.
 - [Source outcomes](metadata-provenance-source-outcomes.md) -- why a model
   file was not read, as its provenance records it.
 - [What changed since 0.25.2](metadata-provenance-changes.md) -- the old

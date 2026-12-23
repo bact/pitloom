@@ -132,8 +132,6 @@ TECHNIQUE_SCORES: Final = {
     TECHNIQUE_WEIGHT_COMPARISON: ("pipeline_score", "identity_score"),
     TECHNIQUE_ARCHITECTURE_COMPARISON: ("mfi_score",),
 }
-#: The role of an enrichment field the kit adds.
-_ROLE: Final = "detected"
 
 
 @dataclass
@@ -142,8 +140,6 @@ class _Found:
 
     #: Each claim of a confirmed match, in the order found.
     claims: list[cm.Claim] = field(default_factory=list)
-    #: The model each claim is of, as the kit or the run names it.
-    values: list[str] = field(default_factory=list)
     #: The key of each model a scan's claims name (named once).
     named: set[str] = field(default_factory=set)
     #: The models to link with a relationship of their own.
@@ -247,7 +243,6 @@ class ProvenanceKitEnricher:
         agrees = _card_agreeing(model, base)
         agreed = hub_model_of(base) or ""
         found.claims.append(self._claim(model, candidate, None, agrees, agreed))
-        found.values.append(candidate.model_id.strip())
 
     def _confirmed(
         self, model: AiModelMetadata, candidate: KitCandidate, found: _Found
@@ -279,7 +274,6 @@ class ProvenanceKitEnricher:
         claims = [self._claim(model, candidate, t, agrees, agreed) for t in techniques]
         found.named.add(key)
         found.claims += claims
-        found.values += [stated] * len(claims)
         if verdict == "same":
             return
         found.linked.append(stated)
@@ -357,16 +351,7 @@ class ProvenanceKitEnricher:
             _record_conflict(model, found.differing)
         return EnrichmentResult(
             self.name,
-            [
-                EnrichedField(
-                    f"{MATCH_FIELD}:{value}",
-                    None,
-                    value,
-                    _ROLE,
-                    claim_entry(claim),
-                )
-                for claim, value in zip(found.claims, found.values, strict=True)
-            ],
+            [EnrichedField(claim.field, claim) for claim in found.claims],
         )
 
 

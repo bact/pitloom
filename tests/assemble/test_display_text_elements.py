@@ -38,8 +38,9 @@ from pitloom.core.untrusted_text import (
     escape_display_controls,
     escape_display_controls_in_license_text,
 )
-from pitloom.enrich.base import EnrichedField, EnrichmentResult
+from pitloom.enrich.base import EnrichmentResult
 from pitloom.export.spdx3_json import Spdx3JsonExporter
+from tests._enrichment import card_field
 from tests.warning_helpers import logged_warnings
 
 _RLO = "\u202e"
@@ -59,7 +60,7 @@ def _document() -> DocumentModel:
 
 
 def _enriched() -> EnrichmentResult:
-    field = EnrichedField("summary", None, "s", "detected", "Source: README")
+    field = card_field("summary", "s")
     return EnrichmentResult(source_name="readme", fields=[field])
 
 

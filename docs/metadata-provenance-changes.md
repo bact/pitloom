@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-18
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -40,6 +40,7 @@ record and the `Source` of a dataset file read with no label.
 | Comment line at `detail = "full"` | every entry | only the entries `minimal` keeps; the others (at `full`, a project's name, version, author, URLs and `dependency`, a dependency's `dependency`) are in the Annotation only |
 | Conflict candidate `source` (name, version, dependency version) | `Source: setup.py \| Field: setup(name=...)` | `Source: setup.py \| Kind: manifest \| Location: name \| Asserter: originator \| Method: parsed \| Technique: call-keyword \| Basis: declared`; a licence candidate keeps the 0.25.2 form |
 | Unification record | `unification/1`, key `fragments` | `unification/2`, key `fragment` |
+| Enrichment record | `enrichment/1`: `changes`, a list of `field`, `before`, `after`, `role`, `source` | `enrichment/2`: `field`, a map from each field to its claim record with its `value` (a list for several values); `datasets:<name>` is `dataset.<name>`, `base_models:<n>` is `base_model`, `base_model_match:<model>` is `base_model_match`: see [what an enrichment run added](metadata-provenance-model-claims.md#what-an-enrichment-run-added) |
 | `Method:` words | `resolved_lockfile`, `pinned_requirements`, ... | a `Kind` or `Technique`: see [what the `method` values mean](metadata-provenance.md#what-the-method-values-mean) |
 | A `\|` or `\` in a value of a comment line (both forms) | `\|` replaced by `/`, so two names could read alike: `src/pk/a\|b.py` and `src/pk/a/b.py` both `Source: src/pk/a/b.py`; `\` written as it is | escaped, not replaced: `\|` as `\u007c`, `\` as `\\`, white space at either end as `\uXXXX`: `Source: src/pk/a\u007cb.py` |
 | The same value in a JSON statement | `\|` replaced by `/` in the `fields` entry (`src/pk/a/b.py`) | the exact value in `legacy`, a claim record and a conflict candidate (`src/pk/a\|b.py`) |

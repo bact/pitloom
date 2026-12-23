@@ -294,11 +294,11 @@ def build_enrichment_fragment(
             escapes=escapes,
         )
 
-    for enrich_ci, changes in annotation_groups:
+    for enrich_ci, added in annotation_groups:
         exporter.add_annotation(
             build_enrichment_annotation(
                 subject_spdx_id=ai_package_spdx_id,
-                changes=changes,
+                added=added,
                 creation_info=enrich_ci,
                 annotation_spdx_id=generate_spdx_id(
                     "Annotation", doc_name=doc_name, doc_uuid=doc_uuid
@@ -420,11 +420,11 @@ def build_model(
             escapes=escapes,
         )
 
-    for enrich_ci, changes in annotation_groups:
+    for enrich_ci, added in annotation_groups:
         exporter.add_annotation(
             build_enrichment_annotation(
                 subject_spdx_id=require_spdx_id(ai_pkg),
-                changes=changes,
+                added=added,
                 creation_info=enrich_ci,
                 annotation_spdx_id=generate_spdx_id(
                     "Annotation", doc_name=doc_name, doc_uuid=doc_uuid

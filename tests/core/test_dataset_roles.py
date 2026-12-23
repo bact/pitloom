@@ -34,6 +34,7 @@ from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
 from pitloom.core.dataset_roles import implied_dataset_role, imply_dataset_roles
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.enrich.readme import ReadmeEnricher
+from tests._enrichment import found_fields
 from tests.core._dataset_roles_support import (
     CARD_ADAPTER,
     CARD_FT,
@@ -169,11 +170,11 @@ def test_the_role_cites_the_relation_s_claim(
 
 def _enrich(
     tmp_path: Path, card: str, model: AiModelMetadata | None = None
-) -> tuple[AiModelMetadata, list[tuple[str, object]]]:
+) -> tuple[AiModelMetadata, list[tuple[str, str | None]]]:
     (tmp_path / "README.md").write_text(f"---\n{card}---\n\n# m\n", encoding="utf-8")
     model = model or AiModelMetadata(name="m")
     result = ReadmeEnricher().enrich(model, model_dir=tmp_path)
-    return model, [(f.field, f.after) for f in result.fields]
+    return model, found_fields(result)
 
 
 def _roles(model: AiModelMetadata) -> list[tuple[str, str, str | None]]:

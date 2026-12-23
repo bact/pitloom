@@ -34,6 +34,7 @@ from pitloom.core.legacy_entry import claims_entry
 from pitloom.enrich.base import EnrichedField, EnrichmentResult
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._author_routes import CREATED
+from tests._enrichment import card_field
 from tests.extract.remote.hf_patches._hf_patches_base import _patch_hf_calls
 
 from ._base_lineage import edges, lineage, number, said, stubs
@@ -228,9 +229,9 @@ def test_a_fragment_says_what_its_run_states_once(
     [
         (
             [
-                EnrichedField("base_models:1", None, "org/card", "declared", "x"),
-                EnrichedField("base_model_match:org/x", None, "org/x", "detected", "x"),
-                EnrichedField("base_models", None, [], "declared", "x"),
+                card_field("base_model", "org/card"),
+                card_field("base_model_match", "org/x"),
+                card_field("base_model", ""),
             ],
             1,
             [("org/card", None)],
@@ -265,7 +266,7 @@ def test_a_fragment_takes_the_run_start_any_result_reports() -> None:
         doc_uuid=_DOC_UUID,
         exporter=exporter,
     )
-    added = EnrichedField("base_models:1", None, "org/card", "declared", "x")
+    added = card_field("base_model", "org/card")
     results = [
         EnrichmentResult("other", []),
         EnrichmentResult("readme", [added], held_bases=1),
@@ -464,7 +465,7 @@ def test_a_fragment_s_own_name_is_compared_as_a_package_name() -> None:
     ctx = _LineageContext(
         creation_info=ci, doc_name=_DOC_NAME, doc_uuid=_DOC_UUID, exporter=exporter
     )
-    field = EnrichedField("base_models:0", None, "plain name", "declared", "x")
+    field = card_field("base_model", "plain name")
     results = [EnrichmentResult("readme", [field], held_bases=0)]
     fragment_lineage(model, results, "urn:m", ctx, StatementEscapes())
     assert edges(exporter, "urn:m") == [("plain name", None)]

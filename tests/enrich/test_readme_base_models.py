@@ -32,6 +32,7 @@ from pitloom.core.legacy_entry import claims_entry
 from pitloom.enrich import _readme_base_models
 from pitloom.enrich.readme import ReadmeEnricher
 from pitloom.messages.files import Cap
+from tests._enrichment import found_fields
 from tests._memory_peak import memory_peak
 
 pytestmark = pytest.mark.platform  # a card written and read
@@ -50,11 +51,11 @@ def _header(location: str) -> cm.Claim:
 
 def _enrich(
     tmp_path: Path, card: str, model: AiModelMetadata | None = None
-) -> tuple[AiModelMetadata, list[tuple[str, object]]]:
+) -> tuple[AiModelMetadata, list[tuple[str, str | None]]]:
     (tmp_path / "README.md").write_text(f"---\n{card}---\n\n# m\n", encoding="utf-8")
     model = model or AiModelMetadata(name="m")
     result = ReadmeEnricher().enrich(model, model_dir=tmp_path)
-    return model, [(f.field, f.after) for f in result.fields]
+    return model, found_fields(result)
 
 
 def _where(model: AiModelMetadata) -> list[tuple[str, object]]:
@@ -94,9 +95,9 @@ def test_a_card_states_the_base_models(
     model, fields = _enrich(tmp_path, card)
     assert model.base_models == bases and _where(model) == where
     if bases == []:  # the card's statement that there is none
-        assert fields == [("base_models", [])]
+        assert fields == [("base_model", "")]
     else:
-        assert fields == [(f"base_models:{i}", b) for i, b in enumerate(bases or [])]
+        assert fields == [("base_model", base) for base in bases or []]
 
 
 def test_a_card_adds_what_the_model_does_not_name_after_its_own(
@@ -113,7 +114,7 @@ def test_a_card_adds_what_the_model_does_not_name_after_its_own(
         ("README.md", "#/base_model/0"),
         ("README.md", "#/base_model/2"),
     ]
-    assert fields == [("base_models:2", "org/b")]
+    assert fields == [("base_model", "org/b")]
 
 
 @pytest.mark.parametrize(
@@ -153,7 +154,7 @@ def test_a_spelling_repeated_after_a_count_of_0_is_added_once(
     before = AiModelMetadata(name="m", base_models=[])
     before.provenance["base_model"] = claims_entry(_header("k"))
     model, fields = _enrich(tmp_path, "base_model: [&b org/b, *b, org/b]\n", before)
-    assert model.base_models == ["org/b"] and fields == [("base_models:0", "org/b")]
+    assert model.base_models == ["org/b"] and fields == [("base_model", "org/b")]
     (line,) = [
         r.getMessage()
         for r in caplog.records
@@ -177,15 +178,15 @@ def test_a_base_the_model_names_in_another_spelling_is_no_addition(
     model, fields = _enrich(tmp_path, card, held)
     assert model.base_models == [url, "Org/A", "org/b", "https://huggingface.co/ORG/B"]
     assert len(_where(model)) == 4
-    assert fields == [("base_models:3", "https://huggingface.co/ORG/B")]
+    assert fields == [("base_model", "https://huggingface.co/ORG/B")]
 
 
-def test_a_field_names_a_base_by_its_place_never_by_its_text(tmp_path: Path) -> None:
+def test_a_field_never_names_a_base_by_its_text(tmp_path: Path) -> None:
     """A credential in a base model's URL stays out of the field's name."""
     url = "https://user:pw@example.org/x?token=abc"
     model, fields = _enrich(tmp_path, f"base_model: ['{url}']\n")
     assert model.base_models == [url]
-    assert fields == [("base_models:0", url)]
+    assert fields == [("base_model", url)]
 
 
 def test_an_entry_in_another_form_is_kept(tmp_path: Path) -> None:
@@ -199,7 +200,8 @@ def test_an_entry_in_another_form_is_kept(tmp_path: Path) -> None:
     (added,) = enricher.enrich(held, model_dir=tmp_path).fields
     assert held.provenance["base_model"] == "Source: caller"
     assert held.base_models == ["org/a", "org/b"]
-    assert "Location: #/base_model" in added.source
+    assert added.claim.source is not None
+    assert added.claim.source.location == "#/base_model"
 
 
 def test_a_cut_stays_on_the_last_claim_of_its_source(tmp_path: Path) -> None:
@@ -285,8 +287,8 @@ def test_each_added_base_model_carries_its_own_claim(tmp_path: Path) -> None:
     fields, held, *_ = _readme_base_models.add_card_base_models(
         model, ["org/a", "org/b"], path
     )
-    assert held == 1 and [f.field for f in fields] == ["base_models:1", "base_models:2"]
-    assert fields[0].source != fields[1].source
+    assert held == 1 and [f.field for f in fields] == ["base_model", "base_model"]
+    assert fields[0].claim.source != fields[1].claim.source
 
 
 def test_a_lone_surrogate_in_a_base_model_is_escaped(tmp_path: Path) -> None:
@@ -302,7 +304,7 @@ def test_a_base_that_is_the_model_itself_is_no_addition(tmp_path: Path) -> None:
     held.provenance["base_model"] = claims_entry(_header("general.base_model.0.name"))
     model, fields = _enrich(tmp_path, "base_model: [org/m, org/b]\n", held)
     assert model.base_models == ["org/a", "org/m", "org/b"]
-    assert fields == [("base_models:2", "org/b")]
+    assert fields == [("base_model", "org/b")]
 
 
 @pytest.mark.parametrize("key", ["base_model", "datasets"])
@@ -343,7 +345,7 @@ def test_an_aliased_text_is_read_once(tmp_path: Path, key: str) -> None:
             {0: BaseDetail(True)},
             "org/b",
             ["org/b"],
-            [("base_models:1", "org/b")],
+            [("base_model", "org/b")],
         ),
     ],
     ids=["spelt-alike", "card-id", "two-releases", "another"],
@@ -368,5 +370,5 @@ def test_a_card_beside_a_gguf_display_name_adds_by_the_fold(
     result = ReadmeEnricher().enrich(model, model_dir=tmp_path)
     assert model.base_models == [*bases, *after]
     assert _where(model)[-1] == ("README.md", "#/base_model")
-    assert [(f.field, f.after) for f in result.fields] == fields
+    assert found_fields(result) == fields
     assert result.held_bases == len(bases)

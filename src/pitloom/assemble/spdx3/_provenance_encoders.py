@@ -349,7 +349,22 @@ def encode_display(
     return DisplayStatement(encoder.encode(provenance, outcomes), False)
 
 
-def _claim_record(field: str, text: ClaimText) -> Any:
+def display_claims(
+    statement: dict[str, Any],
+    provenance: dict[str, str],
+    outcomes: Sequence[SourceOutcome] = (),
+) -> DisplayStatement:
+    """*statement*, written from *provenance* and *outcomes*, as
+    :func:`display_statement` writes it; ``escaped`` too when a string it
+    was written from held an escape (:func:`provenance_escaped`): the JSON
+    record of a claim is escaped when made."""
+    shown = display_statement(statement)
+    return DisplayStatement(
+        shown.text, shown.escaped or provenance_escaped(provenance, outcomes)
+    )
+
+
+def claim_entry_record(field: str, text: ClaimText) -> Any:
     """The JSON record of *text*, the entry of *field*: the record of each
     claim a :class:`~pitloom.core.claim.ClaimEntry` keeps (a list for
     several), else of the claim string parsed.
@@ -389,7 +404,7 @@ def fields_statement(
     stand_ins: dict[str, str] = {}
     for field, src in provenance.items():
         if isinstance(src, ClaimText):
-            claims[field] = _claim_record(field, src)
+            claims[field] = claim_entry_record(field, src)
         elif isinstance(src, StandInText):
             stand_ins[field] = src.technique
         else:
@@ -426,10 +441,7 @@ class PitloomV2Encoder:
         self, provenance: dict[str, str], outcomes: Sequence[SourceOutcome] = ()
     ) -> DisplayStatement:
         statement = fields_statement(self.schema_url, provenance, outcomes)
-        shown = display_statement(statement)
-        return DisplayStatement(
-            shown.text, shown.escaped or provenance_escaped(provenance, outcomes)
-        )
+        return display_claims(statement, provenance, outcomes)
 
 
 _ENCODERS: dict[str, ProvenanceEncoder] = {

@@ -3,14 +3,14 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The schema of each record kind: the ``fields`` statement, the run
-record, a source outcome, the conflict record and the unification
-record.
+record, a source outcome, the conflict record, the unification record
+and the enrichment record.
 
 The keys of each statement are written here beside their types and held
 to the code's own key set (:func:`scripts.claim_schemas.parts.same_keys`),
 so a key the code adds or renames stops the generator until it is given
-a type. The unification record has no key set in the code: its keys are
-listed here, and a test holds them to its writer.
+a type. The unification and the enrichment record have no key set in the
+code: their keys are listed here, and a test holds them to their writers.
 
 See also: :mod:`scripts.claim_schemas.claim` (a claim record) and
 ``tests/scripts/test_claim_schemas_records.py``.
@@ -20,7 +20,10 @@ from __future__ import annotations
 
 from typing import Final
 
-from pitloom.assemble.spdx3.provenance import UNIFICATION_SCHEMA_URL
+from pitloom.assemble.spdx3.provenance import (
+    ENRICHMENT_SCHEMA_URL,
+    UNIFICATION_SCHEMA_URL,
+)
 from pitloom.assemble.spdx3.run_record_check import (
     ASKED_KEY,
     ASKED_KEYS,
@@ -68,6 +71,8 @@ __all__ = ["SOURCE_OUTCOME_FILE", "outcome_pattern", "record_rules", "schemas"]
 SOURCE_OUTCOME_FILE: Final = "source-outcome.schema.json"
 #: The ``kind`` of a unification record, as its writer spells it.
 _UNIFICATION_KIND: Final = "unification"
+#: The ``kind`` of an enrichment record, as its writer spells it.
+_ENRICHMENT_KIND: Final = "enrichment"
 #: A value of the string form: no ``|`` (the sanitiser writes ``/``) and
 #: no line break (escaped).
 _VALUE: Final = r"[^|\n\r]*"
@@ -141,18 +146,23 @@ def _source_outcome() -> Schema:
     return {"type": "string", "pattern": outcome_pattern()}
 
 
+def _field_map(claim: Schema) -> Schema:
+    """A map from a field to its claim record *claim*, or a list of two or
+    more."""
+    return {
+        "type": "object",
+        "minProperties": 1,
+        "additionalProperties": {
+            "anyOf": [claim, {"type": "array", "items": claim, "minItems": 2}]
+        },
+    }
+
+
 def _fields() -> Schema:
-    claim: Final[Schema] = {"$ref": "#/$defs/claim"}
     properties: Schema = {
         "schema": {"const": cm.FIELDS_SCHEMA_V2},
         "kind": {"const": cm.FIELDS_KIND},
-        "field": {
-            "type": "object",
-            "minProperties": 1,
-            "additionalProperties": {
-                "anyOf": [claim, {"type": "array", "items": claim, "minItems": 2}]
-            },
-        },
+        "field": _field_map({"$ref": "#/$defs/claim"}),
         "legacy": {
             "type": "object",
             "minProperties": 1,
@@ -409,6 +419,21 @@ def _unification() -> Schema:
     return closed(properties, properties)
 
 
+def _enrichment() -> Schema:
+    """The ``field`` map of a ``fields`` statement, each claim with its
+    value."""
+    properties: Schema = {
+        "schema": {"const": ENRICHMENT_SCHEMA_URL},
+        "kind": {"const": _ENRICHMENT_KIND},
+        "field": _field_map({"$ref": "#/$defs/added"}),
+    }
+    added: Schema = {"allOf": [{"$ref": "#/$defs/claim"}, has("value")]}
+    return {
+        **closed(properties, properties),
+        "$defs": {"added": added, "claim": claim_schema()},
+    }
+
+
 def record_rules() -> list[Rule]:
     """Every rule of a conflict record and of its candidates, beyond
     those of a claim."""
@@ -431,6 +456,11 @@ def schemas() -> dict[str, Schema]:
             "Pitloom provenance: unification record",
             UNIFICATION_SCHEMA_URL,
             _unification(),
+        ),
+        _file(ENRICHMENT_SCHEMA_URL): _document(
+            "Pitloom provenance: enrichment record",
+            ENRICHMENT_SCHEMA_URL,
+            _enrichment(),
         ),
         SOURCE_OUTCOME_FILE: _document(
             "Pitloom provenance: source outcome", None, _source_outcome()

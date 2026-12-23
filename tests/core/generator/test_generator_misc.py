@@ -38,6 +38,7 @@ from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract.ai_model import read_ai_model
 from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.messages.network import OFFLINE_UNUSABLE
+from tests._enrichment import enriched_values
 
 from ..conftest import (
     _AI_MODEL_FIXTURES,
@@ -105,13 +106,7 @@ def test_enrich_then_merge_matches_one_shot_enrich() -> None:
             for e in one_shot["@graph"]
             if e.get("type") == "dataset_DatasetPackage"
         }
-        one_shot_ann_fields = {
-            c["field"]
-            for e in one_shot["@graph"]
-            if e.get("type") == "Annotation" and e.get("statement")
-            for c in json.loads(e["statement"]).get("changes", [])
-            if json.loads(e["statement"]).get("kind") == "enrichment"
-        }
+        one_shot_ann_fields = enriched_values(one_shot["@graph"])
 
         # Two-step: base without enrichment, then a separate fragment, merged.
         base_json = generate_model_sbom(model_path, enrich=False)
@@ -137,22 +132,13 @@ def test_enrich_then_merge_matches_one_shot_enrich() -> None:
             for e in merged["@graph"]
             if e.get("type") == "dataset_DatasetPackage"
         }
-        merged_ann_fields = {
-            c["field"]
-            for e in merged["@graph"]
-            if e.get("type") == "Annotation" and e.get("statement")
-            for c in json.loads(e["statement"]).get("changes", [])
-            if json.loads(e["statement"]).get("kind") == "enrichment"
-        }
+        merged_ann_fields = enriched_values(merged["@graph"])
 
         assert merged_ds == one_shot_ds == {"tiny-imagenet"}
         assert (
             merged_ann_fields
             == one_shot_ann_fields
-            == {
-                "license",
-                "datasets:tiny-imagenet",
-            }
+            == {"license": "apache-2.0", "dataset.tiny-imagenet": "tiny-imagenet"}
         )
 
 

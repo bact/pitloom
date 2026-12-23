@@ -31,6 +31,7 @@ from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.enrich._readme_base_conflict import FILE_ONLY_NOTE
 from pitloom.enrich.readme import ReadmeEnricher
+from tests._enrichment import found_fields
 
 pytestmark = pytest.mark.platform  # a card written and read
 
@@ -69,10 +70,10 @@ def _gguf(bases: list[str], **at: tuple[str, ...]) -> AiModelMetadata:
 
 def _enrich(
     tmp_path: Path, card: str, model: AiModelMetadata
-) -> list[tuple[str, object]]:
+) -> list[tuple[str, str | None]]:
     (tmp_path / "README.md").write_text(f"---\n{card}---\n", encoding="utf-8")
     result = ReadmeEnricher().enrich(model, model_dir=tmp_path)
-    return [(f.field, f.after) for f in result.fields]
+    return found_fields(result)
 
 
 def _candidates(model: AiModelMetadata) -> list[tuple[str, str]]:
@@ -99,7 +100,7 @@ def test_a_count_of_0_beside_a_card_takes_the_card_s_bases(
     model = _gguf([])
     fields = _enrich(tmp_path, "base_model: [org/a, org/b]\n", model)
     assert model.base_models == ["org/a", "org/b"]
-    assert ("base_models:0", "org/a") in fields
+    assert ("base_model", "org/a") in fields
     entry = model.provenance["base_model"]
     assert isinstance(entry, cm.ClaimText)
     assert [c.source.label for c in entry_claims(entry) or () if c.source] == [
