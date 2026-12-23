@@ -411,7 +411,8 @@ generate` alone starts afresh, with new ids.
 
 ## Credentials in a key
 
-A key is stored as written, so a key that, as a whole value, is a URL, a
+A key is stored as written (but for a `code` or `model_key` value in a name,
+[masked](url-credentials.md#what-is-masked)), so a key that, as a whole value, is a URL, a
 PURL or an scp-style address (`alice:password@host:path`, a dotless one
 such as `build:42@ci:linux` too) and holds user information, a secret query
 value (`token`, `api_key`, `signature`...) or an access token (`ghp_...`),

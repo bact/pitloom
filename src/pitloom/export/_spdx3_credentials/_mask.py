@@ -10,9 +10,11 @@ elements before they are compared (:func:`mask_object_values`).
 
 Only a value is masked (owner ruling, 2026-12-22): a URL, a name or a
 version (:data:`~pitloom.export._spdx3_credentials._fields.VALUE_FIELDS`),
-and its copy in a statement or a provenance comment line Pitloom writes. An
-id, a file's path and free text are never changed: a URL in one that holds
-such a value is only told of.
+and its copy in a statement or a provenance comment line Pitloom writes: a
+string that is one URL, or whose key names a name, a version or a link
+(:func:`~pitloom.export._spdx3_credentials._fields.is_value_key`). An id, a
+file's path and free text are never changed: a URL in one that holds such a
+value is only told of.
 
 See also: :mod:`pitloom.core.unkept_params` (the reading) and
 :mod:`pitloom.export._spdx3_credentials._check` (the lines said).
@@ -20,20 +22,26 @@ See also: :mod:`pitloom.core.unkept_params` (the reading) and
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Final
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.core.canonical_json import canonical_json, canonical_value
 from pitloom.core.claim import SOURCE_OUTCOME_KEY
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.provenance import (
+    escape_provenance_comment_part,
+    unescape_provenance_comment_part,
+)
 from pitloom.core.unkept_params import (
     holds_mask,
     mask_located,
     mask_unkept,
     mask_value,
 )
-from pitloom.core.untrusted_text import rewritten_json
+from pitloom.core.untrusted_text import unescape_display_controls
 from pitloom.core.url_masking import URL_AS_PATH_RE
 from pitloom.export._spdx3_credentials._fields import (
     CLAIM_COMMENT_PREFIX,
@@ -41,16 +49,22 @@ from pitloom.export._spdx3_credentials._fields import (
     FIELD_SEPARATOR,
     JSON_CONTENT_TYPE,
     NOTE_SEPARATOR,
+    OF_FIELD_KEYS,
     PITLOOM_SCHEMA_PREFIX,
     PROVENANCE_COMMENT_PREFIX,
     SOURCE_OUTCOME_COMMENT_PREFIX,
     STATEMENT_ID_KEYS,
     VALUE_FIELDS,
-    is_path_key,
-    is_prose_key,
+    is_value_key,
 )
 
 __all__ = ["Stated", "mask_graph_values", "mask_object_values"]
+
+#: A URL in free text: to white space, or a character that ends one where it
+#: is quoted or stands in markup or JSON.
+_URL_RE: Final = re.compile(rf"{URL_AS_PATH_RE.pattern}[^\s\"<>\\`]*")
+#: A text that is one URL.
+_ONE_URL_RE: Final = re.compile(rf"{URL_AS_PATH_RE.pattern}\S*")
 
 
 @dataclass
@@ -71,6 +85,7 @@ class Stated:
         return self._noted(mask_located(text))
 
     def _noted(self, text: str) -> str:
+        """*text*, noted when it holds such a value, or its mask."""
         if mask_unkept(text) != text:
             self.as_written[text] = None
         elif holds_mask(text):
@@ -78,17 +93,26 @@ class Stated:
         return text
 
     def passed(self, text: str) -> str:
-        """*text*, not a value, as it is; each URL of it, to the next white
-        space, noted when it holds a value to tell of."""
-        for word in text.split() if "://" in text else ():
-            start = URL_AS_PATH_RE.search(word)
-            url = "" if start is None else word[start.start() :]
-            if mask_unkept(url) != url:
-                self.as_written[url] = None
+        """*text*, not a value, as it is; each URL of it noted when it holds
+        a value to tell of."""
+        for found in _URL_RE.finditer(text) if "://" in text else ():
+            if mask_unkept(found[0]) != found[0]:
+                self.as_written[found[0]] = None
         return text
 
 
-def _segments(text: str, stated: Stated, prose: bool) -> str:
+def _leaf(text: str, key: str, of: str, stated: Stated) -> str:
+    """The string *text* of *key* in a record Pitloom writes of the field
+    *of*, as the SBOM states it."""
+    if key in STATEMENT_ID_KEYS:
+        return stated.passed(text)
+    named = of if key.lower() in OF_FIELD_KEYS else key
+    if is_value_key(named) or _ONE_URL_RE.fullmatch(text):
+        return stated.value(text)
+    return stated.passed(text)
+
+
+def _segments(text: str, of: str, stated: Stated) -> str:
     """*text*, segments ``Key: value`` or notes joined by
     :data:`NOTE_SEPARATOR`, each value as :func:`_leaf` states it."""
     parts = []
@@ -96,60 +120,72 @@ def _segments(text: str, stated: Stated, prose: bool) -> str:
         key, sep, value = part.partition(FIELD_SEPARATOR)
         if not sep:
             key, value = "", part
-        parts.append(key + sep + _leaf(value, key, stated, prose))
+        parts.append(key + sep + _leaf(value, key, of, stated))
     return NOTE_SEPARATOR.join(parts)
 
 
-def _leaf(text: str, key: str, stated: Stated, prose: bool) -> str:
-    """The string *text* of *key* in what Pitloom states of a value, as the
-    SBOM states it; *prose*: of a field of free text."""
-    if key in STATEMENT_ID_KEYS:
-        return stated.passed(text)
-    if is_path_key(key):
-        return stated.located(text)
-    return stated.passed(text) if prose else stated.value(text)
+def _record(
+    node: dict[str, Any], key: str, of: str | None, stated: Stated
+) -> dict[str, Any]:
+    """The object *node* of a statement, as :func:`_statement` states it."""
+    field_of = node.get("field")
+    # A dataset's entry names it in its field: ``datasets:<name>``.
+    head, colon, rest = str(field_of or "").partition(":")
+    of = head if isinstance(field_of, str) else of
+    # A loop, not a comprehension: fewer stack frames per nesting level.
+    mapping = {}
+    for name, item in node.items():
+        if name == "field" and colon:
+            mapping[name] = head + colon + _leaf(rest, head, head, stated)
+        else:
+            held = name in OF_FIELD_KEYS or name == "note"
+            under = (key if of is None else of) if held else of
+            mapping[name] = _statement(item, name, under, stated)
+    return mapping
 
 
-def _statement(node: Any, key: str, stated: Stated, prose: bool) -> Any:
+def _statement(node: Any, key: str, of: str | None, stated: Stated) -> Any:
     """*node*, at *key* of a statement Pitloom writes, each string of it as
-    :func:`_leaf` states it. A string is free text (*prose*) when a key it
-    stands under, or the ``field`` stated beside it, names a field of free
-    text."""
+    :func:`_leaf` states it; *of*: the ``field`` a record around it names,
+    ``None`` when none does."""
     if isinstance(node, dict):
-        of = node.get("field")
-        prose = prose or (isinstance(of, str) and is_prose_key(of))
-        # Loops, not comprehensions: one stack frame per nesting level.
-        mapping = {}
-        for name, item in node.items():
-            mapping[name] = _statement(item, name, stated, prose or is_prose_key(name))
-        return mapping
+        return _record(node, key, of, stated)
     if isinstance(node, list):
         items = []
         for item in node:
-            items.append(_statement(item, key, stated, prose))
+            items.append(_statement(item, key, of, stated))
         return items
     if not isinstance(node, str):
         return node
     if key in ("note", SOURCE_OUTCOME_KEY):
-        return _segments(node, stated, prose)
-    return _leaf(node, key, stated, prose)
+        return _segments(node, of or "", stated)
+    return _leaf(node, key, of or "", stated)
 
 
 def _own_statement(text: str, stated: Stated) -> str:
-    """The JSON statement *text*, masked when Pitloom writes its schema."""
-
-    def masked(data: Any) -> Any:
+    """The JSON statement *text*, masked when Pitloom writes its schema and
+    its form (:func:`~pitloom.core.canonical_json.canonical_value`); any
+    other came from elsewhere, and is passed on as stated."""
+    if "=" not in text and "%" not in text:
+        return text  # no parameter
+    try:
+        data = canonical_value(text)
         schema = data.get("schema") if isinstance(data, dict) else None
         if isinstance(schema, str) and schema.startswith(PITLOOM_SCHEMA_PREFIX):
-            return _statement(data, "", stated, False)
-        stated.passed(text)
-        return data
-
-    try:
-        return rewritten_json(text, masked)
-    except (ValueError, RecursionError) as exc:
+            return canonical_json(_statement(data, "", None, stated))
+    except RecursionError as exc:
         reraise_internal(exc)
-        return stated.passed(text)
+    return stated.passed(text)
+
+
+def _entry(entry: str, stated: Stated) -> str:
+    """One *entry*, ``field: source``, of a provenance comment line."""
+    name, sep, written = entry.partition(FIELD_SEPARATOR)
+    source = unescape_provenance_comment_part(written)
+    masked = _segments(source, name, stated)
+    if masked == source:
+        return entry
+    return name + sep + escape_provenance_comment_part(masked)
 
 
 def _comment(text: str, stated: Stated) -> str:
@@ -158,16 +194,13 @@ def _comment(text: str, stated: Stated) -> str:
     for at, line in enumerate(lines):
         if line.startswith(SOURCE_OUTCOME_COMMENT_PREFIX):
             start = len(SOURCE_OUTCOME_COMMENT_PREFIX)
-            lines[at] = line[:start] + _segments(line[start:], stated, False)
+            lines[at] = line[:start] + _segments(line[start:], "", stated)
             continue
         for prefix in (PROVENANCE_COMMENT_PREFIX, CLAIM_COMMENT_PREFIX):
             if line.startswith(prefix):
-                entries = []
-                for entry in line[len(prefix) :].split(ENTRY_SEPARATOR):
-                    name, sep, source = entry.partition(FIELD_SEPARATOR)
-                    source = _segments(source, stated, is_prose_key(name))
-                    entries.append(name + sep + source)
-                lines[at] = prefix + ENTRY_SEPARATOR.join(entries)
+                entries = line[len(prefix) :].split(ENTRY_SEPARATOR)
+                masked = [_entry(entry, stated) for entry in entries]
+                lines[at] = prefix + ENTRY_SEPARATOR.join(masked)
                 break
         else:
             stated.passed(line)
@@ -186,7 +219,10 @@ def _is_no_value_name(element: dict[str, Any], name: str) -> bool:
         "simplelicensing_licenseText",
         element.get("simplelicensing_licenseExpression"),
     )
-    return isinstance(text, str) and text.lstrip().startswith(name.removesuffix("..."))
+    if not isinstance(text, str):
+        return False
+    start = unescape_display_controls(name.removesuffix("..."))
+    return unescape_display_controls(text).strip().startswith(start)
 
 
 def _string(text: str, key: str, parent: dict[str, Any], stated: Stated) -> str:

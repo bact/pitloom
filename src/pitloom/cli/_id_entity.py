@@ -29,6 +29,7 @@ from pitloom.id_registry import (
     package_key,
     sha256_file,
     split_package_key,
+    stated_key,
 )
 from pitloom.id_registry.import_keys import name_key_reason
 from pitloom.messages import emit, say_summary
@@ -116,7 +117,7 @@ def _package_entry(name: str) -> EntityEntry:
     version it holds only a package that states none, one
     ``registry-identity-missing`` ``INFO:``, and is not respelt."""
     stated, version = split_package_key(name)
-    key = package_key(stated, version)
+    key = stated_key(PACKAGE_TYPE, package_key(stated, version))
     versioned = "@" in key  # a name's own "@" is "%40": the "@" is the version's
     if not versioned:
         emit(
@@ -139,7 +140,7 @@ def _dataset_entry(
     key = artifact_key(registry, path=path, name=name)
     if not key.path:
         _info_pin_without_hash(name, name_key_reason(path))
-        return name, None
+        return stated_key(DATASET_PACKAGE_TYPE, name), None
     digest, reason = _pin_digest(registry, path, max_bytes)
     if digest is None:
         _info_pin_without_hash(key.key, reason)
@@ -173,7 +174,7 @@ def _file_entry(
     by_name = name
     if type_name == AI_PACKAGE_TYPE:
         reason = KEY_MODEL_PIN
-        by_name = model_name_key(name)
+        by_name = stated_key(type_name, model_name_key(name))
     else:
         reason = KEY_NOT_A_FILE if key.path else name_key_reason(path)
     emit(

@@ -32,6 +32,7 @@ from pitloom.id_registry._types import (
     DATASET_PACKAGE_TYPE,
     FILE_TYPE,
     _element_key,
+    stated_key,
 )
 from pitloom.id_registry.keys import alias_candidates, artifact_key
 from pitloom.messages import emit, say_summary
@@ -141,7 +142,8 @@ def _dataset_key(
             return found.key, _path_key_note(name, found.key)
     outside = any(os.path.lexists(path) for path in paths)
     reason = name_key_reason(paths[0]) if outside else KEY_IMPORT_NOT_FOUND
-    return name, lambda: info_name_key(log, "dataset", name, reason)
+    stated = stated_key(DATASET_PACKAGE_TYPE, name)
+    return stated, lambda: info_name_key(log, "dataset", stated, reason)
 
 
 def _held_files(registry: IdRegistry) -> dict[str, list[str]]:

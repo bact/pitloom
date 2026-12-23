@@ -49,6 +49,7 @@ from pitloom.id_registry._types import (
     AI_PACKAGE_TYPE,
     DATASET_PACKAGE_TYPE,
     RegistryEntry,
+    stated_key,
 )
 from pitloom.logging_config import loggable
 from pitloom.messages import emit
@@ -122,14 +123,16 @@ def _held_under(
     index: SpdxIdIndex, spdx_id: str, written: WrittenKey
 ) -> list[tuple[str, str]]:
     """The other keys of *written*'s type holding *spdx_id*, sorted; none
-    for a recorded key (R-keep applies to a name only)."""
+    for a recorded key (R-keep applies to a name only). A name an earlier
+    Pitloom wrote with the value of a ``code`` or ``model_key`` parameter is
+    this key, not another (:func:`~pitloom.id_registry._types.stated_key`)."""
     if written.recorded:
         return []
     key = written.key
     return sorted(
         other
         for other in index.keys.get(spdx_id, ())
-        if other[0] == key[0] and other != key
+        if other[0] == key[0] and stated_key(*other) != key[1]
     )
 
 

@@ -20,7 +20,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
-| [`credentials-unsafe`](#credentials-unsafe) | WARNING | A URL-typed value the SBOM states (a project URL, a download location; a dependency's direct URL is not stated) holds what may be a credential only: a query parameter named code, session, ticket, sid or otp, another whose name ends in _key, or a user name alone on an ssh or git URL (git@). Pitloom masks the value of code and model_key in a URL, a name or a version (credentials-unsafe/masked) and rewrites nothing else, so this line tells of one in free text (a description, a licence text), in an id Pitloom did not make, or beside another credential, and of every other such parameter: one that holds a credential is warned of (credentials-unsafe/written) or, in the refuse mode, refused (credentials-unsafe/refused) unless the user accepts that value by its fingerprint; one that may be a credential only, common in example and OAuth URLs, is warned of in either mode. | 0.25.0 |
+| [`credentials-unsafe`](#credentials-unsafe) | WARNING | A URL-typed value the SBOM states (a project URL, a download location; a dependency's direct URL is not stated) holds what may be a credential only: a query parameter named code, session, ticket, sid or otp, another whose name ends in _key, or a user name alone on an ssh or git URL (git@). Pitloom masks the value of code and model_key in a URL, a name or a version (credentials-unsafe/masked) and rewrites nothing else, so this line tells of one in free text (a description, a licence text, model metadata that is not one URL, a name or a version), in an id Pitloom did not make, or beside another credential, and of every other such parameter: one that holds a credential is warned of (credentials-unsafe/written) or, in the refuse mode, refused (credentials-unsafe/refused) unless the user accepts that value by its fingerprint; one that may be a credential only, common in example and OAuth URLs, is warned of in either mode. | 0.25.0 |
 | [`credentials-unsafe/accepted`](#credentials-unsafeaccepted) | WARNING | A URL-typed value the SBOM states holds what reads as a credential, and the user accepted it by its fingerprint (--accept-url-credential, accept-url-credentials in [tool.pitloom], the library's CredentialPolicy(accepted=...)), in either mode. | 0.25.0 |
 | [`credentials-unsafe/git-line-break`](#credentials-unsafegit-line-break) | WARNING | The user name or password of a Git URL holds a line break (an encoded %0A or %0D). A line break would add a line to what the credential helper hands git, so git could be told another value. | 0.25.0 |
 | [`credentials-unsafe/git-userinfo`](#credentials-unsafegit-userinfo) | ERROR | A Git URL holds user information (an @ before the first /) that Pitloom cannot split off the command line the way git reads it: a bracket or port that is not valid, an empty host, or an @ git reads as a password where the URL parser sees a query. Or the user name or password holds a NUL (an encoded %00), which cannot be handed to git at all. | 0.25.0 |
@@ -39,12 +39,13 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   another whose name ends in _key, or a user name alone on an ssh or git URL
   (git@). Pitloom masks the value of code and model_key in a URL, a name or a
   version (credentials-unsafe/masked) and rewrites nothing else, so this line
-  tells of one in free text (a description, a licence text), in an id Pitloom
-  did not make, or beside another credential, and of every other such parameter:
-  one that holds a credential is warned of (credentials-unsafe/written) or, in
-  the refuse mode, refused (credentials-unsafe/refused) unless the user accepts
-  that value by its fingerprint; one that may be a credential only, common in
-  example and OAuth URLs, is warned of in either mode.
+  tells of one in free text (a description, a licence text, model metadata that
+  is not one URL, a name or a version), in an id Pitloom did not make, or beside
+  another credential, and of every other such parameter: one that holds a
+  credential is warned of (credentials-unsafe/written) or, in the refuse mode,
+  refused (credentials-unsafe/refused) unless the user accepts that value by its
+  fingerprint; one that may be a credential only, common in example and OAuth
+  URLs, is warned of in either mode.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Did not refuse the value: the SBOM is written with it as
   written, unless another value is refused (credentials-unsafe/refused), which

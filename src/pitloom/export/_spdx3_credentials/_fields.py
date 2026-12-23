@@ -14,6 +14,7 @@ reads them) and :mod:`pitloom.export._spdx3_credentials._check` (the check).
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Final
 
@@ -27,6 +28,7 @@ __all__ = [
     "NOTE_READING",
     "NOTE_SEPARATOR",
     "NOT_READ",
+    "OF_FIELD_KEYS",
     "PITLOOM_SCHEMA_PREFIX",
     "PROVENANCE_COMMENT_PREFIX",
     "NOTE_MAPS",
@@ -38,8 +40,7 @@ __all__ = [
     "URL_READING",
     "VALUE_FIELDS",
     "Reading",
-    "is_path_key",
-    "is_prose_key",
+    "is_value_key",
 ]
 
 
@@ -128,36 +129,44 @@ VALUE_FIELDS: Final = frozenset(
 )
 #: The keys of Pitloom's statements that hold an id of the SBOM.
 STATEMENT_ID_KEYS: Final = frozenset({"element", "namespace", "ref", "unified"})
-#: How the last word of a key that names a field of free text ends, in a
-#: statement or the element field it is copied from (``description``,
-#: ``general.license``, ``software_copyrightText``).
-_PROSE_ENDINGS: Final = (
-    *("description", "summary", "comment", "readme"),
-    *("license", "licence", "licensetext", "licencetext"),
-    *("copyright", "copyrighttext"),
+#: The keys of Pitloom's statements and comment that hold a value of the
+#: field the record is of (``field``, else the key the record stands under).
+OF_FIELD_KEYS: Final = frozenset({"after", "before", "value", "written"})
+
+
+def _plain_key(key: str) -> str:
+    """*key* in lower case, without its ``_`` and ``-``."""
+    return key.lower().replace("_", "").replace("-", "")
+
+
+#: The keys that hold a name, a version or a link: Pitloom's own fields, the
+#: SPDX fields of :data:`VALUE_FIELDS`, and what model files and model cards
+#: use (as :func:`_plain_key` writes them).
+_VALUE_KEYS: Final = frozenset(
+    _plain_key(key)
+    for key in (
+        *VALUE_FIELDS,
+        *("name", "basename", "title", "author", "organization", "finetune"),
+        *("quantized_by", "originator", "version", "size_label", "uuid", "doi"),
+        *("url", "repo_url", "project_url", "download_url", "source_url", "link"),
+        *("homepage", "website", "repository", "dataset", "datasets"),
+        *("base_model", "base_models", "dependency_version", "download_location"),
+        *("model_name", "_name_or_path", "model_id", "repo_id", "ss_sd_model_name"),
+        *("license_name", "license_link", "producer_name", "producer_version"),
+        *("writing_tool", "writing_tool_version", "format_version"),
+    )
 )
-#: The same of a key that holds where a value was read: a file's path or a
-#: URL.
-_PATH_ENDINGS: Final = (
-    *("source", "location", "container", "listed", "fragment"),
-    *("file", "path"),
-)
+#: What parts a key: a dot, an index in brackets.
+_KEY_PARTS_RE: Final = re.compile(r"[.\[\]]+")
 
 
-def _last_word(key: str) -> str:
-    """The last dotted part of *key*, in lower case, its ``_`` and ``-``
-    dropped (``general.license_text`` is ``licensetext``)."""
-    return key.rpartition(".")[2].lower().replace("_", "").replace("-", "")
-
-
-def is_prose_key(key: str) -> bool:
-    """Whether *key* names a field of free text."""
-    return _last_word(key).endswith(_PROSE_ENDINGS)
-
-
-def is_path_key(key: str) -> bool:
-    """Whether *key* holds where a value was read."""
-    return _last_word(key).endswith(_PATH_ENDINGS)
+def is_value_key(key: str) -> bool:
+    """Whether the last part of *key*, indexes dropped
+    (``general.base_model.0.name``, ``datasets[1]``), is the whole name of a
+    key that holds a name, a version or a link; any other key's string is
+    free text."""
+    parts = [p for p in _KEY_PARTS_RE.split(key) if p and not p.isdigit()]
+    return bool(parts) and _plain_key(parts[-1]) in _VALUE_KEYS
 
 
 #: The ``anyURI`` fields of the SPDX 3.0.1 model not read, each with why.

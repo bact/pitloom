@@ -28,9 +28,11 @@ from pitloom.messages import escaped_name, url_text
 from pitloom.messages._field_writers import (
     NAME_CHARACTERS,
     NAME_CUT_MARK,
+    cut_entity_text,
     entity_text,
     failure_text,
     file_text,
+    free_name_text,
     free_text,
 )
 
@@ -154,3 +156,12 @@ def test_a_writer_masks_before_it_escapes(
     shown = write(value)
     assert not any(secret in shown for secret in secrets)
     assert masked_form in shown and shown.endswith("\\t'")
+
+
+@pytest.mark.parametrize("write", [entity_text, cut_entity_text, free_name_text])
+def test_a_name_s_parameter_is_masked_with_a_space_in_its_name(
+    write: Callable[[object], str],
+) -> None:
+    """``gguf-py`` writes ``model-key`` as ``Model Key``."""
+    shown = write("acme/m?Model Key=S1&Access Token=S2 S3&id=4")
+    assert shown == "acme/m?Model Key=***&Access Token=***&id=4"

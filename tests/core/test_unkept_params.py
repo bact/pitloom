@@ -12,6 +12,7 @@ SBOM it is given) and tests/core/test_base_model_key.py (an identity).
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 
 import pytest
@@ -19,10 +20,13 @@ import pytest
 from pitloom.core.iri import doc_namespace
 from pitloom.core.models import generate_spdx_id
 from pitloom.core.unkept_params import (
+    SearchText,
     holds_mask,
     mask_located,
     mask_unkept,
     mask_value,
+    search_text,
+    shown_masked,
     strip_unkept,
     without_mint,
 )
@@ -62,6 +66,22 @@ MASKED = {
     "version": ("1.0?code=S", "1.0?code=***"),
     "given-number": (f"{_H}?code=S-1", f"{_H}?code=***"),
     "mask-and-more": (f"{_H}?code=***S", f"{_H}?code=***"),
+    "before-a-parameter": (f"{_H}?code=S;id=1", f"{_H}?code=***;id=1"),
+    "before-an-encoded-one": (f"{_H}%3Fcode=S%3Bid%3D1", f"{_H}%3Fcode=***%3Bid%3D1"),
+    "over-an-encoded-one": (f"{_H}?code=S%3Bid%3D1", f"{_H}?code=***"),
+    "before-a-path": ("a%23code=S/b?id=2", "a%23code=***/b?id=2"),
+    "before-a-query": ("a%26code=S?id=2", "a%26code=***?id=2"),
+    "before-a-version": (
+        "pkg:generic/Dn%3FModel%20Key=S@dv",
+        "pkg:generic/Dn%3FModel%20Key=***@dv",
+    ),
+    "of-a-path": (
+        "h/a;code=S/b;code=S?id=2;code=S/T",
+        "h/a;code=***/b;code=***?id=2;code=***",
+    ),
+    "of-a-query-with-a-space": ("a?x=b c;code=S/T", "a?x=b c;code=***"),
+    "encoded-in-a-query": ("h/r?u=a%23code=S/b?i=2", "h/r?u=a%23code=***/b?i=2"),
+    "over-an-empty-name": (f"{_H}?code=S;=T", f"{_H}?code=***"),
 }
 
 #: A value with nothing to mask.
@@ -79,6 +99,12 @@ LEFT = {
     "many-marks": f"{_H}?q=" + "?" * 17 + "code=S",  # read as a secret
     "url-in-a-name": "the model https://u:p@h/m?code=S",
     "token-in-a-name": "acme/org?code=S&token=T",
+    "spaced-token": "acme/org?code=S&Access Token=T",
+    "spaced-api-key": f"{_H}?Api Key=T&code=S",
+    "encoded-at-sign": "https://tok%40h/m?code=S",
+    "before-an-escape-is-read": "datasets:\\u202etok%40h?code=S",
+    "after-an-escape-is-read": "https:\\u202e//u:P@h/m?code=S",
+    "token-in-its-value": "acme/org?code=S?Api+Key=T",
 }
 
 
@@ -94,6 +120,27 @@ def test_a_value_is_masked_whole_once(text: str, masked: str) -> None:
 @pytest.mark.parametrize("text", LEFT.values(), ids=LEFT)
 def test_a_value_with_nothing_to_mask_or_another_credential_stays(text: str) -> None:
     assert mask_value(text) == text
+
+
+def test_an_ssh_account_name_is_no_credential() -> None:
+    assert mask_value("ssh://git@h/m?code=S") == "ssh://git@h/m?code=***"
+
+
+def test_a_line_shows_no_value_of_either_kind() -> None:
+    text = "https://u:P@h/m?code=S;T&Access Token=S;T&id=1#Api+Key=S&a=***&Sort Key=S"
+    masked = "https://***:***@h/m?code=***&Access Token=***&id=1#Api+Key=***&a=***"
+    assert shown_masked(text) == f"{masked}&Sort Key=***"
+    assert shown_masked("m?Api Key=&Sort Key=***") == "m?Api Key=&Sort Key=***"
+
+
+def test_prose_is_masked_to_look_a_value_up_in() -> None:
+    """A value ends at white space too; an empty one counts, a mask not."""
+    prose = "see h?code=S) h/a;code=S/b, h?sid=***). h?code= h?a=b&Api Key=S;id=1"
+    text = "see h?code=*** h/a;code=***/b, h?sid=***). h?code=*** h?a=b&"
+    text += "Api Key=***;id=1"
+    masks = [match.start() for match in re.finditer(r"\*{3}", text)]
+    valued = [*masks[:2], *masks[3:]]
+    assert search_text(prose) == SearchText(text, masks, valued)
 
 
 def test_the_name_alone_is_left_of_a_stripped_parameter() -> None:
@@ -131,11 +178,18 @@ def test_an_id_is_made_of_the_name_as_stated() -> None:
         lambda n: f"{_H}?" + "a" * n,
         lambda n: f"{_H}?" + "code " * (n // 5) + "=S",
         lambda n: f"{_H}?" + "%3Fcode%3D%26" * (n // 13),
+        lambda n: f"{_H}?code=" + ";" * n,
+        lambda n: f"{_H}?code=" + ";a" * (n // 2),
+        lambda n: f"{_H}?code=" + "%3B" * (n // 3),
+        lambda n: f"{_H}?code=S;" * (n // 19),
+        lambda n: f"{_H}?code=;" + "a" * n,
     ],
     ids=[
         *("nested", "marks", "percents", "encoded-marks", "deeper-ends"),
-        *("no-equals", "spaces", "empty-values"),
+        *("no-equals", "spaces", "empty-values", "semicolons", "no-parameters"),
+        *("encoded-semicolons", "many", "long-name"),
     ],
 )
 def test_the_reading_is_linear(make: Callable[[int], str]) -> None:
     assert_linear_time(mask_unkept, make, 20_000)
+    assert_linear_time(search_text, make, 20_000)

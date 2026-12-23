@@ -105,9 +105,19 @@ name names, and may be a secret. Pitloom writes it as `***` in every **value**:
 The parameter counts in any spelling (`modelKey`, `Model Key` as `gguf-py`
 writes it, `model+key`, percent-encoded), with a URL around it or not
 (`acme/org?Model Key=...`), after a `?`, `&`, `;` or `#`. The whole value is
-masked, from the `=` to the next `&` or `#` or the end, so a name such as
+masked, from the `=` to the next `&`, `#` or `;name=` or the end (in a path, or
+after an encoded delimiter, also to a `/`, `?` or `@`), so a name such as
 `A CLI; code = parser` becomes `A CLI; code =***`. A `***` a source wrote itself,
 alone or followed by `-` and a number or a UUID, counts as masked.
+
+In metadata copied from a model or its card, a string is a value when the whole
+of it is one URL, or when the last part of its key is a name, a version or a
+link (`general.name`, `producer_version`, `license_link`, `base_model`...).
+Every other string (`tokenizer.chat_template`, `config`, a tag, a prompt) is
+free text.
+
+The ID registry stores and looks up a name as the SBOM states it, masked; an
+entry an earlier version stored with its value is still found.
 
 Each masked value is one `INFO: ... the SBOM states its value masked
 [credentials-unsafe/masked]`.
@@ -118,17 +128,18 @@ Stated as written:
   warned of or refused as any credential is, by the fingerprint of the value as
   the source writes it, so one accepted fingerprint accepts it.
 - **Free text**: a description, a summary, a comment, a licence or copyright
-  text, a licence's name that is its text, and a copy of one in a statement.
+  text, a licence's name that is its text, a copy of one in a statement, and a
+  whole statement that is not Pitloom's own or not in the form it writes.
 - **An id or a namespace Pitloom did not make**: of a merged fragment, of the ID
   registry, or given.
 - **A file's path**, and a file given to `embed-wheel --sbom`.
 
 A URL with such a value in free text or in an id is one `WARNING: ... the SBOM
 states it as written [credentials-unsafe]`. In free text a URL starts at its
-scheme and ends at white space, so `acme/m?code=...` there is told of only when
-the same text is also masked as a value elsewhere: that value's line is then the
-warning, since the SBOM still holds what was masked. A file's path is not told
-of.
+scheme and ends at white space, a quote (`"`), `<`, `>`, `\` or a backtick, so
+`acme/m?code=...` there is told of only when the same text is also masked as a
+value elsewhere: that value's line is then the warning, since the SBOM still
+holds what was masked. A file's path is not told of.
 
 ## Fields read
 

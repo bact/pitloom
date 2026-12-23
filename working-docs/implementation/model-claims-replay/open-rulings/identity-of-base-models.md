@@ -144,7 +144,12 @@ Ruling: mask only values that are URLs, names or versions; free text and ids
 from merged files are written as stated, with a `WARNING:` (owner, 2026-12-22).
 Built: one reading (`core/unkept_params.py`), one step in the exporter
 (`export/_spdx3_credentials/_mask.py`) by one table of fields
-(`VALUE_FIELDS`), and the same reading where an id is made of a name. Rejected:
+(`VALUE_FIELDS`), and the same reading where an id is made of a name. A string of
+copied metadata is a value only when it is one whole URL, or when the last part
+of its key is in a closed set of name, version and link keys (`is_value_key`,
+`_fields.py`); any other is free text, and so is a whole statement not in the
+form Pitloom writes (`canonical_value`). The ID registry keys a name as the SBOM
+states it (`stated_key`), looked up as given first. Rejected:
 masking inside free text and in ids Pitloom did not make, where each spelling
 needed its own pattern and a masked id left its references dangling.
 

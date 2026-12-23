@@ -25,6 +25,7 @@ from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.internal_error import InternalError
 from pitloom.core.lfs_pointer import size_text
+from pitloom.core.unkept_params import mask_value
 from pitloom.core.untrusted_text import unescape_display_controls
 from pitloom.export._spdx3_credentials import (
     check_graph_credentials,
@@ -148,11 +149,11 @@ def agent_key(
 ) -> AgentKey:
     """The identity two Agents share when they are the same agent: the
     SPDX 3 class (a Person and an Organization of one name are two agents),
-    the stripped name and email, and *scope* (e.g. the package a
-    contributor group belongs to)."""
-    return AgentKey(
-        agent_cls.__name__, (name or "").strip(), (email or "").strip(), scope
-    )
+    the stripped name as the SBOM states it
+    (:func:`~pitloom.core.unkept_params.mask_value`) and email, and *scope*
+    (e.g. the package a contributor group belongs to)."""
+    stated = mask_value((name or "").strip())
+    return AgentKey(agent_cls.__name__, stated, (email or "").strip(), scope)
 
 
 class Spdx3JsonExporter:

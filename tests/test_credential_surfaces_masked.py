@@ -270,13 +270,16 @@ def test_the_comment_form_states_a_value_masked(
     assert "SECRET" not in text and mask_unkept("a?code=S") not in text
 
 
+@pytest.mark.parametrize("raw", [False, True], ids=["masked", "raw"])
 def test_a_fragment_read_back_meets_the_elements_it_was_made_of(
+    raw: bool,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """A project merging the SBOM of its own model: masked in the fragment,
-    raw in memory, one element each and no conflict said."""
+    or as an earlier Pitloom stated it (*raw*), raw in memory, one element
+    each and no conflict said."""
     isolate(tmp_path, monkeypatch)
     package = tmp_path / "testpkg"
     package.mkdir()
@@ -287,6 +290,15 @@ def test_a_fragment_read_back_meets_the_elements_it_was_made_of(
     )
     model = str(package / "m.gguf")
     _run(monkeypatch, "model", model, "--enrich", "-o", "a.json")
+    if raw:
+        graph = _graph(tmp_path / "a.json")
+        for element in graph:
+            for key in ("name", "software_packageVersion"):
+                if "***" in element.get(key, ""):
+                    element[key] = element[key].replace("***", "SECRET")
+        text = json.loads((tmp_path / "a.json").read_text("utf-8"))
+        text["@graph"] = graph
+        (tmp_path / "a.json").write_text(json.dumps(text), "utf-8")
     capsys.readouterr()
     _run(monkeypatch, "generate", ".", "-o", "o.json", "--offline")
     err = capsys.readouterr().err

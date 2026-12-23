@@ -16,7 +16,8 @@ Pitloom rewrites one thing only: the value of a `code` or `model_key`
 parameter is masked (`?code=***`) in each URL, name and version, and in each id
 made from a name, unless that text holds a credential besides (then it is
 written as stated). Each is told as `INFO: ... [credentials-unsafe/masked]`.
-Free text (a description, a licence text), a file's path and an id of a merged
+Free text (a description, a licence text, any model metadata that is not one
+URL or a name, version or link field), a file's path and an id of a merged
 fragment are written as stated; a URL with such a value in free text or an id
 is told as the `credentials-unsafe` warning. A URL-typed field of the SBOM that
 holds a credential is, by default (the `warn` mode), **written into the SBOM

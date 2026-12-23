@@ -28,8 +28,10 @@ import logging
 import os
 
 from pitloom.core.internal_error import InternalError
+from pitloom.core.unkept_params import shown_masked
 from pitloom.core.url_masking import masked_given_path
 from pitloom.messages._emit import CodedValueError, emit
+from pitloom.messages._field_writers import cut_name
 from pitloom.messages._options import (
     MODE_UNREAD_LINE,
     OPTION_NO_EFFECT,
@@ -190,8 +192,8 @@ def say_refused(url: str, element: str, pointer: str, fingerprint: str) -> None:
         ValueError: *fingerprint* is not ``sha256:`` and 16 to 64 lower-case
             hex digits.
     """
-    shown = masked_given_path(url)
-    at = masked_given_path(pointer)
+    shown = shown_masked(url)
+    at = shown_masked(pointer)
     surface = current_surface()
     if surface == SURFACE_CLI:
         emit(
@@ -268,9 +270,9 @@ def say_written(url: str, element: str, pointer: str, fingerprint: str) -> None:
         _log,
         CREDENTIALS_UNSAFE_WRITTEN,
         logging.WARNING,
-        url=masked_given_path(url),
+        url=shown_masked(url),
         element=element,
-        pointer=masked_given_path(pointer),
+        pointer=shown_masked(pointer),
         fingerprint=fingerprint,
     )
     surface = current_surface()
@@ -295,37 +297,39 @@ def say_accepted(url: str, fingerprint: str) -> None:
         CREDENTIALS_UNSAFE_ACCEPTED,
         logging.WARNING,
         line=ACCEPTED_LINE,
-        url=masked_given_path(url),
+        url=shown_masked(url),
         fingerprint=fingerprint,
     )
 
 
-def say_weak(url: str) -> None:
+def say_weak(url: str, *, cut: bool = False) -> None:
     """The ``WARNING:`` that the SBOM states *url* (shown masked) as written
     though it holds what may be a credential only (a weak
     :class:`~pitloom.core.url_masking.Finding`: a parameter of a weak name,
     an accepted ssh or git account name). Its caller says it once per
-    masked text (two weak values shown alike are one line)."""
+    masked text (two weak values shown alike are one line). With *cut*, a
+    long *url*, a word of free text, is cut as a name is."""
     emit(
         _log,
         CREDENTIALS_UNSAFE,
         logging.WARNING,
         line=WEAK_LINE,
-        url=masked_given_path(url),
+        url=cut_name(shown_masked(url)) if cut else shown_masked(url),
     )
 
 
-def say_weak_masked(url: str) -> None:
+def say_weak_masked(url: str, *, cut: bool = False) -> None:
     """The ``INFO:``, ``credentials-unsafe/masked``, that the SBOM states
     *url* (shown masked) with the value of each parameter that may be a
     credential only already masked (``***``), where :func:`say_weak` would
-    say it is stated as written. Its caller says it once per masked text."""
+    say it is stated as written; with *cut* as there. Its caller says it
+    once per masked text."""
     emit(
         _log,
         CREDENTIALS_UNSAFE_MASKED,
         logging.INFO,
         line=MASKED_LINE,
-        url=masked_given_path(url),
+        url=cut_name(shown_masked(url)) if cut else shown_masked(url),
     )
 
 

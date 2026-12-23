@@ -14,13 +14,20 @@ See also: :mod:`pitloom.export._spdx3_credentials._find` (the findings) and
 
 from __future__ import annotations
 
-import re
-from typing import TYPE_CHECKING, Any, Final
+from bisect import bisect_left, bisect_right
+from typing import TYPE_CHECKING, Any
 
 from pitloom.core.credential_policy import full_fingerprint
-from pitloom.core.unkept_params import mask_unkept, strip_unkept, without_mint
+from pitloom.core.unkept_params import (
+    SearchText,
+    mask_unkept,
+    search_text,
+    shown_masked,
+    strip_unkept,
+    without_mint,
+)
 from pitloom.core.untrusted_text import unescape_display_controls_any
-from pitloom.core.url_masking import find_url_credentials, masked_given_path
+from pitloom.core.url_masking import URL_AS_PATH_RE, find_url_credentials
 from pitloom.export._spdx3_credentials._find import (
     GraphFinding,
     element_name,
@@ -39,17 +46,11 @@ from pitloom.messages.url_credentials import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator
+
     from pitloom.core.credential_policy import CredentialPolicy
 
 __all__ = ["check_graph_credentials"]
-
-#: Where a masked value starts: after the ``=`` of its parameter, which may
-#: be percent-encoded.
-_MASK_RE: Final = re.compile(r"(?:=|3D)(?=\*{3})", re.IGNORECASE)
-#: The mask a value is written as.
-_MASKED: Final = "***"
-#: What ends a value where a mask stands: a delimiter or white space.
-_VALUE_END_RE: Final = re.compile(r"[&#\s]")
 
 
 def check_graph_credentials(
@@ -115,7 +116,7 @@ def check_graph_credentials(
         else:
             unaccepted.append(item)
     for text in (*stated.masked, *stated.as_written):
-        _say_weak(text, as_written, weak_said)
+        _say_weak(text, as_written, weak_said, cut=True)
     _warn_stale(policy, findings, _document_name(graph))
     if not policy.refuse:
         for item in unaccepted:
@@ -147,15 +148,18 @@ def _is_minted(item: GraphFinding) -> bool:
     )
 
 
-def _say_weak(text: str, as_written: set[str], said: set[str]) -> None:
+def _say_weak(
+    text: str, as_written: set[str], said: set[str], *, cut: bool = False
+) -> None:
     """The line of the weak value *text*, unless its address is in *said*:
     that it is stated as written when its address is in *as_written*, else
-    masked. It names no element: one address says it once."""
+    masked. It names no element: one address says it once; with *cut*, a
+    long one is cut."""
     address = _address(text)
     if address not in said:
         said.add(address)
         say = say_weak if address in as_written else say_weak_masked
-        say(mask_unkept(text))
+        say(text, cut=cut)
 
 
 def _address(text: str) -> str:
@@ -163,65 +167,94 @@ def _address(text: str) -> str:
     line shows it (masked), its display escapes written back and without
     surrounding white space, so a locator (stripped, a bidi character
     percent-encoded) and the statement it was written from (padded, the
-    character escaped) are one."""
-    shown = masked_given_path(mask_unkept(text))
-    return unescape_display_controls_any(shown).strip()
+    character escaped) are one; of a text holding a URL
+    (``datasets:https://...``), the URL's."""
+    shown = unescape_display_controls_any(shown_masked(text)).strip()
+    url = URL_AS_PATH_RE.search(shown)
+    return shown if url is None else shown[url.start() :]
+
+
+# pylint: disable-next=too-few-public-methods
+class _Prefixes:
+    """The texts of *texts* that another text starts with, found by one
+    binary search in their sorted list and a walk up the ones that start
+    each other: no pass over the list."""
+
+    def __init__(self, texts: Iterable[str]) -> None:
+        self._sorted = sorted(set(texts))
+        self.longest = max(map(len, self._sorted), default=0)
+        #: Of each text, the place of the longest other one that starts it.
+        self._shorter: list[int] = []
+        for at, text in enumerate(self._sorted):
+            shorter = at - 1
+            while shorter >= 0 and not text.startswith(self._sorted[shorter]):
+                shorter = self._shorter[shorter]
+            self._shorter.append(shorter)
+
+    def of(self, text: str) -> Iterator[str]:
+        """Each of the texts *text* starts with."""
+        at = bisect_right(self._sorted, text) - 1
+        while at >= 0:
+            if text.startswith(self._sorted[at]):
+                yield self._sorted[at]
+            at = self._shorter[at]
+
+
+def _addresses(masked: list[str]) -> dict[str, dict[str, str]]:
+    """What stands before the first mask of each of the values *masked*,
+    reversed, to what follows it, to the value."""
+    addresses: dict[str, dict[str, str]] = {}
+    for value in masked:
+        for form in _forms(value):
+            if form.masks:
+                first = form.masks[0]
+                rests = addresses.setdefault(form.text[:first][::-1], {})
+                rests.setdefault(form.text[first:], value)
+    return addresses
 
 
 def _raw_written(graph: list[dict[str, Any]], masked: list[str]) -> set[str]:
     """The values of *masked* (each value masked) whose address some string
-    of *graph* states with a value: a plain search, as literal text, for the
-    value up to its first masked ``=`` (as written, and with display escapes
-    written back), each hit read on by :func:`_holds_value`. No string is
-    read as a URL."""
+    of *graph* states with a value, or an empty one, where one of its masks
+    stands. Each string and each value is read once
+    (:func:`~pitloom.core.unkept_params.search_text`, as written and with
+    display escapes written back). An address is what stands before a
+    value's first mask and what follows it, so the first is looked up at
+    each mask of a string (:class:`_Prefixes`, both reversed), then what
+    follows. No string is read as a URL."""
+    addresses = _addresses(masked)
+    heads = _Prefixes(addresses)
+    following = {head: _Prefixes(rests) for head, rests in addresses.items()}
     found: set[str] = set()
-    if not masked:
-        return found
-    texts = [
-        form
-        for text in graph_strings(graph)
-        if "=" in text or "%" in text
-        for form in dict.fromkeys((text, unescape_display_controls_any(text)))
-    ]
-    for value in dict.fromkeys(masked):
-        for form in dict.fromkeys((value, unescape_display_controls_any(value))):
-            start = _MASK_RE.search(form)
-            if start is None:
-                continue
-            head, rest = form[: start.end()], form[start.end() :].split(_MASKED)
-            if any(_holds_value(text, head, rest) for text in texts):
-                found.add(value)
-                break
+    strings = graph_strings(graph) if addresses else ()
+    for text in (text for text in strings if "=" in text or "%" in text):
+        for form in _forms(text):
+            if form.valued:
+                for head, rest in _stated_at(form, heads, following):
+                    found.add(addresses[head][rest])
     return found
 
 
-def _holds_value(text: str, head: str, rest: list[str]) -> bool:
-    """Whether *text* states, after *head*, the address of a masked value
-    with a value where it masks one: *rest* is what follows *head* split at
-    each mask (``***&id=1`` is ``["", "&id=1"]``). Each mask's place holds
-    a mask (another locator's, or prose quoting one: no value) or a value
-    (to the next ``&``, ``#`` or white space, empty too), and what
-    follows must be the address's next text, else it is another address
-    (``&id=2``, punctuation after a quoted mask)."""
-    at = text.find(head)
-    while at != -1:
-        pos = at + len(head)
-        valued = False
-        for part in rest[1:]:
-            if text.startswith(_MASKED, pos):
-                pos += len(_MASKED)
-            else:
-                valued = True
-                end = _VALUE_END_RE.search(text, pos)
-                pos = len(text) if end is None else end.start()
-            if not text.startswith(part, pos):
-                break
-            pos += len(part)
-        else:
-            if valued:
-                return True
-        at = text.find(head, at + 1)
-    return False
+def _forms(text: str) -> list[SearchText]:
+    """*text* to search, as written and with display escapes written back."""
+    plain = unescape_display_controls_any(text)
+    return [search_text(form) for form in dict.fromkeys((text, plain))]
+
+
+def _stated_at(
+    form: SearchText, heads: _Prefixes, following: dict[str, _Prefixes]
+) -> Iterator[tuple[str, str]]:
+    """The start (reversed) and the rest of each address *form* states with
+    a value where one of its masks stands."""
+    backwards = form.text[::-1]
+    for mask in form.masks:
+        start = len(backwards) - mask
+        for head in heads.of(backwards[start : start + heads.longest]):
+            rests = following[head]
+            for rest in rests.of(form.text[mask : mask + rests.longest]):
+                at = bisect_left(form.valued, mask)
+                if at < len(form.valued) and form.valued[at] < mask + len(rest):
+                    yield head, rest
 
 
 def _document_name(graph: list[dict[str, Any]]) -> str:

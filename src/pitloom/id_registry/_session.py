@@ -20,7 +20,12 @@ from pitloom.core.internal_error import InternalError
 from pitloom.core.untrusted_text import escape_display_controls
 from pitloom.id_registry._key_case import model_key_case_variants
 from pitloom.id_registry._registry import IdRegistry
-from pitloom.id_registry._types import PACKAGE_TYPE, _require_names, package_key
+from pitloom.id_registry._types import (
+    PACKAGE_TYPE,
+    _require_names,
+    package_key,
+    stated_key,
+)
 from pitloom.id_registry.keys import (
     Alias,
     LookupKey,
@@ -274,7 +279,7 @@ class IdRegistrySession:
             return None
         claimed = self._claim(claimant, spdx_id)
         if claimed is not None:
-            self._keys[claimed] = (PACKAGE_TYPE, key)
+            self._keys[claimed] = (PACKAGE_TYPE, stated_key(PACKAGE_TYPE, key))
         return claimed
 
     @checked_bools
@@ -310,10 +315,10 @@ class IdRegistrySession:
         in another letter case and records *sha256*
         (:func:`_held_case_variant`), with one ``INFO:`` when claimed; (5)
         a hit is claimed (see :meth:`_claim`); (6) a claimed id records
-        ``lookup.key`` (raw), or the held key it matched under ``LAYOUT``
-        and in (4), so a harvest rewrites that entry and adds none (see
-        :meth:`recorded_keys`). With *sha256*, only an entry recording
-        that hash is a hit, or in (1) and (2) one recording none with
+        ``lookup.key`` (:meth:`LookupKey.written`), or the held key it
+        matched under ``LAYOUT`` and in (4), so a harvest rewrites that entry
+        and adds none (see :meth:`recorded_keys`). With *sha256*, only an
+        entry recording that hash is a hit, or in (1) and (2) one recording none with
         *pin_without_hash* (see :meth:`IdRegistry.lookup`); without it, no
         alias or other letter case is tried, and with *miss_hashed* an entry
         recording a hash misses. A claimed alias hit is counted
@@ -324,10 +329,10 @@ class IdRegistrySession:
         registry = self._registry
         if registry is None:
             return None
-        key = lookup.key
+        recorded = lookup.written(type_name)
         spdx_id = registry.lookup(
             type_name,
-            _spellings((key,)),
+            _spellings((lookup.key,)),
             sha256=sha256,
             pin_without_hash=pin_without_hash,
             miss_hashed=miss_hashed,
@@ -337,18 +342,20 @@ class IdRegistrySession:
             held = self._held_alias(registry, type_name, lookup, sha256)
             aliased = held is not None
             if held is None and model_name is not None:
-                held = cased = _held_case_variant(registry, key, sha256, model_name)
+                held = cased = _held_case_variant(
+                    registry, lookup.key, sha256, model_name
+                )
             if held is not None:
                 spdx_id = registry.lookup(type_name, (held,), sha256=sha256)
                 if cased is not None or lookup.alias is Alias.LAYOUT:
-                    key = held
+                    recorded = held
         if spdx_id is None:
             if on_miss is not None:
                 on_miss()
             return None
         claimed = self._claim(claimant, spdx_id)
         if claimed is not None:
-            self._keys[claimed] = (type_name, key)
+            self._keys[claimed] = (type_name, recorded)
             self._alias_hits += aliased
             if cased is not None:
                 key_held = registry.get(type_name, lookup.key) is not None

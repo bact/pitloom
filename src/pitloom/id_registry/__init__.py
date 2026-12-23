@@ -72,6 +72,7 @@ from pitloom.id_registry.keys import (
     path_key,
     project_prefix,
     split_package_key,
+    stated_key,
 )
 from pitloom.id_registry.resolve import (
     registry_base_dir,
@@ -117,6 +118,7 @@ __all__ = [
     "save_registry",
     "sha256_file",
     "split_package_key",
+    "stated_key",
     "type_id_prefix",
     "warn_claim_collision",
     "warn_no_registry_path",

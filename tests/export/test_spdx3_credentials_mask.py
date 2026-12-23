@@ -17,6 +17,7 @@ import copy
 import inspect
 import json
 import logging
+import re
 from collections.abc import Iterator
 from datetime import datetime, timezone
 from typing import Any
@@ -37,8 +38,6 @@ from pitloom.export._spdx3_credentials import (
 from pitloom.export._spdx3_credentials._fields import (
     IDENTIFIER_READING,
     VALUE_FIELDS,
-    is_path_key,
-    is_prose_key,
 )
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.logging_config import CODE_ATTR
@@ -120,6 +119,7 @@ def _graph(text: str) -> list[dict[str, Any]]:
     made = generate_spdx_id(f"Package-{text}", doc_name=text, doc_uuid=_UUID)
     given = f"https://f.example/p?code=GIVEN&x=1#{len(text)}"
     escaped = _comment(text)
+    outcome = escaped.replace("\\u003b", ";")
     graph: list[dict[str, Any]] = [
         {
             "type": "software_Package",
@@ -139,7 +139,7 @@ def _graph(text: str) -> list[dict[str, Any]]:
                     f"Metadata provenance: name: Source: {escaped} | {escaped}; "
                     f"description: Source: a.toml | Field: {escaped}",
                     f"Metadata provenance/2: version: Source: f | Written: {escaped}",
-                    f"Source outcome/1: Source: {escaped} | Note: {escaped}",
+                    f"Source outcome/1: Source: {outcome} | Note: {outcome}",
                     text.replace("Metadata", "Meta"),
                 ]
             ),
@@ -266,25 +266,45 @@ def test_4_free_text_and_paths_are_as_stated(text: str) -> None:
         if at[-1] == "comment":
             assert old.split("\n")[3:] == new.split("\n")[3:]
             assert old.count(" | ") == new.count(" | ")
-            assert f"| Field: {_comment(text)}" in new.split("\n", maxsplit=1)[0]
+            one_url = re.fullmatch(r"https?:/\S+", text)
+            field = _comment(mask_value(text) if one_url else text)
+            first, claims, outcome, *_ = new.split("\n")
+            assert f"| Field: {field}" in first
+            if "\n" not in text:
+                assert claims.endswith(f"| Written: {_comment(mask_value(text))}")
+            field = field.replace("\\u003b", ";")
+            assert outcome.endswith(f": Source: {field} | Note: {field}")
+        elif last == "locationHint":
+            assert new == (mask_value(old) if re.match(r"\w+:/", text) else old)
         elif old != new:
             assert new == mask_value(old) or "note" in at or "source_outcome" in at
-            assert "statement" in at or last in VALUE_FIELDS or last == "locationHint"
-            assert not is_prose_key(last)
-            if "statement" in at and is_path_key(last):
-                assert old.startswith("http")
+            assert "statement" in at or last in VALUE_FIELDS
+            assert last not in ("description", "ref")
+            free = ("source", "location", "fragment", "general.license", "readme")
+            if last in free:
+                assert old.startswith("http") and not re.search(r"\s", old)
+
+
+@pytest.mark.parametrize("text", _CORPUS)
+def test_4_a_statement_s_free_text_is_as_stated(text: str) -> None:
+    """One that is one URL is a value, whatever its key."""
     graph = _graph(text)
     mask_graph_values(graph)
     assert graph[0]["description"] == graph[1]["name"] == text
     assert graph[2] == _graph(text)[2]
     own = [json.loads(e["statement"]) for e in graph if "statement" in e]
     kept = next(s for s in own if s["schema"].endswith("artifact-metadata/2"))
-    assert kept["metadata"]["general.license"] == text
-    assert kept["metadata"]["readme"] == [text]
+    one_url = re.fullmatch(r"https?:/\S+", text)
+    stated = mask_value(text) if one_url else text
+    assert kept["metadata"]["general.license"] == stated
+    assert kept["metadata"]["readme"] == [stated]
+    fields = next(s for s in own if s["schema"].endswith("fields/2"))
+    note = f"Source: {stated} | Outcome: used | Note: {stated}"
+    assert fields["source_outcome"] == [note]
     changes = next(s for s in own if s["schema"].endswith("enrichment/1"))["changes"]
-    assert changes[0]["after"] == text and changes[1]["after"][1:] == [1e16, 0.5]
+    assert changes[0]["after"] == stated and changes[1]["after"][1:] == [1e16, 0.5]
     conflict = next(s for s in own if s["schema"].endswith("conflict/2"))
-    assert conflict["candidate"][0]["value"] == text
+    assert conflict["candidate"][0]["value"] == stated
 
 
 def _lines(

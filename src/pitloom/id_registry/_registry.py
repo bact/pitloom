@@ -67,6 +67,7 @@ from pitloom.id_registry._types import (
     RegistryEntry,
     _element_key,
     _require_names,
+    held_entry,
     is_utf8_text,
     type_id_prefix,
 )
@@ -347,7 +348,7 @@ class IdRegistry:
 
     def get(self, type_name: str, name: str) -> RegistryEntry | None:
         """Return the entry for *name* under *type_name*, or ``None``."""
-        return self.elements.get(_element_key(type_name=type_name, name=name))
+        return held_entry(self.elements, type_name, name)
 
     @checked_bools
     def lookup(
@@ -383,8 +384,7 @@ class IdRegistry:
         return None
 
     def _named(self) -> Path | str:
-        """The registry file as a message names it: :attr:`path` (as
-        given), or ``(no file)`` for a registry that has none."""
+        """:attr:`path` as a message names it, ``(no file)`` for none."""
         return "(no file)" if self.path is None else self.path
 
     def require_project_root(self, project_root: Path) -> None:
@@ -523,7 +523,7 @@ class IdRegistry:
         check_key_credentials(type_name, name, refuse=self.refuse_credentials)
         key = _element_key(type_name=type_name, name=name)
         given = sha256.lower() if sha256 is not None else None
-        existing = self.elements.get(key)
+        existing = self.get(type_name, name)
         if existing is not None:
             if given is None or existing.sha256 == given:
                 return existing.spdx_id

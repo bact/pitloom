@@ -49,12 +49,10 @@ one JCS uses for its own ``\\u00xx`` escapes, four lowercase hex digits.
 from __future__ import annotations
 
 import json
-import math
 import re
-from collections.abc import Callable
 from typing import Any, NamedTuple
 
-from pitloom.core.canonical_json import canonical_json
+from pitloom.core.canonical_json import canonical_json, json_int
 from pitloom.core.internal_error import reraise_internal
 
 __all__ = [
@@ -68,7 +66,6 @@ __all__ = [
     "escape_lone_surrogates_in",
     "escape_lone_surrogates_in_elements",
     "holds_display_escape",
-    "rewritten_json",
     "unescape_display_controls",
     "unescape_display_controls_any",
     "unescape_display_controls_in_iri",
@@ -211,32 +208,6 @@ def _escape_strings(value: Any) -> Any:
     return value
 
 
-def _json_int(text: str) -> int | float:
-    """A JSON integer literal as a double, as RFC 8785 reads every number:
-    it writes no integer beyond +-(2**53 - 1) as a number
-    (:func:`~pitloom.core.canonical_json.json_safe` makes it a string), so
-    such a literal is a double's spelling (``1e16`` as
-    ``10000000000000000``), which as an integer would be made a string. A
-    literal beyond any double stays an integer."""
-    as_float = float(text)
-    return as_float if math.isfinite(as_float) else int(text)
-
-
-def rewritten_json(text: str, change: Callable[[Any], Any]) -> str:
-    """JSON *text* with its decoded value as *change* returns it (a new
-    value, never its argument changed), written back with RFC 8785, a lone
-    surrogate escaped; *text* itself when *change* changes nothing.
-
-    Raises:
-        ValueError: *text* is not JSON.
-    """
-    data = json.loads(text, parse_int=_json_int)
-    changed = change(data)
-    if changed == data:
-        return text
-    return canonical_json(escape_lone_surrogates_in(changed)[0])
-
-
 def escape_display_controls_in_json(text: str) -> str:
     """JSON *text* whose strings, keys and values, are each
     :func:`escape_display_controls`'d: decoding the result gives the
@@ -251,10 +222,14 @@ def escape_display_controls_in_json(text: str) -> str:
     seven characters ``a\\u202e``) are one key: the later one in the text
     stays, as a JSON parser keeps a repeated key."""
     try:
-        return rewritten_json(text, _escape_strings)
+        data = json.loads(text, parse_int=json_int)
     except ValueError as exc:
         reraise_internal(exc)
         return escape_display_controls(text)
+    shown = _escape_strings(data)
+    if shown == data:
+        return text
+    return canonical_json(escape_lone_surrogates_in(shown)[0])
 
 
 def escape_display_controls_in_iri(text: str) -> str:

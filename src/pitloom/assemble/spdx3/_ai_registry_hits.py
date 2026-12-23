@@ -143,7 +143,8 @@ class ModelHits:
         order), so a minted id is harvested under it; a hit's own recorded
         key wins (:meth:`~pitloom.id_registry.IdRegistrySession.record_key`)."""
         for spdx_id, lookup in zip(model_ids, self.keys, strict=True):
-            self.session.record_key(spdx_id, AI_PACKAGE_TYPE, lookup.key)
+            key = lookup.written(AI_PACKAGE_TYPE)
+            self.session.record_key(spdx_id, AI_PACKAGE_TYPE, key)
 
 
 def resolve_ai_model_entity_hits(

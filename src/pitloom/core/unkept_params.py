@@ -10,8 +10,9 @@ part of what the text names, and possibly a secret.
 One reading (:func:`_values`) for every caller: a parameter starts at a
 ``?``, ``&``, ``;`` or ``#``, raw or percent-encoded, wherever it stands (in
 another's value, in a name with no scheme), and its value runs to the next
-``&`` or ``#`` or the end, over a ``;`` and white space. So a text of prose
-is never given to it whole: what follows the value would be cut.
+parameter, ``#`` or the end, over white space and a ``;`` that starts no
+parameter (``?code=S;T``, but ``?code=S;id=1``). So a text of prose is never
+given to it whole: what follows the value would be cut.
 
 See also: :mod:`pitloom.core.url_masking` (the credentials an SBOM states as
 written, and what a line masks) and
@@ -22,7 +23,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from typing import Final, NamedTuple
 from urllib.parse import unquote
 
@@ -31,14 +32,20 @@ from pitloom.core.url_masking import (
     URL_AS_PATH_RE,
     holds_url_credentials,
     is_named,
+    is_secret_name,
+    masked_given_path,
     without_format,
 )
 
 __all__ = [
+    "SearchText",
     "holds_mask",
     "mask_located",
+    "mask_spaced",
     "mask_unkept",
     "mask_value",
+    "search_text",
+    "shown_masked",
     "strip_unkept",
     "without_mint",
 ]
@@ -53,13 +60,24 @@ _MASKED_RE: Final = re.compile(
 )
 #: An encoded ``?``, ``&``, ``;`` or ``#``, however many times encoded.
 _ENCODED = r"%(?:25)*(?:3F|26|3B|23)"
+#: A character of a parameter's name, and its ``=``.
+_NAME_CHAR = rf"(?:(?!{_ENCODED})[^?&;#=])"
+_EQUALS = r"(?:=|%(?:25)*3D)"
 #: A delimiter, a name with none in it, and ``=``.
 _PARAM_RE: Final = re.compile(
-    rf"(?:[?&;#]|(?P<encoded>{_ENCODED}))"
-    rf"(?P<name>(?:(?!{_ENCODED})[^?&;#=])*?)(?:=|%(?:25)*3D)",
+    rf"(?:[?&;#]|(?P<encoded>{_ENCODED}))(?P<name>{_NAME_CHAR}*?){_EQUALS}",
     re.IGNORECASE,
 )
-_END_RE: Final = re.compile(r"[&#]|%(?:25)*(?:26|23)")
+#: Where a value may end: at a ``&`` or ``#``, a ``;`` that starts a
+#: parameter, and what ends the value of an encoded or a path one (*raw*) or
+#: of one in prose (*space*).
+_END_RE: Final = re.compile(
+    rf"[&#]|%(?:25)*(?:26|23)|(?:;|%(?:25)*3B)(?={_NAME_CHAR}+?{_EQUALS})"
+    r"|(?P<raw>[/?@])|(?P<space>\s)",
+    re.IGNORECASE,
+)
+#: Where a query or a fragment starts, or in prose another text.
+_PART_RE: Final = re.compile(r"[?#\s]")
 _ENCODED_PERCENT_RE: Final = re.compile(r"%(?:25)+")
 #: What a URL parser deletes anywhere: ``?co\nde=`` is ``?code=``.
 _DROPPED: Final = str.maketrans("", "", "\t\r\n")
@@ -74,35 +92,66 @@ class _Value(NamedTuple):
     end: int
 
 
-def _is_unkept(name: str) -> bool:
-    """Whether the parameter *name* is one of :data:`_UNKEPT` as a client or
-    a reader reads it: percent-decoded, without a character a URL parser or
-    a copy drops, compatibility forms folded, a space or ``+`` read as ``-``
-    (``gguf-py`` writes ``model-key`` as ``Model Key``), with or without an
-    index in brackets."""
+def _plain(name: str) -> str:
+    """The parameter *name* as a client or a reader reads it:
+    percent-decoded, without a character a URL parser or a copy drops,
+    compatibility forms folded, a space or ``+`` read as ``-`` (``gguf-py``
+    writes ``model-key`` as ``Model Key``)."""
     plain = unescape_display_controls_any(name)
     plain = unquote(_ENCODED_PERCENT_RE.sub("%", plain))
     plain = unicodedata.normalize("NFKC", without_format(plain.translate(_DROPPED)))
-    plain = _SPACES_RE.sub("-", plain.strip())
+    return _SPACES_RE.sub("-", plain.strip())
+
+
+def _is_unkept(name: str) -> bool:
+    """Whether the parameter *name* (:func:`_plain`) is one of
+    :data:`_UNKEPT`, with or without an index in brackets."""
+    plain = _plain(name)
     return any(is_named(one, _UNKEPT) for one in (plain, plain.partition("[")[0]))
 
 
-def _values(text: str) -> Iterator[_Value]:
-    """Where each value of *text* stands, in order. After an encoded
-    delimiter (a URL in another's query, an id made of a name) a value ends
-    at a ``&`` or ``#`` encoded as often, too. Linear."""
-    pos = 0
+def _is_secret(name: str) -> bool:
+    """Whether the parameter *name* (:func:`_plain`) may hold a secret."""
+    return _is_unkept(name) or is_secret_name(_plain(name))
+
+
+def _end(text: str, param: re.Match[str], prose: bool, inner: bool) -> int:
+    """Where the value of *param* in *text* ends (:func:`_values`), one
+    *inner* to a path, a query or an id at what goes on with that."""
+    pos, encoded = param.end(), param["encoded"]
+    if prose and text.startswith(_MASK, pos):
+        return pos + len(_MASK)
+    for found in _END_RE.finditer(text, pos):
+        if found["space"]:
+            ends = prose
+        elif found["raw"]:
+            ends = inner
+        else:
+            ends = len(found[0]) in (1, len(encoded or "?"))
+        if ends:
+            return found.start()
+    return len(text)
+
+
+def _values(
+    text: str, named: Callable[[str], bool] = _is_unkept, *, prose: bool = False
+) -> Iterator[_Value]:
+    """Where the value of each parameter of *text* that is *named* so
+    stands, in order. After an encoded delimiter (a URL in another's query,
+    an id made of a name) a value ends at a delimiter encoded as often, too.
+    There, and after a ``;`` of a path (``a;code=S/b?id=2``), it ends at a raw
+    ``/``, ``?`` or ``@``, which are of the text around it; in *prose* also at
+    white space, and after a mask. Linear."""
+    pos = seen = 0
+    in_path = True
     while (param := _PARAM_RE.search(text, pos)) is not None:
-        pos = param.end()
-        if not _is_unkept(param["name"]):
-            continue
-        end = len(text)
-        for found in _END_RE.finditer(text, pos):
-            if len(found[0]) in (1, len(param["encoded"] or "?")):
-                end = found.start()
-                break
-        yield _Value(param.end("name"), pos, end)
-        pos = end
+        for part in _PART_RE.finditer(text, seen, param.start() + 1):
+            if prose or not part[0].isspace():
+                in_path = part[0].isspace()
+        pos, seen = param.end(), param.start() + 1
+        if named(param["name"]):
+            pos = _end(text, param, prose, in_path or bool(param["encoded"]))
+            yield _Value(param.end("name"), param.end(), pos)
 
 
 def _rewritten(text: str, spans: list[tuple[int, int]], written: str) -> str:
@@ -151,15 +200,16 @@ def without_mint(text: str) -> str:
 def mask_value(text: str) -> str:
     """*text*, a URL, a name or a version, as Pitloom states it:
     :func:`mask_unkept`, but as written when it holds another credential
-    (``?token=``, ``user:pass@``). The SBOM states that one as the source
-    does all the same, so the text stays one value, of one fingerprint, to
-    warn of, refuse or accept."""
+    (``?token=``, ``user:pass@``; its name read as :func:`_plain` reads it).
+    The SBOM states that one as the source does all the same, so the text
+    stays one value, of one fingerprint, to warn of, refuse or accept."""
     masked = mask_unkept(text)
     if masked == text:
         return text
-    # Under a host too: how the id made of a name with no scheme is read.
-    plain = unescape_display_controls_any(text)
-    for form in (text, plain, f"https://h/{text}", f"https://h/{plain}"):
+    for param in _PARAM_RE.finditer(text):
+        if is_secret_name(_plain(param["name"]), weak=False):
+            return text
+    for form in (text, unescape_display_controls_any(text)):
         if holds_url_credentials(form, account=True, embedded=True):
             return text
     return masked
@@ -169,3 +219,49 @@ def mask_located(text: str) -> str:
     """:func:`mask_value` of *text* where a file's path may stand in place
     of a URL: a path is stated as it is."""
     return mask_value(text) if URL_AS_PATH_RE.match(text.lstrip()) else text
+
+
+def mask_spaced(shown: str) -> str:
+    """*shown*, a value as :mod:`pitloom.core.url_masking` masked it for a
+    line, with the value of each parameter whose name only :func:`_plain`
+    reads as one that may hold a secret (``Access Token``) masked too."""
+    spans = [
+        (at.start, at.end)
+        for at in _values(shown, _is_secret)
+        if at.start < at.end and not shown.startswith(_MASK, at.start)
+    ]
+    return _rewritten(shown, spans, _MASK)
+
+
+def shown_masked(text: str) -> str:
+    """*text*, a URL, a name, a version or an id, as a line shows it: with
+    each credential in it masked."""
+    return mask_spaced(masked_given_path(mask_unkept(text)))
+
+
+class SearchText(NamedTuple):
+    """A *text* with the value of each parameter that may hold a secret
+    masked: where each mask stands (*masks*), and where each that hides a
+    value, or an empty one, does (*valued*), both in order."""
+
+    text: str
+    masks: list[int]
+    valued: list[int]
+
+
+def search_text(text: str) -> SearchText:
+    """*text*, prose too, to look a masked value up in: a value ends at
+    white space as well, and a mask in *text* hides none."""
+    parts: list[str] = []
+    masks: list[int] = []
+    valued: list[int] = []
+    done = size = 0
+    for at in _values(text, _is_secret, prose=True):
+        parts += (text[done : at.start], _MASK)
+        size += at.start - done
+        masks.append(size)
+        if text[at.start : at.end] != _MASK:
+            valued.append(size)
+        size += len(_MASK)
+        done = at.end
+    return SearchText("".join(parts) + text[done:], masks, valued)

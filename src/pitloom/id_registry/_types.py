@@ -19,7 +19,7 @@ import logging
 import os
 import stat
 import unicodedata
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -32,6 +32,7 @@ from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.path_probe import is_missing_errno, stat_if_present
 from pitloom.core.pep440 import parse_version
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
+from pitloom.core.unkept_params import mask_value
 from pitloom.core.walk_rules import IGNORED_DIR_NAMES, SameFile
 from pitloom.messages import emit
 from pitloom.messages.files import (
@@ -62,12 +63,14 @@ __all__ = [
     "_iter_files",
     "_require_names",
     "_unstorable_name_error",
+    "held_entry",
     "is_utf8_text",
     "model_name_key",
     "package_key",
     "package_version_key",
     "split_package_key",
     "sha256_file",
+    "stated_key",
     "type_id_prefix",
     "warn_unreadable_file",
 ]
@@ -187,6 +190,34 @@ def _element_key(*, type_name: str, name: str) -> tuple[str, str]:
     if type_name == PACKAGE_TYPE:
         name = package_key(*split_package_key(name))
     return (type_name, unicodedata.normalize("NFC", name))
+
+
+def stated_key(type_name: str, name: str) -> str:
+    """The key *name* of *type_name* as an entry is written under it: a name
+    (and a package's version) as an SBOM states it, the value of a ``code``
+    or ``model_key`` parameter masked
+    (:func:`~pitloom.core.unkept_params.mask_value`); a file's, its path, as
+    it is. Every writer of a name goes through it; a path key of another
+    type (:attr:`~pitloom.id_registry.keys.LookupKey.path`) does not."""
+    if type_name == FILE_TYPE:
+        return name
+    if type_name != PACKAGE_TYPE:
+        return mask_value(name)
+    stated, version = split_package_key(name)
+    return package_key(mask_value(stated), version and mask_value(version))
+
+
+def held_entry(
+    elements: Mapping[tuple[str, str], RegistryEntry], type_name: str, name: str
+) -> RegistryEntry | None:
+    """The entry of *name* under *type_name* in *elements*: under *name* as
+    given (a path, or a name an earlier Pitloom wrote), else under its
+    :func:`stated_key`."""
+    for key in (name, stated_key(type_name, name)):
+        entry = elements.get(_element_key(type_name=type_name, name=key))
+        if entry is not None:
+            return entry
+    return None
 
 
 def _require_names(names: Sequence[str]) -> None:
