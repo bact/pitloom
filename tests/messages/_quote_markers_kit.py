@@ -6,13 +6,14 @@
 """The marker texts of the Model Provenance Kit's families
 (``--provenance-scan``), for the drift guard on quotes.
 
-See also: tests/messages/_quote_markers.py (the table these join; it is at
-the file size limit, so the join is here).
+See also: tests/messages/_quote_markers.py and
+tests/messages/_quote_markers_git.py (the tables these join, here).
 """
 
 from __future__ import annotations
 
 from tests.messages._quote_markers import MARKERS
+from tests.messages._quote_markers_git import GIT_MARKERS
 
 #: As :data:`tests.messages._quote_markers.MARKERS`, for the kit's families.
 KIT_MARKERS: dict[str, tuple[str, ...]] = {
@@ -52,4 +53,8 @@ KIT_MARKERS: dict[str, tuple[str, ...]] = {
 }
 
 #: Every family's markers: what the guards read.
-ALL_MARKERS: dict[str, tuple[str, ...]] = {**MARKERS, **KIT_MARKERS}
+ALL_MARKERS: dict[str, tuple[str, ...]] = {
+    **MARKERS,
+    **GIT_MARKERS,
+    **KIT_MARKERS,
+}

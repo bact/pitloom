@@ -19,6 +19,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+import _cs_remote_git_rules as git_rules
 import _cs_remote_rules as r
 from _cs_project_rules import UNEXPLAINED, Finding
 from _cs_remote_corpus import HUB_TARGETS, HUB_TIMEOUTS
@@ -47,15 +48,6 @@ def _field(key: str) -> str:
 
 def _type(element: str) -> str:
     return element.split(" ", 1)[0]
-
-
-def _place(claim: dict[str, Any]) -> tuple[str, str, str]:
-    """Where *claim* says its value is from; a location of several
-    pointers as a comment writes it."""
-    location = claim.get("location", "")
-    if isinstance(location, list):
-        location = ", ".join(str(item) for item in location)
-    return str(claim.get("source")), str(claim.get("kind")), str(location)
 
 
 def entry_count(records: Records) -> int:
@@ -337,8 +329,8 @@ class _Run:
     ) -> bool:
         """Whether the reference holds each of *claims* under *fld*, by
         source, kind and location (its own run classes them)."""
-        held = [_place(claim) for claim in self._reference_claims(element, fld)]
-        return all(_place(claim) in held for claim in claims)
+        held = [r.place_of(claim) for claim in self._reference_claims(element, fld)]
+        return all(r.place_of(claim) in held for claim in claims)
 
     def _base_entry(self, element: str, fld: str) -> bool:
         return any(
@@ -481,7 +473,7 @@ def classify_run(
             compare.note_form(key)
     later = []
     for key in compare.diff:
-        if key[1] in LEGACY or key in compare.matched:
+        if key[1] in LEGACY or key in compare.matched or git_rules.ruled(compare, key):
             continue
         if _is_header(key):
             later.append(key)

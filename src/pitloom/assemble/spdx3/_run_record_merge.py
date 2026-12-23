@@ -11,7 +11,9 @@ the merge (:class:`RunReach`):
 - When a fragment is opened, each of its records is checked
   (:func:`~pitloom.assemble.spdx3._run_record_check.run_record_is_valid`):
   a malformed one is left out of the merge, so no default reaches its
-  run's elements, with a ``fragment-invalid/provenance`` line. A valid one
+  run's elements, with a ``fragment-invalid/provenance`` line. A setting
+  this version does not know is kept as written, with one
+  ``fragment-unsupported/setting`` line per record. A valid record
   is resolved to the elements of its own fragment its scope names, of the
   kinds its defaults apply to; a scope naming anything else says so and
   reaches it not. The record is then put on the merged document under
@@ -58,13 +60,20 @@ from pitloom.assemble.spdx3._run_record import (
     scope_of,
     under,
 )
-from pitloom.assemble.spdx3._run_record_check import run_record_is_valid
+from pitloom.assemble.spdx3._run_record_check import (
+    run_record_is_valid,
+    unknown_settings,
+)
 from pitloom.assemble.spdx3._run_record_write_out import write_out_hashes
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import FIELDS_SCHEMA_V2
 from pitloom.core.internal_error import reraise_internal
 from pitloom.export.spdx3_json import Spdx3JsonExporter
-from pitloom.messages.fragments import warn_run_record, warn_statement_key_unknown
+from pitloom.messages.fragments import (
+    say_settings_unknown,
+    warn_run_record,
+    warn_statement_key_unknown,
+)
 
 __all__ = ["RunReach", "Touched", "element_hashes", "fold_run_records"]
 
@@ -208,8 +217,12 @@ class RunReach:
     ) -> None:
         """Resolve a valid record to its fragment's elements, say what it
         names outside them or that it reaches none of its fragment's hashed
-        ones, and put it on the merged document (see the module)."""
+        ones, and the settings it holds that this version does not know (kept
+        as written), and put it on the merged document (see the module)."""
         record_id = str(annotation.spdxId)
+        unknown = unknown_settings(statement)
+        if unknown:
+            say_settings_unknown(log, file, record_id, unknown)
         reached, outside = _reach(statement, objects)
         if outside:
             warn_run_record(log, file, record_id, outside=outside)

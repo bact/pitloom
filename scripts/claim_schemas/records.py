@@ -31,6 +31,8 @@ from pitloom.assemble.spdx3.run_record_check import (
     RUN_RECORD_KEYS,
     SCOPE_KEYS,
     SETTING_VALUE_SHAPES,
+    UNKNOWN_SETTING_MAX,
+    UNKNOWN_SETTING_PATTERN,
 )
 from pitloom.core import claim as cm
 from pitloom.core.claim.conflict import (
@@ -226,7 +228,17 @@ def _run() -> Schema:
     properties: Schema = {
         "schema": {"const": cm.RUN_SCHEMA},
         "kind": {"const": cm.RUN_KIND},
-        "setting": closed(settings, []),
+        # Open: a new setting keeps the schema's version, and a merge
+        # adopts a record that holds one it does not know.
+        "setting": {
+            "type": "object",
+            "properties": settings,
+            "propertyNames": {
+                "pattern": f"^{UNKNOWN_SETTING_PATTERN}$",
+                "maxLength": UNKNOWN_SETTING_MAX,
+            },
+            "additionalProperties": one_text,
+        },
         "default": closed(defaults, []),
         "scope": closed(scope, []),
         ASKED_KEY: closed(asked, ["target"]),

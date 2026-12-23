@@ -83,7 +83,9 @@ produced it.
 | `fragment` | An SBOM fragment merged into the document. | (fragment file name) |
 
 No kind for "Pitloom made it up": such a claim has no source. It has
-`Asserter: sbom-tool` and `Method: synthesized`, and `Source` is omitted.
+`Asserter: sbom-tool` and `Method: synthesized`, and `Source` is omitted. The
+one other claim with no source is a root over the element's own files
+(`Technique: merkle-root`).
 `Pitloom generator` and `unknown` are retired as labels.
 
 ## Rules
@@ -133,7 +135,7 @@ No kind for "Pitloom made it up": such a claim has no source. It has
    container `x.egg-info`. The downloaded file itself is the label, not a
    container.
 8. **`Kind` is always written** (ruled 2026-11-23), on every claim that
-   has a source; a claim with no source (`Method: synthesized`, above)
+   has a source; a claim with no source (above)
    has none. A consumer filters on the key and needs no table of
    Pitloom's labels, and one label with two kinds (`pyproject.toml`,
    rule 2) is told apart. Not taken: the kind looked up from the label

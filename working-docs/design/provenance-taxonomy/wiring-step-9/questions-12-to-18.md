@@ -339,7 +339,8 @@ word). Measured with jsonschema 4.26.0: that claim (`sbom-tool`,
 schemas (a `pattern` in place of an `enum`, the `setting` map of
 `run/1` open); the closed lists stay in the term pages, and Pitloom's
 own check still refuses an unregistered word when writing. Q5 holds
-for a reader with a pinned schema. Ruled, not built (9.0c, 9.6).
+for a reader with a pinned schema. The `setting` map is open (slice 4a);
+the lists are not yet (9.0c, 9.6).
 
 ## Settled by a page (no question)
 

@@ -191,7 +191,9 @@ still read at the default branch: the revision is not honoured yet. One
 `WARNING:` says so before anything is fetched, online or offline
 ([`hub-revision-unpinned/url`](message-codes-network.md#hub-revision-unpinnedurl)):
 `WARNING: URL=<url>: the URL names the revision <ref>; files are read at the
-default branch [hub-revision-unpinned/url]`.
+default branch [hub-revision-unpinned/url]`. The run record keeps the revision
+asked for: `"asked": {"target": "https://huggingface.co/<org>/<name>",
+"revision": "<rev>"}` ([`asked`](metadata-provenance-run-record.md)).
 
 It never opens a model file of the repository, so it reads no per-file
 metadata and no hash: a repository whose weights are a `.keras` file gets an

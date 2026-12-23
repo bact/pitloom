@@ -79,6 +79,7 @@ def run_remote(
                     kind=GIT_MODEL,
                     subject=url,
                     shown=target.model.shown,
+                    git_state=checkout.state,
                 )
             else:
                 if explicit is None:
@@ -90,7 +91,11 @@ def run_remote(
                         frame=GIT_FRAME,
                     )
                 output = generate_project_from_args(
-                    args, target.folder, settled, remote_url=url
+                    args,
+                    target.folder,
+                    settled,
+                    remote_url=url,
+                    git_state=checkout.state,
                 )
     _print_sbom_output_path(output)
     return 0

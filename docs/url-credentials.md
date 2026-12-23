@@ -481,7 +481,8 @@ credentials out of URLs:
   from the start. The decoded form of a percent-encoded password is not masked.
 - A Git URL's query and fragment are dropped before the clone URL is built, so
   a `?token=` value never reaches `git`'s command line or the clone's
-  `.git/config`; the URL as given is still checked in the SBOM. User
-  information (`https://user:token@host`) is kept off them too.
+  `.git/config`. User information (`https://user:token@host`) is kept off them
+  too. Neither is in the repository URL the SBOM writes, where a token's shape
+  is masked.
 
 A credential no rule here matches is written as in the source.

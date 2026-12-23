@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-04
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -44,10 +44,13 @@ namespace the most inputs (the project and fragments) use, since a minted
 id's namespace belongs to its one fragment. A tie keeps the earlier. An
 `Annotation` records each unification: a JSON statement of schema `https://bact.github.io/pitloom/provenance/unification/2` on the kept element, with `criterion` (why they are one), `unified` (the ids dropped) and `fragment` (the paths, as configured, of the fragments they came from), both lists sorted. The run records fold as [the run record](metadata-provenance-run-record.md#the-run-record) says: records equal in scope become one, a differing one stays with its scope, and an element from a fragment with no record gets no default. A run record is checked when its fragment is opened, and
 it reaches only the elements of that fragment. A record that is not well
-formed (an unknown key or setting, a wrong value, a forged default, an old
+formed (an unknown key, a wrong value, a forged default, an old
 plural key, no `scope`) is not adopted, and a `fields/2` statement with a key
 its schema lacks is unreadable (no entry is read from it); each gives a
-`WARNING:` with `[fragment-invalid/provenance]`. A valid record whose scope
+`WARNING:` with `[fragment-invalid/provenance]`. A setting this version does
+not know is kept as written when its name is snake_case (at most 64
+characters) and its value printable text (at most 2048), with
+`INFO: Merge: FILE=<file> ELEMENT=<spdx-id>: run record adopted; kept as written <number> setting(s) this version does not know: <entries> [fragment-unsupported/setting]`. A valid record whose scope
 reaches none of its fragment's hashed files or models (an empty scope, or one
 naming only packages) is adopted but warned the same way. Every such line
 names the fragment's file (`FILE=`) before `ELEMENT=`. A kept licence keeps its own `name`

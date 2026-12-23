@@ -68,9 +68,10 @@ review before each release tag. See
   claim form, #726 type only when observed, #728 limits and failures);
   step 5's output change (#721, the tree included; #739 drops the
   attribution note of a text not fetched; the rulings of 2026-12-23 on a
-  library's edge, a pin's marker and the authors fetch built), the hash
-  entries and the run-record default for packages left; step 6's output change (#715) and sweep (#724), 6.3
-  (a Git address's commit and ref) left; step 7 writers typed, same
+  library's edge, a pin's marker and the authors fetch built) and the hash
+  entries done; the run-record default for packages and a pin's claim when
+  `setup.py` and `setup.cfg` both state requirements left; step 6's output change (#715) and sweep (#724), 6.3
+  (a Git address's commit and ref) built; step 7 writers typed, same
   output (#709, #719), output change 7.2, 7.3 left, planned in
   eleven slices, 7.2a first
   ([output-plan.md](provenance-taxonomy/wiring-step-7/output-plan.md)); step 8 typed records
@@ -186,12 +187,12 @@ Not built in 0.21.0 (decided 2026-10-23):
 - [ ] **Git URL ingestion, open follow-ups**: DNS rebinding, imperative
   `setup.py` reader, CLI clone cap. See
   [remote-git-ingestion.md](../implementation/remote-git-ingestion.md#not-built).
-  The commit and URL in the SBOM: wiring step 6, PR 6.3, not built
-  ([pull-requests.md](provenance-taxonomy/wiring-step-6/pull-requests.md)).
+  The commit and URL in the SBOM: built, wiring step 6, PR 6.3
+  ([git-state.md](provenance-taxonomy/wiring-step-6/git-state.md)).
 - [ ] **A model file from a Git URL: recursive discovery, a gated read of the
   native-library formats** (model SBOM built for 0.23.4: a folder is read
   non-recursively; fastText, GGUF, HDF5, ONNX and PyTorch are listed
-  unread; the commit and URL go with step 6, PR 6.3, above). See
+  unread; the commit and URL are in the SBOM, above). See
   [model-sbom-from-git.md](../implementation/model-sbom-from-git.md).
 - [ ] **A wheel's own licence files give no licence** (they feed the
   copyright text only): reading them is in wiring step 7, PR 7.2 (D11;
@@ -264,8 +265,8 @@ and counts are in
   at the default branch and warned of (`hub-revision-unpinned/url`, 0.25.1);
   read it at that revision instead (`model_info(revision=)` and the file
   downloads), then drop the warning.
-  Step 6, PR 6.3, only records the revision asked for (the run record's
-  `asked`, Q9).
+  Until then the run record's `asked` keeps the revision asked for (step 6,
+  PR 6.3).
 - [x] **The hook accepts an `sbom-basename` that cannot be a file on Windows**:
   `"<>|?*` refused where it is read (#784). Left: the refusal still says
   "a file name, not a path" for these characters.

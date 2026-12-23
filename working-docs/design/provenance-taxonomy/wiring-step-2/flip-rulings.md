@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-08
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -305,25 +305,26 @@ document).
 
 Built (2026-12-09), taken, not ruled (the redesign of RR-3's run record
 handling): (a) a run record that fails its check (a key outside `schema`,
-`kind`, `setting`, `default`, `scope`; an unknown setting or a value of the
-wrong shape; a default for an unknown field or one that fails the default
-check; an old plural key) is not adopted: it is left out of the merge, no
-default reaches its run's elements, and a `WARNING:` with
-`[fragment-invalid/provenance]` says so; (b) a valid record reaches only the
-elements of its own fragment that its scope names, of the kinds its defaults
-apply to; a scope naming anything outside its fragment reaches none of it,
-with the same warning; (c) a `fields/2` statement with a key its schema lacks
-(an old plural `fields` among them) is unreadable: both readers read no entry
-from it (problem `statement-key-unknown`), and the merge warns with the same
-code; it is kept as an Annotation, not read; (d) the written-out
-`verified_using` entry takes the forms the element's provenance already has
-(`fields` Annotation, `Metadata provenance/2:` line, or both), else those of
-the merged document, else both; a merge has no provenance setting of its own
-(`loom merge` reads no config), so no deviation warns; (e) the scope's
+`kind`, `setting`, `default`, `scope`; an unknown setting (adopted since step 9
+Q5 C was built, unless malformed) or a value of the wrong shape; a default for
+an unknown field or one that fails the default check; an old plural key) is not
+adopted: it is left out of the merge, no default reaches its run's elements,
+and a `WARNING:` with `[fragment-invalid/provenance]` says so; (b) a valid
+record reaches only the elements of its own fragment that its scope names, of
+the kinds its defaults apply to; a scope naming anything outside its fragment
+reaches none of it, with the same warning; (c) a `fields/2` statement with a
+key its schema lacks (an old plural `fields` among them) is unreadable: both
+readers read no entry from it (problem `statement-key-unknown`), and the merge
+warns with the same code; it is kept as an Annotation, not read; (d) the
+written-out `verified_using` entry takes the forms the element's provenance
+already has (`fields` Annotation, `Metadata provenance/2:` line, or both), else
+those of the merged document, else both; a merge has no provenance setting of
+its own (`loom merge` reads no config), so no deviation warns; (e) the scope's
 `element` lists only elements of the default's kinds, not Annotations or
 Relationships. The set holds the elements themselves, so it follows every
 rename and fold; at the end `namespace` is written when every element of the
 default's kinds under it is in the set, else each element by id.
+
 
 Taken while drafting the schemas, not ruled:
 

@@ -169,7 +169,7 @@
           "then": {
             "properties": {
               "technique": {
-                "enum": ["content-hash", "file-stat", "byte-count", "tensor-element-sum", "element-count", "packed-version", "code-lookup", "format-signature", "caller-frame", "environment-inspection"],
+                "enum": ["content-hash", "merkle-root", "file-stat", "byte-count", "tensor-element-sum", "element-count", "packed-version", "code-lookup", "format-signature", "caller-frame", "environment-inspection"],
                 "type": "string"
               }
             }
@@ -354,7 +354,7 @@
         "source": {"type": "string"},
         "superseded": {"type": "string"},
         "technique": {
-          "enum": ["file-directive", "pointer-oid", "stated-count", "module-attribute", "module-docstring", "call-keyword", "list-split", "copyright-lines", "url-path", "tag-prefix", "first-paragraph", "license-name", "license-text", "content-type", "content-hash", "file-stat", "byte-count", "tensor-element-sum", "element-count", "packed-version", "code-lookup", "format-signature", "caller-frame", "environment-inspection", "installed-requirement-match", "bundled-library", "library-file-suffix", "template-composition", "vcs-tag", "file-name-stem", "file-extension", "conventional-file-name", "format-implied", "label-summary", "identifier-composition", "relation-implied", "same-folder-grouping", "weight-comparison", "architecture-comparison"],
+          "enum": ["file-directive", "pointer-oid", "stated-count", "module-attribute", "module-docstring", "call-keyword", "list-split", "copyright-lines", "url-path", "tag-prefix", "first-paragraph", "license-name", "license-text", "content-type", "content-hash", "merkle-root", "file-stat", "byte-count", "tensor-element-sum", "element-count", "packed-version", "code-lookup", "format-signature", "caller-frame", "environment-inspection", "installed-requirement-match", "bundled-library", "library-file-suffix", "template-composition", "vcs-tag", "file-name-stem", "file-extension", "conventional-file-name", "format-implied", "label-summary", "identifier-composition", "relation-implied", "same-folder-grouping", "weight-comparison", "architecture-comparison"],
           "type": "string"
         },
         "tool": {"type": "string"},
@@ -410,7 +410,7 @@
       "type": "object"
     },
     "setting": {
-      "additionalProperties": false,
+      "additionalProperties": {"maxLength": 2048, "minLength": 1, "type": "string"},
       "properties": {
         "dataset_hash_size": {"pattern": "^(?:[0-9]{1,20} B)$", "type": "string"},
         "hub_fetch_limit": {"pattern": "^(?:fixed)$", "type": "string"},
@@ -424,7 +424,7 @@
         "reader_model_limit": {"pattern": "^(?:fixed)$", "type": "string"},
         "size_number_limit": {"pattern": "^(?:fixed)$", "type": "string"}
       },
-      "required": [],
+      "propertyNames": {"maxLength": 64, "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"},
       "type": "object"
     }
   },

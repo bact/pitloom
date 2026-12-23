@@ -34,6 +34,8 @@ from typing import Any
 from packaging.specifiers import InvalidSpecifier
 from packaging.utils import canonicalize_name
 
+from pitloom.core.field_origin import json_pointer
+from pitloom.core.locked_hash import HashCandidate, LockedHash
 from pitloom.core.pep440 import parse_specifier_set
 from pitloom.extract.lock._hash import resolve_locked_hashes
 from pitloom.extract.lock.common import (
@@ -46,17 +48,20 @@ from pitloom.extract.lock.common import (
 __all__ = ["extract_pipfile_lock_hashes"]
 
 
-def _hash_candidates(hashes: object) -> list[tuple[str | None, str]]:
-    """Return ``(None, sha256_digest)`` candidates from a Pipfile.lock
-    per-package ``hashes`` list -- no filename is ever available for this
-    format. A hash string without a ``sha256:`` prefix (a different
-    digest algorithm) is simply not a candidate, not an error.
+def _hash_candidates(hashes: object, name: str) -> list[HashCandidate]:
+    """Return the SHA-256 candidates of the ``hashes`` list of the
+    ``default`` package *name* (as Pipfile.lock writes it) -- no
+    filename is ever available for this format. A hash string without a
+    ``sha256:`` prefix (a different digest algorithm) is simply not a
+    candidate, not an error.
     """
     if not isinstance(hashes, list):
         return []
     return [
-        (None, entry.removeprefix("sha256:"))
-        for entry in hashes
+        HashCandidate(
+            None, entry.removeprefix("sha256:"), ("default", name, "hashes", place)
+        )
+        for place, entry in enumerate(hashes)
         if isinstance(entry, str) and entry.startswith("sha256:")
     ]
 
@@ -78,23 +83,23 @@ def _entry_pinned_version(entry: dict[str, Any]) -> str | None:
 
 def _index_by_name_and_version(
     section: dict[str, Any],
-) -> dict[tuple[str, Any], list[dict[str, Any]]]:
-    """Group every well-formed ``"default"``-section entry by
-    ``(canonicalize_name(name), version_key(version))``."""
-    index: dict[tuple[str, Any], list[dict[str, Any]]] = {}
+) -> dict[tuple[str, Any], list[tuple[str, dict[str, Any]]]]:
+    """Group every well-formed ``"default"``-section entry, with its name as
+    written, by ``(canonicalize_name(name), version_key(version))``."""
+    index: dict[tuple[str, Any], list[tuple[str, dict[str, Any]]]] = {}
     for name, entry in section.items():
         if not isinstance(name, str) or not isinstance(entry, dict):
             continue
         version = _entry_pinned_version(entry)
         if version is not None:
             key = (canonicalize_name(name), version_key(version))
-            index.setdefault(key, []).append(entry)
+            index.setdefault(key, []).append((name, entry))
     return index
 
 
 def extract_pipfile_lock_hashes(
     project_dir: Path, locked_dependencies: list[str]
-) -> dict[str, str] | None:
+) -> dict[str, LockedHash] | None:
     """Read ``Pipfile.lock`` next to ``Pipfile``/``setup.py`` and return a
     hex SHA-256 digest per PEP 503-canonicalized package name, for
     exactly the entries of *locked_dependencies* (the already-resolved
@@ -123,7 +128,8 @@ def extract_pipfile_lock_hashes(
         locked_dependencies,
         lambda name, ver: (
             candidate
-            for entry in index.get((name, version_key(ver)), [])
-            for candidate in _hash_candidates(entry.get("hashes"))
+            for key, entry in index.get((name, version_key(ver)), [])
+            for candidate in _hash_candidates(entry.get("hashes"), key)
         ),
+        location=lambda where: "#" + json_pointer(*where),
     )

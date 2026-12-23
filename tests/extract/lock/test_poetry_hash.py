@@ -20,7 +20,7 @@ from packaging.utils import canonicalize_name
 from pitloom.extract.lock.poetry import extract_poetry_lock_dependencies
 from pitloom.extract.lock.poetry_hash import (
     _filename_matches_version,
-    _legacy_metadata_files_by_canonical_name,
+    _legacy_candidates_by_canonical_name,
     _parse_artifact_version,
     extract_poetry_lock_hashes,
     normalize_distribution_name,
@@ -70,7 +70,7 @@ def test_real_world_pendulum_six_wheel_hash_per_package_files() -> None:
 
     hashes = extract_poetry_lock_hashes(project_dir, deps)
     assert hashes is not None
-    assert hashes[canonicalize_name("six")] == _SIX_WHEEL_HASH
+    assert hashes[canonicalize_name("six")].digest == _SIX_WHEEL_HASH
 
 
 def test_real_world_pastel_appdirs_wheel_hash_legacy_metadata_files() -> None:
@@ -82,7 +82,7 @@ def test_real_world_pastel_appdirs_wheel_hash_legacy_metadata_files() -> None:
     # against the legacy `[metadata.files]` table directly.
     hashes = extract_poetry_lock_hashes(project_dir, ["appdirs==1.4.4"])
     assert hashes is not None
-    assert hashes[canonicalize_name("appdirs")] == _APPDIRS_WHEEL_HASH
+    assert hashes[canonicalize_name("appdirs")].digest == _APPDIRS_WHEEL_HASH
 
 
 def test_real_world_pastel_colorama_wheel_hash_matches_resolved_version() -> None:
@@ -99,11 +99,11 @@ def test_real_world_pastel_colorama_wheel_hash_matches_resolved_version() -> Non
 
     hashes_043 = extract_poetry_lock_hashes(project_dir, ["colorama==0.4.3"])
     assert hashes_043 is not None
-    assert hashes_043[canonicalize_name("colorama")] == colorama_043_hash
+    assert hashes_043[canonicalize_name("colorama")].digest == colorama_043_hash
 
     hashes_041 = extract_poetry_lock_hashes(project_dir, ["colorama==0.4.1"])
     assert hashes_041 is not None
-    assert hashes_041[canonicalize_name("colorama")] == colorama_041_hash
+    assert hashes_041[canonicalize_name("colorama")].digest == colorama_041_hash
 
 
 def test_missing_dependency_omitted_not_error() -> None:
@@ -159,7 +159,7 @@ def test_filename_matches_version_unparseable_filename_falls_back_to_substring()
     assert not _filename_matches_version("pkg-2.0.0-linux.tar.bz2", "1.0.0")
 
 
-def test_legacy_metadata_files_by_canonical_name_merges_casing_variations() -> None:
+def test_legacy_candidates_by_canonical_name_merges_casing_variations() -> None:
     data = {
         "metadata": {
             "files": {
@@ -174,7 +174,7 @@ def test_legacy_metadata_files_by_canonical_name_merges_casing_variations() -> N
             }
         }
     }
-    index = _legacy_metadata_files_by_canonical_name(data)
+    index = _legacy_candidates_by_canonical_name(data)
     assert len(index["pyyaml"]) == 2
     assert len(index["foo-bar"]) == 2
 
@@ -275,7 +275,7 @@ def test_legacy_metadata_files_skips_invalid_types() -> None:
             }
         }
     }
-    index = _legacy_metadata_files_by_canonical_name(data)
+    index = _legacy_candidates_by_canonical_name(data)
     assert list(index.keys()) == ["valid"]
 
 

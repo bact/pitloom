@@ -146,11 +146,15 @@ def _cgi_response(output: bytes) -> tuple[int, list[tuple[str, str]], bytes]:
 
 
 @contextmanager
-def serve_git(root: Path, *, gitlab_style: bool = False) -> Iterator[str]:
+def serve_git(
+    root: Path, *, gitlab_style: bool = False, moved: Mapping[str, str] | None = None
+) -> Iterator[str]:
     """Serve the bare repositories under *root* at ``http://127.0.0.1:<port>``.
 
     With *gitlab_style*, ``/<path>/info/refs`` of a path not ending in
-    ``.git`` is answered with a 301 to ``/<path>.git/info/refs``.
+    ``.git`` is answered with a 301 to ``/<path>.git/info/refs``. *moved*
+    maps a repository's path to where the server says it went: a path, or a
+    whole URL (``{host}`` in it is this server's address).
     """
     found = _backend()
     if found is None:  # pragma: no cover
@@ -164,6 +168,15 @@ def serve_git(root: Path, *, gitlab_style: bool = False) -> Iterator[str]:
 
         def _serve(self) -> None:
             path, _, query = self.path.partition("?")
+            gone = (moved or {}).get(path.removesuffix("/info/refs"))
+            if gone is not None:
+                host = str(self.headers["Host"])
+                self.send_response(301)
+                self.send_header(
+                    "Location", gone.replace("{host}", host) + "/info/refs"
+                )
+                self.end_headers()
+                return
             if gitlab_style and path.endswith("/info/refs"):
                 repo = path.removesuffix("/info/refs")
                 if not repo.endswith(".git"):

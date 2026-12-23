@@ -21,6 +21,7 @@ from __future__ import annotations
 from pathlib import Path, PureWindowsPath
 from typing import Any
 
+from pitloom.core.locked_hash import HashCandidate, KeyPath, LockedHash
 from pitloom.extract._extract_utils import filename_from_url
 from pitloom.extract.lock._hash import (
     index_packages_by_name_and_version,
@@ -35,16 +36,18 @@ from pitloom.extract.lock.common import (
 __all__ = ["extract_pylock_hashes"]
 
 
-def _artifact_hash_candidates(pkg: dict[str, Any]) -> list[tuple[str | None, str]]:
-    """Return ``(filename, sha256_digest)`` candidates for one
+def _artifact_hash_candidates(
+    pkg: dict[str, Any], where: KeyPath
+) -> list[HashCandidate]:
+    """Return the SHA-256 candidates of the package at *where*, one
     ``[[packages]]`` entry's ``sdist`` table and each of its ``wheels`` entries
     -- each independently a PEP 751 ``hashes`` table keyed by algorithm name, so
     an artifact lacking a ``sha256`` key (only some other algorithm) is
     simply not a candidate, not an error; a sibling artifact on the same
     package may still have one.
     """
-    candidates: list[tuple[str | None, str]] = []
-    for artifact in package_artifacts(pkg):
+    candidates: list[HashCandidate] = []
+    for place, artifact in package_artifacts(pkg, where):
         hashes = artifact.get("hashes")
         if not isinstance(hashes, dict):
             continue
@@ -65,13 +68,13 @@ def _artifact_hash_candidates(pkg: dict[str, Any]) -> list[tuple[str | None, str
             filename = PureWindowsPath(raw_path).name or None
         else:
             filename = None
-        candidates.append((filename, digest))
+        candidates.append(HashCandidate(filename, digest, (*place, "hashes", "sha256")))
     return candidates
 
 
 def extract_pylock_hashes(
     project_dir: Path, locked_dependencies: list[str]
-) -> dict[str, str] | None:
+) -> dict[str, LockedHash] | None:
     """Read ``pylock.toml`` next to ``pyproject.toml`` and return a hex
     SHA-256 digest per PEP 503-canonicalized package name, for exactly the
     entries of *locked_dependencies* (the already-resolved output of
@@ -101,7 +104,7 @@ def extract_pylock_hashes(
         locked_dependencies,
         lambda name, ver: (
             candidate
-            for pkg in index.get((name, version_key(ver)), [])
-            for candidate in _artifact_hash_candidates(pkg)
+            for place, pkg in index.get((name, version_key(ver)), [])
+            for candidate in _artifact_hash_candidates(pkg, ("packages", place))
         ),
     )

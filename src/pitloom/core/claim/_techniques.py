@@ -72,6 +72,7 @@ __all__ = [
     "TECHNIQUE_INSTALLED_REQUIREMENT_MATCH",
     "TECHNIQUE_LIBRARY_FILE_SUFFIX",
     "TECHNIQUE_LIST_SPLIT",
+    "TECHNIQUE_MERKLE_ROOT",
     "TECHNIQUE_MODULE_ATTRIBUTE",
     "TECHNIQUE_MODULE_DOCSTRING",
     "TECHNIQUE_PACKED_VERSION",
@@ -91,6 +92,7 @@ __all__ = [
 #: The ``derived`` techniques a writer names in its claims; their registry
 #: entries below are built from these.
 TECHNIQUE_CONTENT_HASH: Final = "content-hash"
+TECHNIQUE_MERKLE_ROOT: Final = "merkle-root"
 TECHNIQUE_FILE_STAT: Final = "file-stat"
 TECHNIQUE_BYTE_COUNT: Final = "byte-count"
 TECHNIQUE_TENSOR_ELEMENT_SUM: Final = "tensor-element-sum"
@@ -268,6 +270,12 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         "magika_content_detection",
     ),
     _t(TECHNIQUE_CONTENT_HASH, DERIVED, "digest of the bytes read"),
+    _t(
+        TECHNIQUE_MERKLE_ROOT,
+        DERIVED,
+        "one digest over the digests of an element's files, each of them "
+        "measured by Pitloom",
+    ),
     _t(
         TECHNIQUE_FILE_STAT,
         DERIVED,
