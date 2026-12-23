@@ -160,11 +160,10 @@ def _sbom(path: Path, *names: str, type_name: str = AI_PACKAGE_TYPE) -> None:
 
 
 @pytest.mark.parametrize("type_name", [AI_PACKAGE_TYPE, DATASET_PACKAGE_TYPE])
-def test_an_earlier_registry_s_name_becomes_the_stated_one(
+def test_an_import_keeps_the_raw_name_that_holds_its_id(
     type_name: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """Importing an SBOM that states it raw moves its entry; the id is the
-    same."""
+    """Nothing on the entry says whether it is a name or a file's path."""
     registry = IdRegistry("https://r.example/x")
     _sbom(tmp_path / "a.json", _NAME, type_name=type_name)
     registry.import_sbom(tmp_path / "a.json")
@@ -174,8 +173,9 @@ def test_an_earlier_registry_s_name_becomes_the_stated_one(
     registry.elements[type_name, _NAME] = entry
     with caplog.at_level(logging.INFO, logger="pitloom"):
         registry.import_sbom(tmp_path / "a.json")
-    assert registry.elements == {key: entry}
-    assert "SECRET" not in caplog.text
+    assert registry.elements == {(type_name, _NAME): entry}
+    assert "SECRET" not in caplog.text and "is held under" not in caplog.text
+    assert registry.lookup(type_name, [_NAME]) == entry.spdx_id
 
 
 def test_names_masked_alike_are_said_once_and_none_is_imported(

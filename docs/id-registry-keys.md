@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-16
-Last-Modified: 2026-12-19
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -278,6 +278,11 @@ The script's own string matters only for a dataset with no path below the root.
   keys](#package-keys)); one with none, or `NOASSERTION`, by its bare name.
 - A key held by several elements is skipped (see [What a registry
   pins](id-registry.md#what-a-registry-pins)).
+
+A model or dataset whose own path holds a `code` or `model_key` value
+(`data;code=1/`) is named `data;code=***` in the SBOM. An import keeps the entry
+its path already has; with no such entry it stores the masked name, which a path
+lookup does not read, so declare such a path first with `id generate -e`.
 
 ## Fallbacks print `INFO:`
 

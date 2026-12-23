@@ -171,17 +171,77 @@ def test_register_stores_the_masked_name(type_name: str, name: str, key: str) ->
     assert earlier.register(type_name, name, sha256=_OTHER) == changed
 
 
-def test_a_harvest_keeps_the_hash_the_raw_name_records(tmp_path: Path) -> None:
-    """A dataset a run found by its raw name is written back hashless."""
-    held = tmp_path / "r.json"
-    _registry((DATASET_PACKAGE_TYPE, "org/d?code=SECRET", _OLD, _HASH), path=held)
-    out = tmp_path / "a.json"
+def test_an_import_keeps_the_hash_the_raw_name_records(tmp_path: Path) -> None:
+    """A dataset a run found by its raw name is written back hashless, also
+    when the masked name holds another id."""
+    held, out = tmp_path / "r.json", tmp_path / "a.json"
+    raw = (DATASET_PACKAGE_TYPE, "org/d?code=SECRET", _OLD, _HASH)
+    _registry(raw, path=held)
     with loom.run(out, id_registry=held):
         loom.add_input_dataset("org/d?code=SECRET")
-    registry = IdRegistry.load(held)
+    for others in ([], [(DATASET_PACKAGE_TYPE, "org/d?code=***", _NEW, _OTHER)]):
+        registry = _registry(raw, *others)
+        before = dict(registry.elements)
+        registry.import_sbom(out)
+        assert before.items() <= registry.elements.items()
+        got = registry.lookup(DATASET_PACKAGE_TYPE, [raw[1]], sha256=_HASH)
+        assert got == _OLD
+
+
+@pytest.mark.parametrize(
+    ("type_name", "folder"),
+    [
+        (AI_PACKAGE_TYPE, False),
+        (DATASET_PACKAGE_TYPE, False),
+        (DATASET_PACKAGE_TYPE, True),
+    ],
+    ids=["model", "dataset", "folder"],
+)
+def test_an_import_keeps_a_path_that_reads_as_the_stated_name(
+    type_name: str, folder: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The SBOM states ``m;code=***``; the file is ``m;code=1.bin``."""
+    monkeypatch.chdir(tmp_path)
+    name, held = "m;code=1.bin", tmp_path / "r.json"
+    if folder:
+        (tmp_path / name).mkdir()
+    data = tmp_path / name / "x" if folder else tmp_path / name
+    for file in (data, tmp_path / "twin"):
+        file.write_bytes(b"x")
+    (tmp_path / "other").write_bytes(b"y")
+    argv = ["id", "generate", "other", "-e", f"{name}:{type_name}", "-o", "r.json"]
+    assert _run_cli(monkeypatch, argv) == 0
+    before = IdRegistry.load(held).elements[type_name, name]
+    for out in ("a.json", "b.json"):
+        with loom.run(tmp_path / out, id_registry=held):
+            if type_name == AI_PACKAGE_TYPE:
+                loom.set_model(name, path=name)
+            else:
+                loom.add_input_dataset(name)
+                loom.add_input_dataset("twin")
+        graph = json.loads((tmp_path / out).read_text(encoding="utf-8"))["@graph"]
+        ids = {e.get("name"): e["spdxId"] for e in graph if e["type"] == type_name}
+        assert before.spdx_id in ids.values()
+        argv = ["id", "import", out, "--id-registry", "r.json"]
+        assert _run_cli(monkeypatch, argv) == 0
+        elements = IdRegistry.load(held).elements
+        assert elements[type_name, name].spdx_id == before.spdx_id
+
+
+def test_an_import_of_one_raw_name_leaves_the_other_its_id(tmp_path: Path) -> None:
+    held, out = tmp_path / "r.json", tmp_path / "a.json"
+    names = ("org/d?code=A", "org/d?code=B")
+    ids = (_OLD, _NEW)
+    entries = [
+        (DATASET_PACKAGE_TYPE, n, i, None) for n, i in zip(names, ids, strict=True)
+    ]
+    _registry(*entries, path=held)
+    with loom.run(out, id_registry=held):
+        loom.add_input_dataset(names[0])
+    registry = _registry(*entries)
     registry.import_sbom(out)
-    entry = RegistryEntry(_OLD, _HASH)
-    assert registry.elements[DATASET_PACKAGE_TYPE, "org/d?code=***"] == entry
+    for name, spdx_id in zip(names, ids, strict=True):
+        assert registry.lookup(DATASET_PACKAGE_TYPE, [name]) == spdx_id
 
 
 def test_an_entity_keeps_the_id_its_raw_name_holds(

@@ -123,27 +123,28 @@ def _held_under(
     index: SpdxIdIndex, spdx_id: str, written: WrittenKey
 ) -> list[tuple[str, str]]:
     """The other keys of *written*'s type holding *spdx_id*, sorted; none
-    for a recorded key (R-keep applies to a name only). A name an earlier
-    Pitloom wrote with the value of a ``code`` or ``model_key`` parameter is
-    this key, not another (:func:`~pitloom.id_registry._types.stated_key`)."""
+    for a recorded key (R-keep applies to a name only). A key that masks to
+    this one (:func:`~pitloom.id_registry._types.stated_key`) counts too: an
+    earlier Pitloom's raw name, which a lookup still finds, or a file's path."""
     if written.recorded:
         return []
     key = written.key
     return sorted(
         other
         for other in index.keys.get(spdx_id, ())
-        if other[0] == key[0] and stated_key(*other) != key[1]
+        if other[0] == key[0] and other != key
     )
 
 
 def _own_entry(
     registry: IdRegistry, index: SpdxIdIndex, spdx_id: str, key: tuple[str, str]
 ) -> RegistryEntry | None:
-    """The entry under *key*, else the one an earlier Pitloom wrote for
-    *spdx_id* under the name *key* masks: its SHA-256 is kept as *key*
-    replaces it (:func:`_release_stale_keys_for_id`)."""
+    """The entry a write of *spdx_id* under *key* replaces: the one holding
+    that id under *key* or, a run's harvest, under the raw name *key* masks
+    (its SHA-256 is kept, :func:`_release_stale_keys_for_id`), else *key*'s."""
     raw = sorted(k for k in index.keys.get(spdx_id, ()) if stated_key(*k) == key[1])
-    held = [key, *(k for k in raw if k[0] == key[0])]
+    own = sorted((k for k in raw if k[0] == key[0]), key=lambda k: k != key)
+    held = [*own, key]
     return next((registry.elements[k] for k in held if k in registry.elements), None)
 
 
@@ -155,8 +156,9 @@ _KeptBy = dict[tuple[str, tuple[str, str]], tuple[str, str]]
 def _log_r_kept(written: WrittenKey, held: tuple[str, str], *, imported: bool) -> None:
     """The one line for an element R-keep skips, its id held under *held*:
     an ``INFO:`` for ``id import`` (*imported*, ``registry-conflict/held``),
-    DEBUG with no code for a run's merged fragment."""
-    if imported:
+    DEBUG with no code for a run's merged fragment, or where *held* is the
+    same key once masked: a lookup finds it."""
+    if imported and stated_key(*held) != written.key[1]:
         emit(
             log,
             REGISTRY_CONFLICT_HELD,
