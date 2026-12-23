@@ -209,8 +209,9 @@ def _statement_values(statement: str) -> Iterator[tuple[str, str]]:
     ``source_outcome``), a note of an entry of today's form split into its
     notes (:data:`NOTE_MAPS`), a source outcome string into its values
     (:func:`_outcome_values`, as its comment entry is read). A string that
-    a repeated key hides (Pitloom writes none) is at ``/statement``: no
-    pointer names it. Any other statement has none."""
+    a repeated key hides (Pitloom writes none) is at ``/statement``, whole
+    and in parts: no pointer names it, nor what it is of. Any other
+    statement, by its last ``schema``, has none."""
     data, hidden = _parsed_statement(statement)
     if not isinstance(data, dict):
         return
@@ -230,7 +231,9 @@ def _statement_values(statement: str) -> Iterator[tuple[str, str]]:
         else:
             yield f"/statement{pointer}", value
     for _, value in _json_strings(hidden):
-        yield "/statement", value
+        parts = [one for _, one in _segment_values(value)]
+        for one in dict.fromkeys((value, *_split_notes(value), *parts)):
+            yield "/statement", one
 
 
 def _keyed(
