@@ -166,8 +166,8 @@ and this project adheres to
   not `dependsOn`; one in a vendoring directory stays `dependsOn` ([#000])
 - A package's SHA-256 has a `verified_using` claim naming the lock's (or PyPI's)
   file entry; the main package's is `Technique: merkle-root` ([#000])
-- A project with a Git LFS pointer among its files has no Merkle root on its
-  package: that pointer's hash was not measured ([#000])
+- `loom project` writes no Merkle root for a project with a Git LFS pointer
+  among its files: that pointer's hash was not measured ([#000])
 - An exact pin whose environment marker is false here gives way to the lock's
   version, with an `INFO:` `[dependency-pin-conflict/marker]`, or to the exact
   pin that applies here ([#000])

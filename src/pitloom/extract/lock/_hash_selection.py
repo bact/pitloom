@@ -50,13 +50,13 @@ def select_sha256_hash(candidates: Iterable[HashCandidate]) -> HashCandidate | N
     A wheel artifact (filename ending ``.whl``) is preferred over any
     other artifact (typically an sdist); ties within a category are
     broken by sorting filenames, and a candidate with no filename at all
-    is only used when no filenamed candidate exists, broken by sorting
-    the raw digest strings themselves. Two entries of one file and one
-    digest differ only by their place: the first in the document is taken,
-    since the claim's ``Location`` names it. This is a *stable, deterministic*
-    tie-break, not a claim that the chosen artifact is somehow more
-    correct than the others -- relying on whatever order a JSON/TOML
-    source happens to list candidates in would make the choice depend on
+    is only used when no filenamed candidate exists, broken by sorting the raw
+    digest strings themselves. Two entries of one file and one digest differ
+    only by their place, which the claim's ``Location`` names: the lowest is
+    taken, a list by index and a table by the text of its key. This is a
+    *stable, deterministic* tie-break, not a claim that the chosen artifact is
+    somehow more correct than the others -- relying on whatever order a
+    JSON/TOML source happens to list candidates in would make the choice depend on
     an ordering this repo has no contract with, violating the "SBOMs
     must be bit-for-bit identical" requirement.
     """

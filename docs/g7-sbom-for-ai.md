@@ -183,7 +183,7 @@ reading, not a claim of compliance):
 | Element | Result |
 | :------ | :----- |
 | Author, format name and version, generation context, timestamp, tool name, identifiers, name | present in every scenario |
-| Hash value and algorithm | present for model files and projects. Missing for the Hugging Face and library-built models, because their dataset has no hash (a Hugging Face model has none either) |
+| Hash value and algorithm | present for model files and projects (not for a project with a Git LFS pointer among its files). Missing for the Hugging Face and library-built models, because their dataset has no hash (a Hugging Face model has none either) |
 | Dependency relationship | present for projects, not for a single model |
 | Producer | missing in every scenario: a model file, a dataset and the model inside a project state none |
 | Version, licence | present for the Hugging Face model (its dataset's Hub card states a licence and the Hub its revision) and the library-built model; missing for model files and projects, since the file states none |

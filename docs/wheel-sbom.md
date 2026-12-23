@@ -326,16 +326,19 @@ wheel's payload. What it covers follows the SBOM type:
   the build adds payload of its own (shared data, scripts, generated or
   repaired files) the root differs from the built wheel's, as the two describe
   different things.
-
-Its provenance entry says that Pitloom computed it: `verified_using`,
-`Asserter: sbom-tool | Method: derived | Technique: merkle-root | Basis:
-measured`, with no `Source` (it is made from the files' hashes). A project
-with a Git LFS pointer among those files gets no root and no entry: the
-pointer only states its content's hash. Run `git lfs pull` first to get one.
 - **Build** with `embed-wheel --project-dir`: the wheel as built, so it can
   differ from the hook's root for the same wheel.
 - An **sdist** (`loom project <sdist>`): none. The package element has no
   `verifiedUsing`; each file of the archive keeps its own hashes.
+
+Its provenance entry says that Pitloom computed it: `verified_using`,
+`Asserter: sbom-tool | Method: derived | Technique: merkle-root | Basis:
+measured`, with no `Source` (it is made from the files' hashes).
+
+With a Git LFS pointer among the files, `loom project` writes no root and no
+entry: the pointer only states its content's hash. Run `git lfs pull` first to
+get one. A wheel or the hook ships the pointer text itself, so that text is
+measured and the root stays.
 
 A wheel's `<name>-<version>.data/` directory (PEP 427: files installed outside
 `site-packages`, such as `scripts/`, `data/` and `headers/`) is payload, not

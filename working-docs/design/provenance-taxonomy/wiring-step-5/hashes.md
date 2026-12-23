@@ -31,16 +31,21 @@ owner to confirm:
   `#/urls/<n>/digests/sha256` for the index, not the
   dotted form of the tables below; a TOML key with a dot is quoted
   (`metadata.files."ruamel.yaml"[0].hash`);
-- two entries of one file and digest: the first place is named;
+- two entries of one file and digest: the lowest place is named (a list by
+  index, a table by the text of its key);
 - a lock entry of today's form (a library caller's, no claims) gives the
-  hash and no entry;
+  hash and no entry; `ProjectMetadata.locked_dependency_hashes` holds
+  `LockedHash`, no longer text, with no fallback for text (private alpha);
 - a bundled library whose digest is a Git LFS pointer's `oid` (`loom
   embed-wheel` and the hook read built files, so not seen in a run) gets the
   pointer's claim, not `measured`;
 - no root over a stated `oid`: the document's id is still made from the
   root over all the leaves, so `git lfs pull` changes no id. No `INFO:`
-  line of its own: the `[lfs-pointer]` `WARNING:` already says to clone
-  with Git LFS.
+  line of its own: the `[lfs-pointer]` `WARNING:` already says to pull, and
+  its reference entry names the missing hash;
+- without a root, a merge can no longer tell that package from another of
+  its name by hash: both are kept as before, with no
+  `[fragment-hash-conflict]` `WARNING:`.
 
 Tests: `tests/extract/lock/test_hash_location.py` (every real lock of the
 fixtures: the location leads back to the digest),
