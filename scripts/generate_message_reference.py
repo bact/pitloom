@@ -16,11 +16,10 @@ For each site (the docs, and each skill's ``references/``) this script:
   ``messages-<topic>.md``): a table of its codes, then one section per code,
   sorted by code, naming each prefix a surface may print before its
   warnings and notes (``scripts/message_reference/frames.py``);
-* writes the values page whole (``message-codes-values.md``,
-  ``messages-values.md``): what each ``<name>`` a line shows stands for. It
-  is a page of its own because the table grows faster than the code table
-  and would take the index past :data:`MAX_BYTES`; no topic may be named
-  ``values``.
+* writes the values pages whole (``message-codes-values-a-j.md``,
+  ``messages-values-a-j.md``, and so on): what each ``<name>`` a line shows
+  stands for, split by first letter
+  (``scripts/message_reference/values.py``).
 
 In a skill's model-stub page it rewrites the block that opens ``<!-- BEGIN
 GENERATED: pitloom.messages model-stub -->``: what each code leaves of a model
@@ -28,8 +27,8 @@ in the SBOM. The output has LF line endings, no dates and no line over 80
 characters outside a table or a code block, and never starts a line with
 ``<``, so it is byte-for-byte reproducible and lints clean. A generated page
 with no topic is an orphan, and a file over :data:`MAX_BYTES` or
-:data:`MAX_LINES` is refused: split a topic in ``_topics.py`` (the script never
-deletes a file).
+:data:`MAX_LINES` is refused: split a topic in ``_topics.py``, or a values
+part in ``values.py`` (the script never deletes a file).
 
     python scripts/generate_message_reference.py            # update (--write)
     python scripts/generate_message_reference.py --check   # exit 1 if stale
@@ -45,7 +44,8 @@ an orphan page or an oversize file exits 1 as well. Exit status 2: a target
 lacks the markers (or has them twice).
 
 See also: ``scripts/message_reference/sections.py`` (a page's tables and
-sections) and ``scripts/message_reference/snapshot.py`` (``--snapshot``).
+sections), ``scripts/message_reference/values.py`` (the values pages) and
+``scripts/message_reference/snapshot.py`` (``--snapshot``).
 """
 
 from __future__ import annotations
@@ -75,15 +75,19 @@ from scripts.message_reference.sections import (  # noqa: E402
     section,
     slug,
     summaries,
-    values_table,
     wrap,
 )
 
 # pylint: disable-next=wrong-import-position
 from scripts.message_reference.snapshot import SNAPSHOT, write  # noqa: E402
 
-#: The values page's slug, in a page's file name; not a topic.
-VALUES_TOPIC: Final = "values"
+# pylint: disable-next=wrong-import-position
+from scripts.message_reference.values import (  # noqa: E402
+    VALUE_PARTS,
+    VALUES_TOPIC,
+    values_blocks,
+    values_link,
+)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -107,10 +111,9 @@ class Site:
         """The file of *topic*'s page."""
         return self.index.with_name(self.page.format(topic))
 
-    @property
-    def values_path(self) -> Path:
-        """The file of the values page (a topic may not be named ``values``)."""
-        return self.path(VALUES_TOPIC)
+    def values_path(self, part: str) -> Path:
+        """The file of the values page of *part* (:data:`VALUE_PARTS`)."""
+        return self.path(f"{VALUES_TOPIC}-{part}")
 
     def link(self, code: str) -> str:
         """A link target to *code*'s section: its page and its anchor."""
@@ -191,7 +194,7 @@ _NOTE: Final = (
 _INTRO: Final = (
     "A catalogued line reads `LEVEL: text [code]`. Trust the code only when "
     "the text is one of the code's lines on its page (the table links it), a "
-    "value in place of each `<name>` (the values page says what each is), "
+    "value in place of each `<name>` (the values pages say what each is), "
     "after at most one prefix from the table of prefixes."
 )
 
@@ -214,9 +217,8 @@ def page_list(site: Site) -> list[str]:
         count = len(_topic_codes(topic))
         noun = "code" if count == 1 else "codes"
         lines.append(f"- [{title}]({site.path(topic).name}): {count} {noun}")
-    lines.append(
-        f"- [Values]({site.values_path.name}): what each `<name>` in a line is"
-    )
+    for part in VALUE_PARTS:
+        lines += values_link(part, site.values_path(part).name)
     return lines
 
 
@@ -240,13 +242,13 @@ def render(site: Site) -> str:
     return "\n\n".join("\n".join(part) for part in parts)
 
 
-def _page_rule(site: Site) -> str:
-    """A page's reminder of the rule the index states (the prefixes are there;
-    the values are on the values page of *site*)."""
+def _page_rule() -> str:
+    """A page's reminder of the rule the index states (the prefixes and the
+    links to the values pages are there)."""
     return (
         "Trust a code only when the line is one of the lines below, a value in "
         "place of each `<name>`, after at most one prefix: the index lists the "
-        f"prefixes and `{site.values_path.name}` the values."
+        "prefixes and the values pages."
     )
 
 
@@ -269,7 +271,7 @@ def render_page(site: Site, topic: str) -> str:
         [f"# {site.title.format(TOPIC_TITLES[topic])}"],
         wrap(site.see_also, "See also: ", ""),
         [_NOTE],
-        wrap(_page_rule(site)),
+        wrap(_page_rule()),
         ["## Codes"],
         codes_table(codes),
         *(section(MESSAGES[code]) for code in codes),
@@ -278,27 +280,20 @@ def render_page(site: Site, topic: str) -> str:
     return "\n\n".join("\n".join(part) for part in parts) + "\n"
 
 
-#: What the values page says of its table.
-_VALUES_RULE: Final = (
-    "A line shows each value as `<name>` in the catalogue; a line printed by "
-    "Pitloom holds the value there. The table lists every name a line or a "
-    "prefix uses."
-)
-
-
-def render_values_page(site: Site) -> str:
-    """The whole file of the values page for *site*: LF, ending in one
+def values_pages(site: Site) -> dict[Path, str]:
+    """Each values page of *site* and its whole file: LF, ending in one
     newline, with no date, like :func:`render_page`."""
-    parts = [
-        [_FRONT.rstrip("\n")],
-        [f"# {site.title.format('Values')}"],
-        wrap(site.see_also, "See also: ", ""),
-        [_NOTE],
-        wrap(_VALUES_RULE),
-        ["## Values"],
-        values_table(),
-    ]
-    return "\n\n".join("\n".join(part) for part in parts) + "\n"
+    pages = {}
+    for part in VALUE_PARTS:
+        parts = [
+            [_FRONT.rstrip("\n")],
+            [f"# {site.title.format(f'Values, {part}')}"],
+            wrap(site.see_also, "See also: ", ""),
+            [_NOTE],
+            *values_blocks(part),
+        ]
+        pages[site.values_path(part)] = "\n\n".join(map("\n".join, parts)) + "\n"
+    return pages
 
 
 def render_model_table(site: Site = SITES[1]) -> str:
@@ -357,7 +352,8 @@ def too_big(name: str, data: bytes) -> str | None:
     if len(data) > MAX_BYTES or lines > MAX_LINES:
         return (
             f"{name}: {len(data)} bytes, {lines} lines; over {MAX_BYTES} bytes "
-            f"or {MAX_LINES} lines; split a topic in pitloom/messages/_topics.py"
+            f"or {MAX_LINES} lines; split a topic (pitloom/messages/_topics.py) "
+            "or a values part (scripts/message_reference/values.py)"
         )
     return None
 
@@ -416,16 +412,15 @@ def _body_of(path: Path, body: str | Mapping[Path, str] | None) -> str:
 
 
 def expected_pages(site: Site) -> dict[Path, str]:
-    """Every page of *site* (the topics' and the values page) and what it
+    """Every page of *site* (the topics' and the values pages) and what it
     should hold."""
     pages = {site.path(topic): render_page(site, topic) for topic in TOPIC_TITLES}
-    pages[site.values_path] = render_values_page(site)
-    return pages
+    return pages | values_pages(site)
 
 
 def orphans(site: Site) -> list[Path]:
     """The files that look like a page of *site* but that neither a topic nor
-    the values page produces."""
+    the values pages produce."""
     wanted = set(expected_pages(site))
     found = site.index.parent.glob(site.page.format("*"))
     return sorted(path for path in found if path not in wanted)

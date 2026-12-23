@@ -152,7 +152,7 @@ Waits for a later row, each with its reason and, checked in the code on
 | Part | Why not here | State (2026-12-23) |
 | --- | --- | --- |
 | the tree (D11, R2, R3), a library found by its suffix alone (D10's fallback), the attribution sentence (D8) | measured not to fit a ruled word, or no source to print ([output-change-rulings.md](output-change-rulings.md)): today's form kept, owner questions | built: the tree in #721 as a kept inference and a note; a library found by its suffix alone is `contains` with no edge claim, and the authors fetch refuses a page that is not the file (rulings of 2026-12-23) |
-| the hash entries H1 to H4 | the location of the file entry used (Q3) needs each of the five hash readers to pass it on; `merkle-root` needs the leaves' basis | left: the next pull request |
+| the hash entries H1 to H4 | the location of the file entry used (Q3) needs each of the five hash readers to pass it on; `merkle-root` needs the leaves' basis | built 2026-12-23 ([hashes.md](hashes.md)) |
 | `network_access`, `lock_file_size`, `pypi_answer_size`, `authors_file_size` | settings go with the outcomes whose reasons point at them (RR-2); none of those outcomes is written yet | left |
 | `failed` lookups, `Package: <name>==<release>`, `Rule: latest` | online only; a 404 is not told apart (finding 2) | left for the PyPI lookup; the authors fetch tells a 404 apart |
 | the several-versions conflict record on `locked_dependency` | step 8's form | typed in 8.1b (#731); held, not written |

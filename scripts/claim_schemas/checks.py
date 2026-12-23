@@ -131,8 +131,9 @@ OTHER_LIMITS: Final[tuple[str, ...]] = (
     "The `criterion` of a unification record is any string: the code has "
     "no closed list of it.",
     "An entry of `legacy` is any object: the old form, which leaves with its writers.",
-    "An `asked` text of a run record is any string of its length: the "
-    "check also refuses one with a character that is not printable "
+    "An `asked` text of a run record, and the value of a setting this "
+    "version does not know, is any string of its length: the check also "
+    "refuses one with a character that is not printable "
     "(`str.isprintable`), which JSON Schema has no keyword for.",
     "Narrower than the reader: an empty `resolution` or `expansion` list is "
     "refused (the reader takes it; none is written).",

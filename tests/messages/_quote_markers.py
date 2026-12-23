@@ -163,6 +163,7 @@ MARKERS: dict[str, tuple[str, ...]] = {
         "could be merged; fix each",
     ),
     "fragment-unreadable": ("SBOM fragment could not be read",),
+    "fragment-unsupported": ("this version does not know",),
     "fragment-unusable": ("is the document being merged into",),
     "generated-value-conflict": (
         "generated from the model file replaced by",

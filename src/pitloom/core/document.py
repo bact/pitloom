@@ -30,8 +30,9 @@ from pitloom.core.file_identity import on_disk_name
 from pitloom.core.git_state import GitState
 from pitloom.core.models import archive_base_name, compute_doc_uuid
 from pitloom.core.path_below import nfc
+from pitloom.core.phantom_dependency import PhantomDependency
 from pitloom.core.placeholder_words import is_placeholder_word
-from pitloom.core.project import FilesOrigin, PhantomDependency, ProjectMetadata
+from pitloom.core.project import FilesOrigin, ProjectMetadata
 
 #: The name of a project whose archive states none: a placeholder.
 UNKNOWN_NAME = "unknown"

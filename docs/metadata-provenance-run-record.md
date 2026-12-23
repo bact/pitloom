@@ -84,8 +84,8 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   the ID registry's element kinds, plus those it lacks (`file`, `model`,
   `dataset`, `package`); a word is added only when a default needs it. They
   are Pitloom's own words, not a format's type names. Today's default names
-  `file` and `model` only; a package's hash has neither an entry nor a default
-  yet:
+  `file` and `model` only; a package's hash has an entry of its own
+  ([a dependency's](metadata-provenance-dependencies.md#a-packages-hash)):
 
   | `applies_to` | SPDX 3 type |
   | --- | --- |
@@ -114,11 +114,17 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   each run; a record that differs stays, with its scope. A record reaches
   only the elements that came in with it: a scope naming an element outside
   its own fragment reaches none of it. A record that is not well formed (an
-  unknown key or setting, a value of the wrong shape, a forged default, an
+  unknown key, a setting's value of the wrong shape, a forged default, an
   old plural key such as `settings`, `defaults` or `scope.elements`, or no
   `scope`) is not adopted: it is left out of the merge, no default reaches
   its run's elements, and a `WARNING:` with `[fragment-invalid/provenance]`
   says so.
+  A setting a later Pitloom added does not make a record malformed: a new setting
+  keeps the schema's version, so the record is adopted, the setting kept as
+  written, and an `INFO:` with `[fragment-unsupported/setting]` names it (the
+  first ten, when there are more). Its name is snake_case, of at most 64
+  characters, and its value printable text of 1 to 2048; anything else is
+  malformed. A new or changed key is a new version of the schema.
   A valid record whose scope reaches none of its fragment's hashed files or
   models (an empty scope, or one naming only packages) is adopted, with a
   `WARNING:` of the same code. Each such line names the fragment's file

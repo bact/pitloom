@@ -254,6 +254,7 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "fragment-invalid",
             "fragment-missing",
             "fragment-unreadable",
+            "fragment-unsupported",
             "fragment-unusable",
             "reference-not-found",
             "sbom-invalid",

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -272,7 +272,9 @@ closed-list word keeps the schema version: an older reader skips it
 with one `INFO:`, and the record is still used. A new or changed key is
 a new version. This release must ship that skipping (so the check of
 the merge is loosened for settings and words before the tag; flip-rulings
-"Built", (a) and (c), is what changes). Not chosen: A, B. Not built.
+"Built", (a) and (c), is what changes). Not chosen: A, B. Built for a
+setting (slice 4a of [steps-8-and-9-remaining.md](../steps-8-and-9-remaining.md));
+not for a word (slice 12b).
 
 ## Q6. The sign-off on names, and how much of rule 5 the release needs
 

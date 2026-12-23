@@ -26,6 +26,7 @@ import pytest
 from pitloom.assemble import generate_project_sbom
 from pitloom.core.internal_error import InternalError
 from pitloom.core.lock_origin import LockOrigin
+from pitloom.core.locked_hash import LockedHash
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.lock import apply_locked_dependencies, cascade
 from pitloom.extract.lock.common import POETRY_LOCK_SOURCE_NAME
@@ -82,7 +83,9 @@ def test_apply_locked_dependencies_populates_hash_for_winning_source() -> None:
 
         apply_locked_dependencies(metadata, tmp_path)
 
-        assert metadata.locked_dependency_hashes == {"requests": sha256}
+        assert metadata.locked_dependency_hashes == {
+            "requests": LockedHash(sha256, "packages[0].wheels[0].hashes.sha256")
+        }
 
 
 def test_apply_locked_dependencies_no_hash_data_leaves_hashes_empty() -> None:
@@ -127,7 +130,7 @@ def test_apply_locked_dependencies_overrides_prior_source_with_note(
         metadata = ProjectMetadata(
             name="pkg",
             locked_dependencies=["requests==2.31.0"],
-            locked_dependency_hashes={"requests": "a" * 64},
+            locked_dependency_hashes={"requests": LockedHash("a" * 64)},
             provenance={
                 "locked_dependencies": "Source: poetry.lock | Method: resolved_lockfile"
             },

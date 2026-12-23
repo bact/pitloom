@@ -68,8 +68,9 @@ review before each release tag. See
   claim form, #726 type only when observed, #728 limits and failures);
   step 5's output change (#721, the tree included; #739 drops the
   attribution note of a text not fetched; the rulings of 2026-12-23 on a
-  library's edge, a pin's marker and the authors fetch built), the hash
-  entries and the run-record default for packages left; step 6's output change (#715) and sweep (#724), 6.3
+  library's edge, a pin's marker and the authors fetch built) and the hash
+  entries done; the run-record default for packages and a pin's claim when
+  `setup.py` and `setup.cfg` both state requirements left; step 6's output change (#715) and sweep (#724), 6.3
   (a Git address's commit and ref) built; step 7 writers typed, same
   output (#709, #719), output change 7.2, 7.3 left, planned in
   eleven slices, 7.2a first
