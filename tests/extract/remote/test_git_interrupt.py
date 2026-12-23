@@ -11,6 +11,7 @@ See also: test_git_hardening.py (an interrupt kills what git started).
 from __future__ import annotations
 
 import io
+import signal
 import subprocess
 import sys
 import threading
@@ -20,6 +21,7 @@ from typing import IO, NoReturn
 
 import pytest
 
+from pitloom.core.process_kill import POSIX, kill_tree
 from pitloom.extract.remote import _git_run
 from pitloom.extract.remote._git_run import _capture, _drain
 
@@ -33,35 +35,91 @@ _CLOSES_AND_RUNS_ON = [
 ]
 
 
+class _Holder:
+    """Stands in for ``_drain``: holds the pipe until the run has ended."""
+
+    def __init__(self) -> None:
+        self.reading = threading.Event()
+        self.returned = threading.Event()
+        self.done = threading.Event()
+        self.closed: list[bool] = []
+
+    def drain(self, stream: IO[bytes], _keep: list[bytes]) -> None:
+        """Hold *stream*, then note whether it was closed meanwhile."""
+        with stream:
+            self.reading.set()
+            self.closed.append(not self.returned.wait(60) or stream.closed)
+        self.done.set()
+
+    def check(self) -> None:
+        """The run has ended: the pipe was still open, and the reader's."""
+        self.returned.set()
+        assert self.done.wait(30)
+        assert self.closed == [False]
+
+
+@pytest.fixture(name="holder")
+def _holder(monkeypatch: pytest.MonkeyPatch) -> _Holder:
+    """A reader that still holds the pipe when the run ends."""
+    holder = _Holder()
+    monkeypatch.setattr(_git_run, "_drain", holder.drain)
+    return holder
+
+
+@pytest.mark.parametrize("again", [False, True], ids=["once", "again-in-the-kill"])
 def test_ctrl_c_leaves_the_pipe_to_the_thread_that_reads_it(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, holder: _Holder, again: bool
 ) -> None:
     """The run ends while the reader still holds the pipe, and does not
-    close it."""
-    reading = threading.Event()
-    returned = threading.Event()
-    done = threading.Event()
-    closed: list[bool] = []
-
-    def held_drain(stream: IO[bytes], _keep: list[bytes]) -> None:
-        """Hold *stream* until the run has ended."""
-        with stream:
-            reading.set()
-            closed.append(not returned.wait(60) or stream.closed)
-        done.set()
+    close it, a second Ctrl-C while the command is killed included."""
 
     def interrupted(*_args: object) -> NoReturn:
         """Where the Ctrl-C lands: once the reader is running."""
-        assert reading.wait(30)
+        assert holder.reading.wait(30)
         raise KeyboardInterrupt
 
-    monkeypatch.setattr(_git_run, "_drain", held_drain)
+    def interrupted_kill(proc: subprocess.Popen[bytes]) -> None:
+        """Kill *proc*, then get the second Ctrl-C."""
+        kill_tree(proc)
+        proc.wait(30)
+        if again:
+            raise KeyboardInterrupt
+
     monkeypatch.setattr(_git_run, "_size_watch", interrupted)
+    monkeypatch.setattr(_git_run, "kill_tree", interrupted_kill)
     with pytest.raises(KeyboardInterrupt):
         _capture([sys.executable, "-c", "import time; time.sleep(120)"], 60)
-    returned.set()
-    assert done.wait(30)
-    assert closed == [False]
+    holder.check()
+
+
+@pytest.mark.skipif(not POSIX, reason="sends a signal to a thread")
+def test_ctrl_c_while_the_reader_is_awaited_leaves_it_the_pipe(
+    monkeypatch: pytest.MonkeyPatch, holder: _Holder
+) -> None:
+    """A join the signal interrupts marks the thread as ended on Python
+    3.10-3.12, though it still reads."""
+    main = threading.get_ident()
+
+    class Joined(threading.Thread):
+        """A thread whose join gets the Ctrl-C."""
+
+        def join(self, timeout: float | None = None) -> None:
+            """Have the signal sent once the join has begun."""
+            sender = threading.Timer(
+                0.3, lambda: signal.pthread_kill(main, signal.SIGINT)
+            )
+            sender.start()
+            super().join(timeout)
+
+    fake = SimpleNamespace(Thread=Joined, Timer=threading.Timer, Event=threading.Event)
+    monkeypatch.setattr(_git_run, "threading", fake)
+    before = signal.signal(signal.SIGINT, signal.default_int_handler)
+    try:
+        with pytest.raises(KeyboardInterrupt):
+            _capture(_CLOSES_AND_RUNS_ON, 60)
+    finally:
+        signal.signal(signal.SIGINT, before)
+    holder.check()
 
 
 def test_the_reader_closes_the_pipe_at_its_end() -> None:
@@ -97,10 +155,14 @@ def test_ctrl_c_kills_a_command_that_closed_its_output(
                 raise KeyboardInterrupt
             return super().wait(timeout)
 
-    fake = SimpleNamespace(Popen=Interrupted, PIPE=subprocess.PIPE)
+    fake = SimpleNamespace(
+        Popen=Interrupted,
+        PIPE=subprocess.PIPE,
+        TimeoutExpired=subprocess.TimeoutExpired,
+    )
     monkeypatch.setattr(_git_run, "subprocess", fake)
     start = time.monotonic()
     with pytest.raises(KeyboardInterrupt):
         _capture(_CLOSES_AND_RUNS_ON, 100)
     assert time.monotonic() - start < 60
-    assert started[0].returncode not in (None, 0)
+    assert started[0].wait(30) != 0
