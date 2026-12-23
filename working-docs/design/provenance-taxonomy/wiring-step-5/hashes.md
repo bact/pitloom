@@ -46,11 +46,15 @@ owner to confirm:
 - without a root, a merge can no longer tell that package from another of
   its name by hash: both are kept as before, with no
   `[fragment-hash-conflict]` `WARNING:`;
-- known limit (owner): the SBOMs of one project from before and after
-  `git lfs pull` share the document id, so a merge of the two keeps the
-  first one's annotation (`[fragment-conflict]` `WARNING:`) while the package
-  takes the second one's root. With `format = "annotation"` that root then
-  has no claim. The merge would have to carry the entry with the hash.
+- a merge of the SBOMs of one project from before and after `git lfs pull`
+  (one document id) keeps the root's claim and the pointer's, in either
+  order: an id both give to `Annotation`s of two elements or two kinds is
+  two statements, the later renumbered, and two `fields/2` statements of one
+  element are united per field (`_fragments_annotations.py`,
+  `_fragments_fields.py`). Taken, owner to confirm: the renumbering is said
+  on a `DEBUG` line only, since no statement is lost;
+- known limit: the pulled file then holds both its measured hashes and the
+  stated `oid`, and one claim, the pointer's (one claim per field).
 
 Tests: `tests/extract/lock/test_hash_location.py` (every real lock of the
 fixtures: the location leads back to the digest),

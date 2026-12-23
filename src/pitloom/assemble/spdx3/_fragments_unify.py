@@ -24,6 +24,7 @@ from typing import Any, NamedTuple, cast
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._fragments_annotations import AnnotationsAbout, lookup_rank
 from pitloom.assemble.spdx3._fragments_evidence import drop_superseded_absences
 from pitloom.assemble.spdx3._fragments_generated import GeneratedValues
 from pitloom.assemble.spdx3._fragments_hashes import (
@@ -193,6 +194,8 @@ class _MergeIndex:
     ) -> None:
         self.exporter = exporter
         self.namespace = namespace
+        #: The document's Annotations as the current fragment finds them.
+        self.annotations = AnnotationsAbout((), (), {})
         self.by_hash: dict[tuple[str, str], spdx3.Element] = {}
         self.sources: dict[str, set[str]] = {}
         self.note_source("", exporter.object_set.objects)
@@ -309,7 +312,9 @@ class _MergeIndex:
         holder = self.find_by_id(spdx_id) if spdx_id else None
         if holder is None:
             return
-        namespace = self.namespace or str(spdx_id).partition("#")[0]
+        namespace = str(spdx_id).partition("#")[0]
+        if not isinstance(obj, spdx3.Annotation):  # one keeps its own
+            namespace = self.namespace or namespace
         taken = (self.exporter.object_set.obj_by_id, fragment_ids)
         fragment_ids.add(rename_id_clash(_as_element(obj), holder, namespace, *taken))
 
@@ -384,9 +389,13 @@ def _find_survivor(
     the same bytes elsewhere still unify, else :meth:`_MergeIndex.keep_apart`
     renames *obj* (and warns, so the name check below stays quiet). So does
     an id held by a relationship of other ends (:func:`same_lineage`, those
-    of *obj* through *id_map*)."""
+    of *obj* through *id_map*). An Annotation has a rule of its own
+    (:class:`~pitloom.assemble.spdx3._fragments_annotations.AnnotationsAbout`)."""
     spdx_id = getattr(obj, "spdxId", None)
     by_id = index.find_by_id(spdx_id) if spdx_id else None
+    if isinstance(obj, spdx3.Annotation):
+        held = index.annotations.find(obj)
+        return held, "id" if held is not None else ""
     id_conflict = False
     if by_id is not None and type(by_id) is type(obj):
         if hash_conflict(by_id, obj) is None and same_lineage(by_id, obj, id_map):
@@ -452,11 +461,13 @@ def _merge_fragment_set(
     pending_licenses: dict[tuple[str, str], str] = {}
 
     objects = sorted(fragment_set.objects, key=_canonical_merge_key)
-    # Last, once the ends' surviving ids are known (a stable sort).
-    objects.sort(key=lambda obj: isinstance(obj, spdx3.Relationship))
+    objects.sort(key=lookup_rank)
     fragment_ids = {
         str(o.spdxId) for o in objects if isinstance(o, spdx3.Element) and o.spdxId
     }
+    index.annotations = AnnotationsAbout(
+        index.exporter.object_set.objects, objects, id_map
+    )
     for obj in objects:
         if isinstance(obj, _ENVELOPE_TYPES):
             envelopes.append(obj)

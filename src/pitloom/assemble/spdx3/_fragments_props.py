@@ -20,6 +20,7 @@ from typing import Any, Final
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._fragments_equal import same_json
+from pitloom.assemble.spdx3._fragments_fields import united_fields
 from pitloom.assemble.spdx3._fragments_flip import (
     newer_fields_statement,
     one_comment_form,
@@ -188,6 +189,21 @@ def _merge_scalar(
                 describe_value(canonical),
             )
             setattr(canonical, pyname, newer)
+            return
+        united = (
+            united_fields(canonical_val, dup_val) if pyname == "statement" else None
+        )
+        if united is not None:
+            setattr(canonical, pyname, united.statement)
+            for field_name, kept, dropped in united.conflicts:
+                warn_property_conflict(
+                    log,
+                    spdx_id=require_spdx_id(canonical),
+                    prop=pyname,
+                    key=field_name,
+                    kept=kept,
+                    dropped=dropped,
+                )
             return
         if pyname == "name" and _paths_suffix_match(canonical_val, dup_val):
             log.debug(

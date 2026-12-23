@@ -61,8 +61,9 @@ FRAGMENT_CONFLICT: Final = Message(
     condition="conflict",
     lines=(PROPERTY_CONFLICT_LINE, ENTRY_CONFLICT_LINE),
     summary="Two sources of one merged element state different values for "
-    "a property that holds one value, or for one key of a dictionary "
-    "property: the project's own element in a project build, or an earlier "
+    "a property that holds one value, for one key of a dictionary "
+    "property, or for one field of a provenance statement (an Annotation's "
+    "statement, the key its field): the project's own element in a project build, or an earlier "
     "fragment in the merge order, against a later fragment. Neither value "
     "is a respelling of the other (the same JSON, or a path ending in the "
     "other). A relationship restated under its own id is one element: two "

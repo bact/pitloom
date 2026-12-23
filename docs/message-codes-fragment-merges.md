@@ -20,7 +20,7 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
-| [`fragment-conflict`](#fragment-conflict) | WARNING | Two sources of one merged element state different values for a property that holds one value, or for one key of a dictionary property: the project's own element in a project build, or an earlier fragment in the merge order, against a later fragment. Neither value is a respelling of the other (the same JSON, or a path ending in the other). A relationship restated under its own id is one element: two stated completeness values or two times conflict here (a completeness of no assertion gives way to a stated one). | 0.25.0 |
+| [`fragment-conflict`](#fragment-conflict) | WARNING | Two sources of one merged element state different values for a property that holds one value, for one key of a dictionary property, or for one field of a provenance statement (an Annotation's statement, the key its field): the project's own element in a project build, or an earlier fragment in the merge order, against a later fragment. Neither value is a respelling of the other (the same JSON, or a path ending in the other). A relationship restated under its own id is one element: two stated completeness values or two times conflict here (a completeness of no assertion gives way to a stated one). | 0.25.0 |
 | [`fragment-hash-conflict`](#fragment-hash-conflict) | WARNING | Two elements of one type in the merged document share a name but state different SHA-256 digests: two files of one name with different content, or one artefact whose digest in one source is stale. | 0.25.0 |
 | [`fragment-id-conflict`](#fragment-id-conflict) | WARNING | An element a fragment brings has the spdxId of an element already merged but is not that element: one of another type holds the id, or one of the same type whose digests of one algorithm share no value (two artefacts). | 0.25.0 |
 | [`generated-value-conflict`](#generated-value-conflict) | INFO | A fragment states a value Pitloom generated itself, and the fragment's statement wins, by design: in a project build, a base model's value generated from the model file, or its name, replaced by the one the fragments agree on; or a merged element now holds a value its not-measured provenance entry says was not measured. | 0.25.0 |
@@ -30,12 +30,14 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
 
 - **Level**: WARNING.
 - **Means**: Two sources of one merged element state different values for a
-  property that holds one value, or for one key of a dictionary property: the
-  project's own element in a project build, or an earlier fragment in the merge
-  order, against a later fragment. Neither value is a respelling of the other
-  (the same JSON, or a path ending in the other). A relationship restated under
-  its own id is one element: two stated completeness values or two times
-  conflict here (a completeness of no assertion gives way to a stated one).
+  property that holds one value, for one key of a dictionary property, or for
+  one field of a provenance statement (an Annotation's statement, the key its
+  field): the project's own element in a project build, or an earlier fragment
+  in the merge order, against a later fragment. Neither value is a respelling of
+  the other (the same JSON, or a path ending in the other). A relationship
+  restated under its own id is one element: two stated completeness values or
+  two times conflict here (a completeness of no assertion gives way to a stated
+  one).
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Kept the value merged first (the project's, else the earlier
   fragment's) and dropped the other: the SBOM states the kept value; the dropped
