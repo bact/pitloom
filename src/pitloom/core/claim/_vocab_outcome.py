@@ -11,8 +11,8 @@ One ``Final`` constant per value and one ``Final`` tuple of every value,
 in the order of the design page that defines the vocabulary. Import these
 names from here.
 
-See also: :mod:`pitloom.core.claim._vocab` (the other vocabularies, and
-``PROVISIONAL`` and ``VOCABULARIES``, which list these too),
+See also: :mod:`pitloom.core.claim._vocab` (the other vocabularies;
+``VOCABULARIES``, which lists these too; and ``PROVISIONAL``),
 :mod:`pitloom.core.claim._reasons` (the class of each reason and the
 reasons an outcome may carry).
 """

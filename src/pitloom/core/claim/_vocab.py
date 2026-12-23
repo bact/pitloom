@@ -12,9 +12,10 @@ kind, value strength, candidate status, grade of a conflict, selection
 rule, licence conclusion rule and the stand-in techniques; then the
 licence field, slots and techniques and the conflict record's kind and
 schema, shared by every module. A name the owner has not ruled yet is
-listed in :data:`PROVISIONAL` and kept behind one constant, so a rename
-is one line. :data:`PROVISIONAL` and :data:`VOCABULARIES` cover the
-vocabularies of the sibling module too.
+listed in :data:`PROVISIONAL` (empty while there is none) and kept behind
+one constant, so a rename is one line. :data:`VOCABULARIES` holds the
+vocabularies of the sibling module too, and :data:`PROVISIONAL` may list a
+word of either module.
 
 The outcome of a source, the reasons, the reasons of a reading that gives
 no claim and the reasons nothing is concluded are in
