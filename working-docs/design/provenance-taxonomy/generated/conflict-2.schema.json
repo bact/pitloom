@@ -328,7 +328,10 @@
             "required": ["asserter", "slot"]
           }
         }
-      ]
+      ],
+      "properties": {
+        "slot": {"not": {"pattern": "\\n"}, "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"}
+      }
     },
     "word": {"not": {"pattern": "\\n"}, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "type": "string"}
   },
@@ -357,7 +360,10 @@
                 "maxContains": 1,
                 "minContains": 0
               }
-            ]
+            ],
+            "items": {
+              "not": {"properties": {"status": {"const": "coexisting"}}, "required": ["status"]}
+            }
           }
         }
       },
@@ -404,6 +410,12 @@
               }
             ],
             "items": {"$ref": "#/$defs/licence_candidate"}
+          },
+          "rule": {
+            "propertyNames": {
+              "not": {"pattern": "\\n"},
+              "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+            }
           }
         }
       }

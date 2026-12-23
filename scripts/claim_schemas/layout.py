@@ -17,7 +17,8 @@ from typing import Final
 __all__ = ["WIDTH", "json_text"]
 
 #: The longest line a value is put on whole; a list of plain values is
-#: one line whatever its length.
+#: one line whatever its length. 100, not 88: at 88 ``conflict-2`` is
+#: longer than the 500 lines a schema may have.
 WIDTH: Final = 100
 
 

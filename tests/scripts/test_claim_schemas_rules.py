@@ -266,7 +266,8 @@ def _candidates(field: str) -> list[cm.ConflictRecord]:
 
 @pytest.mark.parametrize("field", [cm.LICENSE_FIELD, "name"])
 def test_a_candidate_meets_the_schema_as_the_conflict_check_says(field: str) -> None:
-    said = {code for code, _, word, _ in _CHECKS.code_rows() if word == "yes"}
+    """Both ways, but for the slot of another field: that it is the
+    field's name is not said."""
     records = _candidates(field)
     assert len(records) > 1000
     unsound: list[Any] = []
@@ -278,9 +279,7 @@ def test_a_candidate_meets_the_schema_as_the_conflict_check_says(field: str) -> 
         accepted += meets
         if not meets and not codes:
             unsound.append(record.candidates[0])
-        if meets and codes & said:
-            missed.append((record.candidates[0], sorted(codes & said)))
-        if field == cm.LICENSE_FIELD and meets != (not codes):
+        if meets and codes - {"slot-not-of-field"}:
             missed.append((record.candidates[0], sorted(codes)))
     assert (unsound, missed) == ([], [])
     assert 0 < accepted < len(records)

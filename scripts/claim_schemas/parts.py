@@ -33,12 +33,17 @@ TEXT: Final[Schema] = {"type": "string"}
 #: A list is open in a schema: a word registered later keeps the version
 #: of the schema (step 9, Q5 and Q19), so a published schema accepts it.
 KEBAB: Final = "[a-z0-9]+(?:-[a-z0-9]+)*"
-#: The ``$defs`` entry each closed list refers to (:func:`word`). ``$`` is
-#: the end of the text in ECMA-262 and matches before a final line feed
-#: too in Python, so a line feed is refused by a pattern of its own.
-WORD: Final[Schema] = {
-    "word": {"type": "string", "pattern": f"^{KEBAB}$", "not": {"pattern": r"\n"}}
-}
+
+
+def spelt(pattern: str) -> Schema:
+    """The whole of a text is of *pattern*. ``$`` is the end of the text
+    in ECMA-262 and matches before a final line feed too in Python, so a
+    line feed is refused by a pattern of its own."""
+    return {"pattern": f"^{pattern}$", "not": {"pattern": r"\n"}}
+
+
+#: The ``$defs`` entry each closed list refers to (:func:`word`).
+WORD: Final[Schema] = {"word": {"type": "string", **spelt(KEBAB)}}
 
 
 @dataclass(frozen=True)

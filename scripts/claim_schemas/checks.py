@@ -42,8 +42,8 @@ _SPELLING: Final = (
     f"the `pattern` of a word refuses one that is not kebab-case; {_LATER}"
 )
 _KNOWN_SLOT: Final = (
-    "a known slot of a licence that is wrong here is refused; another slot "
-    "passes, as a later release may name it"
+    "a known slot of a licence that is wrong here is refused, and one that is "
+    "not snake_case; another slot passes, as a later release may name it"
 )
 _ONE_LINE: Final = (
     "the `pattern` of a source outcome refuses it; the one-line string of a "
@@ -106,8 +106,21 @@ IN_PART: Final[Mapping[str, str]] = {
         "a known reason of a source that gave nothing is refused, and a word "
         f"that is not kebab-case; {_LATER}"
     ),
-    "coexisting-wrong-slot": _KNOWN_SLOT,
+    "coexisting-wrong-slot": (
+        "for a field other than `license` every `coexisting` candidate is "
+        f"refused; {_KNOWN_SLOT}"
+    ),
     "licence-slot-wrong": _KNOWN_SLOT,
+    "no-conclusion-with-selected": (
+        "a `selected` candidate beside `no_conclusion` is refused in the slot "
+        "`concluded_license`, and for a field other than `license` in any; a "
+        "licence `selected` in a slot a later release names passes"
+    ),
+    "rule-slot-not-of-field": (
+        "a key of a licence's `rule` that is not snake_case is refused, and "
+        "one this version does not know passes; for another field the key is "
+        "the field's own name, which a schema cannot compare"
+    ),
     "selected-repeated": (
         "`maxContains` 1: for the field `license` one `selected` candidate at "
         "most in each slot this version knows, for another field one in a "
@@ -127,10 +140,6 @@ NOT_SAID: Final[Mapping[str, str]] = {
     "vocabulary-not-kebab": _VOCABULARY,
     "value-in-two-lists": _VOCABULARY,
     "value-is-word-of-other": _VOCABULARY,
-    "rule-slot-not-of-field": (
-        "a licence may have a slot a later release names; for another field "
-        "the slot is the field's own name, which a schema cannot compare"
-    ),
     "tool-differs": "a record writes one `tool`",
     "rule-repeated": "a JSON object holds a key once",
     "key-not-string": "a JSON key is a string",
@@ -145,7 +154,8 @@ NOT_SAID: Final[Mapping[str, str]] = {
 #: reader; none has a problem code.
 OTHER_LIMITS: Final[tuple[str, ...]] = (
     "A closed list is open to a word registered later: any kebab-case word "
-    "is accepted, a word of another list too. A rule is said of the words "
+    "is accepted, a word of another list too, but for a known word that "
+    "belongs to another key of the same name. A rule is said of the words "
     "this version knows; of a record that holds another word where the rule "
     "or its exception reads one, the rule says nothing.",
     "The value of a setting this version knows keeps its closed shape: "

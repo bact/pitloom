@@ -158,9 +158,10 @@ Ruling: keep as built (owner, 2026-12-23).
 How should the published schemas treat a word or setting added after
 publication, against Q5 (an older reader skips it with one INFO)?
 
-- Built: Each vocabulary is an `enum`, and `run/1`'s setting map is closed, so a
-  schema published once refuses a later word (measured:
-  `identifier-composition`).
+- Built: B: each vocabulary is a kebab-case `pattern` and `run/1`'s setting map
+  accepts a later setting (first an `enum` and a closed map, which refused a
+  later word). See
+  [claim-schema-generator.md](../../claim-schema-generator.md#a-word-registered-later).
 - Alternative: A: regenerate and republish the schemas with each word, readers
   use the newest; B: open the lists (a `pattern`), closed lists in the term
   pages only; C: a new word is a new version (reverses Q5, C).

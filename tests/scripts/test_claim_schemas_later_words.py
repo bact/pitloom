@@ -383,16 +383,37 @@ def test_no_rule_refuses_a_sound_candidate_for_its_later_words() -> None:
 
 @pytest.mark.parametrize(
     "path",
-    [("candidate", 0, "slot"), ("rule", "slot_of_later")],
+    [("candidate", 0, "slot"), ("rule",)],
     ids=["candidate", "rule"],
 )
-def test_a_licence_slot_named_later_is_accepted(path: _Path) -> None:
-    statement = _conflict()
-    if path[0] == "rule":
-        statement["rule"] = {"slot_of_later": cm.RULE_LATEST}
-    else:
-        statement = _with(statement, path, "slot_of_later")
-    assert cs.meets(cs.CONFLICT, statement) and not _sound(cs.CONFLICT, statement)
+def test_a_licence_slot_named_later_is_accepted_by_its_spelling(path: _Path) -> None:
+    for slot, accepted in (
+        ("slot_of_later", True),
+        ("Declared License", False),
+        ("slot-of-later", False),
+        ("slot_of_later\n", False),
+        ("", False),
+    ):
+        statement = _conflict()
+        if path[0] == "rule":
+            statement["rule"] = {slot: cm.RULE_LATEST}
+        else:
+            statement = _with(statement, path, slot)
+        assert cs.meets(cs.CONFLICT, statement) == accepted, slot
+        assert not _sound(cs.CONFLICT, statement), slot
+
+
+def test_a_name_of_a_setting_or_slot_is_whole_in_python_too() -> None:
+    """Read with ``re.search`` (see the test of a word above)."""
+    run = cs.schema(cs.RUN)["properties"]["setting"]["propertyNames"]
+    conflict = cs.schema(cs.CONFLICT)
+    slot = conflict["$defs"]["licence_candidate"]["properties"]["slot"]
+    rules = [rule["then"]["properties"] for rule in conflict["allOf"] if "then" in rule]
+    (names,) = [r["rule"]["propertyNames"] for r in rules if "candidate" in r]
+    for name in (run, slot, names):
+        for text, met in (("a_b", True), ("a_b\n", False)):
+            assert re.search(name["pattern"], text)
+            assert bool(re.search(name["not"]["pattern"], text)) != met
 
 
 @pytest.mark.parametrize(

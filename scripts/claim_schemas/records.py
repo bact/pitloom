@@ -65,6 +65,7 @@ from scripts.claim_schemas.parts import (
     never,
     none_of,
     same_keys,
+    spelt,
     texts,
     when,
     without,
@@ -79,6 +80,9 @@ SOURCE_OUTCOME_FILE: Final = "source-outcome.schema.json"
 _UNIFICATION_KIND: Final = "unification"
 #: The slots of a licence this version knows.
 _LICENCE_SLOTS: Final = (cm.DECLARED_LICENSE_SLOT, cm.CONCLUDED_LICENSE_SLOT)
+#: A licence slot is named by its spelling, so that one a later release
+#: names is accepted: snake_case, as the two of today and as a setting.
+_SLOT_NAME: Final[Schema] = spelt(UNKNOWN_SETTING_PATTERN)
 
 
 def _file(marker: str) -> str:
@@ -180,7 +184,7 @@ def _run() -> Schema:
             "type": "object",
             "properties": settings,
             "propertyNames": {
-                "pattern": f"^{UNKNOWN_SETTING_PATTERN}$",
+                **spelt(UNKNOWN_SETTING_PATTERN),
                 "maxLength": UNKNOWN_SETTING_MAX,
             },
             "additionalProperties": one_text,
@@ -305,19 +309,29 @@ def _conflict_rules() -> list[Rule]:
     """The rules of a conflict statement that reach over its keys. A
     licence has several slots, and may have one registered later, so a
     rule that counts or weighs a ``selected`` licence names the slot; for
-    another field every ``selected`` candidate is in its one slot."""
+    another field every ``selected`` candidate is in its one slot, where
+    nothing is ``coexisting``."""
     declared: Final = cm.DECLARED_LICENSE_SLOT
     of_licence: Final = _selected([declared, cm.CONCLUDED_LICENSE_SLOT])
     of_licence["properties"]["candidate"]["items"] = {
         "$ref": "#/$defs/licence_candidate"
     }
+    of_licence["properties"]["rule"] = {"propertyNames": _SLOT_NAME}
+    of_other: Final = _selected(None)
+    of_other["properties"]["candidate"]["items"] = never(status=cm.COEXISTING)
     return [
         Rule(
-            ("selected-repeated", "no-conclusion-with-selected", "licence-slot-wrong"),
+            (
+                "selected-repeated",
+                "no-conclusion-with-selected",
+                "licence-slot-wrong",
+                "coexisting-wrong-slot",
+                "rule-slot-not-of-field",
+            ),
             {
                 "if": holds(field=cm.LICENSE_FIELD),
                 "then": of_licence,
-                "else": _selected(None),
+                "else": of_other,
             },
         ),
         Rule(
@@ -375,7 +389,8 @@ def _conflict() -> Schema:
         "$defs": {
             "candidate": _candidate(),
             "licence_candidate": {
-                "allOf": [rule.schema for rule in _licence_slot_rules()]
+                "properties": {"slot": _SLOT_NAME},
+                "allOf": [rule.schema for rule in _licence_slot_rules()],
             },
             **WORD,
         },
