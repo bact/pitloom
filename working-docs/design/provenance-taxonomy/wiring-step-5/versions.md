@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-16
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -111,3 +111,41 @@ against the code:
 A lookup is made per `(name, version)` by the prefetch, before any
 package is built, and its result is shared; so the outcome is per
 package, written on each package whose answer it was.
+
+## A pin whose marker is false here
+
+RULED (owner, 2026-12-23): "A pin whose environment marker is false here
+leaves the version cascade: the lock's version (the next source) is used."
+
+Built (`core/marker_here.py`, `_declared_pin` in `deps_installed.py`):
+`six==1.10; python_version < "3"` beside a lock at `1.16.0` is `1.16.0`,
+with the lock's version claim and hash, no conflict record, no
+`explicit-pin`, no `WARNING:`; one `INFO:`
+`[dependency-pin-conflict/marker]` per package when the two differ.
+"Here" is the interpreter and platform Pitloom runs in, so the same
+project can give another version on another machine.
+
+Taken in building it, owner to confirm:
+
+- **With no lock the pin is held as declared**, ahead of the installed
+  version: a placeholder pin does the same, and the environment is a
+  fallback for the unpinned case only.
+- **A range whose marker is false** is left as it was: compared with the
+  lock, `WARNING:` and conflict record when the lock does not meet it. Of
+  `six==1.10,<2`, only the exact clause leaves; `<2` is still compared.
+- **Only a certain "false" counts**: a clause on `extra`, an ordered
+  comparison of a text (`platform_release >= "5"`) and a version that is
+  none are unknown, and an unknown clause never makes a marker false. A
+  requirement that does not parse is unchanged.
+- **Two strings of one package, one per Python**: with a lock that
+  agrees with the pin that applies, both take its version and are one
+  package. With a stale lock (`numpy==1.26; python_version < "3"` and
+  `numpy==2.0; python_version >= "3"`, lock at 1.99) they are two, 1.99 and
+  2.0, as they were two before (1.26 and 2.0): taken from the ruling's
+  words, owner to confirm; the other choice is that the string that does
+  not apply joins the one that does. With none, each pin is held and they
+  are two packages, as before.
+
+**OPEN (owner)**: the lock's own markers are still not evaluated (a
+`requirements.txt` line `six==1.10; python_version < "3"` is read as a
+pin), nor a range's.

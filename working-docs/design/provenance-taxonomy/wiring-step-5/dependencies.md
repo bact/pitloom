@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -49,16 +49,45 @@ default-branch`, `Change: cut` past 64 KiB, a character the cut splits
 dropped whole); a failed fetch is a `failed` outcome (`access-denied`
 for HTTP 401 or 403, as the Hub route records it, `download-timeout`,
 else `download-network-failed`, also for an answer shorter than the
-length it declared); an HTTP 404 writes no record (as built, owner to
-confirm: question (a) below); a composed sentence has no entry. The
+length it declared); an HTTP 404 writes no record (ruled 2026-12-23,
+below); a composed sentence has no entry. The
 repository URL is written with its credentials masked and display
 controls escaped in the sentence, the claim and the outcome, and a line
 break, TAB or lone surrogate in the sentence as `\uXXXX`.
 
-**OPEN (owner), the fetch's edge cases.** Each is as built, owner to
-confirm (marked so in `tests/assemble/test_deps_attribution_text.py`).
+**RULED (owner, 2026-12-23), the fetch's edge cases**: "The AUTHORS
+fetch: a 404 and an empty body stay silent; an HTML page (or a redirect
+that leaves the file's path) is refused, never kept as attribution text;
+a failed fetch says a coded WARNING as the Hub route does, reusing an
+existing message code where one fits." Built: the fetch goes through the
+hardened client (`extract/remote/authors_file.py`), as the Hub's files do.
 
-- (a) **An HTTP 404.** As built: no record, the composed sentence.
+Taken in building it, owner to confirm:
+
+- a redirect that leaves the path (it must still end `/HEAD/<file>`,
+  `/-/raw/HEAD/<file>` on GitLab, on the same host) is stopped before it
+  is followed: `Outcome: refused`, `address-refused`, `[url-unsafe]`. A
+  renamed project's redirect to the same file is followed, with the
+  `INFO:` `[url-moved]`;
+- an HTML page answered with 200 is `failed`,
+  `download-network-failed`, `[download-network-failed]`: told by its media
+  type, or by its first tag, as `raw.githubusercontent.com` serves every
+  text file as `text/plain`. An authors file that is itself HTML
+  (`AUTHORS.html`) is refused too;
+- HTTP 410 is read as 404 is, as in every route of the client;
+- more than five redirects is `failed`, `download-network-failed`,
+  `[url-unsafe]`: no address was refused;
+- the whole fetch has 10 seconds, not 5 per step;
+- the line is said once per process and file, as the fetch is made once:
+  a library caller's second document records the outcome with no line;
+- a repository URL `http://gitlab.com/...` is asked over `https`.
+
+A fact to know: a private GitLab project redirects to its sign-in page,
+so it warns; a private GitHub repository answers 404, so it is silent.
+
+The questions as they were put:
+
+- (a) **An HTTP 404.** Was built: no record, the composed sentence.
   The `unavailable` row of [../basis.md](../basis.md) ("Outcome of a
   source") was cited for it, but that row is about a field a source
   lacks, not a source that does not answer; and a private repository
@@ -67,14 +96,14 @@ confirm (marked so in `tests/assemble/test_deps_attribution_text.py`).
   `AUTHORS` at `HEAD`. Options: stay silent; `failed` with a network
   reason; a new reason word for "not found".
 - (b) **A 200 answer that is an HTML page**, or a redirect to a login
-  page: as built, a `read` claim with the page as the attribution text
+  page: was built, a `read` claim with the page as the attribution text
   (`main` kept the page as text too). Example: a host that redirects
   `raw/HEAD/AUTHORS` to `/users/sign_in`. Options: refuse a redirect
   that leaves the file's path; refuse an `html` content type; keep.
-- (c) **A 200 with an empty body**: as built, the composed sentence and
+- (c) **A 200 with an empty body**: was built, the composed sentence and
   no record. Options: keep; `inconclusive` with a reason; a `read`
   claim of an empty text.
-- (d) **A failed fetch says no line on stderr.** The Hub route says
+- (d) **A failed fetch said no line on stderr.** The Hub route says
   `WARNING: ... [download-network-failed]` or `[download-timeout]` for
   the same failure (`main` was silent here too). Those catalogue
   entries list their routes and what Pitloom did on each; this route is

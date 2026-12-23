@@ -98,8 +98,7 @@ in the run record (C7).
 
 **From the ledger** (options on the pages named): the edge of a library
 found by its suffix alone (the claim is ruled, R-a: no `dependency`
-claim by suffix alone; the page still records the SBOM's `dependsOn`
-edge as "OPEN, a suffix-only library's edge"); the five OPEN points of #721 (as the ledger
+claim by suffix alone; the SBOM's edge ruled 2026-12-23: `contains`); the five OPEN points of #721 (as the ledger
 counts them); the technique `dependency-tree`, not registered, "owner to confirm" (all in
 [output-change-rulings.md](../../design/provenance-taxonomy/wiring-step-5/output-change-rulings.md)).
 

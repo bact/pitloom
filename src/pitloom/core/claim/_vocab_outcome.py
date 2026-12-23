@@ -74,7 +74,8 @@ REASON_TOOL_INCOMPATIBLE: Final = "tool-incompatible"
 #: made; the limit in ``Note``), setting ``hub_fetch_limit``.
 REASON_OVER_HUB_TIMEOUT: Final = "over-hub-timeout"
 REASON_OVER_HUB_FETCH_LIMIT: Final = "over-hub-fetch-limit"
-#: A download redirected to a host that is not allowed (ruled 2026-12-09).
+#: A download redirected to a host that is not allowed (ruled 2026-12-09),
+#: or away from the file asked for (an authors file's; ruled 2026-12-23).
 REASON_ADDRESS_REFUSED: Final = "address-refused"
 #: A fixed limit of a model reader on one field or part; the model is kept.
 REASON_OVER_READER_FIELD_LIMIT: Final = "over-reader-field-limit"

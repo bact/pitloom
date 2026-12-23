@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -45,17 +45,24 @@ Recorded in full, with the measurement each rests on, in
   fetched text its own read claim, a failed fetch a source outcome; built
   in a follow-up PR, today's form kept here.
 
-Still OPEN (options, and picks but for 8, in
-[output-change-rulings.md](output-change-rulings.md)):
+Closed 2026-12-23 but for 7 (owner: 6 and 8 ruled; for the others "take
+the page's pick where it has one"); options and picks in
+[output-change-rulings.md](output-change-rulings.md):
 
 1. ~~the facets of `library-file-suffix`~~ (RULED: second form above);
-2. an exact pin located at the list key with no item index;
-3. a pin from a list of several files gets no version claim;
-4. a lock with no usable entry stays `partial`;
-5. two lock entries of one PEP 503 name give one outcome;
-6. a pin whose marker is false still beats the lock (as on `main`);
-7. a word for R3, Pitloom's own finding of the root's edges (step 9);
-8. the SBOM holds `dependsOn` for a library found by its suffix alone,
+2. an exact pin located at the list key with no item index: as built;
+3. a pin from a list of several files gets no version claim: the reader
+   is to carry each string's file (left to the hash entries' change);
+4. a lock with no usable entry stays `partial`: as built;
+5. two lock entries of one PEP 503 name give one outcome: as built;
+6. ~~a pin whose marker is false still beats the lock~~ RULED: it leaves
+   the cascade, the lock's version is used
+   ([versions.md](versions.md#a-pin-whose-marker-is-false-here));
+7. **OPEN**: a word for R3, Pitloom's own finding of the root's edges
+   (step 9);
+8. RULED B: a library known by its suffix alone is `contains`; one in a
+   vendoring folder keeps `dependsOn`. As the question was put: the SBOM
+   holds `dependsOn` for a library found by its suffix alone,
    with no entry. Options: (A) keep the edge, no entry (as built); (B)
    write `contains` instead of `dependsOn` for a suffix-only library (an
    own extension is content); (C) keep `dependsOn` and give it a
@@ -69,4 +76,4 @@ Still OPEN (options, and picks but for 8, in
    none for the edge.
    The old `package` note was the edge's only explanation; the ruling R-a
    gives no `dependency` claim there because the file may be the
-   project's own. No pick: the owner's.
+   project's own.

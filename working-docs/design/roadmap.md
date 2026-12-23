@@ -66,9 +66,10 @@ review before each release tag. See
   area by area in steps 2 to 9, no release from `main` in between). On
   `main` (a90a028e, 2026-12-21): steps 2 and 4 done; step 3 done (#717
   claim form, #726 type only when observed, #728 limits and failures);
-  step 5's output change in part (#721; #739 drops the attribution note
-  of a text not fetched; tree, hash entries and the run-record default
-  for packages left); step 6's output change (#715) and sweep (#724), 6.3
+  step 5's output change (#721, the tree included; #739 drops the
+  attribution note of a text not fetched; the rulings of 2026-12-23 on a
+  library's edge, a pin's marker and the authors fetch built), the hash
+  entries and the run-record default for packages left; step 6's output change (#715) and sweep (#724), 6.3
   (a Git address's commit and ref) left; step 7 writers typed, same
   output (#709, #719), output change 7.2, 7.3 left; step 8 typed records
   8.1a (#725) and 8.1b (#731), Q15 for the project's version (#732), the
@@ -337,11 +338,6 @@ Seen in Pitloom's own published wheel SBOM. The first two are priority.
 - [ ] **Marker-conditional dependencies**: `tomli` (`python_version <
   "3.11"`) and `auditwheel` (Linux only) are recorded as plain `dependsOn`
   runtime dependencies; the environment marker is lost.
-- [ ] **A pin whose marker is false still conflicts with the lock**
-  (`six==1.15.0; python_version < '3'` against a lock's `1.16.0`: a
-  `dependency-pin-conflict` line and a `conflict/1`; read on `main`
-  6e81ce3d, older than #731). See
-  [questions-17-to-18.md](provenance-taxonomy/wiring-step-8/questions-17-to-18.md).
 - [ ] **Uninstalled optional dependencies** (version `unknown`, yet licence
   and authors of the latest PyPI release): absorbed by wiring step 5, PR
   5.2, not built; no version, each claim names its release. See

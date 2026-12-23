@@ -9,8 +9,10 @@ source (``requirement-unusable``), an extra gate needing several extras
 together (``extra-gate-ambiguous``) or one Pitloom cannot isolate
 (``extra-gate-unusable``), a direct reference not looked up on PyPI
 (``dependency-name-ambiguous``), a lock pin that disagrees with the
-declaration (``dependency-pin-conflict``) and a pin to the placeholder
-``UNKNOWN`` read as no pin (``dependency-pin-conflict/placeholder``).
+declaration (``dependency-pin-conflict``), a pin to the placeholder
+``UNKNOWN`` read as no pin (``dependency-pin-conflict/placeholder``) and an
+exact pin whose environment marker is false here
+(``dependency-pin-conflict/marker``).
 
 A skipped dependency is said by its cause (:data:`CAUSE_LINES`); the cause
 picks the code and the line. A direct reference's URL is never printed:
@@ -266,7 +268,9 @@ DEPENDENCY_PIN_CONFLICT: Final = Message(
     "lock pins a version other than an exact declared pin (==), or one the "
     "declared constraint does not allow. A pin to the placeholder UNKNOWN "
     "(===UNKNOWN) is no version and gives way to the lock; the third line "
-    "names the clauses left. A lock file not regenerated after "
+    "names the clauses left. An exact pin whose environment marker is false "
+    "where Pitloom runs also gives way to the lock "
+    "(dependency-pin-conflict/marker). A lock file not regenerated after "
     "the declaration changed is the usual cause.",
     did="Recorded the version the line keeps: an exact declared pin over the "
     "lock, else the locked version. The SBOM is written.",
@@ -343,6 +347,36 @@ DEPENDENCY_PIN_PLACEHOLDER: Final = Message(
     since="0.26.0",
 )
 
+#: The lock's version stands over an exact pin whose marker is false here.
+PIN_NOT_HERE_LINE: Final = Line(
+    level="INFO",
+    template="PACKAGE=%(package)s: the environment marker of its declared exact "
+    "pin is false here; kept the locked %(kept)s, dropped the declared "
+    "%(dropped)s",
+)
+
+DEPENDENCY_PIN_NOT_HERE: Final = Message(
+    code="dependency-pin-conflict/marker",
+    condition="conflict",
+    lines=(PIN_NOT_HERE_LINE,),
+    summary="A dependency is pinned to an exact version for another "
+    'environment (six==1.10; python_version < "3"): its marker is false in '
+    "the Python interpreter Pitloom runs in, and the project's lock file "
+    "pins another version. The pin does not apply here, so it does not "
+    "conflict with the lock.",
+    did="Recorded the locked version. No conflict is recorded. A pin whose "
+    "marker cannot be decided (it names an extra, or orders a text such as "
+    "platform_release), and one of a package the lock does not pin, stands "
+    "as declared, with no line. Said once per package. The SBOM is written.",
+    effect="none",
+    actor="none",
+    advice="Nothing to do: the SBOM records the version locked for this "
+    "environment. Run on another Python version or platform, Pitloom can "
+    "record the declared pin instead.",
+    subject_key="PACKAGE",
+    since="0.26.0",
+)
+
 #: The causes a skipped dependency or extra entry is said by: cause ->
 #: (the line for a dependency, the line for an extra's entry), ``None``
 #: where the cause does not apply. A line naming ``failure`` takes the
@@ -364,6 +398,7 @@ ENTRIES: Final = (
     REQUIREMENT_INVALID,
     DEPENDENCY_PIN_CONFLICT,
     DEPENDENCY_PIN_PLACEHOLDER,
+    DEPENDENCY_PIN_NOT_HERE,
     REQUIREMENT_UNUSABLE,
     EXTRA_GATE_AMBIGUOUS,
     EXTRA_GATE_UNUSABLE,

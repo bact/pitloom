@@ -162,6 +162,10 @@ and this project adheres to
   not text is left out, no longer written as text ([#809])
 - The `[reader-unsafe/remote]` line says "listed without their own metadata"
   ([#809])
+- A bundled library told by its suffix alone (`pkg/libbar.so`) is `contains`,
+  not `dependsOn`; one in a vendoring directory stays `dependsOn` ([#000])
+- An exact pin whose environment marker is false here gives way to the lock's
+  version, with an `INFO:` `[dependency-pin-conflict/marker]` ([#000])
 
 ### Fixed
 
@@ -216,7 +220,10 @@ and this project adheres to
 - Merging no longer drops a second custom `extension` of an element ([#806])
 - Ctrl-C and the time limit also stop a Git that has closed its output; Ctrl-C
   no longer ends, at times, in a `read of closed file` trace ([#810])
+- A dependency's authors file: an HTML page or a redirect away from the file
+  (a sign-in page) is refused; a failed fetch says a coded `WARNING:` ([#000])
 
+[#000]: https://github.com/bact/pitloom/pull/000
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
 [#702]: https://github.com/bact/pitloom/pull/702

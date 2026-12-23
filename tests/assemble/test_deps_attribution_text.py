@@ -10,23 +10,23 @@ file; a sentence Pitloom composes (offline, not fetched, or after a failed
 fetch) has no entry, and a failed fetch is a ``failed`` source outcome.
 Nothing says "Fetched" unless the text was.
 
-No network: ``urllib.request.urlopen`` is replaced in every test.
+No network: the HTTP client's opener is replaced in every test
+(tests/_fake_opener.py).
 
 See also: test_deps_originator_claims.py (the ``author`` entry),
-test_deps_enrichment_prefetch.py (the locator of each host).
+test_deps_enrichment_prefetch.py (the locator of each host),
+tests/extract/remote/test_authors_file.py (the fetch: its redirects, an HTML
+page, its ``WARNING:`` lines).
 """
 
 from __future__ import annotations
 
-import io
+import http.client
 import json
 import logging
-import urllib.request
 from collections.abc import Callable, Iterator
-from email.message import Message
 from typing import Any
-from unittest.mock import MagicMock, patch
-from urllib.error import HTTPError, URLError
+from urllib.error import URLError
 
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -46,10 +46,12 @@ from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid, generate_spdx_id
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter
+from tests._fake_opener import Answer, answer, fake_opener, http_error
 
 from .conftest import _make_ci
 
 _REPO = "https://github.com/o/r"
+_RAW = "https://raw.githubusercontent.com/o/r/HEAD/AUTHORS"
 _GROUP = "Ada Lovelace et al."
 _COMPOSED = (
     "Attribution: This package includes contributions from additional "
@@ -66,25 +68,16 @@ def _fresh_cache() -> Iterator[None]:
     resolve_remote_authors_file.cache_clear()
 
 
-def _response(body: bytes, left: object = None) -> MagicMock:
-    """An answer of *body*; *left*: what ``http.client`` still expects after
-    the read (``length``), ``None`` for no declared length."""
-    response = MagicMock()
-    response.__enter__.return_value.read.side_effect = lambda size=-1: body[:size]
-    response.__enter__.return_value.length = left
-    return response
-
-
 # One argument per part of the run.
 def _run(
-    urlopen: Any,
+    handler: Answer,
     *,
     repo_url: str = _REPO,
     offline: bool = False,
     detector: str = "auto",
-) -> tuple[spdx3.software_Package, dict[str, Any], str, MagicMock]:
+) -> tuple[spdx3.software_Package, dict[str, Any], str, list[str]]:
     """Apply the contributor group to a package; return the package, the
-    statement of its provenance Annotation, its comment and the spy."""
+    statement of its provenance Annotation, its comment and the URLs asked."""
     doc_uuid = compute_doc_uuid("attrtest", "1.0", [])
     _clear_doc_counters(doc_uuid)
     ci = _make_ci()
@@ -95,8 +88,8 @@ def _run(
     )
     exporter = Spdx3JsonExporter()
     exporter.add_package(package)
-    spy = MagicMock(spec=urllib.request.urlopen, side_effect=urlopen)
-    with patch.object(urllib.request, "urlopen", spy):
+    with pytest.MonkeyPatch.context() as patched:
+        opener = fake_opener(patched, handler)
         assert deps_originator._apply_originator(  # pylint: disable=protected-access
             [(_GROUP, None)], package, ci, "attrtest", doc_uuid, exporter,
             repo_url=repo_url,
@@ -112,10 +105,15 @@ def _run(
         for o in exporter.object_set.objects
         if isinstance(o, spdx3.Annotation) and o.subject == package.spdxId
     ]
-    return package, json.loads(str(annotation.statement)), str(package.comment), spy
+    return (
+        package,
+        json.loads(str(annotation.statement)),
+        str(package.comment),
+        opener.urls,
+    )
 
 
-def _no_fetch(*_args: Any, **_kwargs: Any) -> None:
+def _no_fetch(_url: str) -> http.client.HTTPResponse:
     raise AssertionError("fetched")
 
 
@@ -135,10 +133,10 @@ def test_composed_text_has_no_entry(
 ) -> None:
     """Nothing fetched: the sentence is Pitloom's, with no entry, no
     outcome and no "Fetched" anywhere."""
-    package, statement, comment, spy = _run(
+    package, statement, comment, asked = _run(
         _no_fetch, repo_url=repo_url, offline=offline, detector=detector
     )
-    spy.assert_not_called()
+    assert not asked
     assert package.software_attributionText == [_COMPOSED.replace(_REPO, repo_url)]
     assert set(statement["field"]) == {"author"}
     assert "legacy" not in statement
@@ -155,8 +153,8 @@ def test_fetched_text_is_a_read_claim(size: int, cut: bool) -> None:
     """The fetched file's text, with a ``read`` claim of it: every facet,
     ``Change: cut`` only past the cap."""
     body = (b"Jane Doe\n" * (size // 9 + 1))[:size]
-    package, statement, comment, spy = _run(lambda *_a, **_k: _response(body))
-    spy.assert_called_once()
+    package, statement, comment, asked = _run(lambda _url: answer(body))
+    assert asked == [_RAW]
     assert package.software_attributionText == [body[:AUTHORS_FILE_CAP].decode()]
     expected = cm.Claim(
         field="attribution_text",
@@ -184,19 +182,15 @@ def test_fetched_text_is_a_read_claim(size: int, cut: bool) -> None:
     assert "Fetched" not in json.dumps(statement) + comment
 
 
-def _http(code: int) -> Callable[[], Exception]:
-    return lambda: HTTPError(_REPO, code, "status", Message(), io.BytesIO(b""))
-
-
 @pytest.mark.parametrize(
     ("error", "reason"),
     [
         (lambda: URLError("down"), cm.REASON_DOWNLOAD_NETWORK_FAILED),
         (lambda: URLError(TimeoutError("slow")), cm.REASON_DOWNLOAD_TIMEOUT),
         (lambda: TimeoutError("slow"), cm.REASON_DOWNLOAD_TIMEOUT),
-        (_http(401), cm.REASON_ACCESS_DENIED),
-        (_http(403), cm.REASON_ACCESS_DENIED),
-        (_http(500), cm.REASON_DOWNLOAD_NETWORK_FAILED),
+        (lambda: http_error(401), cm.REASON_ACCESS_DENIED),
+        (lambda: http_error(403), cm.REASON_ACCESS_DENIED),
+        (lambda: http_error(500), cm.REASON_DOWNLOAD_NETWORK_FAILED),
     ],
     ids=["network", "url-timeout", "timeout", "http-401", "http-403", "http-500"],
 )
@@ -207,11 +201,11 @@ def test_failed_fetch_is_an_outcome(
     outcome of the file with its reason."""
     raised = error()
 
-    def fail(*_args: Any, **_kwargs: Any) -> None:
+    def fail(_url: str) -> http.client.HTTPResponse:
         raise raised
 
-    package, statement, comment, spy = _run(fail)
-    spy.assert_called_once()
+    package, statement, comment, asked = _run(fail)
+    assert asked == [_RAW]
     assert package.software_attributionText == [_COMPOSED]
     assert set(statement["field"]) == {"author"}
     outcome = cm.SourceOutcome(source=_SOURCE, outcome=cm.OUTCOME_FAILED, reason=reason)
@@ -225,17 +219,21 @@ def test_failed_fetch_is_an_outcome(
     assert "Fetched" not in json.dumps(statement) + comment
 
 
-def test_http_404_writes_no_record_as_built() -> None:
+def _not_found(_url: str) -> http.client.HTTPResponse:
+    raise http_error(404)
+
+
+@pytest.mark.parametrize(
+    "outcome",
+    [_not_found, lambda _url: answer(b"")],
+    ids=["http-404", "empty-body"],
+)
+def test_no_text_writes_no_record(outcome: Answer) -> None:
     """HTTP 404 (no such file, or one a private repository does not
-    show): the composed sentence, no entry and no outcome. As built, owner
-    to confirm (step 5 page, question (a))."""
-    raised = _http(404)()
-
-    def fail(*_args: Any, **_kwargs: Any) -> None:
-        raise raised
-
-    package, statement, comment, spy = _run(fail)
-    spy.assert_called_once()
+    show) and an empty file: the composed sentence, no entry and no
+    outcome."""
+    package, statement, comment, asked = _run(outcome)
+    assert asked == [_RAW]
     assert package.software_attributionText == [_COMPOSED]
     assert set(statement) == {"field", "kind", "schema"}
     assert set(statement["field"]) == {"author"}
@@ -252,7 +250,7 @@ def test_cut_drops_a_split_character(char: str, before: int) -> None:
     U+FFFD; the text up to it is kept."""
     body = b"a" * (AUTHORS_FILE_CAP - before) + char.encode() + b"tail"
     assert len(char.encode()) > before  # the character straddles the cap
-    package, statement, _comment, _spy = _run(lambda *_a, **_k: _response(body))
+    package, statement, _comment, _asked = _run(lambda _url: answer(body))
     assert package.software_attributionText == ["a" * (AUTHORS_FILE_CAP - before)]
     assert statement["field"]["attribution_text"]["change"] == ["cut"]
 
@@ -260,9 +258,7 @@ def test_cut_drops_a_split_character(char: str, before: int) -> None:
 def test_bytes_not_utf8_are_replaced() -> None:
     """A byte that is not UTF-8 inside a text read whole is U+FFFD, as
     any other text read with replacement."""
-    package, _statement, _comment, _spy = _run(
-        lambda *_a, **_k: _response(b"ab\xffcd\xc3")
-    )
+    package, _statement, _comment, _asked = _run(lambda _url: answer(b"ab\xffcd\xc3"))
     assert package.software_attributionText == ["ab\ufffdcd\ufffd"]
 
 
@@ -270,7 +266,7 @@ def test_sentence_escapes_controls_in_the_url() -> None:
     """A line break, an ESC and a bidi mark in the repository URL are
     written escaped in the composed sentence."""
     url = _REPO + "/a\nb\x1bc\u202ed"
-    package, _statement, _comment, _spy = _run(_no_fetch, repo_url=url, offline=True)
+    package, _statement, _comment, _asked = _run(_no_fetch, repo_url=url, offline=True)
     (sentence,) = package.software_attributionText
     assert not {"\n", "\x1b", "\u202e"} & set(sentence)
     assert f"{_REPO}/a\\u000ab\\u001bc\\u202ed." in sentence
@@ -303,7 +299,7 @@ def test_cut_keeps_replacement_of_bad_bytes_elsewhere() -> None:
     """A cut text with a byte that is not UTF-8 inside it: that byte is
     U+FFFD, and only the character the cut split is dropped."""
     body = b"ab\xffc" + b"a" * (AUTHORS_FILE_CAP - 5) + "\u00e9".encode()
-    package, _statement, _comment, _spy = _run(lambda *_a, **_k: _response(body))
+    package, _statement, _comment, _asked = _run(lambda _url: answer(body))
     assert package.software_attributionText == [
         "ab\ufffdc" + "a" * (AUTHORS_FILE_CAP - 5)
     ]
@@ -313,30 +309,22 @@ def test_sentence_escapes_tab_and_lone_surrogate() -> None:
     """A TAB and a lone surrogate in the repository URL are written as
     ``\\uXXXX`` in the composed sentence."""
     url = _REPO + "/a\tb\udcffc"
-    package, _statement, _comment, _spy = _run(_no_fetch, repo_url=url, offline=True)
+    package, _statement, _comment, _asked = _run(_no_fetch, repo_url=url, offline=True)
     (sentence,) = package.software_attributionText
     assert "\t" not in sentence
     sentence.encode("utf-8")  # no lone surrogate left
     assert f"{_REPO}/a\\u0009b\\udcffc." in sentence
 
 
-def test_html_page_is_read_as_built() -> None:
-    """A 200 answer that is an HTML page (a login page a redirect led to)
-    is a ``read`` claim with the page as the text. As built, owner to
-    confirm (step 5 page, question (b))."""
+def test_html_page_is_never_the_text() -> None:
+    """A 200 answer that is an HTML page: the composed sentence, no entry,
+    and a ``failed`` outcome."""
     body = b"<!DOCTYPE html><html><body>Sign in</body></html>"
-    package, statement, _comment, _spy = _run(lambda *_a, **_k: _response(body))
-    assert package.software_attributionText == [body.decode()]
-    assert statement["field"]["attribution_text"]["source"] == "AUTHORS"
-
-
-def test_empty_body_writes_no_record_as_built() -> None:
-    """A 200 with an empty body: the composed sentence, no entry, no
-    outcome. As built, owner to confirm (step 5 page, question (c))."""
-    package, statement, _comment, _spy = _run(lambda *_a, **_k: _response(b""))
+    package, statement, _comment, _asked = _run(lambda _url: answer(body))
     assert package.software_attributionText == [_COMPOSED]
-    assert set(statement) == {"field", "kind", "schema"}
     assert set(statement["field"]) == {"author"}
+    (outcome,) = statement["source_outcome"]
+    assert outcome.endswith("Outcome: failed | Reason: download-network-failed")
 
 
 @pytest.mark.parametrize("size", [AUTHORS_FILE_CAP, AUTHORS_FILE_CAP + 1])

@@ -213,6 +213,7 @@ licence is a conflict. A stated SPDX id is never compared with the files.
 | stated licence, detected licence | both: `hasDeclaredLicense` and `hasConcludedLicense` | a conflict annotation |
 | dependency's free-text licence, different licence in its files | both, each `hasDeclaredLicense` | a conflict annotation |
 | exact pin, lock | the declared pin | a conflict annotation and one `WARNING:` (`dependency-pin-conflict`) |
+| exact pin whose marker is false here, lock | the locked version | one `INFO:` (`dependency-pin-conflict/marker`) |
 | range, lock | the locked version | the same |
 | dataset references | the first | one `WARNING:` (`dataset-conflict`) |
 | lock file entries | neither: the package is left out of the transitive list | one `WARNING:` (`lock-entry-conflict`) |

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -99,14 +99,21 @@ The three questions the table raised, RULED (owner, 2026-12-09):
    [dependencies.md](dependencies.md#the-attribution-text-follow-up);
    `template-composition` stays registered.
 
-**OPEN, a suffix-only library's edge** (review of round 4): the SBOM
-holds `dependsOn` from the main package to a library found by its suffix
+**RULED (owner, 2026-12-23), a suffix-only library's edge**: "A library
+file known by its suffix alone (outside a vendoring folder): the project
+`contains` it, no longer `dependsOn`. A library in a vendoring folder
+keeps `dependsOn`." Option B below. Built: a plain `Relationship`
+`contains`, no scope (`deps_phantom.py`, `_library_edge`), on every route
+that reads a distribution's files. A merge with a fragment an older
+version wrote keeps both edges: the two types are two relationships.
+
+As the question was put (review of round 4): the SBOM held `dependsOn` from the main package to a library found by its suffix
 alone, with no entry: the old `package` note was the edge's only
 explanation, and R-a gives no `dependency` claim there (the file may be
 the project's own). Options: (A) keep the edge, no entry (as built); (B)
 write `contains` instead of `dependsOn` for a suffix-only library (an own
 extension is content); (C) keep `dependsOn` and give it a `dependency`
-claim with `library-file-suffix`. No pick: the owner's. Example and the
+claim with `library-file-suffix`. Example and the
 list of open questions: [questions-output-change.md](questions-output-change.md).
 
 **A package name of `loom env`** (review item): the name written is the
@@ -177,11 +184,11 @@ URL was written); a lock entry with such a source was never written.
 | Point | Finding | Done |
 | --- | --- | --- |
 | `explicit-pin` on the wrong claim | the rule came from the merged conflict of every string of a package | fixed: the rule is the standing string's (`DependencyGroup.standing`); tests for "only the range conflicts" and "only the pin conflicts" |
-| a pin's location | `project.dependencies`, no index of the item | kept: step 4 locates `project.authors` items by the list key with no index; the merged list (base and extras) has no item index to give. **OPEN**: an index form for a list item, pick `project.dependencies` as built |
-| a pin from a list of several files | no `version` entry, though the conflict record is written | kept: which file holds the string is not recorded per string (the claims name files, not strings). **OPEN**: carry each string's file from the reader; pick that |
+| a pin's location | `project.dependencies`, no index of the item | kept: step 4 locates `project.authors` items by the list key with no index; the merged list (base and extras) has no item index to give. the pick taken (owner, 2026-12-23: "take the page's pick"): `project.dependencies`, no index |
+| a pin from a list of several files | no `version` entry, though the conflict record is written | kept: which file holds the string is not recorded per string (the claims name files, not strings). the pick taken (2026-12-23): carry each string's file from the reader; to build with the hash entries |
 | a lock-only package's edge copies `Note: supersedes` | right: example (h) of [pull-requests.md](pull-requests.md) draws the note on that edge (Q1, ruled A) | kept |
-| a lock with no usable entry | writes `locked_dependency` and `partial` per entry | kept; **OPEN**: `partial` / `failed` / `inconclusive`; Q7 says `partial` means "the source gave claims and not all of it was used": the list claim (empty) is still given. Pick `partial` |
-| `Foo.Bar` (VCS) and `foo-bar` (directory) | one outcome, by PEP 503 name | kept; Q7 says "the package in `Note`" and does not speak of two entries of one normalised name. **OPEN**; pick one per package |
-| a pin whose environment marker is false | still beats the lock, as on `main` (not new here) | kept; **OPEN**: drop such a pin from the cascade; pick that |
+| a lock with no usable entry | writes `locked_dependency` and `partial` per entry | kept; `partial` / `failed` / `inconclusive`; Q7 says `partial` means "the source gave claims and not all of it was used": the list claim (empty) is still given. The pick taken (2026-12-23): `partial` |
+| `Foo.Bar` (VCS) and `foo-bar` (directory) | one outcome, by PEP 503 name | kept; Q7 says "the package in `Note`" and does not speak of two entries of one normalised name. the pick taken (2026-12-23): one per package |
+| a pin whose environment marker is false | still beats the lock, as on `main` (not new here) | **RULED** (owner, 2026-12-23): "A pin whose environment marker is false here leaves the version cascade: the lock's version (the next source) is used." Built: [versions.md](versions.md#a-pin-whose-marker-is-false-here) |
 | what the sweep proves | see [../../../implementation/dependencies-sweep.md](../../../implementation/dependencies-sweep.md) | written there; the facets of each new version claim are held by literal tests (`tests/assemble/test_deps_claim_form.py`, `tests/assemble/test_dep_claims.py`) |
 | the version `unknown` | removing it (step 4 Q4, 2026-12-08) changes `software_packageVersion` itself: absent where no source gave one, bundled libraries included | said in the CHANGELOG bullet and the user page |

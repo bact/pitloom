@@ -77,8 +77,9 @@ def build_dependency_version_conflict(
     range it does not meet; both ``explicit-pin``. A placeholder pin
     (``===UNKNOWN``) is no candidate: every placeholder clause is dropped,
     wherever it stands, and the rest is compared (``_declared_pin``; ruled
-    2026-12-22). *dep_source* and
-    *locked_source* are the two sides' provenance entries.
+    2026-12-22). Nor is an exact pin whose environment marker is false here
+    (ruled 2026-12-23). *dep_source* and *locked_source* are the two sides'
+    provenance entries.
 
     Re-derives the disagreement apart from ``_resolve_version``'s own
     choice (it parses *dep* again) rather than widening that function's
@@ -87,7 +88,8 @@ def build_dependency_version_conflict(
     ``None`` (never an empty conflict) also when the declared constraint
     could not be parsed: an inability to verify is not a conflict.
     """
-    req, pinned, _ = _declared_pin(dep, locked_version)
+    declared_pin = _declared_pin(dep, locked_version)
+    req, pinned = declared_pin.req, declared_pin.pinned
     lock = ConflictSide(locked_version, locked_source)
     if pinned is not None:
         if not is_exact_pin_conflict(req, pinned, locked_version):
