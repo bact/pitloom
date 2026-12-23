@@ -27,6 +27,7 @@ from typing import Final
 
 from packaging.utils import canonicalize_name
 
+from pitloom.assemble.spdx3._dep_declared_pin import _declared_pin
 from pitloom.assemble.spdx3._deps_pin_checks import (
     is_exact_pin_conflict,
     is_real_version,
@@ -35,7 +36,6 @@ from pitloom.assemble.spdx3._deps_pin_checks import (
 from pitloom.assemble.spdx3.deps_installed import (
     _DEFAULT_LOCKED_PROVENANCE,
     VersionFrom,
-    _declared_pin,
     _parse_dep_name,
     _resolve_version,
 )

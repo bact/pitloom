@@ -24,17 +24,12 @@ from typing import Any
 import pytest
 from packaging.markers import default_environment
 
+from pitloom.assemble.spdx3._dep_declared_pin import DeclaredPin, _declared_pin
 from pitloom.assemble.spdx3._dep_groups import group_dependencies
 from pitloom.assemble.spdx3._dep_version_conflict import (
     build_dependency_version_conflict,
 )
-from pitloom.assemble.spdx3.deps_installed import (
-    VERSION_FROM_LOCK,
-    VERSION_FROM_PIN,
-    DeclaredPin,
-    _declared_pin,
-    _resolve_version,
-)
+from pitloom.assemble.spdx3.deps_installed import VERSION_FROM_LOCK, VERSION_FROM_PIN
 from pitloom.assemble.spdx3.document import build
 from pitloom.core import marker_here
 from pitloom.core.creation import CreationMetadata
@@ -48,7 +43,9 @@ _WARNING = "dependency-pin-conflict"
 
 
 def _codes(caplog: pytest.LogCaptureFixture) -> list[str]:
-    return [getattr(r, "pitloom_code", "") for r in caplog.records]
+    """The codes of the lines about a pin, in order."""
+    codes = [str(getattr(r, "pitloom_code", "")) for r in caplog.records]
+    return [code for code in codes if code.startswith(_WARNING)]
 
 
 @pytest.mark.parametrize(
@@ -69,14 +66,8 @@ def _codes(caplog: pytest.LogCaptureFixture) -> list[str]:
             ("1.16", VERSION_FROM_LOCK),
             [_INFO],
         ),
-        # The clauses left are compared, as a range alone is.
-        (
-            f"six==1.10,<2; {_NOT_HERE}",
-            "2.1",
-            ("2.1", VERSION_FROM_LOCK),
-            [_WARNING, _INFO],
-        ),
-        (f"six==1.10,<2; {_NOT_HERE}", "1.16", ("1.16", VERSION_FROM_LOCK), [_INFO]),
+        # The requirement leaves whole; a range alone is compared.
+        (f"six==1.10,<2; {_NOT_HERE}", "2.1", ("2.1", VERSION_FROM_LOCK), [_INFO]),
         (f"six<2; {_NOT_HERE}", "2.1", ("2.1", VERSION_FROM_LOCK), [_WARNING]),
         # A placeholder pin gives way whatever its marker.
         (
@@ -109,19 +100,17 @@ def test_the_version_that_stands(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     with caplog.at_level(logging.INFO, logger="pitloom"):
-        assert _resolve_version("six", dep, locked_version=locked) == found
+        locks = None if locked is None else {"six": locked}
+        (one,) = group_dependencies([dep], "demo", locked_versions=locks).resolved
+    assert (one.version, one.version_from) == found
     assert _codes(caplog) == codes
 
 
-def test_the_lines(caplog: pytest.LogCaptureFixture) -> None:
-    """The range's line names the clauses left, never the pin that left."""
+def test_the_line(caplog: pytest.LogCaptureFixture) -> None:
     dep = f"six==1.10,<2; {_NOT_HERE}"
     with caplog.at_level(logging.INFO, logger="pitloom"):
-        _resolve_version("six", dep, locked_version="2.1")
-        _resolve_version("six", dep, locked_version="2.1", warn=False)
+        group_dependencies([dep], "demo", locked_versions={"six": "2.1"})
     assert [r.getMessage() for r in caplog.records] == [
-        "PACKAGE=six: locked version does not satisfy the declared constraint; "
-        "kept the locked '2.1', dropped the declared '<2'",
         "PACKAGE=six: the environment marker of its declared exact pin is false "
         "here; kept the locked '2.1', dropped the declared '1.10'",
     ]
@@ -129,14 +118,56 @@ def test_the_lines(caplog: pytest.LogCaptureFixture) -> None:
 
 def test_each_line_is_said_once_of_its_own(caplog: pytest.LogCaptureFixture) -> None:
     """A placeholder's line does not silence the marker's, in one memo."""
-    said: set[str] = set()
+    deps = [f"six===UNKNOWN; {_HERE}", f"six==1.10; {_NOT_HERE}"] * 2
     with caplog.at_level(logging.INFO, logger="pitloom"):
-        for dep in (f"six===UNKNOWN; {_HERE}", f"six==1.10; {_NOT_HERE}") * 2:
-            _resolve_version("six", dep, locked_version="1.16", said=said)
+        group_dependencies(deps, "demo", locked_versions={"six": "1.16"})
     assert _codes(caplog) == [f"{_WARNING}/placeholder", _INFO]
 
 
-def test_only_the_exact_clauses_leave_the_requirement() -> None:
+@pytest.mark.parametrize(
+    ("deps", "versions", "codes"),
+    [
+        # The pin that applies here beats the lock, in either order.
+        ([f"six==1.10; {_NOT_HERE}", f"six==1.15; {_HERE}"], ["1.15"], [_WARNING]),
+        ([f"six==1.15; {_HERE}", f"Six==1.10; {_NOT_HERE}"], ["1.15"], [_WARNING]),
+        ([f"six==1.10,<1.12; {_NOT_HERE}", "six==1.15"], ["1.15"], [_WARNING]),
+        # An extra's pin is not certainly the one that applies.
+        (
+            [f"six==1.10; {_NOT_HERE}", 'six==1.15; extra == "x"'],
+            ["1.16", "1.15"],
+            [_WARNING, _INFO],
+        ),
+        # Nor is a requirement that does not parse.
+        (
+            [f"six==1.10; {_NOT_HERE}", "six==1.15; bad @ marker"],
+            ["1.16", "1.15"],
+            [_WARNING, _INFO],
+        ),
+        # A range takes the lock's version: a package of its own.
+        (
+            [f"six==1.10; {_NOT_HERE}", f"six==1.15; {_HERE}", "six>=1"],
+            ["1.15", "1.16"],
+            [_WARNING],
+        ),
+    ],
+)
+def test_a_lock_the_pin_here_stands_over(
+    deps: list[str],
+    versions: list[str],
+    codes: list[str],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The string for another environment joins the pin that applies here:
+    the lock's version, which that pin's line drops, is not listed for it."""
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        found = group_dependencies(deps, "demo", locked_versions={"six": "1.16"})
+    assert [group.version for group in found.groups] == versions
+    assert sorted(_codes(caplog)) == sorted(codes)
+    here = next(g for g in found.groups if g.version == "1.15")
+    assert here.standing is not None and "1.15" in here.standing.dep
+
+
+def test_the_requirement_leaves_whole() -> None:
     declared = _declared_pin(f"six==1.10,==1.*,!=1.5; {_NOT_HERE}", "1.16")
     assert (declared.pinned, declared.excluded, declared.dropped) == (
         None,
@@ -144,7 +175,7 @@ def test_only_the_exact_clauses_leave_the_requirement() -> None:
         None,
     )
     assert declared.req is not None
-    assert {str(spec) for spec in declared.req.specifier} == {"==1.*", "!=1.5"}
+    assert not list(declared.req.specifier)
     # A dropped pin with no requirement left to quote names the string.
     assert DeclaredPin(None, None, "===UNKNOWN").compared("six ???") == "six ???"
 
@@ -154,7 +185,7 @@ def test_only_the_exact_clauses_leave_the_requirement() -> None:
     [
         (f"six==1.10; {_NOT_HERE}", False),
         (f"six==1.10; {_HERE}", True),
-        (f"six==1.10,<1.12; {_NOT_HERE}", True),
+        (f"six==1.10,<1.12; {_NOT_HERE}", False),
     ],
 )
 def test_a_pin_not_here_is_no_conflict_candidate(dep: str, conflicts: bool) -> None:

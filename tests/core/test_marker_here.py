@@ -15,7 +15,7 @@ import pytest
 from packaging.markers import Marker, default_environment
 
 from pitloom.core import marker_here
-from pitloom.core.marker_here import is_false_here
+from pitloom.core.marker_here import is_false_here, is_true_here
 
 _LINUX = {
     "implementation_name": "cpython",
@@ -68,6 +68,7 @@ _DECIDED = {
 def test_a_decided_marker(marker: str, false_here: bool) -> None:
     """Each agrees with ``packaging``'s own answer for the environment."""
     assert is_false_here(Marker(marker)) is false_here
+    assert is_true_here(Marker(marker)) is not false_here
     assert Marker(marker).evaluate(dict(_LINUX)) is not false_here
 
 
@@ -117,6 +118,7 @@ def test_a_release_that_is_a_version_is_not_decided(
 
 def test_no_marker_is_not_false() -> None:
     assert is_false_here(None) is False
+    assert is_true_here(None) is True
 
 
 @pytest.mark.parametrize(
@@ -141,3 +143,13 @@ def test_the_running_interpreter_is_what_is_asked() -> None:
     here = default_environment()["python_version"]
     assert is_false_here(Marker(f'python_version != "{here}"'))
     assert not is_false_here(Marker(f'python_version == "{here}"'))
+
+
+@pytest.mark.usefixtures("linux")
+@pytest.mark.parametrize(
+    "marker", ['extra == "x"', 'python_version != "3.12,"', 'python_version < "3,<4"']
+)
+def test_an_unknown_marker_is_neither(marker: str) -> None:
+    """An extra; a comma, which would make one version several clauses."""
+    assert not is_false_here(Marker(marker))
+    assert not is_true_here(Marker(marker))

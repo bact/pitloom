@@ -83,10 +83,13 @@ each `<name>`, after at most one prefix: the index lists the prefixes and
   interpreter Pitloom runs in, and the project's lock file pins another version.
   The pin does not apply here, so it does not conflict with the lock.
 - **SBOM effect**: none: the SBOM states what the input holds.
-- **Pitloom did**: Recorded the locked version. No conflict is recorded. A pin
-  whose marker cannot be decided (it names an extra, or orders a text such as
-  platform_release), and one of a package the lock does not pin, stands as
-  declared, with no line. Said once per package. The SBOM is written.
+- **Pitloom did**: Recorded the locked version. No conflict is recorded, and any
+  other clause of that requirement (<2 of six==1.10,<2) is not compared with the
+  lock. A pin whose marker cannot be decided (it names an extra, or orders a
+  text such as platform_release), and one of a package the lock does not pin,
+  stands as declared, with no line. Not said when another exact pin of the
+  package applies here and stands over the lock: that pin's version is recorded,
+  and its own line says so. Said once per package. The SBOM is written.
 - **Nothing to do**: Nothing to do: the SBOM records the version locked for this
   environment. Run on another Python version or platform, Pitloom can record the
   declared pin instead.

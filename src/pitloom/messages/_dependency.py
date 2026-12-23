@@ -364,10 +364,14 @@ DEPENDENCY_PIN_NOT_HERE: Final = Message(
     "the Python interpreter Pitloom runs in, and the project's lock file "
     "pins another version. The pin does not apply here, so it does not "
     "conflict with the lock.",
-    did="Recorded the locked version. No conflict is recorded. A pin whose "
+    did="Recorded the locked version. No conflict is recorded, and any "
+    "other clause of that requirement (<2 of six==1.10,<2) is not compared "
+    "with the lock. A pin whose "
     "marker cannot be decided (it names an extra, or orders a text such as "
     "platform_release), and one of a package the lock does not pin, stands "
-    "as declared, with no line. Said once per package. The SBOM is written.",
+    "as declared, with no line. Not said when another exact pin of the package applies "
+    "here and stands over the lock: that pin's version is recorded, and its "
+    "own line says so. Said once per package. The SBOM is written.",
     effect="none",
     actor="none",
     advice="Nothing to do: the SBOM records the version locked for this "

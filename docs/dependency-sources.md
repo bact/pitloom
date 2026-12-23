@@ -234,7 +234,9 @@ two places:
   when its marker is false in the Python interpreter Pitloom runs in
   (`six==1.10; python_version < "3"`), the pin does not apply here, so the
   lock's version is used, with one `INFO:`
-  (`dependency-pin-conflict/marker`) and no conflict; the SBOM of such a
+  (`dependency-pin-conflict/marker`) and no conflict. When
+  another pin of the package does apply here and differs from the lock, that
+  pin stands and the package is listed once, at its version. The SBOM of such a
   project can therefore differ between two Python versions or platforms.
   With no locked version the pin is kept as declared, and so is one whose
   marker cannot be decided (it names an extra). A pin to the placeholder `UNKNOWN`

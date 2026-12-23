@@ -3,13 +3,13 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Whether an environment marker is certainly false here: in the Python
-interpreter Pitloom runs in.
+"""Whether an environment marker is true or false here, when that is
+certain: in the Python interpreter Pitloom runs in.
 
 Certain only: a clause that names an extra or a dependency group, orders
 a text (``platform_release >= "5"``), or compares a version with what is
 no version, or a system's release with a version, is unknown, and an
-unknown clause never makes the marker false.
+unknown clause alone decides nothing.
 The answer depends on the interpreter and the platform, so two machines
 can differ.
 
@@ -31,7 +31,7 @@ from pitloom.core.pep440 import (
     specifier_contains,
 )
 
-__all__ = ["is_false_here"]
+__all__ = ["is_false_here", "is_true_here"]
 
 #: The marker variables compared as PEP 440 versions.
 _VERSION_VARIABLES: Final = frozenset(
@@ -60,8 +60,9 @@ def _operands(
 
 
 def _compared_as_versions(left: str, op: str, right: str) -> bool | None:
-    """``left op right`` as PEP 440 compares them, else ``None``."""
-    if parse_version(left) is None:
+    """``left op right`` as PEP 440 compares them, else ``None``: a comma
+    would make *right* several clauses, which a marker cannot hold."""
+    if parse_version(left) is None or "," in right:
         return None
     try:
         return specifier_contains(parse_specifier_set(f"{op}{right}"), left)
@@ -106,10 +107,22 @@ def _environment() -> dict[str, str]:
     return environment
 
 
+def _answer(marker: Marker | None) -> bool | None:
+    """*marker* in the interpreter Pitloom runs in, ``None`` when unknown;
+    no marker is true."""
+    if marker is None:
+        return True
+    environment = _environment()
+    return evaluate_marker_tree(marker, lambda leaf: _judge(leaf, environment))
+
+
+def is_true_here(marker: Marker | None) -> bool:
+    """Whether *marker* is certainly true in the interpreter Pitloom runs
+    in; ``True`` for no marker, ``False`` for one that cannot be decided."""
+    return _answer(marker) is True
+
+
 def is_false_here(marker: Marker | None) -> bool:
     """Whether *marker* is certainly false in the interpreter Pitloom runs
     in; ``False`` for no marker and for one that cannot be decided."""
-    if marker is None:
-        return False
-    environment = _environment()
-    return evaluate_marker_tree(marker, lambda leaf: _judge(leaf, environment)) is False
+    return _answer(marker) is False
