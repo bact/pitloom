@@ -139,7 +139,9 @@ draws?
   name; the restated edge must find the base by that same id. Not verified:
   the branch is not merged.)
 
-Ruling:
+Ruling: B, the fragment restates `descendantOf` with the comment
+`derivation: <word>` and the merge joins it; the `WARNING:` variant goes
+(owner, 2026-12-23). Not built.
 
 ### R-13 A library caller's base model text
 
@@ -162,7 +164,8 @@ conflict record against the file and the card (q1(d), #766-10)?
   claim and in the record's candidates, and by R-05 two texts that differ
   only there are one base, so no record.)
 
-Ruling:
+Ruling: B, `Asserter: sbom-author`, and a conflict record where it differs from
+the file or the card (owner, 2026-12-23). Not built.
 
 ### R-14 Online Hub rename lookup
 

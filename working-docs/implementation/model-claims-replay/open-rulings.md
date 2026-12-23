@@ -34,7 +34,7 @@ An alternative is marked *Suggested* where the source states none.
 | [Vocabulary and schema](open-rulings/vocabulary-and-schema.md) | 11 | R-71 to R-81 |
 | [Output shape](open-rulings/output-shape.md) | 8 | R-82 to R-89 |
 | Total | 89 | |
-| [Answer sheet](open-rulings/answer-sheet.md): one pass over the open points | 46 open | (a) all ruled; (b) 41 to pick, (c) 5 close calls |
+| [Answer sheet](open-rulings/answer-sheet.md): one pass over the open points | 41 open | (a) all ruled; (b) 36 to pick, (c) 5 close calls |
 
 R-01 to R-07 are ruled (2026-12-21, in the group file), R-71 to R-76 are ruled as
 recommended (2026-12-23), and R-78 is ruled B.
@@ -93,8 +93,8 @@ All seven are ruled (2026-12-21); the table keeps the recommendations as made.
 | R-09 | A card stating no base model; ruled, 2026-12-23 | keep | high |
 | R-10 | Two Hub relation tags for one base; ruled, 2026-12-23 | keep | high |
 | R-11 | Unknown card relation word; ruled, 2026-12-23 | third | medium |
-| R-12 | Fragment amends the relation edge | alternative | high |
-| R-13 | A library caller's base model text | alternative | medium |
+| R-12 | Fragment amends the relation edge; ruled, 2026-12-23 | alternative | high |
+| R-13 | A library caller's base model text; ruled, 2026-12-23 | alternative | medium |
 | R-14 | Online Hub rename lookup | keep | medium |
 | R-15 | Lineage fetch: name and config | keep | medium |
 | R-16 | Lineage fetch: who downloads | keep | high |
@@ -119,7 +119,7 @@ All seven are ruled (2026-12-21); the table keeps the recommendations as made.
 | R-30 | Format as an AiModelFormat value; ruled, 2026-12-23 | keep | high |
 | R-31 | A container seen by a name rule; ruled, 2026-12-23 | keep | high |
 | R-32 | Keras v3 and the HDF5 generation | keep | medium |
-| R-33 | No claim for a caller-stated format | alternative | medium |
+| R-33 | No claim for a caller-stated format; ruled, 2026-12-23 | alternative | medium |
 | R-34 | Core ML bundles unread | keep | medium |
 | R-35 | Type of model for a neural network; ruled, 2026-12-23 | keep | high |
 | R-36 | Member file that could not be hashed | keep | medium |
@@ -128,7 +128,7 @@ All seven are ruled (2026-12-21); the table keeps the recommendations as made.
 
 | Id | Point | Recommendation | Confidence |
 | --- | --- | --- | --- |
-| R-37 | Which tokenizer facts are kept | third | medium |
+| R-37 | Which tokenizer facts are kept; ruled, 2026-12-23 | third | medium |
 | R-38 | A file over a limit is refused; ruled, 2026-12-23 | keep | high |
 | R-39 | Which file a folder describes | keep | medium |
 | R-40 | A model whose own read gave nothing; ruled, 2026-12-23 | third | medium |
@@ -138,7 +138,7 @@ All seven are ruled (2026-12-21); the table keeps the recommendations as made.
 | R-44 | An unexpected exception in a companion read; ruled, 2026-12-23 | keep | high |
 | R-45 | loom enrich reads none of the files; ruled, 2026-12-23 | keep | high |
 | R-46 | Entries share the model's per-field limits | keep | medium |
-| R-47 | A blank hyperparameter string | alternative | medium |
+| R-47 | A blank hyperparameter string; ruled, 2026-12-23 | alternative | medium |
 | R-48 | Wheel and sdist members | keep | medium |
 | R-49 | A link out of a clone | keep | medium |
 | R-50 | A Git LFS pointer in a file's place | keep | medium |

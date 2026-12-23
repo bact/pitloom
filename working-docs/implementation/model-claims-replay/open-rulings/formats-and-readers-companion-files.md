@@ -41,7 +41,8 @@ Keep only the tokenizer's class and vocabulary size?
   (`_TOKENIZER_MAX_LEN_UNLIMITED`, `huggingface_field.py:65`): a placeholder
   in the sense of #795. A local read must share that rule.)
 
-Ruling:
+Ruling: C, the class, the vocabulary size and the stated maximum length, with
+the Hub route's "no limit" rule (owner, 2026-12-23). Not built.
 
 ### R-38 A file over a limit is refused
 
@@ -221,7 +222,7 @@ Is a blank hyperparameter string kept as stated, while a blank name is no name?
   AGENTS.md is about `[]` and `{}`; for a text the owner's ruling of
   2026-12-21 says empty is absent.)
 
-Ruling:
+Ruling: B, a blank value is absent: no entry, no line (owner, 2026-12-23). Not built.
 
 ### R-48 Wheel and sdist members
 
