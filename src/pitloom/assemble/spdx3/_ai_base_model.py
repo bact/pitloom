@@ -19,7 +19,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Final, NamedTuple, cast
+from typing import NamedTuple, cast
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -36,6 +36,11 @@ from pitloom.assemble.spdx3._ai_base_model_stated import (
     say_spellings,
     say_unmatched_tags,
     stated_of,
+)
+from pitloom.assemble.spdx3._ai_lineage_ids import (
+    LINEAGE_ID_WIDTH,
+    lineage_prefix,
+    stub_prefix,
 )
 from pitloom.assemble.spdx3._ai_originators import originator_agents
 from pitloom.assemble.spdx3._ai_package import (
@@ -72,12 +77,6 @@ from pitloom.messages.model_fields import (
 )
 
 log = logging.getLogger(__name__)
-
-#: The spdxId prefix of a lineage relationship, and the digits of its
-#: number: zero-padded, so a model's relationships, made in stated order,
-#: sort in that order (a few hundred at most: each source's cap is 100).
-LINEAGE_ID: Final = "Relationship-lineage"
-LINEAGE_ID_WIDTH: Final = 3
 
 
 def _finds(
@@ -171,7 +170,16 @@ def find_or_create_base_pkg(
         return found_id, None
     pkg_name = cap_related_name(named.key, "base model name", ai_model)
     base_spdx_id = generate_spdx_id(
-        f"AIPackage-{pkg_name}", doc_name=ctx.doc_name, doc_uuid=ctx.doc_uuid
+        stub_prefix(
+            pkg_name,
+            ctx,
+            named.key,
+            named.url,
+            identity.version,
+            identity.organization,
+        ),
+        doc_name=ctx.doc_name,
+        doc_uuid=ctx.doc_uuid,
     )
     base_pkg = spdx3.ai_AIPackage(
         spdxId=base_spdx_id, name=pkg_name, creationInfo=ctx.creation_info
@@ -456,7 +464,7 @@ def lineage_edges(
             doc_uuid=ctx.doc_uuid,
             creation_info=ctx.creation_info,
             rel_class=rel_class,
-            id_suffix=LINEAGE_ID,
+            id_suffix=lineage_prefix(start, edge.rel_type, edge.scope, end, ctx),
             id_width=LINEAGE_ID_WIDTH,
             **scoped,
         )

@@ -201,6 +201,9 @@ class _LineageContext:
     #: The stubs this document drew named by a statement that names no Hub
     #: model id (a GGUF display name): a later one that does renames it.
     unnamed_stubs: set[str] = field(default_factory=set)
+    #: Whether the document is an enrichment fragment, whose lineage has ids
+    #: made of what it states (:mod:`pitloom.assemble.spdx3._ai_lineage_ids`).
+    fragment: bool = False
 
 
 def _model_where(ai_model: AiModelMetadata) -> tuple[str, str]:
@@ -390,6 +393,13 @@ def _model_purl(ai_model: AiModelMetadata, digest: HexDigests | None) -> str | N
     return None
 
 
+def mint_model_id(ai_model: AiModelMetadata, doc_name: str, doc_uuid: str) -> str:
+    """The next spdxId of a package named as *ai_model* is."""
+    return generate_spdx_id(
+        f"AIPackage-{ai_model.resolve_name()[0]}", doc_name=doc_name, doc_uuid=doc_uuid
+    )
+
+
 def _build_ai_package(
     ai_model: AiModelMetadata,
     creation_info: spdx3.CreationInfo,
@@ -407,10 +417,7 @@ def _build_ai_package(
     provenance comment is written too."""
     pkg_name, _ = ai_model.resolve_name()
     ai_pkg = spdx3.ai_AIPackage(
-        spdxId=entity_spdx_id
-        or generate_spdx_id(
-            f"AIPackage-{pkg_name}", doc_name=doc_name, doc_uuid=doc_uuid
-        ),
+        spdxId=entity_spdx_id or mint_model_id(ai_model, doc_name, doc_uuid),
         name=pkg_name,
         creationInfo=creation_info,
     )

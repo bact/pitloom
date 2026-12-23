@@ -36,9 +36,12 @@ from pitloom.core.base_models import (
     BASE_MODEL_RELATION_TAGS_CAP,
     BASE_MODEL_RELATIONS,
     CARD_BASE_MODELS_CAP,
+    CARD_NO_BASE_DRAWN_NOTE,
+    CARD_STATES_NO_BASE_NOTE,
     base_models_entry,
     distinct_bases,
     hub_relation,
+    leaves_no_tag,
 )
 from pitloom.core.field_conflict import (
     ConflictCandidate,
@@ -59,6 +62,7 @@ __all__ = [
     "relation_claims",
     "tag_relation_conflicts",
     "tag_relations",
+    "unapplied_relation",
 ]
 
 log = logging.getLogger(__name__)
@@ -162,49 +166,64 @@ def card_relations_at(
     return dict.fromkeys(range(len(base_models)), (relation.word,))
 
 
-def card_relation(
-    card_data: Mapping[str, Any], extra_data: Mapping[str, Any]
-) -> CardRelation | None:
-    """The relation the card states of its base models
-    (:func:`~pitloom.core.base_model_card.card_base_model_relation`), when it
-    states some (*extra_data* holds ``hf.base_model``); else ``None``."""
-    if "hf.base_model" not in extra_data:
+def card_relation(card_data: Mapping[str, Any]) -> CardRelation | None:
+    """The relation the card states
+    (:func:`~pitloom.core.base_model_card.card_base_model_relation`) beside a
+    ``base_model``, one that names no model too; ``None`` when it has none:
+    the Hub's relation tags then say what the relation is to."""
+    if card_data.get("base_model") is None:
         return None
     return card_base_model_relation(card_data.get("base_model_relation"))
 
 
+def unapplied_relation(
+    hf_data: Mapping[str, Any], base_models: list[str] | None
+) -> str | None:
+    """The relation the card states when it names no base model
+    (*base_models*): recorded, stated of none, as a local card's is."""
+    stated = card_relation(hf_data.get("card_data") or {})
+    return None if base_models or stated is None else stated.word
+
+
 def relation_claims(
-    card_data: Mapping[str, Any],
-    extra_data: Mapping[str, Any],
+    stated: CardRelation | None,
+    base_models: list[str] | None,
     relation_at: int | None,
     tags: tuple[RelationTag, ...],
     repo: HubRepo,
 ) -> list[cm.Claim]:
     """The claims of the relation to the base models the model states: the
-    card's (the originator's, ``declared``) when the card states it of its
-    base models, then, when its word is none the Hub defines, that of the
-    first of the relation *tags* naming each base model, which is drawn
-    beside it (:func:`~pitloom.core.base_models.base_relations`); of a card
-    that states none, the first tag's alone (at *relation_at*). A tag's is
-    another party's, and ``inferred``, as the Hub may have inferred it."""
-    stated = card_relation(card_data, extra_data)
+    card's (*stated*; the originator's, ``declared``), then, when its word
+    leaves a tag's
+    (:func:`~pitloom.core.base_models.leaves_no_tag`), that of the first of
+    the relation *tags* naming each base model, which is drawn beside it
+    (:func:`~pitloom.core.base_models.base_relations`). A card that names no
+    base model (*base_models* ``None``, or ``[]``: it states there is none)
+    has its relation recorded of none, noted so, as a local card's is, and
+    the first tag's beside it when its word leaves one; one that states no
+    relation leaves the first tag's alone (at *relation_at*; ``None``: no
+    tag). A tag's is another party's, and ``inferred``, as the Hub may have
+    inferred it."""
+    first = [] if relation_at is None else [_tag_relation_claim(relation_at)]
     if stated is None:
-        return [_tag_relation_claim(relation_at)]
+        return first
+    note = None
+    if not base_models:
+        states_none = base_models is not None
+        note = CARD_STATES_NO_BASE_NOTE if states_none else CARD_NO_BASE_DRAWN_NOTE
     claim = card_claim(
         BASE_MODEL_RELATION_FIELD, CARD_BASE_MODEL_RELATION_POINTER, repo
     )
-    claims = [dataclasses.replace(claim, change=stated.change)]
-    if stated.word not in BASE_MODEL_RELATIONS:
-        named = {
-            naming[0].at
-            for base in extra_data["hf.base_model"]
-            if (naming := _naming(tags, base))
-        }
-        claims += [_tag_relation_claim(at) for at in sorted(named)]
-    return claims
+    claims = [dataclasses.replace(claim, change=stated.change, note=note)]
+    if leaves_no_tag(stated.word):
+        return claims
+    if not base_models:
+        return claims + first
+    named = {naming[0].at for base in base_models if (naming := _naming(tags, base))}
+    return claims + [_tag_relation_claim(at) for at in sorted(named)]
 
 
-def _tag_relation_claim(at: int | None) -> cm.Claim:
+def _tag_relation_claim(at: int) -> cm.Claim:
     """The claim of the relation the tag at *at* states: another party's,
     ``inferred``."""
     return dataclasses.replace(
@@ -226,7 +245,7 @@ def tag_relation_conflicts(
 ) -> tuple[FieldConflict, ...]:
     """The disagreements of the relation *tags* naming one of the
     *base_models* (each in any spelling) with two relations, when the card
-    states none the Hub defines (*card_states_relation* false): one
+    states none that leaves no tag's (*card_states_relation* false): one
     ``conflict/1`` record per such base model, its tags in tag order, the
     first (whose relation the lineage keeps) first; one ``INFO:`` naming
     the model *where*, how many base models and the first."""

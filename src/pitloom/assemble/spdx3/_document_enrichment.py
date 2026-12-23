@@ -155,6 +155,7 @@ def build_enrichment_fragment(
         doc_name=doc_name,
         doc_uuid=doc_uuid,
         exporter=exporter,
+        fragment=True,
     )
     related = fragment_lineage(
         model,

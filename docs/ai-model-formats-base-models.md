@@ -46,7 +46,8 @@ record, with the same `WARNING:`; a local card's are added to the caller's.
 
 A card's `base_model` (a local card's or a Hub model's) that names no model
 (a mapping, a number, a boolean, a list item that is no text) is said once
-([`card-malformed`](message-codes-text.md#card-malformed)).
+([`card-malformed`](message-codes-text.md#card-malformed)), as is a
+`base_model_relation` that is no text.
 
 ## How the model was derived
 
@@ -76,7 +77,8 @@ Where the relation comes from:
   `, not applied: no base model drawn`. A card stating there is none
   (`base_model: []`) puts its relation on no edge either; its claim's
   `Note` is `the card states no base model`. In each case the dataset
-  role follows the recorded relation.
+  role follows the recorded relation. A Hub card's relation is recorded so
+  too when its `base_model` is `none`, `[]` or a placeholder.
   A word the Hub does not define gives the dataset no role, and a
   placeholder (`unknown`) or `none` states no relation.
 - A GGUF file's `general.source.repo_url` (else `general.source.url`) is
@@ -85,7 +87,7 @@ Where the relation comes from:
   relation.
 - A Hub tag `base_model:<relation>:<id>` gives the relation of the base
   model its id names where the card states none, or beside a card's word
-  the Hub does not define, each with its claim (the first 100 tags
+  the Hub does not define (a card's `converted` too), each with its claim (the first 100 tags
   read). A tag naming no stated base model is said once, `INFO:`
   ([`model-field-conflict/base-relation-tag`](message-codes-model-fields.md#model-field-conflictbase-relation-tag));
   two naming one base model with two relations keep the first tag's, said
@@ -193,8 +195,14 @@ with the relation in its `comment`, to a package of its own for the base
 model. A merge looks for that base model among the ones the base SBOM links
 the same model to, by the rules above (name, link, `version`,
 `organization`), and joins the two: one relationship, with the relation, and
-the base SBOM's package unchanged. With none, or two, that match, the
-fragment's package and relationship stay (two: one `INFO:`,
-[`relationship-conflict`](message-codes-fragment-merges.md#relationship-conflict)).
+one package. What the fragment's package says beyond which model it is
+is merged as of any element two sources state, unless the base SBOM describes
+that model itself: such a package is never written on, and the two stay apart
+when the fragment's states something it does not. With none, or two, that
+match, the fragment's package and relationship stay. For two, and for a
+described model that lacks a fact, one `INFO:`
+([`relationship-conflict`](message-codes-fragment-merges.md#relationship-conflict)).
+The ids of a fragment's packages and relationships are made of what they
+state, so merging it again into the merged SBOM adds nothing.
 A base model only the card names is drawn in the fragment, with the
 relation.

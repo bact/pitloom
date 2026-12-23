@@ -70,6 +70,7 @@ __all__ = [
     "base_relations",
     "distinct_bases",
     "hub_relation",
+    "leaves_no_tag",
     "model_bases",
     "stated_base_models",
     "stated_bases",
@@ -101,9 +102,6 @@ RELATION_CONVERTED: Final = "converted"
 BASE_MODEL_RELATIONS: Final = frozenset(
     {RELATION_FINETUNE, RELATION_QUANTIZED, RELATION_MERGE, RELATION_ADAPTER}
 )
-
-#: Every relation Pitloom knows: the Hub's, and ``converted``.
-_KNOWN_RELATIONS: Final = BASE_MODEL_RELATIONS | {RELATION_CONVERTED}
 
 #: The list field an enrichment record names a base model it adds by,
 #: ``base_models:<text>`` (:class:`~pitloom.enrich.base.EnrichedField`).
@@ -158,6 +156,15 @@ def hub_relation(word: str) -> str:
     Pitloom does not know."""
     known = word.strip().lower()
     return known if known in BASE_MODEL_RELATIONS else word
+
+
+def leaves_no_tag(word: str, *, of_file: bool = False) -> bool:
+    """Whether the relation *word* a source states of a base model stands
+    alone, a Hub tag's relation of it not drawn beside: a word the Hub
+    defines, or a model file's own ``converted`` (*of_file*, what a GGUF
+    file states of its source). A card's ``converted`` is a word the Hub
+    does not define."""
+    return word in BASE_MODEL_RELATIONS or (of_file and word == RELATION_CONVERTED)
 
 
 def distinct_bases(
@@ -290,25 +297,31 @@ class ModelRelations(NamedTuple):
     unmatched: list[str]
 
 
-def stated_relations(model: AiModelMetadata, bases: ModelBases) -> list[set[str]]:
+def _related(model: AiModelMetadata, bases: ModelBases) -> list[list[tuple[str, bool]]]:
     """What the statements naming each base model of *bases* state of it
     (:attr:`~pitloom.core.ai_metadata.AiModelMetadata.base_model_relations_at`),
-    a statement naming several of each of them; one of the Hub's words in
-    its own spelling (:func:`hub_relation`)."""
-    groups = bases.fold.groups
-    stated: list[set[str]] = [set() for _ in groups]
-    at = model.base_model_relations_at
-
-    def words(member: int) -> Iterable[str]:
-        return map(hub_relation, at.get(bases.stated[member][0], ()))
-
-    for position, group in enumerate(groups):
-        for member in group.members:
-            stated[position].update(words(member))
+    a statement naming several of each of them: each word, one of the Hub's
+    in its own spelling (:func:`hub_relation`), and whether a model file
+    states it (a GGUF entry: its statement has a detail)."""
+    naming = [list(group.members) for group in bases.fold.groups]
     for member, positions in bases.fold.shared:
         for position in positions:
-            stated[position].update(words(member))
-    return stated
+            naming[position].append(member)
+    at = model.base_model_relations_at
+    return [
+        [
+            (hub_relation(word), bases.stated[member][1][1] is not None)
+            for member in members
+            for word in at.get(bases.stated[member][0], ())
+        ]
+        for members in naming
+    ]
+
+
+def stated_relations(model: AiModelMetadata, bases: ModelBases) -> list[set[str]]:
+    """The words the statements naming each base model of *bases* state of
+    it (:func:`_related`)."""
+    return [{word for word, _ in words} for words in _related(model, bases)]
 
 
 def base_relations(model: AiModelMetadata, bases: ModelBases) -> ModelRelations:
@@ -317,15 +330,15 @@ def base_relations(model: AiModelMetadata, bases: ModelBases) -> ModelRelations:
     naming it state (a card's relation of each base the card names, or of
     the file's when it names none; ``converted`` of a GGUF file's source;
     :func:`stated_relations`);
-    when they state none, or only words the Hub does not define, also the
-    first relation tag's whose id names it
+    when none of them stands alone (:func:`leaves_no_tag`), also the first
+    relation tag's whose id names it
     (:attr:`~pitloom.core.ai_metadata.AiModelMetadata.base_model_relations`,
     each tag's identity computed once; none names it: none); when the
     model states no such tags (``None``), its one relation of every base
     model. The rule the assembler puts a relation on each ``descendantOf``
     by; with the tags that name no base model."""
     groups = bases.fold.groups
-    stated = stated_relations(model, bases)
+    stated = _related(model, bases)
     tags = model.base_model_relations
     one = model.base_model_relation or model.extra_data.get("hf.base_model_relation")
     keyed = [
@@ -334,12 +347,12 @@ def base_relations(model: AiModelMetadata, bases: ModelBases) -> ModelRelations:
     ]
     found: list[BaseRelations] = []
     for position, group in enumerate(groups):
-        words = sorted(stated[position])
+        words = sorted({word for word, _ in stated[position]})
         if tags is None and not words:
             found.append(BaseRelations((hub_relation(str(one)),) if one else ()))
             continue
         tag = None
-        if not _KNOWN_RELATIONS.intersection(words):
+        if not any(leaves_no_tag(w, of_file=file) for w, file in stated[position]):
             tag = next((t for t in keyed if t[0] & group.identity.keys), None)
         if tag is None:
             found.append(BaseRelations(tuple(words)))

@@ -30,7 +30,8 @@ card states a `base_model_relation`, any word (an adapter's base also gets a
 SBOM already links, the fragment holds the same `descendantOf` with the
 relation in its comment, to a package of its own for the base model; the merge
 joins both to the base SBOM's when that model's own base models hold exactly
-one it is, and changes no other package or edge. A card naming only the model
+one it is, and changes no other package or edge. Merging the fragment again
+adds nothing. A card naming only the model
 itself names none. When each of the file's bases already has a relation (a GGUF
 `converted` source), or the card states `base_model: []`, the relation's claim
 is recorded on no edge, its `Note` saying so, and the dataset role still
@@ -41,8 +42,9 @@ every one is linked and both statements are in a conflict record of
 only the file names is labelled a probable base of the model it was converted
 from. A `base_model` of `UNKNOWN` or `N/A` is no base model, and `none` states
 that there is none: `INFO: ... [model-field-invalid/base-placeholder]`. A
-`base_model` of another shape (a mapping, a number) is not read, and a list's
-items that are no text are left out: `WARNING: ... [card-malformed]`. A
+`base_model` of another shape (a mapping, a number) is not read, nor is a
+`base_model_relation` that is no text, and a list's items that are no text
+are left out: `WARNING: ... [card-malformed]`. A
 frontmatter `license` is only logged in the fragment's enrichment `Annotation`,
 with no licence element: a base regenerated with `--enrich` states it (or a
 step 6 fragment does). Read the fragment's `@graph` to see what it filled. A

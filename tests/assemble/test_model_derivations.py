@@ -115,20 +115,24 @@ def test_a_known_word_is_read_in_any_case() -> None:
 
 
 @pytest.mark.parametrize(
-    ("stated", "comment"),
+    ("stated", "of_file", "comment"),
     [
-        (("distill",), "derivation: merge, distill"),
-        (("converted",), "derivation: converted"),
-        (("adapter", "distill"), "derivation: adapter, distill"),
+        (("distill",), False, "derivation: merge, distill"),
+        (("distill",), True, "derivation: merge, distill"),
+        (("converted",), False, "derivation: merge, converted"),
+        (("converted",), True, "derivation: converted"),
+        (("adapter", "distill"), False, "derivation: adapter, distill"),
     ],
-    ids=["unknown", "converted", "known-and-unknown"],
+    ids=["unknown", "unknown-of-a-file", "a-card-s", "a-source-s", "known"],
 )
 def test_a_tag_stands_beside_an_unknown_word_only(
-    stated: tuple[str, ...], comment: str
+    stated: tuple[str, ...], of_file: bool, comment: str
 ) -> None:
+    """``converted`` is known of a GGUF file's own source only."""
     model = AiModelMetadata(
         name="m",
         base_models=["org/a"],
+        base_model_details={0: BaseDetail(False)} if of_file else {},
         base_model_relations_at={0: stated},
         base_model_relations={"org/a": "merge"},
     )

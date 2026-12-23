@@ -82,7 +82,7 @@ from pitloom.core.ai_metadata import (
     AiModelUsage,
 )
 from pitloom.core.base_model_caller import mark_read
-from pitloom.core.base_models import BASE_MODEL_RELATIONS
+from pitloom.core.base_models import leaves_no_tag
 from pitloom.core.dataset_roles import imply_dataset_roles
 from pitloom.core.fetch_policy import RemoteFetchPolicy
 from pitloom.core.internal_error import reraise_internal
@@ -94,6 +94,7 @@ from pitloom.extract.remote._hub_base_models import (
     card_relations_at,
     extract_base_models,
     tag_relation_conflicts,
+    unapplied_relation,
 )
 from pitloom.extract.remote._hub_claims import HubRepo, name_entry
 from pitloom.extract.remote._hub_config_fields import parse_config_data
@@ -294,7 +295,7 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
             tag_data.relation_tags,
             base_models,
             any(
-                word in BASE_MODEL_RELATIONS
+                leaves_no_tag(word)
                 for words in card_relations_at(hf_data, base_models).values()
                 for word in words
             ),
@@ -311,7 +312,12 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
         extra_lists=extra_lists,
     )
     # A fine-tune's (or an adapter's) card datasets are its fine-tuning data.
-    imply_dataset_roles(meta, meta.datasets, tag_data.relation_pointers)
+    imply_dataset_roles(
+        meta,
+        meta.datasets,
+        tag_data.relation_pointers,
+        unapplied_relation(hf_data, base_models),
+    )
     settle_read_text(meta, "huggingface", url_text(hf_url))
     mark_read(meta)
     return meta

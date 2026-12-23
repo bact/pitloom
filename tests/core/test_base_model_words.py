@@ -165,7 +165,7 @@ def test_the_word_a_card_s_relation_states(value: object, expected: Any) -> None
 
 @pytest.mark.parametrize(
     ("value", "said"),
-    [(None, 0), (5, 0), (" ", 0), ("distill", 0), ("N/A", 1), ("none", 1)],
+    [(None, 0), (" ", 0), ("distill", 0), ("N/A", 1), ("none", 1)],
 )
 def test_a_placeholder_relation_is_said_once(
     caplog: pytest.LogCaptureFixture, value: object, said: int

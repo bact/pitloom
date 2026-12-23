@@ -289,9 +289,13 @@ form` on the claim) is recorded as spelt (section 1, "another word"):
 attacker text: white space collapsed to one line, cut as a model's name is
 (`cap_model_name`, said, `Change: cut` on the claim), its `;` and `,` escaped
 in the comment. Beside a Hub tag of the same base model it does not hide the
-tag's word: both are in the comment, each with its claim, and the tag's gives
+tag's word (nor does a card's `converted`, which only a GGUF source states as
+its own: `leaves_no_tag`): both are in the comment, each with its claim, and the tag's gives
 the dataset role. A blank word is
-absent. A placeholder (`unknown`, `n/a`) or `none` states no relation, one
+absent; a value that is no text is `card-malformed`. A Hub card whose
+`base_model` is `none`, `[]` or a placeholder has its relation recorded of
+none, with the local route's `Note`; one with no `base_model` leaves it to the
+tags. A placeholder (`unknown`, `n/a`) or `none` states no relation, one
 `INFO:` (`model-field-invalid/base-placeholder`): the owner's default for a
 placeholder base model, applied to the word. A Hub tag is read as a relation
 tag only with one of the four words, since any other

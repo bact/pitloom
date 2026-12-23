@@ -181,13 +181,10 @@ def _fragment_is_missing(fragment_path: Path) -> bool:
 def _amend_relationships(
     exporter: Spdx3JsonExporter, index: _MergeIndex, roots: list[str]
 ) -> list[str]:
-    """Join each base model a fragment states to the document's own
-    (:func:`join_base_stubs`), then fold each relationship stated twice
-    (:func:`amend_relationships`), the document's own kept first; return
-    *roots* with a folded id as the one kept."""
-    joined = join_base_stubs(exporter, index.lineage)
+    """Fold each relationship stated twice (:func:`amend_relationships`),
+    the document's own kept first; return *roots* with a folded id as the
+    one kept."""
     folded = amend_relationships(exporter, merge=True, own_ids=index.own_relationships)
-    folded.update(joined)
     return [folded.get(root, root) for root in roots]
 
 
@@ -458,6 +455,8 @@ def merge_fragments(
         # registry-pinned must not depend on the order.
         index.note_source(str(fragment_file(project_dir, frag)), loaded[0].objects)
         loaded_fragments.append((frag, *loaded))
+    # Before an id folds: a merged SBOM may hold a fragment's id, joined.
+    join_base_stubs(exporter.object_set, [part for _, part, _ in loaded_fragments])
 
     for frag, fragment_set, frag_doc_id in loaded_fragments:
         if frag_doc_id and frag_doc_id not in {

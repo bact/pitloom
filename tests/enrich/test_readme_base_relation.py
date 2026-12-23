@@ -250,3 +250,21 @@ def test_a_caller_after_the_card_differs_from_both(tmp_path: Path) -> None:
     values = [c["value"] for c in conflict_candidates(model.base_model_conflicts)]
     assert values == ["o/mine", "o/file", "o/card"]
     assert "base_model_relation" not in model.provenance
+
+
+@pytest.mark.parametrize("value", ["[finetune]", "5", "true", "{a: 1}"])
+def test_a_relation_that_is_no_text_is_said_once(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, value: str
+) -> None:
+    card = f"base_model: o/b\nbase_model_relation: {value}\n"
+    for name in ("m", "m2"):
+        model = AiModelMetadata(name=name)
+        _enrich(tmp_path, card, model)
+        assert model.base_models == ["o/b"] and not model.base_model_relations_at
+    (line,) = [
+        r.getMessage()
+        for r in caplog.records
+        if getattr(r, "pitloom_code", "") == "card-malformed"
+    ]
+    assert line.startswith("FILE=")
+    assert "model card base_model_relation is not a text; no relation" in line

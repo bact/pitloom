@@ -43,7 +43,7 @@ and this project adheres to
   the kind `companion-file`, their failures a source outcome ([#759])
 - `--enrich` reads a local card's `base_model_relation` onto its bases, else the
   file's unrelated ones, else records it; a fragment's joins the base SBOM's
-  relationship when merged ([#762], [#776], [#000])
+  relationship when merged, once or again ([#762], [#776], [#000])
 - Read model files of one model in a folder with a Hugging Face `config.json`
   get `hasVariant` and a `variant_of` claim ([#763])
 - TensorFlow Lite and Core ML `.mlmodel` readers: name, description, version,

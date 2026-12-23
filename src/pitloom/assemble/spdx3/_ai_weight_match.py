@@ -35,13 +35,12 @@ from __future__ import annotations
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._ai_base_model import (
-    LINEAGE_ID,
-    LINEAGE_ID_WIDTH,
     BaseName,
     base_model_lineage_from,
     find_or_create_base_pkg,
 )
 from pitloom.assemble.spdx3._ai_base_model_amend import restated_lineage
+from pitloom.assemble.spdx3._ai_lineage_ids import LINEAGE_ID_WIDTH, lineage_prefix
 from pitloom.assemble.spdx3._ai_package import _LineageContext
 from pitloom.assemble.spdx3._display_text import (
     BASE_MODEL,
@@ -100,7 +99,7 @@ def add_weight_matches(
             doc_name=ctx.doc_name,
             doc_uuid=ctx.doc_uuid,
             creation_info=ctx.creation_info,
-            id_suffix=LINEAGE_ID,
+            id_suffix=lineage_prefix(from_id, edge.rel_type, None, to_id, ctx),
             id_width=LINEAGE_ID_WIDTH,
             comment=edge.comment,
         )

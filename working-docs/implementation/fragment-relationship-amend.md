@@ -217,24 +217,47 @@ sees none of that. (Built first by redrawing the model's bases from counter
 1: the relation could land on another model's base of the same name, and a
 copied stub fold into a real model. Rejected.)
 
-The merge resolves the stub (`assemble/spdx3/_fragments_base_stubs.py`):
+The merge resolves the stubs (`assemble/spdx3/_fragments_base_stubs.py`)
+after it has read every input and before it folds any element by its id. (Built
+first after the folds, noting the fragment's relationships as objects: an
+already merged SBOM can hold the fragment's edge id, joined, because the
+lowest id is kept, so the next merge folded the two by id, `to` became a union
+of the base model and the stub, and the noted object was gone. Rejected.)
 
 - It looks at each `descendantOf` a fragment states from an element the
-  fragment does not hold, and only at the targets of the *same model's* other
-  `descendantOf` edges in the merged document.
+  fragment does not hold, and only at the targets of the *same model's*
+  `descendantOf` edges in the inputs that hold the model, then of those the
+  fragments before it added.
 - A target is the stub's base model by the identity every route compares by
   (`_ai_base_model_identity.py`): a stub by name, locator, version and
   organisation (`same_base`), a real model by the rule the base document drew
   that edge by (`names_base`).
-- Exactly one: the stub goes (with an organisation only it names), every
-  reference names the target, and nothing is written on the target. The two
-  edges are then one statement and fold as above, the base document's kept.
+- Exactly one, itself a stub: the fragment's takes its id, name and locator,
+  so the merge folds the rest (a description, an organisation) by the rule of
+  one element stated twice, its conflict lines included.
+- Exactly one, a model the document describes: never written on. The stub goes
+  and every reference names the model, unless the stub states a fact the
+  model's package does not (a version too); then the stub and its edge stay,
+  one `INFO:` (`relationship-conflict`, property `to`).
+- The two edges are then one statement and fold as above, the base document's
+  kept.
 - None (a base model only the card names, a document that relates the model to
   others) or several: the stub and its edge stay, a true statement, once.
   Several say one `INFO:` (`relationship-conflict`, property `to`). None says
   nothing: it cannot be told from a base model only the card names.
 - Each fragment of one project's models has a document id of its own (the
   model's package id is in its seed), so two models' fragments share no id.
+- Two fragments of one model (the card changed between two runs) share the
+  document id, so the ids of the stubs and of the lineage relationships carry
+  16 hex digits of the SHA-256 of what they state (`_ai_lineage_ids.py`):
+  under a counter, `finetune` of one base and `adapter` of another had one id,
+  and a fold said both of both.
+- For a fragment written otherwise: two `descendantOf` under one id whose ends
+  differ are never folded; the later one gets a new id (`same_lineage`, one
+  `INFO:`).
+- A fragment names its model by the first id of the model's name, so
+  `add_ai_models` settles the ids of every described model before any base
+  model is drawn: a stub of that name drawn earlier took the enrichment.
 
 The parts of a comment that say `derivation:` fold into one
 (`model_derivations.fold_derivations`), each word once in the order

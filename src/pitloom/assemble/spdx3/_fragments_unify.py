@@ -42,7 +42,7 @@ from pitloom.assemble.spdx3._fragments_props import (
     _merge_properties,
     _signature,
 )
-from pitloom.assemble.spdx3._fragments_refs import lineage_of_others
+from pitloom.assemble.spdx3._fragments_refs import same_lineage
 from pitloom.assemble.spdx3._run_record_merge import RunReach, element_hashes
 from pitloom.export.hashes import sha256_of
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
@@ -181,9 +181,6 @@ class _MergeIndex:
         self.namespace = namespace
         self.by_hash: dict[tuple[str, str], spdx3.Element] = {}
         self.sources: dict[str, set[str]] = {}
-        #: The lineage the fragments state of models they do not hold, as
-        #: loaded (:mod:`pitloom.assemble.spdx3._fragments_base_stubs`).
-        self.lineage: list[spdx3.Relationship] = []
         self.note_source("", exporter.object_set.objects)
         self.structural: dict[type, list[spdx3.SHACLObject]] = {}
         #: The base's models; :meth:`ModelNames.finish` settles their names.
@@ -236,9 +233,7 @@ class _MergeIndex:
 
     def note_source(self, source: str, objects: Iterable[spdx3.SHACLObject]) -> None:
         """Record that *source* (the base document, ``""``, or a fragment
-        path) holds an id in each of *objects*' namespaces, and what lineage
-        it states of another document's models."""
-        self.lineage += lineage_of_others(objects)
+        path) holds an id in each of *objects*' namespaces."""
         for obj in objects:
             spdx_id = getattr(obj, "spdxId", None)
             if spdx_id:
@@ -364,6 +359,7 @@ def _find_survivor(
     obj: spdx3.SHACLObject,
     index: _MergeIndex,
     pending_licenses: dict[tuple[str, str], str],
+    id_map: dict[str, str],
 ) -> tuple[spdx3.SHACLObject | str | None, str]:
     """What *obj* unifies with, and by which criterion: by id (same type
     only, and no conflicting digest), licence key, SHA-256, then structure.
@@ -372,12 +368,14 @@ def _find_survivor(
 
     An id held with a conflicting digest skips only the id criterion:
     the same bytes elsewhere still unify, else :meth:`_MergeIndex.keep_apart`
-    renames *obj* (and warns, so the name check below stays quiet)."""
+    renames *obj* (and warns, so the name check below stays quiet). So does
+    an id held by a relationship of other ends (:func:`same_lineage`, those
+    of *obj* through *id_map*)."""
     spdx_id = getattr(obj, "spdxId", None)
     by_id = index.find_by_id(spdx_id) if spdx_id else None
     id_conflict = False
     if by_id is not None and type(by_id) is type(obj):
-        if hash_conflict(by_id, obj) is None:
+        if hash_conflict(by_id, obj) is None and same_lineage(by_id, obj, id_map):
             return by_id, "id"
         id_conflict = True
     if isinstance(obj, LICENSE_TYPES):
@@ -440,6 +438,8 @@ def _merge_fragment_set(
     pending_licenses: dict[tuple[str, str], str] = {}
 
     objects = sorted(fragment_set.objects, key=_canonical_merge_key)
+    # Last, once the ends' surviving ids are known (a stable sort).
+    objects.sort(key=lambda obj: isinstance(obj, spdx3.Relationship))
     fragment_ids = {
         str(o.spdxId) for o in objects if isinstance(o, spdx3.Element) and o.spdxId
     }
@@ -447,7 +447,7 @@ def _merge_fragment_set(
         if isinstance(obj, _ENVELOPE_TYPES):
             envelopes.append(obj)
             continue
-        survivor, criterion = _find_survivor(obj, index, pending_licenses)
+        survivor, criterion = _find_survivor(obj, index, pending_licenses, id_map)
         if survivor is None:
             index.keep_apart(obj, fragment_ids)
             kept.append(obj)

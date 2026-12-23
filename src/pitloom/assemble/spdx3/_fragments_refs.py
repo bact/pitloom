@@ -19,7 +19,7 @@ what this finds; it re-exports the helpers here).
 from __future__ import annotations
 
 import inspect
-from collections.abc import Iterable
+from collections.abc import Mapping
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -49,20 +49,28 @@ def _endpoint_id(value: str | spdx3.Element | None) -> str | None:
     return str(value.spdxId) if value.spdxId else None
 
 
-def lineage_of_others(
-    objects: Iterable[spdx3.SHACLObject],
-) -> list[spdx3.Relationship]:
-    """The ``descendantOf`` relationships among *objects*, one document's,
-    from an element that is none of them: what an enrichment fragment states
-    of a model another document describes."""
-    held = {getattr(obj, "spdxId", None) for obj in objects}
-    return [
-        obj
-        for obj in objects
-        if isinstance(obj, spdx3.Relationship)
-        and obj.relationshipType == spdx3.RelationshipType.descendantOf
-        and _endpoint_id(obj.from_) not in held
-    ]
+def same_lineage(
+    held: spdx3.SHACLObject, obj: spdx3.SHACLObject, id_map: Mapping[str, str]
+) -> bool:
+    """Whether *held* and *obj*, two elements of one id, can be one: always,
+    but for two relationships of which either is a ``descendantOf`` and
+    whose type or ends (*obj*'s through *id_map*) differ. Folded, their
+    ``to`` would be a union: a derivation stated of one base model would be
+    stated of both."""
+    if not (
+        isinstance(held, spdx3.Relationship) and isinstance(obj, spdx3.Relationship)
+    ):
+        return True
+    types = {held.relationshipType, obj.relationshipType}
+    if spdx3.RelationshipType.descendantOf not in types:
+        return True
+
+    def ends(rel: spdx3.Relationship) -> list[frozenset[str]]:
+        ids = [str(_endpoint_id(end)) for end in (rel.from_, *rel.to)]
+        kept = [id_map.get(i, i) if rel is obj else i for i in ids]
+        return [frozenset(kept[:1]), frozenset(kept[1:])]
+
+    return len(types) == 1 and ends(held) == ends(obj)
 
 
 def _find_dangling_references(

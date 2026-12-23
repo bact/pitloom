@@ -35,6 +35,7 @@ from pitloom.messages.text import (
     CARD_BASE_ITEMS_LINE,
     CARD_BASE_SHAPE_LINE,
     CARD_MALFORMED,
+    CARD_RELATION_SHAPE_LINE,
 )
 
 __all__ = [
@@ -156,8 +157,19 @@ def card_base_model_relation(value: object) -> CardRelation | None:
 def say_unread_card_relation(value: object, card: str) -> None:
     """Say (one ``INFO:`` naming the card *card*, once per card) that its
     ``base_model_relation`` *value* is a placeholder or ``none``, which
-    states no relation, or (one ``WARNING:``) that the word it states is
+    states no relation, or (one ``WARNING:``) that it is no text (a list, a
+    number, true/false: ``card-malformed``) or that the word it states is
     cut; an absent or blank value and any other relation say nothing."""
+    if value is not None and not isinstance(value, str):
+        emit(
+            log,
+            CARD_MALFORMED,
+            logging.WARNING,
+            line=CARD_RELATION_SHAPE_LINE,
+            once=f"card-base-relation-shape:{card}",
+            file=card,
+        )
+        return
     if is_real("base-model", value):
         if cap_model_name(word := " ".join(str(value).split())) != word:
             warn_over_cap(log, MODEL_NAME_CAP, card, "base_model_relation cut")

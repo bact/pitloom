@@ -27,6 +27,10 @@ import pytest
 from pitloom.assemble import generate_model_sbom
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_models import (
+    CARD_NO_BASE_DRAWN_NOTE,
+    CARD_STATES_NO_BASE_NOTE,
+)
 from pitloom.core.claim.entry import entry_claims
 from pitloom.extract.remote.huggingface import read_huggingface
 from tests._author_routes import CREATED
@@ -154,6 +158,14 @@ _CARD_CLAIM = ("card", "#/base_model_relation")
             "finetunedOn",
             "#/tags/2",
         ),
+        # No GGUF source's: a word the Hub does not define.
+        (
+            "converted",
+            ["base_model:adapter:o/b"],
+            [_CARD_CLAIM, ("registry", "#/tags/0")],
+            "finetunedOn",
+            "#/tags/0",
+        ),
         (
             "none",
             ["base_model:FineTune:o/b"],
@@ -172,6 +184,7 @@ _CARD_CLAIM = ("card", "#/base_model_relation")
     ],
     ids=[
         "unknown-and-tag",
+        "a-card-s-converted-and-tag",
         "tag-in-another-case",
         "unknown-and-another-s-tag",
         "known-in-another-case",
@@ -217,6 +230,50 @@ def test_an_unknown_word_beside_the_tags_of_two_bases(
         "derivation: merge, distill",
     ]
     assert len(records) == len(said) == 1
+
+
+@pytest.mark.parametrize(
+    ("bases", "note"),
+    [
+        ({"base_model": "UNKNOWN"}, CARD_NO_BASE_DRAWN_NOTE),
+        ({"base_model": "none"}, CARD_STATES_NO_BASE_NOTE),
+        ({"base_model": []}, CARD_STATES_NO_BASE_NOTE),
+    ],
+    ids=["placeholder", "none", "empty-list"],
+)
+@pytest.mark.parametrize(
+    ("word", "tag", "sources", "role"),
+    [
+        ("adapter", None, ["card"], "finetunedOn"),
+        ("finetune", "base_model:merge:o/b", ["card"], "finetunedOn"),
+        ("distill", None, ["card"], "trainedOn"),
+        ("distill", "base_model:merge:o/b", ["card", "registry"], "trainedOn"),
+    ],
+    ids=["known", "known-and-tag", "unknown", "unknown-and-tag"],
+)
+def test_the_relation_of_a_card_that_names_no_base_model_is_recorded(
+    bases: dict[str, Any],
+    note: str,
+    word: str,
+    tag: str | None,
+    sources: list[str],
+    role: str,
+) -> None:
+    """Of none, and noted so, as a local card's is; its role of the
+    datasets too."""
+    card = {**bases, "base_model_relation": word, "datasets": ["o/d"]}
+    info = {"id": _OWN, "author": "acme", "tags": [tag] if tag else []}
+    with _patch_hf_calls(card_data=card, hub_info=info):
+        model = read_huggingface(_OWN)
+        text = generate_model_sbom(_OWN, creation_metadata=CREATED)
+    assert model.extra_data["hf.base_model_relation"] == word
+    assert [kind for kind, _ in _relation_claims(model)] == sources
+    entry = model.provenance["base_model_relation"]
+    assert isinstance(entry, cm.ClaimText)
+    claims = entry_claims(entry) or ()
+    assert [c.note for c in claims] == [note, None][: len(claims)]
+    assert [d.relationship_type for d in model.datasets] == [role]
+    assert "descendantOf" not in text
 
 
 def test_a_cut_word_says_so() -> None:

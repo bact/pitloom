@@ -228,8 +228,10 @@ RELATIONSHIP_CONFLICT: Final = Message(
     "type other, a comment, name, description, summary, extension or list "
     "of external references, identifiers or integrity methods that differs, "
     "or is stated by one only, is such a property. Or a fragment relates "
-    "a model to a base model that two of the model's own base models are "
-    "(the property to).",
+    "a model to a base model that two of the model's own base models are, "
+    "or that a model the document describes is while the fragment states "
+    "more of it (a version, a description), or gives another relationship to "
+    "a base model the same id, so it gets a new one (the property to).",
     did="Kept one relationship, the project's own, else the lowest id (a "
     "trailing number compared as a number), with "
     "the other's comment joined to its own (a part already there not again) "
