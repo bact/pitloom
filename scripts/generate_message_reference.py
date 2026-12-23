@@ -165,6 +165,9 @@ MODEL_OUTCOMES: Final = {
     "field-not-recordable/fragment-base-model": (
         "in the fragment, a base model named as the file states it"
     ),
+    "field-not-recordable/fragment-merge": (
+        "in the merged SBOM, without its card's base models"
+    ),
     "lfs-pointer": "no `ai_AIPackage`",
     "lfs-pointer-malformed": "no `ai_AIPackage`",
     "model-field-invalid": "read, without the release time",
