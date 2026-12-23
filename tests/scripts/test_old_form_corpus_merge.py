@@ -14,16 +14,19 @@ fails it:
 - the flip of a ``fields/1`` statement to ``fields/2`` (V3):
   ``test_merge_of_two_forms``, ``flip``;
 - the credential scan of a ``fields/1`` statement and its note map (V5):
-  ``test_merge_says_the_credential``;
-- an old-form fragment naming a model Pitloom named from its file (C3,
-  ``file_name_stem``), and one with another value for a generated property:
-  ``test_project_build_with_an_old_fragment``.
+  ``test_merge_says_the_credential``.
+
+``test_project_build_with_an_old_fragment`` reaches none: it pins what a
+project build does with an old-form fragment that names a model Pitloom named
+from its file (C3, ``file_name_stem``), or has another value for a generated
+property.
 
 Not reached, for the removal of the old readers:
 
 - **No release wrote what the ``fields/1`` readers read.** V1 to V5 read
   ``fields/1`` under the present schema host only; v0.25.2 wrote the old
-  host. Only ``step-2a``, a commit of ``main``, wrote that form. So a v0.25.2
+  host. Only ``main`` between two releases wrote that form (``step-2a`` is
+  one such commit). So a v0.25.2
   statement is read by none of them: it is kept as text.
 - **C3's reading of an old entry is gone already.** An entry of today's form
   says no value was generated. The replacement of a generated value is driven
@@ -335,6 +338,8 @@ def test_project_build_with_an_old_fragment(
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    if not (_AIMODELS / model).is_file():
+        pytest.skip("the model fixtures are not on disk (source distribution)")
     if model.startswith("fasttext/"):
         pytest.importorskip("fasttext")
     doc = _project(tmp_path, _AIMODELS / model, fragment)

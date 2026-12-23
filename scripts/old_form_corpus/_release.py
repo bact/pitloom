@@ -154,4 +154,7 @@ def run_release(src: Path, work: Path, seed: str, args: tuple[str, ...]) -> byte
         raise CorpusError(
             f"{seed} failed with status {done.returncode}: {_last(done.stderr)}"
         )
-    return (work / "out.json").read_bytes()
+    try:
+        return (work / "out.json").read_bytes()
+    except OSError as error:
+        raise CorpusError(f"{seed} wrote no out.json: {error}") from error

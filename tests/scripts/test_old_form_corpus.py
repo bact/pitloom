@@ -17,6 +17,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import shutil
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -88,7 +89,9 @@ def test_fragment_validate_accepts_the_corpus(
     )
 
     assert main() == 0
-    assert capsys.readouterr().out.count("STATUS=valid") == len(_FILES)
+    out, err = capsys.readouterr()
+    assert out.count("STATUS=valid") == len(_FILES)
+    assert not [line for line in err.splitlines() if not line.startswith("INFO: ")]
 
 
 def test_stale_names_changed_added_and_missing_files(tmp_path: Path) -> None:
@@ -143,6 +146,8 @@ def test_check_says_one_line_when_it_cannot_run(
 def test_check_says_a_ref_is_not_in_the_clone(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    if shutil.which("git") is None:
+        pytest.skip("git is not installed")
     monkeypatch.setattr(corpus, "REFS", {"v0.25.2": "no-such-ref"})
 
     assert corpus.main(["--check"]) == 2

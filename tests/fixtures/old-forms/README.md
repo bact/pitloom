@@ -46,6 +46,8 @@ Not covered: no file holds
 - a bare `Copyright` line with no SPDX tag;
 - a `loom.run()` caller that is unknown (`Source: unknown`);
 - the version note of a build-time environment lookup;
-- a `Role:` line as a skill writes it.
+- a `Role:` line as a skill writes it;
+- an `SPDX-FileContributor` entry;
+- an `Evidence:` word other than `not_measured`.
 
 All files are licensed CC0-1.0.

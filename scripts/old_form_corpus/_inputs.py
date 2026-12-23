@@ -18,6 +18,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple
 
+from ._release import CorpusError
+
 FIXTURES = Path(__file__).resolve().parents[2] / "tests" / "fixtures"
 
 #: Directory name in the corpus to the ref that writes its files, in the
@@ -80,7 +82,10 @@ _DATA_CALLS = """    loom.add_dataset("train.txt")
 
 def _copy(name: str, dest: Path) -> None:
     """The fixture *name* at *dest*."""
-    data = (FIXTURES / name).read_bytes()
+    try:
+        data = (FIXTURES / name).read_bytes()
+    except OSError as error:
+        raise CorpusError(f"a fixture could not be read: {error}") from error
     if dest.suffix in _TEXT_SUFFIXES:
         data = data.replace(b"\r\n", b"\n")
     dest.parent.mkdir(parents=True, exist_ok=True)

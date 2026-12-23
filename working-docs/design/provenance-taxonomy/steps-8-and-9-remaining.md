@@ -60,7 +60,7 @@ ruling pages: corrections are made in place; what it added is marked
 | Item | State | Evidence |
 | --- | --- | --- |
 | 9.0a remainder report | done, #716 | run here: 543 references in 767 files, of them L3 125, L1 89, L4 50, L7 172 (measured; not the count of lines the plan gives) |
-| 9.0b probe corpus of old-form input | built | `tests/fixtures/old-forms/`, `scripts/old_form_corpus.py`; what today's merge does with each file is in `tests/scripts/test_old_form_corpus.py` |
+| 9.0b probe corpus of old-form input | built | `tests/fixtures/old-forms/`, `scripts/old_form_corpus/`; what today's merge does with each file is in `tests/scripts/test_old_form_corpus_merge.py` |
 | 9.0c schema and term pages | partly, #723 | Q19 B not built (`enum` at `scripts/claim_schemas/parts.py:51`, `:70`; closed map at `:100`); no schema for `enrichment` and `artifact-metadata` |
 | Q5 C: a reader skips an unknown setting or word with one `INFO:` ("this release must ship that skipping") | left (**review**: on no PR row of either plan) | a setting: `_settings_valid`, `_run_record_check.py:79`; a word: `reason-unknown`, `technique-unregistered`; slices 4a, 12b |
 | 9.1a, 9.1b file headers, loom library | left | U1 to U4 all in the `legacy` map (measured, slice 9) |
