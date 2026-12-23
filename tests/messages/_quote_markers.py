@@ -6,7 +6,9 @@
 """The marker texts of each catalogued family, for the drift guard on
 quotes.
 
-See also: tests/messages/test_drift_quotes.py (the guard).
+See also: tests/messages/test_drift_quotes.py (the guard),
+tests/messages/_quote_markers_git.py (the Git families) and
+tests/messages/_quote_markers_kit.py (the kit's, and the whole table).
 """
 
 from __future__ import annotations
@@ -169,23 +171,6 @@ MARKERS: dict[str, tuple[str, ...]] = {
         "generated from the model file replaced by",
         "name replaced by the one the fragments agree on",
         "dropped its not-measured provenance",
-    ),
-    "git-filter-unusable": ("rejected the blob filter",),
-    "git-link-unsafe": ("symbolic link(s) leading out of the repository",),
-    "git-missing": ("git is not installed or not on PATH",),
-    "git-redirect-unusable": ("could not be checked for a redirect",),
-    "git-ref-not-found": ("no branch or tag ",),
-    "git-repository-unusable": (
-        "an empty repository (no commits)",
-        "; nothing fetched",
-    ),
-    "git-swhid-unusable": ("which a SWHID cannot hold",),
-    "git-url-invalid": (
-        "only http and https URLs are fetched",
-        "the URL names no host",
-        "names a host but no repository",
-        "the port is not a number",
-        "a path part decodes to ",
     ),
     "hf-url-invalid": ("not a valid Hugging Face URL",),
     "hook-no-effect": (
