@@ -115,9 +115,10 @@ def metadata_conflict(
         kept=kept.value,
         dropped=[side.value for side in dropped],
     )
-    held: tuple[FieldConflict, ...] = ()
-    for side in dropped:
-        held = with_conflict(held, source_order_conflict(DECLARED_KEY, kept, side))
+    first, *more = (source_order_conflict(DECLARED_KEY, kept, d) for d in dropped)
+    held: tuple[FieldConflict, ...] = (first,)
+    for conflict in more:
+        held = with_conflict(held, conflict)
     return held[0]
 
 
