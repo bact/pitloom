@@ -3,7 +3,7 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The claim model: public names are here, in ``entry`` and ``*_names`` only."""
+"""The claim model: names used outside are here or in a module with no ``_``."""
 
 from pitloom.core.claim._check import (
     ALLOWED_PAIRS,

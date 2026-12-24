@@ -246,7 +246,10 @@ After (by hand, question 11 A): the card's and the file's base models `coexistin
 `rule: {"base_model": "no-rule"}`. **Must fail without it:** the marker for
 `base_model` and `base_model_relation`; a `Not Matched` compare still
 writes no record (question 6); no writer of `conflict/1` is left but licences and
-dependencies.
+dependencies. **Mind the order** (measured): `_joined_conflicts` of
+`core/base_model_caller.py` puts typed records before the untyped ones it joins,
+so with `claims_entry` in `_record_conflict` of the kit's enricher (which makes
+its conflict typed) the caller's value is no longer the first candidate.
 
 ### Slice 4: output-shaping settings in the run record (C7)
 

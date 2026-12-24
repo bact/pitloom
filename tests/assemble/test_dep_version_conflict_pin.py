@@ -166,6 +166,21 @@ def test_the_selected_candidate_is_the_elements_claim(
     assert not any(c.claim.agrees for c in record.candidates if c is not selected)
 
 
+def test_the_lock_agrees_in_each_record_the_pin_wins() -> None:
+    """``===3.6.0`` splits the ranges into several records (open: "the
+    spelling of a version"): the lock is named in each but the one its own
+    spelling was passed over in."""
+    declared = ["idna==3.6", "idna[x]>=4", "idna[z]===3.6.0", "idna[y]<3"]
+    found = [
+        (c.claim.value, c.claim.agrees)
+        for conflict in _held(_group(declared))
+        for c in _record(conflict).candidates
+        if c.status == cm.SELECTED
+    ]
+    agreed = ("3.6", (_LOCK_AGREES,))
+    assert found == [agreed, ("3.6.0", ()), agreed]
+
+
 def test_the_agreeing_lock_is_written_and_read_back() -> None:
     """In the ``conflict/2`` statement, and in no ``conflict/1`` one."""
     held = _held(_group(["idna==3.6", "idna[x]>=4", "idna[y]>=5"]))

@@ -161,7 +161,8 @@ changed.
 
 ## Loss, and what is left
 
-- An `agrees` entry has no place for a location, nor for that source's own
+- An `agrees` entry has no place for a location, a container or a listed
+  name of its source, nor for that source's own
   spelling of the value (`3.6` beside a pin of `3.6.0`). The first is
   the entry's ruled shape; the second is for slice 7a, with "the spelling of a
   version".

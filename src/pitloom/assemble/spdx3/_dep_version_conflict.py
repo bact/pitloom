@@ -172,7 +172,8 @@ def group_version_conflicts(
     that agrees with it (ruled 2026-12-21, step 8 Q18 B), unless the lock's
     own spelling was passed over in the same record."""
     held: tuple[FieldConflict, ...] = ()
-    given_way: list[FieldConflict] = []
+    # The lock's claim, which gave way to the pin: the same in each conflict.
+    given_way: FieldConflict | None = None
     for conflict in conflicts:
         if conflict is None:
             continue
@@ -180,8 +181,8 @@ def group_version_conflicts(
         # lock breaks have one winner only once both name the pin.
         found = conflict if pin is None else selected_from(conflict, pin)
         if found is not conflict:
-            given_way.append(conflict)
+            given_way = conflict
         held = with_conflict(held, found)
-    for conflict in given_way:
-        held = tuple(agreed_by(record, conflict) for record in held)
-    return held
+    if given_way is None:
+        return held
+    return tuple(agreed_by(record, given_way) for record in held)
