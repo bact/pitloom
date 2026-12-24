@@ -38,7 +38,6 @@ def build_license_relationship(
     doc_uuid: str,
     exporter: Spdx3JsonExporter,
     *,
-    narrowed: str | None = None,
     provenance_config: ProvenanceConfig | None = None,
     encoder: ProvenanceEncoder | None = None,
     escapes: StatementEscapes | None = None,
@@ -60,11 +59,9 @@ def build_license_relationship(
     When *element* was made for an earlier source and this source's value
     was normalised (or has a deprecated id), that note is recorded on the
     relationship (it is per source; the shared element keeps only the first
-    source's). *narrowed* is the name of a family of licences that
-    another source of the package states, when *element* is a member of
-    it (else the one its own provenance noted, :attr:`LicenseElement.narrowed`):
-    the relationship always records that (``Narrowed-From``), and the
-    element never does, as other packages share it. *escapes* is the
+    source's). The name of a family of licences that its own provenance
+    noted (:attr:`LicenseElement.narrowed`) is always recorded here
+    (``Narrowed-From``), and never on the element, as others share it. *escapes* is the
     collector of the model *package_spdx_id* is, if any.
     """
     rel = build_relationship(
@@ -78,7 +75,7 @@ def build_license_relationship(
     if not rel:
         raise InternalError("Failed to build relationship")
     provenance = element.provenance
-    narrowed = narrowed or element.narrowed
+    narrowed = element.narrowed
     if narrowed is not None:
         provenance = tag_narrowed_from(provenance, narrowed)
     if narrowed is not None or (element.noted and not element.created):

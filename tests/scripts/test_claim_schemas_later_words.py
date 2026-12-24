@@ -242,6 +242,8 @@ def test_the_table_of_places_has_every_word_of_every_schema() -> None:
     found = {(name, place) for name in names for place in _refs(cs.schema(name))}
     # A claim with a reason has no value, and an added one has: see below.
     found.remove((cs.ENRICHMENT, "claim reason"))
+    # Read by no check: see test_claim_schemas_artifact_metadata.py.
+    found.remove((cs.ARTIFACT_METADATA, "value_type"))
     assert found == {place[:2] for place in _PLACES}
     assert len(_PLACES) == len(found)
 

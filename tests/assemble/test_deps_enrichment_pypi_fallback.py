@@ -153,7 +153,7 @@ def test_add_dependencies_pypi_fallback_fills_gaps_and_hash(
             spdx3.RelationshipType.hasConcludedLicense,
         )
     ]
-    assert len(license_rels) == 1
+    assert len(license_rels) == 2  # declared, and concluded
     licenses = [
         o
         for o in exporter.object_set.objects

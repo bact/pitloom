@@ -58,16 +58,19 @@ def _declared(graph: list[dict[str, Any]]) -> list[str]:
 
 
 def _setuptools_conflicts(graph: list[dict[str, Any]]) -> int:
-    """How many conflict Annotations name ``setup.py`` as a source."""
+    """How many conflict Annotations keep the licence of ``setup.py`` over
+    another source's, by a rule they name."""
     count = 0
     for element in graph:
         if element.get("type") != "Annotation":
             continue
         statement = json.loads(element["statement"])
-        sources = [c["source"] for c in statement.get("candidates", [])]
-        count += statement.get("kind") == "conflict" and any(
-            "setup.py" in s for s in sources
-        )
+        kept = [
+            c["source"]
+            for c in statement.get("candidate", [])
+            if c["status"] == "selected" and c.get("rule")
+        ]
+        count += statement.get("kind") == "conflict" and kept == ["setup.py"]
     return count
 
 

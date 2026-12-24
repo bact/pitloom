@@ -389,7 +389,7 @@ _PYPI_CLASSIFIER = f"{_PYPI} | Field: Classifier"
 def test_extract_pypi_license(
     info: dict[str, Any], expected: tuple[str | None, str]
 ) -> None:
-    assert _extract_pypi_license(info, _PYPI) == expected
+    assert _extract_pypi_license(info, "p")[:2] == expected
 
 
 def _release_digest(release_info: dict[str, Any]) -> str | None:

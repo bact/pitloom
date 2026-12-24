@@ -10,6 +10,7 @@ See also: ``test_licence_sweep_records.py`` (the records, the diff and
 the counters).
 """
 
+import hashlib
 import inspect
 import io
 import json
@@ -350,7 +351,7 @@ def test_a_tree_against_itself_moves_nothing(scripts_dir: Path, tmp_path: Path) 
     )
     assert done.returncode == 0, done.stderr.decode("utf-8", "replace")
     out = tmp_path / "out"
-    assert b"MOVES=0" in done.stdout
+    assert b"MOVES=0" in done.stdout and b"LICENCES_LOST=0" in done.stdout
     assert json.loads((out / "diff.json").read_bytes()) == {}
     base = (out / "base.jsonl").read_bytes()
     assert base == (out / "head.jsonl").read_bytes()
@@ -371,3 +372,30 @@ def test_a_tree_against_itself_moves_nothing(scripts_dir: Path, tmp_path: Path) 
         by_id["probe/tag-over-other-text"]["tag"]["beside_first"]["expression"] == "MIT"
     )
     assert by_id["case-wheel:other-licence"]["licence_files"] == ["licenses/LICENSE"]
+
+
+def test_paths_of_the_machine_are_masked(sweep: dict[str, ModuleType]) -> None:
+    run = sweep["_sweep_run"]
+    masks = [("C:\\w", "<work>"), ("C:\\w\\src", "<tree>/src"), ("", "<never>")]
+    # A home that is only a root (a container's) would replace every separator.
+    masks += [("/", "<home>"), ("D:\\", "<home>"), ("b", "<one>")]
+    text = "WARNING: DIR=C:\\w\\src\\a and C:/w/b D:\\z"
+    assert run.mask(text, masks) == "WARNING: DIR=<tree>/src\\a and <work>/b D:\\z"
+    deep = run.mask_deep({"C:\\w": ["C:\\w\\x", 3, None]}, masks)
+    assert deep == {"C:\\w": ["<work>\\x", 3, None]}
+    stderr = "INFO: a\nTraceback\n  INFO: b\nERROR: c\r\nWARNING: d"
+    assert run.tagged_lines(stderr) == ["INFO: a", "ERROR: c", "WARNING: d"]
+
+
+def test_the_digest_of_a_document_ignores_the_machine_path(
+    sweep: dict[str, ModuleType],
+) -> None:
+    """Two trees that write one document from two working folders give
+    one digest; another document, another; no document, none."""
+    digest = sweep["_sweep_run"].sbom_digest
+    base = digest('{"p": "/w/base/x"}', [("/w/base", "<work>")])
+    head = digest('{"p": "/w/head/x"}', [("/w/head", "<work>")])
+    assert base == head == hashlib.sha256(b'{"p": "<work>/x"}').hexdigest()
+    assert digest('{"p": "/w/head/y"}', [("/w/head", "<work>")]) != base
+    assert digest('{"p": "/w/base/x"}', []) != base
+    assert digest(None, [("/w/base", "<work>")]) is None

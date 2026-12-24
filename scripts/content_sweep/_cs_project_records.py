@@ -26,6 +26,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
+from _cs_conflict_form import candidates_of, conflict_field
+
 __all__ = ["View", "comment_entries", "read_view"]
 
 FIELDS_KIND = "fields"
@@ -36,7 +38,7 @@ LEGACY_MAP = "legacy"
 COMMENT_LINES = (("v1", "Metadata provenance: "), ("v2", "Metadata provenance/2: "))
 #: Where one entry of a comment line starts: ``; key: Word: ``.
 _ENTRY = re.compile(r"(?:^|; )([^:;]+): (?=[A-Z][A-Za-z -]*: )")
-_ANNOTATION_ID = re.compile(r"#Annotation-\d+$")
+_ANNOTATION_ID = re.compile(r"#Annotation(?:-conflict)?-\d+$")
 _SKIPPED_KEYS = ("creationInfo",)
 
 
@@ -117,6 +119,8 @@ def _annotation_keys(graph: list[dict[str, Any]]) -> dict[str, str]:
         said = _statement(node)
         # A conflict record names its field; a fields statement holds a map.
         named = said.get("field")
+        if said.get("kind") == CONFLICT_KIND:
+            named = conflict_field(said)
         parts = (
             node.get("subject", ""),
             node.get("annotationType", ""),
@@ -201,7 +205,8 @@ def read_view(document: dict[str, Any]) -> View:
                 _read_statement(view, said)
                 continue
             if said.get("kind") == CONFLICT_KIND:
-                view.conflicts[str(said.get("field", ""))] = said.get("candidates")
+                held = view.conflicts.setdefault(conflict_field(said), [])
+                held.extend(candidates_of(said))
                 continue
         view.elements[keys.get(ident, ident)] = _dump(_renamed(node, keys))
     view.dependencies = _dependency_entries(graph, view.root)

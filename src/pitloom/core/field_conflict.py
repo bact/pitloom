@@ -7,7 +7,9 @@
 :attr:`~pitloom.core.project.ProjectMetadata.field_conflicts` holds for a
 project-metadata field, and a dependency's version
 (:mod:`pitloom.assemble.spdx3._dep_version_conflict`), and the
-``conflict/1`` candidates written from that.
+``conflict/1`` candidates written from that. A project-metadata field's typed
+record is written as ``conflict/2`` instead
+(:mod:`pitloom.assemble.spdx3._document_conflicts`).
 
 A conflict is held as a typed
 :class:`~pitloom.core.claim.ConflictRecord` (the candidates with the
@@ -51,6 +53,7 @@ __all__ = [
     "conflict_candidates",
     "entry_role",
     "held_conflict",
+    "none_selected",
     "record_of",
     "ruled_conflict",
     "selected_from",
@@ -313,6 +316,21 @@ def ruled_conflict(
     if not kept_first:
         record = replace(record, candidates=record.candidates[::-1])
     return held_conflict(record, written)
+
+
+def none_selected(conflict: FieldConflict) -> FieldConflict:
+    """*conflict* where neither value is, on its own, what the element
+    states: every candidate is ``passed-over`` and no slot has a rule. What
+    the element states can still equal one of them, from another source.
+    ``conflict/1`` is written as before. An untyped *conflict* is itself."""
+    record = record_of(conflict)
+    if record is None:
+        return conflict
+    passed = tuple(
+        replace(found, status=cm.PASSED_OVER, slot=None) for found in record.candidates
+    )
+    changed = replace(record, candidates=passed, rules=())
+    return _held(changed, tuple(conflict_candidates([conflict])))
 
 
 def selected_from(conflict: FieldConflict, standing: ConflictSide) -> FieldConflict:

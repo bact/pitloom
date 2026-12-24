@@ -320,10 +320,9 @@ relationship(s):
    `NOASSERTION`/`UNKNOWN`/`NONE` create no element: the relationship's `to`
    is the named individual.
 4. A `hasDeclaredLicense` or `hasConcludedLicense` relationship is built
-   (single value: declared when the source is the package's own statement,
-   concluded for a third-party record -- PyPI, a dependency's installed
-   copy; two values, main package only: both, with a conflict Annotation
-   when they differ, see license-typing.md).
+   (a source's own statement is declared; the main package's and each
+   dependency's statements also give one concluded licence, see
+   [root-licence-conclusion.md](root-licence-conclusion.md)).
 
 A note about how the value changed (`Normalized-From`, `Tool`,
 `Deprecated-License-Id`) goes on the new element, or, when the element
@@ -337,7 +336,7 @@ The caller is responsible for adding the relationships to the exporter.
 | Call site | Subject package | Trigger condition |
 | :--- | :--- | :--- |
 | `document.py build()` | main Python package | a licence value is stated |
-| `document.py build()` | each dependency | installed metadata, installed classifiers, then PyPI (weak `NOASSERTION` last; see license-typing.md) |
+| `document.py build()` | each dependency | installed metadata and classifiers, installed licence files, then PyPI (weak `NOASSERTION` last; see license-typing.md) |
 | `ai.py add_ai_models()` | each AI model | `ai_model.license` is stated |
 | `document.py build_model()` | standalone AI model | `model.license` is stated |
 | `_document_files.py` | each tagged source file | `SPDX-License-Identifier:` header |

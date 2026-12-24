@@ -3,8 +3,8 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""An installed dependency's licence files, and the licence they name when
-its Core Metadata names none.
+"""An installed dependency's licence files, read when its Core Metadata
+names no licence.
 
 The files are those its ``License-File`` headers list, by exact path (PEP
 639: under ``.dist-info/licenses/``, else at the ``.dist-info`` root, where
@@ -13,12 +13,14 @@ older back-ends put them); with no header, the licence files at the
 capped and confined to its ``.dist-info``.
 
 See also: :mod:`pitloom.assemble.spdx3.deps_installed` (the caller) and
-:func:`pitloom.extract._license.license_from_candidates` (the reading rule
-shared with a project's own licence files).
+:mod:`pitloom.extract._dependency_licences` (the reading rule shared with a
+project's own licence files).
 """
 
 from __future__ import annotations
 
+import re
+from collections.abc import Callable, Sequence
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import distribution as get_pkg_distribution
 from pathlib import Path
@@ -26,18 +28,13 @@ from typing import TYPE_CHECKING, Any
 
 from pitloom.core._models_wheel_types import is_dist_info_path
 from pitloom.core.claim import KIND_PACKAGE_FILE, SourceRef
-from pitloom.extract._core_metadata import (
-    licence_classifier_names,
-    license_from_classifiers,
-)
-from pitloom.extract._license import (
-    classify_license,
-    license_from_candidates,
-    stated_text_agrees,
-)
-from pitloom.extract._license_classify import tag_license_normalization
-from pitloom.extract._license_detect import LicenseCandidate, pick_license_names
-from pitloom.extract._license_entries import LicenceOrigin
+from pitloom.core.stated_licence import StatedLicence
+from pitloom.extract._core_metadata import licence_classifier_names
+from pitloom.extract._license import classify_license
+from pitloom.extract._license_detect import pick_license_names
+from pitloom.extract._license_root_read import read_alone
+from pitloom.extract._license_statement import NOT_READ, READ
+from pitloom.extract._license_words import tells_another_licence
 from pitloom.extract.copyright_notices import read_license_text
 
 if TYPE_CHECKING:
@@ -46,6 +43,31 @@ if TYPE_CHECKING:
 #: Kinds of a Core Metadata licence that name no SPDX licence: the licence
 #: files may.
 _UNNAMED_KINDS = frozenset({"text", "noassertion"})
+
+
+#: What the name of a listed file starts with when it speaks of others, or
+#: of no licence: setuptools lists ``NOTICE*`` and ``AUTHORS*`` by default.
+_SPEAKS_OF_OTHERS = (
+    "ACKNOWLEDG",
+    "AUTHORS",
+    "CHANGELOG",
+    "CHANGES",
+    "CODE_OF_CONDUCT",
+    "CONTRIBUTORS",
+    "CREDITS",
+    "NOTICE",
+    "OPEN_SOURCE",
+    "README",
+    "THANKS",
+)
+#: A path of the licence of code a package bundles.
+_BUNDLED = re.compile(
+    r"(?<![a-z])((vendor(s|ed)?|bundled|dependenc(y|ies))(?![a-z])"
+    r"|(third|3rd)[-_ .]?part(y|ies))",
+    re.IGNORECASE,
+)
+#: The folder of a project's licence texts, by the REUSE specification.
+_REUSE = "LICENSES/"
 
 
 def read_dist_info_text(candidate: Any, dist: Any) -> str | None:
@@ -104,109 +126,100 @@ def dist_license_files(dist: Any, license_files: list[str]) -> list[Any]:
     return [by_entry[entry] for entry in dict.fromkeys(found)]
 
 
-def dist_file_origin(dist_name: str, entry: str, source: str) -> LicenceOrigin:
-    """The origin of the licence file *entry* (its ``RECORD`` entry) of the
-    installed distribution *dist_name*: a file of the package, which
-    today's entry writes as ``File`` after ``Package``, under *source*,
-    the label of the distribution's metadata record."""
-    ref = SourceRef(label=entry, kind=KIND_PACKAGE_FILE)
-    return LicenceOrigin(ref, package=dist_name, label=source, file=entry)
+def _listed_as(entry: str) -> str:
+    """The path of the ``RECORD`` *entry* of a licence file as the package
+    lists it."""
+    return entry.split("/", 1)[1].removeprefix("licenses/")
 
 
-def license_from_dist_files(
-    dist_name: str,
-    pkg_meta: CoreMetadata,
-    stated: str | None,
-    source: str,
-) -> tuple[str, str] | None:
-    """``(licence, provenance)`` from the installed licence files of
-    *dist_name* when its Core Metadata licence *stated* names no SPDX
-    licence (absent, ``UNKNOWN``/``NOASSERTION``, or text such as a
-    classifier's own name ``Apache Software License``); else ``None``. The
-    files are read by :func:`dist_license_files`, the rule by
-    :func:`~pitloom.extract._license.license_from_candidates`: the first
-    file LicenseID identifies, none after a file holding the texts of
-    several licences; the licence its ``License ::`` classifiers name wins
-    among the licences ranked first (a verbatim LGPL-3.0 text scores
-    ``-only`` and ``-or-later`` alike; ``LGPLv3+`` says which). Each
-    provenance is the entry of the claim about the file
-    (:func:`dist_file_origin`): under *source*, the label of the
-    distribution's metadata record, with *dist_name* as ``Package`` and
-    the file's ``RECORD`` entry as ``File``.
+def _is_of_the_package(listed: str) -> bool:
+    """Whether the name of a file, as the package lists it, lets it be the
+    package's own licence, not one of code it bundles nor a file that speaks
+    of others."""
+    name = listed.rsplit("/", 1)[-1].upper()
+    return not (name.startswith(_SPEAKS_OF_OTHERS) or _BUNDLED.search(listed))
 
-    ``None`` too when the ``License ::`` classifiers name several licences
+
+def _leads_to(
+    file: StatedLicence | None, folder: Sequence[StatedLicence], beside_stated: bool
+) -> bool:
+    """Whether *file*, at the top, leaves the licence to those of *folder*:
+    a line or two (``See the LICENSES folder.``, a copyright line) that names
+    no licence but theirs, or a placeholder. A longer text LicenseID cannot
+    name, and a file that could not be read (``None``), may be the licence."""
+    read = None if file is None else read_alone(file, beside_stated=beside_stated)
+    if read is None:
+        return False
+    statement = read.statement
+    unread = statement.method == READ and statement.outcome == NOT_READ
+    if not unread or read.is_value:
+        return False
+    found = [read_alone(one, beside_stated=beside_stated) for one in folder]
+    return not tells_another_licence(statement, [r.statement for r in found if r])
+
+
+def _own_licences(
+    listed: Sequence[str],
+    read: Callable[[str], StatedLicence | None],
+    beside_stated: bool,
+) -> tuple[StatedLicence, ...]:
+    """The files that state the package's own licence, of those *listed*
+    (their paths as the package lists them), each as *read* gives it
+    (``None``: not read): the ones at the top; with none there, or when each
+    of them leads there, the ones in a ``LICENSES`` folder (REUSE). Any other
+    folder is of another component."""
+    own = [name for name in listed if _is_of_the_package(name)]
+    top = [read(name) for name in own if "/" not in name]
+    at_top = tuple(file for file in top if file is not None)
+    # read only where it decides: a reading is said once
+    reuse = [name for name in own if name.startswith(_REUSE)]
+    folder = tuple(file for name in reuse if (file := read(name)) is not None)
+    if folder and all(_leads_to(file, folder, beside_stated) for file in top):
+        return folder
+    return at_top
+
+
+def dist_licences(
+    dist_name: str, pkg_meta: CoreMetadata, stated: str | None, source: str
+) -> tuple[StatedLicence, ...]:
+    """What each installed licence file of *dist_name*
+    (:func:`dist_license_files`, those of its own licence) holds, when its
+    Core Metadata licence *stated* names no SPDX licence (absent,
+    ``UNKNOWN``/``NOASSERTION``, or text such as a classifier's own name
+    ``Apache Software License``); else
+    none, no file read. *source* is the label of the distribution's metadata
+    record, which the provenance of a file names before it.
+
+    Not read: a file of code the package bundles (``_vendor/x/LICENSE``,
+    ``LICENSE-3RD-PARTY``) or one that speaks of others (``NOTICE``).
+
+    None too when the ``License ::`` classifiers name several licences
     (python-dateutil's ``BSD License`` and ``Apache Software License``): a
     dual licence whose files LicenseID reads as one would narrow it."""
     classified = classify_license(stated, warn=False)
     if classified is not None and classified.kind not in _UNNAMED_KINDS:
-        return None
+        return ()
     if len(licence_classifier_names(pkg_meta.get_all("Classifier") or [])) > 1:
-        return None
+        return ()
     try:
         dist = get_pkg_distribution(dist_name)
     except PackageNotFoundError:
-        return None
-    files = dist_license_files(dist, pkg_meta.get_all("License-File") or [])
-    candidates = [
-        LicenseCandidate(
-            text, dist_file_origin(dist_name, str(path), source), str(path)
+        return ()
+    headers = pkg_meta.get_all("License-File") or []
+    files = {_listed_as(str(p)): p for p in dist_license_files(dist, headers)}
+
+    def read(listed: str) -> StatedLicence | None:
+        path = files.get(listed)
+        text = None if path is None else read_dist_info_text(path, dist)
+        if not text:
+            return None
+        origin = SourceRef(label=str(path), kind=KIND_PACKAGE_FILE)
+        return StatedLicence(
+            text, origin, is_file=True, package=dist_name, record=source
         )
-        for path in files
-        if (text := read_dist_info_text(path, dist)) is not None
-    ]
-    if not candidates:
-        return None
-    return license_from_candidates(candidates, stated=_classifier_expression(pkg_meta))
+
+    is_text = classified is not None and classified.kind == "text"
+    return _own_licences(list(dict.fromkeys(headers or files)), read, is_text)
 
 
-def with_dist_license_files(
-    dist_name: str,
-    pkg_meta: CoreMetadata,
-    stated: tuple[str | None, str],
-    source: str,
-) -> tuple[str | None, str, tuple[str, str] | tuple[None, None]]:
-    """``(licence, provenance, (other, provenance))`` for *dist_name* from
-    its Core Metadata licence *stated* ``(licence, provenance)`` and its
-    licence files (:func:`license_from_dist_files`), each the originator's
-    declaration: an absent or blank licence, or ``UNKNOWN``/``NOASSERTION``
-    (a placeholder, no claim), gives way to the files' licence; stated text
-    LicenseID reads as the files' licence (a ``License`` header holding the
-    licence body, the classifiers' licence winning among the licences
-    ranked first:
-    :func:`~pitloom.extract._license.stated_text_agrees`) is that licence,
-    its provenance keeping the text as ``Normalized-From``; other stated
-    text (``Apache Software License``) stays, the files' licence a second
-    declared licence (``other``). ``(None, None)`` when there is none.
-    *source* is the label of the metadata record
-    (:func:`license_from_dist_files`)."""
-    license_id, provenance = stated
-    found = license_from_dist_files(dist_name, pkg_meta, license_id, source)
-    if found is None:
-        return license_id, provenance, (None, None)
-    classified = classify_license(license_id, warn=False)
-    if classified is None or classified.kind != "text":
-        return found[0], found[1], (None, None)
-    text = str(license_id)
-    if stated_text_agrees(text, found[0], hint=_classifier_expression(pkg_meta)):
-        noted = tag_license_normalization(found[1], text, found[0], None)
-        return found[0], noted, (None, None)
-    return license_id, provenance, found
-
-
-def _classifier_expression(pkg_meta: CoreMetadata) -> str | None:
-    """The SPDX expression the ``License ::`` classifiers of *pkg_meta*
-    name, or ``None`` when they name none (``Apache Software License`` has
-    no version)."""
-    named = classify_license(
-        license_from_classifiers(pkg_meta.get_all("Classifier") or []), warn=False
-    )
-    return named.value if named is not None and named.kind == "expression" else None
-
-
-__all__ = [
-    "dist_file_origin",
-    "dist_license_files",
-    "license_from_dist_files",
-    "read_dist_info_text",
-    "with_dist_license_files",
-]
+__all__ = ["dist_licences", "dist_license_files", "read_dist_info_text"]

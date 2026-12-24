@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -350,7 +350,7 @@ version is an illustration too: `main` at dfa11c14 pins
 | Hash not computed, file over the cap | `Source: data.bin \| Evidence: not_measured \| Reason: over-cap` | `Source: data.bin \| Kind: artifact-content \| Asserter: sbom-tool \| Method: derived \| Technique: content-hash \| Basis: not-measured \| Reason: over-<setting>` (`over-cap` is today's code; the reason is `over-` and the setting's name, for a dataset's hash `over-dataset-hash-size`: [reason.md](reason.md), `core/claim/_vocab.py`) |
 | Dataset named by an agent from README prose | `Source: AI agent \| Role: inferred` | `Source: README.md \| Kind: card \| Asserter: ai-agent \| Tool: <agent> <version> \| Basis: inferred` |
 | Parameter total the Hub reports | `Source: Hugging Face Hub \| Field: model_info safetensors.total \| Method: tensor_element_sum` (`hub_producer_and_count` in `extract/remote/huggingface_hub_info.py`) | `Source: Hugging Face Hub API \| Kind: registry \| Location: safetensors.total \| Asserter: other-party \| Basis: detected` (the Hub computed it; Pitloom did not) |
-| Content type from `[tool.pitloom]` | `Source: a.bin \| Role: sbomAuthorSupplied` | `Source: pyproject.toml \| Kind: config \| Location: tool.pitloom.content-type.override \| Asserter: sbom-author \| Basis: declared` |
+| Content type from `[tool.pitloom]` (built) | `Source: a.bin \| Role: sbomAuthorSupplied` | `Source: pyproject.toml \| Kind: config \| Location: tool.pitloom.content-type.override \| Asserter: sbom-author \| Basis: declared` |
 
 ## Use cases the model serves
 

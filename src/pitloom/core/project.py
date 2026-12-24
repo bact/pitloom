@@ -14,7 +14,13 @@ from pathlib import Path
 from typing import Any, ClassVar, NamedTuple
 
 from pitloom.core import field_conflict
-from pitloom.core.claim import KIND_MANIFEST, Claim, SourceKind, SourceOutcome
+from pitloom.core.claim import (
+    KIND_MANIFEST,
+    Claim,
+    SourceKind,
+    SourceOutcome,
+    SourceRef,
+)
 from pitloom.core.field_origin import FieldOrigin, origin_source, stated_claim
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.internal_error import InternalError
@@ -109,6 +115,9 @@ class ProjectFile:
         content_type_method: ``"magika"``, ``"extension_guess"``, or
             ``"config_override"`` -- which tool (or config match)
             resolved ``content_type``.
+        content_type_source: The configuration file, and the table in it,
+            that a ``"config_override"`` was read from; ``None`` for any
+            other method, or an override a library caller built.
         built: Extracted from a just-built wheel (``--allow-build``), so
             ``physical_path`` is an absolute temp path and there is no
             project path.
@@ -133,6 +142,7 @@ class ProjectFile:
     spdx_license_identifier: str | None = None
     content_type: str | None = None
     content_type_method: str | None = None
+    content_type_source: SourceRef | None = None
     built: bool = False
     lfs_pointer: LfsPointer | None = None
     on_disk: bool = False

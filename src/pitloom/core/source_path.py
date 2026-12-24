@@ -32,6 +32,7 @@ __all__ = [
     "single_file_root",
     "single_file_source",
     "label_names",
+    "listed_names",
     "source_names",
     "source_path",
 ]
@@ -67,7 +68,9 @@ class SourceNames(NamedTuple):
     listed: str | None = None
 
 
-def _names(listed: str) -> SourceNames:
+def listed_names(listed: str) -> SourceNames:
+    """The names of a file on disk whose path, as the directories list it,
+    is *listed* already (no look at the disk)."""
     label = nfc(listed)
     return SourceNames(label, None if listed == label else listed)
 
@@ -120,14 +123,14 @@ def source_names(path: str | os.PathLike[str], root: PurePath | None) -> SourceN
     found = None if root is None else below_root(root, path)
     if found is not None:
         ancestor, parts = found
-        return _names("/".join(on_disk_parts(ancestor, parts)) or NAMELESS)
+        return listed_names("/".join(on_disk_parts(ancestor, parts)) or NAMELESS)
     lexical = anchored(path)
     if lexical is None:  # relative, and no current directory to take it from
-        return _names(_last_part(PurePath(os.path.normpath(path))))
+        return listed_names(_last_part(PurePath(os.path.normpath(path))))
     name = _last_part(lexical)
     if name == NAMELESS:
         return SourceNames(name)
-    return _names(on_disk_parts(lexical.parent, (name,))[0])
+    return listed_names(on_disk_parts(lexical.parent, (name,))[0])
 
 
 def label_names(

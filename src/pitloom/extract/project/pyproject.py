@@ -171,7 +171,7 @@ def read_pyproject(
     # Without read_config an explicit config replaces [tool.pitloom], so a
     # fault in it must not fail the read.
     pitloom_config = (
-        parse_pitloom_config(data, source=str(pyproject_path))
+        parse_pitloom_config(data, source=str(pyproject_path), path=pyproject_path)
         if read_config
         else PitloomConfig()
     )

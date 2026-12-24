@@ -8,7 +8,8 @@
 See also: :mod:`pitloom.assemble.spdx3.document`, the public entry point
 that re-exports :func:`_add_package_files`;
 :mod:`pitloom.assemble.spdx3._document_file_hits` (registry hits);
-:mod:`pitloom.assemble.spdx3._file_content_type` (``contentType``).
+:mod:`pitloom.assemble.spdx3._file_content_type` (``contentType``);
+:mod:`pitloom.assemble.spdx3._file_header_claims` (the header's claims).
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from pitloom.assemble.spdx3._file_content_type import (
     file_content_type,
     model_media_types,
 )
+from pitloom.assemble.spdx3._file_header_claims import file_header_entries
 from pitloom.assemble.spdx3.deps_license import build_file_declared_license
 from pitloom.assemble.spdx3.provenance import ProvenanceEncoder, emit_provenance
 from pitloom.core.document import DocumentModel
@@ -36,11 +38,7 @@ from pitloom.core.model_media_type import CONTENT_TYPE_KEY
 from pitloom.core.models import build_relationship, generate_spdx_id
 from pitloom.core.path_below import nfc
 from pitloom.core.project import ProjectFile, project_relative_or_fallback
-from pitloom.core.provenance import (
-    ProvenanceConfig,
-    provenance_segment,
-    provenance_source,
-)
+from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export.spdx3_json import (
     Spdx3JsonExporter,
     file_hashes,
@@ -102,13 +100,12 @@ def _emit_file_header_metadata(
     Native fields (``software_copyrightText``, ``software_primaryPurpose``,
     ``contentType``, a ``hasDeclaredLicense`` relationship) get their
     actual value set directly; the accompanying provenance Annotation
-    records only *where* each came from -- role ``declared`` for
-    everything read from the file's own header; for ``contentType``, as
+    records only *where* each came from: a claim of
+    :mod:`pitloom.assemble.spdx3._file_header_claims` for everything read
+    from the file's own header; for ``contentType``, as
     :mod:`pitloom.assemble.spdx3._file_content_type` chose it, given
     *media_type*, the registered media type of the model *package_file* is
-    the file of -- see
-    ``working-docs/implementation/provenance/annotation-provenance.md``'s role
-    vocabulary. ``file_type``/``file_contributors`` values with no native
+    the file of. ``file_type``/``file_contributors`` values with no native
     SPDX 3 slot go into ``package_entry.summary`` instead, as one sorted
     ``"Key: value; Key: value"`` string -- never onto
     ``software_primaryPurpose``/``software_additionalPurpose``, which the
@@ -130,23 +127,14 @@ def _emit_file_header_metadata(
     # output" invariant) even though the file's own content is
     # unchanged. distribution_path is always deterministic, so use it
     # instead whenever physical_path isn't project-relative.
-    # A file name is untrusted text: a "|" in it would forge a segment
-    # (an "Evidence: not_measured" that a merge then acts on).
     label = project_relative_or_fallback(
         package_file.physical_path, package_file.distribution_path
     )
-    source = provenance_source(label)
-    field_provenance: dict[str, str] = {}
+    field_provenance = file_header_entries(package_file, label)
     summary_entries: list[tuple[str, str]] = []
 
     if package_file.copyright_text:
         package_entry.software_copyrightText = package_file.copyright_text
-        field = (
-            "SPDX-FileCopyrightText"
-            if package_file.copyright_source == "spdx_tag"
-            else "bare Copyright line"
-        )
-        field_provenance["copyright_text"] = provenance_segment(source, "Field", field)
 
     if package_file.file_type:
         purpose = _FILE_TYPE_TO_SOFTWARE_PURPOSE.get(package_file.file_type)
@@ -154,9 +142,6 @@ def _emit_file_header_metadata(
             package_entry.software_primaryPurpose = purpose
         else:
             summary_entries.append(("FileType", package_file.file_type))
-        field_provenance["file_type"] = provenance_segment(
-            source, "Field", "SPDX-FileType"
-        )
 
     content_type = file_content_type(package_file, label, media_type)
     if content_type is not None:
@@ -168,9 +153,6 @@ def _emit_file_header_metadata(
     if package_file.file_contributors:
         summary_entries.extend(
             ("Contributor", name) for name in package_file.file_contributors
-        )
-        field_provenance["file_contributors"] = provenance_segment(
-            source, "Field", "SPDX-FileContributor"
         )
 
     if summary_entries:

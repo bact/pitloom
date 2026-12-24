@@ -74,8 +74,10 @@ licence's notice declares none either (`[license-ambiguous/notice]`). Both are `
 the advice. A stated value that names only a family of licences (`BSD License`)
 is no conflict with a licence of it (`BSD-3-Clause`), which the SBOM concludes.
 Two licences the project declares that disagree are both in the SBOM with a
-`conflict` Annotation, and none is concluded: tell the user which files differ. Between two
-metadata sources it is an `INFO:` (`[license-ambiguous/family]`): nothing to do.
+`conflict` Annotation, and none is concluded: tell the user which files differ.
+So for a dependency: name it to the user (its two differing headers are a
+`WARNING:` with `PACKAGE=<name>`). A family beside its member in two
+metadata sources is an `INFO:` (`[license-ambiguous/family]`): nothing to do.
 Every rule, with examples:
 <https://bact.github.io/pitloom/licence-decision-rules/>.
 

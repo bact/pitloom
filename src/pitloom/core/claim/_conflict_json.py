@@ -27,7 +27,8 @@ its standing claim. Every object has its keys in the order of RFC 8785.
 :func:`parse_conflict_statement` is the inverse. :func:`ordered_conflict`
 puts the candidates and grades of a record its builder made in one order.
 
-Nothing Pitloom writes reads this module yet.
+The records of project metadata are written with this module
+(:mod:`pitloom.assemble.spdx3._document_conflicts`).
 
 See also: :mod:`pitloom.core.claim._check_conflict` (the rules of a
 record), :mod:`pitloom.core.claim._fields` (the reader of a claim record).
