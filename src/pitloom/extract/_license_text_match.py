@@ -63,6 +63,7 @@ _Answer = TypeVar("_Answer")
 
 __all__ = [
     "LicenseTextReading",
+    "ask_detector",
     "detect_license_from_text",
     "read_license_text",
     "say_reading",
@@ -142,7 +143,7 @@ def _detector(*, declared: bool = False) -> LicenseDetector | None:
         return None
 
 
-def _ask_detector(
+def ask_detector(
     ask: Callable[[LicenseDetector], _Answer], *, declared: bool = False
 ) -> _Answer | None:
     """What *ask* reads with the shared detector, or ``None`` when the
@@ -442,7 +443,7 @@ def read_license_text(
             decision.expression, notice=decision.notice, rule=decision.rule
         )
 
-    reading = _ask_detector(read, declared=bool(stated and stated.strip()))
+    reading = ask_detector(read, declared=bool(stated and stated.strip()))
     return _NO_READING if reading is None else reading
 
 

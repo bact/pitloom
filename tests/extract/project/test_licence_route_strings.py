@@ -23,6 +23,8 @@ from pathlib import Path
 
 import pytest
 
+from pitloom.core.project import ProjectMetadata
+from pitloom.extract._license_root import read_root_licences
 from pitloom.messages import CodedValueError
 from tests import _licence_route_readers as routes
 from tests._licence_route_readers import (
@@ -42,106 +44,184 @@ from tests._licence_route_readers import (
 pytestmark = pytest.mark.platform
 
 _MATCHED = f"Method: licenseid_detection | {TOOL}"
-_FILE = f"Source: LICENSE | Method: licenseid_detection | Rule: single-text | {TOOL}"
-_IN_SDIST = (
-    "Source: LICENSE | File: demo-1.0.tar.gz | Method: licenseid_detection"
-    f" | Rule: single-text | {TOOL}"
-)
+_FILE = f"Source: LICENSE | {_MATCHED}"
+_IN_SDIST = f"Source: LICENSE | File: demo-1.0.tar.gz | {_MATCHED}"
 _NOTHING: Stated = (None, None, None, None)
 _LICENSE: Files = {"LICENSE": MIT}
 _TABLE = 'license = {file = "LICENSE"}\n'
 _WITH = "GPL-2.0-only WITH Classpath-exception-2.0"
 _AND_OR = "MIT AND (Apache-2.0 OR BSD-3-Clause)"
 
-#: ``[project]`` cases: the table's lines, the files beside it, and what
-#: is read, with ``{key}`` for the source and key prefix of the route.
-_PROJECT_CASES: dict[str, tuple[str, Files, Stated]] = {
-    "id": ('license = "MIT"\n', {}, ("MIT", "{key}license", None, None)),
-    "with": (f'license = "{_WITH}"\n', {}, (_WITH, "{key}license", None, None)),
-    "and-or": (f'license = "{_AND_OR}"\n', {}, (_AND_OR, "{key}license", None, None)),
+#: A conclusion: its value and its rule; ``None`` when none is concluded.
+Concluded = tuple[str, str] | None
+
+
+def _sole(value: str) -> Concluded:
+    return (value, "sole-statement")
+
+
+def _assert_read(
+    metadata: ProjectMetadata,
+    name: str | None,
+    entry: str | None,
+    file: str | None,
+    concluded: Concluded,
+) -> None:
+    """*metadata* states *name* with *entry*, and its main package declares
+    it, then the ``LICENSE`` file's MIT when that is a second licence (its
+    entry *file*), and concludes *concluded*; two declared licences here
+    always disagree."""
+    assert routes.stated(metadata) == (name, entry, None, None)
+    declared = [] if name is None else [(name, entry)]
+    declared += [] if file is None else [("MIT", file)]
+    root = read_root_licences(metadata)
+    assert [(x.value, x.entry) for x in root.declared] == declared
+    expected = None
+    if concluded is not None:
+        value, rule = concluded
+        expected = (
+            value,
+            "Asserter: sbom-tool | Method: synthesized | Basis: inferred"
+            f" | Rule: {rule} | Value: {value}",
+        )
+    assert (None if root.concluded is None else tuple(root.concluded)) == expected
+    assert root.conflict is (file is not None)
+
+
+#: ``[project]`` cases: the table's lines, the files beside it, the
+#: licence and its entry (``{key}`` is the source and key prefix of the
+#: route, ``{file}`` the entry of the licence file), whether that file is
+#: a second licence, and the conclusion.
+_Case = tuple[str, Files, str | None, str | None, bool, Concluded]
+_PROJECT_CASES: dict[str, _Case] = {
+    "id": ('license = "MIT"\n', {}, "MIT", "{key}license", False, _sole("MIT")),
+    "with": (
+        f'license = "{_WITH}"\n',
+        {},
+        _WITH,
+        "{key}license",
+        False,
+        _sole(_WITH),
+    ),
+    "and-or": (
+        f'license = "{_AND_OR}"\n',
+        {},
+        _AND_OR,
+        "{key}license",
+        False,
+        _sole(_AND_OR),
+    ),
     "deprecated": (
         'license = "GPL-2.0"\n',
         {},
-        ("GPL-2.0", "{key}license", None, None),
+        "GPL-2.0",
+        "{key}license",
+        False,
+        ("GPL-2.0-only", "variant-default"),
     ),
-    "absent": ("", {}, _NOTHING),
+    "absent": ("", {}, None, None, False, None),
     "text": (
         'license = {text = "My own terms"}\n',
         {},
-        ("My own terms", "{key}license.text", None, None),
+        "My own terms",
+        "{key}license.text",
+        False,
+        None,
     ),
     "placeholder": (
         'license = {text = "UNKNOWN"}\n',
         {},
-        ("UNKNOWN", "{key}license.text", None, None),
+        "UNKNOWN",
+        "{key}license.text",
+        False,
+        None,
     ),
     # A placeholder is not a claim: the classifier is read.
     "placeholder-classifier": (
         'license = {text = "UNKNOWN"}\n' + CLASSIFIER,
         {},
-        ("MIT License", "{key}classifiers", None, None),
+        "MIT License",
+        "{key}classifiers",
+        False,
+        _sole("MIT"),
     ),
-    "classifier": (CLASSIFIER, {}, ("MIT License", "{key}classifiers", None, None)),
+    "classifier": (
+        CLASSIFIER,
+        {},
+        "MIT License",
+        "{key}classifiers",
+        False,
+        _sole("MIT"),
+    ),
     "file-table": (
         _TABLE,
         _LICENSE,
-        ("MIT", "{key}license | " + _MATCHED, "MIT", "{file}"),
+        "MIT",
+        "{key}license | " + _MATCHED,
+        False,
+        _sole("MIT"),
     ),
     "id-and-file": (
         'license = "Apache-2.0"\n',
         _LICENSE,
-        ("Apache-2.0", "{key}license", "MIT", "{file}"),
+        "Apache-2.0",
+        "{key}license",
+        True,
+        None,
     ),
-    # Several licence texts in the file: no licence from it.
+    # Several licence texts in the file: no licence from it, and nothing is
+    # concluded while what it says is untold.
     "id-and-several-texts": (
         'license = "Apache-2.0"\n',
         {"LICENSE": SEVERAL},
-        ("Apache-2.0", "{key}license", None, None),
+        "Apache-2.0",
+        "{key}license",
+        False,
+        None,
     ),
     "id-and-file-not-utf8": (
         'license = "Apache-2.0"\n',
         {"LICENSE": NOT_UTF8},
-        ("Apache-2.0", "{key}license", "MIT", "{file}"),
+        "Apache-2.0",
+        "{key}license",
+        True,
+        None,
     ),
-    "file-alone": ("", _LICENSE, ("MIT", "{file}", None, None)),
-    "several-texts-alone": ("", {"LICENSE": SEVERAL}, _NOTHING),
+    "file-alone": ("", _LICENSE, "MIT", "{file}", False, _sole("MIT")),
+    "several-texts-alone": ("", {"LICENSE": SEVERAL}, None, None, False, None),
 }
 _PROJECT_IDS = list(_PROJECT_CASES)
 
 
-def _filled(expected: Stated, key: str, file: str) -> Stated:
-    """*expected* with the source and key prefix, and the entry of the
-    licence file, of one route."""
-    first, second = (
-        None if entry is None else entry.format(key=key, file=file)
-        for entry in (expected[1], expected[3])
-    )
-    return (expected[0], first, expected[2], second)
+def _assert_case(metadata: ProjectMetadata, case: str, key: str, file: str) -> None:
+    """:func:`_assert_read` of *case*, for one route."""
+    _, _, name, entry, second, concluded = _PROJECT_CASES[case]
+    if entry is not None:
+        entry = entry.format(key=key, file=file)
+    _assert_read(metadata, name, entry, file if second else None, concluded)
 
 
 @pytest.mark.parametrize("case", _PROJECT_IDS)
 def test_a_pyproject_table(tmp_path: Path, case: str) -> None:
-    lines, files, expected = _PROJECT_CASES[case]
-    found = routes.from_pyproject(tmp_path, PROJECT + lines, files)
-    assert found == _filled(expected, "Source: pyproject.toml | Field: project.", _FILE)
+    lines, files = _PROJECT_CASES[case][:2]
+    found = routes.read_pyproject(tmp_path, PROJECT + lines, files)
+    _assert_case(found, case, "Source: pyproject.toml | Field: project.", _FILE)
 
 
 @pytest.mark.parametrize("case", _PROJECT_IDS)
 def test_the_hatchling_hook(tmp_path: Path, case: str) -> None:
-    lines, files, expected = _PROJECT_CASES[case]
-    found = routes.from_hook(tmp_path, PROJECT + lines, files)
-    assert found == _filled(
-        expected, "Source: Hatchling build backend | Field: project.", _FILE
+    lines, files = _PROJECT_CASES[case][:2]
+    found = routes.read_hook(tmp_path, PROJECT + lines, files)
+    _assert_case(
+        found, case, "Source: Hatchling build backend | Field: project.", _FILE
     )
 
 
 @pytest.mark.parametrize("case", _PROJECT_IDS)
 def test_the_pyproject_of_an_sdist_with_no_pkg_info(tmp_path: Path, case: str) -> None:
-    lines, files, expected = _PROJECT_CASES[case]
-    found = routes.from_sdist(tmp_path, None, files, PROJECT + lines)
-    assert found == _filled(
-        expected, "Source: pyproject.toml | Field: project.", _IN_SDIST
-    )
+    lines, files = _PROJECT_CASES[case][:2]
+    found = routes.read_archive(tmp_path, None, files, PROJECT + lines)
+    _assert_case(found, case, "Source: pyproject.toml | Field: project.", _IN_SDIST)
 
 
 def test_an_empty_text_table_is_declared_in_a_file_only(tmp_path: Path) -> None:
@@ -177,11 +257,12 @@ def test_a_file_table_that_is_not_utf8(tmp_path: Path) -> None:
     body, files = PROJECT + _TABLE, {"LICENSE": NOT_UTF8}
     with pytest.raises(CodedValueError, match="not valid"):
         routes.from_pyproject(tmp_path, body, files)
-    assert routes.from_sdist(tmp_path, None, files, body) == (
+    _assert_read(
+        routes.read_archive(tmp_path, None, files, body),
         "MIT",
         f"Source: pyproject.toml | Field: project.license | {_MATCHED}",
-        "MIT",
-        _IN_SDIST,
+        None,
+        _sole("MIT"),
     )
 
 
@@ -199,31 +280,31 @@ _POETRY_KEY = "Source: pyproject.toml | Field: tool.poetry.license"
 
 
 @pytest.mark.parametrize(
-    ("lines", "files", "expected"),
+    ("lines", "files", "name", "second", "concluded"),
     [
-        ('license = "MIT"\n', {}, ("MIT", _POETRY_KEY, None, None)),
-        (f'license = "{_WITH}"\n', {}, (_WITH, _POETRY_KEY, None, None)),
-        (f'license = "{_AND_OR}"\n', {}, (_AND_OR, _POETRY_KEY, None, None)),
-        ('license = "GPL-2.0"\n', {}, ("GPL-2.0", _POETRY_KEY, None, None)),
-        ('license = "UNKNOWN"\n', {}, ("UNKNOWN", _POETRY_KEY, None, None)),
-        ('license = "  "\n', {}, _NOTHING),
-        ('license = ""\n', {}, _NOTHING),
-        ("", {}, _NOTHING),
+        ('license = "MIT"\n', {}, "MIT", False, _sole("MIT")),
+        (f'license = "{_WITH}"\n', {}, _WITH, False, _sole(_WITH)),
+        (f'license = "{_AND_OR}"\n', {}, _AND_OR, False, _sole(_AND_OR)),
         (
-            'license = "Apache-2.0"\n',
-            _LICENSE,
-            ("Apache-2.0", _POETRY_KEY, "MIT", _FILE),
+            'license = "GPL-2.0"\n',
+            {},
+            "GPL-2.0",
+            False,
+            ("GPL-2.0-only", "variant-default"),
         ),
+        ('license = "UNKNOWN"\n', {}, "UNKNOWN", False, None),
+        ('license = "  "\n', {}, None, False, None),
+        ('license = ""\n', {}, None, False, None),
+        ("", {}, None, False, None),
+        ('license = "Apache-2.0"\n', _LICENSE, "Apache-2.0", True, None),
         (
             'license = "Apache-2.0"\n',
             {"LICENSE": SEVERAL},
-            ("Apache-2.0", _POETRY_KEY, None, None),
+            "Apache-2.0",
+            False,
+            None,
         ),
-        (
-            'license = "Apache-2.0"\n',
-            {"LICENSE": NOT_UTF8},
-            ("Apache-2.0", _POETRY_KEY, "MIT", _FILE),
-        ),
+        ('license = "Apache-2.0"\n', {"LICENSE": NOT_UTF8}, "Apache-2.0", True, None),
     ],
     ids=[
         "id",
@@ -240,9 +321,20 @@ _POETRY_KEY = "Source: pyproject.toml | Field: tool.poetry.license"
     ],
 )
 def test_a_poetry_table(
-    tmp_path: Path, lines: str, files: Files, expected: Stated
+    tmp_path: Path,
+    lines: str,
+    files: Files,
+    name: str | None,
+    second: bool,
+    concluded: Concluded,
 ) -> None:
-    assert routes.from_pyproject(tmp_path, POETRY + lines, files) == expected
+    _assert_read(
+        routes.read_pyproject(tmp_path, POETRY + lines, files),
+        name,
+        None if name is None else _POETRY_KEY,
+        _FILE if second else None,
+        concluded,
+    )
     # An sdist's own manifest is read for [project] only.
     assert routes.from_sdist(tmp_path, None, {}, POETRY + lines) == _NOTHING
 
@@ -298,7 +390,15 @@ def _core(case: str, at: str) -> tuple[bytes, Stated]:
 def test_the_pkg_info_of_an_sdist(tmp_path: Path, case: str) -> None:
     pkg_info, expected = _core(case, "Source: sdist PKG-INFO | File: demo-1.0.tar.gz")
     assert routes.from_sdist(tmp_path, pkg_info, {}) == expected
-    # PKG-INFO is read, and the manifest beside it is not.
+    # The manifest beside PKG-INFO only fills in a licence it lacks or
+    # states as a placeholder.
+    if case in ("none", "license-placeholder"):
+        expected = (
+            "0BSD",
+            "Source: pyproject.toml | File: demo-1.0.tar.gz | Field: project.license",
+            None,
+            None,
+        )
     beside = routes.from_sdist(tmp_path, pkg_info, {}, PROJECT + 'license = "0BSD"\n')
     assert beside == expected
 
@@ -334,29 +434,44 @@ def test_a_blank_header_is_declared_by_a_metadata_folder_only(
 
 
 @pytest.mark.parametrize(
-    ("headers", "files", "expected"),
+    ("headers", "files", "name", "second", "concluded"),
     [
         (
             b"License-Expression: Apache-2.0\nLicense-File: LICENSE\n",
             _LICENSE,
-            (
-                "Apache-2.0",
-                "Source: sdist PKG-INFO | File: demo-1.0.tar.gz",
-                "MIT",
-                _IN_SDIST,
-            ),
+            "Apache-2.0",
+            True,
+            None,
         ),
-        (b"License-File: LICENSE\n", _LICENSE, ("MIT", _IN_SDIST, None, None)),
-        (b"License-File: LICENSE\n", {"LICENSE": SEVERAL}, _NOTHING),
+        (b"License-File: LICENSE\n", _LICENSE, "MIT", False, _sole("MIT")),
+        (b"License-File: LICENSE\n", {"LICENSE": SEVERAL}, None, False, None),
         (
             b"License-File: LICENSE\n",
             {"LICENSE": NOT_UTF8},
-            ("MIT", _IN_SDIST, None, None),
+            "MIT",
+            False,
+            _sole("MIT"),
         ),
     ],
     ids=["stated-and-file", "file-alone", "several-texts", "file-not-utf8"],
 )
 def test_the_licence_file_of_an_sdist(
-    tmp_path: Path, headers: bytes, files: Files, expected: Stated
+    tmp_path: Path,
+    headers: bytes,
+    files: Files,
+    name: str | None,
+    second: bool,
+    concluded: Concluded,
 ) -> None:
-    assert routes.from_sdist(tmp_path, META + headers, files) == expected
+    entry = None
+    if name is not None:
+        entry = (
+            "Source: sdist PKG-INFO | File: demo-1.0.tar.gz" if second else _IN_SDIST
+        )
+    _assert_read(
+        routes.read_archive(tmp_path, META + headers, files),
+        name,
+        entry,
+        _IN_SDIST if second else None,
+        concluded,
+    )

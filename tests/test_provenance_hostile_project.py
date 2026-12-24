@@ -370,5 +370,7 @@ def test_hostile_pyproject_licence_string(tmp_path: Path, hostile: str) -> None:
         return _from_project(root)
 
     sbom = build(tmp_path / "hostile", f"MIT {hostile}")
-    assert provenance_shape(sbom) == provenance_shape(build(tmp_path / "ok", "MIT"))
+    # A benign value that is no expression either, so it is concluded from
+    # neither.
+    assert provenance_shape(sbom) == provenance_shape(build(tmp_path / "ok", "MIT x"))
     assert not any("not_measured" in text for text in provenance_texts(sbom))

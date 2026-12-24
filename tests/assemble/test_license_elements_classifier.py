@@ -33,12 +33,14 @@ from pitloom.extract.project import read_project
 from pitloom.extract.project.installed import _parse_installed_metadata
 from pitloom.extract.project.sdist import read_sdist
 from pitloom.extract.wheel import _populate_metadata_from_email
+from tests._code_records import coded
 from tests._license_graph import (
     hook_metadata,
     license_elements,
     license_targets,
     license_value,
     project_graph,
+    root_licences,
     two_packages,
 )
 from tests.assemble._license_provenance import provenance_fields
@@ -195,9 +197,9 @@ def test_main_package_classifier_is_the_same_on_every_surface(
 ) -> None:
     """Directory (``pyproject.toml``, ``setup.cfg``, ``setup.py``) == build
     hook == sdist == wheel == installed: the same licence, declared (each is
-    the package's own metadata), and the classifier named in provenance when
-    it was used. A placeholder licence is no reason to drop a classifier as
-    redundant, so no WARNING."""
+    the package's own metadata) and concluded when it names one, and the
+    classifier named in provenance when it was used. A placeholder licence is
+    no reason to drop a classifier as redundant, so no WARNING."""
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         metadata = _READERS[surface](license_name, classifiers, tmp_path)
     # Only a real SPDX string beside a classifier is the PEP 639 transitional
@@ -210,14 +212,21 @@ def test_main_package_classifier_is_the_same_on_every_surface(
     )
     # Several licence classifiers: one WARNING that AND was assumed.
     assert len(caplog.records) == int(transitional) + int(expected == _BOTH)
-    graph = project_graph(metadata)
-    assert license_targets(graph) == ([] if expected is None else [expected])
-    relationships = {
-        r["relationshipType"]
-        for r in graph
-        if r.get("relationshipType") in ("hasDeclaredLicense", "hasConcludedLicense")
-    }
-    assert relationships == (set() if expected is None else {"hasDeclaredLicense"})
+    caplog.clear()
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        graph = project_graph(metadata)
+    # A licence and a classifier that differ: one WARNING, none concluded.
+    differ = license_name in ("MIT", "NONE") and classifiers == [_BSD]
+    differ = differ and not transitional
+    assert [code for code, _ in coded(caplog)] == ["metadata-conflict"] * differ
+    declared, concluded, rule = root_licences(graph)
+    assert declared == ([] if expected is None else [expected])
+    # A sole statement naming a licence is concluded; an AND holding a
+    # classifier that names no SPDX id, and a name or NOASSERTION, are not.
+    named = expected in ("MIT", "NONE") and not differ
+    assert concluded == ([expected] if named else [])
+    assert rule == ("sole-statement" if named else None)
+    assert license_targets(graph) == declared + concluded
     from_classifier = metadata.provenance.get("license", "").endswith(
         ("Field: Classifier", "classifiers", "setup(classifiers=...)")
     )

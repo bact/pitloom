@@ -7,8 +7,8 @@
 gives way to the licence the project's own licence file states: that is
 the declared licence, with no ``NOASSERTION`` beside it and one ``INFO:``
 (``metadata-no-effect/placeholder``), as a dependency's placeholder gives
-way to its own licence files. ``NONE`` is a statement: the file stays the
-concluded second opinion.
+way to its own licence files. ``NONE`` is a statement: it stays declared
+beside the file's licence.
 
 See also: tests/assemble/_main_package_placeholders.py (the builders),
 tests/assemble/test_deps_license_files.py (the dependency rule).
@@ -79,7 +79,8 @@ def _licences(sbom: str) -> dict[str, list[str]]:
     return found
 
 
-_DECLARED = {"hasDeclaredLicense": ["MIT"]}
+#: One licence, declared and concluded.
+_DECLARED = {"hasDeclaredLicense": ["MIT"], "hasConcludedLicense": ["MIT"]}
 _NO_ASSERTION = "expandedlicensing_NoAssertionLicense"
 _NONE = "expandedlicensing_NoneLicense"
 
@@ -146,13 +147,13 @@ def test_none_is_a_statement_the_file_does_not_replace(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Guard: ``NONE`` stays declared; the file is the concluded licence."""
+    """Guard: ``NONE`` stays declared beside the file's ``MIT``, which it
+    contradicts, so nothing is concluded."""
     project = 'name = "demo"\nversion = "1.0"\nlicense = {text = "NONE"}\n'
     root = write_pyproject(tmp_path / "p", project)
     (root / "LICENSE").write_bytes(b"MIT\n")
     found = _licences(cli_sbom(root, monkeypatch, capsys))
-    assert found["hasConcludedLicense"] == ["MIT"]
-    assert "MIT" not in found["hasDeclaredLicense"]
+    assert found == {"hasDeclaredLicense": [_NONE, "MIT"]}
     assert not _said(capsys.readouterr().err)
 
 
@@ -227,7 +228,10 @@ def test_a_file_stating_none_is_a_claim(
         b"  - name: A\nlicense: NONE\n"
     )
     found = _licences(cli_sbom(root, monkeypatch, capsys))
-    assert found == {"hasDeclaredLicense": [_NONE]}
+    assert found == {
+        "hasDeclaredLicense": [_NONE],
+        "hasConcludedLicense": [_NONE],
+    }
     assert _said(capsys.readouterr().err) == [
         _line(root, "UNKNOWN", "CITATION.cff", used="NONE")
     ]
@@ -236,32 +240,34 @@ def test_a_file_stating_none_is_a_claim(
 @pytest.mark.parametrize(
     ("stated", "found"),
     [
-        pytest.param('license = "MIT"\n', {"hasDeclaredLicense": ["MIT"]}, id="real"),
+        pytest.param('license = "MIT"\n', _DECLARED, id="real"),
         pytest.param(
-            'license = {text = "NONE"}\n', {"hasDeclaredLicense": [_NONE]}, id="none"
+            'license = {text = "NONE"}\n',
+            {"hasDeclaredLicense": [_NONE], "hasConcludedLicense": [_NONE]},
+            id="none",
         ),
         # Guard: with nothing stated, the file's placeholder is all there is.
         pytest.param("", {"hasDeclaredLicense": [_NO_ASSERTION]}, id="silent"),
     ],
 )
-def test_a_placeholder_file_concludes_nothing(
+def test_a_placeholder_file_adds_nothing(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     stated: str,
     found: dict[str, list[str]],
 ) -> None:
-    """A licence file stating only ``NOASSERTION`` is no second opinion
-    beside a stated licence: no concluded licence is written."""
+    """A licence file stating only ``NOASSERTION`` neither declares a second
+    licence nor keeps the stated one from being concluded."""
     root = write_pyproject(tmp_path / "p", f'name = "demo"\nversion = "1.0"\n{stated}')
     (root / "codemeta.json").write_bytes(_CODEMETA_NOASSERTION)
     assert _licences(cli_sbom(root, monkeypatch, capsys)) == found
     assert not _said(capsys.readouterr().err)
 
 
-def test_a_placeholder_file_concludes_nothing_on_embed(tmp_path: Path) -> None:
+def test_a_placeholder_file_adds_nothing_on_embed(tmp_path: Path) -> None:
     """``embed-wheel --project-dir``: the same rule for the project's
-    files as a second opinion on the wheel's licence."""
+    files beside the wheel's licence."""
     wheel = write_wheel(tmp_path, "Name: demo\nVersion: 1.0\nLicense: MIT")
     root = write_pyproject(tmp_path / "p", 'name = "demo"\nversion = "1.0"\n')
     (root / "codemeta.json").write_bytes(_CODEMETA_NOASSERTION)
@@ -270,7 +276,7 @@ def test_a_placeholder_file_concludes_nothing_on_embed(tmp_path: Path) -> None:
     with zipfile.ZipFile(wheel) as archive:
         (name,) = [n for n in archive.namelist() if "/sboms/" in n]
         sbom = archive.read(name).decode("utf-8")
-    assert _licences(sbom) == {"hasDeclaredLicense": ["MIT"]}
+    assert _licences(sbom) == _DECLARED
 
 
 _POETRY_BACKEND = (

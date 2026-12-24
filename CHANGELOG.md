@@ -194,6 +194,21 @@ and this project adheres to
   claims with their `value`, no `changes`, `before`, `after` or `role` ([#840])
 - The `sbom-generate` skill is found by "which base model do these weights
   come from", and no longer says to skip `--enrich` for a Git URL ([#842])
+- A project declares the licence of its metadata and of each of its own files;
+  Pitloom concludes one, by a `Rule`, unless they disagree: then all are
+  declared, with a conflict ([#846])
+- A fragment's `hasConcludedLicense`, or a caller's `license_concluded=`,
+  replaces Pitloom's own conclusion for the project's package ([#846])
+- An sdist's `pyproject.toml` fills in a licence `PKG-INFO` lacks; one that
+  differs is a conflict, with a `[metadata-conflict]` `WARNING:` ([#846])
+- A `license` field and a classifier that differ are a conflict, with a
+  `[metadata-conflict]` `WARNING:`, and no licence is concluded ([#846])
+- A `license` list in `CITATION.cff` is read whole, as a choice (`OR`), not
+  as its first item ([#846])
+- A stated value that names no licence (`Proprietary`) gives way to another
+  source's, with an `INFO:` `[metadata-no-effect/no-license-named]` ([#846])
+- `embed-wheel --project-dir` also reads the project's licence files when the
+  wheel states no licence ([#846])
 - A list-valued `ai_hyperparameter` is its JSON text (`[true,1e-7]`), not
   Python's, so its numbers are spelt as any other ([#000])
 
@@ -343,6 +358,7 @@ and this project adheres to
 [#840]: https://github.com/bact/pitloom/pull/840
 [#842]: https://github.com/bact/pitloom/pull/842
 [#845]: https://github.com/bact/pitloom/pull/845
+[#846]: https://github.com/bact/pitloom/pull/846
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

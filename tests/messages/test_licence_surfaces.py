@@ -185,6 +185,12 @@ _APACHE_NOTICE = (
     "See the License for the specific language governing permissions and\n"
     "limitations under the License.\n"
 )
+#: The notice with prose of the project's own after it: a part of the file
+#: only, so it declares nothing (a notice that is the whole file does).
+_PARTIAL_NOTICE = _APACHE_NOTICE + (
+    "\nThe bundled fonts are the work of others and keep their own terms,\n"
+    "which are written beside each of them.\n"
+)
 _NOTICE_LINE = (
     "INFO: FILE=LICENSE: only a notice or fragment of Apache-2.0; not concluded "
     "without a stated licence that agrees [license-ambiguous/notice]"
@@ -206,7 +212,7 @@ def test_loom_project_says_a_notice_once_when_nothing_stated_agrees(
 ) -> None:
     """Nothing stated, or another licence: no licence from the notice, no
     conflict, one ``INFO:`` however often the run reads the file."""
-    root = _project(tmp_path / "p", table, _APACHE_NOTICE)
+    root = _project(tmp_path / "p", table, _PARTIAL_NOTICE)
     out = tmp_path / "sbom.spdx3.json"
     argv = ["loom", "project", str(root), "-o", str(out), "--offline"]
     monkeypatch.setattr(
@@ -223,7 +229,7 @@ def test_loom_project_says_a_notice_once_when_nothing_stated_agrees(
 def test_the_library_says_a_notice_once(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    root = _project(tmp_path / "p", 'license = "MIT"', _APACHE_NOTICE)
+    root = _project(tmp_path / "p", 'license = "MIT"', _PARTIAL_NOTICE)
     with caplog.at_level(logging.INFO, logger="pitloom"):
         for _ in range(2):  # a second call in one process: said at DEBUG
             generate_project_sbom(
@@ -239,7 +245,7 @@ def test_the_library_says_a_notice_once(
 def test_the_hook_says_a_notice_once(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    root = _project(tmp_path / "p", "", _APACHE_NOTICE)
+    root = _project(tmp_path / "p", "", _PARTIAL_NOTICE)
     build_data: dict[str, Any] = {}
     hook = make_hook(str(root), {})
     with caplog.at_level(logging.INFO, logger="pitloom"):

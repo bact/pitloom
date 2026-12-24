@@ -89,6 +89,7 @@ from pitloom.core.internal_error import InternalError
 from pitloom.core.placeholder_words import stated_version
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import stated_licences
+from pitloom.extract._core_metadata import stated_licence_classifiers
 from pitloom.extract._extract_utils import field_declared
 from pitloom.extract.authors import author_entry, states_authors
 from pitloom.extract.project._poetry_deps import parse_poetry_deps
@@ -369,9 +370,15 @@ def _resolve_poetry_license(poetry: dict[str, Any]) -> ProjectMetadata:
     resolved = ProjectMetadata(name="", license_name=license_name)
     if license_name:
         resolved.provenance["license"] = pyproject_licence_entry("tool.poetry.license")
-        resolved.stated_licences = stated_licences(
-            (license_name, pyproject_source("tool.poetry.license"))
-        )
+    classifiers = poetry.get("classifiers")
+    listed = classifiers if isinstance(classifiers, list) else []
+    resolved.stated_licences = stated_licences(
+        (license_name, pyproject_source("tool.poetry.license")),
+        (
+            stated_licence_classifiers(c for c in listed if isinstance(c, str)),
+            pyproject_source("tool.poetry.classifiers"),
+        ),
+    )
     return resolved
 
 
