@@ -5,9 +5,9 @@
 
 """Which Annotations of a merge are one.
 
-A build numbers its Annotations (``#Annotation-1``), and two SBOMs of one
-document id (a project before and after ``git lfs pull``) may number them
-differently. So two Annotations of one id are one only when they are about
+A build numbers its Annotations, each kind by itself
+(``#Annotation-fields-1``), and two SBOMs of one document id (a project
+before and after ``git lfs pull``) may number them differently. So two Annotations of one id are one only when they are about
 the same element and their statements say the same: the same text or JSON,
 or a ``fields`` statement in both versions
 (:func:`~pitloom.assemble.spdx3._fragments_flip.newer_fields_statement`).

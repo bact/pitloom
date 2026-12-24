@@ -244,8 +244,8 @@ def test_a_licence_narrowed_from_its_family_keeps_its_claim(tmp_path: Path) -> N
 
 
 def test_the_other_areas_keep_their_form(tmp_path: Path) -> None:
-    """A declared against a detected licence is ``conflict/1``, numbered with
-    the plain Annotations; a dependency's version is not."""
+    """A declared against a detected licence is ``conflict/1``, in the
+    count of the others; a dependency's version is not."""
     root = _project(tmp_path / "p")
     (root / "LICENSE").write_bytes(b"SPDX-License-Identifier: BSD-3-Clause\n")
     (root / "setup.py").write_bytes(
@@ -263,9 +263,8 @@ def test_the_other_areas_keep_their_form(tmp_path: Path) -> None:
         said = json.loads(element.get("statement", "{}"))
         if said.get("kind") != "conflict":
             continue
-        own = "#Annotation-conflict-" in element["spdxId"]
-        assert own is (said["schema"] == cm.CONFLICT_SCHEMA)
-        if not own:
+        assert "#Annotation-conflict-" in element["spdxId"]
+        if said["schema"] != cm.CONFLICT_SCHEMA:
             assert said["schema"] == CONFLICT_SCHEMA_URL
             assert all(
                 {"value", "role", "source"}

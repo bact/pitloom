@@ -101,7 +101,8 @@ def test_a_record_reaching_nothing_beside_one_that_does_is_quiet(
 ) -> None:
     """In either order of their ids."""
     merged = generate_merged_sbom(_fragments(tmp_path / "f", *_runs(tmp_path)))
-    renamed = merged.replace('#RunRecord-1"', f'#RunRecord-{"z" if last else "-"}"')
+    other = "z" if last else "-"
+    renamed = merged.replace('#Annotation-run-1"', f'#Annotation-run-{other}"')
     assert renamed != merged
     caplog.clear()
     generate_merged_sbom(_fragments(tmp_path / "g", renamed))

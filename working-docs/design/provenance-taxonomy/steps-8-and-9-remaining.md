@@ -71,7 +71,7 @@ ruling pages: corrections are made in place; what it added is marked
 | 9.2d reason class | left | `reason_class()` (`core/claim/_reasons.py:150`) has no writer; the class is spelt `unable` (slice 12b, part A) |
 | 9.3a, 9.3b removal | left | 104 files of `src` hold the word `legacy` (`grep`) |
 | 9.4a id seed from typed facts | built, branch `document-id-lock-facts` | [ids-once.md](wiring-step-9/ids-once.md) |
-| 9.4b record ids | left | 9 `generate_spdx_id("Annotation", ...)` calls in `assemble/spdx3` (4 of them conflict records, which move in step 8), plus the loom dataset's and `RunRecord-<n>` (`_run_record.py:67`) |
+| 9.4b record ids | built, branch `annotation-ids-by-kind` | [ids-once.md](wiring-step-9/ids-once.md) |
 | 9.4c markers to version 1 | left | |
 | 9.5a ledger, definitions, term namespace | left | five lines of `mappings/` still name `pitloom.dev` (measured) |
 | 9.5b P1, P4, P9 | left | |
@@ -139,7 +139,7 @@ must then write those too, or merge first.
 - **Ids move** at 3b, 3c, 7a and 10 (every `Annotation-<n>` minted after a
   conflict record: ruled, step 8 Q4), then all at 13 in two PRs back to
   back with one report (ruled, Q14 a); 7b moves none. A merged run
-  record's `RunRecord-<16 hex>` also changes with any slice that changes
+  record's `Annotation-run-<16 hex>` also changes with any slice that changes
   the statement (4b, 6a, 12b).
 - **Must be on `main` before the tag**, as every written name freezes
   there: all of 1 to 6b, 7a, 9 to 16, and of 7b the fragment site (question 14).

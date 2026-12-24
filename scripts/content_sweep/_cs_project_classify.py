@@ -357,11 +357,9 @@ class _Compare(_Run):
         changed = sorted(set(base) ^ set(head))
         prefix = f"Annotation[{self.head.root or self.base.root}|"
         causes = [cause(key) for key in changed if key.startswith(prefix)]
-        # A conflict record that got an id of its own count moves those after it.
+        # A record that got an id of its kind's own count moves those after it.
         own = any(
-            f"|{CONFLICT_KIND}|" in key
-            and "#Annotation-conflict-" in head[key]
-            and "#Annotation-conflict-" not in base[key]
+            base[key].rpartition("-")[0] != head[key].rpartition("-")[0]
             for key in moved
         )
         explained = (own or bool(changed)) and len(changed) == len(

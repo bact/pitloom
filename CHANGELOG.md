@@ -251,6 +251,8 @@ and this project adheres to
   one raises `TypeError` ([#882])
 - The document id of a project with a lock or pin file is made from that file's
   name and kind; its ids change once: run `loom enrich` again ([#000])
+- The id of a provenance annotation says its kind: `Annotation-fields-1`,
+  `Annotation-run-1` (was `Annotation-1`, `RunRecord-1`) ([#000])
 
 ### Fixed
 

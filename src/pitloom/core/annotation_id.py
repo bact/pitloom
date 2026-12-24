@@ -12,8 +12,9 @@ digest in place of the number (:func:`content_annotation_id`), so the order
 of the fragments does not change it. :func:`statement_kind` reads the kind
 back, for a merge that gives a record a new id.
 
-Not called by a writer yet: ``tests/test_annotation_id_sites.py`` lists the
-places that still mint another form.
+Every writer mints its id here; ``tests/test_annotation_id_sites.py`` holds
+that, but for another tool's Annotation, which a merge names
+``Annotation-<n>``.
 
 See also: :func:`pitloom.core.models.generate_spdx_id` (the count).
 """
@@ -84,14 +85,15 @@ def content_annotation_id(document_id: str, kind: str, content: str) -> str:
         pitloom.core.internal_error.InternalError: As
             :func:`annotation_id_prefix`.
     """
-    digest = hashlib.sha256(content.encode("utf-8")).hexdigest()[:_DIGEST_CHARS]
-    return f"{document_id}#{annotation_id_prefix(kind)}-{digest}"
+    digest = hashlib.sha256(content.encode("utf-8", "surrogatepass")).hexdigest()
+    return f"{document_id}#{annotation_id_prefix(kind)}-{digest[:_DIGEST_CHARS]}"
 
 
 def statement_kind(statement: str | None) -> str | None:
     """The kind of the Pitloom record *statement* is, else ``None``: another
     tool's statement, or one that cannot be read. An element's statement in a
-    fragment is outside text, so a kind Pitloom does not write is none."""
+    fragment is outside text, so a kind Pitloom does not write is none, and so
+    is one whose schema is of another kind."""
     try:
         read = json.loads(statement or "")
     except (ValueError, RecursionError) as exc:
@@ -102,4 +104,5 @@ def statement_kind(statement: str | None) -> str | None:
     schema, kind = read.get("schema"), read.get("kind")
     if not isinstance(schema, str) or not isinstance(kind, str):
         return None
-    return kind if kind in RECORD_KINDS and schema.startswith(SCHEMA_BASE) else None
+    fits = kind in RECORD_KINDS and schema.startswith(f"{SCHEMA_BASE}{kind}/")
+    return kind if fits else None

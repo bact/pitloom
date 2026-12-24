@@ -30,7 +30,7 @@ ledger's.
   method `derived`, technique `content-hash`, basis `measured`, for the
   element types in `applies_to`: `file`, `model`)
 - Pitloom today: one `Annotation` on the `SpdxDocument` in every SBOM built
-  (id `<namespace>#RunRecord-1`), statement kind `run`, schema
+  (id `<namespace>#Annotation-run-1`), statement kind `run`, schema
   `https://bact.github.io/pitloom/provenance/run/1`; a merge folds a run
   record equal to the merged document's and keeps a differing one with a
   `scope` (`namespace`, `element`); the loom library's fragment has no

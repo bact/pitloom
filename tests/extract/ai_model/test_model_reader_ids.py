@@ -39,7 +39,7 @@ _IDS = (
     "#AIPackage-{name}-1",
     "#Annotation-1",
     "#Annotation-2",
-    "#RunRecord-1",
+    "#Annotation-run-1",
     "#SoftwareAgent-1",
     "#Tool-1",
 )

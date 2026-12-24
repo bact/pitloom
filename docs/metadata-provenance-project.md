@@ -243,9 +243,10 @@ names no rule, only how it was matched: that of a full licence text written in
 header. A `file` or `text` table of `[project]` is like any other. `author` and `author_email` are kept each by itself, so
 an author can have two records, both of the field `author`.
 
-The Annotations are numbered apart from the others: as built, their ids end in
-`Annotation-conflict-<n>`. A merge gives one whose id is taken a new id,
-`Annotation-<n>`.
+The Annotations are numbered apart from those of
+[another kind](metadata-provenance.md#provenance-examples): their ids end in
+`Annotation-conflict-<n>`. A merge gives one whose id is taken the next free
+number.
 
 The record of a model's [base models](ai-model-formats-base-models.md#conflict-records)
 and [a dependency's version](metadata-provenance-dependencies.md#version-conflicts)
