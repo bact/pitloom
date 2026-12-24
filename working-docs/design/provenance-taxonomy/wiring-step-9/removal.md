@@ -38,7 +38,11 @@ They must be gone, or typed, before the `legacy` map can go.
 | Writer | Where | Whose |
 | --- | --- | --- |
 | licences, every route | `core/legacy_licence_entry.py`, `extract/_license*.py`, `_core_metadata_license.py`, `extract/project/*`, `huggingface_fetch.py`, `_content_claims.py` (`record_licence_claim`), `A3/_document_files.py`, `deps_pypi.py`, `enrich/readme.py`, the default labels in `ai.py`, `_document_model.py`, `dataset.py` | step 7, 7.3a to 7.3d |
-| `conflict/1` | `A3/_license_conclusion.py`, `_document_conflicts.py`, `_dep_conflicts.py` (a record with no typed form) | step 8, slice 10 |
+| `conflict/1` of a licence | `A3/_license_conclusion.py`, `_document_conflicts.py`; a full-text licence in `core/field_conflict.py` | step 8, slice 10 |
+| `conflict/1` of a dependency's version | `_as_conflict_1` in `A3/_dep_version_record.py`: a declared list that two files state (`setup.cfg` and `setup.py` against a lock), so an ordinary project's too | no plan names it: typed in 14.1b, before 14.2 |
+| the other untyped fallbacks of `core/field_conflict.py` (`UntypedConflict`) | a candidate with no typed entry | go with the last untyped writer of each field; checked in 14.1b |
+| the note `Version resolved: Project lock file` (item N3) | `_LOCK_NOTE` in `A3/_dep_version_record.py`, for a lock whose entry holds no claim | slice 11. It has no key, so the count cannot see it |
+| `Source: lock file \| Method: resolved_lockfile` | `_DEFAULT_LOCKED_PROVENANCE` in `A3/deps_installed.py`: a caller's locked dependencies with no provenance | no plan names it: typed in 14.1b |
 | the main package's copyright text; the loom data set's licence; the Hub's `extra_data` | `extract/copyright_notices.py`, `_loom_claims.py`, `extract/remote/_hub_claims.py` | step 7, 7.3b |
 | a data set's fields but its licence | `extract/dataset/croissant.py` (11 sites), `card.py`, `enrich/_readme_datasets.py` | no plan named them; now a pull request of its own, before 14.2 |
 | the main package's `name` with no `[project]` table | `extract/project/pyproject.py` (a literal) | the same pull request |
@@ -46,7 +50,7 @@ They must be gone, or typed, before the `legacy` map can go.
 
 ## What goes
 
-- **Writers**: `core/legacy_entry.py` (named in 85 files),
+- **Writers**: `core/legacy_entry.py` (named in 85 files of `src`),
   `core/legacy_licence_entry.py`, `core/claim/_legacy*.py`, the builders in
   `core/provenance.py`, the old words of `core/evidence.py`, the `legacy`
   branch, the old comment line, `UntypedConflict`, `ConflictCandidate`,
@@ -55,20 +59,39 @@ They must be gone, or typed, before the `legacy` map can go.
   `A3/_fragments_flip.py`, `_fragments_flip_project.py`, and the old
   branches of `_provenance_fields_read`, `_provenance_comment`,
   `_fragments_concluded`, `_fragments_evidence`, `_fragments_generated`,
-  `_fragments_model_names`, `_run_record_write_out`; then the parser
-  `parse_provenance_value`.
-- **Two parsers of the old string that decide output**:
-  `is_license_concluded` (declared or concluded) and the filter of
-  `detail = "minimal"`. Each needs a typed replacement first.
+  `_fragments_model_names`, `_run_record_write_out`; then
+  `parse_provenance_value` leaves `core/provenance.py` for the credential
+  check, its last user (below).
+- **Uses of that parser that decide output or a message**; each needs a
+  typed replacement first:
+
+| Use | Decides | Whose |
+| --- | --- | --- |
+| `is_license_concluded` | declared or concluded | 14.1 |
+| `_is_high_signal` | what `detail = "minimal"` keeps | 14.1 |
+| `A3/_license_elements.py` `_is_noted` | whether a licence note is repeated | 7.3 |
+| `extract/_license_family.py` | the `Narrowed-From` tag | 7.3 |
+| `extract/_license.py` `stating_file` | the file a message names | 7.3 |
+| `extract/lock/cascade.py` | the name of the lock passed over | 14.1 |
+| `extract/project/_optional_dependencies.py` | a claim from a caller's string | 14.1, after question 1 |
 
 ## What stays, to read 0.25.2
 
 - The credential check's reader of the old host: `EARLIER_SCHEMA_PREFIX`,
   its key in `NOTE_MAPS`, `_statements.py`; and its reading of the
-  unnumbered line `Metadata provenance: ` (gate RG-C4).
+  unnumbered line `Metadata provenance: ` (gate RG-C4). That reading
+  (`export/_spdx3_credentials/_find.py`) calls `parse_provenance_value` and
+  `provenance_notes`: both, with the key set they read by, move into the
+  check's package in 14.5, and are not deleted.
 - `lock_seed_text` in `core/lock_origin.py`: it looks like the old form and
   seeds the document id. Only 9.4a (slice 13) changes it.
 - The old-form corpus and the old-form readers of the sweep scripts.
+
+So the count does not end at 0. Left on purpose: `NOTE_MAPS` (V5), the
+prefix (C1) and the parser (L2), in `export/_spdx3_credentials/` only. Gate
+RG-C1 allows an item that has a line saying why: its test asserts 0 outside
+that package. What the count cannot see is in the
+[report's limits](../../../implementation/legacy-remainder-report.md#limits).
 
 For a merge, nothing. Three effects on a merged 0.25.2 file, for the
 CHANGELOG: a superseded `not_measured` entry stays in the comment; an old
@@ -112,11 +135,12 @@ one element can hold both comment forms.
 | PR | What | Output | Needs |
 | --- | --- | --- | --- |
 | 14.0 | the count sees the hand-written strings and the `conflict/1` names; unused functions go | none | nothing |
-| 14.1 | the two deciding parsers get a typed replacement | none | 7.3 |
-| 14.2 | the writer sinks: the `legacy` branch, the old comment line, the builder and model of `conflict/1` | none: byte-identical | slices 10 and 11, 7.3, the two unnamed writers, question 1 |
-| 14.3 | the entry module renamed (about 85 files), alone | none | 14.2 |
+| 14.1 | each use of the parser that decides something gets a typed replacement (the table above) | none | 7.3; question 1 for one of them |
+| 14.1b | the writers no plan named get a claim: the version conflict of a list two files state, the default entry of a caller's locked dependencies | those records | nothing |
+| 14.2 | the writer sinks: the `legacy` branch, the old comment line, the builder and model of `conflict/1` | none: byte-identical | slices 10 and 11, 7.3, 14.1b, the data set pull request, question 1 |
+| 14.3 | the entry module renamed (85 files of `src`, 141 with tests and scripts), alone | none | 14.2 |
 | 14.4 | the old printers, the mapping tables and the evidence words, with their tests | none | 14.3 |
-| 14.5 | the merge readers and the string parser | for old input only | 14.4 |
+| 14.5 | the merge readers; the string parser moves into the credential check | for old input only | 14.4 |
 | 14.6 | the markers | the markers | 14.5; slices 12b and 13, so that each form changes once |
 
 14.1 to 14.4 are row 9.3a, 14.5 is 9.3b, 14.6 is 9.4c. Slice 13 (the ids)
@@ -133,7 +157,9 @@ Not ruled; the picks are this plan's.
    nothing is lost silently, and the library has no compatibility to keep.
 2. The setting `[tool.pitloom.provenance] schema = "pitloom/2"`: does it go
    to `pitloom/1` too? Q16 speaks of markers, not of this id, and
-   `pitloom/1` is refused today. Pick: yes, one number everywhere.
+   `pitloom/1` is refused today; the
+   [state table](../steps-8-and-9-remaining/questions.md) has the id (M5) as
+   staying. Pick: yes, one number everywhere.
 
 Taken and not confirmed, and 14 rests on both: questions 8 (a backslash in a
 field name is escaped on the comment line) and 9 (`loom fragment validate`

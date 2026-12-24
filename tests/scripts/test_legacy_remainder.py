@@ -70,6 +70,13 @@ SEEDED = {
         "NOT = 'see Source: x', 'Source:x', 'Kind: card | Basis: declared'\n"
     ),
     "pkg/conflict.py": "c = UntypedConflict(legacy_role(None), 'conflict/1')\n",
+    "pkg/newer_rows.py": (
+        "from x import CONFLICT_SCHEMA_URL, ConflictCandidate, LegacyEntry\n"
+        "build_conflict_annotation(joined_notes(1), provenance_notes(2))\n"
+        "without_provenance_segment(provenance_record(3), 4)\n"
+        "S = 'a | Normalized-From: b | Narrowed-From: c'\n"
+        "D = 'Deprecated-License-Id: d | Evidence: e | Role: f', 'Note: g', 'File: h'\n"
+    ),
     "pkg/broken.py": "def (:\n",
     "pkg/nul.py": "x = 1\x00\n",
 }
@@ -142,6 +149,21 @@ def test_seeded_tree(run: Run, tree: Path) -> None:
         ("imports.py", "L3", "legacy_entry", "import", "2"),
         ("imports.py", "L4", "_legacy_methods", "import", "3"),
         ("imports.py", "L3", "legacy_licence_entry", "import", "4"),
+        ("newer_rows.py", "M3", "CONFLICT_SCHEMA_URL", "import", "1"),
+        ("newer_rows.py", "K4", "ConflictCandidate", "import", "1"),
+        ("newer_rows.py", "L3", "LegacyEntry", "import", "1"),
+        ("newer_rows.py", "M3", "build_conflict_annotation", "call", "2"),
+        ("newer_rows.py", "L2", "joined_notes", "call", "2"),
+        ("newer_rows.py", "L2", "provenance_notes", "call", "2"),
+        ("newer_rows.py", "L2", "provenance_record", "call", "3"),
+        ("newer_rows.py", "L2", "without_provenance_segment", "call", "3"),
+        ("newer_rows.py", "L1", "Narrowed-From:", "string", "4"),
+        ("newer_rows.py", "L1", "Normalized-From:", "string", "4"),
+        ("newer_rows.py", "L1", "Deprecated-License-Id:", "string", "5"),
+        ("newer_rows.py", "L1", "Evidence:", "string", "5"),
+        ("newer_rows.py", "L1", "File:", "string", "5"),
+        ("newer_rows.py", "L1", "Note:", "string", "5"),
+        ("newer_rows.py", "L1", "Role:", "string", "5"),
         ("strings.py", "L1", "Field:", "string", "5"),
         ("strings.py", "L1", "Source:", "string", "5"),
         ("strings.py", "L1", "Method:", "string", "6"),
@@ -154,8 +176,8 @@ def test_seeded_tree(run: Run, tree: Path) -> None:
     assert err.count("WARNING: FILE=") == 2
     assert "broken.py: not scanned (SyntaxError)" in err
     assert re.search(r"nul\.py: not scanned \((ValueError|SyntaxError)\)", err)
-    assert "INFO: 21 references in 9 files scanned" in err
-    assert "INFO: ITEM=L3 REFERENCES=8" in err
+    assert "INFO: 36 references in 10 files scanned" in err
+    assert "INFO: ITEM=L3 REFERENCES=9" in err
     assert all(LINE_RE.match(line) for line in lines)
 
 
@@ -220,6 +242,16 @@ def test_help_exits_zero(run: Run) -> None:
     assert run("--help")[0] == 0
 
 
+def test_the_exemption_does_not_depend_on_the_current_directory(
+    run: Run, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    here = tmp_path / "pitloom" / "core"
+    here.mkdir(parents=True)
+    (here / "lock_origin.py").write_text("x = 'Source: a'\n", encoding="utf-8")
+    monkeypatch.chdir(here)
+    assert run("--root", "lock_origin.py")[1] == []
+
+
 def test_a_file_whose_strings_are_no_old_segment(
     run: Run, lr: ModuleType, tmp_path: Path
 ) -> None:
@@ -266,7 +298,7 @@ def test_module_entry_point(tree: Path) -> None:
         timeout=120,
     )
     out = done.stdout.decode("utf-8")
-    assert done.returncode == 0 and out.count("\n") == 21
+    assert done.returncode == 0 and out.count("\n") == 36
     assert all(LINE_RE.match(line) for line in out.splitlines())
 
 

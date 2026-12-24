@@ -34,10 +34,21 @@ def _names(item: str, *texts: str) -> tuple[Row, ...]:
 
 ROWS: Final[tuple[Row, ...]] = (
     *_names("L1", "provenance_source", "provenance_segment"),
-    # An old string written by hand, one row per key of the old form.
+    # An old string written by hand: the first keys, and those only it has.
     *(
         Row("L1", SEGMENT, key)
-        for key in ("Source", "File", "Field", "Method", "Evidence", "Role", "Note")
+        for key in (
+            "Source",
+            "File",
+            "Field",
+            "Method",
+            "Evidence",
+            "Role",
+            "Note",
+            "Normalized-From",
+            "Narrowed-From",
+            "Deprecated-License-Id",
+        )
     ),
     *_names(
         "L2",
@@ -45,6 +56,10 @@ ROWS: Final[tuple[Row, ...]] = (
         "_KEY_MAP",
         "PROVENANCE_SEGMENT_KEYS",
         "_KNOWN_KEYS",
+        "provenance_record",
+        "provenance_notes",
+        "joined_notes",
+        "without_provenance_segment",
     ),
     *_names(
         "L3",

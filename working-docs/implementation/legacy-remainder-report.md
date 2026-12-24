@@ -55,15 +55,15 @@ is refused (exit 2), and such files are skipped inside a larger root.
 ## Totals
 
 Measured with the root `src`: on `main` at a4b5c845 (2026-12-09), 610 files,
-and on 2026-12-24 with the change that added M3, K4, `LegacyEntry` and the
-hand-written strings (`-`: not looked for before), 850 files. A reference
+and on 2026-12-24 with the change that added M3, K4, `LegacyEntry`, the
+parser's helpers and the hand-written strings (`-`: not looked for before), 850 files. A reference
 is one name at one line, definitions and imports included; it is not a count
 of writing sites (the `USE` field tells them apart).
 
 | Item | 2026-12-09 | 2026-12-24 |
 | --- | ---: | ---: |
 | L1 builders, hand-written strings | 138 | 84 |
-| L2 parser | 32 | 38 |
+| L2 parser and its helpers | 32 | 53 |
 | L3 `LegacyForm`, `LegacyEntry`, licence form, modules | 228 | 176 |
 | L4 legacy mapping | 50 | 51 |
 | L5 `legacy` key | 5 | 5 |
@@ -80,10 +80,27 @@ of writing sites (the `USE` field tells them apart).
 | C1 old prefix | 12 | 14 |
 | C2 line reader | 13 | 17 |
 | C3 generated methods | 5 | 0 |
-| total | 680 | 647 |
+| total | 680 | 662 |
 
 The inventory's own counts differ (for example L1: 139 lines in 42 files)
 because they count `grep` lines, tests and docstring mentions too.
+
+## Limits
+
+A count of 0 is not by itself the proof that the old form is gone (gate
+RG-E3, on real SBOMs, is). Not seen:
+
+- a note with no key, such as `Version resolved: Project lock file` (N3);
+- a key that is no constant (`f"{KEY}: {value}"`, `"{}: {}".format(...)`), a
+  numbered one (`Resolution-1`), text joined with `+` inside a key, bytes;
+- a segment in the middle of a string with no `| ` before it
+  (`"license: Source: a"`), or a marker as a whole address;
+- the keys both forms have, but for the first ones: `Package`, `Rule`,
+  `Tool`, `Value`, `Reason`.
+
+No such writer but the first was found in `src` by hand on 2026-12-24. The
+other way round, a claim string written by hand is counted by its `Source: `
+and `Method: `, and the two files of `NO_OLD_SEGMENT` are left out whole.
 
 ## Not mapped (open points)
 
