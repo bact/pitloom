@@ -7,13 +7,14 @@
 
 See also: :mod:`pitloom.assemble.spdx3.deps`, which calls into this module
 to build declared/concluded license relationships for a dependency package,
-:mod:`pitloom.assemble.spdx3._license_conclusion` (the main package's) and
-:mod:`pitloom.assemble.spdx3._license_second` (whether two licences of
-one package conflict).
+:mod:`pitloom.assemble.spdx3._license_conclusion` (the licences of one
+package) and :mod:`pitloom.extract._dependency_licences` (which licences a
+dependency's are).
 """
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import partial
 
@@ -24,27 +25,31 @@ from pitloom.assemble.spdx3._display_text import (
     LICENSE_RELATIONSHIP,
     StatementEscapes,
 )
+from pitloom.assemble.spdx3._document_conflicts import attach_field_conflicts
+from pitloom.assemble.spdx3._license_conclusion import attach_package_licenses
 from pitloom.assemble.spdx3._license_elements import (
     get_or_create_license_element,
 )
 from pitloom.assemble.spdx3._license_relationship import build_license_relationship
-from pitloom.assemble.spdx3._license_second import (
-    DECLARED_ROLE,
-    LicenceSide,
-    differ,
-    emit_licence_conflict,
-    family_of_sides,
-    relate_pair,
-)
 from pitloom.assemble.spdx3.provenance import (
     ProvenanceEncoder,
     is_license_concluded,
     parse_provenance_value,
 )
 from pitloom.core.provenance import ProvenanceConfig
+from pitloom.core.stated_licence import StatedLicence
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
-from pitloom.extract._license import classify_license
-from pitloom.extract._license_family import split_narrowed_from
+from pitloom.extract._dependency_licences import (
+    DependencyLicence,
+    placeholder_of,
+    read_dependency_licences,
+)
+from pitloom.extract._license_root import (
+    CONCLUDED_KEY,
+    DECLARED_KEY,
+    RootLicence,
+    RootLicences,
+)
 
 
 def _mapped_elements(
@@ -71,8 +76,8 @@ def add_license_relationships(
     escapes: StatementEscapes | None = None,
 ) -> list[tuple[str, spdx3.Element]]:
     """Build the licence element for *license_id* and its declared or
-    concluded relationship from *package_spdx_id* (single-candidate mode of
-    :func:`build_license_elements`), add the relationship to *exporter* and
+    concluded relationship from *package_spdx_id*
+    (:func:`build_license_elements`), add the relationship to *exporter* and
     return the licence elements, sorted by id, then the relationship, each
     labelled for the display-text warning
     (:data:`~pitloom.assemble.spdx3._display_text.LICENSE`,
@@ -118,44 +123,17 @@ def build_license_elements(
     doc_uuid: str,
     exporter: Spdx3JsonExporter,
     *,
-    other_declared_id: str | None = None,
-    other_declared_provenance: str | None = None,
     provenance_config: ProvenanceConfig | None = None,
     encoder: ProvenanceEncoder | None = None,
     escapes: StatementEscapes | None = None,
 ) -> tuple[spdx3.Relationship | None, spdx3.Relationship | None]:
-    """Get or create licence element(s) and build declared/concluded
-    license relationships.
-
-    Single-candidate mode (*other_declared_id* falsy, the default):
-    one element, declared XOR concluded by its source
+    """Get or create the licence element of *license_id* and build its
+    relationship, declared XOR concluded by its source
     (:func:`~pitloom.assemble.spdx3.provenance.is_license_concluded` on
     *license_provenance*): a source is the package's own statement, so
     declared; a value with no source concluded.
 
-    Two-declared mode (*other_declared_id* given: an installed dependency's
-    licence file beside its stated licence text, both the originator's
-    claims --
-    :func:`~pitloom.assemble.spdx3._deps_license_files.with_dist_license_files`):
-    both relationships are built, whether or not the two agree; when they
-    do, both point at the same deduped licence element. When they disagree
-    (:func:`~pitloom.assemble.spdx3._license_second.differ`), a conflict
-    Annotation on *package_spdx_id* records both candidates.
-    ``NOASSERTION`` (also ``UNKNOWN``) only says "not known", so it never
-    conflicts; ``NONE`` is a statement and conflicts with a real licence.
-    A licence's SPDX List name against its id (``MIT License`` and ``MIT``)
-    is the same licence. Nor is a value that names only a family of
-    licences (``BSD License``) a conflict against a licence of it
-    (``BSD-3-Clause``;
-    :func:`~pitloom.extract._license_family.narrowing`): a
-    ``hasConcludedLicense`` to the member, which holds the family's name as
-    ``Narrowed-From``, is then added to *exporter* here.
-
-    A conflict candidate's ``role`` is that of the one claim its given
-    provenance keeps (:func:`~pitloom.core.field_conflict.entry_role`),
-    else ``declared``.
-
-    The main package's licences are built by
+    The licences of the main package and of a dependency are built by
     :mod:`pitloom.assemble.spdx3._license_conclusion`.
 
     *escapes* is the collector of the model *package_spdx_id* is, or
@@ -182,44 +160,12 @@ def build_license_elements(
         encoder=encoder,
         escapes=escapes,
     )
-    declared = element_of(license_id, license_provenance)
-    if not other_declared_id:
-        if declared is None:
-            return None, None
-        if is_license_concluded(parse_provenance_value(license_provenance)):
-            return None, relate(declared, spdx3.RelationshipType.hasConcludedLicense)
-        return relate(declared, spdx3.RelationshipType.hasDeclaredLicense), None
-
-    # Each candidate goes through the same classification, so a casing or
-    # spelling difference ("mit" vs "MIT", "MIT AND MIT" vs "MIT") is one
-    # licence element and no conflict; the element's provenance records a
-    # normalisation (see get_or_create_license_element).
-    # Without an entry of its own, the second takes the first's, but not the
-    # note of the family the first licence is of.
-    other = element_of(
-        other_declared_id,
-        other_declared_provenance or split_narrowed_from(license_provenance)[0],
-    )
-    found = family_of_sides(declared, other)
-
-    related = relate_pair((declared, other), found, relate, exporter)
-    if (
-        declared is not None
-        and other is not None
-        and found is None
-        and differ(declared, other)
-    ):
-        emit_licence_conflict(
-            package_spdx_id,
-            (
-                LicenceSide(declared, license_provenance, DECLARED_ROLE),
-                LicenceSide(other, other_declared_provenance, DECLARED_ROLE),
-            ),
-            (creation_info, doc_name, doc_uuid),
-            exporter,
-            escapes,
-        )
-    return related
+    element = element_of(license_id, license_provenance)
+    if element is None:
+        return None, None
+    if is_license_concluded(parse_provenance_value(license_provenance)):
+        return None, relate(element, spdx3.RelationshipType.hasConcludedLicense)
+    return relate(element, spdx3.RelationshipType.hasDeclaredLicense), None
 
 
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
@@ -278,97 +224,76 @@ class WeakLicense:
     """The first ``UNKNOWN``/``NOASSERTION`` a dependency's sources stated.
 
     ``NOASSERTION`` is weak in a cascade: a later source may know better, so
-    :func:`_apply_license` holds it here instead of emitting it, and the
-    caller emits it (:func:`emit_weak_license`) only when no source gave a
-    licence.
-    ``NONE`` is a statement and is never held.
+    :func:`apply_dependency_license` holds it here instead of emitting it,
+    and the caller emits it (:func:`emit_weak_license`) only when no source
+    gave a licence. ``NONE`` is a statement and is never held.
     """
 
-    raw: str | None = None
-    provenance: str = ""
+    licence: RootLicence | None = None
 
-    def hold(self, raw: str, provenance: str) -> None:
+    def hold(self, licence: RootLicence | None) -> None:
         """Keep the first one stated; a later one adds nothing."""
-        if self.raw is None:
-            self.raw, self.provenance = raw, provenance
-
-
-# pylint: disable-next=too-many-arguments,too-many-positional-arguments
-def _apply_license(
-    license_id: str | None,
-    license_provenance: str,
-    dep_package: spdx3.software_Package,
-    creation_info: spdx3.CreationInfo,
-    doc_name: str,
-    doc_uuid: str,
-    exporter: Spdx3JsonExporter,
-    *,
-    weak: WeakLicense | None = None,
-    other_declared_id: str | None = None,
-    other_declared_provenance: str | None = None,
-    provenance_config: ProvenanceConfig | None = None,
-    encoder: ProvenanceEncoder | None = None,
-) -> bool:
-    """Build and add whichever declared/concluded license relationship(s)
-    *license_id* resolves to (see :func:`build_license_elements`; with
-    *other_declared_id*, its two-declared mode). Returns
-    whether a relationship was added: ``False`` for a value that states no
-    licence, so the caller falls back to the next source or leaves the
-    package without one.
-
-    With *weak* given, an ``UNKNOWN``/``NOASSERTION`` is held there, not
-    emitted, and ``False`` is returned: a later source may still state a
-    licence (see :class:`WeakLicense`).
-    """
-    classified = classify_license(license_id)
-    if classified is None:
-        return False
-    if weak is not None and classified.kind == "noassertion":
-        weak.hold(str(license_id), license_provenance)
-        return False
-    rel_declared, rel_concluded = build_license_elements(
-        license_id=str(license_id),
-        package_spdx_id=require_spdx_id(dep_package),
-        license_provenance=license_provenance,
-        creation_info=creation_info,
-        doc_name=doc_name,
-        doc_uuid=doc_uuid,
-        exporter=exporter,
-        other_declared_id=other_declared_id,
-        other_declared_provenance=other_declared_provenance,
-        provenance_config=provenance_config,
-        encoder=encoder,
-    )
-    added = False
-    for rel in (rel_declared, rel_concluded):
-        if rel:
-            exporter.add_relationship(rel)
-            added = True
-    return added
+        if self.licence is None:
+            self.licence = licence
 
 
 # pylint: disable-next=too-many-arguments
+def apply_dependency_license(
+    metadata: DependencyLicence,
+    files: Sequence[StatedLicence],
+    dep_package: spdx3.software_Package,
+    doc: tuple[spdx3.CreationInfo, str, str],
+    exporter: Spdx3JsonExporter,
+    *,
+    weak: WeakLicense | None = None,
+    entries: dict[str, str] | None = None,
+    provenance_config: ProvenanceConfig | None = None,
+    encoder: ProvenanceEncoder | None = None,
+) -> bool:
+    """Declare for *dep_package* each licence its *metadata* record and its
+    installed licence *files* state, and conclude one, by the rules of the
+    main package
+    (:func:`~pitloom.extract._dependency_licences.read_dependency_licences`);
+    a conflict of either is an Annotation. Whether a licence was written:
+    ``False`` lets the caller ask the next source, an
+    ``UNKNOWN``/``NOASSERTION`` held in *weak*. *entries*, the package's own
+    provenance entries, takes that of the licence concluded. *doc* is the
+    creation info, document name and uuid."""
+    licences = read_dependency_licences(str(dep_package.name), metadata, files)
+    added = attach_package_licenses(
+        licences,
+        dep_package,
+        doc,
+        exporter,
+        provenance_config=provenance_config,
+        encoder=encoder,
+    )
+    if licences.metadata_conflict is not None:
+        conflicts = {DECLARED_KEY: (licences.metadata_conflict,)}
+        attach_field_conflicts(conflicts, dep_package, doc, exporter)
+    if entries is not None and licences.concluded is not None:
+        entries[CONCLUDED_KEY] = licences.concluded.entry
+    if weak is not None and not added:
+        weak.hold(placeholder_of(metadata, files))
+    return added
+
+
 def emit_weak_license(
     weak: WeakLicense,
     dep_package: spdx3.software_Package,
-    creation_info: spdx3.CreationInfo,
-    doc_name: str,
-    doc_uuid: str,
+    doc: tuple[spdx3.CreationInfo, str, str],
     exporter: Spdx3JsonExporter,
     *,
     provenance_config: ProvenanceConfig | None = None,
     encoder: ProvenanceEncoder | None = None,
 ) -> None:
-    """Emit the held ``NOASSERTION``, with the first stating source's
-    provenance; nothing when no source stated one."""
-    if weak.raw is not None:
-        _apply_license(
-            weak.raw,
-            weak.provenance,
+    """Declare the held ``NOASSERTION``, with the first stating source's
+    provenance; nothing when no source stated one. Nothing is concluded."""
+    if weak.licence is not None:
+        attach_package_licenses(
+            RootLicences((weak.licence,)),
             dep_package,
-            creation_info,
-            doc_name,
-            doc_uuid,
+            doc,
             exporter,
             provenance_config=provenance_config,
             encoder=encoder,

@@ -435,7 +435,8 @@ PURL is PEP 503.
 
 ## Conflict candidate roles
 
-Each candidate of a `conflict` Annotation has a `role`: whose
+Each candidate of a `conflict/1` Annotation (for `conflict/2`, see
+[Project metadata](metadata-provenance-project.md#conflicts)) has a `role`: whose
 determination it is, from the asserter of the candidate's own claim.
 
 | Asserter of the claim | `role` |

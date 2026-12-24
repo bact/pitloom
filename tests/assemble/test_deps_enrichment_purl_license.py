@@ -276,8 +276,11 @@ def test_enrich_from_installed_adds_declared_license_relationship(
             spdx3.RelationshipType.hasConcludedLicense,
         )
     ]
-    assert len(license_rels) == 1
-    assert license_rels[0].relationshipType == spdx3.RelationshipType.hasDeclaredLicense
+    assert {r.relationshipType for r in license_rels} == {
+        spdx3.RelationshipType.hasDeclaredLicense,
+        spdx3.RelationshipType.hasConcludedLicense,
+    }
+    assert len({str(r.to) for r in license_rels}) == 1 and len(license_rels) == 2
 
 
 def test_enrich_from_installed_skips_license_when_absent(

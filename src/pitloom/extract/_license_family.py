@@ -14,7 +14,7 @@ table of them. A pair LicenseID cannot tell is no member.
 
 See also: :mod:`pitloom.extract._license_relation` (the relation of two
 licence statements, which asks here for the family and member levels) and
-:mod:`pitloom.assemble.spdx3._license_second` (a package's two licences),
+:mod:`pitloom.assemble.spdx3._document_conflicts` (a caller's conclusion),
 :mod:`pitloom.extract.project._licence_family` (two sources of a project)
 and :mod:`pitloom.core.dataset_merge` (two references to a dataset).
 """
@@ -25,6 +25,7 @@ from typing import Final, NamedTuple
 
 from licenseid import in_family
 
+from pitloom.core.claim.entry import LegacyEntry
 from pitloom.core.provenance import (
     parse_provenance_value,
     provenance_segment,
@@ -98,10 +99,15 @@ def narrowing(first: str | None, second: str | None) -> Narrowing | None:
 def tag_narrowed_from(provenance: str, family: str) -> str:
     """*provenance*, the entry of a licence, with the key ``Narrowed-From``:
     the value another source states, which names only its *family*. An
-    entry that has the key already is kept as it is."""
+    entry that has the key already is kept as it is. The claim an entry
+    keeps (:class:`~pitloom.core.claim.entry.LegacyEntry`) is kept: the key
+    says what another source states, the claim is still of this one."""
     if NARROWED_FROM_KEY.lower() in parse_provenance_value(provenance):
         return provenance
-    return provenance_segment(provenance, NARROWED_FROM_KEY, family)
+    tagged = provenance_segment(provenance, NARROWED_FROM_KEY, family)
+    if isinstance(provenance, LegacyEntry):
+        return LegacyEntry.of(tagged, provenance.claim)
+    return tagged
 
 
 def split_narrowed_from(provenance: str) -> tuple[str, str | None]:

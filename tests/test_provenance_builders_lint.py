@@ -58,7 +58,6 @@ _APPROVED = frozenset(
         "evidence_segment",
         "field_provenance",
         "directive_source",
-        "package_provenance_source",
     }
 )
 

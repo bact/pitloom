@@ -29,6 +29,7 @@ from pitloom.assemble.spdx3 import _deps_license_files as files_mod
 from pitloom.assemble.spdx3 import deps_installed
 from pitloom.assemble.spdx3._license_elements import get_or_create_license_element
 from pitloom.assemble.spdx3.deps import _enrich_from_installed
+from pitloom.assemble.spdx3.deps_license import WeakLicense, emit_weak_license
 from pitloom.assemble.spdx3.provenance import (
     DEPLOYED_PACKAGE_SOURCE,
     INSTALLED_DEPENDENCY_SOURCE,
@@ -51,8 +52,7 @@ pytestmark = [pytest.mark.platform, pytest.mark.usefixtures("licenseid_db_path")
 _TEXTS = Path(__file__).resolve().parent.parent / "fixtures" / "license-texts"
 _MIT = (_TEXTS / "attrs-26.1.0-LICENSE").read_text(encoding="utf-8")
 _TOOL = f"Tool: licenseid=={version('licenseid')}"
-_DETECTED = f"Method: licenseid_detection | Rule: single-text | {_TOOL}"
-# The project's own file: no rule of a dependency's reading.
+# No rule: that is the conclusion's.
 _OWN = f"Method: licenseid_detection | {_TOOL}"
 _KEY = "Source: pyproject.toml | Field: project.license"
 _ENTRY = "dep-1.0.dist-info/licenses/LICENSE"
@@ -235,8 +235,12 @@ def test_the_element_builder_names_what_was_rewritten(
     "source", [INSTALLED_DEPENDENCY_SOURCE, DEPLOYED_PACKAGE_SOURCE]
 )
 @pytest.mark.parametrize(
-    ("stated", "tail"),
-    [(None, ""), (_MIT, " | Normalized-From: " + _MIT.split("\n", 1)[0])],
+    ("stated", "place"),
+    [
+        (None, f"File: {_ENTRY} | {_OWN}"),
+        # The header holds the file's text: one statement, the header's.
+        (_MIT, _OWN),
+    ],
     ids=["silent", "body"],
 )
 def test_a_dependency_licence_file(
@@ -244,7 +248,7 @@ def test_a_dependency_licence_file(
     monkeypatch: pytest.MonkeyPatch,
     source: str,
     stated: str | None,
-    tail: str,
+    place: str,
 ) -> None:
     fields = (
         {"Version": "1.0"} if stated is None else {"Version": "1.0", "License": stated}
@@ -265,7 +269,7 @@ def test_a_dependency_licence_file(
     _enrich_from_installed(
         "dep", dep, creation, "demo", doc_uuid, exporter, installed_source=source
     )
-    entry = f"Source: {source} | Package: dep | File: {_ENTRY} | {_DETECTED}{tail}"
+    entry = f"Source: {source} | Package: dep | {place}"
     assert entry in exporter.to_json(pretty=False).replace("\\n", "\n")
 
 
@@ -292,9 +296,18 @@ def enriched(
         creationInfo=creation,
     )
     exporter.add_package(dep)
+    weak = WeakLicense()
     _enrich_from_installed(
-        "dep", dep, creation, "demo", doc_uuid, exporter, installed_source=source
+        "dep",
+        dep,
+        creation,
+        "demo",
+        doc_uuid,
+        exporter,
+        installed_source=source,
+        weak=weak,
     )
+    emit_weak_license(weak, dep, (creation, "demo", doc_uuid), exporter)
     return _texts(exporter.to_json(pretty=False))
 
 

@@ -126,9 +126,9 @@ def test_the_annotation_counts_the_keys_over_the_cap(
         for e in graph
         if e.get("type") == "Annotation" and '"artifact-metadata"' in e["statement"]
     ]
-    named = statement.get("truncatedKeys", [])
+    named = statement.get("truncated_key", [])
     assert bool(named) == bool(budget)
     assert statement["truncated"] is True
-    assert statement["maxEntries"] == MAX_MODEL_ENTRIES
-    assert statement["truncatedKeyCount"] == _OVER - MAX_MODEL_ENTRIES + len(named)
-    assert len(statement["metadata"]) + statement["truncatedKeyCount"] == _OVER
+    assert "maxEntries" not in statement
+    assert statement["truncated_key_count"] == _OVER - MAX_MODEL_ENTRIES + len(named)
+    assert len(statement["metadata"]) + statement["truncated_key_count"] == _OVER

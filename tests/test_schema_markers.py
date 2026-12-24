@@ -34,9 +34,8 @@ _READ_ONLY = "pitloom.export._spdx3_credentials._fields.EARLIER_SCHEMA_PREFIX"
 #: The markers written today, by the name that holds each.
 _WRITTEN = frozenset(
     {
-        "pitloom.assemble.spdx3._provenance_artifact_metadata."
-        "ARTIFACT_METADATA_SCHEMA_URL",
         "pitloom.assemble.spdx3._provenance_encoders.PitloomV2Encoder.schema_url",
+        "pitloom.assemble.spdx3.provenance.ARTIFACT_METADATA_SCHEMA_URL",
         "pitloom.assemble.spdx3.provenance.CONFLICT_SCHEMA_URL",
         "pitloom.assemble.spdx3.provenance.ENRICHMENT_SCHEMA_URL",
         "pitloom.assemble.spdx3.provenance.UNIFICATION_SCHEMA_URL",

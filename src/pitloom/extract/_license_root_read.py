@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, replace
-from typing import Final, NamedTuple
+from typing import Any, Final, NamedTuple
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import LegacyEntry
@@ -58,6 +58,7 @@ __all__ = [
     "read_alone",
     "same_words",
     "settled_licence",
+    "subject_of",
 ]
 
 #: The provenance keys of the main package's two licences.
@@ -89,6 +90,8 @@ class RootRead:
     source: cm.SourceRef | None = None
     #: Whether it is a classifier, for :func:`as_classified`.
     classified: bool = False
+    #: The dependency it is of; ``None`` for the main package.
+    package: str | None = None
 
     def beside(self, others: Iterable[RootRead]) -> RootRead:
         """It as it reads beside *others* (:func:`as_classified`)."""
@@ -123,6 +126,14 @@ class RootRead:
         return _looks_like_spdx_license_id(written) or self.is_broken
 
 
+def subject_of(read: RootRead) -> dict[str, Any]:
+    """What a message about *read* names: its file, or the dependency whose
+    metadata states it."""
+    if read.package is None:
+        return {"file": read.shown}
+    return {"package": read.package}
+
+
 def same_words(text: str) -> str:
     """*text* without what a header fold or a line end changes: the text of
     a licence file as a manifest's ``file`` table or a ``License`` header
@@ -150,7 +161,9 @@ def read_alone(licence: StatedLicence, *, beside_stated: bool) -> RootRead | Non
     if statement is None or text is None:
         return None
     source = licence.source
-    origin = LicenceOrigin(source)
+    origin = LicenceOrigin(source, package=licence.package)
+    if licence.record is not None:
+        origin = origin._replace(label=licence.record, file=source.label)
     if statement.expression is None or statement.written is not None:
         read = RootLicence(text.strip(), stated_licence_entry(origin))
     elif is_project_file(licence):
@@ -162,7 +175,7 @@ def read_alone(licence: StatedLicence, *, beside_stated: bool) -> RootRead | Non
     else:
         shown = stating_file(read.entry)
     classified = not isinstance(licence.text, str)
-    return RootRead(statement, read, shown, text, source, classified)
+    return RootRead(statement, read, shown, text, source, classified, licence.package)
 
 
 def _claim_source(entry: str | None) -> cm.SourceRef | None:
@@ -210,7 +223,8 @@ def metadata_read(metadata: ProjectMetadata) -> RootRead | None:
     shown = stating_file(entry)
     classified = carried is not None and not isinstance(carried.text, str)
     licence = RootLicence(value, entry)
-    return RootRead(statement, licence, shown, text, source, classified)
+    package = None if carried is None else carried.package
+    return RootRead(statement, licence, shown, text, source, classified, package)
 
 
 def as_classified(

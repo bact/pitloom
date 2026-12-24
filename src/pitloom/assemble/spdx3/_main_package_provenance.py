@@ -16,7 +16,8 @@ those out, writes the URL table per part for the labels the package uses
 (:func:`~pitloom.assemble.spdx3._document_main_package.used_url_labels`),
 names each field as the SBOM does (singular: ``author``, ``dependency``,
 ``locked_dependency``, ``project_url``, the last proposed), and marks a
-name Pitloom made up as a stand-in.
+name Pitloom made up as a stand-in. A value kept over another's says by
+which rule, as its conflict record does (:func:`with_conflict_rules`).
 
 See also: :mod:`pitloom.assemble.spdx3._document_main_package` (the
 values) and :mod:`pitloom.assemble.spdx3._main_authors` (the authors).
@@ -28,6 +29,7 @@ from typing import Final
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._conflict_written import with_rule, written_record
 from pitloom.assemble.spdx3._document_main_package import used_url_labels
 from pitloom.assemble.spdx3._main_authors import holds_originator
 from pitloom.core import claim as cm
@@ -41,7 +43,13 @@ from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import claims_entry, stand_in_mark
 from pitloom.core.project import ProjectMetadata
 
-__all__ = ["RETIRED_FIELDS", "SBOM_FIELD_NAMES", "URLS", "held_project_provenance"]
+__all__ = [
+    "RETIRED_FIELDS",
+    "SBOM_FIELD_NAMES",
+    "URLS",
+    "held_project_provenance",
+    "with_conflict_rules",
+]
 
 #: The fields Pitloom writes no entry for: no element of the SBOM holds
 #: their value, on any element (a dataset's keywords are not written
@@ -105,6 +113,23 @@ def _merkle_root_entry() -> str:
     )
 
 
+def with_conflict_rules(
+    entries: dict[str, str], metadata: ProjectMetadata
+) -> dict[str, str]:
+    """*entries*, the main package's by the SBOM's field name, each of a
+    field *metadata* has a conflict of with the rule its value was kept by
+    (:func:`~pitloom.assemble.spdx3._conflict_written.with_rule`), as its
+    conflict record says it."""
+    ruled = dict(entries)
+    for name, conflicts in metadata.field_conflicts.items():
+        field = SBOM_FIELD_NAMES.get(name, name)
+        for conflict in conflicts:
+            record = written_record(conflict, field)
+            if record is not None and field in ruled:
+                ruled[field] = with_rule(ruled[field], record)
+    return ruled
+
+
 def held_project_provenance(
     metadata: ProjectMetadata, package: spdx3.Element
 ) -> dict[str, str]:
@@ -112,8 +137,8 @@ def held_project_provenance(
     package, holds a value for, each under the SBOM's name of its field;
     the URL table per used part; the name ``unknown`` an archive reader
     left for a project that states none marked ``stand-in-name``; its hash,
-    when it has one, as :func:`_merkle_root_entry`. Every
-    other entry (a licence, the dependencies) as it is.
+    when it has one, as :func:`_merkle_root_entry`. Every other entry (a
+    licence, the dependencies) as it is.
 
     Raises:
         pitloom.core.internal_error.InternalError: As

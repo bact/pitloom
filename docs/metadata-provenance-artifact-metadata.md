@@ -29,7 +29,7 @@ names it. The rule is the same for every model format:
   widen or round it (an integer above 2^53);
 - the text of a scalar has one spelling: a boolean `true` or `false`; an
   integer in decimal, up to 640 digits (a longer one is
-  `<integer of N bits>`, N its bit length, and has no `valueTypes`
+  `<integer of N bits>`, N its bit length, and has no `value_type`
   entry); a float in the
   [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785) (ECMAScript)
   spelling, the shortest decimal that reads back as the same double
@@ -48,11 +48,11 @@ names it. The rule is the same for every model format:
   `9.999999747378752e-06`. The text reads back as the same float32. A
   `FLOAT64` value keeps its own spelling. Only GGUF declares a value
   float32; another format's float is spelt as the double it reads as;
-- `valueTypes` maps each top-level `metadata` key whose value is a
+- `value_type` maps each top-level `metadata` key whose value is a
   non-string scalar in the source to `integer`, `float` or `boolean`, so a
   consumer can read the text back as its type without knowing the format.
   A key not in it is a string, a collection or a GGUF array summary.
-  `valueTypes` is left out when no key has a type;
+  `value_type` is left out when no key has a type;
 - collection elements are text too, spelt the same way (`null` for a
   missing value): `true`, `false`, `null`, `1`, `0.5` (an HDF5 metric
   `{"acc": true}` is `{"acc": "true"}`; a PT2 tag `null` is `"null"`).
@@ -83,7 +83,7 @@ A fastText classifier:
     "label": ["__label__q", "__label__pos", "__label__neu", "__label__neg"],
     "lossName": "softmax"
   },
-  "schema": "https://bact.github.io/pitloom/provenance/artifact-metadata/2"
+  "schema": "https://bact.github.io/pitloom/provenance/artifact-metadata/3"
 }
 ```
 
@@ -100,8 +100,8 @@ A CRFsuite tagger:
     "num_features": "4",
     "num_labels": "2"
   },
-  "schema": "https://bact.github.io/pitloom/provenance/artifact-metadata/2",
-  "valueTypes": {
+  "schema": "https://bact.github.io/pitloom/provenance/artifact-metadata/3",
+  "value_type": {
     "num_attributes": "integer",
     "num_features": "integer",
     "num_labels": "integer"
@@ -124,8 +124,8 @@ A GGUF model (`stories260K.gguf`, some keys left out here), whose
     "tokenizer.ggml.model": "llama",
     "tokenizer.ggml.tokens": {"length": "512", "type": "STRING"}
   },
-  "schema": "https://bact.github.io/pitloom/provenance/artifact-metadata/2",
-  "valueTypes": {
+  "schema": "https://bact.github.io/pitloom/provenance/artifact-metadata/3",
+  "value_type": {
     "llama.attention.layer_norm_rms_epsilon": "float",
     "llama.block_count": "integer"
   }
@@ -134,7 +134,7 @@ A GGUF model (`stories260K.gguf`, some keys left out here), whose
 
 A Hugging Face model, which is no model file, follows the same rules
 (`"format": "huggingface"`): its Hub and `config.json` scalars are text,
-typed in `valueTypes`, its lists and objects arrays and objects.
+typed in `value_type`, its lists and objects arrays and objects.
 
 An archive listing (`archive_content` of a PyTorch or PT2 archive) holds
 the first 20 member names, the same ones the property text shows;
@@ -153,51 +153,60 @@ means unlimited. Valid values and its flag, Action input and API parameter:
 When the budget is exceeded, whole metadata entries are dropped --
 largest first, to keep as many entries as possible -- never a value
 truncated mid-string, which would produce invalid JSON. A dropped key's
-`valueTypes` entry goes with it. The reduction is
-always marked explicitly in the same envelope, never silent:
+`value_type` entry goes with it. The reduction is
+always marked in the same record, never silent:
 
 ```json
 {
   "format": "gguf",
   "kind": "artifact-metadata",
-  "maxMetadataBytes": 500,
   "metadata": {"general.architecture": "llama", "llama.block_count": "32"},
-  "schema": "https://bact.github.io/pitloom/provenance/artifact-metadata/2",
+  "schema": "https://bact.github.io/pitloom/provenance/artifact-metadata/3",
   "truncated": true,
-  "truncatedKeyCount": 1,
-  "truncatedKeys": ["tokenizer.chat_template"],
-  "valueTypes": {"llama.block_count": "integer"}
+  "truncated_key": ["tokenizer.chat_template"],
+  "truncated_key_count": 1,
+  "value_type": {"llama.block_count": "integer"}
 }
 ```
 
+The record says what was left out, not the limits: the budget is
+`source_metadata_size` in
+[the run record](metadata-provenance-run-record.md#the-run-record)
+(`"500 B"`, or `"unbounded"`). In a merged SBOM a model of two runs can hold
+two such records, one from each: each still says what it left out, but not
+which run's budget cut it. A fragment an earlier Pitloom wrote keeps its
+`artifact-metadata/2` record, with the
+[older key names](metadata-provenance-changes.md).
+
 If the budget is too small to hold even an empty `metadata: {}` plus the
-marker fields, no Annotation is emitted for that artefact at all (a
-`WARNING` `[over-cap]` is logged) -- an Annotation whose own `maxMetadataBytes` field
-claims a budget its own overhead violates would be worse than omitting
-it. A budget that forces every key to be dropped, but still fits the
+marker fields, no Annotation is emitted for that artefact at all, with a
+`WARNING` `[over-cap]`: it would be over the budget by its overhead alone.
+A budget that forces every key to be dropped, but still fits the
 marker overhead, is emitted with `metadata: {}` and a `WARNING` `[over-cap]`.
 
 A model file with more than 1000 metadata keys keeps its first 1000 (the
 [entry cap](ai-model-scan-limits-caps.md#size-and-count-caps)). The keys left
-out are counted, not named -- listing them would cost what the cap saves
--- and `maxEntries` names the cap. For a Safetensors model of 1500
-`__metadata__` keys (its 1000 kept keys left out here):
+out are counted, not named: listing them would cost what the cap saves.
+For a Safetensors model of 1500 `__metadata__` keys (its 1000 kept keys
+left out here):
 
 ```json
 {
-  "maxEntries": 1000,
   "truncated": true,
-  "truncatedKeyCount": 500
+  "truncated_key_count": 500
 }
 ```
 
-When the byte budget drops keys from the same annotation, `truncatedKeys`
-and `maxMetadataBytes` are added and `truncatedKeyCount` counts both: the
-keys named in `truncatedKeys` and those over `maxEntries`.
+The cap itself is in the file's
+[source outcome](metadata-provenance-source-outcomes.md)
+(`Note: per field, entry limit 1000`).
 
 A GGUF header read in part (a [bound](ai-model-scan-limits.md) reached)
-adds the pairs it did not reach to `truncatedKeyCount`, without
-`maxEntries`; its `over-cap` warning says where the read stopped.
+adds the pairs it did not reach to `truncated_key_count` in the same way;
+its `over-cap` warning says where the read stopped.
+
+When the byte budget drops keys from the same record, `truncated_key` names
+those, and `truncated_key_count` counts them and the unnamed ones.
 
 Every JSON text Pitloom writes -- each `Annotation.statement`,
 `ai_informationAboutApplication`, a list-valued `ai_hyperparameter`, and
