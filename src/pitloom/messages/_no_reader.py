@@ -31,6 +31,14 @@ NO_READER_DIRECTORY_LINE: Final = Line(
     "directory; listed by the files in it and their hashes; no fact taken "
     "from its content",
 )
+#: A model directory of a format Pitloom reads where it is one directory on
+#: disk, found where it is not (a wheel, a build's force-include).
+NO_READER_DIRECTORY_NOT_ON_DISK_LINE: Final = Line(
+    level="INFO",
+    template="FORMAT=%(format)s FILE=%(file)s: a model directory of this format "
+    "is read only as one directory on disk; listed by the files in it and "
+    "their hashes; no fact taken from its content",
+)
 #: A model file of such a format where no file is listed (``loom enrich``,
 #: whose fragment holds no file of the model).
 NO_READER_FILE_UNLISTED_LINE: Final = Line(
@@ -50,13 +58,15 @@ NO_READER: Final = Message(
     lines=(
         NO_READER_FILE_LINE,
         NO_READER_DIRECTORY_LINE,
+        NO_READER_DIRECTORY_NOT_ON_DISK_LINE,
         NO_READER_FILE_UNLISTED_LINE,
         NO_READER_DIRECTORY_UNLISTED_LINE,
     ),
     summary="A model file is in a format Pitloom recognises (Flax, "
     "OpenVINO IR, rust_model.ot) and has no reader for, or a "
-    "model is a directory in such a format (a Core ML .mlpackage or compiled "
-    ".mlmodelc, a TensorFlow SavedModel, an Orbax checkpoint): no weight, "
+    "model is a directory in such a format (a compiled Core ML .mlmodelc, a "
+    "TensorFlow SavedModel, an Orbax checkpoint), or a Core ML .mlpackage in "
+    "a wheel or put together from several directories by a build: no weight, "
     "tensor type or format metadata is parsed.",
     did="Listed the model by its file name, format and measured hashes (a "
     "directory: by its name, format and each file in it with its measured "
@@ -74,7 +84,9 @@ NO_READER: Final = Message(
     "source outcome says so; the config and tokenizer files beside it on "
     "disk are read as for any other format. Mention it only when the user "
     "asks why those "
-    "facts are missing; no library or flag reads the format.",
+    "facts are missing; no library or flag reads the format. A Core ML "
+    ".mlpackage is read from disk: they can name its directory (loom model "
+    "DIR).",
     subject_key="FILE",
     since="0.26.0",
 )

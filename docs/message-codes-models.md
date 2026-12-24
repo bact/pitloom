@@ -28,7 +28,7 @@ values pages.
 | [`library-unusable/hatchling`](#library-unusablehatchling) | ERROR | The Hatchling that runs the build hook cannot embed an SBOM: its release predates the build_data sbom_files support PEP 770 embedding needs, or its version cannot be read (no package metadata: a broken install). | 0.25.0 |
 | [`model-ambiguous`](#model-ambiguous) | ERROR, INFO | A directory named for an AI model SBOM holds several AI model files (or model directories, such as a Core ML .mlpackage), and none was named: one SBOM describes one model. | 0.23.4 |
 | [`model-ambiguous/over-cap`](#model-ambiguousover-cap) | ERROR | A directory named for an AI model SBOM holds more files whose names could be AI models than its cap, and no file was named: which of them are models is not known, and one SBOM describes one model. | 0.23.4 |
-| [`model-unreadable`](#model-unreadable) | WARNING | A file whose header is a model format's could not be read: its reader failed (a truncated or corrupt file, a format version the reader does not know), or the file declares more than it can hold. | 0.22.0 |
+| [`model-unreadable`](#model-unreadable) | WARNING | A file whose header is a model format's could not be read: its reader failed (a truncated or corrupt file, a format version the reader does not know), or the file declares more than it can hold; or the model file a Core ML .mlpackage names is not one Pitloom reads (absent, a link, a Git LFS pointer, not among the package's listed files, or no Core ML specification). | 0.22.0 |
 | [`model-wrong-format`](#model-wrong-format) | ERROR, WARNING | A file named as an AI model is not one: its header is not the format its suffix names, it is empty, or (a file named on its own) it is no model of a supported format; or a directory named as an AI model is no model directory and holds no model file directly in it. | 0.22.0 |
 | [`reader-unsafe`](#reader-unsafe) | INFO | A wheel holds AI models in formats whose reader Pitloom does not run on a wheel's files (fastText, GGUF, HDF5, ONNX, PyTorch .pt and .pth): a hostile file could crash or hang it, or exhaust its memory. | 0.22.0 |
 | [`reader-unsafe/remote`](#reader-unsaferemote) | INFO | A model file or a project's model files read from a Git URL, or the models of a wheel downloaded from a PyPI URL, are in a format whose reader Pitloom does not run on a downloaded file (fastText, GGUF, HDF5, ONNX, PyTorch .pt and .pth): a hostile file could crash or hang it, or exhaust its memory. | 0.23.4 |
@@ -245,7 +245,9 @@ values pages.
 - **Level**: WARNING.
 - **Means**: A file whose header is a model format's could not be read: its
   reader failed (a truncated or corrupt file, a format version the reader does
-  not know), or the file declares more than it can hold.
+  not know), or the file declares more than it can hold; or the model file a
+  Core ML .mlpackage names is not one Pitloom reads (absent, a link, a Git LFS
+  pointer, not among the package's listed files, or no Core ML specification).
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Listed the model by its file, format and hashes only (a
   format-only entry, named after its file), without its metadata; the line says
@@ -253,7 +255,11 @@ values pages.
 - **Tell the user**: the model is listed without its metadata, and what failed,
   as the line says. They check the file (a partial download or copy is the
   common cause: fetch or export it again), or update the reader's library or
-  Pitloom for a newer format version, and generate again. Do not change, replace
+  Pitloom for a newer format version, and generate again. For a Core ML
+  .mlpackage, by what the line says: a Git LFS pointer needs git lfs pull in a
+  local clone; a link, the file itself in its place; a file not among the listed
+  files is left out by the project's own build configuration (which may be
+  meant) or past the 10000-file cap of a model directory. Do not change, replace
   or download the file for them; ask first, and with nobody to ask, report it
   only.
 - **Lines**:

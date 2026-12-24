@@ -161,8 +161,8 @@ def test_a_folder_target_with_a_saved_model_and_a_read_model_reads_the_read_one(
         if config
         else [
             "FILE=model.safetensors: the one AI model file of a format Pitloom reads "
-            "in its directory; 1 other model(s) there, of formats with no reader "
-            "(kr), are no part of its model and not listed"
+            "in its directory; 1 other model(s) there, model directories or of "
+            "formats with no reader (kr), are no part of its model and not listed"
         ]
     )
 

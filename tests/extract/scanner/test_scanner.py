@@ -43,7 +43,7 @@ from pitloom.extract.scanner import (
 from tests.warning_helpers import file_values
 
 _LOGGER_NAME = "pitloom.extract.scanner"
-_READ = "pitloom.extract.scanner.read_ai_model"
+_READ = "pitloom.extract._model_file_read.read_ai_model"
 _GGUF = AiModelFormat.GGUF.magic or b""
 _NPY = AiModelFormat.NUMPY.magic or b""
 

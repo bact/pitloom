@@ -5,6 +5,11 @@
 
 """Core ML ``.mlmodel`` metadata extractor.
 
+A specification of its own (a ``.mlmodel`` file, :func:`read_coreml`) or
+the one in an ``.mlpackage``
+(:mod:`pitloom.extract.ai_model.coreml_package`), by one mapping
+(:func:`coreml_metadata`).
+
 Maps :func:`pitloom.extract.ai_model.formats.coreml.read_coreml` (the
 standard-library reader of the protobuf specification) to
 :class:`~pitloom.core.ai_metadata.AiModelMetadata`, each value with its
@@ -19,6 +24,8 @@ and :mod:`pitloom.extract.ai_model.formats.coreml_program`.
 from __future__ import annotations
 
 import logging
+from contextlib import AbstractContextManager
+from mmap import mmap
 from pathlib import Path
 from typing import Any, Final
 
@@ -42,6 +49,7 @@ from pitloom.extract.ai_model._content_claims import (
 from pitloom.extract.ai_model._coreml_properties import (
     COREMLTOOLS_VERSION_KEY,
     WEIGHTLESS_MODEL_TYPES,
+    CoremlSource,
     coreml_properties,
     description_location,
     feature_spec,
@@ -63,13 +71,13 @@ from pitloom.messages.model_fields import (
     PARAMETER_COUNT_SKIPPED,
 )
 
+__all__ = ["COREML_LIMITS", "coreml_metadata", "load_coreml", "read_coreml"]
+
 log = logging.getLogger(__name__)
 
 #: The bounds of a Core ML read (the defaults of
 #: :class:`~pitloom.extract.ai_model.formats.Limits`).
 COREML_LIMITS: Final = Limits()
-
-_FORMAT: Final = AiModelFormat.COREML
 
 #: Each bound as its cap is said (unit and name), and what reaching it
 #: leaves out.
@@ -121,15 +129,18 @@ _COMPRESSED_NOTE: Final = "mlProgram: compressed weights"
 _AMBIGUOUS_NOTE: Final = "mlProgram: a weight blob stated with two element counts"
 
 
-def _cap(bound: str) -> Cap:
-    """The cap of :data:`COREML_LIMITS` field *bound*."""
+def _cap(bound: str, fmt: AiModelFormat) -> Cap:
+    """The cap of :data:`COREML_LIMITS` field *bound*, for a model of
+    *fmt*."""
     unit, purpose, _outcome = _CAPS[bound]
-    return model_cap(Cap(getattr(COREML_LIMITS, bound), unit, purpose), _FORMAT)
+    return model_cap(Cap(getattr(COREML_LIMITS, bound), unit, purpose), fmt)
 
 
-def _load(model_path: Path) -> CoremlModel:
-    """The specification of the ``.mlmodel`` at *model_path*, its file
-    memory mapped.
+def load_coreml(
+    opened: AbstractContextManager[bytes | mmap], fmt: AiModelFormat
+) -> CoremlModel:
+    """The specification of a model of *fmt* in the file *opened* yields,
+    memory mapped (:func:`~pitloom.extract.ai_model._mapped_file.mapped`).
 
     Raises:
         ModelOverCap: The work budget was spent, or a message given in too
@@ -139,15 +150,15 @@ def _load(model_path: Path) -> CoremlModel:
             read or mapped (:func:`~pitloom.extract.ai_model._mapped_file.mapped`).
     """
     try:
-        with mapped(model_path, "Core ML") as data:
+        with opened as data:
             return read_coreml_file(data, COREML_LIMITS)
     except LimitExceeded as exc:
-        raise ModelOverCap(_cap(exc.bound)) from exc
+        raise ModelOverCap(_cap(exc.bound, fmt)) from exc
     except FormatError as exc:
         raise ValueError(f"not a readable Core ML model: {exc.reason}") from exc
 
 
-def _warn_unread(model: CoremlModel, where: str) -> None:
+def _warn_unread(model: CoremlModel, source: CoremlSource) -> None:
     """One ``over-cap`` warning per bound that left part of *model* unread;
     a bound that stopped the ML Program walk leaves the parameter count
     out, whatever else it bounds."""
@@ -155,7 +166,7 @@ def _warn_unread(model: CoremlModel, where: str) -> None:
     if model.ml_program is not None and model.ml_program.unread is not None:
         said[model.ml_program.unread] = PARAMETER_COUNT_SKIPPED
     for bound, outcome in said.items():
-        warn_over_cap(log, _cap(bound), where, outcome)
+        warn_over_cap(log, _cap(bound, source.model_format), source.where, outcome)
 
 
 def _member_note(model: CoremlModel) -> str:
@@ -166,16 +177,20 @@ def _member_note(model: CoremlModel) -> str:
 
 
 def _not_counted(
-    provenance: dict[str, str], label: str, location: str, reason: str, note: str
+    provenance: dict[str, str],
+    source: CoremlSource,
+    location: str,
+    reason: str,
+    note: str,
 ) -> None:
     """Record the count ``not-measured`` for *reason*, *note* naming the
     part."""
-    source = content_source(label, location)
-    record_claim(provenance, not_measured_count_claim(source, reason, note))
+    place = content_source(source.label, source.at(location))
+    record_claim(provenance, not_measured_count_claim(place, reason, note))
 
 
 def _parameter_count(
-    model: CoremlModel, label: str, provenance: dict[str, str], where: str
+    model: CoremlModel, source: CoremlSource, provenance: dict[str, str]
 ) -> int | None:
     """An ML Program's count: the elements of its constant tensors, each
     blob once, by the shapes the model file states
@@ -195,16 +210,16 @@ def _parameter_count(
     if program is None:
         member = _member_note(model)
         location = f"/{model.model_type or model.model_type_number}"
-        _not_counted(provenance, label, location, REASON_FORMAT_UNSUPPORTED, member)
+        _not_counted(provenance, source, location, REASON_FORMAT_UNSUPPORTED, member)
         return None
+    place = content_source(source.label, source.at(_COUNT_LOCATION))
     if program.unread is not None:
-        source = content_source(label, _COUNT_LOCATION)
-        record_claim(provenance, not_measured_count_claim(source))
+        record_claim(provenance, not_measured_count_claim(place))
         return None
     if program.compressed:
         _not_counted(
             provenance,
-            label,
+            source,
             _COUNT_LOCATION,
             REASON_WEIGHTS_UNDECODED,
             _COMPRESSED_NOTE,
@@ -216,23 +231,22 @@ def _parameter_count(
             PARAMETER_COUNT_INVALID,
             logging.WARNING,
             line=BLOB_COUNTS_LINE,
-            format=_FORMAT,
-            file=where,
+            format=source.model_format,
+            file=source.where,
         )
         _not_counted(
             provenance,
-            label,
+            source,
             _COUNT_LOCATION,
             REASON_SOURCE_MALFORMED,
             _AMBIGUOUS_NOTE,
         )
         return None
-    source = content_source(label, _COUNT_LOCATION)
-    return derived_parameter_count(program.shapes, source, provenance, where)
+    return derived_parameter_count(program.shapes, place, provenance, source.where)
 
 
 def _io(
-    model: CoremlModel, label: str, provenance: dict[str, str]
+    model: CoremlModel, source: CoremlSource, provenance: dict[str, str]
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """The inputs and outputs, each with its claim: the top-level lists,
     or the default function's."""
@@ -243,13 +257,13 @@ def _io(
         (OUTPUT_KEY, outputs, "output"),
     ):
         if values:
-            location = description_location(model, field)
-            record_model_claim(provenance, key, label, location)
+            location = source.at(description_location(model, field))
+            record_model_claim(provenance, key, source.label, location)
     return inputs, outputs
 
 
 def _format_info(
-    model: CoremlModel, file_name: str, label: str, provenance: dict[str, str]
+    model: CoremlModel, source: CoremlSource, provenance: dict[str, str]
 ) -> AiModelFormatInfo:
     """The format, its specification version (absent when 0, which proto3
     cannot tell from unset, or negative) and the tool that wrote the file:
@@ -260,18 +274,21 @@ def _format_info(
     format_version = str(version) if version is not None and version > 0 else None
     if format_version is not None:
         record_model_claim(
-            provenance, MODEL_FORMAT_VERSION_KEY, label, "/specificationVersion"
+            provenance,
+            MODEL_FORMAT_VERSION_KEY,
+            source.label,
+            source.at("/specificationVersion"),
         )
     tool_version = stated_text(dict(model.user_defined).get(COREMLTOOLS_VERSION_KEY))
     writing_tool = None
     if tool_version is not None:
         writing_tool = "coremltools"
-        location = metadata_location("userDefined", COREMLTOOLS_VERSION_KEY)
-        record_format_implied(provenance, "writing_tool", label, location)
-        record_model_claim(provenance, "writing_tool_version", label, location)
+        location = source.at(metadata_location("userDefined", COREMLTOOLS_VERSION_KEY))
+        record_format_implied(provenance, "writing_tool", source.label, location)
+        record_model_claim(provenance, "writing_tool_version", source.label, location)
     return AiModelFormatInfo(
-        file_name=file_name,
-        model_format=_FORMAT,
+        file_name=source.label,
+        model_format=source.model_format,
         format_version=format_version,
         writing_tool=writing_tool,
         writing_tool_version=tool_version,
@@ -279,14 +296,63 @@ def _format_info(
 
 
 def _stated(
-    provenance: dict[str, str], label: str, field: str, value: str | None, key: str
+    provenance: dict[str, str],
+    source: CoremlSource,
+    field: str,
+    value: str | None,
+    key: str,
 ) -> str | None:
     """*value* stripped (:func:`stated_text`), its claim under *field* at
     the ``Metadata`` field *key*; ``None`` when absent or blank."""
     text = stated_text(value)
     if text:
-        record_model_claim(provenance, field, label, metadata_location(key))
+        location = source.at(metadata_location(key))
+        record_model_claim(provenance, field, source.label, location)
     return text
+
+
+def coreml_metadata(model: CoremlModel, source: CoremlSource) -> AiModelMetadata:
+    """The metadata *model*, read from *source*, states
+    (:func:`read_coreml` lists the fields), each value with its claim, and
+    one ``over-cap`` line per bound its read reached."""
+    _warn_unread(model, source)
+    provenance: dict[str, str] = {}
+    format_info = _format_info(model, source, provenance)
+    properties, natives = coreml_properties(model, source, provenance)
+    type_of_model = record_type_of_model(model, source, properties, provenance)
+    license_text = stated_text(model.license)
+    if license_text:
+        location = source.at(metadata_location("license"))
+        record_licence_claim(provenance, source.label, location)
+    originators = originator_names(model.author)
+    if originators:
+        location = source.at(metadata_location("author"))
+        record_model_claim(
+            provenance, ORIGINATORS_PROVENANCE_KEY, source.label, location
+        )
+    inputs, outputs = _io(model, source, provenance)
+    return AiModelMetadata(
+        format_info=format_info,
+        description=_stated(
+            provenance,
+            source,
+            "description",
+            model.short_description,
+            "shortDescription",
+        ),
+        version=_stated(
+            provenance, source, "version", model.version_string, "versionString"
+        ),
+        license=license_text,
+        originators=originators,
+        type_of_model=type_of_model,
+        parameter_count=_parameter_count(model, source, provenance),
+        properties=properties,
+        **source_metadata(properties, natives),
+        inputs=inputs,
+        outputs=outputs,
+        provenance=provenance,
+    )
 
 
 def read_coreml(model_path: Path) -> AiModelMetadata:
@@ -322,41 +388,6 @@ def read_coreml(model_path: Path) -> AiModelMetadata:
             the ML Program walk.
         ValueError: The file cannot be read as a Core ML model.
     """
-    model = _load(model_path)
-    where = str(model_path)
-    _warn_unread(model, where)
-    label = model_path.name
-    provenance: dict[str, str] = {}
-    format_info = _format_info(model, label, label, provenance)
-    properties, natives = coreml_properties(model, label, provenance)
-    type_of_model = record_type_of_model(model, label, properties, provenance)
-    license_text = stated_text(model.license)
-    if license_text:
-        record_licence_claim(provenance, label, metadata_location("license"))
-    originators = originator_names(model.author)
-    if originators:
-        location = metadata_location("author")
-        record_model_claim(provenance, ORIGINATORS_PROVENANCE_KEY, label, location)
-    inputs, outputs = _io(model, label, provenance)
-    return AiModelMetadata(
-        format_info=format_info,
-        description=_stated(
-            provenance,
-            label,
-            "description",
-            model.short_description,
-            "shortDescription",
-        ),
-        version=_stated(
-            provenance, label, "version", model.version_string, "versionString"
-        ),
-        license=license_text,
-        originators=originators,
-        type_of_model=type_of_model,
-        parameter_count=_parameter_count(model, label, provenance, where),
-        properties=properties,
-        **source_metadata(properties, natives),
-        inputs=inputs,
-        outputs=outputs,
-        provenance=provenance,
-    )
+    opened = mapped(model_path, "Core ML")
+    model = load_coreml(opened, AiModelFormat.COREML)
+    return coreml_metadata(model, CoremlSource(model_path.name, str(model_path)))

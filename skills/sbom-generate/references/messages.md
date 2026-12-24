@@ -72,8 +72,8 @@ the table of prefixes.
   `field-not-recordable/fragment-base-model`,
   `field-not-recordable/fragment-merge`
 - [Model formats not read](messages-model-formats.md): `no-reader`,
-  `serialization-ambiguous`, `serialization-ambiguous/marker`,
-  `serialization-ambiguous/nested`
+  `serialization-ambiguous`, `serialization-ambiguous/in-directory`,
+  `serialization-ambiguous/marker`, `serialization-ambiguous/nested`
 - [Model Provenance Kit](messages-provenance-kit.md): `provenance-kit-missing`,
   `provenance-kit-unsupported`, `provenance-scan-no-effect`,
   `provenance-scan-no-effect/offline`, `provenance-scan-unsafe`,

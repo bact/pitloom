@@ -57,7 +57,12 @@ from pitloom.core.base_model_caller import with_caller_bases
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.git_state import GitState
-from pitloom.core.models import _clear_doc_counters, compute_doc_uuid, generate_spdx_id
+from pitloom.core.models import (
+    _clear_doc_counters,
+    compute_doc_uuid,
+    generate_spdx_id,
+    reserve_spdx_ids,
+)
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.run_settings import RunSettings
 from pitloom.enrich.base import EnrichmentResult
@@ -174,6 +179,7 @@ def build_model(
     creation_metadata: CreationMetadata,
     *,
     entity_spdx_id: str | None = None,
+    member_spdx_ids: Mapping[str, str] | None = None,
     registry: IdRegistry | None = None,
     provenance: ProvenanceConfig | None = None,
     enrichment_results: list[EnrichmentResult] | None = None,
@@ -185,7 +191,8 @@ def build_model(
     """Assemble a standalone SPDX 3 SBOM for a single AI model file, with
     the run record of *run_settings* (what was in force, no default) last.
 
-    *entity_spdx_id* is the model's *registry* hit, if any. Every id
+    *entity_spdx_id* is the model's *registry* hit, if any, and
+    *member_spdx_ids* those of its member files, by name. Every id
     *registry* holds for a looked-up type is reserved
     (:func:`~pitloom.assemble.spdx3._reserved_ids.reserve_held_ids`), as
     for a project, except the document's own (:func:`_unlooked_keys`).
@@ -199,6 +206,8 @@ def build_model(
     exporter = Spdx3JsonExporter()
     doc_name, doc_uuid, _ = _ai_model_identity(model)
     _start_doc_ids(doc_name, doc_uuid, registry, _unlooked_keys(model))
+    # Held under an unlooked key too, a file's id is not reserved above.
+    reserve_spdx_ids(doc_name, doc_uuid, (member_spdx_ids or {}).values())
 
     spdx_ci, agents, tools = build_creation_info(creation_metadata, doc_name, doc_uuid)
 
@@ -310,6 +319,7 @@ def build_model(
         (spdx_ci, doc_name, doc_uuid),
         exporter,
         mint=True,
+        held_ids=member_spdx_ids or {},
     )
     finish_ai_package(ai_pkg, model, related, escapes=escapes)
 

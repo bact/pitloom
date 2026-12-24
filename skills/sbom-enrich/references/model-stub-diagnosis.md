@@ -26,7 +26,8 @@ file beside the model is that file's. A `Kind: artifact-content` entry does not
 show a read: a stub can have one for `model_format`, told from the file's first
 bytes (`Technique: format-signature`). The one stub with no outcome is a wheel's
 model after the per-wheel budget (`[over-cap]` on the wheel, below). A stub with no
-`[model-unreadable]`, `[library-unusable]` or `[over-cap/...]` line can have
+`[model-unreadable]`, `[library-unusable]` or `[over-cap/...]` line, or with
+the outcome `Reason: lfs-pointer`, can have
 `ai_*` properties all the same: what `config.json` and
 `generation_config.json` beside it state, whose entries name that file. Keep
 them; the cause below still stands for the rest. A `comment` citing the README (`Source: README.md | Method:
@@ -44,7 +45,8 @@ format (`[reader-unsafe]`,
 file over `max-model-extract-bytes` (`[over-cap/model-extract-size]`). A
 model file or model directory of a format Pitloom recognises and has no
 reader for (Flax, OpenVINO IR, `rust_model.ot`, a Core ML
-`.mlpackage` or `.mlmodelc`, a SavedModel, an Orbax checkpoint step; `[no-reader]`) says `Outcome:
+`.mlmodelc`, a SavedModel, an Orbax checkpoint step, or a Core ML
+`.mlpackage` in a wheel; `[no-reader]`) says `Outcome:
 failed | Reason: no-reader`: no install and no flag reads it, so say it was
 listed, not read, and never present a fact as read from it. `loom enrich`
 on such a model says `no fact taken from its content` in that line (a
@@ -72,7 +74,7 @@ user, and this table what the code leaves of the model:
 | [`model-field-invalid/base-dot-segment`](messages-model-fields.md#model-field-invalidbase-dot-segment) | read, that base model unlinked to the Hub | A model states a base model that would be a Hugging Face id at a revision or a Hub URL but for a . or .. part of its path or revision (raw or percent-encoded): a client collapses it, so the page it reaches is not the model its parts name. |
 | [`model-field-invalid/own-base`](messages-model-fields.md#model-field-invalidown-base) | read, without that base model (others linked) | A model names itself as its base model: the base model's name (a repository id, or the id a Hugging Face URL names) is the model's own name. The match is by name alone. |
 | [`model-field-unreadable`](messages-model-fields.md#model-field-unreadable) | read, without the fields the line names | A model reader read the file but not one of its parts (a fastText call, a PyTorch pickle, a PT2 archive member, a Keras or HDF5 attribute or config, a GGUF base-model count that is no whole number of 0 or more): the fields the line names are not recorded, or are recorded weaker. |
-| [`model-unreadable`](messages-models.md#model-unreadable) | a stub | A file whose header is a model format's could not be read: its reader failed (a truncated or corrupt file, a format version the reader does not know), or the file declares more than it can hold. |
+| [`model-unreadable`](messages-models.md#model-unreadable) | a stub | A file whose header is a model format's could not be read: its reader failed (a truncated or corrupt file, a format version the reader does not know), or the file declares more than it can hold; or the model file a Core ML .mlpackage names is not one Pitloom reads (absent, a link, a Git LFS pointer, not among the package's listed files, or no Core ML specification). |
 | [`model-wrong-format`](messages-models.md#model-wrong-format) | no `ai_AIPackage` | A file named as an AI model is not one: its header is not the format its suffix names, it is empty, or (a file named on its own) it is no model of a supported format; or a directory named as an AI model is no model directory and holds no model file directly in it. |
 | [`over-cap`](messages-files.md#over-cap) | a stub, or read with the cut the line names | An input is larger than a cap Pitloom puts on what it reads or records, so that a crafted or unusually large input cannot exhaust time, memory or disk. |
 | [`parameter-count-invalid`](messages-model-fields.md#parameter-count-invalid) | read, with no parameter count | A model's parameter count cannot be had: a tensor dimension in the file, or the count its metadata or the Hugging Face Hub states, is not a non-negative integer, or a Core ML ML Program states one weight blob with two element counts. |

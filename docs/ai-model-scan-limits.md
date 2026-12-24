@@ -242,7 +242,7 @@ A file is a candidate when its suffix is a model suffix, or `.bin`,
 | CRFsuite, fastText, GGUF, NumPy `.npy` | Its magic bytes (`lCRF` at offset 0 for CRFsuite), whatever the suffix; the suffix alone is not enough. Under a suffix not naming the format, GGUF also needs a version from 1 to 65535 at bytes 4-8 (a 32-bit number in either byte order) and CRFsuite its model type `FOMC` at bytes 8-12: text can begin `GGUF` or `lCRF`, and a real GGUF file cut to under 8 bytes, or a CRFsuite one to under 12, is then not a model |
 | Safetensors | A length of at most 100 MB, then `{`, whatever the suffix |
 | TensorFlow Lite | The bytes `TFL3` at offset 4, whatever the suffix |
-| Core ML (`.mlmodel`) | The suffix and the leading bytes `0x08`, a byte under `0x80`, `0x12`: both are needed (the format has no magic) |
+| Core ML (`.mlmodel`) | The suffix and the leading bytes `0x08`, a byte under `0x80`, `0x12`: both are needed (the format has no magic); in an `.mlpackage`, the bytes |
 | Keras v3 (`.keras`), PT2, NumPy `.npz` | A ZIP header (`PK\x03\x04`, or `PK\x05\x06` for an archive with no member) |
 | PyTorch (`.pt`, `.pth`) | A ZIP header or a protocol 2 to 5 pickle; a `.pth` is also a Python path-configuration text file, so a text `.pt` or `.pth` is no model and gets no warning (a Git LFS pointer does) |
 | HDF5 | Its magic bytes, whatever the suffix; or, by `.h5`/`.hdf5`, any non-empty header (an HDF5 file may start with a userblock) |
