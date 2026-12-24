@@ -186,8 +186,8 @@ def _member_keys(registry: IdRegistry, model_path: Path) -> Callable[[str], str 
     if folder is None:
         return lambda name: None
     prefix = path_key(registry, folder, on_disk=True)
-    if prefix is None:  # the root may be in the folder
-        return lambda name: path_key(registry, folder / name)
+    if prefix is None:  # the root may be in the folder; a link is not its target
+        return lambda name: path_key(registry, folder / name, resolve=False)
     if not os.path.isdir(model_path):
         return lambda name: join_key(prefix, name)
     own = path_key(registry, model_path, on_disk=True)

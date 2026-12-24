@@ -194,23 +194,27 @@ def test_a_path_typed_in_another_letter_case_is_the_one_on_disk(
     assert set(found.values()) <= {entry.spdx_id for entry in entries}
 
 
-def test_a_model_directory_is_keyed_by_its_spelling_on_disk(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("renamed", ["folder", "directory"])
+def test_a_member_file_is_keyed_by_the_spelling_on_disk(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, renamed: str
 ) -> None:
-    """As the test above on any file system: the listing gives another case
-    than the path given."""
-    model = copy_directory_fixture(AiModelFormat.COREML_PACKAGE, tmp_path)
+    """As the test above on any file system: the listing gives another
+    spelling than the path given."""
+    (tmp_path / "folder").mkdir()
+    kind = "hugging-face" if renamed == "folder" else str(AiModelFormat.COREML_PACKAGE)
+    model = _MODELS[kind](tmp_path / "folder")
+    given = "folder" if renamed == "folder" else model.name
     registry = IdRegistry.new("other", project_root=tmp_path)
-    registry.generate([model], tmp_path)
+    registry.generate([tmp_path / "folder"], tmp_path)
     for type_name, key in list(registry.elements):
-        registry.elements[(type_name, key.replace(model.name, "On-Disk"))] = (
+        registry.elements[(type_name, key.replace(given, "On-Disk"))] = (
             registry.elements.pop((type_name, key))
         )
     registry.save(tmp_path / _REGISTRY)
     monkeypatch.setattr(
         "pitloom.id_registry.keys._on_disk",
         lambda _ancestor, parts: tuple(
-            "On-Disk" if part == model.name else part for part in parts
+            "On-Disk" if part == given else part for part in parts
         ),
     )
 
@@ -218,6 +222,45 @@ def test_a_model_directory_is_keyed_by_its_spelling_on_disk(
 
     held = {entry.spdx_id for entry in registry.elements.values()}
     assert found and set(found.values()) <= held
+
+
+def test_an_id_held_for_two_files_goes_to_the_same_one_on_both_routes(
+    tmp_path: Path,
+) -> None:
+    project = write_model_project(tmp_path / "proj", [])
+    model = _hf_folder(project / "demo")
+    registry = _registry(project)
+    keys = [(FILE_TYPE, f"demo/{name}.json") for name in ("config", "tokenizer")]
+    held = registry.elements[keys[1]].spdx_id
+    first = registry.elements[keys[0]]
+    registry.elements[keys[0]] = RegistryEntry(held, first.sha256)
+    registry.save(project / _REGISTRY)
+
+    found = _files(generate_model_sbom(model, id_registry=project / _REGISTRY))
+    of_project = _project_ids(project)
+
+    assert found["config.json"] == of_project["config.json"] == held
+
+
+@pytest.mark.skipif(not CAN_SYMLINK, reason="needs symbolic links")
+def test_a_link_into_the_registry_root_is_not_its_target(tmp_path: Path) -> None:
+    """The root inside the model directory: a link beside it, outside the
+    root, leaves the id to the file it points to."""
+    model = copy_directory_fixture(AiModelFormat.COREML_PACKAGE, tmp_path)
+    root = model / "z"
+    root.mkdir()
+    (root / "real.txt").write_bytes(b"real")
+    os.symlink("z/real.txt", model / "a.txt")
+    registry = IdRegistry.new("other", project_root=root)
+    registry.generate([root], root)
+    registry.save(tmp_path / _REGISTRY)
+
+    found = _files(generate_model_sbom(model, id_registry=tmp_path / _REGISTRY))
+
+    entry = registry.get(FILE_TYPE, "real.txt")
+    assert entry is not None
+    assert found[f"{model.name}/z/real.txt"] == entry.spdx_id
+    assert found[f"{model.name}/a.txt"] != entry.spdx_id
 
 
 @pytest.mark.skipif(not CAN_SYMLINK, reason="needs symbolic links")

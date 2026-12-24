@@ -56,15 +56,17 @@ def anchored(path: str | os.PathLike[str]) -> PurePath | None:
     return PurePath(os.path.normpath(os.path.join(base, path)))
 
 
-def below_root(root: PurePath, path: str | os.PathLike[str]) -> Below | None:
-    """:func:`below` of *path* lexically (:func:`anchored`), else through
-    ``os.path.realpath``. A relative *path* is taken from the current
+def below_root(
+    root: PurePath, path: str | os.PathLike[str], *, resolve: bool = True
+) -> Below | None:
+    """:func:`below` of *path* lexically (:func:`anchored`), else, with
+    *resolve*, through ``os.path.realpath``. A relative *path* is taken from the current
     directory; ``None`` when that is deleted."""
     lexical = anchored(path)
     if lexical is None:
         return None
     found = below(lexical, root)
-    if found is not None:
+    if found is not None or not resolve:
         return found
     try:
         real = PurePath(os.path.realpath(lexical))
