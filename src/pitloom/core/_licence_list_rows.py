@@ -20,7 +20,6 @@ from typing import Final
 
 from pitloom.core._licence_list_planned import PLANNED_ROWS
 from pitloom.core._licence_list_types import (
-    AND,
     FIRST,
     NOT_READ,
     ONE,
@@ -60,8 +59,7 @@ _PYTHON_ROWS: Final = (
         source="Trove classifiers",
         field="License ::",
         reading=UNSTATED,
-        applied=AND,
-        ruling=_KEPT,
+        applied=UNSTATED,
         spec=Spec(
             title="PEP 639",
             url="https://peps.python.org/pep-0639/",
@@ -69,7 +67,7 @@ _PYTHON_ROWS: Final = (
             words="the ambiguous classifiers (such as License :: OSI Approved :: "
             "BSD License)",
         ),
-        reader="pitloom.extract._core_metadata.license_from_classifiers",
+        reader="pitloom.extract._license_root.read_root_licences",
     ),
     ListReading(
         kind="core-metadata-license-expression",

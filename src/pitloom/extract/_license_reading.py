@@ -22,14 +22,25 @@ from typing import NamedTuple
 
 from pitloom.core.claim import SourceRef
 from pitloom.core.stated_licence import StatedLicence
-from pitloom.extract._core_metadata import license_from_classifiers
+from pitloom.extract._core_metadata import (
+    licence_classifier_names,
+    license_from_classifiers,
+)
 from pitloom.extract._license_statement import (
+    NO_MATCH,
+    READ,
     LicenseStatement,
     StatementSource,
     read_statement,
 )
 
-__all__ = ["LicenceReading", "licence_text", "read_licences", "statement_of"]
+__all__ = [
+    "LicenceReading",
+    "is_classifier_list",
+    "licence_text",
+    "read_licences",
+    "statement_of",
+]
 
 
 class LicenceReading(NamedTuple):
@@ -51,20 +62,29 @@ def _statement_source(licence: StatedLicence) -> StatementSource:
     return StatementSource(" ".join((source.label, *named)))
 
 
+def is_classifier_list(licence: StatedLicence) -> bool:
+    """Whether *licence* is the ``License ::`` classifiers of one source that
+    name several licences."""
+    several = not isinstance(licence.text, str)
+    return several and len(licence_classifier_names(licence.text)) > 1
+
+
 def statement_of(
     licence: StatedLicence, *, beside_stated: bool
 ) -> LicenseStatement | None:
     """*licence* read alone (*beside_stated* as for
     :func:`~pitloom.extract._license_statement.read_statement`)."""
-    return read_statement(
-        licence_text(licence), _statement_source(licence), beside_stated=beside_stated
-    )
+    text, source = licence_text(licence), _statement_source(licence)
+    if text is not None and is_classifier_list(licence):
+        # a list of names is no text to match, and no one licence
+        return LicenseStatement(source.label, READ, NO_MATCH, written=text)
+    return read_statement(text, source, beside_stated=beside_stated)
 
 
 def licence_text(licence: StatedLicence) -> str | None:
-    """The one text of *licence*: classifiers are the licence they state
-    together (:func:`~pitloom.extract._core_metadata.\
-license_from_classifiers`), which asks LicenseID for several."""
+    """The one text of *licence*: of classifiers, the name they give, or
+    their names (:func:`~pitloom.extract._core_metadata.\
+license_from_classifiers`)."""
     if isinstance(licence.text, str):
         return licence.text
     return license_from_classifiers(licence.text)

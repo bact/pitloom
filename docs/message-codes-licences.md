@@ -40,18 +40,18 @@ values pages.
   licences. Classifiers cannot say whether every licence applies (AND) or the
   licences offer a choice (OR).
 - **SBOM effect**: weaker: what the SBOM says is less sure.
-- **Pitloom did**: Recorded the AND of the licences, a name LicenseID reads as
-  one id as that id, in sorted classifier order; said once per set of
-  classifiers per process.
-- **Tell the user**: that the SBOM assumes every licence the classifiers name
-  applies (AND), which is wrong when they offer a choice. The project states its
-  licence as an SPDX license expression in project.license (PEP 639) and
-  generates again; for a dependency, its maintainers do. Do not edit the project
-  for them; ask first, and with nobody to ask, report it only.
+- **Pitloom did**: Declared each licence on its own, a name LicenseID reads as
+  one id as that id, and concluded none; said once per set of classifiers per
+  process.
+- **Tell the user**: that the SBOM lists each licence and does not say how they
+  combine. The project states its licence as an SPDX license expression in
+  project.license (PEP 639) and generates again; for a dependency, its
+  maintainers do. Do not edit the project for them; ask first, and with nobody
+  to ask, report it only.
 - **Lines**:
 
   ```text
-  WARNING: CLASSIFIERS=<classifiers>: several licence classifiers; recorded as <expression>, assuming AND (they may offer a choice) [license-ambiguous]
+  WARNING: CLASSIFIERS=<classifiers>: several licence classifiers, which do not say whether all apply or one may be chosen; each declared, none concluded [license-ambiguous]
   ```
 
 ### `license-ambiguous/family`

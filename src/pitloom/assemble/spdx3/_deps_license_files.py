@@ -29,7 +29,6 @@ from typing import TYPE_CHECKING, Any
 from pitloom.core._models_wheel_types import is_dist_info_path
 from pitloom.core.claim import KIND_PACKAGE_FILE, SourceRef
 from pitloom.core.stated_licence import StatedLicence
-from pitloom.extract._core_metadata import licence_classifier_names
 from pitloom.extract._license import classify_license
 from pitloom.extract._license_detect import pick_license_names
 from pitloom.extract._license_root_read import read_alone
@@ -172,15 +171,9 @@ def dist_licences(
     record, which the provenance of a file names before it.
 
     Not read: a file of code the package bundles (``_vendor/x/LICENSE``,
-    ``LICENSE-3RD-PARTY``) or one that speaks of others (``NOTICE``).
-
-    None too when the ``License ::`` classifiers name several licences
-    (python-dateutil's ``BSD License`` and ``Apache Software License``): a
-    dual licence whose files LicenseID reads as one would narrow it."""
+    ``LICENSE-3RD-PARTY``) or one that speaks of others (``NOTICE``)."""
     classified = classify_license(stated, warn=False)
     if classified is not None and classified.kind not in _UNNAMED_KINDS:
-        return ()
-    if len(licence_classifier_names(pkg_meta.get_all("Classifier") or [])) > 1:
         return ()
     try:
         dist = get_pkg_distribution(dist_name)

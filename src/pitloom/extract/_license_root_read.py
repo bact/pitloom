@@ -37,7 +37,11 @@ from pitloom.extract._license_entries import (
     matched_licence_entry,
     stated_licence_entry,
 )
-from pitloom.extract._license_reading import licence_text, statement_of
+from pitloom.extract._license_reading import (
+    is_classifier_list,
+    licence_text,
+    statement_of,
+)
 from pitloom.extract._license_relation import statement_family
 from pitloom.extract._license_statement import (
     LicenseStatement,
@@ -206,6 +210,8 @@ def metadata_read(metadata: ProjectMetadata) -> RootRead | None:
     carried = settled_licence(metadata)
     if carried is not None and is_project_file(carried):
         return None
+    if carried is not None and is_classifier_list(carried):
+        statement = statement_of(carried, beside_stated=False) or statement
     text = name
     if carried is not None and isinstance(carried.text, str):
         text = carried.text

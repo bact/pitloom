@@ -66,6 +66,12 @@ class ListedLicences:
     joined: str | None
 
     @property
+    def text(self) -> str:
+        """The list as one text, for a value that holds one: the expression,
+        or the licences as they are named, which no reader takes for one."""
+        return ", ".join(self.statements) if self.joined is None else self.joined
+
+    @property
     def assumed(self) -> bool:
         """Whether :attr:`joined` rests on Pitloom's choice, not on the
         format's words."""

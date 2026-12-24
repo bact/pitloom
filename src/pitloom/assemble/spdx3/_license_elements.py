@@ -44,7 +44,6 @@ from pitloom.extract._license import (
     tag_license_normalization,
 )
 from pitloom.extract._license_family import split_narrowed_from
-from pitloom.extract.license_refs import classifier_terms
 
 
 def _without_blank_ends(text: str) -> str:
@@ -126,8 +125,7 @@ def license_key(
     """The ``(kind, value)`` a build indexes *element* under (see
     :meth:`~pitloom.export.spdx3_json.Spdx3JsonExporter.find_license`), for
     an element a build did not make: an expression in its canonical form
-    (``mit`` -> ``MIT``; a classifier ``AND`` and one that is not an
-    expression as written, stripped), a text stripped with its lines of
+    (``mit`` -> ``MIT``; one that is not an expression as written, stripped), a text stripped with its lines of
     blank space emptied, as a build records it. A fragment merge
     unifies licences by it. Either is keyed as read, its display escapes
     written back (:func:`~pitloom.core.untrusted_text.unescape_display_controls`):
@@ -143,8 +141,6 @@ def license_key(
         # a ref of another spelling may map to a different text per fragment,
         # so its blank value keeps the wrapper apart.
         return TEXT_WRAPPER_KIND, value if value.startswith(TEXT_REF_PREFIX) else ""
-    if classifier_terms(value):
-        return "expression", value
     classified = classify_license(value, warn=False)
     if classified is not None and classified.kind == "expression":
         return "expression", classified.value
@@ -294,57 +290,6 @@ def _get_or_create_text(
     return LicenseElement(require_spdx_id(wrapper), value, provenance, True, noted)
 
 
-# pylint: disable-next=too-many-arguments,too-many-positional-arguments
-def _classifier_and(
-    expression: str,
-    terms: list[tuple[str, str | None]],
-    provenance: str,
-    creation_info: spdx3.CreationInfo,
-    doc_name: str,
-    doc_uuid: str,
-    exporter: Spdx3JsonExporter,
-    provenance_config: ProvenanceConfig | None,
-    encoder: ProvenanceEncoder | None,
-    *,
-    escapes: StatementEscapes | None = None,
-) -> LicenseElement:
-    """The ``AND`` of several ``License ::`` classifiers: one
-    ``LicenseExpression`` whose ``customIdToUri`` maps each
-    ``LicenseRef-loom-classifier-`` term to the text element of its
-    licence name (shared with any other use of that text); an id term needs
-    no mapping."""
-    custom_ids: list[tuple[str, str]] = []
-    for ref, name in terms:
-        if not name:
-            continue
-        text_id = _get_or_create_text_body(
-            _without_blank_ends(name),
-            None,
-            provenance,
-            creation_info,
-            doc_name,
-            doc_uuid,
-            exporter,
-            provenance_config,
-            encoder,
-            escapes=escapes,
-        )
-        custom_ids.append((ref, text_id))
-    return _get_or_create_expression(
-        expression,
-        provenance,
-        False,
-        creation_info,
-        doc_name,
-        doc_uuid,
-        exporter,
-        provenance_config,
-        encoder,
-        escapes=escapes,
-        custom_ids=custom_ids,
-    )
-
-
 def _is_noted(provenance: str, source_provenance: str) -> bool:
     """Whether *provenance* carries a note of this source's, which a
     relationship to an element made for another source repeats: added here
@@ -371,20 +316,6 @@ def _resolved_element(
 ) -> LicenseElement | None:
     """The element of :func:`get_or_create_license_element`."""
     license_id = _without_blank_ends(license_id)
-    terms = classifier_terms(license_id.strip())
-    if terms:
-        return _classifier_and(
-            license_id.strip(),
-            terms,
-            license_provenance,
-            creation_info,
-            doc_name,
-            doc_uuid,
-            exporter,
-            provenance_config,
-            encoder,
-            escapes=escapes,
-        )
     classified = classify_license(license_id)
     if classified is None:
         return None

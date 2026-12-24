@@ -23,8 +23,9 @@ from pitloom.core.field_conflict import (
 )
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
+from pitloom.extract._core_metadata import licence_classifier_names
 from pitloom.extract._license_classify import is_broken_expression, is_weak_licence
-from pitloom.extract._license_reading import statement_of
+from pitloom.extract._license_reading import is_classifier_list, statement_of
 from pitloom.extract._license_relation import (
     DIFFERS,
     UNKNOWN,
@@ -80,10 +81,18 @@ def differ(first: LicenseStatement, second: LicenseStatement) -> bool:
 
 def statements_differ(first: StatedLicence, second: StatedLicence) -> bool:
     """:func:`differ` for two licences as carried. The header a build wrote
-    from the manifest's text or ``file`` table is that text, folded."""
+    from the manifest's text or ``file`` table is that text, folded. Two lists
+    of classifiers differ unless they are the same names; one and a licence,
+    when the licence is none of them."""
     if isinstance(first.text, str) and isinstance(second.text, str):
         if first.text.split() == second.text.split():
             return False
+    lists = [is_classifier_list(licence) for licence in (first, second)]
+    if all(lists):
+        names = [licence_classifier_names(licence.text) for licence in (first, second)]
+        return names[0] != names[1]
+    if any(lists):
+        return _two_licences(first, second)
     one = statement_of(first, beside_stated=True)
     other = statement_of(second, beside_stated=True)
     if one is None or other is None:
@@ -109,7 +118,7 @@ def _told(
 
 def _two_licences(first: StatedLicence, second: StatedLicence) -> bool:
     """Whether *first* and *second* differ, whichever of several classifiers
-    is taken: that all of them apply is assumed. Two that name no licence
+    is taken: the list does not say which apply. Two that name no licence
     are no difference here: neither is a licence to keep."""
     ones, others = _each(first), _each(second)
     for side, facing in ((ones, others), (others, ones)):

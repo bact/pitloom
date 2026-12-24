@@ -147,11 +147,11 @@ LICENSE_EXPRESSION_RESOLVED: Final = Message(
     since=_SINCE,
 )
 
-#: The classifiers, and the expression recorded for them.
+#: The classifiers.
 AMBIGUOUS_LINE: Final = Line(
     level="WARNING",
-    template="CLASSIFIERS=%(classifiers)s: several licence classifiers; recorded "
-    "as %(expression)s, assuming AND (they may offer a choice)",
+    template="CLASSIFIERS=%(classifiers)s: several licence classifiers, which do "
+    "not say whether all apply or one may be chosen; each declared, none concluded",
 )
 
 LICENSE_AMBIGUOUS: Final = Message(
@@ -162,13 +162,13 @@ LICENSE_AMBIGUOUS: Final = Message(
     "(no license or License-Expression field states one), and they name "
     "several licences. Classifiers cannot say whether every licence applies "
     "(AND) or the licences offer a choice (OR).",
-    did="Recorded the AND of the licences, a name LicenseID reads as one id "
-    "as that id, in sorted classifier order; said once per set of "
-    "classifiers per process.",
+    did="Declared each licence on its own, a name LicenseID reads as one id "
+    "as that id, and concluded none; said once per set of classifiers per "
+    "process.",
     effect="weaker",
     actor="user",
-    advice="Tell the user that the SBOM assumes every licence the classifiers "
-    "name applies (AND), which is wrong when they offer a choice. The "
+    advice="Tell the user that the SBOM lists each licence and does not say "
+    "how they combine. The "
     "project states its licence as an SPDX license expression in "
     "project.license (PEP 639) and generates again; for a dependency, its "
     f"maintainers do. {_NO_EDIT}",
