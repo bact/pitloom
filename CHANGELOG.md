@@ -190,7 +190,7 @@ and this project adheres to
 - The run record lists the settings that shape the SBOM (`provenance_detail`,
   `network_access` and 15 more); a merge's own record, its limits only ([#837])
 - The record of what an enrichment run added is `enrichment/2`: a `field` map of
-  claims with their `value`, no `changes`, `before`, `after` or `role` ([#000])
+  claims with their `value`, no `changes`, `before`, `after` or `role` ([#840])
 
 ### Fixed
 
@@ -329,7 +329,7 @@ and this project adheres to
 [#835]: https://github.com/bact/pitloom/pull/835
 [#836]: https://github.com/bact/pitloom/pull/836
 [#837]: https://github.com/bact/pitloom/pull/837
-[#000]: https://github.com/bact/pitloom/pull/000
+[#840]: https://github.com/bact/pitloom/pull/840
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
