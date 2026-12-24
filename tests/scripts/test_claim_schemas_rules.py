@@ -237,7 +237,7 @@ def test_every_pair_of_an_agrees_entry_meets_the_schema_as_the_check_says() -> N
         )
         for who in (None, *cm.ASSERTERS)
         for basis in (None, *cm.BASES)
-        for method in (None, *(m for m in cm.METHOD_CLASSES if m != cm.READ))
+        for method in (None, *cm.METHOD_CLASSES)
     ]
     assert _disagreements(claims) == []
 

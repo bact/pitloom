@@ -56,3 +56,12 @@ def test_the_annotation_builder_refuses_it_too() -> None:
         build_provenance_annotation(
             "urn:a", {}, _make_ci(), _DOC_NAME, _DOC_UUID, source_outcome=[_BAD]
         )
+
+
+def test_a_good_outcome_first_does_not_pass_a_bad_one() -> None:
+    good = cm.SourceOutcome(source=_SOURCE, outcome="failed", reason="no-reader")
+    assert not cm.outcome_problems(good)
+    with pytest.raises(InternalError, match="reason-not-of-outcome"):
+        build_provenance_annotation(
+            "urn:a", {}, _make_ci(), _DOC_NAME, _DOC_UUID, source_outcome=[good, _BAD]
+        )
