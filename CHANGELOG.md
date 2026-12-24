@@ -130,8 +130,7 @@ and this project adheres to
   so no `credentials-unsafe` line fires for it ([#721])
 - A conflict within a project's metadata, or of a model's base models or its
   relation to one, is a `conflict/2` record (find it by `schema`, not id) with a
-  `status` and `rule` ([#725], [#863],
-  [#000])
+  `status` and `rule` ([#725], [#863], [#877])
 - A model's `ai_typeOfModel` is written only when observed: none for NumPy;
   for ONNX only a graph that is one ONNX-ML linear, SVM or tree model ([#726])
 - A dependency-version conflict candidate's `source` is a claim string, under
@@ -414,7 +413,7 @@ and this project adheres to
 [#871]: https://github.com/bact/pitloom/pull/871
 [#873]: https://github.com/bact/pitloom/pull/873
 [#875]: https://github.com/bact/pitloom/pull/875
-[#000]: https://github.com/bact/pitloom/pull/000
+[#877]: https://github.com/bact/pitloom/pull/877
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
