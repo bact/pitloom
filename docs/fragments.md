@@ -75,7 +75,9 @@ outputs a format fixes (their claim's technique is `label-summary`
 or `format-implied`). A fragment's different value for that property
 replaces it, with one `INFO: Merge: ELEMENT=<spdx-id>: <property> generated from the model file replaced by a fragment's; kept <kept>, dropped <dropped> [generated-value-conflict]`,
 and the property's provenance is dropped, with what a fragment that restated
-the generated value says of it. A property whose provenance says it
+the generated value says of it; a claim of the property in an
+`Annotation` shared with a fragment that states it there too, and did not
+restate that value, stays as that fragment's. A property whose provenance says it
 was not measured, and that a fragment now gives a value, drops that entry with
 one `INFO: Merge: ELEMENT=<spdx-id>: <property> now holds a value; dropped its not-measured provenance of <provenance-field> [generated-value-conflict]`. The first fragment that gives one wins; a later fragment's value
 conflicts with it as above. Either provenance form (`annotation`, `comment`,
