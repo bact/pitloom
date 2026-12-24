@@ -38,7 +38,7 @@ from pitloom.assemble.spdx3.creation_info import to_spdx3_datetime
 from pitloom.assemble.spdx3.provenance import annotation_fields_statement
 from pitloom.core import claim as cm
 from pitloom.core.canonical_json import canonical_json
-from pitloom.core.claim.conflict import parse_conflict_statement
+from pitloom.core.claim.conflict import LIST_FIELDS, parse_conflict_statement
 from pitloom.core.evidence import BYTE_SIZE_FIELD
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_keys import HYPERPARAMETER_PREFIX
@@ -134,8 +134,9 @@ class Stated:
 
 def merge_made(annotation: spdx3.Annotation) -> cm.ConflictRecord | None:
     """The conflict record of *annotation* when a merge made it (a candidate
-    names its fragment) and it breaks no rule; else ``None``: it is left as
-    it is."""
+    names its fragment) and it breaks no rule, each value as
+    :func:`value_of` writes it; else ``None``: it is left as it is. So is one
+    of a field whose slots take several values, which no merge writes."""
     text = annotation.statement or ""
     if cm.CONFLICT_SCHEMA not in text:
         return None
@@ -147,7 +148,20 @@ def merge_made(annotation: spdx3.Annotation) -> cm.ConflictRecord | None:
     record = parse_conflict_statement(statement).usable_record
     if record is None or all(one.fragment is None for one in record.candidates):
         return None
-    return record
+    if record.field in (cm.LICENSE_FIELD, *LIST_FIELDS):
+        return None
+    return replace(
+        record,
+        candidates=tuple(
+            replace(
+                one,
+                claim=replace(
+                    one.claim, value=provenance_json_text(one.claim.value or "")
+                ),
+            )
+            for one in record.candidates
+        ),
+    )
 
 
 def field_of(element: spdx3.Element, pyname: str, key: str | None) -> str:

@@ -55,19 +55,23 @@ today's, with today's `WARNING:`, and the element gets a `conflict/2` record.
 - **Masking** is the exporter's, as for every conflict record. At a re-merge a
   value is the same as its masked form, so a file with the credential and the
   merged SBOM without it are one candidate. That candidate takes the value with
-  the credential, for the exporter to mask it wherever the SBOM has it. The
+  the credential, for the exporter to mask it wherever the SBOM has it, also
+  when the element has the mask: the record is then written anew. The
   candidates of one held record stay apart, though two may be masked alike:
   joined, they would be no conflict, and the credential would come back.
 - **A name's depth.** `x/p` and `p` are one name. Where the element has another
   depth of a held candidate's, the candidate of who gave it that name takes its
-  place: the held one's file does not state it.
+  place: the held one's file does not state it. Where nobody claims the
+  element's (`UNKNOWN` beside `x/UNKNOWN`), nothing is `selected`.
 - **An element's id** as a value (`supplied_by`, a relationship's `from`) is
   the one the element has now, in a held record too.
 - **When.** The records are written last, after the relationships and the run
   records fold: a record of an element the merge dropped would dangle, and two
   relationships that fold would leave two. Each is settled against the value
   the element then has, so a held record follows a generated value replaced.
-- **One record.** A record is the merge's when a candidate names a `fragment`.
+- **One record.** A record is the merge's when a candidate names a `fragment`
+  and its field is neither `license` nor one that holds a list, whose slots
+  take several values and which no merge writes: those stay as they are.
   Such records of one element and field are joined. Of two candidates of one
   value the document merged into goes first, then one with a claim, then one
   held, so a value keeps the name of the file it first came from. When one held
@@ -102,7 +106,12 @@ today's, with today's `WARNING:`, and the element gets a `conflict/2` record.
   version, so the project's candidate has none either.
 - A dropped placeholder's claim (`UNKNOWN`, of an `originator`) joins the
   element's, and a merge of that SBOM reads it as the claim of the value that
-  was kept: no record says otherwise, as there was no conflict.
+  was kept: no record says otherwise, as there was no conflict. So does the
+  claim, without a value, of a name at another depth.
+- A held record's `grade`, `no_conclusion`, `reason` of the candidate now
+  `selected` and earlier `rule` are lost when it is joined.
+- A record edited by hand to disagree with its element, or to state two
+  credentials of one file, can be left as it is: joined, it would break a rule.
 - A masked URL and one with another credential are one candidate at a re-merge
   (that of the same file when its name is the same): the merged SBOM no longer
   tells them apart. Two of one file that differ in the credential alone are one

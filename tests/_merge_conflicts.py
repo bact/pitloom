@@ -22,7 +22,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core import claim as cm
 from pitloom.core.canonical_json import canonical_json
-from pitloom.core.claim.conflict import parse_conflict_statement
+from pitloom.core.claim.conflict import LIST_FIELDS, parse_conflict_statement
 from pitloom.core.config import FragmentConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._license_graph import fragment_graph, write_fragment
@@ -116,6 +116,8 @@ def _read(text: str) -> Merged:
             continue
         if record is None or all(one.fragment is None for one in record.candidates):
             continue
+        if record.field in (cm.LICENSE_FIELD, *LIST_FIELDS):
+            continue  # another tool's
         assert not cm.conflict_problems(record)
         key = (held["subject"], record.field)
         assert key not in records, f"two records of {key}"

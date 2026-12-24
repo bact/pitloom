@@ -13,8 +13,8 @@ merge) and :mod:`pitloom.assemble.spdx3._fragments_stated` (one candidate).
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Iterable
-from dataclasses import replace
+from collections.abc import Iterable, Iterator, Sequence
+from dataclasses import dataclass, field, replace
 
 from pitloom.assemble.spdx3._fragments_equal import json_key
 from pitloom.assemble.spdx3._fragments_props import _paths_suffix_match
@@ -37,6 +37,15 @@ def _says(candidate: cm.Candidate) -> tuple[bool, bool]:
 def _with_value(candidate: cm.Candidate, value: str) -> cm.Candidate:
     """*candidate* with its value spelt *value*."""
     return replace(candidate, claim=replace(candidate.claim, value=value))
+
+
+@dataclass
+class _Used:
+    """The *places* of the candidates one record's have joined, and of each
+    likeness looked up the places not gone through yet (*rest*)."""
+
+    places: set[int] = field(default_factory=set)
+    rest: dict[_Likeness, Iterator[int]] = field(default_factory=dict)
 
 
 class Candidates:
@@ -83,29 +92,37 @@ class Candidates:
             )
         return steps[1:]
 
-    def _index(self, at: int) -> None:
-        """Let the candidate at *at* be found."""
-        one = self.found[at]
-        for kind, alike in self._likenesses(one.claim.value or ""):
+    def _moved(self, at: int, before: cm.Candidate | None) -> None:
+        """Let the candidate at *at*, which was *before*, be found by what it
+        is now."""
+        now = self.found[at]
+        if before is not None:
+            old = (before.claim.value, before.fragment)
+            if old == (now.claim.value, now.fragment):
+                return  # a long path is gone through once
+            for kind, alike in self._likenesses(before.claim.value or ""):
+                del self._places[kind, alike][at]
+                del self._places[kind, (alike, before.fragment)][at]
+        for kind, alike in self._likenesses(now.claim.value or ""):
             self._places.setdefault((kind, alike), {})[at] = None
-            self._places.setdefault((kind, (alike, one.fragment)), {})[at] = None
+            self._places.setdefault((kind, (alike, now.fragment)), {})[at] = None
 
-    def _unindex(self, at: int) -> None:
-        """Let the candidate at *at* not be found."""
-        one = self.found[at]
-        for kind, alike in self._likenesses(one.claim.value or ""):
-            del self._places[kind, alike][at]
-            del self._places[kind, (alike, one.fragment)][at]
+    def _first(self, likeness: _Likeness, used: _Used) -> int | None:
+        """The first place of *likeness* not in *used*."""
+        rest = used.rest.get(likeness)
+        if rest is None:
+            rest = used.rest[likeness] = iter(self._places.get(likeness, ()))
+        return next((at for at in rest if at not in used.places), None)
 
     def _find(
-        self, text: str, fragment: str | None, *, own: bool = False
+        self, text: str, fragment: str | None, used: _Used, *, own: bool = False
     ) -> int | None:
         """Where the candidate of the value *text* is, *fragment*'s first, or
-        *fragment*'s alone (*own*). Two values are one when the merge says no
-        difference of them (equal, one JSON in two spellings, one name at two
-        depths of a path), and when one is the other with its credentials
-        masked, as an earlier merge wrote it. Two that differ in a credential
-        alone are two."""
+        *fragment*'s alone (*own*), but for those *used*. Two values are one
+        when the merge says no difference of them (equal, one JSON in two
+        spellings, one name at two depths of a path), and when one is the
+        other with its credentials masked, as an earlier merge wrote it. Two
+        that differ in a credential alone are two."""
         shown = self._shown(text)
         likenesses: list[_Likeness] = [("shown", text)]
         if shown != text:  # it states a credential: that one, else a mask
@@ -118,7 +135,7 @@ class Candidates:
             likenesses += [("ends", whole), *(("file", step) for step in above)]
         for kind, alike in likenesses:
             for of in ((alike, fragment),) if own else ((alike, fragment), alike):
-                at = next(iter(self._places.get((kind, of), ())), None)
+                at = self._first((kind, of), used)
                 if at is not None:
                     return at
         return None
@@ -143,33 +160,34 @@ class Candidates:
 
     def add(self, new: cm.Candidate) -> int:
         """Add *new*, unless its value is held (:meth:`_put`); where it is."""
-        at = self._find(new.claim.value or "", new.fragment)
-        if at is not None:
-            self._unindex(at)
+        at = self._find(new.claim.value or "", new.fragment, _Used())
+        before = None if at is None else self.found[at]
         at = self._put(new, at)
-        self._index(at)
+        self._moved(at, before)
         return at
 
     def add_record(self, candidates: Iterable[cm.Candidate]) -> int | None:
         """Add the *candidates* of one record, and return where its
         ``selected`` one is. Each is of another value, though two may be alike
         once masked: none is found for the next."""
-        places: list[int] = []
+        used = _Used()
+        before: dict[int, cm.Candidate | None] = {}
         selected: int | None = None
         rest: list[cm.Candidate] = []
         for own in (True, False):  # those of a file it has first
             for new in candidates if own else rest:
-                at = self._find(new.claim.value or "", new.fragment, own=own)
+                at = self._find(new.claim.value or "", new.fragment, used, own=own)
                 if at is None and own:
                     rest.append(new)
                     continue
-                if at is not None:
-                    self._unindex(at)
-                places.append(self._put(new, at))
+                held = None if at is None else self.found[at]
+                at = self._put(new, at)
+                before[at] = held
+                used.places.add(at)
                 if new.status == cm.SELECTED:
-                    selected = places[-1]
-        for at in sorted(places):
-            self._index(at)
+                    selected = at
+        for at in sorted(before):
+            self._moved(at, before[at])
         return selected
 
     def standing(
@@ -177,23 +195,30 @@ class Candidates:
     ) -> int | None:
         """Where the candidate of *text*, the value the element has, is: of
         two alike, that of the file of the one at *near*. It takes the
-        element's spelling; when that is a path at another depth, which its
-        file does not state, *own*, the candidate of who gave the element the
-        value, takes its place."""
-        at = self._find(text, None if near is None else self.found[near].fragment)
+        element's spelling, but keeps the credential the element has masked.
+        When the element has a path at another depth, which its file does not
+        state, *own*, the candidate of who gave the element the value, takes
+        its place; with ``None``, as the value claims nothing, none stands."""
+        near_file = None if near is None else self.found[near].fragment
+        at = self._find(text, near_file, _Used())
         if at is None:
             return None if own is None else self.add(own)
         held = self.found[at]
-        if held.claim.value == text:
+        value = held.claim.value or ""
+        if text in (value, self._shown(value)):
             return at
-        self._unindex(at)
-        path = _paths_suffix_match(held.claim.value, text)
-        self.found[at] = own if path and own else _with_value(held, text)
-        self._index(at)
+        if not _paths_suffix_match(value, text):
+            own = _with_value(held, text)
+        if own is None:
+            return None
+        self.found[at] = own
+        self._moved(at, held)
         return at
 
-    def are(self, candidates: Iterable[cm.Candidate]) -> bool:
+    def are(self, candidates: Sequence[cm.Candidate]) -> bool:
         """Whether *candidates* are all of these, each as it is here."""
+        if len(candidates) != len(self.found):
+            return False
         held = Counter((one.claim, one.fragment) for one in self.found)
         return held == Counter((one.claim, one.fragment) for one in candidates)
 

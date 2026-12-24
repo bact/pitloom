@@ -274,8 +274,8 @@ def test_a_masked_value_is_the_one_it_masks(tmp_path: Path, merged_first: bool) 
     )
     assert "hunter2secret" not in merged.text
     assert merged.records == first.records
-    # The element's own credential is masked by a record that states it.
-    assert (merged.ids == first.ids) is merged_first
+    # A record written anew states the credential, for all of it to be masked.
+    assert merged.ids != first.ids
 
 
 def test_two_values_that_differ_in_a_credential_are_two(tmp_path: Path) -> None:
