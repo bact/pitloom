@@ -120,7 +120,7 @@ copies the author records of the project.
    readers only such a full licence text, item 4, against a classifier) is
    written as `conflict/1`, under the new id prefix, rather than dropped.
 7. **The plan's "Risks" line** ("licences ... keep `conflict/1` until ... 10")
-   is read as the records `_license_second.py` writes: step 7's reading (a
+   is read as the records `_license_conclusion.py` writes: step 7's reading (a
    statement against a project file or a caller) and a dependency's. A licence
    that two statements of the metadata give differently is project metadata,
    and the slice's own test list names it: `conflict/2` here, also the one
