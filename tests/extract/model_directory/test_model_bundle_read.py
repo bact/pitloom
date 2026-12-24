@@ -279,6 +279,19 @@ def test_a_directory_denied_is_not_the_manifests_fault(
     assert "names no model file" not in caplog.text
 
 
+def test_a_package_a_build_puts_together_says_why_it_is_not_read(
+    bundle: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Its files come from several directories: there is none to read."""
+    candidate = local_directory_candidate(bundle, bundle.name, marked(_F))
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        entry = read_directory_candidate(replace(candidate, read_path=None))
+    [(code, line)] = _said(caplog)
+    assert code == "no-reader"
+    assert "is read only as one directory on disk" in line
+    assert entry.member_files and entry.version is None
+
+
 def test_a_project_that_excludes_the_specification(tmp_path: Path) -> None:
     project = write_model_project(tmp_path / "proj", [])
     copy_directory_fixture(_F, project / "demo")

@@ -125,8 +125,8 @@ does from its members. The grouping asks only that one question of
   model, as named: it is listed on its own, and one `INFO:` names the
   folder's model it is otherwise a file of.
 - **`loom model FOLDER`**: a folder whose one model file is of a format
-  Pitloom reads has that file as its target; the files and model
-  directories with no reader beside it are listed with it when grouped,
+  Pitloom reads has that file as its target; the model
+  directories and the files with no reader beside it are listed with it when grouped,
   else named in one
   [`target-ambiguous`](message-codes-targets.md#target-ambiguous) `INFO:`
   as not part of its model and not listed. A folder with no model file

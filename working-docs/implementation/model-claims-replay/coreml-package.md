@@ -74,3 +74,6 @@ format; two specifications; a manifest over the cap.
   warning `its model file is not among its listed files`: the manifest is
   not at fault. *Alternative*: read one past the cap, which breaks "only a
   listed file".
+- **K. A name is matched by its exact spelling**, so a non-ASCII model file
+  name on a file system that rewrites names (HFS+ lists them decomposed) is
+  not found. coremltools always writes `model.mlmodel`.

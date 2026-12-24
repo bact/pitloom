@@ -49,7 +49,7 @@ Pitloom did, what to tell the user):
   Container: <wheel file name> | Outcome: refused | Reason: reader-not-run`,
   or `over-model-extract-size`, or `over-reader-model-limit | Note: <limit>`;
   a failed read: `Outcome: failed | Reason: source-malformed`,
-  `format-unsupported`, `file-unreadable`, `tool-missing` or
+  `format-unsupported`, `file-unreadable`, `lfs-pointer`, `tool-missing` or
   `tool-incompatible`; a Model Provenance Kit run that did not finish:
   `tool-failed`; a kit report of no weight signals: `Outcome:
   inconclusive | Reason: no-weight-signals`; a compare whose base model is

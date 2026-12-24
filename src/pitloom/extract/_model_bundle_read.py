@@ -85,6 +85,5 @@ def read_bundle(
         if fill_unread_from_sidecars(meta, beside, sidecars):
             cap_and_warn(meta, fmt, loggable(candidate.physical_path))
         return meta
-    if names is not None:
-        fill_from_sidecars(meta, beside, sidecars)
+    fill_from_sidecars(meta, beside, sidecars)
     return settled(meta, as_file, fmt, reached)

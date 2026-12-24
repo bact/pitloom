@@ -185,6 +185,8 @@ def test_a_model_file_inside_a_model_directory_is_no_model(
     graph = json.loads(out.read_text(encoding="utf-8"))["@graph"]
     assert [e["name"] for e in graph if e.get("type") == "ai_AIPackage"] == ["tiny"]
     assert _codes(caplog, "no-reader") == (surface == "wheel")  # else read
+    not_on_disk = "is read only as one directory on disk"
+    assert (not_on_disk in caplog.text) == (surface == "wheel")
 
 
 @pytest.mark.parametrize("surface", ["cli-file", "cli-folder", "project", "wheel"])
@@ -347,7 +349,7 @@ def test_an_ambiguous_folder_names_a_directory_as_one(
 def test_a_read_file_beside_a_bundle_is_the_model_and_names_it(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """A Core ML ``.mlmodel`` is read: beside an ``.mlpackage`` (no reader)
+    """A Core ML ``.mlmodel`` is read: beside an ``.mlpackage``
     it is the folder's model, and the bundle is named, not listed."""
     folder = tmp_path / "f"
     copy_directory_fixture(_F.COREML_PACKAGE, folder)

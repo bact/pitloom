@@ -80,9 +80,9 @@ class AiModelFormat(str, Enum):
     FLAX = "flax"
     OPENVINO = "openvino"
     RUST_OT = "rust_ot"
-    # Directories recognised, with no reader
-    # (pitloom.extract.ai_model.directory_formats): the directory is the
-    # model; no file suffix names one.
+    # Directories recognised (pitloom.extract.ai_model.directory_formats;
+    # COREML_PACKAGE has a reader): the directory is the model; no file
+    # suffix names one.
     COREML_COMPILED = "coreml_compiled"
     COREML_PACKAGE = "coreml_package"
     ORBAX = "orbax"
