@@ -125,28 +125,30 @@ frozen dataclass per row:
 ```python
 Reading = Literal["AND", "OR", "separate", "unstated", "one"]
 
+
 @dataclass(frozen=True)
 class Spec:
-    title: str                 # "Citation File Format"
-    url: str | None            # None: the format has no official specification
-    version: str | None        # "1.2.0", or None with `read`
-    read: str                  # "2026-12-24", the day the words were read
-    words: str                 # the quotation; "" when the text says nothing
+    title: str  # "Citation File Format"
+    url: str | None  # None: the format has no official specification
+    version: str | None  # "1.2.0", or None with `read`
+    read: str  # "2026-12-24", the day the words were read
+    words: str  # the quotation; "" when the text says nothing
+
 
 @dataclass(frozen=True)
 class ListReading:
-    kind: str                  # stable key: "trove-classifiers", "citation-cff"
-    source: str                # as the user's page names it
-    field: str                 # "license", "Classifier"
-    reading: Reading           # what the format says
-    applied: Reading           # what Pitloom does; differs only with a ruling
-    basis: str                 # "specification" | "Pitloom's choice"
-    ruling: str | None         # "owner, 2026-12-24", when applied != reading
-    item_expression: bool      # may one item be an SPDX expression?
+    kind: str  # stable key: "trove-classifiers", "citation-cff"
+    source: str  # as the user's page names it
+    field: str  # "license", "Classifier"
+    reading: Reading  # what the format says
+    applied: Reading  # what Pitloom does; differs only with a ruling
+    basis: str  # "specification" | "Pitloom's choice"
+    ruling: str | None  # "owner, 2026-12-24", when applied != reading
+    item_expression: bool  # may one item be an SPDX expression?
     separators: Mapping[str, Reading]  # {"/": "OR"} for Cargo; {} otherwise
     spec: Spec
-    reads: bool                # False: planned; kept out of the user's page
-    since: str                 # release that first applied it
+    reads: bool  # False: planned; kept out of the user's page
+    since: str  # release that first applied it
 ```
 
 `LIST_READINGS: Final[Mapping[str, ListReading]]`, in the order of the page.

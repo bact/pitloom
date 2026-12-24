@@ -13,6 +13,7 @@ project's files, on every route).
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -20,6 +21,7 @@ import pytest
 from pitloom.assemble import generate_project_sbom
 from tests._root_licence import (
     MIT_TEXT,
+    ROUTES,
     Said,
     Sources,
     graph_of_sbom,
@@ -28,6 +30,8 @@ from tests._root_licence import (
 )
 
 pytestmark = pytest.mark.platform
+
+_TROVE = "License :: OSI Approved :: "
 
 
 def _folded(text: bytes) -> str:
@@ -127,3 +131,22 @@ def test_a_poetry_classifier_states_the_variant(tmp_path: Path, licence: str) ->
     )
     found = said(graph_of_sbom(generate_project_sbom(root, offline=True)))
     assert found.concluded == ["GPL-3.0-or-later"]
+
+
+@pytest.mark.parametrize("route", ROUTES)
+def test_a_declared_licence_names_the_classifiers_left_out(
+    route: str, tmp_path: Path
+) -> None:
+    """With none concluded, the note is of the expression, in the conflict."""
+    table = f'license = "MIT"\nclassifiers = ["{_TROVE}ISC License (ISCL)"]\n'
+    headers = f"License-Expression: MIT\nClassifier: {_TROVE}ISC License (ISCL)\n"
+    sources = Sources(table, headers, {"LICENSE": b"Apache-2.0\n"})
+    graph = ROUTES[route](tmp_path, sources)
+    assert said(graph)[:2] == (["Apache-2.0", "MIT"], [])
+    (record,) = [
+        json.loads(e["statement"])["candidates"]
+        for e in graph
+        if '"candidates"' in e.get("statement", "")
+    ]
+    note = " | Note: classifiers left out: ISC License (ISCL)"
+    assert [note in side["source"] for side in record] == [True, False]

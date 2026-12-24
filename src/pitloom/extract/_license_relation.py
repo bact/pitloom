@@ -40,7 +40,7 @@ from pitloom.extract._license_classify import (
     same_value,
 )
 from pitloom.extract._license_family import in_named_family, named_family
-from pitloom.extract._license_resolve import resolve_declared_value
+from pitloom.extract._license_resolve import shared_resolution
 from pitloom.extract._license_statement import ID, NO_MATCH, READ, LicenseStatement
 from pitloom.extract._license_variant import variant_twins
 
@@ -138,7 +138,7 @@ def _terms(statement: LicenseStatement) -> tuple[_Term, ...]:
     statement of one term."""
     if statement.expression is None:
         return ()
-    found = resolve_declared_value(statement.expression)
+    found = shared_resolution(statement.expression)
     if found is None or found["expression"] is None:
         return ()
     operands = found["operands"]

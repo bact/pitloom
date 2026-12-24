@@ -201,9 +201,15 @@ _LICENSE = f"{_DI}/licenses/LICENSE"
         # Each names an SPDX licence: nothing is left for a file to tell.
         (None, [_MIT_CLASSIFIER, _LGPL3_PLUS], False),
         ("Dual License", [_MIT_CLASSIFIER, _LGPL3_PLUS], False),
+        # A field that names part of the list, and a family beside it.
+        ("MIT", [_MIT_CLASSIFIER, _BSD_CLASSIFIER], True),
+        ("MIT", [_MIT_CLASSIFIER, _LGPL3_PLUS], False),
+        ("MIT OR Apache-2.0", [_MIT_CLASSIFIER, _APACHE_CLASSIFIER], False),
+        ("MIT", [_BSD_CLASSIFIER], False),
     ],
     ids=["name", "absent", "empty", "blank", "unknown", "noassertion", "body", "dual"]
-    + ["one-a-family", "each-named", "dual-each-named"],
+    + ["one-a-family", "each-named", "dual-each-named"]
+    + ["part-and-family", "part-each-named", "whole-list", "one-classifier"],
 )
 def test_the_files_are_read_when_the_metadata_names_no_licence(
     tmp_path: Path,

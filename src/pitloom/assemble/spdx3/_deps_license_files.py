@@ -29,9 +29,14 @@ from typing import TYPE_CHECKING, Any
 from pitloom.core._models_wheel_types import is_dist_info_path
 from pitloom.core.claim import KIND_PACKAGE_FILE, SourceRef
 from pitloom.core.stated_licence import StatedLicence
-from pitloom.extract._core_metadata import licence_classifier_names
+from pitloom.extract._core_metadata import (
+    licence_classifier_names,
+    stated_licence_classifiers,
+)
 from pitloom.extract._license import classify_license
+from pitloom.extract._license_compare import source_licences, unnamed_of
 from pitloom.extract._license_detect import pick_license_names
+from pitloom.extract._license_relation import statement_family
 from pitloom.extract._license_root_read import read_alone
 from pitloom.extract._license_statement import NOT_READ, READ
 from pitloom.extract._license_words import tells_another_licence
@@ -186,6 +191,16 @@ def _each_named(classifiers: Sequence[str]) -> bool:
     return len(names) > 1 and all(r and r.kind not in _UNNAMED_KINDS for r in read)
 
 
+def _adds_family(stated: str, classifiers: Sequence[str]) -> bool:
+    """Whether one of several *classifiers* names a family of licences, and
+    none that the licence *stated* does."""
+    label = SourceRef(label="METADATA")
+    texts = (stated, stated_licence_classifiers(classifiers))
+    held = source_licences(StatedLicence(text, label) for text in texts if text)
+    apart = unnamed_of(held.classifiers, held.fields)
+    return len(held.classifiers) > 1 and any(statement_family(o.read) for o in apart)
+
+
 def dist_licences(
     dist_name: str, pkg_meta: CoreMetadata, stated: str | None, source: str
 ) -> tuple[StatedLicence, ...]:
@@ -202,9 +217,13 @@ def dist_licences(
     beside several classifiers that each name an SPDX licence; one that names
     a family (``BSD License``) needs them."""
     classified = classify_license(stated, warn=False)
+    listed_licences = pkg_meta.get_all("Classifier") or []
     if classified is not None and classified.kind not in _UNNAMED_KINDS:
-        return ()
-    if _each_named(pkg_meta.get_all("Classifier") or []):
+        if pkg_meta.get_all("License-Expression") or not _adds_family(
+            str(stated), listed_licences
+        ):
+            return ()
+    if _each_named(listed_licences):
         return ()
     try:
         dist = get_pkg_distribution(dist_name)

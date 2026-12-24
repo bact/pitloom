@@ -436,7 +436,7 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
         return RootLicences(only, caller)
     values = {_licence_of(r.licence.value) for r in declared}
     licences = [r.licence for r in declared]
-    if heard.left_out and concluded is not None:
+    if heard.left_out and concluded is not None and caller is None:
         concluded = noted(concluded, heard.left_out)
     elif heard.left_out:
         licences[0] = noted(licences[0], heard.left_out)

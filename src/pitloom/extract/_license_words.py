@@ -42,6 +42,12 @@ __all__ = [
 ]
 
 _OPERATOR: Final = re.compile(r"\s(?:AND|OR|WITH)\s")
+#: What joins the licences of a broken expression, in any letter case.
+_JOINER: Final = re.compile(r"\s(?:AND|OR|WITH|[Aa]nd|[Oo]r)\s")
+#: ``GPLv3 or any later version``: no operand of its own.
+_LATER: Final = re.compile(
+    r"(?i)\W*(?:at your option\W+)?(?:any )?(?:later|newer|higher)\b"
+)
 _JOINED: Final = re.compile(r"(?i)\b(?:and|or)\b|/")
 #: What parts the licences of one text (``MIT, Zlib``).
 _PART: Final = re.compile(r"(?i)[,;/|]|\b(?:and|or)\b")
@@ -236,11 +242,13 @@ def joins_licences(
 
 
 def has_unknown_operand(statement: LicenseStatement) -> bool:
-    """Whether *statement*, a broken expression with SPDX operators, has an
-    operand whose words name no licence (``Foo-1.0`` of ``MIT OR Foo-1.0``).
+    """Whether *statement*, a broken expression, has an operand whose words
+    name no licence (``Foo-1.0`` of ``MIT OR Foo-1.0``, ``Public domain`` of
+    ``Public domain and MIT``).
     ``False`` with no LicenseID database."""
     names = ask_detector(_names, declared=True)
-    operands = _OPERATOR.split(statement.written or "")
+    operands = _JOINER.split(statement.written or "")
+    operands = [one for one in operands if not _LATER.match(one)]
     if names is None or len(operands) < 2:
         return False
     return any(_WORD.search(one) and not _own_words(one, names) for one in operands)

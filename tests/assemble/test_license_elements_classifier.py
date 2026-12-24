@@ -89,8 +89,7 @@ def test_main_package_classifier_is_the_same_on_every_surface(
         and license_name in ("MIT", "NONE")
         and classifiers != [_CATEGORY]
     )
-    assert len(caplog.records) == int(transitional)
-    caplog.clear()
+    assert not caplog.records
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         graph = project_graph(metadata)
     # A licence and a classifier that differ: one WARNING, none concluded.
@@ -99,7 +98,9 @@ def test_main_package_classifier_is_the_same_on_every_surface(
     several = expected == _BOTH
     said = several and not transitional
     assert [code for code, _ in coded(caplog)] == (
-        ["license-ambiguous"] * said + ["metadata-conflict"] * differ
+        ["license-conflict"] * transitional
+        + ["license-ambiguous"] * said
+        + ["metadata-conflict"] * differ
     )
     declared, concluded, rule = root_licences(graph)
     if transitional and several:

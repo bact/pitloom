@@ -23,6 +23,7 @@ from dataclasses import replace
 from itertools import combinations, product
 from typing import Final, NamedTuple
 
+from pitloom.core.claim import SourceRef
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license_classify import is_broken_expression, is_weak_licence
 from pitloom.extract._license_reading import is_expression_field, statement_of
@@ -161,20 +162,26 @@ def _as_noticed(statement: LicenseStatement) -> LicenseStatement:
     return replace(statement, expression=statement.candidates[0])
 
 
-def _item(licence: StatedLicence, whole: StatedLicence) -> Item | None:
-    read = statement_of(licence, beside_stated=True)
+def _item(
+    licence: StatedLicence, whole: StatedLicence, settled: SourceRef | None = None
+) -> Item | None:
+    read = statement_of(licence, beside_stated=licence.source != settled)
     if read is None or is_weak_licence((read.written or "").strip()):
         return None
     return Item(licence, _as_noticed(read), whole)
 
 
-def source_licences(stated: Iterable[StatedLicence]) -> SourceLicences:
-    """*stated*, the licence fields and the classifiers of one source."""
+def source_licences(
+    stated: Iterable[StatedLicence], settled: SourceRef | None = None
+) -> SourceLicences:
+    """*stated*, the licence fields and the classifiers of one source. The
+    one from *settled* is the licence the reader chose, already read once: a
+    missing database is said of it in the same words, and so not again."""
     fields: list[Item | None] = []
     classifiers: list[Item | None] = []
     for one in stated:
         if isinstance(one.text, str):
-            fields.append(_item(one, one))
+            fields.append(_item(one, one, settled))
         else:
             each = (one._replace(text=(text,)) for text in one.text)
             classifiers += [_item(alone, one) for alone in each]
@@ -194,31 +201,68 @@ def _beside(
     return as_classified(part, other) if one.classified else part
 
 
-def _is_held(one: Item, part: LicenseStatement, others: Sequence[Item]) -> bool:
-    """Whether one of *others* names the licence *part*, a term of *one*,
-    does, but for a variant or a family's member that only one of the two
-    states; none when another of them states another variant of it. A licence
+class _Term(NamedTuple):
+    """One licence that a statement names, *part* of what *item* says."""
+
+    item: Item
+    part: LicenseStatement
+    is_family: bool
+
+    @property
+    def exact(self) -> tuple[str, frozenset[str]] | None:
+        """What two terms of one licence share; ``None`` for no licence."""
+        if self.part.expression is None:
+            return None
+        return self.part.expression, frozenset(self.part.open_ids)
+
+
+def _terms_of(items: Iterable[Item]) -> list[_Term]:
+    """The licences *items* name, each once."""
+    held: dict[tuple[object, ...], _Term] = {}
+    for one in items:
+        for part in each_term(one.read):
+            term = _Term(one, part, statement_family(part) is not None)
+            named = part.expression or one.words
+            held.setdefault((term.exact, named, one.classified), term)
+    return list(held.values())
+
+
+def _is_held(one: _Term, others: Iterable[_Term], *, certain: bool) -> bool:
+    """Whether one of *others* names the licence *one* does, but for a
+    variant or a family's member that only one of the two states; none when
+    another of them states another variant of it. Unless *certain*, a licence
     LicenseID cannot tell of is taken to be of a family."""
     kinds = []
     for other in others:
-        for term in each_term(other.read):
-            found = relate(_beside(other, term, part), _beside(one, part, term))
-            families = [statement_family(s) for s in (term, part)].count(None)
-            if found.kind == SAME:
-                return True
-            if found.kind == DIFFERS and found.levels == (VARIANT,):
-                kinds.append(DIFFERS)
-            elif found.kind == SILENT or (found.kind == UNKNOWN and families == 1):
-                kinds.append(SILENT)
+        found = relate(
+            _beside(other.item, other.part, one.part),
+            _beside(one.item, one.part, other.part),
+        )
+        if found.kind == SAME:
+            return True
+        if found.kind == DIFFERS and found.levels == (VARIANT,):
+            kinds.append(DIFFERS)
+        elif found.kind == SILENT or (
+            found.kind == UNKNOWN and one.is_family != other.is_family and not certain
+        ):
+            kinds.append(SILENT)
     return SILENT in kinds and DIFFERS not in kinds
 
 
-def unnamed_of(items: Iterable[Item], others: Sequence[Item]) -> list[Item]:
-    """Those of *items* that name a licence none of *others* does."""
+def unnamed_of(
+    items: Iterable[Item], others: Iterable[Item], *, certain: bool = False
+) -> list[Item]:
+    """Those of *items* that name a licence none of *others* does, or, when
+    *certain*, of which that cannot be told."""
+    held = _terms_of(others)
+    exact = {term.exact for term in held} - {None}
     return [
         one
         for one in items
-        if not all(_is_held(one, part, others) for part in each_term(one.read))
+        if not all(
+            term.exact in exact or _is_held(term, held, certain=certain)
+            for term in _terms_of([one])
+        )
     ]
 
 
