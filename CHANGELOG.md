@@ -309,6 +309,8 @@ and this project adheres to
   as text; over 65536 numbers it is left out (`over-cap`) ([#852])
 - `MIT/Apache-2.0` in `codemeta.json` or `CITATION.cff` is `Apache-2.0 OR MIT`,
   as elsewhere: the first dropped MIT, the second read none ([#000])
+- An address in `codemeta.json` such as `http://www.apache.org/licenses/LICENSE-2.0`
+  gives `Apache-2.0`, not the text `LICENSE-2.0` ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

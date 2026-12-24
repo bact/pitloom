@@ -207,6 +207,10 @@ def _license_from_codemeta_json(raw: bytes) -> str | None:
     if _LOCATION_RE.match(value):
         candidate = value.rstrip("/").rsplit("/", 1)[-1]
         candidate = re.sub(r"\.(html|txt|md)$", "", candidate, flags=re.IGNORECASE)
+        # An address may name its licence by more than its last part
+        # (``.../LICENSE-2.0``, ``.../by/4.0/``).
+        if resolve_value(candidate) is None and resolve_value(value) is not None:
+            return value
         return candidate if _looks_like_spdx_license_id(candidate) else None
 
     named = all(map(_looks_like_spdx_license_id, value.split("/")))

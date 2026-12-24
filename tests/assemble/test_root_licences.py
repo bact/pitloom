@@ -235,6 +235,15 @@ _STATED: dict[str, tuple[Sources, Said]] = {
         Sources(files={"codemeta.json": b'{"license": "MIT/Apache-2.0"}'}),
         Said(["Apache-2.0 OR MIT"], ["Apache-2.0 OR MIT"], "sole-statement", []),
     ),
+    "codemeta-address": (
+        Sources(
+            files={
+                "codemeta.json": b'{"license":'
+                b' "http://www.apache.org/licenses/LICENSE-2.0"}'
+            }
+        ),
+        Said(["Apache-2.0"], ["Apache-2.0"], "sole-statement", []),
+    ),
     "citation-slash": (
         Sources(files={"CITATION.cff": b"license: MIT/Apache-2.0\n"}),
         Said(["Apache-2.0 OR MIT"], ["Apache-2.0 OR MIT"], "sole-statement", []),
