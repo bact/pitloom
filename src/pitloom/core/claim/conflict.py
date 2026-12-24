@@ -14,7 +14,6 @@ See also: :mod:`pitloom.core.claim._conflict_json` (the code) and
 from __future__ import annotations
 
 from pitloom.core.claim._conflict_json import (
-    CANDIDATE_CLAIM_KEYS,
     CANDIDATE_OWN_KEYS,
     CONFLICT_STATEMENT_KEYS,
     ParsedConflict,
@@ -24,7 +23,6 @@ from pitloom.core.claim._conflict_json import (
 )
 
 __all__ = [
-    "CANDIDATE_CLAIM_KEYS",
     "CANDIDATE_OWN_KEYS",
     "CONFLICT_STATEMENT_KEYS",
     "ParsedConflict",

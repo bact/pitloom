@@ -12,11 +12,9 @@ a record's candidates.
 
 - ``schema``, ``kind``, ``field``;
 - ``candidate``, a list in the order of the record. A candidate is flat:
-  the keys of a claim record
-  (:func:`~pitloom.core.claim._string.claim_record`, which writes them:
-  ``source``, ``kind``, ``location``, ``container``, ``asserter``,
-  ``method``, ``technique``, ``tool``, ``basis``, ``reason``, ``rule``,
-  ``value``, ``note``) and its own, :data:`CANDIDATE_OWN_KEYS`;
+  the keys of its claim's record
+  (:func:`~pitloom.core.claim._string.claim_record`, which writes them)
+  and its own, :data:`CANDIDATE_OWN_KEYS`;
 - ``rule``, a map from slot to rule; ``grade``, a list of
   ``{"pair": [i, j], "grade": <word>}``; ``no_conclusion``.
 
@@ -50,7 +48,7 @@ from pitloom.core.claim._check_conflict import conflict_problems
 from pitloom.core.claim._fields import parse_claim_record
 from pitloom.core.claim._problems import ClaimProblem, problem
 from pitloom.core.claim._records import Candidate, ConflictRecord, Grade
-from pitloom.core.claim._string import KEY_ORDER, vocabulary_member
+from pitloom.core.claim._string import vocabulary_member
 from pitloom.core.claim._vocab import (
     CANDIDATE_STATUSES,
     COEXISTING,
@@ -63,7 +61,6 @@ from pitloom.core.claim._vocab import (
 from pitloom.core.provenance import provenance_json_text
 
 __all__ = [
-    "CANDIDATE_CLAIM_KEYS",
     "CANDIDATE_OWN_KEYS",
     "CONFLICT_STATEMENT_KEYS",
     "ParsedConflict",
@@ -78,29 +75,6 @@ _V = TypeVar("_V")
 #: Every key a conflict statement may hold.
 CONFLICT_STATEMENT_KEYS: Final[frozenset[str]] = frozenset(
     {"schema", "kind", "field", "candidate", "rule", "grade", "no_conclusion"}
-)
-#: The keys of a claim record that a candidate may hold.
-CANDIDATE_CLAIM_KEYS: Final[frozenset[str]] = frozenset(
-    {
-        "source",
-        "listed",
-        "kind",
-        "location",
-        "container",
-        "asserter",
-        "method",
-        "technique",
-        "tool",
-        "basis",
-        "reason",
-        "rule",
-        "value",
-        "note",
-    }
-)
-#: The keys of a claim record that a candidate has no place for.
-_NOT_A_CANDIDATE_KEY: Final[tuple[str, ...]] = tuple(
-    sorted({key.lower() for key in KEY_ORDER} - CANDIDATE_CLAIM_KEYS)
 )
 _GRADE_KEYS: Final[frozenset[str]] = frozenset({"pair", "grade"})
 #: The place of each status in the order of the candidates.
@@ -132,9 +106,7 @@ def conflict_statement(record: ConflictRecord) -> dict[str, object]:
         "schema": CONFLICT_SCHEMA,
         "kind": CONFLICT_KIND,
         "field": provenance_json_text(record.field),
-        "candidate": [
-            candidate_record(record.field, candidate) for candidate in record.candidates
-        ],
+        "candidate": [candidate_record(candidate) for candidate in record.candidates],
     }
     rules: dict[str, str] = {}
     for slot, rule in record.rules:
@@ -252,32 +224,21 @@ def _candidate(
     facets = dict(entry)
     for key in CANDIDATE_OWN_KEYS:
         facets.pop(key, None)
-    for key in _NOT_A_CANDIDATE_KEY:
-        if key in facets:
-            problems.append(problem("unknown-key", reader.at(key)))
     parsed = parse_claim_record(facets, field=field)
     problems += [problem(item.code, reader.at(item.place)) for item in parsed.problems]
     claim = parsed.claim
     if "value" not in entry:
         problems.append(problem("key-missing", reader.at("value")))
-    if status is None or claim.value is None:
+    if status is None:
         return None
     return Candidate(
-        value=claim.value,
+        claim=claim,
         status=status,
         slot=reader.text("slot"),
-        asserter=claim.asserter,
-        basis=claim.basis,
-        method=claim.method,
-        technique=claim.technique,
-        tool=claim.tool,
-        source=claim.source,
         ref=reader.text("ref"),
         value_type=reader.text("value_type"),
-        note=claim.note,
-        rule=claim.rule,
-        reason=claim.reason,
         fragment=reader.text("fragment"),
+        eligibility_rule=reader.text("eligibility_rule"),
     )
 
 
@@ -354,11 +315,15 @@ def parse_conflict_statement(
     holds, with the problems met; never raises.
 
     The inverse of :func:`conflict_statement`: the statement it wrote of
-    a record that breaks no rule comes back equal, with ``schema`` and
-    ``kind`` set, the rules in the order of their slots (RFC 8785), and a
-    value the sanitiser changed as its sanitised text. What the printer
-    does not write does not come back: an empty tuple ``location`` reads
-    as ``None`` (the checks report such a location).
+    a record that breaks no rule, each claim's :attr:`Claim.tool` holding
+    the one ``Tool``, comes back equal, with ``schema`` and ``kind`` set,
+    the rules in the order of their slots (RFC 8785), and a value the
+    sanitiser changed as its sanitised text. The tool of a claim's
+    ``change`` comes back as :attr:`Claim.tool`, as from
+    :func:`~pitloom.core.claim._fields.parse_claim_record`. What the
+    printer does not write does not come back: *element* is the caller's,
+    and an empty tuple ``location`` reads as ``None`` (the checks report
+    such a location).
 
     Nothing is guessed and no part is left out: a statement of another
     schema or kind, one that is no object, a key that is not the
@@ -413,18 +378,16 @@ def _text(value: str | None) -> str:
     return value
 
 
-def _candidate_order(
-    field: str, candidate: Candidate
-) -> tuple[int, str, str, str, str]:
-    label = None
-    if candidate.source is not None:
-        label = candidate.source.label
+def _candidate_order(candidate: Candidate) -> tuple[int, str, str, str, str]:
+    claim, label = candidate.claim, None
+    if claim.source is not None:
+        label = claim.source.label
     rank = _STATUS_RANK.get(candidate.status, len(_STATUS_RANK))
     # The whole candidate as written breaks a tie of the four: two that
     # are written differently have one order, whatever order is given
     # (two written alike are a problem of the checks).
-    written = candidate_text(field, candidate)
-    return rank, _text(candidate.slot), candidate.value, _text(label), written
+    written = candidate_text(candidate)
+    return rank, _text(candidate.slot), _text(claim.value), _text(label), written
 
 
 def ordered_conflict(record: ConflictRecord) -> ConflictRecord:
@@ -441,7 +404,7 @@ def ordered_conflict(record: ConflictRecord) -> ConflictRecord:
     printer writes the order it is given."""
     order = sorted(
         range(len(record.candidates)),
-        key=lambda index: _candidate_order(record.field, record.candidates[index]),
+        key=lambda index: _candidate_order(record.candidates[index]),
     )
     moved = {old: new for new, old in enumerate(order)}
     grades: list[Grade] = []

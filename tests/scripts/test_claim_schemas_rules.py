@@ -19,7 +19,6 @@ statements).
 from __future__ import annotations
 
 import itertools
-from dataclasses import replace
 from typing import Any, cast
 
 import pytest
@@ -31,6 +30,7 @@ from pitloom.core.claim.technique_names import (
     TECHNIQUE_MERKLE_ROOT,
     TECHNIQUE_WEIGHT_COMPARISON,
 )
+from tests._candidates import candidate, changed
 from tests.scripts import _claim_schemas as cs
 
 pytestmark = pytest.mark.platform  # it loads a script by its path
@@ -226,17 +226,23 @@ def test_an_agrees_entry_meets_the_schema_as_the_check_says(
     assert _agrees(claim), entry
 
 
-_PASSED = cm.Candidate(
+_PASSED = candidate(
+    cm.LICENSE_FIELD,
+    cm.PASSED_OVER,
     value="other",
-    status=cm.PASSED_OVER,
     asserter=cm.OTHER_PARTY,
     basis=cm.DECLARED,
     source=cm.SourceRef(label="b", kind=cm.KIND_REGISTRY),
 )
 
 
-def _record(field: str, candidate: cm.Candidate) -> cm.ConflictRecord:
-    return cm.ConflictRecord(field=field, candidates=(candidate, _PASSED))
+def _record(field: str, one: cm.Candidate) -> cm.ConflictRecord:
+    return cm.ConflictRecord(
+        field=field, candidates=(one, changed(_PASSED, field=field))
+    )
+
+
+(_SHUT_OUT,) = cm.ELIGIBILITY_RULES
 
 
 def _candidates(field: str) -> list[cm.ConflictRecord]:
@@ -251,22 +257,31 @@ def _candidates(field: str) -> list[cm.ConflictRecord]:
     return [
         _record(
             field,
-            cm.Candidate(
+            candidate(
+                field,
+                status,
                 value="v",
-                status=status,
                 slot=slot,
                 asserter=asserter,
                 basis=cm.INFERRED if asserter == cm.AI_AGENT else basis,
                 source=cm.SourceRef(label="a", kind=kind),
                 rule=rule,
                 reason=reason,
+                eligibility_rule=shut_out,
             ),
         )
         for asserter, status, slot, kind in itertools.product(
             cm.ASSERTERS, cm.CANDIDATE_STATUSES, slots, kinds
         )
         for basis in ((cm.MEASURED if asserter == cm.SBOM_TOOL else cm.DECLARED),)
-        for rule in (None, cm.RULE_NOT_COMPARABLE, cm.CONCLUSION_NARROWED)
+        for rule, shut_out in (
+            (None, None),
+            (None, _SHUT_OUT),
+            (cm.CONCLUSION_NARROWED, _SHUT_OUT),
+            (cm.CONCLUSION_NARROWED, None),
+            (_SHUT_OUT, None),
+            (None, cm.RULE_LATEST),
+        )
         for reason in (None, cm.NO_CLAIM_NEAR_MISS, cm.NO_CLAIM_NO_MATCH)
     ]
 
@@ -308,9 +323,10 @@ def test_two_selected_candidates_meet_the_schema_as_the_check_says(field: str) -
         (None, cm.NO_CONCLUSION_DIFFERS),
     ):
         chosen = [
-            cm.Candidate(
+            candidate(
+                field,
+                cm.SELECTED,
                 value=f"v{index}",
-                status=cm.SELECTED,
                 slot=slot,
                 asserter=by.get(slot, cm.SBOM_AUTHOR),
                 basis=cm.DECLARED,
@@ -318,7 +334,7 @@ def test_two_selected_candidates_meet_the_schema_as_the_check_says(field: str) -
             )
             for index, slot in enumerate(held)
         ]
-        passed = [replace(_PASSED, value=value) for value in ("x", "y")]
+        passed = [changed(_PASSED, field=field, value=value) for value in ("x", "y")]
         record = cm.ConflictRecord(
             field=field,
             candidates=(*chosen, *passed),
