@@ -8,8 +8,7 @@
 other source gives a version; a licence stated as a placeholder that gave
 way to the project's own licence file (``metadata-no-effect/placeholder``);
 one that names no licence, passed over for another statement that does
-(``metadata-no-effect/no-license-named``); the classifiers a licence field
-does not hold (``metadata-no-effect/classifiers``).
+(``metadata-no-effect/no-license-named``).
 
 See also: :mod:`pitloom.messages.metadata` (the public names),
 :mod:`pitloom.core.placeholder_words` (the placeholder words).

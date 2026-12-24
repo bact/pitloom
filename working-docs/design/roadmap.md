@@ -72,8 +72,8 @@ review before each release tag. See
   entries done; the run-record default for packages and a pin's claim when
   `setup.py` and `setup.cfg` both state requirements left; step 6's output change (#715) and sweep (#724), 6.3
   (a Git address's commit and ref) built; step 7 writers typed, same
-  output (#709, #719), output change 7.2, 7.3 left, planned in
-  eleven slices, 7.2a first
+  output (#709, #719), output change 7.2a to 7.2c built (#846, #864), the
+  rest of 7.2 and 7.3 left
   ([output-plan.md](provenance-taxonomy/wiring-step-7/output-plan.md)); step 8 typed records
   8.1a (#725) and 8.1b (#731), Q15 for the project's version (#732), the
   candidate's role from its claim (#775), the rest left; step 9's
@@ -119,16 +119,17 @@ review before each release tag. See
   [ai-model-formats-hugging-face.md](../../docs/ai-model-formats-hugging-face.md).
 - [ ] **One table for how a list of licences is read** (owner, 2026-12-24), the user's page generated from it. See [licence-lists.md](licence-lists.md).
 - [ ] **A model card's `license: other` in a list, declared under its `license_name`** (owner, 2026-12-24; after 0.26.0, with 7.3b): today it is left out with an `INFO:`. See [licence-lists-as-built.md](../implementation/licence-lists-as-built.md).
-- [ ] **A concluded licence for dependencies** (BSI TR-03183-2 v2.1.0 asks
+- [x] **A concluded licence for dependencies** (BSI TR-03183-2 v2.1.0 asks
   one for every component; D5, ruled 2026-12-04: by default, by the main
-  package's rules): absorbed by wiring step 7, PR 7.2, not built. See
+  package's rules): built (#864, wiring step 7, 7.2c). See
   [licences.md](provenance-taxonomy/wiring-step-7/licences.md).
 - [ ] **An option to read a dependency's licence files beside its metadata**
   (owner, 2026-12-24). The default stays the fast one: the files are read only
   when the metadata names no licence. Opted in, they are always read, and one
-  that differs is a conflict, as for the main package. Name proposed:
-  `scan-dependency-license`, as a flag, a `[tool.pitloom]` key, a library
-  argument and an Action input.
+  that differs is a conflict, as for the main package. The same as D11, so
+  slice 7.2d of
+  [output-plan.md](provenance-taxonomy/wiring-step-7/output-plan.md). Name
+  proposed: `read-dependency-license-files` (its question 5).
 - [ ] **A setting for a licence variant nothing states** (D1, ruled
   2026-12-04: `only`, the default, `or-later` or `none`; the concluded
   licence only). Partly built: `conclude(convention=)` of the typed
@@ -136,8 +137,9 @@ review before each release tag. See
   as slice 7.2d of
   [output-plan.md](provenance-taxonomy/wiring-step-7/output-plan.md). See
   [reconcile-0-25-2.md](provenance-taxonomy/reconcile-0-25-2.md).
-- [ ] **Licence files read beside a stated licence** (D11): absorbed by
-  wiring step 7, PR 7.2, not built
+- [ ] **Licence files read beside a stated licence** (D11): built for the
+  main package (#846, 7.2b); a dependency's by the option above, a Hub
+  model's in 7.2g
   ([licences.md](provenance-taxonomy/wiring-step-7/licences.md)). Left
   here, for later: a local cache of the stated id and the licence files by
   package and version, so that network access for dependencies can be
@@ -328,8 +330,8 @@ Seen in Pitloom's own published wheel SBOM. The first two are priority.
   "A licence with no source is concluded"
   ([licences-and-licenseid.md](known-bugs/licences-and-licenseid.md)). See
   [asserter-licence.md](provenance-taxonomy/asserter-licence.md).
-- [ ] **The project's own licence file is declared, not concluded** (follow-up
-  of #569): absorbed by wiring step 7, PR 7.2, not built; the concluded
+- [x] **The project's own licence file is declared, not concluded** (follow-up
+  of #569): built (#846, wiring step 7, 7.2b); the concluded
   licence becomes Pitloom's conclusion (D5), so the project keeps one. See
   [licences.md](provenance-taxonomy/wiring-step-7/licences.md),
   [asserter-licence.md](provenance-taxonomy/asserter-licence.md).
