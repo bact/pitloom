@@ -167,7 +167,7 @@ def _say_records(stated: Stated, said: set[str]) -> None:
     for one a line of its own names (*said*); of one an earlier release's
     statement still holds, that it does."""
     masks = stated.records.masks
-    staying = stated.records.staying(stated.kept) if stated.kept else set()
+    staying = stated.records.staying()
     for shown in dict.fromkeys(masks[raw] for raw in masks if raw not in said):
         say_conflict_masked(shown, kept=shown in staying)
 

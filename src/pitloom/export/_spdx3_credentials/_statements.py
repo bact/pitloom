@@ -13,6 +13,7 @@ graph and of the provenance comment).
 from __future__ import annotations
 
 import json
+import re
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 from pitloom.core.claim import (
@@ -28,6 +29,7 @@ from pitloom.core.untrusted_text import unescape_display_controls_any
 from pitloom.core.url_masking import masked_given_path, normalised
 from pitloom.export._spdx3_credentials._fields import (
     CHECKED_SCHEMA_PREFIXES,
+    EARLIER_SCHEMA_PREFIX,
     IDENTIFIER_READING,
     KEY_READING,
     NOTE_MAPS,
@@ -50,6 +52,7 @@ __all__ = [
     "pointer_text",
     "read_statement",
     "statement_values",
+    "unreadable_earlier",
 ]
 
 
@@ -197,6 +200,46 @@ def read_statement(statement: str) -> tuple[dict[str, Any], list[object]] | None
     if not isinstance(schema, str) or not schema.startswith(CHECKED_SCHEMA_PREFIXES):
         return None
     return dict(data), hidden
+
+
+#: A string of JSON text, one cut short at the end too, or a mark between.
+_TOKEN_RE = re.compile(r'"([^"\\]*(?:\\.[^"\\]*)*)(?:"|\\?\Z)|[{}\[\]:]', re.DOTALL)
+
+
+def _decoded_string(body: str) -> str:
+    """The string whose JSON text between its quotes is *body*."""
+    try:
+        return str(json.loads(f'"{body}"', strict=False))
+    except ValueError as exc:  # an escape JSON does not have
+        reraise_internal(exc)
+        return body.replace("\\/", "/")
+
+
+def unreadable_earlier(statement: str) -> list[str] | None:
+    """Each string and key of *statement*, escapes undone, when it cannot be
+    read as JSON (a BOM, cut short, too deep, too long a number) and the
+    ``schema`` of its top object is an earlier release's; else ``None``. One
+    pass over its tokens: no nesting exhausts the stack."""
+    try:
+        json.loads(statement)
+        return None
+    except (ValueError, RecursionError) as exc:
+        reraise_internal(exc)
+    strings: list[str] = []
+    depth = 0
+    before = last = ""
+    earlier = False
+    for found in _TOKEN_RE.finditer(statement):
+        token = found[0]
+        if found[1] is None:
+            depth += 1 if token in "{[" else -1 if token in "}]" else 0
+        else:
+            token = _decoded_string(found[1])
+            strings.append(token)
+            if depth == 1 and (before, last) == ("schema", ":"):
+                earlier = earlier or token.startswith(EARLIER_SCHEMA_PREFIX)
+        before, last = last, token
+    return strings if earlier else None
 
 
 def statement_values(

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from typing import Any
 
 import pytest
@@ -25,6 +26,7 @@ from pitloom.export._spdx3_credentials import (
     check_graph_credentials,
     mask_graph_values,
 )
+from pitloom.export._spdx3_credentials._conflicts import Records
 from pitloom.logging_config import _WARNED_ONCE
 from tests.export.test_spdx3_credentials_conflicts import _conflict
 
@@ -93,23 +95,71 @@ def test_any_json_form_is_left_and_its_code_value_told_of(
     assert any("?code=***" in line and "as written" in line for line in said)
 
 
-#: Each statement that cannot be read, told as an earlier one by its text.
-_UNREADABLE = {
-    "too-deep": _nested(_URL, 100_000),
-    "huge-number": f'{{{_HEAD}, "n": {"9" * 5000}, "u": "{_URL}"}}',
-    "cut-short": f'{{{_HEAD}, "u": "{_URL}"',
-}
+def _unreadable(value: str) -> dict[str, str]:
+    """Each form of an earlier statement holding *value* that cannot be read."""
+    plain = json.dumps({"schema": _SCHEMA, "u": value})
+    return {
+        "bom": f"\ufeff{plain}",
+        "too-deep": _nested(value, 100_000),
+        "huge-number": f'{{{_HEAD}, "n": {"9" * 5000}, "u": "{value}"}}',
+        "cut-short": plain[:-1],
+        "cut-in-the-string": plain[:-2],
+        "escaped-slashes": plain[:-1].replace("/", "\\/"),
+        "escaped-key": plain[:-1].replace('"schema"', '"\\u0073chema"'),
+        "after-prose": f'{{{_HEAD}, "d": "see {value} here"',
+    }
 
 
-@pytest.mark.parametrize("form", sorted(_UNREADABLE))
+_UNREADABLE = sorted(_unreadable(""))
+
+
+@pytest.mark.parametrize("value", [f"https://h.example/?code={_S}", _URL])
+@pytest.mark.parametrize("form", _UNREADABLE)
+def test_a_url_in_a_statement_that_cannot_be_read_is_said(
+    form: str, value: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    """With no conflict record beside it."""
+    text = _unreadable(value)[form]
+    graph = [_statement(text)]
+    said = _run(graph, caplog)
+    assert graph[0]["statement"] == text
+    assert ["as written" in line or "as-is" in line for line in said] == [True]
+
+
+@pytest.mark.parametrize("form", _UNREADABLE)
+def test_a_password_in_a_statement_that_cannot_be_read_refuses(
+    form: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    with pytest.raises(ValueError):
+        _run([_statement(_unreadable(_URL)[form])], caplog, refuse=True)
+
+
+@pytest.mark.parametrize("form", _UNREADABLE)
 def test_a_statement_that_cannot_be_read_is_left(
     form: str, caplog: pytest.LogCaptureFixture
 ) -> None:
-    text = _UNREADABLE[form]
-    graph = [_conflict(_URL, "x"), _statement(text)]
+    text = _unreadable(_TOKEN)[form]
+    graph = [_conflict(_TOKEN, "x"), _statement(text)]
     said = _run(graph, caplog)
     assert graph[1]["statement"] == text
-    assert any(_STILL in line for line in said)
+    assert [_STILL in line for line in said] == [True]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        f'{{"other": {{{_HEAD}}}, "u": "{_URL}"',
+        f'[{{{_HEAD}, "u": "{_URL}"}}',
+    ],
+    ids=["nested", "in-a-list"],
+)
+def test_an_unreadable_statement_that_only_nests_the_schema_is_masked(
+    text: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    graph = [_conflict(_URL, "x"), _statement(text)]
+    said = _run(graph, caplog)
+    assert _S not in graph[1]["statement"]
+    assert not any(_STILL in line for line in said)
 
 
 #: A conflict value, and the string of an earlier statement that holds its
@@ -187,3 +237,75 @@ def test_an_earlier_schema_nested_in_another_statement_keeps_nothing(
     said = _run(graph, caplog)
     assert _S not in graph[1]["statement"]
     assert not any(_STILL in line for line in said)
+
+
+_PLAIN = "https://u:Zq7PLAINab12@a.example/x"
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        "https://v:Zq7SECRET%252541b@b.example/x",
+        "https://v:Zq7SECRET\\u0034b@b.example/x",
+        "https://v:Zq7SECRET\u200bb@b.example/x",
+        "https://v:p%E9ssZq7SECRET@b.example/x",
+        "https://b.example/x?token=Zq7SECRET%2541b",
+    ],
+    ids=["twice-encoded", "escape-as-text", "zero-width", "not-utf-8", "parameter"],
+)
+def test_each_credential_one_old_string_holds_is_said(
+    other: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    held = json.dumps({"schema": _SCHEMA, "d": f"{_PLAIN} and {other}"})
+    graph = [_conflict(_PLAIN, other), _statement(held)]
+    said = _run(graph, caplog)
+    assert graph[1]["statement"] == held
+    assert [_STILL in line for line in said if "conflict" in line] == [True, True]
+    assert not any(_GONE in line for line in said)
+
+
+@pytest.mark.parametrize(
+    "value, held",
+    [
+        (f"https://h.example/?token={_S}", f"the key is {_S}."),
+        ("https://h.example/?token=test", "test"),
+        (_URL, f"u:{_S}"),
+    ],
+    ids=["random-value-in-prose", "whole-string", "userinfo-alone"],
+)
+def test_a_credential_standing_alone_is_said_to_stay(
+    value: str, held: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    text = json.dumps({"schema": _SCHEMA, "metadata": {"d": held}})
+    said = _run([_conflict(value, "x"), _statement(text)], caplog)
+    assert [_STILL in line for line in said if "conflict" in line] == [True]
+
+
+@pytest.mark.parametrize(
+    "value, held",
+    [
+        ("https://h.example/?token=test", "the latest test run"),
+        ("https://u:pass@a.example/", "https://u:password1@b.example/"),
+        (_URL, "nothing of it"),
+    ],
+    ids=["ordinary-word", "prefix-of-another", "unrelated"],
+)
+def test_a_record_the_old_statement_does_not_hold_is_said_to_be_masked(
+    value: str, held: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    text = json.dumps({"schema": _SCHEMA, "metadata": {"d": held}})
+    said = _run([_conflict(value, "x"), _statement(text)], caplog)
+    assert [_GONE in line for line in said if "conflict" in line] == [True]
+
+
+def test_finding_what_stays_takes_linear_time() -> None:
+    records = Records()
+    values = [f"https://u:Zq7s{i}x@h.example/{i}" for i in range(6000)]
+    for value in values:
+        records.pieces.learn(value)
+        records.add(value, f"https://***:***@h.example/{value.rsplit('/', 1)[1]}")
+    started = time.monotonic()
+    records.note([f"see {value}" for value in values])
+    records.note(["word " * 200_000])
+    assert len(records.staying()) == len(values)
+    assert time.monotonic() - started < 20

@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from typing import Final
 
 from pitloom.core.claim import FIELDS_SCHEMA_V1, FIELDS_SCHEMA_V2, SCHEMA_BASE
+from pitloom.core.url_masking import URL_AS_PATH_RE
 
 __all__ = [
     "CHECKED_SCHEMA_PREFIXES",
@@ -40,6 +41,7 @@ __all__ = [
     "SOURCE_OUTCOME_COMMENT_PREFIX",
     "STATEMENT_ID_KEYS",
     "URL_FIELDS",
+    "URL_IN_TEXT_RE",
     "URL_READING",
     "VALUE_FIELDS",
     "Reading",
@@ -189,6 +191,9 @@ def is_value_key(key: str) -> bool:
     return bool(parts) and _plain_key(parts[-1]) in _VALUE_KEYS
 
 
+#: A URL in free text: to white space, or a character that ends one where it
+#: is quoted or stands in markup or JSON.
+URL_IN_TEXT_RE: Final = re.compile(rf"{URL_AS_PATH_RE.pattern}[^\s\"'<>\\`]*")
 #: The ``anyURI`` fields of the SPDX 3.0.1 model not read, each with why.
 #: Every ``anyURI`` field is in :data:`URL_FIELDS` or here (a drift test).
 NOT_READ: Final[dict[str, str]] = {}

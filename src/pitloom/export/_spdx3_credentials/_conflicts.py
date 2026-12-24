@@ -25,7 +25,6 @@ from bisect import bisect_left
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from typing import Any
-from urllib.parse import unquote
 
 from pitloom.core.canonical_json import canonical_json, json_int
 from pitloom.core.internal_error import reraise_internal
@@ -89,6 +88,8 @@ class Records:
     #: The credentials of the graph before any was masked.
     before: list[GraphFinding] = field(default_factory=list)
     _starts: list[str] | None = None
+    #: What :meth:`note` found held: raw strings, lines and keys of pieces.
+    _held: set[str] = field(default_factory=set)
 
     def add(self, raw: str, masked: str) -> None:
         """Hold that *raw*, a string of a record, is written *masked*."""
@@ -112,23 +113,27 @@ class Records:
             self.produced.add(masked)
         return masked
 
-    def staying(self, copies: Iterable[str]) -> set[str]:
-        """The masks of the records whose credential stands in one of
-        *copies*, strings left as written; every mask when one of *copies*
-        is matched to none."""
-        texts = {unquote(copy) for copy in copies}
-        unmatched = set(texts)
+    def note(self, texts: Iterable[str]) -> None:
+        """Hold what each of *texts*, strings left as written, keeps of the
+        records: one pass over each, however many records there are."""
+        for text in texts if self.masks else ():
+            if text in self.masks:
+                self._held.add(text)
+            lines = (line.strip() for line in text.split("\n"))
+            self._held.update(line for line in lines if line in self.lines)
+            self._held.update(self.pieces.found(text))
+
+    def staying(self) -> set[str]:
+        """The masks of the records of which a noted string keeps the string,
+        a line or a credential."""
         found: set[str] = set()
-        for raw, masked in self.masks.items():
+        for raw, masked in self.masks.items() if self._held else ():
             one = Pieces()
             one.learn(raw)
-            keys = {raw, *one.userinfo, *one.params, *one.tokens}
-            keys |= one.headers | one.bare
-            hits = {text for text in texts if any(key in text for key in keys)}
-            if hits:
+            lines = (line.strip() for line in raw.split("\n"))
+            if not self._held.isdisjoint((raw, *lines, *one.keys())):
                 found.add(masked)
-                unmatched -= hits
-        return set(self.masks.values()) if unmatched else found
+        return found
 
     def cut(self, name: str) -> str:
         """*name*, the first words of a text cut with ``...``, masked when it

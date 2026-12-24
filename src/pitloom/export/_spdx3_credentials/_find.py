@@ -40,6 +40,7 @@ from pitloom.export._spdx3_credentials._fields import (
     PROVENANCE_COMMENT_PREFIX,
     SOURCE_OUTCOME_COMMENT_PREFIX,
     URL_FIELDS,
+    URL_IN_TEXT_RE,
     URL_READING,
     Reading,
 )
@@ -52,6 +53,7 @@ from pitloom.export._spdx3_credentials._statements import (
     outcome_values,
     pointer_text,
     statement_values,
+    unreadable_earlier,
 )
 
 if TYPE_CHECKING:
@@ -241,6 +243,10 @@ def _string_values(
         for found in statement_values(node, at, every_string=every_string):
             yield found
             own = True
+        if not own:  # an earlier release's that cannot be read: its URLs
+            for text in unreadable_earlier(node) or ():
+                for one in dict.fromkeys((text, *URL_IN_TEXT_RE.findall(text))):
+                    yield at, one, NOTE_READING, ()
     elif key == "comment":
         yield from _comment_values(node, at)
     if every_string and not own:

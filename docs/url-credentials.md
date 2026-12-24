@@ -170,7 +170,10 @@ value does not bring the credential back. The `refuse` mode still refuses a
 URL value that holds one, unless it is accepted. A statement Pitloom 0.25.2 or
 earlier wrote is not rewritten: where one holds the credential, the line says
 `a statement of an earlier release still states it` instead, and the SBOM
-carries it (the `refuse` mode refuses only what it refuses above). A file given to `embed-wheel
+carries it (the `refuse` mode refuses only what it refuses above). In one that
+cannot be read as JSON (cut short, say), each URL is warned of, or refused, as a
+URL field's value is. A statement is left as written only when its `contentType`
+is exactly `application/json`, as Pitloom wrote it. A file given to `embed-wheel
 --sbom` is embedded unchanged.
 
 ## Fields read

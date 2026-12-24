@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any, Final
 
@@ -70,10 +70,14 @@ from pitloom.export._spdx3_credentials._fields import (
     SOURCE_OUTCOME_COMMENT_PREFIX,
     STATEMENT_ID_KEYS,
     URL_FIELDS,
+    URL_IN_TEXT_RE,
     VALUE_FIELDS,
     is_value_key,
 )
-from pitloom.export._spdx3_credentials._statements import read_statement
+from pitloom.export._spdx3_credentials._statements import (
+    read_statement,
+    unreadable_earlier,
+)
 
 __all__ = ["Stated", "mask_graph_values", "mask_object_values"]
 
@@ -81,11 +85,6 @@ __all__ = ["Stated", "mask_graph_values", "mask_object_values"]
 _ID_FIELDS: Final = frozenset(
     key for key, reading in URL_FIELDS.items() if reading is IDENTIFIER_READING
 )
-#: A URL in free text: to white space, or a character that ends one where it
-#: is quoted or stands in markup or JSON.
-_URL_RE: Final = re.compile(rf"{URL_AS_PATH_RE.pattern}[^\s\"'<>\\`]*")
-#: The ``schema`` member of an earlier release's statement.
-_EARLIER_RE: Final = re.compile(rf'"schema"\s*:\s*"{re.escape(EARLIER_SCHEMA_PREFIX)}')
 #: A text that is one URL.
 _ONE_URL_RE: Final = re.compile(rf"{URL_AS_PATH_RE.pattern}\S*")
 
@@ -95,13 +94,11 @@ class Stated:
     """What :func:`mask_graph_values` left in a graph, each distinct text
     once, in graph order: the values stated *masked*, and the values and the
     URLs of free text stated *as_written*; *records*, what the conflict
-    records held; *kept*, the strings of an earlier release's statements
-    that still hold one of those credentials."""
+    records held, and which of it an earlier release's statements keep."""
 
     masked: dict[str, None] = field(default_factory=dict)
     as_written: dict[str, None] = field(default_factory=dict)
     records: Records = field(default_factory=Records, compare=False)
-    kept: dict[str, None] = field(default_factory=dict)
 
     def value(self, text: str) -> str:
         """The value *text* as the SBOM states it."""
@@ -122,7 +119,7 @@ class Stated:
     def passed(self, text: str) -> str:
         """*text*, not a value, as it is; each URL of it noted when it holds
         a value to tell of."""
-        for found in _URL_RE.finditer(text) if "://" in text else ():
+        for found in URL_IN_TEXT_RE.finditer(text) if "://" in text else ():
             if mask_unkept(found[0]) != found[0]:
                 self.as_written[found[0]] = None
         return text
@@ -229,14 +226,6 @@ def _strings_of(node: Any) -> Iterator[tuple[str, str]]:
             yield key, item
 
 
-def _note_copies(texts: Iterable[str], stated: Stated) -> None:
-    """Note each of *texts*, left as written, that holds a credential of a
-    conflict record."""
-    for text in texts if stated.records.masks else ():
-        if stated.records.pieces.freed(stated.records.copied(text)) != text:
-            stated.kept[text] = None
-
-
 def _keep(data: dict[str, Any], hidden: list[object], stated: Stated) -> None:
     """Note what an earlier release's statement *data*, left as written,
     holds; *hidden*, the values its repeated keys hide."""
@@ -249,28 +238,20 @@ def _keep(data: dict[str, Any], hidden: list[object], stated: Stated) -> None:
             _leaf(text, key, "", kept)
     for _, text in _strings_of(hidden):
         kept.value(text)
-    _note_copies((text for _, text in _strings_of([data, hidden])), stated)
-
-
-def _parses(text: str) -> bool:
-    """Whether *text* is JSON that can be read."""
-    try:
-        json.loads(text)
-    except (ValueError, RecursionError) as exc:
-        reraise_internal(exc)
-        return False
-    return True
+    stated.records.note(text for _, text in _strings_of([data, hidden]))
 
 
 def _is_kept(text: str, stated: Stated) -> bool:
     """Whether the statement *text* is one of an earlier release's schema, in
     any JSON form, noting what it holds: it is never rewritten. One that
-    cannot be read is told by its text."""
+    cannot be read is told by its tokens. ``contentType`` must be exactly
+    ``application/json``, as Pitloom wrote it."""
     own = read_statement(text)
     if own is None:
-        if not _EARLIER_RE.search(text) or _parses(text):
+        strings = unreadable_earlier(text)
+        if strings is None:
             return False
-        _note_copies([text], stated)
+        stated.records.note(strings)
         return True
     data, hidden = own
     if not data["schema"].startswith(EARLIER_SCHEMA_PREFIX):

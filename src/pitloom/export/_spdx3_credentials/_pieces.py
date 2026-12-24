@@ -81,8 +81,8 @@ _MASK: Final = "***"
 #: A string as read, and of each of its characters where it starts and ends
 #: in the string as written; ``None`` while the two are one.
 _View = tuple[str, "list[tuple[int, int]] | None"]
-#: A part of a view and what replaces it.
-_Span = tuple[int, int, str]
+#: A part of a view, what replaces it and the key of the piece held there.
+_Span = tuple[int, int, str, str]
 
 
 def is_one_url(text: str) -> bool:
@@ -215,9 +215,9 @@ def _strong(value: str) -> bool:
 def _written(text: str, spans: Callable[[str], Iterator[_Span]]) -> str:
     """*text* with each of *spans*, found in any reading of it, written over
     where it stands."""
-    found: list[_Span] = []
+    found: list[tuple[int, int, str]] = []
     for view, at in _views(text):
-        for start, end, mask in spans(view):
+        for start, end, mask, _ in spans(view):
             if at is None:
                 found.append((start, end, mask))
             else:
@@ -289,6 +289,28 @@ class Pieces:
             if form.strip("*"):
                 self.params.add(_key(form))
 
+    def keys(self) -> set[str]:
+        """Every key held."""
+        return self.userinfo | self.params | self.tokens | self.headers | self.bare
+
+    def found(self, text: str) -> set[str]:
+        """The keys of the pieces *text* holds: each place :meth:`replaced`
+        and :meth:`freed` would mask, a string that is one piece alone, and a
+        random-looking parameter value that stands as a whole token."""
+        found: set[str] = set()
+        for view, _ in _views(text):
+            found.update(span[3] for span in self._spans(view))
+            if self.bare:
+                found.update(span[3] for span in self._bare_spans(view))
+            whole = _key(view.strip())
+            if whole in self.userinfo or whole in self.params or whole in self.headers:
+                found.add(whole)
+            for token in _BARE_RE.finditer(view) if self.params else ():
+                key = _key(token[0].rstrip("."))
+                if key in self.params and is_credential_word(key):
+                    found.add(key)
+        return found
+
     def replaced(self, text: str) -> str:
         """*text* with each credential held written masked where it stands."""
         return _written(text, self._spans)
@@ -303,7 +325,7 @@ class Pieces:
         for found in _BARE_RE.finditer(view):
             token = found[0].rstrip(".")
             if _key(token) in self.bare:
-                yield found.start(), found.start() + len(token), _MASK
+                yield found.start(), found.start() + len(token), _MASK, _key(token)
 
     def _spans(self, view: str) -> Iterator[_Span]:
         for start, at, scheme in _openings(view):
@@ -311,17 +333,18 @@ class Pieces:
             if _key(userinfo) in self.userinfo:
                 # A lone ``ssh`` or ``git`` account name is no credential.
                 if not is_account_name(scheme, userinfo):
-                    yield start, at, _USERINFO_MASK
+                    yield start, at, _USERINFO_MASK, _key(userinfo)
         for start, at, _ in _words(view):
             if _key(view[start:at]) in self.userinfo:
-                yield start, at, _USERINFO_MASK
+                yield start, at, _USERINFO_MASK, _key(view[start:at])
         for found in TOKEN_RE.finditer(view):
             if found[0] in self.tokens:
-                yield found.start(), found.end(), masked_given_path(found[0])
+                mask = masked_given_path(found[0])
+                yield found.start(), found.end(), mask, found[0]
         if self.headers:
             for start, end in header_secret_spans(view):
                 if _key(view[start:end]) in self.headers:
-                    yield start, end, _MASK
+                    yield start, end, _MASK, _key(view[start:end])
         yield from self._param_spans(view)
 
     def _param_spans(self, view: str) -> Iterator[_Span]:
@@ -333,5 +356,5 @@ class Pieces:
                     value = view[start:end]
                     for form in (value, value.rstrip(_TRAIL)):
                         if _key(form) in self.params:
-                            yield start, start + len(form), _MASK
+                            yield start, start + len(form), _MASK, _key(form)
                             break
