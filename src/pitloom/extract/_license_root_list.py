@@ -53,7 +53,7 @@ def listed_classifiers(
     held = lists[0]
     listed = read_list(CLASSIFIERS_LIST, licence_classifier_names(held.text))
     alone = (
-        read_alone(held._replace(text=(name,)), beside_stated=True)
+        read_alone(held._replace(text=(f"License :: {name}",)), beside_stated=True)
         for name in listed.statements
     )
     reads = tuple(r for r in alone if r is not None)

@@ -194,8 +194,8 @@ _LICENSE = f"{_DI}/licenses/LICENSE"
         ("UNKNOWN", [], True),
         ("NOASSERTION", [], True),
         (_LGPL3, [_LGPL3_PLUS], True),
-        # Several licences (python-dateutil): no file narrows them to one.
-        ("Dual License", [_BSD_CLASSIFIER, _APACHE_CLASSIFIER], False),
+        # Several licences (python-dateutil): the files are statements too.
+        ("Dual License", [_BSD_CLASSIFIER, _APACHE_CLASSIFIER], True),
     ],
     ids=["name", "absent", "empty", "blank", "unknown", "noassertion", "body", "dual"],
 )

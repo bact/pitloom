@@ -195,8 +195,32 @@ _STATED: dict[str, tuple[Sources, Said]] = {
             ["ISC"],
             [],
             None,
-            [["ISC", "LicenseRef-loom-classifier-Apache-Software-License AND MIT"]],
+            [["Apache Software License, MIT License", "ISC"]],
         ),
+    ),
+    # Classifiers do not say how they combine: each is declared, none concluded.
+    "several-classifiers": (
+        Sources(*_classifiers("MIT License", "ISC License (ISCL)")),
+        Said(["ISC", "MIT"], [], None, []),
+    ),
+    "several-classifiers-and-one-is-the-file": (
+        Sources(*_classifiers("MIT License", "ISC License (ISCL)"), _FILE),
+        Said(["ISC", "MIT"], [], None, []),
+    ),
+    "several-classifiers-and-another-file": (
+        Sources(
+            *_classifiers("ISC License (ISCL)", "Zope Public License"),
+            _FILE,
+        ),
+        Said(["ISC", "MIT", "Zope Public License"], [], None, [["ISC", "MIT", "Zope Public License"]]),
+    ),
+    "several-classifiers-beside-a-name": (
+        Sources(
+            *_both(
+                _text("Dual License"), _classifiers("MIT License", "ISC License (ISCL)")
+            )
+        ),
+        Said(["ISC", "MIT"], [], None, []),
     ),
     "citation-list": (
         Sources(files={"CITATION.cff": b"license:\n  - MIT\n  - Apache-2.0\n"}),
