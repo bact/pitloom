@@ -13,7 +13,7 @@ of the fragments does not change it. :func:`statement_kind` reads the kind
 back, for a merge that gives a record a new id.
 
 Not called by a writer yet: ``tests/test_annotation_id_sites.py`` lists the
-calls that still mint another form.
+places that still mint another form.
 
 See also: :func:`pitloom.core.models.generate_spdx_id` (the count).
 """
@@ -77,6 +77,8 @@ def annotation_id(kind: str, doc_name: str, doc_uuid: str) -> str:
 def content_annotation_id(document_id: str, kind: str, content: str) -> str:
     """The id of a record of *kind* that a merge puts on the document
     *document_id*, from the SHA-256 of *content*: equal content, one id.
+    *content* tells the record from every other of its kind, so it is the
+    element's id where the statement does not say which element it is of.
 
     Raises:
         pitloom.core.internal_error.InternalError: As

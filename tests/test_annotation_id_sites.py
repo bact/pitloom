@@ -5,9 +5,9 @@
 
 """Every id of a Pitloom Annotation is ``Annotation-<kind>-<n>``
 (:mod:`pitloom.core.annotation_id`), and the document id is made of typed
-facts: the calls and the output that are not so yet.
+facts: the places and the output that are not so yet.
 
-:data:`_BARE` may only shrink. The ``xfail`` tests are strict: the change
+:data:`_BARE` only shrinks. The ``xfail`` tests are strict: the change
 that moves the ids makes them pass, and takes the mark off.
 
 See also: tests/core/test_annotation_id.py (the builder).
@@ -19,13 +19,14 @@ import ast
 import json
 import re
 from collections import Counter
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 from pitloom.assemble import generate_project_sbom
-from pitloom.core.annotation_id import statement_kind
+from pitloom.core.annotation_id import RECORD_KINDS, statement_kind
 from pitloom.core.lock_origin import LockOrigin, lock_seed_facts
 from pitloom.core.models import compute_doc_uuid
 from pitloom.core.project import ProjectMetadata
@@ -34,44 +35,102 @@ pytestmark = pytest.mark.platform  # reads a project on disk
 
 _SRC = Path(__file__).parents[1] / "src" / "pitloom"
 
-#: The calls that mint an id of another form, per file, with the kind of
-#: record each gives it.
-_BARE = {
+#: The places that mint an id of another form, per file, with the kind of
+#: record each gives it (``None``: that of the record it renames).
+_BARE: dict[str, list[str | None]] = {
     "_loom_dataset.py": ["fields"],
     "assemble/spdx3/_ai_weight_match.py": ["conflict"],
     "assemble/spdx3/_document_conflicts.py": ["conflict"],
     "assemble/spdx3/_document_enrichment.py": ["enrichment"],
     "assemble/spdx3/_document_model.py": ["enrichment"],
+    "assemble/spdx3/_fragments_ids.py": [None],
     "assemble/spdx3/_license_conclusion.py": ["conflict"],
     "assemble/spdx3/_provenance_artifact_metadata.py": ["artifact-metadata"],
     "assemble/spdx3/_run_record.py": ["run"],
+    "assemble/spdx3/_run_record_merge.py": ["run"],
+    "assemble/spdx3/_run_record_write_out.py": ["fields"],
     "assemble/spdx3/ai.py": ["enrichment"],
     "assemble/spdx3/deps.py": ["conflict"],
     "assemble/spdx3/provenance.py": ["fields"],
 }
+#: The builder, and the registry's ids of other elements.
+_EXEMPT = ("core/annotation_id.py", "id_registry/")
+#: Text an id of a record starts with, in whole or as a part of an f-string.
+_ID_TEXT = re.compile(r"#?(?:Annotation|RunRecord|VerifiedUsing)(?:-(.*))?", re.S)
 
 
-def _mints_bare(node: ast.AST) -> bool:
-    """Whether *node* calls ``generate_spdx_id`` for a bare ``Annotation``
-    or ``RunRecord`` id."""
-    if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name):
+def _is_bare(node: ast.AST | None) -> bool:
+    """Whether *node* is the text of an id that names no kind."""
+    if not isinstance(node, ast.Constant) or not isinstance(node.value, str):
         return False
-    first = node.args[0] if node.args else None
-    return node.func.id == "generate_spdx_id" and (
-        (isinstance(first, ast.Constant) and first.value == "Annotation")
-        or (isinstance(first, ast.Name) and first.id == "RUN_RECORD_PREFIX")
-    )
+    found = _ID_TEXT.fullmatch(node.value)
+    return found is not None and found[1] not in RECORD_KINDS
 
 
-def test_the_calls_that_mint_another_form_are_known() -> None:
-    found = Counter(
-        path.relative_to(_SRC).as_posix()
-        for path in _SRC.rglob("*.py")
-        for node in ast.walk(ast.parse(path.read_bytes()))
-        if _mints_bare(node)
+def _bare_constants(trees: Iterable[ast.Module]) -> dict[str, ast.AST]:
+    """The module constants of such a text, by name, each with the text."""
+    found: dict[str, ast.AST] = {}
+    for node in (one for tree in trees for one in tree.body):
+        if isinstance(node, (ast.Assign, ast.AnnAssign)) and _is_bare(node.value):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            names = [t.id for t in targets if isinstance(t, ast.Name)]
+            found |= {name: node.value for name in names if node.value}
+    return found
+
+
+def _bare_sites(sources: Mapping[str, str | bytes]) -> Counter[str]:
+    """How often each file of *sources* writes a bare id: by its text, by a
+    constant of it, or from the name of the element's type."""
+    trees = {file: ast.parse(text) for file, text in sources.items()}
+    constants = _bare_constants(trees.values())
+    texts = {id(node) for node in constants.values()}
+    found: Counter[str] = Counter()
+    for file, tree in trees.items():
+        for node in ast.walk(tree):
+            called = node.func if isinstance(node, ast.Call) else None
+            loaded = isinstance(getattr(node, "ctx", None), ast.Load)
+            name = getattr(node, "attr", getattr(node, "id", None))
+            found[file] += (
+                (_is_bare(node) and id(node) not in texts)
+                or (loaded and name in constants)
+                or getattr(called, "attr", getattr(called, "id", None))
+                == "type_id_prefix"
+            )
+    return +found
+
+
+def test_the_places_that_mint_another_form_are_known() -> None:
+    files = {p.relative_to(_SRC).as_posix(): p for p in _SRC.rglob("*.py")}
+    found = _bare_sites(
+        {
+            file: path.read_bytes()
+            for file, path in files.items()
+            if not file.startswith(_EXEMPT)
+        }
     )
-    known = Counter({file: len(kinds) for file, kinds in _BARE.items()})
-    assert not found - known
+    assert found == {file: len(kinds) for file, kinds in _BARE.items()}
+
+
+@pytest.mark.parametrize(
+    ("text", "bare"),
+    [
+        ('generate_spdx_id("Annotation", n, u)', 1),
+        ('models.generate_spdx_id(prefix="Annotation")', 1),
+        ('mint_extra_id(d, "Annotation", held)', 1),
+        ('f"Annotation-{n}"', 1),
+        ('f"{d}#RunRecord-{n}"', 1),
+        ('"Annotation-other"', 1),
+        ('_P = "Annotation"\nmint(_P)\nmint(m._P)', 2),
+        ('_P: Final = "VerifiedUsing"\nmint(_P)', 1),
+        ("mint(type_id_prefix(name))", 1),
+        ('f"{d}#Annotation-unification-{n}"', 1),
+        ('"Annotation-conflict"', 0),
+        ('"Annotation statements"', 0),
+        ("spdx3.Annotation(subject=s)", 0),
+    ],
+)
+def test_a_place_that_mints_another_form_is_found(text: str, bare: int) -> None:
+    assert _bare_sites({"a.py": text})["a.py"] == bare
 
 
 def _project(root: Path) -> Path:
@@ -88,7 +147,11 @@ def _project(root: Path) -> Path:
     return root
 
 
-@pytest.mark.xfail(strict=True, reason="the ids of the records have not moved yet")
+@pytest.mark.xfail(
+    strict=True,
+    raises=AssertionError,
+    reason="the ids of the records have not moved yet",
+)
 def test_the_id_of_every_record_says_its_kind(tmp_path: Path) -> None:
     sbom = generate_project_sbom(_project(tmp_path / "demo"), offline=True)
     graph: list[dict[str, Any]] = json.loads(sbom)["@graph"]
@@ -115,7 +178,9 @@ def _uuid(metadata: ProjectMetadata) -> str:
     )
 
 
-@pytest.mark.xfail(strict=True, reason="the document id still takes the text")
+@pytest.mark.xfail(
+    strict=True, raises=AssertionError, reason="the document id still takes the text"
+)
 @pytest.mark.parametrize("origin", [None, LockOrigin("uv.lock", "resolved_lockfile")])
 def test_a_provenance_text_set_by_hand_does_not_move_the_document_id(
     origin: LockOrigin | None,

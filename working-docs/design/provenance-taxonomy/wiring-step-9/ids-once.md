@@ -15,7 +15,7 @@ See also: [questions-7-to-11.md](questions-7-to-11.md) (Q7, the document id),
 
 No id has moved. Built and not called: `core/annotation_id.py` (the ids) and
 `lock_seed_facts` (`core/lock_origin.py`). `tests/test_annotation_id_sites.py`
-lists the calls that mint another form, and holds two strict `xfail` tests
+lists the places that mint another form, and holds two strict `xfail` tests
 (three cases) that pass once the ids move. Slices 10 and 11 come first.
 
 ## What moves
@@ -47,8 +47,9 @@ give an SBOM: the document id moves in 2 (the two with a lock), the record
 ids in all, and with the ids taken out every element is equal in all 24.
 
 The ids a registry holds stay (Q7): `sampleproject-poetry` with a registry
-harvested before the switch keeps the ids of its 50 packages; only the
-creator, the agent and the tool, which no registry holds, move.
+harvested before the switch keeps the ids of its 50 packages; what no
+registry holds moves with the document id: the creator, the agent, the
+tool, the SBOM, the relationships and the Annotations.
 
 An SBOM with the old ids merged with one of the same document with the new
 ids holds each `fields` record twice: the merge finds an equal record under
@@ -64,7 +65,8 @@ in the release notes.
 - `lock_seed_text` goes, with its three exceptions in
   `tests/test_provenance_builders_lint.py`.
 - The content sweep reads the bare form
-  (`scripts/content_sweep/_cs_remote_records.py`, `_ANNOTATION_ID`), and
+  (`_ANNOTATION_ID` in `scripts/content_sweep/_cs_remote_records.py` and
+  `_cs_project_records.py`), and
   `docs/metadata-provenance-project.md` and
   `docs/metadata-provenance-run-record.md` name ids.
 
@@ -74,6 +76,9 @@ in the release notes.
   `test_fragments_annotations_subjects.py`, 12 more in eight files, and the
   three `xfail` cases, which then pass. Most merge fixtures number their
   Annotations by hand in the bare form: give them the kind's id.
+
+- `_run_record_write_out.py` passes the element's id, as today, not the
+  statement, to `content_annotation_id`: two elements may have equal ones.
 
 ## Taken, owner to confirm
 

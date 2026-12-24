@@ -73,6 +73,11 @@ def test_a_kind_no_record_has_is_refused(kind: str, doc_uuid: str) -> None:
         content_annotation_id(_DOC, kind, "{}")
 
 
+def test_the_kinds_are_those_of_the_records_written() -> None:
+    kinds = {"artifact-metadata", "conflict", "enrichment", "fields"}
+    assert RECORD_KINDS == kinds | {"run", "unification"}
+
+
 @pytest.mark.parametrize("kind", sorted(RECORD_KINDS))
 def test_the_kind_of_a_statement_is_read_back(kind: str) -> None:
     schema = f"{SCHEMA_BASE}{kind}/1"
