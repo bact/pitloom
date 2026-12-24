@@ -19,6 +19,8 @@ project's own licence files).
 
 from __future__ import annotations
 
+import re
+from collections.abc import Iterable
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import distribution as get_pkg_distribution
 from pathlib import Path
@@ -30,6 +32,8 @@ from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._core_metadata import licence_classifier_names
 from pitloom.extract._license import classify_license
 from pitloom.extract._license_detect import pick_license_names
+from pitloom.extract._license_root_read import read_alone
+from pitloom.extract._license_statement import SEVERAL_TEXTS
 from pitloom.extract.copyright_notices import read_license_text
 
 if TYPE_CHECKING:
@@ -40,11 +44,9 @@ if TYPE_CHECKING:
 _UNNAMED_KINDS = frozenset({"text", "noassertion"})
 
 
-#: What the name of a file listed as a ``License-File`` starts with when it
-#: speaks of others, or of no licence: setuptools lists ``NOTICE*`` and
-#: ``AUTHORS*`` by default, and a notice names the licences of what a package
-#: bundles.
-_NOT_OF_THE_PACKAGE = (
+#: What the name of a listed file starts with when it speaks of others, or
+#: of no licence: setuptools lists ``NOTICE*`` and ``AUTHORS*`` by default.
+_SPEAKS_OF_OTHERS = (
     "AUTHORS",
     "CHANGELOG",
     "CHANGES",
@@ -53,6 +55,8 @@ _NOT_OF_THE_PACKAGE = (
     "NOTICE",
     "README",
 )
+#: A path of the licence of code a package bundles.
+_BUNDLED = re.compile(r"vendor|bundled|(third|3rd)[-_ ]?part", re.IGNORECASE)
 
 
 def read_dist_info_text(candidate: Any, dist: Any) -> str | None:
@@ -111,17 +115,43 @@ def dist_license_files(dist: Any, license_files: list[str]) -> list[Any]:
     return [by_entry[entry] for entry in dict.fromkeys(found)]
 
 
-def _own_licence_files(files: list[Any]) -> list[Any]:
-    """Those of *files* (:func:`dist_license_files`) that state the
-    package's own licence: not a ``NOTICE``, an ``AUTHORS`` or the like, nor
-    one listed in a folder (``_vendor/x/LICENSE``) beside one that is not."""
-    kept = [
-        (str(path).split("/", 1)[1].removeprefix("licenses/"), path)
-        for path in files
-        if not str(path).rsplit("/", 1)[1].upper().startswith(_NOT_OF_THE_PACKAGE)
-    ]
-    top = [path for listed, path in kept if "/" not in listed]
-    return top or [path for _, path in kept]
+def _rank(entry: str) -> int:
+    """How near the ``RECORD`` entry of a listed file is to the package's own
+    licence: a file at the top, one in a folder (``LICENSES/MIT.txt``), then
+    one that speaks of others."""
+    listed = entry.split("/", 1)[1].removeprefix("licenses/")
+    if listed.rsplit("/", 1)[-1].upper().startswith(_SPEAKS_OF_OTHERS):
+        return 2
+    return 1 if "/" in listed else 0
+
+
+def _settles(file: StatedLicence, rank: int, beside_stated: bool) -> bool:
+    """Whether *file* says what the licence is, so that no file of a later
+    *rank* is asked: it declares one, or holds several licences' texts. A
+    file that speaks of others counts by a licence's text only."""
+    read = read_alone(file, beside_stated=beside_stated)
+    if read is None or (rank == 2 and read.statement.written is not None):
+        return False
+    return read.declares or read.statement.outcome == SEVERAL_TEXTS
+
+
+def _own_licences(
+    files: Iterable[StatedLicence], beside_stated: bool
+) -> tuple[StatedLicence, ...]:
+    """Those of *files* that state the package's own licence: the ones of
+    the first rank (:func:`_rank`) of which one settles it. When none does,
+    those at the top, for what a message says of them."""
+    ranks: tuple[list[StatedLicence], ...] = ([], [], [])
+    for file in files:
+        ranks[_rank(file.source.label)].append(file)
+    for rank, found in enumerate(ranks):
+        later = any(ranks[rank + 1 :])
+        if found and rank < 2 and not later:
+            return tuple(found)
+        kept = [f for f in found if _settles(f, rank, beside_stated)]
+        if kept:
+            return tuple(kept if rank == 2 else found)
+    return tuple(ranks[0])
 
 
 def dist_licences(
@@ -134,6 +164,9 @@ def dist_licences(
     ``Apache Software License``); else
     none, no file read. *source* is the label of the distribution's metadata
     record, which the provenance of a file names before it.
+
+    Not read: a file of code the package bundles (``_vendor/x/LICENSE``,
+    ``LICENSE-3RD-PARTY``), whose licence is not the package's.
 
     None too when the ``License ::`` classifiers name several licences
     (python-dateutil's ``BSD License`` and ``Apache Software License``): a
@@ -148,7 +181,7 @@ def dist_licences(
     except PackageNotFoundError:
         return ()
     listed = dist_license_files(dist, pkg_meta.get_all("License-File") or [])
-    return tuple(
+    files = (
         StatedLicence(
             text,
             SourceRef(label=str(path), kind=KIND_PACKAGE_FILE),
@@ -156,9 +189,12 @@ def dist_licences(
             package=dist_name,
             record=source,
         )
-        for path in _own_licence_files(listed)
-        if (text := read_dist_info_text(path, dist))
+        for path in listed
+        if not _BUNDLED.search(str(path).split("/", 1)[1])
+        and (text := read_dist_info_text(path, dist))
     )
+    is_text = classified is not None and classified.kind == "text"
+    return _own_licences(files, beside_stated=is_text)
 
 
 __all__ = ["dist_licences", "dist_license_files", "read_dist_info_text"]

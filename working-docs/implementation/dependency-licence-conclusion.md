@@ -38,12 +38,14 @@ relationship that a second licence gave.
 ## Decisions (owner to confirm)
 
 1. Every licence file a dependency lists is a statement and is declared, not
-   only the first one LicenseID identifies. Not read: a listed `NOTICE`,
-   `AUTHORS`, `README` and the like (setuptools lists the first two by default;
-   a notice names what the package bundles), and a file listed in a folder
-   (`_vendor/x/LICENSE`) beside one that is not. A bundled library's licence at
-   the top (`LICENSE-3RD-PARTY`) is still a statement, so it costs the
-   conclusion.
+   only the first one LicenseID identifies. They are asked by rank
+   (`_own_licences()`): the files at the top; when none of those settles it,
+   those in a folder (`LICENSES/MIT.txt`, REUSE); then a whole licence text in
+   a `NOTICE`, `AUTHORS`, `README` and the like, which setuptools lists by
+   default and which speak of others. A path that says bundled code
+   (`_vendor/x/LICENSE`, `LICENSE-3RD-PARTY`) is never the package's: one that
+   lists nothing else has no licence, the one exception to "no dependency loses
+   its last licence record".
 2. The PyPI record stays a fallback, asked only when the installed copy gives
    no licence. One package is never counted twice, and `statements-agree` never
    means "two copies of one record".
@@ -59,8 +61,18 @@ relationship that a second licence gave.
 7. `License: UNKNOWN` beside an `MIT License` classifier names MIT, so its
    files are not read, whatever they hold.
 
+8. A long `license` value of a PyPI record (over 200 characters) is still
+   never the licence declared, but is compared with it: a whole Apache text
+   beside the MIT classifier concludes nothing.
+9. A metadata value of one long line that matches no licence text is a value,
+   as a short one is, also for the project: pyinstaller's `GPLv2-or-later with
+   a special exception ...` beside the `GPLv2` classifier is kept, and no
+   `GPL-2.0-only` is concluded over it.
+
 ## Not done here
 
+- `LGPL with exceptions` beside the LGPL classifier, a family, is passed over
+  with an `INFO:` (psycopg2-binary); nothing is concluded.
 - A dependency's declared claims are still on the shared licence element, not
   on its package (7.3a). So where an earlier package made the element, the
   SBOM does not say which file or header text gave this one's licence; for a

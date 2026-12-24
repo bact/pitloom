@@ -413,7 +413,8 @@ def read_statement(
     are not read. A value LicenseID reads as an id or expression is that,
     canonical and as written (``GPLv2`` is ``GPL-2.0``, with no variant);
     ``NONE`` is itself. A short value that names no licence (``BSD
-    License``) is a statement with no match, when it is no file's text.
+    License``) is a statement with no match, when it is no file's text; so
+    is a longer one of one line that matches none.
     Any other text is matched (:func:`_from_results`) under *thresholds*.
 
     *beside_stated* changes no reading: it says that another statement
@@ -443,7 +444,11 @@ def read_statement(
         return LicenseStatement(
             source.label, READ, outcome, path=source.path, written=stripped
         )
-    return _read_text(text, source, thresholds, beside_stated)
+    found = _read_text(text, source, thresholds, beside_stated)
+    if source.path is None and found.outcome == NO_MATCH and "\n" not in stripped:
+        # a long line of words, no licence's text: read as a short one is
+        return LicenseStatement(source.label, READ, NO_MATCH, written=stripped)
+    return found
 
 
 __all__ = [

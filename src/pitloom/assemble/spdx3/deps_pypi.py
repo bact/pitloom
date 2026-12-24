@@ -78,9 +78,10 @@ def _extract_pypi_license(info: dict[str, Any], package: str) -> DependencyLicen
     states of its licence; the licence is ``None`` when it states none.
     Prefers PEP 639 ``license_expression`` (one that is no SPDX expression
     is text, with a ``WARNING:``), then the legacy free-text
-    ``license`` field (skipped if implausibly long -- see
-    :data:`_PYPI_LICENSE_FIELD_MAX_LEN`), then an OSI/other ``License ::``
-    trove classifier, whose provenance says so (``Field: Classifier``).
+    ``license`` field (never the licence if implausibly long -- see
+    :data:`_PYPI_LICENSE_FIELD_MAX_LEN` -- but compared with it), then an
+    OSI/other ``License ::`` trove classifier, whose provenance says so
+    (``Field: Classifier``).
 
     ``UNKNOWN``/``NOASSERTION`` (any case) is a placeholder, skipped while
     looking for a better value; when nothing better exists the first one seen
@@ -90,6 +91,7 @@ def _extract_pypi_license(info: dict[str, Any], package: str) -> DependencyLicen
     # As recorded: the licence element builder normalises a text's ends.
     expression = _text(info.get("license_expression")) or None
     legacy = _text(info.get("license")) or None
+    whole = legacy
     if legacy and len(legacy.strip()) > _PYPI_LICENSE_FIELD_MAX_LEN:
         legacy = None
     listed = info.get("classifiers")
@@ -99,7 +101,9 @@ def _extract_pypi_license(info: dict[str, Any], package: str) -> DependencyLicen
     if index == 0:
         warn_unless_expression(licence, "license_expression")
     origin = dependency_licence_origin(PYPI_JSON_API, package)
-    stated = header_licences(fields, classifiers, origin, _PYPI_LICENCE_LOCATIONS)
+    stated = header_licences(
+        [expression, whole], classifiers, origin, _PYPI_LICENCE_LOCATIONS
+    )
     if index is None:
         return DependencyLicence(None, stated_licence_entry(origin), stated)
     picked = stated_at(origin, index, _PYPI_LICENCE_LOCATIONS)

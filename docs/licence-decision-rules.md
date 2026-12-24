@@ -65,7 +65,8 @@ LGPL 2 beside LGPL 2.1, which has none of its own. Each of its own files
 | Several `License ::` classifiers of which one names no SPDX licence | their AND | none | |
 
 A library caller's `license_concluded=` stands, and Pitloom concludes none.
-So does a fragment's `hasConcludedLicense` for the project's package:
+So does a fragment's `hasConcludedLicense` for the project's package, or for
+a dependency:
 merging it drops Pitloom's own conclusion, with one `INFO:`
 ([`generated-value-conflict`](message-codes-fragment-merges.md#generated-value-conflict)).
 A licence that an SBOM of Pitloom 0.25.2 or earlier concludes has no such
@@ -84,10 +85,14 @@ from what its installed copy states:
   are a `conflict` with a `WARNING:`, and none is concluded.
 - Its installed licence files are each another, but are read only when the
   first of those headers names no SPDX licence and the classifiers name at
-  most one licence ([Sources per subject](#sources-per-subject)). A listed
-  `NOTICE`, `AUTHORS` or `README` speaks of others and is not read, nor is a
-  file listed in a folder (`_vendor/x/LICENSE`) beside one that is not. So most conclusions rest on
+  most one licence ([Sources per subject](#sources-per-subject)). So most conclusions rest on
   the headers alone (`sole-statement`).
+- Of the files it lists, those at the top count; when none of them names a
+  licence, those in a folder (`LICENSES/MIT.txt`); else a licence's whole text
+  in a file that speaks of others (`NOTICE`, `AUTHORS`, `CONTRIBUTORS`,
+  `README`, `CHANGES`, `CHANGELOG`, `CODE_OF_CONDUCT`). A licence of bundled
+  code (a path with `vendor`, `bundled`, `third party` or `3rd party`) never
+  counts.
 - Its PyPI record is asked only when the installed copy gives no licence, so
   it is never a second statement of the same package.
 
