@@ -169,9 +169,8 @@ true count. The envelope then gains `truncated: true`,
 millions of keys would cost what the cap saves. Both truncations merge
 in one envelope: `truncated_key` is the byte budget's,
 `truncated_key_count` counts both, and the budget check sizes the envelope with the entry-cap
-markers in it. `MAX_MODEL_ENTRIES` moved to `core/source_metadata.py` (still
-importable from `extract/ai_model/limits.py`) so `assemble` names it
-without importing the readers.
+markers in it. `MAX_MODEL_ENTRIES` is in `core/source_metadata.py` (still
+importable from `extract/ai_model/limits.py`).
 
 Only `0` or at least `MIN_SOURCE_METADATA_BYTES` (8 bytes — the smallest
 possible JCS-encoded JSON object, e.g. `{"a":""}`) is valid; a negative,

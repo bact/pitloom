@@ -172,7 +172,11 @@ always marked in the same record, never silent:
 The record says what was left out, not the limits: the budget is
 `source_metadata_size` in
 [the run record](metadata-provenance-run-record.md#the-run-record)
-(`"500 B"`, or `"unbounded"`).
+(`"500 B"`, or `"unbounded"`). In a merged SBOM a model of two runs can hold
+two such records, one from each: each still says what it left out, but not
+which run's budget cut it. A fragment an earlier Pitloom wrote keeps its
+`artifact-metadata/2` record, with the
+[older key names](metadata-provenance-changes.md).
 
 If the budget is too small to hold even an empty `metadata: {}` plus the
 marker fields, no Annotation is emitted for that artefact at all, with a

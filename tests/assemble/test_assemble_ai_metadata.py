@@ -106,7 +106,7 @@ def test_source_metadata_blob_falls_back_to_properties_and_extras() -> None:
 
 
 def test_huggingface_annotation_is_text_typed_canonical_json() -> None:
-    """A Hugging Face model's annotation follows the same ``/2`` rules as a
+    """A Hugging Face model's annotation follows the same ``/3`` rules as a
     model file's: scalars text, typed in ``value_type``, an integer past
     2**53 and an infinity never reach the canonical serialiser as numbers."""
     model = AiModelMetadata(

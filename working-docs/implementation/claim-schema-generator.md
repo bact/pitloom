@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -160,7 +160,7 @@ licence slot that is not one of the two.
 Checked by hand, 2026-12-23: `jsonschema` 4.26.0 and the tests' validator
 agree on 2,871 statements and strings; Node 22's `RegExp` and the code's
 own check on 5,826 strings. Go's `regexp` (RE2) compiles every pattern of
-the five schemas: none has a lookahead.
+the five schemas of that day: none has a lookahead.
 
 ## Checks the schemas cannot express
 
@@ -275,7 +275,7 @@ When the pages move under `docs/` (9.6):
 in `pyproject.toml`, so the tests do not import it (gate RG-S2: ask
 first). `tests/scripts/_json_schema_subset.py` reads the keywords the
 generator writes and raises on any other, with its own tests. Once, by
-hand, all five schemas passed `jsonschema` 4.26.0's
+hand, the five first schemas (and `artifact-metadata-3`, 2026-12-24) passed `jsonschema` 4.26.0's
 `Draft202012Validator.check_schema`; that run is not repeated by a test.
 Declaring `jsonschema` in the `test` group would replace the subset
 validator: the owner's call.
