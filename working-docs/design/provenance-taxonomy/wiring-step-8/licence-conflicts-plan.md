@@ -142,7 +142,7 @@ nobody wrote.
    commit, else a licence has two records in between. The `xfail` marks go;
    `test_metadata_conflict_licences.py`, `test_root_licences.py` and
    `test_dependency_licences.py` change where they assert the old forms.
-4. A caller's licences (after question 3).
+4. A caller's licences (question 3).
 5. A fragment's conclusion and the record (design, 8), with a merge test.
 6. `docs/metadata-provenance-licences.md`, `CHANGELOG.md`, the skills'
    quotes; a sweep of the corpus: one record per package, no `conflict/1`.
@@ -174,23 +174,23 @@ nobody wrote.
 - A family that does not differ from the licence kept is no candidate: the
   entry's `Narrowed-From` says it.
 
-## Questions for the owner
+## Ruled (owner, 2026-12-24): A for each
 
 1. **A metadata statement that gave way, equal to what `LICENSE` declares.**
    `setup.py` MIT, `setup.cfg` GPL-2.0-only, `LICENSE` GPL-2.0-only.
-   A (recommended; the default in the tests): both are `coexisting`,
-   `setup.cfg` is in `agrees` of the GPL-2.0-only candidate, no `source-order`.
-   B: GPL-2.0-only is in the record twice, `coexisting` from `LICENSE` and
+   **A:** both are `coexisting`, `setup.cfg` is in `agrees` of the
+   GPL-2.0-only candidate, with no second candidate and no `source-order`.
+   Not taken, B: GPL-2.0-only is in the record twice, `coexisting` from `LICENSE` and
    `passed-over` from `setup.cfg`, and MIT has `source-order`. A says each
    licence once; B keeps that an order was applied (the entry says it too).
 2. **A grade for a pair with a passed-over side.** `License: MIT`, Apache
-   classifier. conflict.md says "a pair of candidates in one slot" (none
-   here), but its example of `incompatible` is `License-Expression` against a
-   classifier. A (recommended; the default): only pairs that stand. B: every
-   pair Pitloom can grade. Adding grades later changes no other key.
+   classifier. **A:** only pairs that stand are graded; the example of
+   `incompatible` in conflict.md is corrected to match its text. Grades can be
+   added later without a change of another key. Not taken, B: every pair
+   Pitloom can grade.
 3. **A caller's declared licence.** `ProjectMetadata(license_name="Apache-2.0")`
    with no source is a claim of `sbom-author`, and is declared; but the check
    `licence-slot-wrong` lets that asserter fill the concluded slot only.
-   A (recommended; the default): kind `caller` may fill the declared slot
-   too. B: record it as the originator's, which Pitloom does not know.
+   **A:** kind `caller` may fill the declared slot too, asserter
+   `sbom-author`. Not taken, B: record it as the originator's, which Pitloom does not know.
    C: write no record there. A changes one function (`licence_slot`).

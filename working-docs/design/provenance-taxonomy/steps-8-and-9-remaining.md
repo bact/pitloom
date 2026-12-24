@@ -372,7 +372,7 @@ the [file half](wiring-step-9/file-headers-as-built.md). W19 in
 
 ### Slice 10: conflict/2 for licences
 
-After 7.2 (statements, `conclude`) and 7.3 (steps per operand), and as
+[The plan](wiring-step-8/licence-conflicts-plan.md). After 7.2 (statements, `conclude`) and 7.3 (steps per operand), and as
 question 13 is ruled (owner, 2026-12-24): A. Slice 1 holds a licence
 `selected` in the project's record that step 7's record of the same field may
 hold as `coexisting`; one record says it: step 7's, with the rule
