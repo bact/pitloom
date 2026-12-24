@@ -267,10 +267,12 @@ inputs keeps each record once. Proposed for `conflict/2`:
   subject), and the record keeps its own id from the fragment (its
   document's namespace; a re-mint would break the fold of equal
   records by id, measured above); the id form is ruled (Q4, below);
-- two records for one field on an element that a fold unifies stay two,
-  each the record of its own run; equal records fold by id as today;
-- the merge's own selections (`fragment-conflict`) write a record in
-  the last group (scope item 3).
+- two records a build made for one field, on an element that a fold
+  unifies, stay two, each the record of its own run; equal records fold by
+  id as today;
+- the merge's own selections (`fragment-conflict`) have one record per
+  element and field, joined at a re-merge
+  ([built](fragment-conflict-as-built.md)).
 
 A record whose candidates come from two runs (the merge's own) names
 each candidate's fragment under the key `fragment`, not `container`

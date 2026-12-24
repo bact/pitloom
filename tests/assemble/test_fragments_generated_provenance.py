@@ -22,6 +22,7 @@ from typing import Any
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._fragments_conflicts import MergeConflicts
 from pitloom.assemble.spdx3._fragments_generated import (
     _equivalent,
     generated_properties,
@@ -155,7 +156,9 @@ def test_provenance_of_a_model_the_base_lacks_is_not_dropped() -> None:
     stranger = spdx3.ai_AIPackage(spdxId=f"{_NS}#Stranger", creationInfo=ci, name="s")
     names = ModelNames(Spdx3JsonExporter(), [])
     names.drop_provenance(stranger, "domain")
-    names.finish()  # nothing registered, nothing to settle
+    names.finish(
+        MergeConflicts([], ties=False)
+    )  # nothing registered, nothing to settle
     assert stranger.name == "s" and not stranger.comment
 
 
