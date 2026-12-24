@@ -115,7 +115,8 @@ _VARIANT_PURPOSES: Final[dict[str, str]] = {
 
 #: The two settings of the run record that stand for the fixed limits of
 #: the model readers (one field or part, the whole model): each cap keeps
-#: its own name and unit in its line, which names the model.
+#: its own name and unit in its line, which names the model (for a file
+#: beside one, that file).
 READER_SETTINGS: Final[tuple[str, ...]] = ("reader_field_limit", "reader_model_limit")
 
 #: A cap's warning, the input named by its key (``FILE=``, ``FIELD=``...).
@@ -269,20 +270,33 @@ def _variant(
 #: What the line of a model over a reader's limit on the whole of it says
 #: was done: nothing of its metadata is read.
 METADATA_NOT_READ: Final = "metadata not read"
+#: What the line of a file beside a model over a reader's limit on the whole
+#: of it says was done: nothing of the file is read; the model is kept
+#: without it.
+COMPANION_NOT_READ: Final = "no fact read from it"
 
 
 def _reader_variant(setting: str, summary: str, did: str, advice: str) -> Message:
     """The ``over-cap`` variant of a model reader's *setting*:
     :data:`MODEL_LINE` with the cap's own name and unit (``reader_cap``,
     so no two entries share a line), and, for the whole model, what was
-    done written out."""
+    done written out. A limit on a whole file has a second line, for a file
+    beside a model, named by its path alone."""
     template = MODEL_LINE.template.replace("%(purpose)s", "%(reader_cap)s")
+    templates = [template]
     if setting == "reader_model_limit":
-        template = template.replace("%(outcome)s", METADATA_NOT_READ)
+        templates = [
+            template.replace("%(outcome)s", METADATA_NOT_READ),
+            f"FILE=%(file)s: {REASON}; {COMPANION_NOT_READ}".replace(
+                "%(purpose)s", "%(reader_cap)s"
+            ),
+        ]
     return Message(
         code="over-cap/" + setting.replace("_", "-"),
         condition="over-cap",
-        lines=(Line(level="WARNING", template=template, since=_VARIANTS_SINCE),),
+        lines=tuple(
+            Line(level="WARNING", template=t, since=_VARIANTS_SINCE) for t in templates
+        ),
         summary=summary,
         did=did,
         effect="thinner",
@@ -330,10 +344,14 @@ SETTING_VARIANTS: Final[dict[str, Message]] = {
     ),
     "reader_model_limit": _reader_variant(
         "reader_model_limit",
-        "A model file is over a fixed limit of its reader on the whole of it.",
-        "Kept the model with what its name gives. The SBOM records it: "
+        "A model file, or a file beside one, is over a fixed limit of its "
+        "reader on the whole of it.",
+        "For a model file, kept the model with what its name gives; for a "
+        "file beside one (config.json, tokenizer.json), read no fact from "
+        "that file; the model is kept without it. The SBOM records the file: "
         "Outcome refused, Reason over-reader-model-limit.",
-        "Tell the user which model has no metadata.",
+        "Tell the user which model has no metadata, or which file beside a "
+        "model gave no fact.",
     ),
     "size_number_limit": _variant(
         "size_number_limit",

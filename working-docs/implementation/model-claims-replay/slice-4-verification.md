@@ -29,7 +29,8 @@ A user of the old stack tip sees, on the same inputs:
 4. **A source outcome** for a file that gave nothing; the old stack said
    the `WARNING:` only.
 5. **A config file between 4 MiB and 16 MiB**, or of more than 100,000
-   arrays and objects, gives no fact and says `[over-cap]`.
+   arrays and objects, gives no fact and says
+   `[over-cap/reader-model-limit]`.
 6. **A Git LFS pointer in the place of a parsed file** is quiet and
    listed without hashes (in a project scan the project's own element
    of the file has the pointer text's); the old stack said

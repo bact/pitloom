@@ -17,7 +17,8 @@ the cases row 8.1b met again),
 
 Status (2026-12-23): both ruled (owner, 2026-12-21: Q17 B, Q18 B);
 Q18 is built, held and not written
-([as built](rulings-14-18-as-built.md)); Q17 is not built. Opened by the pull request of row 8.1b (a dependency's
+([as built](rulings-14-18-as-built.md)); so is Q17
+([as built](candidate-holds-claim-as-built.md)). Opened by the pull request of row 8.1b (a dependency's
 version, output-neutral); the code holds what it did before, and the
 record it builds is not written.
 
@@ -89,11 +90,11 @@ pin as the list holds it, or the version alone?
 Example (measured: `tests/fixtures/projects/dependency-pin-conflict/`,
 `loom project --offline`): its `pylock.toml` pins `cfgv` at `3.4.0` and
 `3.5.0`; the package is left out with a `lock-entry-conflict` line.
-Held (built so, not ruled): two candidates, values `cfgv==3.4.0` and
+Held then (before the ruling below): two candidates, values `cfgv==3.4.0` and
 `cfgv==3.5.0`, each `passed-over`, no slot, the lock's claim as its
-facets, `rule: {"locked_dependency": "no-rule"}`. A candidate has no
-`package` (step 8 Q13 b gives it the claim's, not built), so the value
-names the package. Two spellings of one release (`3.4` and `3.4.0`)
+facets, `rule: {"locked_dependency": "no-rule"}`. A candidate had no
+`package` (step 8 Q13 b gives it the claim's; built 2026-12-23), so the
+value named the package. Two spellings of one release (`3.4` and `3.4.0`)
 are one candidate (agreement), the first by sort.
 
 Options:
@@ -108,7 +109,8 @@ Options:
 alone (`3.4.0`, `value_type: version`) and the package in the
 candidate's claim (`package: cfgv`); each pinned version is its
 own candidate of the one record on the main package's
-`locked_dependency`. Built with step 8 Q13 b. Ruled, not built.
+`locked_dependency`. Built with step 8 Q13 b, 2026-12-23
+([as built](candidate-holds-claim-as-built.md)).
 
 ## Step 8 Q18. A record whose winner is not the element's claim (ruled)
 
@@ -142,9 +144,9 @@ Options:
 **Ruled (owner, 2026-12-21): B.** The element's claim (the pin) is
 `selected`; the lock's `3.6` is the same value and joins that
 candidate (agreement), the range `passed-over`, rule `explicit-pin`: the record and the element's
-entry name one claim. Built 2026-12-23, but for the lock's name in
-that candidate (needs step 8 Q13 b):
-[as built](rulings-14-18-as-built.md).
+entry name one claim. Built 2026-12-23
+([as built](rulings-14-18-as-built.md)); the lock is in that candidate's
+`agrees` since step 8 Q13 b ([as built](candidate-holds-claim-as-built.md)).
 
 Also held for 8.2b (no question: Q3 rules it): for a pin over the lock,
 the element's entry is the declared list's claim `parsed`, with

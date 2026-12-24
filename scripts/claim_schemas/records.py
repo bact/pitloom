@@ -38,7 +38,6 @@ from pitloom.assemble.spdx3.run_record_check import (
 )
 from pitloom.core import claim as cm
 from pitloom.core.claim.conflict import (
-    CANDIDATE_CLAIM_KEYS,
     CANDIDATE_OWN_KEYS,
     CONFLICT_STATEMENT_KEYS,
 )
@@ -49,9 +48,10 @@ from pitloom.core.run_settings import (
 )
 from scripts.claim_schemas.claim import (
     claim_properties,
+    claim_rules,
     claim_schema,
-    facet_rules,
     reason_words,
+    rule_words,
     techniques,
 )
 from scripts.claim_schemas.outcome import source_outcome
@@ -246,13 +246,14 @@ def _licence_slot_rules() -> list[Rule]:
 
 def _candidate_rules() -> list[Rule]:
     """R15: the status, the slot and the why of a candidate, after the
-    rules it shares with a claim."""
+    rules of its claim but that of a claim's ``reason``
+    (``pitloom.core.claim._check_conflict._claim``)."""
     declared: Final = cm.DECLARED_LICENSE_SLOT
     # The known ones: a status registered later may go with a slot or
     # with none, and with a why.
     not_passed: Final = without(cm.CANDIDATE_STATUSES, [cm.PASSED_OVER])
     return [
-        *facet_rules(),
+        *(rule for rule in claim_rules() if "reason-not-allowed" not in rule.codes),
         Rule(
             ("passed-over-with-slot",),
             when(holds(status=cm.PASSED_OVER), lacks("slot")),
@@ -261,21 +262,22 @@ def _candidate_rules() -> list[Rule]:
             ("slot-missing", "why-not-passed-over"),
             when(
                 holds(status=not_passed),
-                {**has("slot"), **lacks("rule", "reason")},
+                {**has("slot"), **lacks("eligibility_rule", "reason")},
             ),
         ),
         Rule(
             ("coexisting-wrong-slot",),
             never(status=cm.COEXISTING, slot=without(_LICENCE_SLOTS, [declared])),
         ),
-        Rule(("rule-and-reason",), {"not": has("rule", "reason")}),
+        Rule(
+            ("eligibility-rule-and-reason",),
+            {"not": has("eligibility_rule", "reason")},
+        ),
     ]
 
 
 def _candidate() -> Schema:
-    of_claim = claim_properties()
-    properties: Schema = {key: of_claim[key] for key in sorted(CANDIDATE_CLAIM_KEYS)}
-    properties["rule"] = word(cm.CONCLUSION_RULES)
+    properties = claim_properties()
     properties["reason"] = word(without(reason_words(), cm.NAMING_NO_CLAIM_REASONS))
     own: Schema = {
         "status": word(),
@@ -283,6 +285,7 @@ def _candidate() -> Schema:
         "ref": TEXT,
         "value_type": TEXT,
         "fragment": TEXT,
+        "eligibility_rule": word(rule_words()),
     }
     same_keys("candidate", own, CANDIDATE_OWN_KEYS)
     required = ["asserter", "basis", "status", "value"]
@@ -384,7 +387,7 @@ def _conflict() -> Schema:
         "rule": {
             "type": "object",
             "minProperties": 1,
-            "additionalProperties": word(),
+            "additionalProperties": word(cm.ELIGIBILITY_RULES),
         },
         "grade": {
             "type": "array",
