@@ -72,7 +72,6 @@ __all__ = [
     "hub_relation",
     "leaves_no_tag",
     "model_bases",
-    "related_words",
     "stated_base_models",
     "stated_bases",
     "stated_relations",
@@ -294,9 +293,7 @@ class ModelRelations(NamedTuple):
     unmatched: list[str]
 
 
-def related_words(
-    model: AiModelMetadata, bases: ModelBases
-) -> list[list[tuple[str, bool]]]:
+def _related(model: AiModelMetadata, bases: ModelBases) -> list[list[tuple[str, bool]]]:
     """What the statements naming each base model of *bases* state of it
     (:attr:`~pitloom.core.ai_metadata.AiModelMetadata.base_model_relations_at`),
     a statement naming several of each of them: each word, one of the Hub's
@@ -319,8 +316,8 @@ def related_words(
 
 def stated_relations(model: AiModelMetadata, bases: ModelBases) -> list[set[str]]:
     """The words the statements naming each base model of *bases* state of
-    it (:func:`related_words`)."""
-    return [{word for word, _ in words} for words in related_words(model, bases)]
+    it (:func:`_related`)."""
+    return [{word for word, _ in words} for words in _related(model, bases)]
 
 
 def base_relations(model: AiModelMetadata, bases: ModelBases) -> ModelRelations:
@@ -337,7 +334,7 @@ def base_relations(model: AiModelMetadata, bases: ModelBases) -> ModelRelations:
     model. The rule the assembler puts a relation on each ``descendantOf``
     by; with the tags that name no base model."""
     groups = bases.fold.groups
-    stated = related_words(model, bases)
+    stated = _related(model, bases)
     tags = model.base_model_relations
     one = model.base_model_relation or model.extra_data.get("hf.base_model_relation")
     keyed = [

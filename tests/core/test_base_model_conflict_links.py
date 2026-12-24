@@ -19,7 +19,9 @@ from __future__ import annotations
 import itertools
 import json
 from collections import Counter
+from collections.abc import Iterator
 from pathlib import Path
+from typing import NamedTuple
 
 import pytest
 
@@ -30,6 +32,9 @@ from tests._assembling import build_model
 from tests._author_routes import CREATED
 from tests._base_model_steps import Step, Steps, conflicts_of, met, read_model
 
+#: The label of a source, and a value it states.
+_Said = tuple[str, str]
+
 _URL_A = "https://huggingface.co/org/a"
 _FILES: dict[str, list[str]] = {
     "none": [],
@@ -39,30 +44,46 @@ _FILES: dict[str, list[str]] = {
 _TAGS: dict[str, list[Step]] = {
     "no-tags": [],
     "tags": [Steps.tags("org/a", "finetune", "quantized")],
+    "tags-and-card": [Steps.tags("org/a", "finetune", "quantized", card="distill")],
 }
-_CALLERS: dict[str, list[Step]] = {
+_CALLERS: dict[str, list[str] | None] = {
+    "unset": None,
+    "empty": [],
+    "url-and-c": [_URL_A, "org/c"],
+    "c": ["org/c"],
+    "own": ["org/me"],
+    "a-and-b": ["org/a", "org/b"],
+}
+_CALLER_STEPS: dict[str, list[Step]] = {
     "no-caller": [],
-    "unset": [Steps.caller(None)],
-    "empty": [Steps.caller([])],
-    "url-and-c": [Steps.caller([_URL_A, "org/c"])],
-    "c": [Steps.caller(["org/c"])],
-    "own": [Steps.caller(["org/me"])],
+    "relates": [Steps.related({0: ("merge",)})],
+    "relates-none": [Steps.related({})],
+    **{name: [Steps.caller(bases)] for name, bases in _CALLERS.items()},
     "a-and-b": [Steps.caller(["org/a", "org/b"], "from our training log")],
 }
-_CARDS: dict[str, list[Step]] = {
-    "no-card": [],
-    "a": [Steps.card("base_model: org/a")],
-    "a-quantized": [Steps.card("base_model: org/A\nbase_model_relation: quantized")],
-    "a-distill": [Steps.card("base_model: org/a\nbase_model_relation: distill")],
-    "b": [Steps.card("base_model: org/b")],
-    "empty": [Steps.card("base_model: []")],
-    "own": [Steps.card("base_model: org/me")],
+#: What the card states: its base models, and its relation.
+_CARDS: dict[str, tuple[list[str], str | None]] = {
+    "a": (["org/a"], None),
+    "a-quantized": (["org/A"], "quantized"),
+    "a-distill": (["org/a"], "distill"),
+    "b-merge": (["org/b"], "merge"),
+    "empty": ([], None),
+    "own": (["org/me"], None),
 }
 _KITS: dict[str, list[Step]] = {
     "no-kit": [],
     "b": [Steps.weights("org/b")],
     "gpt2": [Steps.weights("gpt2")],
 }
+
+
+def _card_step(card: str) -> list[Step]:
+    """The step of the card *card* of the grid (none: no card)."""
+    if card not in _CARDS:
+        return []
+    bases, relation = _CARDS[card]
+    stated = "" if relation is None else f"\nbase_model_relation: {relation}"
+    return [Steps.card(f"base_model: {json.dumps(bases)}{stated}")]
 
 
 def _named(text: str) -> str:
@@ -92,32 +113,92 @@ def _standing(record: cm.ConflictRecord) -> list[str]:
     )
 
 
-@pytest.mark.parametrize("file", _FILES)
-@pytest.mark.parametrize("caller", _CALLERS)
-def test_what_stands_is_what_is_linked(tmp_path: Path, file: str, caller: str) -> None:
-    seen: Counter[str] = Counter()
+def _really_states(file: str, tags: str, caller: str, card: str) -> set[_Said]:
+    """Each statement of a source of the case, by the source's label: the
+    base models (``[]``: that there is none) and the relations."""
+    bases, relation = _CARDS.get(card, (None, None))
+    lists = {
+        "m.gguf": _FILES[file],
+        "tests/_base_model_steps.py": _CALLERS.get(caller),
+        "README.md": bases,
+    }
+    said = {
+        (source, _named(text))
+        for source, texts in lists.items()
+        if texts is not None
+        for text in texts or ["[]"]
+    }
+    said |= {("m.safetensors", "org/b"), ("m.safetensors", "gpt2")}
+    said |= {("Hugging Face Hub API", word) for word in ("finetune", "quantized")}
+    said.add(("README.md", relation or ""))
+    if tags == "tags-and-card":
+        said.add(("README.md", "distill"))
+    return said
+
+
+def _says(record: cm.ConflictRecord) -> set[_Said]:
+    """Each source of *record* with the value it is said to state."""
+    said = set()
+    for one in record.candidates:
+        value = _named(one.claim.value or "")
+        assert one.claim.source is not None
+        said.add((one.claim.source.label, value))
+        said |= {(other.source, value) for other in one.claim.agrees}
+    return said
+
+
+class _Case(NamedTuple):
+    """The names of one case of the grid, and its steps."""
+
+    tags: str
+    card: str
+    kit: str
+    caller_last: bool
+    steps: list[Step]
+
+
+def _cases(file: str, caller: str) -> Iterator[_Case]:
+    """The cases of *file* and *caller*."""
     # The weights are held against a declared base model.
     kits = _KITS if _FILES[file] else ["no-kit"]
-    for tags, card, kit, late in itertools.product(_TAGS, _CARDS, kits, (False, True)):
-        then = [*_CALLERS[caller], *_CARDS[card]]
-        steps = [*_TAGS[tags], *_KITS[kit], *(reversed(then) if late else then)]
-        model = met(tmp_path, read_model(*_FILES[file]), *steps)
-        case = f"{tags} {card} {kit} caller-last={late}"
+    cards = ("no-card", *_CARDS)
+    for tags, card, kit, last in itertools.product(_TAGS, cards, kits, (False, True)):
+        then = [*_CALLER_STEPS[caller], *_card_step(card)]
+        steps = [*_TAGS[tags], *_KITS[kit], *(reversed(then) if last else then)]
+        yield _Case(tags, card, kit, last, steps)
+
+
+def _has_none(
+    field: str, caller: str, case: _Case, linked: dict[str, set[str]]
+) -> bool:
+    """Whether a conflict of *field* of *case* may have no record: a relation
+    to a base model not linked to, or that a caller states; a base model
+    whose entry has the claims of what a caller unset, too."""
+    if field == "base_model_relation":
+        return "org/a" not in linked or caller == "relates"
+    return caller == "unset" and not case.caller_last and case.card != "no-card"
+
+
+@pytest.mark.parametrize("file", _FILES)
+@pytest.mark.parametrize("caller", _CALLER_STEPS)
+def test_what_stands_is_what_is_linked(tmp_path: Path, file: str, caller: str) -> None:
+    """And each source of a record states what the record says it does."""
+    seen: Counter[str] = Counter()
+    for case in _cases(file, caller):
+        model = met(tmp_path, read_model(*_FILES[file]), *case.steps)
         linked = _linked(model)
+        said = _really_states(file, case.tags, caller, case.card)
         for field, _, record in conflicts_of(model):
-            of_relation = field == "base_model_relation"
             if record is None:
-                # The entry then has the claims of what the caller unset, too.
-                assert (
-                    "org/a" not in linked
-                    if of_relation
-                    else caller == "unset" and not late and card != "no-card"
-                ), case
+                assert _has_none(field, caller, case, linked), case[:4]
                 continue
             seen[field] += 1
-            assert not cm.conflict_problems(record), case
+            assert not cm.conflict_problems(record), case[:4]
+            assert _says(record) <= said, case[:4]
             assert _standing(record) == sorted(
-                linked["org/a"] if of_relation else linked
-            ), case
+                linked["org/a"] if field == "base_model_relation" else linked
+            ), case[:4]
     assert seen["base_model"], "no conflict met: the grid tests nothing"
-    assert bool(seen["base_model_relation"]) == (file != "none")
+    # A caller's own relation is no statement held: it has no record.
+    recorded = file != "none" and caller != "relates"
+    assert bool(seen["base_model_relation"]) == recorded

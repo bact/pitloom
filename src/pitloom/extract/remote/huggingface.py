@@ -91,6 +91,8 @@ from pitloom.extract.ai_model.limits import settle_read_text
 from pitloom.extract.remote._http_errors import remote_error, shown_url
 from pitloom.extract.remote._hub_api import hub_model_name, hub_named_id
 from pitloom.extract.remote._hub_base_models import (
+    card_relation,
+    card_relation_statements,
     card_relations_at,
     extract_base_models,
     tag_relation_conflicts,
@@ -300,6 +302,9 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
                 for word in words
             ),
             hf_url,
+        ),
+        base_model_card_relations=card_relation_statements(
+            card_relation(hf_data), base_models, repo
         ),
         type_of_model=type_of_model,
         architecture=architecture,

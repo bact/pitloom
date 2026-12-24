@@ -18,16 +18,33 @@ from pathlib import Path
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_caller import mark_read, with_caller_bases
+from pitloom.core.base_model_card import CardRelation
 from pitloom.core.base_model_conflict import BaseConflict, base_model_conflicts
 from pitloom.core.base_model_key import own_name_key
 from pitloom.core.claim.entry import entry_claims
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.enrich.provenance_kit import _enricher
 from pitloom.enrich.readme import ReadmeEnricher
-from pitloom.extract.remote._hub_base_models import RelationTag, tag_relation_conflicts
+from pitloom.extract.remote._hub_base_models import (
+    RelationTag,
+    card_relation_statements,
+    tag_relation_conflicts,
+)
+from pitloom.extract.remote._hub_claims import HubRepo
 
-__all__ = ["Step", "Steps", "claims_in", "conflicts_of", "met", "read_model"]
+__all__ = [
+    "Row",
+    "records_of",
+    "Step",
+    "Steps",
+    "claims_in",
+    "conflicts_of",
+    "met",
+    "read_model",
+]
 
+#: A candidate: its status, value, source and those that agree with it.
+Row = tuple[str, str, str, list[str]]
 #: One source met: what it does to the model, given a folder to write in.
 Step = Callable[[AiModelMetadata, Path], None]
 
@@ -58,7 +75,7 @@ class Steps:
         """A library caller sets *bases*, with its own provenance *words*."""
 
         def step(model: AiModelMetadata, _: Path) -> None:
-            model.base_models = bases
+            model.base_models = None if bases is None else list(bases)
             if words is not None:
                 model.provenance["base_model"] = words
 
@@ -76,8 +93,18 @@ class Steps:
         return step
 
     @staticmethod
-    def tags(base: str, *relations: str) -> Step:
-        """The Hub relation tags of *base*, in tag order."""
+    def related(at: dict[int, tuple[str, ...]]) -> Step:
+        """A library caller sets the words of relation *at* each index."""
+
+        def step(model: AiModelMetadata, _: Path) -> None:
+            model.base_model_relations_at = dict(at)
+
+        return step
+
+    @staticmethod
+    def tags(base: str, *relations: str, card: str | None = None) -> Step:
+        """The Hub relation tags of *base*, in tag order, and the relation
+        the Hub's *card* states of each base model."""
 
         def step(model: AiModelMetadata, _: Path) -> None:
             tags = tuple(RelationTag(at, base, r) for at, r in enumerate(relations, 3))
@@ -91,6 +118,17 @@ class Steps:
                 basis=cm.INFERRED,
             )
             model.provenance["base_model_relation"] = claims_entry(first)
+            if card is not None:
+                repo, stated = (
+                    HubRepo("https://huggingface.co/org/me"),
+                    CardRelation(card),
+                )
+                bases = model.base_models or []
+                held = card_relation_statements(stated, bases, repo)
+                model.base_model_card_relations = held
+                places = range(len(bases))
+                model.base_model_relations_at = dict.fromkeys(places, (card,))
+                mark_read(model)
             model.base_model_relation_conflicts = tag_relation_conflicts(
                 tags, model.base_models or [], False, "org/me"
             )
@@ -137,3 +175,23 @@ def claims_in(model: AiModelMetadata, field: str) -> tuple[cm.Claim, ...]:
 def conflicts_of(model: AiModelMetadata) -> list[BaseConflict]:
     """The conflicts of the settled *model*."""
     return base_model_conflicts(model, own_name_key(model))
+
+
+def records_of(model: AiModelMetadata) -> list[tuple[str, str, list[Row]] | None]:
+    """The field, the rule and the candidates of each record of *model*."""
+    found: list[tuple[str, str, list[Row]] | None] = []
+    for conflict in conflicts_of(model):
+        record = conflict.record
+        if record is None:
+            found.append(None)
+            continue
+        assert not cm.conflict_problems(record)
+        ((slot, rule),) = record.rules
+        assert slot == record.field == conflict.field
+        rows: list[Row] = []
+        for one in record.candidates:
+            assert one.claim.source is not None and one.claim.value is not None
+            agrees = [other.source for other in one.claim.agrees]
+            rows.append((one.status, one.claim.value, one.claim.source.label, agrees))
+        found.append((record.field, rule, rows))
+    return found

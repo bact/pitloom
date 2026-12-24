@@ -249,6 +249,17 @@ model are derived and checked already, at the place that writes: this slice
 switches what is written, and settles "Open for slice 3c" of the
 [as-built note](wiring-step-8/base-model-conflicts-as-built.md).
 
+It also mends two older faults, as each changes output (measured):
+
+- **The claims of an unset list stay.** The file states `org/a`; a caller
+  sets `base_models = None`; the card states `org/b`. Linked: `org/b` alone.
+  Today the entry of `base_model` has two claims, `m.gguf` and `README.md`.
+  Wanted: the card's.
+- **A false `Note`.** A Hub card states `o/b`, a local card `c/d`. Today the
+  `conflict/1` candidate `o/b`, whose source is the Hub's `README.md`, has
+  `Note: named by the model file only: ...`. Wanted: only on a claim of a
+  model file.
+
 ### Slice 4: output-shaping settings in the run record (C7)
 
 In full: [run-record-settings.md](steps-8-and-9-remaining/run-record-settings.md).

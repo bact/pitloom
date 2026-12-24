@@ -335,6 +335,11 @@ def test_a_difference_of_a_file_entry_s_detail_is_one() -> None:
     model.base_models = ["org/a", "org/a"]
     settle_caller_bases(model)
     assert model.base_model_conflicts
+    model = _read("org/a")
+    model.base_models = ["org/z"]
+    settle_caller_bases(model)
+    details = [one.detail for one in model.base_model_conflicts]
+    assert details == [None, BaseDetail(False, version="1")]
 
 
 def test_an_entry_no_base_model_is_left_of_goes() -> None:

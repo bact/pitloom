@@ -297,6 +297,9 @@ class AiModelMetadata:
     # Those of the field base_model_relation: Hub relation tags naming one
     # base model with two relations, one item per base model.
     base_model_relation_conflicts: tuple[RelationStatements, ...] = ()
+    # The relation a card states of a base model, with its claim (a claim of
+    # the provenance entry does not say its word), one item per statement.
+    base_model_card_relations: tuple[RelationStatements, ...] = ()
 
     # The files that are part of the model and are not its model file (the
     # weights of an OpenVINO IR pair, a model directory's files, another

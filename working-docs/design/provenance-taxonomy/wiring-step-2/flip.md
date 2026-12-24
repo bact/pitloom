@@ -342,7 +342,9 @@ from O-3). Each keeps its wording.
   `size_number_limit` with the value `fixed`, as for a reader's limit.
 - **O-7.** Ruled (owner, 2026-12-08): `reader-not-run` stays; its pair with
   `model_readers` (now `model_reader`) is documented. Only a limit is named `over-<setting>`.
-- **O-8.** Ruled (owner, 2026-12-08): after 2.3a the credential scan reads
+- **O-8.** Changed (owner, 2026-12-24): the credential check covers fragments
+  written by 0.25.2 or older too. Until that is built, as ruled (owner,
+  2026-12-08): after 2.3a the credential scan reads
   statements under the new host only. Stated limit: a statement with the old
   marker (a fragment of 0.25.x) is not read by it, silently.
 - **O-9.** Ruled (owner, 2026-12-08): the message code takes the setting as

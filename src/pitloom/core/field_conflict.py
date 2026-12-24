@@ -47,6 +47,7 @@ __all__ = [
     "TypedConflict",
     "UntypedConflict",
     "agreed_by",
+    "agreeing_of",
     "candidate_role",
     "claim_candidate",
     "conflict_candidates",
@@ -368,6 +369,23 @@ def _selected(record: cm.ConflictRecord) -> cm.Candidate | None:
     return None
 
 
+def agreeing_of(claim: cm.Claim) -> tuple[cm.Agreeing, ...]:
+    """The source of *claim* as one that agrees with another; none when it
+    names no source."""
+    if claim.source is None:
+        return ()
+    entry = cm.Agreeing(
+        source=claim.source.label,
+        kind=claim.source.kind,
+        asserter=claim.asserter,
+        basis=claim.basis,
+        method=claim.method,
+        technique=claim.technique,
+        tool=claim.tool,
+    )
+    return (entry,)
+
+
 def agreed_by(conflict: FieldConflict, other: FieldConflict) -> FieldConflict:
     """*conflict* with the source of the candidate *other* has ``selected``,
     which gave the same value, among those the claim of its own ``selected``
@@ -384,16 +402,7 @@ def agreed_by(conflict: FieldConflict, other: FieldConflict) -> FieldConflict:
         return conflict
     if _without_value(agreeing) in map(_without_value, record.candidates):
         return conflict
-    claim = agreeing.claim
-    entry = cm.Agreeing(
-        source=agreeing.claim.source.label,
-        kind=claim.kind,
-        asserter=claim.asserter,
-        basis=claim.basis,
-        method=claim.method,
-        technique=claim.technique,
-        tool=claim.tool,
-    )
+    (entry,) = agreeing_of(agreeing.claim)
     if entry in stands.claim.agrees:
         return conflict
     named = replace(stands.claim, agrees=(*stands.claim.agrees, entry))

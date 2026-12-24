@@ -43,9 +43,12 @@ signals, else ``no-match``, unless a confirmed match was left unrecorded (one
 named by no Hub id, or by the model's own name: each said by its line):
 the runs did match, so nothing says they did not. Its ``Note`` names the
 runs in fixed words; beside a claim, only the runs that failed, as
-``failed``. A compare not started, its base model not in the
-local Hugging Face cache, leaves one more: ``refused``, reason
-``not-cached``, beside any claim.
+``failed``. A run not started leaves one more, ``refused``, beside any
+claim: reason ``not-cached`` (a compare whose base model is not in the
+local Hugging Face cache), ``address-refused`` (a compare, its
+``HF_ENDPOINT`` not used), else ``tool-not-applicable`` (a model not
+scanned, a base model not compared). A run made and not tied to the
+model's file leaves none.
 
 See also: :mod:`pitloom.core.kit_report` (what a run reported),
 :mod:`pitloom.enrich.provenance_kit._runner` (the runs) and
@@ -68,11 +71,12 @@ from pitloom.core.base_model_statements import base_statement, entry_statement
 from pitloom.core.base_models import stated_base_models
 from pitloom.core.claim import outcome_names as on
 from pitloom.core.claim.entry import ClaimEntry
-from pitloom.core.claim.outcome_names import REASON_NOT_CACHED, REASON_TOOL_FAILED
+from pitloom.core.claim.outcome_names import REASON_TOOL_FAILED
 from pitloom.core.claim.technique_names import (
     TECHNIQUE_ARCHITECTURE_COMPARISON,
     TECHNIQUE_WEIGHT_COMPARISON,
 )
+from pitloom.core.field_conflict import agreeing_of
 from pitloom.core.hub_repo_id import hub_repo_key, is_hub_repo_id
 from pitloom.core.installed_tool import versioned_tool
 from pitloom.core.kit_report import (
@@ -396,16 +400,7 @@ def _card_agreeing(model: AiModelMetadata, base: str) -> tuple[cm.Agreeing, ...]
     """The card's claim of the base model *base*, as what a match agrees
     with; none when the model's entry keeps no claim of it."""
     claim = _card_claim(model, base)
-    if claim is None or claim.source is None:
-        return ()
-    return (
-        cm.Agreeing(
-            source=claim.source.label,
-            kind=claim.source.kind,
-            asserter=claim.asserter,
-            basis=claim.basis,
-        ),
-    )
+    return () if claim is None else agreeing_of(claim)
 
 
 def _record_conflict(model: AiModelMetadata, differing: cm.Claim) -> None:
@@ -428,13 +423,14 @@ def _record_conflict(model: AiModelMetadata, differing: cm.Claim) -> None:
 
 def _not_run_outcome(model: AiModelMetadata, result: RunResult) -> cm.SourceOutcome:
     """The outcome of the run *result* of *model* that was not started:
-    ``refused``, reason ``not-cached``; its note names the run and why, in
+    ``refused``, with its reason
+    (:attr:`~._runner.RunResult.reason`); its note names the run and why, in
     fixed words (:attr:`~._runner.RunResult.not_run`)."""
     info = model.format_info
     return source_outcome(
         info.source_label or info.file_name or "",
         cm.OUTCOME_REFUSED,
-        REASON_NOT_CACHED,
+        result.reason,
         info.container,
         f"{KIT_TOOL} {result.kind}: {result.not_run}",
         listed=info.source_listed,
