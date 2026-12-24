@@ -25,7 +25,9 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 import pytest
+from licenseid import LicenseDetector
 
+from pitloom.extract import _license_text_match
 from pitloom.extract.project import read_project
 from tests._code_records import coded
 from tests._license_graph import dependency_graph, hook_metadata, project_graph
@@ -148,7 +150,38 @@ _WITH_FREE: dict[str, tuple[str, list[str], Answer]] = {
         [_MIT, _BSD, _APACHE],
         Answer(["Apache Software License", "MIT or BSD"], [], [_AMBIGUOUS]),
     ),
+    # each version of a licence is another, though the names are alike
+    "broken-and-another-version": (
+        "GPL-2.0 or BSD",
+        [f"{_OSI}GNU General Public License v2 (GPLv2)", _BSD, _GPL3_PLUS],
+        Answer(["GPL-2.0 or BSD", "GPL-3.0-or-later"], [], [_AMBIGUOUS]),
+    ),
+    "broken-of-another": (
+        "MIT or BSD",
+        [_GPL3_PLUS],
+        Answer(["MIT or BSD"], [], [_CONFLICT]),
+    ),
     # an operand is missing: what else it names is not known
+    "unfinished-in-brackets": (
+        "(MIT OR )",
+        [_MIT],
+        Answer(["(MIT OR )"], [], [_CONFLICT]),
+    ),
+    "unfinished-twice": (
+        "MIT OR OR BSD",
+        [_MIT, _BSD],
+        Answer(["MIT OR OR BSD"], [], [_CONFLICT]),
+    ),
+    "unfinished-at-the-start": (
+        "OR MIT",
+        [_MIT],
+        Answer(["OR MIT"], [], [_CONFLICT]),
+    ),
+    "an-own-licence-and-a-family": (
+        "LicenseRef-Foo",
+        [_APACHE],
+        Answer(["LicenseRef-Foo"], ["LicenseRef-Foo"], []),
+    ),
     "unfinished-and-one": (
         "MIT OR",
         [_MIT],
@@ -227,6 +260,33 @@ def test_a_free_text_field_beside_classifiers(
         found = _FREE[surface](field, listed, tmp_path)
     assert Answer(found.declared, found.concluded, _codes(caplog)) == answer
     assert bool(found.conflicts) == (_CONFLICT in answer.codes)
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "broken-and-more-than-it",
+        "broken-and-another-version",
+        "broken-of-another",
+        "unfinished-and-one",
+        "unfinished-in-brackets",
+        "unfinished-twice",
+    ],
+)
+def test_a_broken_field_loses_no_classifier_with_no_database(
+    case: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """As in an isolated build: the same answer as with the database."""
+    real = partial(LicenseDetector, db_path=str(tmp_path / "none.db"))
+    monkeypatch.setattr(_license_text_match, "LicenseDetector", real)
+    field, listed, answer = _WITH_FREE[case]
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        found = _FREE["sdist"](field, listed, tmp_path)
+    assert _license_text_match.ask_detector(lambda one: one, declared=True) is None
+    assert Answer(found.declared, found.concluded, _codes(caplog)) == answer
 
 
 @pytest.mark.parametrize("surface", _SPDX)

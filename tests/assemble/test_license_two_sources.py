@@ -38,6 +38,7 @@ _TROVE = {
     "GPLv3+": f"{_OSI}GNU General Public License v3 or later (GPLv3+)",
     "GPLv3": f"{_OSI}GNU General Public License v3 (GPLv3)",
     "LGPLv2+": f"{_OSI}GNU Lesser General Public License v2 or later (LGPLv2+)",
+    "LGPLv3": f"{_OSI}GNU Lesser General Public License v3 (LGPLv3)",
     "Other": "License :: Other/Proprietary License",
     "Domain": "License :: Public Domain",
 }
@@ -149,6 +150,24 @@ def _kept(licence: str, *codes: str) -> Answer:
 
 _CASES = {
     "field-and-unfinished": Case(_MIT, Source("MIT OR"), _kept("MIT"), _kept("MIT OR")),
+    "field-and-unfinished-in-brackets": Case(
+        _MIT, Source("(MIT OR)"), _kept("MIT"), _kept("(MIT OR)")
+    ),
+    # the field that can be read is declared
+    "field-and-a-broken-one-that-agrees": Case(
+        Source("MIT OR BSD-3-Clause", "MIT BSD"),
+        Source("Dual license: MIT or BSD", "MIT BSD"),
+        Answer(["BSD-3-Clause OR MIT"], "BSD-3-Clause OR MIT", []),
+    ),
+    # names too long together to be a name are no licence text
+    "field-and-three-long-names": Case(
+        Source("MIT/X11"),
+        Source("Dual", "MIT-0 GPLv3 LGPLv3"),
+        _kept("MIT/X11"),
+        Answer(
+            ["GPL-3.0", "LGPL-3.0", "MIT-0"], None, [_AMBIGUOUS, _CONFLICT, _PASSED]
+        ),
+    ),
     "unfinished-with-its-classifier": Case(
         Source("MIT", "MIT"),
         Source("MIT and", "MIT"),

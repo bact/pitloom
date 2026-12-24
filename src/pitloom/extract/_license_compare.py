@@ -50,6 +50,8 @@ from pitloom.extract._license_statement import (
 from pitloom.extract._license_words import (
     has_unknown_operand,
     names_another_licence,
+    names_licence_of,
+    operands_of,
     tells_another_licence,
 )
 
@@ -63,6 +65,7 @@ __all__ = [
     "differing_within",
     "each_statement",
     "source_licences",
+    "unnamed_by_broken",
     "unnamed_of",
 ]
 
@@ -280,6 +283,27 @@ def unnamed_of(
     ]
 
 
+def _operands(broken: Item) -> tuple[Item, ...]:
+    """What *broken*, an expression LicenseID cannot read, joins, each read
+    alone."""
+    texts = operands_of(broken.read.written or "")
+    return source_licences(broken.licence._replace(text=t) for t in texts).fields
+
+
+def unnamed_by_broken(items: Iterable[Item], broken: Item) -> list[Item]:
+    """Those of *items* that name a licence *broken*, an expression LicenseID
+    cannot read, does not: none of its operands is read as that licence, nor
+    do the words of one that is not read name it."""
+    operands = _operands(broken)
+    read = [one for one in operands if any(t.is_told for t in _terms_of([one]))]
+    words = [one.read.written or "" for one in operands if one not in read]
+    return [
+        one
+        for one in unnamed_of(items, read)
+        if not any(names_licence_of(text, one.read) for text in words)
+    ]
+
+
 def adds_variant(one: LicenseStatement, statements: Iterable[LicenseStatement]) -> bool:
     """Whether the classifier *one* says more of a licence one of
     *statements* names: a variant it leaves open, a member of a family."""
@@ -294,7 +318,10 @@ def _broken_apart(broken: Item, others: Sequence[Item]) -> bool:
     if any(one.is_broken for one in others):
         return all(broken.words != one.words for one in others)
     reads = [one.read for one in others]
-    return has_unknown_operand(broken.read) or tells_another_licence(broken.read, reads)
+    if has_unknown_operand(broken.read) or tells_another_licence(broken.read, reads):
+        return True
+    ids = [one for one in _operands(broken) if one.read.expression is not None]
+    return bool(unnamed_of(ids, others))
 
 
 def _fields_differ(first: Item, second: Item) -> bool:
