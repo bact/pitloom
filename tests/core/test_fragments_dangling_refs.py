@@ -133,6 +133,16 @@ def test_find_dangling_references_annotation_missing_subject() -> None:
     ]
 
 
+def test_find_dangling_references_root_of_a_collection() -> None:
+    sbom = spdx3.software_Sbom()
+    sbom.spdxId = "https://example.org/sbom"
+    sbom.rootElement = ["https://example.org/gone", sbom]
+    exporter = Spdx3JsonExporter()
+    exporter.object_set.add(sbom)
+    found = _find_dangling_references(exporter)
+    assert found == [(sbom.spdxId, "rootElement", "https://example.org/gone")]
+
+
 def test_find_dangling_references_all_resolved_is_empty() -> None:
     """No false positives: every endpoint resolving to a real object in
     the graph reports nothing."""

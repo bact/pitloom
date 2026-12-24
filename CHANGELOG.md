@@ -336,6 +336,11 @@ and this project adheres to
   its prose or a key, or one that cannot be read, is warned about or refused
   ([#869])
 - A password hidden by escapes in a URL is masked in printed lines ([#869])
+- `loom merge` no longer fails with `[reference-not-found]`, depending on file
+  order, when an input names, or is rooted at, an id that another input drops;
+  `[fragment-id-conflict/reference]` warns when two elements had it ([#876])
+- `loom merge` unifies a file with an earlier copy also by a digest that copy
+  got in the same merge ([#876])
 - A model file or merged fragment named outside UTF-8 no longer stops `loom`,
   and a model stays linked to its file; such names are written as `\udcXX` with a warning ([#883])
 
@@ -424,6 +429,7 @@ and this project adheres to
 [#871]: https://github.com/bact/pitloom/pull/871
 [#873]: https://github.com/bact/pitloom/pull/873
 [#875]: https://github.com/bact/pitloom/pull/875
+[#876]: https://github.com/bact/pitloom/pull/876
 [#877]: https://github.com/bact/pitloom/pull/877
 [#878]: https://github.com/bact/pitloom/pull/878
 [#879]: https://github.com/bact/pitloom/pull/879
