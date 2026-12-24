@@ -60,6 +60,7 @@ record and the `Source` of a dataset file read with no label.
 | Main package | `authors` | `author` |
 | Main package | `urls` | `project_url.<label>`, one per URL label |
 | Main package | `dependencies`, `locked_dependencies` | `dependency`, `locked_dependency` |
+| Dataset read from a Croissant file through the library | `dataset_types` | `dataset_type` |
 | Main package fetched from PyPI | `download_location` | `download_url` |
 | Dependency | `originatedBy` | `author` |
 | Dependency | `software_attributionText` (a note) | `attribution_text`, a claim of the authors file read; none for a sentence Pitloom composed |

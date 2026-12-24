@@ -164,6 +164,7 @@ def test_fasttext_get_args_failure_logs_and_returns_empty(
     assert meta.outputs == []
     (message,) = [r.getMessage() for r in caplog.records if "getArgs" in r.message]
     assert "properties.label, outputs" in message
+    assert "properties.loss_name, " in message
 
 
 def test_fasttext_get_labels_failure_logs_and_returns_empty_outputs(
