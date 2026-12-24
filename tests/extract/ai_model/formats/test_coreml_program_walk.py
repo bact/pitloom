@@ -168,6 +168,7 @@ _STRAY_CASES = {
     ),
     "function": _program(entry(2, "main", lfield(1, b"") + _PLAIN)),
     "block": _block(lfield(1, b""), _P),
+    "operation": _block(_P, _op(_t("add"), lfield(9, b""))),
     "attribute-no-value": _block(_P, _op(_t("add"), _a("x", None))),
     "input-no-value": _block(_P, _op(_t("add"), entry(2, "x", None))),
     "argument": _block(_P, _op(_t("add"), entry(2, "x", lfield(9, b"")))),

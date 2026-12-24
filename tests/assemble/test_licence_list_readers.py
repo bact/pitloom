@@ -146,8 +146,6 @@ _ONE_VALUE: dict[str, Callable[[Path, str], list[str]]] = {
         tmp, {"license": json.loads(value)}, []
     ),
 }
-#: A reader that keeps a list as the text of it, as its row's ruling says.
-_AS_TEXT = {"huggingface-model-card": [str([*_TWO])]}
 
 #: The row -> what its reader gives for a list of :data:`_TWO`.
 _READERS: dict[str, Callable[[Path], list[str]]] = {
@@ -201,4 +199,4 @@ def test_a_field_of_one_value_takes_no_list(
 ) -> None:
     with caplog.at_level(logging.ERROR):
         assert _ONE_VALUE[kind](tmp_path, '"MIT"') == ["MIT"]
-        assert _ONE_VALUE[kind](tmp_path, json.dumps(_TWO)) == _AS_TEXT.get(kind, [])
+        assert _ONE_VALUE[kind](tmp_path, json.dumps(_TWO)) == []

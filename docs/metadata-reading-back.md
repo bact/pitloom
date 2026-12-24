@@ -43,9 +43,12 @@ Pitloom applies them, and the order a program reading the SBOM undoes them.
    its cap: each escaped code point adds five characters.
 3. **Scalar text.** A number or boolean is text with one spelling: `true`,
    `false`, a decimal integer, a float in RFC 8785 spelling, `NaN`, `INF`,
-   `-INF`; `-0.0` is `0`. An integer over 640 digits is
+   `-INF` (XML Schema's spelling: Python's `float()` reads it; JavaScript's
+   `Number("INF")` is `NaN`, so convert it yourself); `-0.0` is `0`. An integer over 640 digits is
    `<integer of N bits>` (`<negative integer of N bits>`), N its bit
-   length, also inside an embedded JSON text. In the annotation,
+   length, also inside an embedded JSON text. Inside an embedded JSON text,
+   NaN, the infinities and an integer beyond +-(2^53 - 1) are quoted
+   strings (`["NaN","INF"]`). In the annotation,
    `valueTypes` names each top-level key whose value was an `integer`,
    `float` or `boolean`, but not such an over-long integer
    ([preserved artefact metadata](metadata-provenance-artifact-metadata.md#preserved-artefact-metadata)).
@@ -148,7 +151,8 @@ Pitloom applies them, and the order a program reading the SBOM undoes them.
      artifact-metadata annotation is not escaped either: it keeps the text
      as read.
 5. **JSON.** Each embedded JSON text (an `Annotation.statement`,
-   `ai_informationAboutApplication`, a property holding a list) is written
+   `ai_informationAboutApplication`, a list-valued `ai_hyperparameter`, a
+   property holding a list) is written
    with RFC 8785 (JCS), then the SBOM itself is, too (`--pretty` is the same
    text with indentation, nothing else). JCS escapes only `"`, `\` and the C0 controls U+0000 to
    U+001F; every other character, U+202E included, is written as UTF-8.
@@ -168,11 +172,16 @@ Pitloom applies them, and the order a program reading the SBOM undoes them.
 1. JSON-decode the SBOM: standard JSON, nothing Pitloom-specific.
 2. JSON-decode the string of each property known to hold JSON (an
    `Annotation` with `contentType` `application/json`,
-   `ai_informationAboutApplication`). RFC 8785 output is plain JSON.
+   `ai_informationAboutApplication`, an `ai_hyperparameter` value that is a
+   list, such as `num_attention_heads`). RFC 8785 output is plain JSON. A
+   value's text alone does not say that it is one: go by its key. In a list
+   `ai_hyperparameter` the display escape (step 4 above) is written into the
+   JSON text, so JSON-decoding it restores the escaped bidi or invisible
+   character: treat the result as untrusted text.
 3. Type the annotation's scalar texts with its `valueTypes`: a key not in
    it is a string, a collection or a GGUF array summary. Elements inside a
    collection are text too, and not typed. An `ai_hyperparameter` value is
-   always text: the `parameters` entry, a model's parameter count, is a
+   always a string: the `parameters` entry, a model's parameter count, is a
    decimal integer in it (`"7241732096"`; read it with `int()`).
 4. Do not undo the display escape. A `\u202e` the file already held as six
    characters looks the same as an escaped U+202E, so the escape cannot be

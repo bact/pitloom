@@ -177,7 +177,7 @@ GGUF file or a trainer's state file, nothing of them), and one `INFO:` per
 SBOM says so, unless you pass
 `trust_model_files=True` for a repository you trust. Keras, Safetensors,
 NumPy, CRFsuite and PT2 files are read in full; TensorFlow Lite and Core ML
-`.mlmodel` files are memory-mapped and no weight byte of them is read.
+`.mlmodel` files are memory-mapped and their weights are not parsed.
 `generate_project_sbom()` on
 a local directory reads every format. `check_url=`, `offline=` and `max_download_bytes=` apply as for a project;
 options a model SBOM cannot use warn once.

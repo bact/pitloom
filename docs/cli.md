@@ -156,7 +156,7 @@ state (nothing of them for GGUF), with one `INFO:`: their readers open the file 
 a C/C++ library (fastText, HDF5, ONNX), parse a pickle (PyTorch) or run a loop a
 crafted file can make very slow or very large (GGUF). Keras, Safetensors, NumPy,
 CRFsuite and PT2 files are read in full; TensorFlow Lite and Core ML `.mlmodel`
-files are memory-mapped and no weight byte of them is read. Clone the
+files are memory-mapped and their weights are not parsed. Clone the
 repository and run `loom
 model <file>` on a file you trust to read the others. The same formats are
 gated in a project from a Git URL (`loom project <url>`, or `loom generate` on

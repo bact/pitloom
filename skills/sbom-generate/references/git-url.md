@@ -184,7 +184,7 @@ generate <url>`. Rules to state:
   own metadata ... [reader-unsafe/remote]` per SBOM): their readers (a C/C++ library, a pickle parser, GGUF's parsing
   loop) are not run on a download. Keras, Safetensors (its Rust library, on
   purpose), NumPy, CRFsuite and PT2 are read in full, TensorFlow Lite and
-  Core ML `.mlmodel` through a memory map (no weight byte read). Offer, never do
+  Core ML `.mlmodel` through a memory map (weights not parsed). Offer, never do
   unasked, generating again with `--trust-model-files` for a repository the
   user trusts (it lifts only this gate; the repository's own configuration is
   still ignored). Cloning and running `loom model <file>` or `loom project
