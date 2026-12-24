@@ -27,6 +27,7 @@ import pytest
 
 from pitloom import __main__
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
+from pitloom.core.claim import SourceRef
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
 from pitloom.enrich.provenance_kit import ProvenanceKitEnricher, _kit_folder
 from pitloom.enrich.provenance_kit._runner import KitRunner
@@ -344,3 +345,21 @@ def test_a_cli_sbom_records_the_run_not_made_the_same_each_time(
     assert "Reason: tool-not-applicable | Note: " in text
     assert str(tmp_path) not in text
     assert_spdx3_valid(tmp_path / "one.json")
+
+
+def test_a_not_run_outcome_names_the_file_as_its_read_did(tmp_path: Path) -> None:
+    """The source is the file's label, container and listing, not its name."""
+    model = scanned_model(fmt=AiModelFormat.GGUF, file_name="model.gguf")
+    info = model.format_info
+    info.source_label = "models/model.gguf"
+    info.container = "a.whl"
+    info.source_listed = "Model.gguf"
+    _enrich(model, tmp_path / "kit", tmp_path)
+    assert [o.source for o in model.source_outcome] == [
+        SourceRef(
+            label="models/model.gguf",
+            kind="artifact-content",
+            container="a.whl",
+            listed="Model.gguf",
+        )
+    ]

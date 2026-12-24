@@ -96,7 +96,7 @@ fragment); the library raises `FileNotFoundError`, `ValueError` or
 Where the flag has no effect (a Hugging Face model, a wheel, an sdist, an
 installed environment, a PyPI or Git URL, `embed-wheel` without
 `--project-dir`), no kit is looked for, and one `WARNING: Options:` line says
-so. A Git URL's clone is untrusted, so the kit never runs on it, also when a
+so; the SBOM records no outcome for these. A Git URL's clone is untrusted, so the kit never runs on it, also when a
 library caller's own `PitloomConfig` asks for the scan: run the kit on a local
 copy you trust.
 
@@ -249,7 +249,8 @@ Pitloom's 8 MiB cap is said once:
   (`WARNING: FILE=<file>: not scanned with provenancekit: <why> [provenance-scan-no-effect]`).
   The SBOM records it too, as a source outcome of the model file, once per
   model and cause, in words Pitloom fixes (no path, no card text); so does
-  each base model not compared (the table below). A scan made but not tied
+  each base model not compared (the table below; `not-cached` alone names the
+  base model, by its Hub id). A scan made but not tied
   to its file records none, nor does the compare it stops.
 
 ```text

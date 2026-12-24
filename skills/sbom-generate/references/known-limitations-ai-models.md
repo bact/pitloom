@@ -24,9 +24,8 @@ not models (other tools use those suffixes).
 A **stub** is an `ai_AIPackage` whose
 provenance has a source outcome of the model file itself
 (`Source outcome/1: Source: <the model file> | Kind: artifact-content | ...`)
-with `Outcome: refused` or `Outcome: failed`, whatever the reason but
-`tool-failed`, `not-cached`, `tool-not-applicable` and a Model Provenance Kit
-`address-refused` (a `Note` naming `cisco-ai-provenance-kit`). It has no `ai_*`
+with `Outcome: refused` or `Outcome: failed`, whatever the reason, unless its `Note` names
+`cisco-ai-provenance-kit` (a Model Provenance Kit run, not the read). It has no `ai_*`
 property but those the config files beside it give (their entries name
 `config.json` or `generation_config.json`), and can have a `model_format` entry
 of `Kind: artifact-content` (`Technique: format-signature`: the file's first

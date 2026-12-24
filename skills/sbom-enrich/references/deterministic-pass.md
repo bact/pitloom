@@ -90,8 +90,8 @@ or base model the kit was not run on, and why: among them a weight file
 the kit does not load, as it loads only `model.safetensors`,
 `pytorch_model.bin` or the shards their index lists),
 `provenance-scan-unsafe` (a process the kit started may still be running).
-The SBOM records each model not scanned and base model not compared as a
-source outcome `refused` (`tool-not-applicable`, `not-cached` or
+For a local model target the SBOM records each model not scanned and base
+model not compared as a source outcome `refused` (`tool-not-applicable`, `not-cached` or
 `address-refused`; `loom enrich`'s fragment holds claims only).
 
 Only a match the weights confirm is recorded: a claim under
