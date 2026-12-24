@@ -137,11 +137,11 @@ def test_the_default_is_to_write(
             "each declared; one concluded only if they agree "
             "(Pitloom's rule, not the format's)",
         ),
-        (ONE, ONE, "one value"),
+        (ONE, ONE, "one text"),
         (
             UNSTATED,
             ONE,
-            "one value, a list is not read (Pitloom's rule, not the format's)",
+            "one text, a list is not read (Pitloom's rule, not the format's)",
         ),
     ],
 )
@@ -151,7 +151,7 @@ def test_a_row_says_what_is_done_and_by_whose_rule(
     row = replace(_ROW, reading=reading, applied=applied)
     unsaid = " It does not say how several combine." if reading == UNSTATED else ""
     assert _lines(row) == [
-        f"| Some file | `a`, `b` | {does} | *One or more*.{unsaid} | "
+        f"| Some file | `a`, `b` | {does} | - | *One or more*.{unsaid} | "
         "[Format 1](https://example.org/x\\|y), 2026-01-02 |"
     ]
 
@@ -159,15 +159,21 @@ def test_a_row_says_what_is_done_and_by_whose_rule(
 def test_a_row_with_no_specification_says_so_and_has_no_link() -> None:
     spec = Spec("t", None, "2026-01-02", "There is none.")
     assert _lines(replace(_ROW, spec=spec, field="none")) == [
-        "| Some file | (no licence key) | each declared, none concluded | "
+        "| Some file | (no licence key) | each declared, none concluded | - | "
         "There is none. | none |"
     ]
 
 
 def test_a_row_says_when_its_field_is_read() -> None:
     (line,) = _lines(replace(_ROW, note="read last", item_expression=True))
-    assert "none concluded. Read last. | " in line
+    assert "| each declared, none concluded | Read last. | " in line
     assert "It does not say how several tags combine. |" in line
+
+
+def test_a_field_that_takes_an_expression_says_so() -> None:
+    row = replace(_ROW, reading=ONE, applied=ONE, item_expression=True)
+    (line,) = _lines(row)
+    assert "| one text; use an SPDX license expression for several | - | " in line
 
 
 def test_a_planned_row_is_left_out() -> None:

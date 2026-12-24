@@ -45,6 +45,9 @@ from pitloom.core.licence_list import (
 #: The page.
 OUTPUT: Final = Path(__file__).resolve().parents[1] / "docs" / "licence-lists.md"
 _COMMAND: Final = "python scripts/generate_licence_lists.py"
+_CORE_METADATA: Final = (
+    "https://packaging.python.org/en/latest/specifications/core-metadata/"
+)
 
 _HEAD: Final = f"""\
 ---
@@ -66,6 +69,22 @@ In the SBOM the first is a `hasDeclaredLicense` relationship, the second a
 `hasConcludedLicense`. Pitloom concludes one for a project and its dependencies
 only: for a model, a dataset or a source file the licence is declared.
 
+Words used on this page:
+
+- An *SPDX id* is the short name of a licence on the
+  [SPDX License List](https://spdx.org/licenses/), such as `MIT`. An
+  *SPDX license expression* joins ids with `AND`, `OR` and `WITH`.
+- An *sdist* is the source archive of a project, and a *wheel* its built
+  package. [*Core Metadata*]({_CORE_METADATA})
+  is the set of fields that describes each, in `PKG-INFO` or `METADATA`.
+- The *Hub* is the Hugging Face Hub
+  ([how Pitloom reads its models](ai-model-formats-hugging-face.md)).
+- *LicenseID* is the library that Pitloom reads licences with. It matches the
+  text of a licence file against its database, which
+  `licenseid update --source packaged` builds, with no network. Without the
+  database such a file gives no licence, with one line
+  ([`license-db-missing`](message-codes-licences.md#license-db-missing)).
+
 Some files can name several licences in one field. Whether all of them apply
 (`AND`) or one may be chosen (`OR`) is for the file's format to say, and
 Pitloom does what the format's own specification says. Where it says nothing,
@@ -75,14 +94,11 @@ two `hasDeclaredLicense` relationships, to `MIT` and to `ISC`, and one `WARNING:
 ([`license-ambiguous`](message-codes-licences.md#license-ambiguous)). A row that
 follows a rule of Pitloom's own says so.
 
-A field of *one value* holds one text. An SPDX expression in it says itself how
-its licences combine, and is recorded in one canonical form: `MIT OR Apache-2.0`
-is `Apache-2.0 OR MIT`. Licences with commas between them stay one licence text.
-`CITATION.cff` and `codemeta.json` differ: see their rows.
-
-The text of a licence file is matched with LicenseID's database. Without it such
-a file gives no licence, with one line
-([`license-db-missing`](message-codes-licences.md#license-db-missing)).
+*One text* means that the field holds a single value, not a list. An SPDX
+license expression in it says itself how its licences combine, and is recorded
+in one canonical form: `MIT OR Apache-2.0` is `Apache-2.0 OR MIT`. Licences with
+commas between them stay one licence text. `CITATION.cff` and `codemeta.json`
+differ: see their rows.
 
 ## Fields that Pitloom reads
 
@@ -111,7 +127,7 @@ _DOES: Final = {
     SEPARATE: "each declared; one concluded only if they agree",
     UNSTATED: "each declared, none concluded",
     FIRST: "the first only",
-    ONE: "one value",
+    ONE: "one text",
 }
 
 
@@ -120,18 +136,23 @@ def _cell(text: str) -> str:
 
 
 def _does(row: ListReading) -> str:
-    """What Pitloom does with the field of *row*, whose choice it is, and
-    when the field is read."""
+    """What Pitloom does with the field of *row*, and whose choice it is."""
     if row.applied is None:
         raise ValueError(f"{row.kind}: read, but no reading is applied")
     does = _DOES[row.applied]
+    if row.applied == ONE and row.item_expression:
+        does += "; use an SPDX license expression for several"
     if not row.by_specification:
         if row.applied == ONE:
             does += ", a list is not read"
         does += " (Pitloom's rule, not the format's)"
-    if not row.note:
-        return does
-    return f"{does}. {row.note[0].upper()}{row.note[1:]}."
+    return does
+
+
+def _when(row: ListReading) -> str:
+    """When and how the field of *row* is read, ``-`` when there is nothing
+    to add."""
+    return f"{row.note[0].upper()}{row.note[1:]}." if row.note else "-"
 
 
 def _says(row: ListReading) -> str:
@@ -171,19 +192,26 @@ def page(rows: Iterable[ListReading]) -> str:
     """The page of *rows*, in their order."""
     held = list(rows)
     read = [
-        (r.source, _fields(r), _does(r), _says(r), _link(r))
+        (r.source, _fields(r), _does(r), _when(r), _says(r), _link(r))
         for r in held
         if r.status == READ
     ]
     unread = [
         (r.source, _fields(r), _says(r), _link(r)) for r in held if r.status == NOT_READ
     ]
-    heads = ("Source", "Field", "Several licences", "The format says", "Specification")
+    heads = (
+        "Source",
+        "Field",
+        "Several licences",
+        "When and how it is read",
+        "The format says",
+        "Specification",
+    )
     return (
         _HEAD
         + _table(heads, read)
         + _UNREAD
-        + _table((*heads[:2], *heads[3:]), unread)
+        + _table((*heads[:2], *heads[4:]), unread)
         + _TAIL
     )
 

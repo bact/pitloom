@@ -36,7 +36,7 @@ _CARD_DATA: Final = (
 )
 _NAME_WORDS: Final = (
     "If license = other (license not in "
-    "https://hf.co/docs/hub/repositories-licenses), specify an id for it here"
+    "https://hf.co/docs/hub/repositories-licenses), specify an id for it here ..."
 )
 
 MODEL_ROWS: Final = (
@@ -63,6 +63,9 @@ MODEL_ROWS: Final = (
         field="license",
         reading=UNSTATED,
         applied=UNSTATED,
+        note="read for a dataset that a Hub model lists, and for a dataset "
+        "directory that a `loom` library call such as `loom.add_dataset()` "
+        "names; `loom project` reads no dataset card",
         spec=Spec(
             title="huggingface_hub, DatasetCardData",
             url=_CARD_DATA,
@@ -77,7 +80,7 @@ MODEL_ROWS: Final = (
         field="license_name, license_link",
         reading=ONE,
         applied=ONE,
-        note="read when the licence is `other` alone",
+        note="read when the licence is `other` alone, in a card read as above",
         spec=Spec(
             title="Dataset card metadata",
             url=_DATASET_CARD_FIELDS,
@@ -137,11 +140,24 @@ MODEL_ROWS: Final = (
             title="GGUF",
             url="https://github.com/ggml-org/ggml/blob/master/docs/gguf.md",
             read=_READ_ON,
-            words="Do not include any other information, such as the license text or "
-            "the URL to the license.",
+            words="License of the model, expressed as a SPDX license expression ...",
             version="3",
         ),
         reader="pitloom.extract.ai_model._gguf_licence.read_gguf_license",
+    ),
+    ListReading(
+        kind="gguf-license-link",
+        source="GGUF",
+        field="general.license.link",
+        reading=ONE,
+        spec=Spec(
+            title="GGUF",
+            url="https://github.com/ggml-org/ggml/blob/master/docs/gguf.md",
+            read=_READ_ON,
+            words="general.license.link: string: URL to the license.",
+            version="3",
+        ),
+        status=NOT_READ,
     ),
     ListReading(
         kind="safetensors-modelspec",
@@ -200,7 +216,9 @@ MODEL_ROWS: Final = (
             url="https://github.com/apple/coremltools/blob/main/mlmodel/format/"
             "Model.proto",
             read=_READ_ON,
-            words="an author, a license, and any other user defined",
+            words="Model metadata, consisting of a short description, a version "
+            "string, an author, a license, and any other user defined key/value "
+            "meta data.",
         ),
         reader="pitloom.extract.ai_model.coreml.read_coreml",
     ),
@@ -239,6 +257,8 @@ MODEL_ROWS: Final = (
         field="license",
         reading=UNSTATED,
         applied=UNSTATED,
+        note="read only when a `loom` library call passes `croissant=` with a "
+        "local file; `loom project` reads no Croissant file",
         spec=Spec(
             title="Croissant format specification",
             url="https://docs.mlcommons.org/croissant/docs/croissant-spec.html",

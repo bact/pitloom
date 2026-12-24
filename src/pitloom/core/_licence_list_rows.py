@@ -42,8 +42,10 @@ _CORE_METADATA: Final = (
 _PYPROJECT: Final = (
     "https://packaging.python.org/en/latest/specifications/pyproject-toml/"
 )
-_SETUPTOOLS: Final = (
-    "https://setuptools.pypa.io/en/latest/userguide/declarative_config.html"
+_SETUPTOOLS: Final = "https://setuptools.pypa.io/en/latest/references/keywords.html"
+_CFF: Final = (
+    "https://github.com/citation-file-format/citation-file-format/"
+    "blob/1.2.0/schema-guide.md"
 )
 
 _PYTHON_ROWS: Final = (
@@ -77,7 +79,7 @@ _PYTHON_ROWS: Final = (
             title="Core metadata specifications",
             url=_CORE_METADATA + "#license-expression",
             read=_READ_ON,
-            words="Text string that is a valid SPDX license expression",
+            words="Text string that is a valid SPDX license expression ...",
             version="2.6",
         ),
         reader="pitloom.extract._core_metadata_license.core_metadata_licences",
@@ -89,13 +91,16 @@ _PYTHON_ROWS: Final = (
         reading=ONE,
         applied=ONE,
         item_expression=True,
-        note="read beside a `License-Expression` too: two that differ are a "
-        "conflict, and none is concluded",
+        note="the specification tells tools to ignore `License` beside a "
+        "`License-Expression`; Pitloom compares the two instead (its own "
+        "rule): two that differ are a conflict, and none is concluded",
         spec=Spec(
             title="Core metadata specifications",
             url=_CORE_METADATA + "#license",
             read=_READ_ON,
-            words="Text indicating the license covering the distribution",
+            words="If both are specified, tools which parse metadata will "
+            "disregard License and PyPI will reject uploads. ... Text indicating "
+            "the license covering the distribution ...",
             version="2.6",
         ),
         reader="pitloom.extract._core_metadata_license.core_metadata_licences",
@@ -112,7 +117,7 @@ _PYTHON_ROWS: Final = (
             title="pyproject.toml specification",
             url=_PYPROJECT + "#license",
             read=_READ_ON,
-            words="Text string that is a valid SPDX license expression",
+            words="Text string that is a valid SPDX license expression ...",
         ),
         reader="pitloom.extract.project._pyproject_license.pyproject_licences",
     ),
@@ -154,10 +159,10 @@ _PYTHON_ROWS: Final = (
         applied=ONE,
         item_expression=True,
         spec=Spec(
-            title="Setuptools: declarative configuration",
-            url=_SETUPTOOLS + "#metadata",
+            title="Setuptools: keywords",
+            url=_SETUPTOOLS + "#keyword-license",
             read=_READ_ON,
-            words="license str",
+            words="A string specifying the license of the package.",
         ),
         reader="pitloom.extract.project.setuptools_py.read_setup_py",
     ),
@@ -190,7 +195,9 @@ _FILE_ROWS: Final = (
         applied=SEPARATE,
         ruling="as the licence files of the project",
         note="read when its metadata gives no SPDX licence or expression, or "
-        "one of several classifiers names only a family (`BSD License`); "
+        "one of several classifiers names only a "
+        "[family](metadata-provenance-licences.md#families-of-licences) "
+        "(`BSD License`); "
         "without the header, files named as those of a project; a "
         "`NOTICE` and the licences of bundled code are left out",
         spec=Spec(
@@ -233,14 +240,29 @@ _FILE_ROWS: Final = (
         "of a list, and licences with commas outside a list are not read",
         spec=Spec(
             title="Citation File Format",
-            url="https://github.com/citation-file-format/citation-file-format/"
-            "blob/1.2.0/schema-guide.md#license",
+            url=_CFF + "#license",
             read=_READ_ON,
             words="When there are multiple licenses, it is assumed their "
             "relationship is OR, not AND.",
             version="1.2.0",
         ),
         reader="pitloom.extract._license_detect._license_from_citation_cff",
+    ),
+    ListReading(
+        kind="citation-cff-license-url",
+        source="CITATION.cff",
+        field="license-url",
+        reading=ONE,
+        spec=Spec(
+            title="Citation File Format",
+            url=_CFF + "#license-url",
+            read=_READ_ON,
+            words="The URL of the license text under which the software or "
+            "dataset is licensed (only for non-standard licenses not included "
+            "in the SPDX License List).",
+            version="1.2.0",
+        ),
+        status=NOT_READ,
     ),
     ListReading(
         kind="codemeta-json",
@@ -250,8 +272,8 @@ _FILE_ROWS: Final = (
         applied=ONE,
         ruling=_OPEN,
         note="write an SPDX id, or an address: a licence's known address, or "
-        "one whose last part is the id. An expression, or licences with "
-        "commas, are not read",
+        "one whose last part is the id. An expression, licences with "
+        "commas, and an object or a list as `license` are not read",
         spec=Spec(
             title="Schema.org license, the term CodeMeta 3.0 uses",
             url="https://schema.org/license",
@@ -276,7 +298,7 @@ _FILE_ROWS: Final = (
             "using-SPDX-short-identifiers-in-source-files/",
             read=_READ_ON,
             words="Multiple licenses can be represented using an SPDX license "
-            "expression",
+            "expression ...",
             version="2.3.1",
         ),
         reader="pitloom.extract._file_headers.parse_file_header",
@@ -291,7 +313,7 @@ _FILE_ROWS: Final = (
             title="REUSE specification",
             url="https://reuse.software/spec-3.3/",
             read=_READ_ON,
-            words="Each string MUST be a valid SPDX License Expression",
+            words="Each string MUST be a valid SPDX License Expression ...",
             version="3.3",
         ),
         status=NOT_READ,
@@ -306,15 +328,17 @@ _SLASH_ROW: Final = ListReading(
     applied=OR,
     ruling="owner, 2026-12-24",
     note="when each part is an SPDX id, in the spelling of the SPDX License "
-    "List (`mit/apache-2.0` is not); else the value stays one licence text, and "
-    "in `CITATION.cff` is not read",
+    "List (`mit/apache-2.0` is not); else the value is not split: it stays one "
+    "licence text, but `CITATION.cff` outside a list, and `codemeta.json` when "
+    "a part is of several words, do not read it",
     spec=Spec(
         title="A slash between licences",
         url=None,
         read=_READ_ON,
-        words=f"{_NO_SPEC} that covers every format; [Cargo once used it for OR]"
-        "(https://doc.rust-lang.org/cargo/reference/manifest.html"
-        "#the-license-and-license-file-fields).",
+        words=f"{_NO_SPEC} that covers every format; [Cargo once let a slash "
+        "separate licences](https://doc.rust-lang.org/cargo/reference/"
+        "manifest.html#the-license-and-license-file-fields), a use it calls "
+        "deprecated.",
     ),
     reader="pitloom.extract._license_resolve.resolve_value",
 )

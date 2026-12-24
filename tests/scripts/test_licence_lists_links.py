@@ -46,7 +46,21 @@ def _flat(text: str) -> str:
 def _words_of(body: str, *, is_page: bool) -> str:
     if is_page:
         body = html.unescape(re.sub(r"<[^>]+>", "", body))
+    else:  # a Markdown link reads as its text
+        body = re.sub(r"\[([^\]\n]*)\]\([^)\n]*\)", r"\1", body)
     return _flat(body)
+
+
+def _quoted_in(words: str, text: str) -> bool:
+    """Whether *text* holds each part of *words*, ``...`` marking a cut, in
+    that order."""
+    at = 0
+    for part in filter(None, map(_flat, words.split("..."))):
+        found = text.find(part, at)
+        if found < 0:
+            return False
+        at = found + len(part)
+    return True
 
 
 @pytest.mark.parametrize(
@@ -54,13 +68,27 @@ def _words_of(body: str, *, is_page: bool) -> str:
     [
         ("<p>All <b>apply</b>,\n  or&nbsp;not</p>", True, "All apply, or not"),
         ("if a < b\n  // then `c` > d", False, "if a < b then c > d"),
+        ("as an [id](https://e.org/x) (`A`)", False, "as an id (A)"),
     ],
-    ids=["page", "file"],
+    ids=["page", "file", "markdown-link"],
 )
 def test_the_words_of_a_page_and_of_a_file(
     body: str, is_page: bool, words: str
 ) -> None:
     assert _words_of(body, is_page=is_page) == words
+
+
+@pytest.mark.parametrize(
+    ("words", "quoted"),
+    [
+        ("one two", True),
+        ("one ... four ...", True),
+        ("four ... one", False),
+        ("one ... five", False),
+    ],
+)
+def test_a_cut_quotation_is_found_in_order(words: str, quoted: bool) -> None:
+    assert _quoted_in(words, "one two three four") is quoted
 
 
 @pytest.mark.parametrize(
@@ -90,4 +118,4 @@ def test_the_specification_still_says_it(kind: str) -> None:
             assert answer.status == 200
             body = answer.read().decode("utf-8", "replace")
     is_page = not source.startswith("https://raw.githubusercontent.com/")
-    assert _flat(spec.words) in _words_of(body, is_page=is_page)
+    assert _quoted_in(spec.words, _words_of(body, is_page=is_page))
