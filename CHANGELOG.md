@@ -66,9 +66,9 @@ and this project adheres to
 - An ML Program's parameter count leaves out text, truth values and integer
   settings (strides, axes, shapes), and counts a repeated constant once ([#851])
 - An HDF5 model's own file (Keras v1-v2 too) has its registered `contentType`,
-  `application/vnd.hdfgroup.hdf5`, `--content-type` given or not ([#855])
+  `application/vnd.hdfgroup.hdf5`, `--content-type` given or not ([#856])
 - A Core ML `.mlpackage` on disk is read by its model specification: the fields
-  of a `.mlmodel`, in the package that lists its files ([#856])
+  of a `.mlmodel`, in the package that lists its files ([#857])
 
 ### Changed
 
@@ -220,7 +220,7 @@ and this project adheres to
   Python's, so its numbers are spelt as any other ([#852])
 - `loom model` with an ID registry gives a model's other files (a model
   directory's, `config.json`, tokenizer files) the registry's ids, as `project`
-  does ([#854])
+  does ([#855])
 
 ### Fixed
 
@@ -372,9 +372,9 @@ and this project adheres to
 [#850]: https://github.com/bact/pitloom/pull/850
 [#851]: https://github.com/bact/pitloom/pull/851
 [#852]: https://github.com/bact/pitloom/pull/852
-[#854]: https://github.com/bact/pitloom/pull/854
 [#855]: https://github.com/bact/pitloom/pull/855
 [#856]: https://github.com/bact/pitloom/pull/856
+[#857]: https://github.com/bact/pitloom/pull/857
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
