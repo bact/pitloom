@@ -27,7 +27,6 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3._display_text import StatementEscapes
-from pitloom.assemble.spdx3.deps_license import build_license_elements
 from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.assemble.spdx3.provenance import (
     CONFLICT_SCHEMA_URL,
@@ -178,39 +177,6 @@ def test_a_dependency_pin_from_a_file_is_escaped_in_the_record(
         '","value":"1.2.4"}],"field":"dependency_version",'
         '"kind":"conflict","schema":"' + CONFLICT_SCHEMA_URL + '"}'
     )
-
-
-@pytest.mark.parametrize(
-    ("license_id", "noted"),
-    [("Custom" + _HOSTILE + " terms", True), ("MIT", False)],
-    ids=["escaped", "benign"],
-)
-def test_a_licence_conflict_is_noted_in_the_collector_given(
-    license_id: str, noted: bool
-) -> None:
-    escapes = StatementEscapes()
-    exporter = Spdx3JsonExporter()
-    build_license_elements(
-        license_id,
-        _SUBJECT,
-        "Source: pyproject.toml | Field: project.license",
-        _ci(),
-        "d",
-        "00000000-0000-0000-0000-000000000000",
-        exporter,
-        other_declared_id="Apache-2.0",
-        other_declared_provenance="Source: LICENSE",
-        escapes=escapes,
-    )
-    assert ((_SUBJECT, "statement") in escapes.noted) is noted
-    (text,) = (
-        str(o.statement)
-        for o in exporter.object_set.objects
-        if isinstance(o, spdx3.Annotation) and CONFLICT_SCHEMA_URL in str(o.statement)
-    )
-    first = json.loads(text)["candidates"][0]["value"]
-    assert first == ("Custom" + _SHOWN + " terms" if noted else "MIT")
-    assert not any(char in text for char in _HOSTILE)
 
 
 def test_an_escaped_value_is_not_escaped_again() -> None:

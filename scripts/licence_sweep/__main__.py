@@ -31,8 +31,9 @@ the sdist roots, in each tree) and with two trees ``diff.json`` and
 ``sbom bytes changed`` is any move of a document's bytes, a licence
 fact or not).
 The same trees and corpus write the same bytes. Stdout is ``KEY=VALUE``
-lines. Exit status: 1 when the sweep itself fails, else 0, whatever
-moved.
+lines. Exit status: 1 when the sweep itself fails, or an element that had
+a licence in ``--base`` has none in ``--head`` (``LICENCES_LOST``; the
+results are written first), else 0, whatever moved.
 
 It uses the interpreter running it for both trees: use the checkout's
 environment (``.venv/bin/python``) with the licence database built
@@ -62,7 +63,7 @@ from _sweep_corpus import (
     skipped_lines,
 )
 from _sweep_counters import counters
-from _sweep_diff import diff_records, render_diff
+from _sweep_diff import diff_records, lost_licences, render_diff
 from _sweep_lines import line_trials
 from _sweep_probes import PROBES
 from _sweep_report import render_counters
@@ -213,6 +214,10 @@ def _sweep(args: argparse.Namespace, work: Path) -> None:
         for kind, moved in moves.items():
             _say(count=len(moved), move=kind)
         _say(moves=sum(len(moved) for moved in moves.values()))
+        lost = lost_licences(base, swept["head"])
+        _say(licences_lost=len(lost))
+        if lost:
+            raise SweepError(f"no licence is left on: {', '.join(lost)}")
 
 
 def main(argv: list[str] | None = None) -> int:

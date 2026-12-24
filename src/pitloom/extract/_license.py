@@ -85,7 +85,6 @@ __all__ = [
     "resolve_declared_value",
     "stated_license",
     "stated_license_entry",
-    "stated_text_agrees",
     "stating_file",
     "tag_deprecated_license_ids",
     "tag_license_normalization",
@@ -173,19 +172,6 @@ def _licence_and_file(
             else:
                 named = named or found
     return named or weak
-
-
-def stated_text_agrees(text: str, detected: str, *, hint: str | None = None) -> bool:
-    """Whether LicenseID reads the whole stated licence *text* (a ``License``
-    header holding a licence body) as the licence *detected* from a file,
-    *hint* (the licence the ``License ::`` classifiers name) winning
-    among the licences ranked first, as for the file
-    (:func:`read_license_text`). A name too short
-    to be a licence body (``Apache Software License``) is read as nothing:
-    ``False``. The caller passes text only: an id or expression is a claim
-    of its own, never read as a body."""
-    reading = read_license_text(text, stated=hint)
-    return reading.expression == detected
 
 
 def detect_independent_license(project_dir: Path) -> tuple[str | None, str | None]:

@@ -292,6 +292,31 @@ def test_concluded_and_conflict_moves_both_ways(sweep: dict[str, ModuleType]) ->
     assert moves["conflict gained"][0]["after"] == ["c"]
 
 
+@pytest.mark.parametrize(
+    ("before", "after", "lost"),
+    [
+        ({"declared": ["MIT"]}, {"declared": []}, True),
+        ({"declared": [], "concluded": ["MIT"]}, {"declared": []}, True),
+        ({"declared": ["MIT"]}, None, True),  # the record itself is gone
+        ({"declared": ["MIT"]}, {"declared": [], "concluded": ["MIT"]}, False),
+        ({"declared": ["MIT", "ISC"]}, {"declared": ["ISC"]}, False),
+        ({"declared": []}, {"declared": []}, False),
+    ],
+    ids=["declared", "concluded", "record", "moved", "one-of-two", "none"],
+)
+def test_an_element_that_loses_its_last_licence_is_named(
+    sweep: dict[str, ModuleType],
+    before: dict[str, Any],
+    after: dict[str, Any] | None,
+    lost: bool,
+) -> None:
+    empty: dict[str, Any] = {"declared": [], "concluded": []}
+    base = [_element(**{**empty, **before})]
+    head = [_file()] + ([] if after is None else [_element(**{**empty, **after})])
+    found = sweep["_sweep_diff"].lost_licences(base, head)
+    assert found == ([base[0]["id"]] if lost else [])
+
+
 def _target(**changes: Any) -> dict[str, Any]:
     record = {
         "record": "target",

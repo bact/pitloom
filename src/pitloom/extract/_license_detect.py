@@ -101,6 +101,13 @@ def pick_license_names(names: Iterable[str]) -> list[str]:
     return picked
 
 
+def is_license_name(path: str) -> bool:
+    """Whether the file *path* is a licence file by its name (``LICENSE``,
+    ``LICENSE-MIT``, ``COPYING.LESSER``): not one a package only lists
+    beside them (``AUTHORS``, ``NOTICE``)."""
+    return path.rsplit("/", 1)[-1].upper().startswith(_LICENSE_STEMS)
+
+
 def license_source_names(names: Iterable[str]) -> list[str]:
     """The root-level *names* detection reads: ``CITATION.cff`` and
     ``codemeta.json`` by exact name, then :func:`pick_license_names`."""

@@ -180,11 +180,20 @@ _SURFACES: dict[str, Callable[[str | None], list[dict[str, Any]]]] = {
 }
 
 
-#: Surfaces whose licence is the main package's: a sole statement naming a
-#: licence (an expression or ``NONE``) is concluded as well as declared.
-#: Everywhere else it is the package's (or model's, or file's) own statement,
-#: declared only (see ``is_license_concluded``).
-_MAIN_PACKAGE = frozenset({"main-package", "hook", "wheel", "sdist"})
+#: Surfaces whose licence is a package's: a sole statement naming a licence
+#: (an expression or ``NONE``) is concluded as well as declared. Everywhere
+#: else it is the model's or file's own statement, declared only (see
+#: ``is_license_concluded``).
+_PACKAGE = frozenset(
+    {
+        "main-package",
+        "hook",
+        "wheel",
+        "sdist",
+        "dependency-installed",
+        "dependency-pypi",
+    }
+)
 
 
 #: Surfaces reading a field that holds an SPDX expression only (PyPI
@@ -217,7 +226,7 @@ def test_licence_element_by_surface(
         if r.get("relationshipType") in ("hasDeclaredLicense", "hasConcludedLicense")
     ]
     if expected is not None:
-        concluded = surface in _MAIN_PACKAGE and (
+        concluded = surface in _PACKAGE and (
             expected[0] == _EXPRESSION or expected[1] == _NONE
         )
         assert sorted(kinds) == sorted(

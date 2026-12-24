@@ -38,6 +38,7 @@ from pitloom.extract._license_root_read import (
     as_classified,
     is_project_file,
     read_alone,
+    subject_of,
 )
 from pitloom.extract._license_statement import NO_MATCH, LicenseStatement
 from pitloom.extract._license_words import (
@@ -45,7 +46,11 @@ from pitloom.extract._license_words import (
     tells_another_licence,
 )
 from pitloom.messages import emit
-from pitloom.messages.metadata import METADATA_CONFLICT, TWO_STATEMENTS_LINE
+from pitloom.messages.metadata import (
+    METADATA_CONFLICT,
+    PACKAGE_TWO_STATEMENTS_LINE,
+    TWO_STATEMENTS_LINE,
+)
 
 __all__ = ["differ", "metadata_conflict", "statements_differ"]
 
@@ -148,9 +153,11 @@ def metadata_conflict(
         log,
         METADATA_CONFLICT,
         logging.WARNING,
-        line=TWO_STATEMENTS_LINE,
+        line=TWO_STATEMENTS_LINE
+        if main.package is None
+        else PACKAGE_TWO_STATEMENTS_LINE,
         once=f"two-licences|{metadata.name}|{kept}|{dropped}",
-        file=main.shown,
+        **subject_of(main),
         field=DECLARED_KEY,
         kept=kept.value,
         dropped=dropped.value,

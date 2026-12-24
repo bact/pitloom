@@ -472,7 +472,9 @@ A direct reference (`name @ URL`: a Git repository, an archive, a local
 `file:` path) is never looked up on PyPI, online or offline: PyPI knows a
 package by name alone, and its project of that name may be a different
 package. Its package is listed with its declared constraint; its licence,
-supplier and hash come from its installed copy, if any, or stay unset. Pitloom
+supplier and hash come from its installed copy, if any, or stay unset. What a
+dependency's licence headers and files give, and what is concluded from them,
+is in [Licence decision rules](licence-decision-rules.md#what-pitloom-concludes-for-a-dependency). Pitloom
 says so once per such package, as an `INFO:` line
 (`dependency-name-ambiguous`), when it assembles dependencies online; an
 offline run, which looks nothing up, says nothing.

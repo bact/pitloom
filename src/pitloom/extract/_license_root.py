@@ -40,6 +40,7 @@ from pitloom.extract._license_conclude import (
     conclude,
     with_variant,
 )
+from pitloom.extract._license_detect import is_license_name
 from pitloom.extract._license_relation import (
     RIGHT,
     VARIANT,
@@ -59,6 +60,7 @@ from pitloom.extract._license_root_read import (
     other_metadata,
     read_alone,
     same_words,
+    subject_of,
 )
 from pitloom.extract._license_statement import (
     NEAR_MISS,
@@ -258,14 +260,18 @@ def _disagree(declared: Sequence[RootRead], caller: RootLicence | None) -> bool:
 
 def _say_passed_over(passed: Iterable[RootRead], instead: str, project: str) -> None:
     """One ``INFO:`` for each value *passed* over for the licence *instead*
-    of *project*."""
+    of *project*; not for what a dependency lists beside its licence files
+    (``AUTHORS``)."""
     for read in passed:
+        path = read.statement.path
+        if read.package and path is not None and not is_license_name(path):
+            continue
         emit(
             log,
             METADATA_NO_EFFECT_NO_LICENSE_NAMED,
             logging.INFO,
-            once=f"licence-passed-over|{project}|{read.shown}|{read.licence.value}",
-            file=read.shown,
+            once=f"licence-passed-over|{project}|{read.shown}|{read.licence.value}".casefold(),
+            **subject_of(read),
             field=DECLARED_KEY,
             license=read.licence.value,
             expression=instead,
@@ -317,9 +323,10 @@ def _declared_of(
     """Those of *stated* that are declared, the values passed over left out
     and said, with those of the *metadata*'s other statements that are in no
     conflict (*recorded*)."""
-    named = next(
-        (r.statement.expression or r.licence.value for r in stated if r.declares), None
-    )
+    # a licence before a family (``BSD License``), which is none
+    names = [r.statement.expression for r in stated if r.statement.expression]
+    names += [r.licence.value for r in stated if r.declares]
+    named = next(iter(names), None)
     main_text = None if main is None else main.text
     declared = [r for r in stated if r.declares]
     kept = [r for r in stated if r.declares or r is main or r.is_value]

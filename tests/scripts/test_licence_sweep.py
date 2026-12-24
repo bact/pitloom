@@ -350,7 +350,7 @@ def test_a_tree_against_itself_moves_nothing(scripts_dir: Path, tmp_path: Path) 
     )
     assert done.returncode == 0, done.stderr.decode("utf-8", "replace")
     out = tmp_path / "out"
-    assert b"MOVES=0" in done.stdout
+    assert b"MOVES=0" in done.stdout and b"LICENCES_LOST=0" in done.stdout
     assert json.loads((out / "diff.json").read_bytes()) == {}
     base = (out / "base.jsonl").read_bytes()
     assert base == (out / "head.jsonl").read_bytes()

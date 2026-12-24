@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Tests for the claims of the licence writers of the assembler: a
-dependency's licence file (pitloom.assemble.spdx3._deps_license_files)
+dependency's licence file (pitloom.extract._dependency_licences)
 and the element builder's note of a rewritten value
 (pitloom.assemble.spdx3._license_elements), each read where the real
 writer hands it to the printer.
@@ -19,18 +19,11 @@ from __future__ import annotations
 
 from importlib.metadata import version
 from pathlib import Path
-from typing import Any
 from unittest import mock
 
 import pytest
 
 from pitloom.assemble import generate_project_sbom
-from pitloom.assemble.spdx3 import _deps_license_files as files_mod
-from pitloom.assemble.spdx3._deps_license_files import (
-    dist_file_origin,
-    license_from_dist_files,
-    with_dist_license_files,
-)
 from pitloom.assemble.spdx3._license_elements import get_or_create_license_element
 from pitloom.assemble.spdx3.deps_originator import (
     dependency_author_claim,
@@ -46,12 +39,18 @@ from pitloom.core.legacy_entry import NO_FIELD
 from pitloom.core.legacy_licence_entry import legacy_change_notes, legacy_licence_entry
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid
 from pitloom.core.provenance import ProvenanceConfig
+from pitloom.core.stated_licence import StatedLicence
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract import _license_change as change_mod
 from pitloom.extract import _license_entries as entries_mod
+from pitloom.extract._dependency_licences import (
+    DependencyLicence,
+    read_dependency_licences,
+)
+from pitloom.extract._license_root import RootLicence
 from tests._licenseid_version import UNREADABLE, licenseid_version_as
 
-from .conftest import _FakeDistribution, _FakeMetadata, _FakePackagePath, _make_ci
+from .conftest import _FakeMetadata, _make_ci
 from .test_licence_entry_strings import enriched
 
 # A licence text is read from a file and a fake distribution from a directory.
@@ -65,28 +64,31 @@ _TOOL = f"licenseid {version('licenseid')}"
 _PRINTED_TOOL = f"licenseid=={version('licenseid')}"
 _PRINTED = (
     f"Source: installed metadata | Package: dep | File: {_ENTRY}"
-    f" | Method: licenseid_detection | Rule: single-text | Tool: {_PRINTED_TOOL}"
+    f" | Method: licenseid_detection | Tool: {_PRINTED_TOOL}"
 )
 
 
-@pytest.fixture(name="meta")
-def _meta(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
-    """The metadata of a fake installed ``dep`` with one MIT licence file."""
-    dist = _FakeDistribution(tmp_path, [_FakePackagePath(tmp_path, _ENTRY, _MIT)])
-    monkeypatch.setattr(files_mod, "get_pkg_distribution", lambda name: dist)
-    return _FakeMetadata({}, license_files=["LICENSE"])
+def _file() -> StatedLicence:
+    """The licence file of a fake installed ``dep``, as its reader gives it."""
+    return StatedLicence(
+        _MIT,
+        cm.SourceRef(label=_ENTRY, kind=cm.KIND_PACKAGE_FILE),
+        is_file=True,
+        package="dep",
+        record="installed metadata",
+    )
 
 
 @pytest.mark.usefixtures("licenseid_db_path")
-def test_a_dependency_file_is_the_packages_own_claim(meta: Any) -> None:
+def test_a_dependency_file_is_the_packages_own_claim() -> None:
     with mock.patch.object(
         entries_mod,
         "legacy_licence_entry",
         autospec=True,
         side_effect=legacy_licence_entry,
     ) as printer:
-        found = license_from_dist_files("dep", meta, None, "installed metadata")
-    assert found == ("MIT", _PRINTED)
+        found = read_dependency_licences("dep", DependencyLicence(None, ""), [_file()])
+    assert found.declared == (RootLicence("MIT", _PRINTED),)
     (claim, form), _ = printer.call_args
     assert printer.call_count == 1
     assert (claim.asserter, claim.basis) == (cm.ORIGINATOR, cm.DECLARED)
@@ -99,64 +101,14 @@ def test_a_dependency_file_is_the_packages_own_claim(meta: Any) -> None:
 
 @pytest.mark.usefixtures("licenseid_db_path")
 @pytest.mark.parametrize("found", UNREADABLE.values(), ids=list(UNREADABLE))
-def test_a_dependency_file_matched_with_no_version_read(
-    meta: Any, found: object
-) -> None:
+def test_a_dependency_file_matched_with_no_version_read(found: object) -> None:
     """No ``Tool``, nothing raised: the entry of a match whose tool
     version cannot be read."""
     with licenseid_version_as(found):
-        entry = license_from_dist_files("dep", meta, None, "installed metadata")
-    assert entry == ("MIT", _PRINTED.removesuffix(f" | Tool: {_PRINTED_TOOL}"))
-    assert _PRINTED.endswith(f" | Rule: single-text | Tool: {_PRINTED_TOOL}")
-
-
-_STATED = "Source: installed metadata | Package: dep"
-
-
-@pytest.mark.usefixtures("licenseid_db_path")
-@pytest.mark.parametrize(
-    ("stated", "expected"),
-    [
-        # Nothing stated, or a placeholder: the file's licence alone.
-        (None, ("MIT", _PRINTED, (None, None))),
-        ("UNKNOWN", ("MIT", _PRINTED, (None, None))),
-        # Other stated text stays; the file's licence is a second one.
-        ("Some Licence", ("Some Licence", _STATED, ("MIT", _PRINTED))),
-    ],
-    ids=["silent", "placeholder", "other-text"],
-)
-def test_the_entry_of_a_dependency_file(
-    meta: Any, stated: str | None, expected: tuple[Any, ...]
-) -> None:
-    found = with_dist_license_files(
-        "dep", meta, (stated, _STATED), "installed metadata"
-    )
-    assert found == expected
-
-
-@pytest.mark.usefixtures("licenseid_db_path")
-def test_a_stated_body_the_file_agrees_with_is_named_as_written(meta: Any) -> None:
-    """The header's text is what was written; LicenseID resolved no value,
-    so no resolver key follows it."""
-    licence, entry, other = with_dist_license_files(
-        "dep", meta, (_MIT, _STATED), "installed metadata"
-    )
-    assert (licence, other) == ("MIT", (None, None))
-    assert entry.startswith(f"{_PRINTED} | Normalized-From: ")
-    tail = entry[len(_PRINTED) :]
-    assert "Tool" not in tail
-    assert "Resolution" not in tail
-
-
-def test_the_origin_of_a_dependency_file() -> None:
-    origin = dist_file_origin("dep", "d/LICENSE", "deployed package")
-    assert origin.ref == cm.SourceRef(label="d/LICENSE", kind=cm.KIND_PACKAGE_FILE)
-    assert (origin.package, origin.label, origin.file, origin.field) == (
-        "dep",
-        "deployed package",
-        "d/LICENSE",
-        None,
-    )
+        read = read_dependency_licences("dep", DependencyLicence(None, ""), [_file()])
+    tool = f" | Tool: {_PRINTED_TOOL}"
+    assert _PRINTED.endswith(tool)
+    assert read.declared == (RootLicence("MIT", _PRINTED.removesuffix(tool)),)
 
 
 @pytest.mark.parametrize(
@@ -235,10 +187,12 @@ def test_a_dependency_header_is_the_claim_of_its_record(
         side_effect=legacy_licence_entry,
     ) as printer:
         enriched(monkeypatch, tmp_path, source, meta)
-    ((claim, form), _) = printer.call_args
-    assert printer.call_count == 1
-    assert (
-        legacy_licence_entry(claim, form) == f"Source: {source} | Package: dep{field}"
+    # A header and its classifiers are each asked; the one kept is printed.
+    entry = f"Source: {source} | Package: dep{field}"
+    claim = next(
+        claim
+        for claim, form in (call.args for call in printer.call_args_list)
+        if legacy_licence_entry(claim, form) == entry
     )
     assert claim.source == cm.SourceRef(
         label=source, kind=cm.KIND_ENVIRONMENT, location=location

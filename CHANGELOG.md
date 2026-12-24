@@ -175,7 +175,7 @@ and this project adheres to
   version, with an `INFO:` `[dependency-pin-conflict/marker]`, or to the exact
   pin that applies here ([#817])
 - A stated family (`BSD License`) is no conflict with a file's licence of it,
-  which is concluded with a `Narrowed-From` note; LicenseID 0.10.4 required
+  which is concluded; LicenseID 0.10.4 required
   ([#819])
 - A dataset reference whose further licences are dropped in a merge is now said
   (`dataset-conflict`) ([#819])
@@ -194,6 +194,10 @@ and this project adheres to
   declared, with a conflict ([#000])
 - A fragment's `hasConcludedLicense`, or a caller's `license_concluded=`,
   replaces Pitloom's own conclusion for the project's package ([#000])
+- Each dependency gets a concluded licence by the same rules; each
+  installed licence file declares one, two headers that differ are a conflict ([#000])
+- A dependency's `Expat license` or `Public domain` beside a licence is passed
+  over with an `INFO:`, no longer a licence text with a conflict ([#000])
 - An sdist's `pyproject.toml` fills in a licence `PKG-INFO` lacks; one that
   differs is a conflict, with a `[metadata-conflict]` `WARNING:` ([#000])
 - A `license` field and a classifier that differ are a conflict, with a
