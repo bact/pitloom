@@ -71,10 +71,8 @@ def test_enrich_model_writes_bare_graph_fragment() -> None:
             and json.loads(a["statement"]).get("kind") == "enrichment"
         ]
         assert len(enrichment_anns) == 1
-        changed_fields = {
-            c["field"] for c in json.loads(enrichment_anns[0]["statement"])["changes"]
-        }
-        assert changed_fields == {"license", "datasets:tiny-imagenet"}
+        added = json.loads(enrichment_anns[0]["statement"])["field"]
+        assert set(added) == {"license", "dataset.tiny-imagenet"}
 
 
 def test_enrich_model_use_lockfile_warns_without_project_target(

@@ -18,6 +18,7 @@ See also: [../README.md](../README.md) (the taxonomy), [checks.md](checks.md)
 | File | Title | Address |
 | --- | --- | --- |
 | [conflict-2.schema.json](conflict-2.schema.json) | Pitloom provenance: conflict record | `https://bact.github.io/pitloom/provenance/conflict/2/schema.json` |
+| [enrichment-2.schema.json](enrichment-2.schema.json) | Pitloom provenance: enrichment record | `https://bact.github.io/pitloom/provenance/enrichment/2/schema.json` |
 | [fields-2.schema.json](fields-2.schema.json) | Pitloom provenance: fields statement | `https://bact.github.io/pitloom/provenance/fields/2/schema.json` |
 | [run-1.schema.json](run-1.schema.json) | Pitloom provenance: run record | `https://bact.github.io/pitloom/provenance/run/1/schema.json` |
 | [source-outcome.schema.json](source-outcome.schema.json) | Pitloom provenance: source outcome | none |
@@ -33,6 +34,7 @@ See also: [../README.md](../README.md) (the taxonomy), [checks.md](checks.md)
 | [candidate-status](terms/candidate-status.md) | 3 | 3 |
 | [change-kind](terms/change-kind.md) | 6 | 6 |
 | [conclusion-rule](terms/conclusion-rule.md) | 8 | 8 |
+| [eligibility-rule](terms/eligibility-rule.md) | 1 | 1 |
 | [grade](terms/grade.md) | 2 | 2 |
 | [method-class](terms/method-class.md) | 5 | 5 |
 | [no-claim-reason](terms/no-claim-reason.md) | 7 | 7 |
@@ -40,7 +42,7 @@ See also: [../README.md](../README.md) (the taxonomy), [checks.md](checks.md)
 | [outcome](terms/outcome.md) | 6 | 6 |
 | [reason](terms/reason.md) | 24 | 24 |
 | [reason-class](terms/reason-class.md) | 6 | 6 |
-| [selection-rule](terms/selection-rule.md) | 11 | 11 |
+| [selection-rule](terms/selection-rule.md) | 10 | 10 |
 | [source-kind](terms/source-kind.md) | 19 | 19 |
 | [stand-in-technique](terms/stand-in-technique.md) | 4 | 0 |
 | [technique](terms/technique.md) | 40 | 0 |

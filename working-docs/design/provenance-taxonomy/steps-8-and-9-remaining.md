@@ -43,13 +43,13 @@ ruling pages: corrections are made in place; what it added is marked
 | 8.2a, 8.2b, 8.2c write `conflict/2` | left | every conflict record is `conflict/1` (`assemble/spdx3/provenance.py:69`; measured) |
 | 8.3a `unification/2` | done, #703 | `provenance.py:66` |
 | 8.3b `artifact-metadata/3` | left, unblocked | still `/2`, camelCase keys (`_provenance_artifact_metadata.py:60`; measured); 3.4 merged (#728) |
-| 8.3c `enrichment/2` | left, mostly unblocked | still `/1` with `changes`, `before`, `role` (`provenance.py:72`; measured); base-model entries hold a claim, the card's licence and dataset an old string (`enrich/readme.py:440`) |
+| 8.3c `enrichment/2` | built | [as built](wiring-step-8/enrichment-record-as-built.md); the card's licence and dataset keep their old entries on the element (7.3) |
 | 8.4 a record at selections with none | left | `tie-break` has no writer outside `core/claim` (read) |
 | 8.5 one run-record scope per element | left, unblocked | `RunReach.fold` compares hashes only (`_run_record_merge.py:239`); 2.4, 3.4 merged |
-| Q13 b, key `eligibility_rule` | left (slice 2), waits for slice 1 | `Candidate` is flat (`core/claim/_records.py`) |
+| Q13 b, key `eligibility_rule` | built (slice 2), held, not written | [as built](wiring-step-8/candidate-holds-claim-as-built.md) |
 | Q14 B, Q18 B | built, branch `conflict-record-rulings` (slice 1) | on `main` `selected-in-declared-slot` is unconditional (`core/claim/_check_conflict.py:60`); the branch allows it where the record names a rule for the slot; output-neutral; three points left (slices 7a, 10) |
 | Q15; Q16; "UNKNOWN never conflicts" | done, #732; #795; #796, #797, #800 | Q15 c (a file name) open |
-| Q17 B | left (slice 2), not separable from Q13 b | the value is still `cfgv==3.4.0` |
+| Q17 B | built with it (slice 2), held, not written | the same page |
 | the role of a candidate from its claim | done, #775 | goes with `conflict/1`: `conflict/2` has no `role` |
 | a conflict of `base_model`, `base_model_relation` | **on no plan row** | a fourth writer of `conflict/1`: `assemble/spdx3/_ai_weight_match.py:108-128`. **Review:** its three producers (`enrich/_readme_base_conflict.py`, `extract/remote/_hub_base_models.py`, the kit match) build `UntypedConflict` only, so there is no typed step either, and `conflict/2` has no status for the union of the first: question 11 |
 | noted with Q13: a conflict statement with an unknown `status` or `grade` word gives no record; no cap on its lists | left (**review**: forgotten) | step 9 Q5 C wants the word skipped: slice 12b; the cap: question 10 |
@@ -92,13 +92,13 @@ letter marks a slice the review cut in two, each its own pull request.
 | # | Slice | Plan rows | Waits for |
 | --- | --- | --- | --- |
 | 1 | typed records: Q14 B, Q18 B | 8.1a | built on the branch `conflict-record-rulings` |
-| 2 | a candidate holds its claim: Q13 b, `eligibility_rule`, Q17 B | 8.2's groundwork | 1 merged (same `field_conflict.py`); the step 7 session (`_license_claims_conflict.py` builds candidates); question 5 taken |
+| 2 | a candidate holds its claim: Q13 b, `eligibility_rule`, Q17 B | 8.2's groundwork | built, branch `conflict-candidate-claim` ([as built](wiring-step-8/candidate-holds-claim-as-built.md)); question 5 taken |
 | 3a | base-model conflicts typed, output-neutral | none (**review**) | 2; the kit session (`_ai_weight_match.py`); question 11 for the union |
 | 3b | `conflict/2` for project metadata | 8.2a | 1, 2; question 1 ruled A |
 | 3c | `conflict/2` for base models | none (**review**) | 3a, 3b; questions 6, 11 |
 | 4a | a merge skips a setting it does not know | step 9 Q5 C, RG-S3 | built |
 | 4b | output-shaping settings in the run record | C7 | built, branch `run-record-output-settings` (on 4a's); question 2 taken |
-| 5 | `enrichment/2`, with its schema | 8.3c | now; question 4 taken |
+| 5 | `enrichment/2`, with its schema | 8.3c | built; question 4 taken |
 | 6a | `artifact-metadata/3`, with its schema | 8.3b | 4b (the setting, same files) |
 | 6b | one run-record scope per element | 8.5 | 4b (same files) |
 | 7a | `conflict/2` for dependencies | 8.2b | 2, 3b; the step 5 session; question 12 taken |
@@ -167,6 +167,10 @@ gives 0 differences. **Must fail without it:** the licence of
 case each: only the status wrong, only the rule missing); for slice 2 a
 candidate printed equals its claim printed for a claim with `written` and
 `change`, and `eligibility_rule` with a `reason` is refused (question 5).
+
+Slice 2 is built ([as built](wiring-step-8/candidate-holds-claim-as-built.md)), with the lock as an
+agreeing source of the pin's candidate (Q18). The licence candidates of
+`_license_claims_conflict.py` hold their claims whole too.
 
 Left by slice 1 for output-changing slices: the entry's `Rule` in the Q18
 case and the group's version spelling (7a); one licence record (10).
@@ -243,7 +247,10 @@ After (by hand, question 11 A): the card's and the file's base models `coexistin
 `rule: {"base_model": "no-rule"}`. **Must fail without it:** the marker for
 `base_model` and `base_model_relation`; a `Not Matched` compare still
 writes no record (question 6); no writer of `conflict/1` is left but licences and
-dependencies.
+dependencies. **Mind the order** (measured): `_joined_conflicts` of
+`core/base_model_caller.py` puts typed records before the untyped ones it joins,
+so with `claims_entry` in `_record_conflict` of the kit's enricher (which makes
+its conflict typed) the caller's value is no longer the first candidate.
 
 ### Slice 4: output-shaping settings in the run record (C7)
 
@@ -332,14 +339,17 @@ offline, though the SBOMs differ.
   with `value_type: specifier`; a new `locked_dependency` record with two
   `passed-over` candidates, values `3.4.0` and `3.5.0`, `package: cfgv`
   (ruled: Q17 B), `rule: no-rule`.
-- **Two points slice 1 left to 7a.** (1) In the Q18 case
+- **Three points slices 1 and 2 left to 7a.** (1) In the Q18 case
   the element's `version` entry gains `Rule: explicit-pin` (recommended;
   taken, owner to confirm: question 12). (2) A group of strings takes the version
   spelling of its first string, while the standing pin may be spelt
   otherwise (`3.6` against `3.6.0`): each candidate keeps its own source's
   spelling (step 8 Q3: a candidate equals its claim), equal releases are
   compared the PEP 440 way and joined, and the `selected` candidate has the
-  spelling of the element's entry. Proposed; no question.
+  spelling of the element's entry. Proposed; no question. (3) The
+  `selected` candidate names the lock in `agrees`, the element's entry does
+  not (against Q3 and Q13 b): `agrees` on the entry too, or the exception
+  ruled ([as built](wiring-step-8/candidate-holds-claim-as-built.md), point 11).
 - **7b, 8.4.** `fragment-conflict` first (`_fragments_props.py`; no area's
   files), before the release; then `dataset-conflict`, ONNX's repeated key,
   `installed-metadata-ambiguous`, `file-discovery-conflict`, the two with no

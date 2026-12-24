@@ -41,6 +41,10 @@ if TYPE_CHECKING:
 
     _Set: TypeAlias = spdx3.SHACLObjectSet
 
+#: The schema of an enrichment record, of any version: a merge reads the
+#: fragments of earlier releases too.
+_ENRICHMENT_SCHEMA: Final = ENRICHMENT_SCHEMA_URL.rpartition("/")[0] + "/"
+
 #: An id minted for a name; the ``AIPackage-1`` a registry makes is none.
 _NAMED_ID: Final = re.compile(r"(.*#AIPackage-.+)-([0-9]+)")
 
@@ -78,7 +82,7 @@ def _drop(part: _Set, model_id: str) -> bool:
     if part.find_by_id(model_id) is not None or not any(
         isinstance(note, spdx3.Annotation)
         and _endpoint_id(note.subject) == model_id
-        and ENRICHMENT_SCHEMA_URL in str(note.statement)
+        and _ENRICHMENT_SCHEMA in str(note.statement)
         for note in part.objects
     ):
         return False

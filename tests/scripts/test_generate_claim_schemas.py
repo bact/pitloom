@@ -30,6 +30,7 @@ from typing import Any
 import pytest
 
 from pitloom.core import claim as cm
+from pitloom.core.claim.conflict import CANDIDATE_OWN_KEYS
 from tests.scripts import _claim_schemas as cs
 from tests.scripts._json_schema_subset import keywords
 
@@ -243,6 +244,7 @@ def test_a_schema_names_its_draft_its_address_and_only_known_keywords() -> None:
         cs.RUN: cm.RUN_SCHEMA,
         cs.CONFLICT: cm.CONFLICT_SCHEMA,
         cs.UNIFICATION: cm.SCHEMA_BASE + "unification/2",
+        cs.ENRICHMENT: cm.SCHEMA_BASE + "enrichment/2",
     }
     names = {name for name in _FILES if name.endswith(".json")}
     assert names == {*markers, cs.OUTCOME}
@@ -267,8 +269,10 @@ def test_a_key_refuses_the_known_words_that_are_another_keys() -> None:
         *cm.NO_CONCLUSION_REASONS,
     }
     word = {"$ref": "#/$defs/word"}
-    for key in ("asserter", "basis", "kind", "rule"):
+    for key in ("asserter", "basis", "kind"):
         assert held[key] == word, key
+    (shut_out,) = cm.ELIGIBILITY_RULES
+    assert held["rule"] == {**word, "not": {"const": shut_out}}
     assert held["change"]["items"] == word
     assert held["method"] == {**word, "not": {"const": cm.READ}}
     assert held["technique"] == {**word, "not": {"enum": [*cm.STAND_IN_TECHNIQUES]}}
@@ -281,7 +285,16 @@ def test_a_key_refuses_the_known_words_that_are_another_keys() -> None:
     conflict = cs.schema(cs.CONFLICT)
     candidate = conflict["$defs"]["candidate"]["properties"]
     assert candidate["status"] == word
-    assert candidate["rule"]["not"]["enum"] == list(cm.CONCLUSION_RULES)
+    assert candidate["eligibility_rule"]["not"]["enum"] == [
+        *cm.SELECTION_RULES,
+        *cm.CONCLUSION_RULES,
+    ]
+    assert set(candidate) == CANDIDATE_OWN_KEYS | set(claim["properties"])
+    # Each key of the claim as in a claim, but the reasons a candidate has.
+    own = {*CANDIDATE_OWN_KEYS, "reason"}
+    assert {k: v for k, v in candidate.items() if k not in own} == {
+        k: v for k, v in claim["properties"].items() if k not in own
+    }
     naming = set(cm.NAMING_NO_CLAIM_REASONS)
     assert set(candidate["reason"]["not"]["enum"]) == reasons - naming
     nothing = conflict["properties"]["no_conclusion"]["not"]["enum"]

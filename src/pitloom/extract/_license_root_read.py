@@ -14,7 +14,7 @@ statements of the metadata that differ).
 from __future__ import annotations
 
 from collections.abc import Iterable, Iterator
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from typing import Any, Final, NamedTuple
 
 from pitloom.core import claim as cm
@@ -76,7 +76,8 @@ class RootLicence(NamedTuple):
     entry: str
 
 
-class RootRead(NamedTuple):
+@dataclass(frozen=True)
+class RootRead:
     """One statement read alone, and the licence it declares when it
     declares one."""
 
@@ -98,7 +99,7 @@ class RootRead(NamedTuple):
         if self.classified:
             for other in others:
                 statement = as_classified(statement, other.statement)
-        return self._replace(statement=statement)
+        return replace(self, statement=statement)
 
     @property
     def declares(self) -> bool:
