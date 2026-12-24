@@ -223,6 +223,10 @@ class ModelNames:
         #: element each is of, and those of an element not in the fragment.
         self._own_annotations: dict[str, list[_Told]] = {}
         self._other_annotations: list[tuple[spdx3.Annotation, _Told]] = []
+        #: The base models (object ids) the open fragment has a fold into.
+        self._folded: set[int] = set()
+        #: Both of the above, of every fragment.
+        self._others: list[tuple[list[tuple[spdx3.Annotation, _Told]], set[int]]] = []
         for obj in base:
             if isinstance(obj, spdx3.Annotation):
                 self._annotations.append(obj)
@@ -248,9 +252,12 @@ class ModelNames:
         naming a base model by the base's id is of each of the fragment's
         folds into that model: with two or more it cannot be told whose it
         is, and a claim in it goes only when each of them restated the value
-        replaced, so a stale one may survive."""
+        replaced, so a stale one may survive. A fragment with no fold into
+        the model it names restates no value: its claims stay."""
         self._own_annotations = {}
         self._other_annotations = []
+        self._folded = set()
+        self._others.append((self._other_annotations, self._folded))
         for held, obj in (*((obj, obj) for obj in kept), *folds):
             if not (
                 isinstance(held, spdx3.Annotation) and isinstance(obj, spdx3.Annotation)
@@ -273,6 +280,7 @@ class ModelNames:
         model = self._models.get(id(canonical))
         if model is None or not isinstance(duplicate, spdx3.ai_AIPackage):
             return frozenset()
+        self._folded.add(id(canonical))
         spdx_id = require_spdx_id(model.package)
         annotations = list(self._own_annotations.get(require_spdx_id(duplicate), ()))
         annotations += (  # of the base model, by an id the fragment has not
@@ -349,7 +357,7 @@ class ModelNames:
         each without the fields that fragment is to drop, and drop the same
         from the base's and the fragments' Annotations (one left with none
         joins *emptied*), less what another fragment states in the same
-        Annotation (:func:`_stated`)."""
+        Annotation (:meth:`_stated`)."""
         package = model.package
         spdx_id = require_spdx_id(package)
         comment = model.comment
@@ -363,7 +371,7 @@ class ModelNames:
             comment = fold.comment
             for field_name in fold.dropped:
                 comment = drop_comment_provenance(comment, field_name)
-                stated = _stated(model, field_name)
+                stated = self._stated(model, field_name)
                 drop_annotation_provenance(
                     (t.held for t in fold.annotations if id(t.held) not in stated),
                     spdx_id,
@@ -373,7 +381,7 @@ class ModelNames:
             _merge_comment(package, package.comment, comment)
         _finish_parameter_count_note(package)
         for field_name in fields:
-            stated = _stated(model, field_name)
+            stated = self._stated(model, field_name)
             drop_annotation_provenance(
                 (a for a in self._annotations if id(a) not in stated),
                 spdx_id,
@@ -381,19 +389,20 @@ class ModelNames:
                 emptied,
             )
 
-
-def _stated(model: _BaseModel, field_name: str) -> set[int]:
-    """The object ids of the Annotations in which a fragment folding into
-    *model* states *field_name* and keeps it, as its comment does: it did
-    not restate the value replaced."""
-    key = fields_statement_key(field_name)
-    return {
-        id(told.held)
-        for fold in model.folds
-        if field_name not in fold.dropped
-        for told in fold.annotations
-        if key in told.fields
-    }
+    def _stated(self, model: _BaseModel, field_name: str) -> set[int]:
+        """The object ids of the Annotations in which a fragment states
+        *field_name* and keeps it, as its comment does: it did not restate
+        the value of *model* replaced, having no fold into it or another
+        value."""
+        told: list[_Told] = []
+        for others, folded in self._others:
+            if id(model.package) not in folded:
+                told += (one for _, one in others)
+        for fold in model.folds:
+            if field_name not in fold.dropped:
+                told += fold.annotations
+        key = fields_statement_key(field_name)
+        return {id(one.held) for one in told if key in one.fields}
 
 
 def _renames(base_name: str, fragment_name: str) -> bool:

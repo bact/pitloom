@@ -327,3 +327,20 @@ def test_an_annotation_names_a_model_by_the_id_it_had(tmp_path: Path) -> None:
     )
     assert [a["subject"] for a in found] == [f"{pinned}#M"]
     assert _named(found) == [["domain"]]
+
+
+@pytest.mark.parametrize("held", [None, _V2], ids=["fragments", "and-the-project"])
+@pytest.mark.parametrize("restated", [_V2, None], ids=["equal", "none"])
+@pytest.mark.parametrize("order", _orders("ORC"), ids="".join)
+def test_a_shared_claim_of_a_fragment_with_no_model_stays(
+    tmp_path: Path, held: str | None, restated: str | None, order: tuple[str, ...]
+) -> None:
+    """A fragment holds only the Annotation, of the project's model: it
+    restates no value, so its claim stays."""
+    fragments = {
+        "O": [_of_model(_V2)],
+        "R": [_model({"description": "generated"}), _of_model(restated)],
+        "C": [_model({"description": "curated"})],
+    }
+    found = _merged(tmp_path, held, *(fragments[letter] for letter in order))
+    assert _named(found) == [["description", "domain", "name"]]

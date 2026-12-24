@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-10
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -240,12 +240,6 @@ the one list.
   Annotation's own evidence, or drop the field from every such Annotation
   whose value equals the replaced one.
   *Found 2026-12-01, round-2 review of #596.*
-- [x] **Two fragments' Annotations of one spdxId merge by fragment order
-  (S).** Fixed: two that say different things both stay
-  (`_fragments_annotations.py`), and a field of one they share goes only when
-  each fragment that names it there restated the replaced value
-  (`_fragments_model_names._stated`).
-  *Found 2026-12-01, round-2 review of #596.*
 - [ ] **`promote` leaves the fragment's `id_map` stale (S, on `main`).** One
   fragment with two sha256 duplicates of a base model: the first-sorted
   does not outrank the base (`urn:aa#B`), the second does (`urn:pin#P`,
@@ -428,6 +422,12 @@ release ships.
 
 ### Fixed, Found in review rounds, not yet prioritised
 
+- [x] **Two fragments' Annotations of one spdxId merge by fragment order
+  (S).** Fixed by #834 and #000: two that say different things both stay
+  (`_fragments_annotations.py`), and a field of one they share goes only when
+  each fragment that names it there restated the replaced value
+  (`ModelNames._stated`).
+  *Found 2026-12-01, round-2 review of #596.*
 - [x] **Usage scan: a latin-1 coding cookie skips the file, and
   `open(b"model.pkl")` is not matched (S).** Fixed by #602: a script is
   decoded as Python reads it (`tokenize.detect_encoding`: its cookie or
