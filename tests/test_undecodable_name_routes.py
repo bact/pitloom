@@ -3,9 +3,11 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""A model file or folder whose name is not UTF-8 gives, on every CLI route
-that can carry such a name, the SBOM its ASCII-named twin gives: the same
-elements and relationships, only the names spelt as text (``\\udcff``).
+"""A model file or folder whose name is not UTF-8 gives, on the ``project``,
+``embed-wheel`` and ``model`` routes, the SBOM its ASCII-named twin gives:
+the same elements and relationships, only the names spelt as text
+(``\\udcff``). An sdist describes no model, so only its file list is compared;
+a wheel cannot carry such a name.
 
 See also: tests/test_lone_surrogate_name_surfaces.py (a source file named
 so, on every surface).
@@ -28,14 +30,15 @@ from typing import Any
 
 import pytest
 
+from pitloom.core.ai_metadata import AiModelFormat
+from tests._model_fixtures import directory_fixture
 from tests._spdx3_validate import assert_spdx3_valid
 
 #: Windows names are UTF-16: no file name there reads as a lone surrogate.
 _POSIX = sys.platform != "win32"
-pytestmark = [
-    pytest.mark.platform,
-    pytest.mark.skipif(not _POSIX, reason="non-UTF-8 POSIX file name"),
-]
+pytestmark = pytest.mark.platform
+#: For a test that writes such a name to disk.
+_ON_POSIX = pytest.mark.skipif(not _POSIX, reason="non-UTF-8 POSIX file name")
 
 _SRC = str(Path(__file__).resolve().parents[1] / "src")
 _HEADER = b'{"__metadata__":{"format":"pt"}}'
@@ -62,17 +65,22 @@ def _files(mark: bytes) -> dict[bytes, bytes]:
         model + b".bin": b"x" * 40,
         b"demo/d" + mark + b"/config.json": b'{"model_type": "bert"}',
         b"demo/d" + mark + b"/model.safetensors": _SAFETENSORS,
+        # A variant of the one above, matched to it by its paths.
+        b"demo/d" + mark + b"/model.onnx": b"\x08\x07",
     }
+
+
+def _write(path: Path, data: bytes) -> None:
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    except OSError:
+        pytest.skip("the file system refuses a non-UTF-8 file name")
 
 
 def _project(root: Path, mark: bytes) -> Path:
     for name, data in _files(mark).items():
-        path = root / os.fsdecode(name)
-        try:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(data)
-        except OSError:
-            pytest.skip("the file system refuses a non-UTF-8 file name")
+        _write(root / os.fsdecode(name), data)
     (root / "pyproject.toml").write_bytes(_PYPROJECT)
     return root
 
@@ -103,10 +111,11 @@ def _sdist_route(root: Path, mark: bytes) -> str:
     members = {b"PKG-INFO": _METADATA, b"pyproject.toml": _PYPROJECT, **_files(mark)}
     root.mkdir()
     with tarfile.open(
-        root / "demo-1.0.tar.gz", "w:gz", errors="surrogateescape"
+        root / "demo-1.0.tar.gz", "w:gz", encoding="utf-8", errors="surrogateescape"
     ) as tar:
         for name, data in members.items():
-            info = tarfile.TarInfo(f"demo-1.0/{os.fsdecode(name)}")
+            member = name.decode("utf-8", "surrogateescape")
+            info = tarfile.TarInfo(f"demo-1.0/{member}")
             info.size = len(data)
             tar.addfile(info, io.BytesIO(data))
     return _loom(root, "project", "demo-1.0.tar.gz", "-o", "out.json", "--offline")
@@ -146,7 +155,6 @@ def _model_route(name: str) -> Any:
 
 _ROUTES = {
     "project": _project_route,
-    "sdist": _sdist_route,
     "embed-wheel": _embed_wheel_route,
     "model-read": _model_route("mQ.safetensors"),
     "model-unread-pt": _model_route("mQ.pt"),
@@ -177,6 +185,7 @@ def _shape(sbom: Path, mark: str) -> list[str]:
     return sorted(shape)
 
 
+@_ON_POSIX
 @pytest.mark.parametrize("route", sorted(_ROUTES))
 def test_the_sbom_is_that_of_the_ascii_named_twin(route: str, tmp_path: Path) -> None:
     run = _ROUTES[route]
@@ -193,6 +202,76 @@ def test_the_sbom_is_that_of_the_ascii_named_twin(route: str, tmp_path: Path) ->
         assert out.read_bytes() == (tmp_path / "again" / "out.json").read_bytes()
 
 
+def test_an_sdist_lists_the_files_of_its_ascii_named_twin(tmp_path: Path) -> None:
+    """Its member names are read the same on every OS, none written to disk."""
+    _sdist_route(tmp_path / "plain", _PLAIN)
+    said = _sdist_route(tmp_path / "bad", _BAD)
+
+    out = tmp_path / "bad" / "out.json"
+    assert "[text-malformed]" in said
+    assert _shape(out, "\\udcff") == _shape(tmp_path / "plain" / "out.json", "Q")
+    assert_spdx3_valid(out)
+
+
+def _graph(sbom: Path) -> list[dict[str, Any]]:
+    graph: list[dict[str, Any]] = json.loads(sbom.read_bytes())["@graph"]
+    return graph
+
+
+def _model_ids(sbom: Path) -> list[str]:
+    return [e["spdxId"] for e in _graph(sbom) if e["type"] == "ai_AIPackage"]
+
+
+@_ON_POSIX
+def test_a_broken_model_directory_is_settled(tmp_path: Path) -> None:
+    """A directory with a reader that cannot read it, and nothing beside it
+    to fill its entry from: named as a read model is."""
+    fixture = directory_fixture(AiModelFormat.COREML_PACKAGE)
+    spec = next(fixture.rglob("*.mlmodel")).relative_to(fixture)
+    for source in sorted(p for p in fixture.rglob("*") if p.is_file()):
+        part = source.relative_to(fixture)
+        data = b"\xff\xff\xff\xff junk" if part == spec else source.read_bytes()
+        _write(tmp_path / os.fsdecode(b"m\xff.mlpackage") / part, data)
+    (tmp_path / "pyproject.toml").write_bytes(
+        _PYPROJECT + b'[tool.hatch.build.targets.wheel]\ninclude = ["*"]\n'
+    )
+
+    said = _loom(tmp_path, "project", ".", "-o", "out.json", "--offline")
+
+    assert "FORMAT=coreml_package FILE='m\\udcff.mlpackage': lone surrogates" in said
+    (model_id,) = _model_ids(tmp_path / "out.json")
+    assert "#AIPackage-m%5Cudcff" in model_id
+
+
+@_ON_POSIX
+def test_a_model_directory_at_the_root_is_no_second_spelling(tmp_path: Path) -> None:
+    """The model and its own directory's file element are named alike."""
+    folder = tmp_path / os.fsdecode(b"sm\xff")
+    _write(folder / "saved_model.pb", b"\x08\x01\x12\x00")
+    _write(folder / "variables" / "variables.index", b"x")
+    (tmp_path / "pyproject.toml").write_bytes(
+        _PYPROJECT + b'[tool.hatch.build.targets.wheel]\ninclude = ["*"]\n'
+    )
+
+    said = _loom(tmp_path, "project", ".", "-o", "out.json", "--offline")
+
+    names = [(e["type"], e.get("name")) for e in _graph(tmp_path / "out.json")]
+    assert ("ai_AIPackage", "sm\\udcff") in names
+    assert ("software_File", "sm\\udcff") in names
+    assert "another element's name" not in said
+
+
+@_ON_POSIX
+def test_enrich_of_a_model_that_cannot_be_read(tmp_path: Path) -> None:
+    """``enrich`` lists no file of the model, and settles its entry too."""
+    _write(tmp_path / os.fsdecode(b"m\xff.pt"), b"PK\x03\x04junk")
+
+    _loom(tmp_path, "enrich", os.fsdecode(b"m\xff.pt"), "-o", "out.json")
+
+    assert "m%5Cudcff" in (tmp_path / "out.json").read_text(encoding="utf-8")
+    assert_spdx3_valid(tmp_path / "out.json")
+
+
 def test_a_wheel_member_named_outside_utf8_is_read(tmp_path: Path) -> None:
     """A ZIP member name with no UTF-8 flag is read as cp437, so a wheel
     gives no lone surrogate."""
@@ -206,6 +285,7 @@ def test_a_wheel_member_named_outside_utf8_is_read(tmp_path: Path) -> None:
     assert_spdx3_valid(tmp_path / "out.json")
 
 
+@_ON_POSIX
 def test_merge_of_fragments_named_outside_utf8(tmp_path: Path) -> None:
     """The merged document's id tells an undecodable fragment name from the
     file literally named as it is written."""

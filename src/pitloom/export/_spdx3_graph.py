@@ -58,16 +58,22 @@ def escape_lone_surrogates_in_graph(graph: list[dict[str, Any]]) -> None:
     ``spdxId``, ``ELEMENT=``): the one place every surface's SBOM passes, so
     a name read from anywhere (a non-UTF-8 POSIX file name) is covered.
     Registry keys come from the on-disk spelling, not from this text. A name
-    that reads as another one once written so is said too."""
-    names = {str(e["name"]) for e in graph if isinstance(e.get("name"), str)}
+    that reads as that of another element of the same type once written so is
+    said too (a model and its own directory are named alike)."""
+    names = {
+        (str(e.get("type")), e["name"]): str(e.get("spdxId"))
+        for e in graph
+        if isinstance(e.get("name"), str)
+    }
     changed = escape_lone_surrogates_in_elements(graph)
     clashes = sorted(
-        {escape_lone_surrogates(n) for n in names if escape_lone_surrogates(n) != n}
-        & names
+        (escape_lone_surrogates(name), names[(kind, escape_lone_surrogates(name))])
+        for kind, name in names
+        if escape_lone_surrogates(name) != name
+        and (kind, escape_lone_surrogates(name)) in names
     )
     if clashes:
-        ids = (str(e.get("spdxId")) for e in graph if e.get("name") == clashes[0])
-        warn_same_spelling(log, file=clashes[0], spdx_id=min(ids))
+        warn_same_spelling(log, file=clashes[0][0], spdx_id=clashes[0][1])
     if not changed:
         return
     first = min(changed, key=lambda found: (not found.is_file, found.label))

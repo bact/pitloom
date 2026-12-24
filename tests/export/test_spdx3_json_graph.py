@@ -203,20 +203,29 @@ def test_the_surrogate_warning_names_a_file_by_name_else_an_element_by_id(
     assert getattr(record, CODE_ATTR) == "text-malformed"
 
 
+@pytest.mark.parametrize(
+    ("other", "said"),
+    [
+        ("software_File", True),
+        # a model directory: its model, named already as written
+        ("ai_AIPackage", False),
+    ],
+)
 def test_two_names_that_read_alike_once_written_are_said(
-    caplog: pytest.LogCaptureFixture,
+    other: str, said: bool, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """A non-UTF-8 name and the file literally named as it is written stay
+    """A non-UTF-8 name and the one literally written so, of one type, stay
     two elements, and one line says so."""
     graph = [
         {"type": "software_File", "spdxId": "urn:a", "name": "x\udcff"},
-        {"type": "software_File", "spdxId": "urn:b", "name": "x\\udcff"},
+        {"type": other, "spdxId": "urn:b", "name": "x\\udcff"},
     ]
 
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         _spdx3_graph.escape_lone_surrogates_in_graph(graph)
 
     assert [e["name"] for e in graph] == ["x\\udcff", "x\\udcff"]
-    assert logged_warnings(caplog)[0] == (
-        "FILE=x\\udcff ELEMENT=urn:a: written as another element's name; both listed"
+    clash = (
+        "FILE=x\\udcff ELEMENT=urn:b: written as another element's name; both listed"
     )
+    assert (clash in logged_warnings(caplog)) is said
