@@ -131,7 +131,8 @@ def build_license_elements(
     relationship, declared XOR concluded by its source
     (:func:`~pitloom.assemble.spdx3.provenance.is_license_concluded` on
     *license_provenance*): a source is the package's own statement, so
-    declared; a value with no source concluded.
+    declared; an entry with no source concluded. With no entry at all
+    (``""``), the metadata states it and does not say where: declared.
 
     The licences of the main package and of a dependency are built by
     :mod:`pitloom.assemble.spdx3._license_conclusion`.
@@ -163,7 +164,8 @@ def build_license_elements(
     element = element_of(license_id, license_provenance)
     if element is None:
         return None, None
-    if is_license_concluded(parse_provenance_value(license_provenance)):
+    entry = parse_provenance_value(license_provenance)
+    if license_provenance and is_license_concluded(entry):
         return None, relate(element, spdx3.RelationshipType.hasConcludedLicense)
     return relate(element, spdx3.RelationshipType.hasDeclaredLicense), None
 

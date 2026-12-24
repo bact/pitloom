@@ -252,6 +252,8 @@ and this project adheres to
 - In a merge, a file or model that two runs of different settings wrote is in
   neither run record's scope; its hashes get an entry of their own, with an
   `INFO:` `[fragment-conflict/run-record]` ([#871])
+- A model's or dataset's licence that a library caller gives with no provenance
+  has no made-up `Source:` entry; it stays declared ([#000])
 
 ### Fixed
 

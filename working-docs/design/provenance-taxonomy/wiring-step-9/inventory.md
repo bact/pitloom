@@ -161,9 +161,9 @@ that page lists beside them, read again at 75c83e99:
 | N3 | `Version resolved: Project lock file`, `... Build-time environment (importlib.metadata)` | `assemble/spdx3/deps_installed.py:367`, `:371` | step 5 (versions.md:42-44), PR 5.2 |
 | N4 | `Phantom dependency bundled in distribution artifact` | `assemble/spdx3/deps_phantom.py:92` | step 5 (stand-ins-and-silent-fields.md:42); the PR not read |
 | N5 | `SBOM author`, `AI agent`, the agent-with-vendor label | no code; `skills/sbom-enrich/SKILL.md:83-87`, `references/provenance-roles.md`, `references/examples.md` (18 lines with `Role: ` in 4 skill files) | step 9 (conflicts.md of step 8, "Not in step 8"); Q3 |
-| N6 | `Source: AI model metadata` | `assemble/spdx3/_document_model.py:416` (the default label of `add_model_license`) | no step page names it (`grep`); inferred: step 7 (a licence label) |
-| N7 | `Source: model file / Hugging Face Hub` | `assemble/spdx3/ai.py:407` | step 6, inventory.md:105 (L5), "a fault", passed to step 7 (step 6, claims.md:176) |
-| N8 | `Source: Dataset metadata` | `assemble/spdx3/dataset.py:145` | step 7 (writers.md:107, W19) |
+| N6 | `Source: AI model metadata` | `assemble/spdx3/_document_model.py:416` (the default label of `add_model_license`) | **gone** (ruled 2026-12-24, N6 to N8: no source entry when none is recorded) |
+| N7 | `Source: model file / Hugging Face Hub` | `assemble/spdx3/ai.py:407` | **gone**, as N6 |
+| N8 | `Source: Dataset metadata` | `assemble/spdx3/dataset.py:145` | **gone**, as N6 |
 
 ## Schema markers
 

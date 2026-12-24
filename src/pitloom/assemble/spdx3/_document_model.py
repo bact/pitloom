@@ -302,7 +302,6 @@ def build_model(
     related += add_model_license(
         model,
         require_spdx_id(ai_pkg),
-        "Source: AI model metadata",
         (spdx_ci, doc_name, doc_uuid),
         exporter,
         prov_cfg,
