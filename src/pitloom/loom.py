@@ -265,7 +265,7 @@ def add_dataset(
     dataset_type: str = "text",
     *,
     croissant: str | os.PathLike[str] | None = None,
-    declared_license: str | None = None,
+    license_declared: str | None = None,
 ) -> None:
     """Add a dataset the AI model in the current run uses: the model is
     recorded as trained on it (``trainedOn``), or tested on it
@@ -284,7 +284,7 @@ def add_dataset(
             its licence, version, description, creator and other dataset
             fields are written onto the package, each with its provenance.
             A URL raises ``ValueError``: loom reads no network source.
-        declared_license: The dataset's licence (an SPDX expression or
+        license_declared: The dataset's licence (an SPDX expression or
             other text) as the caller declares it. Declared on any call for
             the dataset, it wins over every Croissant file's, which wins
             over a dataset card's; of two declared, the first call's wins.
@@ -303,7 +303,7 @@ def add_dataset(
     if _active_run is None:
         raise _no_active_run("add_dataset")
     _active_run.add_dataset(
-        name, dataset_type, croissant=croissant, declared_license=declared_license
+        name, dataset_type, croissant=croissant, license_declared=license_declared
     )
 
 
@@ -312,14 +312,14 @@ def add_validation_dataset(
     dataset_type: str = "text",
     *,
     croissant: str | os.PathLike[str] | None = None,
-    declared_license: str | None = None,
+    license_declared: str | None = None,
 ) -> None:
     """Add a validation dataset in the current run; arguments as for
     :func:`add_dataset`."""
     if _active_run is None:
         raise _no_active_run("add_validation_dataset")
     _active_run.add_validation_dataset(
-        name, dataset_type, croissant=croissant, declared_license=declared_license
+        name, dataset_type, croissant=croissant, license_declared=license_declared
     )
 
 
@@ -328,14 +328,14 @@ def add_input_dataset(
     dataset_type: str = "text",
     *,
     croissant: str | os.PathLike[str] | None = None,
-    declared_license: str | None = None,
+    license_declared: str | None = None,
 ) -> None:
     """Declare a raw/source dataset consumed by a preprocessing step;
     arguments as for :func:`add_dataset`."""
     if _active_run is None:
         raise _no_active_run("add_input_dataset")
     _active_run.add_input_dataset(
-        name, dataset_type, croissant=croissant, declared_license=declared_license
+        name, dataset_type, croissant=croissant, license_declared=license_declared
     )
 
 
@@ -346,7 +346,7 @@ def add_output_dataset(
     input_datasets: list[str] | tuple[str, ...] | None = None,
     *,
     croissant: str | os.PathLike[str] | None = None,
-    declared_license: str | None = None,
+    license_declared: str | None = None,
 ) -> None:
     """Declare a derived/processed dataset produced by a preprocessing step.
 
@@ -361,5 +361,5 @@ def add_output_dataset(
         data_preprocessing=data_preprocessing,
         input_datasets=input_datasets,
         croissant=croissant,
-        declared_license=declared_license,
+        license_declared=license_declared,
     )

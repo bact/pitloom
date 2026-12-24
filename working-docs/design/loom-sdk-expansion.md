@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-23
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -38,7 +38,7 @@ it estimable.
   path=None)`, `use_model(...)` (`generated=False`),
   `set_model_hyperparameters(dict[str, str])` (replaces the last declared
   model's), `add_dataset`, `add_validation_dataset`, `add_input_dataset`
-  (`name, dataset_type="text", *, croissant=None, declared_license=None`) and
+  (`name, dataset_type="text", *, croissant=None, license_declared=None`) and
   `add_output_dataset(..., data_preprocessing=None, input_datasets=None)`.
   A call outside a run raises `RuntimeError`. Every function returns `None`.
 - Config: of `pitloom_config=` only `id-registry`, `update-id-registry` and
@@ -50,7 +50,7 @@ it estimable.
 | :------- | :---------------- |
 | `set_model` / `use_model` | one `ai_AIPackage` per call: `name`, `ai_typeOfModel` (`[model_type]`), `ai_hyperparameter` (string values); with `path=` a regular file at run exit, `verifiedUsing` SHA-256 and SHA-512 |
 | `add_dataset` and siblings | one `dataset_DatasetPackage` per key and content, `dataset_datasetType`; a single file adds a `software_File` and `contains`, both hashed (SHA-256, SHA-512); a directory gets a SHA-256 Merkle root |
-| `croissant=`, a directory's dataset card, `declared_license=` | licence, version, description, download location, size, collection process, preprocessing, known bias, intended use, personal information, anonymisation (`set_dataset_fields`); a creator as `publishedBy`; each with provenance. A declared licence wins over Croissant, Croissant over a card |
+| `croissant=`, a directory's dataset card, `license_declared=` | licence, version, description, download location, size, collection process, preprocessing, known bias, intended use, personal information, anonymisation (`set_dataset_fields`); a creator as `publishedBy`; each with provenance. A declared licence wins over Croissant, Croissant over a card |
 | model + `add_dataset` / `add_validation_dataset` | `trainedOn` / `testedOn` from the run's model |
 | `add_output_dataset` | `hasInput` to the inputs it names (all when `None`) |
 | the calling script | a `software_File`; `generates` (scope `build`) to the model when `generated=True`, or when `generated` is `None` and a training dataset was declared; otherwise `hasDataFile` (scope `runtime`); `generates` to output datasets |
@@ -89,7 +89,7 @@ in `_loom_active_run.py`, `_loom_model.py`, `_loom_dataset.py`).
   `dataset_intendedUse` are written today only from a Croissant file or a card.
   `DatasetMetadata` and `set_dataset_fields` already carry every one, so this
   is wiring plus a precedence rule per field (declared wins, as
-  `declared_license` does) and one test per tri-state boundary. **S-M.**
+  `license_declared` does) and one test per tri-state boundary. **S-M.**
 - **Preprocessing on any dataset.** `data_preprocessing=` exists only on
   `add_output_dataset`; a training dataset cannot state it. **S.**
 - **Dataset source (DP-006).** The rule reads `originatedBy`; loom writes a
@@ -231,7 +231,7 @@ not a side effect of the merge order.
   given (`[]`) is a real statement and wins, as `data_preprocessing=[]` does
   today.
 - A placeholder is not a claim: `unknown`, blank or a bare `other` is no
-  value, as `declared_license` already treats them; `NOASSERTION` is written
+  value, as `license_declared` already treats them; `NOASSERTION` is written
   as stated.
 - A value goes to the property the G7 mapping names, or to the format-gap
   ledger; never stretched into another property without saying so
