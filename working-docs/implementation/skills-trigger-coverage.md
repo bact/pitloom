@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-18
-Last-Modified: 2026-11-26
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -169,6 +169,42 @@ drift is silent.
 - **Drift sweeps after a CLI change** (2026-10-19, 2026-10-28,
   2026-11-02, 2026-11-09, 2026-11-10, 2026-11-16): see
   [skills-trigger-coverage-sweeps.md](skills-trigger-coverage-sweeps.md).
+
+- **Format list shortened for the Model Provenance Kit (2026-12-24).**
+  `sbom-generate`'s description was at the 1024-character limit. It gained
+  `"which base model do these weights come from" (Model Provenance Kit)`;
+  the room came from the format list. YAML parsed: generate 1024 to 1022;
+  enrich 1005 and validate 999 unchanged, and neither names a model format,
+  a base model or the kit, so no format request had, or has, another owner.
+  New text: "AI model file or folder (GGUF, ONNX, PyTorch, Safetensors,
+  Keras, HDF5, TF Lite, Core ML etc.)". No separate model skill.
+
+  | Removed or changed | A request naming it still matches by |
+  | :--- | :--- |
+  | PT2 (`.pt2`) | "PyTorch"; "AI model file or folder ... etc." |
+  | NumPy, fastText, CRFsuite | "AI model file or folder ... etc."; the "SBOM/BOM" phrasings |
+  | "unread: Flax, OpenVINO, SavedModel, Orbax" | "AI model file or folder ... etc." (SavedModel and Orbax are folders); "document this model's provenance" |
+  | "directory" (model) | "folder" |
+
+  Those rows are a reading of the description, not a measured routing run.
+  The weakest case is a bare format name with no "model", "SBOM" or "BOM"
+  ("what is in this `.npz`"), which the list matched by name before.
+
+  | Ask | Fires |
+  | :--- | :--- |
+  | "which base model do these weights come from", "is this really a fine-tune of X" | generate (the quoted phrase) |
+  | "infer the dataset used to train this model" | enrich (unchanged) |
+  | "generate an SBOM for this `.npz`/fastText/OpenVINO model" | generate |
+  | "validate this model's SBOM" | validate (unchanged) |
+
+  The body section answering the phrase reports `descendantOf` as declared
+  and points to `references/base-model.md`, which keeps the kit opt-in: the
+  user's agreement and a statement that the files are trusted, never an
+  install. `--provenance-scan` is not in 0.25.2; the reference says so, and
+  the floor in `compatibility` is unchanged. To stay under the 16 KB body
+  ratchet, "See also" was compressed and two redundant sentences dropped.
+  No CLI subcommand changed: the `add_parser(` list is the same, and `merge`
+  and `fragment list` still have no trigger ("Deferred").
 
 ## Portability across clients (2026-09-29, PR #235)
 

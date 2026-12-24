@@ -187,6 +187,8 @@ and this project adheres to
   `[fragment-unsupported/setting]`, instead of dropping the record ([#825])
 - A `loom` run's caller and `hyperparameter.<key>` provenance is written as
   claims, none when no caller is found, but for `declared_license=` ([#836])
+- The `sbom-generate` skill is found by "which base model do these weights
+  come from"; its description names fewer model formats ([#000])
 
 ### Fixed
 
@@ -324,6 +326,7 @@ and this project adheres to
 [#834]: https://github.com/bact/pitloom/pull/834
 [#835]: https://github.com/bact/pitloom/pull/835
 [#836]: https://github.com/bact/pitloom/pull/836
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
