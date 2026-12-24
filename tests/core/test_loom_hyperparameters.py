@@ -58,24 +58,21 @@ def test_loom_model_hyperparameters() -> None:
         hparam_annotation = next(
             a
             for a in annotations
-            if "hyperparameters.lr" in statement_entries(json.loads(a["statement"]))
+            if "hyperparameter.lr" in statement_entries(json.loads(a["statement"]))
         )
         fields = statement_entries(json.loads(hparam_annotation["statement"]))
         assert set(fields) == {
-            "hyperparameters.lr",
-            "hyperparameters.epoch",
-            "hyperparameters.dim",
+            "hyperparameter.lr",
+            "hyperparameter.epoch",
+            "hyperparameter.dim",
         }
         for key, location in (
-            ("hyperparameters.lr", "lr"),
-            ("hyperparameters.epoch", "epoch"),
-            ("hyperparameters.dim", "dim"),
+            ("hyperparameter.lr", "lr"),
+            ("hyperparameter.epoch", "epoch"),
+            ("hyperparameter.dim", "dim"),
         ):
             assert fields[key]["location"] == location
-            assert fields[key]["method"] == (
-                "inspect_caller (tool: pitloom.loom, "
-                "function: test_loom_model_hyperparameters)"
-            )
+            assert fields[key]["note"] == "function test_loom_model_hyperparameters"
 
 
 def test_loom_set_model_hyperparameters_have_per_key_provenance() -> None:
@@ -107,11 +104,11 @@ def test_loom_set_model_hyperparameters_have_per_key_provenance() -> None:
         fields = statement_entries(json.loads(annotations[0]["statement"]))
         assert set(fields) == {
             "package",
-            "hyperparameters.lr",
-            "hyperparameters.batch_size",
+            "hyperparameter.lr",
+            "hyperparameter.batch_size",
         }
-        assert fields["hyperparameters.lr"]["location"] == "lr"
-        assert fields["hyperparameters.batch_size"]["location"] == "batch_size"
+        assert fields["hyperparameter.lr"]["location"] == "lr"
+        assert fields["hyperparameter.batch_size"]["location"] == "batch_size"
 
 
 def test_loom_dataset_lineage() -> None:

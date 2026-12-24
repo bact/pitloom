@@ -50,9 +50,10 @@ from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.model_stub import is_base_model_stub
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
-from pitloom.enrich.base import EnrichedField, EnrichmentResult
+from pitloom.enrich.base import EnrichmentResult
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._author_routes import CREATED, isolate
+from tests._enrichment import card_field, enriched_values
 from tests._fake_kit import install_fake_launch, write_fake_kit
 from tests._provenance_kit import kit_project, make_hf_folder
 from tests._spdx3_validate import assert_spdx3_valid
@@ -334,7 +335,8 @@ def test_an_enrichment_fragment_carries_what_the_run_added(
     declared = ("descendantOf", "acme/other", "")
     assert edges == ([declared, matched] if enrich else [matched])
     assert _conflicts(fragment) == ([["acme/other", "gpt2"]] if enrich else [])
-    assert "base_model_match:gpt2" in fragment  # the run's own annotation
+    # The run's own annotation.
+    assert enriched_values(_graph(fragment))["base_model_match"] == ["gpt2", "gpt2"]
 
 
 def test_a_fragment_compares_its_model_s_own_name_by_its_key(
@@ -352,7 +354,7 @@ def test_a_fragment_compares_its_model_s_own_name_by_its_key(
         doc_uuid=_DOC_UUID,
         exporter=exporter,
     )
-    added = EnrichedField("base_models:0", None, "org/m", "declared", "x")
+    added = card_field("base_model", "org/m")
     results = [EnrichmentResult("readme", [added], held_bases=0)]
     assert not fragment_lineage(model, results, "urn:m", ctx, StatementEscapes())
     assert not _of(exporter, spdx3.Relationship)

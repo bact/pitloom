@@ -62,10 +62,10 @@ four gaps and none of the rest, and would be a second copy of the keys.
 - `scripts/generate_claim_schemas.py` (the command) and
   `scripts/claim_schemas/` (`parts`, `claim`, `outcome`, `records`,
   `layout`, `checks`, `terms`, `pages`).
-- Five schemas: `fields-2`, `run-1`, `conflict-2`, `unification-2`
-  (`$id`: the marker plus `/schema.json`) and `source-outcome` (a string
-  with a `pattern`, and patterns it must `not` match; no marker of its
-  own, so no `$id`).
+- Six schemas: `fields-2`, `run-1`, `conflict-2`, `unification-2`,
+  `enrichment-2` (`$id`: the marker plus `/schema.json`) and
+  `source-outcome` (a string with a `pattern`, and patterns it must `not`
+  match; no marker of its own, so no `$id`).
 - Each object is closed (`additionalProperties: false`), but for the
   `setting` map of `run/1`: a name it does not list is a snake_case name
   with a text (step 9 Q19, B). Each closed list is
@@ -246,12 +246,13 @@ definition was written here.
   (`REASON_TO_CLASS`); their page has no class column.
 - **A page per vocabulary**, where Q4 (ruled A) names a page per term.
 - **Markers with no schema**: real SBOMs carry today `conflict/1`
-  (plural `candidates`), `enrichment/1` and `artifact-metadata/2`, none
+  (plural `candidates`) and `artifact-metadata/2`, neither
   of which has a schema. Not planned for these old forms: step 8 replaces
   them before the release (`conflict/2` in 8.2a to 8.2c,
-  `artifact-metadata/3` in 8.3b, `enrichment/2` in 8.3c). `conflict-2`
+  `artifact-metadata/3` in 8.3b; `enrichment/2`, 8.3c, is built, its
+  schema with it). `conflict-2`
   describes a statement no SBOM holds yet. A schema of
-  `artifact-metadata/3` and of `enrichment/2`: no PR row adds one,
+  `artifact-metadata/3`: no PR row adds one,
   although final-switch.md asks a published schema for each marker of
   the release: not planned, owner to say.
 - **The run record and the unification record live outside

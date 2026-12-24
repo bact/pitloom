@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -198,7 +198,9 @@ pitloom/
 │       │   ├── _spdx3_credentials/  # Warn of or refuse an SBOM whose URL-typed field holds a credential; __init__ re-exports
 │       │   │   ├── _check.py  # check_graph_credentials(): warn/refuse/accept per policy, stale fingerprints
 │       │   │   ├── _fields.py  # URL_FIELDS, REFERENCE_FIELDS, NOT_READ, Reading; statement/comment separators
-│       │   │   └── _find.py  # find_graph_credentials(), GraphFinding: the walk of fields, statements, comments
+│       │   │   ├── _find.py  # find_graph_credentials(), GraphFinding: the walk of fields and comments
+│       │   │   ├── _hit.py  # read_hit(): the credential in one value
+│       │   │   └── _statements.py  # statement_values(), pointer_text(): the strings of a JSON statement, each pointer masked
 │       │   ├── hashes.py  # sha256_of, file_digests_of: read an element's SHA-256/SHA-512
 │       │   ├── spdx3_describe.py  # One way to name an SPDX 3 element or value in a message
 │       │   └── spdx3_json.py  # SPDX 3 JSON-LD serialiser
@@ -268,7 +270,8 @@ pitloom/
 │       ├── _embed_wheel.py         # Low-level ZIP rewriting: the embed itself
 │       ├── _embed_wheel_checks.py  # Embed refusals: SBOM file name, .dist-info name, signed RECORD
 │       ├── _embed_wheel_record.py  # Embed RECORD rewrite and ZIP entry timestamp
-│       ├── _loom_caller.py         # Caller stack inspection and provenance helpers
+│       ├── _loom_caller.py         # Caller stack inspection and registry lookup helpers
+│       ├── _loom_claims.py         # Claims of a loom run's caller and hyperparameters
 │       ├── _loom_active_run.py     # Active-run state machine
 │       ├── _loom_dataset.py        # Loom datasets: package plus contained file, hash, registry lookup
 │       ├── _loom_model.py          # Loom models: declared, resolved and recorded at run exit

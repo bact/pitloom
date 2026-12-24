@@ -22,13 +22,13 @@ from pathlib import Path
 import pytest
 
 from pitloom.assemble import generate_model_sbom
-from pitloom.assemble.spdx3.document import build, build_model
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.config_cascade import load_config_file
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
 from pitloom.core.document import DocumentModel
 from pitloom.core.project import ProjectMetadata
+from tests._assembling import build, build_model
 
 from ..conftest import (
     _AI_LICENSE_CASES,
@@ -288,8 +288,8 @@ def test_generate_model_sbom_readme_enrichment_end_to_end() -> None:
         ]
         assert len(enrichment_anns) == 1
         statement = json.loads(enrichment_anns[0]["statement"])
-        changed_fields = {c["field"] for c in statement["changes"]}
-        assert changed_fields == {"license", "datasets:tiny-imagenet"}
+        added = statement["field"]
+        assert set(added) == {"license", "dataset.tiny-imagenet"}
 
         # The Annotation itself must carry the enrichment tool/timestamp
         # (who/when this specific fact was asserted), not the main
@@ -298,11 +298,8 @@ def test_generate_model_sbom_readme_enrichment_end_to_end() -> None:
         # doesn't cover in-place field-fills, only new elements) is lost.
         assert enrichment_anns[0]["creationInfo"] == dataset_creation_info
         assert enrichment_anns[0]["creationInfo"] != ai_creation_info
-        # The card's own licence is declared; its dataset list is detected.
-        assert {c["field"]: c["role"] for c in statement["changes"]} == {
-            "license": "declared",
-            "datasets:tiny-imagenet": "detected",
-        }
+        # The card declares its licence and its dataset list alike.
+        assert {claim["basis"] for claim in added.values()} == {"declared"}
 
 
 def test_generate_model_sbom_field_only_enrichment_has_own_creation_info() -> None:

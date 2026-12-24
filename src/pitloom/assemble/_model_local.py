@@ -19,8 +19,10 @@ from pathlib import Path
 
 from pitloom.assemble.spdx3.ai import lookup_model_id
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.config import PitloomConfig
 from pitloom.core.file_hash import HexDigests, file_digests, sha256_digest
 from pitloom.core.path_probe import is_missing_errno
+from pitloom.core.provenance_scan_options import ProvenanceScanOptions
 from pitloom.extract._model_directory_disk import parent_folder
 from pitloom.extract.model_target import read_model_file
 from pitloom.id_registry import (
@@ -59,6 +61,17 @@ def read_local_model(
         OSError: The header cannot be read.
     """
     return read_model_file(model_path, shown=shown, group=group)
+
+
+def asks_for_scan(
+    given: ProvenanceScanOptions | None, config: PitloomConfig | None
+) -> bool:
+    """Whether the Model Provenance Kit runs on a local model: the caller's
+    argument *given* asks for it, else its own *config* (a library caller's:
+    no key sets it). ``offline`` acts on a local model only then."""
+    return given is not None or (
+        config is not None and config.provenance_scan is not None
+    )
 
 
 def model_folder(model_path: Path) -> Path | None:

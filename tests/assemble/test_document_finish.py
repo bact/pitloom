@@ -35,14 +35,9 @@ from pitloom.assemble.spdx3 import (
     _document_model,
     document,
 )
-from pitloom.assemble.spdx3._document_deployed import build_deployed
 from pitloom.assemble.spdx3._document_enrichment import build_enrichment_fragment
 from pitloom.assemble.spdx3._document_finish import finish_built_document
-from pitloom.assemble.spdx3._document_model import (
-    build_model,
-)
 from pitloom.assemble.spdx3._fragments_relationships import amend_relationships
-from pitloom.assemble.spdx3.document import build as build_doc
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.creation import CreationMetadata, Creator
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
@@ -50,8 +45,11 @@ from pitloom.core.document import DocumentModel
 from pitloom.core.model_member import COMPANION_ROLE, WEIGHTS_ROLE, MemberFile
 from pitloom.core.model_usage import ModelUsage, UsageAccess
 from pitloom.core.project import ProjectFile, ProjectMetadata
-from pitloom.enrich.base import EnrichedField, EnrichmentResult
+from pitloom.enrich.base import EnrichmentResult
 from pitloom.export.spdx3_json import Spdx3JsonExporter
+from tests._assembling import build as build_doc
+from tests._assembling import build_deployed, build_model
+from tests._enrichment import card_field
 from tests.assemble.embed_surfaces_shared import run_cli
 from tests.assemble.test_fragments_relationships import _coded
 
@@ -101,7 +99,7 @@ def _project(model: AiModelMetadata) -> Spdx3JsonExporter:
 
 
 def _enrichment(model: AiModelMetadata) -> Spdx3JsonExporter:
-    found = EnrichedField("datasets:d", None, "d", "detected", "Source: README")
+    found = card_field("dataset.d", "d")
     result = EnrichmentResult(source_name="readme", fields=[found])
     return build_enrichment_fragment(model, [result], _CREATED)
 

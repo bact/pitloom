@@ -25,11 +25,11 @@ from pathlib import Path
 import pytest
 
 from pitloom.assemble import enrich_model, generate_model_sbom, generate_project_sbom
-from pitloom.assemble.spdx3.document import build_model
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.creation import CreationMetadata
 from pitloom.id_registry import DEFAULT_ID_REGISTRY_FILENAME, IdRegistry
 from pitloom.messages import code_of
+from tests._assembling import build_model
 
 from ..conftest import _AI_MODEL_ROOT, _write_smoke_project
 
@@ -71,10 +71,8 @@ def test_enrich_model_writes_bare_graph_fragment() -> None:
             and json.loads(a["statement"]).get("kind") == "enrichment"
         ]
         assert len(enrichment_anns) == 1
-        changed_fields = {
-            c["field"] for c in json.loads(enrichment_anns[0]["statement"])["changes"]
-        }
-        assert changed_fields == {"license", "datasets:tiny-imagenet"}
+        added = json.loads(enrichment_anns[0]["statement"])["field"]
+        assert set(added) == {"license", "dataset.tiny-imagenet"}
 
 
 def test_enrich_model_use_lockfile_warns_without_project_target(

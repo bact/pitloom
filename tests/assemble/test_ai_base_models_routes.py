@@ -32,13 +32,13 @@ import pytest
 
 from pitloom import __main__
 from pitloom.assemble import generate_model_sbom
-from pitloom.assemble.spdx3._document_model import build_model
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_display import statement_key
 from pitloom.enrich.provenance_kit._kit_bases import declared_statements
 from pitloom.enrich.readme import ReadmeEnricher
 from pitloom.extract.ai_model.gguf import read_gguf
 from pitloom.extract.remote.huggingface import read_huggingface
+from tests._assembling import build_model
 from tests._author_routes import CREATED, isolate
 from tests.extract.remote.hf_patches._hf_patches_base import _patch_hf_calls
 

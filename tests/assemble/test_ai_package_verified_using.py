@@ -36,7 +36,6 @@ from pitloom.assemble import (
     generate_project_sbom,
     generate_wheel_sbom,
 )
-from pitloom.assemble.spdx3.document import build
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.project import ProjectFile, ProjectMetadata
@@ -44,6 +43,7 @@ from pitloom.export.hashes import sha256_of
 from pitloom.id_registry import AI_PACKAGE_TYPE, IdRegistry
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages import MESSAGES
+from tests._assembling import build
 from tests._wheel_models import safetensors_bytes, write_model_wheel
 from tests.registry_helpers import make_registry
 
