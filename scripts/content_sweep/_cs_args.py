@@ -34,7 +34,7 @@ def expected_kinds(args: argparse.Namespace) -> list[str]:
 
 def expected_writers(args: argparse.Namespace) -> list[str]:
     """The writers that need a record: those given, else the ones the corpus
-    reaches (W5 and W9 too with ``--network``)."""
+    reaches (W5 too with ``--network``)."""
     if args.expect_writers is not None:
         return names(args.expect_writers)
     return [*DEFAULT_EXPECTED, *(NETWORK_WRITERS if args.network else ())]

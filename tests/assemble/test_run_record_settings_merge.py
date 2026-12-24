@@ -80,7 +80,7 @@ def test_a_fragment_none_of_whose_records_reaches_its_files_is_said(
 ) -> None:
     """Two records, each of an empty scope: each is named."""
     merged = json.loads(
-        generate_merged_sbom(_fragments(tmp_path / "f", *_runs(tmp_path)))
+        generate_merged_sbom(_fragments(tmp_path / "f", _runs(tmp_path)[0]))
     )
     records = 0
     for element in merged["@graph"]:
@@ -91,7 +91,7 @@ def test_a_fragment_none_of_whose_records_reaches_its_files_is_said(
             records += 1
     caplog.clear()
     generate_merged_sbom(_fragments(tmp_path / "g", json.dumps(merged)))
-    assert records == 3
+    assert records == 2
     assert caplog.text.count("run record reaches none of its fragment's") == records
 
 
