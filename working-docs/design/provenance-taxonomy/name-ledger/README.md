@@ -92,7 +92,7 @@ then run it by hand.
 | --- | --- | --- | --- | --- | --- | --- |
 | Key of a claim string | [keys.md](keys.md) | 25 | 5 | 0 | 0 | 20 |
 | Key of a JSON record | [keys.md](keys.md) | 58 | 22 | 1 | 2 | 33 |
-| Slot of a conflict record | [keys.md](keys.md) | 2 | 0 | 2 | 0 | 0 |
+| Slot of a conflict record | [keys.md](keys.md) | 2 | 2 | 0 | 0 | 0 |
 | Schema marker | [keys.md](keys.md) | 7 | 1 | 5 | 0 | 1 |
 | Prefix of a comment line | [keys.md](keys.md) | 3 | 0 | 1 | 0 | 2 |
 | Kind of a record | [keys.md](keys.md) | 6 | 1 | 0 | 0 | 5 |
@@ -121,7 +121,7 @@ then run it by hand.
 | Word of `source-kind` | [words.md](words.md) | 19 | 1 | 0 | 0 | 18 |
 | Word of `stand-in-technique` | [words.md](words.md) | 4 | 3 | 1 | 0 | 0 |
 | Word of `technique` | [words.md](words.md) | 40 | 24 | 0 | 0 | 16 |
-| Every name |  | 475 | 164 | 13 | 7 | 291 |
+| Every name |  | 475 | 166 | 11 | 7 | 291 |
 
 ## Names that break the naming rule
 

@@ -249,8 +249,8 @@ class ConflictRecord:
     the statement), and *no_conclusion*, the conflict record's own key for
     why nothing is concluded (not a ``Reason``). A slot is named by
     Pitloom's own word: the field name for a field with one slot,
-    :data:`~pitloom.core.claim._vocab.DECLARED_LICENSE_SLOT` and
-    :data:`~pitloom.core.claim._vocab.CONCLUDED_LICENSE_SLOT` for a
+    :data:`~pitloom.core.claim._vocab.LICENSE_DECLARED_SLOT` and
+    :data:`~pitloom.core.claim._vocab.LICENSE_CONCLUDED_SLOT` for a
     licence. *schema* and *kind* are the Annotation's. The statement keys
     are singular (``candidate``, ``grade``, ``rule``:
     :mod:`pitloom.core.claim._conflict_json`)."""
