@@ -10,5 +10,6 @@ tests/fixtures/message-catalogue/** -text
 tests/fixtures/old-forms/** -text
 docs/message-codes*.md text eol=lf
 working-docs/design/provenance-taxonomy/generated/** text eol=lf
+working-docs/design/provenance-taxonomy/name-ledger/** text eol=lf
 skills/*/references/messages*.md text eol=lf
 skills/sbom-enrich/references/model-stub-diagnosis.md text eol=lf

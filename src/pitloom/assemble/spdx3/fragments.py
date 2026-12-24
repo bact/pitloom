@@ -181,10 +181,11 @@ def _fragment_is_missing(fragment_path: Path) -> bool:
 def _amend_relationships(
     exporter: Spdx3JsonExporter, index: _MergeIndex, roots: list[str]
 ) -> list[str]:
-    """Fold each relationship stated twice (:func:`amend_relationships`),
-    the document's own kept first; return *roots* with a folded id as the
-    one kept."""
+    """Finish *index*, then fold each relationship stated twice, the document's
+    own first; return *roots* with a folded id as the one kept."""
+    index.finish()
     folded = amend_relationships(exporter, merge=True, own_ids=index.own_relationships)
+    index.conflicts.ids.relationships = folded
     return [folded.get(root, root) for root in roots]
 
 
@@ -432,7 +433,7 @@ def merge_fragments(
     main_doc_id = str(main_doc.spdxId) if main_doc and main_doc.spdxId else None
     if fragments:
         mask_object_values(exporter.object_set)
-    index = _MergeIndex(exporter, main_doc_id)
+    index = _MergeIndex(exporter, main_doc_id, ties=adopt_fragment_roots)
     events: _UnificationEvents = {}
     fragment_imports: list[spdx3.ExternalMap] = []
     unmet_required: list[str] = []
@@ -468,7 +469,6 @@ def merge_fragments(
         profiles |= declared_profiles(fragment_set)
         roots.extend(_merge_fragment_set(fragment_set, index, frag.path, events))
 
-    index.finish()
     roots = _amend_relationships(exporter, index, roots)
 
     if main_doc is not None:
@@ -477,6 +477,7 @@ def merge_fragments(
         _emit_unification_annotations(events, main_doc, exporter)
         _add_model_sbom(main_doc, exporter)
         fold_run_records(exporter, index.run_reach)
+        roots = index.conflicts.finish(exporter, main_doc, roots)
         if adopt_fragment_roots:
             main_doc.rootElement = sorted({*roots, *(main_doc.rootElement or [])})
 

@@ -134,8 +134,9 @@ and this project adheres to
   ([#721])
 - A credential in a dependency's direct URL is no longer written to the SBOM,
   so no `credentials-unsafe` line fires for it ([#721])
-- A conflict within a project's metadata is a `conflict/2` record (find it by
-  `schema`, not id) with a `status` and `rule` ([#725], [#863])
+- A conflict within a project's metadata, or of a model's base models or its
+  relation to one, is a `conflict/2` record (find it by `schema`, not id) with a
+  `status` and `rule` ([#725], [#863], [#877])
 - A model's `ai_typeOfModel` is written only when observed: none for NumPy;
   for ONNX only a graph that is one ONNX-ML linear, SVM or tree model ([#726])
 - A dependency-version conflict candidate's `source` is a claim string, under
@@ -258,6 +259,12 @@ and this project adheres to
 - In a merge, a file or model that two runs of different settings wrote is in
   neither run record's scope; its hashes get an entry of their own, with an
   `INFO:` `[fragment-conflict/run-record]` ([#871])
+- A merge records each field two files state differently as a `conflict/2`
+  Annotation, whose candidates name their `fragment` ([#873])
+- The `sbom-enrich` skill writes claim strings, not `Role:` lines; `loom fragment
+  validate` warns of a claim string it cannot read ([#875])
+- A library caller's dependency list with no recorded source gets no `dependency`
+  entry or conflict `source`, no longer `Unknown source` or an empty one ([#875])
 
 ### Fixed
 
@@ -432,6 +439,9 @@ and this project adheres to
 [#867]: https://github.com/bact/pitloom/pull/867
 [#869]: https://github.com/bact/pitloom/pull/869
 [#871]: https://github.com/bact/pitloom/pull/871
+[#873]: https://github.com/bact/pitloom/pull/873
+[#875]: https://github.com/bact/pitloom/pull/875
+[#877]: https://github.com/bact/pitloom/pull/877
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

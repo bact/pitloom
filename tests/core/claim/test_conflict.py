@@ -18,7 +18,7 @@ def test_each_name_is_the_code_modules_own() -> None:
     code = importlib.import_module("pitloom.core.claim._conflict_json")
     assert list(conflict.__all__) == sorted(conflict.__all__)
     checks = importlib.import_module("pitloom.core.claim._check_conflict")
-    assert len(conflict.__all__) == 8
+    assert len(conflict.__all__) == 9
     for name in conflict.__all__:
         home = checks if name == "LIST_FIELDS" else code
         assert getattr(conflict, name) is getattr(home, name), name

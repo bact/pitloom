@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Tests for pitloom.core.base_model_caller: the base models a library
 caller states of a model are the SBOM author's (owner ruling R-13), those
-Pitloom read keep their claims, and a difference is one ``conflict/1``.
+Pitloom read keep their claims, and a difference is one conflict record.
 
 See also: :mod:`tests.assemble.test_caller_stated_facts` (the SBOM) and
 :mod:`tests.enrich.test_readme_base_conflict` (a card against a model).
@@ -29,7 +29,7 @@ from pitloom.core.base_model_caller import (
     with_caller_bases,
 )
 from pitloom.core.base_model_display import BaseDetail
-from pitloom.core.base_model_statements import base_statement, entry_statement
+from pitloom.core.base_model_statements import BaseStatement
 from pitloom.core.base_models import CARD_NO_BASE_DRAWN_NOTE
 from pitloom.core.claim.entry import entry_claims
 from pitloom.core.legacy_entry import claims_entry
@@ -308,24 +308,73 @@ def test_a_caller_after_a_recorded_conflict_repeats_no_candidate() -> None:
     record already there; its Note is kept."""
     model = _read("org/a", "org/b")
     note = dataclasses.replace(_claim("k0"), note="file only")
-    noted = base_statement("org/a", note)
-    model.base_model_conflicts = (noted, base_statement("org/b", _claim("k1")))
+    noted = BaseStatement("org/a", note)
+    model.base_model_conflicts = (noted, BaseStatement("org/b", _claim("k1")))
     model.base_models = ["org/z", "org/b"]
     settle_caller_bases(model)
     found = base_candidates(model)
     assert [c["value"] for c in found] == ["org/z", "org/b", "org/a"]
-    assert found[2] == noted.written
+    assert found[2].get("source") == cm.claim_string(note)
 
 
-def test_a_source_that_is_no_claim_keys_as_it_is() -> None:
-    """A held statement of an entry that is no claim is kept, never
-    joined."""
+def test_a_claim_of_another_value_is_no_claim_of_the_base_model() -> None:
+    """The caller's ``Value`` says ``org/z`` where the base model is
+    ``org/b``: the caller's claim of it, that one as its ``Note``."""
+    for bases in (["org/a", "org/b"], ["org/a", "org/c"]):
+        model = _read("org/a", "org/b")
+        named = [
+            dataclasses.replace(_claim(f"c{at}"), value=text)
+            for at, text in enumerate(("org/a", "org/z"))
+        ]
+        model.base_models = bases
+        model.provenance["base_model"] = claims_entry(*named)
+        entry = with_caller_bases(model).provenance["base_model"]
+        assert isinstance(entry, cm.ClaimText)
+        first, second = entry_claims(entry) or ()
+        assert first == named[0]
+        assert (second.asserter, second.value) == (cm.SBOM_AUTHOR, None)
+        assert second.note == cm.claim_string(named[1])
+
+
+def test_a_list_unset_takes_what_was_read_with_it() -> None:
     model = _read("org/a")
-    model.base_model_conflicts = (entry_statement("org/a", None, "x|"),)
-    model.base_models = ["org/z"]
-    settle_caller_bases(model)
-    values = [c["value"] for c in base_candidates(model)]
-    assert values == ["org/z", "org/a", "org/a"]
+    model.provenance[_FT] = claims_entry(_CONVERTED)
+    model.base_models = None
+    kept = copy.deepcopy(model)
+    settled = with_caller_bases(model)
+    assert not settled.base_model_details and not settled.base_model_relations_at
+    assert settled.base_models is None and not settled.provenance
+    # What the caller changed is the caller's.
+    kept.base_model_details = {0: BaseDetail(False, version="9")}
+    kept.base_model_relations_at = {0: ("merge",)}
+    kept.provenance["base_model"] = "mine"
+    settled = with_caller_bases(kept)
+    assert settled.base_model_details and settled.base_model_relations_at
+    assert settled.provenance["base_model"] == "mine"
+
+
+@pytest.mark.parametrize("scalar", [False, True])
+def test_a_caller_s_relation_has_the_caller_s_claim(scalar: bool) -> None:
+    """After the one read, once."""
+    model = _read("org/a", "org/b")
+    model.provenance[_FT] = claims_entry(_CONVERTED)
+    mark_read(model)
+    if scalar:
+        model.base_model_relation = "merge"
+    else:
+        model.base_model_relations_at[1] = ("merge",)
+    settled = with_caller_bases(model)
+    entry = settled.provenance[_FT]
+    assert isinstance(entry, cm.ClaimText)
+    assert [(c.asserter, c.kind) for c in entry_claims(entry) or ()] == [
+        (cm.ORIGINATOR, cm.KIND_ARTIFACT_CONTENT),
+        (cm.SBOM_AUTHOR, cm.KIND_CALLER),
+    ]
+    assert [one.base for one in settled.base_model_relation_statements] == ["org/b"]
+    assert with_caller_bases(settled) is settled
+    # A later list keeps it as long as the caller states one.
+    settled.base_models = ["org/b"]
+    assert "sbom-author" in with_caller_bases(settled).provenance[_FT]
 
 
 def test_a_difference_of_a_file_entry_s_detail_is_one() -> None:

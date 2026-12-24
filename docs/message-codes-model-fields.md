@@ -27,10 +27,11 @@ values pages.
 | [`model-field-conflict/base-model-tie`](#model-field-conflictbase-model-tie) | INFO | A model states a base model with no page (a GGUF display name stating no url) beside several of its name that state different pages (display names, each with its url): nothing it states tells which one it is. Said once per text and model. | 0.26.0 |
 | [`model-field-conflict/base-relation-tag`](#model-field-conflictbase-relation-tag) | INFO | A Hugging Face Hub model's base_model:<relation>:<id> tag names a base model its card does not state: in most such repositories the base model was renamed on the Hub after the card named it. Said once per model. | 0.26.0 |
 | [`model-field-conflict/base-relation-tags`](#model-field-conflictbase-relation-tags) | INFO | A Hugging Face Hub model's base_model:<relation>:<id> tags name one base model its card states (in two spellings, or one spelling twice) with two relations, and the card states no relation of its own. Said once per model. | 0.26.0 |
-| [`model-field-conflict/card-base-models`](#model-field-conflictcard-base-models) | WARNING | An enrichment run (--enrich, loom enrich) read a local model card whose base_model names base models the model file does not, or the other way round, both stating something: a GGUF file's general.base_model.* entries or its general.source.* (the model it was converted from). A count of 0 is a statement (llama.cpp writes it when the converted model's own card names no base, or one it cannot read), as is a card's empty list; a source that states nothing is no difference. In most such repositories the file names the bases of the model it was converted from, and the card the model itself. Or a library caller states base models that the card, or the model as Pitloom read it (its file or the Hub), does not. | 0.26.0 |
+| [`model-field-conflict/card-base-models`](#model-field-conflictcard-base-models) | WARNING | An enrichment run (--enrich, loom enrich) read a local model card whose base_model names base models the model file does not, or the other way round, both stating something: a GGUF file's general.base_model.* entries or its general.source.* (the model it was converted from). A count of 0 is a statement (llama.cpp writes it when the converted model's own card names no base, or one it cannot read), as is a card's empty list; a source that states nothing is no difference. In most such repositories the file names the bases of the model it was converted from, and the card the model itself. Or a library caller states base models that the card, or the model as Pitloom read it (its file or the Hub), does not; or the card read before a local one, the Hub's say, names others. | 0.26.0 |
 | [`model-field-conflict/card-dataset-role`](#model-field-conflictcard-dataset-role) | INFO | An enrichment run (--enrich, loom enrich) read a local model card whose base_model_relation implies a role for its datasets (a fine-tune's or an adapter's are finetunedOn), and the card lists a dataset the model file already names with another role. Said once per dataset. | 0.26.0 |
 | [`model-field-invalid`](#model-field-invalid) | WARNING | A model states a value its SBOM property cannot hold: a release time (a Hugging Face revision's, or a library caller's AiModelMetadata.release_time) that is not an ISO 8601 time. The line does not print the value. | 0.25.0 |
 | [`model-field-invalid/base-dot-segment`](#model-field-invalidbase-dot-segment) | WARNING | A model states a base model that would be a Hugging Face id at a revision or a Hub URL but for a . or .. part of its path or revision (raw or percent-encoded): a client collapses it, so the page it reaches is not the model its parts name. | 0.26.0 |
+| [`model-field-invalid/base-model-record`](#model-field-invalidbase-model-record) | WARNING | The sources of a model state different base models, or relations to one, and the conflict record of them breaks a rule of a record: the claim a library caller gives as the provenance entry of its base models has no Kind (kind-missing), or does not say who states it (facet-missing), say. No statement Pitloom reads gives such a record. | 0.26.0 |
 | [`model-field-invalid/base-placeholder`](#model-field-invalidbase-placeholder) | INFO | A model card, a GGUF file or a library caller states as a base model, or a card as its base_model_relation, a word that names none: UNKNOWN, N/A or NOASSERTION (no information), or none (there is none), in any case. A repository of such a name (org/none) is a base model. | 0.26.0 |
 | [`model-field-invalid/own-base`](#model-field-invalidown-base) | WARNING | A model names itself as its base model: the base model's name (a repository id, or the id a Hugging Face URL names) is the model's own name. The match is by name alone. | 0.25.2 |
 | [`model-field-unreadable`](#model-field-unreadable) | WARNING | A model reader read the file but not one of its parts (a fastText call, a PyTorch pickle, a PT2 archive member, a Keras or HDF5 attribute or config, a GGUF base-model count that is no whole number of 0 or more): the fields the line names are not recorded, or are recorded weaker. | 0.23.0 |
@@ -184,10 +185,13 @@ values pages.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Put the first such tag's relation, in the Hub's tag order, on
   the base model's relationships, and recorded every tag's relation in a
-  conflict/1 annotation of base_model_relation. The line counts such base models
-  and names the first, with the relation kept.
+  conflict/2 annotation of base_model_relation. A base model that is not linked
+  (the model itself, or one a library caller took out) has neither: the Note of
+  the model's base_model_relation provenance entry names it and the relations.
+  The line counts such base models and names the first, with the first tag's
+  relation.
 - **Nothing to do**: Nothing to do: the relation kept is the Hub's first; the
-  other is in the conflict record.
+  other is in the conflict record, or in that Note.
 - **Lines**:
 
   ```text
@@ -206,7 +210,8 @@ values pages.
   nothing is no difference. In most such repositories the file names the bases
   of the model it was converted from, and the card the model itself. Or a
   library caller states base models that the card, or the model as Pitloom read
-  it (its file or the Hub), does not.
+  it (its file or the Hub), does not; or the card read before a local one, the
+  Hub's say, names others.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Linked every base model either names (one descendantOf each;
   it claims an ancestor, not a direct parent), the card's base_model_relation
@@ -225,6 +230,7 @@ values pages.
   ```text
   WARNING: FILE=<file>: model card and model file differ on <number> base model(s); each either names linked, the difference recorded [model-field-conflict/card-base-models]
   WARNING: FILE=<file>: model card and library caller differ on <number> base model(s); each either names linked, the difference recorded [model-field-conflict/card-base-models]
+  WARNING: FILE=<file>: model card and the card read before it differ on <number> base model(s); each either names linked, the difference recorded [model-field-conflict/card-base-models]
   WARNING: FILE=<file>: library caller and model source differ on <number> base model(s); the caller's linked, the difference recorded [model-field-conflict/card-base-models]
   ```
 
@@ -285,6 +291,27 @@ values pages.
   ```text
   WARNING: FORMAT=<format> FILE=<file>: base model <base> has a . or .. path part; named as stated, not as a Hugging Face model, no locator [model-field-invalid/base-dot-segment]
   WARNING: FORMAT=<format> FILE=<file>: base model <base> has a . or .. revision part; named as stated, not as a Hugging Face model, no locator [model-field-invalid/base-dot-segment]
+  ```
+
+### `model-field-invalid/base-model-record`
+
+- **Level**: WARNING.
+- **Means**: The sources of a model state different base models, or relations to
+  one, and the conflict record of them breaks a rule of a record: the claim a
+  library caller gives as the provenance entry of its base models has no Kind
+  (kind-missing), or does not say who states it (facet-missing), say. No
+  statement Pitloom reads gives such a record.
+- **SBOM effect**: thinner: the SBOM says less than reading the input would.
+- **Pitloom did**: Left the record out: the SBOM links the base models as it
+  does with one, and does not say what the other source states.
+- **Tell the user**: which model has a conflict of base models the SBOM does not
+  record, and the rules the line names. It gets its record when the claim the
+  library caller gives is whole, or is left out: the caller is then named as the
+  source. Do not change the model for them.
+- **Lines**:
+
+  ```text
+  WARNING: FILE=<file>: conflict record of <provenance-field> breaks its rules (<broken-rules>); not written [model-field-invalid/base-model-record]
   ```
 
 ### `model-field-invalid/base-placeholder`

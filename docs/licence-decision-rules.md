@@ -145,7 +145,9 @@ does not, or that Pitloom cannot tell is the same (`LicenseRef-Acme` beside
 ([`license-conflict`](message-codes-licences.md#license-conflict)) says so and
 the `license_concluded` provenance entry names them in `Note`. An expression
 that differs from a licence file, or from another source's licence field, is a
-conflict as any other.
+conflict as any other. A `License` text that holds a licence of its own
+(`MIT OR LicenseRef-Acme`) is declared and concluded with the same `WARNING:`
+beside a classifier that Pitloom cannot tell is the same.
 
 - Two licence fields differ also when one only says more: `MIT` and
   `MIT OR Zlib`.
