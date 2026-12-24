@@ -279,16 +279,17 @@ FRAGMENT_CONFLICT_RUN_RECORD: Final = Message(
     summary="Two runs of Pitloom with different settings, defaults or requests "
     "wrote one element of the merged document (one file in two fragments, or in "
     "a project and a fragment), so the run record of neither says how the "
-    "element was made. Or an earlier merge found that, or found a hash "
-    "Pitloom did not measure, and a run record of this merge reaches the "
-    "element again.",
+    "element was made. Or an earlier merge found that, or found other "
+    "hashes for it, or none, in another fragment, and a run record of this "
+    "merge reaches the element again.",
     did="Took the element out of the scope of each record. The provenance entry "
     "of its hashes, which the records' defaults stood for, is written on it "
     "unless it had one. Every run record is kept.",
     effect="none",
     actor="none",
-    advice="Nothing to fix. For one run record to reach the element, generate "
-    "the SBOMs with the same settings and merge again.",
+    advice="Nothing to fix. Where settings differ, one run record reaches the "
+    "element once the SBOMs are generated with the same settings and merged "
+    "again.",
     subject_key="ELEMENT",
     since="0.26.0",
 )

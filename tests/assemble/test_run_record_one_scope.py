@@ -12,13 +12,15 @@ See also: tests/assemble/test_run_record_invariant.py (the same over
 combinations) and tests/assemble/test_run_record_write_out.py (the entry).
 """
 
+# pylint: disable=redefined-outer-name
+
 from __future__ import annotations
 
 import json
 import logging
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -369,6 +371,7 @@ def test_an_entry_alone_does_not_say_an_earlier_merge_took_it_out(
     merged = _merge(tmp_path / "m", a=fragment, b=safe)
     assert set(_hashed(merged)) <= _reached(merged)
     assert not _lines(caplog)
+    assert "reaches none" not in caplog.text
 
 
 def test_a_record_that_reaches_files_with_their_own_entry_only_reaches_some(
@@ -408,6 +411,29 @@ def test_a_hash_a_run_measured_is_named_whatever_the_order(
     entry = _vu_entry(merged, target)
     assert entry is not None
     assert entry["value"] == _hashed(runs["safe"])[target]
+
+
+@pytest.mark.parametrize("order", ["part-rest-run", "run-part-rest"])
+def test_hashes_that_add_up_to_a_run_s_are_named_whatever_the_order(
+    order: str, runs: dict[str, _Graph], tmp_path: Path
+) -> None:
+    """Two fragments with no record hold one hash of the file each."""
+    run = runs["safe"]
+    target = min(i for i in _hashed(run) if "#File-" in i)
+
+    def only(position: int) -> _Graph:
+        graph = json.loads(json.dumps(_without_record(run)))
+        (file,) = (e for e in graph if e.get("spdxId") == target)
+        assert len(file["verifiedUsing"]) == 2
+        file["verifiedUsing"] = [file["verifiedUsing"][position]]
+        return cast(_Graph, graph)
+
+    parts = {"part": only(0), "rest": only(1), "run": run}
+    folded = {f"f{n}": parts[name] for n, name in enumerate(order.split("-"), start=1)}
+    merged = _merge(tmp_path / "m", **folded)
+    assert target not in _reached(merged)
+    entry = _vu_entry(merged, target)
+    assert entry is not None and entry["value"] == _hashed(run)[target]
 
 
 @pytest.mark.parametrize("detail", ["minimal", "full"])

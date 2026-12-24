@@ -32,7 +32,9 @@ the merge (:class:`RunReach`):
   leaves the scope of each, and the entry of its hashes is written out in
   the same way: an element lies in at most one scope. So does one that a
   merged SBOM among the fragments brought out of every scope, which its
-  written-out entry tells: merging in two steps ends as merging in one.
+  written-out entry tells: merging in two steps ends as merging in one
+  (but for an element with no hash, or whose hashes had an entry before:
+  no entry is written out, so nothing tells).
   One ``fragment-conflict/run-record`` line says so.
 - Then records equal scope aside fold into one (the merged
   document's own when it is among them, else the first by id) reaching
@@ -303,6 +305,8 @@ class RunReach:
             for record in self.scoped.get(id(obj), ()):
                 self.members[record][id(survivor)] = survivor
                 self.covered.add(id(survivor))
+                if id(survivor) in self.touched:
+                    self.touched[id(survivor)].covered |= incoming
             return
         found = self.touched.setdefault(
             id(survivor),

@@ -51,14 +51,24 @@ hashes.
   and nothing is said of a fragment that holds an element marked as above.
 - **An order.** A file from a fragment with no record, then the same file from
   a run, then a foreign hash on it: the hashes the run measured got no entry.
-  In the other order they did. Now they do in both.
+  In the other order they did. Now they do in every order, also when the run's
+  file comes after two others whose hashes add up to its own.
 
 ## Limits
 
 - Only hashes are compared: a fold that changes another field leaves the
   element in scope ([default-lookup.md](../default-lookup.md), Open 8).
-- An element with no hash gets no entry, so nothing marks it: a later merge
-  can put it in one run's scope again.
+- An element with no hash gets no entry, nor does one whose hashes had one
+  before (a Git LFS pointer file), so nothing marks it: a later merge can put
+  it in one run's scope again. When every element taken out is like that, a
+  merge of the merged SBOM can draw "run record reaches none" beside another
+  tool's file.
+- One marked element silences "run record reaches none" for its fragment: a
+  merged SBOM with an element taken out looks the same as one whose records
+  were emptied by hand.
+- When only a later fragment brings the element's `fields` Annotation, the
+  written-out entry is in the comment alone, and in both forms when all are
+  merged at once. No fact is lost.
 - The place of the written-out comment line beside the source outcomes' lines
   can depend on the order of the merges.
 
