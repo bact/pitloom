@@ -281,7 +281,10 @@ def _value_hit(
     for text in dict.fromkeys((value, *others)):
         hit = read_hit(text, reading)
         if hit is not None:
-            return text, *hit
+            read, first = hit
+            if reading.hit_only:
+                read = hit_alone(read, first.weak, reading)
+            return text, read, first
     return None
 
 
@@ -306,8 +309,6 @@ def find_graph_credentials(
             text, read, first = hit
             if text in found and (first.weak or not found[text].finding.weak):
                 continue
-            if reading.hit_only:
-                read = hit_alone(read, first.weak, reading)
             found[text] = GraphFinding(
                 element_name(element),
                 pointer_text(at.keys(), shown),

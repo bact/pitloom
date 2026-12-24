@@ -167,6 +167,11 @@ def _key(piece: str) -> str:
     return unquote(piece, errors="surrogateescape")
 
 
+def _whole_key(text: str) -> str:
+    """The key of *text* read as one piece alone."""
+    return _key(text.strip())
+
+
 def _openings(text: str) -> Iterator[tuple[int, int, str]]:
     """Each ``(start, at, scheme)`` where a user information may stand after
     a URL's ``//``: to the last ``@`` of the segment, and of its first
@@ -303,7 +308,7 @@ class Pieces:
             found.update(span[3] for span in self._spans(view))
             if self.bare:
                 found.update(span[3] for span in self._bare_spans(view))
-            whole = _key(view.strip())
+            whole = _whole_key(view)
             if whole in self.userinfo or whole in self.params or whole in self.headers:
                 found.add(whole)
             for token in _BARE_RE.finditer(view) if self.params else ():
