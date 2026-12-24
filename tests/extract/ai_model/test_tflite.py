@@ -85,16 +85,16 @@ def test_a_rich_model_maps_every_field(tmp_path: Path) -> None:
     assert (props["tensor_count"], props["buffer_count"]) == ("5", "5")
     assert props["weight_buffer_count"] == "2"
     assert props["min_runtime_version"] == "2.3.0"
-    assert json.loads(props["operators"]) == ["CUSTOM", "FULLY_CONNECTED", "SOFTMAX"]
-    assert json.loads(props["custom_operators"]) == ["AudioSpectrogram"]
-    assert json.loads(props["tensor_types"]) == {"INT32": 1, "INT8": 4}
-    assert [s["key"] for s in json.loads(props["signature_defs"])] == [
+    assert json.loads(props["operator"]) == ["CUSTOM", "FULLY_CONNECTED", "SOFTMAX"]
+    assert json.loads(props["custom_operator"]) == ["AudioSpectrogram"]
+    assert json.loads(props["tensor_type"]) == {"INT32": 1, "INT8": 4}
+    assert [s["key"] for s in json.loads(props["signature_def"])] == [
         "serving_default",
         "tail",
     ]
     assert props["description"] == "MLIR Converted."  # the raw text kept
     assert props["TFLITE_METADATA.min_parser_version"] == "1.0.0"
-    assert meta.raw_metadata["tensor_types"] == {"INT32": "1", "INT8": "4"}
+    assert meta.raw_metadata["tensor_type"] == {"INT32": "1", "INT8": "4"}
     assert meta.raw_metadata_types["tensor_count"] == "integer"
     path.unlink()  # the file is closed: Windows refuses to remove a mapped one
 
@@ -112,15 +112,15 @@ def test_every_value_has_its_claim(tmp_path: Path) -> None:
             label, "subgraphs.tensors.buffer", "element-count"
         ),
         "property.min_runtime_version": stated(label, "min_runtime_version"),
-        "property.operators": from_stated(
+        "property.operator": from_stated(
             label, "operator_codes.builtin_code", "code-lookup"
         ),
-        "property.custom_operators": stated(label, "operator_codes.custom_code"),
-        "property.tensor_types": from_stated(
+        "property.custom_operator": stated(label, "operator_codes.custom_code"),
+        "property.tensor_type": from_stated(
             label, "subgraphs.tensors.type", "code-lookup"
         ),
-        "property.metadata_names": stated(label, "metadata.name"),
-        "property.signature_defs": stated(label, "/signature_defs"),
+        "property.metadata_name": stated(label, "metadata.name"),
+        "property.signature_def": stated(label, "/signature_defs"),
         "description": stated(label, meta_at + "description"),
         "property.description": stated(label, "/description"),
         **{
@@ -232,13 +232,13 @@ def test_an_unknown_tensor_type_has_no_dtype_and_its_number(tmp_path: Path) -> N
     data = tflite(model([subgraph([tensor([1], dtype=99)], [0])]))
     meta = read_tflite(_write(tmp_path, data))
     assert meta.inputs == [{"shape": [1]}]
-    assert json.loads(meta.properties["tensor_types"]) == {"99": 1}
+    assert json.loads(meta.properties["tensor_type"]) == {"99": 1}
 
 
 def test_an_unknown_operator_is_named_by_its_number(tmp_path: Path) -> None:
     data = tflite(model([subgraph([])], opcodes=[opcode(0, 250)]))
     meta = read_tflite(_write(tmp_path, data))
-    assert json.loads(meta.properties["operators"]) == ["250"]
+    assert json.loads(meta.properties["operator"]) == ["250"]
 
 
 def test_no_subgraph_has_no_input_or_output(tmp_path: Path) -> None:
@@ -252,15 +252,15 @@ def test_a_long_list_is_cut_with_one_warning(
 ) -> None:
     codes = [opcode(32, 32, f"op{i:04}") for i in range(1001)]
     meta = read_tflite(_write(tmp_path, tflite(model([subgraph([])], opcodes=codes))))
-    customs = json.loads(meta.properties["custom_operators"])
+    customs = json.loads(meta.properties["custom_operator"])
     assert len(customs) == 1000 and customs[-1] == "op0999"
-    assert meta.provenance["property.custom_operators"] == stated(
+    assert meta.provenance["property.custom_operator"] == stated(
         "m.tflite", "operator_codes.custom_code", " | Change: cut"
     )
-    assert meta.provenance["property.operators"].endswith("Basis: declared")
+    assert meta.provenance["property.operator"].endswith("Basis: declared")
     [record] = [r for r in caplog.records if r.levelno == logging.WARNING]
     assert getattr(record, CODE_ATTR) == "over-cap"
-    assert "the first 1000 kept in property.custom_operators" in record.getMessage()
+    assert "the first 1000 kept in property.custom_operator" in record.getMessage()
 
 
 _NAMES = [f"in{i:04}" for i in range(1005)]
@@ -304,19 +304,19 @@ def test_signature_names_are_cut_to_one_total_with_one_warning(
     exactly 1,000 cuts nothing."""
     data = tflite(model([subgraph([])], signatures=signatures))
     meta = read_tflite(_write(tmp_path, data))
-    found = json.loads(meta.properties["signature_defs"])
+    found = json.loads(meta.properties["signature_def"])
     assert [(len(s["inputs"]), len(s["outputs"])) for s in found] == kept
     assert found[0]["inputs"][:2] == list(signatures[0][2][:2])
     warnings = [r for r in caplog.records if r.levelno == logging.WARNING]
     if not cut:
-        assert "Change" not in meta.provenance["property.signature_defs"]
+        assert "Change" not in meta.provenance["property.signature_def"]
         assert not warnings
         return
-    assert meta.provenance["property.signature_defs"].endswith(" | Change: cut")
+    assert meta.provenance["property.signature_def"].endswith(" | Change: cut")
     [record] = warnings
     assert getattr(record, CODE_ATTR) == "over-cap"
     assert record.getMessage().endswith(
-        f"the first 1000 kept in property.signature_defs.{cut}"
+        f"the first 1000 kept in property.signature_def.{cut}"
     )
 
 
@@ -333,7 +333,7 @@ def test_a_model_of_more_names_is_cut_to_the_total_named_once(
     data = tflite(model([subgraph([])], signatures=signatures))
     found = tflite_reader.read_tflite(data, Limits(), 5000)
     properties, _ = tflite_properties(found, "m.tflite", {}, "m.tflite")
-    kept = json.loads(properties["signature_defs"])
+    kept = json.loads(properties["signature_def"])
     assert [(len(s["inputs"]), len(s["outputs"])) for s in kept] == [
         (1000, 0),
         (0, 0),
@@ -341,8 +341,8 @@ def test_a_model_of_more_names_is_cut_to_the_total_named_once(
     ]
     [record] = [r for r in caplog.records if r.levelno == logging.WARNING]
     assert record.getMessage().endswith(
-        "the first 1000 kept in property.signature_defs.inputs, "
-        "property.signature_defs.outputs"
+        "the first 1000 kept in property.signature_def.inputs, "
+        "property.signature_def.outputs"
     )
 
 
@@ -351,6 +351,6 @@ def test_at_the_entry_bound_nothing_is_cut(
 ) -> None:
     codes = [opcode(32, 32, f"op{i:04}") for i in range(1000)]
     meta = read_tflite(_write(tmp_path, tflite(model([subgraph([])], opcodes=codes))))
-    assert len(json.loads(meta.properties["custom_operators"])) == 1000
-    assert "Change" not in meta.provenance["property.custom_operators"]
+    assert len(json.loads(meta.properties["custom_operator"])) == 1000
+    assert "Change" not in meta.provenance["property.custom_operator"]
     assert not [r for r in caplog.records if r.levelno == logging.WARNING]
