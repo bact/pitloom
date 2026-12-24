@@ -167,6 +167,11 @@ the one list.
   (or `createdUsing`, no tool) merges with no line, and the SPDX bindings
   refuse the SBOM with a `TypeError`. In one file it is `[fragment-invalid]`.
   *Found 2026-12-24, review of #876.*
+- [ ] **A reference to a dropped run record may name another element (low).**
+  A malformed `run` record under a bare `Annotation-<n>` is dropped, but its
+  id is not kept from a later rename (`keep_apart`), so a relationship to it
+  can name an unrelated Annotation, not fail with `reference-not-found`.
+  *Found 2026-12-24, a fuzz of merges.*
 - [ ] **`loom fragment validate` has an uncoded `ERROR:` for bad JSON (low).**
   `ERROR: loom fragment validate: Invalid JSON in <file>: ...` carries no
   `[code]`; `fragment-invalid` (stage `json`) fits. Also the merge's count

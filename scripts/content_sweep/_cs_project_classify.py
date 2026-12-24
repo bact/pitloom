@@ -223,6 +223,12 @@ class _Run:
             self.add(UNEXPLAINED, fld, f"{name} entry added", None, entry)
 
 
+def _count_of(spdx_id: str) -> str:
+    """The count a numbered id is of: ``Annotation-fields`` for
+    ``<document>#Annotation-fields-2``."""
+    return spdx_id.rpartition("#")[2].rpartition("-")[0]
+
+
 class _Compare(_Run):
     """:class:`_Run` with the comment, the properties, the conflicts and
     the rest of the graph."""
@@ -358,10 +364,7 @@ class _Compare(_Run):
         prefix = f"Annotation[{self.head.root or self.base.root}|"
         causes = [cause(key) for key in changed if key.startswith(prefix)]
         # A record that got an id of its kind's own count moves those after it.
-        own = any(
-            base[key].rpartition("-")[0] != head[key].rpartition("-")[0]
-            for key in moved
-        )
+        own = any(_count_of(base[key]) != _count_of(head[key]) for key in moved)
         explained = (own or bool(changed)) and len(changed) == len(
             [c for c in causes if c]
         )

@@ -270,6 +270,16 @@ def test_a_renamed_annotation_has_the_id_of_its_kind(
     assert ids == sorted(["Annotation-held", renamed])
 
 
+def test_a_record_whose_id_a_package_holds_keeps_its_kind(tmp_path: Path) -> None:
+    said = {"schema": FIELDS_SCHEMA_V2, "kind": "fields", "field": {"a": "x"}}
+    first, second = _document(), _document((1, "P", json.dumps(said)))
+    package = next(e for e in first["@graph"] if e["type"] == "software_Package")
+    held = {**package, "spdxId": f"{_NS}#Annotation-fields-1", "name": "held"}
+    first["@graph"].append(held)
+    ids = [spdx_id for spdx_id, _, _ in _statements(_merged(tmp_path, first, second))]
+    assert ids == ["Annotation-fields-2"]
+
+
 @_BOTH_ORDERS
 def test_an_annotation_of_one_statement_still_takes_a_comment(
     tmp_path: Path, swap: bool

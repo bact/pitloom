@@ -296,3 +296,20 @@ def test_a_move_to_the_ids_of_each_kind_is_a_renumbering(
     found = classify("c/annotation-full", (base, head), None)
     assert [f.cls for f in found] == ["annotation-renumbered"] * 3
     assert classify("c/annotation-full", (head, head), None) == []
+
+
+@pytest.mark.parametrize("namespace", ["d", "moved"])
+def test_two_numbers_that_swap_in_one_form_are_unexplained(
+    content_sweep: dict[str, ModuleType], namespace: str
+) -> None:
+    """Also when the document id moved."""
+    assert content_sweep
+    read = importlib.import_module("_cs_project_records").read_view
+    classify = importlib.import_module("_cs_project_classify").classify_run
+    said = [fields(), {"kind": "artifact-metadata"}]
+    base = document(*(annotation(f"Annotation-{n}", s) for n, s in enumerate(said)))
+    head = document(*(annotation(f"Annotation-{1 - n}", s) for n, s in enumerate(said)))
+    for node in head["@graph"][2:]:
+        node["spdxId"] = node["spdxId"].replace("/d#", f"/{namespace}#")
+    found = classify("c/annotation-full", (read(base), read(head)), None)
+    assert [f.cls for f in found] == ["UNEXPLAINED"] * 2
