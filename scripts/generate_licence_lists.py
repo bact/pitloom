@@ -60,6 +60,9 @@ SPDX-License-Identifier: CC0-1.0
 See also: [Licence decision rules](licence-decision-rules.md) (which licence
 is declared, and which is concluded).
 
+A licence is *declared* when a source states it, and *concluded* when it is the
+one that Pitloom settles on ([more](licence-decision-rules.md#declared-and-concluded)).
+
 Some files can name several licences in one field. Whether all of them apply
 (`AND`) or one may be chosen (`OR`) is for the file's format to say, and
 Pitloom does what the format's own specification says. Where it says nothing,
@@ -69,6 +72,7 @@ concluded. A row that follows a rule of Pitloom's own says so.
 A field of *one value* holds one text. An SPDX expression in it says itself how
 its licences combine, and is recorded in one canonical form: `MIT OR Apache-2.0`
 is `Apache-2.0 OR MIT`. Licences with commas between them stay one licence text.
+`CITATION.cff` and `codemeta.json` differ: see their rows.
 
 ## Fields that Pitloom reads
 
@@ -85,8 +89,9 @@ A licence stated only here is not recorded as one.
 """
 
 _TAIL: Final = """
-Pitloom reads no licence from a model's `config.json`: look at the model card
-and at the licence files of the repository.
+Nor does Pitloom read a project's `LICENSES/` folder, or a licence in a model's
+`config.json`: it takes a model's from the model file, the model card or the
+licence files of its repository on the Hub.
 """
 
 #: What Pitloom does with several licences, by the reading it applies.

@@ -46,6 +46,8 @@ MODEL_ROWS: Final = (
         field="license",
         reading=UNSTATED,
         applied=UNSTATED,
+        note="read on the Hub, and with `--enrich` in a local folder, when "
+        "the model file states no licence",
         spec=Spec(
             title="Model cards",
             url="https://huggingface.co/docs/hub/model-cards#specifying-a-license",
@@ -129,7 +131,7 @@ MODEL_ROWS: Final = (
         reading=ONE,
         applied=ONE,
         item_expression=True,
-        note="the name when the first field is absent or a place holder (`other`)",
+        note="the name when the first field is absent or a placeholder such as `other`",
         spec=Spec(
             title="GGUF",
             url="https://github.com/ggml-org/ggml/blob/master/docs/gguf.md",

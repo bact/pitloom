@@ -11,6 +11,9 @@ SPDX-License-Identifier: CC0-1.0
 See also: [Licence decision rules](licence-decision-rules.md) (which licence
 is declared, and which is concluded).
 
+A licence is *declared* when a source states it, and *concluded* when it is the
+one that Pitloom settles on ([more](licence-decision-rules.md#declared-and-concluded)).
+
 Some files can name several licences in one field. Whether all of them apply
 (`AND`) or one may be chosen (`OR`) is for the file's format to say, and
 Pitloom does what the format's own specification says. Where it says nothing,
@@ -20,6 +23,7 @@ concluded. A row that follows a rule of Pitloom's own says so.
 A field of *one value* holds one text. An SPDX expression in it says itself how
 its licences combine, and is recorded in one canonical form: `MIT OR Apache-2.0`
 is `Apache-2.0 OR MIT`. Licences with commas between them stay one licence text.
+`CITATION.cff` and `codemeta.json` differ: see their rows.
 
 ## Fields that Pitloom reads
 
@@ -28,22 +32,22 @@ is the day they were read.
 
 | Source | Field | Several licences | The format says | Specification |
 | --- | --- | --- | --- | --- |
-| Python classifiers (Trove) | `License ::` | each declared, none concluded | *Each entry is a string giving a single classification value for the distribution.* It does not say how several combine. | [Core metadata specifications 2.6](https://packaging.python.org/en/latest/specifications/core-metadata/#classifier-multiple-use), 2026-12-24 |
-| Core Metadata (PKG-INFO, METADATA) | `License-Expression` | one value | *Text string that is a valid SPDX license expression*. | [Core metadata specifications 2.6](https://packaging.python.org/en/latest/specifications/core-metadata/#license-expression), 2026-12-24 |
-| Core Metadata (PKG-INFO, METADATA) | `License` | one value | *Text indicating the license covering the distribution*. | [Core metadata specifications 2.6](https://packaging.python.org/en/latest/specifications/core-metadata/#license), 2026-12-24 |
-| pyproject.toml | `project.license` | one value | *Text string that is a valid SPDX license expression*. | [pyproject.toml specification](https://packaging.python.org/en/latest/specifications/pyproject-toml/#license), 2026-12-24 |
+| Python classifiers (Trove) | `License ::` | each declared, none concluded. Declared when no licence field beside them names a licence; else only compared with it. | *Each entry is a string giving a single classification value for the distribution.* It does not say how several combine. | [Core metadata specifications 2.6](https://packaging.python.org/en/latest/specifications/core-metadata/#classifier-multiple-use), 2026-12-24 |
+| Core Metadata (PKG-INFO, METADATA), PyPI record | `License-Expression` | one value | *Text string that is a valid SPDX license expression*. | [Core metadata specifications 2.6](https://packaging.python.org/en/latest/specifications/core-metadata/#license-expression), 2026-12-24 |
+| Core Metadata (PKG-INFO, METADATA), PyPI record | `License` | one value. Read when there is no `License-Expression`. | *Text indicating the license covering the distribution*. | [Core metadata specifications 2.6](https://packaging.python.org/en/latest/specifications/core-metadata/#license), 2026-12-24 |
+| pyproject.toml | `project.license` | one value. Its `text` and `file` tables are read too. | *Text string that is a valid SPDX license expression*. | [pyproject.toml specification](https://packaging.python.org/en/latest/specifications/pyproject-toml/#license), 2026-12-24 |
 | pyproject.toml | `tool.poetry.license` | one value | *The license of the package.* | [Poetry: the pyproject.toml file](https://python-poetry.org/docs/pyproject/#license-1), 2026-12-24 |
 | setup.cfg, setup.py | `license` | one value | *license str*. | [Setuptools: declarative configuration](https://setuptools.pypa.io/en/latest/userguide/declarative_config.html#metadata), 2026-12-24 |
 | Licence files of the project | `LICENSE`, `LICENCE`, `COPYING`, `COPYRIGHT` | each declared; one concluded only if they agree (Pitloom's rule, not the format's). Read in a project directory and an sdist, not in a wheel; also with `.txt`, `.rst` or `.md`, but no other name (`LICENSE-MIT`). | There is no official specification: each file is a statement of its own. | none |
-| Licence files of a dependency | `License-File` | each declared, none concluded. Read when its other metadata names no one SPDX licence; a NOTICE and the licences of bundled code are left out. | *Each entry is a string representation of the path of a license-related file.* It does not say how several combine. | [Core metadata specifications 2.6](https://packaging.python.org/en/latest/specifications/core-metadata/#license-file-multiple-use), 2026-12-24 |
-| Licence files of a Hugging Face model | `LICENSE`, `LICENCE`, `COPYING`, `NOTICE` | the first only (Pitloom's rule, not the format's). Read when the model card names no licence; the first file, in this order, whose licence is recognised. | There is no official specification: each file is a statement of its own. | none |
-| CITATION.cff | `license` | a choice (`OR`). Each item an SPDX id; an expression alone in the field is not read. | *When there are multiple licenses, it is assumed their relationship is OR, not AND.* | [Citation File Format 1.2.0](https://github.com/citation-file-format/citation-file-format/blob/1.2.0/schema-guide.md#license), 2026-12-24 |
-| codemeta.json | `license` | one value, a list is not read (Pitloom's rule, not the format's). An SPDX id, or an address that ends in one; an expression is not read. | *A license document that applies to this content, typically indicated by URL.* It does not say how several combine. | [Schema.org license, the term CodeMeta 3.0 uses](https://schema.org/license), 2026-12-24 |
+| Licence files of a dependency | `License-File` | each declared; one concluded only if they agree (Pitloom's rule, not the format's). Read when its metadata gives no SPDX licence or expression; without the header, files named as those of a project; a `NOTICE` and the licences of bundled code are left out. | *Each entry is a string representation of the path of a license-related file.* It does not say how several combine. | [Core metadata specifications 2.6](https://packaging.python.org/en/latest/specifications/core-metadata/#license-file-multiple-use), 2026-12-24 |
+| Licence files of a Hugging Face model | `LICENSE`, `LICENCE`, `COPYING`, `NOTICE` | the first only (Pitloom's rule, not the format's). Read on the Hub, not in a local folder, when the model card names no licence; the first file, in this order, whose licence is recognised, also with `.txt` or `.md`. | There is no official specification: each file is a statement of its own. | none |
+| CITATION.cff | `license` | a choice (`OR`). Write each as an SPDX id: an expression, or licences with commas outside a list, are not read. | *When there are multiple licenses, it is assumed their relationship is OR, not AND.* | [Citation File Format 1.2.0](https://github.com/citation-file-format/citation-file-format/blob/1.2.0/schema-guide.md#license), 2026-12-24 |
+| codemeta.json | `license` | one value, a list is not read (Pitloom's rule, not the format's). Write an SPDX id, or an address, whose last part is taken as the id: an expression, or licences with commas, are not read. | *A license document that applies to this content, typically indicated by URL.* It does not say how several combine. | [Schema.org license, the term CodeMeta 3.0 uses](https://schema.org/license), 2026-12-24 |
 | SPDX tags in a file's header | `SPDX-License-Identifier` | the first only (Pitloom's rule, not the format's). The first tag of each file, for that file. | *Multiple licenses can be represented using an SPDX license expression*. It does not say how several tags combine. | [SPDX short identifiers in source files 2.3.1](https://spdx.github.io/spdx-spec/v2.3.1/using-SPDX-short-identifiers-in-source-files/), 2026-12-24 |
-| Hugging Face model card | `license` | each declared, none concluded | *license: "any valid license identifier"*. It does not say how several combine. | [Model cards](https://huggingface.co/docs/hub/model-cards#specifying-a-license), 2026-12-24 |
+| Hugging Face model card | `license` | each declared, none concluded. Read on the Hub, and with `--enrich` in a local folder, when the model file states no licence. | *license: "any valid license identifier"*. It does not say how several combine. | [Model cards](https://huggingface.co/docs/hub/model-cards#specifying-a-license), 2026-12-24 |
 | Hugging Face dataset card | `license` | each declared, none concluded | *License(s) of this dataset.* It does not say how several combine. | [huggingface_hub, DatasetCardData](https://github.com/huggingface/huggingface_hub/blob/main/src/huggingface_hub/repocard_data.py), 2026-12-24 |
 | Hugging Face dataset card | `license_name`, `license_link` | one value. Read when the licence is `other`. | *If license = other (license not in https://hf.co/docs/hub/repositories-licenses), specify an id for it here*. | [Dataset card metadata](https://github.com/huggingface/hub-docs/blob/main/datasetcard.md), 2026-12-24 |
-| GGUF | `general.license`, `general.license.name` | one value. The name when the first field is absent or a place holder (`other`). | *Do not include any other information, such as the license text or the URL to the license.* | [GGUF 3](https://github.com/ggml-org/ggml/blob/master/docs/gguf.md), 2026-12-24 |
+| GGUF | `general.license`, `general.license.name` | one value. The name when the first field is absent or a placeholder such as `other`. | *Do not include any other information, such as the license text or the URL to the license.* | [GGUF 3](https://github.com/ggml-org/ggml/blob/master/docs/gguf.md), 2026-12-24 |
 | Safetensors | `modelspec.license` | one value | *If the model is under any form of license terms or restrictions, they should be clearly identified here.* | [Stability AI Model Metadata Standard 1.0.1](https://github.com/Stability-AI/ModelSpec/blob/master/README.md), 2026-12-24 |
 | Safetensors | `license` | one value. Read when there is no `modelspec.license`. | There is no official specification of the key: it holds one text. | none |
 | ONNX | `model_license` | one value | *The well-known name or URL of the license under which the model is made available.* | [ONNX intermediate representation](https://github.com/onnx/onnx/blob/main/docs/IR.md), 2026-12-24 |
@@ -65,5 +69,6 @@ A licence stated only here is not recorded as one.
 | Hugging Face Hub tags | `license:*` | There is no official specification: the Hub makes these tags from the card. | none |
 | config.json of a model | (no licence key) | There is no official specification, and no licence key is documented. | none |
 
-Pitloom reads no licence from a model's `config.json`: look at the model card
-and at the licence files of the repository.
+Nor does Pitloom read a project's `LICENSES/` folder, or a licence in a model's
+`config.json`: it takes a model's from the model file, the model card or the
+licence files of its repository on the Hub.

@@ -53,6 +53,8 @@ _PYTHON_ROWS: Final = (
         field="License ::",
         reading=UNSTATED,
         applied=UNSTATED,
+        note="declared when no licence field beside them names a licence; "
+        "else only compared with it",
         spec=Spec(
             title="Core metadata specifications",
             url=_CORE_METADATA + "#classifier-multiple-use",
@@ -65,7 +67,7 @@ _PYTHON_ROWS: Final = (
     ),
     ListReading(
         kind="core-metadata-license-expression",
-        source="Core Metadata (PKG-INFO, METADATA)",
+        source="Core Metadata (PKG-INFO, METADATA), PyPI record",
         field="License-Expression",
         reading=ONE,
         applied=ONE,
@@ -81,11 +83,12 @@ _PYTHON_ROWS: Final = (
     ),
     ListReading(
         kind="core-metadata-license",
-        source="Core Metadata (PKG-INFO, METADATA)",
+        source="Core Metadata (PKG-INFO, METADATA), PyPI record",
         field="License",
         reading=ONE,
         applied=ONE,
         item_expression=True,
+        note="read when there is no `License-Expression`",
         spec=Spec(
             title="Core metadata specifications",
             url=_CORE_METADATA + "#license",
@@ -102,6 +105,7 @@ _PYTHON_ROWS: Final = (
         reading=ONE,
         applied=ONE,
         item_expression=True,
+        note="its `text` and `file` tables are read too",
         spec=Spec(
             title="pyproject.toml specification",
             url=_PYPROJECT + "#license",
@@ -180,9 +184,11 @@ _FILE_ROWS: Final = (
         source="Licence files of a dependency",
         field="License-File",
         reading=UNSTATED,
-        applied=UNSTATED,
-        note="read when its other metadata names no one SPDX licence; a NOTICE "
-        "and the licences of bundled code are left out",
+        applied=SEPARATE,
+        ruling="as the licence files of the project",
+        note="read when its metadata gives no SPDX licence or expression; "
+        "without the header, files named as those of a project; a "
+        "`NOTICE` and the licences of bundled code are left out",
         spec=Spec(
             title="Core metadata specifications",
             url=_CORE_METADATA + "#license-file-multiple-use",
@@ -200,8 +206,9 @@ _FILE_ROWS: Final = (
         reading=UNSTATED,
         applied=FIRST,
         ruling=_OPEN,
-        note="read when the model card names no licence; the first file, in "
-        "this order, whose licence is recognised",
+        note="read on the Hub, not in a local folder, when the model card "
+        "names no licence; the first file, in this order, whose licence"
+        " is recognised, also with `.txt` or `.md`",
         spec=Spec(
             title="Licence files",
             url=None,
@@ -216,7 +223,8 @@ _FILE_ROWS: Final = (
         field="license",
         reading=OR,
         applied=OR,
-        note="each item an SPDX id; an expression alone in the field is not read",
+        note="write each as an SPDX id: an expression, or licences with "
+        "commas outside a list, are not read",
         spec=Spec(
             title="Citation File Format",
             url="https://github.com/citation-file-format/citation-file-format/"
@@ -235,7 +243,8 @@ _FILE_ROWS: Final = (
         reading=UNSTATED,
         applied=ONE,
         ruling=_OPEN,
-        note="an SPDX id, or an address that ends in one; an expression is not read",
+        note="write an SPDX id, or an address, whose last part is taken as "
+        "the id: an expression, or licences with commas, are not read",
         spec=Spec(
             title="Schema.org license, the term CodeMeta 3.0 uses",
             url="https://schema.org/license",
