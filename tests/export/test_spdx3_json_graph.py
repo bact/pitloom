@@ -20,6 +20,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.export import _spdx3_graph
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.logging_config import CODE_ATTR
+from tests.warning_helpers import logged_warnings
 
 _BASE = "https://e.org/a#"
 
@@ -200,3 +201,22 @@ def test_the_surrogate_warning_names_a_file_by_name_else_an_element_by_id(
     (record,) = caplog.records
     assert record.getMessage() == f"{warned}: lone surrogates written as \\uXXXX"
     assert getattr(record, CODE_ATTR) == "text-malformed"
+
+
+def test_two_names_that_read_alike_once_written_are_said(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A non-UTF-8 name and the file literally named as it is written stay
+    two elements, and one line says so."""
+    graph = [
+        {"type": "software_File", "spdxId": "urn:a", "name": "x\udcff"},
+        {"type": "software_File", "spdxId": "urn:b", "name": "x\\udcff"},
+    ]
+
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        _spdx3_graph.escape_lone_surrogates_in_graph(graph)
+
+    assert [e["name"] for e in graph] == ["x\\udcff", "x\\udcff"]
+    assert logged_warnings(caplog)[0] == (
+        "FILE=x\\udcff ELEMENT=urn:a: written as another element's name; both listed"
+    )

@@ -23,7 +23,7 @@ values pages.
 | [`card-malformed`](#card-malformed) | WARNING | The YAML frontmatter at the top of a card (the block between two --- lines) does not parse: a model card beside a local model, a dataset's own card, a Hugging Face model's card, or a Hugging Face dataset card a Hub model lists. The line gives what the parser reported. Or a model card (beside a local model, or a Hugging Face model's) states base_model in a shape no reader takes: a mapping, a number or true/false, or a list holding such items (or null); or a base_model_relation that is no text; or a Hugging Face model card states a license that is no text (a number, true/false, a mapping or several items). Each line is said once per card. | 0.23.0 |
 | [`json-malformed`](#json-malformed) | ERROR, WARNING | A JSON document Pitloom was given to read does not parse, or its top level is not an object; the line says which document by what it was read for: a Croissant document, PyPI's release metadata, or an SBOM given to embed or to import into an ID registry, or an ID registry file; as a WARNING (since 0.26.0), also a Hugging Face config file (config.json, generation_config.json, tokenizer_config.json) beside a local model, said 'for the model config', or its tokenizer.json, said 'for the tokenizer', which is not parsed but walked for the count of its vocabulary: the line names what the walk could not follow (a file not in UTF-8, a string never closed, an escape JSON does not have, a bracket that closes nothing). The lines print since 0.23.0 for a Croissant document, 0.24.0 for PyPI's release metadata and 0.25.0 for an SBOM and an ID registry file. | 0.23.0 |
 | [`json-malformed/bom`](#json-malformedbom) | WARNING | An SBOM given to read ('embed-wheel --sbom', 'loom id import') starts with a UTF-8 byte order mark (U+FEFF): RFC 8259 section 8.1 says JSON text must not, and a reader that does not drop it fails. | 0.25.0 |
-| [`text-malformed`](#text-malformed) | WARNING | Text Pitloom read holds lone surrogates (U+D800 to U+DFFF), which UTF-8 cannot hold: a JSON or YAML \ud800 escape in a file (a model's metadata, a model or dataset card, a Croissant document, an SBOM fragment, a licence value), or a file name that is not UTF-8. For the SBOM itself, the line names the first element holding one: a file by its name (FILE=), any other element by its spdxId (ELEMENT=; a blank node by its @id as read, else its type); for a licence value, the value (LICENSE=). | 0.23.0 |
+| [`text-malformed`](#text-malformed) | WARNING | Text Pitloom read holds lone surrogates (U+D800 to U+DFFF), which UTF-8 cannot hold: a JSON or YAML \ud800 escape in a file (a model's metadata, a model or dataset card, a Croissant document, an SBOM fragment, a licence value), or a file name that is not UTF-8. For the SBOM itself, the line names the first element holding one: a file by its name (FILE=), any other element by its spdxId (ELEMENT=; a blank node by its @id as read, else its type); for a licence value, the value (LICENSE=). A second line says that a name written so is also the name of another element of the SBOM (a file literally named \udcXX). | 0.23.0 |
 | [`text-malformed/registry`](#text-malformedregistry) | ERROR, WARNING | A name the ID registry is to hold holds lone surrogates (U+D800 to U+DFFF), which its UTF-8 file cannot hold: a file name that is not UTF-8 (loom id generate), the name or spdxId of an SBOM element (a \ud800 escape; loom id import, or the registry update of a run), or a name given to IdRegistry.register (a -e NAME). The value is shown escaped. | 0.25.0 |
 | [`text-unsafe`](#text-unsafe) | WARNING | The display text of a model's elements (its package, base model, datasets and their creators, licence, originators and the relationships between them), of a model's provenance or enrichment Annotation statements and provenance comment (a field, key or file name it records; for enrichment, text read from a README or model card), of a loom dataset's (when it has a Croissant document or dataset card), or of any other agent, tool, licence, relationship or creation information of the document (an author's name, a licence text, a relationship description quoting a file name), or of an element of those kinds that a fragment being merged states held invisible or bidi control characters (U+202E can make txt.exe read exe.txt), or a control character. Said once per model, dataset or element; a statement written outside the model routes (the project, a dependency, a file, a `loom fragment`) is escaped with no line. A file or key name that holds the six characters of such an escape as its own text is named too: the statement reads the same. | 0.25.0 |
 
@@ -142,12 +142,15 @@ values pages.
   value), or a file name that is not UTF-8. For the SBOM itself, the line names
   the first element holding one: a file by its name (FILE=), any other element
   by its spdxId (ELEMENT=; a blank node by its @id as read, else its type); for
-  a licence value, the value (LICENSE=).
+  a licence value, the value (LICENSE=). A second line says that a name written
+  so is also the name of another element of the SBOM (a file literally named
+  \udcXX).
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Wrote each lone surrogate as the six characters \udXXX, in
   the SBOM and in its provenance, and went on; said once per file (once per SBOM
   for element names). In a licence value (the LICENSE= line), replaced each with
-  U+FFFD instead, said once per value.
+  U+FFFD instead, said once per value. Two elements whose names read alike stay
+  two elements, each with its own spdxId and digests.
 - **Tell the user**: which file (or element, or licence value) holds lone
   surrogates, as the line says, and that the SBOM shows each as \udXXX (U+FFFD
   in a licence value), not as the character the source meant. If the exact text
@@ -163,10 +166,11 @@ values pages.
   WARNING: FILE=<file>: lone surrogates written as \uXXXX [text-malformed]
   WARNING: ELEMENT=<spdx-id>: lone surrogates written as \uXXXX [text-malformed]
   WARNING: FORMAT=<format> FILE=<file>: lone surrogates written as \uXXXX [text-malformed]
+  WARNING: FILE=<file> ELEMENT=<spdx-id>: written as another element's name; both listed [text-malformed]
   WARNING: LICENSE=<license>: lone surrogates replaced with U+FFFD [text-malformed]
   ```
 
-- **Since**: 0.23.0; lines 2, 4: 0.25.0
+- **Since**: 0.23.0; lines 2, 5: 0.25.0; line 4: 0.26.0
 
 ### `text-malformed/registry`
 
