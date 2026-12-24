@@ -60,7 +60,10 @@ the one list.
   false claim is the fixed P0's, but it needs two fragments that each replace
   the generated value, one of them with a generated value of its own, and the
   warning names the property. The same holds of D's claim in an Annotation it
-  shares with the project or another fragment (equal, of one id). Fix lead: drop a fragment's generated-method
+  shares with the project or another fragment (equal, of one id). So also
+  of a replacing fragment that copied the project's Annotation with its
+  "generated" claim: the claim stays beside the new value (taken, owner to
+  confirm: a fragment's own claim is never judged; before, it went). Fix lead: drop a fragment's generated-method
   provenance of a property whose value lost to the replacement
   (`GeneratedValues.replace`, where `_restate` handles the restated case).
 
