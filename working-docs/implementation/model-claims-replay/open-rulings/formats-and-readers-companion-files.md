@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -134,7 +134,11 @@ the Hub route?
   so `NaN` is no placeholder. `INF` for `Infinity` is a change of spelling;
   say if the stated spelling should be kept.)
 
-Ruling:
+Ruling: keep the values, written in one spelling: `NaN`, `Infinity` and `-Infinity`,
+the strings of the Protocol Buffers JSON mapping and the words of ECMAScript and
+JSON5, no longer `INF` and `-INF` of XSD. The SBOM is JSON and follows its
+convention; the Python API follows Python's, so a float stays a float there
+(owner, 2026-12-24).
 
 ### R-43 Config files not in UTF-8
 
@@ -349,4 +353,5 @@ its outcome's reason being `over-reader-model-limit`?
   since the catalogue is the contract with the skills. `message-codes-files.md`
   is at 27,862 bytes, so no split is needed first. Confidence: medium.
 
-Ruling:
+Ruling: alternative: the line has the code `over-cap/reader-model-limit` (owner,
+2026-12-24).
