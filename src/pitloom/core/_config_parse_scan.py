@@ -3,7 +3,7 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Readers for the file and model scanning keys of ``[tool.pitloom]``.
+"""Readers for the file, licence and model scanning keys of ``[tool.pitloom]``.
 
 See also: :mod:`pitloom.core._config_read` (read primitives),
 :mod:`pitloom.core._config_parse` and :mod:`pitloom.core.config`.
@@ -25,6 +25,7 @@ from pitloom.core._config_types import (
     VALID_CONTENT_TYPE_DETECTORS,
 )
 from pitloom.core.content_type_config import ConfigOrigin, ContentTypeOverride
+from pitloom.core.licence_settings import DEFAULT_LICENSE_VARIANT, LICENSE_VARIANTS
 from pitloom.core.model_extract_limit import (
     DEFAULT_MAX_DATASET_HASH_BYTES,
     DEFAULT_MAX_DOWNLOAD_BYTES,
@@ -37,6 +38,7 @@ from pitloom.core.model_extract_limit import (
 from pitloom.core.provenance import require_max_source_metadata_bytes
 from pitloom.messages.config import MISSING, ConfigPlace, config_invalid
 
+_PITLOOM = ConfigPlace("tool.pitloom")
 _CONTENT_TYPE = ConfigPlace("tool.pitloom.content-type")
 _OVERRIDE = ConfigPlace("tool.pitloom.content-type.override")
 _PROVENANCE = ConfigPlace("tool.pitloom.provenance")
@@ -88,6 +90,24 @@ def _read_content_type_overrides(
 def _read_extract_file_header(pitloom_data: dict[str, Any]) -> bool:
     """Read ``[tool.pitloom] extract-file-header``."""
     return _read_bool_setting(pitloom_data, "extract-file-header", True)
+
+
+def _read_license_variant(pitloom_data: dict[str, Any]) -> str:
+    """Read ``[tool.pitloom] license-variant``."""
+    key = "license-variant"
+    variant = pitloom_data.get(key, DEFAULT_LICENSE_VARIANT)
+    _require_choice(
+        variant,
+        frozenset(LICENSE_VARIANTS),
+        _PITLOOM.at(key),
+        "one-of-license-variant",
+    )
+    return str(variant)
+
+
+def _read_dependency_license_files(pitloom_data: dict[str, Any]) -> bool:
+    """Read ``[tool.pitloom] read-dependency-license-files``."""
+    return _read_bool_setting(pitloom_data, "read-dependency-license-files", False)
 
 
 def _read_scan_model_usage(pitloom_data: dict[str, Any]) -> bool | None:

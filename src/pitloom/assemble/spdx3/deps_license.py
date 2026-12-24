@@ -36,6 +36,7 @@ from pitloom.assemble.spdx3.provenance import (
     is_license_concluded,
     parse_provenance_value,
 )
+from pitloom.core.licence_settings import DEFAULT_LICENSE_VARIANT, LicenseVariant
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
@@ -245,6 +246,7 @@ def apply_dependency_license(
     doc: tuple[spdx3.CreationInfo, str, str],
     exporter: Spdx3JsonExporter,
     *,
+    variant: LicenseVariant = DEFAULT_LICENSE_VARIANT,
     weak: WeakLicense | None = None,
     entries: dict[str, str] | None = None,
     provenance_config: ProvenanceConfig | None = None,
@@ -252,14 +254,14 @@ def apply_dependency_license(
 ) -> bool:
     """Declare for *dep_package* each licence its *metadata* record and its
     installed licence *files* state, and conclude one, by the rules of the
-    main package
+    main package (*variant*: the one concluded where none is stated)
     (:func:`~pitloom.extract._dependency_licences.read_dependency_licences`);
     a conflict of either is an Annotation. Whether a licence was written:
     ``False`` lets the caller ask the next source, an
     ``UNKNOWN``/``NOASSERTION`` held in *weak*. *entries*, the package's own
     provenance entries, takes that of the licence concluded. *doc* is the
     creation info, document name and uuid."""
-    licences = read_dependency_licences(str(dep_package.name), metadata, files)
+    licences = read_dependency_licences(str(dep_package.name), metadata, files, variant)
     added = attach_package_licenses(
         licences,
         dep_package,

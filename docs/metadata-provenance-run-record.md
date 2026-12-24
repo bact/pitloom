@@ -46,6 +46,7 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
     "download_size": "536870912 B",
     "file_header_read": "on",
     "id_registry": "off",
+    "license_variant": "only",
     "local_enrichment": "off",
     "lock_file_use": "on",
     "model_extract_size": "536870912 B",
@@ -56,6 +57,7 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
     "provenance_detail": "minimal",
     "provenance_format": "both",
     "provenance_scan": "off",
+    "read_dependency_license_files": "off",
     "reader_field_limit": "fixed",
     "reader_model_limit": "fixed",
     "relationship_description": "off",
@@ -193,6 +195,7 @@ GitHub Action) and on every machine:
 | `download_size` | `max-download-bytes` | a size, `536870912 B` |
 | `file_header_read` | `extract-file-header` | `on`, `off` |
 | `id_registry` | `id-registry` | `on`, `off` (no registry was used) |
+| `license_variant` | `license-variant` | `only`, `or-later`, `none`; also for a model, for which no licence is concluded |
 | `local_enrichment` | `enrich` | `on`, `off` |
 | `lock_file_use` | `use-lockfile` | `on`, `off` |
 | `model_usage_scan` | `scan-model-usage` | `on`, `off` |
@@ -202,6 +205,7 @@ GitHub Action) and on every machine:
 | `provenance_format` | `provenance.format` | `annotation`, `comment`, `both` |
 | `provenance_scan` | `--provenance-scan` | `on`, `off` |
 | `provenance_scan_timeout` | `--provenance-scan-timeout` | `600 s`; only when the scan is on |
+| `read_dependency_license_files` | `read-dependency-license-files` | `on`, `off` |
 | `relationship_description` | `describe-relationship` | `on`, `off` |
 | `source_metadata` | `provenance.preserve-source-metadata` | `auto`, `always`, `never` |
 | `source_metadata_size` | `provenance.max-source-metadata-bytes` | `unbounded` (0, the default), else a size, `65536 B` |

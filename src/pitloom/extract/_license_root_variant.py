@@ -5,7 +5,8 @@
 
 """The variant another statement of a package's metadata gives a licence
 that leaves it open: the ``GPLv3+`` classifier beside ``GPL-3.0``. A variant
-that is stated is never guessed.
+that is stated is never guessed. And the line on a licence text that leaves
+it open (:func:`say_open_variants`).
 
 See also: :mod:`pitloom.extract._license_root` (the caller) and
 :mod:`pitloom.extract._license_conclude` (the variant of one none states).
@@ -14,7 +15,7 @@ See also: :mod:`pitloom.extract._license_root` (the caller) and
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import replace
 
 from pitloom.core.project import ProjectMetadata
@@ -27,8 +28,13 @@ from pitloom.extract._license_root_read import (
     other_metadata,
 )
 from pitloom.extract._license_statement import LicenseStatement
+from pitloom.extract._license_variant import variant_candidates
+from pitloom.extract._licenseid_relay import say_open_variant
 
-__all__ = ["variant_beside"]
+__all__ = ["say_open_variants", "variant_beside"]
+
+#: One id of a licence expression.
+_ID = re.compile(r"[A-Za-z0-9.+-]+")
 
 
 def _is_open(expression: str | None) -> bool:
@@ -88,3 +94,21 @@ def variant_beside(
             expression = _with_term(expression, str(term.expression), text)
             result = replace(one, expression=expression)
     return result
+
+
+def say_open_variants(
+    statements: Iterable[LicenseStatement], concluded: str | None
+) -> None:
+    """One ``INFO:`` for each licence that a text of *statements* names
+    without its variant, with the variant the licence *concluded* holds;
+    none is named when nothing, another licence or the bare id is
+    concluded. A stated value (``GPL-2.0``), which is no text, is not said."""
+    ids = set(_ID.findall(concluded or ""))
+    for statement in statements:
+        if statement.written is not None or statement.variant_stated is not False:
+            continue
+        named = (statement.expression,) if statement.expression else ()
+        for expression in named or statement.candidates[:1]:
+            for bare, variants in variant_candidates(expression).items():
+                used = next((one for one in variants if one in ids), None)
+                say_open_variant(bare, used)

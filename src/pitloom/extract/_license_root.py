@@ -37,9 +37,11 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.extract._license_claims_conflict import conclusion_claims
 from pitloom.extract._license_classify import classify_license, is_broken_expression
 from pitloom.extract._license_conclude import (
+    DEFAULT_CONVENTION,
     RELATION_UNKNOWN,
     STATEMENTS_DIFFER,
     Conclusion,
+    Convention,
     conclude,
 )
 from pitloom.extract._license_relation import (
@@ -64,7 +66,7 @@ from pitloom.extract._license_root_read import (
     same_words,
     subject_of,
 )
-from pitloom.extract._license_root_variant import variant_beside
+from pitloom.extract._license_root_variant import say_open_variants, variant_beside
 from pitloom.extract._license_statement import (
     NEAR_MISS,
     NO_MATCH,
@@ -194,6 +196,10 @@ def _caller_concluded(metadata: ProjectMetadata) -> RootLicence | None:
     return RootLicence(value, entry or claims_entry(caller_claim(CONCLUDED_KEY)))
 
 
+def _value_of(licence: RootLicence | None) -> str | None:
+    return None if licence is None else licence.value
+
+
 def _licence_of(value: str) -> str:
     """The licence *value* reads as, else *value*: two spellings of one
     licence are one side of a conflict."""
@@ -289,10 +295,13 @@ def _files_of(
 
 
 def _conclude_from(
-    stated: Sequence[RootRead], settled: RootRead | None, metadata: ProjectMetadata
+    stated: Sequence[RootRead],
+    settled: RootRead | None,
+    metadata: ProjectMetadata,
+    convention: Convention,
 ) -> RootLicence | None:
-    """The licence Pitloom concludes from *stated*; *settled*, the one of
-    the metadata's sources among them."""
+    """The licence Pitloom concludes from *stated*, a variant none states by
+    *convention*; *settled*, the one of the metadata's sources among them."""
     if any(_is_unsettled(r, stated) for r in stated):
         return None
     statements = [r.statement for r in stated]
@@ -302,7 +311,7 @@ def _conclude_from(
     # ``GNU GPLv3+`` beside the text of version 3
     again = (respelled(r.statement) for r in stated if r.is_value)
     statements += [one for one in again if one is not None]
-    return _concluded_licence(statements, conclude(statements))
+    return _concluded_licence(statements, conclude(statements, convention=convention))
 
 
 class _Heard(NamedTuple):
@@ -386,15 +395,21 @@ def _declared_of(
     return [r for r in kept if r not in passed]
 
 
-def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
+def read_root_licences(
+    metadata: ProjectMetadata, convention: Convention = DEFAULT_CONVENTION
+) -> RootLicences:
     """The licences of the main package of *metadata*
     (:class:`RootLicences`), each statement read alone. A file whose text
     is the metadata's own (a ``file`` table, a ``License`` header) is one
     statement with it. Nothing is concluded beside a value that names a
     licence and not which, nor when two statements of the metadata differ:
     that conflict is recorded, and only the settled one is declared.
+    *convention* names the variant concluded where none is stated
+    (``license-variant``).
 
-    Says one ``INFO:`` for each stated value passed over
+    Says one ``INFO:`` for each licence whose variant a text leaves open
+    (:func:`~pitloom.extract._license_root_variant.say_open_variants`), for
+    each stated value passed over
     (``metadata-no-effect/no-license-named``) and for each file of several
     licences or of a notice nothing agrees with (``license-ambiguous``), and
     one ``WARNING:`` (``metadata-conflict``) for a licence and a classifier
@@ -406,16 +421,20 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
     if main is not None and not conflicts:
         found = metadata_conflict(main, metadata)
     conflicts = conflicts if found is None else (found,)
-    recorded, kept = _recorded(conflicts), _kept_by(conflicts)
-    heard = _heard(main, apart, metadata, kept)
+    recorded = _recorded(conflicts)
+    heard = _heard(main, apart, metadata, _kept_by(conflicts))
     concluded = None
     if not recorded and not heard.listed:
-        concluded = _conclude_from(heard.stated, heard.main, metadata)
+        concluded = _conclude_from(heard.stated, heard.main, metadata, convention)
+    caller = _caller_concluded(metadata)
+    say_open_variants(
+        (r.statement for r in (*heard.stated, *heard.others)),
+        _value_of(caller or concluded),
+    )
     declared = _declared_of(
         heard, metadata.name, concluded=concluded is not None, recorded=recorded
     )
-    _say_files(files, None if concluded is None else concluded.value)
-    caller = _caller_concluded(metadata)
+    _say_files(files, _value_of(concluded))
     if not declared and metadata.license_name:
         # A file's own text or placeholder, with nothing beside it.
         name, entry = metadata.license_name, metadata.provenance.get(DECLARED_KEY)

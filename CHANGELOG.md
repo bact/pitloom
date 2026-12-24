@@ -69,6 +69,12 @@ and this project adheres to
   `application/vnd.hdfgroup.hdf5`, `--content-type` given or not ([#856])
 - A Core ML `.mlpackage` on disk is read by its model specification: the fields
   of a `.mlmodel`, in the package that lists its files ([#857])
+- `--license-variant only|or-later|none` (`license-variant`): the variant
+  concluded for a GNU-style licence when nothing states one; default `only`
+  ([#000])
+- `--read-dependency-license-files` (`read-dependency-license-files`): read a
+  dependency's licence files also beside its stated licence; default off
+  ([#000])
 
 ### Changed
 
