@@ -42,6 +42,7 @@ from pitloom.core.model_member import MemberFile
 from pitloom.core.model_name_cap import MAX_MODEL_NAME_CHARS, cap_model_name
 from pitloom.core.model_name_entry import cut_name_entry, file_name_entry
 from pitloom.core.model_usage import ModelUsage
+from pitloom.core.untrusted_text import FILE_SYSTEM_PATH
 
 if TYPE_CHECKING:
     from pitloom.core.base_model_statements import BaseStatement, RelationStatements
@@ -63,7 +64,9 @@ class AiModelFormatInfo:
     container: str | None = None
 
     # Canonical distribution path of the file inside the project
-    file_path_relative: str | None = None
+    file_path_relative: str | None = field(
+        default=None, metadata={FILE_SYSTEM_PATH: True}
+    )
 
     # Project-root-relative filesystem path (e.g. "src/pkg/model.bin"), as
     # opposed to file_path_relative's wheel-distribution path. Set by
@@ -72,7 +75,7 @@ class AiModelFormatInfo:
     # project-relative path (--allow-build). Never a temporary path. The
     # registry key (joined to the project prefix) only when the model's file
     # is not among its document's files (assemble.spdx3.ai.model_lookup_key).
-    physical_path: str | None = None
+    physical_path: str | None = field(default=None, metadata={FILE_SYSTEM_PATH: True})
 
     model_format: AiModelFormat = AiModelFormat.UNKNOWN  # e.g. AiModelFormat.GGUF
     # How the format was recognised, by the scan or the reader's dispatch;

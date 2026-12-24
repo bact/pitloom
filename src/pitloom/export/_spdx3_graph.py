@@ -24,12 +24,14 @@ from pitloom.core.internal_error import InternalError
 from pitloom.core.license_individuals import INDIVIDUAL_BY_COMPACT_NAME
 from pitloom.core.untrusted_text import (
     escape_display_controls_in_license_text,
+    escape_lone_surrogates,
     escape_lone_surrogates_in_elements,
 )
 from pitloom.export.spdx3_describe import describe_graph_element
 from pitloom.messages.text import (
     warn_element_surrogates,
     warn_lone_surrogates,
+    warn_same_spelling,
     warn_text_unsafe,
 )
 
@@ -55,8 +57,23 @@ def escape_lone_surrogates_in_graph(graph: list[dict[str, Any]]) -> None:
     element changed (a file by its name, ``FILE=``, before any other by its
     ``spdxId``, ``ELEMENT=``): the one place every surface's SBOM passes, so
     a name read from anywhere (a non-UTF-8 POSIX file name) is covered.
-    Registry keys come from the on-disk spelling, not from this text."""
+    Registry keys come from the on-disk spelling, not from this text. A name
+    that reads as that of another element of the same type once written so is
+    said too (a model and its own directory are named alike)."""
+    names = {
+        (str(e.get("type")), e["name"]): str(e.get("spdxId"))
+        for e in graph
+        if isinstance(e.get("name"), str)
+    }
     changed = escape_lone_surrogates_in_elements(graph)
+    clashes = sorted(
+        (escape_lone_surrogates(name), names[(kind, escape_lone_surrogates(name))])
+        for kind, name in names
+        if escape_lone_surrogates(name) != name
+        and (kind, escape_lone_surrogates(name)) in names
+    )
+    if clashes:
+        warn_same_spelling(log, file=clashes[0][0], spdx_id=clashes[0][1])
     if not changed:
         return
     first = min(changed, key=lambda found: (not found.is_file, found.label))

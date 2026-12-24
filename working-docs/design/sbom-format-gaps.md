@@ -484,8 +484,8 @@ FG-24 (no syntax for a version control download location), FG-25 (a wheel's
 name has no one spelling), FG-26 (nothing says why a field is absent) and
 FG-27 to FG-29 (a package's Python requirement, keywords and readme, which
 no property holds) are there too, FG-30 (a model file's framework),
-FG-31 (a dependency's declared requirement), FG-46 (a licence family) and
-FG-47 (a rival value).
+FG-31 (a dependency's declared requirement), FG-46 (a licence family),
+FG-47 (a rival value) and FG-48 (a file name that is not UTF-8).
 
 FG-32 (no relationship marks a file as another serialisation of a model),
 FG-33 (no element says a directory is the model), FG-34 (no relationship
