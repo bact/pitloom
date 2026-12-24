@@ -216,6 +216,9 @@ and this project adheres to
   wheel states no licence ([#846])
 - A list-valued `ai_hyperparameter` is its JSON text (`[true,1e-7]`), not
   Python's, so its numbers are spelt as any other ([#852])
+- `loom model` with an ID registry gives a model's other files (a model
+  directory's, `config.json`, tokenizer files) the registry's ids, as `project`
+  does ([#000])
 
 ### Fixed
 
