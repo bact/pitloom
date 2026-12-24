@@ -393,8 +393,8 @@ values pages.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: For a model file, kept the model with what its name gives;
   for a file beside one (config.json, tokenizer.json), read no fact from that
-  file and still read the model. The SBOM records the file: Outcome refused,
-  Reason over-reader-model-limit.
+  file; the model is kept without it. The SBOM records the file: Outcome
+  refused, Reason over-reader-model-limit.
 - **Tell the user**: which model has no metadata, or which file beside a model
   gave no fact. The limit is fixed. Do not look for a flag or generate again for
   it; ask first, and with nobody to ask, report it only.

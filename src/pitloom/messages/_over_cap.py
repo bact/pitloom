@@ -271,7 +271,8 @@ def _variant(
 #: was done: nothing of its metadata is read.
 METADATA_NOT_READ: Final = "metadata not read"
 #: What the line of a file beside a model over a reader's limit on the whole
-#: of it says was done: the model is read, nothing of the file is.
+#: of it says was done: nothing of the file is read; the model is kept
+#: without it.
 COMPANION_NOT_READ: Final = "no fact read from it"
 
 
@@ -347,7 +348,7 @@ SETTING_VARIANTS: Final[dict[str, Message]] = {
         "reader on the whole of it.",
         "For a model file, kept the model with what its name gives; for a "
         "file beside one (config.json, tokenizer.json), read no fact from "
-        "that file and still read the model. The SBOM records the file: "
+        "that file; the model is kept without it. The SBOM records the file: "
         "Outcome refused, Reason over-reader-model-limit.",
         "Tell the user which model has no metadata, or which file beside a "
         "model gave no fact.",

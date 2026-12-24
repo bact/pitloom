@@ -307,7 +307,7 @@ def _counted(raw: bytes, shown: str, use: str) -> SidecarRead:
     whose bytes are *raw*, counted by a walk of them: never parsed. A
     :class:`Problem` with one ``WARNING:`` when the walk cannot follow it
     or its top level is no object (``json-malformed``), or it holds more
-    tokens than the walk takes (``over-cap``)."""
+    tokens than the walk takes (``over-cap/reader-model-limit``)."""
     try:
         return SidecarRead(count_vocabulary(raw))
     except TokensOverCap:
@@ -324,7 +324,7 @@ def _parsed(raw: bytes, name: str, shown: str) -> SidecarRead:
     JSON object *raw*, its bytes, holds: the object itself is dropped
     here (``tokenizer.json`` is walked instead: :func:`_counted`). A
     :class:`Problem` with one ``WARNING:`` when the file is over its limit
-    of arrays and objects (``over-cap``), does not parse
+    of arrays and objects (``over-cap/reader-model-limit``), does not parse
     (``json-malformed``; a UTF-8 byte order mark is allowed, as the
     parsers of the format accept it) or holds no object."""
     _, use, parse = LIMITS[name]

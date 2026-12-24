@@ -208,7 +208,8 @@ The time grows with the file's tokens (a string, or one bracket), so the
 walk takes at most 16,777,216 of them: a file of real shape holds one for
 about 7 bytes (some 10 million at the 64 MiB limit), a file built of
 brackets one per byte. A file with more is refused with
-[`over-cap`](message-codes-files.md#over-cap), as one over the byte limit.
+[`over-cap/reader-model-limit`](message-codes-files.md#over-capreader-model-limit),
+as one over the byte limit.
 
 Measured on one machine, the process at its peak holds the interpreter
 and the file's bytes and little more: 73 MiB for a real file of 15 MB,

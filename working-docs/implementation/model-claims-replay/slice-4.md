@@ -200,7 +200,8 @@ again under [Awaiting the owner](#awaiting-the-owner).
   or outside `model`: a literal `tru`, a stray comma). A value of the top level, or of `model`, whose
   key is not looked for is walked on the fast path (no key decoded per
   bracket), and the walk stops at 16,777,216 tokens
-  (`TOKENIZER_JSON_MAX_TOKENS`, `over-cap`, refused), which bounds the
+  (`TOKENIZER_JSON_MAX_TOKENS`, `over-cap/reader-model-limit`, refused),
+  which bounds the
   time at about 30 s on a loaded 4-core machine (fourth review: `model`
   holding short keys in escapes; 15 to 20 s for the worst vocabularies);
   a real file of the byte limit's size holds some 10
