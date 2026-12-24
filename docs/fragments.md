@@ -108,10 +108,11 @@ fragments state `1.1` and `2.0`:
   An entry of `ai_hyperparameter` or `ai_metric` has a record of its own:
   `hyperparameter.<key>`, `metric.<key>`.
 - `UNKNOWN`, `NOASSERTION` and `noAssertion` state nothing and are no
-  candidate. When the element keeps one, no candidate is `selected`, and there
+  candidate; of a dataset, nor are `unknown` and `N/A`, in any case. When the element keeps one, no candidate is `selected`, and there
   is no `rule`. A value alone beside one has no record.
 - A credential in a value is masked, in the record and wherever the SBOM has
-  that value.
+  that value. Two values that differ in it alone look alike in the record.
+- A value that is an element (`supplied_by`) is its id in the merged SBOM.
 
 Merging an SBOM again, in any order, keeps one record of a field: the one it
 has when it learns nothing new, else a new one with every value. A record a

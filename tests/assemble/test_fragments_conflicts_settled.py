@@ -240,7 +240,7 @@ def test_a_candidate_is_known_by_its_mask(masked_first: bool) -> None:
         candidates.add(candidate("version", _PASSED, value=text))
     assert len(candidates.found) == 1
     # The element's own spelling is the one the record then states.
-    assert candidates.standing(raw) == 0
+    assert candidates.standing(raw, None) == 0
     assert candidates.found[0].claim.value == raw
 
 
@@ -318,12 +318,12 @@ def test_one_json_or_name_in_two_spellings_is_one_candidate(tmp_path: Path) -> N
     ]
     record = merge(tmp_path, document("m"), paths).records[ELEMENT, "summary"]
     assert len(record.candidates) == 2  # no name: another text
-    names = ("x", "d/y.py", "y.py")
+    names = ("x", "d/y.py", "y.py", "e/y.py")
     fragments = [
         (f"{n}.json", [{**element(), "name": name}]) for n, name in enumerate(names)
     ]
     record = merge(tmp_path, document("m"), fragments).records[ELEMENT, "name"]
-    assert [c.claim.value for c in record.candidates] == list(names[:2])
+    assert [c.claim.value for c in record.candidates] == ["x", "d/y.py", "e/y.py"]
 
 
 def test_the_value_selected_is_spelt_as_the_element_s(tmp_path: Path) -> None:

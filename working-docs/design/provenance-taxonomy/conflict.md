@@ -285,8 +285,8 @@ met, a sort by file name) (ruled 2026-11-28,
 ### Sites of rules 9 and 10
 
 Read in the code at dfa11c14 (the catalogue's "did" text was not taken
-as evidence). Of them only `fragment-conflict` writes a conflict record
-([built](wiring-step-8/fragment-conflict-as-built.md), 2026-12-24): each other
+as evidence). Only `fragment-conflict` writes a record
+([built](wiring-step-8/fragment-conflict-as-built.md)): each other
 is work for the code stage under "What is recorded", item 1.
 
 | Site | What is selected | Rule, as read | Loser recorded today |
@@ -424,8 +424,8 @@ two step 8 pages named at the top):
 - the record's id is `Annotation-conflict-<n>`, as every record kind
   gets `Annotation-<kind>-<n>` (Q4);
 - a candidate of a record the merge makes names its fragment under
-  `fragment`, not `container` (built:
-  [fragment-conflict-as-built.md](wiring-step-8/fragment-conflict-as-built.md));
+  `fragment`, not `container`
+  ([built](wiring-step-8/fragment-conflict-as-built.md));
   a fragment's old `conflict/1` passes a
   merge unchanged, not read and with no line (Q9, as superseded by
   [step 9, Q1](wiring-step-9/questions.md));

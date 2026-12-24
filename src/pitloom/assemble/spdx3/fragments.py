@@ -185,7 +185,7 @@ def _amend_relationships(
     own first; return *roots* with a folded id as the one kept."""
     index.finish()
     folded = amend_relationships(exporter, merge=True, own_ids=index.own_relationships)
-    index.conflicts.folded = folded
+    index.conflicts.ids.relationships = folded
     return [folded.get(root, root) for root in roots]
 
 

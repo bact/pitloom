@@ -13,6 +13,7 @@ See also: :mod:`pitloom.assemble.spdx3._fragments_conflicts` (the records) and
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass, replace
@@ -33,7 +34,9 @@ from pitloom.assemble.spdx3.creation_info import to_spdx3_datetime
 from pitloom.assemble.spdx3.provenance import annotation_fields_statement
 from pitloom.core import claim as cm
 from pitloom.core.canonical_json import canonical_json
+from pitloom.core.claim.conflict import parse_conflict_statement
 from pitloom.core.evidence import BYTE_SIZE_FIELD
+from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_keys import HYPERPARAMETER_PREFIX
 from pitloom.core.path_below import nfc
 from pitloom.core.provenance import provenance_json_text
@@ -42,10 +45,11 @@ from pitloom.export.spdx3_describe import property_names
 
 __all__ = [
     "Stated",
-    "candidate_claim",
+    "candidate_of",
+    "entries_of",
     "field_of",
-    "held_value",
     "is_claimed",
+    "merge_made",
     "named_fragment",
     "property_of",
     "value_of",
@@ -64,6 +68,8 @@ _KEYED_FIELDS: Final[dict[str, str]] = {
     "ai_hyperparameter": HYPERPARAMETER_PREFIX,
     "ai_metric": "metric",
 }
+#: What an element has of its own: no fold merges it.
+_NEVER_MERGED: Final = frozenset({"_id", "creationInfo"})
 #: The word of a vocabulary that says nothing (``completeness``).
 _NO_ASSERTION: Final = "noAssertion"
 _PROFILE: Final = re.compile(r"^[a-z]+_(?=[a-z])")
@@ -92,6 +98,22 @@ class Stated:
             found.setdefault(name, []).append(claim)
         return found
 
+    @cached_property
+    def recorded(self) -> dict[str, dict[str, cm.Candidate]]:
+        """The candidates of the conflict records a merge made, by field and
+        value, a ``selected`` one first. A document that has one holds claims
+        of several files, and its record says whose the value is."""
+        found: dict[str, dict[str, cm.Candidate]] = {}
+        for annotation in self.annotations:
+            record = merge_made(annotation)
+            for one in () if record is None else record.candidates:
+                held = found.setdefault(one.claim.field, {})
+                if one.status == cm.SELECTED:
+                    held[one.claim.value or ""] = one
+                else:
+                    held.setdefault(one.claim.value or "", one)
+        return found
+
     def _entries(self) -> Iterator[tuple[str, cm.ParsedClaim]]:
         """The claims of the Annotations; the mark of a stand-in as a claim
         of its technique alone."""
@@ -108,6 +130,24 @@ class Stated:
                 yield name, cm.ParsedClaim(claim=claim)
 
 
+def merge_made(annotation: spdx3.Annotation) -> cm.ConflictRecord | None:
+    """The conflict record of *annotation* when a merge made it (a candidate
+    names its fragment) and it breaks no rule; else ``None``: it is left as
+    it is."""
+    text = annotation.statement or ""
+    if cm.CONFLICT_SCHEMA not in text:
+        return None
+    try:
+        statement = json.loads(text)
+    except (ValueError, RecursionError) as exc:
+        reraise_internal(exc)
+        return None
+    record = parse_conflict_statement(statement).usable_record
+    if record is None or all(one.fragment is None for one in record.candidates):
+        return None
+    return record
+
+
 def field_of(element: spdx3.Element, pyname: str, key: str | None) -> str:
     """The field of a conflict record of the property *pyname* of *element*,
     or of its entry *key*: the one a provenance entry of it has."""
@@ -120,19 +160,22 @@ def field_of(element: spdx3.Element, pyname: str, key: str | None) -> str:
     return _CAPITAL.sub(r"_\1", _PROFILE.sub("", pyname)).lower().rstrip("_")
 
 
-def held_value(element: spdx3.Element, pyname: str, key: str | None) -> str | None:
-    """The value *element* has of the property *pyname*, or of its entry
-    *key*, as text; ``None`` for none."""
-    value = getattr(element, pyname, None)
-    if key is not None:
-        value = next((one.value for one in value or () if one.key == key), None)
-    return None if _is_empty(value) else value_of(value)
+def entries_of(element: spdx3.Element, pyname: str) -> dict[str, Any]:
+    """The entries of the keyed property *pyname* of *element*, the first of
+    each key."""
+    found: dict[str, Any] = {}
+    for one in getattr(element, pyname, None) or ():
+        found.setdefault(str(one.key), one.value)
+    return found
 
 
 def property_of(element: spdx3.Element, name: str) -> tuple[str, str | None] | None:
     """The property of *element*, and the key of its entry, that the field
-    *name* is of (:func:`field_of`)."""
+    *name* is of (:func:`field_of`); ``None`` for none, and for one that no
+    fold merges."""
     for pyname in _class_properties(element):
+        if pyname in _NEVER_MERGED:
+            continue
         stem = _KEYED_FIELDS.get(pyname)
         if stem is None:
             if field_of(element, pyname, None) == name:
@@ -171,12 +214,14 @@ def value_of(value: Any) -> str:
     )
 
 
-def is_claimed(text: str) -> bool:
-    """Whether *text*, a value (:func:`value_of`), claims anything: not a
-    placeholder (``UNKNOWN``, ``NOASSERTION``, ``noAssertion``), which is
-    never a candidate."""
+def is_claimed(element: spdx3.Element, text: str) -> bool:
+    """Whether *text*, a value of *element* (:func:`value_of`), claims
+    anything: not a placeholder (``UNKNOWN``, ``NOASSERTION``,
+    ``noAssertion``; of a dataset also ``unknown`` and ``N/A`` in any case, as
+    its readers take them), which is never a candidate."""
+    dataset = isinstance(element, spdx3.dataset_DatasetPackage)
     return text.strip() not in (LICENCE_NOASSERTION, _NO_ASSERTION) and (
-        not is_placeholder("name", text)
+        not is_placeholder("dataset" if dataset else "name", text)
     )
 
 
@@ -194,11 +239,8 @@ def _comment_claims(comment: str | None) -> Iterator[tuple[str, cm.ParsedClaim]]
 
 def _claims(stated: Stated, field: str) -> list[cm.Claim]:
     """The claims *stated* has of *field*, read whole, each once."""
-    found: list[cm.Claim] = []
-    for one in stated.claims.get(field, ()):
-        if not one.problems and one.claim not in found:
-            found.append(one.claim)
-    return found
+    held = stated.claims.get(field, ())
+    return list(dict.fromkeys(one.claim for one in held if not one.problems))
 
 
 def _unclaimed(fragment: str | None, field: str, text: str) -> cm.Claim:
@@ -211,11 +253,28 @@ def _unclaimed(fragment: str | None, field: str, text: str) -> cm.Claim:
     return cm.Claim(field=field, source=source, value=text)
 
 
-def candidate_claim(stated: Stated, field: str, text: str) -> cm.Claim | None:
+def candidate_of(stated: Stated, field: str, text: str) -> cm.Candidate | None:
+    """The candidate of *text*, the value *stated* gives of *field*: the one
+    its own conflict record has, else one of its claim; ``None`` for a value
+    that stands in for one (no claim)."""
+    recorded = stated.recorded.get(field)
+    if recorded is not None and text in recorded:
+        held = replace(recorded[text], status=cm.PASSED_OVER, slot=None)
+        return named_fragment(held, stated.fragment)
+    if recorded is None:
+        claim = _candidate_claim(stated, field, text)
+    else:
+        claim = _unclaimed(stated.fragment, field, text)
+    if claim is None:
+        return None
+    return cm.Candidate(claim=claim, status=cm.PASSED_OVER, fragment=stated.fragment)
+
+
+def _candidate_claim(stated: Stated, field: str, text: str) -> cm.Claim | None:
     """The claim that *stated* makes of *field*, whose value it gives as
     *text*: its own, when it has one that is whole and of that value, else
     one that names the fragment alone (:func:`_unclaimed`); ``None`` for a
-    value that stands in for one (no claim)."""
+    value that stands in for one."""
     claims = _claims(stated, field)
     if any(claim.technique in cm.STAND_IN_TECHNIQUES for claim in claims):
         return None

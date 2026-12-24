@@ -336,9 +336,11 @@ class ModelNames:
                 self._rename(model, names[0])
                 fields.append(_NAME)
             else:
+                firsts: dict[str | None, _Fold] = {}
+                for one in model.folds:
+                    firsts.setdefault(one.fragment.name, one)
                 for name in sorted(names):  # today's field merge, in a fixed order
-                    first = next(f for f in model.folds if f.fragment.name == name)
-                    fold = conflicts.again(model.package, first.fragment)
+                    fold = conflicts.again(model.package, firsts[name].fragment)
                     _merge_scalar(model.package, _NAME, model.package.name, name, fold)
             if fields:
                 self._drop_provenance(model, fields, emptied)

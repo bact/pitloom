@@ -211,6 +211,7 @@ class _MergeIndex:
         survivor.spdxId = new_id
         self.exporter.object_set.create_index()
         rewrite_references(self.exporter.object_set.objects, {old_id: new_id})
+        self.conflicts.ids.promoted(old_id, new_id)
         if old_id in events:
             events[new_id] = events.pop(old_id)
         non_readers = self.exporter.registry_non_readers
@@ -415,7 +416,7 @@ def _merge_fragment_set(
 
     # While each Annotation's subject is still the fragment's own.
     index.model_names.open_fragment(kept, fragment_ids, folds)
-    index.conflicts.open_fragment(fragment_file, fragment_set, kept)
+    index.conflicts.open_fragment(fragment_file, fragment_set, kept, id_map)
     rewrite_references(
         (obj for obj in objects if not isinstance(obj, _ENVELOPE_TYPES)), id_map
     )
