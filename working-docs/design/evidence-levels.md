@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-12-17
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -155,7 +155,8 @@ so the SBOM does not fill with "this source had nothing".
   cannot be recorded in the current grammar. Dropped for now; a `Considered:`
   segment could carry it later.
 - Never write evidence text into `ProjectMetadata.provenance
-  ["locked_dependencies"]`: it feeds the document uuid. A guard test.
+  ["locked_dependencies"]`: the lock's origin holds only while that string is
+  the one recorded with it.
 
 **Where the entry attaches:** a dataset over the cap, the dataset package (it is
 built even when the hash is omitted); a wheel model over the cap, the stub's

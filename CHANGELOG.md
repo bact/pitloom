@@ -249,6 +249,8 @@ and this project adheres to
   warned of (`claim-invalid/...`); the SBOM is still written ([#881])
 - The `loom` SDK's `declared_license=` argument is `license_declared=`; the old
   one raises `TypeError` ([#882])
+- The document id of a project with a lock or pin file is made from that file's
+  name and kind; its ids change once: run `loom enrich` again ([#884])
 
 ### Fixed
 
@@ -428,6 +430,7 @@ and this project adheres to
 [#881]: https://github.com/bact/pitloom/pull/881
 [#882]: https://github.com/bact/pitloom/pull/882
 [#883]: https://github.com/bact/pitloom/pull/883
+[#884]: https://github.com/bact/pitloom/pull/884
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
