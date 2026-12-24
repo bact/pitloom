@@ -45,8 +45,8 @@ from pitloom.assemble.spdx3._fragments_props import (
     _signature,
 )
 from pitloom.assemble.spdx3._fragments_refs import _endpoint_id
+from pitloom.assemble.spdx3._fragments_rewrite import rewrite_references
 from pitloom.assemble.spdx3._fragments_same_name import drop_unsettled_lineage
-from pitloom.assemble.spdx3._fragments_unify import rewrite_references
 from pitloom.core.base_model_display import BaseIdentity, same_base
 from pitloom.core.base_model_key import name_keys
 from pitloom.core.model_stub import (

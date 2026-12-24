@@ -40,6 +40,7 @@ from pitloom.extract._license import (
     apply_in_package_license_files,
     detect_license_for_project,
 )
+from pitloom.extract._license_root import read_root_licences
 from pitloom.extract.project._pyproject_license import stated_pyproject_license
 
 from .conftest import _FakeDistribution, _FakeMetadata, _FakePackagePath, _make_ci
@@ -51,42 +52,39 @@ _TEXTS = Path(__file__).resolve().parent.parent / "fixtures" / "license-texts"
 _MIT = (_TEXTS / "attrs-26.1.0-LICENSE").read_text(encoding="utf-8")
 _TOOL = f"Tool: licenseid=={version('licenseid')}"
 _DETECTED = f"Method: licenseid_detection | Rule: single-text | {_TOOL}"
+# The project's own file: no rule of a dependency's reading.
+_OWN = f"Method: licenseid_detection | {_TOOL}"
 _KEY = "Source: pyproject.toml | Field: project.license"
 _ENTRY = "dep-1.0.dist-info/licenses/LICENSE"
 
 
 @pytest.mark.parametrize(
-    ("members", "archive", "stated", "slot", "expected"),
+    ("members", "archive", "stated", "expected"),
     [
         (
             {"CITATION.cff": b"cff-version: 1.2.0\nlicense: Apache-2.0\n"},
             None,
             None,
-            "license",
-            "Source: CITATION.cff | Field: license | Rule: stated-in-file",
+            "Source: CITATION.cff | Field: license",
         ),
         (
             {"codemeta.json": b'{"license": "https://spdx.org/licenses/MIT"}'},
             "p-1.0.tar.gz",
             None,
-            "license",
-            "Source: codemeta.json | File: p-1.0.tar.gz | Field: license"
-            " | Rule: stated-in-file",
+            "Source: codemeta.json | File: p-1.0.tar.gz | Field: license",
         ),
         (
             {"LICENSE": _MIT.encode()},
             None,
             None,
-            "license",
-            f"Source: LICENSE | {_DETECTED}",
+            f"Source: LICENSE | {_OWN}",
         ),
-        # Against a stated licence the file is the second opinion.
+        # Beside a stated licence the file declares its own.
         (
             {"LICENCE.txt": _MIT.encode()},
             "p-1.0.tar.gz",
             "Apache-2.0",
-            "license_concluded",
-            f"Source: LICENCE.txt | File: p-1.0.tar.gz | {_DETECTED}",
+            f"Source: LICENCE.txt | File: p-1.0.tar.gz | {_OWN}",
         ),
     ],
     ids=["citation", "codemeta-in-archive", "text", "text-in-archive"],
@@ -95,12 +93,14 @@ def test_a_project_file(
     members: dict[str, bytes],
     archive: str | None,
     stated: str | None,
-    slot: str,
     expected: str,
 ) -> None:
     metadata = ProjectMetadata(name="p", license_name=stated)
     apply_in_package_license_files(metadata, members, archive, project="p")
-    assert metadata.provenance[slot] == expected
+    declared = read_root_licences(metadata).declared
+    assert [licence.entry for licence in declared][-1] == expected
+    assert len(declared) == (2 if stated else 1)
+    assert metadata.license_concluded is None
 
 
 def test_copyright_notices() -> None:

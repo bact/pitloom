@@ -31,7 +31,10 @@ from pitloom.assemble import (
     generate_project_sbom,
     generate_wheel_sbom,
 )
-from pitloom.core.ai_metadata import AiModelFormat
+from pitloom.assemble._model_local import model_registry_hits
+from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
+from pitloom.core.clone_mark import reading_remote_clone
+from pitloom.core.model_member import COMPANION_ROLE, MemberFile
 from pitloom.id_registry import FILE_TYPE, IdRegistry, RegistryEntry
 from tests._model_fixtures import (
     DIRECTORY_FORMATS,
@@ -390,3 +393,25 @@ def test_an_imported_model_sbom_keeps_its_file_ids(
     registry.save(tmp_path / _REGISTRY)
 
     assert first == _files(generate_model_sbom(model, id_registry=tmp_path / _REGISTRY))
+
+
+def test_a_model_directory_that_is_a_clones_root_looks_no_file_up(
+    tmp_path: Path,
+) -> None:
+    """Its folder is out of the clone: no file beside it is of the model."""
+    (tmp_path / "clone").mkdir()
+    (tmp_path / "config.json").write_bytes(b"{}")
+    member = MemberFile(
+        "config.json", COMPANION_ROLE, hashlib.sha256(b"{}").hexdigest()
+    )
+    model = AiModelMetadata(name="m", member_files=[member])
+    registry = IdRegistry.new("other", project_root=tmp_path)
+    registry.generate([tmp_path], tmp_path)
+
+    def found() -> set[str]:
+        path = tmp_path / "clone"
+        return set(model_registry_hits(registry, model, path, lambda: None).members)
+
+    assert found() == {"config.json"}
+    with reading_remote_clone(str(tmp_path / "clone")):
+        assert found() == set()

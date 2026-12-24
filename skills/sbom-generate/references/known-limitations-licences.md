@@ -67,13 +67,14 @@ text` (a licence file too short to match) is not shown: nothing to report.
 A `LICENSE` file holding the texts of several licences (the project's, then
 a bundled library's; or a notice that LicenseID ranks first beside another
 licence's whole text, as in python-dateutil's; when the other text ranks
-first, it is read as that text alone) gives no detected licence, and no later licence file is read: no single id is its
-licence (`[license-ambiguous/several-texts]`). A file that is only a notice
-of a licence nothing stated agrees with gives none either, and the next file
-is read (`[license-ambiguous/notice]`). Both are `INFO:`, not failures; relay
+first, it is read as that text alone) declares no licence and none is
+concluded for the project: no single id is its licence
+(`[license-ambiguous/several-texts]`). A file that holds only a part of a
+licence's notice declares none either (`[license-ambiguous/notice]`). Both are `INFO:`, not failures; relay
 the advice. A stated value that names only a family of licences (`BSD License`)
-is no conflict with a licence of it (`BSD-3-Clause`), which the SBOM concludes;
-that relationship's `comment` has `Narrowed-From: BSD License`. Between two
+is no conflict with a licence of it (`BSD-3-Clause`), which the SBOM concludes.
+Two licences the project declares that disagree are both in the SBOM with a
+`conflict` Annotation, and none is concluded: tell the user which files differ. Between two
 metadata sources it is an `INFO:` (`[license-ambiguous/family]`): nothing to do.
 Every rule, with examples:
 <https://bact.github.io/pitloom/licence-decision-rules/>.

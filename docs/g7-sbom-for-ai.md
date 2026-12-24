@@ -226,7 +226,7 @@ that does not give them. For Pitloom's test SBOMs:
 | Original licence (if it exists) | present for a Hugging Face model, the library-built model and projects |
 | Creator of the SBOM and of each component | missing in every scenario: BSI wants a person or organisation with an email address or URL, and Pitloom's creator is a software agent |
 | Filename, dependencies with completeness, structured property, security.txt URL | missing in every scenario: Pitloom does not write them |
-| Distribution licence, effective licence | missing in every scenario: Pitloom writes `hasConcludedLicense` only for a project's main package, when it states a licence and its licence files give one, or for a dependency whose metadata names only the family of its licence file's licence, and none for a model or a dataset. Pitloom writes no effective licence (BSI's `other` relationship with the comment `hasEffectiveLicense`); the checker reads `hasConcludedLicense` for both |
+| Distribution licence, effective licence | missing in every scenario: Pitloom writes `hasConcludedLicense` only for a project's main package, when a licence is declared and none disagrees, or for a dependency whose metadata names only the family of its licence file's licence, and none for a model or a dataset. Pitloom writes no effective licence (BSI's `other` relationship with the comment `hasEffectiveLicense`); the checker reads `hasConcludedLicense` for both |
 
 Where BSI's own tables and the SPDX mapping differ, the checker accepts both
 (see its BSI page). Like the other standards, BSI also judges the datasets

@@ -20,12 +20,12 @@ from __future__ import annotations
 import json
 import tempfile
 from pathlib import Path
-from unittest.mock import patch
 
 from pitloom.assemble import generate_project_sbom
 from pitloom.core.creation import CreationMetadata
-from pitloom.extract._license_text_match import LicenseTextReading
+from tests._licence_route_readers import MIT
 from tests._license_graph import license_elements, license_value
+from tests.fixtures.real_world import requests_license_bytes
 
 from ..conftest import _AI_MODEL_ROOT, _license_relationships
 
@@ -139,10 +139,9 @@ def test_generate_project_sbom_enrich_true_overrides_config() -> None:
 
 
 def test_generate_project_sbom_license_conflict_end_to_end() -> None:
-    """Declared MIT + an independently-detected Apache-2.0 LICENSE file:
-    both hasDeclaredLicense and hasConcludedLicense are emitted (pointing at
-    two distinct license elements), plus one G2 conflict Annotation on the
-    main package."""
+    """Declared MIT + an Apache-2.0 LICENSE file: both are declared (two
+    distinct license elements), none is concluded, plus one G2 conflict
+    Annotation on the main package."""
     pyproject_content = """
 [project]
 name = "test-package"
@@ -152,13 +151,9 @@ license = "MIT"
     with tempfile.TemporaryDirectory() as tmpdir:
         tmppath = Path(tmpdir)
         (tmppath / "pyproject.toml").write_text(pyproject_content)
-        (tmppath / "LICENSE").write_text("Apache License\nVersion 2.0" + "x" * 200)
+        (tmppath / "LICENSE").write_bytes(requests_license_bytes())
 
-        with patch(
-            "pitloom.extract._license.read_license_text",
-            return_value=LicenseTextReading("Apache-2.0"),
-        ):
-            sbom_json = generate_project_sbom(tmppath)
+        sbom_json = generate_project_sbom(tmppath)
 
         graph = json.loads(sbom_json)["@graph"]
         main_package = next(
@@ -167,15 +162,13 @@ license = "MIT"
             if e.get("type") == "software_Package" and e["name"] == "test-package"
         )
         declared, concluded = _license_relationships(graph, main_package["spdxId"])
-        assert len(declared) == 1
-        assert len(concluded) == 1
+        assert len(declared) == 2
+        assert not concluded
 
         license_elems = {e["spdxId"]: e for e in license_elements(graph)}
-        declared_license = license_elems[declared[0]["to"][0]]
-        concluded_license = license_elems[concluded[0]["to"][0]]
-        assert license_value(declared_license) == "MIT"
-        assert license_value(concluded_license) == "Apache-2.0"
-        assert declared_license["spdxId"] != concluded_license["spdxId"]
+        assert sorted(
+            str(license_value(license_elems[r["to"][0]])) for r in declared
+        ) == ["Apache-2.0", "MIT"]
 
         annotations = [e for e in graph if e.get("type") == "Annotation"]
         conflict_anns = [
@@ -188,7 +181,7 @@ license = "MIT"
         statement = json.loads(conflict_anns[0]["statement"])
         assert statement["field"] == "license"
         roles = {c["role"] for c in statement["candidates"]}
-        assert roles == {"declared", "detected"}
+        assert roles == {"declared"}
 
 
 def test_generate_project_sbom_license_conflict_flags_declared_normalization() -> None:
@@ -206,13 +199,9 @@ license = "mit"
     with tempfile.TemporaryDirectory() as tmpdir:
         tmppath = Path(tmpdir)
         (tmppath / "pyproject.toml").write_text(pyproject_content)
-        (tmppath / "LICENSE").write_text("Apache License\nVersion 2.0" + "x" * 200)
+        (tmppath / "LICENSE").write_bytes(requests_license_bytes())
 
-        with patch(
-            "pitloom.extract._license.read_license_text",
-            return_value=LicenseTextReading("Apache-2.0"),
-        ):
-            sbom_json = generate_project_sbom(tmppath)
+        sbom_json = generate_project_sbom(tmppath)
 
         graph = json.loads(sbom_json)["@graph"]
         main_package = next(
@@ -229,10 +218,10 @@ license = "mit"
         ]
         assert len(conflict_anns) == 1
         statement = json.loads(conflict_anns[0]["statement"])
-        declared_candidate = next(
-            c for c in statement["candidates"] if c["role"] == "declared"
-        )
-        assert declared_candidate["value"] == "MIT"
+        assert [c["role"] for c in statement["candidates"]] == ["declared"] * 2
+        (declared_candidate,) = [
+            c for c in statement["candidates"] if c["value"] == "MIT"
+        ]
         assert "Normalized-From: mit" in declared_candidate["source"]
         assert "Tool: licenseid==" in declared_candidate["source"]
 
@@ -249,13 +238,9 @@ license = "MIT"
     with tempfile.TemporaryDirectory() as tmpdir:
         tmppath = Path(tmpdir)
         (tmppath / "pyproject.toml").write_text(pyproject_content)
-        (tmppath / "LICENSE").write_text("MIT License\n\nPermission" + "x" * 200)
+        (tmppath / "LICENSE").write_bytes(MIT)
 
-        with patch(
-            "pitloom.extract._license.read_license_text",
-            return_value=LicenseTextReading("MIT"),
-        ):
-            sbom_json = generate_project_sbom(tmppath)
+        sbom_json = generate_project_sbom(tmppath)
 
         graph = json.loads(sbom_json)["@graph"]
         main_package = next(
@@ -283,13 +268,9 @@ license = "mit"
     with tempfile.TemporaryDirectory() as tmpdir:
         tmppath = Path(tmpdir)
         (tmppath / "pyproject.toml").write_text(pyproject_content)
-        (tmppath / "LICENSE").write_text("MIT License\n\nPermission" + "x" * 200)
+        (tmppath / "LICENSE").write_bytes(MIT)
 
-        with patch(
-            "pitloom.extract._license.read_license_text",
-            return_value=LicenseTextReading("MIT"),
-        ):
-            sbom_json = generate_project_sbom(tmppath)
+        sbom_json = generate_project_sbom(tmppath)
 
         graph = json.loads(sbom_json)["@graph"]
         main_package = next(
@@ -324,8 +305,8 @@ license = "mit"
 
 
 def test_generate_project_sbom_license_declared_only_no_license_file() -> None:
-    """Declared license, no LICENSE file in the project: unchanged
-    single-relationship behaviour."""
+    """Declared license, no LICENSE file in the project: the one statement
+    is declared and concluded."""
     pyproject_content = """
 [project]
 name = "test-package"
@@ -346,7 +327,15 @@ license = "MIT"
         )
         declared, concluded = _license_relationships(graph, main_package["spdxId"])
         assert len(declared) == 1
-        assert len(concluded) == 0
+        assert len(concluded) == 1
+        assert declared[0]["to"] == concluded[0]["to"]
+        statements = [
+            e["statement"]
+            for e in graph
+            if e.get("type") == "Annotation"
+            and e.get("subject") == main_package["spdxId"]
+        ]
+        assert any('"sole-statement"' in s for s in statements)
 
 
 def test_generate_project_sbom_license_conflict_byte_identical_across_runs() -> None:
@@ -361,21 +350,15 @@ license = "MIT"
     with tempfile.TemporaryDirectory() as tmpdir:
         tmppath = Path(tmpdir)
         (tmppath / "pyproject.toml").write_text(pyproject_content)
-        (tmppath / "LICENSE").write_text("Apache License\nVersion 2.0" + "x" * 200)
+        (tmppath / "LICENSE").write_bytes(requests_license_bytes())
 
-        with patch(
-            "pitloom.extract._license.read_license_text",
-            return_value=LicenseTextReading("Apache-2.0"),
-        ):
-            creation_metadata = CreationMetadata(
-                creation_datetime="2026-01-01T00:00:00Z"
-            )
-            sbom_json_1 = generate_project_sbom(
-                tmppath, creation_metadata=creation_metadata
-            )
-            sbom_json_2 = generate_project_sbom(
-                tmppath, creation_metadata=creation_metadata
-            )
+        creation_metadata = CreationMetadata(creation_datetime="2026-01-01T00:00:00Z")
+        sbom_json_1 = generate_project_sbom(
+            tmppath, creation_metadata=creation_metadata
+        )
+        sbom_json_2 = generate_project_sbom(
+            tmppath, creation_metadata=creation_metadata
+        )
 
         assert sbom_json_1 == sbom_json_2
 

@@ -19,13 +19,16 @@ from unittest.mock import patch
 import pytest
 
 from pitloom.core.creation import Creator
-from pitloom.extract._license_text_match import LicenseTextReading
+from pitloom.extract._license import apply_in_package_license_files
+from pitloom.extract._license_root import read_root_licences
 from pitloom.extract.project import read_project
 from pitloom.extract.project.setuptools import (
     detect_build_backend,
     read_setup_cfg,
     read_setuptools,
 )
+from tests._licence_route_readers import MIT
+from tests.fixtures.real_world import requests_license_bytes
 
 FIXTURE_DIR = Path(__file__).parent.parent.parent / "fixtures"
 SETUPTOOLS_FIXTURE = FIXTURE_DIR / "projects" / "sampleproject-setuptools"
@@ -109,58 +112,57 @@ def test_read_setuptools_license_fallback_detection_cfg_only() -> None:
     assert metadata.license_concluded is None
 
 
-def test_read_setuptools_license_conflict_cfg_only() -> None:
-    """Declared MIT in setup.cfg + independently-detected Apache-2.0."""
-    cfg = "[metadata]\nname = pkg\nversion = 1.0\nlicense = MIT\n"
-    with tempfile.TemporaryDirectory() as d:
-        tmp_path = Path(d)
-        (tmp_path / "setup.cfg").write_text(cfg)
-        (tmp_path / "LICENSE").write_text("Apache License", encoding="utf-8")
-        with patch(
-            "pitloom.extract._license.read_license_text",
-            return_value=LicenseTextReading("Apache-2.0"),
-        ):
-            metadata = read_project(tmp_path)[0]
-    assert metadata.license_name == "MIT"
-    assert metadata.license_concluded == "Apache-2.0"
-    assert "LICENSE" in (metadata.provenance.get("license_concluded") or "")
+def _assert_mit_against_apache(directory: Path) -> None:
+    """MIT stated beside an Apache ``LICENSE``: both declared, none
+    concluded."""
+    (directory / "LICENSE").write_bytes(requests_license_bytes())
+    metadata = read_project(directory)[0]
+    root = read_root_licences(metadata)
+    assert (metadata.license_name, metadata.license_concluded) == ("MIT", None)
+    assert [x.value for x in root.declared] == ["MIT", "Apache-2.0"]
+    assert root.declared[1].entry.startswith("Source: LICENSE | ")
+    assert (root.concluded, root.conflict) == (None, True)
 
 
-def test_read_setuptools_license_conflict_py_only() -> None:
-    """Same conflict scenario, declared via setup.py alone (no setup.cfg)."""
-    py = (
-        "from setuptools import setup\n"
-        "setup(name='pkg', version='1.0', license='MIT')\n"
-    )
-    with tempfile.TemporaryDirectory() as d:
-        tmp_path = Path(d)
-        (tmp_path / "setup.py").write_text(py)
-        (tmp_path / "LICENSE").write_text("Apache License", encoding="utf-8")
-        with patch(
-            "pitloom.extract._license.read_license_text",
-            return_value=LicenseTextReading("Apache-2.0"),
-        ):
-            metadata = read_project(tmp_path)[0]
-    assert metadata.license_name == "MIT"
-    assert metadata.license_concluded == "Apache-2.0"
+@pytest.mark.parametrize(
+    ("name", "content"),
+    [
+        ("setup.cfg", "[metadata]\nname = pkg\nversion = 1.0\nlicense = MIT\n"),
+        (
+            "setup.py",
+            "from setuptools import setup\n"
+            "setup(name='pkg', version='1.0', license='MIT')\n",
+        ),
+    ],
+    ids=["cfg-only", "py-only"],
+)
+def test_read_setuptools_license_conflict(
+    tmp_path: Path, name: str, content: str
+) -> None:
+    """Declared MIT in one setup file + independently-detected Apache-2.0."""
+    (tmp_path / name).write_text(content, encoding="utf-8")
+    _assert_mit_against_apache(tmp_path)
 
 
-def test_read_setuptools_license_resolution_runs_once_when_both_files_present() -> None:
+def test_read_setuptools_license_resolution_runs_once_when_both_files_present(
+    tmp_path: Path,
+) -> None:
     """When both setup.cfg and setup.py exist, licence resolution runs once."""
     cfg = "[metadata]\nname = cfg-pkg\nversion = 1.0\nlicense = MIT\n"
     py = "from setuptools import setup\nsetup(name='py-pkg', version='2.0')\n"
-    with tempfile.TemporaryDirectory() as d:
-        tmp_path = Path(d)
-        (tmp_path / "setup.cfg").write_text(cfg)
-        (tmp_path / "setup.py").write_text(py)
-        (tmp_path / "LICENSE").write_text("MIT License", encoding="utf-8")
-        with patch(
-            "pitloom.extract._license.read_license_text",
-            return_value=LicenseTextReading("MIT"),
-        ) as mock_detect:
-            metadata = read_project(tmp_path)[0]
-    assert metadata.license_concluded == "MIT"
-    assert mock_detect.call_count == 1
+    (tmp_path / "setup.cfg").write_text(cfg)
+    (tmp_path / "setup.py").write_text(py)
+    (tmp_path / "LICENSE").write_bytes(MIT)
+    with patch(
+        "pitloom.extract.project.reader.apply_in_package_license_files",
+        autospec=True,
+        side_effect=apply_in_package_license_files,
+    ) as resolution:
+        metadata = read_project(tmp_path)[0]
+    assert resolution.call_count == 1
+    root = read_root_licences(metadata)
+    assert [x.value for x in root.declared] == ["MIT", "MIT"]
+    assert root.concluded is not None and root.concluded.value == "MIT"
 
 
 def test_fixture_detect_backend() -> None:
@@ -241,11 +243,7 @@ def test_read_setuptools_detects_project_license_when_unspecified() -> None:
     with tempfile.TemporaryDirectory() as d:
         p = Path(d)
         (p / "setup.cfg").write_text(cfg)
-        (p / "LICENSE").write_text("Apache-2.0 License", encoding="utf-8")
-        with patch(
-            "pitloom.extract._license.read_license_text",
-            return_value=LicenseTextReading("Apache-2.0"),
-        ):
-            metadata = read_project(p)[0]
-            assert metadata.license_name == "Apache-2.0"
-            assert "license" in metadata.provenance
+        (p / "LICENSE").write_bytes(requests_license_bytes())
+        metadata = read_project(p)[0]
+    assert metadata.license_name == "Apache-2.0"
+    assert metadata.provenance["license"].startswith("Source: LICENSE | ")

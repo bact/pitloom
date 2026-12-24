@@ -257,8 +257,9 @@ def record_legacy_claim(
 
 
 def _checked(claim: cm.Claim) -> cm.Claim:
-    """*claim*, once it breaks no rule and has a source; a Merkle root of an
-    element's own files has none.
+    """*claim*, once it breaks no rule and has a source. Two have none: a
+    Merkle root of an element's own files, and a licence concluded from the
+    element's statements (it names the ``Rule`` that decided).
 
     Raises:
         pitloom.core.internal_error.InternalError: It does not (every
@@ -268,7 +269,9 @@ def _checked(claim: cm.Claim) -> cm.Claim:
     if problems:
         codes = ", ".join(p.code for p in problems)
         raise InternalError(f"a claim written as an entry breaks: {codes}")
-    if claim.source is None and claim.technique != TECHNIQUE_MERKLE_ROOT:
+    concluded = claim.method == cm.SYNTHESIZED and claim.rule is not None
+    merkle = claim.technique == TECHNIQUE_MERKLE_ROOT
+    if claim.source is None and not (merkle or concluded):
         raise InternalError("a claim entry needs a claim with a source")
     return claim
 

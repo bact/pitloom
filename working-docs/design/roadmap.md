@@ -117,6 +117,7 @@ review before each release tag. See
   its own dataset ids. So a README location that `--enrich` fills into a GGUF
   dataset cannot travel in a `loom enrich` fragment (#650). See
   [ai-model-formats-hugging-face.md](../../docs/ai-model-formats-hugging-face.md).
+- [ ] **One table for how a list of licences is read** (owner, 2026-12-24), the user's page generated from it. See [licence-lists.md](licence-lists.md).
 - [ ] **A concluded licence for dependencies** (BSI TR-03183-2 v2.1.0 asks
   one for every component; D5, ruled 2026-12-04: by default, by the main
   package's rules): absorbed by wiring step 7, PR 7.2, not built. See
