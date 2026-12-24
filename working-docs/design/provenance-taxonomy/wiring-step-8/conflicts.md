@@ -159,10 +159,12 @@ for a field with one slot (`version`), `license_declared` and
 `license_concluded` for a licence. The mapping to SPDX
 (`software_packageVersion`, `hasDeclaredLicense`,
 `hasConcludedLicense`) belongs to the mapping pages. Built
-(2026-12-09; the words turned round by the ruling of 2026-12-24, before:
-`declared_license`, `concluded_license`): `LICENSE_DECLARED_SLOT` and `LICENSE_CONCLUDED_SLOT`
-hold `license_declared` and `license_concluded`
-(`core/claim/_vocab.py`); no writer printed the old values.
+(2026-12-09): `LICENSE_DECLARED_SLOT` and `LICENSE_CONCLUDED_SLOT`
+(`core/claim/_vocab.py`) hold these words. Until the ruling of 2026-12-24
+([name-ledger](../name-ledger/README.md)) the words were
+`declared_license` and `concluded_license`, which development versions
+wrote and no release did; before 2026-12-09 the SPDX names, which no
+writer printed.
 
 A candidate is written **flat, with the key names of a claim record**
 (`source`, `kind`, `location`, `container`, `asserter`, `method`,

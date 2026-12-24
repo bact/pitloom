@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -65,13 +65,13 @@ page then. Since recorded, each under its question:
 | Step 8 question | Ruling, as relayed | What it means here |
 | --- | --- | --- |
 | Q1 | conflict records switch in three PRs by area (8.2a, 8.2b, 8.2c) | gate RG-E1 lists the three; between them an SBOM mixes `conflict/1` and `conflict/2`, never in a release |
-| Q2 g | slot words are Pitloom's own and format-neutral (`version`, `declared_license`, `concluded_license`), never an SPDX property or relationship name; renamed in step 8 | the ledger of names (RG-N1) lists the slot words; nothing to build here |
+| Q2 g | slot words are Pitloom's own and format-neutral (`version`, `license_declared`, `license_concluded`), never an SPDX property or relationship name; renamed in step 8 | the ledger of names (RG-N1) lists the slot words; nothing to build here |
 | Q3 | D13 | 9.2b |
 | Q4 | D14 | 9.4b |
 | Q5 | the seven tie sites keep today's value, with `rule: tie-break` or `source-order` | no value is lost at those sites, so the cumulative sweep (RG-W1) expects no lost record from them |
 | Q7 | `enrichment/2` has the shape of a `fields` statement: a `field` map of claim records; no `before`, no `role`, no list of changes | the record Pitloom writes for an enrichment is ruled; what the skill's own marker lines become is still Q3 of this plan, which now has that shape to follow |
 | Q9 a | a fragment's old `conflict/1` passes a merge unchanged; the "one coded `WARNING:` per fragment" ruled with it is superseded the same day by the answer to Q1 of this plan (ruled in the owner's own words): no line | Q1 of this plan is ruled ([questions.md](questions.md)): no old form is recognised or read, each passes as text, nothing is said. Today a merge does more for `fields/1`: it reads it and may keep the `fields/2` statement in its place (`assemble/spdx3/_fragments_flip.py`; `docs/fragments.md:64`; since PR 694, as relayed); that reading is removed in step 9 (ruled, Q1) |
-| naming | a key is snake_case and singular; a vocabulary value is kebab-case; a word that names a field, a slot or a setting keeps its key spelling also where it stands as a value (`"slot": "declared_license"`) | the ledger of names (RG-N1) checks the three cases; the test of RG-N3 must not ask kebab-case of such a word |
+| naming | a key is snake_case and singular; a vocabulary value is kebab-case; a word that names a field, a slot or a setting keeps its key spelling also where it stands as a value (`"slot": "license_declared"`) | the ledger of names (RG-N1) checks the three cases; the test of RG-N3 must not ask kebab-case of such a word |
 | Q6 | an element lies in at most one run-record scope; in two differing scopes its entries are written out, with an `INFO:` line | closes default-lookup.md, Open 6, and flip.md's "two run records in one fragment"; this plan reads none of P1 to P12 as answered by it (P9, a fold that changes another field, is the nearest and asks something else) |
 
 Also ruled and cited by this plan: keys are singular snake_case (owner,
