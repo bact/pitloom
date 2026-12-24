@@ -25,7 +25,7 @@ import pytest
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.claim import SourceOutcome, SourceRef, outcome_string
 from pitloom.core.clone_mark import path_inside, reading_remote_clone
-from pitloom.extract import _wheel_container, scanner
+from pitloom.extract import _model_file_read, _wheel_container
 from pitloom.extract._model_named import read_model_file
 from pitloom.extract.ai_model import read_ai_model
 from pitloom.extract.ai_model.limits import ScanBudgetExceeded
@@ -189,7 +189,7 @@ def test_a_spent_budget_records_none(
     error = ScanBudgetExceeded()
     assert error.fault is None
     reader = mock.create_autospec(read_ai_model, side_effect=error)
-    monkeypatch.setattr(scanner, "read_ai_model", reader)
+    monkeypatch.setattr(_model_file_read, "read_ai_model", reader)
     wheel = write_model_wheel(tmp_path, {"demo/m.safetensors": safetensors_bytes()})
     model = _scan(wheel, trust=True)
     reader.assert_called_once()

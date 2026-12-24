@@ -31,7 +31,7 @@ from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.core.claim.outcome_names import REASON_SOURCE_MALFORMED
 from pitloom.core.optional_libraries import import_failed, missing
-from pitloom.extract import scanner
+from pitloom.extract import _model_file_read
 from pitloom.extract._model_named import read_model_directory, read_model_file
 from pitloom.extract._model_sidecar_facts import SOUND_UNREAD, unread_file_is_sound
 from pitloom.extract.ai_model.formats import UnsupportedVersion
@@ -104,14 +104,14 @@ def _raising(monkeypatch: pytest.MonkeyPatch, exc: BaseException) -> None:
     def read(*_: Any, **__: Any) -> Any:
         raise exc
 
-    monkeypatch.setattr(scanner, "read_ai_model", read)
+    monkeypatch.setattr(_model_file_read, "read_ai_model", read)
 
 
 def _library_missing(monkeypatch: pytest.MonkeyPatch) -> None:
     def refuse(_: AiModelFormat) -> None:
         raise missing(_LIBRARY)
 
-    monkeypatch.setattr(scanner, "require_library", refuse)
+    monkeypatch.setattr(_model_file_read, "require_library", refuse)
 
 
 _Case = Callable[[pytest.MonkeyPatch], None]
