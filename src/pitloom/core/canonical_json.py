@@ -6,8 +6,9 @@
 """The one serialisation of JSON text embedded in an SBOM string.
 
 Every JSON object or array Pitloom writes into a string value (an
-``Annotation.statement``, ``ai_informationAboutApplication``, a reader's
-``properties`` entry holding a collection) goes through
+``Annotation.statement``, ``ai_informationAboutApplication``, a list or
+mapping value of ``ai_hyperparameter``, a reader's ``properties`` entry
+holding a collection) goes through
 :func:`canonical_json`, so it is RFC 8785 (JCS): compact, keys in UTF-16
 code-unit order, one spelling per number.
 

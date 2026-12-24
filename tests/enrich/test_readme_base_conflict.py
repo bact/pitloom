@@ -329,9 +329,11 @@ def test_each_release_of_one_name_is_held_with_its_detail(tmp_path: Path) -> Non
     _enrich(tmp_path, "base_model: o/b\n", model)
     held = model.base_model_conflicts
     assert [one.detail for one in held] == [releases[0], releases[1], None]
-    (found,) = records_of(model)
-    assert found is not None and found[1] == "no-rule"
-    assert [row[1:] for row in found[2]] == [
+    records = records_of(model)
+    assert len(records) == 1 and records[0] is not None
+    _, rule, rows = records[0]
+    assert rule == "no-rule"
+    assert [row[1:] for row in rows] == [
         ("M", "m.gguf", []),
         ("M", "m.gguf", []),
         ("o/b", "README.md", []),
