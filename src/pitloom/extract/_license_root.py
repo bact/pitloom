@@ -345,12 +345,14 @@ def _declared_of(
     main_text = None if main is None else main.text
     declared = [r for r in stated if r.declares]
     kept = [r for r in stated if r.declares or r is main or r.is_value or r in listed]
+    # each value of a conflict, and each classifier of one that is a list
+    held = recorded.union(*(value.split(", ") for value in recorded))
     unheard = [
         r
         for r in heard.others
         if r.is_value
         and r.text != main_text
-        and _licence_of(r.licence.value) not in recorded
+        and _licence_of(r.licence.value) not in held
         and not _is_unsettled(r, declared)
     ]
     if named is None:
@@ -408,7 +410,7 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
         declared,
         heard.stated,
         kept=sides[0] if sides else heard.main,
-        gave_way=[each_alone(r, metadata) for r in sides[1:]] or [heard.left_out],
+        gave_way=[*(each_alone(r, metadata) for r in sides[1:]), heard.left_out],
         others=heard.others,
         nameless=nameless,
         concluded=caller or concluded,

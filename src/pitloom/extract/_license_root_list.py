@@ -36,9 +36,8 @@ from pitloom.extract._license_compare import (
     unnamed_by_broken,
     unnamed_of,
 )
-from pitloom.extract._license_reading import licence_text
 from pitloom.extract._license_relation import statement_family
-from pitloom.extract._license_root_conflict import metadata_sources
+from pitloom.extract._license_root_conflict import kept_source, metadata_sources
 from pitloom.extract._license_root_read import (
     RootLicence,
     RootRead,
@@ -84,21 +83,6 @@ def _read(item: Item, main: RootRead) -> RootRead:
     if not settled:
         return read
     return replace(read, licence=RootLicence(read.licence.value, main.licence.entry))
-
-
-def _kept_source(
-    sources: Sequence[SourceLicences], main: RootRead, kept: str
-) -> SourceLicences:
-    """The one of *sources* whose statement a conflict *kept*, by its value;
-    the first, that of *main*, when none is told."""
-    if kept == main.licence.value:
-        return sources[0]
-    texts = (
-        (source, (licence_text(item.whole) or "").strip())
-        for source in sources
-        for item in (*source.fields, *source.classifiers)
-    )
-    return next((source for source, text in texts if text == kept), sources[0])
 
 
 def _names_of(items: Sequence[Item]) -> tuple[str, ...]:
@@ -273,7 +257,7 @@ def standing_licences(
     items = [one for s in sources for one in (*s.fields, *s.classifiers)]
     if not items:
         return Standing(main)
-    scope = sources if kept is None else [_kept_source(sources, main, kept)]
+    scope = sources if kept is None else [kept_source(sources, main, kept)]
     inner = None if kept is None else differing_within(scope[0])
     if inner is not None and kept == main.licence.value:
         held = Standing(main)
@@ -281,12 +265,7 @@ def standing_licences(
         held = _standing_in(scope, main, metadata, inner)
     reads = held.listed if held.one is None else (held.one,)
     chosen = {(r.source, r.text) for r in reads}
-    # a list of a conflict is named whole by its record
-    rest = (
-        _read(one, main)
-        for one in items
-        if kept is None or len(one.whole.text) == 1 or not one.classified
-    )
+    rest = [_read(one, main) for one in items]
     others = tuple(r for r in rest if (r.source, r.text) not in chosen)
     if len(reads) == 1:
         return Standing(reads[0], (), others, held.left_out)
