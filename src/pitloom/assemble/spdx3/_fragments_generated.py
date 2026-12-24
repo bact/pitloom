@@ -168,16 +168,17 @@ class GeneratedValues:
 
     def replace(
         self, canonical: spdx3.SHACLObject, duplicate: spdx3.SHACLObject
-    ) -> None:
+    ) -> list[str]:
         """Give *canonical*, when it is a base model with generated values,
-        the value *duplicate* has for each of them that differs;
-        :meth:`ModelNames.record` has noted the pair."""
+        the value *duplicate* has for each of them that differs, and return
+        their properties; :meth:`ModelNames.record` has noted the pair."""
+        replaced: list[str] = []
         if not isinstance(canonical, spdx3.ai_AIPackage):
-            return
+            return replaced
         self._restate(canonical, duplicate)
         properties = self._generated.get(id(canonical))
         if not properties:
-            return
+            return replaced
         for pyname in sorted(properties):
             new = getattr(duplicate, pyname, None)
             old = getattr(canonical, pyname, None)
@@ -195,6 +196,7 @@ class GeneratedValues:
                 list(old) if isinstance(old, (spdx3.ListProxy, list)) else old
             )
             setattr(canonical, pyname, new)
+            replaced.append(pyname)
             properties.discard(pyname)
             if not _is_empty(old):  # nothing was generated for an empty value
                 say_generated_value_replaced(
@@ -207,6 +209,7 @@ class GeneratedValues:
             restated = self._restated.get(id(canonical), {}).get(pyname, [])
             for fragment in (None, *restated):
                 self._drop_provenance(canonical, pyname, fragment)
+        return replaced
 
     def _drop_provenance(
         self,

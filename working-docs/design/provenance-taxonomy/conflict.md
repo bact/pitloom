@@ -285,13 +285,14 @@ met, a sort by file name) (ruled 2026-11-28,
 ### Sites of rules 9 and 10
 
 Read in the code at dfa11c14 (the catalogue's "did" text was not taken
-as evidence). None of them writes a conflict record today: each is
-work for the code stage under "What is recorded", item 1.
+as evidence). Only `fragment-conflict` writes a record
+([built](wiring-step-8/fragment-conflict-as-built.md)): each other
+is work for the code stage under "What is recorded", item 1.
 
 | Site | What is selected | Rule, as read | Loser recorded today |
 | --- | --- | --- | --- |
 | `dataset-conflict`: `core/dataset_merge.py` (`merge_dataset_into`) | two references of a model to one dataset that set one field to different values: the value of the reference merged first (the order of first appearance) stays | `tie-break` | no: one `WARNING:`, the other value dropped |
-| `fragment-conflict`: `assemble/spdx3/_fragments_props.py` (`_merge_scalar`, `_merge_colliding_entry`) | a property, or a dictionary key, set twice: the value merged first stays (the project's own element, then the fragments in merge order; `loom merge` merges its files sorted by name, `assemble/spdx3/fragments.py`, `fragment_files`) | `source-order` for the base over a fragment (rule 5); `tie-break` between two fragments of `loom merge`; configured fragments in the configured order: not decided | no: one `WARNING:` naming kept and dropped |
+| `fragment-conflict`: `assemble/spdx3/_fragments_props.py` (`_merge_scalar`, `_merge_colliding_entry`) | a property, or a dictionary key, set twice: the value merged first stays (the project's own element, then the fragments in merge order; `loom merge` merges its files sorted by name, `assemble/spdx3/fragments.py`, `fragment_files`) | `source-order` (rule 5), also between configured fragments; `tie-break` between two files of `loom merge` | yes, and one `WARNING:` naming kept and dropped |
 | `installed-metadata-ambiguous`: `extract/project/installed.py` (`_sort_key`, `_discover_candidate`) | several in-tree `.dist-info`/`.egg-info` of the project: `.dist-info` before `.egg-info`, then by marker path | `source-order` (the kind), then `tie-break` (the path) | no: one `WARNING:` listing the candidates |
 | `file-discovery-conflict`: `core/_models_wheel_setuptools.py` (`_dedupe_by_distribution_path`) | two source files of one wheel path: the first found stays | `tie-break` (the discovery order). A member of a file set, not a field's value | no: one `WARNING:` |
 | `model-field-conflict`, ONNX: `extract/ai_model/onnx.py` (`_extract_onnx_properties`, `_warn_repeated_keys`) | a `metadata_props` key repeated: the last value stays, as protobuf keeps it | not decided: the format's own reading (`source-order` on one source) or `tie-break` | no: one `WARNING:` naming the keys |
@@ -422,8 +423,9 @@ two step 8 pages named at the top):
 - the record's id is `Annotation-conflict-<n>`, as every record kind
   gets `Annotation-<kind>-<n>` (Q4);
 - a candidate of a record the merge makes names its fragment under
-  `fragment`, not `container` (the key is built, `Candidate.fragment`;
-  no merge sets it yet); a fragment's old `conflict/1` passes a
+  `fragment`, not `container`
+  ([built](wiring-step-8/fragment-conflict-as-built.md));
+  a fragment's old `conflict/1` passes a
   merge unchanged, not read and with no line (Q9, as superseded by
   [step 9, Q1](wiring-step-9/questions.md));
 - the record is an Annotation in every format and at every detail
