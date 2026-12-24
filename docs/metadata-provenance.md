@@ -71,7 +71,8 @@ author-declared):
 
 The `schema` address identifies the statement's schema, its kind and
 version. Statements written by earlier versions of Pitloom (`fields/1`)
-carry another address and are not read as Pitloom's by this version.
+carry another address and are not read as Pitloom's by this version; only the
+[credential check](url-credentials.md#fields-read) reads them.
 
 A `fields/2` statement has up to three maps and a list. `field` holds
 the claim records of a [content fact](#content-facts-the-claim-form) (a

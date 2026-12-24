@@ -20,6 +20,7 @@ values pages.
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
 | [`fragment-conflict`](#fragment-conflict) | WARNING | Two sources of one merged element state different values for a property that holds one value, or for one key of a dictionary property: the project's own element in a project build, or an earlier fragment in the merge order, against a later fragment. Neither value is a respelling of the other (the same JSON, or a path ending in the other). A relationship restated under its own id is one element: two stated completeness values or two times conflict here (a completeness of no assertion gives way to a stated one). | 0.25.0 |
+| [`fragment-conflict/run-record`](#fragment-conflictrun-record) | INFO | Two runs of Pitloom with different settings, defaults or requests wrote one element of the merged document (one file in two fragments, or in a project and a fragment), so the run record of neither says how the element was made. Or an earlier merge found that, or found other hashes for it, or none, in another fragment, and a run record of this merge reaches the element again. | 0.26.0 |
 | [`fragment-hash-conflict`](#fragment-hash-conflict) | WARNING | Two elements of one type in the merged document share a name but state different SHA-256 digests: two files of one name with different content, or one artefact whose digest in one source is stale. | 0.25.0 |
 | [`fragment-id-conflict`](#fragment-id-conflict) | WARNING | An element a fragment brings has the spdxId of an element already merged but is not that element: one of another type holds the id, or one of the same type whose digests of one algorithm share no value (two artefacts). | 0.25.0 |
 | [`generated-value-conflict`](#generated-value-conflict) | INFO | A fragment states a value Pitloom generated itself, and the fragment's statement wins, by design: in a project build, a base model's value generated from the model file, or its name, replaced by the one the fragments agree on; a merged element now holds a value its not-measured provenance entry says was not measured; or a fragment concludes another licence for a package than Pitloom did. | 0.25.0 |
@@ -49,6 +50,27 @@ values pages.
   ```text
   WARNING: Merge: ELEMENT=<spdx-id>: <property> differs; kept <kept>, dropped <dropped> [fragment-conflict]
   WARNING: Merge: ELEMENT=<spdx-id>: <property> key <entry-key> differs; kept <kept>, dropped <dropped> [fragment-conflict]
+  ```
+
+### `fragment-conflict/run-record`
+
+- **Level**: INFO.
+- **Means**: Two runs of Pitloom with different settings, defaults or requests
+  wrote one element of the merged document (one file in two fragments, or in a
+  project and a fragment), so the run record of neither says how the element was
+  made. Or an earlier merge found that, or found other hashes for it, or none,
+  in another fragment, and a run record of this merge reaches the element again.
+- **SBOM effect**: none: the SBOM states what the input holds.
+- **Pitloom did**: Took the element out of the scope of each record. The
+  provenance entry of its hashes, which the records' defaults stood for, is
+  written on it unless it had one. Every run record is kept.
+- **Nothing to do**: Nothing to fix. Where settings differ, one run record
+  reaches the element once the SBOMs are generated with the same settings and
+  merged again.
+- **Lines**:
+
+  ```text
+  INFO: Merge: ELEMENT=<spdx-id>: one of <number> element(s) in the scopes of run records that differ, or taken out of a scope by an earlier merge; now in no scope, any hash has an entry of its own [fragment-conflict/run-record]
   ```
 
 ### `fragment-hash-conflict`

@@ -22,7 +22,7 @@ values pages.
 | --- | --- | --- | --- |
 | [`credentials-unsafe`](#credentials-unsafe) | WARNING | A URL-typed value the SBOM states (a project URL, a download location; a dependency's direct URL is not stated) holds what may be a credential only: a query parameter named code, session, ticket, sid or otp, another whose name ends in _key, or a user name alone on an ssh or git URL (git@). Pitloom masks the value of code and model_key in a URL, a name or a version (credentials-unsafe/masked) and rewrites nothing else, so this line tells of one in free text (a description, a licence text, model metadata that is not one URL, a name or a version), in an id Pitloom did not make, or beside another credential, and of every other such parameter: one that holds a credential is warned of (credentials-unsafe/written) or, in the refuse mode, refused (credentials-unsafe/refused) unless the user accepts that value by its fingerprint; one that may be a credential only, common in example and OAuth URLs, is warned of in either mode. | 0.25.0 |
 | [`credentials-unsafe/accepted`](#credentials-unsafeaccepted) | WARNING | A URL-typed value the SBOM states holds what reads as a credential, and the user accepted it by its fingerprint (--accept-url-credential, accept-url-credentials in [tool.pitloom], the library's CredentialPolicy(accepted=...)), in either mode. | 0.25.0 |
-| [`credentials-unsafe/conflict-masked`](#credentials-unsafeconflict-masked) | WARNING | A conflict record of the SBOM (two sources stating a field differently) holds a value with a credential: a user name or password in a URL, a query parameter named like a secret, an access token or an HTTP credential. Every value of a conflict record is written with its credential masked (***), in either url-credentials mode, and so is that credential wherever else it stands in the SBOM; an id is never changed. The values are compared as the sources state them. | 0.26.0 |
+| [`credentials-unsafe/conflict-masked`](#credentials-unsafeconflict-masked) | WARNING | A conflict record of the SBOM (two sources stating a field differently) holds a value with a credential: a user name or password in a URL, a query parameter named like a secret, an access token or an HTTP credential. Every value of a conflict record is written with its credential masked (***), in either url-credentials mode, and so is that credential wherever else it stands in the SBOM; an id is never changed, nor a statement an earlier release wrote (a merged fragment's): one that holds the credential, or that cannot be read and so may, is said to still state it. The values are compared as the sources state them. | 0.26.0 |
 | [`credentials-unsafe/git-line-break`](#credentials-unsafegit-line-break) | WARNING | The user name or password of a Git URL holds a line break (an encoded %0A or %0D). A line break would add a line to what the credential helper hands git, so git could be told another value. | 0.25.0 |
 | [`credentials-unsafe/git-userinfo`](#credentials-unsafegit-userinfo) | ERROR | A Git URL holds user information (an @ before the first /) that Pitloom cannot split off the command line the way git reads it: a bracket or port that is not valid, an empty host, or an @ git reads as a password where the URL parser sees a query. Or the user name or password holds a NUL (an encoded %00), which cannot be handed to git at all. | 0.25.0 |
 | [`credentials-unsafe/http-clear`](#credentials-unsafehttp-clear) | WARNING | A plain http:// Git URL holds a user name or password: git sends it to the server unencrypted, readable by anyone on the path. | 0.25.0 |
@@ -93,20 +93,27 @@ values pages.
   URL, a query parameter named like a secret, an access token or an HTTP
   credential. Every value of a conflict record is written with its credential
   masked (***), in either url-credentials mode, and so is that credential
-  wherever else it stands in the SBOM; an id is never changed. The values are
+  wherever else it stands in the SBOM; an id is never changed, nor a statement
+  an earlier release wrote (a merged fragment's): one that holds the credential,
+  or that cannot be read and so may, is said to still state it. The values are
   compared as the sources state them.
 - **SBOM effect**: none: the SBOM states what the input holds.
-- **Pitloom did**: Wrote the SBOM with the credential masked; said once per
-  value of each SBOM, shown masked. In the refuse mode, a URL value with a
-  credential not accepted still refuses the SBOM (credentials-unsafe/refused).
-- **Tell the user**: which value, as the line shows it. The SBOM does not carry
-  the credential, but it is in the project's files and their history, so they
-  should consider it exposed, rotate it and remove it from the source. Do not
-  edit their files; ask first, and with nobody to ask, report it only.
+- **Pitloom did**: Wrote the SBOM with the credential masked, but in a statement
+  of an earlier release, left as written; said once per value of each SBOM,
+  shown masked. In the refuse mode, a URL value with a credential not accepted
+  still refuses the SBOM (credentials-unsafe/refused).
+- **Tell the user**: which value, as the line shows it. Where the line says a
+  statement of an earlier release still states it, the SBOM carries the
+  credential: they remove it from that fragment or generate the fragment again.
+  Otherwise the SBOM does not carry the credential. Either way it is in the
+  project's files and their history, so they should consider it exposed, rotate
+  it and remove it from the source. Do not edit their files; ask first, and with
+  nobody to ask, report it only.
 - **Lines**:
 
   ```text
   WARNING: URL=<url>: holds a credential that a conflict record holds; the SBOM states it masked; remove it from the source [credentials-unsafe/conflict-masked]
+  WARNING: URL=<url>: holds a credential that a conflict record holds; a statement of an earlier release still states it; remove it from the source [credentials-unsafe/conflict-masked]
   ```
 
 ### `credentials-unsafe/git-line-break`

@@ -30,7 +30,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -58,6 +58,9 @@ from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.messages.fragment_merges import (
     say_model_name_replaced,
 )
+
+if TYPE_CHECKING:
+    from pitloom.assemble.spdx3._fragments_conflicts import MergeConflicts
 
 log = logging.getLogger(__name__)
 
@@ -321,9 +324,9 @@ class ModelNames:
             if fold.fragment is fragment:
                 fold.dropped.setdefault(field_name)
 
-    def finish(self) -> None:
+    def finish(self, conflicts: MergeConflicts) -> None:
         """Settle every base model's name and provenance, after the last
-        fragment."""
+        fragment; *conflicts* is told of each name dropped."""
         models = (m for m in self._models.values() if m.names or m.dropped)
         emptied: set[spdx3.Annotation] = set()
         for model in sorted(models, key=lambda m: require_spdx_id(m.package)):
@@ -333,8 +336,12 @@ class ModelNames:
                 self._rename(model, names[0])
                 fields.append(_NAME)
             else:
+                firsts: dict[str | None, _Fold] = {}
+                for one in model.folds:
+                    firsts.setdefault(one.fragment.name, one)
                 for name in sorted(names):  # today's field merge, in a fixed order
-                    _merge_scalar(model.package, _NAME, model.package.name, name)
+                    fold = conflicts.again(model.package, firsts[name].fragment)
+                    _merge_scalar(model.package, _NAME, model.package.name, name, fold)
             if fields:
                 self._drop_provenance(model, fields, emptied)
         remove_annotations(self._exporter, emptied)

@@ -77,9 +77,9 @@ concluded. It is one now, with its `WARNING:`, and nothing is concluded.
 | the metadata and a project file, two project files, a caller's conclusion | `RootLicences.conflict`, a flag with no record | `conflict/1`, by `_license_conclusion.py`; slice 10 |
 | a dependency's own | none | `conflict/1`, by `deps_license.py`; slice 10 |
 
-A merge makes no conflict record yet (slice 7b), so ruling Q9 b has only its
-printer here: a candidate with a `fragment` is written with the key. A
-fragment's record of any version passes a merge unchanged, with no line.
+The records a merge makes itself, whose candidates name their `fragment`, are
+in [fragment-conflict-as-built.md](fragment-conflict-as-built.md). Any other
+record of a fragment passes a merge unchanged, with no line.
 
 The Hatchling hook and a wheel read one metadata source, so they have only the
 conflict of a licence field and a classifier; `embed-wheel --project-dir`

@@ -17,6 +17,7 @@ from __future__ import annotations
 from bisect import bisect_left, bisect_right
 from typing import TYPE_CHECKING, Any
 
+from pitloom.core.claim.memory import forget_claim_strings
 from pitloom.core.credential_policy import full_fingerprint
 from pitloom.core.unkept_params import (
     SearchText,
@@ -99,12 +100,27 @@ def check_graph_credentials(
     value (a statement Pitloom writes by its strings and keys, not whole): a
     string that is not a URL holds no finding.
 
+    It lets go of the claim strings remembered
+    (:mod:`pitloom.core.claim.memory`), which may hold a credential.
+
     Raises:
         pitloom.messages.CodedValueError: ``credentials-unsafe/refused``, in
             the ``refuse`` mode only; its text and ``args`` name no URL, and
             it has no context.
     """
-    stated = Stated() if stated is None else stated
+    try:
+        _check(graph, policy, every_string, Stated() if stated is None else stated)
+    finally:
+        forget_claim_strings()
+
+
+def _check(
+    graph: list[dict[str, Any]],
+    policy: CredentialPolicy,
+    every_string: bool,
+    stated: Stated,
+) -> None:
+    """:func:`check_graph_credentials`, the claim strings read remembered."""
     findings = [
         item
         for item in find_graph_credentials(graph, every_string=every_string)
@@ -164,10 +180,12 @@ def _masked_in_records(stated: Stated, written: set[str]) -> list[GraphFinding]:
 
 def _say_records(stated: Stated, said: set[str]) -> None:
     """The line of each value of a conflict record masked, once per mask, but
-    for one a line of its own names (*said*)."""
+    for one a line of its own names (*said*); of one an earlier release's
+    statement still holds, that it does."""
     masks = stated.records.masks
+    staying = stated.records.staying()
     for shown in dict.fromkeys(masks[raw] for raw in masks if raw not in said):
-        say_conflict_masked(shown)
+        say_conflict_masked(shown, kept=shown in staying)
 
 
 def _masked(item: GraphFinding) -> bool:

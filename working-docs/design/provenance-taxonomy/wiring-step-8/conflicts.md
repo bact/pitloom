@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -260,17 +260,19 @@ inputs keeps each record once. Proposed for `conflict/2`:
   (`_run_record_write_out.py:92`, `_fragments_flip.py`), until step 9
   removes that. A
   0.25.x record carries the old `pitloom.dev` marker, which no reader
-  takes for Pitloom's (read: the credential finder reads only
-  `SCHEMA_BASE`);
+  takes for Pitloom's (only the credential finder reads it, to find
+  credentials: O-8, changed 2026-12-24);
 - decided by the builder, not asked: the subject is the survivor of a
   fold (as today; the dropped element's id would leave a dangling
   subject), and the record keeps its own id from the fragment (its
   document's namespace; a re-mint would break the fold of equal
   records by id, measured above); the id form is ruled (Q4, below);
-- two records for one field on an element that a fold unifies stay two,
-  each the record of its own run; equal records fold by id as today;
-- the merge's own selections (`fragment-conflict`) write a record in
-  the last group (scope item 3).
+- two records a build made for one field, on an element that a fold
+  unifies, stay two, each the record of its own run; equal records fold by
+  id as today;
+- the merge's own selections (`fragment-conflict`) have one record per
+  element and field, joined at a re-merge
+  ([built](fragment-conflict-as-built.md)).
 
 A record whose candidates come from two runs (the merge's own) names
 each candidate's fragment under the key `fragment`, not `container`

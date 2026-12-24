@@ -455,7 +455,7 @@ run (e) and still hold; the others were not looked at again.
 ## Not covered
 
 - The https path, a real Hub answer's key spellings, a real file host:
-  the `--network` cases of the default mode (W5, W9). No sweep run on
+  the `--network` cases of the default mode. No sweep run on
   this page used the network. In the fix round of GitHub PR 724 one test
   marked `network` (`test_content_sweep_network_live.py`) was run by
   mistake, picked up by a file pattern; nothing on this page rests on

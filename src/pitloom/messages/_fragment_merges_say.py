@@ -27,6 +27,7 @@ from pitloom.messages._fragments_merge import (
     CONCLUSION_REPLACED_LINE,
     ENTRY_CONFLICT_LINE,
     FRAGMENT_CONFLICT,
+    FRAGMENT_CONFLICT_RUN_RECORD,
     FRAGMENT_HASH_CONFLICT,
     FRAGMENT_ID_CONFLICT,
     GENERATED_REPLACED_LINE,
@@ -282,4 +283,17 @@ def say_not_measured_dropped(
         spdx_id=spdx_id,
         property=prop,
         provenance_field=provenance_field,
+    )
+
+
+def say_run_records_differ(log: logging.Logger, spdx_id: str, number: int) -> None:
+    """The one ``INFO:`` of a merge with *number* elements in the scopes of
+    run records that differ, naming the first of them, *spdx_id*
+    (``fragment-conflict/run-record``)."""
+    emit(
+        log,
+        FRAGMENT_CONFLICT_RUN_RECORD,
+        logging.INFO,
+        spdx_id=spdx_id,
+        number=number,
     )

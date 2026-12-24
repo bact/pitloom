@@ -44,8 +44,8 @@ ruling pages: corrections are made in place; what it added is marked
 | 8.3a `unification/2` | done, #703 | `provenance.py:66` |
 | 8.3b `artifact-metadata/3` | built | [as built](wiring-step-8/artifact-metadata-as-built.md) |
 | 8.3c `enrichment/2` | built | [as built](wiring-step-8/enrichment-record-as-built.md); the card's licence and dataset keep their old entries on the element (7.3) |
-| 8.4 a record at selections with none | left | `tie-break` has no writer outside `core/claim` (read) |
-| 8.5 one run-record scope per element | left, unblocked | `RunReach.fold` compares hashes only (`_run_record_merge.py:239`); 2.4, 3.4 merged |
+| 8.4 a record at selections with none | `fragment-conflict` built ([as built](wiring-step-8/fragment-conflict-as-built.md)), the other sites left | `tie-break` is written by `loom merge` alone |
+| 8.5 one run-record scope per element | built | [as built](wiring-step-8/one-run-record-scope-as-built.md) |
 | Q13 b, key `eligibility_rule` | built (slice 2), held, not written | [as built](wiring-step-8/candidate-holds-claim-as-built.md) |
 | Q14 B, Q18 B | built, branch `conflict-record-rulings` (slice 1) | on `main` `selected-in-declared-slot` is unconditional (`core/claim/_check_conflict.py:60`); the branch allows it where the record names a rule for the slot; output-neutral; three points left (slices 7a, 10) |
 | Q15; Q16; "UNKNOWN never conflicts" | done, #732; #795; #796, #797, #800 | Q15 c (a file name) open |
@@ -100,7 +100,7 @@ letter marks a slice the review cut in two, each its own pull request.
 | 4b | output-shaping settings in the run record | C7 | built, branch `run-record-output-settings` (on 4a's); question 2 taken |
 | 5 | `enrichment/2`, with its schema | 8.3c | built; question 4 taken |
 | 6a | `artifact-metadata/3`, with its schema | 8.3b | built |
-| 6b | one run-record scope per element | 8.5 | 4b (same files) |
+| 6b | one run-record scope per element | 8.5 | built |
 | 7a | `conflict/2` for dependencies | 8.2b | built, branch `conflict-record-2-dependencies` ([as built](wiring-step-8/dependency-conflicts-as-built.md)); question 12 taken |
 | 7b | a record at each tie | 8.4 | 3b for `fragment-conflict`; else each site's area; question 14 |
 | 8 | probe corpus of old-form input | 9.0b | now |
@@ -344,7 +344,8 @@ offline, though the SBOMs differ.
   not (against Q3 and Q13 b): `agrees` on the entry too, or the exception
   ruled ([as built](wiring-step-8/candidate-holds-claim-as-built.md), point 11).
 - **7b, 8.4.** `fragment-conflict` first (`_fragments_props.py`; no area's
-  files), before the release; then `dataset-conflict`, ONNX's repeated key,
+  files), before the release ([built](wiring-step-8/fragment-conflict-as-built.md));
+  then `dataset-conflict`, ONNX's repeated key,
   `installed-metadata-ambiguous`, `file-discovery-conflict`, the two with no
   value (`no-rule`), and a measured value against a stated one: one PR per
   area, after the release if ruled so (question 14). The value written stays

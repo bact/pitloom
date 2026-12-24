@@ -193,6 +193,54 @@ def test_fragment_licence_unifies_with_the_project_licence(
     assert license_targets(graph) == ["MIT", "MIT", "MIT"]
 
 
+@pytest.mark.parametrize("surface", sorted(_SURFACES))
+@pytest.mark.parametrize("detail", ["minimal", "full"])
+def test_a_version_a_fragment_states_otherwise_has_a_conflict_record(
+    surface: str, detail: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The project's own version stays, with the claim its SBOM states of
+    it (at the ``minimal`` detail it states none for a value of the manifest);
+    the fragment's names the file as configured."""
+    package = {"type": "software_Package", "name": "demo"}
+    plain = _graph(
+        _SURFACES[surface](
+            tmp_path / "a", _project(tmp_path / "a", None, False), monkeypatch
+        )
+    )
+    (main,) = (
+        e
+        for e in plain
+        if e["type"] == "software_Package" and e["name"] == package["name"]
+    )
+    fragment = fragment_graph(
+        [{**package, "spdxId": main["spdxId"], "software_packageVersion": "9"}]
+    )
+    project = _project(tmp_path / "b", fragment, False)
+    with (project / "pyproject.toml").open("a", encoding="utf-8") as config:
+        config.write(f'\n[tool.pitloom.provenance]\ndetail = "{detail}"\n')
+    graph = _graph(_SURFACES[surface](tmp_path / "b", project, monkeypatch))
+    (merged,) = (e for e in graph if e.get("spdxId") == main["spdxId"])
+    assert merged["software_packageVersion"] == "1.0.0"
+    (record,) = (
+        json.loads(e["statement"])
+        for e in graph
+        if e["type"] == "Annotation" and "conflict/2" in e["statement"]
+    )
+    own, other = record["candidate"]
+    assert (own["value"], own["status"]) == ("1.0.0", "selected")
+    assert "fragment" not in own
+    stated = surface == "cli-embed-wheel" or detail == "full"
+    assert own.get("asserter") == ("originator" if stated else None)
+    assert other == {
+        "fragment": "frag.spdx3.json",
+        "kind": "fragment",
+        "source": "frag.spdx3.json",
+        "status": "passed-over",
+        "value": "9",
+    }
+    assert (record["field"], record["rule"]) == ("version", {"version": "source-order"})
+
+
 @pytest.mark.parametrize(
     ("same", "required"),
     [(False, True), (True, False), (True, True)],

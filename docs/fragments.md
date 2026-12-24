@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-04
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -42,7 +42,7 @@ project's own, then the earlier fragment, by file name for `loom merge`),
 except that for equal SHA-256 the registry-pinned `spdxId` wins: the one whose
 namespace the most inputs (the project and fragments) use, since a minted
 id's namespace belongs to its one fragment. A tie keeps the earlier. An
-`Annotation` records each unification: a JSON statement of schema `https://bact.github.io/pitloom/provenance/unification/2` on the kept element, with `criterion` (why they are one), `unified` (the ids dropped) and `fragment` (the paths, as configured, of the fragments they came from), both lists sorted. The run records fold as [the run record](metadata-provenance-run-record.md#the-run-record) says: records equal in scope become one, a differing one stays with its scope, and an element from a fragment with no record gets no default. A run record is checked when its fragment is opened, and
+`Annotation` records each unification: a JSON statement of schema `https://bact.github.io/pitloom/provenance/unification/2` on the kept element, with `criterion` (why they are one), `unified` (the ids dropped) and `fragment` (the paths, as configured, of the fragments they came from), both lists sorted. The run records fold as [the run record](metadata-provenance-run-record.md#the-run-record) says: records equal, their scope aside, become one, a differing one stays with its scope, an element that differing ones reach leaves the scope of each (`INFO:` with `[fragment-conflict/run-record]`), and an element from a fragment with no record gets no default. A run record is checked when its fragment is opened, and
 it reaches only the elements of that fragment. A record that is not well
 formed (an unknown key, a wrong value, a forged default, an old
 plural key, no `scope`) is not adopted, and a `fields/2` statement with a key
@@ -51,7 +51,7 @@ its schema lacks is unreadable (no entry is read from it); each gives a
 not know is kept as written when its name is snake_case (at most 64
 characters) and its value printable text (at most 2048), with
 `INFO: Merge: FILE=<file> ELEMENT=<spdx-id>: run record adopted; kept as written <number> setting(s) this version does not know: <entries> [fragment-unsupported/setting]`. A valid record whose scope
-reaches none of its fragment's hashed files or models (an empty scope, or one
+reaches none of its fragment's hashed files or models, those with no entry of their hashes (an empty scope, or one
 naming only packages) is adopted, but warned the same way when no record of
 the fragment reaches one. Every such line
 names the fragment's file (`FILE=`) before `ELEMENT=`. A kept licence keeps its own `name`
@@ -64,6 +64,62 @@ side's adjoining line is a `Metadata provenance:` or `Metadata provenance/2:` li
 keeps the kept element's value (an empty one takes the fragment's), with a
 `WARNING: Merge: ELEMENT=<spdx-id>: <property> differs; kept <kept>, dropped <dropped> [fragment-conflict]`
 naming the dropped one. A value is cut to its first 120 characters in the line.
+A [conflict record](#a-field-two-files-state-differently) on the element lists
+each value whole, but for a placeholder such as `UNKNOWN`.
+
+### A field two files state differently
+
+Each such field of an element has one `conflict` Annotation (`conflict/2`),
+stated by the merged document. Here the project's version is `1.0`, and two
+fragments state `1.1` and `2.0`:
+
+```json
+{
+  "candidate": [
+    {"slot": "version", "status": "selected", "value": "1.0"},
+    {"fragment": "sbom/a.spdx3.json", "kind": "fragment", "source": "a.spdx3.json",
+     "status": "passed-over", "value": "1.1"},
+    {"asserter": "originator", "basis": "declared", "fragment": "sbom/b.spdx3.json",
+     "kind": "manifest", "location": "project.version", "method": "parsed",
+     "source": "pyproject.toml", "status": "passed-over", "value": "2.0"}
+  ],
+  "field": "version",
+  "kind": "conflict",
+  "rule": {"version": "source-order"},
+  "schema": "https://bact.github.io/pitloom/provenance/conflict/2"
+}
+```
+
+- `fragment` is the path of the file that states the value, as configured (in
+  `loom merge`, below its directory). The value of the document merged into has
+  none. A record passes a later merge as it is when that adds nothing: a
+  candidate with none is then of the document of the merge that made it.
+- Of two files that state one value, the candidate is the first that also says
+  who states it, else the first.
+- A candidate with an `asserter` quotes the claim its file states of the value.
+  One with none is a value whose file does not say who states it: as the
+  project's own version at `detail = "minimal"`. Pitloom assumes nobody.
+- `rule` is `source-order` when the project's own value stands, or the
+  fragment configured first; `tie-break` when two files of `loom merge` differ,
+  which only the order of their names puts in turn. Neither says that the value
+  is right.
+- `field` is the name a provenance entry of the property has: `version` for
+  `software_packageVersion`, `copyright_text` for `software_copyrightText`.
+  An entry of `ai_hyperparameter` or `ai_metric` has a record of its own:
+  `hyperparameter.<key>`, `metric.<key>`.
+- `UNKNOWN`, `NOASSERTION` and `noAssertion` state nothing and are no
+  candidate; of a dataset, nor are `unknown` and `N/A`, in any case. When the element keeps one, no candidate is `selected`, and there
+  is no `rule`. A value alone beside one has no record.
+- A credential in a value is masked, in the record and wherever the SBOM has
+  that value. Two values that differ in it alone look alike in the record.
+- A value that is an element (`supplied_by`) is its id in the merged SBOM.
+
+Merging an SBOM again, in any order, keeps one record of a field: the one it
+has when it learns nothing new, else a new one with every value. A record a
+build made of its own sources (no candidate has a `fragment`) stays as it is
+beside it, and may select another value than the element now has.
+
+### Annotations and provenance of one element
 
 Two `Annotation`s of one id are one when they are about the same element and say the same (the same text or JSON, or a `fields` statement in both versions, below). Else both stay, the later under a new number: two SBOMs of one document id, such as a project's from before and after `git lfs pull`, may number their `Annotation`s differently. When a number is shared like that, an `Annotation` the later SBOM repeats exactly (the same `createdBy` too) under another number is kept once, except one about the project's own AI model, which stays as its fragment's own. Two different claims of one field both stay, as in a merged comment, one of a value the merge dropped too; the value's own `[fragment-conflict]` line says which was kept.
 
