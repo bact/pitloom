@@ -54,7 +54,9 @@ length before any byte is read (``const``, ``val``, the ``constexpr_``
 prefix); a function name, a block specialization's key, the ``opset`` and
 a blob file name are read whole within :attr:`Limits.max_coreml_name_bytes`,
 and so is an integer constant's name (a longer one is not followed). The
-name an operation uses is read only when it is as long as one of those.
+name an operation uses is read only when it is as long as one of those, and
+with it the operation's type and input keys, none longer than
+:data:`~pitloom.extract.ai_model.formats.coreml_settings.LONGEST_NAME`.
 Every byte read counts towards :attr:`Limits.max_coreml_total_string_bytes`.
 
 See also: :mod:`pitloom.extract.ai_model.formats.coreml` (the caller),
@@ -311,16 +313,15 @@ class _Walk(ProgramFields):
         """Note the names an operation of *op_type* uses. Of two inputs of
         one key, protobuf keeps the last: the names of the others are taken
         as used as data."""
-        inputs: dict[bytes, int] | None = None
-        for index, (key, spans) in enumerate(uses):
+        keys: list[bytes] = []
+        operation = b""
+        for index, (_key, spans) in enumerate(uses):
             for name in self._held_names(spans):
-                if inputs is None:
-                    inputs = {self._setting(k): at for at, (k, _s) in enumerate(uses)}
-                parameter = self._setting(key)
-                if inputs[parameter] == index:
-                    self.constants.used(name, self._setting(op_type), parameter)
-                else:
-                    self.constants.used(name)
+                if not keys:
+                    keys = [self._setting(key) for key, _spans in uses]
+                    operation = self._setting(op_type)
+                last = keys[index] not in keys[index + 1 :]
+                self.constants.used(name, operation, keys[index] if last else b"")
 
     def _setting(self, field: Field | None) -> bytes:
         """The name of an operation type or an input, ``b""`` for one longer
@@ -438,7 +439,8 @@ class _Walk(ProgramFields):
         if tensor.data_type in NO_WEIGHT_TYPES:
             return
         blob = self.blob_key(stored) if number == t.VALUE_BLOB_FILE else None
-        constant = Constant(tensor.elements, message, blob)
+        value = tuple(part for part in message if part[0] < part[1])
+        constant = Constant(tensor.elements, value, blob)
         integer = tensor.data_type in INTEGER_TYPES
         self.constants.add(constant, self._output_name(output) if integer else None)
 

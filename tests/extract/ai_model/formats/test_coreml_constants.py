@@ -13,6 +13,8 @@ See also: ``test_coreml_program.py`` (how a constant is read) and
 
 from __future__ import annotations
 
+import hashlib
+
 import pytest
 
 from pitloom.extract.ai_model.formats import coreml_settings as settings
@@ -35,6 +37,7 @@ from tests.fixtures.coreml_build import (
     output,
     program,
     tensor_type,
+    vfield,
 )
 
 # DataType values of MIL.proto, written out: the tables are under test.
@@ -150,6 +153,37 @@ _TYPE = tensor_type(3, data_type=_INT32)
 def _named(*outputs: bytes) -> bytes:
     """An integer constant with the ``outputs`` given."""
     return op("const", *outputs, attribute("val", immediate_value(_TYPE)))
+
+
+def test_the_table_is_the_checked_one() -> None:
+    """Each entry was checked against the operation registry of coremltools
+    9.0: after a change, check it again, then renew the digest."""
+    pairs = sorted(
+        op_type + b"." + name
+        for op_type, names in settings.SETTING_INPUTS.items()
+        for name in names
+    )
+    assert len(pairs) == 106
+    digest = hashlib.sha256(b"\n".join(pairs)).hexdigest()
+    assert digest == (
+        "a042f5005a39cb4f6d79c1ae267090f59e728de00cdaac0188336107a11ce31b"
+    )
+
+
+@pytest.mark.parametrize("data_type", [_BOOL, _STRING, _INT32])
+def test_a_setting_of_no_known_size_is_left_out(data_type: int) -> None:
+    """A rank other than the dimensions listed gives no size, not no type."""
+    value_type = lfield(1, vfield(1, data_type) + vfield(2, 5))
+    constant = const(value_type, name="c")
+    assert _outcome(_count(ml_program(_P, constant, _STRIDES))) == 8
+
+
+@pytest.mark.parametrize(("size", "expected"), [(4096, 8), (4097, 11)])
+def test_the_longest_name_followed(size: int, expected: int) -> None:
+    """A name over the bound is not followed: its constant is counted."""
+    name = "n" * size
+    uses = _use("conv", "strides", name)
+    assert _outcome(_count(ml_program(_P, _int(name), uses))) == expected
 
 
 def test_names_of_two_lengths_are_each_followed() -> None:

@@ -47,7 +47,7 @@ Read with coremltools 9.0 on Linux; the scripts are not kept.
   most four a repository): the count equals, on every one, an independent
   count by the same rule over coremltools' own protobuf classes. 17 hold
   `constexpr_` operations and have no count, as before.
-- On those, 103,986 of 142,771 `INT32` elements are left out. All that is
+- On the 84 that have one, 83,113 of 121,494 `INT32` elements are left out. All that is
   kept goes to `gather` `indices`, arithmetic, comparison, selection,
   `concat`, `stack`, `range_1d`, an upsampling factor or a slice's `x`. No
   integer weight was seen in a real file outside a `constexpr_` operation.
@@ -71,12 +71,16 @@ Read with coremltools 9.0 on Linux; the scripts are not kept.
 - **C. Equal constants of two functions are one**, by type and bytes, as
   coremltools' own sharing of blobs is by content. The bytes are read only
   where two functions hold a value of one size, a KiB for a unit of the
-  read's work budget; over it the count is `not-measured`, as for any bound. Two functions that hold
-  equal but unrelated small tensors (two zero biases) are counted once.
-- **D. Floating-point settings stay counted** (a median of 31 elements a
+  read's work budget; over it the count is `not-measured`, as for
+  any bound. Two functions that hold equal but unrelated small tensors (two
+  zero biases) are counted once.
+- **D. Floating-point settings stay counted** (a median of 35 elements a
   file, at most 1,899, small real biases among them).
 - **E. A blob two constants state with different sizes** makes no count only
   when both are counted; a `BOOL` or setting constant over the same bytes is
   not compared.
 - **F. A name used before it is defined is not seen**: MIL does not allow it,
   and following it would need a second walk.
+- **G. The package comment still says "the model's stored tensors"**: one
+  text for every format, which a merge of SBOMs finds as a whole; the
+  documentation states the Core ML exception.

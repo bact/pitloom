@@ -61,7 +61,7 @@ file only); see
 | PyTorch classic | `.pt`, `.pth` | ZIP, or pickle protocol 2-5 (a text `.pth` path file is not a model) | archive listing, top of `data.pkl` | `fickling` (`pytorch`), optional: without it, no type of model |
 | PT2 (`torch.export`) | `.pt2` | ZIP | archive listing, small text and JSON members | none |
 | Safetensors | `.safetensors` | 8-byte little-endian header size, then `{` | JSON header | `safetensors` (`safetensors`) |
-| Core ML | `.mlmodel` | the extension and the bytes `0x08`, a byte under `0x80`, `0x12` (a protobuf with no magic) | `Model` message by Pitloom's own bounded protobuf reader (memory-mapped; weights not read): specification version, model type, description, version, licence, author, inputs and outputs, states and training inputs, `coremltools` version, `userDefined` entries; an ML Program's constant tensor shapes for the parameter count | none |
+| Core ML | `.mlmodel` | the extension and the bytes `0x08`, a byte under `0x80`, `0x12` (a protobuf with no magic) | `Model` message by Pitloom's own bounded protobuf reader (memory-mapped; weights not parsed): specification version, model type, description, version, licence, author, inputs and outputs, states and training inputs, `coremltools` version, `userDefined` entries; an ML Program's constant tensor shapes for the parameter count | none |
 | TensorFlow Lite | `.tflite` | bytes `TFL3` at offset 4, under any name | FlatBuffer tables (subgraphs, tensors, operator codes, signatures, metadata) and the TFLite Model Metadata, by Pitloom's own bounded walk (memory-mapped; weight bytes not read) | none |
 | Hugging Face Hub | model ID or URL, not a file | -- | Hub API, model card, config files | `huggingface_hub` (`huggingface_hub`) |
 
