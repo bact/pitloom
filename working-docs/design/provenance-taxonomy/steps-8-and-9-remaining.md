@@ -70,7 +70,7 @@ ruling pages: corrections are made in place; what it added is marked
 | 9.2c three renames | done, #712 | |
 | 9.2d reason class | left | `reason_class()` (`core/claim/_reasons.py:150`) has no writer; `not-able` still spelt so (`:73`) |
 | 9.3a, 9.3b removal | left | 104 files of `src` hold the word `legacy` (`grep`) |
-| 9.4a id seed from typed facts | left | seed is a text: `core/lock_origin.py:145`, `core/models.py:165` |
+| 9.4a id seed from typed facts | built, branch `document-id-lock-facts` | [ids-once.md](wiring-step-9/ids-once.md) |
 | 9.4b record ids | left | 9 `generate_spdx_id("Annotation", ...)` calls in `assemble/spdx3` (4 of them conflict records, which move in step 8), plus the loom dataset's and `RunRecord-<n>` (`_run_record.py:67`) |
 | 9.4c markers to version 1 | left | |
 | 9.5a ledger, definitions, term namespace | left | five lines of `mappings/` still name `pitloom.dev` (measured) |

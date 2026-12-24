@@ -4,10 +4,10 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Tests for the typed lock origin (:mod:`pitloom.core.lock_origin`) and
-the document id it seeds: each lock route keeps its id, and the wording of
-the provenance string is no id input.
+the document id it seeds: each lock route keeps its id, and no provenance
+string is an id input.
 
-See also: tests/core/test_models.py (the ids pinned on the seed text, and
+See also: tests/core/test_models.py (the ids pinned per lock source, and
 the pylock.toml and poetry.lock routes).
 """
 
@@ -25,8 +25,9 @@ from pitloom.core.lock_origin import (
     lock_claim,
     lock_outcomes,
     lock_provenance,
-    lock_seed_text,
+    lock_seed_facts,
 )
+from pitloom.core.locked_conflict import SeveralVersions
 from pitloom.core.project import ProjectMetadata, merge_project_metadata
 from pitloom.extract.project import read_project
 
@@ -60,25 +61,25 @@ _ROUTES = [
         "uv",
         {"pyproject.toml": _PROJECT, "uv.lock": _UV_LOCK},
         LockOrigin("uv.lock", "resolved_lockfile"),
-        "https://spdx.org/spdxdocs/demo-3ed4d0cf-033c-5718-a6ac-0a53528fe7ee",
+        "https://spdx.org/spdxdocs/demo-c562d575-e9b8-5baa-ba62-2d1cc7669194",
     ),
     (
         "pdm",
         {"pyproject.toml": _PROJECT, "pdm.lock": _PDM_LOCK},
         LockOrigin("pdm.lock", "resolved_lockfile"),
-        "https://spdx.org/spdxdocs/demo-588c2071-b5a0-5883-8de3-52c57bb46b22",
+        "https://spdx.org/spdxdocs/demo-df9264b1-23c9-5ce5-adca-414d0ef77d32",
     ),
     (
         "pipfile",
         {"pyproject.toml": _PROJECT, "Pipfile.lock": _PIPFILE_LOCK},
         LockOrigin("Pipfile.lock", "resolved_lockfile"),
-        "https://spdx.org/spdxdocs/demo-50cac38e-f151-5cb3-a617-6e4cc775d2d4",
+        "https://spdx.org/spdxdocs/demo-11d549d6-5828-5543-a710-ea20d8014a1f",
     ),
     (
         "requirements",
         {"pyproject.toml": _PROJECT, "requirements.txt": "requests==2.31.0\n"},
         LockOrigin("requirements.txt", "pinned_requirements"),
-        "https://spdx.org/spdxdocs/demo-f154939d-ad63-5c6c-b3a5-1ee96752cde5",
+        "https://spdx.org/spdxdocs/demo-0fdf3a46-447a-5dd2-9612-7b1dc0d7ebcc",
     ),
     (
         "supersedes",
@@ -88,7 +89,7 @@ _ROUTES = [
             "uv.lock": _UV_LOCK,
         },
         LockOrigin("uv.lock", "resolved_lockfile", "poetry.lock"),
-        "https://spdx.org/spdxdocs/demo-32d2192f-7005-5339-8565-243b894357bc",
+        "https://spdx.org/spdxdocs/demo-c562d575-e9b8-5baa-ba62-2d1cc7669194",
     ),
 ]
 _ROUTE_PARAMS = [pytest.param(*route[1:], id=route[0]) for route in _ROUTES]
@@ -102,29 +103,19 @@ def _write(root: Path, files: dict[str, str]) -> Path:
     return root
 
 
-@pytest.mark.parametrize(
-    ("origin", "text"),
-    [
-        (
-            LockOrigin("pylock.toml", "resolved_lockfile"),
-            "Source: pylock.toml | Method: resolved_lockfile",
-        ),
-        (
-            LockOrigin("requirements.txt", "pinned_requirements"),
-            "Source: requirements.txt | Method: pinned_requirements",
-        ),
-        (
-            LockOrigin("uv.lock", "resolved_lockfile", "poetry.lock"),
-            "Source: uv.lock | Method: resolved_lockfile"
-            " | Note: supersedes poetry.lock",
-        ),
-    ],
-)
-def test_lock_seed_text_is_frozen(origin: LockOrigin, text: str) -> None:
-    """The seed text, as literals: an id input, changed only as a deliberate
-    id break. The provenance entry is the claim form, so it differs."""
-    assert lock_seed_text(origin) == text
-    assert lock_provenance(origin) != text
+def test_the_seed_facts_are_the_kind_and_the_label_of_the_source() -> None:
+    """As literals: an id input, changed only as a deliberate id break. What
+    the lock replaced, and what it could not use, are no id input."""
+    uv = LockOrigin("uv.lock", "resolved_lockfile")
+    pins = LockOrigin("requirements.txt", "pinned_requirements")
+    assert lock_seed_facts(uv) == "lock-source\x00lock-file\x00uv.lock"
+    assert lock_seed_facts(pins) == "lock-source\x00pin-file\x00requirements.txt"
+    other = uv._replace(
+        supersedes="poetry.lock",
+        unsupported=("a",),
+        several_versions=(SeveralVersions("b", ("1", "2")),),
+    )
+    assert lock_seed_facts(other) == lock_seed_facts(uv)
 
 
 @pytest.mark.parametrize(
@@ -151,9 +142,9 @@ def test_lock_provenance_is_the_claim_form(origin: LockOrigin, text: str) -> Non
     assert lock_provenance(origin) == text
 
 
-def test_the_unsupported_entries_are_partial_outcomes_and_no_id_input() -> None:
+def test_the_unsupported_entries_are_partial_outcomes() -> None:
     """Each entry Pitloom does not support is one ``partial`` outcome, in
-    order; none for none. They seed no id."""
+    order; none for none."""
     origin = LockOrigin("uv.lock", "resolved_lockfile", None, ("a", "b"))
     outcomes = lock_outcomes(origin)
     assert [cm.outcome_string(o) for o in outcomes] == [
@@ -162,7 +153,6 @@ def test_the_unsupported_entries_are_partial_outcomes_and_no_id_input() -> None:
         for name in ("a", "b")
     ]
     assert not lock_outcomes(origin._replace(unsupported=()))
-    assert lock_seed_text(origin) == lock_seed_text(origin._replace(unsupported=()))
     metadata = ProjectMetadata(name="demo")
     metadata.record_lock_origin(origin)
     assert metadata.lock_source_outcomes() == outcomes
@@ -203,35 +193,22 @@ def test_rewording_the_provenance_keeps_the_document_id(
     assert project_document_id(root) == expected
 
 
-def test_seed_of_a_caller_built_metadata_is_its_provenance_string() -> None:
-    """Without an origin the provenance string seeds as given; a recorded
-    origin seeds while its string is the one recorded with it."""
-    by_hand = ProjectMetadata(
-        name="demo", provenance={"locked_dependencies": "Source: my lock"}
-    )
-    assert by_hand.locked_dependencies_seed() == "Source: my lock"
-    assert ProjectMetadata(name="demo").locked_dependencies_seed() is None
-
-    origin = LockOrigin("uv.lock", "resolved_lockfile")
-    by_hand.record_lock_origin(origin)
-    assert by_hand.locked_dependencies_seed() == lock_seed_text(origin)
-
-
-@pytest.mark.parametrize("later", ["Source: my lock", "", None])
-def test_a_string_set_after_the_origin_seeds_in_its_place(
-    later: str | None,
+@pytest.mark.parametrize("text", ["Source: my lock", "", None])
+@pytest.mark.parametrize("origin", [None, LockOrigin("uv.lock", "resolved_lockfile")])
+def test_a_provenance_text_a_caller_set_is_no_id_input(
+    origin: LockOrigin | None, text: str | None
 ) -> None:
-    """A provenance string a caller set, emptied or removed after a reader
-    recorded the origin is the newer statement: it seeds the id as given
-    (removed: no seed), not the origin."""
+    """Set, emptied or removed, with a recorded origin or with none: the id
+    follows the origin alone."""
     metadata = ProjectMetadata(name="demo", locked_dependencies=["idna==3.7"])
-    origin = LockOrigin("uv.lock", "resolved_lockfile")
-    metadata.record_lock_origin(origin)
-    if later is None:
-        del metadata.provenance["locked_dependencies"]
-    else:
-        metadata.provenance["locked_dependencies"] = later
-    assert metadata.locked_dependencies_seed() == later
+    if origin is not None:
+        metadata.record_lock_origin(origin)
+    metadata.provenance.pop("locked_dependencies", None)
+    if text is not None:
+        metadata.provenance["locked_dependencies"] = text
+    assert metadata.stated_lock_origin() is None
+    expected = None if origin is None else lock_seed_facts(origin)
+    assert metadata.locked_dependencies_seed() == expected
 
 
 def test_merge_keeps_the_origin_with_its_provenance() -> None:
@@ -246,7 +223,7 @@ def test_merge_keeps_the_origin_with_its_provenance() -> None:
 
     kept = merge_project_metadata(by_hand, read)
     assert kept.locked_dependencies_origin is None
-    assert kept.locked_dependencies_seed() == "Source: my lock"
+    assert kept.locked_dependencies_seed() is None
 
     filled = merge_project_metadata(ProjectMetadata(name="demo"), read)
     assert filled.locked_dependencies_origin == read.locked_dependencies_origin

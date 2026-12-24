@@ -183,7 +183,7 @@ The key `Evidence` (JSON `evidence`) becomes `Basis` (JSON `basis`; ruled
    below is built. `compute_doc_uuid` takes the seed of
    `ProjectMetadata.locked_dependencies_seed`, and the cascade and the
    `poetry.lock` reader record a `LockOrigin`; the lines above are of
-   dfa11c14. Step (b) is left.
+   dfa11c14. Step (b) is built: [ids-once.md](wiring-step-9/ids-once.md).
    Ruled 2026-11-28, in two steps. (a) Groundwork, with no change of
    output: one function seeds the id from typed facts (which lock,
    which method, which lock it supersedes) for every route of

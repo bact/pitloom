@@ -6,10 +6,9 @@
 """Which lock/pin source gave a project's locked dependencies, as typed
 facts, the claim made from them (:func:`lock_claim`), the outcomes of its
 entries Pitloom does not support (:func:`lock_outcomes`), the conflict
-records of its packages pinned at several versions (:func:`lock_conflicts`)
-and the two texts:
-the provenance entry (:func:`lock_provenance`, the claim form) and the
-seed text of the document id.
+records of its packages pinned at several versions (:func:`lock_conflicts`),
+the provenance entry (:func:`lock_provenance`) and what it adds to the
+document id (:func:`lock_seed_facts`).
 
 The claim is the project's own statement of the versions it uses:
 ``originator``, ``declared``, read, no technique; the source's kind is
@@ -17,7 +16,7 @@ The claim is the project's own statement of the versions it uses:
 supersedes <file>`` when it replaced a lower-priority source.
 
 See also: :mod:`pitloom.extract.lock.cascade` (which source wins),
-:func:`pitloom.core.models.compute_doc_uuid` (what the seed text feeds).
+:func:`pitloom.core.models.compute_doc_uuid` (the document id).
 """
 
 from __future__ import annotations
@@ -37,7 +36,6 @@ __all__ = [
     "lock_outcomes",
     "lock_provenance",
     "lock_seed_facts",
-    "lock_seed_text",
 ]
 
 #: The source kind of each ``Method`` word a lock source is read with.
@@ -144,34 +142,17 @@ def lock_conflicts(origin: LockOrigin) -> tuple[cm.ConflictRecord, ...]:
 
 
 def lock_seed_facts(origin: LockOrigin) -> str:
-    """What *origin* is to add to the seed of the document id in place of
-    :func:`lock_seed_text`: the kind and the label of its source, and no
-    other. What it replaced, and the entries it could not use, are not in
-    it: the locked dependencies are in the seed beside it.
+    """What *origin* adds to the seed of the document id: the kind and the
+    label of its source, and no other. What it replaced, and the entries it
+    could not use, are not in it: the locked dependencies are in the seed
+    beside it (:func:`~pitloom.core.models.compute_doc_uuid`).
 
-    Not used yet: the ids of every document with a lock change with it.
+    Frozen: an id input, so a change here changes every SPDX id of a
+    document with a lock. It shares nothing with :func:`lock_provenance`,
+    whose wording may change freely.
 
     Raises:
         pitloom.core.internal_error.InternalError: As :func:`_lock_source`.
     """
     source = _lock_source(origin)
     return "\x00".join(("lock-source", str(source.kind), source.label))
-
-
-def lock_seed_text(origin: LockOrigin) -> str:
-    """The text *origin* adds to the seed of the document id.
-
-    Frozen: an id input, so a change here changes every SPDX id of a
-    document with a lock. It is written out here and shares nothing with
-    :func:`lock_provenance`, whose labels may be reworded freely.
-
-    Target (taxonomy code stage): this function is the only lock input of
-    the seed; today a ``ProjectMetadata`` without a ``LockOrigin``, or
-    whose provenance string a caller changed since, seeds from that
-    string, and from nothing once the caller removed it (see
-    :meth:`pitloom.core.project.ProjectMetadata.locked_dependencies_seed`).
-    """
-    text = f"Source: {origin.source} | Method: {origin.method}"
-    if origin.supersedes is not None:
-        text += f" | Note: supersedes {origin.supersedes}"
-    return text

@@ -232,15 +232,12 @@ meant to guard against. Fixed by adding a
 `locked_dependencies_seed: str | None` parameter, folded into the
 seed alongside `locked_dependencies` itself whenever both are non-empty/
 given. Omitted (every pre-existing call site) leaves the seed
-unaffected -- purely additive. The argument is the seed text of the
-lock's typed origin (`pitloom.core.lock_origin.lock_seed_text`), not the
-provenance string: a reader records a `LockOrigin` with
-`ProjectMetadata.record_lock_origin`, and rewording the provenance
-changes no id. A provenance string a caller set, on a `ProjectMetadata`
-with no origin or after a reader recorded one, seeds as given, and a
-string the caller removed leaves no seed
-(`ProjectMetadata.locked_dependencies_seed`, which uses the origin only
-while `ProjectMetadata.stated_lock_origin` returns it).
+unaffected -- purely additive. The argument is the kind and the label
+of the lock's typed origin (`pitloom.core.lock_origin.lock_seed_facts`), not
+the provenance string: a reader records a `LockOrigin` with
+`ProjectMetadata.record_lock_origin`, and no provenance string, whoever
+wrote it, changes an id. The lock it replaced is no id input either. With no
+origin the locked dependencies seed alone.
 
 The cascade ranks an earlier result the same way
 (`cascade._previous_lock_source`): by the origin's `source` while the

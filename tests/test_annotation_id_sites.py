@@ -4,11 +4,11 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Every id of a Pitloom Annotation is ``Annotation-<kind>-<n>``
-(:mod:`pitloom.core.annotation_id`), and the document id is made of typed
-facts: the places and the output that are not so yet.
+(:mod:`pitloom.core.annotation_id`): the places and the output that are not
+so yet; and the document id is made of typed facts.
 
-:data:`_BARE` only shrinks. The ``xfail`` tests are strict: the change
-that moves the ids makes them pass, and takes the mark off.
+:data:`_BARE` only shrinks. The ``xfail`` test is strict: the change that
+moves the ids makes it pass, and takes the mark off.
 
 See also: tests/core/test_annotation_id.py (the builder).
 """
@@ -48,7 +48,6 @@ _BARE: dict[str, list[str | None]] = {
     "assemble/spdx3/_run_record_merge.py": ["run"],
     "assemble/spdx3/_run_record_write_out.py": ["fields"],
     "assemble/spdx3/ai.py": ["enrichment"],
-    "assemble/spdx3/deps.py": ["conflict"],
     "assemble/spdx3/provenance.py": ["fields"],
 }
 #: The builder, and the registry's ids of other elements.
@@ -235,9 +234,6 @@ def _uuid(metadata: ProjectMetadata) -> str:
     )
 
 
-@pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="the document id still takes the text"
-)
 @pytest.mark.parametrize("origin", [None, LockOrigin("uv.lock", "resolved_lockfile")])
 def test_a_provenance_text_set_by_hand_does_not_move_the_document_id(
     origin: LockOrigin | None,
@@ -260,17 +256,14 @@ def _with(seed: str | None, *locked: str) -> str:
     )
 
 
-def test_the_facts_that_are_to_seed_the_document_id() -> None:
+def test_every_pair_of_lock_sources_has_two_document_ids() -> None:
     """Every pair of (no lock, an empty lock, another lock file, a pin file,
-    another resolved set) has two ids; what the lock replaced and what it
-    could not use are no id input."""
+    another resolved set) has two ids."""
     pylock, poetry, uv = (
         LockOrigin(name, "resolved_lockfile")
         for name in ("pylock.toml", "poetry.lock", "uv.lock")
     )
     pins = LockOrigin("requirements.txt", "pinned_requirements")
-    assert lock_seed_facts(uv) == "lock-source\x00lock-file\x00uv.lock"
-    assert lock_seed_facts(pins) == "lock-source\x00pin-file\x00requirements.txt"
     ids = [
         _with(None),
         _with(lock_seed_facts(pylock)),
@@ -278,5 +271,3 @@ def test_the_facts_that_are_to_seed_the_document_id() -> None:
         _with(lock_seed_facts(uv), "idna==3.8"),
     ]
     assert len(set(ids)) == len(ids)
-    other = uv._replace(supersedes="poetry.lock", unsupported=("a",))
-    assert lock_seed_facts(other) == lock_seed_facts(uv)

@@ -122,6 +122,26 @@ and sorted non-empty values; a string as its repr. Used by the merge
 warnings, `require_spdx_id` and the duplicate-id error. In a module of its
 own because `spdx3_json.py` is near the size limit.
 
+## Cost of the hash entry a merge writes per file (#871)
+
+Two fragments that share 4,000 files, whose run records differ: neither run
+record then covers the files' hashes, so the merge writes one entry (an
+Annotation and a line of `comment`) for each file. `loom merge`, CPU seconds,
+two runs each, the commit before #871 against `main` of 2026-12-24 (003ba2a9c):
+
+| Fragments | Before | After | Output before | Output after |
+| --- | --- | --- | --- | --- |
+| equal run records | 17.8, 17.3 | 16.8, 16.6 | 7.45 MB | 7.45 MB |
+| differing records | 16.7, 16.3 | 19.0, 19.1 | 7.45 MB | 12.06 MB |
+| differing records, one document id | 10.4, 10.6 | 13.0, 13.2 | 3.45 MB | 8.38 MB |
+
+The time is the writing of the entries; nothing in the merge itself is slow.
+Not done: one record for many elements (an Annotation has one `subject`, so its
+statement would list the elements, or a file set would hold them). It would
+take the output back to nearly its former size, but it changes the format of
+the `fields` record, and a reader that looks an element up by `subject` would
+no longer find its hashes.
+
 ## `scripts/check_sbom_license.py`
 
 The root package is the root of the one `software_Sbom` whose single

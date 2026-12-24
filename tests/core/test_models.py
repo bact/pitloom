@@ -17,6 +17,7 @@ import pytest
 from hatchling.builders.wheel import WheelBuilder
 
 from pitloom.assemble import project_document_id
+from pitloom.core.lock_origin import LockOrigin, lock_seed_facts
 from pitloom.core.models import (
     _build_merkle_tree,
     _clear_doc_counters,
@@ -312,84 +313,68 @@ def test_get_wheel_files_normalizes_windows_style_distribution_path(
 _LOCKED = ["requests==2.31.0", "idna==3.7"]
 
 
-def _seed_text(source: str, method: str = "resolved_lockfile") -> str:
-    return f"Source: {source} | Method: {method}"
+def _facts(source: str, method: str = "resolved_lockfile") -> str:
+    """What a lock read from *source* adds to the seed."""
+    return lock_seed_facts(LockOrigin(source, method))
 
 
-# Today's ids, pinned on purpose: the seed text of the locked dependencies
-# is a seed input of compute_doc_uuid, so a change of it changes every SPDX
-# id of a document with a lock. A failure here means exactly that; change
-# the literals only as a deliberate id break. Each shape is one
-# pitloom.core.lock_origin.lock_seed_text gives for a reader's origin
-# (tests/core/test_lock_origin.py pins the text and each reader's route),
-# plus the "lock file" default a caller may pass by hand.
+# Today's ids, pinned on purpose: the facts of the lock source are a seed
+# input of compute_doc_uuid, so a change of them changes every SPDX id of a
+# document with a lock. A failure here means exactly that; change the
+# literals only as a deliberate id break.
 _PINNED_DOC_UUIDS = [
     pytest.param(None, None, "941f9857-d3b0-59e6-ac6f-4682c38fee73", id="no-lock"),
-    pytest.param(
-        _LOCKED, None, "7bbd3b4a-5cda-5459-ad80-485c4f7d7a39", id="no-seed-text"
-    ),
+    pytest.param(_LOCKED, None, "7bbd3b4a-5cda-5459-ad80-485c4f7d7a39", id="no-origin"),
     pytest.param(
         _LOCKED,
-        _seed_text("lock file"),
-        "1fc24d64-bd8d-552c-8282-3c65de6fc874",
-        id="default",
-    ),
-    pytest.param(
-        _LOCKED,
-        _seed_text("pylock.toml"),
-        "f5442da8-76ae-5e87-9f89-0f60a76a5b2d",
+        _facts("pylock.toml"),
+        "08f0c081-4f4a-59d1-a433-ca01bf4b7ba3",
         id="pylock",
     ),
     pytest.param(
         _LOCKED,
-        _seed_text("uv.lock"),
-        "edfc06bd-d6ee-5286-b28c-130f46833012",
+        _facts("uv.lock"),
+        "2903a43c-08d4-5040-9155-cea512f453f5",
         id="uv",
     ),
     pytest.param(
         _LOCKED,
-        _seed_text("poetry.lock"),
-        "bf2edfb5-0095-53d7-a448-e61f1fd6d7b1",
+        _facts("poetry.lock"),
+        "37e4d147-4ee0-5f66-aa3c-c6444180f22b",
         id="poetry",
     ),
     pytest.param(
         _LOCKED,
-        _seed_text("pdm.lock"),
-        "b775aa51-9326-5572-ad4a-063cc6a15716",
+        _facts("pdm.lock"),
+        "352783b6-118c-5b72-99c2-f95d6b727f33",
         id="pdm",
     ),
     pytest.param(
         _LOCKED,
-        _seed_text("Pipfile.lock"),
-        "0f0aba83-6143-526e-b085-bb8d2596b801",
+        _facts("Pipfile.lock"),
+        "4854dae5-3416-52e3-99a6-03a8bdad5749",
         id="pipfile",
     ),
     pytest.param(
         _LOCKED,
-        _seed_text("requirements.txt", "pinned_requirements"),
-        "65ab7efb-ef90-57de-be10-e672ceabc0ee",
+        _facts("requirements.txt", "pinned_requirements"),
+        "a995be3b-851a-5f44-bb35-b1f54fc1e921",
         id="requirements",
     ),
     pytest.param(
-        _LOCKED,
-        _seed_text("uv.lock") + " | Note: supersedes poetry.lock",
-        "4d187b2e-b3e0-5d47-bd31-e9ddd36aa2a4",
-        id="supersedes",
-    ),
-    pytest.param(
         [],
-        _seed_text("pylock.toml"),
-        "21ccb408-ad3e-5440-870f-1ae164dd6dd6",
+        _facts("pylock.toml"),
+        "bef0cf6d-9650-5cb4-8e87-55e629d48839",
         id="empty-lock",
     ),
 ]
 
 
 @pytest.mark.parametrize(("locked", "seed", "expected"), _PINNED_DOC_UUIDS)
-def test_compute_doc_uuid_pinned_per_lock_seed_text(
+def test_compute_doc_uuid_pinned_per_lock_source(
     locked: list[str] | None, seed: str | None, expected: str
 ) -> None:
-    """Each locked-dependencies seed text keeps today's document id."""
+    """Each lock source keeps today's document id."""
     assert (
         compute_doc_uuid(
             "demo",
@@ -402,25 +387,10 @@ def test_compute_doc_uuid_pinned_per_lock_seed_text(
     )
 
 
-def test_compute_doc_uuid_lock_gate_and_seed_text_are_id_inputs() -> None:
-    """An empty lock with a seed text differs from no lock, and two seed
-    texts of one lock differ: the argument is an id input. It is the seed
-    text, not the provenance string (tests/core/test_lock_origin.py)."""
-    args = ("demo", "1.0", ["requests>=2.0"])
-    no_lock = compute_doc_uuid(*args)
-    empty_lock = compute_doc_uuid(
-        *args, locked_dependencies=[], locked_dependencies_seed="Source: x"
-    )
-    reworded = [
-        compute_doc_uuid(
-            *args,
-            locked_dependencies=_LOCKED,
-            locked_dependencies_seed=label,
-        )
-        for label in ("Source: pylock.toml", "Source: pylock.toml file")
-    ]
-    assert empty_lock != no_lock
-    assert reworded[0] != reworded[1]
+def test_each_lock_source_is_an_id_input() -> None:
+    """No lock, an empty lock and each source of one resolved set differ."""
+    ids = [param.values[2] for param in _PINNED_DOC_UUIDS]
+    assert len(set(ids)) == len(ids)
 
 
 @pytest.mark.platform
@@ -436,7 +406,7 @@ def test_project_document_id_pinned_through_real_lock_reader(
     ):
         (root / name).write_bytes(text.encode())
     assert project_document_id(root) == (
-        "https://spdx.org/spdxdocs/locked-app-e3a81b9b-c82a-5658-ad0a-9f82a2758350"
+        "https://spdx.org/spdxdocs/locked-app-530acd66-0e19-577e-b501-fd72e722c5a8"
     )
 
 
@@ -486,5 +456,5 @@ def test_project_document_id_pinned_through_poetry_lock_route(
     (root / "pyproject.toml").write_bytes(_POETRY_PYPROJECT.encode())
     (root / "poetry.lock").write_bytes(_POETRY_LOCK.encode())
     assert project_document_id(root) == (
-        "https://spdx.org/spdxdocs/poetry-app-19c9284a-4a45-5dc9-a4d7-507d9655d956"
+        "https://spdx.org/spdxdocs/poetry-app-0a67fe9a-b3c6-53e2-abf1-c46b7d866028"
     )
