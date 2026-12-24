@@ -253,9 +253,7 @@ class MergeConflicts:
                 key = (str(_endpoint_id(obj.subject)), record.field)
                 found.setdefault(key, []).append(_Held(obj, record))
         for records in found.values():
-            records.sort(
-                key=lambda one: (one.annotation.statement, str(one.annotation.spdxId))
-            )
+            records.sort(key=_copy_order)
         return found
 
     def _settle(
@@ -282,9 +280,10 @@ class MergeConflicts:
         for new in self._ids_now([o for one in differences for o in one.candidates]):
             candidates.add(new)
         standing = self._standing(element, name, candidates, [*selected, None][0])
-        for held, own, at in zip(records, named, selected, strict=True):
-            if at == standing and candidates.are(own):
-                return held.annotation
+        own = list(zip(records, named, selected, strict=True))
+        kept = _as_said(own, candidates, standing)
+        if kept is not None:
+            return kept
         record = kept_record(candidates.record(standing, ties=self._ties))
         problems = cm.conflict_problems(record)
         if problems:
@@ -364,6 +363,33 @@ def _annotations_by_element(
         else:
             found.setdefault(id(by_id.get(str(subject))), []).append(note)
     return found
+
+
+def _as_said(
+    held: list[tuple[_Held, list[cm.Candidate], int | None]],
+    candidates: Candidates,
+    standing: int | None,
+) -> spdx3.Annotation | None:
+    """The Annotation of the records *held* (each with its candidates and
+    where its selected one is in *candidates*) that says *candidates* with
+    *standing* already, ``None`` for none. Of several copies, one with a bad
+    entry is not the one kept, and what goes with such a copy is said."""
+    for one, own, at in held:
+        usable = len(held) == 1 or not cm.conflict_problems(one.record)
+        if usable and at == standing and candidates.are(own):
+            for other, _, _ in held:
+                if other is not one:
+                    kept_record(other.record)
+            return one.annotation
+    return None
+
+
+def _copy_order(held: _Held) -> tuple[bool, str, str]:
+    """Where *held* sorts among the records of one field: a sound one before
+    one with a bad entry of ``agrees``, so that of two copies the sound one
+    is kept."""
+    bad = bool(cm.conflict_problems(held.record))
+    return bad, str(held.annotation.statement), str(held.annotation.spdxId)
 
 
 def _written(

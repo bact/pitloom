@@ -15,6 +15,7 @@ from __future__ import annotations
 import logging
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -23,10 +24,14 @@ from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core import claim as cm
 from pitloom.core.base_model_statements import BaseStatement
 from pitloom.core.config import FragmentConfig
+from pitloom.core.creation import CreationMetadata
+from pitloom.core.document import DocumentModel
 from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.project import ProjectMetadata
 from pitloom.enrich.provenance_kit import BASE_FIELD
 from pitloom.enrich.provenance_kit._runner import RunResult
 from pitloom.logging_config import CODE_ATTR
+from tests._assembling import build
 from tests._base_model_steps import conflicts_of, met, read_model
 from tests._kit_enrich import (
     compare_result,
@@ -219,3 +224,80 @@ def test_a_record_of_an_earlier_merge_is_not_lost(
     labels = [c.claim.source and c.claim.source.label for c in record.candidates]
     assert labels == ["PyPI", "b.json", "c.json"]
     assert not any(c.claim.agrees for c in record.candidates)
+
+
+@pytest.mark.parametrize(
+    ("declared", "locked", "lock_claim"),
+    [
+        (["numpy==1.0"], None, None),
+        (["numpy>=1.0"], ["numpy==2.0"], {"agrees": (_BAD_ENTRY,)}),
+        (["numpy==2.0", "numpy<2"], ["numpy==2.0"], {"asserter": cm.AI_AGENT}),
+    ],
+    ids=["declared", "lock", "lock-claim-that-cannot-agree"],
+)
+def test_a_dependency_s_copied_claims_lose_the_bad_entry(
+    declared: list[str],
+    locked: list[str] | None,
+    lock_claim: dict[str, Any] | None,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    def claim(field: str, kind: cm.SourceKind) -> cm.Claim:
+        return cm.Claim(
+            field=field,
+            source=cm.SourceRef(label="r.md", kind=kind),
+            asserter=cm.ORIGINATOR,
+            basis=cm.DECLARED,
+        )
+
+    listing = claim("dependencies", cm.KIND_MANIFEST)
+    if locked is None:
+        listing = replace(listing, agrees=(_BAD_ENTRY,))
+    project = ProjectMetadata(name="p", version="1", dependencies=declared)
+    project.provenance["dependencies"] = claims_entry(held=[listing])
+    if locked is not None and lock_claim is not None:
+        lock = claim("locked_dependencies", cm.KIND_LOCK_FILE)
+        project.locked_dependencies = locked
+        project.provenance["locked_dependencies"] = claims_entry(
+            held=[replace(lock, **lock_claim)]
+        )
+    creation = CreationMetadata(creation_datetime="2026-01-01T00:00:00Z")
+    build(DocumentModel(project=project, creation_metadata=creation), offline=True)
+    assert _warned(caplog)
+
+
+def test_an_invalid_claim_of_a_caller_s_entry_is_not_checked_again(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Only its bad entry goes; what else it breaks is as the caller gave it."""
+    model = read_model("org/a", "org/b")
+    model.base_models = ["org/b"]
+    given = replace(_BAD, agrees=(_BAD_ENTRY,))
+    model.provenance["base_model"] = claims_entry(held=[given])
+    entry = met(tmp_path, model).provenance["base_model"]
+    assert entry == claims_entry(held=[_BAD])
+    assert len(_warned(caplog)) == 1
+
+
+@pytest.mark.parametrize("order", [1, -1], ids=["bad-first", "sound-first"])
+def test_the_sound_copy_of_a_record_is_kept(
+    tmp_path: Path, order: int, caplog: pytest.LogCaptureFixture
+) -> None:
+    sound = merge(
+        tmp_path,
+        document("m"),
+        [("a.json", _side("1")), ("b.json", [element(software_packageVersion="2")])],
+    )
+    text = sound.text.replace(
+        '\\"source\\":\\"b.json\\"',
+        '\\"agrees\\":[{\\"asserter\\":\\"ai-agent\\",\\"basis\\":\\"measured\\",'
+        '\\"source\\":\\"z\\"}],\\"source\\":\\"b.json\\"',
+    )
+    assert text != sound.text
+    caplog.clear()
+    copies = [("p.json", sound._replace(text=text)), ("q.json", sound)]
+    again = merge(tmp_path, document("n"), copies[::order])
+    assert not again.records[ELEMENT, "version"].candidates[1].claim.agrees
+    assert not any(
+        '"agrees":[{"asserter":"ai-agent"' in s for s in again.statements[1:]
+    )
+    assert len(_warned(caplog)) == 1

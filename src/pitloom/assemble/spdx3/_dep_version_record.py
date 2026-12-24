@@ -45,6 +45,7 @@ from pitloom.assemble.spdx3.deps_installed import (
 )
 from pitloom.assemble.spdx3.provenance import INSTALLED_DEPENDENCY_SOURCE
 from pitloom.core import claim as cm
+from pitloom.core.agrees_left_out import kept_agrees
 from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.dependency_claims import environment_version_claim
 from pitloom.core.field_conflict import (
@@ -79,9 +80,12 @@ _LOCK_NOTE: Final = "Version resolved: Project lock file"
 
 
 def entry_claims_of(entry: str) -> tuple[cm.Claim, ...] | None:
-    """The claims *entry* keeps, ``None`` for an entry of today's form."""
+    """The claims *entry* keeps, to copy to another entry or record, each
+    less a bad entry of ``agrees`` (a library caller's own,
+    :func:`~pitloom.core.agrees_left_out.kept_agrees`); ``None`` for an
+    entry of today's form."""
     if isinstance(entry, ClaimEntry):
-        return entry.claims
+        return tuple(kept_agrees(claim) for claim in entry.claims)
     return None
 
 
@@ -190,7 +194,10 @@ def version_entry(group: DependencyGroup, listing: str, lock_entry: str) -> str 
     if claim is None:
         return None
     agrees = (*claim.agrees, *_agreeing_lock(group, lock_entry))
-    return claims_entry(dataclasses.replace(claim, rule=rule, agrees=agrees))
+    # The lock's claim may be one that cannot agree (a library caller's).
+    return claims_entry(
+        kept_agrees(dataclasses.replace(claim, rule=rule, agrees=agrees))
+    )
 
 
 def _passed_over(
