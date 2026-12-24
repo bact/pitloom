@@ -245,11 +245,11 @@ the one list.
   *Found 2026-12-01, round-2 review of #596.*
 - [ ] **A digest gained late unifies in some orders only (S, on `main`).**
   `s#P` (SHA-1), `b#P` (SHA-256), then `s#P` (both): `s#P` gains the digest
-  `b#P` has, and both stay. *Found 2026-12-24, review of #000.*
+  `b#P` has, and both stay. *Found 2026-12-24, review of #876.*
 - [ ] **A merge is quadratic in the elements that take a later id (S-M, on
   `main`).** Each `_MergeIndex.promote` rewrites the whole document: 1,000
   files of 3 inputs take 128 s. Fix idea: one rewrite per fragment.
-  *Found 2026-12-24, review of #000.*
+  *Found 2026-12-24, review of #876.*
 - [ ] **The merged model SBOM may be rooted at a base-model stub (S, on
   `main`).** `_add_model_sbom` (`assemble/spdx3/fragments.py`) roots the
   second `software_Sbom` at the `ai_AIPackage` with the smallest spdxId,
@@ -424,7 +424,7 @@ release ships.
 ### Fixed, Found in review rounds, not yet prioritised
 
 - [x] **A merge failed with `reference-not-found` once an element took a later
-  id (S; 0.25.2 too).** Fixed by #000: `_MergeIndex` keeps every id dropped in
+  id (S; 0.25.2 too).** Fixed by #876: `_MergeIndex` keeps every id dropped in
   the merge, so a root, a fragment's map and an overlay follow it.
   *Found 2026-12-01, round-2 review of #596.*
 - [x] **Two fragments' Annotations of one spdxId merge by fragment order

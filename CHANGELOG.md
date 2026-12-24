@@ -323,8 +323,8 @@ and this project adheres to
   ([#869])
 - A password hidden by escapes in a URL is masked in printed lines ([#869])
 - `loom merge` no longer fails with `[reference-not-found]`, depending on file
-  order, when an input names an element another input holds under another id
-  ([#876])
+  order, when an input names an element another input holds under another id;
+  `[fragment-id-conflict/reference]` warns when two elements had it ([#876])
 - `loom merge` unifies a file with an earlier copy also by a digest that copy
   got in the same merge ([#876])
 

@@ -33,6 +33,7 @@ from pitloom.assemble.spdx3._fragments_hashes import (
     hash_conflict,
     warn_if_same_name_different_hash,
 )
+from pitloom.assemble.spdx3._fragments_id_owners import IdOwners
 from pitloom.assemble.spdx3._fragments_ids import rename_id_clash
 from pitloom.assemble.spdx3._fragments_licenses import (
     LICENSE_TYPES,
@@ -43,7 +44,10 @@ from pitloom.assemble.spdx3._fragments_licenses import (
 from pitloom.assemble.spdx3._fragments_model_names import ModelNames
 from pitloom.assemble.spdx3._fragments_props import _merge_properties, _signature
 from pitloom.assemble.spdx3._fragments_refs import same_lineage
-from pitloom.assemble.spdx3._fragments_rewrite import rewrite_references
+from pitloom.assemble.spdx3._fragments_rewrite import (
+    envelope_roots,
+    rewrite_references,
+)
 from pitloom.assemble.spdx3._run_record_merge import RunReach, element_hashes
 from pitloom.export.hashes import sha256_of
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
@@ -111,6 +115,9 @@ class _MergeIndex:
         #: The document's Annotations as the current fragment finds them.
         self.annotations = AnnotationsAbout((), (), (), {}, self.held_id)
         self.own_objects = tuple(exporter.object_set.objects)
+        #: The elements each id was given to, and the ids referred to.
+        self.owners = IdOwners(self.own_objects)
+        self.adopts_roots = ties
         self.by_hash: dict[tuple[str, str], spdx3.Element] = {}
         self.sources: dict[str, set[str]] = {}
         self.note_source("", exporter.object_set.objects)
@@ -354,21 +361,6 @@ def _record_unification(
     rec["fragments"].add(fragment_file)
 
 
-def _envelope_roots(
-    envelopes: list[spdx3.SHACLObject], id_map: dict[str, str]
-) -> list[str]:
-    """The ids the fragment's own ``SpdxDocument``/``Sbom`` envelopes root,
-    through *id_map*, less the envelopes themselves (they are not merged)."""
-    envelope_ids = {str(getattr(e, "spdxId", None)) for e in envelopes}
-    roots: list[str] = []
-    for envelope in envelopes:
-        for root in getattr(envelope, "rootElement", None) or []:
-            root_id = str(root.spdxId if isinstance(root, spdx3.Element) else root)
-            if root_id not in envelope_ids:
-                roots.append(id_map.get(root_id, root_id))
-    return list(dict.fromkeys(roots))
-
-
 def _find_survivor(
     obj: spdx3.SHACLObject,
     index: _MergeIndex,
@@ -440,7 +432,7 @@ def _merge_fragment_set(
 ) -> None:
     """Unify and add every top-level element of *fragment_set* into
     *index*'s exporter; add the ids its envelopes root (see
-    :func:`_envelope_roots`) to its roots.
+    :func:`~pitloom.assemble.spdx3._fragments_rewrite.envelope_roots`) to its roots.
 
     Two passes: first a survivor for every element, then every element
     reference becomes the survivor's id string, on the elements folded into
@@ -459,6 +451,7 @@ def _merge_fragment_set(
     objects = sorted(fragment_set.objects, key=_canonical_merge_key)
     objects.sort(key=lookup_rank)
     index.open_ids(objects)
+    index.owners.open_fragment()
     id_map = index.id_map
     index.annotations = AnnotationsAbout(
         index.exporter.object_set.objects,
@@ -473,12 +466,15 @@ def _merge_fragment_set(
             continue
         survivor, criterion = _find_survivor(obj, index, pending_licenses, id_map)
         if survivor is None:
+            if isinstance(obj, spdx3.Element) and obj.spdxId:
+                index.owners.note(str(obj.spdxId), obj)
             index.keep_apart(obj)
             kept.append(obj)
             continue
         own_id = require_spdx_id(_as_element(obj))
         survivor_id, dropped_id = _resolve_ids(obj, survivor, criterion, index, events)
         index.note_dropped(own_id, survivor_id)
+        index.owners.note(own_id, survivor)
         if criterion in ("id", "sha256") and not isinstance(survivor, str):
             folds.append((survivor, obj))
         if criterion in ("license", "sha256"):
@@ -489,12 +485,13 @@ def _merge_fragment_set(
     # While each Annotation's subject is still the fragment's own.
     index.model_names.open_fragment(kept, index.fragment_ids, folds)
     index.conflicts.open_fragment(fragment_file, fragment_set, kept, id_map)
-    rewrite_references(
-        (obj for obj in objects if not isinstance(obj, _ENVELOPE_TYPES)), id_map
-    )
+    elements = [obj for obj in objects if not isinstance(obj, _ENVELOPE_TYPES)]
+    named = set(envelope_roots(envelopes, {}) if index.adopts_roots else ())
+    rewrite_references(elements, id_map, named=named)
+    index.owners.cite(named, index.fragment_ids)
     index.settle(survivor for survivor, _ in folds)  # as *obj* is now
     for survivor, obj in folds:
         index.fold(survivor, obj)
     for obj in kept:
         index.register(obj)
-    index.roots += _envelope_roots(envelopes, id_map)
+    index.roots += envelope_roots(envelopes, id_map)

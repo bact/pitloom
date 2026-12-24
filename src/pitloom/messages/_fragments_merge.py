@@ -7,7 +7,8 @@
 :data:`~pitloom.messages._fragments.MERGE_PREFIX` and the element it is
 about (``ELEMENT=<spdxId>``): two values of one property
 (``fragment-conflict``), an id held by another element
-(``fragment-id-conflict``), one name with two SHA-256 digests
+(``fragment-id-conflict``), a reference to an id of two
+(``fragment-id-conflict/reference``), one name with two SHA-256 digests
 (``fragment-hash-conflict``) and a value Pitloom generated that a fragment
 replaces (``generated-value-conflict``), one relationship stated twice
 (``relationship-conflict``); and the summaries of the fragment
@@ -93,6 +94,40 @@ ID_OTHER_CONTENT_LINE: Final = _merge_line(
     "WARNING",
     "id held by two %(element_type)s elements of different %(hash_algorithm)s "
     f"digests; {_BOTH_KEPT_RENAMED}",
+)
+
+#: Another input refers to an id two inputs give two elements.
+AMBIGUOUS_REFERENCE_LINE: Final = Line(
+    level="WARNING",
+    template=f"{_ELEMENT}id of %(number)s elements; a reference to it from "
+    "another input now names %(reference)s, not %(other_id)s; check it is "
+    "the right one",
+    since="0.26.0",
+)
+
+FRAGMENT_ID_CONFLICT_REFERENCE: Final = Message(
+    code="fragment-id-conflict/reference",
+    condition="conflict",
+    lines=(AMBIGUOUS_REFERENCE_LINE,),
+    summary="Two inputs of a merge (the project's SBOM, or a fragment) give "
+    "one spdxId to two different elements, and another input, which holds "
+    "neither, refers to that id: which of the two it means cannot be told. "
+    "Not said when nothing refers to the id, or when the two ended as one "
+    "element.",
+    did="Took every such reference as one element: the one that holds the id "
+    "in the merged document, else the one merged first. The line names it "
+    "and another it may mean. A reference inside an input that holds an "
+    "element of that id names that element.",
+    effect="weaker",
+    actor="user",
+    advice="Tell the user which id is ambiguous and which element the "
+    "reference was taken as, as the line says. They look at the relationships "
+    "and annotations of the element named: if one is about the other element, "
+    "they give the two elements ids of their own (generate one of the SBOMs "
+    "again with a document id of its own, then the input that refers to it) "
+    f"and merge again. Do not edit the files for them; {ASK_FIRST}",
+    subject_key="ELEMENT",
+    since="0.26.0",
 )
 
 FRAGMENT_ID_CONFLICT: Final = Message(
@@ -330,6 +365,7 @@ ENRICH_REGISTER_HINT: Final = Summary(
 ENTRIES: Final = (
     FRAGMENT_CONFLICT,
     FRAGMENT_ID_CONFLICT,
+    FRAGMENT_ID_CONFLICT_REFERENCE,
     FRAGMENT_HASH_CONFLICT,
     GENERATED_VALUE_CONFLICT,
     RELATIONSHIP_CONFLICT,

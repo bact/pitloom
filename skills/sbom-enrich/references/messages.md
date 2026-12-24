@@ -170,7 +170,8 @@ the table of prefixes.
   `sbom-invalid`, `sbom-wrong-format`
 - [SBOM fragment merges](messages-fragment-merges.md): `fragment-conflict`,
   `fragment-conflict/run-record`, `fragment-hash-conflict`,
-  `fragment-id-conflict`, `generated-value-conflict`, `relationship-conflict`
+  `fragment-id-conflict`, `fragment-id-conflict/reference`,
+  `generated-value-conflict`, `relationship-conflict`
 - [Wheels](messages-wheels.md): `archive-member-conflict`,
   `archive-member-invalid`, `archive-member-unsafe`, `dist-info-ambiguous`,
   `dist-info-conflict`, `dist-info-missing`, `wheel-invalid`,

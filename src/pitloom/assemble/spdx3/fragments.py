@@ -185,6 +185,7 @@ def _amend_relationships(exporter: Spdx3JsonExporter, index: _MergeIndex) -> lis
     index.finish()
     folded = amend_relationships(exporter, merge=True, own_ids=index.own_relationships)
     index.conflicts.ids.relationships = folded
+    index.owners.say(index.held_id, folded)
     return [folded.get(root, root) for root in index.roots]
 
 

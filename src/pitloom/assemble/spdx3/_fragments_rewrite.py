@@ -12,7 +12,7 @@ survives).
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from typing import Any, NamedTuple, cast
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -20,17 +20,18 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3._fragments_props import _class_properties
 from pitloom.export._spdx3_credentials import REFERENCE_FIELDS
 
-__all__ = ["rewrite_references"]
+__all__ = ["envelope_roots", "rewrite_references"]
 
 
 class _Rewrite(NamedTuple):
     """One :func:`rewrite_references`: its *id_map*, the ids it maps to
-    (*survivors*), its *mapped_only*, and the objects *seen*."""
+    (*survivors*), its *mapped_only*, the objects *seen* and the ids *named*."""
 
     id_map: dict[str, str]
     survivors: frozenset[str]
     mapped_only: bool
     seen: set[int]
+    named: set[str]
 
 
 def _as_id_ref(value: Any, how: _Rewrite) -> Any:
@@ -42,6 +43,7 @@ def _as_id_ref(value: Any, how: _Rewrite) -> Any:
     if isinstance(value, spdx3.SHACLObject):
         _to_id_refs(value, how)
     elif isinstance(value, str):
+        how.named.add(value)
         return how.id_map.get(value, value)
     return value
 
@@ -80,15 +82,19 @@ def rewrite_references(
     id_map: dict[str, str],
     *,
     mapped_only: bool = False,
+    named: set[str] | None = None,
 ) -> None:
     """Rewrite every element reference of each of *objects* in place as an
     id string through *id_map* (dropped id -> surviving id), as
     :func:`_to_id_refs` does; a nested object two of them share is
     rewritten once. With *mapped_only*, only one to an id of *id_map*: a
-    link to another element follows it when it is renamed later."""
-    if mapped_only and not id_map:
+    link to another element follows it when it is renamed later. *named*
+    gains every id a reference states as a string (one an element of
+    *objects* does not hold, in a file as read)."""
+    if mapped_only and not id_map and named is None:
         return
-    how = _Rewrite(id_map, frozenset(id_map.values()), mapped_only, set())
+    found: set[str] = set() if named is None else named
+    how = _Rewrite(id_map, frozenset(id_map.values()), mapped_only, set(), found)
     for obj in objects:
         _to_id_refs(obj, how)
 
@@ -117,4 +123,19 @@ def _to_id_refs(obj: spdx3.SHACLObject, how: _Rewrite) -> None:
     if isinstance(obj, spdx3.simplelicensing_LicenseExpression):
         for entry in obj.simplelicensing_customIdToUri:
             if isinstance(entry, spdx3.DictionaryEntry):
-                entry.value = how.id_map.get(entry.value or "", entry.value)
+                entry.value = _as_id_ref(entry.value, how)
+
+
+def envelope_roots(
+    envelopes: Sequence[spdx3.SHACLObject], id_map: dict[str, str]
+) -> list[str]:
+    """The ids the fragment's own ``SpdxDocument``/``Sbom`` envelopes root,
+    through *id_map*, less the envelopes themselves (they are not merged)."""
+    envelope_ids = {str(getattr(e, "spdxId", None)) for e in envelopes}
+    roots: list[str] = []
+    for envelope in envelopes:
+        for root in getattr(envelope, "rootElement", None) or []:
+            root_id = str(root.spdxId if isinstance(root, spdx3.Element) else root)
+            if root_id not in envelope_ids:
+                roots.append(id_map.get(root_id, root_id))
+    return list(dict.fromkeys(roots))

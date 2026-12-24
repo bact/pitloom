@@ -23,6 +23,7 @@ values pages.
 | [`fragment-conflict/run-record`](#fragment-conflictrun-record) | INFO | Two runs of Pitloom with different settings, defaults or requests wrote one element of the merged document (one file in two fragments, or in a project and a fragment), so the run record of neither says how the element was made. Or an earlier merge found that, or found other hashes for it, or none, in another fragment, and a run record of this merge reaches the element again. | 0.26.0 |
 | [`fragment-hash-conflict`](#fragment-hash-conflict) | WARNING | Two elements of one type in the merged document share a name but state different SHA-256 digests: two files of one name with different content, or one artefact whose digest in one source is stale. | 0.25.0 |
 | [`fragment-id-conflict`](#fragment-id-conflict) | WARNING | An element a fragment brings has the spdxId of an element already merged but is not that element: one of another type holds the id, or one of the same type whose digests of one algorithm share no value (two artefacts). | 0.25.0 |
+| [`fragment-id-conflict/reference`](#fragment-id-conflictreference) | WARNING | Two inputs of a merge (the project's SBOM, or a fragment) give one spdxId to two different elements, and another input, which holds neither, refers to that id: which of the two it means cannot be told. Not said when nothing refers to the id, or when the two ended as one element. | 0.26.0 |
 | [`generated-value-conflict`](#generated-value-conflict) | INFO | A fragment states a value Pitloom generated itself, and the fragment's statement wins, by design: in a project build, a base model's value generated from the model file, or its name, replaced by the one the fragments agree on; a merged element now holds a value its not-measured provenance entry says was not measured; or a fragment concludes another licence for a package than Pitloom did. | 0.25.0 |
 | [`relationship-conflict`](#relationship-conflict) | INFO | Two sources state one relationship (the same class, from, type, to and scope) under two ids: the project's own and a fragment's, two fragments', or two parts of one build (a library caller's model listing one member file under two roles, or using one file with two accesses). Their comments differ, or another property (such as completeness, startTime or endTime) holds two values. For the type other, a comment, name, description, summary, extension or list of external references, identifiers or integrity methods that differs, or is stated by one only, is such a property. Or a fragment relates a model to a base model that two of the model's own base models are, or that a model the document describes is while the fragment states another value of a property of it, or gives another relationship to a base model the same id, so it gets a new one (the property to). | 0.26.0 |
 
@@ -110,6 +111,30 @@ values pages.
   ```text
   WARNING: Merge: ELEMENT=<spdx-id>: id held by a '<holder-type>', also wanted by a '<type>'; both kept, the later is now <new-id> [fragment-id-conflict]
   WARNING: Merge: ELEMENT=<spdx-id>: id held by two '<type>' elements of different <algorithm> digests; both kept, the later is now <new-id> [fragment-id-conflict]
+  ```
+
+### `fragment-id-conflict/reference`
+
+- **Level**: WARNING.
+- **Means**: Two inputs of a merge (the project's SBOM, or a fragment) give one
+  spdxId to two different elements, and another input, which holds neither,
+  refers to that id: which of the two it means cannot be told. Not said when
+  nothing refers to the id, or when the two ended as one element.
+- **SBOM effect**: weaker: what the SBOM says is less sure.
+- **Pitloom did**: Took every such reference as one element: the one that holds
+  the id in the merged document, else the one merged first. The line names it
+  and another it may mean. A reference inside an input that holds an element of
+  that id names that element.
+- **Tell the user**: which id is ambiguous and which element the reference was
+  taken as, as the line says. They look at the relationships and annotations of
+  the element named: if one is about the other element, they give the two
+  elements ids of their own (generate one of the SBOMs again with a document id
+  of its own, then the input that refers to it) and merge again. Do not edit the
+  files for them; ask first, and with nobody to ask, report it only.
+- **Lines**:
+
+  ```text
+  WARNING: Merge: ELEMENT=<spdx-id>: id of <number> elements; a reference to it from another input now names <reference>, not <other-id>; check it is the right one [fragment-id-conflict/reference]
   ```
 
 ### `generated-value-conflict`
