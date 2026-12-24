@@ -358,12 +358,9 @@ def add_dependencies(
     relationship this call creates. Omitted (the default) leaves it unset.
 
     *release_info_cache*, when given, is used as-is instead of prefetching
-    PyPI release info for this call's own *dependencies* -- callers that
-    invoke :func:`add_dependencies` more than once for the same document
-    (e.g. direct dependencies, then lock-resolved transitive-only ones)
-    can prefetch a single combined batch up front and share it across
-    every call, instead of paying for one PyPI network round-trip per
-    call.
+    PyPI release info for this call's own *dependencies*: a document that
+    takes several calls (direct dependencies, then lock-resolved
+    transitive-only ones) prefetches one batch and shares it.
 
     *locked_versions*, when given, maps PEP 503-canonicalized package names
     to exact version strings resolved from a project lock file. A direct
