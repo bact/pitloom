@@ -70,7 +70,7 @@ and this project adheres to
 
 - Provenance statement schemas move to
   `https://bact.github.io/pitloom/provenance/`; an earlier release's statement
-  is not read as Pitloom's ([#683])
+  is not read as Pitloom's, but by the URL-credential check ([#683])
 - Content-fact provenance is written as claims (`fields/2`, schema `pitloom/2`)
   with a run record in every SBOM; `schema = "pitloom/1"` is refused. Claims
   are on `Metadata provenance/2:`, source outcomes on `Source outcome/1:`;

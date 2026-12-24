@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-16
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -101,7 +101,9 @@ name names, and may be a secret. Pitloom writes it as `***` in every **value**:
 
 - each URL field, each element's name and each package version;
 - each id and namespace Pitloom makes from a name;
-- each copy of the value in Pitloom's own statements and provenance lines.
+- each copy of the value in Pitloom's own statements and provenance lines. A
+  statement Pitloom 0.25.2 or earlier wrote is checked, not rewritten: a value
+  in it is warned of as written.
 
 The parameter counts in any spelling (`modelKey`, `Model Key` as `gguf-py`
 writes it, `model+key`, percent-encoded), with a URL around it or not
@@ -163,7 +165,7 @@ it hides nothing (`!https://user:pw@host/x`, `(pkg:pypi/x?token=...`,
 | `identifier`, whatever its `externalIdentifierType` | The same |
 | `locationHint` | The same, but a value that is only scp-shaped is a file path (`meet-10:30@ab:c.json`), not a credential |
 | `spdxId`, `@id`, `externalSpdxId`, `namespace`, and each field that refers to an element, an agent or other object by id (`createdBy`, `suppliedBy`, `creationInfo`, `from`, `to`, `subject`, `rootElement`, `element`, ...) when it holds an id and not the object | An identifier Pitloom or a merged document stores: a URL or an access token anywhere in it counts; an `ssh` or `git` user name alone is warned of, as in a URL field (a model named `ssh://git@github.com/o/m`). An id is also read percent-decoded, each depth as a client reads it (a dataset or model name that is a URL is part of its id, encoded) |
-| Every string of a JSON statement Pitloom writes (an annotation whose `schema` starts `https://bact.github.io/pitloom/provenance/`: field provenance (`fields/2`, both maps), the run record, metadata copied from a model, a conflict's candidates, each value of a repeated key; a statement an earlier version wrote carries another address and is not read), and each segment (`Note:` and `Value:`) of a `Metadata provenance:` or `Metadata provenance/2:` comment line | A URL, a PURL or an scp-style address (a dependency's direct reference, `foo @ https://host/x.whl`, is not in the SBOM: no element holds a requirement's text). A dataset name in a claim key starting with `/` or `\` is one too |
+| Every string of a JSON statement Pitloom writes (an annotation whose `schema` starts `https://bact.github.io/pitloom/provenance/`: field provenance (`fields/2`, both maps), the run record, metadata copied from a model, a conflict's candidates, each value of a repeated key; also each string of a statement Pitloom 0.25.2 or earlier wrote, under `https://pitloom.dev/`, as in a merged fragment), and each segment (`Note:` and `Value:`) of a `Metadata provenance:` or `Metadata provenance/2:` comment line | A URL, a PURL or an scp-style address (a dependency's direct reference, `foo @ https://host/x.whl`, is not in the SBOM: no element holds a requirement's text). A dataset name in a claim key starting with `/` or `\` is one too |
 
 A `url`, `project_urls` or `description` of `setup.cfg` that `setup.py`
 overrode is written too, in that conflict's candidates, and read as the row

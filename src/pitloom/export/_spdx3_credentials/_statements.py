@@ -3,7 +3,7 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The strings of a JSON statement Pitloom writes, each at its RFC 6901
+"""The strings of a JSON statement Pitloom writes or wrote, each at its RFC 6901
 pointer, a chain of keys until a line shows it, for the credential check.
 
 See also: :mod:`pitloom.export._spdx3_credentials._find` (the walk of the
@@ -27,12 +27,12 @@ from pitloom.core.provenance import unescape_provenance_value
 from pitloom.core.untrusted_text import unescape_display_controls_any
 from pitloom.core.url_masking import masked_given_path, normalised
 from pitloom.export._spdx3_credentials._fields import (
+    CHECKED_SCHEMA_PREFIXES,
     IDENTIFIER_READING,
     KEY_READING,
     NOTE_MAPS,
     NOTE_READING,
     NOTE_SEPARATOR,
-    PITLOOM_SCHEMA_PREFIX,
     Reading,
 )
 from pitloom.export._spdx3_credentials._hit import read_hit
@@ -174,7 +174,8 @@ def _segment_values(text: str) -> list[tuple[str, str]]:
 
 
 def _own_statement(statement: str) -> tuple[dict[str, Any], list[object]] | None:
-    """The JSON object *statement*, when Pitloom writes its ``schema``, and
+    """The JSON object *statement*, when Pitloom writes or wrote its
+    ``schema`` (:data:`CHECKED_SCHEMA_PREFIXES`), and
     each value in it that a later one of the same key hides: a JSON reader
     may keep either, and the statement is written with both."""
     hidden: list[object] = []
@@ -192,7 +193,7 @@ def _own_statement(statement: str) -> tuple[dict[str, Any], list[object]] | None
         reraise_internal(exc)
         return None
     schema = data.get("schema") if isinstance(data, dict) else None
-    if not isinstance(schema, str) or not schema.startswith(PITLOOM_SCHEMA_PREFIX):
+    if not isinstance(schema, str) or not schema.startswith(CHECKED_SCHEMA_PREFIXES):
         return None
     return dict(data), hidden
 
@@ -200,8 +201,8 @@ def _own_statement(statement: str) -> tuple[dict[str, Any], list[object]] | None
 def statement_values(
     statement: str, at: At, *, every_string: bool = False
 ) -> Iterator[Value]:
-    """Each value of *statement*, a JSON statement Pitloom writes (its
-    ``schema`` under :data:`PITLOOM_SCHEMA_PREFIX`), at *at*: every string in
+    """Each value of *statement*, a JSON statement Pitloom writes or wrote
+    (its ``schema`` under :data:`CHECKED_SCHEMA_PREFIXES`), at *at*: every string in
     it (:func:`_string_parts`) and the name in each key ``dataset.<name>`` of
     its ``field`` map; with *every_string* (a given SBOM), each other key
     too, and a URL or a token anywhere in one, which reading the statement

@@ -21,6 +21,8 @@ from typing import Final
 from pitloom.core.claim import FIELDS_SCHEMA_V1, FIELDS_SCHEMA_V2, SCHEMA_BASE
 
 __all__ = [
+    "CHECKED_SCHEMA_PREFIXES",
+    "EARLIER_SCHEMA_PREFIX",
     "ENTRY_SEPARATOR",
     "FIELD_SEPARATOR",
     "IDENTIFIER_READING",
@@ -176,16 +178,22 @@ NOT_READ: Final[dict[str, str]] = {}
 
 #: How every ``schema`` of a JSON statement Pitloom writes starts
 #: (:data:`pitloom.core.claim.SCHEMA_BASE`; a test keeps every marker under
-#: it). A statement of another schema, a marker of an earlier Pitloom
-#: release among them, is not read.
+#: it).
 PITLOOM_SCHEMA_PREFIX: Final = SCHEMA_BASE
+#: How every such ``schema`` of Pitloom 0.25.2 and earlier starts: a merged
+#: or given SBOM's statement under it is checked, never written or rewritten.
+EARLIER_SCHEMA_PREFIX: Final = "https://pitloom.dev/"
+#: A statement is checked when its ``schema`` starts with one of these.
+CHECKED_SCHEMA_PREFIXES: Final = (PITLOOM_SCHEMA_PREFIX, EARLIER_SCHEMA_PREFIX)
 JSON_CONTENT_TYPE: Final = "application/json"
 #: Pitloom's field provenance statements, each with the key of the map
 #: whose entries of today's form join their notes (:data:`NOTE_SEPARATOR`):
 #: version 1 ``fields`` (a statement of a fragment written before the claim
-#: form), version 2 ``legacy`` (a claim record's ``note`` is one value).
+#: form, an earlier release's too), version 2 ``legacy`` (a claim record's
+#: ``note`` is one value).
 NOTE_MAPS: Final[dict[str, str]] = {
     FIELDS_SCHEMA_V1: "fields",
+    f"{EARLIER_SCHEMA_PREFIX}provenance/fields/1": "fields",
     FIELDS_SCHEMA_V2: "legacy",
 }
 #: A string of Pitloom's statement or provenance comment is read as a URL

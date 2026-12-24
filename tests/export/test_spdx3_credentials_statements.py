@@ -6,7 +6,8 @@
 """Tests for :mod:`pitloom.export._spdx3_credentials` on the JSON
 statements Pitloom writes (artifact metadata, conflicts, enrichments,
 unifications, field provenance): every string in one is read as a whole
-value, wherever it is nested; a statement of another schema is not. Also
+value, wherever it is nested, an earlier release's statement too; a
+statement of another schema is not. Also
 the ``identifier`` of every ``externalIdentifierType``.
 
 See also: tests/export/test_spdx3_credentials.py (every other field read)
@@ -37,6 +38,7 @@ from pitloom.export._spdx3_credentials import (
     check_graph_credentials,
     find_graph_credentials,
 )
+from pitloom.logging_config import _WARNED_ONCE
 from pitloom.messages import code_of
 
 _SECRET = "S3CRET"
@@ -149,26 +151,69 @@ def test_prose_a_key_or_another_schema_is_never_read(
     assert not find_graph_credentials([_element(statement)])
 
 
-#: The base of the markers of Pitloom 0.25.x and earlier.
+#: The base of the markers of Pitloom 0.25.2 and earlier.
 _OLD_BASE = "https://pitloom.dev/provenance/"
 
 
+def _old(statement: dict[str, Any]) -> dict[str, Any]:
+    """*statement* under the marker an earlier release wrote."""
+    kind = statement["schema"].removeprefix(SCHEMA_BASE)
+    return {**statement, "schema": _OLD_BASE + kind}
+
+
 @pytest.mark.parametrize("name", sorted(_STATEMENTS))
-def test_a_statement_with_an_earlier_releases_marker_is_not_read(
+def test_a_statement_with_an_earlier_releases_marker_is_checked(
     name: str, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """Only the markers of this release are Pitloom's statements: the one
-    with an earlier marker is not read, and nothing says so."""
-    statement, _ = _STATEMENTS[name]
-    kind = statement["schema"].removeprefix(SCHEMA_BASE)
-    old = {**statement, "schema": _OLD_BASE + kind}
-    assert statement["schema"] == SCHEMA_BASE + kind != old["schema"]
-    assert _SECRET in json.dumps(old)  # the input holds the credential
-    assert len(find_graph_credentials([_element(statement)])) == 1
-    with caplog.at_level(logging.DEBUG):
-        assert not find_graph_credentials([_element(old)])
-        check_graph_credentials([_element(old)], CredentialPolicy(refuse=True))
-    assert not caplog.records
+    statement, pointer = _STATEMENTS[name]
+    element = _element(_old(statement))
+    written = element["statement"]
+    assert _OLD_BASE in written and _SECRET in written
+    found = _one([element])
+    assert (found.pointer, found.value) == (pointer, _URL)
+    with caplog.at_level(logging.ERROR), pytest.raises(ValueError):
+        check_graph_credentials([element], CredentialPolicy(refuse=True))
+    assert element["statement"] == written
+    assert _SECRET not in caplog.text
+
+
+@pytest.mark.parametrize("base", [SCHEMA_BASE, _OLD_BASE], ids=["new", "old"])
+def test_joined_notes_are_read_apart_under_either_marker(base: str) -> None:
+    note = f"see docs | {_URL}"
+    statement = {"schema": base + "fields/1", "fields": {"f": {"note": note}}}
+    assert _one([_element(statement)]).value == _URL
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://h.example/x?code=***",
+        "https://***:***@h.example/x",
+        "https://h.example/x",
+        "Uses a token and a password.",
+    ],
+    ids=["masked-code", "masked-userinfo", "plain", "prose"],
+)
+def test_an_earlier_statement_is_told_of_as_todays_is(
+    url: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A value already masked, or none, draws the same lines under either
+    marker."""
+    statement = {
+        "schema": ARTIFACT_METADATA_SCHEMA_URL,
+        "metadata": {"source_url": url},
+    }
+    said = []
+    for one in (statement, _old(statement)):
+        caplog.clear()
+        element = _element(one)
+        written = element["statement"]
+        with caplog.at_level(logging.DEBUG):
+            check_graph_credentials([element], CredentialPolicy())
+        assert element["statement"] == written
+        said.append([(r.levelno, r.getMessage()) for r in caplog.records])
+        _WARNED_ONCE.clear()
+    assert said[0] == said[1]
 
 
 def test_a_json_text_statement_that_is_not_an_object_is_not_read() -> None:
