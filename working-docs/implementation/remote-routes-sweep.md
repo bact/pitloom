@@ -20,8 +20,7 @@ one follows),
 
 **Status:** built for the proof of the output change of wiring step 6
 (the Hugging Face Hub, PyPI address and Git URL routes in the claim
-form). It changes no behaviour of Pitloom; the other two modes are
-unchanged.
+form).
 
 ## Use
 
@@ -72,8 +71,6 @@ What Pitloom supports decides how the run is pointed at the servers:
 | Hub, every other case | none that reaches a plain-http server | `_cs_remote_driver.py` in the tree's process: allows `http` beside `https`, then calls the tree's `pitloom.__main__.main()`; the Hub is still named by `HF_ENDPOINT` |
 | PyPI address | none: the index address and the file hosts are constants | the same driver, which also names the index and its file host, as the tests' `point_at` does |
 | Hub time limit | none: a constant (30 s) | the driver sets 0.5 s for `hub-timeout`; the server holds the connection and the wait ends when the client gives up (no fixed sleep in the sweep) |
-
-No production code was changed for the sweep.
 
 ## The guard
 
@@ -162,9 +159,8 @@ servers' ports (`127.0.0.1:<port>`, `127.0.0.1:<git-port>`, plain and
 percent-encoded), beside the machine paths every mode of the tool
 already replaces (the tree, the checkout, the run's folder). `created`
 is not replaced: every run is given a fixed `SOURCE_DATE_EPOCH` and a run
-that writes another time fails the sweep. Temporary folder names were
-looked for in the saved files of 288 runs and none appears, so none is
-replaced. Two sweeps of the same trees save byte-identical files
+that writes another time fails the sweep. No saved file of 288 runs has a
+temporary folder's name. Two sweeps of the same trees save byte-identical files
 (checked, below).
 
 ## Classes

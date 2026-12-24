@@ -182,20 +182,20 @@ def test_the_caller_s_own_claim_of_a_tag_s_new_word_is_kept() -> None:
     assert found.source is not None and found.source.label == "mine.md"
 
 
-_AHEAD = Steps.related({0: ("merge",), 1: ("finetune",)})
+_ahead = Steps.related({0: ("merge",), 1: ("finetune",)})
 
 
 @pytest.mark.parametrize(
     ("bases", "steps", "drawn"),
     [
         # Of the base model a card adds there, as before one was settled.
-        (["org/a"], [_AHEAD, Steps.card("base_model: org/b")], ["merge", "finetune"]),
+        (["org/a"], [_ahead, Steps.card("base_model: org/b")], ["merge", "finetune"]),
         # The caller's own of each index, with no base model at one of them.
-        (["org/a"], [_AHEAD], ["merge"]),
-        (["org/a"], [_AHEAD, Steps.card("base_model: org/a")], ["merge"]),
+        (["org/a"], [_ahead], ["merge"]),
+        (["org/a"], [_ahead, Steps.card("base_model: org/a")], ["merge"]),
         (
             ["org/a"],
-            [_AHEAD, Steps.caller(None), Steps.card("base_model: org/c")],
+            [_ahead, Steps.caller(None), Steps.card("base_model: org/c")],
             ["merge"],
         ),
         (
@@ -241,7 +241,6 @@ def test_a_relation_of_a_placeholder_that_was_read_is_of_no_other(
 ) -> None:
     model = read_model("N/A", "org/a")
     model.base_model_relations_at = {0: ("merge",)}
-    model.provenance["base_model_relation"] = "from our log"
     found = met(tmp_path, model, Steps.caller(["N/A", "org/a"], "ours"))
     assert _words(with_caller_bases(found)) == [()]
 
@@ -263,7 +262,7 @@ def test_a_claim_written_by_hand_stays_beside_one_that_is_put_right() -> None:
 
 
 def test_a_relation_ahead_of_a_caller_s_own_list_is_dropped(tmp_path: Path) -> None:
-    steps = Steps.caller(["org/b"]), _AHEAD, Steps.card("base_model: org/c")
+    steps = Steps.caller(["org/b"]), _ahead, Steps.card("base_model: org/c")
     assert _words(met(tmp_path, read_model("org/a"), *steps)) == [("merge",), ()]
 
 
