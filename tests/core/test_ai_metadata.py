@@ -15,6 +15,7 @@ and :mod:`tests.core.test_source_metadata` (``source_metadata``).
 from __future__ import annotations
 
 import hashlib
+from typing import Any
 
 import pytest
 
@@ -206,3 +207,23 @@ def test_shown_path_takes_the_first_path_stated(
         file_name=name, file_path_relative=relative, physical_path=physical
     )
     assert info.shown_path == shown
+
+
+@pytest.mark.parametrize(
+    ("info", "name", "shown"),
+    [
+        ({"source_label": "a/m.gguf", "file_name": "m.gguf"}, "n", "a/m.gguf"),
+        ({"file_name": "m.gguf", "physical_path": "p/x"}, "n", "m.gguf"),
+        ({"source_label": " ", "physical_path": "/tmp/x/m.gguf"}, "n", "m.gguf"),
+        ({"physical_path": "C:\\x\\m.onnx\\"}, "n", "m.onnx"),
+        ({"file_path_relative": "pkg/m.gguf"}, "n", "m.gguf"),
+        ({"logged_path": "/tmp/x/m.gguf"}, "org/n", "org/n"),
+        ({"model_format": AiModelFormat.GGUF}, " ", str(AiModelFormat.GGUF)),
+    ],
+    ids=["label", "name", "path", "windows", "in-package", "as-read", "format"],
+)
+def test_the_source_name_is_never_empty_nor_a_whole_path(
+    info: dict[str, Any], name: str, shown: str
+) -> None:
+    model = AiModelMetadata(name=name, format_info=AiModelFormatInfo(**info))
+    assert model.source_name == shown

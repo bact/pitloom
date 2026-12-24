@@ -24,6 +24,7 @@ from pitloom.core.claim._conflict_json import (
     conflict_statement,
     ordered_conflict,
     parse_conflict_statement,
+    record_escaped,
 )
 
 __all__ = [
@@ -35,4 +36,5 @@ __all__ = [
     "conflict_statement",
     "ordered_conflict",
     "parse_conflict_statement",
+    "record_escaped",
 ]

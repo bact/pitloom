@@ -199,6 +199,12 @@ CARD_CALLER_BASES_DIFFER_LINE: Final = Line(
     template="FILE=%(file)s: model card and library caller differ on %(number)s "
     "base model(s); each either names linked, the difference recorded",
 )
+#: Two model cards (the Hub's and a local one) state different base models.
+CARDS_BASES_DIFFER_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: model card and the card read before it differ on "
+    "%(number)s base model(s); each either names linked, the difference recorded",
+)
 #: A library caller states other base models than the model Pitloom read.
 CALLER_BASES_DIFFER_LINE: Final = Line(
     level="WARNING",
@@ -211,6 +217,7 @@ MODEL_FIELD_CONFLICT_CARD_BASE_MODELS: Final = Message(
     lines=(
         CARD_BASES_DIFFER_LINE,
         CARD_CALLER_BASES_DIFFER_LINE,
+        CARDS_BASES_DIFFER_LINE,
         CALLER_BASES_DIFFER_LINE,
     ),
     summary="An enrichment run (--enrich, loom enrich) read a local model "
@@ -223,7 +230,8 @@ MODEL_FIELD_CONFLICT_CARD_BASE_MODELS: Final = Message(
     "difference. In most such repositories the file names the bases of the "
     "model it was converted from, and the card the model itself. Or a "
     "library caller states base models that the card, or the model as Pitloom "
-    "read it (its file or the Hub), does not.",
+    "read it (its file or the Hub), does not; or the card read before a local "
+    "one, the Hub's say, names others.",
     did="Linked every base model either names (one descendantOf each; it "
     "claims an ancestor, not a direct parent), the card's "
     "base_model_relation only on the card's ones; recorded each statement "

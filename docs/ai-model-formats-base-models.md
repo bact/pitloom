@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-19
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -25,7 +25,7 @@ source (a GGUF header, a card), with one `WARNING:` past them.
 Every base model the card and the model file state is linked: the union
 of the two statements. Where both state something and the base models
 differ (a GGUF `general.base_model.count` of 0 is a statement of none),
-both statements are in a `conflict/1` record of `base_model`, with one
+both statements are in a [conflict record](#conflict-records), with one
 `WARNING:`
 ([`model-field-conflict/card-base-models`](message-codes-model-fields.md#model-field-conflictcard-base-models));
 a source that states nothing is no conflict. A base model only the file
@@ -41,8 +41,10 @@ An id such as `org/none` is a base model.
 
 A library caller that sets a model's `base_models` states them itself:
 their claims have `Asserter: sbom-author`. Where they differ from the ones
-Pitloom read, only the caller's are linked, and both are in a `conflict/1`
-record, with the same `WARNING:`; a local card's are added to the caller's.
+Pitloom read, only the caller's are linked, and both are in a
+[conflict record](#conflict-records), with the same `WARNING:`; a local
+card's are added to the caller's. The caller's `base_model_relation` has such
+a claim too, after the ones Pitloom read of the base models still linked.
 
 A card's `base_model` (a local card's or a Hub model's) that names no model
 (a mapping, a number, a boolean, a list item that is no text) is said once
@@ -93,7 +95,7 @@ Where the relation comes from:
   read). A tag naming no stated base model is said once, `INFO:`
   ([`model-field-conflict/base-relation-tag`](message-codes-model-fields.md#model-field-conflictbase-relation-tag));
   two naming one base model with two relations keep the first tag's, said
-  once, `INFO:`, both in a `conflict/1` record of `base_model_relation`
+  once, `INFO:`, both in a [conflict record](#conflict-records)
   ([`model-field-conflict/base-relation-tags`](message-codes-model-fields.md#model-field-conflictbase-relation-tags)).
 - A library caller's `base_model_relation` is of every base model no
   statement and no tag states one of.
@@ -102,6 +104,81 @@ The claim of `base_model_relation` says which source stated it: the
 card's or the GGUF file's is `declared`, a tag's `inferred`; a word in
 another letter case has `Change: form`, one cut for its length `Change:
 cut`.
+
+## Conflict records
+
+A model whose sources state different base models has one `conflict/2`
+Annotation of the field `base_model`, and each linked base model that sources
+state two relations of (Hub tags, a card, a GGUF file's `converted`, a library
+caller) one of `base_model_relation`. [How to read
+one](metadata-provenance-project.md#conflicts) holds for these too, with more
+words, as a model can have several base models. A GGUF file that states
+`org/a` beside a card that states `org/b`:
+
+```json
+{
+  "candidate": [
+    {"asserter": "originator", "basis": "declared", "kind": "artifact-content",
+     "location": "general.base_model.0.repo_url",
+     "note": "named by the model file only: a probable base model of the model it was converted from",
+     "slot": "base_model", "source": "m.gguf", "status": "coexisting",
+     "value": "https://huggingface.co/org/a"},
+    {"asserter": "originator", "basis": "declared", "kind": "card", "location": "#/base_model",
+     "slot": "base_model", "source": "README.md", "status": "coexisting", "value": "org/b"}
+  ],
+  "field": "base_model",
+  "kind": "conflict",
+  "rule": {"base_model": "no-rule"},
+  "schema": "https://bact.github.io/pitloom/provenance/conflict/2"
+}
+```
+
+- `status`: `coexisting`, one of several linked; `selected`, the only one
+  linked (or the statement of none, when none is); `passed-over`, one not
+  linked. Another source of the same base model is in the `agrees` of the
+  first.
+- `rule`, why one was passed over: `basis-order`, a declared base model
+  stands before one a [weight match](model-provenance-kit.md) names;
+  `source-order`, a library caller's before the model's own sources, a card's
+  relation before a tag's, the first tag, or a card that names the model
+  itself (its `note` says so); `strength`, a base model before a source that
+  states there is none. `no-rule`: none was. One passed over for another
+  reason than the record's rule says so in its `note`:
+  `passed over by strength`.
+- A library caller whose list only leaves some base models out: each kept one
+  has its source's claim with the caller in its `agrees`, each other the
+  `note` `left out by the library caller`.
+- `value` is the text as the source spells it; `[]`, with `"value_type":
+  "empty-list"`, states that there is no base model.
+- The `note` of each candidate of `base_model_relation` names the base model:
+  `of the base model org/a`. Any relation of a base model that is not linked
+  (the model itself, one only a Hub tag names, or one a library caller took
+  out) is in no record: the `Note` of the model's `base_model_relation` entry
+  says `finetune, quantized of the base model acme/model, which is not
+  linked`, on the claim of each source that states one. At the default
+  `detail = "minimal"` a model card's plain claim is left out, and its note
+  with it. A URL's credential in such a note is masked.
+
+The claim that stands names the `rule` too, in the record and in the model's
+provenance entry, but for `no-rule`. Four claims do not:
+
+- one that has a rule already keeps it: a file of a Hub model read at no known
+  commit has `default-branch`;
+- the entry of a model whose record another run adds (`loom enrich`, then
+  `loom merge`);
+- the relation of a base model that a tag states, when the entry has no claim
+  of that tag: it holds one tag's claim at most, whatever other base models
+  have tags;
+- a source's statement that there is no base model, once a library caller
+  unsets the list: the entry goes with it.
+
+Where the sources turn out to state one base model, there is no record: its
+claim names the others in `Agrees`, at every detail level. This is rare. It
+takes a library caller that names two releases of one display name
+(`base_model_details`) with its own words as the provenance entry, where the
+model file names one of them: the two are written alike, and the file agrees.
+Sources that spell one base model in two ways never differ, and have no
+`Agrees`. Sources that state one relation of a base model have neither.
 
 ## Spellings of one model
 

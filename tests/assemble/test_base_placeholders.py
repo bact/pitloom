@@ -165,7 +165,7 @@ def test_a_card_s_placeholder_leaves_the_file_s_base_model(tmp_path: Path) -> No
         model = _model(tmp_path, base, f"base_model: {word}\n")
         text = generate_model_sbom(model, enrich=True, creation_metadata=CREATED)
         assert _drawn(text) == ["org/x"]
-        assert text.count("conflict/1") == conflicts, word
+        assert text.count("conflict/2") == conflicts, word
 
 
 @pytest.mark.parametrize(
