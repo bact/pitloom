@@ -228,6 +228,20 @@ def test_the_line_follows_an_element_given_another_id_later(
     assert _target(graph) == _ONE and said == [_line(_ONE, _TWO)]
 
 
+def test_a_licence_two_files_hold_is_one(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    licence = {
+        "type": "simplelicensing_LicenseExpression",
+        "spdxId": _SHARED,
+        "simplelicensing_licenseExpression": "MIT",
+    }
+    link = _link()
+    link[1]["relationshipType"] = "hasDeclaredLicense"
+    graph, said = _merge(tmp_path / "f", [[licence], [licence], link], caplog)
+    assert _target(graph) == _SHARED and not said
+
+
 def test_a_licence_names_an_id_by_its_uri(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
