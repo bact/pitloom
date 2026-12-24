@@ -54,7 +54,7 @@ from pitloom.assemble.spdx3._document_model import (
     _ai_model_identity,
     build_model,
 )
-from pitloom.assemble.spdx3._license_conclusion import attach_main_package_license
+from pitloom.assemble.spdx3._license_conclusion import attach_package_licenses
 from pitloom.assemble.spdx3._licensing_profiles import apply_licensing_profiles
 from pitloom.assemble.spdx3._main_authors import add_main_package_originators
 from pitloom.assemble.spdx3._main_package_provenance import (
@@ -286,7 +286,7 @@ def build(
     )
 
     # --- License ---
-    attach_main_package_license(
+    attach_package_licenses(
         licences,
         main_package,
         (spdx_ci, metadata.name, doc_uuid),

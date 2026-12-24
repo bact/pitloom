@@ -272,7 +272,9 @@ def from_metadata(
       where another package states the same one.
 
     A test compares this with Pitloom's own test of whether it reads
-    the files of an installed distribution. Two stated values are
+    the files of an installed distribution. A ``License`` header that holds
+    a licence's text, or a name passed over for a classifier, states the id
+    here, though Pitloom also reads the files. Two stated values are
     taken as not stated: one with a ``:`` (``DocumentRef-x:...``) and a
     ``LicenseRef-loom-text-`` written in the metadata itself; a
     ``License`` value that is a Git LFS pointer is taken as stated."""

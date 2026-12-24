@@ -61,6 +61,7 @@ record and the `Source` of a dataset file read with no label.
 | Dependency | `software_attributionText` (a note) | `attribution_text`, a claim of the authors file read; none for a sentence Pitloom composed |
 | Dependency | `dependencies` | `dependency` |
 | Dependency | `declared_constraint` | none: no element holds the requirement text |
+| Dependency | no concluded licence | `license_concluded`, on the package, with the `Rule` that decided it ([conclusions](licence-decision-rules.md#what-pitloom-concludes-for-a-dependency)) |
 | Dependency | `version` (a `note`) | `version`, a claim (`Kind: environment`, `lock-file` or `pin-file`) |
 | AI model | `hyperparameters.<key>`, `properties.<key>` | `hyperparameter.<key>`, `property.<key>` |
 | AI model | `inputs`, `outputs`, `datasets`, `originators` | `input`, `output`, `dataset`, `originator` |
@@ -68,7 +69,7 @@ record and the `Source` of a dataset file read with no label.
 | AI model | none | `model_format`, how Pitloom told the file's format |
 | AI model | `framework` | none |
 | AI model named from its file | `name: Source: Pitloom generator \| Method: file_name_stem` | `name: Source: wdemo/stories260K.gguf \| Kind: artifact-name \| Container: wdemo-1.0.0-py3-none-any.whl \| Asserter: sbom-tool \| Method: synthesized \| Technique: file-name-stem \| Basis: inferred` |
-| Licence that is one of a family another source names | a conflict record | `Narrowed-From` on the licence relationship ([families](metadata-provenance-licences.md#families-of-licences)) |
+| Licence that is one of a family another source names | a conflict record | no record: the licence is concluded, `Rule: narrowed`; between two sources of the metadata, `Narrowed-From` on the licence relationship ([families](metadata-provenance-licences.md#families-of-licences)) |
 | `loom` run | `package: Source: train.py \| Method: inspect_caller (tool: pitloom.loom, function: fit)` | `package: Source: train.py \| Kind: caller \| Location: fit \| Asserter: sbom-tool \| Method: derived \| Technique: caller-frame \| Tool: pitloom.loom \| Basis: measured`; no entry when no caller is found (was `Source: unknown`) |
 | `loom` run | `hyperparameters.<key>: Source: train.py \| Method: inspect_caller (...) \| Field: <key>` | `hyperparameter.<key>: Source: train.py \| Kind: caller \| Location: <key> \| Asserter: originator \| Basis: declared \| Note: function fit` |
 | Bundled library | `package: Phantom dependency bundled in distribution artifact` (a `note`) | `name` (`Technique: file-name-stem`), `primary_purpose` (`Technique: library-file-suffix`) and, in a vendoring directory, `dependency` (`Technique: bundled-library`) claims |

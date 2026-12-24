@@ -24,7 +24,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3 import deps_installed
 from pitloom.assemble.spdx3.deps import _finish_dependency_enrichment
-from pitloom.assemble.spdx3.deps_license import _apply_license
+from pitloom.assemble.spdx3.deps_license import apply_dependency_license
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid
 from pitloom.core.project import ProjectMetadata
 from pitloom.export.spdx3_json import Spdx3JsonExporter
@@ -35,6 +35,7 @@ from pitloom.extract._core_metadata import (
     license_or_classifier,
 )
 from pitloom.extract._core_metadata_license import core_metadata_license_with_source
+from pitloom.extract._dependency_licences import DependencyLicence
 from pitloom.extract._license_entries import file_origin
 from pitloom.extract.project.installed import _parse_installed_metadata
 from pitloom.extract.project.sdist import _parse_pkg_info, read_sdist
@@ -235,13 +236,13 @@ def _dependency_targets(
     installed = importlib.metadata.PathDistribution(dist_info)
     monkeypatch.setattr(deps_installed, "distribution", lambda _name: installed)
     sources: list[str] = []
-    real = _apply_license
+    real = apply_dependency_license
 
-    def spy(license_id: str | None, provenance: str, *args: Any, **kw: Any) -> bool:
-        sources.append(provenance)
-        return real(license_id, provenance, *args, **kw)
+    def spy(metadata: DependencyLicence, *args: Any, **kw: Any) -> bool:
+        sources.append(metadata.entry)
+        return real(metadata, *args, **kw)
 
-    monkeypatch.setattr(deps_installed, "_apply_license", spy)
+    monkeypatch.setattr(deps_installed, "apply_dependency_license", spy)
     doc_uuid = compute_doc_uuid("dep", "1.0", [])
     _clear_doc_counters(doc_uuid)
     exporter = Spdx3JsonExporter()
@@ -254,7 +255,8 @@ def _dependency_targets(
     _finish_dependency_enrichment(
         "pkg", "1.0.0", package, ci, "dep", doc_uuid, exporter, offline=True
     )
-    return license_targets(graph_of(exporter)), sources
+    targets = license_targets(graph_of(exporter), ("hasDeclaredLicense",))
+    return targets, sources
 
 
 @pytest.mark.parametrize(

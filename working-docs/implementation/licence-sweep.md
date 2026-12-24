@@ -73,7 +73,7 @@ Written to `OUT`:
 | `base.jsonl`, `head.jsonl` | the records of each tree, sorted; no machine path, no clock |
 | `counters.json`, `counters.txt` | the counters of the base tree, with the list behind each and the threshold trials |
 | `typed.json`, `typed.txt` | the typed licence modules over the installed distributions and the sdist roots: the counts of each tree, with two trees the elements that moved, and those that conclude nothing |
-| `diff.json`, `diff.txt` | with two trees: every record that moved, by kind of move, counts on top |
+| `diff.json`, `diff.txt` | with two trees: every record that moved, by kind of move, counts on top; the run fails when an element that had a licence has none (`LICENCES_LOST`) |
 
 Records: `file` (one licence file read alone: `read_license_text` with
 nothing stated and with 11 stated values, LicenseID's first five rows,

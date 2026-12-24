@@ -182,8 +182,7 @@ _FILE_ROWS: Final = (
         source="Licence files of a dependency",
         field="License-File",
         reading=UNSTATED,
-        applied=FIRST,
-        ruling=_OPEN,
+        applied=UNSTATED,
         spec=Spec(
             title="Core metadata specifications",
             url=_CORE_METADATA + "#license-file-multiple-use",
@@ -192,7 +191,7 @@ _FILE_ROWS: Final = (
             "license-related file.",
             version="2.6",
         ),
-        reader="pitloom.assemble.spdx3._deps_license_files.license_from_dist_files",
+        reader="pitloom.assemble.spdx3._deps_license_files.dist_licences",
     ),
     ListReading(
         kind="huggingface-licence-files",

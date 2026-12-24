@@ -242,7 +242,8 @@ warnings for the project's other fields are printed too.
 | `PKG-INFO`, `pyproject.toml` of an sdist (licence) | `PKG-INFO`'s | a conflict annotation and one `WARNING:` (`metadata-conflict`) |
 | the `license` field and a `License ::` classifier of one source | the field's | the same; with several classifiers, only when each differs |
 | a `license` string and `License ::` classifiers in `[project]` of a project directory | the string; it can still be concluded | no annotation, one `WARNING:` (`license-conflict`), also when they agree |
-| dependency's free-text licence, different licence in its files | both, each `hasDeclaredLicense` | the same; with only the family stated, the files' is also `hasConcludedLicense` |
+| two headers of a dependency that name different licences | the first, `hasDeclaredLicense`; none concluded | a conflict annotation and one `WARNING:` (`metadata-conflict`) |
+| a dependency's family of licences, a licence outside it in its files | both, each `hasDeclaredLicense`; none concluded | a conflict annotation |
 | exact pin, lock | the declared pin | a conflict annotation and one `WARNING:` (`dependency-pin-conflict`) |
 | range, lock | the locked version | the same |
 | exact pin whose marker is false here, lock | the locked version | one `INFO:` (`dependency-pin-conflict/marker`) |

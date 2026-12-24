@@ -25,7 +25,6 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.extract._license import (
     apply_in_package_license_files,
     license_from_candidates,
-    stated_text_agrees,
 )
 from pitloom.extract._license_detect import LicenseCandidate
 from pitloom.extract._license_entries import file_origin
@@ -155,11 +154,9 @@ _GRANT_SENTENCE = (
 
 @pytest.mark.parametrize("stated", [None, "MIT", "X11", "ICU", "JSON", "MIT-0"])
 def test_a_sentence_of_a_licence_is_not_the_stated_licence(stated: str | None) -> None:
-    """A fragment of many licences' texts: the stated one does not win, and a
-    ``License`` header holding only it does not agree with a file's MIT."""
+    """A fragment of many licences' texts: the stated one does not win."""
     # several texts ranked first: a tie, no notice
     assert read_license_text(_GRANT_SENTENCE, stated=stated) == LicenseTextReading(None)
-    assert not stated_text_agrees(_GRANT_SENTENCE, "MIT", hint=stated)
 
 
 _COPYRIGHT = "Copyright (c) 2020 Example Author\n\n"
@@ -446,35 +443,3 @@ def test_a_stated_licence_is_declared_beside_the_files(
     assert found.conflict is (concluded is None)
     if found.concluded is not None:
         assert "Rule: statements-agree" in found.concluded.entry
-
-
-_MIT = (_CORPUS / "attrs-26.1.0-LICENSE").read_text(encoding="utf-8")
-_LGPL3 = (_CORPUS / "fickling-0.1.13-LICENSE").read_text(encoding="utf-8")
-
-
-@pytest.mark.parametrize(
-    ("text", "detected", "hint", "agrees"),
-    [
-        (_MIT, "MIT", None, True),
-        (_MIT, "LGPL-3.0-only", None, False),
-        # A verbatim LGPL 3 body: the classifier's licence breaks the tie.
-        (_LGPL3, "LGPL-3.0-or-later", "LGPL-3.0-or-later", True),
-        (_LGPL3, "LGPL-3.0-or-later", None, False),
-        # A notice read alone names no licence: no agreement.
-        (_NOTICES["apache"], "Apache-2.0", None, False),
-        # A name too short to be a licence body is read as nothing.
-        ("Apache Software License", "Apache-2.0", None, False),
-    ],
-    ids=[
-        "same",
-        "other",
-        "hint-decides",
-        "no-hint",
-        "notice",
-        "short-name",
-    ],
-)
-def test_stated_text_agrees(
-    text: str, detected: str, hint: str | None, agrees: bool
-) -> None:
-    assert stated_text_agrees(text, detected, hint=hint) is agrees

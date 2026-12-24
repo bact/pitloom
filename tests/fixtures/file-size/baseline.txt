@@ -14,7 +14,6 @@
 706 src/pitloom/id_registry/_registry.py
 520 tests/assemble/test_deps_enrichment_originator_license.py
 691 tests/assemble/test_deps_enrichment_pypi_fallback.py
-585 tests/assemble/test_deps_license_files.py
 531 tests/assemble/test_enrich_readme.py
 587 tests/assemble/test_fragments_generated.py
 506 tests/assemble/test_verify_wheel_cli.py

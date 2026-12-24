@@ -5,11 +5,12 @@
 
 """The SBOM of a package that states only a family of licences (``BSD
 License``) and whose licence file is one of them: the member is concluded and
-no conflict is recorded. For a dependency, the relationship to the member
-also says which value named only the family.
+no conflict is recorded. A note of the family given with a licence is on
+the package's relationship.
 
 See also: tests/extract/test_license_family.py (the rule) and
-test_license_sdist_parity.py (the routes).
+test_license_sdist_parity.py (the routes); test_dependency_licences.py (a
+dependency).
 """
 
 from __future__ import annotations
@@ -19,15 +20,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3 import _deps_license_files, deps_installed
-from pitloom.assemble.spdx3.deps import _enrich_from_installed
-from pitloom.assemble.spdx3.deps_license import build_license_elements
-from pitloom.assemble.spdx3.provenance import (
-    DEPLOYED_PACKAGE_SOURCE,
-    INSTALLED_DEPENDENCY_SOURCE,
-)
+from pitloom.assemble.spdx3.deps_license import add_license_relationships
 from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.invocation import invocation_claim
@@ -39,16 +33,12 @@ from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract.project import read_project
 from tests._license_graph import (
     graph_of,
-    license_targets,
     project_graph,
     root_licences,
 )
 from tests.assemble.test_license_sdist_parity import _SURFACES
 
 from .conftest import (
-    _FakeDistribution,
-    _FakeMetadata,
-    _FakePackagePath,
     _make_ci,
     _make_dummy_wheel,
 )
@@ -127,42 +117,6 @@ def test_a_wheels_family_is_narrowed_by_the_project_directory(tmp_path: Path) ->
     assert _conflicts(graph) == []
 
 
-# pylint: disable-next=too-many-arguments
-def _two(
-    first: str,
-    second: str | None,
-    *,
-    stated: str = _STATED,
-    entry: str = "Source: LICENSE",
-    config: ProvenanceConfig | None = None,
-    before: str | None = None,
-) -> list[dict[str, Any]]:
-    """The graph of one dependency declaring the licences *first* and
-    *second*; *before*: a licence another package declared earlier."""
-    doc_uuid = compute_doc_uuid("two", "1.0", [])
-    _clear_doc_counters(doc_uuid)
-    exporter = Spdx3JsonExporter()
-    ci = _make_ci()
-    exporter.add_creation_info(ci)
-    doc = (ci, "two", doc_uuid, exporter)
-    relationships: list[spdx3.Relationship | None] = []
-    if before is not None:
-        relationships += build_license_elements(before, f"{_PACKAGE}0", _STATED, *doc)
-    relationships += build_license_elements(
-        first,
-        _PACKAGE,
-        stated,
-        *doc,
-        other_declared_id=second,
-        other_declared_provenance=entry,
-        provenance_config=config,
-    )
-    for relationship in relationships:
-        if relationship is not None:
-            exporter.add_relationship(relationship)
-    return graph_of(exporter)
-
-
 def _root(name: str | None, concluded: str, **entries: str) -> list[dict[str, Any]]:
     """The graph of a project stating *name* whose caller concludes
     *concluded*; *entries*: its provenance."""
@@ -174,32 +128,6 @@ def _root(name: str | None, concluded: str, **entries: str) -> list[dict[str, An
             provenance={"license": _STATED, **entries},
         )
     )
-
-
-def _links(graph: list[dict[str, Any]]) -> list[tuple[str, str]]:
-    """``(relationship type, licence)`` of each licence relationship."""
-    kinds = [
-        e["relationshipType"]
-        for e in graph
-        if e.get("relationshipType") in (_DECLARED, _CONCLUDED)
-    ]
-    return sorted(zip(kinds, license_targets(graph), strict=True))
-
-
-@pytest.mark.parametrize(
-    ("first", "second"),
-    [("BSD License", "BSD-3-Clause"), ("BSD-3-Clause", "BSD License")],
-    ids=["family-first", "member-first"],
-)
-def test_the_relationship_to_the_member_holds_the_note(first: str, second: str) -> None:
-    graph = _two(first, second)
-    assert _links(graph) == [
-        (_CONCLUDED, "BSD-3-Clause"),
-        (_DECLARED, "BSD License"),
-        (_DECLARED, "BSD-3-Clause"),
-    ]
-    assert _noted(graph) == [(_CONCLUDED, "BSD License")]
-    assert _conflicts(graph) == []
 
 
 @pytest.mark.parametrize(
@@ -217,22 +145,6 @@ def test_a_callers_conclusion_is_no_conflict(name: str, concluded: str) -> None:
     graph = _root(name, concluded)
     assert root_licences(graph) == ([name], [concluded], None)
     assert (_conflicts(graph), _noted(graph)) == ([], [])
-
-
-@pytest.mark.parametrize(
-    "second",
-    [
-        "MIT",
-        "NONE",
-        "LicenseRef-x",
-        "BSD-3-Clause OR MIT",  # LicenseID cannot tell
-    ],
-)
-def test_what_is_no_member_stays_a_conflict(second: str) -> None:
-    graph = _two("BSD License", second)
-    assert _conflicts(graph) == [["BSD License", second]]
-    assert _noted(graph) == []
-    assert _links(graph) == sorted([(_DECLARED, "BSD License"), (_DECLARED, second)])
 
 
 @pytest.mark.parametrize(
@@ -254,37 +166,28 @@ def test_a_callers_conclusion_outside_the_stated_family(
     assert _conflicts(graph) == conflicts
 
 
-def test_two_spellings_of_a_family_are_no_conflict() -> None:
-    graph = _two("BSD License", _CLASSIFIER)
-    assert (_conflicts(graph), _noted(graph)) == ([], [])
-
-
-@pytest.mark.parametrize("before", [None, "BSD-3-Clause"], ids=["made", "reused"])
-def test_the_shared_element_never_holds_the_note(before: str | None) -> None:
-    """The licence element is one per document: only this package's
-    relationship says its licence was narrowed."""
-    graph = _two("BSD License", "BSD-3-Clause", before=before)
-    assert _noted(graph) == [(_CONCLUDED, "BSD License")]
-
-
-@pytest.mark.parametrize("before", [None, "BSD-3-Clause"], ids=["made", "reused"])
-@pytest.mark.parametrize("second", [None, "BSD-3-Clause", "MIT"])
-def test_a_note_of_two_metadata_sources_is_the_packages(
-    before: str | None, second: str | None
-) -> None:
-    """The note settled between two sources of the declared licence leaves
-    the shared element, whichever package made it, for the relationship."""
-    stated = "Source: PKG-INFO | Narrowed-From: BSD License"
-    graph = _two("BSD-3-Clause", second, stated=stated, before=before)
-    assert _noted(graph) == [(_DECLARED, "BSD License")]
-
-
 @pytest.mark.parametrize("detail", ["minimal", "full"])
-def test_every_detail_level_keeps_the_note(detail: str) -> None:
+@pytest.mark.parametrize("before", [None, "BSD-3-Clause"], ids=["made", "reused"])
+def test_a_note_given_with_a_licence_is_the_packages(
+    before: str | None, detail: str
+) -> None:
+    """The licence element is one per document: only this package's
+    relationship says its licence was narrowed, whichever package made it,
+    at every detail level."""
+    doc_uuid = compute_doc_uuid("note", "1.0", [])
+    _clear_doc_counters(doc_uuid)
+    exporter, ci = Spdx3JsonExporter(), _make_ci()
+    exporter.add_creation_info(ci)
+    doc = (ci, "note", doc_uuid)
     config = ProvenanceConfig(detail=detail)
-    entry = "Source: pyproject.toml | Field: project.license"
-    graph = _two("BSD License", "BSD-3-Clause", entry=entry, config=config)
-    assert _noted(graph) == [(_CONCLUDED, "BSD License")]
+    if before is not None:
+        other = f"{_PACKAGE}0"
+        add_license_relationships(before, other, _STATED, doc, exporter, config, None)
+    stated = "Source: PKG-INFO | Narrowed-From: BSD License"
+    add_license_relationships(
+        "BSD-3-Clause", _PACKAGE, stated, doc, exporter, config, None
+    )
+    assert _noted(graph_of(exporter)) == [(_DECLARED, "BSD License")]
 
 
 @pytest.mark.parametrize("name", [None, "MIT"], ids=["alone", "beside-declared"])
@@ -308,42 +211,6 @@ def test_the_note_is_not_on_an_unrelated_conclusion() -> None:
     noted = [kind for kind, _ in _noted(graph)]
     assert noted.count(_DECLARED) == 1
     assert _CONCLUDED not in noted
-
-
-@pytest.mark.parametrize(
-    "source", [INSTALLED_DEPENDENCY_SOURCE, DEPLOYED_PACKAGE_SOURCE]
-)
-@pytest.mark.parametrize("file", ["BSD-3-Clause", "MIT"])
-def test_a_dependencys_file_narrows_its_classifier(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, source: str, file: str
-) -> None:
-    """An installed dependency, on the project and the environment route:
-    the member is concluded beside the two declared licences."""
-    path = _FakePackagePath(tmp_path, "dep-1.0.dist-info/LICENSE", f"{file}\n")
-    dist = _FakeDistribution(tmp_path, [path])
-    meta = _FakeMetadata({"Version": "1.0"}, classifiers=[_CLASSIFIER])
-    monkeypatch.setattr(deps_installed, "get_pkg_metadata", lambda name: meta)
-    monkeypatch.setattr(_deps_license_files, "get_pkg_distribution", lambda name: dist)
-    doc_uuid = compute_doc_uuid("demo", "1.0", [])
-    _clear_doc_counters(doc_uuid)
-    exporter, ci = Spdx3JsonExporter(), _make_ci()
-    exporter.add_creation_info(ci)
-    dep = spdx3.software_Package(spdxId=_PACKAGE, name="dep", creationInfo=ci)
-    exporter.add_package(dep)
-    _enrich_from_installed(
-        "dep", dep, ci, "demo", doc_uuid, exporter, installed_source=source
-    )
-    graph = graph_of(exporter)
-    declared = [(_DECLARED, "BSD License"), (_DECLARED, file)]
-    if file == "MIT":
-        assert _links(graph) == declared
-        assert _conflicts(graph) == [["BSD License", "MIT"]]
-    else:
-        assert _links(graph) == [(_CONCLUDED, file), *declared]
-        assert (_conflicts(graph), _noted(graph)) == (
-            [],
-            [(_CONCLUDED, "BSD License")],
-        )
 
 
 def test_a_member_of_other_metadata_meets_the_file_as_any_licence(

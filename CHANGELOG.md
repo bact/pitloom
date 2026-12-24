@@ -185,8 +185,7 @@ and this project adheres to
   version, with an `INFO:` `[dependency-pin-conflict/marker]`, or to the exact
   pin that applies here ([#817])
 - A stated family (`BSD License`) is no conflict with a file's licence of it,
-  which is concluded with a `Narrowed-From` note; LicenseID 0.10.5 required
-  ([#819], [#858])
+  which is concluded; LicenseID 0.10.5 required ([#819], [#858])
 - A dataset reference whose further licences are dropped in a merge is now said
   (`dataset-conflict`) ([#819])
 - A package's SHA-256 has a `verified_using` claim naming the lock's (or PyPI's)
@@ -226,6 +225,10 @@ and this project adheres to
 - Preserved model metadata is `artifact-metadata/3`: keys `value_type`,
   `truncated_key`, `truncated_key_count`; the limits are in the run record and
   the source outcome only ([#862])
+- Each dependency gets a concluded licence by the same rules; its licence
+  files, read when its metadata names none, each declare one ([#864])
+- A dependency's `Expat license` or `Public domain` beside a licence is passed
+  over with an `INFO:`, no longer a licence text with a conflict ([#864])
 
 ### Fixed
 
@@ -387,6 +390,7 @@ and this project adheres to
 [#861]: https://github.com/bact/pitloom/pull/861
 [#862]: https://github.com/bact/pitloom/pull/862
 [#863]: https://github.com/bact/pitloom/pull/863
+[#864]: https://github.com/bact/pitloom/pull/864
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

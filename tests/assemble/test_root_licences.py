@@ -22,7 +22,7 @@ import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble import generate_project_sbom
-from pitloom.assemble.spdx3._license_conclusion import attach_main_package_license
+from pitloom.assemble.spdx3._license_conclusion import attach_package_licenses
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.project import ProjectMetadata
 from pitloom.export.spdx3_json import Spdx3JsonExporter
@@ -389,7 +389,7 @@ def test_a_blank_value_makes_no_element() -> None:
     package = spdx3.software_Package(spdxId="https://e.org/p", name="p")
     blank = RootLicence(" ", "Source: x")
     info = spdx3.CreationInfo()
-    attach_main_package_license(
+    attach_package_licenses(
         RootLicences((blank,), blank), package, (info, "d", "u"), exporter
     )
     assert not exporter.object_set.objects

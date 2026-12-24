@@ -14,7 +14,7 @@ table of them. A pair LicenseID cannot tell is no member.
 
 See also: :mod:`pitloom.extract._license_relation` (the relation of two
 licence statements, which asks here for the family and member levels) and
-:mod:`pitloom.assemble.spdx3._license_second` (a package's two licences),
+:mod:`pitloom.assemble.spdx3._document_conflicts` (a caller's conclusion),
 :mod:`pitloom.extract.project._licence_family` (two sources of a project)
 and :mod:`pitloom.core.dataset_merge` (two references to a dataset).
 """
