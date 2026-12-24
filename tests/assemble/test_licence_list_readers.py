@@ -100,8 +100,8 @@ def _hub(tmp_path: Path, card: dict[str, object], files: list[str]) -> list[str]
     hub.read.side_effect = lambda _model, name, **_kwargs: tmp_path / name
     data = {"card_data": card, "hub_info": {"license_files": files}}
     # pylint: disable-next=protected-access
-    licence, _vague = huggingface_fetch._resolve_license(hub, data, "a/b", {})
-    return [licence] if licence else []
+    licence, further, _vague = huggingface_fetch._resolve_license(hub, data, "a/b", {})
+    return [licence, *(further.texts if further else ())] if licence else []
 
 
 def _tags(_tmp: Path) -> list[str]:
@@ -142,12 +142,7 @@ _ONE_VALUE: dict[str, Callable[[Path, str], list[str]]] = {
     "codemeta-json": lambda _, value: _member(
         "codemeta.json", f'{{"license": {value}}}'
     ),
-    "huggingface-model-card": lambda tmp, value: _hub(
-        tmp, {"license": json.loads(value)}, []
-    ),
 }
-#: A reader that keeps a list as the text of it, as its row's ruling says.
-_AS_TEXT = {"huggingface-model-card": [str([*_TWO])]}
 
 #: The row -> what its reader gives for a list of :data:`_TWO`.
 _READERS: dict[str, Callable[[Path], list[str]]] = {
@@ -159,6 +154,7 @@ _READERS: dict[str, Callable[[Path], list[str]]] = {
         "CITATION.cff", "license:\n  - Apache-2.0\n  - MIT\n"
     ),
     "spdx-license-identifier": _tags,
+    "huggingface-model-card": lambda tmp: _hub(tmp, {"license": [*_TWO]}, []),
     "huggingface-dataset-card": _dataset_card,
     "croissant": _croissant,
     "slash-in-one-value": _slash,
@@ -201,4 +197,4 @@ def test_a_field_of_one_value_takes_no_list(
 ) -> None:
     with caplog.at_level(logging.ERROR):
         assert _ONE_VALUE[kind](tmp_path, '"MIT"') == ["MIT"]
-        assert _ONE_VALUE[kind](tmp_path, json.dumps(_TWO)) == _AS_TEXT.get(kind, [])
+        assert _ONE_VALUE[kind](tmp_path, json.dumps(_TWO)) == []

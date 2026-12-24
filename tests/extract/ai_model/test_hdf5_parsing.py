@@ -4,11 +4,12 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Direct unit tests for the lower-level ``pitloom.extract.ai_model.hdf5`` parsing
-helpers: ``_decode_h5_attr``, ``extract_input_from_layers``,
+helpers: ``extract_input_from_layers``,
 ``parse_model_config``, and ``parse_training_config``.
 
-See also: test_hdf5_mocked.py (tests for ``read_hdf5()`` against a mocked
-``h5py`` file, exercising these helpers through the full pipeline) and
+See also: test_hdf5_attr_decode.py (``_decode_h5_attr``),
+test_hdf5_mocked.py (tests for ``read_hdf5()`` against a mocked ``h5py``
+file, exercising these helpers through the full pipeline) and
 test_hdf5_integration.py (tests against a real HDF5 fixture file).
 """
 
@@ -20,13 +21,11 @@ from __future__ import annotations
 import json as _json
 import pickle
 from typing import Any
-from unittest.mock import MagicMock
 
 import pytest
 
 from pitloom.core.source_metadata import source_metadata
 from pitloom.extract.ai_model import keras_training_config
-from pitloom.extract.ai_model.hdf5 import _decode_h5_attr
 from pitloom.extract.ai_model.hdf5_config import (
     ConfigShapeError,
     extract_input_from_layers,
@@ -34,47 +33,6 @@ from pitloom.extract.ai_model.hdf5_config import (
 )
 from pitloom.extract.ai_model.keras_training_config import parse_training_config
 from tests.extract.ai_model.entry_text import stated
-
-# ---------------------------------------------------------------------------
-# _decode_h5_attr -- direct unit tests
-# ---------------------------------------------------------------------------
-
-
-def test_decode_h5_attr_bytes() -> None:
-    assert _decode_h5_attr(b"2.15.0") == "2.15.0"
-
-
-def test_decode_h5_attr_numpy_like_tobytes() -> None:
-    # numpy.bytes_ (and similar) expose .tobytes() rather than being a
-    # plain `bytes` instance.
-    fake_numpy_bytes = MagicMock(spec=["tobytes"])  # no dtype
-    fake_numpy_bytes.tobytes.return_value = b"tensorflow"
-    assert _decode_h5_attr(fake_numpy_bytes) == "tensorflow"
-
-
-@pytest.mark.parametrize(
-    ("make", "expected"),
-    [
-        (lambda np: np.float64(1e-7), "1e-7"),
-        (lambda np: np.float32(0.5), "0.5"),
-        (lambda np: np.int64(3), "3"),
-        (lambda np: np.bool_(True), "true"),
-    ],
-    ids=["float64", "float32", "int64", "bool"],
-)
-def test_decode_h5_attr_number_is_its_scalar_text(make: Any, expected: str) -> None:
-    """A numeric attribute is not its raw bytes decoded as UTF-8."""
-    numpy = pytest.importorskip("numpy")
-    assert _decode_h5_attr(make(numpy)) == expected
-
-
-def test_decode_h5_attr_plain_str() -> None:
-    assert _decode_h5_attr("already-a-str") == "already-a-str"
-
-
-def test_decode_h5_attr_none() -> None:
-    assert _decode_h5_attr(None) is None
-
 
 # ---------------------------------------------------------------------------
 # extract_input_from_layers -- direct unit tests
@@ -405,7 +363,7 @@ def test_metrics_too_deep_to_serialise_is_a_problem_not_a_crash(
     def too_deep(value: object) -> str:
         raise RecursionError
 
-    monkeypatch.setattr(keras_training_config, "canonical_json", too_deep)
+    monkeypatch.setattr(keras_training_config, "canonical_json_of_read", too_deep)
     props: dict[str, str] = {}
     prov: dict[str, str] = {}
     raw = _json.dumps({"loss": "mse", "metrics": ["a"], "optimizer": optimizer})

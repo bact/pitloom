@@ -22,7 +22,6 @@ from pitloom.core._licence_list_types import (
 )
 
 _READ_ON: Final = "2026-12-24"
-_KEPT: Final = "as before the table; to change by the owner's ruling of 2026-12-24"
 _NO_SPEC: Final = "There is no official specification"
 
 _MODEL_CARD_FIELDS: Final = (
@@ -43,15 +42,14 @@ MODEL_ROWS: Final = (
         source="Hugging Face model card",
         field="license",
         reading=UNSTATED,
-        applied=ONE,
-        ruling=_KEPT,
+        applied=UNSTATED,
         spec=Spec(
             title="Model cards",
             url="https://huggingface.co/docs/hub/model-cards#specifying-a-license",
             read=_READ_ON,
             words='license: "any valid license identifier"',
         ),
-        reader="pitloom.extract.remote.huggingface_fetch._resolve_license",
+        reader="pitloom.extract.card_licence.card_licences",
     ),
     ListReading(
         kind="huggingface-dataset-card",

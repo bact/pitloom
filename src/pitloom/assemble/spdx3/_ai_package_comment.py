@@ -66,12 +66,14 @@ def writing_tool_line(info: AiModelFormatInfo) -> str | None:
 def package_comment(ai_model: AiModelMetadata, has_count: bool) -> str | None:
     """The comment of *ai_model*'s package before provenance appends its
     own: the parameter-count note when *has_count*, the file's format and
-    its version, the writing tool, then the known biases; ``None`` with
-    none of them."""
+    its version, the writing tool, that its card does not say how several
+    licences combine, then the known biases; ``None`` with none of them."""
     biases = ai_model.usage.known_biases
+    licences = ai_model.further_licenses
     lines = [
         *format_lines(ai_model.format_info),
         writing_tool_line(ai_model.format_info),
+        licences.comment if licences else None,
         KNOWN_BIASES_LINE % "; ".join(biases) if biases else None,
     ]
     return with_parameter_count_note(
