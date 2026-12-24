@@ -246,6 +246,11 @@ PLAN: dict[str | tuple[str, str], str | list[Variant]] = {
         _v("--describe-relationship", "changes", "--describe-relationship"),
         _v("--no-describe-relationship", "same", "--no-describe-relationship"),
     ],
+    # An enrichment fragment has no run record, so nothing tells the setting.
+    ("enrich", "--use-lockfile"): [
+        _v("--use-lockfile", "same", "--use-lockfile"),
+        _v("--no-use-lockfile", "same", "--no-use-lockfile"),
+    ],
     # embed-wheel prints no verbose details, and says so.
     ("embed-wheel", "-v"): [_v("-v", "warns:-v", "-v")],
     "<target>": f"exclude:{_TARGET}",

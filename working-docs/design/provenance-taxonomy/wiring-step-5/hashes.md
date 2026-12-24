@@ -46,11 +46,24 @@ owner to confirm:
 - without a root, a merge can no longer tell that package from another of
   its name by hash: both are kept as before, with no
   `[fragment-hash-conflict]` `WARNING:`;
-- known limit (owner): the SBOMs of one project from before and after
-  `git lfs pull` share the document id, so a merge of the two keeps the
-  first one's annotation (`[fragment-conflict]` `WARNING:`) while the package
-  takes the second one's root. With `format = "annotation"` that root then
-  has no claim. The merge would have to carry the entry with the hash.
+- a merge of the SBOMs of one project from before and after `git lfs pull`
+  (one document id) keeps the root's claim and the pointer's, in either
+  order: two `Annotation`s of one id are one only when they say the same of
+  the same element, else both stay, the later renumbered
+  (`_fragments_annotations.py`). Rejected: uniting two `fields/2` statements
+  per field, which attached a claim to a value it does not describe and let
+  a `not-measured` entry win over a measured one. Taken, owner to confirm:
+  two statements of one id that differ no longer give a
+  `[fragment-conflict]` `WARNING:` (none is dropped), and the renumbering is
+  said on a `DEBUG` line only. So an SBOM of v0.25.2 merged with a present one
+  of the same document id keeps the statements of both forms;
+- known limit (owner): the pulled file then holds its measured hashes and
+  the stated `oid`, but one claim, the pointer's (`declared`): the measured
+  ones have none. With the pulled tree's SBOM first the merge used to drop
+  the pointer's claim and write a `content-hash` one instead. Writing both
+  needs the merge to know which of the hashes the pointer stated;
+- known limit (owner): a claim of a value the merge dropped stays beside the
+  kept value's, as it already did under two ids.
 
 Tests: `tests/extract/lock/test_hash_location.py` (every real lock of the
 fixtures: the location leads back to the digest),
