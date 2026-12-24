@@ -21,6 +21,8 @@ from typing import Any
 
 import pytest
 
+from pitloom.extract.remote._hub_claims import HUB_API
+
 pytestmark = pytest.mark.platform
 
 REPO = Path(__file__).resolve().parents[2]
@@ -264,7 +266,7 @@ def test_the_writers_the_corpus_cannot_reach_are_said_on_every_run(
     assert _drive(content_sweep, monkeypatch, tmp_path / "o", ends) == 0
     error = capsys.readouterr().err
     assert "INFO: writer=W5 not reached: needs a Hugging Face Hub" in error
-    assert "INFO: writer=W9 not reached: needs a PyPI URL" in error
+    assert "INFO: writer=W9 not reached: retired" in error
     assert "INFO: writer=W1 base_records=0 base_with_entry=0\n" in error
 
 
@@ -290,6 +292,7 @@ _CASES = [
     ("m/x", _PC, "count", "Source: Hugging Face Hubs | " + _SUM, "W1"),
     ("m/x", _PC, "count", "stray words | " + _SUM, "W1"),
     ("m/x", _PC, "count", "Source: Hugging Face Hub | " + _SUM, "W5"),
+    ("m/x", _PC, "count", f"Source: {HUB_API} | Basis: detected", "W5"),
     (_LOOM, _SHA, "digest", _NM, "unattributed"),
     (_LOOM, _SHA, "digest", "Source: f | Field: evidence log", "unattributed"),
     (_LOOM, "dataset_datasetSize", _SIZE, _NM + " | Reason: over-cap", "W8"),
@@ -302,7 +305,7 @@ _CASES = [
     ("m/x", _PC, "count", "Source: m | Method: lfs_pointer", "unattributed"),
 ]
 _IDS = [
-    "word-in-field", "hub-lookalike", "stray-words", "hub", "no-reason",
+    "word-in-field", "hub-lookalike", "stray-words", "hub", "hub-claim", "no-reason",
     "word-in-text", "w8-size",
     "stat-on-hash", "w8-off-route", "stat-off-route", "w9-no-value", "w9-not-read",
     "w9-declared", "count-lfs",

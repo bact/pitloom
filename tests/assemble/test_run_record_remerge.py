@@ -251,19 +251,3 @@ def test_a_hash_added_to_a_hashed_file_writes_out_what_was_measured(
     )
     assert entry["value"] == ", ".join(measured)
     assert "sha1" not in entry["value"]
-
-
-def test_a_unified_model_is_reached_only_by_runs_that_wrote_its_hash(
-    runs: dict[str, list[Any]], tmp_path: Path
-) -> None:
-    """Case (c): the two runs' models unify into one element; every hash on
-    it is the same in both runs, so each record's default is true of it."""
-    graph = _merge(tmp_path / "m", a=runs["safe"], b=runs["all"])
-    (model,) = [e for e in graph if e["type"] == "ai_AIPackage"]
-    hashes = {(h["algorithm"], h["hashValue"]) for h in model["verifiedUsing"]}
-    for run in runs.values():
-        (own,) = [e for e in run if e["type"] == "ai_AIPackage"]
-        assert {
-            (h["algorithm"], h["hashValue"]) for h in own["verifiedUsing"]
-        } == hashes
-    assert model["spdxId"] in _reached(graph)

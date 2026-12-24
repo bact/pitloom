@@ -232,6 +232,9 @@ and this project adheres to
 - A file's header (copyright, type, contributors) and content type provenance is
   written as claims; an override's names its configuration file, asserter
   `sbom-author` ([#866])
+- In a merge, a file or model that two runs of different settings wrote is in
+  neither run record's scope; its hashes get an entry of their own, with an
+  `INFO:` `[fragment-conflict/run-record]` ([#871])
 - A merge records each field two files state differently as a `conflict/2`
   Annotation, whose candidates name their `fragment` ([#000])
 
@@ -397,6 +400,7 @@ and this project adheres to
 [#863]: https://github.com/bact/pitloom/pull/863
 [#864]: https://github.com/bact/pitloom/pull/864
 [#866]: https://github.com/bact/pitloom/pull/866
+[#871]: https://github.com/bact/pitloom/pull/871
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
