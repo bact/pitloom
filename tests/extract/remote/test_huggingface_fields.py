@@ -22,7 +22,11 @@ from unittest.mock import patch
 from pitloom.extract.remote._hub_claims import HubRepo
 from pitloom.extract.remote._hub_config_fields import populate_tokenizer_info
 from pitloom.extract.remote.huggingface_field import (
+    _build_extra_data,
+    _build_extra_lists,
     _extract_description,
+    _extract_domains,
+    _get_library_name,
     _parse_info_tags,
 )
 
@@ -106,3 +110,23 @@ def test_populate_tokenizer_info_no_tokenizer_class() -> None:
     populate_tokenizer_info(extra_data, {"model_max_length": 512})
     assert "hf.tokenizer_class" not in extra_data
     assert extra_data["hf.tokenizer_max_length"] == 512
+
+
+def test_card_floats_are_spelt_as_every_float_is() -> None:
+    card = {
+        "library_name": float("inf"),
+        "license_name": 1e-7,
+        "language": [float("nan"), 1e-7],
+        "tags": [float("-inf"), 1e-7],
+        "pipeline_tag": 1e-7,
+    }
+    hf_data = {"card_data": card}
+    repo = HubRepo("https://huggingface.co/o/m")
+    tags = _parse_info_tags([], "")
+    extra = _build_extra_data("o/m", repo, hf_data, tags, None, None, {})
+    lists = _build_extra_lists(hf_data, [], {}, repo)
+    assert _get_library_name(hf_data) == "INF"
+    assert extra["hf.library_name"] == "INF"
+    assert extra["hf.license_name"] == "1e-7"
+    assert lists == {"hf.language": ["NaN", "1e-7"], "hf.tags": ["-INF", "1e-7"]}
+    assert _extract_domains(hf_data, {}, repo) == ["1e-7"]

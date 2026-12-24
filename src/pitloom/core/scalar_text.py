@@ -24,7 +24,8 @@ from __future__ import annotations
 import math
 import numbers
 import sys
-from typing import Any
+from decimal import Decimal
+from typing import Any, Final
 
 import rfc8785
 
@@ -39,6 +40,21 @@ INTEGER = "integer"
 MAX_INTEGER_DIGITS = 640
 
 _INTEGER_TEXT_BOUND = 10**MAX_INTEGER_DIGITS
+
+#: SPDX 3.0.1's ``xsd:decimal`` properties: no NaN, no infinity, no exponent.
+DECIMAL_PROPERTIES: Final = (
+    "ai_energyQuantity",
+    "security_percentile",
+    "security_probability",
+    "security_score",
+)
+
+
+def decimal_text(text: str) -> str:
+    """*text*, a finite number, in the ``xsd:decimal`` form, which has no
+    exponent: ``1e-07`` as ``0.0000001``, every digit kept; a text with no
+    exponent as is."""
+    return format(Decimal(text), "f") if "e" in text.lower() else text
 
 
 def _is_numpy(value: Any, name: str) -> bool:

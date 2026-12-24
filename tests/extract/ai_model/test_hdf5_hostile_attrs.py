@@ -321,6 +321,25 @@ def test_a_large_fixed_length_string_array_is_decoded_in_bounded_memory() -> Non
     assert peak < 48_000_000, peak
 
 
+@pytest.mark.parametrize("shape", ["column", "aliased"])
+def test_a_float_array_over_the_limit_is_left_out(shape: str) -> None:
+    """One limit on the numbers, in rows or behind aliased entries."""
+    numpy = pytest.importorskip("numpy")
+    limit = hdf5._MAX_ARRAY_NUMBERS  # pylint: disable=protected-access
+    if shape == "column":
+        value = numpy.zeros((limit + 1, 1))
+        within = value[:limit]
+    else:
+        row = numpy.zeros(limit // 4)
+        value = numpy.empty(5, dtype=object)
+        for index in range(5):
+            value[index] = row  # one block, many times
+        within = value[:4]
+    with pytest.raises(ValueError, match=f"over {limit} numbers"):
+        _decode_h5_attr(value)
+    assert str(_decode_h5_attr(within)).startswith("[[0")
+
+
 _COMPOUND = [("a", "O"), ("b", "i4")]  # a string field, as h5py reads vlen text
 
 
