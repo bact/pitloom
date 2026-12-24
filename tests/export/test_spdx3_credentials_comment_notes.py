@@ -21,7 +21,7 @@ from collections.abc import Callable
 import pytest
 
 from pitloom.core.credential_policy import CredentialPolicy, fingerprint
-from pitloom.core.provenance import provenance_note, unescape_provenance_value
+from pitloom.core.provenance import unescape_provenance_value
 from pitloom.core.url_masking import find_url_credentials
 from pitloom.export._spdx3_credentials import (
     PROVENANCE_COMMENT_PREFIX,
@@ -29,6 +29,7 @@ from pitloom.export._spdx3_credentials import (
     find_graph_credentials,
 )
 from tests._linear_time import assert_linear_time
+from tests.provenance_helpers import old_note
 
 #: The time a run takes depends on the operating system's clock and
 #: scheduler (tests/_linear_time.py): run on every OS.
@@ -269,7 +270,7 @@ def test_an_escaped_pipe_after_a_credential_is_one_finding() -> None:
     """A note today's Pitloom writes, ``|`` escaped after a credential:
     one finding, of the note read back; accepting it accepts the line."""
     note = "foo @ https://u:PW@h/x | z"
-    written = provenance_note(note).removeprefix("Note: ")
+    written = old_note(note).removeprefix("Note: ")
     assert _BS + "u007c" in written  # as today's builder writes it
     graph = _graph(written)
     found = find_graph_credentials(graph)
