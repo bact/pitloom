@@ -63,6 +63,8 @@ and this project adheres to
   and in `software_downloadLocation`, in place of the project's URL ([#826])
 - The run record's `asked` keeps a Git address the server moved and the revision
   a Hugging Face URL names ([#826])
+- An ML Program's parameter count leaves out text, truth values and integer
+  settings (strides, axes, shapes), and counts a repeated constant once ([#851])
 
 ### Changed
 
@@ -353,6 +355,7 @@ and this project adheres to
 [#845]: https://github.com/bact/pitloom/pull/845
 [#846]: https://github.com/bact/pitloom/pull/846
 [#850]: https://github.com/bact/pitloom/pull/850
+[#851]: https://github.com/bact/pitloom/pull/851
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
