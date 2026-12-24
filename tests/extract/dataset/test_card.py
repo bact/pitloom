@@ -34,6 +34,11 @@ def _messages(caplog: pytest.LogCaptureFixture) -> list[str]:
     return [r.getMessage() for r in caplog.records if r.levelno >= logging.WARNING]
 
 
+def _claim(key: str) -> str:
+    """What a claim says after its source of a value stated at *key*."""
+    return f" | Kind: card | Location: #/{key} | Asserter: originator | Basis: declared"
+
+
 def test_full_card(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
     """Each field the card states, with its provenance naming the card by
     the directory's name; a tag of no text is left out with one
@@ -56,10 +61,9 @@ def test_full_card(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
     )
     assert meta.description is None
     assert meta.provenance == {
-        "name": f"Source: {src} | Field: pretty_name",
+        "name": f"Source: {src}{_claim('pretty_name')}",
         "license": f"Source: {src} | Field: license",
-        "version": f"Source: {src} | Field: version",
-        "keywords": f"Source: {src} | Field: tags",
+        "version": f"Source: {src}{_claim('version')}",
     }
     assert _messages(caplog) == [
         f"dataset metadata: SOURCE='{src}' FIELD=tags: a value of type int, "

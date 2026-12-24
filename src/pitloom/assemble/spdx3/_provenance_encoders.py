@@ -155,10 +155,13 @@ def provenance_escaped(
     return any(holds_display_escape(text) for text in texts)
 
 
-def comment_provenance(provenance: dict[str, str]) -> dict[str, str]:
+def comment_provenance(
+    provenance: dict[str, str], *, of_dataset: bool = False
+) -> dict[str, str]:
     """The entries of *provenance* the comment form writes: every entry of
     today's form and every stand-in mark, and of the claim strings only
-    those the ``minimal`` rule keeps (:func:`_claim_is_high_signal`), at
+    those the ``minimal`` rule keeps (:func:`_claim_is_high_signal`, for a
+    dataset's element *of_dataset*), at
     every detail level: the
     ``Metadata provenance/2:`` line is the short form, the Annotation holds
     the full record. A claim a kept claim names in ``Agrees`` is kept too,
@@ -167,9 +170,14 @@ def comment_provenance(provenance: dict[str, str]) -> dict[str, str]:
     kept = {
         field: src
         for field, src in provenance.items()
-        if not isinstance(src, ClaimText) or _claim_is_high_signal(src)
+        if not isinstance(src, ClaimText) or _claim_is_high_signal(src, of_dataset)
     }
     return with_agreement(provenance, kept)
+
+
+def is_dataset(subject: spdx3.Element) -> bool:
+    """Whether *subject* is the element of a dataset."""
+    return isinstance(subject, spdx3.dataset_DatasetPackage)
 
 
 def write_provenance_comment(
@@ -184,7 +192,7 @@ def write_provenance_comment(
     of :func:`comment_provenance`, every outcome kept), when they give one,
     and note in *escapes* (``None``: nowhere) a comment written from
     provenance that held an escape (:func:`provenance_escaped`)."""
-    provenance = comment_provenance(provenance)
+    provenance = comment_provenance(provenance, of_dataset=is_dataset(subject))
     comment = build_provenance_comment(provenance, outcomes)
     if not comment:
         return
@@ -224,12 +232,25 @@ def _is_classifier(location: str) -> bool:
     return "classifier" in location.lower()
 
 
-def _claim_is_high_signal(text: ClaimText) -> bool:
+def _claim_is_high_signal(text: ClaimText, of_dataset: bool) -> bool:
     """Whether the entry *text* in the claim form carries high signal: one
-    of its claims does (:func:`_one_claim_is_high_signal`). A string that
-    cannot be read whole is kept."""
+    of its claims does (:func:`_one_claim_is_high_signal`), or, for an entry
+    *of_dataset*, is from a card in no repository. A string that cannot be
+    read whole is kept."""
     claims = entry_claims(text)
-    return claims is None or any(_one_claim_is_high_signal(c) for c in claims)
+    return claims is None or any(
+        _one_claim_is_high_signal(claim)
+        or (of_dataset and _is_from_a_card_of_no_repository(claim))
+        for claim in claims
+    )
+
+
+def _is_from_a_card_of_no_repository(found: Claim) -> bool:
+    """Whether *found* is from a local card or dataset description file: one
+    a caller named for the dataset, or a model's, so the dataset's element
+    does not imply it, as a Hub dataset's does its own card."""
+    source = found.source
+    return source is not None and source.kind == KIND_CARD and source.container is None
 
 
 def _one_claim_is_high_signal(found: Claim) -> bool:
@@ -303,10 +324,13 @@ def is_license_concluded(entry: dict[str, str]) -> bool:
     return not _source_name(entry)
 
 
-def filter_high_signal(provenance: dict[str, str]) -> dict[str, str]:
+def filter_high_signal(
+    provenance: dict[str, str], *, of_dataset: bool = False
+) -> dict[str, str]:
     """Return the subset of provenance whose entries are high-signal, by
     the form of each: a claim string (:class:`pitloom.core.claim.ClaimText`)
-    by :func:`_claim_is_high_signal`, a stand-in mark always (Pitloom made
+    by :func:`_claim_is_high_signal` (*of_dataset*: the entries are of a
+    dataset's element), a stand-in mark always (Pitloom made
     the value), any other string by :func:`_is_high_signal`; and an entry
     holding a claim a kept claim names in ``Agrees``, so that no name
     dangles, or one that names who agrees
@@ -316,7 +340,7 @@ def filter_high_signal(provenance: dict[str, str]) -> dict[str, str]:
         for field, src in provenance.items()
         if isinstance(src, StandInText)
         or (
-            _claim_is_high_signal(src)
+            _claim_is_high_signal(src, of_dataset)
             if isinstance(src, ClaimText)
             else _is_high_signal(parse_provenance_value(src))
         )

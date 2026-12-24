@@ -39,6 +39,7 @@ from typing import Any
 from pitloom.core import claim as cm
 from pitloom.core import run_settings
 from pitloom.core.dataset_metadata import (
+    DATASET_CREATOR_KEY,
     DatasetMetadata,
     DatasetReference,
 )
@@ -210,7 +211,9 @@ def _apply_info(meta: DatasetMetadata, info: dict[str, Any]) -> None:
     owners = originator_names(info.get("author"))
     if owners:
         meta.creator = owners[0]
-        meta.provenance["creator"] = hub_entry(owner_claim("creator"))
+        meta.provenance[DATASET_CREATOR_KEY] = hub_entry(
+            owner_claim(DATASET_CREATOR_KEY)
+        )
 
 
 def _look_up(hub: HubFiles, meta: DatasetMetadata) -> None:

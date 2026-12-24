@@ -245,6 +245,8 @@ and this project adheres to
 - Provenance names: `file_contributor`, `dataset_type`, `download_url` (was
   `download_location`); CRFsuite `attribute_count`, `feature_count` and fastText
   `loss_name`, in the artifact metadata too ([#879])
+- Dataset fields read from a Croissant file, a dataset card or a local model
+  card's list are claims (`Kind: card`) but the licence; `keywords` has none ([#000])
 
 ### Fixed
 
@@ -419,6 +421,7 @@ and this project adheres to
 [#877]: https://github.com/bact/pitloom/pull/877
 [#878]: https://github.com/bact/pitloom/pull/878
 [#879]: https://github.com/bact/pitloom/pull/879
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

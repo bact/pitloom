@@ -265,6 +265,28 @@ call stack, neither entry is written and a `WARNING:` says so
 The entry of a dataset's `declared_license=` is not one of these claims yet:
 it keeps the older form, `Source: unknown` in that case.
 
+### Where a dataset's values come from
+
+Each value taken from a Croissant file or a card has a claim in the dataset
+package's provenance, its licence apart, which keeps the older form above:
+
+```text
+version: Source: corpus.croissant.json | Kind: card | Location: #/sc:version | Asserter: originator | Basis: declared
+```
+
+- `Location` is a JSON Pointer of the keys as the file spells them:
+  `#/creator/1/name` for the name of the second creator listed.
+- A bias or preprocessing text split at its commas is `Method: parsed`,
+  `Technique: list-split`, `Change: split`.
+- A statement on sensitive data that is not `yes` or `no` becomes a word of
+  SPDX that Pitloom looked up: `Asserter: sbom-tool`, `Method: derived`,
+  `Technique: code-lookup`. So does a `dataset_type` of `read_croissant()`,
+  which names the first place of each type; in a run the type is the one you
+  give, never the file's.
+- Keywords and tags have no entry: no SBOM property holds them.
+- These claims are kept at every `detail` level, `minimal` too: the dataset
+  does not itself say which file described it.
+
 ## Config
 
 Register the fragment file(s) so a later `generate()`/`loom

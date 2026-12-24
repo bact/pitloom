@@ -25,6 +25,7 @@ import pytest
 
 from pitloom.assemble.spdx3._provenance_encoders import (
     TRANSPARENT_KINDS,
+    comment_provenance,
     filter_high_signal,
 )
 from pitloom.core.claim import (
@@ -141,6 +142,28 @@ def test_a_transparent_kind_is_dropped_whatever_the_label(name: str) -> None:
         **extra,  # type: ignore[arg-type]
     )
     assert _kept(_marked(claim)) is kept
+
+
+@pytest.mark.parametrize(
+    ("kind", "container", "kept"),
+    [
+        ("card", None, True),
+        ("card", "https://huggingface.co/datasets/o/d", False),
+        ("companion-file", None, False),
+    ],
+    ids=["local-card", "hub-card", "other-kind"],
+)
+def test_a_dataset_keeps_what_a_local_card_states(
+    kind: SourceKind, container: str | None, kept: bool
+) -> None:
+    """At ``minimal`` and on the comment line, and on a dataset only."""
+    source = SourceRef(label="c.json", kind=kind, location="#/k", container=container)
+    provenance: dict[str, str] = {
+        "f": _marked(dataclasses.replace(_PLAIN, source=source))
+    }
+    for keep in (filter_high_signal, comment_provenance):
+        assert bool(keep(provenance, of_dataset=True)) is kept
+        assert not keep(provenance)
 
 
 @pytest.mark.parametrize("name", sorted(_ONE_FAILS))

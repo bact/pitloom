@@ -117,6 +117,12 @@ def get_first(d: dict[str, Any], *keys: str) -> Any:
     return None
 
 
+def first_key(d: dict[str, Any], *keys: str) -> str:
+    """The first of *keys* that *d* has, the one :func:`get_first` reads,
+    else the first of them."""
+    return next((key for key in keys if key in d), keys[0])
+
+
 def pkg_meta_get(pkg_meta: CoreMetadata, key: str, default: str = "") -> str:
     """Return *pkg_meta*'s value for *key*, or *default* when absent.
 

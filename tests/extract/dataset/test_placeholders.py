@@ -112,7 +112,9 @@ def test_a_croissant_creator_node_with_a_placeholder_name(tmp_path: Path) -> Non
 def test_a_croissant_url_is_kept(tmp_path: Path, url: str) -> None:
     meta = _croissant(tmp_path, url=f" {url} ", version="1.0.0", creator="Ada")
     assert (meta.download_url, meta.version, meta.creator) == (url, "1.0.0", "Ada")
-    assert meta.provenance["download_url"].endswith("Field: url")
+    assert meta.provenance["download_url"].startswith(
+        "Source: c.json | Kind: card | Location: #/url | "
+    )
 
 
 @pytest.mark.parametrize(

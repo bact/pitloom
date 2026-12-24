@@ -1,0 +1,120 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""What a run writes of a dataset's values read from its Croissant file and
+its card: each value beside the claim of where it came from, at the default
+detail.
+
+See also: tests/extract/dataset/test_dataset_claims.py (the claims),
+test_loom_dataset_sources.py (the values),
+tests/assemble/test_provenance_minimal_claims.py (the rule of the detail).
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from pitloom import loom
+from tests.core._loom_dataset_sources_shared import (
+    Graph,
+    croissant_file,
+    dir_dataset,
+    enter_project,
+    package_of,
+    run_graph,
+)
+
+pytestmark = pytest.mark.platform  # it reads files
+
+#: The claim record of a value read as the file states it.
+_READ = {"asserter": "originator", "basis": "declared", "kind": "card"}
+
+
+@pytest.fixture(name="project")
+def _project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    return enter_project(tmp_path, monkeypatch)
+
+
+def _maps(graph: Graph, name: str) -> tuple[dict[str, Any], dict[str, Any]]:
+    """The ``field`` and ``legacy`` maps of the dataset *name*'s statements."""
+    subject = package_of(graph, name)["spdxId"]
+    field: dict[str, Any] = {}
+    legacy: dict[str, Any] = {}
+    for element in graph:
+        if element["type"] == "Annotation" and element["subject"] == subject:
+            statement = json.loads(element["statement"])
+            field.update(statement.get("field", {}))
+            legacy.update(statement.get("legacy", {}))
+    return field, legacy
+
+
+def test_each_value_keeps_the_claim_of_its_source(project: Path) -> None:
+    """The Croissant file's before the card's; the licence alone is left in
+    the older form, and the keywords, which are not written, have none."""
+    dir_dataset(project / "corpus", "license: mit\nversion: '3'\ntags: [x]\n")
+    croissant_file(
+        project / "c.json",
+        **{
+            "description": "described",
+            "url": "https://example.org/d",
+            "keywords": "a, b",
+            "creator": [{"name": "ACME"}],
+            "rai:dataCollection": "collected",
+            "rai:dataPreprocessingProtocol": ["cleaned"],
+            "rai:dataBiases": "one, two",
+            "rai:personalSensitiveInformation": "true",
+        },
+    )
+    graph = run_graph(
+        project / "out.json", lambda: loom.add_dataset("corpus", croissant="c.json")
+    )
+    package = package_of(graph, "corpus")
+    field, legacy = _maps(graph, "corpus")
+
+    def read(source: str, location: str, **more: object) -> dict[str, object]:
+        return {**_READ, "source": source, "location": location, **more}
+
+    looked_up = {
+        "asserter": "sbom-tool",
+        "method": "derived",
+        "technique": "code-lookup",
+    }
+    want = {
+        "version": read("corpus/README.md", "#/version"),
+        "description": read("c.json", "#/description"),
+        "download_url": read("c.json", "#/url"),
+        "creator": read("c.json", "#/creator/0/name"),
+        "data_collection_process": read("c.json", "#/rai:dataCollection"),
+        "data_preprocessing": read("c.json", "#/rai:dataPreprocessingProtocol"),
+        "known_bias": read(
+            "c.json",
+            "#/rai:dataBiases",
+            method="parsed",
+            technique="list-split",
+            change=["split"],
+        ),
+        "has_sensitive_personal_information": read(
+            "c.json", "#/rai:personalSensitiveInformation", **looked_up
+        ),
+    }
+    assert {key: field[key] for key in want if key in field} == want
+    assert package["dataset_knownBias"] == ["one", "two"]
+    assert set(legacy) == {"license"} and "keywords" not in field
+    for key in want:  # the comment line says them too
+        assert f"{key}: Source: " in package["comment"]
+
+
+def test_the_type_is_the_caller_s_and_never_the_file_s(project: Path) -> None:
+    croissant_file(project / "c.json", **{"recordSet": {"dataType": "sc:Audio"}})
+    graph = run_graph(
+        project / "out.json",
+        lambda: loom.add_dataset("t.txt", croissant="c.json"),
+    )
+    assert package_of(graph, "t.txt")["dataset_datasetType"] == ["text"]
+    assert "dataset_type" not in _maps(graph, "t.txt")[0]

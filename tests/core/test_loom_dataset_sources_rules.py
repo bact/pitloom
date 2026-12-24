@@ -416,7 +416,7 @@ def test_any_croissant_failure_is_a_value_error_naming_it(project: Path) -> None
     text."""
     croissant_file(project / "c.json", license="MIT")
     with patch(
-        "pitloom.extract.dataset.croissant._extract_croissant_rai_fields",
+        "pitloom.extract.dataset.croissant._read_rai_fields",
         side_effect=RecursionError("deep"),
     ):
         with pytest.raises(

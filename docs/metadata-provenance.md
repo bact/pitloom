@@ -80,8 +80,9 @@ parameter count, an array length, an archive's member count, a hash or
 size of a dataset), of [a file's header and content
 type](metadata-provenance-project.md#files), of the main package's
 [project metadata](metadata-provenance-project.md) (name, version,
-description, authors, URLs) and of the Hub and PyPI URL routes' entries; a
-field two files state has a list of two records. `legacy` holds every
+description, authors, URLs), of the Hub and PyPI URL routes' entries and of
+[a dataset](python-api-tracking.md#where-a-datasets-values-come-from) but
+its licence; a field two files state has a list of two records. `legacy` holds every
 other entry (a licence, the dependencies and so on) in the form above.
 `stand_in` marks a value Pitloom made up where the format wants one
 ([stand-ins](metadata-provenance-project.md#stand-ins)). A source that
@@ -181,8 +182,7 @@ value, not just where it read it from:
 | `inspect_caller` | The licence a script gave a `loom` dataset (`declared_license=`), with the script and function that called the SDK, found by Python stack inspection. The SDK's other entries are [claims](python-api-tracking.md#provenance-of-a-run). |
 | `resolved_lockfile` | Written by an earlier release for a dependency list or version from a lock file; now `Kind: lock-file` ([dependencies](metadata-provenance-dependencies.md#fields)). |
 | `pinned_requirements` | Written by an earlier release for a dependency list or version from a pinned `requirements.txt`; now `Kind: pin-file` ([dependencies](metadata-provenance-dependencies.md#fields)). |
-| `yaml_frontmatter` | Read from a local README/model card's YAML frontmatter block during enrichment. |
-| `hub_dataset_id` | A local model card training dataset's name: the Hub id a Hub dataset page names (a Hub model card's is `Method: parsed \| Technique: url-path`). A GGUF model's datasets are claims ([what a model reader records](metadata-provenance-model-claims.md)). |
+| `yaml_frontmatter` | A licence read from a local README/model card's YAML frontmatter block during enrichment. |
 
 A field with **no** `method` -- just a `source` -- was read verbatim from
 the named file with no interpretation involved. In `detail = "minimal"`
@@ -213,7 +213,7 @@ Both say the same things, in this order of segments:
 | Segment | Meaning |
 | --- | --- |
 | `Source` | The file (or service) the value is from, as named when read. |
-| `Kind` | What kind of source it is: `artifact-content` (the file's own bytes), `pointer` (a Git LFS pointer file), `registry` (the Hub's API, a package index), `card` (a Hub model or dataset card), `repository` (another file of a Hub repository, such as `config.json`), `companion-file` (a config or tokenizer file [beside a local model](metadata-provenance-model-claims.md#files-beside-a-model), not part of it). |
+| `Kind` | What kind of source it is: `artifact-content` (the file's own bytes), `pointer` (a Git LFS pointer file), `registry` (the Hub's API, a package index), `card` (a model or dataset card, a Croissant file), `repository` (another file of a Hub repository, such as `config.json`), `companion-file` (a config or tokenizer file [beside a local model](metadata-provenance-model-claims.md#files-beside-a-model), not part of it). |
 | `Location` | Where in the source: `tensor_infos`, `tokenizer.ggml.scores`, `oid`; a JSON pointer into an API answer, a card's YAML or a JSON file (`#/author`, `#/urls/0/url`). Absent when the field says it. |
 | `Container` | What holds the source: the Hub repository's page for a card or a file of it. |
 | `Listed` | Only when it differs from `Source`: a file's name as its directory lists it ([paths](#paths-in-source)). |

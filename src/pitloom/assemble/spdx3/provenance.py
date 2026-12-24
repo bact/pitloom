@@ -43,6 +43,7 @@ from pitloom.assemble.spdx3._provenance_encoders import (
     display_statement,
     encode_display,
     filter_high_signal,
+    is_dataset,
     is_license_concluded,
     resolve_encoder,
     write_provenance_comment,
@@ -322,7 +323,7 @@ def emit_provenance(
         raise InternalError(f"unknown provenance detail {provenance_detail!r}")
 
     if provenance_detail == "minimal":
-        provenance = filter_high_signal(provenance)
+        provenance = filter_high_signal(provenance, of_dataset=is_dataset(subject))
 
     if not provenance and not source_outcome:
         return None
