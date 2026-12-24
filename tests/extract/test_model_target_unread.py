@@ -104,7 +104,8 @@ def test_a_folder_finds_an_unread_format_and_its_one_read_model_wins(
         [
             f"FILE={safetensors.name}: the one AI model file of a format Pitloom "
             f"reads in its directory; 1 other model(s) there, model directories "
-            f"or of formats with no reader ({path.name}), are no part of its model and not listed"
+            f"or of formats with no reader ({path.name}), are no part of its "
+            "model and not listed"
         ]
         if named
         else []
