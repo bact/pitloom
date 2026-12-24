@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -284,12 +284,12 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   code-lookup`, `Basis: declared`). No architecture is guessed from other operators, and the
   ONNX-ML opset import alone does not count. To record a type the file
   does not state, see `sbom-enrich`.
-- Reading values back from the `artifact-metadata` annotation (`/2`):
+- Reading values back from the `artifact-metadata` annotation (`/3`):
   collections (`label`, shapes) are JSON arrays, scalars are text, and
-  `valueTypes` names the type of each (`integer`, `float`, `boolean`).
+  `value_type` names the type of each (`integer`, `float`, `boolean`).
   fastText `label` is a JSON array too, so parse it, do not split on
-  commas. A `truncated` or `maxEntries` key means entries were cut at the
-  cap. How to decode: <https://bact.github.io/pitloom/metadata-reading-back/>.
+  commas. A `truncated` key means entries were left out;
+  `truncated_key_count` says how many. How to decode: <https://bact.github.io/pitloom/metadata-reading-back/>.
 - `--provenance-scan` on Windows: for a folder holding several of the
   weight files the kit loads, on another drive than Pitloom's temporary
   directory, the kit writes no record of which it loaded (the record's

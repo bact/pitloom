@@ -121,10 +121,11 @@ the table of prefixes.
   `git-repository-unusable`, `git-repository-unusable/empty`,
   `git-swhid-unusable`, `git-url-invalid`
 - [URL credentials](message-codes-url-credentials.md): `credentials-unsafe`,
-  `credentials-unsafe/accepted`, `credentials-unsafe/git-line-break`,
-  `credentials-unsafe/git-userinfo`, `credentials-unsafe/http-clear`,
-  `credentials-unsafe/masked`, `credentials-unsafe/refused`,
-  `credentials-unsafe/registry`, `credentials-unsafe/written`
+  `credentials-unsafe/accepted`, `credentials-unsafe/conflict-masked`,
+  `credentials-unsafe/git-line-break`, `credentials-unsafe/git-userinfo`,
+  `credentials-unsafe/http-clear`, `credentials-unsafe/masked`,
+  `credentials-unsafe/refused`, `credentials-unsafe/registry`,
+  `credentials-unsafe/written`
 - [ID registry](message-codes-id-registry.md): `registry-file-missing`,
   `registry-malformed`, `registry-unknown-key`, `registry-unusable`,
   `registry-wrong-format`

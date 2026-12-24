@@ -42,7 +42,7 @@ ruling pages: corrections are made in place; what it added is marked
 | 8.1c licences, typed | left | waits for 7.2; `conclusion_claims` (`extract/_license_claims_conflict.py:273`) has no caller in `src` |
 | 8.2a, 8.2b, 8.2c write `conflict/2` | 8.2a built (slice 3b), 8.2b and 8.2c left | [as built](wiring-step-8/metadata-conflicts-as-built.md); the other areas write `conflict/1` |
 | 8.3a `unification/2` | done, #703 | `provenance.py:66` |
-| 8.3b `artifact-metadata/3` | left, unblocked | still `/2`, camelCase keys (`_provenance_artifact_metadata.py:60`; measured); 3.4 merged (#728) |
+| 8.3b `artifact-metadata/3` | built | [as built](wiring-step-8/artifact-metadata-as-built.md) |
 | 8.3c `enrichment/2` | built | [as built](wiring-step-8/enrichment-record-as-built.md); the card's licence and dataset keep their old entries on the element (7.3) |
 | 8.4 a record at selections with none | left | `tie-break` has no writer outside `core/claim` (read) |
 | 8.5 one run-record scope per element | left, unblocked | `RunReach.fold` compares hashes only (`_run_record_merge.py:239`); 2.4, 3.4 merged |
@@ -61,7 +61,7 @@ ruling pages: corrections are made in place; what it added is marked
 | --- | --- | --- |
 | 9.0a remainder report | done, #716 | run here: 543 references in 767 files, of them L3 125, L1 89, L4 50, L7 172 (measured; not the count of lines the plan gives) |
 | 9.0b probe corpus of old-form input | built | `tests/fixtures/old-forms/`, `scripts/old_form_corpus/`; what today's merge does with each file is in `tests/scripts/test_old_form_corpus_merge.py` |
-| 9.0c schema and term pages | partly, #723 | Q19 B built: the `setting` map (slice 4a), the lists (slice 12a, [as built](../../implementation/claim-schema-generator.md#a-word-registered-later)); no schema for `enrichment` and `artifact-metadata` |
+| 9.0c schema and term pages | partly, #723 | Q19 B built: the `setting` map (slice 4a), the lists (slice 12a, [as built](../../implementation/claim-schema-generator.md#a-word-registered-later)); a schema for `enrichment` and `artifact-metadata` came with their slices (5, 6a) |
 | Q5 C: a reader skips an unknown setting or word with one `INFO:` ("this release must ship that skipping") | a setting: built (slice 4a); a word: left (**review**: on no PR row of either plan) | a setting: `_setting_valid`, `_run_record_check.py`; a word: `reason-unknown`, `technique-unregistered`; slices 4a, 12b |
 | 9.1a, 9.1b loom library (U4) | built | [as built](wiring-step-9/loom-entries-as-built.md) |
 | 9.1a, 9.1b file headers | left | U1 to U3 all in the `legacy` map (measured, slice 9) |
@@ -99,7 +99,7 @@ letter marks a slice the review cut in two, each its own pull request.
 | 4a | a merge skips a setting it does not know | step 9 Q5 C, RG-S3 | built |
 | 4b | output-shaping settings in the run record | C7 | built, branch `run-record-output-settings` (on 4a's); question 2 taken |
 | 5 | `enrichment/2`, with its schema | 8.3c | built; question 4 taken |
-| 6a | `artifact-metadata/3`, with its schema | 8.3b | 4b (the setting, same files) |
+| 6a | `artifact-metadata/3`, with its schema | 8.3b | built |
 | 6b | one run-record scope per element | 8.5 | 4b (same files) |
 | 7a | `conflict/2` for dependencies | 8.2b | 2, 3b; the step 5 session; question 12 taken |
 | 7b | a record at each tie | 8.4 | 3b for `fragment-conflict`; else each site's area; question 14 |
@@ -287,6 +287,8 @@ offline, though the SBOMs differ.
   **Risk:** the dataset's field name (question 4, B taken: `dataset.squad`).
 
 ### Slices 6a and 6b: artifact-metadata/3; one scope per element
+
+6a is built: [as built](wiring-step-8/artifact-metadata-as-built.md).
 
 - **6a, 8.3b.** Keys to `value_type`, `truncated`, `truncated_key_count`,
   `truncated_key`; `maxEntries` and `maxMetadataBytes` go. Measured, a

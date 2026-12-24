@@ -103,7 +103,8 @@ def test_every_provenance_statement_stays_json(
     and cut it: the check never rewrites a value. A URL still reaches a
     JSON statement as a conflict candidate (``setup.py`` and ``setup.cfg``
     disagree on the licence; read without running ``setup.py``): the
-    statement parses and holds it uncut."""
+    statement parses and holds it uncut, its credential masked even when
+    accepted."""
     url = f"https://{'b:T0KEN@' if credentialed else ''}py.example/LICENSE"
     proj = tmp_path / "p"
     proj.mkdir()
@@ -128,7 +129,7 @@ def test_every_provenance_statement_stays_json(
     held = [n for n in notes if "py.example" in json.dumps(n)]
     assert held, "no statement holds the planted host"
     values = [c["value"] for n in held for c in n.get("candidate", [])]
-    assert url in values
+    assert url.replace("b:T0KEN@", "***:***@") in values
 
 
 def test_embed_wheel_sbom_embeds_an_accepted_file_unchanged(

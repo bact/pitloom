@@ -29,7 +29,7 @@ import functools
 import hashlib
 import logging
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from typing import NamedTuple, TypeVar
 
 from licenseid import DatabaseNotReadyError, Detection, LicenseDetector
@@ -345,6 +345,16 @@ def _held_texts(
     return held if isinstance(held, list) else None
 
 
+def _beside_held(
+    detector: LicenseDetector, text: str, held: Collection[str]
+) -> Sequence[Detection]:
+    """LicenseID's matches of *text*, which it gives no match for, with the
+    List texts it finds whole there (*held*) left out: the licence
+    whose notice stands beside them, if any."""
+    with relay_licenseid_warnings():
+        return detector.detect(text, exclude=sorted(held))
+
+
 def _several_licences(
     detector: LicenseDetector,
     text: str,
@@ -360,10 +370,14 @@ def _several_licences(
     A notice or fragment of the licence ranked first (:func:`_fragment`)
     beside the whole text of a licence outside its text
     (:func:`_same_text`) is two licences too: python-dateutil's
-    ``LICENSE`` is an Apache 2.0 notice, then the BSD-3-Clause text."""
+    ``LICENSE`` is an Apache 2.0 notice, then the BSD-3-Clause text.
+    LicenseID answers no match for such a text, so the notice is asked for
+    with the whole text left out (:func:`_beside_held`)."""
     held = {str(i) for i in _held_texts(detector, text, results) or ()}
     if len(held) > 1:
         return tuple(sorted(held))
+    if held and not results:
+        results = _beside_held(detector, text, held)
     first = _first_ranked(results, threshold)
     if first and _fragment(first[0]) and held - _same_text(first[0]):
         return tuple(sorted({str(first[0]["expression"]), *held}))

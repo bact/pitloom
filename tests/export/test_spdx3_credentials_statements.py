@@ -25,10 +25,8 @@ import pytest
 
 from pitloom.assemble import generate_model_sbom
 from pitloom.assemble.spdx3 import provenance as assemble_provenance
-from pitloom.assemble.spdx3._provenance_artifact_metadata import (
-    ARTIFACT_METADATA_SCHEMA_URL,
-)
 from pitloom.assemble.spdx3._provenance_encoders import PitloomV2Encoder
+from pitloom.assemble.spdx3.provenance import ARTIFACT_METADATA_SCHEMA_URL
 from pitloom.core.claim import CONFLICT_SCHEMA, SCHEMA_BASE
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.export._spdx3_credentials import (

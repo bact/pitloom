@@ -10,7 +10,8 @@ SPDX-License-Identifier: CC0-1.0
 
 Status: the licence families are built (2026-12-23, #819,
 [licence-families-built.md](../implementation/licenseid/licence-families-built.md)),
-with the requirement `licenseid>=0.10.4,<0.11`; the exception texts are not.
+with the requirement `licenseid>=0.10.4,<0.11` (0.10.5 since 2026-12-24,
+[floor-0-10-5.md](../implementation/licenseid/floor-0-10-5.md)); the exception texts are not.
 Measured 2026-12-11 with 0.10.1 and 0.10.2: no public name is
 removed or renamed, and the wheel and environment SBOMs below are the same
 under both releases apart from the `Tool: licenseid==` string. Pitloom never

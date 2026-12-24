@@ -20,10 +20,10 @@ import json
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._provenance_artifact_metadata import (
-    ARTIFACT_METADATA_SCHEMA_URL,
     build_source_metadata_annotation,
 )
 from pitloom.assemble.spdx3.provenance import (
+    ARTIFACT_METADATA_SCHEMA_URL,
     CONFLICT_SCHEMA_URL,
     ENRICHMENT_SCHEMA_URL,
     UNIFICATION_SCHEMA_URL,
@@ -212,8 +212,8 @@ def test_build_source_metadata_annotation_embeds_verbatim() -> None:
     assert ann.statement is not None
     statement = json.loads(ann.statement)
     assert statement["schema"] == ARTIFACT_METADATA_SCHEMA_URL
-    assert ARTIFACT_METADATA_SCHEMA_URL.endswith("/artifact-metadata/2")
-    assert "valueTypes" not in statement  # none given
+    assert ARTIFACT_METADATA_SCHEMA_URL.endswith("/artifact-metadata/3")
+    assert "value_type" not in statement  # none given
     assert statement["kind"] == "artifact-metadata"
     assert statement["format"] == "gguf"
     # native value types preserved; bytes base64-encoded.

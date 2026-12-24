@@ -9,7 +9,7 @@ A model file's scalar (a boolean, an integer, a float) becomes text in a
 reader's ``properties``, in an ``ai_hyperparameter`` value and in the
 artifact-metadata annotation; :func:`scalar_text` is the only way it does,
 so one value has one spelling in all three. :func:`text_type` names the
-type the text was, for the annotation's ``valueTypes``.
+type the text was, for the annotation's ``value_type``.
 
 NumPy is optional: its scalars are recognised through the :mod:`numbers`
 ABCs it registers them with, and ``numpy.bool_`` (registered with none)
@@ -29,7 +29,7 @@ from typing import Any, Final
 
 import rfc8785
 
-#: :func:`scalar_type` names, the values of the annotation's ``valueTypes``.
+#: :func:`scalar_type` names, the values of the annotation's ``value_type``.
 BOOLEAN = "boolean"
 FLOAT = "float"
 INTEGER = "integer"
@@ -99,7 +99,7 @@ def integer_text(value: int) -> str:
 
 
 def text_type(value: Any) -> str | None:
-    """The ``valueTypes`` name of :func:`scalar_text` of *value*: its
+    """The ``value_type`` name of :func:`scalar_text` of *value*: its
     :func:`scalar_type`, but ``None`` for an integer :func:`integer_text`
     spells as ``<integer of N bits>``, which no reader can type back."""
     kind = scalar_type(value)
