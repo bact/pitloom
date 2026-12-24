@@ -213,7 +213,7 @@
           "if": {"properties": {"status": {"enum": ["selected", "coexisting"]}}, "required": ["status"]},
           "then": {"not": {"anyOf": [{"required": ["eligibility_rule"]}, {"required": ["reason"]}]}, "required": ["slot"]}
         },
-        {"not": {"properties": {"slot": {"enum": ["concluded_license"]}, "status": {"const": "coexisting"}}, "required": ["status", "slot"]}},
+        {"not": {"properties": {"slot": {"enum": ["license_concluded"]}, "status": {"const": "coexisting"}}, "required": ["status", "slot"]}},
         {"not": {"required": ["eligibility_rule", "reason"]}}
       ],
       "properties": {
@@ -337,20 +337,20 @@
       "allOf": [
         {
           "not": {
-            "properties": {"asserter": {"const": "sbom-tool"}, "kind": {"enum": ["linked-document"]}, "slot": {"enum": ["concluded_license"]}},
+            "properties": {"asserter": {"const": "sbom-tool"}, "kind": {"enum": ["linked-document"]}, "slot": {"enum": ["license_concluded"]}},
             "required": ["asserter", "kind", "slot"]
           }
         },
-        {"not": {"properties": {"asserter": {"enum": ["originator"]}, "slot": {"enum": ["concluded_license"]}}, "required": ["asserter", "slot"]}},
+        {"not": {"properties": {"asserter": {"enum": ["originator"]}, "slot": {"enum": ["license_concluded"]}}, "required": ["asserter", "slot"]}},
         {
           "not": {
-            "properties": {"asserter": {"enum": ["sbom-tool", "sbom-author"]}, "slot": {"enum": ["declared_license"]}},
+            "properties": {"asserter": {"enum": ["sbom-tool", "sbom-author"]}, "slot": {"enum": ["license_declared"]}},
             "required": ["asserter", "slot"]
           }
         },
         {
           "not": {
-            "properties": {"asserter": {"enum": ["other-party", "ai-agent"]}, "slot": {"enum": ["declared_license", "concluded_license"]}},
+            "properties": {"asserter": {"enum": ["other-party", "ai-agent"]}, "slot": {"enum": ["license_declared", "license_concluded"]}},
             "required": ["asserter", "slot"]
           }
         }
@@ -378,7 +378,7 @@
         "not": {
           "properties": {
             "candidate": {
-              "contains": {"properties": {"slot": {"const": "concluded_license"}, "status": {"const": "selected"}}, "required": ["status", "slot"]}
+              "contains": {"properties": {"slot": {"const": "license_concluded"}, "status": {"const": "selected"}}, "required": ["status", "slot"]}
             }
           },
           "required": ["candidate", "no_conclusion"]
@@ -387,12 +387,12 @@
           "candidate": {
             "allOf": [
               {
-                "contains": {"properties": {"slot": {"const": "declared_license"}, "status": {"const": "selected"}}, "required": ["status", "slot"]},
+                "contains": {"properties": {"slot": {"const": "license_declared"}, "status": {"const": "selected"}}, "required": ["status", "slot"]},
                 "maxContains": 1,
                 "minContains": 0
               },
               {
-                "contains": {"properties": {"slot": {"const": "concluded_license"}, "status": {"const": "selected"}}, "required": ["status", "slot"]},
+                "contains": {"properties": {"slot": {"const": "license_concluded"}, "status": {"const": "selected"}}, "required": ["status", "slot"]},
                 "maxContains": 1,
                 "minContains": 0
               }
@@ -445,13 +445,13 @@
       "if": {
         "properties": {
           "candidate": {
-            "contains": {"properties": {"slot": {"const": "declared_license"}, "status": {"const": "selected"}}, "required": ["status", "slot"]}
+            "contains": {"properties": {"slot": {"const": "license_declared"}, "status": {"const": "selected"}}, "required": ["status", "slot"]}
           }
         },
         "required": ["candidate"]
       },
       "then": {
-        "properties": {"rule": {"properties": {"declared_license": {"not": {"const": "no-rule"}}}, "required": ["declared_license"]}},
+        "properties": {"rule": {"properties": {"license_declared": {"not": {"const": "no-rule"}}}, "required": ["license_declared"]}},
         "required": ["rule"]
       }
     }

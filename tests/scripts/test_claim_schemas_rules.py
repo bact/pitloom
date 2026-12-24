@@ -262,7 +262,7 @@ def _record(field: str, one: cm.Candidate) -> cm.ConflictRecord:
 
 
 def _candidates(field: str) -> list[cm.ConflictRecord]:
-    slots = [None, cm.DECLARED_LICENSE_SLOT, cm.CONCLUDED_LICENSE_SLOT]
+    slots = [None, cm.LICENSE_DECLARED_SLOT, cm.LICENSE_CONCLUDED_SLOT]
     if field != cm.LICENSE_FIELD:
         slots.append(field)
     kinds: tuple[cm.SourceKind, ...] = (
@@ -327,11 +327,11 @@ def test_a_candidate_meets_the_schema_as_the_conflict_check_says(field: str) -> 
 def test_two_selected_candidates_meet_the_schema_as_the_check_says(field: str) -> None:
     """One ``selected`` per slot, the rule that chose a declared licence,
     and nothing concluded beside a concluded value."""
-    slots = [cm.DECLARED_LICENSE_SLOT, cm.CONCLUDED_LICENSE_SLOT]
+    slots = [cm.LICENSE_DECLARED_SLOT, cm.LICENSE_CONCLUDED_SLOT]
     if field != cm.LICENSE_FIELD:
         slots = [field]
     # The asserter whose licence fills the slot.
-    by: dict[str, cm.Asserter] = {cm.DECLARED_LICENSE_SLOT: cm.ORIGINATOR}
+    by: dict[str, cm.Asserter] = {cm.LICENSE_DECLARED_SLOT: cm.ORIGINATOR}
     seen = set()
     for held, rule, nothing in itertools.product(
         (h for size in (0, 1, 2, 3) for h in itertools.product(slots, repeat=size)),

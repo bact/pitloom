@@ -144,29 +144,29 @@ dataset-profile fields (collection process, preprocessing, known bias, sensitive
 personal information) are written onto the package. A dataset that is a
 directory has its card read too: the YAML frontmatter of its `README.md` gives
 `license`, `version` and `tags` (the tags are read but have no SPDX 3.0.1
-dataset property to go in). Pass `declared_license=` to state the licence
+dataset property to go in). Pass `license_declared=` to state the licence
 yourself:
 
 ```python
 with loom.run("fragments/train.json"):
     loom.add_dataset("data/corpus", croissant="data/corpus.croissant.json")
-    loom.add_dataset("data/extra.txt", declared_license="CC-BY-4.0")
+    loom.add_dataset("data/extra.txt", license_declared="CC-BY-4.0")
 ```
 
-Each field comes from the first source that states it: `declared_license=`, then
+Each field comes from the first source that states it: `license_declared=`, then
 the Croissant file, then the card. A source's `unknown`, `N/A` or `NOASSERTION`
 states nothing (a version, creator or licence of that text is left out), and its
-download URL must be a URL. A `declared_license=` on any call for the dataset
+download URL must be a URL. A `license_declared=` on any call for the dataset
 wins over every Croissant file and card, whichever call came first; of two
 declared licences, the first call's wins. The call's own name, `dataset_type`
 and `data_preprocessing=` (even `[]`) always win. A licence that is an SPDX
 expression is written as a `LicenseExpression`, any other text as a
 `SimpleLicensingText` reached through a `LicenseExpression` of one
-`LicenseRef-loom-text-<hash>`, which the relationship targets. Your own `declared_license="NOASSERTION"` (any case) is
+`LicenseRef-loom-text-<hash>`, which the relationship targets. Your own `license_declared="NOASSERTION"` (any case) is
 your statement: written as the `NoAssertionLicense` individual, and no source
 replaces it. Any other placeholder, yours or a source's (`unknown`, blank, a
 bare `other`), and a source's `NOASSERTION`, is no licence, written as nothing
-and logged as nothing, so the next source may state one. A `declared_license=`
+and logged as nothing, so the next source may state one. A `license_declared=`
 that is not a string raises `TypeError` (`option-invalid`). `other` with a `license_name` and/or
 `license_link` (a Hugging Face card's fields) is written as that name followed
 by the link, unless the name reads as an SPDX licence and the link does not
@@ -262,7 +262,7 @@ rename the file.
 When no caller is found, for that reason or because the interpreter hides its
 call stack, neither entry is written and a `WARNING:` says so
 (`caller-info-unreadable`; a hidden stack gives a second one, for the script).
-The entry of a dataset's `declared_license=` is not one of these claims yet:
+The entry of a dataset's `license_declared=` is not one of these claims yet:
 it keeps the older form, `Source: unknown` in that case.
 
 ## Config

@@ -264,14 +264,14 @@ over. Output-changing, so in 7a, not in slice 1.
 
 Left by the build of Q14 B. Example: `setup.py` says MIT, `setup.cfg`
 says GPL-2.0-only, the `LICENSE` file is Apache-2.0. The project-metadata
-record (slice 1) has MIT `selected` in `declared_license` and GPL
+record (slice 1) has MIT `selected` in `license_declared` and GPL
 `passed-over`, `source-order`; step 7's licence record of the same field has
 MIT and Apache-2.0 `coexisting` (ruled 2026-11-16: a manifest and a file
 that differ both stand). Two records of one element and field, and MIT with
 two statuses.
 
 - A. One record, step 7's: MIT and Apache-2.0 `coexisting`, GPL
-  `passed-over`, `rule: {"declared_license": "source-order"}` saying why
+  `passed-over`, `rule: {"license_declared": "source-order"}` saying why
   GPL went; `selected` in the declared slot only when one licence stands.
 - B. Two records, as held now.
 

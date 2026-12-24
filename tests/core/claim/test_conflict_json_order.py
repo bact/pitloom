@@ -32,7 +32,7 @@ from pitloom.core.claim._vocab import ConflictGrade
 from tests._candidates import changed
 from tests.core.claim.test_conflict_json import PAGE, VERSION
 
-_CONC = v.CONCLUDED_LICENSE_SLOT
+_CONC = v.LICENSE_CONCLUDED_SLOT
 _MIT, _APACHE = PAGE.candidates
 _PIN, _LOCK = VERSION.candidates
 

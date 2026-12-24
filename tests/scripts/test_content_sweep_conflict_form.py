@@ -116,7 +116,7 @@ def test_two_forms_state_the_same(
         ("license", {}, True),
         ("version", {}, False),
         ("license", {"rule": "source-order"}, False),
-        ("license", {"slot": "declared_license"}, False),
+        ("license", {"slot": "license_declared"}, False),
     ],
 )
 def test_only_a_licence_conflict_may_keep_neither(

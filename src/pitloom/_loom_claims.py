@@ -114,7 +114,7 @@ def hyperparameter_entries(
 
 
 def licence_caller_text(caller: LoomCaller | None) -> str:
-    """The start of the entry of a dataset's ``declared_license=``, whose
+    """The start of the entry of a dataset's ``license_declared=``, whose
     writer (:func:`pitloom._loom_dataset_meta.read_sources`) still takes
     the string form."""
     if caller is None:
