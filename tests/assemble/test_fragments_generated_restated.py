@@ -284,3 +284,42 @@ def test_two_models_of_one_fragment_keep_their_annotations_apart(
     annotations = [e for e in graph if e["type"] == "Annotation"]
     assert _fields(annotations, 0) == restated_left
     assert _fields(annotations, 1) == ["description", "framework"]
+
+
+@pytest.mark.parametrize("order", ["RC", "CR"])
+def test_two_fragments_annotations_of_one_id_are_told_apart(
+    tmp_path: Path, order: str
+) -> None:
+    """The restating fragment's claim goes with the value replaced, and the
+    replacing one's stays, whichever comes first."""
+    base = _base({"description": _GENERATED})
+    said: dict[str, tuple[str, dict[str, str | None]]] = {
+        "R": ("generated", {"description": _GENERATED}),
+        "C": ("curated", {"description": None, "framework": None}),
+    }
+    for letter, (description, fields) in said.items():
+        elements = [
+            {
+                "type": "ai_AIPackage",
+                "spdxId": _MODEL,
+                "name": "m",
+                "description": description,
+            },
+            {
+                "type": "Annotation",
+                "spdxId": f"{_NS}#FA-0",
+                "annotationType": "other",
+                "contentType": "application/json",
+                "subject": _MODEL,
+                "statement": _statement(fields),
+            },
+        ]
+        write_fragment(tmp_path / f"{letter}.json", fragment_graph(elements))
+    merge_fragments(tmp_path, [FragmentConfig(path=f"{c}.json") for c in order], base)
+    graph = json.loads(base.to_json())["@graph"]
+    (statement,) = [
+        json.loads(e["statement"])
+        for e in graph
+        if e["type"] == "Annotation" and "RunRecord" not in e["spdxId"]
+    ]
+    assert sorted(statement_entries(statement)) == ["description", "framework"]
