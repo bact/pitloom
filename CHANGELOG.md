@@ -287,8 +287,8 @@ and this project adheres to
   (`fragment-invalid`); a finite one is written with no exponent ([#000])
 - Floats in Hugging Face card values are spelt as elsewhere; a card `license`
   that is no text is refused (`card-malformed`) ([#000])
-- An HDF5 float or complex array attribute is its JSON text, not its raw bytes
-  read as text ([#000])
+- An HDF5 float or complex array attribute is its JSON text, not its bytes read
+  as text; over 65536 numbers it is left out (`over-cap`) ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
