@@ -9,7 +9,8 @@ credentials", ``url-credentials`` in
 value of the SBOM that holds
 a credential, written in the ``warn`` mode (:func:`say_written`) or refused
 in the ``refuse`` mode (:func:`say_refused`, :func:`refused_error`), a value
-accepted (:func:`say_accepted`) or that may be one only (:func:`say_weak`,
+accepted (:func:`say_accepted`), masked in a conflict record
+(:func:`say_conflict_masked`) or that may be one only (:func:`say_weak`,
 :func:`say_weak_masked` when the SBOM states its value masked);
 the errors for a registry key or namespace that holds one, the warnings for
 a key stored and an element skipped for one, and a registry file refused or
@@ -46,8 +47,10 @@ from pitloom.messages._url_credentials import (
     ACCEPT_OPTION,
     ACCEPT_SETTING,
     ACCEPTED_LINE,
+    CONFLICT_MASKED_LINE,
     CREDENTIALS_UNSAFE,
     CREDENTIALS_UNSAFE_ACCEPTED,
+    CREDENTIALS_UNSAFE_CONFLICT_MASKED,
     CREDENTIALS_UNSAFE_MASKED,
     CREDENTIALS_UNSAFE_REFUSED,
     CREDENTIALS_UNSAFE_REGISTRY,
@@ -84,6 +87,7 @@ from pitloom.messages._url_credentials_git import (
 __all__ = [
     "CREDENTIALS_UNSAFE",
     "CREDENTIALS_UNSAFE_ACCEPTED",
+    "CREDENTIALS_UNSAFE_CONFLICT_MASKED",
     "CREDENTIALS_UNSAFE_MASKED",
     "CREDENTIALS_UNSAFE_GIT_LINE_BREAK",
     "CREDENTIALS_UNSAFE_GIT_USERINFO",
@@ -99,6 +103,7 @@ __all__ = [
     "registry_key_credentials_error",
     "registry_namespace_credentials_error",
     "say_accepted",
+    "say_conflict_masked",
     "say_refused",
     "say_stale_fingerprint",
     "say_weak",
@@ -329,6 +334,20 @@ def say_weak_masked(url: str, *, cut: bool = False) -> None:
         logging.INFO,
         line=MASKED_LINE,
         url=cut_name(shown_masked(url)) if cut else shown_masked(url),
+    )
+
+
+def say_conflict_masked(url: str) -> None:
+    """The ``WARNING:``, ``credentials-unsafe/conflict-masked``, that a
+    conflict record of the SBOM states *url* (shown masked, a long one cut)
+    with its credential masked. Said every time; its caller says it once per
+    mask of one SBOM."""
+    emit(
+        _log,
+        CREDENTIALS_UNSAFE_CONFLICT_MASKED,
+        logging.WARNING,
+        line=CONFLICT_MASKED_LINE,
+        url=cut_name(shown_masked(url)),
     )
 
 

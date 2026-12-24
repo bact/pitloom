@@ -33,9 +33,9 @@ before the release at the cost named, as no name is frozen until the tag.
 | 8 | field names alike on the comment line | A, escape | 14 | taken |
 | 9 | `fragment validate` on an old statement | A, nothing | 14 | taken |
 | 10 | C6; Q15 c | A; A | none | as built |
-| 11 | a base-model conflict in `conflict/2` | A, `coexisting` for a union | 3a, 3c | **no**: 3c waits |
+| 11 | a base-model conflict in `conflict/2` | A, `coexisting` for a union | 3a, built; 3c | **ruled A** |
 | 12 | `Rule: explicit-pin` on the entry (Q18) | A, written | 7a | taken |
-| 13 | one licence record for one field | A | 10 | **no**: 10 waits (7.2, 7.3 come first anyway) |
+| 13 | one licence record for one field | A | 10 (after 7.2, 7.3) | **ruled A** |
 | 14 | 8.4 and 8.5: before the release? | 8.5 and the fragment site before; the rest after | 7b, 16 | taken |
 
 ## Questions for the owner
@@ -210,8 +210,8 @@ which Q1's first point rules out ("no code recognises or reads").
 ### 11. A base-model conflict in conflict/2 (slices 3a, 3c)
 
 New, found by the review: on no plan row and no question page. Three
-producers write a `conflict/1` of `base_model` or `base_model_relation`,
-all untyped (read):
+producers write a `conflict/1` of `base_model` or `base_model_relation`
+(slice 3a found a fourth, a library caller's), all untyped then (read):
 
 1. the model file against its card (`enrich/_readme_base_conflict.py`):
    **every** base model either names stays linked (the union); a card's
@@ -235,9 +235,14 @@ licence slot only (`coexisting-wrong-slot`), and one slot takes one
 - C. As A, but with a new status word for "both stand" outside licences.
 
 **Review: A.** One word for "several stand, no rule chose", and the check
-is loosened, which refuses nothing valid. **Not taken:** 3a (typed,
-output-neutral) can be built for cases 2 and 3 now; case 1 and slice 3c
-wait for the answer. No `conflict/1` writer may remain at slice 14.
+is loosened, which refuses nothing valid. No `conflict/1` writer may
+remain at slice 14.
+
+**Ruled: A** (owner, 2026-12-24): `coexisting` is allowed for a field that
+holds a list (`base_model`), and the union is typed in slice 3a too: both
+`coexisting`, `rule: {"base_model": "no-rule"}`. Built, derived, not
+written ([as built](../wiring-step-8/base-model-conflicts-as-built.md), with what the
+ruling left to choose).
 
 ### 12. The element's entry in the Q18 case (slice 7a)
 
@@ -271,8 +276,12 @@ two statuses.
 - B. Two records, as held now.
 
 **Review: A.** The sweep and a reader key a record by element, kind and
-field; B gives them two answers. **Not taken:** a design point for 8.1c;
-slice 10 waits for it, and for 7.2 and 7.3 in any case.
+field; B gives them two answers.
+
+**Ruled: A** (owner, 2026-12-24): one record for one field, here MIT and
+Apache-2.0 `coexisting`, GPL-2.0-only `passed-over`, by `source-order`. It
+settles the design of slice 10, which still waits for 7.2 and 7.3; nothing
+is built of it.
 
 ### 14. What of 8.4 and 8.5 must be in 0.26.0?
 
@@ -335,7 +344,7 @@ to be tagged.
 
 | Gate | Left before it can be checked | Slice |
 | --- | --- | --- |
-| RG-E1 | rest of 5.2, 6.3, 7.2, 7.3, 8.2a to c, base models, 8.3b, 8.3c, 8.4, 8.5 (question 14) | 3b to 7, 10 |
+| RG-E1 | rest of 5.2, 6.3, 7.2, 7.3, 8.2a to c, base models (3c), 8.3b, 8.3c, 8.4, 8.5 (question 14) | 3b to 7, 10 |
 | RG-E2, RG-E3 | no writer of an old entry; no `legacy`, no old line | 9, 11 |
 | RG-C1 to C3, C5 | the removal | 14 |
 | RG-C4 | needs a fragment made by 0.25.2 | 8, 14 |
@@ -367,7 +376,7 @@ rows of [summary.md](../summary.md). Left for the slice that touches the area:
 
 | Page | What it gets wrong |
 | --- | --- |
-| [step 8 inventory.md](../wiring-step-8/inventory.md) | three writers of `conflict/1`: there are four (`_ai_weight_match.py`, with three producers); line numbers; `_license_claims.py:411` is now `_license_claims_conflict.py:273`; a candidate's role comes from its claim since #775 |
+| [step 8 inventory.md](../wiring-step-8/inventory.md) | three writers of `conflict/1`: there are four (`_ai_weight_match.py`, with [four producers](../wiring-step-8/base-model-conflicts-as-built.md)); line numbers; `_license_claims.py:411` is now `_license_claims_conflict.py:273`; a candidate's role comes from its claim since #775 |
 | [step 8 pull-requests.md](../wiring-step-8/pull-requests.md) | the "needs" of 8.3b, 8.3c, 8.5 are merged; its Q8 check is answered (slice 6); no row for base models |
 | [conflict.md](../conflict.md) | "None of them writes a conflict record today" still holds; the paths and the several-versions row predate the held record of #731; "a lossless handling ... not built" (built, #736) |
 | [step 9 inventory.md](../wiring-step-9/inventory.md) | line numbers; four newer readers of the old form; K3, S3, S7, S8 done, S5 superseded, N4 has no writer |

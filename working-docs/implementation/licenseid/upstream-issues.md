@@ -16,7 +16,7 @@ Findings from the Pitloom adoption of LicenseID, kept so they are not lost.
 - **Status:** drafted, not yet filed upstream.
 - **Where to file:** the LicenseID repository, as one issue.
 - **Who files:** the maintainer.
-- **Pitloom dependency:** Pitloom requires `licenseid>=0.10.4,<0.11`
+- **Pitloom dependency:** Pitloom requires `licenseid>=0.10.5,<0.11`
   ([licence-families-built.md](licence-families-built.md)).
 
 ## Index of findings

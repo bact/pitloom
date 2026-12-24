@@ -51,7 +51,7 @@ ruling pages: corrections are made in place; what it added is marked
 | Q15; Q16; "UNKNOWN never conflicts" | done, #732; #795; #796, #797, #800 | Q15 c (a file name) open |
 | Q17 B | built with it (slice 2), held, not written | the same page |
 | the role of a candidate from its claim | done, #775 | goes with `conflict/1`: `conflict/2` has no `role` |
-| a conflict of `base_model`, `base_model_relation` | **on no plan row** | a fourth writer of `conflict/1`: `assemble/spdx3/_ai_weight_match.py:108-128`. **Review:** its three producers (`enrich/_readme_base_conflict.py`, `extract/remote/_hub_base_models.py`, the kit match) build `UntypedConflict` only, so there is no typed step either, and `conflict/2` has no status for the union of the first: question 11 |
+| a conflict of `base_model`, `base_model_relation` | typed (slice 3a), derived, not written | [as built](wiring-step-8/base-model-conflicts-as-built.md): four producers; on no plan row; a fourth writer of `conflict/1`, `assemble/spdx3/_ai_weight_match.py`: slice 3c |
 | noted with Q13: a conflict statement with an unknown `status` or `grade` word gives no record; no cap on its lists | left (**review**: forgotten) | step 9 Q5 C wants the word skipped: slice 12b; the cap: question 10 |
 | 8.2a's check of `sbom-format-gaps.md` (SPDX 3 has no property for a rival value) | left (**review**: forgotten) | slice 3b |
 
@@ -93,9 +93,9 @@ letter marks a slice the review cut in two, each its own pull request.
 | --- | --- | --- | --- |
 | 1 | typed records: Q14 B, Q18 B | 8.1a | built on the branch `conflict-record-rulings` |
 | 2 | a candidate holds its claim: Q13 b, `eligibility_rule`, Q17 B | 8.2's groundwork | built, branch `conflict-candidate-claim` ([as built](wiring-step-8/candidate-holds-claim-as-built.md)); question 5 taken |
-| 3a | base-model conflicts typed, output-neutral | none (**review**) | 2; the kit session (`_ai_weight_match.py`); question 11 for the union |
+| 3a | base-model conflicts typed, output-neutral | none (**review**) | built, branch `base-model-conflict-typed` ([as built](wiring-step-8/base-model-conflicts-as-built.md)); question 11 ruled A |
 | 3b | `conflict/2` for project metadata | 8.2a | 1, 2; question 1 ruled A |
-| 3c | `conflict/2` for base models | none (**review**) | 3a, 3b; questions 6, 11 |
+| 3c | `conflict/2` for base models | none (**review**) | 3a, 3b; question 6 taken, 11 ruled A |
 | 4a | a merge skips a setting it does not know | step 9 Q5 C, RG-S3 | built |
 | 4b | output-shaping settings in the run record | C7 | built, branch `run-record-output-settings` (on 4a's); question 2 taken |
 | 5 | `enrichment/2`, with its schema | 8.3c | built; question 4 taken |
@@ -105,7 +105,7 @@ letter marks a slice the review cut in two, each its own pull request.
 | 7b | a record at each tie | 8.4 | 3b for `fragment-conflict`; else each site's area; question 14 |
 | 8 | probe corpus of old-form input | 9.0b | now |
 | 9 | file-header and loom entries | 9.1a, 9.1b | built |
-| 10 | `conflict/2` for licences | 8.1c, 8.2c | 7.2, 7.3, 3b; question 13 |
+| 10 | `conflict/2` for licences | 8.1c, 8.2c | 7.2, 7.3, 3b; question 13 ruled A |
 | 11 | labels of no area | 9.2a | 9, rest of 5.2, 7.3 |
 | 12a | schema lists opened | Q19 B | built |
 | 12b | reason class; an unknown word skipped; pairs in `agrees` | 9.2d, Q5 C, P13 | every area's reasons; question 7 taken |
@@ -148,7 +148,7 @@ must then write those too, or merge first.
 - **Hidden coupling:** 4b and the rest of 5.2 both add `network_access`,
   4b and 6a both `source_metadata_size` (4b adds, the other uses); 6b
   fires more often once 4b is in; 3c shares a file with the kit session;
-  10 needs one record where slices 1 and 7.2 hold two (question 13); 14's marker
+  10 needs one record where slices 1 and 7.2 hold two (question 13, A); 14's marker
   reset comes after 9.3b so that no reader of the old `fields/1` is left
   (this plan's order, not ruled).
 
@@ -177,16 +177,9 @@ case and the group's version spelling (7a); one licence record (10).
 
 ### Slice 3a: base-model conflicts typed (review)
 
-- **Goal:** the three producers of question 11 hold a `ConflictRecord`
-  where the question is not needed: the Hub's two relation tags (the first
-  kept) and the card over a kit match. The file-against-card union stays
-  `UntypedConflict` until question 11 is answered.
-- **Files:** `extract/remote/_hub_base_models.py`,
-  `enrich/_readme_base_conflict.py`, the kit enricher,
-  `core/field_conflict.py` (`claim_candidate`); output: none, proved by the
-  model sweep.
-- **Must fail without it:** per producer the winner and the rule; a
-  repeated tag; the sweep byte-identical.
+Built, output-neutral ([as built](wiring-step-8/base-model-conflicts-as-built.md)):
+each producer holds its statements; one function derives each `ConflictRecord`
+from the model as the SBOM links it (question 11 is ruled A, 2026-12-24).
 
 ### Slice 3b: conflict/2 for project metadata
 
@@ -235,11 +228,11 @@ case and the group's version spelling (7a); one licence record (10).
 - **Risks:** dependencies, licences and base models keep `conflict/1` until
   7a, 10 and 3c, so `main` mixes the two (ruled acceptable: step 8 Q1).
   Every `Annotation-<n>` after a conflict moves. The licence record written
-  here is the one question 13 may fold into step 7's.
+  here is folded into step 7's by slice 10 (question 13, ruled A).
 
 ### Slice 3c: conflict/2 for base models (review)
 
-After 3a and the answer to question 11. Files: `assemble/spdx3/_ai_weight_match.py`,
+After 3a (question 11 is ruled: A). Files: `assemble/spdx3/_ai_weight_match.py`,
 `docs/ai-model-formats-base-models.md`, the message text of
 `messages/_model_field_lineage.py:222` (it names `conflict/1`). Before: a
 `conflict/1` with every candidate `role: declared`, the card's value first.
@@ -247,10 +240,21 @@ After (by hand, question 11 A): the card's and the file's base models `coexistin
 `rule: {"base_model": "no-rule"}`. **Must fail without it:** the marker for
 `base_model` and `base_model_relation`; a `Not Matched` compare still
 writes no record (question 6); no writer of `conflict/1` is left but licences and
-dependencies. **Mind the order** (measured): `_joined_conflicts` of
-`core/base_model_caller.py` puts typed records before the untyped ones it joins,
-so with `claims_entry` in `_record_conflict` of the kit's enricher (which makes
-its conflict typed) the caller's value is no longer the first candidate.
+dependencies. One record of `base_model` and one of the relation to each base
+model are derived and checked already, at the place that writes: this slice
+switches what is written, and settles "Open for slice 3c" of the
+[as-built note](wiring-step-8/base-model-conflicts-as-built.md).
+
+It also mends two older faults, as each changes output (measured):
+
+- **The claims of an unset list stay.** The file states `org/a`; a caller
+  sets `base_models = None`; the card states `org/b`. Linked: `org/b` alone.
+  Today the entry of `base_model` has two claims, `m.gguf` and `README.md`.
+  Wanted: the card's.
+- **A false `Note`.** A Hub card states `o/b`, a local card `c/d`. Today the
+  `conflict/1` candidate `o/b`, whose source is the Hub's `README.md`, has
+  `Note: named by the model file only: ...`. Wanted: only on a claim of a
+  model file.
 
 ### Slice 4: output-shaping settings in the run record (C7)
 
@@ -380,11 +384,11 @@ the [file half](wiring-step-9/file-headers-as-built.md). W19 in
 
 ### Slice 10: conflict/2 for licences
 
-After 7.2 (statements, `conclude`) and 7.3 (steps per operand), and after
-the answer to question 13: slice 1 holds a licence `selected` in the project's
-record that step 7's record of the same field may hold as `coexisting`;
-one record must say it (recommended: step 7's, the rule kept for the one
-passed over). Writers `deps_license.py:307`, `_deps_license_files.py`, `_embed_overlay.py`; adds
+After 7.2 (statements, `conclude`) and 7.3 (steps per operand), and as
+question 13 is ruled (owner, 2026-12-24): A. Slice 1 holds a licence
+`selected` in the project's record that step 7's record of the same field may
+hold as `coexisting`; one record says it: step 7's, with the rule
+(`source-order`) for the one passed over. Writers `deps_license.py:307`, `_deps_license_files.py`, `_embed_overlay.py`; adds
 passed-over candidates, `grade`, `no_conclusion` and a `WARNING:`. Before:
 `docs/metadata-provenance-licences.md:49-61`; after: the sketch of
 [conflict.md](conflict.md#record-shape). Must fail without it: each

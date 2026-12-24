@@ -27,7 +27,11 @@ from pitloom.core.unkept_params import (
     without_mint,
 )
 from pitloom.core.untrusted_text import unescape_display_controls_any
-from pitloom.core.url_masking import URL_AS_PATH_RE, find_url_credentials
+from pitloom.core.url_masking import (
+    URL_AS_PATH_RE,
+    find_url_credentials,
+    masked_given_path,
+)
 from pitloom.export._spdx3_credentials._find import (
     GraphFinding,
     element_name,
@@ -35,10 +39,12 @@ from pitloom.export._spdx3_credentials._find import (
     graph_strings,
 )
 from pitloom.export._spdx3_credentials._mask import Stated
+from pitloom.export._spdx3_credentials._pieces import is_one_url
 from pitloom.export._spdx3_credentials._statements import as_url
 from pitloom.messages.url_credentials import (
     refused_error,
     say_accepted,
+    say_conflict_masked,
     say_refused,
     say_stale_fingerprint,
     say_weak,
@@ -78,6 +84,10 @@ def check_graph_credentials(
     accepted fingerprint that matches no value found is warned of too.
     *graph* is never changed.
 
+    A credential a conflict record held is stated masked (*stated*): one
+    ``WARNING:`` per mask. In the ``refuse`` mode, one not accepted still
+    refuses the SBOM.
+
     *stated* is what masking *graph* left in it
     (:func:`~pitloom.export._spdx3_credentials._mask.mask_graph_values`):
     each value and URL in it no finding names is told of alike, after them.
@@ -94,12 +104,13 @@ def check_graph_credentials(
             the ``refuse`` mode only; its text and ``args`` name no URL, and
             it has no context.
     """
+    stated = Stated() if stated is None else stated
     findings = [
         item
         for item in find_graph_credentials(graph, every_string=every_string)
-        if not _is_minted(item)
+        if not _is_minted(item) and not _is_mask(item.value, stated)
     ]
-    stated = Stated() if stated is None else stated
+    hidden = _masked_in_records(stated, {item.value for item in findings})
     unaccepted: list[GraphFinding] = []
     masked = [i.value for i in findings if _masked(i)] + list(stated.masked)
     raw = _raw_written(graph, masked)
@@ -110,6 +121,8 @@ def check_graph_credentials(
     }
     # A strong finding's own line says its value is written.
     weak_said = {_address(i.value) for i in findings if not i.finding.weak}
+    if policy.refuse:
+        unaccepted += [i for i in hidden if not policy.accepts_value(i.value)]
     for item in findings:
         if item.finding.weak:
             _say_weak(item.shown, as_written, weak_said)
@@ -119,7 +132,8 @@ def check_graph_credentials(
             unaccepted.append(item)
     for text in (*stated.masked, *stated.as_written):
         _say_weak(text, as_written, weak_said, cut=True)
-    _warn_stale(policy, findings, _document_name(graph))
+    _say_records(stated, {i.value for i in (*findings, *unaccepted)})
+    _warn_stale(policy, [*findings, *hidden], _document_name(graph))
     if not policy.refuse:
         for item in unaccepted:
             say_written(item.shown, item.element, item.pointer, item.fingerprint)
@@ -128,6 +142,32 @@ def check_graph_credentials(
         for item in unaccepted:
             say_refused(item.shown, item.element, item.pointer, item.fingerprint)
         raise refused_error(len(unaccepted)) from None
+
+
+def _is_mask(value: str, stated: Stated) -> bool:
+    """Whether *value* is one the conflict records' masking wrote, with
+    nothing left in it to mask."""
+    if value not in stated.records.produced:
+        return False
+    return masked_given_path(value, line=not is_one_url(value)) == value
+
+
+def _masked_in_records(stated: Stated, written: set[str]) -> list[GraphFinding]:
+    """The credentials that masking the conflict records took out of the
+    SBOM: those found before it, not among *written*."""
+    return [
+        item
+        for item in stated.records.before
+        if not item.finding.weak and item.value not in written
+    ]
+
+
+def _say_records(stated: Stated, said: set[str]) -> None:
+    """The line of each value of a conflict record masked, once per mask, but
+    for one a line of its own names (*said*)."""
+    masks = stated.records.masks
+    for shown in dict.fromkeys(masks[raw] for raw in masks if raw not in said):
+        say_conflict_masked(shown)
 
 
 def _masked(item: GraphFinding) -> bool:
