@@ -30,6 +30,7 @@ values pages.
 | [`license-expression-invalid`](#license-expression-invalid) | WARNING | A licence value that looks like an SPDX license expression (an operator or a parenthesis, and a word LicenseID reads as a licence id), or any value in a field that holds an expression only (PEP 639 project.license, Core Metadata License-Expression, a file's SPDX-License-Identifier tag, GGUF general.license, a PyPI record's license_expression), names no licence LicenseID knows: an operand not on the SPDX License List (Acme-Terms, MIT OR Foo, Apache-2.0 WITH Bar, a WITH with no exception after it, read as a name), or, in a field that holds an expression only, a value on more than one line or longer than 200 characters (a licence text). The reason in brackets says which. | 0.25.0 |
 | [`license-expression-invalid/resolved`](#license-expression-invalidresolved) | INFO | A declared licence value is not an SPDX license expression as written, and LicenseID reads one in it beyond a change of form: a re-spelt id (Apache2), a listed licence name (MIT License), a licence URL, a separator (MIT/Apache-2.0), a stated "or later", a deprecated id reached by a re-spelling (GPLv3). The steps in brackets are LicenseID's. A change of form only (case, spacing, a + written as -or-later) is said at DEBUG, with no code. | 0.25.0 |
 | [`license-expression-malformed`](#license-expression-malformed) | WARNING | A licence value that looks like an SPDX license expression (an operator or a parenthesis, and a word LicenseID reads as a licence id), or any value in a field that holds an expression only (PEP 639 project.license, Core Metadata License-Expression, a file's SPDX-License-Identifier tag, GGUF general.license, a PyPI record's license_expression), has a syntax LicenseID cannot parse: an operator with no operand on one side (MIT OR), a parenthesis without its match. The reason in brackets is LicenseID's. | 0.25.0 |
+| [`license-record-invalid`](#license-record-invalid) | WARNING | The sources of a package state different licences, and the conflict record of them breaks a rule of a record: the claim a library caller gives as the provenance entry of a licence is of a party that may not state it (licence-slot-wrong), or has no Kind (kind-missing), say. No file Pitloom reads gives such a record. | 0.26.0 |
 | [`license-relationship-invalid`](#license-relationship-invalid) | ERROR, WARNING | After a fragment merge, a hasDeclaredLicense or hasConcludedLicense relationship has an end of the wrong type: it starts at something that is no package, file or snippet, or goes to something that is no AnyLicenseInfo or subclass (a LicenseExpression, an expandedlicensing licence or a named individual such as NoAssertionLicense). A SimpleLicensingText is not one: a licence text is reached through a LicenseExpression of one LicenseRef- that its customIdToUri maps to the text. One WARNING names each wrong end, then the ERROR ends the run. | 0.24.0 |
 
 ### `license-ambiguous`
@@ -283,6 +284,27 @@ values pages.
   ```text
   WARNING: LICENSE=<license>: malformed SPDX license expression (<license-reason>); recorded as licence text [license-expression-malformed]
   WARNING: FIELD=<field> LICENSE=<license>: malformed SPDX license expression (<license-reason>); recorded as licence text [license-expression-malformed]
+  ```
+
+### `license-record-invalid`
+
+- **Level**: WARNING.
+- **Means**: The sources of a package state different licences, and the conflict
+  record of them breaks a rule of a record: the claim a library caller gives as
+  the provenance entry of a licence is of a party that may not state it
+  (licence-slot-wrong), or has no Kind (kind-missing), say. No file Pitloom
+  reads gives such a record.
+- **SBOM effect**: thinner: the SBOM says less than reading the input would.
+- **Pitloom did**: Left the record out: the SBOM declares and concludes the
+  licences as it does with one, and does not say that the sources disagree.
+- **Tell the user**: which package has a licence conflict the SBOM does not
+  record, and the rules the line names. It gets its record when the claim the
+  library caller gives is whole, or is left out: the caller is then named as the
+  source. Do not change the licence for it.
+- **Lines**:
+
+  ```text
+  WARNING: PACKAGE=<package>: conflict record of the licence breaks its rules (<broken-rules>); not written [license-record-invalid]
   ```
 
 ### `license-relationship-invalid`

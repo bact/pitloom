@@ -327,7 +327,7 @@ def test_license_conflict_declares_both_and_concludes_none() -> None:
     assert root.declared[1].entry.startswith(
         "Source: LICENSE | Method: licenseid_detection | Tool: licenseid=="
     )
-    assert (root.concluded, root.conflict) == (None, True)
+    assert root.concluded is None and root.record is not None
 
 
 def test_license_concluded_matches_declared_no_conflict() -> None:
@@ -343,7 +343,7 @@ def test_license_concluded_matches_declared_no_conflict() -> None:
     assert root.concluded is not None
     assert root.concluded.value == "MIT"
     assert "| Rule: statements-agree |" in root.concluded.entry
-    assert root.conflict is False
+    assert root.record is None
 
 
 def test_license_concluded_none_when_no_license_file() -> None:

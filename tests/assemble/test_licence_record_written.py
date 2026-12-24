@@ -1,0 +1,219 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""How the conflict record of a licence is written, and what a merge does to
+it: the schema on every route, a record that breaks a rule, hostile text, a
+fragment's conclusion in place of Pitloom's, and a record of an older SBOM.
+
+See also: test_licence_conflict_records.py (what each record says),
+test_fragments_concluded.py (a fragment's conclusion) and
+tests/extract/test_license_root_record.py (how a record is made).
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from pitloom.assemble.spdx3._license_record import without_conclusion
+from pitloom.assemble.spdx3.provenance import CONFLICT_SCHEMA_URL
+from pitloom.core import claim as cm
+from pitloom.core.claim.conflict import parse_conflict_statement
+from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.project import ProjectMetadata
+from pitloom.extract.project import read_project
+from tests._code_records import coded
+from tests._license_graph import project_graph
+from tests._root_licence import main_package, said
+from tests.assemble._licence_conflict_records import licence_records
+from tests.assemble.test_fragments_concluded import (
+    _build,
+    _concluding,
+    _merge,
+    _package,
+)
+from tests.assemble.test_licence_conflict_records import CASES
+from tests.assemble.test_licence_conflict_records_lists import CASES as LISTS
+
+pytestmark = pytest.mark.platform
+
+_APACHE = 'classifiers = ["License :: OSI Approved :: Apache Software License"]\n'
+_ALL = {**CASES, **LISTS}
+
+
+@pytest.mark.parametrize("name", _ALL)
+def test_no_route_writes_an_old_licence_record(name: str, tmp_path: Path) -> None:
+    """A licence is in ``conflict/2`` alone, whoever is a side of it."""
+    said_of_licences = [
+        json.loads(e["statement"])
+        for e in _ALL[name].build(tmp_path)
+        if e.get("type") == "Annotation" and '"kind":"conflict"' in e["statement"]
+    ]
+    schemas = {s["schema"] for s in said_of_licences if "licen" in s["field"]}
+    assert schemas == {cm.CONFLICT_SCHEMA}
+
+
+def test_a_record_that_breaks_a_rule_is_said_and_left_out(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A library caller's claim that says Pitloom concluded the licence the
+    caller declares: the licences are written, their record is not."""
+    model = ProjectMetadata(name="demo", version="1", license_name="Apache-2.0")
+    model.license_concluded = "MIT"
+    claim = cm.Claim(
+        field=cm.LICENSE_FIELD,
+        asserter=cm.SBOM_TOOL,
+        basis=cm.INFERRED,
+        method=cm.SYNTHESIZED,
+        rule="sole-statement",
+    )
+    model.provenance["license"] = claims_entry(claim)
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        graph = project_graph(model)
+    assert not licence_records(graph, main_package(graph))
+    found = said(graph)
+    assert (found.declared, found.concluded) == (["Apache-2.0"], ["MIT"])
+    assert [m for c, m in coded(caplog) if c == "license-record-invalid"] == [
+        "PACKAGE=demo: conflict record of the licence breaks its rules "
+        "(licence-slot-wrong); not written"
+    ]
+
+
+def test_a_hostile_value_is_escaped_and_its_credential_masked(tmp_path: Path) -> None:
+    root = tmp_path / "demo"
+    root.mkdir()
+    (root / "setup.py").write_bytes(
+        b"from setuptools import setup\nsetup(name='demo', version='1', "
+        b"license='see https://user:s3cret@h.example/x\\n\\x1b[31m\\u202e')\n"
+    )
+    (root / "setup.cfg").write_bytes(b"[metadata]\nlicense = MIT\n")
+    graph = project_graph(read_project(root)[0])
+    assert "s3cret" not in json.dumps(graph)
+    ((_, record),) = licence_records(graph, main_package(graph))
+    (value,) = [
+        c["value"] for c in record["candidate"] if c["status"] == cm.PASSED_OVER
+    ]
+    assert "https://***:***@h.example/x" in value
+    assert not {"\x1b", "\u202e"} & set(value)
+    assert not parse_conflict_statement(record).problems
+
+
+def _records(graph: list[dict[str, Any]], package: str) -> list[dict[str, Any]]:
+    return [record for _, record in licence_records(graph, package)]
+
+
+def test_a_fragments_conclusion_takes_the_candidate_out(tmp_path: Path) -> None:
+    """The record says nothing that the merged relationships do not: only
+    Pitloom's conclusion goes from it, and only when another replaces it."""
+    sbom = _build(tmp_path, more=_APACHE)
+    package = _package(sbom)
+    (before,) = _records(json.loads(sbom.read_text("utf-8"))["@graph"], package)
+    assert before["rule"].keys() == {"concluded_license", "declared_license"}
+    same = _merge(tmp_path, [sbom, _concluding(tmp_path, package, "MIT")])
+    assert _records(same, package) == [before]
+    graph = _merge(tmp_path, [sbom, _concluding(tmp_path, package, "ISC")])
+    assert said(graph, package).concluded == ["ISC"]
+    (after,) = _records(graph, package)
+    kept = [c for c in before["candidate"] if c.get("slot") != "concluded_license"]
+    assert after == {
+        **before,
+        "candidate": kept,
+        "rule": {"declared_license": cm.RULE_SOURCE_ORDER},
+    }
+    assert not parse_conflict_statement(after).problems
+
+
+def _statement(*slots: str | None, **more: Any) -> dict[str, Any]:
+    """A record of a candidate for each of *slots*; ``None`` is passed over."""
+    author = {"asserter": cm.ORIGINATOR, "basis": cm.DECLARED}
+    author |= {"kind": cm.KIND_MANIFEST, "source": "setup.py"}
+    ours = {"asserter": cm.SBOM_TOOL, "basis": cm.INFERRED, "method": cm.SYNTHESIZED}
+    names = ("MIT", "MIT", "ISC", "Zlib")
+    candidates = []
+    for name, slot in zip(names, slots, strict=False):
+        one = {**(ours if slot == cm.CONCLUDED_LICENSE_SLOT else author), "value": name}
+        if slot is None:
+            one["status"] = cm.PASSED_OVER
+        else:
+            one |= {"status": cm.COEXISTING, "slot": slot, "ref": f"#{name}"}
+        if slot == cm.CONCLUDED_LICENSE_SLOT:
+            one |= {"status": cm.SELECTED, "rule": "sole-statement"}
+        candidates.append(one)
+    record = {"schema": cm.CONFLICT_SCHEMA, "kind": cm.CONFLICT_KIND}
+    return {**record, "field": cm.LICENSE_FIELD, "candidate": candidates, **more}
+
+
+_OURS, _DECLARED = cm.CONCLUDED_LICENSE_SLOT, cm.DECLARED_LICENSE_SLOT
+_RULE = {"rule": {_OURS: "sole-statement"}}
+
+
+def test_the_grades_follow_their_candidates() -> None:
+    grades = [{"pair": [1, 2], "grade": cm.COMPATIBLE}]
+    text = _statement(_OURS, _DECLARED, _DECLARED, None, grade=grades, **_RULE)
+    assert parse_conflict_statement(text).usable_record is not None
+    changed = json.loads(without_conclusion(json.dumps(text), {"MIT"}) or "")
+    assert changed["candidate"] == text["candidate"][1:]
+    assert changed["grade"] == [{"pair": [0, 1], "grade": cm.COMPATIBLE}]
+    assert "rule" not in changed
+    assert not parse_conflict_statement(changed).problems
+
+
+def test_a_record_of_one_candidate_goes() -> None:
+    text = json.dumps(_statement(_OURS, None, **_RULE))
+    assert without_conclusion(text, {"MIT"}) == ""
+
+
+def _edited(edit: Callable[[dict[str, Any]], Any]) -> str:
+    record = _statement(_OURS, _DECLARED, None, **_RULE)
+    edit(record)
+    return json.dumps(record)
+
+
+@pytest.mark.parametrize(
+    ("text", "value"),
+    [
+        (_edited(lambda r: None), "ISC"),
+        (_edited(lambda r: r.update(field="version")), "MIT"),
+        (_edited(lambda r: r.pop("candidate")), "MIT"),
+        (_edited(lambda r: r["candidate"][0].update(asserter=cm.SBOM_AUTHOR)), "MIT"),
+        ("Checked by hand.", "MIT"),
+        ("[" * 100_000, "MIT"),
+        ("[]", "MIT"),
+    ],
+    ids=["another", "field", "broken", "not-ours", "words", "deep", "a-list"],
+)
+def test_any_other_statement_stays(text: str, value: str) -> None:
+    assert without_conclusion(text, {value}) is None
+
+
+def test_an_older_record_passes_a_merge(tmp_path: Path) -> None:
+    """``conflict/1`` of a licence is what an SBOM of an older Pitloom holds:
+    it is read, and kept as written, a fragment's conclusion or none."""
+    sbom = _build(tmp_path, more=_APACHE)
+    package = _package(sbom)
+    document = json.loads(sbom.read_text("utf-8"))
+    (note,) = [
+        e
+        for e in document["@graph"]
+        if e.get("type") == "Annotation" and cm.CONFLICT_SCHEMA in e["statement"]
+    ]
+    old = {
+        "schema": CONFLICT_SCHEMA_URL,
+        "kind": "conflict",
+        "field": "license",
+        "candidates": [
+            {"value": "MIT", "role": "declared", "source": "Source: pyproject.toml"},
+            {"value": "Apache-2.0", "role": "detected", "source": "Source: LICENSE"},
+        ],
+    }
+    note["statement"] = json.dumps(old)
+    sbom.write_text(json.dumps(document), encoding="utf-8")
+    for files in ([sbom], [sbom, _concluding(tmp_path, package, "ISC")]):
+        assert _records(_merge(tmp_path, files), package) == [old]

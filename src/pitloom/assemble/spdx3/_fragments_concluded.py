@@ -8,7 +8,8 @@
 A fragment that gives a package a ``hasConcludedLicense`` states what the
 SBOM's author concludes: it stands, and Pitloom's own conclusion of another
 licence goes, with its provenance and one ``INFO:``, so that one package
-keeps one concluded licence. Pitloom's is the one a ``license_concluded``
+keeps one concluded licence; the package's conflict record names it no more.
+Pitloom's is the one a ``license_concluded``
 provenance entry of the package, in the same document, claims for the
 ``sbom-tool``: each document is read before it is merged, and the rule is
 applied to the merged graph, so the order of the fragments does not matter.
@@ -26,6 +27,7 @@ from collections.abc import Iterable, Iterator, Mapping, Sequence
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._fragments_refs import _endpoint_id
+from pitloom.assemble.spdx3._license_record import without_conclusion
 from pitloom.assemble.spdx3._provenance_comment import read_provenance_comment_line
 from pitloom.assemble.spdx3.provenance import annotation_fields_statement
 from pitloom.core.canonical_json import canonical_json
@@ -138,12 +140,18 @@ def _drop_entries(
     values: set[str],
 ) -> set[spdx3.SHACLObject]:
     """Drop the entries of *element* that say Pitloom concluded one of
-    *values*, from its *annotations* and its comment; the Annotations left
-    with no entry, for the caller to remove."""
+    *values*, from its *annotations*, its conflict record of the licence and
+    its comment; the Annotations left with nothing to say, for the caller to
+    remove."""
     emptied: set[spdx3.SHACLObject] = set()
     for annotation in annotations:
         parsed = annotation_fields_statement(annotation)
         if parsed is None:
+            record = without_conclusion(annotation.statement, values)
+            if record:
+                annotation.statement = record
+            elif record is not None:
+                emptied.add(annotation)
             continue
         if _by_pitloom(parsed.entries().get(CONCLUDED_KEY)) not in values:
             continue

@@ -56,6 +56,7 @@ pitloom/
 │       │   │   ├── _fragments_refs.py  # Referential-integrity check of a merged graph
 │       │   │   ├── _fragments_same_name.py  # Lineage of an enrichment of one of several models of a name, left out
 │       │   │   ├── _fragments_unify.py  # Fragment entity unification and deduplication
+│       │   │   ├── _license_record.py  # Its Annotation, and a fragment's conclusion in it
 │       │   │   ├── _license_elements.py  # The one place a licence value becomes a licence element
 │       │   │   ├── _licensing_profiles.py  # Licensing profiles a graph needs in profileConformance
 │       │   │   ├── _main_authors.py  # Main package authors as originatedBy Agents
@@ -232,6 +233,7 @@ pitloom/
 │       │   ├── binary.py  # Bundled third-party binary ("phantom dependency") detection
 │       │   ├── env.py  # Deployed SBOM: installed-environment dependency tree
 │       │   ├── _license_root_list.py  # Several License:: classifiers, each a declared licence
+│       │   ├── _license_root_record.py  # The one conflict record of a package's licences
 │       │   ├── card_licence.py  # The license of a model card, one or a list
 │       │   ├── _beside.py, scan_candidates.py, _unread_entry.py  # Files beside a model; the scanner's candidate types; the entry of a format with no reader
 │       │   ├── _model_directory.py, _model_directory_disk.py, _model_directory_walk.py, _scanner_wheel_directories.py  # A model that is a directory: recognition, bounded listing, wheel members

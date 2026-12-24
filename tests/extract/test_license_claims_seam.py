@@ -12,7 +12,7 @@ cases, breaks no rule of :func:`~pitloom.core.claim.claim_problems`,
 :func:`~pitloom.core.claim.claim_string` ->
 :func:`~pitloom.core.claim.parse_claim_string` -> the checks again.
 
-See also: test_license_claims.py, test_license_claims_conflict.py (what
+See also: test_license_claims.py, test_license_root_record.py (what
 the adapter makes), tests/core/claim/test_check.py (the rules).
 """
 
@@ -38,12 +38,13 @@ from pitloom.extract import _license_conclude as conclude_module
 from pitloom.extract import _license_statement as typed
 from pitloom.extract._license_claims import (
     ClaimRecords,
+    conclusion_claims,
     statement_claims,
     statement_source,
 )
-from pitloom.extract._license_claims_conflict import conclusion_claims
 from pitloom.extract._license_conclude import Conclusion, conclude
 from pitloom.extract._license_statement import LicenseStatement, StatementSource
+from tests.extract._license_records import record_of
 from tests.extract.license_statement_rows import stated
 
 TOOL = "licenseid==test"
@@ -130,8 +131,6 @@ def problems(found: ClaimRecords) -> list[str]:
             seen.append("read back: the string differs")
     for outcome in found.outcomes:
         seen += _codes(outcome_problems(outcome))
-    if found.conflict is not None:
-        seen += _codes(conflict_problems(found.conflict))
     return seen
 
 
@@ -149,37 +148,24 @@ def test_each_statement_concluded_alone_breaks_no_rule(name: str) -> None:
     assert problems(_records([STATEMENTS[name]])) == []
 
 
+def _record_problems(
+    statements: Sequence[LicenseStatement], conclusion: Conclusion | None = None
+) -> list[str]:
+    record = record_of(*statements, conclusion=conclusion)
+    return [] if record is None else _codes(conflict_problems(record))
+
+
 @pytest.mark.parametrize("rule", conclude_module.CONCLUSION_RULES, ids=str)
 def test_each_conclusion_rule_on_a_record_breaks_no_rule(rule: str) -> None:
     """A conclusion beside a value left out: the record holds the selected
     candidate with its rule."""
     statements = [UNREAD_NAME, stated("MIT")]
-    found = _records(statements, Conclusion("MIT", rule, left_out=("License",)))
-    assert found.conflict is not None
-    assert found.conflict.rules[-1][1] in CONCLUSION_RULES
-    assert problems(found) == []
-
-
-@pytest.mark.parametrize(
-    "reason",
-    [
-        conclude_module.NO_STATEMENT,
-        conclude_module.SEVERAL,
-        conclude_module.STATEMENTS_DIFFER,
-        conclude_module.RELATION_UNKNOWN,
-        conclude_module.NOTICE_NOT_AGREED,
-        conclude_module.TIE_UNBROKEN,
-        conclude_module.NOT_COMBINED,
-        conclude_module.STATEMENT_BLOCKS,
-    ],
-    ids=str,
-)
-def test_each_reason_nothing_is_concluded_breaks_no_rule(reason: str) -> None:
-    statements = [stated("MIT"), stated("BSD-3-Clause")]
-    found = _records(statements, Conclusion(None, reason=reason))
-    assert found.conflict is not None
-    assert found.conflict.no_conclusion is not None
-    assert problems(found) == []
+    conclusion = Conclusion("MIT", rule, left_out=("License",))
+    record = record_of(*statements, conclusion=conclusion)
+    assert record is not None
+    assert record.rules[-1][1] in CONCLUSION_RULES
+    assert not conflict_problems(record)
+    assert problems(_records(statements, conclusion)) == []
 
 
 CONCLUDED: dict[str, list[LicenseStatement]] = {
@@ -206,8 +192,8 @@ CONCLUDED: dict[str, list[LicenseStatement]] = {
 def test_each_real_conclusion_breaks_no_rule(name: str) -> None:
     """The cases :func:`~pitloom.extract._license_conclude.conclude` reaches
     itself, the blocked and the left-out ones among them."""
-    found = _records(CONCLUDED[name])
-    assert problems(found) == []
+    assert problems(_records(CONCLUDED[name])) == []
+    assert _record_problems(CONCLUDED[name]) == []
 
 
 def test_the_harness_sees_a_broken_claim_and_record() -> None:
@@ -219,7 +205,7 @@ def test_the_harness_sees_a_broken_claim_and_record() -> None:
         "method-read-written",
         "read back: method-read-written",
     ]
-    record = _records(CONCLUDED["differ"]).conflict
+    record = record_of(*CONCLUDED["differ"])
     assert record is not None
-    unknown = ClaimRecords(conflict=replace(record, no_conclusion="made-up"))
-    assert problems(unknown) == ["no-conclusion-unknown"]
+    unknown = replace(record, no_conclusion="made-up")
+    assert _codes(conflict_problems(unknown)) == ["no-conclusion-unknown"]

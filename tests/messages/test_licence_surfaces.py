@@ -17,6 +17,7 @@ surface).
 from __future__ import annotations
 
 import functools
+import json
 import logging
 import sys
 from pathlib import Path
@@ -210,8 +211,9 @@ def test_loom_project_says_a_notice_once_when_nothing_stated_agrees(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Nothing stated, or another licence: no licence from the notice, no
-    conflict, one ``INFO:`` however often the run reads the file."""
+    """Nothing stated, or another licence: no licence from the notice, one
+    ``INFO:`` however often the run reads the file. Beside another licence
+    the conflict record names it, passed over."""
     root = _project(tmp_path / "p", table, _PARTIAL_NOTICE)
     out = tmp_path / "sbom.spdx3.json"
     argv = ["loom", "project", str(root), "-o", str(out), "--offline"]
@@ -222,8 +224,12 @@ def test_loom_project_says_a_notice_once_when_nothing_stated_agrees(
     err = capsys.readouterr().err.splitlines()
     assert [ln for ln in err if _NOTICE_CODE in ln] == ([_NOTICE_LINE] if said else [])
     assert not [ln for ln in err if "conflict" in ln]
-    graph = out.read_text(encoding="utf-8")
-    assert ("Apache-2.0" in graph) is (not said)
+    graph = json.loads(out.read_text(encoding="utf-8"))["@graph"]
+    recorded = [e for e in graph if '"conflict"' in e.get("statement", "")]
+    assert len(recorded) == int("MIT" in table)
+    assert all('"partial-notice"' in e["statement"] for e in recorded)
+    others = json.dumps([e for e in graph if e not in recorded])
+    assert ("Apache-2.0" in others) is (not said)
 
 
 def test_the_library_says_a_notice_once(

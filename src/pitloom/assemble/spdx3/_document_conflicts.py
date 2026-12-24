@@ -17,8 +17,6 @@ the metadata against a file's or a caller's, a record of its own,
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
-
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._conflict_written import written_record
@@ -28,6 +26,7 @@ from pitloom.assemble.spdx3.provenance import (
     build_conflict_annotation,
     build_conflict_record_annotation,
 )
+from pitloom.core import claim as cm
 from pitloom.core.field_conflict import FieldConflict, conflict_candidates
 from pitloom.core.models import generate_spdx_id
 from pitloom.core.project import ProjectMetadata
@@ -44,13 +43,14 @@ def attach_metadata_field_conflicts(
     """Add to *exporter* an Annotation on *main_package* for each conflict
     of *metadata*'s ``field_conflicts``: one ``conflict/2`` record for each
     value kept (the two author options are two selections, so two records),
-    under the field's name in the SBOM. In every provenance format and at
+    under the field's name in the SBOM; not of the licence, whose one record
+    is of every source of it
+    (:mod:`pitloom.assemble.spdx3._license_record`). In every provenance format and at
     every detail level (ruled 2026-12-09, step 8 Q10).
 
-    A conflict with no typed record to write (a full licence text in a
-    ``license`` option or a ``License`` header against a classifier; a library
-    caller's own) is written as ``conflict/1``, the ones of a field in one
-    record, so none is lost. The text of a ``[project]`` table is typed.
+    A conflict with no typed record to write (a library caller's own) is
+    written as ``conflict/1``, the ones of a field in one record, so none is
+    lost.
 
     The order is that of the dict, then of the conflicts held, each fixed
     by its producer
@@ -65,6 +65,8 @@ def attach_metadata_field_conflicts(
         )
 
     for name, conflicts in metadata.field_conflicts.items():
+        if name == cm.LICENSE_FIELD:
+            continue
         untyped: list[FieldConflict] = []
         for conflict in conflicts:
             record = written_record(conflict, SBOM_FIELD_NAMES.get(name, name))
@@ -88,28 +90,4 @@ def attach_metadata_field_conflicts(
             )
 
 
-def attach_field_conflicts(
-    field_conflicts: Mapping[str, Iterable[FieldConflict]],
-    package: spdx3.software_Package,
-    doc: tuple[spdx3.CreationInfo, str, str],
-    exporter: Spdx3JsonExporter,
-) -> None:
-    """Emit one ``conflict/1`` Annotation on *package*, a dependency, for each
-    field of *field_conflicts*, in their order. *doc* is the creation info,
-    document name and uuid."""
-    creation_info, doc_name, doc_uuid = doc
-    for field_name, conflicts in field_conflicts.items():
-        exporter.add_annotation(
-            build_conflict_annotation(
-                subject_spdx_id=require_spdx_id(package),
-                field=field_name,
-                candidates=conflict_candidates(conflicts),
-                creation_info=creation_info,
-                annotation_spdx_id=generate_spdx_id(
-                    "Annotation", doc_name=doc_name, doc_uuid=doc_uuid
-                ),
-            )
-        )
-
-
-__all__ = ["attach_field_conflicts", "attach_metadata_field_conflicts"]
+__all__ = ["attach_metadata_field_conflicts"]

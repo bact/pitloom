@@ -7,8 +7,7 @@
 licence, its change steps, the outcome of a statement that declares none,
 and the tables from typed values to the vocabularies.
 
-See also: test_license_claims_conflict.py (the statements of one element,
-their conclusion and the conflict record), license_statement_rows.py.
+See also: test_license_root_record.py (the conflict record), license_statement_rows.py.
 """
 
 from __future__ import annotations
@@ -22,8 +21,10 @@ from pitloom.core.claim import (
     CHANGE_EXPANDED,
     CHANGE_FORM,
     CHANGE_RESPELLED,
+    CONCLUSION_NARROWED,
     CONCLUSION_RULES,
     DECLARED,
+    INFERRED,
     KIND_MANIFEST,
     KIND_PACKAGE_FILE,
     LICENSE_FIELD,
@@ -35,29 +36,26 @@ from pitloom.core.claim import (
     NO_CLAIM_PARTIAL_NOTICE,
     NO_CLAIM_SEVERAL_TEXTS,
     NO_CLAIM_TIE_UNBROKEN,
-    NO_CONCLUSION_DIFFERS,
-    NO_CONCLUSION_NO_STATEMENT,
-    NO_CONCLUSION_NOT_COMBINED,
-    NO_CONCLUSION_NOTICE_NOT_AGREED,
-    NO_CONCLUSION_RELATION_UNKNOWN,
-    NO_CONCLUSION_STATEMENT_BLOCKS,
     ORIGINATOR,
     OUTCOME_INCONCLUSIVE,
+    SBOM_TOOL,
+    SYNTHESIZED,
     TECHNIQUE_LICENSE_TEXT,
     ChangeSteps,
     SourceOutcome,
     SourceRef,
 )
+from pitloom.core.internal_error import InternalError
 from pitloom.extract import _license_conclude as conclude_module
 from pitloom.extract import _license_statement as typed
 from pitloom.extract._license_claims import (
     UNMAPPED,
     Unmapped,
+    conclusion_claims,
     licenseid_tool,
     statement_claims,
     statement_source,
 )
-from pitloom.extract._license_claims_conflict import conclusion_claims
 from pitloom.extract._license_statement import LicenseStatement, StatementSource
 from tests.extract.license_statement_rows import (
     APACHE_WHOLE,
@@ -98,7 +96,7 @@ def test_a_matched_file_is_the_originators_declared_text_match(
     assert (claim.technique, claim.tool) == (TECHNIQUE_LICENSE_TEXT, TOOL)
     assert claim.source == SourceRef(label="LICENSE.txt", kind=KIND_PACKAGE_FILE)
     assert (claim.change, claim.rule, claim.reason) == (None, None, None)
-    assert (found.outcomes, found.conflict, found.unmapped) == ((), None, ())
+    assert (found.outcomes, found.unmapped) == ((), ())
 
 
 def test_a_whole_notice_that_declares_is_a_claim(
@@ -301,51 +299,34 @@ def test_every_conclusion_rule_maps_to_its_constant_in_order() -> None:
     assert tuple(written) == CONCLUSION_RULES
 
 
-#: Each typed reason of no conclusion and the constant it is written as: a
-#: source's no-claim reason carried up keeps its constant.
-NO_CONCLUSION_ROWS = (
-    (conclude_module.NO_STATEMENT, NO_CONCLUSION_NO_STATEMENT),
-    (conclude_module.SEVERAL, NO_CLAIM_SEVERAL_TEXTS),
-    (conclude_module.STATEMENTS_DIFFER, NO_CONCLUSION_DIFFERS),
-    (conclude_module.RELATION_UNKNOWN, NO_CONCLUSION_RELATION_UNKNOWN),
-    (conclude_module.NOTICE_NOT_AGREED, NO_CONCLUSION_NOTICE_NOT_AGREED),
-    (conclude_module.TIE_UNBROKEN, NO_CLAIM_TIE_UNBROKEN),
-    (conclude_module.NOT_COMBINED, NO_CONCLUSION_NOT_COMBINED),
-    (conclude_module.STATEMENT_BLOCKS, NO_CONCLUSION_STATEMENT_BLOCKS),
-)
-
-
-def _no_conclusion(reason: str) -> tuple[str | None, tuple[Unmapped, ...]]:
-    statements = [stated("MIT"), stated("BSD-3-Clause")]
+def test_the_concluded_claim_is_pitlooms_after_each_statements() -> None:
+    """In the order of the statements, whose sources are one each."""
+    family = typed.read_statement("BSD License", StatementSource("License"))
+    assert family is not None
+    given = [family, stated("BSD-3-Clause")]
     sources = (MANIFEST_SOURCE, MANIFEST_SOURCE)
-    conclusion = conclude_module.Conclusion(None, reason=reason)
-    found = conclusion_claims(statements, conclusion, sources=sources, tool=TOOL)
-    assert found.conflict is not None
-    return found.conflict.no_conclusion, found.unmapped
+    conclusion = conclude_module.conclude(given)
+    found = conclusion_claims(given, conclusion, sources=sources, element="e")
+    assert [(c.value, c.asserter, c.rule) for c in found.claims] == [
+        ("BSD License", ORIGINATOR, None),
+        ("BSD-3-Clause", ORIGINATOR, None),
+        ("BSD-3-Clause", SBOM_TOOL, CONCLUSION_NARROWED),
+    ]
+    concluded = found.claims[-1]
+    assert (concluded.basis, concluded.method) == (INFERRED, SYNTHESIZED)
+    assert (concluded.source, concluded.element) == (None, "e")
+    assert found.unmapped == ()
+    with pytest.raises(InternalError, match="one source per statement"):
+        conclusion_claims(given, conclusion, sources=())
 
 
-@pytest.mark.parametrize(
-    ("reason", "constant"), NO_CONCLUSION_ROWS, ids=[r for r, _ in NO_CONCLUSION_ROWS]
-)
-def test_every_reason_of_no_conclusion_is_written_as_its_constant(
-    reason: str, constant: str
-) -> None:
-    assert _no_conclusion(reason) == (constant, ())
-
-
-def test_the_rows_cover_every_typed_reason_of_no_conclusion() -> None:
-    typed_reasons = {
-        getattr(conclude_module, name)
-        for name in ("NO_STATEMENT", "SEVERAL", "STATEMENTS_DIFFER")
-        + ("RELATION_UNKNOWN", "NOTICE_NOT_AGREED", "TIE_UNBROKEN")
-        + ("NOT_COMBINED", "STATEMENT_BLOCKS")
-    }
-    assert {r for r, _ in NO_CONCLUSION_ROWS} == typed_reasons
-    assert not {u.what for u in UNMAPPED} & {"no-conclusion"}
-
-
-def test_a_reason_of_no_conclusion_with_no_constant_is_reported_not_written() -> None:
-    assert _no_conclusion("made-up") == (None, (Unmapped("no-conclusion", "made-up"),))
+def test_nothing_concluded_makes_no_claim_and_an_unknown_rule_is_reported() -> None:
+    given = [stated("MIT")]
+    none = conclusion_claims(given, conclude_module.Conclusion(None))
+    assert [c.asserter for c in none.claims] == [ORIGINATOR]
+    odd = conclusion_claims(given, conclude_module.Conclusion("MIT", "made-up"))
+    assert odd.claims[-1].rule is None
+    assert Unmapped("rule", "made-up") in odd.unmapped
 
 
 @pytest.mark.parametrize(

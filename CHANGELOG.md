@@ -131,6 +131,12 @@ and this project adheres to
 - A conflict within a project's metadata, or of a model's base models or its
   relation to one, is a `conflict/2` record (find it by `schema`, not id) with a
   `status` and `rule` ([#725], [#863], [#877])
+- A package's licence, the project's or a dependency's, has one `conflict/2`
+  record of every licence stated, its files' and the conclusion included, where
+  it had one or two `conflict/1` ([#000])
+- A licence text a source states that names no licence (`Dual`), and a
+  classifier an SPDX expression replaces, are `passed-over` in that record
+  ([#000])
 - A model's `ai_typeOfModel` is written only when observed: none for NumPy;
   for ONNX only a graph that is one ONNX-ML linear, SVM or tree model ([#726])
 - A dependency-version conflict candidate's `source` is a claim string, under
@@ -349,6 +355,7 @@ and this project adheres to
   ([#869])
 - A password hidden by escapes in a URL is masked in printed lines ([#869])
 
+[#000]: https://github.com/bact/pitloom/pull/000
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
 [#702]: https://github.com/bact/pitloom/pull/702

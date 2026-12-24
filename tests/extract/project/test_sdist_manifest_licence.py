@@ -114,7 +114,7 @@ def test_a_difference_keeps_pkg_info_and_is_recorded(
     found = read_root_licences(metadata)
     assert [licence.value for licence in found.declared] == ["MIT"]
     assert found.concluded is None
-    assert not found.conflict
+    assert found.record is not None and len(found.record.candidates) == 2
 
 
 @pytest.mark.parametrize(
@@ -231,8 +231,8 @@ def test_values_that_cannot_be_compared_are_a_difference(
     expression."""
     table = f'license = {{text = "{text}"}}\n'
     metadata = _read(tmp_path, f"License: {header}\n", table)
-    found = read_root_licences(metadata).conflicts_in(metadata)
-    assert len(found.field_conflicts["license"]) == 1
+    record = read_root_licences(metadata).record
+    assert record is not None and len(record.candidates) == 2
     assert metadata.license_name == header
 
 

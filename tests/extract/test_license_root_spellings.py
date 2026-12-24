@@ -75,6 +75,7 @@ def _root(
 )
 def test_a_spelling_beside_classifiers(
     tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
     licence: str,
     classifiers: list[str],
     concluded: str | None,
@@ -84,9 +85,11 @@ def test_a_spelling_beside_classifiers(
     if classifiers == ["GPL-3.0"]:
         classifiers, files = [], {"CITATION.cff": b"license: GPL-3.0\n"}
     text = f'license = {{text = "{licence}"}}\n'
-    found = _root(tmp_path, text, classifiers, files)
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        found = _root(tmp_path, text, classifiers, files)
     assert (found.concluded and found.concluded.value) == concluded
-    assert (found.metadata_conflict is not None) == conflict
+    assert ("metadata-conflict" in [code for code, _ in coded(caplog)]) == conflict
+    assert found.record or not conflict
 
 
 @pytest.mark.parametrize(
@@ -102,7 +105,7 @@ def test_an_lgpl_classifier_beside_a_file(
 ) -> None:
     """The trove list has no LGPL 2.1: version 2 is all a project can say."""
     found = _root(tmp_path, "", [classifier], files)
-    assert found.concluded is not None and not found.conflict
+    assert found.concluded is not None and found.record is None
     assert found.concluded.value == concluded
 
 
@@ -126,7 +129,7 @@ def test_a_source_that_says_nothing_is_no_side() -> None:
     metadata.provenance["license"] = stated_licence_entry(LicenceOrigin(first.source))
     found = read_root_licences(metadata)
     assert [licence.value for licence in found.declared] == ["MIT"]
-    assert found.concluded is not None and found.metadata_conflict is None
+    assert found.concluded is not None and found.record is None
 
 
 def test_a_placeholder_file_answers_only_when_no_other_file_does() -> None:

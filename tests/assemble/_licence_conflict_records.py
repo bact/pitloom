@@ -27,6 +27,12 @@ DECLARED = cm.DECLARED_LICENSE_SLOT
 CONCLUDED = cm.CONCLUDED_LICENSE_SLOT
 
 _KINDS = {"hasDeclaredLicense": DECLARED, "hasConcludedLicense": CONCLUDED}
+#: The individual a statement names by its IRI, as JSON-LD shortens it.
+_NO_LICENCE = {
+    "expandedlicensing_NoneLicense": (
+        "https://spdx.org/rdf/3.0.1/terms/ExpandedLicensing/NoneLicense"
+    )
+}
 #: How a licence text is matched, as its candidate says it.
 _MATCHED = {"method": cm.MATCHED, "technique": cm.TECHNIQUE_LICENSE_TEXT}
 
@@ -142,7 +148,8 @@ def _unlinked(
     for rel in graph:
         if rel["type"] == "Relationship" and rel["from"] == package:
             if rel["relationshipType"] in _KINDS:
-                related[_KINDS[rel["relationshipType"]]].update(rel["to"])
+                ends = {_NO_LICENCE.get(one, one) for one in rel["to"]}
+                related[_KINDS[rel["relationshipType"]]].update(ends)
     said = [
         f"ref of {one['value']!r}, passed over"
         for one in candidates

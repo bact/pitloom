@@ -5,14 +5,13 @@
 
 """One ``conflict/2`` record for the licence of a package, whoever differs:
 two statements of its metadata, its metadata and a licence file, a library
-caller. The records are written by hand and not built yet, so each case is
-a strict ``xfail``; what is declared and concluded holds today.
+caller. The records are written by hand.
 
 See also: _licence_conflict_records.py (the comparison),
 _licence_conflict_cases.py (the inputs),
-test_licence_conflict_records_lists.py (the cases of the rules for a licence
-field beside classifiers) and test_metadata_conflict_licences.py (what is
-written today).
+test_licence_conflict_records_lists.py (a licence field beside classifiers,
+and sources of which one names no licence) and
+test_metadata_conflict_licences.py (each pair of sources of the metadata).
 """
 
 from __future__ import annotations
@@ -30,7 +29,6 @@ from tests._root_licence import (
     LGPL3_TEXT,
     MIT_TEXT,
     main_package,
-    said,
 )
 from tests.assemble._licence_conflict_cases import (
     APACHE,
@@ -40,11 +38,11 @@ from tests.assemble._licence_conflict_cases import (
     Build,
     Case,
     Graph,
-    built,
     by_caller,
     caller_gives_both,
     expression,
     installed,
+    lacking,
     licence_text,
     on_route,
     with_setup_py,
@@ -78,6 +76,8 @@ def _named_in(value: str) -> Side:
     return passed(value, "LICENSE", asserter=cm.SBOM_TOOL, why=_SEVERAL, matched=True)
 
 
+#: The manifest an sdist also holds, which states what its ``PKG-INFO`` does.
+_SAME_BESIDE = {**dict.fromkeys(LABELS, ()), "sdist": ("pyproject.toml",)}
 _MIT_APACHE = graded("MIT", "Apache-2.0")
 _TWO = differ(
     kept("MIT", "setup.py"),
@@ -99,7 +99,7 @@ CASES: dict[str, Case] = {
             ["Apache-2.0", "MIT"],
             [],
             differ(
-                stands("MIT", label),
+                stands("MIT", label, agrees=_SAME_BESIDE[route]),
                 stands("Apache-2.0", "LICENSE"),
                 grades=_MIT_APACHE,
             ),
@@ -265,7 +265,7 @@ CASES: dict[str, Case] = {
             sides=(kept("MIT", "setup.py", agrees=("LICENSE",)), _TWO.sides[1])
         ),
     ),
-    # the plan's open question 1, its default
+    # each licence once (ruled 2026-12-24)
     "a-file-agrees-with-the-one-passed-over": Case(
         with_setup_py(*_PY_CFG, LICENSE="GPL-2.0-only\n"),
         ["GPL-2.0-only", "MIT"],
@@ -407,22 +407,8 @@ CASES: dict[str, Case] = {
 
 
 @pytest.mark.parametrize("name", CASES)
-def test_what_is_declared_and_concluded(name: str, tmp_path: Path) -> None:
-    """The relationships each record wanted has to agree with, today."""
-    case = CASES[name]
-    found = said(*built(case, tmp_path))
-    assert (found.declared, found.concluded) == (case.declared, case.concluded)
-
-
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="slice 10: a licence conflict is not one conflict/2 record yet",
-)
-@pytest.mark.parametrize("name", CASES)
 def test_one_record_says_it(name: str, tmp_path: Path) -> None:
-    case = CASES[name]
-    lacks = missing(*built(case, tmp_path), case.wanted)
+    lacks = lacking(CASES[name], tmp_path)
     assert not lacks, "\n".join(lacks)
 
 

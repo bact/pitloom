@@ -19,10 +19,10 @@ See also: the plan,
 ## Where it is
 
 - `extract/_license_root.py`: `read_root_licences(metadata)` reads each
-  statement alone and gives what is declared, the one concluded and whether
-  they conflict.
-- `assemble/spdx3/_license_conclusion.py`: the relationships, elements and
-  `conflict/1` record of it. `document.build()` is the root's one caller, so a route
+  statement alone and gives what is declared, the one concluded and the
+  conflict record of them, which `extract/_license_root_record.py` makes.
+- `assemble/spdx3/_license_conclusion.py`: the relationships and elements of
+  it; `_license_record.py` writes the record. `document.build()` is the root's one caller, so a route
   only has to carry its statements (`ProjectMetadata.stated_licences`).
 - `assemble/spdx3/_fragments_concluded.py`: a fragment's conclusion replaces
   Pitloom's, after the fold of every fragment, so in any order of them.

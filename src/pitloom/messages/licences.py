@@ -47,6 +47,10 @@ from pitloom.messages._license_family import (
     PROJECT_FAMILY_LINE,
 )
 from pitloom.messages._license_family_say import say_dataset_family, say_project_family
+from pitloom.messages._license_record_invalid import (
+    LICENSE_RECORD_INVALID,
+    LICENSE_RECORD_LINE,
+)
 from pitloom.messages._license_relationship_invalid import (
     LICENSE_RELATIONSHIP_ERROR_LINE,
     LICENSE_RELATIONSHIP_FROM_LINE,
@@ -81,6 +85,8 @@ __all__ = [
     "LICENSE_EXPRESSION_RESOLVED",
     "LICENSE_FAMILY",
     "LICENSE_NOTICE",
+    "LICENSE_RECORD_INVALID",
+    "LICENSE_RECORD_LINE",
     "LICENSE_RELATIONSHIP_ERROR_LINE",
     "LICENSE_RELATIONSHIP_FROM_LINE",
     "LICENSE_RELATIONSHIP_INVALID",

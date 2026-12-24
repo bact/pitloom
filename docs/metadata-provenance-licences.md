@@ -43,32 +43,7 @@ conflict.
   [What Pitloom concludes](licence-decision-rules.md#what-pitloom-concludes-for-a-project).
 - If they **disagree**, each is still declared -- pointing at different
   licences --, none is concluded, and Pitloom adds a `conflict` Annotation
-  (`field: "license"`) on the package listing every candidate and where
-  each came from, so the disagreement is visible rather than one value
-  silently overriding the other:
-
-  ```json
-  {
-    "candidates": [
-      {"ref": "...#License-1", "role": "declared", "source": "Source: pyproject.toml | Field: project.license", "value": "MIT"},
-      {"ref": "...#License-2", "role": "declared", "source": "Source: LICENSE | Method: licenseid_detection | Tool: licenseid==0.10.5", "value": "Apache-2.0"}
-    ],
-    "field": "license",
-    "kind": "conflict",
-    "schema": "https://bact.github.io/pitloom/provenance/conflict/1"
-  }
-  ```
-
-  `ref` is the `spdxId` of the candidate's licence element. `role` says
-  *whose* determination each candidate is, from the asserter of its claim
-  ([conflict candidate roles](metadata-provenance.md#conflict-candidate-roles)):
-  here `declared` for both, the project's own statements. A concluded licence
-  a library caller gives (`license_concluded`) is `sbomAuthorSupplied`
-  when its provenance is a claim. A dependency's licence conflict has two
-  `declared` candidates: both are the dependency's own statements.
-  Two statements of one project's metadata that differ (two files, or a
-  `license` field and a classifier) are recorded another way, as `conflict/2`
-  ([conflicts of project metadata](metadata-provenance-project.md#conflicts)).
+  on the package; see [the conflict record](#the-conflict-record).
 
 - A `NOASSERTION` (or `UNKNOWN`) candidate is not a disagreement: it only
   says "not known". A real licence is recorded in its place and no `conflict`
@@ -88,6 +63,69 @@ directory or an sdist, in the Hatchling build hook, and by `embed-wheel
 --project-dir`. A licence file that gives no licence is covered in
 [No licence](licence-decision-rules.md#no-licence). An SBOM from `loom
 wheel` has only the wheel's own metadata, one statement.
+
+### The conflict record
+
+One `conflict` Annotation (`conflict/2`) of a package, the project or a
+dependency, lists every licence a source of it states, in every format and at
+every `detail`. For `MIT` in `pyproject.toml` and an Apache 2.0 `LICENSE`:
+
+```json
+{
+  "candidate": [
+    {"asserter": "originator", "basis": "declared", "kind": "package-file",
+     "ref": "...#License-2", "slot": "declared_license", "source": "LICENSE",
+     "status": "coexisting", "value": "Apache-2.0"},
+    {"asserter": "originator", "basis": "declared", "kind": "manifest",
+     "location": "project.license", "ref": "...#License-1",
+     "slot": "declared_license", "source": "pyproject.toml",
+     "status": "coexisting", "value": "MIT"}
+  ],
+  "field": "license",
+  "grade": [{"grade": "compatible", "pair": [0, 1]}],
+  "kind": "conflict",
+  "no_conclusion": "differs",
+  "schema": "https://bact.github.io/pitloom/provenance/conflict/2"
+}
+```
+
+It is read as [any conflict of project
+metadata](metadata-provenance-project.md#conflicts), and:
+
+- `slot` and `ref` say where a candidate stands: `declared_license` or
+  `concluded_license`, and the id of its licence element. The candidates of a
+  slot are the licences the package's relationship of that slot goes to.
+- `status`: `selected`, the one licence of its slot, others gave way to it;
+  `coexisting`, it is declared too, or nothing it is compared with names a
+  licence; `passed-over`, stated and not declared.
+- `rule`, for the declared slot, is `source-order`: the source read first
+  stands, and the candidate of that source has the rule too. For the concluded
+  slot it is the `Rule` of the conclusion.
+- `no_conclusion` says why no licence is concluded, such as `differs`.
+- `agrees` lists the other sources that state the same licence, such as the
+  `LICENSE` file that holds it.
+- `grade` is about two licences that both stand: `compatible` when both can be
+  true, as a file's licence beside the project's, `incompatible` when not.
+  It says nothing of whether two licences may legally be combined.
+- `eligibility_rule: not-comparable` marks a text that names no SPDX licence
+  (`Dual`), which cannot be compared. `reason` marks a licence that only a
+  part of a file, or one of several texts in it, names.
+- `value` is the licence as declared; `written` or `change` says how the
+  source spelt it.
+- `asserter: sbom-author` with `kind: caller` is a licence a library caller
+  gives, `asserter: sbom-tool` in the concluded slot is Pitloom's conclusion.
+
+There is a record whenever a licence is declared and a source states
+another, or states a text that names none, also where the rules conclude
+one: `MIT` as an SPDX license expression beside the `Apache Software
+License` classifier. A less exact name of a declared licence (`BSD`,
+`MIT/X11`), or its family, gives none.
+
+When a merged fragment concludes another licence, Pitloom's conclusion leaves
+the record with its relationship. A record that would break a rule of its
+form, such as one of a library caller's own claim, is left out with a
+[`license-record-invalid`](message-codes-licences.md#license-record-invalid)
+warning.
 
 ### Families of licences
 

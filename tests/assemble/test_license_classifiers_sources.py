@@ -66,9 +66,13 @@ _CFG_LIST = f"classifiers =\n    {_MIT}\n    {_ISC}\n"
 _PY_LIST = f"classifiers={[_MIT, _ISC]!r}"
 _EACH = Said(["ISC", "MIT"], [], None, [])
 _OTHER = "MIT OR GPL-3.0-only"
-_EXPRESSION_KEPT = Said(["GPL-3.0-only OR MIT"], [], None, [[_LISTED, _OTHER]])
+_EXPRESSION_KEPT = Said(
+    ["GPL-3.0-only OR MIT"], [], None, [["GPL-3.0-only OR MIT", "ISC"]]
+)
 _SOLE = "sole-statement"
-_EXPRESSION_WINS = Said(["GPL-3.0-only OR MIT"], ["GPL-3.0-only OR MIT"], _SOLE, [])
+_EXPRESSION_WINS = _EXPRESSION_KEPT._replace(
+    concluded=["GPL-3.0-only OR MIT"], rule=_SOLE
+)
 _AMBIGUOUS = "license-ambiguous"
 _CONFLICT = "metadata-conflict"
 _PASSED = "metadata-no-effect/no-license-named"
@@ -83,7 +87,7 @@ _REPLACED = "license-conflict"
             _sdist,
             _LIST_HEADERS,
             'license = {text = "Zlib"}\n',
-            Said(["ISC", "MIT"], [], None, [[_LISTED, "Zlib"]]),
+            Said(["ISC", "MIT"], [], None, [["ISC", "MIT", "Zlib"]]),
             [_AMBIGUOUS, _CONFLICT],
         ),
         # A field kept by the conflict stands, and the list is not declared.
@@ -91,7 +95,7 @@ _REPLACED = "license-conflict"
             _installed,
             f'license = {{text = "GPL"}}\n{_LIST_TABLE}',
             "",
-            Said(["GPL"], [], None, [["GPL", _LISTED]]),
+            Said(["GPL"], [], None, [["GPL", "ISC", "MIT"]]),
             [_CONFLICT],
         ),
         # An expression with an operand that is no licence is not of the list.
@@ -99,7 +103,7 @@ _REPLACED = "license-conflict"
             _sdist,
             _LIST_HEADERS,
             'license = {text = "MIT OR Foo-1.0"}\n',
-            Said(["ISC", "MIT"], [], None, [[_LISTED, "MIT OR Foo-1.0"]]),
+            Said(["ISC", "MIT"], [], None, [["ISC", "MIT", "MIT OR Foo-1.0"]]),
             [_AMBIGUOUS, _CONFLICT],
         ),
         # A classifier that names no licence agrees with nothing.
@@ -107,7 +111,7 @@ _REPLACED = "license-conflict"
             _setuptools,
             "license='Zlib'",
             f"classifiers =\n    {_MIT}\n    {_NAMELESS}\n",
-            Said(["Zlib"], [], None, [[f"MIT License, {_NAMELESS_NAME}", "Zlib"]]),
+            Said(["Zlib"], [], None, [["MIT", _NAMELESS_NAME, "Zlib"]]),
             [_CONFLICT],
         ),
         (
@@ -118,7 +122,7 @@ _REPLACED = "license-conflict"
                 ["MIT", _NAMELESS_NAME],
                 [],
                 None,
-                [[f"MIT License, {_NAMELESS_NAME}", "Zlib"]],
+                [["MIT", _NAMELESS_NAME, "Zlib"]],
             ),
             [_AMBIGUOUS, _CONFLICT],
         ),
@@ -131,7 +135,7 @@ _REPLACED = "license-conflict"
                 ["MIT OR Zlib"],
                 [],
                 None,
-                [[f"BSD License, {_NAMELESS_NAME}", "MIT OR Zlib"]],
+                [["BSD License", "MIT OR Zlib", _NAMELESS_NAME]],
             ),
             [_CONFLICT],
         ),
@@ -205,14 +209,15 @@ _CHOICE = "BSD or Apache License, Version 2.0"
 
 
 @pytest.mark.parametrize(
-    ("table", "declared", "codes"),
+    ("table", "declared", "codes", "value"),
     [
         # The field says how they combine, which the classifiers do not.
-        (f'license = {{text = "{_CHOICE}"}}\n{_BOTH}', [_CHOICE], []),
+        (f'license = {{text = "{_CHOICE}"}}\n{_BOTH}', [_CHOICE], [], None),
         (
             f'license = {{text = "Dual BSD/Apache"}}\n{_BOTH}',
             ["Dual BSD/Apache"],
             [],
+            None,
         ),
         # A value that is one of the classifiers is declared, not passed over.
         (
@@ -220,30 +225,35 @@ _CHOICE = "BSD or Apache License, Version 2.0"
             f'classifiers = ["License :: Public Domain", "{_MIT}"]\n',
             ["MIT", "Public Domain"],
             [_AMBIGUOUS],
+            None,
         ),
         # It does not say how a classifier it does not name combines.
         (
             f'license = {{text = "{_CHOICE}"}}\n' + _BOTH.replace("]", f', "{_MIT}"]'),
             ["Apache Software License", "BSD License", "MIT"],
             [_AMBIGUOUS, _PASSED],
+            _CHOICE,
         ),
         # The old name of one licence, and the slashes of an address.
         (
             f'license = {{text = "MIT/X11"}}\n{_LIST_TABLE}',
             ["ISC", "MIT"],
             [_AMBIGUOUS, _PASSED],
+            None,
         ),
         (
             'license = {text = "MIT/X11"}\n'
             f'classifiers = ["{_MIT}", "{_TROVE}MIT No Attribution License (MIT-0)"]\n',
             ["MIT", "MIT-0"],
             [_AMBIGUOUS, _PASSED],
+            None,
         ),
         (
             'license = {text = "MIT, see https://example.org/apache/x"}\n'
             f'classifiers = ["{_MIT}", "{_TROVE}Apache Software License"]\n',
             ["Apache Software License", "MIT"],
             [_AMBIGUOUS, _PASSED],
+            "MIT, see https://example.org/apache/x",
         ),
     ],
     ids=[
@@ -260,11 +270,14 @@ def test_a_value_beside_its_classifiers(
     table: str,
     declared: list[str],
     codes: list[str],
+    value: str | None,
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     with caplog.at_level(logging.INFO, logger="pitloom"):
         found = said(project_graph(_sdist(tmp_path, "", table)))
-    assert found == Said(declared, [], None, [])
+    # the value that gives way, unless it is the name of one of them
+    recorded = [sorted([*declared, value])] if value else []
+    assert found == Said(declared, [], None, recorded)
     known = {_AMBIGUOUS, _CONFLICT, _PASSED}
     assert sorted({str(c) for c, _ in coded(caplog)} & known) == codes

@@ -244,12 +244,7 @@
           "if": {"properties": {"status": {"enum": ["selected", "coexisting"]}}, "required": ["status"]},
           "then": {"not": {"anyOf": [{"required": ["eligibility_rule"]}, {"required": ["reason"]}]}, "required": ["slot"]}
         },
-        {
-          "not": {
-            "properties": {"slot": {"enum": ["concluded_license"]}, "status": {"const": "coexisting"}},
-            "required": ["status", "slot"]
-          }
-        },
+        {"not": {"properties": {"slot": {"const": "concluded_license"}, "status": {"const": "coexisting"}}, "required": ["status", "slot"]}},
         {"not": {"required": ["eligibility_rule", "reason"]}}
       ],
       "properties": {
@@ -319,23 +314,31 @@
       "allOf": [
         {
           "not": {
+            "properties": {"asserter": {"const": "sbom-tool"}, "kind": {"const": "linked-document"}, "slot": {"const": "concluded_license"}},
+            "required": ["asserter", "kind", "slot"]
+          }
+        },
+        {
+          "not": {
             "properties": {
-              "asserter": {"const": "sbom-tool"},
-              "kind": {"enum": ["linked-document"]},
-              "slot": {"enum": ["concluded_license"]}
+              "asserter": {"const": "sbom-author"},
+              "kind": {
+                "enum": ["manifest", "build-backend", "core-metadata", "lock-file", "pin-file", "package-file", "artifact-content", "artifact-name", "pointer", "card", "repository", "companion-file", "linked-document", "registry", "environment", "config", "session", "fragment"]
+              },
+              "slot": {"const": "declared_license"}
             },
             "required": ["asserter", "kind", "slot"]
           }
         },
         {
           "not": {
-            "properties": {"asserter": {"enum": ["originator"]}, "slot": {"enum": ["concluded_license"]}},
+            "properties": {"asserter": {"const": "originator"}, "slot": {"const": "concluded_license"}},
             "required": ["asserter", "slot"]
           }
         },
         {
           "not": {
-            "properties": {"asserter": {"enum": ["sbom-tool", "sbom-author"]}, "slot": {"enum": ["declared_license"]}},
+            "properties": {"asserter": {"const": "sbom-tool"}, "slot": {"const": "declared_license"}},
             "required": ["asserter", "slot"]
           }
         },

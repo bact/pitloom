@@ -133,7 +133,7 @@ def test_metadata_from_hatchling_matches_read_pyproject_for_license(
         assert (meta.license_name, meta.license_concluded) == ("MIT", None)
         assert [x.value for x in root.declared] == declared
         assert (root.concluded and root.concluded.value) == concluded
-        assert root.conflict is (concluded is None)
+        assert (root.record is None) == (concluded is not None)
 
 
 _NOTICE = (
