@@ -23,7 +23,6 @@ from collections.abc import Sequence
 from dataclasses import replace
 from typing import Final, NamedTuple
 
-from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry, LegacyEntry
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
@@ -122,29 +121,23 @@ def noted(licence: RootLicence, left_out: Sequence[str]) -> RootLicence:
     return RootLicence(licence.value, text)
 
 
-def _say_left_out(field: Item, read: RootRead, left_out: Sequence[Item]) -> None:
+def _say_left_out(read: RootRead, left_out: Sequence[Item], project: str) -> None:
     """One ``WARNING:`` (``license-conflict``) that the classifiers *left_out*
-    gave way to the expression *field*, but for those of the field's own
-    ``pyproject.toml`` on disk, of which its reader says so."""
-    source = field.licence.source
-    beside = {(o.whole.source.label, o.whole.source.container) for o in left_out}
-    if source.kind == cm.KIND_MANIFEST and source.container is None:
-        if (source.label, None) in beside:
-            return
+    of *project* gave way to the expression *read*."""
     emit(
         log,
         LICENSE_CONFLICT,
         logging.WARNING,
         line=LICENSE_CONFLICT_LINE if read.package is None else PACKAGE_CONFLICT_LINE,
-        once=f"license-conflict|{read.shown}|{read.package}|{_names_of(left_out)}",
+        once=f"license-conflict|{project}|{read.licence.value}|{_names_of(left_out)}",
         **subject_of(read),
     )
 
 
 def _beside_field(
-    fields: Sequence[Item], listed: Sequence[Item], main: RootRead
+    fields: Sequence[Item], listed: Sequence[Item], main: RootRead, project: str
 ) -> Standing:
-    """What *fields*, the licence fields that name one licence, declare
+    """What *fields*, the licence fields of *project* that name one, declare
     beside the classifiers *listed*: that licence, then each classifier that
     names another or says more, when the field is no expression field."""
     # a licence before its family; an expression decides for a free text
@@ -156,12 +149,14 @@ def _beside_field(
     if read is None:
         return Standing()
     more = unnamed_of(listed, [field])
-    if not more:
+    joins = field.is_broken and joins_licences(field.read, [o.read for o in listed])
+    if not more or joins:
         return Standing(read)
     if field.is_expression:
-        _say_left_out(field, read, more)
+        _say_left_out(read, more, project)
         return Standing(read, left_out=_names_of(more))
-    kept = [o for o in listed if o in more or adds_variant(o.read, [field.read])]
+    apart = unnamed_of(listed, [field], certain=True)
+    kept = [o for o in listed if o in apart or adds_variant(o.read, [field.read])]
     names = _troves(listed)
     emit(
         log,
@@ -178,9 +173,19 @@ def _beside_field(
 
 
 def _widest(sources: Sequence[SourceLicences]) -> list[Item]:
-    """The classifiers of the one of *sources* that names most licences, one
-    that another source says more of (its variant) as that source has it."""
-    widest = max(sources, key=lambda s: (len(s.naming), len(s.classifiers)))
+    """The classifiers of the one of *sources* that names every licence the
+    others do, one that another source says more of (its variant) as that
+    source has it."""
+    every = [one for source in sources for one in source.classifiers]
+    named = [one for one in every if one.names]
+    widest = min(
+        sources,
+        key=lambda s: (
+            len(unnamed_of(named, s.classifiers)),
+            -len(s.naming),
+            -len(s.classifiers),
+        ),
+    )
     found = list(widest.classifiers)
     for source in sources:
         for one in source.classifiers:
@@ -245,7 +250,8 @@ def standing_licences(
         field = next(one for one in scope[0].fields if one.whole == inner[0])
         reads = tuple(filter(None, (_read(field, main),)))
     elif fields:
-        held = _beside_field(fields, [one for one in listed if one.names], main)
+        naming = [one for one in listed if one.names]
+        held = _beside_field(fields, naming, main, metadata.name)
         left_out = held.left_out
         reads = held.listed if held.one is None else (held.one,)
     elif any(one.names for one in listed):

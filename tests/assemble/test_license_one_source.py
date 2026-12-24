@@ -26,8 +26,9 @@ from typing import Any, NamedTuple
 
 import pytest
 
+from pitloom.extract.project import read_project
 from tests._code_records import coded
-from tests._license_graph import dependency_graph, project_graph
+from tests._license_graph import dependency_graph, hook_metadata, project_graph
 from tests._root_licence import Said, said
 from tests.assemble._license_readers import (
     EXPRESSION_READERS,
@@ -40,6 +41,8 @@ _OSI = "License :: OSI Approved :: "
 _MIT = f"{_OSI}MIT License"
 _ISC = f"{_OSI}ISC License (ISCL)"
 _APACHE = f"{_OSI}Apache Software License"
+_BSD = f"{_OSI}BSD License"
+_GPL3_PLUS = f"{_OSI}GNU General Public License v3 or later (GPLv3+)"
 _VAGUE = "License :: Other/Proprietary License"
 
 #: The licence of a graph read from a field and classifiers.
@@ -128,6 +131,28 @@ _WITH_FREE: dict[str, tuple[str, list[str], Answer]] = {
         [_MIT, _ISC],
         Answer(["Proprietary"], [], [_CONFLICT]),
     ),
+    # what LicenseID cannot tell of a licence it does not know is declared
+    "an-own-licence": (
+        "LicenseRef-Foo",
+        [_MIT, _APACHE],
+        Answer(["Apache Software License", "LicenseRef-Foo", "MIT"], [], [_AMBIGUOUS]),
+    ),
+    # a broken expression: all of the list, or an operand nothing names
+    "broken-of-the-list": (
+        "Dual license: MIT or BSD",
+        [_MIT, _BSD],
+        Answer(["Dual license: MIT or BSD"], [], []),
+    ),
+    "broken-and-one": (
+        "Public domain and MIT",
+        [_MIT],
+        Answer(["Public domain and MIT"], [], [_CONFLICT]),
+    ),
+    "broken-and-several": (
+        "Public domain and MIT",
+        [_MIT, _APACHE],
+        Answer(["Public domain and MIT"], [], [_CONFLICT]),
+    ),
     "beside-a-vague-one": ("MIT", [_MIT, _VAGUE], Answer(["MIT"], ["MIT"], [_PASSED])),
 }
 #: The same, and the classifiers the provenance names as left out.
@@ -212,3 +237,63 @@ def test_the_provenance_names_the_classifiers_left_out(
         if '"license_concluded":' in e.get("statement", "")
     ]
     assert noted == [left_out and f"classifiers left out: {left_out}"]
+
+
+@pytest.mark.parametrize(
+    ("field", "listed", "said"),
+    [
+        ("Dual", [_MIT], [_PASSED]),
+        ("Proprietary", [_MIT, _ISC], [_CONFLICT]),
+        ("GPL-3.0", [_GPL3_PLUS], []),
+        ("MIT", [_MIT], [_REPLACED]),
+        ("MIT", [_MIT, _ISC], [_REPLACED]),
+    ],
+)
+def test_a_string_says_that_the_classifiers_are_dropped_only_when_they_are(
+    field: str,
+    listed: list[str],
+    said: list[str],
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        _SPDX["pyproject-string"](field, listed, tmp_path)
+    assert _codes(caplog) == said
+
+
+@pytest.mark.parametrize("name", ["read_project", "hook_metadata"])
+def test_a_poetry_classifier_beside_an_expression_is_said(
+    name: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    (tmp_path / "pyproject.toml").write_text(
+        '[project]\nname = "demo"\nversion = "1.0"\nlicense = "MIT"\n'
+        f'[tool.poetry]\nclassifiers = ["{_APACHE}"]\n',
+        encoding="utf-8",
+    )
+    read = {
+        "read_project": lambda: read_project(tmp_path)[0],
+        "hook_metadata": lambda: hook_metadata(tmp_path),
+    }
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        found = said(project_graph(read[name]()))
+    assert (found.declared, found.concluded) == (["MIT"], ["MIT"])
+    assert _codes(caplog) == [_REPLACED]
+
+
+def test_each_project_of_a_process_is_said(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        for number, field in enumerate(("MIT", "Zlib")):
+            (tmp_path / str(number)).mkdir()
+            _SPDX["wheel"](field, [_APACHE], tmp_path / str(number))
+    assert [c for c, _ in coded(caplog)].count(_REPLACED) == 2
+
+
+def test_the_names_left_out_are_kept_beside_a_callers_conclusion(
+    tmp_path: Path,
+) -> None:
+    metadata = EXPRESSION_READERS["wheel"]("MIT", [_MIT, _ISC], tmp_path)
+    metadata.license_concluded = "Apache-2.0"
+    text = json.dumps(project_graph(metadata))
+    assert "classifiers left out: ISC License (ISCL)" in text

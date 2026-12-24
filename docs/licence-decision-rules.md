@@ -100,12 +100,15 @@ A field of free text is `License` in core metadata, `project.license.text`,
 | `Proprietary`, that word alone | the first | none, with a `conflict` and a `WARNING:` |
 
 `Proprietary` is a claim, so it differs from any open licence. The classifier
-`Other/Proprietary License` is not: it gives way like `Dual`.
+`Other/Proprietary License` is not: it gives way to a licence field or to
+another source's licences. Among several classifiers of one source it is
+declared as each of them is.
 
 **Exception: an SPDX license expression replaces the classifiers**, as [PEP
 639](https://peps.python.org/pep-0639/) says, wherever they are and also when
 they differ. This holds for `project.license` as a string, `License-Expression`
-and PyPI's `license_expression`, when the value is a valid expression. The
+and PyPI's `license_expression`, when the value reads as an expression (a
+licence name read as its id, `MIT License`, too). The
 expression is declared and concluded. When classifiers name a licence that it
 does not, a `WARNING:`
 ([`license-conflict`](message-codes-licences.md#license-conflict)) says so and
@@ -138,8 +141,10 @@ from what its installed copy states:
   classifiers) are one statement, compared by [the rule
   above](#a-licence-field-and-classifiers).
 - Its installed licence files are each another, but are read only when the
-  first of those headers names no SPDX licence; for several classifiers, when
-  one names no SPDX licence (`BSD License`, a family)
+  first of those headers names no SPDX licence. Several classifiers count
+  before the text of a `License` header: the files are read when one of them
+  names only a family (`BSD License`) that the header does not name, and not
+  when each names an SPDX licence
   ([Sources per subject](#sources-per-subject)). So most conclusions rest on
   the headers alone (`sole-statement`).
 - Of the files it lists, those at the top count. With none there, or when each

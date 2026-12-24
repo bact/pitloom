@@ -356,6 +356,17 @@ _CASES = {
         Source("", "GPLv3+"),
         Answer(["GPL-3.0-or-later"], "GPL-3.0-or-later", []),
     ),
+    # the list of more names says less: every licence is declared
+    "variants-hide-no-licence": Case(
+        Source("", "GPLv3 GPLv3+"),
+        Source("", "MIT GPLv3+"),
+        Answer(["GPL-3.0-or-later", "MIT"], None, [_AMBIGUOUS]),
+    ),
+    "longer-list-hides-no-licence": Case(
+        Source("", "MIT GPLv3 GPLv3+"),
+        Source("", "MIT ISC GPLv3+"),
+        Answer(["GPL-3.0-or-later", "ISC", "MIT"], None, [_AMBIGUOUS]),
+    ),
     "variants-in-one-list": Case(
         Source("", "GPLv3 GPLv3+"),
         Source("", "GPLv3+"),

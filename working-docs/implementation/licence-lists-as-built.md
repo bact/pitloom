@@ -105,6 +105,16 @@ Taken, owner to confirm:
 - A variant that a classifier adds is declared beside a legacy field that names
   part of the list: `GPL-3.0` beside MIT and GPLv3+ gives three licences.
 
+- `[MIT, Other/Proprietary License]` of one source: both declared, none
+  concluded, as any two classifiers; the vague one gives way only to a field or
+  to another source.
+- A text of a licence name LicenseID does not know (`LicenseRef-Foo`) beside
+  one classifier of a family (`Apache Software License`): no difference is
+  known, the field is used and nothing said, as before; beside several, each is
+  declared.
+- A `project.license` string warns also when the classifiers agree (PEP 639
+  forbids the pair, `pyproject-metadata` refuses it); a header does not.
+
 Known, not changed:
 
 - `mit/apache-2.0` in lower case is licence text, not a choice as
@@ -113,3 +123,5 @@ Known, not changed:
   classifier: the classifier is declared, elsewhere the field.
 - `setup.py` with only `License :: OSI Approved` hides the classifiers of
   `setup.cfg`, as setuptools itself does.
+- `license-ambiguous` names no package and is said once for one list, so of two
+  dependencies with the same classifiers only the first is said.

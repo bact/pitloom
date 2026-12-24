@@ -245,8 +245,8 @@ and this project adheres to
   `[license-conflict]`; the provenance names those left out ([#867])
 - `Proprietary` alone in a licence field is a claim: beside another licence it
   is a conflict, none concluded; on a model card it is declared ([#867])
-- An installed dependency's licence files are not read beside several
-  classifiers that each name an SPDX licence ([#867])
+- An installed dependency's licence files are read when one of several
+  classifiers names only a family (`BSD License`) ([#867])
 - `[tool.poetry]` classifiers give the licence when `license` is absent
   ([#867])
 

@@ -32,18 +32,29 @@ import logging
 import warnings
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 from pyproject_metadata import ConfigurationError, StandardMetadata
 from pyproject_metadata.errors import ConfigurationWarning
 
+from pitloom.core.claim import SourceRef
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.pep440 import MAX_VERSION_NUMBER_DIGITS, has_overlong_number
 from pitloom.core.quote_source import quote_source
+from pitloom.core.stated_licence import StatedLicence
 from pitloom.core.warning_capture import WARNINGS_LOCK, recorded_in_thread
-from pitloom.extract._core_metadata import license_from_classifiers
+from pitloom.extract._core_metadata import (
+    license_from_classifiers,
+    stated_licence_classifiers,
+)
 from pitloom.extract._license import classify_license
+from pitloom.extract._license_compare import (
+    adds_variant,
+    source_licences,
+    unnamed_of,
+)
 from pitloom.messages import CodedValueError, emit
 from pitloom.messages.licences import LICENSE_CONFLICT
 from pitloom.messages.metadata import (
@@ -198,6 +209,29 @@ def _from_pyproject(
     )
 
 
+def _states_the_same(project: dict[str, Any]) -> bool:
+    """Whether the ``license`` of *project* is an SPDX license expression that
+    names the licence of each of its classifiers, and says as much. The
+    project's licence rules say the others
+    (:mod:`pitloom.extract._license_root_list`)."""
+    label = SourceRef(label="pyproject.toml")
+    listed = tuple(c for c in project["classifiers"] if isinstance(c, str))
+    held = source_licences(
+        [
+            StatedLicence(
+                project["license"], replace(label, location="project.license")
+            ),
+            StatedLicence(stated_licence_classifiers(listed), label),
+        ]
+    )
+    if not any(field.is_expression for field in held.fields):
+        return False
+    reads = [field.read for field in held.fields]
+    return not unnamed_of(held.classifiers, held.fields) and not any(
+        adds_variant(one.read, reads) for one in held.classifiers
+    )
+
+
 def parse_standard_metadata_with_retry(
     data: dict[str, Any],
     pyproject_path: Path,
@@ -263,7 +297,7 @@ def _parse_with_retry(
         if placeholder_dropped is not None:
             data = placeholder_dropped
         else:
-            if states_licence and not quiet:
+            if states_licence and not quiet and _states_the_same(data["project"]):
                 emit(log, LICENSE_CONFLICT, logging.WARNING, file=pyproject_path)
             data = _drop_redundant_license_classifiers(data)
         try:
