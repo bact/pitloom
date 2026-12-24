@@ -20,10 +20,12 @@ is listed in :data:`UNMAPPED` and reported, each time it is met, in
 
 The policy of where an outcome is recorded (always for a file of the
 root, for a dependency only when the file acted) is the caller's: these
-functions give one for every statement.
+functions give one for every statement. :func:`conclusion_claims` gives the
+records of the statements of one element with the ``sbom-tool`` claim of the
+licence concluded from them.
 
-See also: :mod:`pitloom.extract._license_claims_conflict` (the statements
-of one element with their conclusion and conflict record),
+See also: :mod:`pitloom.extract._license_root_record` (the conflict record
+of the statements of one package),
 :mod:`pitloom.extract._license_change` (the change facets),
 :mod:`pitloom.extract._license_entries` (the claims of today's writers),
 :mod:`pitloom.core.claim` (the vocabularies and records) and
@@ -32,7 +34,7 @@ of one element with their conclusion and conflict record),
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
 from types import MappingProxyType
@@ -41,12 +43,14 @@ from typing import Final, NamedTuple
 from pitloom.core import claim as vocab
 from pitloom.core.claim import (
     Claim,
-    ConflictRecord,
     MethodClass,
     SourceOutcome,
     SourceRef,
 )
+from pitloom.core.internal_error import InternalError
 from pitloom.core.project import project_relative_or_fallback
+from pitloom.extract import _license_conclude as conclude
+from pitloom.extract import _license_rules as rules
 from pitloom.extract import _license_statement as typed
 from pitloom.extract._license_change import value_change
 from pitloom.extract._license_notice import is_licence_file_name
@@ -67,13 +71,11 @@ class Unmapped(NamedTuple):
 class ClaimRecords(NamedTuple):
     """The records of a statement, or of the statements of one element:
     the *claims* (each declared licence, then the one concluded), the
-    *outcomes* of the sources read that gave no claim, the *conflict*
-    record or ``None``, and every typed value met with no constant
-    (*unmapped*)."""
+    *outcomes* of the sources read that gave no claim, and every typed
+    value met with no constant (*unmapped*)."""
 
     claims: tuple[Claim, ...] = ()
     outcomes: tuple[SourceOutcome, ...] = ()
-    conflict: ConflictRecord | None = None
     unmapped: tuple[Unmapped, ...] = ()
 
 
@@ -91,6 +93,20 @@ NAMING_REASONS: Final[Mapping[str, str]] = MappingProxyType(
         typed.TIE: vocab.NO_CLAIM_TIE_UNBROKEN,
         typed.NEAR_MISS: vocab.NO_CLAIM_NEAR_MISS,
         typed.SEVERAL_TEXTS: vocab.NO_CLAIM_SEVERAL_TEXTS,
+    }
+)
+
+#: The rule of a conclusion, as a constant of the conclusion rules.
+_CONCLUSION_RULES: Final[Mapping[str, str]] = MappingProxyType(
+    {
+        rules.VARIANT_DEFAULT: vocab.CONCLUSION_VARIANT_DEFAULT,
+        conclude.NARROWED: vocab.CONCLUSION_NARROWED,
+        rules.TEXT_VARIANT: vocab.CONCLUSION_TEXT_VARIANT,
+        rules.STATED_TWIN: vocab.CONCLUSION_STATED_TWIN,
+        rules.STATED_TIE: vocab.CONCLUSION_STATED_TIE,
+        rules.STATED_AGREES: vocab.CONCLUSION_STATED_AGREES,
+        conclude.STATEMENTS_AGREE: vocab.CONCLUSION_STATEMENTS_AGREE,
+        conclude.SOLE_STATEMENT: vocab.CONCLUSION_SOLE_STATEMENT,
     }
 )
 
@@ -208,11 +224,67 @@ def statement_claims(
     return ClaimRecords(outcomes=(outcome,), unmapped=unmapped)
 
 
+def _concluded_claim(
+    conclusion: conclude.Conclusion, element: str | None
+) -> tuple[Claim | None, tuple[Unmapped, ...]]:
+    """The ``sbom-tool`` claim of the licence concluded, composed from the
+    originator's statements, with its rule; ``None`` when none is."""
+    if conclusion.expression is None:
+        return None, ()
+    rule = _CONCLUSION_RULES.get(str(conclusion.rule))
+    unmapped = () if rule is not None else (Unmapped("rule", str(conclusion.rule)),)
+    claim = Claim(
+        field=vocab.LICENSE_FIELD,
+        element=element,
+        asserter=vocab.SBOM_TOOL,
+        method=vocab.SYNTHESIZED,
+        basis=vocab.INFERRED,
+        rule=rule,
+        value=conclusion.expression,
+    )
+    return claim, unmapped
+
+
+def conclusion_claims(
+    statements: Sequence[typed.LicenseStatement],
+    conclusion: conclude.Conclusion,
+    *,
+    sources: Sequence[SourceRef] | None = None,
+    tool: str | None = None,
+    element: str | None = None,
+) -> ClaimRecords:
+    """The records of the *statements* of one *element* and of their
+    *conclusion* (:func:`~pitloom.extract._license_conclude.conclude` of
+    them): each statement's (:func:`statement_claims`), the concluded claim
+    last. *sources*, one per statement, and *tool* as for
+    :func:`statement_claims`.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: *sources* is not one
+            per statement.
+    """
+    if sources is not None and len(sources) != len(statements):
+        raise InternalError("licence claims: one source per statement expected")
+    refs: Sequence[SourceRef | None] = sources or [None] * len(statements)
+    parts = [
+        statement_claims(s, source=r, tool=tool, element=element)
+        for s, r in zip(statements, refs, strict=True)
+    ]
+    concluded, unmapped = _concluded_claim(conclusion, element)
+    claims = tuple(c for p in parts for c in p.claims)
+    return ClaimRecords(
+        claims=claims + ((concluded,) if concluded is not None else ()),
+        outcomes=tuple(o for p in parts for o in p.outcomes),
+        unmapped=(*(u for p in parts for u in p.unmapped), *unmapped),
+    )
+
+
 __all__ = [
     "NAMING_REASONS",
     "UNMAPPED",
     "ClaimRecords",
     "Unmapped",
+    "conclusion_claims",
     "licenseid_tool",
     "statement_claims",
     "statement_facets",

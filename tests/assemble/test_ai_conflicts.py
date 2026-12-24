@@ -331,7 +331,7 @@ def test_a_record_is_escaped_for_any_of_its_strings() -> None:
         assert record_escaped(record) is escaped
 
 
-def test_only_licences_dependencies_and_untyped_metadata_are_conflict_1() -> None:
+def test_only_dependencies_and_untyped_metadata_are_conflict_1() -> None:
     """The callers of the writer of ``conflict/1``: a new one, or one that
     is back, is a second form for a reader to know."""
     callers = set()
@@ -341,7 +341,7 @@ def test_only_licences_dependencies_and_untyped_metadata_are_conflict_1() -> Non
                 name = getattr(node.func, "id", getattr(node.func, "attr", None))
                 if name == "build_conflict_annotation":
                     callers.add(path.name)
-    assert callers == {"_document_conflicts.py", "_license_conclusion.py", "deps.py"}
+    assert callers == {"_document_conflicts.py", "deps.py"}
 
 
 def test_the_claims_of_a_list_a_caller_unset_are_in_no_record(tmp_path: Path) -> None:

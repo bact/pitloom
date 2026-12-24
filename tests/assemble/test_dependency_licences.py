@@ -99,7 +99,7 @@ _CASES: dict[str, tuple[str, Mapping[str, bytes], Said]] = {
     "name-beside-classifier-and-file": (  # mccabe
         f"License: Expat license\n{MIT}",
         {"LICENSE": MIT_TEXT},
-        Said(["MIT"], ["MIT"], "statements-agree", []),
+        Said(["MIT"], ["MIT"], "statements-agree", [["Expat license", "MIT"]]),
     ),
     "family-and-member": (  # colorama
         BSD,
@@ -271,12 +271,12 @@ _CASES: dict[str, tuple[str, Mapping[str, bytes], Said]] = {
     "a-long-line": (  # pyinstaller: the exception is not passed over
         f"License: {_LONG_LINE}\n{OSI}{_GPL2}\n",
         _NO_FILES,
-        Said([_LONG_LINE], [], None, [[_GPL2, _LONG_LINE]]),
+        Said([_LONG_LINE], [], None, [["GPL-2.0", _LONG_LINE]]),
     ),
     "a-long-value-folded": (
         f"License: {_LONG_LINE.replace(' which', _FOLD + 'which')}\n{OSI}{_GPL2}\n",
         _NO_FILES,
-        Said([_FOLDED], [], None, [[_GPL2, _FOLDED]]),
+        Said([_FOLDED], [], None, [["GPL-2.0", _FOLDED]]),
     ),
     "two-files": (
         "",
@@ -287,7 +287,12 @@ _CASES: dict[str, tuple[str, Mapping[str, bytes], Said]] = {
     "dual-by-name": (  # python-dateutil: classifiers do not say how they combine
         f"License: Dual License\n{BSD}{OSI}Apache Software License\n",
         {LICENSE: APACHE_TEXT},
-        Said(["Apache Software License", "Apache-2.0", "BSD License"], [], None, []),
+        Said(
+            ["Apache Software License", "Apache-2.0", "BSD License"],
+            [],
+            None,
+            [["Apache Software License", "Apache-2.0", "BSD License", "Dual License"]],
+        ),
     ),
     "placeholder": (
         "License: UNKNOWN\n",
@@ -312,7 +317,7 @@ _CASES: dict[str, tuple[str, Mapping[str, bytes], Said]] = {
     "headers-differ": (
         f"License: Apache-2.0\n{MIT}",
         _NO_FILES,
-        Said(["Apache-2.0"], [], None, [["Apache-2.0", "MIT License"]]),
+        Said(["Apache-2.0"], [], None, [["Apache-2.0", "MIT"]]),
     ),
     "header-adds-the-variant": (
         f"License: GPL-2.0\n{OSI}GNU General Public License v2 or later (GPLv2+)\n",
@@ -354,9 +359,8 @@ def test_the_command_says_the_same(tmp_path: Path) -> None:
     )
     assert done.returncode == 0, done.stderr
     graph = json.loads(out.read_bytes())["@graph"]
-    assert said(graph, package_id(graph)) == Said(
-        ["MIT"], ["MIT"], "statements-agree", []
-    )
+    wanted = _CASES["name-beside-classifier-and-file"][2]
+    assert said(graph, package_id(graph)) == wanted
     lines = done.stderr.decode().splitlines()
     assert [line for line in lines if f"PACKAGE={DEP}" in line] == [
         "INFO: PACKAGE=loomdep: license: 'Expat license' names no SPDX licence; "

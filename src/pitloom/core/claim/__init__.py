@@ -23,7 +23,7 @@ from pitloom.core.claim._defaults import (
     default_asserter,
     default_basis,
     effective_method,
-    licence_slot,
+    licence_slots,
 )
 from pitloom.core.claim._fields import (
     FIELDS_KIND,
@@ -478,7 +478,7 @@ __all__ = [
     "legacy_counts",
     "legacy_lookup",
     "legacy_role",
-    "licence_slot",
+    "licence_slots",
     "location_text",
     "normalise_legacy_method",
     "outcome_problems",

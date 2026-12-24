@@ -31,7 +31,7 @@ Several licences may be declared. Each is recorded as its own value, with
 its own provenance; none overwrites another. At most one is concluded.
 When two declared licences disagree, none is concluded and a `conflict`
 Annotation lists them
-([format](metadata-provenance-licences.md#how-a-licence-source-is-chosen)).
+([format](metadata-provenance-licences.md#the-conflict-record)).
 
 ## What Pitloom concludes for a project
 
@@ -287,7 +287,7 @@ unless that names no licence:
   licence is concluded, and there is no conflict.
 - A stated family the files' licence is outside (`BSD License` beside `MIT`):
   both are declared, none is concluded, and a `conflict` Annotation lists both,
-  each `role: declared`.
+  each `coexisting`.
 
 ## What LicenseID gives and what Pitloom adds
 

@@ -49,9 +49,10 @@ _PY = (
 )
 #: Each record: its field, slot, the value kept, the value passed over.
 _WANT = [
+    # written with the licence relationships, before the package's own fields
+    ("license", "declared_license", "Apache-2.0", "MIT"),
     ("name", "name", "p-one", "p-two"),
     ("version", "version", "2.0.0", "1.0.0"),
-    ("license", "declared_license", "Apache-2.0", "MIT"),
     ("description", "description", "py text", "cfg text"),
     ("author", "author", "Ann", "Bob"),
     ("author", "author", "ann@x.example", "bob@x.example"),
@@ -243,9 +244,9 @@ def test_a_licence_narrowed_from_its_family_keeps_its_claim(tmp_path: Path) -> N
     assert (entry["narrowed-from"], entry["rule"]) == ("BSD License", "source-order")
 
 
-def test_the_other_areas_keep_their_form(tmp_path: Path) -> None:
-    """A declared against a detected licence and a dependency's version are
-    ``conflict/1``, numbered with the plain Annotations."""
+def test_a_dependencys_version_keeps_its_form(tmp_path: Path) -> None:
+    """A dependency's version is ``conflict/1``, numbered with the plain
+    Annotations; a licence is not."""
     root = _project(tmp_path / "p")
     (root / "LICENSE").write_bytes(b"SPDX-License-Identifier: BSD-3-Clause\n")
     (root / "setup.py").write_bytes(
@@ -275,7 +276,7 @@ def test_the_other_areas_keep_their_form(tmp_path: Path) -> None:
             )
             old[said["field"]] = [c["value"] for c in said["candidates"]]
     assert old["dependency_version"] == ["2.0", "2.1"]
-    assert set(old) <= {"dependency_version", "license"}
+    assert set(old) == {"dependency_version"}
 
 
 def test_hostile_text_of_a_source_is_escaped_in_the_record(tmp_path: Path) -> None:

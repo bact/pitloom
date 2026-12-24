@@ -142,7 +142,7 @@ the table of prefixes.
   `license-ambiguous/several-texts`, `license-conflict`, `license-db-missing`,
   `license-db-unusable`, `license-expression-invalid`,
   `license-expression-invalid/resolved`, `license-expression-malformed`,
-  `license-relationship-invalid`
+  `license-record-invalid`, `license-relationship-invalid`
 - [SBOM fragments](message-codes-fragments.md): `datetime-missing`,
   `fragment-digest-invalid`, `fragment-invalid`,
   `fragment-invalid/claim-string`, `fragment-invalid/provenance`,

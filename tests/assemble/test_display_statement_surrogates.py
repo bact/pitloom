@@ -55,11 +55,11 @@ def _ci() -> spdx3.CreationInfo:
 def _conflict(tmp_path: Path) -> str:
     """Through a project build: ``setup.py`` and ``setup.cfg`` disagree."""
     (tmp_path / "setup.cfg").write_bytes(
-        b"[metadata]\nname = p\nversion = 1.0\nlicense = Internal\n"
+        b"[metadata]\nname = p\nversion = 1.0\ndescription = Internal\n"
     )
     (tmp_path / "setup.py").write_bytes(
         b"from setuptools import setup\nsetup(name='p', version='1.0', "
-        b"license='Custom" + chr(92).encode() + b"ud800')\n"
+        b"description='Custom" + chr(92).encode() + b"ud800')\n"
     )
     graph = json.loads(generate_project_sbom(tmp_path, offline=True))["@graph"]
     (text,) = (
@@ -100,18 +100,16 @@ def _enrichment(_: Path) -> str:
         (
             _conflict,
             '{"candidate":[{"asserter":"originator","basis":"declared",'
-            '"kind":"manifest","location":"license","method":"parsed",'
-            '"rule":"source-order","slot":"declared_license",'
+            '"kind":"manifest","location":"description","method":"parsed",'
+            '"rule":"source-order","slot":"description",'
             '"source":"setup.py","status":"selected",'
             '"technique":"call-keyword","value":"Custom'
             + _SHOWN_JSON
             + '"},{"asserter":"originator","basis":"declared",'
-            '"kind":"manifest","location":"metadata.license",'
+            '"kind":"manifest","location":"metadata.description",'
             '"source":"setup.cfg","status":"passed-over","value":"Internal"}],'
-            '"field":"license","kind":"conflict",'
-            '"rule":{"declared_license":"source-order"},"schema":"'
-            + CONFLICT_SCHEMA
-            + '"}',
+            '"field":"description","kind":"conflict",'
+            '"rule":{"description":"source-order"},"schema":"' + CONFLICT_SCHEMA + '"}',
         ),
         (
             _fields,

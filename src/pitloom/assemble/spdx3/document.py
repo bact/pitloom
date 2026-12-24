@@ -269,12 +269,12 @@ def build(
         if registry is not None and (identity_info_due is None or identity_info_due()):
             info_identity_unknown()
     licences = read_root_licences(metadata)
-    disputed = licences.conflicts_in(metadata)
     emit_provenance(
         subject=main_package,
         provenance=with_conflict_rules(
             licences.recorded_in(held_project_provenance(metadata, main_package)),
-            disputed,
+            metadata,
+            licences.record,
         ),
         creation_info=spdx_ci,
         doc_name=metadata.name,
@@ -298,7 +298,7 @@ def build(
     # --- Metadata field conflicts (two of its files, or an in-tree
     # .egg-info/.dist-info, disagree) ---
     attach_metadata_field_conflicts(
-        metadata=disputed,
+        metadata=metadata,
         main_package=main_package,
         creation_info=spdx_ci,
         doc_uuid=doc_uuid,

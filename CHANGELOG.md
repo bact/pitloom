@@ -128,9 +128,10 @@ and this project adheres to
   ([#721])
 - A credential in a dependency's direct URL is no longer written to the SBOM,
   so no `credentials-unsafe` line fires for it ([#721])
-- A conflict within a project's metadata, or of a model's base models or its
-  relation to one, is a `conflict/2` record (find it by `schema`, not id) with a
-  `status` and `rule` ([#725], [#863], [#877])
+- A conflict within a project's metadata, of a package's licence or of a model's
+  base models or its relation to one, is a `conflict/2` record (find it by
+  `schema`, not id) with a `status` and `rule`; that of a licence lists every
+  source, its files' too ([#725], [#863], [#877], [#000])
 - A model's `ai_typeOfModel` is written only when observed: none for NumPy;
   for ONNX only a graph that is one ONNX-ML linear, SVM or tree model ([#726])
 - A dependency-version conflict candidate's `source` is a claim string, under
@@ -349,6 +350,7 @@ and this project adheres to
   ([#869])
 - A password hidden by escapes in a URL is masked in printed lines ([#869])
 
+[#000]: https://github.com/bact/pitloom/pull/000
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
 [#702]: https://github.com/bact/pitloom/pull/702

@@ -110,7 +110,7 @@ _STATED: dict[str, tuple[Sources, Said]] = {
     ),
     "names-none-beside-a-file": (
         Sources(*_text("Commercial"), _FILE),
-        Said(["MIT"], ["MIT"], "sole-statement", []),
+        Said(["MIT"], ["MIT"], "sole-statement", [["Commercial", "MIT"]]),
     ),
     # A bare "Proprietary" is a claim: it is beside no open licence.
     "proprietary-beside-a-file": (
@@ -154,14 +154,14 @@ _STATED: dict[str, tuple[Sources, Said]] = {
     # The next source of the metadata speaks when the first names none.
     "names-none-beside-a-classifier": (
         Sources(*_both(_text("see LICENSE"), _classifiers("MIT License"))),
-        Said(["MIT"], ["MIT"], "sole-statement", []),
+        Said(["MIT"], ["MIT"], "sole-statement", [["MIT", "see LICENSE"]]),
     ),
     "names-none-classifier-differs": (
         Sources(
             *_both(_text("see LICENSE"), _classifiers("MIT License")),
             {"CITATION.cff": b"cff-version: 1.2.0\nlicense: ISC\n"},
         ),
-        Said(["ISC", "MIT"], [], None, [["ISC", "MIT"]]),
+        Said(["ISC", "MIT"], [], None, [["ISC", "MIT", "see LICENSE"]]),
     ),
     # What a broken expression declares is not known.
     "broken-expression": (
@@ -204,7 +204,7 @@ _STATED: dict[str, tuple[Sources, Said]] = {
             ["ISC"],
             [],
             None,
-            [["Apache Software License, MIT License", "ISC"]],
+            [["Apache Software License", "ISC", "MIT"]],
         ),
     ),
     # Classifiers do not say how they combine: each is declared, none concluded.
@@ -234,7 +234,7 @@ _STATED: dict[str, tuple[Sources, Said]] = {
                 _text("Dual License"), _classifiers("MIT License", "ISC License (ISCL)")
             )
         ),
-        Said(["ISC", "MIT"], [], None, []),
+        Said(["ISC", "MIT"], [], None, [["Dual License", "ISC", "MIT"]]),
     ),
     "citation-list": (
         Sources(files={"CITATION.cff": b"license:\n  - MIT\n  - Apache-2.0\n"}),
@@ -259,7 +259,7 @@ _STATED: dict[str, tuple[Sources, Said]] = {
     ),
     "file-names-none": (
         Sources(*_expression("MIT"), {"LICENSE": b"Commercial\n"}),
-        Said(["MIT"], ["MIT"], "sole-statement", []),
+        Said(["MIT"], ["MIT"], "sole-statement", [["Commercial", "MIT"]]),
     ),
     "two-name-none": (
         Sources(
@@ -323,11 +323,11 @@ _TEXTS: dict[str, tuple[Sources, Said]] = {
     ),
     "mit-beside-its-text": (
         Sources(*_text("the MIT one"), {"LICENSE": MIT_TEXT}),
-        Said(["MIT"], ["MIT"], "sole-statement", []),
+        Said(["MIT"], ["MIT"], "sole-statement", [["MIT", "the MIT one"]]),
     ),
     "several-texts": (
         Sources(*_expression("MIT"), {"LICENSE": _SEVERAL}),
-        Said(["MIT"], [], None, []),
+        Said(["MIT"], [], None, [["Apache-2.0", "MIT"]]),
     ),
 }
 
@@ -370,11 +370,12 @@ def test_a_conflict_names_each_source_as_declared(tmp_path: Path) -> None:
         for e in graph
         if e["type"] == "Annotation"
         and e["subject"] == main_package(graph)
-        and "candidates" in e["statement"]
+        and '"conflict"' in e["statement"]
     ]
-    assert [(c["role"], c["value"]) for c in record["candidates"]] == [
-        ("declared", "Apache-2.0"),
-        ("declared", "MIT"),
+    sides = [(c["source"], c["slot"], c["value"]) for c in record["candidate"]]
+    assert sorted(sides) == [
+        ("LICENSE", "declared_license", "MIT"),
+        ("pyproject.toml", "declared_license", "Apache-2.0"),
     ]
 
 

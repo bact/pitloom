@@ -17,8 +17,8 @@ See also: [steps-8-and-9-remaining.md](../steps-8-and-9-remaining.md)
 Built 2026-12-24 (PR 8.2a). A conflict between two statements of a project's
 metadata (`setup.py`, `setup.cfg`, an installed or archived `PKG-INFO` or
 `METADATA`; a licence field and a classifier) is written as `conflict/2` from
-the typed record held. The areas not in it write `conflict/1` as before, with
-ids `Annotation-<n>`: see "Licence conflicts". Base models have
+the typed record held. Licences are since slice 10 in
+[a record of their own making](licence-conflicts-as-built.md); base models have
 [a page of their own](base-model-conflicts-as-built.md).
 
 ## What an SBOM says
@@ -58,7 +58,6 @@ The package's own entry of `version` is the selected candidate's claim, with
 | `assemble/spdx3/_main_package_provenance.py` | `with_conflict_rules` calls `with_rule` on the main package's entries, by the conflicts that are written |
 | `assemble/spdx3/_provenance_encoders.py` | an entry with the rule `source-order` is kept at `minimal` and on the comment line |
 | `extract/_license_family.py` | an entry tagged `Narrowed-From` keeps its claim |
-| `extract/_license_root.py` | `conflicts_in`: a licence conflict whose kept value is not declared has no `selected` (`field_conflict.none_selected`) |
 
 The entry tagged `Narrowed-From` had lost its claim. Step 7.2b does not mend
 it, and depends on it: `metadata_conflict` compares only a licence with a
@@ -68,14 +67,8 @@ concluded. It is one now, with its `WARNING:`, and nothing is concluded.
 
 ## Licence conflicts
 
-| Differ | Held by | Written |
-| --- | --- | --- |
-| `setup.py` and `setup.cfg` | `ProjectMetadata.field_conflicts`, by `_setuptools_conflicts.py` | `conflict/2` |
-| a manifest and the installed copy | the same, by `_installed_reconcile.py` | `conflict/2` |
-| an sdist's `PKG-INFO` and `pyproject.toml` | the same, by `_sdist_licence.py` | `conflict/2` |
-| any two statements no reader compared (a field and a classifier) | `RootLicences.metadata_conflict`, by `_license_root_conflict.py` | `conflict/2` |
-| the metadata and a project file, two project files, a caller's conclusion | `RootLicences.conflict`, a flag with no record | `conflict/1`, by `_license_conclusion.py`; slice 10 |
-| a dependency's own | none | `conflict/1`, by `deps_license.py`; slice 10 |
+One record for each package since slice 10, of the metadata, the files and the
+conclusion together: [licence-conflicts-as-built.md](licence-conflicts-as-built.md).
 
 The records a merge makes itself, whose candidates name their `fragment`, are
 in [fragment-conflict-as-built.md](fragment-conflict-as-built.md). Any other
@@ -112,13 +105,16 @@ copies the author records of the project.
    `setup.py`, `setup.cfg` or `[tool.poetry]`, or in a `License` header, has
    an entry with no one claim, so it names no rule, though a record that keeps
    it does (`setup.py`'s text against `setup.cfg`'s `MIT`). A `file` or `text`
-   table of `[project]` has one claim and the rule.
+   table of `[project]` has one claim and the rule. *Slice 10:* the entry has
+   the rule the record gives its slot, and no other.
 5. **Kept at `minimal` by the rule's word.** `source-order` makes an entry
    high signal; no other written entry has it. The plan asks for `minimal`;
    the comment line follows the same test, so it has the entry too.
 6. **A conflict with no typed record** (a library caller's; from Pitloom's own
    readers only such a full licence text, item 4, against a classifier) is
    written as `conflict/1`, under the new id prefix, rather than dropped.
+   *Settled by slice 10:* a licence text is a claim like another, `matched`,
+   its value the licence; no licence record is `conflict/1`.
 7. **The plan's "Risks" line** ("licences ... keep `conflict/1` until ... 10")
    is read as the records `_license_conclusion.py` writes: step 7's reading (a
    statement against a project file or a caller) and a dependency's. A licence
@@ -131,12 +127,14 @@ copies the author records of the project.
    the Apache classifier beside `BSD-3-Clause OR MIT` (`setup.py`) against
    `MIT License` (`PKG-INFO`). The record does not name what is declared:
    `hasDeclaredLicense` does, and the `license` entry, which `minimal` drops
-   when nothing marks it. Slice 10 settles it.
+   when nothing marks it. *Settled by slice 10:* what the package declares is
+   in the record, with its slot and `ref`; the others are passed over.
 9. **A declared licence that is `passed-over`.** `Proprietary` (`setup.py`)
    against `Apache-2.0` (`setup.cfg`) beside an Apache 2.0 `LICENSE`: declared
    is `Apache-2.0`, from `LICENSE`, and the record has that value as
-   `passed-over`, since `setup.cfg`'s statement was not the one taken. Slice 10,
-   with the file as a candidate, is the place to settle it.
+   `passed-over`, since `setup.cfg`'s statement was not the one taken.
+   *Settled by slice 10* (ruled A): `Apache-2.0` is `coexisting`, from
+   `LICENSE`, with `setup.cfg` in its `agrees`.
 
 ## Proof
 

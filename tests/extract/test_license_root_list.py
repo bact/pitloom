@@ -18,7 +18,8 @@ from pitloom.core import claim as cm
 from pitloom.core.claim.entry import LegacyEntry
 from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
 from pitloom.extract._license_root_list import noted
-from pitloom.extract._license_root_read import RootLicence
+from pitloom.extract._license_root_read import RootLicence, RootRead
+from pitloom.extract._license_statement import StatementSource, read_statement
 
 _LEFT_OUT = "classifiers left out: ISC License (ISCL), Zlib"
 _STATED = stated_licence_entry(
@@ -28,7 +29,12 @@ _STATED = stated_licence_entry(
 
 @pytest.mark.parametrize("entry", ["Source: PKG-INFO", _STATED], ids=["text", "claim"])
 def test_the_classifiers_left_out_are_noted(entry: str) -> None:
-    licence = noted(RootLicence("MIT", entry), ["ISC License (ISCL)", "Zlib"])
+    left_out = []
+    for name in ("ISC License (ISCL)", "Zlib"):
+        statement = read_statement(name, StatementSource("License"))
+        assert statement is not None
+        left_out.append(RootRead(statement, RootLicence(name, entry), "a list", name))
+    licence = noted(RootLicence("MIT", entry), left_out)
     assert (licence.value, licence.entry) == ("MIT", f"{entry} | Note: {_LEFT_OUT}")
     if isinstance(entry, LegacyEntry):
         assert isinstance(licence.entry, LegacyEntry)

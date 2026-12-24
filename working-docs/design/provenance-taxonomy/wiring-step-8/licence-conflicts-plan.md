@@ -14,24 +14,24 @@ See also: [steps-8-and-9-remaining.md](../steps-8-and-9-remaining.md)
 and 9, settled here), [agreement-conflict.md](../wiring-step-7/agreement-conflict.md)
 (sites 1 to 6).
 
-Not built. The wanted records are strict `xfail` cases in
-`tests/assemble/test_licence_conflict_records.py` and, for those that rest on
-pull request 867, `test_licence_conflict_records_lists.py`; a case is named
-below by its id there. "Today" was run on this branch (from slice 3c), "867"
-on `licence-list-declared` with `licence-file-conflict-warning` on top.
+Built 2026-12-24: [licence-conflicts-as-built.md](licence-conflicts-as-built.md).
+The cases below are tests, by the ids given:
+`tests/assemble/test_licence_conflict_records.py` and
+`test_licence_conflict_records_lists.py`. "Before" is what an SBOM said ahead
+of this slice, with pull request 867 merged.
 
-## Who writes, or withholds, a licence conflict today
+## Who writes, or withholds, a licence conflict before
 
-| # | Where | What it writes | With 867 |
-| --- | --- | --- | --- |
-| W1 | `_license_conclusion.attach_package_licenses`, by `emit_licence_conflict`: the main package on every route, and a dependency | `conflict/1`, id `Annotation-<n>`: the licences that stand | same form; `Proprietary` now stands; a `WARNING:` (`license-conflict/license-file`) for a file |
-| W2 | `_document_conflicts.attach_metadata_field_conflicts`: main package, two statements of its metadata | `conflict/2`, id `Annotation-conflict-<n>`; `conflict/1` under that id when a side has no typed claim (a whole licence text) | a PEP 639 string beside classifiers gives none on any route |
-| W3 | `deps_license.apply_dependency_license`, by `attach_field_conflicts`: a dependency's field against its classifier | a second `conflict/1` | same |
-| W4 | `extract/_license_claims_conflict.conclusion_claims` | builds a typed record; `_concluded_licence` drops it, no other caller in `src/` | same |
-| W5 | `_license_root`: a value that names no licence, a file of several texts | none, an `INFO:` | same |
-| W6 | `ai.py`, `dataset.py`: a model's or data set's licence | none: the first source wins and the second is never compared (model file `Apache-2.0`, `README.md` card `mit`: `Apache-2.0`, no line) | same |
-| W7 | `core/dataset_merge.py`: two references of one data set | a `WARNING:` only (slice 7b) | same |
-| W8 | `_fragments_concluded.py`: a fragment's conclusion replaces Pitloom's | none, and leaves the records alone | same |
+| # | Where | What it wrote |
+| --- | --- | --- |
+| W1 | `_license_conclusion.attach_package_licenses`, by `emit_licence_conflict`: the main package on every route, and a dependency | `conflict/1`, id `Annotation-<n>`: the licences that stand; a `WARNING:` (`license-conflict/license-file`) for a file |
+| W2 | `_document_conflicts.attach_metadata_field_conflicts`: main package, two statements of its metadata | `conflict/2`, id `Annotation-conflict-<n>`; `conflict/1` under that id when a side has no typed claim (a whole licence text); a PEP 639 string beside classifiers gives none on any route |
+| W3 | `deps_license.apply_dependency_license`, by `attach_field_conflicts`: a dependency's field against its classifier | a second `conflict/1` |
+| W4 | `extract/_license_claims_conflict.conclusion_claims` | builds a typed record; `_concluded_licence` drops it, no other caller in `src/` |
+| W5 | `_license_root`: a value that names no licence, a file of several texts | none, an `INFO:` |
+| W6 | `ai.py`, `dataset.py`: a model's or data set's licence | none: the first source wins and the second is never compared (model file `Apache-2.0`, `README.md` card `mit`: `Apache-2.0`, no line) |
+| W7 | `core/dataset_merge.py`: two references of one data set | a `WARNING:` only (slice 7b) |
+| W8 | `_fragments_concluded.py`: a fragment's conclusion replaces Pitloom's | none, and leaves the records alone |
 
 Hook, sdist, wheel and `embed-wheel` reach W1 and W2; library, hook and
 environment SBOMs reach W1 and W3 for a dependency. No other writer was found
@@ -48,7 +48,7 @@ stands has the `ref` of its licence element, and a passed-over one has neither
 The declared and the concluded relationships are the same before and after
 slice 10 in every row: only the record changes.
 
-| Test id | Declared / concluded | Record today | Wanted |
+| Test id | Declared / concluded | Record before | Wanted |
 | --- | --- | --- | --- |
 | `a-file-differs-*` (4 routes), `a-file-text-differs`, `two-files-alone` | MIT, Apache-2.0 / none | one `conflict/1` | `~`D MIT, `~`D Apache-2.0; `c`; NC `differs` |
 | `a-family-and-another` | BSD License, MIT / none | `conflict/1` | `~`D both; `c`; `differs` |
@@ -64,17 +64,12 @@ slice 10 in every row: only the record changes.
 | `two-manifests-and-a-file`, `an-sdists-manifest-and-a-file` (question 13) | MIT, Apache-2.0 / none | **two records**; MIT `selected` in one | `~`D MIT `<so>`, `~`D Apache-2.0, `x` GPL-2.0-only; `c` for the first two; `differs` |
 | `a-file-agrees-with-the-one-kept` | MIT / none | no word of the file | `=`D MIT `<so>` [LICENSE], `x` GPL-2.0-only; `differs` |
 | `a-file-agrees-with-the-one-passed-over` | MIT, GPL-2.0-only / none | GPL-2.0-only `passed-over`, yet declared | `~`D MIT, `~`D GPL-2.0-only [setup.cfg]; `c`; `differs` (question 1) |
-| `every-statement-of-the-metadata` | MIT / none | the classifier is missing | `=`D MIT `<so>`, `x` the three others; `differs` |
+| `every-statement-of-the-metadata` | MIT / none | the classifier is missing; GPL-2.0-only and ISC are in it | `=`D MIT `<so>`, `x` the three others; `differs` |
 | `a-caller-concludes`, `-in-words` | Apache-2.0 / MIT | `conflict/1`; in words, role `detected` | `=`C MIT (`sbom-author`, `caller`), `~`D Apache-2.0 |
 | `a-caller-gives-both` | Apache-2.0 / MIT | `conflict/1` | the same, both by `sbom-author` (question 3) |
 | `a-dependencys-headers-*` (3 routes) | MIT / none | `conflict/1` | `=`D MIT `<so>`, `x` Apache classifier; `differs` |
 | `a-dependencys-file`, `-header-text-and-file` | both / none | `conflict/1` | `~`D both; `c`; `differs` |
 | `a-dependencys-headers-and-file` | BSD License, MIT / none | **two** `conflict/1` | `~`D BSD License `<so>`, `~`D MIT, `x` Apache classifier; `c`; `differs` |
-
-Resting on 867 (the relationships are 867's; all were seen there):
-
-| Test id | Declared / concluded | Record on 867 | Wanted |
-| --- | --- | --- | --- |
 | `proprietary-and-a-file` | Proprietary, MIT / none | `conflict/1` | `~`D both; `c`; `differs` |
 | `an-expression-and-a-classifier-*` (4 routes, a dependency) | MIT / MIT | none; the `Note` names the classifier | `=`C MIT `sole-statement`, `=`D MIT `<so>`, `x` Apache classifier; no NC |
 | `an-expression-a-classifier-and-a-file` | MIT, BSD-3-Clause / none | `conflict/1` of the two | `~`D MIT `<so>`, `~`D BSD-3-Clause, `x` Apache classifier; `c`; `differs` |
@@ -85,8 +80,8 @@ Resting on 867 (the relationships are 867's; all were seen there):
 | `proprietary-over-the-licence-of-the-file` (item 9) | Proprietary, Apache-2.0 / none | Apache-2.0 `passed-over`, yet declared | `~`D Proprietary, `~`D Apache-2.0 [setup.cfg]; `c`; `differs` (question 1) |
 | `a-value-that-names-none-over-a-licence` | Apache-2.0 / Apache-2.0 | none | `=`C Apache-2.0 `statements-agree`, `~`D Apache-2.0 [LICENSE], `x` Dual |
 
-No record, as today: one licence said twice, a family beside its member, a
-bare `GPL-3.0` beside a stated variant; and with 867 a list of classifiers
+No record, as before: one licence said twice, a family beside its member, a
+bare `GPL-3.0` beside a stated variant; a list of classifiers
 alone, or with a file that agrees with one of them.
 
 ## Which status goes with which relationship
@@ -99,7 +94,7 @@ alone, or with a file that agrees with one of them.
   one beside nothing but values that name none: `coexisting`.
 - `source-order` is on the claim that the order chose, and on no other: not
   on a licence file's. `_conflict_written._named` puts the slot's rule on
-  every candidate of the slot today, so it has to change.
+  every candidate of the slot before, and changed.
 - A concluded candidate and `no_conclusion` never stand together.
 
 ## The design
@@ -134,35 +129,13 @@ alone, or with a file that agrees with one of them.
 Merged into one record: W1 with W2 (question 13), W1 with W3, and W4's, which
 nobody wrote.
 
-## Order of work, in small commits
-
-1. Hold: `RootLicences` keeps its statements; the output is byte-identical.
-2. Derive: the new module and its unit tests, no writer; output identical.
-3. The main package and the dependency write it, and the old writers go, in one
-   commit, else a licence has two records in between. The `xfail` marks go;
-   `test_metadata_conflict_licences.py`, `test_root_licences.py` and
-   `test_dependency_licences.py` change where they assert the old forms.
-4. A caller's licences (question 3).
-5. A fragment's conclusion and the record (design, 8), with a merge test.
-6. `docs/metadata-provenance-licences.md`, `CHANGELOG.md`, the skills'
-   quotes; a sweep of the corpus: one record per package, no `conflict/1`.
-
 ## What waits
 
-- **867**, for commits 1 to 3: it moves the comparison (`_license_compare.py`,
-  `_license_root_list.py`), splits a list, drops some rivals before they are
-  held (`every-statement-of-the-metadata`: GPL-2.0-only and ISC are lost
-  there) and changes what is declared in the second table. The warning
-  branch, on top of it, says each file conflict (conflict.md, item 6); no new
-  message is needed here.
-- **7.3**, for the change steps of a candidate, and `agrees` on the entries:
-  the record's `agrees` does not need the entry's.
+- **7.3**, for `agrees` on the entries: the record's `agrees` does not need
+  the entry's.
 - **7.2d**, for a model file against its card (W6): until both are read there
   is nothing to record. **7.2e** changes how a licence file is read, not the
   record.
-- **7a** (`conflict-record-2-dependencies`): it writes a dependency's
-  other fields and leaves the licence to this slice. Its
-  `attach_dependency_conflicts` is no writer for a licence, which needs `ref`.
 
 ## Taken, to confirm in review
 
@@ -170,7 +143,7 @@ nobody wrote.
   and no `WARNING:`, as on the warning branch; conflict.md, item 6, says a
   conflict also warns.
 - A caller's own provenance text ("Source: my review") goes in `note` of the
-  candidate, and the claim is the caller's: role `detected` today is wrong.
+  candidate, and the claim is the caller's: role `detected` was wrong.
 - A family that does not differ from the licence kept is no candidate: the
   entry's `Narrowed-From` says it.
 

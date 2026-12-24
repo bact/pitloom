@@ -41,19 +41,47 @@ class Three(NamedTuple):
 
 
 _CASES = {
-    # two later sources that name no licence give way to the first
+    # a source that names no licence gives way, and the record holds it
     "nameless-last": Three(
-        "BSD-3-Clause", "BSD", "Dual", "BSD-3-Clause", "BSD-3-Clause"
+        "BSD-3-Clause",
+        "BSD",
+        "Dual",
+        "BSD-3-Clause",
+        "BSD-3-Clause",
+        recorded=("BSD-3-Clause", "Dual"),
     ),
     "nameless-between": Three(
-        "BSD-3-Clause", "Dual", "BSD", "BSD-3-Clause", "BSD-3-Clause"
+        "BSD-3-Clause",
+        "Dual",
+        "BSD",
+        "BSD-3-Clause",
+        "BSD-3-Clause",
+        recorded=("BSD-3-Clause", "Dual"),
     ),
-    "nameless-first": Three("See LICENSE", "Dual", "MIT", "MIT", "MIT"),
+    "nameless-first": Three(
+        "See LICENSE",
+        "Dual",
+        "MIT",
+        "MIT",
+        "MIT",
+        recorded=("Dual", "MIT", "See LICENSE"),
+    ),
     "nameless-first-and-a-family": Three(
-        "BSD", "See LICENSE", "BSD-3-Clause", "BSD-3-Clause", "BSD-3-Clause"
+        "BSD",
+        "See LICENSE",
+        "BSD-3-Clause",
+        "BSD-3-Clause",
+        "BSD-3-Clause",
+        recorded=("BSD-3-Clause", "See LICENSE"),
     ),
     "nameless-first-and-two": Three(
-        "See LICENSE", "MIT", "GPL", "MIT", None, "setup.cfg", ("GPL", "MIT")
+        "See LICENSE",
+        "MIT",
+        "GPL",
+        "MIT",
+        None,
+        "setup.cfg",
+        ("GPL", "MIT", "See LICENSE"),
     ),
     "installed-kept": Three(
         "Dual",
@@ -61,6 +89,7 @@ _CASES = {
         "MIT or GPL",
         "MIT or GPL",
         None,
+        recorded=("Dual", "MIT or GPL", "See LICENSE"),
     ),
     # a source that differs in itself hides no licence of another
     "one-differs-in-itself": Three(
@@ -70,7 +99,7 @@ _CASES = {
         "MIT",
         None,
         "setup.py",
-        ("GPL-3.0-only", "ISC License (ISCL)", "MIT", "Zlib"),
+        ("GPL-3.0-only", "ISC", "MIT", "Zlib"),
         ("License :: OSI Approved :: ISC License (ISCL)",),
     ),
     # the first agrees with each of two that differ

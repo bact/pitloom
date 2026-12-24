@@ -224,6 +224,7 @@ MARKERS: dict[str, tuple[str, ...]] = {
         "not read as an SPDX license expression",
     ),
     "license-expression-malformed": ("malformed SPDX license expression",),
+    "license-record-invalid": ("conflict record of the licence breaks",),
     "license-relationship-invalid": (
         "a licence relationship goes to ",
         "a licence relationship starts at ",

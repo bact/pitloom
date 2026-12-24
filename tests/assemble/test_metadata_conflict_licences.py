@@ -22,7 +22,6 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import generate_project_sbom
-from pitloom.assemble.spdx3.provenance import CONFLICT_SCHEMA_URL
 from pitloom.core import claim as cm
 
 pytestmark = pytest.mark.platform
@@ -116,7 +115,7 @@ def test_a_licence_chosen_within_its_family_still_conflicts(tmp_path: Path) -> N
 
 
 @pytest.mark.parametrize("licence_file", [True, False])
-def test_neither_is_selected_when_a_file_is_declared_instead(
+def test_neither_stands_when_a_file_is_declared_instead(
     licence_file: bool, tmp_path: Path
 ) -> None:
     files = {
@@ -128,17 +127,18 @@ def test_neither_is_selected_when_a_file_is_declared_instead(
     conflicts, entry, _ = _read(_written(tmp_path, files))
     (record,) = conflicts.values()
     kept = "passed-over" if licence_file else "selected"
-    assert sorted(_statuses(record)) == [
-        ("Commercial", kept),
-        ("Internal", "passed-over"),
-    ]
-    assert ("rule" in record) is ("rule" in entry) is not licence_file
+    declared = {("BSD-3-Clause", "coexisting")} if licence_file else set()
+    metadata = {("Commercial", kept), ("Internal", "passed-over")}
+    found = [c for c in record["candidate"] if c["asserter"] != "sbom-tool"]
+    assert set(_statuses({"candidate": found})) == metadata | declared
+    order = record.get("rule", {}).get("declared_license")
+    assert order == entry.get("rule") == (None if licence_file else "source-order")
     assert entry["source"] == ("LICENSE" if licence_file else "setup.py")
     assert record["schema"] == cm.CONFLICT_SCHEMA
 
 
-def test_a_licence_file_that_differs_is_the_other_form(tmp_path: Path) -> None:
-    """Both conflicts at once: each by its own form and its own count."""
+def test_a_licence_file_that_differs_has_the_same_form(tmp_path: Path) -> None:
+    """Both conflicts at once: one form and one count."""
     files = {
         "setup.py": f"{_SETUP}license='MIT')\n",
         "setup.cfg": "[metadata]\nversion = 2\nlicense = MIT\n",
@@ -146,21 +146,26 @@ def test_a_licence_file_that_differs_is_the_other_form(tmp_path: Path) -> None:
     }
     conflicts, entry, _ = _read(_written(tmp_path, files))
     forms = {ident: (c["field"], c["schema"]) for ident, c in conflicts.items()}
-    (other,) = (ident for ident in forms if not ident.startswith("Annotation-conflict"))
-    assert forms.pop(other) == ("license", CONFLICT_SCHEMA_URL)
-    assert forms == {"Annotation-conflict-1": ("version", cm.CONFLICT_SCHEMA)}
+    assert forms == {
+        "Annotation-conflict-2": ("version", cm.CONFLICT_SCHEMA),
+        "Annotation-conflict-1": ("license", cm.CONFLICT_SCHEMA),
+    }
     assert "rule" not in entry
 
 
-@pytest.mark.parametrize("stated", ["GPLv3", "New BSD"])
-def test_a_licence_kept_as_spelt_is_selected(stated: str, tmp_path: Path) -> None:
-    """The value kept is compared with the licence declared by what each
-    reads as, not by its spelling."""
+@pytest.mark.parametrize(
+    ("stated", "read"), [("GPLv3", "GPL-3.0"), ("New BSD", "BSD-3-Clause")]
+)
+def test_a_licence_kept_as_spelt_is_selected(
+    stated: str, read: str, tmp_path: Path
+) -> None:
+    """The licence is the one declared, and the spelling is beside it."""
     files = {
         "setup.py": f"{_SETUP}license='{stated}')\n",
         "setup.cfg": "[metadata]\nlicense = MIT\n",
     }
     conflicts, entry, _ = _read(_written(tmp_path, files))
     (record,) = conflicts.values()
-    assert _statuses(record) == [(stated, "selected"), ("MIT", "passed-over")]
+    assert _statuses(record) == [(read, "selected"), ("MIT", "passed-over")]
+    assert record["candidate"][0]["written"] == stated
     assert entry["rule"] == "source-order"

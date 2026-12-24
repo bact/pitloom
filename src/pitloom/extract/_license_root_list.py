@@ -64,13 +64,13 @@ log: Final = logging.getLogger(__name__)
 class Standing(NamedTuple):
     """The statements that stand for the licence of a project's metadata:
     *one*, or *listed*, several each on its own; *others*, those that do
-    not; *left_out*, the names of the classifiers that *one*, an SPDX
-    license expression, replaces though it does not name their licence."""
+    not; *left_out*, the classifiers that *one*, an SPDX license expression,
+    replaces though it does not name their licence."""
 
     one: RootRead | None = None
     listed: tuple[RootRead, ...] = ()
     others: tuple[RootRead, ...] = ()
-    left_out: tuple[str, ...] = ()
+    left_out: tuple[RootRead, ...] = ()
 
 
 def _read(item: Item, main: RootRead) -> RootRead:
@@ -111,10 +111,11 @@ def _troves(items: Sequence[Item]) -> tuple[str, ...]:
     return tuple(sorted({" ".join(one.licence.text).strip() for one in items}))
 
 
-def noted(licence: RootLicence, left_out: Sequence[str]) -> RootLicence:
+def noted(licence: RootLicence, left_out: Sequence[RootRead]) -> RootLicence:
     """*licence* with the names of the classifiers *left_out* for it in its
     entry (``Note``)."""
-    note, entry = f"classifiers left out: {', '.join(left_out)}", licence.entry
+    names = dict.fromkeys((one.statement.written or "").strip() for one in left_out)
+    note, entry = f"classifiers left out: {', '.join(names)}", licence.entry
     if isinstance(entry, ClaimEntry):
         noted_claims = (replace(claim, note=note) for claim in entry.claims)
         return RootLicence(licence.value, claims_entry(*noted_claims))
@@ -165,7 +166,7 @@ def _beside_field(
         return Standing(read)
     if replaces:
         _say_left_out(read, more, project)
-        return Standing(read, left_out=_names_of(more))
+        return Standing(read, left_out=tuple(_read(one, main) for one in more))
     apart = more if field.is_broken else unnamed_of(listed, [field], certain=True)
     kept = [o for o in listed if o in apart or adds_variant(o.read, [field.read])]
     names = _troves(listed)

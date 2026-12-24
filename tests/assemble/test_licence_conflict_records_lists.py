@@ -3,10 +3,10 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The cases of one licence conflict record that rest on the rules for a
-licence field beside classifiers (pull request 867): which licences are
-declared differs without them, so each case is held whole, and fails, until
-both are in.
+"""One licence conflict record for a licence field beside classifiers, and
+for sources of which one names no licence: a list of classifiers is a
+candidate each, and an SPDX license expression that replaces a classifier is
+concluded and still names it.
 
 See also: test_licence_conflict_records.py (every other case) and
 _licence_conflict_cases.py (the inputs).
@@ -20,16 +20,15 @@ import pytest
 
 from pitloom.core import claim as cm
 from tests import _installed_dependency as dep
-from tests._root_licence import said
 from tests.assemble._licence_conflict_cases import (
     APACHE,
     LABELS,
     SOLE,
     TROVE,
     Case,
-    built,
     expression,
     installed,
+    lacking,
     licence_text,
     on_route,
     with_setup_py,
@@ -43,7 +42,6 @@ from tests.assemble._licence_conflict_records import (
     differ,
     graded,
     kept,
-    missing,
     passed,
     stands,
 )
@@ -57,13 +55,13 @@ _HEADERS = f"License-Expression: MIT\nClassifier: {TROVE}{APACHE}\n"
 _NOT_COMPARABLE = cm.ELIGIBILITY_NOT_COMPARABLE
 
 
-def _over_classifiers(label: str) -> Wanted:
+def _over_classifiers(label: str, agrees: tuple[str, ...] = ()) -> Wanted:
     """An SPDX license expression that replaces the classifier beside it:
     it is concluded, and the record still names what gave way."""
     sides: tuple[Side, ...] = (
         concluded("MIT", SOLE),
-        kept("MIT", label),
-        passed(APACHE, label),
+        kept("MIT", label, agrees=agrees),
+        passed(APACHE, label, agrees=agrees),
     )
     rules = {DECLARED: cm.RULE_SOURCE_ORDER, CONCLUDED: SOLE}
     return Wanted(sides, rules, {}, None)
@@ -85,7 +83,7 @@ CASES: dict[str, Case] = {
             on_route(route, expression("MIT") + _ONE, _HEADERS),
             ["MIT"],
             ["MIT"],
-            _over_classifiers(label),
+            _over_classifiers(label, ("pyproject.toml",) if route == "sdist" else ()),
         )
         for route, label in LABELS.items()
     },
@@ -128,7 +126,6 @@ CASES: dict[str, Case] = {
             passed("ISC", "pyproject.toml"),
         ),
     ),
-    # metadata-conflicts-as-built.md, item 8, its two examples
     "proprietary-and-internal-and-a-file": Case(
         with_setup_py(
             "license='Proprietary'", "license = Internal", LICENSE="BSD-3-Clause\n"
@@ -156,7 +153,6 @@ CASES: dict[str, Case] = {
             passed("MIT", "PKG-INFO"),
         ),
     ),
-    # item 9, and the plan's open question 1, its default
     "proprietary-over-the-licence-of-the-file": Case(
         with_setup_py(
             "license='Proprietary'", "license = Apache-2.0", LICENSE="Apache-2.0\n"
@@ -187,17 +183,7 @@ CASES: dict[str, Case] = {
 }
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="slice 10, on the rules of pull request 867: no such record yet",
-)
 @pytest.mark.parametrize("name", CASES)
 def test_one_record_says_it(name: str, tmp_path: Path) -> None:
-    case = CASES[name]
-    graph, package = built(case, tmp_path)
-    found = said(graph, package)
-    lacks = missing(graph, package, case.wanted)
-    if (found.declared, found.concluded) != (case.declared, case.concluded):
-        lacks.append(f"declared {found.declared}, concluded {found.concluded}")
+    lacks = lacking(CASES[name], tmp_path)
     assert not lacks, "\n".join(lacks)

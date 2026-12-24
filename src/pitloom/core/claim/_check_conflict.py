@@ -26,7 +26,7 @@ from pitloom.core.claim import _vocab as v
 from pitloom.core.claim import _vocab_outcome as vo
 from pitloom.core.claim._candidate_json import candidate_text
 from pitloom.core.claim._check import claim_problems, member_problems, rule_problems
-from pitloom.core.claim._defaults import licence_slot
+from pitloom.core.claim._defaults import licence_slots
 from pitloom.core.claim._problems import ClaimProblem, problem
 from pitloom.core.claim._records import Claim, SourceRef
 
@@ -94,7 +94,7 @@ def _slot(record: ConflictRecord, candidate: Candidate) -> list[ClaimProblem]:
         problems.append(problem("selected-in-declared-slot", "slot"))
     if record.field == v.LICENSE_FIELD and candidate.slot is not None:
         claim = candidate.claim
-        if candidate.slot != licence_slot(claim.asserter, claim.kind):
+        if candidate.slot not in licence_slots(claim.asserter, claim.kind):
             problems.append(problem("licence-slot-wrong", "slot"))
     return problems
 

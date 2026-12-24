@@ -26,8 +26,8 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project import read_project
 from tests import _installed_dependency as dep
 from tests._license_graph import project_graph
-from tests._root_licence import ROUTES, Sources, main_package, write_project
-from tests.assemble._licence_conflict_records import Wanted
+from tests._root_licence import ROUTES, Sources, main_package, said, write_project
+from tests.assemble._licence_conflict_records import Wanted, missing
 
 Graph = list[dict[str, Any]]
 Build = Callable[[Path], Graph]
@@ -134,3 +134,14 @@ def built(case: Case, tmp: Path) -> tuple[Graph, str]:
     if case.package is None:
         return graph, main_package(graph)
     return graph, dep.package_id(graph, case.package)
+
+
+def lacking(case: Case, tmp: Path) -> list[str]:
+    """What the SBOM of *case* lacks of the record wanted, and of what is
+    declared and concluded, one line each."""
+    graph, package = built(case, tmp)
+    found = said(graph, package)
+    lacks = missing(graph, package, case.wanted)
+    if (found.declared, found.concluded) != (case.declared, case.concluded):
+        lacks.append(f"declared {found.declared}, concluded {found.concluded}")
+    return lacks

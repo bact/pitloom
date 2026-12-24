@@ -39,6 +39,7 @@ if TYPE_CHECKING:
     from licenseid import LicenseDetector
 
 __all__ = [
+    "is_name_of",
     "joins_licences",
     "names_another_licence",
     "names_licence_of",
@@ -291,6 +292,19 @@ def names_licence_of(text: str, statement: LicenseStatement) -> bool:
         return bool(own) and own <= written | {_VERSION.sub("", w) for w in written}
     told: set[str] = set().union(*_less_old_name(_own_words(text, names)))
     return bool(told & _held_by(statement, names))
+
+
+def is_name_of(text: str, statement: LicenseStatement) -> bool:
+    """Whether *text* is the name of the licence *statement* states, less
+    exact, and no more (``LGPL`` or ``GNU LGPL`` of ``LGPL-3.0-or-later``,
+    ``BSD`` of ``BSD License``; not ``MIT, but not for evil``)."""
+    if not names_licence_of(text, statement):
+        return False
+    names = ask_detector(_names, declared=True)
+    if names is None:
+        return True
+    own = set(_words(text)) - _COMMON_WORDS
+    return own - ({"x11"} if "mit" in own else set()) <= _held_by(statement, names)
 
 
 def _may_be(statement: LicenseStatement, licence: LicenseStatement) -> bool:

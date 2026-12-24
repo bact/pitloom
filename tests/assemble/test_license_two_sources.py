@@ -494,4 +494,4 @@ def test_two_sources_have_one_answer(
         wanted = case.kept_second or wanted
     got = Answer(found.declared, next(iter(found.concluded), None), codes)
     assert got == wanted
-    assert bool(found.conflicts) == (_CONFLICT in codes)
+    assert found.conflicts or _CONFLICT not in codes

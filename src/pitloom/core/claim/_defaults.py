@@ -11,8 +11,8 @@ registry and environment field table, the lock-file split and the library
 argument table as data (:data:`FIELD_DEFAULTS`, :data:`LOCK_ARTEFACT_ENTRIES`,
 :data:`CALLER_ARGUMENTS`). :func:`default_basis` gives the basis by asserter
 and method class (basis.md, rule 5). :func:`effective_method` reads a missing
-``Method`` (method.md, "Classes"); :func:`licence_slot` gives the licence
-slot an asserter may fill (asserter-licence.md, "Licence
+``Method`` (method.md, "Classes"); :func:`licence_slots` gives the licence
+slots an asserter may fill (asserter-licence.md, "Licence
 relationships"). A default says what Pitloom writes when nothing says
 otherwise; ``None`` means "no default": the value has to be stated.
 
@@ -83,7 +83,7 @@ __all__ = [
     "default_asserter",
     "default_basis",
     "effective_method",
-    "licence_slot",
+    "licence_slots",
 ]
 
 
@@ -377,12 +377,18 @@ def default_basis(
     return None if asserter is None else _ASSERTER_BASIS[asserter]
 
 
-def licence_slot(asserter: Asserter | None, kind: SourceKind | None) -> str | None:
-    """The licence slot a claim by *asserter* from a source of
+def licence_slots(
+    asserter: Asserter | None, kind: SourceKind | None
+) -> tuple[str, ...]:
+    """The licence slots a claim by *asserter* from a source of
     *kind* may fill: ``originator`` the declared licence, ``sbom-tool`` and
     ``sbom-author`` the concluded licence, ``other-party`` and ``ai-agent``
-    none. An ``sbom-tool`` match on a ``linked-document`` fills no
+    none. A library caller, an ``sbom-author`` of kind ``caller``, may state
+    either (ruled 2026-12-24). An ``sbom-tool`` match on a ``linked-document`` fills no
     slot either (asserter-licence.md, the ``sbom-tool`` row)."""
     if asserter == SBOM_TOOL and kind == KIND_LINKED_DOCUMENT:
-        return None
-    return None if asserter is None else _LICENCE_SLOTS.get(asserter)
+        return ()
+    if asserter == SBOM_AUTHOR and kind == KIND_CALLER:
+        return DECLARED_LICENSE_SLOT, CONCLUDED_LICENSE_SLOT
+    slot = None if asserter is None else _LICENCE_SLOTS.get(asserter)
+    return () if slot is None else (slot,)

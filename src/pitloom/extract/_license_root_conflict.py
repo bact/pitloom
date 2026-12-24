@@ -16,13 +16,15 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterable
+from dataclasses import replace
 
 from pitloom.core.field_conflict import (
-    ConflictSide,
+    ConflictCandidate,
     FieldConflict,
-    source_order_conflict,
-    with_conflict,
+    conflict_candidates,
+    record_of,
 )
+from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license_compare import (
@@ -33,11 +35,14 @@ from pitloom.extract._license_compare import (
 )
 from pitloom.extract._license_root_read import (
     DECLARED_KEY,
+    RootLicence,
     RootRead,
     is_project_file,
     read_alone,
     subject_of,
 )
+from pitloom.extract._license_statement import StatementSource, read_statement
+from pitloom.extract.project._licence_sides import licence_side
 from pitloom.messages import emit
 from pitloom.messages.metadata import (
     METADATA_CONFLICT,
@@ -45,7 +50,7 @@ from pitloom.messages.metadata import (
     TWO_STATEMENTS_LINE,
 )
 
-__all__ = ["metadata_conflict", "metadata_sources"]
+__all__ = ["each_alone", "metadata_conflict", "metadata_sources", "recorded_sides"]
 
 log = logging.getLogger(__name__)
 
@@ -84,24 +89,22 @@ def _those_that_differ(sources: Iterable[SourceLicences]) -> list[StatedLicence]
     return []
 
 
-def metadata_conflict(
-    main: RootRead, metadata: ProjectMetadata
-) -> FieldConflict | None:
-    """The conflict of the statements of the project's *metadata* that
-    differ (:func:`_those_that_differ`), the source of *main*, its settled
+def metadata_conflict(main: RootRead, metadata: ProjectMetadata) -> list[RootRead]:
+    """The statements of the project's *metadata* that differ
+    (:func:`_those_that_differ`), the source of *main*, its settled
     licence, first, with one ``WARNING:``
-    (``metadata-conflict``); ``None`` when there is none. For a licence of a
+    (``metadata-conflict``); none when all agree. For a licence of a
     reader only: a library caller's has no source."""
     if main.source is None:
-        return None
+        return []
     found = _those_that_differ(metadata_sources(main, metadata))
     if len(found) > 1 and found[1].source == main.source:
         # a field too long to be declared: the settled classifier is kept
         found[:2] = found[1], found[0]
     reads = [read for one in found if (read := _read_of(one, main)) is not None]
     if len(reads) < 2:
-        return None
-    kept, *dropped = (ConflictSide(*read.licence) for read in reads)
+        return []
+    kept, *dropped = (read.licence for read in reads)
     emit(
         log,
         METADATA_CONFLICT,
@@ -115,10 +118,7 @@ def metadata_conflict(
         kept=kept.value,
         dropped=[side.value for side in dropped],
     )
-    held: tuple[FieldConflict, ...] = ()
-    for side in dropped:
-        held = with_conflict(held, source_order_conflict(DECLARED_KEY, kept, side))
-    return held[0]
+    return reads
 
 
 def _read_of(licence: StatedLicence, main: RootRead) -> RootRead | None:
@@ -126,3 +126,50 @@ def _read_of(licence: StatedLicence, main: RootRead) -> RootRead | None:
     if licence.source == main.source:
         return main
     return read_alone(licence, beside_stated=True)
+
+
+def each_alone(read: RootRead, metadata: ProjectMetadata) -> list[RootRead]:
+    """*read*, a statement of the project's *metadata*; the classifiers of a
+    list each read alone."""
+    stated = (s for s in metadata.stated_licences if s.source == read.source)
+    carried = next(stated, None)
+    if carried is None or isinstance(carried.text, str) or len(carried.text) < 2:
+        return [read]
+    names = (carried._replace(text=(one,)) for one in carried.text)
+    reads = (read_alone(one, beside_stated=True) for one in names)
+    return [one for one in reads if one is not None]
+
+
+def _held_side(
+    side: ConflictCandidate, conflict: FieldConflict, metadata: ProjectMetadata
+) -> RootRead | None:
+    """*side* of *conflict*, which a reader or a library caller recorded: the
+    statement of *metadata* it is, else what it says itself."""
+    value, entry = str(side["value"]), side.get("source", "")
+    for carried in metadata.stated_licences:
+        own = None if is_project_file(carried) else licence_side(carried)
+        if own is not None and (own.value, own.entry) == (value, entry):
+            return read_alone(carried, beside_stated=True)
+    statement = read_statement(value, StatementSource(DECLARED_KEY))
+    if statement is None:
+        return None
+    record, source = record_of(conflict), None
+    for one in () if record is None else record.candidates:
+        if one.claim.value == value:
+            source = one.claim.source
+            entry = claims_entry(replace(one.claim, value=None))
+    return RootRead(statement, RootLicence(value, entry), entry, value, source)
+
+
+def recorded_sides(metadata: ProjectMetadata) -> list[RootRead]:
+    """The statements of the conflicts of licence that *metadata* holds
+    already, the one kept first, each once."""
+    found: list[RootRead] = []
+    said: list[ConflictCandidate] = []
+    for conflict in metadata.field_conflicts.get(DECLARED_KEY, ()):
+        for side in conflict_candidates([conflict]):
+            read = None if side in said else _held_side(side, conflict, metadata)
+            said.append(side)
+            if read is not None:
+                found.append(read)
+    return found
