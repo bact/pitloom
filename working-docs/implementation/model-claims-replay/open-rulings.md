@@ -34,7 +34,7 @@ An alternative is marked *Suggested* where the source states none.
 | [Vocabulary and schema](open-rulings/vocabulary-and-schema.md) | 11 | R-71 to R-81 |
 | [Output shape](open-rulings/output-shape.md) | 8 | R-82 to R-89 |
 | Total | 89 | |
-| [Answer sheet](open-rulings/answer-sheet.md): one pass over the open points | 1 open | (a), (b) and (c) ruled but R-34 |
+| [Answer sheet](open-rulings/answer-sheet.md): one pass over the open points | 0 open | all ruled |
 
 R-01 to R-07 are ruled (2026-12-21, in the group file), R-71 to R-76 are ruled as
 recommended (2026-12-23), R-78 is ruled B, and R-81 is ruled (2026-12-24): in
@@ -121,7 +121,7 @@ All seven are ruled (2026-12-21); the table keeps the recommendations as made.
 | R-31 | A container seen by a name rule; ruled, 2026-12-23 | keep | high |
 | R-32 | Keras v3 and the HDF5 generation; ruled, 2026-12-24 | keep | medium |
 | R-33 | No claim for a caller-stated format; ruled, 2026-12-23 | alternative | medium |
-| R-34 | Core ML bundles unread | keep | medium |
+| R-34 | Core ML bundles unread; ruled, 2026-12-24 | keep | medium |
 | R-35 | Type of model for a neural network; ruled, 2026-12-23 | keep | high |
 | R-36 | Member file that could not be hashed; ruled, 2026-12-24 | keep | medium |
 
