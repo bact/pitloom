@@ -17,6 +17,7 @@ See also: ``_cs_corpus.py`` (the cases), ``_cs_run.py`` (the runs),
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Mapping
 from pathlib import Path
@@ -107,23 +108,26 @@ def failed_runs(
             names = sorted(r for r in runs if r.partition("/")[0] == case)
             fetch += [] if names else [f"{case} {side}"]
             for run in names:
-                raw = runs[run].sbom
-                document = usable_sbom(raw)
-                if runs[run].exit_code != 0 or raw is None or document is None:
+                document = _answered(runs[run])
+                if document is None:
                     fetch.append(f"{run} {side}")
-                elif any(code in runs[run].stderr for code in _NOT_ANSWERED):
-                    fetch.append(f"{run} {side}")
-                elif not _shows(wants, run, raw, document):
+                elif not _shows(wants, run, document):
                     unshown.append(f"{run} {side}")
     return sorted(fetch), sorted(unshown)
 
 
-def _shows(wants: str, run: str, raw: bytes, document: dict[str, Any]) -> bool:
-    """Whether the SBOM of *run*, *raw* parsed as *document*, shows *wants*:
-    the URL of a file PyPI serves, or a record the writer owns with a
-    provenance entry."""
+def _answered(files: RunFiles) -> dict[str, Any] | None:
+    """The SBOM of a run that ended well with every request answered."""
+    if files.exit_code != 0 or any(code in files.stderr for code in _NOT_ANSWERED):
+        return None
+    return usable_sbom(files.sbom)
+
+
+def _shows(wants: str, run: str, document: dict[str, Any]) -> bool:
+    """Whether the SBOM *document* of *run* shows *wants*: the URL of a file
+    PyPI serves, or a record the writer owns with a provenance entry."""
     if wants == FILE_URL:
-        return _file_url(raw) != _UNKNOWN
+        return _file_url(json.dumps(document).encode("ascii")) != _UNKNOWN
     return any(writer_of(fact) == wants for fact in facts_of(run, document))
 
 
