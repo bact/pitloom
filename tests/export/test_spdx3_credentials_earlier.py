@@ -169,6 +169,7 @@ def test_an_unreadable_statement_in_doubt_is_an_earlier_one(
 #: credential.
 _KEPT = {
     "url-in-prose": (_URL, f"see {_URL} here"),
+    "escaped-slash-value": (_URL.replace("/", "\\/"), f"see {_URL} here"),
     "bare-header-token": (f"Authorization: Bearer {_S}", _S),
     "header": (f"Authorization: Bearer {_S}", f"Authorization: Bearer {_S}"),
     "token": (_TOKEN, f"key {_TOKEN}"),
@@ -190,6 +191,14 @@ def test_a_conflict_credential_an_earlier_statement_keeps_is_said(
     assert graph[1]["statement"] == text
     assert [_STILL in line for line in said] == [True]
     assert not any(_GONE in line for line in said)
+
+
+def test_an_escaped_slash_in_a_record_hides_no_part_of_a_credential(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    graph = [_conflict(f"Authorization: Bearer Zq7\\/{_S}", "x")]
+    _run(graph, caplog)
+    assert _S not in graph[0]["statement"]
 
 
 def test_a_credential_held_as_a_key_is_said(

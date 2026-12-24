@@ -46,7 +46,7 @@ from pitloom.core.url_masking import (
 __all__ = ["Pieces", "is_one_url"]
 
 _ESCAPE_RE: Final = re.compile(
-    r"\\u[0-9a-fA-F]{4}|\\U00(?:0[0-9a-fA-F]|10)[0-9a-fA-F]{4}|\\x[0-9a-fA-F]{2}"
+    r"\\u[0-9a-fA-F]{4}|\\U00(?:0[0-9a-fA-F]|10)[0-9a-fA-F]{4}|\\x[0-9a-fA-F]{2}|\\/"
 )
 _PERCENT_RE: Final = re.compile(r"(?:%[0-9a-fA-F]{2})+")
 #: How many times a string is percent-decoded at most.
@@ -93,7 +93,8 @@ def is_one_url(text: str) -> bool:
 
 def _unescaped(found: str) -> list[tuple[str, int]]:
     """The character of the escape *found*, and how much of it it takes."""
-    return [(chr(int(found[2:], 16)), len(found))]
+    char = "/" if found == "\\/" else chr(int(found[2:], 16))
+    return [(char, len(found))]
 
 
 def _decoded(found: str) -> list[tuple[str, int]]:
