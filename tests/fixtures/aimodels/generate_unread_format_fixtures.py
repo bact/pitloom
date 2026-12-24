@@ -2,22 +2,31 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: CC0-1.0
 """Generate the fixtures of the formats Pitloom recognises and has no reader for
-(Flax, Core ML, OpenVINO IR, ``rust_model.ot``) and of the directory formats (a Core ML ``.mlpackage`` and ``.mlmodelc``, a TensorFlow
-SavedModel, an Orbax checkpoint step).
+(Flax, Core ML, OpenVINO IR, ``rust_model.ot``) and of the directory formats
+(a Core ML ``.mlpackage`` and ``.mlmodelc``, a TensorFlow SavedModel, an Orbax
+checkpoint step).
 
 Not imported by tests; the committed files are the reference, and each is only
 the leading bytes its recogniser looks at (``pitloom.extract.ai_model.
 unread_formats``, ``pitloom.extract.ai_model.directory_formats``) and a few
-placeholder files: none is a loadable model. Needs only the standard library;
+placeholder files: none is a loadable model. The specification in the Core ML
+package, which Pitloom reads, is the one of ``tests/fixtures/coreml_build.py``
+(``rich()``). Needs only the standard
+library;
 run from the repository root:
 
     python tests/fixtures/aimodels/generate_unread_format_fixtures.py
 """
 
+import sys
 import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).parent
+sys.path.insert(0, str(HERE.parents[2]))
+
+# pylint: disable-next=wrong-import-position
+from tests.fixtures.coreml_build import rich  # noqa: E402
 
 #: MessagePack ``{"params": {"w": 1}}``: fixmap 1, fixstr ``params``, fixmap 1,
 #: fixstr ``w``, positive fixint 1.
@@ -120,7 +129,7 @@ def _directories() -> None:
         HERE / "coreml_package" / "tiny.mlpackage",
         {
             "Manifest.json": MANIFEST,
-            "Data/com.apple.CoreML/model.mlmodel": COREML,
+            "Data/com.apple.CoreML/model.mlmodel": rich(),
             "Data/com.apple.CoreML/weights/weight.bin": bytes(16),
         },
     )

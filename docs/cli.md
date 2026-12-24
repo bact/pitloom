@@ -136,8 +136,8 @@ is read non-recursively, by suffix, and holds one model file: several are an
 error (`several AI model files`; name one file) and none is a path that is
 not a model. A folder that is itself a model directory (a Core ML
 `.mlpackage`, a TensorFlow SavedModel) is that model, listed by its files
-and hashes; so is a file of a format Pitloom recognises and has no reader
-for. See [AI model formats](ai-model-formats.md#how-a-file-is-recognised)
+and hashes (and an `.mlpackage` read); so is a file of a format Pitloom
+recognises and has no reader for. See [AI model formats](ai-model-formats.md#how-a-file-is-recognised)
 and [formats recognised with no reader](ai-model-formats-unread.md).
 
 A model file, or a folder holding one, in a **Git repository** is read the same

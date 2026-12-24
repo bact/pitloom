@@ -49,7 +49,7 @@ Pitloom did, what to tell the user):
   Container: <wheel file name> | Outcome: refused | Reason: reader-not-run`,
   or `over-model-extract-size`, or `over-reader-model-limit | Note: <limit>`;
   a failed read: `Outcome: failed | Reason: source-malformed`,
-  `format-unsupported`, `file-unreadable`, `tool-missing` or
+  `format-unsupported`, `file-unreadable`, `lfs-pointer`, `tool-missing` or
   `tool-incompatible`; a Model Provenance Kit run that did not finish:
   `tool-failed`; a kit report of no weight signals: `Outcome:
   inconclusive | Reason: no-weight-signals`; a compare whose base model is
@@ -70,6 +70,9 @@ Pitloom did, what to tell the user):
   source outcome is `Outcome: partial | Reason: format-unsupported` (the
   model type in `Note`) or `Reason: weights-undecoded`. Say the count is
   not recorded, never that the model has no weights.
+- A Core ML `.mlpackage` is read on disk only: in a wheel it is listed by its
+  files (`[no-reader]`). Its count comes from the specification: Pitloom does
+  not check that the weight file is whole.
 - A model on disk (not GGUF or NumPy, not a trainer's `optimizer.pt`,
   `scheduler.pt`, `scaler.pt` or `rng_state[_<n>].pth` in any letter case,
   not a member of a wheel or sdist, not one whose own read failed or went

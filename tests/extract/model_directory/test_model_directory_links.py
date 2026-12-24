@@ -146,14 +146,16 @@ def test_a_link_into_the_hub_caches_blobs_is_read(
     read; a link out of the cache is not."""
     repo = tmp_path / "models--org--name"
     bundle = copy_directory_fixture(_F.COREML_PACKAGE, repo / "snapshots" / "abc")
-    blob = repo / "blobs" / "36a1"
-    blob.parent.mkdir()
-    (bundle / "Manifest.json").replace(blob)
-    (bundle / "Manifest.json").symlink_to(blob)
+    (repo / "blobs").mkdir()
+    specification = "Data/com.apple.CoreML/model.mlmodel"
+    for name, digest in (("Manifest.json", "36a1"), (specification, "72b8")):
+        (bundle / name).replace(repo / "blobs" / digest)
+        (bundle / name).symlink_to(repo / "blobs" / digest)
     (bundle / "outlink").symlink_to(_secret(tmp_path))
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         model = read_model_file(bundle, shown="tiny.mlpackage")
     assert model.format_info.model_format is _F.COREML_PACKAGE
+    assert model.version == "1.0.0"  # its specification's
     members = {m.name: m for m in model.member_files}
     assert members["tiny.mlpackage/Manifest.json"].sha256 is not None
     assert members["tiny.mlpackage/outlink"].unmeasured == LINK_OUT_OF_FOLDER
