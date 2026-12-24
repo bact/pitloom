@@ -13,7 +13,7 @@ See also: [license-rules.md](license-rules.md) (sources and cascade),
 (decision 11: a `CITATION.cff` list is `OR`),
 [output-plan.md](provenance-taxonomy/wiring-step-7/output-plan.md) (7.2c, 7.3b).
 
-**Status:** slice A and the rulings on questions 1 and 2 are built
+**Status:** slices A and B and the rulings on questions 1 and 2 are built
 ([as built](#as-built-slice-a)); the rest is a design. Asked for by the owner on 2026-12-24:
 one place in the code that holds how each format's list of licences is read,
 the user's page generated from it, each row with a link to the format's own
@@ -286,6 +286,16 @@ Pitloom declares each licence on its own and concludes none.
 A model's `config.json` states no licence: look at the model card and the
 repository's licence files on Hugging Face.
 ```
+
+### As built: slice B
+
+`scripts/generate_licence_lists.py` writes the page as above, but for: two
+tables, the fields read and those not read; the reading in words, with
+"Pitloom's rule, not the format's" where `applied` is not `reading`; the
+specification's words in italics, the day beside the link. Nothing of a
+`ruling` is on the page. `tests/scripts/test_licence_lists_links.py` holds the
+`network` test of each address and quotation (31 of 31 on 2026-12-24); a file
+on GitHub is read raw, with no tag stripped. No skill states a reading.
 
 ## 5. Rows that would change an SBOM
 
