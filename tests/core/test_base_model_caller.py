@@ -314,7 +314,7 @@ def test_a_caller_after_a_recorded_conflict_repeats_no_candidate() -> None:
     settle_caller_bases(model)
     found = base_candidates(model)
     assert [c["value"] for c in found] == ["org/z", "org/b", "org/a"]
-    assert found[2]["source"] == cm.claim_string(note)
+    assert found[2].get("source") == cm.claim_string(note)
 
 
 def test_a_claim_of_another_value_is_no_claim_of_the_base_model() -> None:
