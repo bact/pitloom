@@ -21,7 +21,7 @@ Spelt: snake_case, singular, each part between dots.
 | `author` | `_embed_overlay`, `assemble.spdx3._document_conflicts` and 19 more | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) |  |
 | `base_model` | `core.base_model_caller`, `core.base_model_conflict` and 5 more | taken, not ruled | - |  |
 | `base_model_match` | `enrich.provenance_kit._enricher` | taken, not ruled | [method-model-techniques.md](../method-model-techniques.md) |  |
-| `base_model_relation` | `core.base_model_caller`, `core.base_model_conflict` and 4 more | taken, not ruled | - |  |
+| `base_model_relation` | `core.base_model_caller_relations`, `core.base_model_conflict` and 4 more | taken, not ruled | - |  |
 | `byte_size` | `_loom_dataset_keys` | taken, not ruled | - |  |
 | `content_type` | `assemble.spdx3._document_files`, `assemble.spdx3._file_content_type` and 1 more | taken, not ruled | - |  |
 | `copyright_text` | `assemble.spdx3._file_header_claims`, `extract.copyright_notices` | taken, not ruled | - |  |

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -72,11 +72,10 @@ file, but for the spelling the model file states. `Change: cut` on the
 last claim of a source says that source stated more than the 100 kept; a
 card's claims may follow it. A source that states there is none (a card's empty list, a
 GGUF `general.base_model.count` of 0) gives one claim at that key, and no
-base model; a card's base models beside a GGUF count of 0 are each a
-candidate passed over in a conflict record of `base_model`, the file's
-claim first. That first candidate's `value` is `""`: the file states no
-base model (its `source` names the claim at `general.base_model.count`),
-not a base model with an empty name.
+base model. A card's base models beside a GGUF count of 0 are linked; the
+count is a candidate passed over in a [conflict
+record](ai-model-formats-base-models.md#conflict-records), its `value` `[]`,
+its `location` `general.base_model.count`.
 
 A model the weights match, found by a run of the Model Provenance Kit
 (`--provenance-scan`; [Model Provenance Kit](model-provenance-kit.md)), is a
@@ -96,7 +95,9 @@ technique, and carries `Agrees`, the claim of that base model.
 
 A model card's relation to its base models (`base_model_relation`, one
 for the model) is a claim under that field key; a Hub model's relation
-tags state one per base model. When the relation of a base model the SBOM
+tags state one per base model. One of a base model that is
+[not linked](ai-model-formats-base-models.md#conflict-records) is in the
+claim's `Note`. When the relation of a base model the SBOM
 draws is `finetune` or `adapter` (the first such base model's, in stated
 order), each dataset the card lists is the data the model was fine-tuned
 on (`finetunedOn`, not `trainedOn`), and the dataset's package has a claim

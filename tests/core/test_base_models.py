@@ -26,6 +26,7 @@ import pytest
 
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_model_caller import mark_read
 from pitloom.core.base_model_card import card_base_models
 from pitloom.core.base_model_words import StatedBase
 from pitloom.core.base_models import (
@@ -179,3 +180,12 @@ def test_the_base_models_a_model_states(
 ) -> None:
     model = AiModelMetadata(name="m", base_models=bases, extra_data=dict(extra))
     assert stated_base_models(model) == expected
+
+
+def test_a_list_a_caller_unset_is_not_the_hub_part_s() -> None:
+    """Pitloom read base models of the model; the part states them still."""
+    model = AiModelMetadata(name="m", base_models=["org/a"])
+    model.extra_data["hf.base_model"] = ["org/a"]
+    mark_read(model)
+    model.base_models = None
+    assert not stated_base_models(model)

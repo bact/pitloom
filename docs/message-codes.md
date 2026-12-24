@@ -41,6 +41,7 @@ the table of prefixes.
   `model-field-conflict/card-base-models`,
   `model-field-conflict/card-dataset-role`, `model-field-invalid`,
   `model-field-invalid/base-dot-segment`,
+  `model-field-invalid/base-model-record`,
   `model-field-invalid/base-placeholder`, `model-field-invalid/own-base`,
   `model-field-unreadable`, `parameter-count-invalid`
 - [Fields not recordable](message-codes-model-fields-unrecordable.md):
