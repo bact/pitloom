@@ -139,30 +139,19 @@ def test_two_claims_make_a_typed_record(kept: str, dropped: str) -> None:
     assert conflict_candidates([record]) == _as_written(*sides)
 
 
-@pytest.mark.parametrize("kept_first", [True, False])
-def test_a_ruled_record_keeps_the_order_written(kept_first: bool) -> None:
-    """The record holds its candidates in the order ``conflict/1`` writes
-    them; the winner and the rule are the same either way; a side's
-    ``value_type`` reaches its candidate."""
-    kept = _side("2.0", _PY)
-    dropped = ConflictSide(">=3", _entry(_CFG), "specifier")
-    record = ruled_conflict(
-        "version", cm.RULE_EXPLICIT_PIN, kept, dropped, kept_first=kept_first
-    )
+def test_a_ruled_record_has_the_rule_given_and_the_kept_value_first() -> None:
+    kept, dropped = _side("2.0", _PY), _side("1.0", _CFG)
+    record = ruled_conflict("version", cm.RULE_EXPLICIT_PIN, kept, dropped)
     assert isinstance(record, cm.ConflictRecord)
-    selected = claim_candidate("version", _PY, "2.0", "selected")
-    passed = claim_candidate("version", _CFG, ">=3", "passed-over", "specifier")
-    expected = (selected, passed) if kept_first else (passed, selected)
-    assert record.candidates == expected
-    assert record.rules == (("version", "explicit-pin"),)
-    sides = (kept, dropped) if kept_first else (dropped, kept)
-    assert conflict_candidates([record]) == _as_written(*sides)
-    old = ConflictSide("2.0", "old form")
-    untyped = ruled_conflict(
-        "version", cm.RULE_EXPLICIT_PIN, old, dropped, kept_first=kept_first
+    assert record.candidates == (
+        claim_candidate("version", _PY, "2.0", "selected"),
+        claim_candidate("version", _CFG, "1.0", "passed-over"),
     )
-    old_sides = (old, dropped) if kept_first else (dropped, old)
-    assert untyped == UntypedConflict(tuple(_as_written(*old_sides)))
+    assert record.rules == (("version", "explicit-pin"),)
+    assert conflict_candidates([record]) == _as_written(kept, dropped)
+    old = ConflictSide("2.0", "old form")
+    untyped = ruled_conflict("version", cm.RULE_EXPLICIT_PIN, old, dropped)
+    assert untyped == UntypedConflict(tuple(_as_written(old, dropped)))
 
 
 def _unchecked(claim: cm.Claim) -> cm.ConflictRecord:

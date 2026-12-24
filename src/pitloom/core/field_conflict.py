@@ -103,14 +103,11 @@ FieldConflict: TypeAlias = "cm.ConflictRecord | TypedConflict | UntypedConflict"
 
 
 class ConflictSide(NamedTuple):
-    """One side of a difference: the *value* as its reader holds it,
-    *entry*, the provenance entry of the source that states it, and
-    *value_type*, its candidate's ``value_type`` (``specifier`` for a
-    range; ``None``: none written)."""
+    """One side of a difference: the *value* as its reader holds it, and
+    *entry*, the provenance entry of the source that states it."""
 
     value: Any
     entry: str
-    value_type: str | None = None
 
 
 def _slot_of(field: str) -> str:
@@ -246,12 +243,8 @@ def _ruled_record(
     return cm.ConflictRecord(
         field=field,
         candidates=(
-            claim_candidate(
-                field, kept_claim, kept.value, cm.SELECTED, kept.value_type
-            ),
-            claim_candidate(
-                field, dropped_claim, dropped.value, cm.PASSED_OVER, dropped.value_type
-            ),
+            claim_candidate(field, kept_claim, kept.value, cm.SELECTED),
+            claim_candidate(field, dropped_claim, dropped.value, cm.PASSED_OVER),
         ),
         rules=((_slot_of(field), rule),),
     )
@@ -295,13 +288,10 @@ def ruled_conflict(
     rule: str,
     kept: ConflictSide,
     dropped: ConflictSide,
-    *,
-    kept_first: bool = True,
 ) -> FieldConflict:
     """The conflict of *field* between two sources, settled by the
     selection *rule*: *kept* stands, *dropped* gave way. The candidates
-    are held in the order ``conflict/1`` writes them: *kept* first, or
-    *dropped* first when *kept_first* is false.
+    are held in the order ``conflict/1`` writes them: *kept* first.
 
     A typed record, *kept* ``selected`` in the slot of the field (its
     name; ``declared_license`` for a licence, ruled 2026-12-21, step 8 Q14)
@@ -312,13 +302,10 @@ def ruled_conflict(
     today's string (:class:`TypedConflict`). Otherwise an
     :class:`UntypedConflict`.
     """
-    sides = (kept, dropped) if kept_first else (dropped, kept)
-    written = tuple(_as_written(side) for side in sides)
+    written = (_as_written(kept), _as_written(dropped))
     record = _ruled_record(field, rule, kept, dropped)
     if record is None:
         return UntypedConflict(written)
-    if not kept_first:
-        record = replace(record, candidates=record.candidates[::-1])
     return held_conflict(record, written)
 
 
