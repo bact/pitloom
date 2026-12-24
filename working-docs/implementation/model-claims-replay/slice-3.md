@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-16
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -323,6 +323,8 @@ Owner rulings on one page, [open-rulings.md](open-rulings.md): R-29, R-36
   reuses the registry's ids. The package id is the registry's on both
   routes. Options: look a member file up in the registry by its key
   before minting; or keep the member series apart on purpose and say so.
+  Done since: looked up first (`_model_local.model_registry_hits`), as the
+  owner ruled (R-29).
 - **A member file that could not be hashed** keeps a free-text comment
   "not measured: ..." on its `software_File`, as the old stack wrote
   it. A file element has no claim entry today; whether it gets a
