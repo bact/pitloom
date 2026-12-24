@@ -22,12 +22,12 @@ from pitloom.assemble.spdx3 import _provenance_comment as comment_form
 from pitloom.assemble.spdx3._provenance_encoders import PitloomV2Encoder
 from pitloom.core import claim as cm
 from pitloom.core.legacy_entry import claim_entry
-from pitloom.core.provenance import provenance_note
 from pitloom.export._spdx3_credentials import find_graph_credentials
 from pitloom.export._spdx3_credentials._fields import (
     CLAIM_COMMENT_PREFIX,
     SOURCE_OUTCOME_COMMENT_PREFIX,
 )
+from tests.provenance_helpers import old_note
 
 _URL = "https://u:S3CRET@h.example/x"
 _FIELD = "parameter_count"
@@ -90,7 +90,7 @@ def test_both_forms_of_a_claim_state_one_fingerprint() -> None:
 
 def test_an_entry_of_todays_form_is_read_under_legacy_its_notes_a_list() -> None:
     dep = f"foo @ {_URL}"
-    provenance = {"declared_constraint": " | ".join([provenance_note(dep)] * 2)}
+    provenance = {"declared_constraint": " | ".join([old_note(dep)] * 2)}
     found = find_graph_credentials([_annotation(provenance)])
     assert {f.pointer for f in found} == {
         "/statement/legacy/declared_constraint/note/0"

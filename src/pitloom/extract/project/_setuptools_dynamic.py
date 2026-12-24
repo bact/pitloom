@@ -72,7 +72,6 @@ log = logging.getLogger(__name__)
 #: The table, as warnings and provenance name it.
 DYNAMIC_TABLE = "tool.setuptools.dynamic"
 _PYPROJECT_NAME = "pyproject.toml"
-_PYPROJECT = f"Source: {_PYPROJECT_NAME}"
 
 _FIELDS = ("dependencies", "optional-dependencies")
 #: The provenance field an option's claim is of.

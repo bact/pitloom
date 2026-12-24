@@ -39,6 +39,7 @@ from pitloom.messages._text_malformed_warning import (
     warn_lone_surrogates,
     warn_registry_file_name,
     warn_registry_name_skipped,
+    warn_same_spelling,
 )
 from pitloom.messages._text_unsafe import (
     DATASET_TEXT_LINE,
@@ -71,5 +72,6 @@ __all__ = [
     "warn_lone_surrogates",
     "warn_registry_file_name",
     "warn_registry_name_skipped",
+    "warn_same_spelling",
     "warn_text_unsafe",
 ]

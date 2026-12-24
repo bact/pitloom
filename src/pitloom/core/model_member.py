@@ -34,8 +34,10 @@ and :mod:`pitloom.extract._model_grouping` (the grouping rule).
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Final
+
+from pitloom.core.untrusted_text import FILE_SYSTEM_PATH
 
 __all__ = [
     "COMPANION_ROLE",
@@ -110,7 +112,7 @@ class MemberFile:
             ``None`` otherwise.
     """
 
-    name: str
+    name: str = field(metadata={FILE_SYSTEM_PATH: True})
     role: str
     sha256: str | None = None
     sha512: str | None = None

@@ -10,6 +10,7 @@ SPDX-License-Identifier: CC0-1.0
 
 See also: [final-switch.md](final-switch.md) (the plan),
 [inventory.md](inventory.md) (the items, by id),
+[removal.md](removal.md) (9.3a, 9.3b and 9.4c, item by item),
 [deferred.md](deferred.md) (D, G and P ids),
 [release-gates.md](release-gates.md) (the gates, by id),
 [questions.md](questions.md), [questions-7-to-11.md](questions-7-to-11.md),

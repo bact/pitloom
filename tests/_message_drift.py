@@ -140,6 +140,7 @@ SAMPLES: dict[str, object] = {
     "number": 2,
     "oid": "0f" * 32,
     "other_digest": "c" * 64,
+    "other_id": "https://e.org/a#File-3",
     "option": "--allow-build",
     "other": "--pretty",
     "outcome": "skipped",
