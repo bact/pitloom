@@ -426,7 +426,7 @@ release ships.
 ### Fixed, Found in review rounds, not yet prioritised
 
 - [x] **Two fragments' Annotations of one spdxId merge by fragment order
-  (S).** Fixed by #834 and #000: two that say different things both stay
+  (S).** Fixed by #834 and #835: two that say different things both stay
   (`_fragments_annotations.py`), and a field of one they share goes only when
   each fragment that names it there restated the replaced value
   (`ModelNames._stated`).
