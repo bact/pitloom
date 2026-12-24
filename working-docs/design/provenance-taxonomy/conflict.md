@@ -346,12 +346,9 @@ them the same way.
    an agreeing value may be listed. A licence claim whose variant is not
    stated (a bare GPL text, the retired id `GPL-3.0`) agrees with a
    claim that states it (ruled 2026-11-19).
-6. **A conflict also warns** (`WARNING:`), with a catalogue code. Today the
-   licence conflict of the main package writes an Annotation and no warning
-   (read at dfa11c14: `assemble/spdx3/deps_license.py`, `build_license_elements`, builds the
-   Annotation and says nothing). Built for a licence (owner, 2026-12-24:
-   `license-conflict/license-file`, see
-   [licence-lists-as-built.md](../../implementation/licence-lists-as-built.md)).
+6. **A conflict also warns** (`WARNING:`), with a catalogue code. Built
+   for a licence (2026-12-24): `license-conflict/license-file`
+   ([as built](../../implementation/licence-lists-as-built.md)).
 7. **Differing declared licences are all written, and the record says they
    conflict** (ruled 2026-11-16). Pitloom may pick one, or combine them
    into one licence expression, as the concluded licence: an `sbom-tool`
