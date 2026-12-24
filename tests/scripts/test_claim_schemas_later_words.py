@@ -10,6 +10,7 @@ says. No rule of a schema refuses a sound record for a later word in it.
 
 See also: ``scripts/claim_schemas/parts.py`` (the word),
 ``tests/scripts/test_claim_schemas_later_outcome.py`` (an outcome string),
+``tests/scripts/test_claim_schemas_open_lists.py`` (no list is closed),
 ``tests/scripts/test_claim_schemas_rules.py`` (the grids of registered
 words) and ``tests/scripts/test_claim_schemas_records.py`` (whole
 statements).
@@ -23,16 +24,17 @@ import copy
 import itertools
 import re
 from collections.abc import Iterator
-from dataclasses import replace
 from typing import Any, Final
 
 import pytest
 
+from pitloom.assemble.spdx3.provenance import ENRICHMENT_SCHEMA_URL
 from pitloom.assemble.spdx3.run_record_check import run_record_is_valid
 from pitloom.core import claim as cm
 from pitloom.core.claim.conflict import conflict_statement, parse_conflict_statement
 from pitloom.core.claim.technique_names import TECHNIQUE_MERKLE_ROOT
 from pitloom.core.run_settings import APPLIES_TO_WORDS
+from tests._candidates import candidate, changed
 from tests.scripts import _claim_schemas as cs
 
 pytestmark = pytest.mark.platform  # it loads a script by its path
@@ -80,6 +82,14 @@ def _fields() -> _Json:
     }
 
 
+def _enrichment(claim: _Json) -> _Json:
+    return {
+        "schema": ENRICHMENT_SCHEMA_URL,
+        "kind": "enrichment",
+        "field": {"a": {**copy.deepcopy(claim), "value": "v"}},
+    }
+
+
 def _run(claim: _Json) -> _Json:
     default = {**copy.deepcopy(claim), "applies_to": ["file"]}
     return {
@@ -103,6 +113,7 @@ def _conflict() -> _Json:
         "status": cm.PASSED_OVER,
         "technique": cm.TECHNIQUE_VCS_TAG,
     }
+    steps = {key: copy.deepcopy(_CLAIM[key]) for key in ("agrees", "change", "rule")}
     coexisting = {
         "asserter": cm.ORIGINATOR,
         "basis": cm.DECLARED,
@@ -118,7 +129,7 @@ def _conflict() -> _Json:
         "field": cm.LICENSE_FIELD,
         "candidate": [
             coexisting,
-            {**tool, "rule": cm.RULE_STRENGTH, "value": "b"},
+            {**tool, **steps, "eligibility_rule": _SHUT_OUT, "value": "b"},
             {**tool, "reason": cm.NO_CLAIM_NEAR_MISS, "value": "c"},
         ],
         "grade": [{"grade": cm.INCOMPATIBLE, "pair": [0, 1]}],
@@ -133,11 +144,14 @@ def _sound(name: str, statement: _Json) -> bool:
         return run_record_is_valid(statement)
     if name == cs.CONFLICT:
         return parse_conflict_statement(statement).usable_record is not None
+    if name == cs.ENRICHMENT:  # a fields statement with values
+        fields = {"schema": cm.FIELDS_SCHEMA_V2, "kind": cm.FIELDS_KIND}
+        statement = {**statement, **fields}
     parsed = cm.parse_fields_statement_v2(statement)
     problems = [*parsed.problems]
     for claim in parsed.claims.values():
         problems += cm.claim_problems(claim.claim)
-    for text in statement["source_outcome"]:
+    for text in statement.get("source_outcome", ()):
         problems += cm.outcome_text_problems(text)
     return not problems
 
@@ -145,10 +159,11 @@ def _sound(name: str, statement: _Json) -> bool:
 _DECLARED: Final = cm.DECLARED_LICENSE_SLOT
 _CONCLUDED: Final = cm.CONCLUDED_LICENSE_SLOT
 _REASONS: Final = (*cm.VOCABULARIES["reason"], *cm.NO_CONCLUSION_REASONS)
-_RULES: Final = (*cm.SELECTION_RULES, *cm.CONCLUSION_RULES)
+_SHUT_OUT: Final = cm.ELIGIBILITY_NOT_COMPARABLE
+_RULES: Final = (*cm.SELECTION_RULES, *cm.CONCLUSION_RULES, _SHUT_OUT)
 _TECHNIQUES: Final = tuple(cm.TECHNIQUES_BY_NAME)
 #: Each key of a claim record that holds a word, with the words of its
-#: name; a candidate has all but the first and the last five.
+#: name; a candidate has each of them too.
 _CLAIM_WORDS: Final[dict[_Path, tuple[str, ...]]] = {
     ("change", 0): cm.CHANGE_KINDS,
     ("asserter",): cm.ASSERTERS,
@@ -174,18 +189,20 @@ def _places() -> Iterator[tuple[str, str, _Json, _Path, tuple[str, ...]]]:
         own = path == ("reason",)
         field: _Path = ("field", "b" if own else "a", *path)
         yield cs.FIELDS, f"claim {key}", _fields(), field, words
+        if not own:
+            added = _enrichment(_CLAIM)
+            yield cs.ENRICHMENT, f"claim {key}", added, field, words
         default: _Path = ("default", "verified_using", *path)
         run = _run(_UNMEASURED if own else _CLAIM)
         yield cs.RUN, f"default {key}", run, default, words
-        if len(path) == 1:
-            at = 2 if own else 1
-            candidate: _Path = ("candidate", at, *path)
-            yield cs.CONFLICT, f"candidate {key}", _conflict(), candidate, words
+        in_record: _Path = ("candidate", 2 if own else 1, *path)
+        yield cs.CONFLICT, f"candidate {key}", _conflict(), in_record, words
     in_run: _Path = ("default", "verified_using", "applies_to", 0)
     yield cs.RUN, "default applies_to", _run(_CLAIM), in_run, APPLIES_TO_WORDS
     yield cs.FIELDS, "stand_in", _fields(), ("stand_in", "version"), _TECHNIQUES
     rest: list[tuple[str, _Path, tuple[str, ...]]] = [
         ("candidate status", ("candidate", 0, "status"), cm.CANDIDATE_STATUSES),
+        ("candidate eligibility_rule", ("candidate", 1, "eligibility_rule"), _RULES),
         ("grade grade", ("grade", 0, "grade"), cm.GRADES),
         ("rule", ("rule", cm.CONCLUDED_LICENSE_SLOT), _RULES),
         ("no_conclusion", ("no_conclusion",), _REASONS),
@@ -199,14 +216,14 @@ _IDS: Final = [f"{place[0].split('-')[0]}-{place[1]}" for place in _PLACES]
 
 
 def _with(statement: _Json, path: _Path, value: str) -> _Json:
-    changed = copy.deepcopy(statement)
-    holder: Any = changed
+    altered = copy.deepcopy(statement)
+    holder: Any = altered
     for key in path[:-1]:
         holder = holder[key]
     last: Any = path[-1]
     assert isinstance(holder, list) or last in holder
     holder[last] = value
-    return changed
+    return altered
 
 
 def _refs(schema: object, path: tuple[str, ...] = ()) -> Iterator[str]:
@@ -221,10 +238,21 @@ def _refs(schema: object, path: tuple[str, ...] = ()) -> Iterator[str]:
 
 
 def test_the_table_of_places_has_every_word_of_every_schema() -> None:
-    names = (cs.FIELDS, cs.RUN, cs.CONFLICT, cs.UNIFICATION, cs.OUTCOME)
+    names = cs.EVERY
     found = {(name, place) for name in names for place in _refs(cs.schema(name))}
+    # A claim with a reason has no value, and an added one has: see below.
+    found.remove((cs.ENRICHMENT, "claim reason"))
     assert found == {place[:2] for place in _PLACES}
     assert len(_PLACES) == len(found)
+
+
+def test_an_added_claim_has_no_reason_this_version_knows_a_basis_for() -> None:
+    later = _enrichment({**_UNMEASURED, "basis": cs.LATER})
+    assert cs.meets(cs.ENRICHMENT, later)
+    for basis in cm.BASES:
+        added = _enrichment({**_UNMEASURED, "basis": basis})
+        assert not cs.meets(cs.ENRICHMENT, added)
+        assert not _sound(cs.ENRICHMENT, added)
 
 
 @pytest.mark.parametrize(
@@ -330,42 +358,44 @@ def test_no_rule_refuses_a_sound_claim_for_its_later_words() -> None:
         assert cs.meets(cs.FIELDS, record, "claim")
         for keys in _word_keys(record):
             cases += 1
-            changed = {**record, **dict.fromkeys(keys, cs.LATER)}
-            if not cs.meets(cs.FIELDS, changed, "claim"):
+            altered = {**record, **dict.fromkeys(keys, cs.LATER)}
+            if not cs.meets(cs.FIELDS, altered, "claim"):
                 refused.append((keys, record))
     assert not refused and cases > 500
 
 
 def _records() -> Iterator[cm.ConflictRecord]:
-    other = cm.Candidate(
+    other = candidate(
+        cm.LICENSE_FIELD,
+        cm.PASSED_OVER,
         value="other",
-        status=cm.PASSED_OVER,
         asserter=cm.OTHER_PARTY,
         basis=cm.DECLARED,
         source=cm.SourceRef(label="b", kind=cm.KIND_REGISTRY),
     )
     slots = (None, cm.DECLARED_LICENSE_SLOT, cm.CONCLUDED_LICENSE_SLOT, "name")
-    whys = ((None, None), (cm.RULE_STRENGTH, None), (None, cm.NO_CLAIM_NEAR_MISS))
+    whys = ((None, None), (_SHUT_OUT, None), (None, cm.NO_CLAIM_NEAR_MISS))
     for field in (cm.LICENSE_FIELD, "name"):
-        for asserter, status, slot, source, (rule, reason) in itertools.product(
+        for asserter, status, slot, source, (shut_out, reason) in itertools.product(
             cm.ASSERTERS, cm.CANDIDATE_STATUSES, slots, _SOURCES[1:], whys
         ):
-            candidate = replace(
+            one = changed(
                 other,
+                field=field,
                 value="v",
                 status=status,
                 slot=slot,
                 asserter=asserter,
                 basis=cm.INFERRED if asserter != cm.ORIGINATOR else cm.DECLARED,
                 source=source,
-                rule=rule,
+                rule=cm.RULE_STRENGTH,
                 reason=reason,
+                eligibility_rule=shut_out,
             )
             # A licence is selected as the declared one by a named rule.
             rules = ((slot, cm.RULE_LATEST),) if slot == _DECLARED else ()
-            record = cm.ConflictRecord(
-                field=field, candidates=(candidate, other), rules=rules
-            )
+            both = (one, other)
+            record = cm.ConflictRecord(field=field, candidates=both, rules=rules)
             if not cm.conflict_problems(record):
                 yield record
 
@@ -377,12 +407,12 @@ def test_no_rule_refuses_a_sound_candidate_for_its_later_words() -> None:
         statement = conflict_statement(record)
         assert cs.meets(cs.CONFLICT, statement)
         candidates: Any = statement["candidate"]
-        candidate = dict(candidates[0])
-        for keys in _word_keys(candidate, ("rule", "status")):
+        first = dict(candidates[0])
+        for keys in _word_keys(first, ("rule", "status", "eligibility_rule")):
             cases += 1
-            candidates[0] = {**candidate, **dict.fromkeys(keys, cs.LATER)}
+            candidates[0] = {**first, **dict.fromkeys(keys, cs.LATER)}
             if not cs.meets(cs.CONFLICT, statement):
-                refused.append((keys, candidate))
+                refused.append((keys, first))
     assert not refused and cases > 300
 
 
@@ -455,43 +485,3 @@ def test_a_licence_selected_in_a_later_slot_is_not_counted(
     # Beside nothing concluded: a later slot need not be a conclusion.
     statement["no_conclusion"] = cm.NO_CONCLUSION_DIFFERS
     assert cs.meets(cs.CONFLICT, statement) == (accepted and _CONCLUDED not in slots)
-
-
-def _closed(
-    schema: object, at: tuple[str, ...] = (), said: bool = True
-) -> Iterator[tuple[bool, tuple[str, ...], object]]:
-    """Each ``enum``, ``const`` and ``pattern`` of *schema*: whether a
-    record has to meet it (not one under ``if`` or ``not``, nor a
-    ``contains`` that may be met by none), its path and its value."""
-    if isinstance(schema, list):
-        for item in schema:
-            yield from _closed(item, at, said)
-    if not isinstance(schema, dict):
-        return
-    for key, value in schema.items():
-        if key in ("enum", "const", "pattern") and not isinstance(value, dict):
-            yield said, (*at, key), value
-            continue
-        condition = key in ("if", "not")
-        condition |= key == "contains" and schema.get("minContains") == 0
-        yield from _closed(value, (*at, key), said and not condition)
-
-
-def test_no_schema_holds_a_closed_list_a_record_has_to_meet() -> None:
-    registered = {word for words in cm.VOCABULARIES.values() for word in words}
-    registered |= {*cm.TECHNIQUES_BY_NAME, *APPLIES_TO_WORDS}
-    conditions = 0
-    for name in (cs.FIELDS, cs.RUN, cs.CONFLICT, cs.UNIFICATION, cs.OUTCOME):
-        for said, path, value in _closed(cs.schema(name)):
-            conditions += not said
-            if not said:
-                continue
-            assert path[-1] != "enum", (name, path)
-            if path[-1] == "const":
-                # Only what identifies the record.
-                assert path[:-1] in (("properties", "schema"), ("properties", "kind"))
-            elif path[:3] != ("properties", "setting", "properties"):
-                # A known setting's value keeps its closed shape, as when read.
-                named = set(re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)*", str(value)))
-                assert not named & registered, (name, path)
-    assert conditions > 100

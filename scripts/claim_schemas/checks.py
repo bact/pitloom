@@ -87,7 +87,7 @@ BY_KEYWORD: Final[Mapping[str, str]] = {
 IN_PART: Final[Mapping[str, str]] = {
     "value-not-in-list": _SPELLING,
     "technique-unregistered": _SPELLING,
-    "rule-unknown": _SPELLING,
+    "rule-unknown": f"the known eligibility rule is refused, and {_SPELLING}",
     "reason-unknown": (
         "a known word that is no reason of a claim is refused (one of no "
         "claim, of no conclusion, `entry-unsupported`), and one that is not "
@@ -98,7 +98,7 @@ IN_PART: Final[Mapping[str, str]] = {
         "reason where it has one, or with a known reason that is not its own; "
         f"{_LATER}"
     ),
-    "rule-not-selection": f"`not` one of the conclusion rules; {_LATER}",
+    "rule-not-eligibility": f"`not` one of the rules of a claim; {_LATER}",
     "reason-not-naming": (
         f"`not` one of the known reasons that name no licence; {_LATER}"
     ),
@@ -144,6 +144,8 @@ NOT_SAID: Final[Mapping[str, str]] = {
     "rule-repeated": "a JSON object holds a key once",
     "key-not-string": "a JSON key is a string",
     "slot-not-of-field": "compares a candidate's `slot` with the `field`",
+    "candidate-field-differs": "a candidate writes no field: it is the record's",
+    "candidate-names-element": "no key of a candidate names the element",
     "grade-pair-repeated": "compares the pairs of two grades, in either order",
     "key-in-both-maps": "compares the keys of two maps",
     "numbering-gap": "the one-line string of a claim has no schema",

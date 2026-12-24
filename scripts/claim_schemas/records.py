@@ -3,14 +3,14 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The schema of each record kind: the ``fields`` statement, the run
-record, the conflict record and the unification record, and every schema
-by its file.
+record, the conflict record, the unification record and the enrichment
+record, and every schema by its file.
 
 The keys of each statement are written here beside their types and held
 to the code's own key set (:func:`scripts.claim_schemas.parts.same_keys`),
 so a key the code adds or renames stops the generator until it is given
-a type. The unification record has no key set in the code: its keys are
-listed here, and a test holds them to its writer.
+a type. The unification and the enrichment record have no key set in the
+code: their keys are listed here, and a test holds them to their writers.
 
 See also: :mod:`scripts.claim_schemas.claim` (a claim record),
 :mod:`scripts.claim_schemas.outcome` (a source outcome) and
@@ -22,7 +22,10 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Final
 
-from pitloom.assemble.spdx3.provenance import UNIFICATION_SCHEMA_URL
+from pitloom.assemble.spdx3.provenance import (
+    ENRICHMENT_SCHEMA_URL,
+    UNIFICATION_SCHEMA_URL,
+)
 from pitloom.assemble.spdx3.run_record_check import (
     ASKED_KEY,
     ASKED_KEYS,
@@ -35,7 +38,6 @@ from pitloom.assemble.spdx3.run_record_check import (
 )
 from pitloom.core import claim as cm
 from pitloom.core.claim.conflict import (
-    CANDIDATE_CLAIM_KEYS,
     CANDIDATE_OWN_KEYS,
     CONFLICT_STATEMENT_KEYS,
 )
@@ -46,9 +48,10 @@ from pitloom.core.run_settings import (
 )
 from scripts.claim_schemas.claim import (
     claim_properties,
+    claim_rules,
     claim_schema,
-    facet_rules,
     reason_words,
+    rule_words,
     techniques,
 )
 from scripts.claim_schemas.outcome import source_outcome
@@ -79,6 +82,8 @@ __all__ = ["SOURCE_OUTCOME_FILE", "record_rules", "schemas"]
 SOURCE_OUTCOME_FILE: Final = "source-outcome.schema.json"
 #: The ``kind`` of a unification record, as its writer spells it.
 _UNIFICATION_KIND: Final = "unification"
+#: The ``kind`` of an enrichment record, as its writer spells it.
+_ENRICHMENT_KIND: Final = "enrichment"
 #: The slots of a licence this version knows.
 _LICENCE_SLOTS: Final = (cm.DECLARED_LICENSE_SLOT, cm.CONCLUDED_LICENSE_SLOT)
 #: A licence slot is named by its spelling, so that one a later release
@@ -100,18 +105,23 @@ def _document(title: str, marker: str | None, body: Schema) -> Schema:
     return {**head, **body}
 
 
+def _field_map(claim: Schema) -> Schema:
+    """A map from a field to its claim record *claim*, or a list of two or
+    more."""
+    return {
+        "type": "object",
+        "minProperties": 1,
+        "additionalProperties": {
+            "anyOf": [claim, {"type": "array", "items": claim, "minItems": 2}]
+        },
+    }
+
+
 def _fields() -> Schema:
-    claim: Final[Schema] = {"$ref": "#/$defs/claim"}
     properties: Schema = {
         "schema": {"const": cm.FIELDS_SCHEMA_V2},
         "kind": {"const": cm.FIELDS_KIND},
-        "field": {
-            "type": "object",
-            "minProperties": 1,
-            "additionalProperties": {
-                "anyOf": [claim, {"type": "array", "items": claim, "minItems": 2}]
-            },
-        },
+        "field": _field_map({"$ref": "#/$defs/claim"}),
         "legacy": {
             "type": "object",
             "minProperties": 1,
@@ -236,13 +246,14 @@ def _licence_slot_rules() -> list[Rule]:
 
 def _candidate_rules() -> list[Rule]:
     """R15: the status, the slot and the why of a candidate, after the
-    rules it shares with a claim."""
+    rules of its claim but that of a claim's ``reason``
+    (``pitloom.core.claim._check_conflict._claim``)."""
     declared: Final = cm.DECLARED_LICENSE_SLOT
     # The known ones: a status registered later may go with a slot or
     # with none, and with a why.
     not_passed: Final = without(cm.CANDIDATE_STATUSES, [cm.PASSED_OVER])
     return [
-        *facet_rules(),
+        *(rule for rule in claim_rules() if "reason-not-allowed" not in rule.codes),
         Rule(
             ("passed-over-with-slot",),
             when(holds(status=cm.PASSED_OVER), lacks("slot")),
@@ -251,21 +262,22 @@ def _candidate_rules() -> list[Rule]:
             ("slot-missing", "why-not-passed-over"),
             when(
                 holds(status=not_passed),
-                {**has("slot"), **lacks("rule", "reason")},
+                {**has("slot"), **lacks("eligibility_rule", "reason")},
             ),
         ),
         Rule(
             ("coexisting-wrong-slot",),
             never(status=cm.COEXISTING, slot=without(_LICENCE_SLOTS, [declared])),
         ),
-        Rule(("rule-and-reason",), {"not": has("rule", "reason")}),
+        Rule(
+            ("eligibility-rule-and-reason",),
+            {"not": has("eligibility_rule", "reason")},
+        ),
     ]
 
 
 def _candidate() -> Schema:
-    of_claim = claim_properties()
-    properties: Schema = {key: of_claim[key] for key in sorted(CANDIDATE_CLAIM_KEYS)}
-    properties["rule"] = word(cm.CONCLUSION_RULES)
+    properties = claim_properties()
     properties["reason"] = word(without(reason_words(), cm.NAMING_NO_CLAIM_REASONS))
     own: Schema = {
         "status": word(),
@@ -273,6 +285,7 @@ def _candidate() -> Schema:
         "ref": TEXT,
         "value_type": TEXT,
         "fragment": TEXT,
+        "eligibility_rule": word(rule_words()),
     }
     same_keys("candidate", own, CANDIDATE_OWN_KEYS)
     required = ["asserter", "basis", "status", "value"]
@@ -374,7 +387,7 @@ def _conflict() -> Schema:
         "rule": {
             "type": "object",
             "minProperties": 1,
-            "additionalProperties": word(),
+            "additionalProperties": word(cm.ELIGIBILITY_RULES),
         },
         "grade": {
             "type": "array",
@@ -409,6 +422,21 @@ def _unification() -> Schema:
     return closed(properties, properties)
 
 
+def _enrichment() -> Schema:
+    """The ``field`` map of a ``fields`` statement, each claim with its
+    value."""
+    properties: Schema = {
+        "schema": {"const": ENRICHMENT_SCHEMA_URL},
+        "kind": {"const": _ENRICHMENT_KIND},
+        "field": _field_map({"$ref": "#/$defs/added"}),
+    }
+    added: Schema = {"allOf": [{"$ref": "#/$defs/claim"}, has("value")]}
+    return {
+        **closed(properties, properties),
+        "$defs": {"added": added, "claim": claim_schema(), **WORD},
+    }
+
+
 def record_rules() -> list[Rule]:
     """Every rule of a conflict record and of its candidates, beyond
     those of a claim."""
@@ -431,6 +459,11 @@ def schemas() -> dict[str, Schema]:
             "Pitloom provenance: unification record",
             UNIFICATION_SCHEMA_URL,
             _unification(),
+        ),
+        _file(ENRICHMENT_SCHEMA_URL): _document(
+            "Pitloom provenance: enrichment record",
+            ENRICHMENT_SCHEMA_URL,
+            _enrichment(),
         ),
         SOURCE_OUTCOME_FILE: _document(
             "Pitloom provenance: source outcome", None, source_outcome()

@@ -28,12 +28,13 @@ from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3.provenance import (
     CONFLICT_SCHEMA_URL,
     ENRICHMENT_SCHEMA_URL,
-    EnrichedFieldEntry,
     PitloomV2Encoder,
     build_enrichment_annotation,
     emit_provenance,
 )
+from pitloom.core.legacy_entry import claims_entry
 from pitloom.export.spdx3_json import Spdx3JsonExporter
+from tests._enrichment import card_field
 
 pytestmark = pytest.mark.platform
 
@@ -86,17 +87,10 @@ def _fields(_: Path) -> str:
 
 
 def _enrichment(_: Path) -> str:
-    changes: list[EnrichedFieldEntry] = [
-        {
-            "field": "f",
-            "before": None,
-            "after": "x" + _LONE,
-            "role": "inferred",
-            "source": "README.md",
-        }
-    ]
-    annotation = build_enrichment_annotation("urn:p", changes, _ci(), "urn:e")
-    assert changes[0]["after"] == "x" + _LONE  # the caller's, as it was
+    claim = card_field("f", "x" + _LONE).claim
+    added = {"f": claims_entry(claim)}
+    annotation = build_enrichment_annotation("urn:p", added, _ci(), "urn:e")
+    assert claim.value == "x" + _LONE  # the caller's, as it was
     return str(annotation.statement)
 
 
@@ -124,10 +118,10 @@ def _enrichment(_: Path) -> str:
         ),
         (
             _enrichment,
-            '{"changes":[{"after":"x'
+            '{"field":{"f":{"asserter":"originator","basis":"declared",'
+            '"kind":"card","location":"#/x","source":"README.md","value":"x'
             + _SHOWN_JSON
-            + '","before":null,"field":"f","role":"inferred",'
-            '"source":"README.md"}],"kind":"enrichment","schema":"'
+            + '"}},"kind":"enrichment","schema":"'
             + ENRICHMENT_SCHEMA_URL
             + '"}',
         ),

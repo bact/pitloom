@@ -40,7 +40,8 @@ must be "warn" or "refuse", got ... [config-invalid]`). `setup.cfg` takes
 `[tool:pitloom] url-credentials`. There is no flag to turn the project's `refuse` off from the command line.
 
 This page covers what is found, how to fix it, how to accept a value you know
-is no secret, and what is not detected. See also [Dependency
+is no secret; what no rule finds is in [Credentials in URLs, not
+detected](url-credentials-not-detected.md). See also [Dependency
 sources](dependency-sources.md#credentials-in-a-url) (where project and
 dependency URLs come from), [Loom ID registry keys](id-registry-keys.md#credentials-in-a-key)
 (the same rule for a registry) and [Git URLs](git-urls.md) (the credential in
@@ -162,7 +163,7 @@ it hides nothing (`!https://user:pw@host/x`, `(pkg:pypi/x?token=...`,
 | `identifier`, whatever its `externalIdentifierType` | The same |
 | `locationHint` | The same, but a value that is only scp-shaped is a file path (`meet-10:30@ab:c.json`), not a credential |
 | `spdxId`, `@id`, `externalSpdxId`, `namespace`, and each field that refers to an element, an agent or other object by id (`createdBy`, `suppliedBy`, `creationInfo`, `from`, `to`, `subject`, `rootElement`, `element`, ...) when it holds an id and not the object | An identifier Pitloom or a merged document stores: a URL or an access token anywhere in it counts; an `ssh` or `git` user name alone is warned of, as in a URL field (a model named `ssh://git@github.com/o/m`). An id is also read percent-decoded, each depth as a client reads it (a dataset or model name that is a URL is part of its id, encoded) |
-| Every string of a JSON statement Pitloom writes (an annotation whose `schema` starts `https://bact.github.io/pitloom/provenance/`: field provenance (`fields/2`, both maps), the run record, metadata copied from a model, a conflict's candidates, each value of a repeated key; a statement an earlier version wrote carries another address and is not read), and each segment (`Note:` and `Value:`) of a `Metadata provenance:` or `Metadata provenance/2:` comment line | A URL, a PURL or an scp-style address (a dependency's direct reference, `foo @ https://host/x.whl`, is not in the SBOM: no element holds a requirement's text) |
+| Every string of a JSON statement Pitloom writes (an annotation whose `schema` starts `https://bact.github.io/pitloom/provenance/`: field provenance (`fields/2`, both maps), the run record, metadata copied from a model, a conflict's candidates, each value of a repeated key; a statement an earlier version wrote carries another address and is not read), and each segment (`Note:` and `Value:`) of a `Metadata provenance:` or `Metadata provenance/2:` comment line | A URL, a PURL or an scp-style address (a dependency's direct reference, `foo @ https://host/x.whl`, is not in the SBOM: no element holds a requirement's text). A dataset name in a claim key starting with `/` or `\` is one too |
 
 A `url`, `project_urls` or `description` of `setup.cfg` that `setup.py`
 overrode is written too, in that conflict's candidates, and read as the row
@@ -175,7 +176,8 @@ Pitloom's provenance line, a name or a summary is never read, even when it
 shows a URL with a password or a token; it is only searched for the value of a
 `code` or `model_key` parameter (see [What is masked](#what-is-masked)). (A file given to `embed-wheel --sbom` is not
 Pitloom's own: a string of it that is a whole URL with a credential, a `name`
-too, is found; a sentence holding one is not.) A README example must
+too, is found; a sentence holding one, in a statement Pitloom writes
+only.) A README example must
 not block a build, and finding secrets in prose is a secret scanner's job.
 Pitloom's log lines and `-v` details do mask a credential they print
 (`https://***:***@host`, `ghp_***`); that is display only. They also mask an
@@ -255,7 +257,7 @@ listed header name before another quoted word loses that word (`the
 ## What you see
 
 In the `warn` mode, one `WARNING:` per value: the value (masked), the element
-and the field (an RFC 6901 pointer into it) that hold it, a fingerprint and how
+and the field (an RFC 6901 pointer, masked) that hold it, a fingerprint and how
 this surface turns the `refuse` mode on (see [By surface](#by-surface)). The
 SBOM is written and the exit status is 0; the ID registry is saved as usual.
 
@@ -349,12 +351,13 @@ line is the same on every surface.
 - `embed-wheel --sbom FILE` checks the file it is given: it is embedded
   unchanged (with warnings in the `warn` mode), or, in the `refuse` mode,
   refused and the wheel left as it was. Every string of the
-  file is read, each as a whole value as a URL field is, not only the fields
-  above: its `@context`, a property beside `@graph`, a key written expanded
-  (`https://spdx.org/rdf/3.0.1/terms/...`) or prefixed, and an `@value`.
-  Keys are not read. Only the flags (or
-  `credentials=` through `ConfigOverrides`) apply to it; a `pyproject.toml`
-  setting does not, since the SBOM is not Pitloom's own. A JSON SBOM given to it
+  file is read as a URL field is, not only the fields above: its `@context`, a
+  property beside `@graph`, a key written expanded
+  (`https://spdx.org/rdf/3.0.1/terms/...`) or prefixed, and an `@value`. A JSON
+  statement Pitloom writes is read by its strings and keys, for a URL or a
+  token anywhere in each; no other key is read. Only the flags (or
+  `credentials=` through `ConfigOverrides`) apply to it, no `pyproject.toml`
+  setting: the SBOM is not Pitloom's own. A JSON SBOM given to it
   (or to `loom id import`) with an object that holds a key twice is refused
   with `[sbom-invalid]`, as JSON readers disagree on which value counts.
 - The GitHub Action in model mode reads no project file: only the `config`
@@ -393,95 +396,3 @@ project config that cannot be read does not fail the run: a `WARNING:` says the
 `IdRegistry.load()`, `IdRegistry.new()` and the constructor; a registry passed
 in to a run that refuses is turned to the `refuse` mode, its entries checked.
 See [Credentials in a key](id-registry-keys.md#credentials-in-a-key).
-
-## Not detected
-
-Pitloom reads the shapes above; these are not detected, so keep such
-credentials out of URLs:
-
-- A `/` in a password (`https://u:p/w@host/x`). A `|` or a backslash in a
-  password is found: a provenance note holding
-  `foo @ https://user:pa|ss@example.invalid/foo.whl` is read back as written
-  and masked (`URL=foo @ https://***:***@example.invalid/foo.whl`).
-- A password that starts with `?` or `#` right after `user:` and holds `=` or
-  `&` (`https://u:?a=b@host/x`): it reads as a host, an empty port and a query.
-  Conversely, `https://host:?mirror@cdn/x` is found as a credential, and a
-  message masks `host`: nothing in the text tells a host and an empty port
-  from a user name and an empty password. Accept its fingerprint.
-- The no-slash form `https:u:p@host` (a client may read it as a URL).
-- An scp-style address whose user is a bare token (`TOKEN@host:o/r`).
-- A credential in a query value or fragment percent-encoded more than five
-  times (a redirect chain may encode an ordinary URL that often, so it is not
-  flagged); a message prints such a value as `***`.
-- A query value that decodes to a time and a host-like word
-  (`?v=10%3A30%40ab%3Ac`, which reads `10:30@ab:c`) is found as an scp-style
-  password: accept its fingerprint.
-- A secret-named pair at the start of a query value, plain or encoded
-  (`?next=access_token=T`, `?next=access_token%3DT`): a value is no query, and
-  search and filter values hold such pairs (`?filter=auth%3Dbasic`,
-  `?u=key%3Dvalue`). After a `?`, `&` or `;` inside the value it is found
-  (`?next=%2Fcb%3Ftoken%3DT`), and so is `key`, `auth` or `sig` there even when
-  it holds no secret (`?return_to=%2Fsettings%3Fkey%3Dtheme`): accept its
-  fingerprint.
-- `state=` (OAuth's anti-forgery value) and CloudFront's `Policy=` and
-  `Key-Pair-Id=` are no secret by decision: the `Signature=` beside them is
-  found.
-- A value wrapped in `<>` twice (`<<https://u:pw@host/x>>`), or a direct
-  reference's URL wrapped in `<>` (`foo @ <https://u:pw@host/x>`).
-- An access token followed by `;` or `#` in a PURL qualifier, and a token with
-  a variation selector (U+FE0F) inside it.
-- An old Slack workspace or bot token without the digit groups (`xoxa-`,
-  `xoxr-`): a documentation word fits its shape.
-- A GitLab (`glpat-`) or Google (`AIza`) key that lacks a digit, an upper-case
-  or a lower-case letter: a documentation word fits the shape otherwise. A
-  legacy OpenAI key (`sk-` without `proj-`, `svcacct-` or `admin-`).
-- In a URL field or a provenance note, a URL, PURL or scp-style address
-  that starts after the first white space of the value
-  (`! https://user:pw@host`), an access token that is the whole value
-  (`ghp_...` as a home page), and a PURL qualifier with no `=`
-  (`pkg:pypi/x?a=1&https://user:pw@host`). Log lines mask them.
-- A token inside prose, a README or a description: see [What is not
-  read](#what-is-not-read). That includes a dataset or model `name` that is a
-  URL (a decision: a name is prose), and the free strings that are not typed as
-  a URL (`hashValue`, `software_attributionText`, `standardName`,
-  `software_packageVersion`), and a `DictionaryEntry` value, except in a file
-  given to `embed-wheel --sbom`, where every string is read.
-- A JSON statement's or a model's metadata *key* that is a credentialed URL
-  (its values are read), and a JSON statement nested too deeply for
-  `json.loads` (a merged fragment can hold one).
-- An `ssh` user name that looks like a value (`ssh://abcdeftokenvalue@host`) is
-  only warned of, as a weak value.
-- A file name in a URL field that is scp-shaped (`meet-10:30@ab:c.txt`) is
-  found as a credential: accept its fingerprint.
-- In a log line, after `Bearer` or `Basic` with no `Authorization` header name
-  before it (or after another scheme in one), a credential under 8 characters,
-  of letters only with no single lower-case letter among capitals
-  (`abcdefghij`, `Abcdefghijklmnop`), of one case or of words (`passw0rd`,
-  `mySecretPassword`, `qwertyUIOP`), or with fewer digits at its end than
-  letters; a `Basic` value that is not base64; a `Digest` or `AWS4-HMAC-SHA256`
-  header spread over lines; a header name not in the list above
-  (`X-Custom-Token:`), a second word of a listed header's value, or its value
-  on the next line; a credential after a terminal colour sequence of more than
-  16 parameter characters, or after another kind of terminal sequence; a
-  credential after a control character that is no white space or line break
-  (`Authorization: Bearer\x00...`). A known token shape is masked anywhere.
-- Logs that are not Pitloom's own: a third-party library's warning or log line
-  and a Hatchling traceback are not masked (`urllib3` and `requests` log lines
-  are, once Pitloom has set up its logging), and a line break in a password can
-  split a traceback line so that its parts are not recognised.
-- The GitHub Action prints `::add-mask::` for the credential-shaped parts of a
-  URL in its `project-path`, `model`, `args` and `accept-url-credentials`
-  inputs (user information, password, query and fragment; a piece under 6
-  characters is not masked) before anything else, but GitHub prints a step's
-  inputs before the step runs: a credential typed as text in a workflow is in
-  that echo and in the workflow file. Only a `${{ secrets.NAME }}` value is
-  hidden from the start. The decoded form of a percent-encoded password is not
-  masked either.
-- A Git URL's query and fragment are dropped before the clone URL is built, so
-  a `?token=` value never reaches `git`'s command line or the clone's
-  `.git/config`. User information (`https://user:token@host`) is kept off them
-  too. Neither is in the repository URL the SBOM writes, where a token's shape
-  is masked.
-
-Pitloom is not a secret scanner. A credential that no rule here matches, or
-that stands in prose, is written to the SBOM as it is in the source.

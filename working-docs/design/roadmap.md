@@ -101,7 +101,7 @@ review before each release tag. See
   [model-claims-replay/README.md](../implementation/model-claims-replay/README.md).
   Every open owner ruling of this area is on one page:
   [open-rulings.md](../implementation/model-claims-replay/open-rulings.md).
-  A small list of model families is studied, not built: [model-family-list.md](model-family-list.md).
+  After 0.26.0: a check on model type words, [model-family-check.md](model-family-check.md) (study: [model-family-list.md](model-family-list.md)).
 - [ ] **A lock hash compared with the index's** (planned 2026-12-09): a wrong one passed silently in a network run; the index's answer is already fetched;
   needs a digest-against-set rule, online only, each side picks one file from another list. See [hashes.md](provenance-taxonomy/wiring-step-5/hashes.md).
 - [ ] **A download location that names a repository or home page** (planned 2026-12-09; ruled only for the PyPI address route, the file URL fetched):
