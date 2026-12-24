@@ -126,8 +126,10 @@ It is read as [any `conflict/2` record](metadata-provenance-project.md#conflicts
   `selected` and names the lock in `agrees`.
 - For a dependency list read from two files (`setup.py` and `setup.cfg`, or
   `pyproject.toml` and either, where the list or the extras are dynamic),
-  the entry and the candidate name the file that states the requirement;
-  one that both state names the other file in `agrees`.
+  the `version` entry and the candidate name the file that states the
+  requirement, and `dependency` each file that states the package. A
+  requirement both state alike, marker and extra included, names the other
+  file in `agrees`.
 - A dependency list, or a locked one, that a library caller gives with no
   provenance is a claim of the caller: `kind: caller`, the calling script as
   `source`. One given with a text of the caller's own that is no claim does

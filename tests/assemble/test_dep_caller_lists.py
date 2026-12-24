@@ -19,14 +19,19 @@ from typing import Any
 from unittest import mock
 
 import pytest
+from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3.deps import add_dependencies
 from pitloom.core import claim as cm
 from pitloom.core import invocation
 from pitloom.core.document import DocumentModel
 from pitloom.core.field_origin import FieldOrigin, origin_source, stated_claim_entry
 from pitloom.core.project import ProjectMetadata
+from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._assembling import build
 from tests._author_routes import CREATED
+
+from .conftest import _make_ci
 
 pytestmark = pytest.mark.platform  # the label is a path
 
@@ -127,3 +132,59 @@ def test_the_caller_is_looked_up_only_for_a_list_with_no_entry(
         if locked:
             with pytest.raises(AssertionError):
                 _statements(locked, dependencies=_LISTED)
+
+
+@pytest.mark.parametrize("declared", [True, False], ids=["declared", "locked"])
+def test_a_placeholder_pin_has_no_version_entry(declared: bool) -> None:
+    """The package has no version, so none is claimed."""
+    pin = ["u===UNKNOWN"]
+    project = ProjectMetadata(
+        name="main",
+        dependencies=pin if declared else [],
+        locked_dependencies=[] if declared else pin,
+    )
+    doc = DocumentModel(project=project, creation_metadata=CREATED)
+    graph = json.loads(build(doc, offline=True).to_json())["@graph"]
+    (package,) = [element for element in graph if element.get("name") == "u"]
+    assert "software_packageVersion" not in package
+    (stated,) = [
+        json.loads(element["statement"])
+        for element in graph
+        if element.get("subject") == package["spdxId"]
+        and "provenance/fields" in element.get("statement", "")
+    ]
+    assert list(stated["field"]) == ["dependency"]
+
+
+def test_no_list_no_look_up() -> None:
+    """A project with no dependencies walks no stack."""
+    doc = DocumentModel(project=ProjectMetadata(name="main"), creation_metadata=CREATED)
+    with mock.patch.object(
+        invocation, "caller_file", autospec=True, side_effect=AssertionError
+    ) as looked_up:
+        build(doc, offline=True)
+    looked_up.assert_not_called()
+
+
+def test_locked_versions_with_no_entry_are_the_callers() -> None:
+    """:func:`add_dependencies` called with no entry of its lock."""
+    exporter = Spdx3JsonExporter()
+    add_dependencies(
+        ["idna>=3"],
+        _LISTED,
+        "https://example.org/main",
+        _make_ci(),
+        "caller-lock",
+        "1",
+        exporter,
+        offline=True,
+        locked_versions={"idna": "3.6"},
+    )
+    (entry,) = [
+        json.loads(found.statement or "")["field"]["version"]
+        for found in exporter.object_set.objects
+        if isinstance(found, spdx3.Annotation)
+        and "provenance/fields" in (found.statement or "")
+    ]
+    assert Path(entry["source"]).name == Path(__file__).name
+    assert (entry["kind"], entry["package"]) == (cm.KIND_CALLER, "idna")

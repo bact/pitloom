@@ -62,8 +62,16 @@ def _resolved(filename: str) -> Path:
 
 
 def _inside(filename: str, root: Path) -> bool:
-    """Whether the code file *filename* lies under *root*."""
-    return under(_resolved(os.path.abspath(filename)), root)
+    """Whether the code file *filename* lies under *root*: not one that is
+    no file (``<string>``: ``python -c``, standard input, ``exec``), nor a
+    relative one of a current directory that is gone."""
+    if filename.startswith("<"):
+        return False
+    try:
+        path = os.path.abspath(filename)
+    except OSError:
+        return False
+    return under(_resolved(path), root)
 
 
 def caller_file(root: Path = _PACKAGE_DIR) -> str:

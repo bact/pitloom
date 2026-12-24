@@ -169,6 +169,10 @@ _DYNAMIC = (
 )
 
 
+#: Every entry, a manifest's plain statement too.
+_ALL = ProvenanceConfig(detail="full")
+
+
 def _two_files(root: Path, files: tuple[str, str], pyproject: str) -> None:
     """A project of ``setup.py`` and ``setup.cfg`` (*files*), and
     *pyproject*, that a lock holds other versions of."""
@@ -203,7 +207,7 @@ def test_a_version_names_the_one_of_two_files_that_states_it(
     tmp_path: Path, files: tuple[str, str], stated: dict[str, str], pyproject: str
 ) -> None:
     _two_files(tmp_path, files, pyproject)
-    graph = _graph(tmp_path)
+    graph = _graph(tmp_path, _ALL)
     assert not _statements(graph, "conflict/1")
     conflicts = _statements(graph, "conflict/2")
     assert set(conflicts) == set(stated)
@@ -214,6 +218,7 @@ def test_a_version_names_the_one_of_two_files_that_states_it(
         entry = json.loads(entries[name])["field"]["version"]
         assert entry["source"] == stands["source"]
         assert (entry["source"] == file) is (name != "idna")  # a range gives way
+        assert json.loads(entries[name])["field"]["dependency"]["source"] == file
 
 
 _STATIC_BASE = _DYNAMIC.replace(
@@ -248,7 +253,14 @@ def test_a_base_list_that_its_extras_are_not_beside_keeps_its_file(
     """``[project]`` states the list and ``setup.py`` adds to it, or
     ``setup.cfg`` has it by its ``[DEFAULT]`` section."""
     _two_files(tmp_path, files, pyproject)
-    conflicts = _statements(_graph(tmp_path), "conflict/2")
+    graph = _graph(tmp_path, _ALL)
+    listed = {
+        name: json.loads(text)["field"]["dependency"]["source"]
+        for name, text in _statements(graph, "fields/2").items()
+        if name in stated
+    }
+    assert listed == stated
+    conflicts = _statements(graph, "conflict/2")
     found = {
         name: {side["source"] for side in json.loads(text)["candidate"]}
         for name, text in conflicts.items()
@@ -278,7 +290,10 @@ def test_the_strings_of_one_package_each_name_their_file(
         f"[options.extras_require]\nx = {extra}\n",
     )
     _two_files(tmp_path, files, "")
-    record = json.loads(_statements(_graph(tmp_path), "conflict/2")["idna"])
+    graph = _graph(tmp_path)
+    listed = json.loads(_statements(graph, "fields/2")["idna"])["field"]["dependency"]
+    assert [claim["source"] for claim in listed] == ["setup.py", "setup.cfg"]
+    record = json.loads(_statements(graph, "conflict/2")["idna"])
     sides = [(side["source"], side["value"]) for side in record["candidate"]]
     assert sides[0] == expected[0]
     assert set(expected) <= set(sides)

@@ -22,6 +22,7 @@ import pytest
 from pitloom.core.field_origin import FieldOrigin
 from pitloom.core.internal_error import InternalError
 from pitloom.core.provenance import parse_provenance_value
+from pitloom.extract.project import read_project
 from pitloom.extract.project._setuptools_options import (
     SetupOption,
     SetupOptions,
@@ -109,3 +110,23 @@ def test_an_option_without_an_origin_is_an_internal_error() -> None:
     by_hand = SetupOption(["a"], "Source: setup.cfg | Field: options.x")
     with pytest.raises(InternalError, match="without an origin"):
         read_listed_requirements({"install_requires": by_hand})
+
+
+def test_extras_alone_state_the_list_when_the_project_table_has_none(
+    tmp_path: Path,
+) -> None:
+    """The requirements an extra's marker moves to the base list are credited
+    to ``setup.py``, though no ``[project]`` list stands beside them."""
+    (tmp_path / "pyproject.toml").write_bytes(
+        b'[project]\nname = "app"\nversion = "1.0"\n'
+        b'dynamic = ["optional-dependencies"]\n'
+        b'[tool.poetry.dependencies]\nsix = "1.15.0"\n'
+    )
+    (tmp_path / "setup.py").write_bytes(
+        b"from setuptools import setup\nsetup(name='app', version='1.0', "
+        b"extras_require={\":python_version>'3'\": ['six==1.15.0']})\n"
+    )
+    metadata = read_project(tmp_path)[0]
+    assert [d.partition(";")[0] for d in metadata.dependencies] == ["six==1.15.0"]
+    claims = metadata.dependencies_claims
+    assert [c.source.label for c in claims if c.source] == ["setup.py"]

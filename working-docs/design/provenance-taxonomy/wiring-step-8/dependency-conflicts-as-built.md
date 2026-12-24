@@ -95,7 +95,8 @@ The three points slices 1 and 2 left:
    `setup.cfg`) was the same until PR 14.1b: its reader now records which file
    states each requirement (`core/dependency_statements.py`), so the entry and
    the candidate name that file, and the second in `agrees` when both state it
-   (taken, owner to confirm). For a lock whose entry has
+   alike, marker and extra included (taken, owner to confirm). The package's
+   `dependency` entry has a claim of each file that states the package. For a lock whose entry has
    no claim there is no `locked_dependency` record; its `WARNING:` is said.
    A caller's list, declared or locked, with no provenance at all is a claim
    of the calling script since PR 14.1b (`caller`, `originator`; taken, owner
@@ -105,6 +106,10 @@ The three points slices 1 and 2 left:
    `WARNING:` only, and a caller on a `ThreadPoolExecutor` is named by the
    standard library's `thread.py` (`caller_file` takes the nearest frame
    outside Pitloom).
+   Left too: a `pyproject.toml` that both states `dependencies` and lists it
+   as dynamic (setuptools refuses it, Pitloom warns) credits `setup.py` for
+   the whole list; two `ProjectMetadata` a caller merges give a list with no
+   provenance that of the second.
    A pin such a lock agrees with, over a range, is `conflict/1` too: `agrees`
    could not name the lock.
 5. **A range candidate is `method: parsed`**, as a pin's claim is: both are

@@ -96,16 +96,28 @@ def lock_listing(listing: str, lock_entry: str) -> str:
     return listing if is_lock_listing(listing) else lock_entry
 
 
-def _edge(listing: str, package: str) -> str:
-    """The ``dependency`` entry of *package*, listed by *listing*: a lock
-    or pin file's claim, or a locked list's, with ``Package: <package>``;
-    any other entry as it is."""
+def _edge(listing: str, group: DependencyGroup) -> str:
+    """The ``dependency`` entry of *group*'s package, listed by *listing*: a
+    lock or pin file's claim, or a locked list's, with ``Package: <name>``;
+    of a list read from two files, the claims of the files that state the
+    package (:func:`_stating`); any other entry as it is."""
     claims = entry_claims_of(listing)
-    if claims is None or not _is_locked_list(listing):
+    if claims is None:
         return listing
+    if not _is_locked_list(listing):
+        stating = _stating(group)
+        return claims_entry(*stating) if stating else listing
     return claims_entry(
-        *(dataclasses.replace(c, field=DEPENDENCY, package=package) for c in claims)
+        *(dataclasses.replace(c, field=DEPENDENCY, package=group.name) for c in claims)
     )
+
+
+def _stating(group: DependencyGroup) -> list[cm.Claim]:
+    """The claims of the strings of *group*, each once; none when one of
+    the strings has none of its own."""
+    if not all(declared.claims for declared in group.declared):
+        return []
+    return list(dict.fromkeys(c for d in group.declared for c in d.claims))
 
 
 def set_package_version(package: spdx3.software_Package, version: str) -> None:
@@ -128,13 +140,13 @@ def dependency_entries(
         pitloom.core.internal_error.InternalError: A claim breaks a rule of
             the claim model (a writer's constant).
     """
-    entries = {DEPENDENCY: _edge(listing, group.name)}
+    entries = {DEPENDENCY: _edge(listing, group)}
     standing = group.standing
     pinned = standing is not None and standing.version_from == VERSION_FROM_PIN
     if pinned and _is_locked_list(listing):
         version: str | None = lock_version_entry(listing, group.name)
     else:
         version = version_entry(group, listing, lock_entry)
-    if version is not None:
+    if version is not None and group.version != UNKNOWN_VERSION:
         entries[VERSION_FIELD] = version
     return entries
