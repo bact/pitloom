@@ -25,6 +25,7 @@ from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.internal_error import InternalError
 from pitloom.core.lfs_pointer import size_text
+from pitloom.core.scalar_text import DECIMAL_PROPERTIES, decimal_text
 from pitloom.core.unkept_params import mask_value
 from pitloom.core.untrusted_text import unescape_display_controls
 from pitloom.export._spdx3_credentials import (
@@ -154,6 +155,22 @@ def agent_key(
     (e.g. the package a contributor group belongs to)."""
     stated = mask_value((name or "").strip())
     return AgentKey(agent_cls.__name__, stated, (email or "").strip(), scope)
+
+
+def _write_decimals(node: object) -> None:
+    """Each decimal property in *node* (the decoded JSON-LD, its nested
+    objects too) rewritten by
+    :func:`~pitloom.core.scalar_text.decimal_text`: the bindings write a
+    float with ``str()``, which gives an exponent the schema refuses."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key in DECIMAL_PROPERTIES and isinstance(value, str):
+                node[key] = decimal_text(value)
+            else:
+                _write_decimals(value)
+    elif isinstance(node, list):
+        for item in node:
+            _write_decimals(item)
 
 
 class Spdx3JsonExporter:
@@ -365,6 +382,7 @@ class Spdx3JsonExporter:
         serializer = spdx3.JSONLDSerializer()
         serializer.write(self.object_set, out_f)
         data = json.loads(out_f.getvalue())
+        _write_decimals(data)
         graph = data.get("@graph", [data])
         escape_lone_surrogates_in_graph(graph)
         if "@graph" in data:
