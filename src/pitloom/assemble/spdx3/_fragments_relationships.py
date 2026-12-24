@@ -62,9 +62,9 @@ from pitloom.assemble.spdx3._fragments_props import (
     is_no_assertion,
 )
 from pitloom.assemble.spdx3._fragments_refs import _endpoint_id
+from pitloom.assemble.spdx3._fragments_rewrite import rewrite_references
 from pitloom.assemble.spdx3._fragments_unify import (
     _canonical_merge_key,
-    rewrite_references,
 )
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.messages.fragment_merges import (

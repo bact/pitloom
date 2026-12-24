@@ -9,8 +9,8 @@ Gives a project its licence from the manifest's stated value and from its
 own licence files (:func:`apply_in_package_license_files`), and re-exports
 the shared ``licenseid.resolve`` reading of a declared value
 (:func:`~pitloom.extract._license_resolve.resolve_declared_value`). Text
-detection (:func:`~pitloom.extract._license_text_match.\
-detect_license_from_text`) requires a populated database; the reading of
+detection (:func:`~pitloom.extract._license_statement.read_statement`)
+requires a populated database; the reading of
 a declared value (``Apache2`` -> ``Apache-2.0``) uses the SPDX License List
 packaged with LicenseID and needs none, as other sources
 (``CITATION.cff``, ``codemeta.json``) do not.
@@ -63,11 +63,8 @@ from pitloom.extract._license_resolve import (
     resolve_declared_value,
 )
 from pitloom.extract._license_rules import STATED_IN_FILE
-from pitloom.extract._license_text_match import (
-    detect_license_from_text,
-    read_license_text,
-    say_reading,
-)
+from pitloom.extract._license_statement import StatementSource, read_statement
+from pitloom.extract._license_text_match import read_license_text, say_reading
 from pitloom.extract._licenseid_tool import with_tool
 from pitloom.extract.copyright_notices import apply_in_package_copyright
 from pitloom.messages import emit
@@ -86,10 +83,10 @@ __all__ = [
     "empty_blank_lines",
     "is_weak_licence",
     "resolve_declared_value",
-    "resolve_license_concluded",
     "stated_license",
     "stated_license_entry",
     "stated_text_agrees",
+    "stating_file",
     "tag_deprecated_license_ids",
     "tag_license_normalization",
     "warn_unless_expression",
@@ -99,7 +96,8 @@ __all__ = [
 def license_from_candidates(
     candidates: Sequence[LicenseCandidate], *, stated: str | None = None
 ) -> tuple[str, str] | None:
-    """``(id, provenance)`` from the first of *candidates* (see
+    """A dependency's licence from its own files: ``(id, provenance)``
+    from the first of *candidates* (see
     :func:`~pitloom.extract._license_detect.license_candidates_from_members`)
     that states an id or expression, or whose text LicenseID identifies
     (the manifest's *stated* licence winning among the licences ranked
@@ -113,22 +111,13 @@ def license_from_candidates(
     of several licences, or only a notice of a licence nothing stated
     agrees with, is said
     (:func:`~pitloom.extract._license_text_match.say_reading`); after a
-    notice the search moves on."""
-    found = _licence_and_file(candidates, stated)
-    return None if found is None else found[:2]
-
-
-def _licence_and_file(
-    candidates: Sequence[LicenseCandidate], stated: str | None
-) -> tuple[str, str, str] | None:
-    """:func:`license_from_candidates`, with the file the licence was read
-    from (:attr:`~pitloom.extract._license_detect.LicenseCandidate.file`).
+    notice the search moves on.
 
     A file that states only a placeholder (``NOASSERTION``, ``UNKNOWN``:
     :func:`~pitloom.extract._license_classify.is_weak_licence`) is no
     claim: the search moves on, and the first such file is the answer only
     when no later file states a licence."""
-    weak: tuple[str, str, str] | None = None
+    weak: tuple[str, str] | None = None
     for candidate in candidates:
         value, origin = candidate.value, candidate.origin
         if _looks_like_spdx_license_id(value) or _looks_like_spdx_license_expression(
@@ -136,8 +125,8 @@ def _licence_and_file(
         ):
             entry = stated_licence_entry(origin, rule=STATED_IN_FILE)
             if not is_weak_licence(value.strip()):
-                return value, entry, candidate.file
-            weak = weak or (value, entry, candidate.file)
+                return value, entry
+            weak = weak or (value, entry)
             continue
         reading = read_license_text(value, stated=stated)
         say_reading(reading, value, candidate.file)
@@ -145,8 +134,45 @@ def _licence_and_file(
             return weak
         if reading.expression:
             entry = matched_licence_entry(origin, rule=reading.rule)
-            return reading.expression, entry, candidate.file
+            return reading.expression, entry
     return weak
+
+
+def _licence_and_file(
+    candidates: Sequence[LicenseCandidate],
+) -> tuple[str, str, str] | None:
+    """``(licence, provenance, file)`` of the first of *candidates*, the
+    project's own files, that declares a licence, each read alone
+    (:func:`~pitloom.extract._license_statement.read_statement`): an id or
+    expression as written, or the licence LicenseID matches its text to, a
+    variant the text does not state left out (``GPL-2.0``). The provenance
+    is the entry of the claim that the candidate's origin states or holds
+    the licence (:mod:`pitloom.extract._license_entries`); the file is
+    :attr:`~pitloom.extract._license_detect.LicenseCandidate.file`.
+
+    When no candidate declares a licence, the first that states a value
+    naming none (``Proprietary``) is the answer, else the first that states
+    a placeholder (``NOASSERTION``, ``UNKNOWN``:
+    :func:`~pitloom.extract._license_classify.is_weak_licence`), which is
+    no claim."""
+    named: tuple[str, str, str] | None = None
+    weak: tuple[str, str, str] | None = None
+    for candidate in candidates:
+        value, origin = candidate.value, candidate.origin
+        read = read_statement(value, StatementSource(origin.ref.label, candidate.file))
+        if read is not None and read.expression is not None:
+            if read.written is not None:
+                return value, stated_licence_entry(origin), candidate.file
+            return read.expression, matched_licence_entry(origin), candidate.file
+        if _looks_like_spdx_license_id(value) or _looks_like_spdx_license_expression(
+            value
+        ):
+            found = value, stated_licence_entry(origin), candidate.file
+            if is_weak_licence(value.strip()):
+                weak = weak or found
+            else:
+                named = named or found
+    return named or weak
 
 
 def stated_text_agrees(text: str, detected: str, *, hint: str | None = None) -> bool:
@@ -162,30 +188,11 @@ def stated_text_agrees(text: str, detected: str, *, hint: str | None = None) -> 
     return reading.expression == detected
 
 
-def detect_independent_license(
-    project_dir: Path, *, stated: str | None = None
-) -> tuple[str | None, str | None]:
-    """Detect a licence purely from project-directory files (*stated*: see
-    :func:`license_from_candidates`)."""
-    found = license_from_candidates(
-        collect_license_candidates(project_dir), stated=stated
-    )
-    return found if found is not None else (None, None)
-
-
-def resolve_license_concluded(
-    candidates: Sequence[LicenseCandidate], *, stated: str | None
-) -> tuple[str | None, str | None]:
-    """``(concluded_id, concluded_provenance)`` from the project's own files
-    (*candidates*), the second opinion on the declared licence *stated*
-    (:func:`license_from_candidates`);
-    ``(None, None)`` when the files state only a placeholder, as
-    :func:`apply_in_package_license` reads them."""
-    found = license_from_candidates(candidates, stated=stated)
-    concluded, provenance = found or (None, None)
-    if is_weak_licence((concluded or "").strip()):
-        return None, None  # a file's placeholder concludes nothing
-    return concluded, provenance
+def detect_independent_license(project_dir: Path) -> tuple[str | None, str | None]:
+    """Detect a licence purely from project-directory files
+    (:func:`_licence_and_file`)."""
+    found = _licence_and_file(collect_license_candidates(project_dir))
+    return found[:2] if found is not None else (None, None)
 
 
 def add_file_licences(
@@ -193,7 +200,7 @@ def add_file_licences(
 ) -> None:
     """Add what each of *candidates*, the project's own files, says of the
     licence to *metadata*'s stated licences: every file, not only the one
-    :func:`license_from_candidates` stops at."""
+    :func:`_licence_and_file` stops at."""
     metadata.stated_licences = joined_licences(
         metadata.stated_licences, map(candidate_licence, candidates)
     )
@@ -205,32 +212,30 @@ def apply_in_package_license(
     project: PurePath | str,
 ) -> None:
     """Record what the project's own licence files say (*candidates*, see
-    :func:`license_from_candidates`) on *metadata*, the one rule for every
-    project reader (:func:`apply_in_package_license_files`): when the manifest
-    states a licence (``license_name`` not blank), the detection is the
-    concluded second opinion (G2); when it is silent, the declared licence.
+    :func:`_licence_and_file`) on *metadata*, the one rule for every
+    project reader (:func:`apply_in_package_license_files`): each is added
+    to the stated licences (:func:`add_file_licences`), and when the
+    manifest is silent (``license_name`` blank) the first that declares a
+    licence is the declared licence. A stated licence stays as it is;
+    what the statements conclude is decided when the SBOM is written
+    (:func:`~pitloom.extract._license_root.read_root_licences`).
     A placeholder (``UNKNOWN``, ``NOASSERTION``:
     :func:`~pitloom.extract._license_classify.is_weak_licence`) is no claim:
-    it gives way to the detection as the declared licence, as a
-    dependency's does to its own licence files, with one ``INFO:``
+    it gives way to a file's licence, as a dependency's does to its own
+    licence files, with one ``INFO:``
     (``metadata-no-effect/placeholder``) naming *project*, the project
     directory or archive, once per project, file and value. A file that
-    states only a placeholder is no second opinion: against a stated
-    licence (real, none or placeholder) it changes nothing, silently.
-    No licence changes when no candidate gives one; each candidate is
-    added to the stated licences (:func:`add_file_licences`)."""
+    states only a placeholder never replaces one."""
     add_file_licences(metadata, candidates)
     stated = (metadata.license_name or "").strip()
     placeholder = is_weak_licence(stated)
-    found = _licence_and_file(candidates, "" if placeholder else stated)
+    if stated and not placeholder:
+        return
+    found = _licence_and_file(candidates)
     if found is None:
         return
     detected, provenance, file = found
     if stated and is_weak_licence(detected.strip()):
-        return  # a file's placeholder concludes nothing, and never gives way
-    if stated and not placeholder:
-        metadata.license_concluded = detected
-        metadata.provenance["license_concluded"] = provenance
         return
     if placeholder:
         emit(
@@ -241,7 +246,7 @@ def apply_in_package_license(
             dir=project,
             field="license",
             license=stated,
-            source=_stating_file(metadata.provenance.get("license")),
+            source=stating_file(metadata.provenance.get("license")),
             expression=detected.strip(),
             file=file,
         )
@@ -257,7 +262,7 @@ _UNNAMED_SOURCE = "the project metadata"
 _PYPROJECT_TABLES = ("project.", "tool.")
 
 
-def _stating_file(provenance: str | None) -> str:
+def stating_file(provenance: str | None) -> str:
     """The file that states the licence *provenance* records, relative to
     the project directory or archive: ``demo.egg-info/PKG-INFO`` for an
     in-tree installed copy, ``PKG-INFO`` for an sdist's, ``pyproject.toml``
@@ -309,9 +314,7 @@ def detect_license_for_project(
     expression is returned stripped; text that LicenseID identifies gives
     the id, with *hint_source* and the method in the provenance; other text
     is returned as written, with no provenance (no detection happened). The
-    project directory is read only when no hint is stated: against a stated
-    licence it is the G2 second opinion (:func:`resolve_license_concluded`),
-    not a replacement.
+    project directory is read only when no hint is stated.
     """
     if not (license_hint or "").strip():
         return detect_independent_license(project_dir)
@@ -321,7 +324,9 @@ def detect_license_for_project(
 def _stated_reading(license_hint: str | None) -> tuple[str | None, bool]:
     """``(licence, matched)`` for the licence a manifest states,
     *license_hint*: an id or an expression stripped; text that LicenseID
-    identifies, the id, *matched*; other text as written. ``None`` when
+    identifies, the id, *matched*, with no variant the text does not state
+    (:func:`~pitloom.extract._license_statement.read_statement`); other
+    text as written. ``None`` when
     blank, or when the whole hint is a Git LFS pointer (a licence file not
     pulled, read by a build backend as its text: no licence text)."""
     hint = (license_hint or "").strip()
@@ -329,9 +334,9 @@ def _stated_reading(license_hint: str | None) -> tuple[str | None, bool]:
         return None, False
     if _looks_like_spdx_license_id(hint) or _looks_like_spdx_license_expression(hint):
         return hint, False
-    detected = detect_license_from_text(hint)
-    if detected:
-        return detected, True
+    read = read_statement(hint, StatementSource("license"))
+    if read is not None and read.written is None and read.expression is not None:
+        return read.expression, True
     return license_hint, False
 
 

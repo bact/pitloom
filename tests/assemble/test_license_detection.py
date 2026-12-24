@@ -14,6 +14,7 @@ integration; test_license_detection_ties.py (when a match is decisive).
 import functools
 import logging
 import tempfile
+from importlib.metadata import version
 from pathlib import Path
 from unittest.mock import MagicMock, create_autospec, patch
 
@@ -35,9 +36,13 @@ from pitloom.extract._license_detect import (
     find_license_files,
 )
 from pitloom.extract._license_entries import file_origin, stated_licence_entry
-from pitloom.extract._license_text_match import (
-    LicenseTextReading,
-    detect_license_from_text,
+from pitloom.extract._license_text_match import detect_license_from_text
+
+_MIT_TEXT = (
+    Path(__file__).resolve().parents[1]
+    / "fixtures"
+    / "license-texts"
+    / "attrs-26.1.0-LICENSE"
 )
 
 # ---------------------------------------------------------------------------
@@ -163,11 +168,14 @@ def test_find_license_files_empty_dir() -> None:
     [
         (b"cff-version: 1.2.0\nlicense: Apache-2.0\n", "Apache-2.0"),  # scalar
         (b'cff-version: 1.2.0\nlicense: "MIT"\n', "MIT"),  # quoted scalar
-        (b"cff-version: 1.2.0\nlicense:\n  - MIT\n  - Apache-2.0\n", "MIT"),  # list
+        (
+            b"cff-version: 1.2.0\nlicense:\n  - MIT\n  - Apache-2.0\n",
+            "MIT OR Apache-2.0",
+        ),
     ],
 )
 def test_citation_cff(raw: bytes, expected: str) -> None:
-    """The ``license`` scalar, or a list's first item, is extracted."""
+    """The ``license`` scalar, or a list as the choice it is, is extracted."""
     assert _license_from_citation_cff(raw) == expected
 
 
@@ -290,7 +298,7 @@ def test_detect_project_from_citation_cff_no_detection_needed() -> None:
         (p / "CITATION.cff").write_text("license: GPL-3.0-or-later\n")
         result_id, prov = detect_license_for_project(p)
         assert result_id == "GPL-3.0-or-later"
-        assert prov == "Source: CITATION.cff | Field: license | Rule: stated-in-file"
+        assert prov == "Source: CITATION.cff | Field: license"
 
 
 def test_detect_project_from_codemeta_json_no_detection_needed() -> None:
@@ -301,28 +309,21 @@ def test_detect_project_from_codemeta_json_no_detection_needed() -> None:
         (p / "codemeta.json").write_text('{"license": "MIT"}')
         result_id, prov = detect_license_for_project(p)
         assert result_id == "MIT"
-        assert prov == "Source: codemeta.json | Field: license | Rule: stated-in-file"
+        assert prov == "Source: codemeta.json | Field: license"
 
 
+@pytest.mark.usefixtures("licenseid_db_path")
 def test_detect_project_from_license_file_with_detection() -> None:
     """License file text is passed to detection; ID and provenance are returned."""
-    mit_text = (
-        "MIT License\n\nCopyright (c) 2024\n\n"
-        "Permission is hereby granted, free of charge..."
-    )
     with tempfile.TemporaryDirectory() as d:
         p = Path(d)
-        (p / "LICENSE").write_text(mit_text)
-        with patch(
-            "pitloom.extract._license.read_license_text",
-            return_value=LicenseTextReading("MIT"),
-        ) as mock_detect:
-            result_id, prov = detect_license_for_project(p)
-            mock_detect.assert_called_once_with(mit_text, stated=None)
+        (p / "LICENSE").write_bytes(_MIT_TEXT.read_bytes())
+        result_id, prov = detect_license_for_project(p)
         assert result_id == "MIT"
-        assert prov is not None
-        assert "LICENSE" in prov
-        assert "licenseid_detection" in prov
+        assert prov == (
+            "Source: LICENSE | Method: licenseid_detection"
+            f" | Tool: licenseid=={version('licenseid')}"
+        )
 
 
 def test_detect_project_no_sources_returns_none() -> None:
@@ -333,28 +334,21 @@ def test_detect_project_no_sources_returns_none() -> None:
         assert prov is None
 
 
-def test_detect_project_hint_text_detection_succeeds() -> None:
-    """License text in hint triggers detection when it is not a bare SPDX License ID."""
-    hint = "MIT License\n\nPermission is hereby granted..."
+@pytest.mark.usefixtures("licenseid_db_path")
+@pytest.mark.parametrize(
+    ("hint", "expected"),
+    [
+        (_MIT_TEXT.read_text(encoding="utf-8"), "MIT"),
+        # nothing matched: the raw hint string is returned
+        ("Some nonstandard license text", "Some nonstandard license text"),
+    ],
+    ids=["matched", "unmatched"],
+)
+def test_detect_project_hint_text(hint: str, expected: str) -> None:
+    """License text in a hint, not a bare SPDX License ID, is matched."""
     with tempfile.TemporaryDirectory() as d:
-        with patch(
-            "pitloom.extract._license.detect_license_from_text",
-            return_value="MIT",
-        ):
-            result_id, _ = detect_license_for_project(Path(d), hint)
-        assert result_id == "MIT"
-
-
-def test_detect_project_hint_text_detection_fails_returns_hint() -> None:
-    """When detection fails, the raw hint string is returned as a fallback."""
-    hint = "Some nonstandard license text"
-    with tempfile.TemporaryDirectory() as d:
-        with patch(
-            "pitloom.extract._license.detect_license_from_text",
-            return_value=None,
-        ):
-            result_id, _ = detect_license_for_project(Path(d), hint)
-        assert result_id == hint
+        result_id, _ = detect_license_for_project(Path(d), hint)
+        assert result_id == expected
 
 
 _FILES = [LicenseCandidate("Apache-2.0", file_origin("LICENSE"), "LICENSE")]
@@ -363,29 +357,30 @@ _FILES = [LicenseCandidate("Apache-2.0", file_origin("LICENSE"), "LICENSE")]
 @pytest.mark.parametrize(
     ("stated", "candidates", "expected"),
     [
-        ("MIT", _FILES, ("MIT", "Apache-2.0")),  # stated: files concluded
-        ("UNKNOWN", _FILES, ("Apache-2.0", None)),  # a placeholder gives way
-        (" noassertion ", _FILES, ("Apache-2.0", None)),
-        ("NONE", _FILES, ("NONE", "Apache-2.0")),  # none is a statement
-        (None, _FILES, ("Apache-2.0", None)),  # silent: files declared
-        ("", _FILES, ("Apache-2.0", None)),  # blank is silent
-        (" \n", _FILES, ("Apache-2.0", None)),
-        ("MIT", [], ("MIT", None)),  # nothing found: nothing changes
-        (None, [], (None, None)),
+        ("MIT", _FILES, "MIT"),  # stated: the file only adds its statement
+        ("UNKNOWN", _FILES, "Apache-2.0"),  # a placeholder gives way
+        (" noassertion ", _FILES, "Apache-2.0"),
+        ("NONE", _FILES, "NONE"),  # none is a statement
+        (None, _FILES, "Apache-2.0"),  # silent: files declared
+        ("", _FILES, "Apache-2.0"),  # blank is silent
+        (" \n", _FILES, "Apache-2.0"),
+        ("MIT", [], "MIT"),  # nothing found: nothing changes
+        (None, [], None),
     ],
 )
 def test_apply_in_package_license_is_one_rule_for_every_reader(
     stated: str | None,
     candidates: list[LicenseCandidate],
-    expected: tuple[str | None, str | None],
+    expected: str | None,
 ) -> None:
     metadata = ProjectMetadata(name="p", license_name=stated)
     apply_in_package_license(metadata, candidates, "p")
-    assert (metadata.license_name, metadata.license_concluded) == expected
-    field = "license_concluded" if expected[1] else "license"
-    assert metadata.provenance.get(field) == (
-        "Source: LICENSE | Rule: stated-in-file" if candidates else None
-    )
+    assert metadata.license_name == expected
+    assert metadata.license_concluded is None
+    assert [s.text for s in metadata.stated_licences] == [c.value for c in candidates]
+    filled = bool(candidates) and expected != stated
+    assert metadata.provenance.get("license") == ("Source: LICENSE" if filled else None)
+    assert "license_concluded" not in metadata.provenance
 
 
 # ---------------------------------------------------------------------------

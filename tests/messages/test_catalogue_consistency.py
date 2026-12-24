@@ -159,6 +159,8 @@ R1_OUTLIERS: Final[Mapping[str, str]] = MappingProxyType(
         "option-missing/project-dir": "catalogue PR 16, E5",
         "metadata-no-effect/empty": "step 8 Q16 review, 2026-12-21: the "
         "installed licence replaces an empty one",
+        "metadata-no-effect/no-license-named": "ruled 2026-12-08: a value "
+        "that names no licence is passed over",
     }
 )
 
@@ -197,7 +199,8 @@ _QUOTED: Final = (
 )
 #: Words an entry is let keep, by code: a card key ``card-malformed`` and
 #: the ``license-ambiguous/*`` advice name as the card writes it, a licence
-#: name quoted as written (``MIT License``), and the core metadata field
+#: name quoted as written (``MIT License``), a ``LICENSE`` file's name,
+#: and the core metadata field
 #: ``license-ambiguous`` names in lower case (licence-detection modules are
 #: fenced off from the rescan: a follow-up in the rescan doc).
 _KEPT: Final[Mapping[str, frozenset[str]]] = MappingProxyType(
@@ -208,6 +211,7 @@ _KEPT: Final[Mapping[str, frozenset[str]]] = MappingProxyType(
         "license-ambiguous/notice": frozenset({"license"}),
         "license-ambiguous/several-texts": frozenset({"license"}),
         "license-expression-invalid/resolved": frozenset({"License"}),
+        "metadata-no-effect/no-license-named": frozenset({"LICENSE"}),
     }
 )
 

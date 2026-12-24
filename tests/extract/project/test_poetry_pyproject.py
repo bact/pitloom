@@ -12,16 +12,18 @@ See also: test_poetry_parsing.py for low-level [tool.poetry] parsing helpers.
 
 import tempfile
 from pathlib import Path
-from unittest.mock import patch
 
 import pytest
 
-from pitloom.extract._license_text_match import LicenseTextReading
+from pitloom.extract._license_root import read_root_licences
 from pitloom.extract.project import read_project
 from pitloom.extract.project.pyproject import _try_read_poetry, read_pyproject
+from tests._licence_route_readers import MIT
+from tests.fixtures.real_world import requests_license_bytes
 
 FIXTURE_DIR = Path(__file__).parent.parent.parent / "fixtures"
 POETRY_FIXTURE = FIXTURE_DIR / "projects" / "sampleproject-poetry"
+_APACHE = requests_license_bytes()
 
 
 # ---------------------------------------------------------------------------
@@ -316,34 +318,29 @@ def test_fixture_read_pyproject_falls_back_to_poetry() -> None:
 
 
 @pytest.mark.parametrize(
-    ("licence", "detected", "declared", "concluded"),
+    ("licence", "file", "declared", "concluded"),
     [
-        pytest.param(None, "MIT", "MIT", None, id="fallback"),
-        pytest.param("MIT", "Apache-2.0", "MIT", "Apache-2.0", id="conflict"),
-        pytest.param("MIT", "MIT", "MIT", "MIT", id="agrees"),
+        pytest.param(None, MIT, ["MIT"], "MIT", id="fallback"),
+        pytest.param("MIT", _APACHE, ["MIT", "Apache-2.0"], None, id="conflict"),
+        pytest.param("MIT", MIT, ["MIT", "MIT"], "MIT", id="agrees"),
     ],
 )
 def test_a_poetry_project_reads_its_licence_file(
     tmp_path: Path,
     licence: str | None,
-    detected: str,
-    declared: str,
+    file: bytes,
+    declared: list[str],
     concluded: str | None,
 ) -> None:
-    """``[tool.poetry]``'s licence, else the licence file's; the file is
-    the concluded second opinion beside a declared one."""
+    """``[tool.poetry]``'s licence, else the licence file's; both are
+    declared, and one is concluded only when they agree."""
     line = "" if licence is None else f'license = "{licence}"\n'
     content = f'[tool.poetry]\nname = "pkg"\nversion = "1.0.0"\n{line}'
     (tmp_path / "pyproject.toml").write_text(content, encoding="utf-8")
-    (tmp_path / "LICENSE").write_text("Licence text", encoding="utf-8")
-    with patch(
-        "pitloom.extract._license.read_license_text",
-        return_value=LicenseTextReading(detected),
-    ):
-        metadata = read_project(tmp_path, include_locked_dependencies=False)[0]
-    assert (metadata.license_name, metadata.license_concluded) == (
-        declared,
-        concluded,
-    )
-    entry = "license" if concluded is None else "license_concluded"
-    assert "LICENSE" in metadata.provenance[entry]
+    (tmp_path / "LICENSE").write_bytes(file)
+    metadata = read_project(tmp_path, include_locked_dependencies=False)[0]
+    root = read_root_licences(metadata)
+    assert (metadata.license_name, metadata.license_concluded) == ("MIT", None)
+    assert [x.value for x in root.declared] == declared
+    assert (root.concluded and root.concluded.value) == concluded
+    assert root.declared[-1].entry.startswith("Source: LICENSE | ")
