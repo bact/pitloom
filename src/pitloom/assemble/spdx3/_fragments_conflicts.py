@@ -287,17 +287,7 @@ class MergeConflicts:
         for held, own, at in zip(records, named, selected, strict=True):
             if at == standing and candidates.are(own):
                 return held.annotation
-        record = candidates.record(standing, ties=self._ties)
-        problems = cm.conflict_problems(record)
-        if problems:
-            log.debug(
-                "Merge: no conflict record of %s on %s: it breaks %s",
-                loggable(name),
-                loggable(require_spdx_id(element)),
-                ", ".join(sorted({found.code for found in problems})),
-            )
-            return None
-        return ordered_conflict(record)
+        return _valid(candidates.record(standing, ties=self._ties), element)
 
     def _named(self, held: _Held) -> list[cm.Candidate]:
         """The candidates of *held*, each naming its fragment."""
@@ -372,6 +362,23 @@ def _annotations_by_element(
         else:
             found.setdefault(id(by_id.get(str(subject))), []).append(note)
     return found
+
+
+def _valid(
+    record: cm.ConflictRecord, element: spdx3.Element
+) -> cm.ConflictRecord | None:
+    """*record*, of *element*, in its written order; ``None`` when it breaks a
+    rule of a conflict record."""
+    problems = cm.conflict_problems(record)
+    if problems:
+        log.debug(
+            "Merge: no conflict record of %s on %s: it breaks %s",
+            loggable(record.field),
+            loggable(require_spdx_id(element)),
+            ", ".join(sorted({found.code for found in problems})),
+        )
+        return None
+    return ordered_conflict(record)
 
 
 def _written(
