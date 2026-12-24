@@ -1711,6 +1711,7 @@ Released from `maint-0.21`, on 0.21.1; no other change of 0.22.0 is in it.
   unbalanced `args` quoting is now an error ([#224])
 
 [#224]: https://github.com/bact/pitloom/pull/224
+[#000]: https://github.com/bact/pitloom/pull/000
 
 ---
 
