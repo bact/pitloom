@@ -143,6 +143,10 @@ take the output back to nearly its former size, but it changes the format of
 the `fields` record, and a reader that looks an element up by `subject` would
 no longer find its hashes.
 
+For the pre-release review of speed: the merge as a whole grows faster than its
+input. A reviewer of #876 measured, under the profiler, 7.6 s for 2,000 ids
+and 27 s for 4,000. Not looked into.
+
 ## `scripts/check_sbom_license.py`
 
 The root package is the root of the one `software_Sbom` whose single

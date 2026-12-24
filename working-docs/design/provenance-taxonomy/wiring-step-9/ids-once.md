@@ -44,8 +44,8 @@ resolved_lockfile | Note: supersedes poetry.lock`.
 
 ## 9.4a: the seed, and the ids before and after (Q7 b)
 
-The seed of a document with a lock is name, version, dependencies, the mark
-`locked-dependencies:`, the locked dependencies, then these facts, then the
+The seed of a document with a lock is name, version, dependencies, an empty
+part and the mark `locked-dependencies`, the locked dependencies, then these facts, then the
 package's Merkle root (and, for an archive of unknown identity, its file
 name), joined by NUL. The mark is new: without it, `a` and `b` declared gave
 the id of `a` declared with `b` locked.
@@ -61,15 +61,20 @@ reader:
 
 | Lock | Before | After |
 | --- | --- | --- |
-| `uv.lock` | `demo-3ed4d0cf-033c-5718-a6ac-0a53528fe7ee` | `demo-df323451-f536-5e9b-b787-b60c39c3f3e0` |
+| `uv.lock` | `demo-3ed4d0cf-033c-5718-a6ac-0a53528fe7ee` | `demo-061d6634-31e5-50c9-827a-8bf80e3b9dc6` |
 | `uv.lock` that replaced a `poetry.lock` (`[tool.poetry]` only) | `demo-32d2192f-7005-5339-8565-243b894357bc` | the same as without it |
-| `pdm.lock` | `demo-588c2071-b5a0-5883-8de3-52c57bb46b22` | `demo-9185a341-462f-5a84-b3b8-1b4991d0685c` |
-| `Pipfile.lock` | `demo-50cac38e-f151-5cb3-a617-6e4cc775d2d4` | `demo-5a47d771-3130-5774-8624-cdf2c21fc846` |
-| `requirements.txt` | `demo-f154939d-ad63-5c6c-b3a5-1ee96752cde5` | `demo-65387ff0-791b-58c5-b900-811127fbec46` |
-| `pylock.toml` | `locked-app-e3a81b9b-c82a-5658-ad0a-9f82a2758350` | `locked-app-074597cf-a3fe-5277-8e65-bdfbf04dd807` |
-| `poetry.lock` | `poetry-app-19c9284a-4a45-5dc9-a4d7-507d9655d956` | `poetry-app-3bd1ef90-b517-53ba-b6a7-12877a0fc8c7` |
+| `pdm.lock` | `demo-588c2071-b5a0-5883-8de3-52c57bb46b22` | `demo-025193c9-0061-53a3-bb00-d9734635e4ef` |
+| `Pipfile.lock` | `demo-50cac38e-f151-5cb3-a617-6e4cc775d2d4` | `demo-85688359-7054-5a14-9069-2f22ed3b5905` |
+| `requirements.txt` | `demo-f154939d-ad63-5c6c-b3a5-1ee96752cde5` | `demo-ebb16232-f565-5b59-a8e5-db7dc6050f0f` |
+| `pylock.toml` | `locked-app-e3a81b9b-c82a-5658-ad0a-9f82a2758350` | `locked-app-5c3990b5-2218-5be2-9e6a-4067dacf8d9e` |
+| `poetry.lock` | `poetry-app-19c9284a-4a45-5dc9-a4d7-507d9655d956` | `poetry-app-a8114d83-36bd-5109-8ec0-df50c127441a` |
 
 A document with no lock and no pin file keeps its id.
+
+A fragment that `loom enrich --project-dir` wrote before the change names the
+old ids: merged into a new SBOM of a project with a lock, it fails with
+`reference-not-found`, whose message says to run the enrichment again. The
+CHANGELOG says it too.
 
 ## Measured, with both switches made in a throwaway copy
 
@@ -115,7 +120,9 @@ in the release notes.
 ## Taken, owner to confirm
 
 1. The file a lock replaced (`supersedes`) is no longer part of the document
-   id: Q7 b names the kind and the label only. A stale `poetry.lock` beside
+   id: Q7 b names the kind and the label only; the
+   ruling of 2026-11-28 it builds on listed "which lock, which method, which
+   lock it supersedes". A stale `poetry.lock` beside
    a `uv.lock` then moves no id (it did in a `[tool.poetry]` project), and two
    SBOMs that differ only in `Note: supersedes poetry.lock` share an id. The
    other choice keeps it as a third fact.

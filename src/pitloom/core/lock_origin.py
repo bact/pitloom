@@ -148,8 +148,8 @@ def lock_seed_facts(origin: LockOrigin) -> str:
     beside it (:func:`~pitloom.core.models.compute_doc_uuid`).
 
     Frozen: an id input, so a change here changes every SPDX id of a
-    document with a lock. It shares nothing with :func:`lock_provenance`,
-    whose wording may change freely.
+    document with a lock. The word of the kind and the label are those of
+    :func:`lock_claim`: renaming either there moves the ids too.
 
     Raises:
         pitloom.core.internal_error.InternalError: As :func:`_lock_source`.

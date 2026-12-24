@@ -394,7 +394,8 @@ class ProjectMetadata:
         (:func:`~pitloom.core.models.compute_doc_uuid`): the facts of
         ``locked_dependencies_origin``
         (:func:`~pitloom.core.lock_origin.lock_seed_facts`), ``None`` with no
-        origin. No provenance string is an id input, whoever wrote it."""
+        origin. No provenance string is an id input, whoever wrote it: a
+        caller who drops the lock sets the origin to ``None`` too."""
         origin = self.locked_dependencies_origin
         return None if origin is None else lock_seed_facts(origin)
 

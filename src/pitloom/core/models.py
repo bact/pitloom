@@ -198,8 +198,9 @@ def compute_doc_uuid(
         normalized_locked = sorted(
             _normalize_dep(dep) for dep in (locked_dependencies or [])
         )
-        # The mark is no dependency's name: ["a", "b"] is not ["a"] with "b" locked.
-        seed += "\x00".join(["\x00locked-dependencies:", *normalized_locked])
+        # After an empty part, which no dependency is: ["a", "b"] is not
+        # ["a"] with "b" locked.
+        seed += "\x00".join(["\x00", "locked-dependencies", *normalized_locked])
         if locked_dependencies_seed:
             seed += "\x00" + locked_dependencies_seed
     if merkle_root is not None:

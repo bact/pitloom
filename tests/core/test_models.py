@@ -324,47 +324,47 @@ def _facts(source: str, method: str = "resolved_lockfile") -> str:
 # literals only as a deliberate id break.
 _PINNED_DOC_UUIDS = [
     pytest.param(None, None, "941f9857-d3b0-59e6-ac6f-4682c38fee73", id="no-lock"),
-    pytest.param(_LOCKED, None, "ed557bdb-e22e-5927-be16-75095d0ef188", id="no-origin"),
+    pytest.param(_LOCKED, None, "d7411601-cf64-5237-9382-d800ffd7b7bc", id="no-origin"),
     pytest.param(
         _LOCKED,
         _facts("pylock.toml"),
-        "3025a387-2e12-5e56-991d-85c94b4ef9c4",
+        "df391750-b9bd-5d75-8704-e2ba4e81bad9",
         id="pylock",
     ),
     pytest.param(
         _LOCKED,
         _facts("uv.lock"),
-        "cb07684b-8d56-54dd-9e24-1473c6dfdac3",
+        "d95c4d68-1442-5900-b581-0d31379a420a",
         id="uv",
     ),
     pytest.param(
         _LOCKED,
         _facts("poetry.lock"),
-        "9659ef69-2d2a-5a3d-ba1f-60578e706838",
+        "ce74647b-3465-568c-8d05-b10397a0a2d3",
         id="poetry",
     ),
     pytest.param(
         _LOCKED,
         _facts("pdm.lock"),
-        "582ce4e0-cf79-5b09-84c1-67a5ea9f2770",
+        "b1e20daa-2f7f-5562-b855-7497886cb792",
         id="pdm",
     ),
     pytest.param(
         _LOCKED,
         _facts("Pipfile.lock"),
-        "dacb22ec-59f2-57d9-bf44-d2c587e8f2f6",
+        "775e73e7-aebb-5c52-9988-13a4e24e3e75",
         id="pipfile",
     ),
     pytest.param(
         _LOCKED,
         _facts("requirements.txt", "pinned_requirements"),
-        "975e1d47-9470-5fee-8033-686334840d59",
+        "75f56901-9dc5-5ee6-93f2-7451c95369b2",
         id="requirements",
     ),
     pytest.param(
         [],
         _facts("pylock.toml"),
-        "a64c8292-dd23-53d9-9e15-14e84c760a0e",
+        "e4419c0d-0ab4-55f9-9c6b-265df990e5dd",
         id="empty-lock",
     ),
 ]
@@ -400,6 +400,7 @@ def test_each_pair_of_locked_graphs_has_two_ids() -> None:
         *((["a", "b"], ["c"], facts) for facts in (uv, pins, _facts("poetry.lock"))),
         (["a", "b"], ["d"], uv),
         (["a"], ["b"], None),
+        (["a", "locked-dependencies", "b"], [], None),
         (["a"], ["b", "c"], None),
         (["a"], ["b", "c"], uv),
     ]
@@ -420,7 +421,7 @@ def test_project_document_id_pinned_through_real_lock_reader(
     ):
         (root / name).write_bytes(text.encode())
     assert project_document_id(root) == (
-        "https://spdx.org/spdxdocs/locked-app-074597cf-a3fe-5277-8e65-bdfbf04dd807"
+        "https://spdx.org/spdxdocs/locked-app-5c3990b5-2218-5be2-9e6a-4067dacf8d9e"
     )
 
 
@@ -470,5 +471,5 @@ def test_project_document_id_pinned_through_poetry_lock_route(
     (root / "pyproject.toml").write_bytes(_POETRY_PYPROJECT.encode())
     (root / "poetry.lock").write_bytes(_POETRY_LOCK.encode())
     assert project_document_id(root) == (
-        "https://spdx.org/spdxdocs/poetry-app-3bd1ef90-b517-53ba-b6a7-12877a0fc8c7"
+        "https://spdx.org/spdxdocs/poetry-app-a8114d83-36bd-5109-8ec0-df50c127441a"
     )

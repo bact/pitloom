@@ -246,7 +246,8 @@ and this project adheres to
   `download_location`); CRFsuite `attribute_count`, `feature_count` and fastText
   `loss_name`, in the artifact metadata too ([#879])
 - The document id of a project with a lock or pin file takes that file's name and
-  kind, not a provenance text; the ids of such an SBOM change once ([#000])
+  kind, not a provenance text; the ids of such an SBOM change once: run
+  `loom enrich --project-dir` again for its fragments ([#000])
 
 ### Fixed
 
