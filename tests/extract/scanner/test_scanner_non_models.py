@@ -31,7 +31,7 @@ from tests._lfs import lfs_pointer_bytes
 from tests.warning_helpers import logged_warnings
 
 _LOGGER_NAME = "pitloom.extract.scanner"
-_READ = "pitloom.extract.scanner.read_ai_model"
+_READ = "pitloom.extract._model_file_read.read_ai_model"
 _GGUF = AiModelFormat.GGUF.magic or b""
 
 

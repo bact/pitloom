@@ -4,7 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The source outcome of a model directory: the directory is the source,
-as its own content, ``failed`` with the reason ``no-reader``, named by its
+as its own content, ``failed`` with the reason ``no-reader`` (one of a
+format with a reader in a wheel only), named by its
 own name on disk and by its path inside what holds it (a wheel, a Git
 URL's repository); its member files are listed and give it no claim.
 
@@ -40,6 +41,7 @@ from pitloom.extract.remote import git_url
 from tests._git_http_server import git
 from tests._model_fixtures import (
     DIRECTORY_FORMATS,
+    UNREAD_DIRECTORY_FORMATS,
     copy_directory_fixture,
     directory_fixture,
     marked,
@@ -88,8 +90,12 @@ _MARKERS = {
 }
 
 
-@pytest.mark.parametrize("fmt", DIRECTORY_FORMATS, ids=str)
-@pytest.mark.parametrize("surface", ["cli-dir", "project", "wheel"])
+@pytest.mark.parametrize(
+    ("surface", "fmt"),
+    [("cli-dir", fmt) for fmt in UNREAD_DIRECTORY_FORMATS]
+    + [("project", fmt) for fmt in UNREAD_DIRECTORY_FORMATS]
+    + [("wheel", fmt) for fmt in DIRECTORY_FORMATS],
+)
 def test_the_directory_is_the_source_of_its_one_outcome(
     tmp_path: Path, surface: str, fmt: AiModelFormat
 ) -> None:
@@ -143,13 +149,13 @@ def test_a_directory_on_disk_is_named_in_nfc_with_its_listed_name(
 ) -> None:
     """A name the file system lists decomposed: the label is NFC, and
     ``Listed`` says how the directory is spelt on disk."""
-    listed = unicodedata.normalize("NFD", "mod\u00e8le.mlpackage")
+    listed = unicodedata.normalize("NFD", "mod\u00e8le.mlmodelc")
     path = tmp_path / listed
-    shutil.copytree(directory_fixture(_F.COREML_PACKAGE), path)
+    shutil.copytree(directory_fixture(_F.COREML_COMPILED), path)
     if listed not in os.listdir(tmp_path):
         pytest.skip("the file system does not keep a decomposed name")
     entry = read_directory_candidate(
-        local_directory_candidate(path, listed, marked(_F.COREML_PACKAGE))
+        local_directory_candidate(path, listed, marked(_F.COREML_COMPILED))
     )
     [outcome] = entry.source_outcome
     assert outcome.source.label == unicodedata.normalize("NFC", listed)

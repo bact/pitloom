@@ -142,7 +142,8 @@ stated by two shapes, and a memory test that measured the allocator.
    is a file of it (`DIRECTORY_FILE_FORMATS`), not read. Reading the inner
    file into the directory's package would need the weight file's
    evidence too; left for a later slice. *Alternative*: read
-   `Data/com.apple.CoreML/model.mlmodel` as the directory's model.
+   `Data/com.apple.CoreML/model.mlmodel` as the directory's model: built
+   since for `.mlpackage` ([coreml-package.md](coreml-package.md)).
 9. **Core ML joins `NETWORK_FORMATS`** with no conventional name: a
    `model.mlmodel` beside `model.safetensors` (same stem) is a variant;
    `float32_model.mlmodel` beside it is not. *Alternative*: leave Core

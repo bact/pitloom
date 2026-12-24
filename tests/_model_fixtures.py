@@ -68,7 +68,7 @@ UNREAD_FIXTURES: dict[AiModelFormat, str] = {
     AiModelFormat.RUST_OT: "rust_ot/rust_model.ot",
 }
 
-#: Each directory format (no reader) to its fixture directory, relative to
+#: Each directory format to its fixture directory, relative to
 #: ``tests/fixtures/aimodels``: the directory is the model.
 DIRECTORY_FIXTURES: dict[AiModelFormat, str] = {
     AiModelFormat.COREML_COMPILED: "coreml_compiled/tiny.mlmodelc",
@@ -80,6 +80,11 @@ DIRECTORY_FIXTURES: dict[AiModelFormat, str] = {
 #: The formats of :data:`DIRECTORY_FIXTURES`, sorted, as ``parametrize`` values.
 DIRECTORY_FORMATS: tuple[AiModelFormat, ...] = tuple(
     sorted(DIRECTORY_FIXTURES, key=str)
+)
+
+#: Those with no reader; the other, a Core ML package, is read on disk.
+UNREAD_DIRECTORY_FORMATS: tuple[AiModelFormat, ...] = tuple(
+    fmt for fmt in DIRECTORY_FORMATS if fmt is not AiModelFormat.COREML_PACKAGE
 )
 
 #: The formats of :data:`UNREAD_FIXTURES`, sorted, as ``parametrize`` values.

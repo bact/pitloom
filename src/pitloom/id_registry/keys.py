@@ -116,7 +116,11 @@ def _on_disk(ancestor: PurePath, parts: tuple[str, ...]) -> list[str]:
 
 
 def path_key(
-    registry: IdRegistry, path: str | os.PathLike[str], *, on_disk: bool = False
+    registry: IdRegistry,
+    path: str | os.PathLike[str],
+    *,
+    on_disk: bool = False,
+    resolve: bool = True,
 ) -> str | None:
     """*path*'s key in *registry*: its path from
     :meth:`~pitloom.id_registry.IdRegistry.root_dir`, ``/``-separated and
@@ -128,17 +132,18 @@ def path_key(
     that is deleted). Lexically first (``..`` collapsed, no symlink
     followed: an in-root symlink keys by its own location), the root
     matched by spelling or identity (macOS ``/tmp`` is ``/private/tmp``;
-    another case); else through ``os.path.realpath`` (a symlink from
-    outside into the root). With *on_disk*, each part below the root is
-    spelt as its parent directory lists it (a user-typed ``DATA/T.TXT`` on
-    a case-insensitive file system keys as ``data/t.txt``); a part that
-    cannot be matched keeps its spelling. Never case-folded.
+    another case); else, with *resolve*, through ``os.path.realpath`` (a
+    symlink from outside into the root). With *on_disk*, each part below the
+    root is spelt as its parent directory lists it (a user-typed
+    ``DATA/T.TXT`` on a case-insensitive file system keys as
+    ``data/t.txt``); a part that cannot be matched keeps its spelling. Never
+    case-folded.
     """
     try:
         root = PurePath(registry.root_dir())
     except OSError:  # no project root, and the current directory was deleted
         return None
-    found = below_root(root, path)
+    found = below_root(root, path, resolve=resolve)
     if found is None:
         return None
     ancestor, parts = found
