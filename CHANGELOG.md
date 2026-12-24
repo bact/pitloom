@@ -35,7 +35,7 @@ and this project adheres to
   sharesWeightsWith` ([#758], [#776])
 - Every base model a GGUF header, a Hub card or (`--enrich`) a local card
   states gets its own `descendantOf`; spellings fold ([#758], [#761])
-- A model on disk takes `model_family` and the type, architecture and
+- A model on disk takes `loader_model_type` and the type, architecture and
   hyperparameters its file lacks from `config.json` and
   `generation_config.json`; `tokenizer_config.json` and `tokenizer.json` give
   `tokenizer_*` properties ([#759])

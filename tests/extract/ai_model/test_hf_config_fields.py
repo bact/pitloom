@@ -51,7 +51,7 @@ def test_the_fixture_folder_maps_to_each_field_with_its_place() -> None:
         _fixture("tokenizer_config.json"),
     )
     assert fields.type_of_model == Stated("gpt2", "config.json", "/model_type")
-    assert fields.model_family is fields.type_of_model
+    assert fields.loader_model_type is fields.type_of_model
     assert fields.architecture == Stated(
         "GPT2LMHeadModel", "config.json", "/architectures/0"
     )

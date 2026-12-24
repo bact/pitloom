@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-16
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -108,14 +108,14 @@ limit. The rules of an entry are the ledger's.
 - Fact to record: that the file is the model's configuration, or its
   tokenizer (or a part of it), saved with the model and not part of the
   model file; and four facts those files state that have no property: the
-  model family (`model_type`), the tokenizer's class, its stated maximum
+  loader's model type (`model_type`), the tokenizer's class, its stated maximum
   length (`model_max_length`) and the size of its vocabulary
 - Pitloom today: one `contains` (comment `Configuration and tokenizer
   files of the model`) to each file, with its digests, and one
   `hasMetadata` (comment `Configuration files that describe the model`) to
   `config.json` and `generation_config.json`, not to
   `tokenizer_config.json`, which describes the tokenizer; the four facts
-  are properties of the model under Pitloom's own names (`model_family`,
+  are properties of the model under Pitloom's own names (`loader_model_type`,
   `tokenizer_class`, `tokenizer_max_length`,
   `tokenizer_vocabulary_size`), kept in the
   `artifact-metadata` annotation, each with a claim. The precise record
