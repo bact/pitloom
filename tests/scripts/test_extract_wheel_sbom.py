@@ -23,6 +23,11 @@ from typing import Any
 
 import pytest
 
+from pitloom.assemble.spdx3._file_content_type import file_content_type
+from pitloom.assemble.spdx3._provenance_encoders import fields_statement
+from pitloom.core.claim import SourceRef
+from pitloom.core.project import ProjectFile
+
 _SBOM_NAME = "pkg-1.0.spdx3.json"
 _EMPTY_SHA256 = hashlib.sha256(b"").hexdigest()
 _MAGIKA = {"method": "magika_content_detection", "tool": "magika==1.0.3"}
@@ -91,11 +96,32 @@ def _annotation(name: str, method: dict[str, str] | None) -> dict[str, Any]:
     fields = {"copyright_text": {"source": "x"}}
     if method is not None:
         fields["content_type"] = method
+    # A claim is under "field" (fields/2), an earlier entry under "fields".
+    form = "field" if method is not None and "asserter" in method else "fields"
     return {
         "type": "Annotation",
         "subject": f"urn:x#{name}",
-        "statement": json.dumps({"fields": fields, "kind": "fields"}),
+        "statement": json.dumps({form: fields, "kind": "fields"}),
     }
+
+
+def _told(method: str) -> tuple[dict[str, str], str]:
+    """The content type entry Pitloom writes for ``a.py`` whose type was told
+    by *method* (an override: read from ``pyproject.toml``), as an
+    Annotation's record and as a comment."""
+    source = SourceRef(label="pyproject.toml", kind="config", location="t")
+    file = ProjectFile(
+        "a.py",
+        "a.py",
+        content_type="text/x-python",
+        content_type_method=method,
+        content_type_source=source,
+    )
+    found = file_content_type(file, "a.py", None)
+    assert found is not None
+    record = fields_statement("s", {"content_type": found[1]})["field"]
+    comment = f"Metadata provenance/2: content_type: {found[1]}"
+    return record["content_type"], comment
 
 
 def _sbom(*elements: dict[str, Any]) -> bytes:
@@ -216,6 +242,58 @@ def test_magika_recorded_in_comment_passes(module: ModuleType, tmp_path: Path) -
     )
     _wheel(tmp_path / "dist", {_SBOM_NAME: _sbom(element)})
     module.extract(tmp_path / "dist", tmp_path / "out", require_magika=True)
+
+
+@pytest.mark.parametrize("form", ["annotation", "comment", "both"])
+@pytest.mark.parametrize(
+    ("method", "empty", "error"),
+    [
+        ("magika", False, None),
+        ("extension_guess", True, None),
+        ("extension_guess", False, "came from file-extension, not magika"),
+        ("config_override", False, "came from asserter sbom-author, not magika"),
+        ("config_override", True, "came from asserter sbom-author, not magika"),
+    ],
+)
+def test_the_claims_pitloom_writes_are_read(  # pylint: disable=too-many-arguments
+    module: ModuleType,
+    tmp_path: Path,
+    *,
+    method: str,
+    empty: bool,
+    error: str | None,
+    form: str,
+) -> None:
+    """The release gate and the writer agree: a change of the claim's words
+    alone would fail every wheel build."""
+    record, comment = _told(method)
+    element = _file("a.py", empty=empty)
+    parts = [element]
+    if form != "annotation":
+        element["comment"] = f"Made here.\n{comment}; file_type: Source: a.py"
+    if form != "comment":
+        parts.append(_annotation("a.py", record))
+    _wheel(tmp_path / "dist", {_SBOM_NAME: _sbom(*parts)})
+    if error is None:
+        module.extract(tmp_path / "dist", tmp_path / "out", require_magika=True)
+        return
+    with pytest.raises(module.ExtractError, match=error):
+        module.extract(tmp_path / "dist", tmp_path / "out", require_magika=True)
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [None, "not json", "[]", '{"field": []}', '{"field": {"content_type": "x"}}']
+    + ['{"legacy": {"content_type": {"source": "a.py"}}}'],
+    ids=["none", "text", "list", "no-map", "no-record", "says-not-how"],
+)
+def test_a_statement_that_does_not_say_how_is_no_record(
+    module: ModuleType, tmp_path: Path, statement: str | None
+) -> None:
+    annotation = {"type": "Annotation", "subject": "urn:x#a.py", "statement": statement}
+    _wheel(tmp_path / "dist", {_SBOM_NAME: _sbom(_file("a.py"), annotation)})
+    with pytest.raises(module.ExtractError, match="came from no record, not magika"):
+        module.extract(tmp_path / "dist", tmp_path / "out", require_magika=True)
 
 
 def test_empty_file_may_use_extension(module: ModuleType, tmp_path: Path) -> None:

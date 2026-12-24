@@ -7,9 +7,19 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import NamedTuple
 
 from pitloom.core.bool_arguments import check_bool_fields
+
+
+class ConfigOrigin(NamedTuple):
+    """Where a setting was read: *file*, the path as the reader was given it
+    (a claim names it through :func:`pitloom.core.source_path.source_names`,
+    never as is), and *location*, its table as that file spells it."""
+
+    file: str
+    location: str
 
 
 @dataclass(frozen=True)
@@ -23,14 +33,19 @@ class ContentTypeOverride:
     A match short-circuits detection entirely for that specific file --
     but only when ``[tool.pitloom.content-type] enabled`` is already on;
     overrides are a per-file refinement within that gate, not a way to
-    bypass it. SPDX role ``sbomAuthorSupplied`` (see
-    ``working-docs/implementation/provenance/annotation-provenance.md``'s role
-    vocabulary): the config author is asserting this value directly, not
-    something Pitloom detected.
+    bypass it. Its claim is the SBOM author's (``sbom-author``): the config
+    author is asserting this value directly, not something Pitloom detected.
+
+    Attributes:
+        pattern: The glob.
+        content_type: The media type of each file it matches.
+        origin: The configuration file it was read from; ``None`` for one
+            a library caller built. Not part of an override's equality.
     """
 
     pattern: str
     content_type: str
+    origin: ConfigOrigin | None = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)

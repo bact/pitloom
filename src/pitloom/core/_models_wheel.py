@@ -41,10 +41,12 @@ from pitloom.core._models_wheel_types import (
     FileHeaderExtras,
     FileScanConfig,
     IncludedFile,
+    override_sources,
 )
 from pitloom.core._models_wheel_unlistable import warn_unlistable_dirs
 from pitloom.core.build_options import BuildOptions
 from pitloom.core.build_signals import TerminationGuard
+from pitloom.core.claim import SourceRef
 from pitloom.core.content_type_config import ContentTypeOverride
 from pitloom.core.file_hash import DigestHasher, digest_fields, sha256_digest
 from pitloom.core.internal_error import InternalError, reraise_internal
@@ -77,6 +79,7 @@ def _resolve_file_header_extras(
     )
     content_type: str | None = None
     resolved_method: str | None = None
+    override_source: SourceRef | None = None
     if scan_config.detect_content:
         override = None
         if scan_config.content_type_overrides:
@@ -89,6 +92,8 @@ def _resolve_file_header_extras(
         if override is not None:
             content_type = override.content_type
             resolved_method = "config_override"
+            if override.origin is not None:
+                override_source = scan_config.override_sources[override.origin]
         elif not lfs_pointer:
             content_type, resolved_method = scan_config.detect_content(
                 raw_bytes, posixpath.basename(file), scan_config.content_type_detector
@@ -101,6 +106,7 @@ def _resolve_file_header_extras(
         spdx_license_identifier=(header.spdx_license_identifier if header else None),
         content_type=content_type,
         content_type_method=resolved_method,
+        content_type_source=override_source,
     )
 
 
@@ -381,6 +387,7 @@ def get_wheel_files(
         content_type_overrides=content_type_overrides,
         content_type_detector=content_type_detector,
         bytes_as_is=bytes_as_is,
+        override_sources=override_sources(content_type_overrides, project_dir),
     )
 
     # Owns signal handling until this returns, unless the caller entered

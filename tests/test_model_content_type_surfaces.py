@@ -235,7 +235,14 @@ def test_detection_gives_a_type_only_where_the_format_gives_none(
         **_REGISTERED,
         "junk.h5": (
             "application/x-hdf5",
-            {"source": "src/demo/junk.h5", "method": "extension_guess"},
+            {
+                "source": "src/demo/junk.h5",
+                "kind": "artifact-name",
+                "asserter": "sbom-tool",
+                "method": "synthesized",
+                "technique": "file-extension",
+                "basis": "inferred",
+            },
         ),
     }
     assert outs[0].read_bytes() == outs[1].read_bytes()

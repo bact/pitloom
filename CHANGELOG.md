@@ -219,6 +219,9 @@ and this project adheres to
 - `loom model` with an ID registry gives a model's other files (a model
   directory's, `config.json`, tokenizer files) the registry's ids, as `project`
   does ([#855])
+- A file's header (copyright, type, contributors) and content type provenance is
+  written as claims; an override's names its configuration file, asserter
+  `sbom-author` ([#000])
 
 ### Fixed
 
@@ -372,6 +375,7 @@ and this project adheres to
 [#852]: https://github.com/bact/pitloom/pull/852
 [#855]: https://github.com/bact/pitloom/pull/855
 [#856]: https://github.com/bact/pitloom/pull/856
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

@@ -142,7 +142,7 @@ format or product name; no basis word (`detected`, `declared`,
 | `parsed` | `module-docstring` | the first line of a module's docstring, found in its source without running it (registered in PR 4.2) | `flit_dynamic_metadata` for a description |
 | `parsed` | `call-keyword` | a literal keyword argument of a named call (`setup(name=...)`), found in source without running it (ruled `parsed`, Q7; registered in PR 4.2) | (none: a `setup.py` entry had no method word) |
 | `parsed` | `list-split` | one text split into several values | `comma_list`, `parsed_author_list` |
-| `parsed` | `copyright-lines` | copyright-shaped lines of a licence file | `copyright_notice_lines` |
+| `parsed` | `copyright-lines` | copyright-shaped lines of a licence file, or of a file's own header | `copyright_notice_lines` |
 | `parsed` | `url-path` | an identifier picked out of the path of a URL the source states (added 2026-11-23: a dataset's id in the `repo_url` of a GGUF entry) | on `main`: `hub_dataset_id`, for a name |
 | `parsed` | `license-name` | a licence named in prose, looked up to its id (ruled 2026-12-08, below) | (new) |
 | `parsed` | `tag-prefix` | the rest of a list item after a fixed prefix (`doi:`, `arxiv:`, `dataset:`, `base_model:<relation>:`) (ruled 2026-12-09, Q10 of [wiring-step-6/questions-9-to-11.md](wiring-step-6/questions-9-to-11.md); registered and written by the Hub route) | (new) |

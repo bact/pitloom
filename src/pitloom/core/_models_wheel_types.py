@@ -15,12 +15,15 @@ from __future__ import annotations
 import logging
 import re
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
+from types import MappingProxyType
 from typing import TYPE_CHECKING, NamedTuple, Protocol, TypedDict
 
+from pitloom.core.claim import KIND_CONFIG, SourceRef
 from pitloom.core.clone_mark import in_remote_clone
-from pitloom.core.content_type_config import ContentTypeOverride
+from pitloom.core.content_type_config import ConfigOrigin, ContentTypeOverride
+from pitloom.core.source_path import source_names
 from pitloom.logging_config import one_line
 from pitloom.messages import SURFACE_LIBRARY, CodedValueError
 from pitloom.messages.build import BUILD_TIMEOUT_NAMES
@@ -265,6 +268,8 @@ class FileScanConfig(NamedTuple):
     off -- see :func:`~pitloom.core._models_wheel._resolve_file_header_extras`,
     the sole consumer. ``bytes_as_is``: record a Git LFS pointer's own
     digests, not its ``oid`` (see :func:`~pitloom.core.file_hash.digest_fields`).
+    ``override_sources``: how a claim names the file each override was read
+    from (:func:`override_sources`).
     """
 
     parse_header: Callable[[bytes, str, str], FileHeaderMetadata | None] | None
@@ -272,6 +277,7 @@ class FileScanConfig(NamedTuple):
     content_type_overrides: tuple[ContentTypeOverride, ...]
     content_type_detector: str
     bytes_as_is: bool = False
+    override_sources: Mapping[ConfigOrigin, SourceRef] = MappingProxyType({})
 
 
 class FileHeaderExtras(TypedDict):
@@ -285,6 +291,25 @@ class FileHeaderExtras(TypedDict):
     spdx_license_identifier: str | None
     content_type: str | None
     content_type_method: str | None
+    content_type_source: SourceRef | None
+
+
+def override_sources(
+    overrides: Iterable[ContentTypeOverride], project_dir: Path
+) -> dict[ConfigOrigin, SourceRef]:
+    """The source a claim names for each place *overrides* were read from:
+    the configuration file by its path below *project_dir*, else by its name
+    alone (never a path of this machine), at the table."""
+    found: dict[ConfigOrigin, SourceRef] = {}
+    for origin in {o.origin for o in overrides if o.origin is not None}:
+        names = source_names(origin.file, project_dir)
+        found[origin] = SourceRef(
+            label=names.label,
+            kind=KIND_CONFIG,
+            location=origin.location,
+            listed=names.listed,
+        )
+    return found
 
 
 DEFAULT_BUILD_TIMEOUT_SECONDS = 1200

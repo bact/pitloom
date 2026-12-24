@@ -118,11 +118,10 @@ any of these):
 - `sbomAuthorSupplied` — `"Source: SBOM author | Role:
   sbomAuthorSupplied | Date: <ISO 8601 date>"` for the human-interactive
   case (still a Skill-level convention, future — see above); **built**
-  for the content-type-override case, using the file itself as `Source:`
-  rather than `"SBOM author"` since there's a concrete subject to name:
-  `"Source: <file> | Role: sbomAuthorSupplied"` (no `Date:` segment —
-  unlike an interactive answer, there's no distinct point-in-time
-  assertion to record beyond the SBOM's own creation timestamp). Same
+  for the content-type-override case, a claim with `Asserter: sbom-author`
+  whose source is the configuration file (no `Date:` — unlike an
+  interactive answer, there's no distinct point-in-time assertion to
+  record beyond the SBOM's own creation timestamp). Same
   unverifiable trust model as `inferred`, just a different answerer.
 
 **Role → native relationship mapping is today's default policy, not an

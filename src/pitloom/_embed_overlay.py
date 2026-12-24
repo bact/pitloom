@@ -79,6 +79,7 @@ def merge_file_extras(
                 spdx_license_identifier=extra.spdx_license_identifier,
                 content_type=extra.content_type,
                 content_type_method=extra.content_type_method,
+                content_type_source=extra.content_type_source,
             )
         )
     return merged
