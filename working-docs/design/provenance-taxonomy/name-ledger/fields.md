@@ -32,7 +32,7 @@ Spelt: snake_case, singular, each part between dots.
 | `dataset.<name>` | `enrich._readme_datasets` | taken, not ruled | [steps-8-and-9-remaining/questions.md](../steps-8-and-9-remaining/questions.md) | the field of a dataset a card names |
 | `dataset_type` | `_loom_dataset_meta`, `core.dataset_merge` and 1 more | ruled, 2026-12-24 | [name-ledger/README.md](../name-ledger/README.md) |  |
 | `dependency` | `assemble.spdx3._dep_claims`, `assemble.spdx3._document_conflicts` and 16 more | taken, not ruled | - |  |
-| `dependency_version` | `assemble.spdx3.deps` | ruled, to change, 2026-12-09 | [wiring-step-8/questions.md](../wiring-step-8/questions.md) | in `conflict/1` only; `version` in `conflict/2` |
+| `dependency_version` | `assemble.spdx3._dep_conflicts` | ruled, to change, 2026-12-09 | [wiring-step-8/questions.md](../wiring-step-8/questions.md) | in `conflict/1` only; `version` in `conflict/2` |
 | `description` | `extract.ai_model._gguf_datasets`, `extract.ai_model.coreml` and 19 more | taken, not ruled | - |  |
 | `doi` | `extract.remote.huggingface_field` | taken, not ruled | - |  |
 | `domain` | `extract.ai_model.fasttext`, `extract.remote.huggingface_field` | taken, not ruled | - |  |
@@ -165,6 +165,6 @@ Spelt: snake_case, singular, each part between dots.
 | `type_of_model` | `extract._model_sidecar_facts`, `extract.ai_model._coreml_properties` and 6 more | taken, not ruled | - |  |
 | `variant_of` | `extract._model_variants` | taken, not ruled | - |  |
 | `verified_using` | `_loom_dataset`, `_loom_dataset_keys` and 8 more | taken, not ruled | [wiring-step-2/flip-rulings.md](../wiring-step-2/flip-rulings.md) | ruled as the key of a default |
-| `version` | `assemble.spdx3._dep_claims`, `assemble.spdx3._dep_version_conflict` and 25 more | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) |  |
+| `version` | `assemble.spdx3._dep_claims`, `assemble.spdx3._dep_version_record` and 25 more | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) |  |
 | `writing_tool` | `extract.ai_model.coreml`, `extract.ai_model.onnx` | taken, not ruled | - |  |
 | `writing_tool_version` | `extract.ai_model.coreml`, `extract.ai_model.onnx` | taken, not ruled | - |  |

@@ -174,7 +174,7 @@ Spelt: kebab-case.
 | `empty-list` | `core.base_model_conflict` | taken, not ruled | - |  |
 | `float` | `core.scalar_text` | taken, not ruled | - |  |
 | `integer` | `core.scalar_text` | taken, not ruled | - |  |
-| `specifier` | `assemble.spdx3._dep_version_conflict` | ruled, 2026-12-09 | [wiring-step-8/questions.md](../wiring-step-8/questions.md) |  |
+| `specifier` | `assemble.spdx3._dep_version_record` | ruled, 2026-12-09 | [wiring-step-8/questions.md](../wiring-step-8/questions.md) |  |
 | `version` | `core.locked_conflict` | taken, not ruled | [wiring-step-8/questions-17-to-18.md](../wiring-step-8/questions-17-to-18.md) | in an example of what a candidate holds |
 
 ## Word of `role` in `conflict/1` (5)
