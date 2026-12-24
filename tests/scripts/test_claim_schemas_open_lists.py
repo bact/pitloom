@@ -54,7 +54,9 @@ def test_no_schema_holds_a_closed_list_a_record_has_to_meet() -> None:
             if not said:
                 continue
             assert path[-1] != "enum", (name, path)
-            if path[-1] == "const":
+            if value is True:  # a flag that is written only when set
+                assert path[:-1] == ("properties", "truncated")
+            elif path[-1] == "const":
                 # Only what identifies the record.
                 assert path[:-1] in (("properties", "schema"), ("properties", "kind"))
             elif path[:3] != ("properties", "setting", "properties"):

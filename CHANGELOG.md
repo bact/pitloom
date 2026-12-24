@@ -219,6 +219,9 @@ and this project adheres to
 - `loom model` with an ID registry gives a model's other files (a model
   directory's, `config.json`, tokenizer files) the registry's ids, as `project`
   does ([#855])
+- Preserved model metadata is `artifact-metadata/3`: keys `value_type`,
+  `truncated_key`, `truncated_key_count`; the limits are in the run record and
+  the source outcome only ([#000])
 
 ### Fixed
 

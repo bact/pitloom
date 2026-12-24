@@ -17,20 +17,21 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Mapping
-from typing import Any, NamedTuple, cast
+from typing import Any, cast
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3.provenance import build_json_annotation
+from pitloom.assemble.spdx3.provenance import (
+    ARTIFACT_METADATA_SCHEMA_URL,
+    build_json_annotation,
+)
 from pitloom.core.canonical_json import (
     canonical_json,
     canonical_json_bytes,
     json_safe,
 )
-from pitloom.core.claim import SCHEMA_BASE
 from pitloom.core.models import generate_spdx_id
 from pitloom.core.provenance import require_max_source_metadata_bytes
-from pitloom.core.source_metadata import MAX_MODEL_ENTRIES
 from pitloom.messages.config import Parameter
 from pitloom.messages.files import Cap, warn_metadata_budget
 
@@ -39,49 +40,23 @@ log = logging.getLogger(__name__)
 _BUDGET = "max-source-metadata-bytes"
 
 
-class KeysLeftOut(NamedTuple):
-    """The metadata keys of a file a reader left out of ``raw_metadata``,
-    counted, not named: *capped* over
-    :data:`~pitloom.core.source_metadata.MAX_MODEL_ENTRIES`
-    (``AiModelMetadata.raw_metadata_dropped``), *unread* not reached by a
-    read in part (``AiModelMetadata.raw_metadata_unread``)."""
-
-    capped: int = 0
-    unread: int = 0
-
-
-#: No key left out.
-NONE_LEFT_OUT = KeysLeftOut()
-
-
-#: Statement-schema URL for a preserved verbatim artifact-metadata blob (P1).
-#: A scalar is its :func:`~pitloom.core.scalar_text.scalar_text`;
-#: ``valueTypes`` names the type of each non-string scalar.
-ARTIFACT_METADATA_SCHEMA_URL = SCHEMA_BASE + "artifact-metadata/2"
-
-__all__ = [
-    "ARTIFACT_METADATA_SCHEMA_URL",
-    "NONE_LEFT_OUT",
-    "KeysLeftOut",
-    "build_source_metadata_annotation",
-]
+__all__ = ["build_source_metadata_annotation"]
 
 
 def _artifact_metadata_envelope(
     source_format: str,
     kept_metadata: dict[str, Any],
     dropped_keys: list[str],
-    max_metadata_bytes: int,
     value_types: Mapping[str, str],
-    left_out: KeysLeftOut,
+    left_out: int,
 ) -> dict[str, Any]:
     """Build the artifact-metadata ``statement`` envelope (P1).
 
-    ``valueTypes`` holds the *value_types* of the kept keys, and is left out
-    when there are none. ``truncatedKeyCount`` counts the *dropped_keys*
-    (named in ``truncatedKeys``, cut to ``maxMetadataBytes``) and the keys
-    *left_out* by the reader, over ``maxEntries`` or unread (unnamed:
-    listing them would cost what the cap saves).
+    ``value_type`` holds the *value_types* of the kept keys, and is left out
+    when there are none. ``truncated_key_count`` counts the *dropped_keys*
+    (named in ``truncated_key``) and the keys *left_out* by the reader
+    (unnamed: listing them would cost what the cap saves), so it is no
+    length of the list. The limits are the run record's, not repeated here.
     """
     statement: dict[str, Any] = {
         "schema": ARTIFACT_METADATA_SCHEMA_URL,
@@ -91,18 +66,14 @@ def _artifact_metadata_envelope(
     }
     kept_types = {k: v for k, v in value_types.items() if k in kept_metadata}
     if kept_types:
-        statement["valueTypes"] = kept_types  # RFC 8785 sorts the keys
-    left_out_count = left_out.capped + left_out.unread
-    if dropped_keys or left_out_count:
+        statement["value_type"] = kept_types  # RFC 8785 sorts the keys
+    if dropped_keys or left_out:
         statement["truncated"] = True
-        statement["truncatedKeyCount"] = len(dropped_keys) + left_out_count
+        statement["truncated_key_count"] = len(dropped_keys) + left_out
     if dropped_keys:
         # Canonical: RFC 8785 doesn't reorder JSON arrays -- this sort is
         # load-bearing.
-        statement["truncatedKeys"] = sorted(dropped_keys)
-        statement["maxMetadataBytes"] = max_metadata_bytes
-    if left_out.capped:
-        statement["maxEntries"] = MAX_MODEL_ENTRIES
+        statement["truncated_key"] = sorted(dropped_keys)
     return statement
 
 
@@ -111,11 +82,11 @@ def _truncate_metadata_for_budget(
     source_format: str,
     max_metadata_bytes: int,
     value_types: Mapping[str, str],
-    left_out: KeysLeftOut,
+    left_out: int,
 ) -> tuple[dict[str, Any], list[str]] | None:
     """Drop the largest metadata entries first until the artifact-metadata
     envelope's serialised size fits ``max_metadata_bytes``. A dropped key
-    takes its ``valueTypes`` entry with it.
+    takes its ``value_type`` entry with it.
 
     Returns ``(kept_metadata, dropped_keys)`` -- ``dropped_keys`` is empty
     when nothing needed dropping. Returns ``None`` if even an empty
@@ -134,7 +105,6 @@ def _truncate_metadata_for_budget(
             source_format,
             kept,
             dropped,
-            max_metadata_bytes,
             value_types,
             left_out,
         )
@@ -149,7 +119,7 @@ def _truncate_metadata_for_budget(
     }
     # Canonical: this order (largest entry first, key as tiebreak) decides
     # *which* keys get dropped when the budget is tight, not just their
-    # order -- content-affecting, not cosmetic. Final truncatedKeys order
+    # order -- content-affecting, not cosmetic. Final truncated_key order
     # is re-sorted alphabetically above regardless.
     drop_order = sorted(sanitized, key=lambda key: (-entry_bytes[key], key))
 
@@ -174,26 +144,26 @@ def build_source_metadata_annotation(
     doc_uuid: str,
     max_metadata_bytes: int = 0,
     value_types: Mapping[str, str] | None = None,
-    left_out: KeysLeftOut = NONE_LEFT_OUT,
+    left_out: int = 0,
     where: str | None = None,
 ) -> spdx3.Annotation | None:
     """Return an Annotation embedding verbatim original metadata (P1).
 
     *value_types* (``AiModelMetadata.raw_metadata_types``) becomes the
-    envelope's ``valueTypes``, cut to the keys kept.
+    envelope's ``value_type``, cut to the keys kept.
 
-    *left_out* (:class:`KeysLeftOut`), the keys the reader left out, marks
-    the result ``truncated`` with that ``truncatedKeyCount``, without naming
-    the keys; ``maxEntries`` when some are over the entry cap.
+    *left_out*, how many keys the reader left out (over its entry cap, or
+    not reached by a read in part), marks the result ``truncated`` with that
+    ``truncated_key_count``, without naming the keys.
 
     *where* names the model in the ``over-cap`` line (``FILE=``); by
     default the subject's spdxId.
 
     ``max_metadata_bytes`` (0 = unlimited, the default) caps the serialised
     Annotation's size: when exceeded, the largest metadata entries are
-    dropped first and the result is marked with
-    ``truncated``/``truncatedKeys``/``truncatedKeyCount``/
-    ``maxMetadataBytes`` so the reduction is visible rather than silent.
+    dropped first and the result is marked with ``truncated``/
+    ``truncated_key``/``truncated_key_count`` so the reduction is visible
+    rather than silent.
     If even an empty ``metadata: {}`` plus the marker fields wouldn't fit
     the budget, no Annotation is emitted at all.
     """
@@ -223,7 +193,6 @@ def build_source_metadata_annotation(
         source_format,
         kept_metadata,
         dropped_keys,
-        max_metadata_bytes,
         types,
         left_out,
     )

@@ -247,7 +247,7 @@ def _decode_h5_attr(value: Any) -> str | None:
 
 class _Attribute(NamedTuple):
     """A root attribute as read: its text, and its value when that is a
-    number or a boolean (else ``None``), for ``valueTypes``."""
+    number or a boolean (else ``None``), for ``value_type``."""
 
     text: str | None
     scalar: Any = None

@@ -84,8 +84,8 @@ checklist (N1-N6). G2's own implementation depth lives separately in
   provenance] max-source-metadata-bytes` (default `0`, unlimited —
   unchanged behaviour for existing users) now caps it: whole `metadata`
   keys are dropped, largest first, never a value cut mid-string, and the
-  result carries an explicit `truncated`/`truncatedKeys`/
-  `truncatedKeyCount`/`maxMetadataBytes` marker rather than silently
+  result carries an explicit `truncated`/`truncated_key`/
+  `truncated_key_count` marker rather than silently
   losing data — see [annotation-mechanism.md](annotation-mechanism.md)'s
   "Size-bounded artifact-metadata preservation" section for the full
   design. `preserve-source-metadata = "never"` (or the size cap set to a

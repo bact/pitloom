@@ -256,15 +256,15 @@ class AiModelMetadata:
 
     # The type of each raw_metadata key whose value was a non-string scalar
     # in the file ("boolean", "integer" or "float"), from the native value
-    # the reader handed to source_metadata; the annotation's valueTypes.
+    # the reader handed to source_metadata; the annotation's value_type.
     raw_metadata_types: dict[str, str] = field(default_factory=dict)
 
     # How many of the file's metadata keys the MAX_MODEL_ENTRIES cap left
-    # out of raw_metadata; the annotation's truncatedKeyCount. 0: none.
+    # out of raw_metadata; the annotation's truncated_key_count. 0: none.
     raw_metadata_dropped: int = 0
 
     # How many of the file's metadata keys a read in part (a GGUF header
-    # past a bound) did not reach; also in truncatedKeyCount. 0: none.
+    # past a bound) did not reach; also in truncated_key_count. 0: none.
     raw_metadata_unread: int = 0
 
     # Input and output tensor specifications

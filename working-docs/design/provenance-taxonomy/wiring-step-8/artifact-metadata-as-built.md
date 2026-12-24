@@ -1,0 +1,41 @@
+---
+Created: 2026-12-24
+Last-Modified: 2026-12-24
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# 8.3b as built: `artifact-metadata/3`
+
+See also: [pull-requests.md](pull-requests.md) (row 8.3b),
+[questions-7-to-12.md](questions-7-to-12.md) (Q8) and
+[steps-8-and-9-remaining.md](../steps-8-and-9-remaining.md) (slice 6a).
+
+The record is `schema`, `kind`, `format`, `metadata`, `value_type`,
+`truncated`, `truncated_key_count` and `truncated_key`. The values of
+`metadata` are as they were in `/2`.
+
+- `maxMetadataBytes` is gone: the budget is `source_metadata_size` in the
+  run record (slice 4b).
+- `maxEntries` is gone: the run record says `reader_field_limit: fixed`, and
+  the source outcome of the file `Note: per field, entry limit 1000`.
+- `truncated` and `truncated_key_count` both stay. The count holds the keys
+  a reader left out, which no list names, so neither can be derived from
+  `truncated_key`.
+- The assembler takes one count of the keys a reader left out. Keys over
+  the entry cap and keys a read in part did not reach differed only in
+  `maxEntries`.
+- The schema is `generated/artifact-metadata-3.schema.json`. Every scalar
+  is text at any depth; a type name is a word (a later one passes).
+  `truncated` and its count go together. A schema cannot say that the count
+  is no less than the names listed.
+- `scripts/content_sweep` has the class `metadata-record-3`: a `/2` record
+  that differs from its `/3` one by these keys only.
+
+Measured, a `.pt2` with a 400-byte budget. Before: `"maxMetadataBytes": 400,
+"truncated": true, "truncatedKeyCount": 1, "truncatedKeys":
+["archive_content"]`. After: `"truncated": true, "truncated_key":
+["archive_content"], "truncated_key_count": 1`.
+
+The record is shorter, so a tight budget can keep a key it dropped before.

@@ -60,10 +60,10 @@ four gaps and none of the rest, and would be a second copy of the keys.
 ## What is built
 
 - `scripts/generate_claim_schemas.py` (the command) and
-  `scripts/claim_schemas/` (`parts`, `claim`, `outcome`, `records`,
+  `scripts/claim_schemas/` (`parts`, `claim`, `outcome`, `records`, `no_claim`,
   `layout`, `checks`, `terms`, `pages`).
-- Six schemas: `fields-2`, `run-1`, `conflict-2`, `unification-2`,
-  `enrichment-2` (`$id`: the marker plus `/schema.json`) and
+- Seven schemas: `fields-2`, `run-1`, `conflict-2`, `unification-2`,
+  `enrichment-2`, `artifact-metadata-3` (`$id`: the marker plus `/schema.json`) and
   `source-outcome` (a string with a `pattern`, and patterns it must `not`
   match; no marker of its own, so no `$id`).
 - Each object is closed (`additionalProperties: false`), but for the
@@ -245,16 +245,10 @@ definition was written here.
 - **The six no-claim reasons have no class** in the code
   (`REASON_TO_CLASS`); their page has no class column.
 - **A page per vocabulary**, where Q4 (ruled A) names a page per term.
-- **Markers with no schema**: real SBOMs carry today `conflict/1`
-  (plural `candidates`) and `artifact-metadata/2`, neither
-  of which has a schema. Not planned for these old forms: step 8 replaces
-  them before the release (`conflict/2` in 8.2a to 8.2c,
-  `artifact-metadata/3` in 8.3b; `enrichment/2`, 8.3c, is built, its
-  schema with it). `conflict-2`
-  describes a statement no SBOM holds yet. A schema of
-  `artifact-metadata/3`: no PR row adds one,
-  although final-switch.md asks a published schema for each marker of
-  the release: not planned, owner to say.
+- **A marker with no schema**: real SBOMs carry today `conflict/1`
+  (plural `candidates`). Not planned for this old form: step 8 replaces it
+  before the release (`conflict/2` in 8.2a to 8.2c). `conflict-2`
+  describes a statement no SBOM holds yet.
 - **The run record and the unification record live outside
   `core/claim`** (`assemble/spdx3`, `core/run_settings`); the generator
   reads them there. The unification record has no key registry: its

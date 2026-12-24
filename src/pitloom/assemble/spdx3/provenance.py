@@ -69,6 +69,11 @@ from pitloom.core.untrusted_text import (
 )
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 
+#: Statement-schema URL for a preserved verbatim artifact-metadata blob (P1).
+#: A scalar is its :func:`~pitloom.core.scalar_text.scalar_text`;
+#: ``value_type`` names the type of each non-string scalar.
+ARTIFACT_METADATA_SCHEMA_URL = SCHEMA_BASE + "artifact-metadata/3"
+
 #: Statement-schema URL for a fragment-unification process Annotation (A1).
 UNIFICATION_SCHEMA_URL = SCHEMA_BASE + "unification/2"
 
@@ -79,6 +84,7 @@ CONFLICT_SCHEMA_URL = SCHEMA_BASE + "conflict/1"
 ENRICHMENT_SCHEMA_URL = SCHEMA_BASE + "enrichment/2"
 
 __all__ = [
+    "ARTIFACT_METADATA_SCHEMA_URL",
     "CONFLICT_SCHEMA_URL",
     "DEFAULT_SCHEMA_ID",
     "DEPLOYED_PACKAGE_SOURCE",
