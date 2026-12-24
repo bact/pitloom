@@ -90,8 +90,9 @@ def test_minimal_drops_the_card_claim_when_nothing_agrees() -> None:
 _MISNAMED: dict[str, dict[str, Any]] = {
     "label": {"source": "LICENSE"},
     "kind": {"kind": cm.KIND_MANIFEST},
-    "asserter": {"asserter": cm.SBOM_TOOL},
-    "basis": {"basis": cm.DETECTED},
+    "asserter": {"asserter": cm.OTHER_PARTY},
+    # An unset facet names any: an originator has no other basis.
+    "basis": {"asserter": None, "basis": cm.DETECTED},
     "method": {"method": cm.MATCHED},
     "technique": {"technique": "weight-comparison"},
     "tool": {"tool": "kit 1.2.0"},

@@ -125,7 +125,8 @@ def _agreeing() -> Schema:
     :class:`pitloom.core.claim.Agreeing`, ``source`` always, a word for
     each closed list of
     :data:`pitloom.core.claim.agrees.AGREES_VOCABULARIES` and for
-    ``technique``, which the check asks to be kebab-case only.
+    ``technique``, which the check asks to be kebab-case only. Its
+    Asserter-Basis pair meets the rules of a claim's.
 
     Raises:
         ValueError: The entry's keys and the code's differ.
@@ -137,7 +138,7 @@ def _agreeing() -> Schema:
     }
     entry.update({key: word() for key in AGREES_VOCABULARIES})
     same_keys("agrees entry", entry, [f.name for f in fields(cm.Agreeing)])
-    return closed(entry, ["source"])
+    return closed(entry, ["source"], _pair_rules())
 
 
 def claim_properties() -> Schema:

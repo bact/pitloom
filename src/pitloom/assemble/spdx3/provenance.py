@@ -52,7 +52,12 @@ from pitloom.assemble.spdx3._provenance_fields_read import (
     fields_annotation,
 )
 from pitloom.core.canonical_json import canonical_json
-from pitloom.core.claim import SCHEMA_BASE, ConflictRecord, SourceOutcome
+from pitloom.core.claim import (
+    SCHEMA_BASE,
+    ConflictRecord,
+    SourceOutcome,
+    outcome_problems,
+)
 from pitloom.core.claim.conflict import conflict_statement
 from pitloom.core.claim.entry import ClaimEntry, joined_records
 from pitloom.core.internal_error import InternalError, reraise_internal
@@ -243,6 +248,21 @@ def build_enrichment_annotation(
     )
 
 
+def _checked_outcomes(source_outcome: Sequence[SourceOutcome]) -> None:
+    """Refuse a source outcome that breaks a rule, as a claim written as
+    an entry is (:mod:`pitloom.core.legacy_entry`).
+
+    Raises:
+        pitloom.core.internal_error.InternalError: One does (every outcome
+            is built by Pitloom).
+    """
+    for outcome in source_outcome:
+        problems = outcome_problems(outcome)
+        if problems:
+            codes = ", ".join(p.code for p in problems)
+            raise InternalError(f"a source outcome written breaks: {codes}")
+
+
 # pylint: disable-next=too-many-arguments
 def build_provenance_annotation(
     subject_spdx_id: str,
@@ -264,6 +284,7 @@ def build_provenance_annotation(
     if not provenance and not source_outcome:
         return None
 
+    _checked_outcomes(source_outcome)
     enc = encoder or resolve_encoder()
 
     try:
@@ -322,6 +343,8 @@ def emit_provenance(
     if not provenance and not source_outcome:
         return None
 
+    # Before either form is written: a refusal leaves *subject* as it was.
+    _checked_outcomes(source_outcome)
     if provenance_format in ("comment", "both"):
         write_provenance_comment(subject, provenance, escapes, source_outcome)
 
