@@ -53,6 +53,7 @@ from pitloom.core.url_masking._params import (
     strip_param,
     sub_params,
 )
+from pitloom.core.url_masking._tokens import TOKEN_RE
 from pitloom.core.url_masking._userinfo import (
     is_account_name,
     mask_scp,
@@ -67,6 +68,7 @@ __all__ = [
     "DOWNLOAD_PLACEHOLDER",
     "Finding",
     "HUB_DIR_PREFIX",
+    "TOKEN_RE",
     "URL_AS_PATH_RE",
     "find_url_credentials",
     "holds_url_credentials",

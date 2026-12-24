@@ -27,7 +27,11 @@ from pitloom.core.unkept_params import (
     without_mint,
 )
 from pitloom.core.untrusted_text import unescape_display_controls_any
-from pitloom.core.url_masking import URL_AS_PATH_RE, find_url_credentials
+from pitloom.core.url_masking import (
+    URL_AS_PATH_RE,
+    find_url_credentials,
+    masked_given_path,
+)
 from pitloom.export._spdx3_credentials._find import (
     GraphFinding,
     element_name,
@@ -35,6 +39,7 @@ from pitloom.export._spdx3_credentials._find import (
     graph_strings,
 )
 from pitloom.export._spdx3_credentials._mask import Stated
+from pitloom.export._spdx3_credentials._pieces import is_one_url
 from pitloom.export._spdx3_credentials._statements import as_url
 from pitloom.messages.url_credentials import (
     refused_error,
@@ -100,11 +105,10 @@ def check_graph_credentials(
             it has no context.
     """
     stated = Stated() if stated is None else stated
-    produced = stated.records.produced
     findings = [
         item
         for item in find_graph_credentials(graph, every_string=every_string)
-        if not _is_minted(item) and item.value not in produced
+        if not _is_minted(item) and not _is_mask(item.value, stated)
     ]
     hidden = _masked_in_records(stated, {item.value for item in findings})
     unaccepted: list[GraphFinding] = []
@@ -138,6 +142,14 @@ def check_graph_credentials(
         for item in unaccepted:
             say_refused(item.shown, item.element, item.pointer, item.fingerprint)
         raise refused_error(len(unaccepted)) from None
+
+
+def _is_mask(value: str, stated: Stated) -> bool:
+    """Whether *value* is one the conflict records' masking wrote, with
+    nothing left in it to mask."""
+    if value not in stated.records.produced:
+        return False
+    return masked_given_path(value, line=not is_one_url(value)) == value
 
 
 def _masked_in_records(stated: Stated, written: set[str]) -> list[GraphFinding]:

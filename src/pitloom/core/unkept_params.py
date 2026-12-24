@@ -46,6 +46,7 @@ __all__ = [
     "mask_unkept",
     "mask_value",
     "search_text",
+    "secret_value_spans",
     "shown_masked",
     "strip_unkept",
     "without_mint",
@@ -114,6 +115,22 @@ def _is_unkept(name: str) -> bool:
 def _is_secret(name: str) -> bool:
     """Whether the parameter *name* (:func:`_plain`) may hold a secret."""
     return _is_unkept(name) or is_secret_name(_plain(name))
+
+
+def _is_strong(name: str) -> bool:
+    """Whether the parameter *name* (:func:`_plain`) names a secret whatever
+    its value."""
+    return is_secret_name(_plain(name), weak=False)
+
+
+def secret_value_spans(
+    text: str, *, prose: bool = False, weak: bool = False
+) -> Iterator[tuple[int, int]]:
+    """The ``(start, end)`` of each value of *text* of a parameter that names
+    a secret, or with *weak*, of a ``code`` or ``model_key`` one instead
+    (:func:`_values`)."""
+    for at in _values(text, _is_unkept if weak else _is_strong, prose=prose):
+        yield at.start, at.end
 
 
 def _end(text: str, param: re.Match[str], prose: bool, inner: bool) -> int:

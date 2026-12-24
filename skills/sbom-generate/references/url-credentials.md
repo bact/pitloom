@@ -13,8 +13,8 @@ See also: [messages-url-credentials.md](messages-url-credentials.md) (the
 [id-registry.md](id-registry.md) (the ID registry's own lines).
 
 A credential in a value that a `conflict` annotation holds (two sources
-state a field differently) is written masked (`***`), and so is every copy
-of that value outside an id, with one `WARNING: ... the SBOM states it masked
+state a field differently) is written masked (`***`), and so is the same
+credential elsewhere in the SBOM outside an id, with one `WARNING: ... the SBOM states it masked
 [credentials-unsafe/conflict-masked]` per value: that SBOM does not carry it,
 but the credential is still in the project's files and their history, so
 relay the rotate advice below. No acceptance brings it back; the `refuse`

@@ -242,7 +242,8 @@ CREDENTIALS_UNSAFE_CONFLICT_MASKED: Final = Message(
     "a URL, a query parameter named like a secret, an access token or an "
     "HTTP credential. Every value of a conflict record is written with its "
     "credential masked (***), in either url-credentials mode, and so is "
-    "each copy of it elsewhere in the SBOM; an id is never changed. The "
+    "that credential wherever else it stands in the SBOM; an id is never "
+    "changed. The "
     "values are compared as the sources state them.",
     did="Wrote the SBOM with the credential masked; said once per value of "
     "each SBOM, shown masked. In the refuse mode, a URL value with a "

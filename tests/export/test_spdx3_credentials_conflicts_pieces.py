@@ -1,0 +1,310 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""A credential of a conflict record is masked wherever a copy of it stands
+(:mod:`pitloom.export._spdx3_credentials._pieces`).
+
+See also: tests/export/test_spdx3_credentials_conflicts.py (the records),
+tests/test_credential_surfaces_conflicts_copies.py (end to end).
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import time
+from typing import Any
+
+import pytest
+
+from pitloom.core.credential_policy import CredentialPolicy
+from pitloom.export._spdx3_credentials import (
+    _conflicts,
+    check_graph_credentials,
+    mask_graph_values,
+)
+from pitloom.export._spdx3_credentials._conflicts import mask_conflict_records
+from tests.export.test_spdx3_credentials_conflicts import (
+    _SCHEMA,
+    _annotation,
+    _conflict,
+)
+
+_S = "Zq7SECRET"
+_URL = f"https://u:{_S}@h.example/x"
+_MASKED = "https://***:***@h.example/x"
+
+
+def _masked(graph: list[dict[str, Any]], caplog: pytest.LogCaptureFixture) -> str:
+    with caplog.at_level(logging.DEBUG, logger="pitloom"):
+        stated = mask_graph_values(graph)
+        check_graph_credentials(graph, CredentialPolicy(), stated=stated)
+    assert _S not in caplog.text
+    return json.dumps(graph)
+
+
+@pytest.mark.parametrize(
+    "value, copy, written",
+    [
+        (_URL, f"{_URL}/", f"{_MASKED}/"),
+        (_URL + "\x07q", _URL + "%07q", _MASKED + "%07q"),
+        (_URL, f"pkg:pypi/d@1.0%2B{_URL}", f"pkg:pypi/d@1.0%2B{_MASKED}"),
+        (
+            _URL,
+            "see https%3A%2F%2Fu%3AZq7SECRET%40h.example now",
+            "see https%3A%2F%2F***:***%40h.example now",
+        ),
+        (_URL, f"a\\u003b {_URL}\\u007cb", f"a\\u003b {_MASKED}\\u007cb"),
+        (_URL, f"u:{_S}@h.example:o/r", "***:***@h.example:o/r"),
+        ("key ghp_" + _S * 4, "with ghp_" + _S * 4, "with ghp_***"),
+        (f"?password={_S}", f"a &password={_S}, b", "a &password=***, b"),
+        (_URL, "Zq7 and u@h.example stay", "Zq7 and u@h.example stay"),
+    ],
+    ids=[
+        "slash",
+        "encoded-control",
+        "purl",
+        "percent-encoded",
+        "comment-escapes",
+        "scp",
+        "token",
+        "parameter",
+        "unrelated",
+    ],
+)
+def test_a_copy_is_masked_where_it_stands(
+    value: str, copy: str, written: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    graph = [_conflict(value, "x"), {"type": "P", "comment": copy}]
+    _masked(graph, caplog)
+    assert graph[1]["comment"] == written
+
+
+def test_a_text_of_lines_masks_its_first_line_and_a_cut_name(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    first = f"  See {_URL} for " + "y " * 60
+    text = f"{first}\nrest"
+    graph = [
+        _conflict(text, "MIT"),
+        {"type": "P", "name": first.strip(), "description": text},
+        {"type": "P", "name": first.strip()[:30] + "..."},
+    ]
+    assert _S not in _masked(graph, caplog)
+    assert graph[1]["name"] == first.strip().replace(_URL, _MASKED)
+    assert graph[1]["description"] == text.replace(_URL, _MASKED)
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        '{{"kind":"conflict","schema":"{s}","value":"{u}","value":"x"}}',
+        '{{"kind":"conflict","schema":"{s}","candidates":[{{"{u}":"x"}}]}}',
+        '{{"candidates":[{{"{u}":1,"{v}":2}}],"kind":"conflict","schema":"{s}"}}',
+    ],
+    ids=["repeated-key", "key", "keys-alike-once-masked"],
+)
+def test_a_record_s_keys_hold_no_credential(
+    statement: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    filled = statement.format(s=_SCHEMA + "conflict/1", u=_URL, v=_URL + "2"[:0])
+    filled = filled.replace(f'"{_URL}":2', f'"https://v:{_S}2@h.example/x":2')
+    graph = [_annotation(filled)]
+    assert _S not in _masked(graph, caplog)
+    assert json.loads(graph[0]["statement"])["kind"] == "conflict"
+
+
+def test_another_json_statement_keeps_its_form_and_other_values(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    other = {"url": _URL, "u2": "https://h.example/?token=other", "n": [1, {_URL: 2}]}
+    kept = '{ "z": "see?k=1&a=2" }'
+    graph = [_conflict(_URL, "x"), _annotation(json.dumps(other)), _annotation(kept)]
+    _masked(graph, caplog)
+    assert json.loads(graph[1]["statement"]) == {
+        "url": _MASKED,
+        "u2": "https://h.example/?token=other",
+        "n": [1, {_MASKED: 2}],
+    }
+    assert graph[2]["statement"] == kept
+
+
+def test_prose_after_a_secret_parameter_stays(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    text = f"See {_URL}?code=1 for the terms. All other text stays."
+    graph = [_conflict(text, "x"), {"type": "P", "description": text}]
+    _masked(graph, caplog)
+    assert graph[1]["description"] == (
+        f"See {_MASKED}?code=*** for the terms. All other text stays."
+    )
+
+
+@pytest.mark.parametrize(
+    "unit",
+    [
+        f"https://u:{_S}@h{{}}.example/x ",
+        f"?password={_S}{{}} ",
+        "u:p{}@h ",
+        "a//@b{} ",
+    ],
+    ids=["urls", "parameters", "words", "slashes"],
+)
+def test_a_hostile_fragment_is_masked_in_time(unit: str) -> None:
+    values = [unit.format(i) for i in range(2000)]
+    graph = [_conflict(*values), {"type": "P", "description": "".join(values)}]
+    graph += [{"type": "P", "name": "n..."} for _ in range(2000)]
+    started = time.monotonic()
+    mask_graph_values(graph)
+    assert time.monotonic() - started < 30
+
+
+@pytest.mark.parametrize(
+    "value, copy, written",
+    [
+        (
+            f"Authorization: Bearer {_S}abc",
+            f"sent {_S}abc twice",
+            "sent *** twice",
+        ),
+        (f"Authorization: Basic {_S}", f"Basic {_S}.", "Basic ***."),
+        (_URL, f"{_URL} and {_URL}", f"{_MASKED} and {_MASKED}"),
+        (_URL, f"{_URL}?next={_URL}", f"{_MASKED}?next={_MASKED}"),
+        (_URL, "%2525252525252540 " + _URL, "%2525252525252540 " + _MASKED),
+        ("x", f"{_URL} of no record", f"{_URL} of no record"),
+    ],
+    ids=[
+        "bearer",
+        "basic",
+        "twice",
+        "inside",
+        "encoded-past-the-rounds",
+        "no-record",
+    ],
+)
+def test_each_piece_of_any_record_is_masked_elsewhere(
+    value: str, copy: str, written: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    graph = [_conflict("y"), _conflict(value), {"type": "P", "comment": copy}]
+    with caplog.at_level(logging.DEBUG, logger="pitloom"):
+        mask_graph_values(graph)
+    assert graph[2]["comment"] == written
+
+
+def test_an_id_in_a_record_is_never_masked() -> None:
+    ids = {"element": _URL, "namespace": [_URL], "ref": _URL, "unified": [_URL]}
+    statement = {"kind": "conflict", "schema": _SCHEMA + "conflict/1", **ids}
+    graph = [_annotation({**statement, "value": _URL}), {"type": "P", "spdxId": _URL}]
+    mask_graph_values(graph)
+    assert json.loads(graph[0]["statement"]) == {**statement, "value": _MASKED}
+    assert graph[1]["spdxId"] == _URL
+
+
+_HUGE = "1" + "0" * 400
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        '{{ "kind": "conflict", "schema": "{s}", "value": "a", "value": "b" }}',
+        f'{{{{"kind":"conflict","schema":"{{s}}","n":{_HUGE}}}}}',
+        "[" * 100_000 + "]" * 100_000,
+        '"a plain string"',
+        "not JSON",
+    ],
+    ids=["plain-form", "huge-integer", "deep", "no-container", "not-json"],
+)
+def test_a_statement_that_is_not_rewritten_stays_as_it_is(statement: str) -> None:
+    filled = statement.format(s=_SCHEMA + "conflict/1")
+    graph = [_conflict(_URL), _annotation(filled)]
+    mask_graph_values(graph)
+    assert graph[1]["statement"] == filled
+    assert _S not in graph[0]["statement"]
+
+
+def test_keys_alike_once_masked_in_another_statement_are_both_kept() -> None:
+    other = {_URL: 1, _URL.replace(_S, _S + "2"): 2}
+    graph = [_conflict(_URL, _URL.replace(_S, _S + "2")), _annotation(other)]
+    mask_graph_values(graph)
+    assert list(json.loads(graph[1]["statement"]).values()) == [2, 1]
+
+
+def test_a_cut_name_is_masked_and_a_mere_prefix_is_not() -> None:
+    line = f"see {_URL} for more"
+    graph = [
+        _conflict(line),
+        {"type": "P", "name": "see https://u:Zq7S...", "summary": "see ..."},
+        {"type": "P", "name": "see https://u:Zq7S", "comment": "zzz..."},
+    ]
+    mask_graph_values(graph)
+    assert graph[1] == {
+        "type": "P",
+        "name": "see https://***:**...",
+        "summary": "see ...",
+    }
+    assert graph[2]["name"] == "see https://u:Zq7S"
+
+
+@pytest.mark.parametrize(
+    "values, lines",
+    [
+        ([_URL, _URL.replace(_S, _S + "2")], 1),
+        ([f"https://u:{_S}@h.example/{'p' * 9000}"], 1),
+        ([f"{_URL}?session=abc"], 1),
+        (["https://h.example/x?session=abc"], 0),
+    ],
+    ids=["one-mask-two-values", "long", "with-weak", "weak-only"],
+)
+def test_each_mask_is_said_once(
+    values: list[str], lines: int, caplog: pytest.LogCaptureFixture
+) -> None:
+    graph = [_conflict(*values)]
+    _masked(graph, caplog)
+    said = [r for r in caplog.messages if "a conflict record holds" in r]
+    assert len(said) == lines
+    assert all("p" * 9000 not in line for line in said)
+
+
+def test_a_value_that_a_line_of_its_own_names_is_not_said_again(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    graph = [_conflict(_URL), {"type": "P", "software_homePage": _URL + "2"}]
+    _masked(graph, caplog)
+    assert caplog.text.count("conflict-masked") <= 1
+
+
+@pytest.mark.parametrize(
+    "value, written",
+    [
+        (
+            f"{_URL}?code=&password={_S} x",
+            f"{_MASKED}?code=***&password=***",
+        ),
+        (
+            f"https://h.example/x y?password={_S}&session=abc",
+            "https://h.example/x y?password=***&session=***",
+        ),
+    ],
+    ids=["empty-code", "session-with-space"],
+)
+def test_a_url_with_a_space_is_masked_whole(
+    value: str, written: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    graph = [_conflict(value)]
+    _masked(graph, caplog)
+    assert json.loads(graph[0]["statement"])["candidates"][0]["value"] == written
+
+
+def test_a_record_that_cannot_be_written_is_left(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fail(_: object) -> str:
+        raise RecursionError
+
+    monkeypatch.setattr(_conflicts, "canonical_json", fail)
+    graph = [_conflict(_URL)]
+    before = graph[0]["statement"]
+    mask_conflict_records(graph)
+    assert graph[0]["statement"] == before

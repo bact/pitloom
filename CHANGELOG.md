@@ -282,7 +282,7 @@ and this project adheres to
 - A claim a fragment gives for its own value stays when another fragment, or the
   project, has an equal annotation of the same id, in any fragment order ([#835])
 - A credential in a value a conflict record holds is written masked
-  (`https://***:***@host/`), and so is each copy of that value, ids apart
+  (`https://***:***@host/`), and so is that credential elsewhere, ids apart
   ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683

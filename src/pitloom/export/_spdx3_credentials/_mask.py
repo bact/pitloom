@@ -26,6 +26,7 @@ See also: :mod:`pitloom.core.unkept_params` (the reading) and
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass, field
 from typing import Any, Final
@@ -92,7 +93,7 @@ class Stated:
 
     masked: dict[str, None] = field(default_factory=dict)
     as_written: dict[str, None] = field(default_factory=dict)
-    records: Records = field(default_factory=Records)
+    records: Records = field(default_factory=Records, compare=False)
 
     def value(self, text: str) -> str:
         """The value *text* as the SBOM states it."""
@@ -169,7 +170,8 @@ def _record(
         else:
             held = name in OF_FIELD_KEYS or name == "note"
             under = (key if of is None else of) if held else of
-            items.append((name, _statement(item, name, under, stated)))
+            shown = stated.records.copied(name)
+            items.append((shown, _statement(item, name, under, stated)))
     return joined_records(items)
 
 
@@ -204,7 +206,44 @@ def _own_statement(text: str, stated: Stated) -> str:
             return canonical_json(_statement(data, "", None, stated))
     except RecursionError as exc:
         reraise_internal(exc)
-    return stated.passed(stated.records.copied(text))
+    return stated.passed(_foreign_statement(text, stated))
+
+
+def _copied_node(node: Any, stated: Stated) -> Any:
+    """*node* of a JSON statement, each string and key of it with the
+    credentials of the conflict records masked."""
+    if isinstance(node, dict):
+        found: dict[str, Any] = {}
+        for key, item in node.items():
+            shown = stated.records.copied(key)
+            while shown in found:  # two keys alike once masked: both kept
+                shown += " "
+            found[shown] = _copied_node(item, stated)
+        return found
+    if isinstance(node, list):
+        return [_copied_node(item, stated) for item in node]
+    return stated.records.copied(node) if isinstance(node, str) else node
+
+
+def _foreign_statement(text: str, stated: Stated) -> str:
+    """The statement *text*, not one :func:`_own_statement` rewrites, with
+    the credentials of the conflict records masked: JSON by its strings, and
+    written again only when one changed."""
+    if not stated.records.masks:
+        return text
+    try:
+        data = json.loads(text)
+        if not isinstance(data, (dict, list)):
+            return stated.records.copied(text)
+        masked = _copied_node(data, stated)
+        if masked == data:
+            return text
+        return json.dumps(masked, separators=(",", ":"))
+    except ValueError as exc:
+        reraise_internal(exc)
+    except RecursionError as exc:
+        reraise_internal(exc)
+    return stated.records.copied(text)
 
 
 def _entry(entry: str, stated: Stated) -> str:
