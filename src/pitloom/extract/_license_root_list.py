@@ -29,6 +29,7 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import provenance_segment
 from pitloom.extract._license_compare import (
     Item,
+    Pair,
     SourceLicences,
     adds_variant,
     differing_within,
@@ -43,7 +44,7 @@ from pitloom.extract._license_root_read import (
     read_alone,
     subject_of,
 )
-from pitloom.extract._license_words import joins_licences
+from pitloom.extract._license_words import joins_licences, tells_another_licence
 from pitloom.messages import emit
 from pitloom.messages.licences import (
     AMBIGUOUS_FIELD_LINE,
@@ -71,16 +72,16 @@ class Standing(NamedTuple):
     left_out: tuple[str, ...] = ()
 
 
-def _read(item: Item, main: RootRead) -> RootRead | None:
+def _read(item: Item, main: RootRead) -> RootRead:
     """*item* read alone, *main* when it is the settled licence. A classifier
     of the settled list has the entry of the list."""
-    if item.whole.source != main.source:
-        return read_alone(item.licence, beside_stated=True)
-    if item.licence == item.whole:
+    settled = item.whole.source == main.source
+    if settled and item.licence == item.whole:
         return main
-    read = read_alone(item.licence, beside_stated=True)
-    if read is None:
-        return None
+    # an item was read once already, so it says something
+    read = read_alone(item.licence, beside_stated=True) or main
+    if not settled:
+        return read
     return replace(read, licence=RootLicence(read.licence.value, main.licence.entry))
 
 
@@ -143,19 +144,24 @@ def _beside_field(
     # a licence before its family; an expression decides for a free text
     field = min(
         fields,
-        key=lambda one: (statement_family(one.read) is not None, not one.is_expression),
+        key=lambda one: (
+            statement_family(one.read) is not None,
+            one.is_broken,
+            not one.is_expression,
+        ),
     )
     read = _read(field, main)
-    if read is None:
-        return Standing()
-    more = unnamed_of(listed, [field])
+    # an expression replaces what it cannot be told to name, and says so
+    more = unnamed_of(listed, [field], certain=field.is_expression)
+    if field.is_broken:
+        more = [o for o in listed if tells_another_licence(o.read, [field.read])]
     joins = field.is_broken and joins_licences(field.read, [o.read for o in listed])
     if not more or joins:
         return Standing(read)
     if field.is_expression:
         _say_left_out(read, more, project)
         return Standing(read, left_out=_names_of(more))
-    apart = unnamed_of(listed, [field], certain=True)
+    apart = more if field.is_broken else unnamed_of(listed, [field], certain=True)
     kept = [o for o in listed if o in apart or adds_variant(o.read, [field.read])]
     names = _troves(listed)
     emit(
@@ -167,15 +173,15 @@ def _beside_field(
         classifiers=names,
         expression=read.licence.value,
     )
-    return Standing(
-        None, (read, *(r for one in kept if (r := _read(one, main)) is not None))
-    )
+    return Standing(None, (read, *(_read(one, main) for one in kept)))
 
 
 def _widest(sources: Sequence[SourceLicences]) -> list[Item]:
     """The classifiers of the one of *sources* that names every licence the
     others do, one that another source says more of (its variant) as that
-    source has it."""
+    source has it. A name of no licence (``Other/Proprietary License``) gives
+    way to a licence, unless every source lists it."""
+    sources = [source for source in sources if source.classifiers]
     every = [one for source in sources for one in source.classifiers]
     named = [one for one in every if one.names]
     widest = min(
@@ -186,7 +192,9 @@ def _widest(sources: Sequence[SourceLicences]) -> list[Item]:
             -len(s.classifiers),
         ),
     )
-    found = list(widest.classifiers)
+    texts = [{o.licence.text for o in source.classifiers} for source in sources]
+    shared = set.intersection(*texts) if named else {o.licence.text for o in every}
+    found = [o for o in widest.classifiers if o.names or o.licence.text in shared]
     for source in sources:
         for one in source.classifiers:
             if one.names and one.licence.text not in [o.licence.text for o in found]:
@@ -204,13 +212,12 @@ def _listed(sources: Sequence[SourceLicences], main: RootRead) -> tuple[RootRead
     licence, and for a field that says how all of them combine (``BSD or
     Apache License``)."""
     items = _widest(sources)
-    reads = tuple(r for one in items if (r := _read(one, main)) is not None)
+    reads = tuple(_read(one, main) for one in items)
     fields = [one for source in sources for one in source.fields]
     said = [r.statement for r in reads]
     joining = (one for one in fields if joins_licences(one.read, said))
     if (whole := next(joining, None)) is not None:
-        found = _read(whole, main)
-        return () if found is None else (found,)
+        return (_read(whole, main),)
     one_licence = {r.statement.expression for r in reads}
     if len(reads) == 1 or (len(one_licence) == 1 and None not in one_licence):
         return reads[:1]
@@ -224,6 +231,28 @@ def _listed(sources: Sequence[SourceLicences], main: RootRead) -> tuple[RootRead
         classifiers=names,
     )
     return reads
+
+
+def _standing_in(
+    scope: Sequence[SourceLicences],
+    main: RootRead,
+    metadata: ProjectMetadata,
+    inner: Pair | None,
+) -> Standing:
+    """The statements of *scope*, sources that agree, that stand for the
+    licence; of one source that differs in itself, *inner*, its field."""
+    fields = [one for source in scope for one in source.fields]
+    listed = [one for source in scope for one in source.classifiers]
+    if inner is not None:
+        field = next(one for one in fields if one.whole == inner[0])
+        return Standing(_read(field, main))
+    named = [one for one in listed if one.names]
+    naming = [one for one in fields if one.names]
+    if naming:
+        return _beside_field(naming, named, main, metadata.name)
+    if named or not fields:
+        return Standing(None, _listed(scope, main))
+    return Standing(_read(fields[0], main))
 
 
 def standing_licences(
@@ -240,27 +269,11 @@ def standing_licences(
         return Standing(main)
     scope = sources if kept is None else [_kept_source(sources, main, kept)]
     inner = None if kept is None else differing_within(scope[0])
-    fields = [one for source in scope for one in source.fields if one.names]
-    listed = [one for source in scope for one in source.classifiers]
-    left_out: tuple[str, ...] = ()
     if inner is not None and kept == main.licence.value:
-        reads: tuple[RootRead, ...] = (main,)
-    elif inner is not None:
-        # one source that differs in itself: its field, and not the other side
-        field = next(one for one in scope[0].fields if one.whole == inner[0])
-        reads = tuple(filter(None, (_read(field, main),)))
-    elif fields:
-        naming = [one for one in listed if one.names]
-        held = _beside_field(fields, naming, main, metadata.name)
-        left_out = held.left_out
-        reads = held.listed if held.one is None else (held.one,)
-    elif any(one.names for one in listed):
-        reads = _listed(scope, main)
-    elif any(source.fields for source in scope):
-        lead = next(one for source in scope for one in source.fields)
-        reads = tuple(filter(None, (_read(lead, main),)))
+        held = Standing(main)
     else:
-        reads = _listed(scope, main) if listed else (main,)
+        held = _standing_in(scope, main, metadata, inner)
+    reads = held.listed if held.one is None else (held.one,)
     chosen = {(r.source, r.text) for r in reads}
     # a list of a conflict is named whole by its record
     rest = (
@@ -268,9 +281,7 @@ def standing_licences(
         for one in items
         if kept is None or len(one.whole.text) == 1 or not one.classified
     )
-    others = tuple(
-        r for r in rest if r is not None and (r.source, r.text) not in chosen
-    )
+    others = tuple(r for r in rest if (r.source, r.text) not in chosen)
     if len(reads) == 1:
-        return Standing(reads[0], (), others, left_out)
+        return Standing(reads[0], (), others, held.left_out)
     return Standing(None, reads, others)

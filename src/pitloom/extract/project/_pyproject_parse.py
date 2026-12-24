@@ -227,7 +227,7 @@ def _states_the_same(project: dict[str, Any]) -> bool:
     if not any(field.is_expression for field in held.fields):
         return False
     reads = [field.read for field in held.fields]
-    return not unnamed_of(held.classifiers, held.fields) and not any(
+    return not unnamed_of(held.classifiers, held.fields, certain=True) and not any(
         adds_variant(one.read, reads) for one in held.classifiers
     )
 

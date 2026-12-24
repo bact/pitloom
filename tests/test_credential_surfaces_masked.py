@@ -279,7 +279,7 @@ def test_a_fragment_read_back_meets_the_elements_it_was_made_of(
 ) -> None:
     """A project merging the SBOM of its own model: masked in the fragment,
     or as an earlier Pitloom stated it (*raw*), raw in memory, one element
-    each and no conflict said."""
+    each and no conflict of a value said."""
     isolate(tmp_path, monkeypatch)
     package = tmp_path / "testpkg"
     package.mkdir()
@@ -302,7 +302,9 @@ def test_a_fragment_read_back_meets_the_elements_it_was_made_of(
     capsys.readouterr()
     _run(monkeypatch, "generate", ".", "-o", "o.json", "--offline")
     err = capsys.readouterr().err
-    assert "conflict" not in err and "SECRET" not in err
+    # The runs differ in settings (--enrich): the one conflict to say.
+    assert err.count("[fragment-conflict/run-record]") == err.count("conflict") == 1
+    assert "SECRET" not in err
     graph = _graph(tmp_path / "o.json")
     names = [e.get("name") for e in graph if e["type"] in ("Agent", "ai_AIPackage")]
     assert names.count("acme/org?Model Key=***") == 1

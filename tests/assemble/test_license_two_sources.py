@@ -39,6 +39,7 @@ _TROVE = {
     "GPLv3": f"{_OSI}GNU General Public License v3 (GPLv3)",
     "LGPLv2+": f"{_OSI}GNU Lesser General Public License v2 or later (LGPLv2+)",
     "Other": "License :: Other/Proprietary License",
+    "Domain": "License :: Public Domain",
 }
 _HEAD = "Metadata-Version: 2.4\nName: demo\nVersion: 1.0\n"
 _TABLE = '[project]\nname = "demo"\nversion = "1.0"\n'
@@ -147,6 +148,30 @@ def _kept(licence: str, *codes: str) -> Answer:
 
 
 _CASES = {
+    "field-and-unfinished": Case(_MIT, Source("MIT OR"), _kept("MIT"), _kept("MIT OR")),
+    "unfinished-with-its-classifier": Case(
+        Source("MIT", "MIT"),
+        Source("MIT and", "MIT"),
+        _kept("MIT"),
+        _kept("MIT and"),
+    ),
+    "second-differs-in-itself": Case(
+        Source("", "BSD"), Source("BSD-3-Clause", "GPLv3+"), _kept("BSD-3-Clause")
+    ),
+    # a name of no licence gives way unless each source lists it
+    "one-of-a-vague-list": Case(
+        Source("", "MIT"), Source("", "MIT Other"), Answer(["MIT"], "MIT", [_PASSED])
+    ),
+    "vague-lists": Case(
+        Source("", "MIT Other"),
+        Source("", "MIT Domain"),
+        Answer(["MIT"], "MIT", [_PASSED]),
+    ),
+    "same-vague-list": Case(
+        Source("", "MIT Other"),
+        Source("", "MIT Other"),
+        Answer(["MIT", "Other/Proprietary License"], None, [_AMBIGUOUS]),
+    ),
     "field-of-the-list": Case(_MIT, _MIT_ISC, _EACH),
     "field-with-its-list": Case(Source("MIT", "MIT ISC"), _MIT, _EACH),
     "same-list": Case(_MIT_ISC, _MIT_ISC, _EACH),

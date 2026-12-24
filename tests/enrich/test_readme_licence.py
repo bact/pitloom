@@ -26,6 +26,12 @@ pytestmark = pytest.mark.platform  # a card written and read
     [
         ("[mit, other]", "mit", "other", "names no licence, left out: other"),
         ("[Unknown, mit]", "mit", "Unknown", "names no licence, left out: Unknown"),
+        (
+            "[other, mit, unknown, NOASSERTION]",
+            "mit",
+            "other, unknown, NOASSERTION",
+            "names no licence, left out: other, unknown, NOASSERTION",
+        ),
         ("other", "other", "other", None),
         ("mit", "mit", None, None),
     ],

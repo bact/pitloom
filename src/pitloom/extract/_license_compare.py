@@ -38,6 +38,7 @@ from pitloom.extract._license_relation import (
     names_no_licence,
     relate,
     statement_family,
+    states_proprietary,
 )
 from pitloom.extract._license_statement import (
     NO_MATCH,
@@ -54,6 +55,7 @@ from pitloom.extract._license_words import (
 
 __all__ = [
     "Item",
+    "Pair",
     "SourceLicences",
     "adds_variant",
     "as_classified",
@@ -145,7 +147,7 @@ class SourceLicences(NamedTuple):
         if not reads:
             return self
         kept = (o for o in self.classifiers if adds_variant(o.read, reads))
-        return self._replace(classifiers=tuple(kept))
+        return SourceLicences(self.fields, tuple(kept))
 
     @property
     def lead(self) -> Item | None:
@@ -209,6 +211,13 @@ class _Term(NamedTuple):
     is_family: bool
 
     @property
+    def is_told(self) -> bool:
+        """Whether it names a licence, a family or ``Proprietary``: of any
+        other text nothing can be told."""
+        part = self.part
+        return part.expression is not None or self.is_family or states_proprietary(part)
+
+    @property
     def exact(self) -> tuple[str, frozenset[str]] | None:
         """What two terms of one licence share; ``None`` for no licence."""
         if self.part.expression is None:
@@ -233,7 +242,12 @@ def _is_held(one: _Term, others: Iterable[_Term], *, certain: bool) -> bool:
     another of them states another variant of it. Unless *certain*, a licence
     LicenseID cannot tell of is taken to be of a family."""
     kinds = []
+    told = one.is_told
     for other in others:
+        if not (told and other.is_told):
+            if one.is_family != other.is_family and not certain:
+                kinds.append(SILENT)
+            continue
         found = relate(
             _beside(other.item, other.part, one.part),
             _beside(one.item, one.part, other.part),

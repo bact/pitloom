@@ -241,6 +241,23 @@ def test_the_files_are_read_when_the_metadata_names_no_licence(
     )
 
 
+@pytest.mark.parametrize(
+    ("header", "number"), [("MIT", 0), ("UNKNOWN", 1), (None, 1)], ids=str
+)
+def test_an_expression_header_needs_no_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, header: str | None, number: int
+) -> None:
+    """The expression replaces the classifiers, a family among them; a
+    placeholder in its place states nothing."""
+    _patch_dist(monkeypatch, _dist(tmp_path, {_LICENSE: _MIT}))
+    meta = _FakeMetadata(
+        {} if header is None else {"License-Expression": header},
+        license_files=["LICENSE"],
+        classifiers=[_MIT_CLASSIFIER, _BSD_CLASSIFIER],
+    )
+    assert len(dist_licences("dep", meta, "MIT", "s")) == number
+
+
 @pytest.mark.parametrize("stated", ["MIT", "Apache-2.0 OR MIT", "NONE"])
 def test_a_named_licence_reads_no_file(
     monkeypatch: pytest.MonkeyPatch, stated: str

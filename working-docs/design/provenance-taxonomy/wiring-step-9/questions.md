@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -59,7 +59,7 @@ keep the `fields/2` statement in its place
 Three inputs a merge can meet:
 
 - a statement of 0.25.x, with a marker under `pitloom.dev`: not read
-  today (O-8);
+  today (O-8; changed 2026-12-24: the credential scan reads it);
 - a statement written by `main` between step 2 and now, never
   released (measured, the run of final-switch.md):
   `{"kind":"fields","legacy":{"originatedBy":{"package":"requests","source":"installed metadata"}},"schema":"https://bact.github.io/pitloom/provenance/fields/2"}`;
@@ -70,7 +70,7 @@ Three inputs a merge can meet:
 | Option | What a merge does with the three |
 | --- | --- |
 | A. Not read, kept as text, said once per fragment | the Annotation and the comment stay as they are; one `WARNING:` per fragment with `[fragment-invalid/provenance]` (the code a `fields/2` statement with an unknown key has today: flip-rulings.md, "Built", (c)); a generated value in such a fragment is no longer replaced by rule, a superseded `not_measured` entry no longer dropped |
-| B. Not read, kept, silent | as O-8 does for the credential scan |
+| B. Not read, kept, silent | as O-8 did for the credential scan, until changed |
 | C. Read for one release (hazard 5) | the readers V1 to V5 and C2 to C4 stay; the release ships two parsers |
 
 Pick: A, which is the ruling for `conflict/1` applied to every old

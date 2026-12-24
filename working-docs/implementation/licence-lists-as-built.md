@@ -110,8 +110,8 @@ Taken, owner to confirm:
   part of the list: `GPL-3.0` beside MIT and GPLv3+ gives three licences.
 
 - `[MIT, Other/Proprietary License]` of one source: both declared, none
-  concluded, as any two classifiers; the vague one gives way only to a field or
-  to another source.
+  concluded, as any two classifiers; the vague one gives way to a field, and to
+  another source that does not list it.
 - A text of a licence name LicenseID does not know (`LicenseRef-Foo`) beside
   one classifier of a family (`Apache Software License`): no difference is
   known, the field is used and nothing said, as before; beside several, each is
@@ -121,6 +121,13 @@ Taken, owner to confirm:
 
 Known, not changed:
 
+- An unfinished expression (`MIT OR`) beside a readable licence is a conflict,
+  as before; one that Pitloom cannot read is never the concluded licence.
+- With a stale installed copy whose classifiers differ, `license-conflict` can
+  be said twice for one `pyproject.toml` (its own classifiers, then the
+  copy's), and the line does not name the classifiers.
+- Of three sources that state variants of one licence, the order can add the
+  bare id (`GPL-3.0`) to the declared list; the conclusion does not change.
 - `mit/apache-2.0` in lower case is licence text, not a choice as
   `MIT/Apache-2.0` is; a model card's ids are lower case.
 - `NOASSERTION` in `setup.py` over a nameless `setup.cfg` field with a

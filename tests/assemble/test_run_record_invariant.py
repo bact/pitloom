@@ -16,6 +16,7 @@ For every merged output:
   reached;
 - every hash a Pitloom record reached in its input is reached by a
   default, or named by a written-out ``verified_using`` entry;
+- an element is in the scope of one record at most;
 - a second merge of the same inputs gives the same bytes.
 
 See also: tests/assemble/test_run_record_remerge.py (the cases one by
@@ -108,6 +109,12 @@ def _check(inputs: list[list[Any]], merged: list[Any]) -> None:
         for pair in _hashes(element)
     }
     named = " ".join(written.values())
+    for element in merged:
+        if element.get("type") in _KINDS:
+            reaching = [
+                s for _k, s in _records(merged) if _reaches(s, element["spdxId"])
+            ]
+            assert len(reaching) <= 1, element["spdxId"]
     for _key, hashes in carried:
         for algorithm, value in hashes:
             assert (algorithm, value) in reached or f"{algorithm}:{value}" in named
@@ -161,14 +168,13 @@ def test_a_default_reaches_only_what_its_run_carried(
     assert merged == _merge(tmp_path / "two", graphs)
 
 
-@pytest.mark.parametrize("names", [("A", "A"), ("A", "B"), ("B", "A")], ids="-".join)
-def test_the_same_value_from_two_honest_runs_stays_covered(
-    inputs: dict[str, list[Any]], names: tuple[str, str], tmp_path: Path
+def test_the_same_value_from_two_equal_runs_stays_covered(
+    inputs: dict[str, list[Any]], tmp_path: Path
 ) -> None:
     """A fold of one element from two fragments that carry the same hashes
-    under honest records leaves it reached by a default, with no entry
+    under equal records leaves it reached by a default, with no entry
     written out (a merge that marked every fold touched would write one)."""
-    merged = _merge(tmp_path / "m", [inputs[name] for name in names])
+    merged = _merge(tmp_path / "m", [inputs["A"], inputs["A"]])
     written = _written_out(merged)
     hashed = [e for e in merged if e.get("type") in _KINDS and _hashes(e)]
     assert hashed

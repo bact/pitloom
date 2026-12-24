@@ -30,6 +30,7 @@ See also: :mod:`pitloom.extract._license_statement` (a statement) and
 
 from __future__ import annotations
 
+import functools
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final, Literal, NamedTuple
@@ -141,9 +142,17 @@ def _terms(statement: LicenseStatement) -> tuple[_Term, ...]:
     found = shared_resolution(statement.expression)
     if found is None or found["expression"] is None:
         return ()
-    operands = found["operands"]
-    open_ids = statement.open_ids if len(operands) == 1 else ()
-    return tuple(_term(operand, open_ids) for operand in operands)
+    return _terms_read(statement.expression, tuple(statement.open_ids))
+
+
+@functools.lru_cache(maxsize=4096)
+def _terms_read(expression: str, open_ids: tuple[str, ...]) -> tuple[_Term, ...]:
+    """The terms of *expression*, which LicenseID reads: two lists are
+    compared pair by pair."""
+    found = shared_resolution(expression)
+    operands = found["operands"] if found is not None else []
+    shared = open_ids if len(operands) == 1 else ()
+    return tuple(_term(operand, shared) for operand in operands)
 
 
 def each_term(statement: LicenseStatement) -> list[LicenseStatement]:
