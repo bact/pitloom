@@ -39,7 +39,8 @@ log = logging.getLogger(__name__)
 #: The ``__metadata__`` keys stating the licence, in the order tried: the
 #: ModelSpec key (stable-diffusion-xl-base-1.0, stable-cascade), then the
 #: plain ``license`` key Lightricks LTX-Video and LTX-2 write (a name, or
-#: the whole licence text). The format defines neither.
+#: the whole licence text). The Safetensors format defines
+#: neither.
 _LICENSE_KEYS = ("modelspec.license", "license")
 #: The ModelSpec key of the one author.
 _AUTHOR_KEY = "modelspec.author"

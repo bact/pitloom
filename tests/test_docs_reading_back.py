@@ -59,7 +59,7 @@ def test_the_example_is_real(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
         if "artifact-metadata" in e.get("statement", "")
     ]
     assert stored["metadata"].items() <= envelope["metadata"].items()
-    assert envelope["valueTypes"]["llama.context_length"] == "integer"
+    assert envelope["value_type"]["llama.context_length"] == "integer"
 
 
 def test_an_escaped_name_can_exceed_its_cap(tmp_path: Path) -> None:

@@ -35,8 +35,11 @@ See also: :mod:`pitloom.assemble.spdx3.dataset` (the writer) and
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Final, NamedTuple
 
 from pitloom.core.dataset_metadata import DatasetMetadata, FurtherLicences
+from pitloom.core.internal_error import InternalError
+from pitloom.core.licence_list import read_list
 from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.extract._license_classify import classify_license, is_weak_licence
 from pitloom.extract.dataset.values import (
@@ -46,10 +49,14 @@ from pitloom.extract.dataset.values import (
 )
 
 __all__ = [
+    "CROISSANT_FILE",
+    "LOCAL_CARD",
+    "HUB_CARD",
     "LICENSE_FIELD",
     "LICENSE_LINK_FIELD",
     "LICENSE_NAME_FIELD",
     "DatasetLicence",
+    "Lister",
     "apply_dataset_licence",
     "dataset_licence",
     "stated_text",
@@ -63,6 +70,20 @@ LICENSE_LINK_FIELD = "license_link"
 #: The value that defers to :data:`LICENSE_NAME_FIELD` and
 #: :data:`LICENSE_LINK_FIELD` (Hugging Face card convention).
 _OTHER = "other"
+
+
+class Lister(NamedTuple):
+    """A source that may list several licences: its *name* in the comment
+    on them (``The <name> lists several licences...``), and the *kind* of
+    its list in :data:`pitloom.core.licence_list.LIST_READINGS`."""
+
+    name: str
+    kind: str
+
+
+CROISSANT_FILE: Final = Lister("Croissant file", "croissant")
+LOCAL_CARD: Final = Lister("dataset card", "huggingface-dataset-card")
+HUB_CARD: Final = Lister("Hugging Face dataset card", "huggingface-dataset-card")
 
 
 @dataclass(frozen=True)
@@ -140,19 +161,23 @@ def field_provenance(source: str, field: str) -> str:
 
 
 def _listed_licences(
-    value: list[object], where: str, lister: str, provenance: str
+    value: list[object], where: str, by: Lister | None, provenance: str
 ) -> DatasetLicence | None:
     """The licences a list of several *value* states (see the module
-    rules); *lister* names the source in the several-licences comment."""
+    rules), as :mod:`pitloom.core.licence_list` reads the lists of *by*."""
     unique: dict[str, str] = {}
     for text in stated_texts(value, where, LICENSE_FIELD, split=False):
         if not _is_weak(text) and text.lower() != _OTHER:
             unique.setdefault(text.lower(), text)
-    texts = list(unique.values())
-    if not texts:
-        return None
-    further = FurtherLicences(tuple(texts[1:]), lister) if len(texts) > 1 else None
-    return DatasetLicence(texts[0], provenance, further)
+    if len(unique) < 2:
+        return next((DatasetLicence(t, provenance) for t in unique.values()), None)
+    if by is None:
+        raise InternalError(f"no lister for the licences of {where!r}")
+    listed = read_list(by.kind, unique.values())
+    if listed.joined is not None:
+        return DatasetLicence(listed.joined, provenance)
+    first, *others = listed.statements
+    return DatasetLicence(first, provenance, FurtherLicences(tuple(others), by.name))
 
 
 # pylint: disable-next=too-many-arguments
@@ -164,15 +189,18 @@ def dataset_licence(
     link: object = None,
     field_prefix: str = "",
     where: str | None = None,
-    lister: str = "source",
+    lister: Lister | None = None,
 ) -> DatasetLicence | None:
     """The licence a dataset source states in its ``license`` *value*, with
     ``license_name`` *name* and ``license_link`` *link* where the source has
     them; *source* names it in the provenance (``Source: <source> | Field:
     <field_prefix>license``), *where* (default *source*) in a warning,
-    *lister* in the comment on several licences (``The <lister> lists
-    several licences...``). ``None`` when it states none (see the module
-    rules)."""
+    *lister* says how several are read and named, for a source that can
+    list them. ``None`` when it states none (see the module rules).
+
+    Raises:
+        InternalError: a list of several licences, and no *lister*.
+    """
     shown = source if where is None else where
     if isinstance(value, list) and len(value) > 1:
         return _listed_licences(

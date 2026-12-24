@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 from pitloom.core.lfs_pointer import log_pointer_not_read, parse_lfs_pointer
+from pitloom.core.licence_list import read_list
 from pitloom.core.path_confine import open_inside
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.project import project_relative_or_fallback
@@ -136,7 +137,8 @@ def _cff_value(raw: str) -> str:
 
 def _license_from_citation_cff(raw: bytes) -> str | None:
     """Extract the ``license:`` field from ``CITATION.cff`` without a YAML
-    dep: one id, or a list of them, which the format reads as a choice."""
+    dep: one id, or a list of them
+    (:mod:`pitloom.core.licence_list`)."""
     try:
         text = decode_text(raw)
     except UnicodeDecodeError:
@@ -158,8 +160,9 @@ def _license_from_citation_cff(raw: bytes) -> str | None:
     else:
         value = lines[0] if lines else ""
         items = [value] if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.\-+]*", value) else []
-    named = dict.fromkeys(_cff_value(item) for item in items)
-    return " OR ".join(n for n in named if n not in ("", "~", "null")) or None
+    named = [_cff_value(item) for item in items]
+    stated = [name for name in named if name not in ("", "~", "null")]
+    return read_list("citation-cff", stated).joined
 
 
 def _license_from_codemeta_json(raw: bytes) -> str | None:

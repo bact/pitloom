@@ -121,12 +121,15 @@ pairs, so none of the original four schemas needed a compound key at
 first — but the convention was stated explicitly so the next schema that
 *does* need one doesn't have to re-derive it. P1 (artifact-metadata) is
 that schema: its optional truncation marker fields (`truncated`,
-`truncatedKeys`, `truncatedKeyCount`, `maxMetadataBytes`) are the first
+`truncated_key`, `truncated_key_count`) are the first
 to use it, added 2026-08-26 — see below. Established retroactively
 across all four original schemas in an earlier session (none had shipped
 in a release yet, so no compatibility constraint).
 
 ### Size-bounded artifact-metadata preservation (2026-08-26)
+
+The keys below are those of `artifact-metadata/3` (2026-12-24), which holds
+no limit: the budget is the run record's `source_metadata_size`.
 
 P1's `Annotation.statement` embeds an AI model's raw metadata verbatim
 with no inherent size limit — a real GGUF model's tokenizer vocab array
@@ -144,8 +147,8 @@ re-checking the real RFC 8785-serialised byte length of the candidate
 envelope after each drop rather than approximating it — cheap at the
 realistic key counts here (a model's own KV/metadata table: dozens of
 keys, not thousands). When triggered, the envelope gains
-`truncated: true`, `truncatedKeys` (sorted alphabetically, regardless of
-drop order), `truncatedKeyCount`, and `maxMetadataBytes` — an explicit,
+`truncated: true`, `truncated_key` (sorted alphabetically, regardless of
+drop order) and `truncated_key_count` — an explicit,
 visible marker, never a silent size reduction. Two edge cases: if
 dropping every key still leaves the envelope's own fixed overhead
 (schema/kind/format/markers) over budget, no Annotation is emitted at
@@ -162,15 +165,12 @@ counts the keys left out: `cap_entries()` adds its cut, and the
 Safetensors reader its own pre-cut (`_stable_metadata()` keeps
 `MAX_MODEL_ENTRIES + 1` keys so the cap still fires), so the sum is the
 true count. The envelope then gains `truncated: true`,
-`truncatedKeyCount` and `maxEntries` -- no key list: naming up to
+`truncated_key_count` -- no key list: naming up to
 millions of keys would cost what the cap saves. Both truncations merge
-in one envelope: `truncatedKeys`/`maxMetadataBytes` stay the byte
-budget's, `truncatedKeyCount` counts both (so it exceeds
-`len(truncatedKeys)` by exactly the entry-cap count when `maxEntries` is
-present), and the budget check sizes the envelope with the entry-cap
-markers in it. `MAX_MODEL_ENTRIES` moved to `core/source_metadata.py` (still
-importable from `extract/ai_model/limits.py`) so `assemble` names it
-without importing the readers.
+in one envelope: `truncated_key` is the byte budget's,
+`truncated_key_count` counts both, and the budget check sizes the envelope with the entry-cap
+markers in it. `MAX_MODEL_ENTRIES` is in `core/source_metadata.py` (still
+importable from `extract/ai_model/limits.py`).
 
 Only `0` or at least `MIN_SOURCE_METADATA_BYTES` (8 bytes — the smallest
 possible JCS-encoded JSON object, e.g. `{"a":""}`) is valid; a negative,
@@ -304,7 +304,7 @@ spelling below.
   the 20 names, since the `... (N total)` marker lives only in the
   `properties` text, which the SBOM does not carry.
 
-**One spelling and `valueTypes` (2026-10-08, #294; schema `/2`).** Built
+**One spelling and `value_type` (2026-10-08, #294; schema `/2`).** Built
 from [scalar-text-spelling.md](../scalar-text-spelling.md)
 (option D), which supersedes the `str()` rule above for top-level
 scalars:
@@ -327,7 +327,7 @@ scalars:
   the widening bug (stored `1e-5` is now `0.00001`, not
   `9.999999747378752e-06`). fastText `lr`/`t` are C++ `double`s
   (`0.05` reads back exact), so nothing is narrowed there.
-- *`valueTypes`.* An envelope object, top-level `metadata` key ->
+- *`value_type`* (`valueTypes` in `/2`). An envelope object, top-level `metadata` key ->
   `integer` | `float` | `boolean`, only for non-string scalars, emitted
   only when non-empty; elements inside a collection are not typed. The
   reader supplies it: `source_metadata(items, natives)` returns the

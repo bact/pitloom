@@ -1,6 +1,6 @@
 ---
 Created: 2026-02-07
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -94,7 +94,7 @@ multi-megabyte range. `[tool.pitloom.provenance] max-source-metadata-bytes`
 (default `0`, unlimited -- unchanged behaviour unless a project opts in)
 now caps the serialised statement's size: whole `metadata` keys are
 dropped, largest first, and the reduction is marked explicitly
-(`truncated`/`truncatedKeys`/`truncatedKeyCount`/`maxMetadataBytes`)
+(`truncated`/`truncated_key`/`truncated_key_count`)
 rather than silently losing data. See
 [annotation-mechanism.md](annotation-mechanism.md)'s "Size-bounded
 artifact-metadata preservation" section for the full algorithm and edge

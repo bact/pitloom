@@ -12,7 +12,10 @@ key names made singular inside a value it writes (owner, 2026-12-09).
 - ``metadata-keys-singular``: an artifact-metadata statement whose
   ``metadata`` (and ``valueTypes``) differ only by the property names
   ``labels`` and ``archive_contents`` written ``label`` and
-  ``archive_content``.
+  ``archive_content``;
+- ``metadata-record-3``: an artifact-metadata statement of
+  ``artifact-metadata/2`` written as ``/3``: its own keys renamed, its two
+  limits gone (:data:`RECORD_KEYS`), and nothing else.
 
 Any other difference of either value is ``UNEXPLAINED``; an element
 whose value is equal is not counted. Read by ``_cs_entry_classes.py``,
@@ -34,11 +37,19 @@ from _cs_project_rules import UNEXPLAINED
 
 IO_KEYS_SINGULAR = "io-keys-singular"
 METADATA_KEYS_SINGULAR = "metadata-keys-singular"
-CLASSES = (IO_KEYS_SINGULAR, METADATA_KEYS_SINGULAR)
+METADATA_RECORD_3 = "metadata-record-3"
+CLASSES = (IO_KEYS_SINGULAR, METADATA_KEYS_SINGULAR, METADATA_RECORD_3)
 #: The JSON keys of ``ai_informationAboutApplication``, older -> singular.
 IO_KEYS = {"inputs": "input", "outputs": "output"}
 #: The artifact metadata's property names, older -> singular.
 METADATA_KEYS = {"labels": "label", "archive_contents": "archive_content"}
+#: The artifact-metadata statement's own keys, ``/2`` -> ``/3``.
+RECORD_KEYS = {
+    "valueTypes": "value_type",
+    "truncatedKeyCount": "truncated_key_count",
+    "truncatedKeys": "truncated_key",
+}
+_RECORD_LIMITS = ("maxEntries", "maxMetadataBytes")
 _IO_PROPERTY = "ai_informationAboutApplication"
 _METADATA_KIND = "artifact-metadata"
 
@@ -79,7 +90,19 @@ def metadata_class(base: Any, head: Any) -> str | None:
     for key in ("metadata", "valueTypes"):
         if key in moved:
             moved[key] = renamed(moved[key], METADATA_KEYS)
-    return METADATA_KEYS_SINGULAR if moved == new else UNEXPLAINED
+    if moved == new:
+        return METADATA_KEYS_SINGULAR
+    return METADATA_RECORD_3 if _as_record_3(old) == new else UNEXPLAINED
+
+
+def _as_record_3(old: dict[str, Any]) -> dict[str, Any] | None:
+    """The ``artifact-metadata/2`` statement *old* as ``/3`` writes it."""
+    base, _, version = str(old.get("schema")).rpartition("/")
+    if version != "2":
+        return None
+    moved: dict[str, Any] = renamed(old, RECORD_KEYS)
+    kept = {key: item for key, item in moved.items() if key not in _RECORD_LIMITS}
+    return {**kept, "schema": f"{base}/3"}
 
 
 def _graph(path: Path) -> dict[str, Any]:

@@ -369,7 +369,7 @@ def test_an_empty_key_is_named_by_its_pair(
 def test_the_pairs_a_partial_read_did_not_reach_are_counted(
     tmp_path: Path, n_kv: int, unread: int
 ) -> None:
-    """Counted for the annotation's ``truncatedKeyCount``; a whole read
+    """Counted for the annotation's ``truncated_key_count``; a whole read
     counts none."""
     body = kv(b"a", UINT8, b"\0") + kv(b"b", ARRAY, _DEEP if unread else _EMPTY_U8)
     body += kv(b"c", UINT8, b"\0") * unread

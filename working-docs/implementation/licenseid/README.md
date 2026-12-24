@@ -45,6 +45,8 @@ See also:
   (2026-12-11), and what Pitloom has not adopted.
 - [findings-0-10-4.md](findings-0-10-4.md): the sweep and test comparison of
   0.10.1 with 0.10.4, and what to report to the LicenseID maintainer.
+- [floor-0-10-5.md](floor-0-10-5.md): the 0.10.5 floor, its sweep, and the
+  notice beside a whole text that Pitloom asks for itself.
 - [licence-relation-handoff-prompt.md](licence-relation-handoff-prompt.md):
   the prompt to paste into a LicenseID session (2026-12-05): families,
   the relation by level and kind, a variant the input does not state,
