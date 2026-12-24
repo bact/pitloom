@@ -18,7 +18,7 @@ import pytest
 
 from pitloom.core.dataset_metadata import FurtherLicences
 from pitloom.core.internal_error import InternalError
-from pitloom.extract.dataset.licence import LOCAL_CARD, dataset_licence
+from pitloom.extract.dataset.licence import LOCAL_CARD, Lister, dataset_licence
 from tests._code_records import coded
 
 _SRC = "card.md"
@@ -278,3 +278,11 @@ def test_a_list_needs_a_lister() -> None:
     """How several combine is the format's to say, so no format is assumed."""
     with pytest.raises(InternalError):
         dataset_licence(["mit", "gfdl"], source=_SRC)
+
+
+def test_a_list_a_format_joins_is_one_licence() -> None:
+    """A row that says how its list combines leaves no further licence."""
+    joins = Lister("citation", "citation-cff")
+    found = dataset_licence(["mit", "gfdl"], source=_SRC, lister=joins)
+    assert found is not None and found.further is None
+    assert found.text == "mit OR gfdl"
