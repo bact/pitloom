@@ -99,6 +99,9 @@ def _statements(text: str, spdx_id: str) -> dict[str, dict[str, Any]]:
                 {"field": f"datasets:{text}", "after": [text, 1e16, 0.5]},
             ]
         },
+        "enrichment/2": {
+            "field": {f"dataset.{text}": {"value": text, "source": "README.md"}}
+        },
         "artifact-metadata/2": {
             "metadata": {
                 "general.name": text,
@@ -251,6 +254,8 @@ def test_3_each_value_is_stated_masked_and_alike(text: str) -> None:
     assert said["fields/2"]["field"]["name"]["written"] == value
     assert said["conflict/1"]["candidates"][0]["value"] == value
     assert said["enrichment/1"]["changes"][1]["after"][0] == value
+    ((key, added),) = said["enrichment/2"]["field"].items()
+    assert (key, added["value"]) == (f"dataset.{value}", value)
     metadata = said["artifact-metadata/2"]["metadata"]
     assert metadata["general.name"] == metadata["general.license.link"] == value
 
@@ -258,9 +263,11 @@ def test_3_each_value_is_stated_masked_and_alike(text: str) -> None:
 @pytest.mark.parametrize("text", _CORPUS)
 def test_4_free_text_and_paths_are_as_stated(text: str) -> None:
     """Every other string is unchanged, and a statement differs in the
-    strings masked only (it parses, its numbers and keys as they were)."""
+    strings masked only (it parses, its numbers and keys as they were, a
+    dataset's name in a key masked)."""
     before, after, _ = _changed(text)
-    assert [at for at, _ in before] == [at for at, _ in after]
+    keys = [tuple(mask_value(key) for key in at) for at, _ in before]
+    assert keys == [tuple(at) for at, _ in after]
     for (at, old), (_, new) in zip(before, after, strict=True):
         last = [key for key in at if not key.isdigit()][-1]
         if at[-1] == "comment":

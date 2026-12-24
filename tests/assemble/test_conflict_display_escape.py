@@ -37,9 +37,11 @@ from pitloom.assemble.spdx3.provenance import (
     build_enrichment_annotation,
 )
 from pitloom.core.config import FragmentConfig
+from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ConflictCandidate
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract._license_text_match import LicenseTextReading
+from tests._enrichment import card_field
 from tests._license_graph import fragment_graph, write_fragment
 
 pytestmark = pytest.mark.platform
@@ -82,15 +84,7 @@ def test_a_conflict_value_is_escaped_as_in_an_enrichment_or_fields_statement() -
     conflict = _conflict(value)
     enrichment = build_enrichment_annotation(
         _SUBJECT,
-        [
-            {
-                "field": "license",
-                "before": None,
-                "after": value,
-                "role": "inferred",
-                "source": "README.md",
-            }
-        ],
+        {"license": claims_entry(card_field("license", value).claim)},
         _ci(),
         f"{_SUBJECT}-e",
     ).statement
@@ -99,7 +93,7 @@ def test_a_conflict_value_is_escaped_as_in_an_enrichment_or_fields_statement() -
     )
     shown = "MIT" + _SHOWN
     assert json.loads(conflict)["candidates"][0]["value"] == shown
-    assert json.loads(str(enrichment))["changes"][0]["after"] == shown
+    assert json.loads(str(enrichment))["field"]["license"]["value"] == shown
     assert json.loads(fields)["legacy"]["license"]["normalized-from"] == shown
     assert f'"value":"MIT{_SHOWN_JSON}"' in conflict
     assert not any(char in conflict for char in _HOSTILE)

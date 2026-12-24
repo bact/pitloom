@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-08
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -105,7 +105,7 @@ Pitloom applies them, and the order a program reading the SBOM undoes them.
      so is every string, key or value, of a provenance annotation's
      `fields` statement, of a conflict annotation's `candidates` (`value`,
      `source`; a `ref` is an id Pitloom minted, which holds none) and of
-     an enrichment annotation's `changes` (`field`, `after`), where a new
+     an enrichment annotation's `field`, where a new
      dataset is named as its package is, cut to the name cap. The warning
      names such a statement of the model's elements `statement`, after the
      element's label (`license statement`), and a provenance `comment`
