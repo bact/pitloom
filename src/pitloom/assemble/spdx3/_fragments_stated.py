@@ -325,5 +325,7 @@ def named_fragment(candidate: cm.Candidate, fragment: str | None) -> cm.Candidat
         return candidate
     claim = candidate.claim
     if claim.source is None and claim.asserter is None and claim.value is not None:
-        claim = _unclaimed(fragment, claim.field, claim.value)
+        claim = replace(
+            _unclaimed(fragment, claim.field, claim.value), agrees=claim.agrees
+        )
     return replace(candidate, claim=claim, fragment=fragment)

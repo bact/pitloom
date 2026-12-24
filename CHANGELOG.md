@@ -249,6 +249,8 @@ and this project adheres to
   warned of (`claim-invalid/...`); the SBOM is still written ([#881], [#000])
 - A caller's invalid claim that other claims are written from stops the run with
   `claim-invalid/entry`, not an internal error ([#000])
+- A fragment merge no longer loses the sources in `agrees` of a conflict record
+  candidate ([#000])
 - The `loom` SDK's `declared_license=` argument is `license_declared=`; the old
   one raises `TypeError` ([#882])
 - The document id of a project with a lock or pin file is made from that file's

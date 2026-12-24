@@ -56,8 +56,7 @@ from pitloom.core.field_conflict import (
     claim_candidate,
     entry_role,
 )
-from pitloom.core.internal_error import InternalError
-from pitloom.core.invalid_claim import checked_claim
+from pitloom.core.invalid_claim import caller_entry, invalid_entry
 from pitloom.core.legacy_entry import claims_entry
 
 __all__ = [
@@ -76,6 +75,7 @@ VERSION_FIELD: Final = "version"
 _SPECIFIER: Final = "specifier"
 #: The key of a lock record that holds its version.
 _LOCK_VERSION_KEY: Final = "version"
+_LOCKED: Final = "locked_dependencies"
 #: Today's note of a version from a lock of today's form.
 _LOCK_NOTE: Final = "Version resolved: Project lock file"
 
@@ -94,11 +94,11 @@ def claim_source(claim: cm.Claim) -> cm.SourceRef:
     """*claim*'s source.
 
     Raises:
-        pitloom.core.internal_error.InternalError: It has none (every claim
-            an entry keeps has one).
+        pitloom.messages.CodedValueError: It has none, a library caller's
+            (``claim-invalid/entry``).
     """
     if claim.source is None:
-        raise InternalError("a dependency list's claim with no source")
+        raise invalid_entry(claim.field, "source-missing")
     return claim.source
 
 
@@ -108,8 +108,6 @@ def _lock_claims(entry: str, package: str) -> tuple[cm.Claim, ...]:
     names none), its note kept; none for an entry of today's form."""
     found = []
     for claim in entry_claims_of(entry) or ():
-        if claim.source is None:
-            checked_claim(claim)  # a library caller's: refused
         source = claim_source(claim)
         if source.kind == cm.KIND_LOCK_FILE:
             source = dataclasses.replace(source, location=_LOCK_VERSION_KEY)
@@ -128,10 +126,9 @@ def _declared_claim(listing: str) -> cm.Claim | None:
     claims = entry_claims_of(listing)
     if claims is None or len(claims) != 1:
         return None
-    claim = dataclasses.replace(checked_claim(claims[0]), field=VERSION_FIELD)
-    parsed = dataclasses.replace(claim, method=cm.PARSED, technique=None)
-    # A caller's claim may be of one who parses nothing (``sbom-author``).
-    return claim if cm.claim_problems(parsed) else parsed
+    return dataclasses.replace(
+        claims[0], field=VERSION_FIELD, method=cm.PARSED, technique=None
+    )
 
 
 def lock_version_entry(entry: str, package: str, rule: str | None = None) -> str:
@@ -142,13 +139,12 @@ def lock_version_entry(entry: str, package: str, rule: str | None = None) -> str
     Raises:
         pitloom.messages.CodedValueError: A claim of *entry* breaks a rule
             (``claim-invalid/entry``)."""
-    for claim in entry_claims_of(entry) or ():
-        checked_claim(claim)  # a library caller's: refused
     claims = _lock_claims(entry, package)
     if not claims:
         return _LOCK_NOTE
-    return claims_entry(
-        *(dataclasses.replace(claim, rule=rule, note=None) for claim in claims)
+    return caller_entry(
+        *(dataclasses.replace(claim, rule=rule, note=None) for claim in claims),
+        of=_LOCKED,
     )
 
 
@@ -204,9 +200,12 @@ def version_entry(group: DependencyGroup, listing: str, lock_entry: str) -> str 
     if claim is None:
         return None
     agrees = (*claim.agrees, *_agreeing_lock(group, lock_entry))
+    # One who parses nothing (a library caller's ``sbom-author``) has no method.
+    if claim.asserter in (cm.SBOM_AUTHOR, cm.AI_AGENT):
+        claim = dataclasses.replace(claim, method=None)
     # The lock's claim may be one that cannot agree (a library caller's).
-    return claims_entry(
-        kept_agrees(dataclasses.replace(claim, rule=rule, agrees=agrees))
+    return caller_entry(
+        dataclasses.replace(claim, rule=rule, agrees=agrees), of="dependencies"
     )
 
 

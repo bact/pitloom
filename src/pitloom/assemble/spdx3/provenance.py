@@ -324,12 +324,11 @@ def build_provenance_annotation(
 
 def _sound_entry(entry: str) -> str:
     """*entry* with each bad entry of ``agrees`` left out of its claims
-    (:func:`~pitloom.core.agrees_left_out.kept_agrees`); *entry* itself when
-    there is none."""
+    (:func:`~pitloom.core.agrees_left_out.kept_agrees`); an entry that
+    keeps no claims as it is."""
     if not isinstance(entry, ClaimEntry):
         return entry
-    claims = tuple(kept_agrees(claim) for claim in entry.claims)
-    return entry if claims == entry.claims else ClaimEntry.of(claims)
+    return ClaimEntry.of(tuple(kept_agrees(claim) for claim in entry.claims))
 
 
 # pylint: disable-next=too-many-arguments

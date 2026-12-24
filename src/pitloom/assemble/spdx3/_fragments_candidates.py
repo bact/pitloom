@@ -19,7 +19,6 @@ from dataclasses import dataclass, field, replace
 from pitloom.assemble.spdx3._fragments_equal import json_key
 from pitloom.assemble.spdx3._fragments_props import _paths_suffix_match
 from pitloom.core import claim as cm
-from pitloom.core.claim.agrees import sound_agrees
 from pitloom.export._spdx3_credentials import masked_record_value
 
 __all__ = ["Candidates"]
@@ -41,14 +40,11 @@ def _with_value(candidate: cm.Candidate, value: str) -> cm.Candidate:
 
 
 def _with_agrees(stays: cm.Claim, held: cm.Claim, new: cm.Claim) -> cm.Claim:
-    """*stays*, one of *held* and *new*; when the two differ in who agrees
-    alone and *new* has a sound source *held* has not, with the sources of
-    both. Each bad entry comes along, to be said where it is left out."""
-    if replace(held, agrees=()) != replace(new, agrees=()) or all(
-        one in held.agrees for one in sound_agrees(new)[0].agrees
-    ):
-        return stays
-    return replace(stays, agrees=tuple(dict.fromkeys((*held.agrees, *new.agrees))))
+    """*stays*, the claim kept of *held* and *new*, two of one value, with the
+    sources that agree of both, each once: the claim not kept takes none with
+    it. A bad entry comes along, to be said where it is left out."""
+    agrees = tuple(dict.fromkeys((*held.agrees, *new.agrees)))
+    return replace(stays, agrees=agrees)
 
 
 @dataclass
@@ -225,6 +221,7 @@ class Candidates:
             own = _with_value(held, text)
         if own is None:
             return None
+        own = replace(own, claim=_with_agrees(own.claim, held.claim, own.claim))
         self.found[at] = own
         self._moved(at, held)
         return at

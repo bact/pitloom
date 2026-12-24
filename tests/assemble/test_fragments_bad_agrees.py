@@ -18,6 +18,7 @@ from typing import Any
 
 import pytest
 
+from pitloom.assemble.spdx3._fragments_candidates import Candidates
 from pitloom.core import claim as cm
 from pitloom.logging_config import CODE_ATTR
 from tests._merge_conflicts import (
@@ -131,3 +132,59 @@ def test_a_copy_s_sound_entry_is_not_lost(
     record = again.records[ELEMENT, "version"]
     assert [a.source for a in record.candidates[1].claim.agrees] == ["y"]
     assert len(_warned(caplog)) == 1
+
+
+def _candidate(
+    value: str, *sources: str, stated: bool = False, fragment: str | None = "a"
+) -> cm.Candidate:
+    claim = cm.Claim(
+        field="name",
+        value=value,
+        asserter=cm.ORIGINATOR if stated else None,
+        agrees=tuple(cm.Agreeing(source=one) for one in sources),
+    )
+    return cm.Candidate(claim=claim, status=cm.PASSED_OVER, fragment=fragment)
+
+
+def _agreeing(candidates: Candidates) -> list[str]:
+    (only,) = candidates.found
+    return [one.source for one in only.claim.agrees]
+
+
+@pytest.mark.parametrize("more", [True, False], ids=["new-says-more", "alike"])
+def test_the_claim_not_kept_takes_no_source_with_it(more: bool) -> None:
+    candidates = Candidates("name", {})
+    candidates.add(_candidate("p", "y", "w"))
+    candidates.add(_candidate("p", "v", "w", stated=more))
+    assert _agreeing(candidates) == ["y", "w", "v"]
+    assert (candidates.found[0].claim.asserter is not None) is more
+
+
+def test_a_path_at_another_depth_keeps_who_agreed() -> None:
+    candidates = Candidates("name", {})
+    candidates.add(_candidate("a/b/m.bin", "y"))
+    own = _candidate("b/m.bin", "w")
+    assert candidates.standing("b/m.bin", None, own) == 0
+    assert _agreeing(candidates) == ["y", "w"]
+    assert candidates.found[0].claim.value == "b/m.bin"
+
+
+def test_a_value_nobody_states_keeps_who_agreed(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A later merge names its fragment and keeps its sources."""
+    files = [("a.json", [element(software_packageVersion="1")])]
+    base = document("m", [element(software_packageVersion="9")])
+    first = merge(tmp_path, base, files)
+    old = '\\"value\\":\\"9\\"'
+    new = '\\"agrees\\":[{\\"source\\":\\"zeta\\"}],' + old
+    held = first._replace(text=first.text.replace(old, new))
+    assert held.text != first.text
+    third: list[tuple[str, list[dict[str, Any]] | Merged]] = [
+        ("m.json", held),
+        ("c.json", [element(software_packageVersion="3")]),
+    ]
+    record = merge(tmp_path, document("o"), third).records[ELEMENT, "version"]
+    found = {c.claim.value: c.claim.agrees for c in record.candidates}
+    assert found["9"] == (cm.Agreeing(source="zeta"),)
+    assert not _warned(caplog)
