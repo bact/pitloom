@@ -236,6 +236,13 @@ and this project adheres to
   joined by `AND`; `[license-ambiguous]` reworded ([#867])
 - A model card's `license` list declares each licence, concludes none, with a
   comment, as a dataset card's ([#867])
+- A `license` field is used before several classifiers that hold its licence, in
+  any file order; an `INFO:` `[metadata-no-effect/classifiers]` names the rest
+  ([#867])
+- `GPL-3.0` beside the MIT and GPLv3+ classifiers concludes `GPL-3.0-or-later`,
+  not `GPL-3.0-only` ([#867])
+- `Proprietary` in `setup.py` and a licence in `setup.cfg`: the licence is used,
+  with an `INFO:`, as for other files; it was a conflict ([#867])
 
 ### Fixed
 

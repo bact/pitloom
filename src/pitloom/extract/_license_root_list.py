@@ -21,6 +21,7 @@ from pitloom.core.licence_list import read_list
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._core_metadata import CLASSIFIERS_LIST, licence_classifier_names
+from pitloom.extract._license_compare import unnamed_of, widest_list
 from pitloom.extract._license_reading import is_classifier_list, licence_text
 from pitloom.extract._license_relation import names_no_licence
 from pitloom.extract._license_root_read import (
@@ -28,12 +29,18 @@ from pitloom.extract._license_root_read import (
     RootLicence,
     RootRead,
     read_alone,
+    subject_of,
 )
 from pitloom.extract._license_words import joins_licences
 from pitloom.messages import emit
 from pitloom.messages.licences import LICENSE_AMBIGUOUS
+from pitloom.messages.metadata import (
+    CLASSIFIERS_NOT_HELD_LINE,
+    METADATA_NO_EFFECT_CLASSIFIERS,
+    PACKAGE_CLASSIFIERS_NOT_HELD_LINE,
+)
 
-__all__ = ["listed_classifiers"]
+__all__ = ["listed_classifiers", "say_unnamed"]
 
 log: Final = logging.getLogger(__name__)
 
@@ -42,42 +49,79 @@ def _list_for(
     main: RootRead,
     beside: RootRead | None,
     metadata: ProjectMetadata,
-    recorded: Collection[str],
+    kept: str | None,
 ) -> StatedLicence | None:
     """The list of classifiers that stands for the licence of *metadata*:
-    *main*, its settled one; else, when *main* names none (``Dual License``),
-    the first list, unless a source before it names a licence, *beside*, or a
-    conflict that lists either (*recorded*, its values) keeps another."""
-    for stated in metadata.stated_licences:
-        if is_classifier_list(stated) and stated.source == main.source:
-            return stated
-    before = None if beside is None else beside.source
-    kept = main.licence.value.strip() in recorded
-    for stated in () if kept else metadata.stated_licences:
-        if before is not None and stated.source == before:
-            break
-        if is_classifier_list(stated):
-            named = (licence_text(stated) or "").strip()
-            return None if named in recorded else stated
-    return None
+    the one its conflict *kept*; with no conflict, the one that names most,
+    unless a licence field speaks, *main*, its settled one, or *beside*."""
+    lists = [one for one in metadata.stated_licences if is_classifier_list(one)]
+    if kept is not None:
+        named = ((one, (licence_text(one) or "").strip()) for one in lists)
+        return next((one for one, name in named if name == kept), None)
+    fields = [one for one in (main, beside) if one is not None and not one.classified]
+    if any(not names_no_licence(one.statement) for one in fields):
+        return None
+    return widest_list(lists)
+
+
+def is_several(read: RootRead) -> bool:
+    """Whether *read* is a list of classifiers that names several licences."""
+    return read.classified and read.statement.written is None
+
+
+def say_unnamed(
+    settled: RootRead | None, metadata: ProjectMetadata, recorded: Collection[str]
+) -> None:
+    """One ``INFO:`` (``metadata-no-effect/classifiers``) for each list of
+    classifiers of *metadata* that names licences *settled*, the licence a
+    field states, does not hold; not for a list of a conflict (*recorded*),
+    whose ``WARNING:`` names it, nor for the same names twice."""
+    if settled is None or settled.source is None or settled.classified:
+        return
+    if names_no_licence(settled.statement):
+        return
+    said: set[str] = set()
+    for carried in metadata.stated_licences:
+        if not is_classifier_list(carried) or licence_text(carried) in recorded:
+            continue
+        names = [n for n in unnamed_of(carried, settled.statement) if n not in said]
+        read = read_alone(carried, beside_stated=True)
+        if not names or read is None:
+            continue
+        said.update(names)
+        licences, licence = ", ".join(names), settled.licence.value
+        emit(
+            log,
+            METADATA_NO_EFFECT_CLASSIFIERS,
+            logging.INFO,
+            line=CLASSIFIERS_NOT_HELD_LINE
+            if read.package is None
+            else PACKAGE_CLASSIFIERS_NOT_HELD_LINE,
+            once=f"classifiers-not-held|{metadata.name}|{read.shown}|{licences}"
+            f"|{licence}",
+            **subject_of(read),
+            field=DECLARED_KEY,
+            licences=licences,
+            expression=licence,
+        )
 
 
 def listed_classifiers(
     main: RootRead | None,
     beside: RootRead | None,
     metadata: ProjectMetadata,
-    recorded: Collection[str],
+    kept: str | None,
 ) -> tuple[RootRead, ...]:
     """The licences of the list of classifiers that stands for the licence
     of the project's *metadata* (*main*, its settled one, and *beside*, the
-    first other that names one; *recorded*, the values of a conflict between
-    its sources), each read alone; empty when none does, or when *main* says
-    how they all combine (``BSD or Apache License``). Said once per list,
-    a ``WARNING:`` (``license-ambiguous``), but for names of one licence,
-    which are that licence."""
-    if main is None or main.source is None or not names_no_licence(main.statement):
+    first other that names one; *kept*, the value the conflict between its
+    sources keeps, ``None`` with no conflict), each read alone; empty when
+    none does, or when *main* says how they all combine (``BSD or Apache
+    License``). Said once per list, a ``WARNING:`` (``license-ambiguous``),
+    but for names of one licence, which are that licence."""
+    if main is None or main.source is None:
         return ()
-    held = _list_for(main, beside, metadata, recorded)
+    held = _list_for(main, beside, metadata, kept)
     if held is None:
         return ()
     listed = read_list(CLASSIFIERS_LIST, licence_classifier_names(held.text))

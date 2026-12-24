@@ -43,6 +43,8 @@ __all__ = [
 
 _OPERATOR: Final = re.compile(r"\s(?:AND|OR|WITH)\s")
 _JOINED: Final = re.compile(r"(?i)\b(?:and|or)\b|/")
+#: What parts the licences of one text (``MIT, Zlib``).
+_PART: Final = re.compile(r"(?i)[,;/|]|\b(?:and|or)\b")
 _ADDRESS: Final = re.compile(r"\w+://\S+")
 _WORD: Final = re.compile(r"[A-Za-z0-9]+")
 #: The version a word ends with (``GPLv3``, ``Apache2``), or is.
@@ -162,6 +164,28 @@ def _own_words(text: str, names: _Names) -> list[set[str]]:
     return names.told_in(_COPYRIGHT.split(text)[0]) or names.told_in(text)
 
 
+def _less_old_name(told: list[set[str]]) -> list[set[str]]:
+    """*told* without the X11 of ``MIT/X11``, the old name of one licence."""
+    return [t for t in told if t != {"x11"}] if {"mit"} in told else told
+
+
+def _parts_tell_another(text: str, held: list[LicenseStatement]) -> bool:
+    """Whether a part of *text* is itself a licence, and none of *held*
+    (``Zlib`` of ``MIT, Zlib``)."""
+    parts = [one.strip() for one in _PART.split(_ADDRESS.sub(" ", text))]
+    if len(parts) < 2:
+        return False
+    if "mit" in (one.casefold() for one in parts):
+        parts = [one for one in parts if one.casefold() != "x11"]
+    read = (read_statement(one, StatementSource("license")) for one in parts)
+    return any(
+        one is not None
+        and one.expression is not None
+        and all(relate(one, other).kind == DIFFERS for other in held)
+        for one in read
+    )
+
+
 def _states_more(text: str, declared: Iterable[LicenseStatement]) -> bool:
     """Whether *text* states an exception, or a version, that no expression
     of *declared* has."""
@@ -187,11 +211,9 @@ def tells_another_licence(
     if names is None:
         return False
     text = statement.written or ""
-    told = _own_words(text, names)
+    told = _less_old_name(_own_words(text, names))
     known = set().union(*(_held_by(one, names) for one in held))
-    if "mit" in known and {"mit"} in told:
-        known.add("x11")
-    if any(not parts & known for parts in told):
+    if any(not parts & known for parts in told) or _parts_tell_another(text, held):
         return True
     return bool(told) and _states_more(text, held)
 
@@ -206,7 +228,7 @@ def joins_licences(
     text = _ADDRESS.sub(" ", statement.written or "")
     if names is None or _JOINED.search(text) is None:
         return False
-    told = _own_words(text, names)
+    told = _less_old_name(_own_words(text, names))
     if len({frozenset(parts) for parts in told}) < 2:
         return False
     parts = set().union(*told)

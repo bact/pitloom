@@ -288,7 +288,7 @@ def test_a_placeholder_of_pkg_info_is_said(
         (
             f"License: see LICENSE\nClassifier: {_TROVE}BSD License\n",
             'license = "MIT"\n',
-            "MIT",
+            "BSD License",
             None,
             True,
         ),
@@ -296,7 +296,7 @@ def test_a_placeholder_of_pkg_info_is_said(
             f"Classifier: {_TROVE}GNU Lesser General Public License v2 or later "
             "(LGPLv2+)\n",
             'license = "LGPL-2.1-or-later"\n',
-            "GNU Lesser General Public License v2 or later (LGPLv2+)",
+            "LGPL-2.1-or-later",
             "LGPL-2.1-or-later",
             False,
         ),
@@ -307,7 +307,7 @@ def test_a_placeholder_of_pkg_info_is_said(
         "member-after-its-family",
         "choice-after-a-family",
         "unlisted-after-a-family",
-        "licence-kept-before-a-family",
+        "family-kept",
         "lgpl-2.1",
     ],
 )
@@ -319,11 +319,13 @@ def test_every_two_statements_are_compared(
     concluded: str | None,
     conflict: bool,
 ) -> None:
-    found = read_root_licences(_read(tmp_path, headers, table))
+    metadata = _read(tmp_path, headers, table)
+    found = read_root_licences(metadata)
     assert [licence.value for licence in found.declared] == [declared]
     assert (found.concluded and found.concluded.value) == concluded
-    assert (found.metadata_conflict is not None) == conflict
-    if found.metadata_conflict is not None:
-        kept = next(iter(conflict_candidates([found.metadata_conflict])))
+    conflicts = metadata.field_conflicts.get("license", ())
+    assert bool(conflicts) == conflict
+    if conflicts:
+        kept = next(iter(conflict_candidates(conflicts)))
         # ``GPL-3.0`` is no side: the two others differ on its variant.
         assert declared in (kept["value"], "GPL-3.0")

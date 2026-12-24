@@ -1,0 +1,284 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""What two sources of a project's metadata state of its licence, a field and
+``License ::`` classifiers each: one answer on every surface, whichever source
+comes first. Only a conflict's kept side is the order's. (The hook reads one
+source, and an embedded wheel is its own ``METADATA``.)
+
+See also: :mod:`tests.assemble.test_license_classifiers_sources`.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any, NamedTuple
+
+import pytest
+
+from pitloom.extract.project import read_project
+from pitloom.extract.project.sdist import read_sdist
+from tests._code_records import coded
+from tests._license_graph import project_graph
+from tests._root_licence import Said, said
+from tests.assemble.conftest import _make_sdist
+
+_OSI = "License :: OSI Approved :: "
+_TROVE = {
+    "MIT": f"{_OSI}MIT License",
+    "MIT-0": f"{_OSI}MIT No Attribution License (MIT-0)",
+    "ISC": f"{_OSI}ISC License (ISCL)",
+    "Apache": f"{_OSI}Apache Software License",
+    "BSD": f"{_OSI}BSD License",
+    "GPLv3+": f"{_OSI}GNU General Public License v3 or later (GPLv3+)",
+    "LGPLv2+": f"{_OSI}GNU Lesser General Public License v2 or later (LGPLv2+)",
+    "Other": "License :: Other/Proprietary License",
+}
+_HEAD = "Metadata-Version: 2.4\nName: demo\nVersion: 1.0\n"
+_TABLE = '[project]\nname = "demo"\nversion = "1.0"\n'
+
+
+class Source(NamedTuple):
+    """The licence field of one source, and its classifiers by short name."""
+
+    field: str = ""
+    listed: str = ""
+
+    @property
+    def classifiers(self) -> list[str]:
+        return [_TROVE[name] for name in self.listed.split()]
+
+
+def _headers(source: Source) -> str:
+    field = f"License: {source.field}\n" if source.field else ""
+    return field + "".join(f"Classifier: {one}\n" for one in source.classifiers)
+
+
+def _table(source: Source) -> str:
+    field = f'license = {{text = "{source.field}"}}\n' if source.field else ""
+    return f"{field}classifiers = {json.dumps(source.classifiers)}\n"
+
+
+def _sdist(tmp: Path, first: Source, second: Source) -> list[dict[str, Any]]:
+    members: dict[str, bytes | None] = {
+        "PKG-INFO": f"{_HEAD}{_headers(first)}".encode(),
+        "pyproject.toml": f"{_TABLE}{_table(second)}".encode(),
+    }
+    path = _make_sdist(tmp, members=members)
+    return project_graph(read_sdist(path, read_config=False).metadata)
+
+
+def _installed(tmp: Path, first: Source, second: Source) -> list[dict[str, Any]]:
+    (tmp / "pyproject.toml").write_text(f"{_TABLE}{_table(first)}", encoding="utf-8")
+    (tmp / "demo.egg-info").mkdir()
+    pkg_info = f"{_HEAD}{_headers(second)}"
+    (tmp / "demo.egg-info" / "PKG-INFO").write_text(pkg_info, encoding="utf-8")
+    return project_graph(read_project(tmp)[0])
+
+
+def _setuptools(tmp: Path, first: Source, second: Source) -> list[dict[str, Any]]:
+    keywords = f"license={first.field!r}, " if first.field else ""
+    if first.listed:
+        keywords += f"classifiers={first.classifiers!r}"
+    (tmp / "setup.py").write_text(
+        "from setuptools import setup\n"
+        f"setup(name='demo', version='1.0', {keywords})\n",
+        encoding="utf-8",
+    )
+    options = f"license = {second.field}\n" if second.field else ""
+    if second.listed:
+        options += "classifiers =\n" + "".join(
+            f"    {one}\n" for one in second.classifiers
+        )
+    (tmp / "setup.cfg").write_text(f"[metadata]\n{options}", encoding="utf-8")
+    return project_graph(read_project(tmp, include_installed_metadata=False)[0])
+
+
+_SURFACES: dict[str, Callable[[Path, Source, Source], list[dict[str, Any]]]] = {
+    "sdist": _sdist,
+    "installed": _installed,
+    "setuptools": _setuptools,
+}
+
+_AMBIGUOUS = "license-ambiguous"
+_CONFLICT = "metadata-conflict"
+_PASSED = "metadata-no-effect/no-license-named"
+_ALSO = "metadata-no-effect/classifiers"
+_CODES = {_AMBIGUOUS, _CONFLICT, _PASSED, _ALSO}
+
+
+class Answer(NamedTuple):
+    """What the SBOM declares and concludes, and the codes said."""
+
+    declared: list[str]
+    concluded: str | None
+    codes: list[str]
+
+
+class Case(NamedTuple):
+    """Two sources, and the one answer of both orders; *kept_second* that of
+    a conflict which keeps the second's licence, *answer* the first's."""
+
+    first: Source
+    second: Source
+    answer: Answer
+    kept_second: Answer | None = None
+
+
+_MIT = Source("MIT")
+_MIT_ISC = Source("", "MIT ISC")
+_EACH = Answer(["ISC", "MIT"], None, [_AMBIGUOUS])
+_EACH_KEPT = Answer(["ISC", "MIT"], None, [_AMBIGUOUS, _CONFLICT])
+_EACH_KEPT_PASSED = Answer(["ISC", "MIT"], None, [_AMBIGUOUS, _CONFLICT, _PASSED])
+
+
+def _kept(licence: str, *codes: str) -> Answer:
+    return Answer([licence], None, sorted([_CONFLICT, *codes]))
+
+
+_CASES = {
+    "field-of-the-list": Case(_MIT, _MIT_ISC, Answer(["MIT"], "MIT", [_ALSO])),
+    "field-with-its-list": Case(
+        Source("MIT", "MIT ISC"), _MIT, Answer(["MIT"], "MIT", [_ALSO])
+    ),
+    "same-list": Case(_MIT_ISC, _MIT_ISC, _EACH),
+    "wider-list": Case(
+        _MIT_ISC,
+        Source("", "MIT ISC Apache"),
+        Answer(["Apache Software License", "ISC", "MIT"], None, [_AMBIGUOUS]),
+    ),
+    "one-of-the-list": Case(Source("", "MIT"), _MIT_ISC, _EACH),
+    "lists-apart": Case(
+        _MIT_ISC,
+        Source("", "MIT Apache"),
+        _EACH_KEPT,
+        Answer(["Apache Software License", "MIT"], None, [_AMBIGUOUS, _CONFLICT]),
+    ),
+    "lists-apart-dual": Case(
+        Source("Dual", "MIT ISC"),
+        Source("Dual", "MIT Apache"),
+        _EACH_KEPT_PASSED,
+        Answer(
+            ["Apache Software License", "MIT"], None, [_AMBIGUOUS, _CONFLICT, _PASSED]
+        ),
+    ),
+    "dual-list-and-licence": Case(
+        Source("Dual", "MIT ISC"),
+        Source("Zlib"),
+        _EACH_KEPT_PASSED,
+        _kept("Zlib", _PASSED),
+    ),
+    "dual-one-and-licence": Case(
+        Source("Dual", "MIT"),
+        Source("Zlib"),
+        _kept("MIT", _PASSED),
+        _kept("Zlib", _PASSED),
+    ),
+    "dual-list-and-one-of-it": Case(
+        Source("Dual", "MIT ISC"),
+        Source("", "MIT"),
+        Answer(["ISC", "MIT"], None, [_AMBIGUOUS, _PASSED]),
+    ),
+    "list-and-licence": Case(_MIT_ISC, Source("Zlib"), _EACH_KEPT, _kept("Zlib")),
+    "list-and-no-licence": Case(
+        _MIT_ISC, Source("Dual"), Answer(["ISC", "MIT"], None, [_AMBIGUOUS, _PASSED])
+    ),
+    "comma-of-another": Case(
+        Source("MIT, Zlib"), _MIT_ISC, _kept("MIT, Zlib"), _EACH_KEPT
+    ),
+    "comma-of-the-list": Case(
+        Source("MIT, ISC"),
+        _MIT_ISC,
+        Answer(["ISC", "MIT"], None, [_AMBIGUOUS, _PASSED]),
+    ),
+    "old-name": Case(
+        Source("MIT/X11"),
+        Source("", "MIT MIT-0"),
+        Answer(["MIT", "MIT-0"], None, [_AMBIGUOUS, _PASSED]),
+    ),
+    "expression-of-one-more": Case(
+        Source("MIT OR Zlib"),
+        Source("", "MIT"),
+        Answer(["MIT OR Zlib"], "MIT OR Zlib", []),
+    ),
+    "expression-partly-of-the-list": Case(
+        Source("MIT OR Zlib"), _MIT_ISC, _kept("MIT OR Zlib"), _EACH_KEPT
+    ),
+    "expression-of-the-list": Case(
+        Source("ISC OR MIT"), _MIT_ISC, Answer(["ISC OR MIT"], "ISC OR MIT", [])
+    ),
+    "variant-in-a-list": Case(
+        Source("GPL-3.0"),
+        Source("", "MIT GPLv3+"),
+        Answer(["GPL-3.0"], "GPL-3.0-or-later", [_ALSO]),
+    ),
+    "variant-of-one": Case(
+        Source("GPL-3.0"),
+        Source("", "GPLv3+"),
+        Answer(["GPL-3.0"], "GPL-3.0-or-later", []),
+    ),
+    "variant-lgpl": Case(
+        Source("LGPL-2.1"),
+        Source("", "MIT LGPLv2+"),
+        Answer(["LGPL-2.1"], "LGPL-2.1-or-later", [_ALSO]),
+    ),
+    "variant-of-a-term": Case(
+        Source("MIT OR GPL-3.0"),
+        Source("", "MIT GPLv3+"),
+        Answer(["GPL-3.0 OR MIT"], "GPL-3.0-or-later OR MIT", []),
+    ),
+    "variant-of-an-expression": Case(
+        Source("MIT OR GPL-3.0-or-later"),
+        Source("MIT OR GPL-3.0"),
+        Answer(["GPL-3.0-or-later OR MIT"], "GPL-3.0-or-later OR MIT", []),
+        Answer(["GPL-3.0 OR MIT"], "GPL-3.0-or-later OR MIT", []),
+    ),
+    "variants-that-differ": Case(
+        Source("GPL-3.0", "MIT GPLv3+"),
+        Source("GPL-3.0-only"),
+        _kept("GPL-3.0", _ALSO),
+        _kept("GPL-3.0-only", _ALSO),
+    ),
+    "fields-of-which-one-names-none": Case(
+        Source("Proprietary"), Source("Zlib"), Answer(["Zlib"], "Zlib", [_PASSED])
+    ),
+    "nameless-in-the-list": Case(
+        _MIT, Source("", "MIT Other"), Answer(["MIT"], "MIT", [_ALSO])
+    ),
+}
+
+
+def _keeps_second(surface: str, first: Source, second: Source) -> bool:
+    """Whether a conflict keeps the *second* source's licence: setuptools
+    reads the field of either file before the classifiers of either."""
+    return surface == "setuptools" and not first.field and bool(second.field)
+
+
+@pytest.mark.parametrize("turned", [False, True], ids=["as-given", "turned"])
+@pytest.mark.parametrize("surface", _SURFACES)
+@pytest.mark.parametrize("name", _CASES)
+def test_two_sources_have_one_answer(
+    surface: str,
+    name: str,
+    turned: bool,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    case = _CASES[name]
+    first, second = case.first, case.second
+    if turned:
+        first, second = second, first
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        found: Said = said(_SURFACES[surface](tmp_path, first, second))
+    codes = sorted({str(code) for code, _ in coded(caplog)} & _CODES)
+    wanted = case.answer
+    if turned != _keeps_second(surface, first, second):
+        wanted = case.kept_second or wanted
+    got = Answer(found.declared, next(iter(found.concluded), None), codes)
+    assert got == wanted
+    assert bool(found.conflicts) == (_CONFLICT in codes)

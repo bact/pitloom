@@ -175,7 +175,7 @@ _OR = "BSD-3-Clause OR MIT"
         (
             {
                 "setup.py": f"{_SETUP}license='Proprietary')\n",
-                "setup.cfg": "[metadata]\nlicense = Apache-2.0\n",
+                "setup.cfg": "[metadata]\nlicense = Commercial\n",
                 "LICENSE": "SPDX-License-Identifier: Apache-2.0\n",
             },
             "Apache-2.0",
@@ -188,13 +188,12 @@ _OR = "BSD-3-Clause OR MIT"
             _OR,
         ),
     ],
-    ids=["equals-the-declared", "no-licence-file"],
+    ids=["two-that-name-none", "no-licence-file"],
 )
 def test_values_passed_over_may_be_licences(
     files: dict[str, str], declared: str, tmp_path: Path
 ) -> None:
-    """Neither is, on its own, what the package declares, though each names
-    a licence and one can equal it."""
+    """Neither is, on its own, what the package declares."""
     source = _written(tmp_path, files)
     conflicts, _, _ = _read(source)
     (record,) = conflicts.values()

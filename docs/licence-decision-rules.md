@@ -79,11 +79,28 @@ A `license` list in `CITATION.cff` is a choice, as its format says: `MIT` and
 `Apache-2.0` are declared as `Apache-2.0 OR MIT`. Several `License ::`
 classifiers do not say how they combine, so each is a declared licence of its
 own and none is concluded; a file's licence that is one of them, or of a
-family among them, is no conflict. Nor is a licence that another source of the
-metadata states (`pyproject.toml` beside an sdist's `PKG-INFO`); an expression
-there that joins them is declared too. The two conflict when each names a
-licence that the other does not: `MIT OR GPL-3.0-only` beside the MIT and ISC
-classifiers. A model card's `license` list is read the
+family among them, is no conflict.
+
+Two sources of the metadata (`pyproject.toml` and an sdist's `PKG-INFO` or an
+installed copy, `setup.py` and `setup.cfg`) are compared by one rule, whichever
+comes first:
+
+- They conflict when each names a licence that the other does not:
+  `MIT OR GPL-3.0-only` beside the MIT and ISC classifiers. The source read
+  first is kept, with a `WARNING:` that names both.
+- With no conflict, a licence field that names a licence is used before
+  classifiers, in either source: `MIT` beside the MIT and ISC classifiers is
+  `MIT`, declared and concluded. An `INFO:`
+  ([`metadata-no-effect/classifiers`](message-codes-metadata.md#metadata-no-effectclassifiers))
+  names the licences that only the classifiers name.
+- Of two lists of classifiers of which one holds the other, the longer is used.
+- A field that names no licence (`Dual`) gives way to the classifiers, with an
+  `INFO:`.
+- A variant that only a classifier states is used, also when it is one of
+  several: `GPL-3.0` beside the MIT and GPLv3+ classifiers concludes
+  `GPL-3.0-or-later`.
+
+A model card's `license` list is read the
 same way, and the package's comment says that the card does not tell AND from
 OR.
 

@@ -8,7 +8,8 @@
 other source gives a version; a licence stated as a placeholder that gave
 way to the project's own licence file (``metadata-no-effect/placeholder``);
 one that names no licence, passed over for another statement that does
-(``metadata-no-effect/no-license-named``).
+(``metadata-no-effect/no-license-named``); the classifiers a licence field
+does not hold (``metadata-no-effect/classifiers``).
 
 See also: :mod:`pitloom.messages.metadata` (the public names),
 :mod:`pitloom.core.placeholder_words` (the placeholder words).
@@ -126,8 +127,48 @@ METADATA_NO_EFFECT_NO_LICENSE_NAMED: Final = Message(
     since="0.26.0",
 )
 
+#: The classifiers of *file* name *licences* too, which the licence
+#: *expression* a licence field of the project states does not hold.
+CLASSIFIERS_NOT_HELD_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s: %(field)s: classifiers also name %(licences)s; "
+    "used the licence field, %(expression)s",
+)
+#: The same for a dependency, *package*, by its metadata.
+PACKAGE_CLASSIFIERS_NOT_HELD_LINE: Final = Line(
+    level="INFO",
+    template="PACKAGE=%(package)s: %(field)s: classifiers also name "
+    "%(licences)s; used the licence field, %(expression)s",
+    since="0.26.0",
+)
+
+METADATA_NO_EFFECT_CLASSIFIERS: Final = Message(
+    code="metadata-no-effect/classifiers",
+    condition="no-effect",
+    lines=(CLASSIFIERS_NOT_HELD_LINE, PACKAGE_CLASSIFIERS_NOT_HELD_LINE),
+    summary="The project, or a dependency's metadata, states one licence in "
+    "a licence field, and several License :: classifiers of which that licence "
+    "is one (MIT beside the MIT and ISC classifiers). The line names the file "
+    "that holds the classifiers (PACKAGE= for a dependency), those the field "
+    "does not name, and the licence the field states.",
+    did="Wrote the licence of the field, and none of the other classifiers: "
+    "the field states the licence, and classifiers do not say how they combine. "
+    "The answer is the same whichever file holds the field. Said once per "
+    "project, file and classifiers.",
+    effect="thinner",
+    actor="user",
+    advice="Tell the user which licences only the classifiers name, and which "
+    "one the SBOM states: the project may hold parts under them. They state "
+    "one SPDX expression that holds all that apply (MIT AND ISC), or drop the "
+    f"classifier that does not. {_NO_EDIT} For a dependency they can only "
+    "check its licence and tell its maintainers.",
+    subject_key="FILE",
+    since="0.26.0",
+)
+
 ENTRIES: Final = (
     PROJECT_VERSION_MISSING,
     METADATA_NO_EFFECT_PLACEHOLDER,
     METADATA_NO_EFFECT_NO_LICENSE_NAMED,
+    METADATA_NO_EFFECT_CLASSIFIERS,
 )

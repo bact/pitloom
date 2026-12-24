@@ -249,6 +249,19 @@ differs from the sketch above where the sketch could not say what is:
   (`hf.license_raw` keeps it for a Hub card). An item that is no text, and a
   value that is neither text nor list, are `card-malformed`, on a local card
   too.
+- `extract/_license_compare.py`: the one comparison of two sources
+  (`differing`), each its field and its classifiers; the readers call it through
+  `extract/project/_licence_sides.py`, the root rule directly. Before, each
+  reader picked one statement of its own to compare, and the answers differed by
+  surface. `tests/assemble/test_license_two_sources.py` holds each pair on every
+  surface in both orders: add a pair there first.
+
+Known, not changed:
+
+- Two *fields* of which one says more (`MIT` and `MIT OR Zlib`): the source read
+  first is used, and the other's further licence is not said.
+- `mit/apache-2.0` in lower case is licence text, not a choice as
+  `MIT/Apache-2.0` is; a model card's ids are lower case.
 
 ## 4. The generated page
 

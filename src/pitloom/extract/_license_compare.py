@@ -14,7 +14,9 @@ that differ).
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Sequence
 from dataclasses import replace
+from itertools import product
 from typing import Final
 
 from pitloom.core.stated_licence import StatedLicence
@@ -22,6 +24,9 @@ from pitloom.extract._license_classify import is_broken_expression, is_weak_lice
 from pitloom.extract._license_reading import is_classifier_list, statement_of
 from pitloom.extract._license_relation import (
     DIFFERS,
+    RIGHT,
+    SAME,
+    SILENT,
     UNKNOWN,
     each_term,
     names_no_licence,
@@ -44,8 +49,14 @@ from pitloom.extract._license_words import (
 __all__ = [
     "as_classified",
     "differ",
+    "differing",
+    "each_statement",
+    "named_by",
     "statements_differ",
     "two_licences",
+    "unnamed_of",
+    "voices",
+    "widest_list",
 ]
 
 _LGPL_21: Final = "LGPL-2.1"
@@ -95,16 +106,15 @@ def differ(first: LicenseStatement, second: LicenseStatement) -> bool:
 def statements_differ(first: StatedLicence, second: StatedLicence) -> bool:
     """:func:`differ` for two licences as carried. The header a build wrote
     from the manifest's text or ``file`` table is that text, folded. Two lists
-    of classifiers differ unless they name the same licences; one and a licence,
-    when the licence is none of them."""
+    of classifiers differ when each names a licence the other does not; a list
+    and a licence, by :func:`two_licences`."""
     if isinstance(first.text, str) and isinstance(second.text, str):
         if first.text.split() == second.text.split():
             return False
     lists = [is_classifier_list(licence) for licence in (first, second)]
     if all(lists):
-        read = [_each(licence) for licence in (first, second)]
-        names = [{s.expression or s.written for s in side} for side in read]
-        return names[0] != names[1]
+        ones, others = named_by(first), named_by(second)
+        return not (ones <= others or others <= ones)
     if any(lists):
         return two_licences(first, second)
     one = statement_of(first, beside_stated=True)
@@ -114,13 +124,90 @@ def statements_differ(first: StatedLicence, second: StatedLicence) -> bool:
     return differ(_told(first, one, other), _told(second, other, one))
 
 
-def _each(licence: StatedLicence) -> list[LicenseStatement]:
+def each_statement(licence: StatedLicence) -> list[LicenseStatement]:
     """What *licence* states: each classifier of several is one statement."""
     texts: list[str | tuple[str, ...]] = [licence.text]
     if not isinstance(licence.text, str):
         texts = [(text,) for text in licence.text]
     read = (statement_of(licence._replace(text=t), beside_stated=True) for t in texts)
     return [s for s in read if s is not None]
+
+
+def named_by(licence: StatedLicence) -> frozenset[str]:
+    """The licences the classifiers of *licence* name, a name that is no
+    SPDX licence as written."""
+    return frozenset(
+        s.expression or (s.written or "").casefold() for s in each_statement(licence)
+    )
+
+
+def widest_list(stated: Iterable[StatedLicence]) -> StatedLicence | None:
+    """The first of the lists of classifiers in *stated* that names most
+    licences; ``None`` when there is none."""
+    lists = [one for one in stated if is_classifier_list(one)]
+    return max(lists, key=lambda one: len(named_by(one)), default=None)
+
+
+def unnamed_of(listed: StatedLicence, statement: LicenseStatement) -> list[str]:
+    """The names in *listed*, a list of classifiers, that *statement*, the
+    licence declared, does not hold."""
+    terms = each_term(statement)
+    return [
+        (one.written or "").strip()
+        for one in each_statement(listed)
+        if not any(
+            relate(term, as_classified(one, term)).kind in (SAME, SILENT)
+            for term in terms
+        )
+    ]
+
+
+def _names_licence(read: LicenseStatement) -> bool:
+    """Whether *read* names a licence, a family or a broken expression."""
+    return not names_no_licence(read) or is_broken_expression(read.written or "")
+
+
+def _variant_of(
+    listed: StatedLicence, fields: Sequence[LicenseStatement]
+) -> StatedLicence | None:
+    """The classifiers of the list *listed* that say more of a licence one of
+    *fields* states, a variant it leaves open; ``None`` when none does."""
+    terms = [term for one in fields for term in each_term(one)]
+    kept = []
+    for text in listed.text:
+        for one in each_statement(listed._replace(text=(text,))):
+            found = (relate(term, as_classified(one, term)) for term in terms)
+            if any((r.kind, r.specific) == (SILENT, RIGHT) for r in found):
+                kept.append(text)
+    return listed._replace(text=tuple(kept)) if kept else None
+
+
+def voices(stated: Sequence[StatedLicence]) -> list[StatedLicence]:
+    """Those of *stated*, the licence field and the classifiers of one
+    source, that speak for it: no placeholder, and of a list of classifiers
+    beside a field that names a licence, only those that add to it."""
+    said = [
+        one
+        for one in stated
+        if not (isinstance(one.text, str) and is_weak_licence(one.text.strip()))
+    ]
+    read = (
+        statement_of(o, beside_stated=True) for o in said if isinstance(o.text, str)
+    )
+    fields = [one for one in read if one is not None and _names_licence(one)]
+    if not fields:
+        return said
+    told = (_variant_of(o, fields) if is_classifier_list(o) else o for o in said)
+    return [one for one in told if one is not None]
+
+
+def differing(
+    ours: Sequence[StatedLicence], theirs: Sequence[StatedLicence]
+) -> tuple[StatedLicence, StatedLicence] | None:
+    """The first of *ours* and of *theirs*, what two sources state, that
+    differ; ``None`` when the two agree."""
+    pairs = product(voices(ours), voices(theirs))
+    return next((pair for pair in pairs if statements_differ(*pair)), None)
 
 
 def _naming(statements: list[LicenseStatement]) -> list[LicenseStatement]:
@@ -141,7 +228,7 @@ def two_licences(first: StatedLicence, second: StatedLicence) -> bool:
     other does not. One that names no licence
     (``Other/Proprietary License``) agrees with nothing. Two sources that
     name none are no difference here: neither is a licence to keep."""
-    ones, others = _naming(_each(first)), _naming(_each(second))
+    ones, others = _naming(each_statement(first)), _naming(each_statement(second))
     for side, facing in ((ones, others), (others, ones)):
         if len(side) == 1 and names_no_licence(side[0]):
             named = [s for s in facing if not names_no_licence(s)]

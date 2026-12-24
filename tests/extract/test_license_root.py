@@ -95,13 +95,13 @@ def _values(found: RootLicences) -> tuple[list[str], str | None]:
             ["GPL-3.0"],
             None,
         ),
-        # Several classifiers are not read for the variant.
+        # A variant one of several classifiers states is not guessed.
         (
             f'license = {{text = "GPL-3.0"}}\nclassifiers = ["{_GPL3} (GPLv3)", '
             f'"{_GPL3} or later (GPLv3+)"]',
             {},
             ["GPL-3.0"],
-            "GPL-3.0-only",
+            "GPL-3.0-or-later",
         ),
         # A classifier that names no licence says nothing of the variant.
         (

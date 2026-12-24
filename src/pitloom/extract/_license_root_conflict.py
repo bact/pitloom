@@ -15,6 +15,7 @@ sources a reader compares).
 from __future__ import annotations
 
 import logging
+from collections.abc import Iterable, Sequence
 from itertools import combinations
 
 from pitloom.core.field_conflict import (
@@ -24,7 +25,7 @@ from pitloom.core.field_conflict import (
 )
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
-from pitloom.extract._license_compare import two_licences
+from pitloom.extract._license_compare import differing, two_licences
 from pitloom.extract._license_root_read import (
     DECLARED_KEY,
     RootRead,
@@ -44,20 +45,45 @@ __all__ = ["metadata_conflict"]
 log = logging.getLogger(__name__)
 
 
+def _by_source(
+    stated: Iterable[StatedLicence], first: StatedLicence | None
+) -> list[list[StatedLicence]]:
+    """*stated* by the file or record that states it, that of *first*
+    before the others."""
+    groups: dict[tuple[str, str | None], list[StatedLicence]] = {}
+    held = list(stated)
+    for one in held if first is None else [first, *held]:
+        group = groups.setdefault((one.source.label, one.source.container), [])
+        if one not in group:
+            group.append(one)
+    return list(groups.values())
+
+
+def _two_that_differ(
+    groups: Sequence[Sequence[StatedLicence]],
+) -> tuple[StatedLicence, ...]:
+    """The first two statements of one source that differ, else of two
+    sources, by what speaks for each; none when all agree."""
+    for group in groups:
+        for pair in combinations(group, 2):
+            if two_licences(*pair):
+                return pair
+    return next(filter(None, (differing(*two) for two in combinations(groups, 2))), ())
+
+
 def metadata_conflict(
-    main: RootRead, beside: RootRead | None, metadata: ProjectMetadata
+    main: RootRead, metadata: ProjectMetadata
 ) -> FieldConflict | None:
     """The conflict of the first two statements of the project's *metadata*
-    that differ, *main*, its settled licence, before the others and *beside*,
-    the one declared in its place, next, with one
-    ``WARNING:`` (``metadata-conflict``); ``None`` when there is none. For a
-    licence of a reader only: a library caller's has no source."""
+    that differ, those of the source of *main*, its settled licence, before
+    the others, with one ``WARNING:`` (``metadata-conflict``); ``None`` when
+    there is none. For a licence of a reader only: a library caller's has no
+    source."""
     if main.source is None:
         return None
     stated = [s for s in metadata.stated_licences if not is_project_file(s)]
-    first = [main.source, None if beside is None else beside.source]
-    stated.sort(key=lambda s: first.index(s.source) if s.source in first else 2)
-    pair = next((p for p in combinations(stated, 2) if two_licences(*p)), ())
+    settled = next((s for s in stated if s.source == main.source), None)
+    pair = _two_that_differ(_by_source(stated, settled))
     sides = [s for s in (_side(one, main) for one in pair) if s is not None]
     if not sides:
         return None
