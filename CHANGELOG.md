@@ -316,8 +316,8 @@ and this project adheres to
 - A credential in a value a conflict record holds is written masked
   (`https://***:***@host/`), and so is that credential elsewhere, ids apart
   ([#861])
-- `loom merge` no longer fails with `[reference-not-found]` when a later input
-  gives a shared package, dataset or file another id ([#000])
+- `loom merge` no longer fails with `[reference-not-found]` when an input names,
+  by its own id, an element another input holds under another id ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

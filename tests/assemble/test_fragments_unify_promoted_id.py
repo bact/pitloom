@@ -25,7 +25,7 @@ from tests._license_graph import fragment_graph, write_fragment
 from tests.core.test_fragments_merge_id_types import _base
 
 _DOCS = "https://spdx.org/spdxdocs"
-_A, _B = "a" * 64, "b" * 64
+_A, _B, _C = "a" * 64, "b" * 64, "c" * 64
 
 
 def _package(spdx_id: str, **digests: str) -> dict[str, Any]:
@@ -40,6 +40,29 @@ def _package(spdx_id: str, **digests: str) -> dict[str, Any]:
     }
 
 
+def _edge(spdx_id: str, start: str, end: str) -> dict[str, Any]:
+    return {
+        "type": "Relationship",
+        "spdxId": f"{_DOCS}/{spdx_id}",
+        "from": f"{_DOCS}/{start}",
+        "to": [f"{_DOCS}/{end}"],
+        "relationshipType": "contains",
+    }
+
+
+def _ends(graph: list[dict[str, Any]]) -> tuple[str, str]:
+    """The ends of the one relationship of *graph*: the digest an element
+    has, or its short id when it has none."""
+    said = {
+        e["spdxId"]: e.get("verifiedUsing", [{}])[-1].get("hashValue") or e["spdxId"]
+        for e in graph
+        if e["type"] == "software_Package"
+    }
+    (found,) = (e for e in graph if e["type"] == "Relationship")
+    (end,) = found["to"]
+    return said[found["from"]], said[end]
+
+
 def _merged(
     tmp_path: Path, fragments: Sequence[tuple[str, list[dict[str, Any]]]]
 ) -> list[dict[str, Any]]:
@@ -49,8 +72,8 @@ def _merged(
     configs = []
     for number, (name, elements) in enumerate(fragments):
         document = f"{_DOCS}/{name}"
-        root = elements[0]["spdxId"]
-        envelope = [{"type": "SpdxDocument", "spdxId": document, "rootElement": [root]}]
+        root = [e["spdxId"] for e in elements[:1] if e["type"] != "Relationship"]
+        envelope = [{"type": "SpdxDocument", "spdxId": document, "rootElement": root}]
         path = f"{number}.spdx3.json"
         write_fragment(
             tmp_path / path, fragment_graph([*envelope, *elements], ns=f"{document}-c")
@@ -108,13 +131,7 @@ def test_a_copy_folded_before_the_id_changed_follows_it(tmp_path: Path) -> None:
     """One fragment holds the bytes twice: under an id of its own, folded
     into the element kept, then under the shared id, which it takes."""
     own, shared = _package("a#Package-1", sha256=_A), _package("s#P", sha256=_A)
-    relationship = {
-        "type": "Relationship",
-        "spdxId": f"{_DOCS}/a#R",
-        "from": own["spdxId"],
-        "to": [f"{_DOCS}/a#Other"],
-        "relationshipType": "contains",
-    }
+    relationship = _edge("a#R", "a#Package-1", "a#Other")
     graph = _merged(
         tmp_path / "f",
         [
@@ -141,3 +158,91 @@ def test_a_digest_an_element_gained_unifies_a_later_copy(tmp_path: Path) -> None
         ],
     )
     assert _ids(graph, "software_Package") == [f"{_DOCS}/s#P"]
+
+
+_OVERLAY = ("o", [_edge("o#R", "n#P", "o#X"), _package("o#X", sha256=_C)])
+
+
+@pytest.mark.parametrize("order", list(itertools.permutations("NABO")), ids="".join)
+def test_an_input_that_names_an_id_dropped_in_another_names_the_element_kept(
+    order: tuple[str, ...], tmp_path: Path
+) -> None:
+    """An enrichment of one of two SBOMs of the same bytes, in any order."""
+    inputs = {
+        "N": ("n", [_package("n#P", sha256=_A)]),
+        "A": ("s", [_package("s#P", sha256=_A)]),
+        "B": ("s", [_package("s#P", sha256=_A)]),
+        "O": _OVERLAY,
+    }
+    graph = _merged(tmp_path / "f", [inputs[name] for name in order])
+    assert _ends(graph) == (_A, _C)
+    assert _roots(graph) == [f"{_DOCS}/s#P"]
+
+
+def test_an_id_dropped_by_a_digest_gained_is_followed(tmp_path: Path) -> None:
+    graph = _merged(
+        tmp_path / "f",
+        [
+            ("s", [_package("s#P", sha1="c" * 40)]),
+            ("s", [_package("s#P", sha1="c" * 40, sha256=_A)]),
+            ("n", [_package("n#P", sha256=_A)]),
+            _OVERLAY,
+        ],
+    )
+    assert _ends(graph) == (_A, _C)
+
+
+def test_an_id_two_elements_had_names_the_first(tmp_path: Path) -> None:
+    """``n#P`` is folded into ``s#P``, then, of other bytes, into ``t#P``:
+    an input that names it means the first, as when both are kept."""
+    graph = _merged(
+        tmp_path / "f",
+        [
+            ("s", [_package("s#P", sha256=_A), _package("t#P", sha256=_B)]),
+            ("n", [_package("n#P", sha256=_A)]),
+            ("n", [_package("n#P", sha256=_B)]),
+            _OVERLAY,
+        ],
+    )
+    assert _ends(graph) == (_A, _C)
+
+
+def test_a_fragments_own_element_of_the_old_id_keeps_its_references(
+    tmp_path: Path,
+) -> None:
+    """The fragment that gives the package another id has a package of other
+    bytes under the old one, held elsewhere: its reference is to that."""
+    shared = [("z", [_package("z#P", sha256=_A)])] * 3
+    own = [_package("n#P", sha256=_B), _package("z#P", sha256=_A)]
+    edge = _edge("z#R", "z#Q", "n#P")
+    graph = _merged(
+        tmp_path / "f",
+        [
+            ("n", [_package("n#P", sha256=_A)]),
+            ("k", [_package("k#K", sha256=_B)]),
+            ("z", [*own, _package("z#Q", sha256=_C), edge]),
+            *shared,
+        ],
+    )
+    assert _ends(graph) == (_C, _B)
+
+
+def test_an_id_made_in_a_merge_is_never_made_again(tmp_path: Path) -> None:
+    """Of two packages that clash with ``s#P``, the first gets an id of the
+    document's, then another; the second is not given the freed one, which
+    the root of the first had."""
+    clash = [_package("s#P", sha256=_B)]
+    graph = _merged(
+        tmp_path / "f",
+        [
+            ("s", [_package("s#P", sha256=_A)]),
+            ("x", clash),
+            *[("e", [_package("e#P", sha256=_B)])] * 3,
+            ("y", [_package("s#P", sha256=_C)]),
+        ],
+    )
+    made = f"{_DOCS}/main#Package-2"
+    assert _ids(graph, "software_Package") == sorted(
+        [f"{_DOCS}/e#P", made, f"{_DOCS}/s#P"]
+    )
+    assert made in _roots(graph)

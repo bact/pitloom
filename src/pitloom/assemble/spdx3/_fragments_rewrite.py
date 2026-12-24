@@ -23,10 +23,11 @@ __all__ = ["rewrite_references"]
 
 
 class _Rewrite(NamedTuple):
-    """One :func:`rewrite_references`: its *id_map* and *mapped_only*, and
-    the objects *seen*."""
+    """One :func:`rewrite_references`: its *id_map*, the ids it maps to
+    (*survivors*), its *mapped_only*, and the objects *seen*."""
 
     id_map: dict[str, str]
+    survivors: frozenset[str]
     mapped_only: bool
     seen: set[int]
 
@@ -61,11 +62,10 @@ def _list_to_id_refs(
             rewritten = True
     if not rewritten:
         return
-    survivors = set(how.id_map.values())
     met: set[str] = set()
     kept: list[Any] = []
     for item in items:
-        if isinstance(item, str) and item in survivors:
+        if isinstance(item, str) and item in how.survivors:
             if item in met:
                 continue
             met.add(item)
@@ -87,7 +87,7 @@ def rewrite_references(
     link to another element follows it when it is renamed later."""
     if mapped_only and not id_map:
         return
-    how = _Rewrite(id_map, mapped_only, set())
+    how = _Rewrite(id_map, frozenset(id_map.values()), mapped_only, set())
     for obj in objects:
         _to_id_refs(obj, how)
 

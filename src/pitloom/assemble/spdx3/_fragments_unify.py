@@ -131,10 +131,14 @@ class _MergeIndex:
         #: The elements each run record reaches, through every fold and
         #: rename (:class:`~pitloom.assemble.spdx3._run_record_merge.RunReach`).
         self.run_reach = RunReach(exporter.object_set.objects, namespace)
-        #: The surviving id of each element of the current fragment that was
-        #: folded, and the ids the fragments merged so far root: both follow
-        #: an element that :meth:`promote` gives another id.
+        #: What each reference of the current fragment to an id no element
+        #: keeps becomes (:meth:`open_ids`), the current fragment's own ids,
+        #: the same map for the whole merge, and the ids the fragments
+        #: merged so far root: all but the second follow an element that
+        #: :meth:`promote` gives another id.
         self.id_map: dict[str, str] = {}
+        self.fragment_ids: set[str] = set()
+        self.dropped: dict[str, str] = {}
         self.roots: list[str] = []
         for obj in sorted(exporter.object_set.objects, key=_canonical_merge_key):
             self._index(obj)
@@ -163,13 +167,48 @@ class _MergeIndex:
         self._index_hash(survivor)
         self.run_reach.fold(_as_element(survivor), _as_element(obj), before, incoming)
 
+    def _dropped_for_good(self) -> dict[str, str]:
+        """:attr:`dropped`, less the ids an element holds again."""
+        held = self.exporter.object_set.obj_by_id
+        return {old: new for old, new in self.dropped.items() if old not in held}
+
+    def open_ids(self, objects: Iterable[spdx3.SHACLObject]) -> None:
+        """Start the id map of a fragment of *objects*. It may name an
+        element of another fragment by an id dropped before (an enrichment
+        of one of two SBOMs of a model); an id of its own is its own."""
+        self.fragment_ids = {
+            str(o.spdxId) for o in objects if isinstance(o, spdx3.Element) and o.spdxId
+        }
+        self.id_map = {
+            old: new
+            for old, new in self._dropped_for_good().items()
+            if old not in self.fragment_ids
+        }
+
+    def note_dropped(self, dropped_id: str, survivor_id: str) -> None:
+        """Map *dropped_id*, of the current fragment, to the element it is
+        folded into. The first fold of an id names it for other fragments,
+        as the first element of an id keeps it."""
+        self.id_map[dropped_id] = survivor_id
+        if dropped_id != survivor_id:
+            self.dropped.setdefault(dropped_id, survivor_id)
+
+    def _settle_dropped(self) -> None:
+        """Point what names an element by an id dropped in a later fragment
+        at the one kept."""
+        gone = self._dropped_for_good()
+        rewrite_references(self.exporter.object_set.objects, gone, mapped_only=True)
+        self.roots = [gone.get(root, root) for root in self.roots]
+
     def finish(self) -> None:
-        """Settle what needs every fragment folded: the base models' names
+        """Settle what needs every fragment folded: the references to an id
+        a later fragment dropped, the base models' names
         (:meth:`ModelNames.finish`), then the ``not_measured`` provenance a
         merged value supersedes (:func:`drop_superseded_absences`) on the
         elements a fragment folded into, and a licence Pitloom concluded
         that a fragment concludes otherwise
         (:class:`PitloomConclusions`)."""
+        self._settle_dropped()
         self.model_names.finish()
         drop_superseded_absences(self.exporter, self.folded.values())
         self.conclusions.drop_superseded()
@@ -205,14 +244,18 @@ class _MergeIndex:
         """Give the kept *survivor* the id *new_id* (held by no element) and
         point every reference, recorded event, root, folded element and
         registry record at it; return the old id. The old id's recorded
-        registry key moves to *new_id* unless *new_id* has one of its own."""
+        registry key moves to *new_id* unless *new_id* has one of its own.
+        An element of the current fragment that has the old id is another
+        one: the fragment's references to that id stay."""
         old_id = require_spdx_id(survivor)
         survivor.spdxId = new_id
         self.exporter.object_set.create_index()
         rewrite_references(self.exporter.object_set.objects, {old_id: new_id})
-        for folded, kept_as in self.id_map.items():
-            if kept_as == old_id:
-                self.id_map[folded] = new_id
+        for ids in (self.id_map, self.dropped):
+            ids.update({gone: new_id for gone, kept in ids.items() if kept == old_id})
+        self.dropped[old_id] = new_id
+        if old_id not in self.fragment_ids:
+            self.id_map[old_id] = new_id
         self.roots = [new_id if root == old_id else root for root in self.roots]
         if old_id in events:
             events[new_id] = events.pop(old_id)
@@ -232,12 +275,12 @@ class _MergeIndex:
         """The element holding *spdx_id*, whatever its type."""
         return self.exporter.object_set.find_by_id(spdx_id)
 
-    def keep_apart(self, obj: spdx3.SHACLObject, fragment_ids: set[str]) -> None:
+    def keep_apart(self, obj: spdx3.SHACLObject) -> None:
         """Rename *obj*, about to be kept, when an element already holds its
         id (of another type, or of its type with a conflicting digest, see
         :func:`hash_conflict`): never two elements with one id. The new
-        id is none of the document's or *fragment_ids*, and joins the
-        latter."""
+        id is none of the document's, the fragment's or those dropped, and
+        joins the fragment's."""
         spdx_id = getattr(obj, "spdxId", None)
         holder = self.find_by_id(spdx_id) if spdx_id else None
         if holder is None:
@@ -245,8 +288,9 @@ class _MergeIndex:
         namespace = str(spdx_id).partition("#")[0]
         if not isinstance(obj, spdx3.Annotation):  # one keeps its own
             namespace = self.namespace or namespace
-        taken = (self.exporter.object_set.obj_by_id, fragment_ids)
-        fragment_ids.add(rename_id_clash(_as_element(obj), holder, namespace, *taken))
+        taken = (self.exporter.object_set.obj_by_id, self.fragment_ids, self.dropped)
+        new_id = rename_id_clash(_as_element(obj), holder, namespace, *taken)
+        self.fragment_ids.add(new_id)
 
     def find_by_hash(self, obj: spdx3.Element) -> spdx3.Element | None:
         digest = sha256_of(obj)
@@ -384,7 +428,6 @@ def _merge_fragment_set(
     to it follow; its old id stays the other element's."""
     index.run_reach.open_fragment(fragment_set, fragment_file)
     index.conclusions.open_document(fragment_set.objects)
-    id_map = index.id_map = {}
     folds: list[tuple[spdx3.SHACLObject, spdx3.SHACLObject]] = []
     kept: list[spdx3.SHACLObject] = []
     envelopes: list[spdx3.SHACLObject] = []
@@ -392,9 +435,8 @@ def _merge_fragment_set(
 
     objects = sorted(fragment_set.objects, key=_canonical_merge_key)
     objects.sort(key=lookup_rank)
-    fragment_ids = {
-        str(o.spdxId) for o in objects if isinstance(o, spdx3.Element) and o.spdxId
-    }
+    index.open_ids(objects)
+    id_map = index.id_map
     index.annotations = AnnotationsAbout(
         index.exporter.object_set.objects, objects, index.own_objects, id_map
     )
@@ -404,11 +446,12 @@ def _merge_fragment_set(
             continue
         survivor, criterion = _find_survivor(obj, index, pending_licenses, id_map)
         if survivor is None:
-            index.keep_apart(obj, fragment_ids)
+            index.keep_apart(obj)
             kept.append(obj)
             continue
+        own_id = require_spdx_id(_as_element(obj))
         survivor_id, dropped_id = _resolve_ids(obj, survivor, criterion, index, events)
-        id_map[dropped_id] = survivor_id
+        index.note_dropped(own_id, survivor_id)
         if criterion in ("id", "sha256") and not isinstance(survivor, str):
             folds.append((survivor, obj))
         if criterion in ("license", "sha256"):
@@ -417,7 +460,7 @@ def _merge_fragment_set(
             )
 
     # While each Annotation's subject is still the fragment's own.
-    index.model_names.open_fragment(kept, fragment_ids, folds)
+    index.model_names.open_fragment(kept, index.fragment_ids, folds)
     rewrite_references(
         (obj for obj in objects if not isinstance(obj, _ENVELOPE_TYPES)), id_map
     )
