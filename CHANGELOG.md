@@ -187,6 +187,8 @@ and this project adheres to
   `[fragment-unsupported/setting]`, instead of dropping the record ([#825])
 - A `loom` run's caller and `hyperparameter.<key>` provenance is written as
   claims, none when no caller is found, but for `declared_license=` ([#836])
+- A list-valued `ai_hyperparameter` is its JSON text (`[true,1e-7]`), not
+  Python's, so its numbers are spelt as any other ([#000])
 
 ### Fixed
 

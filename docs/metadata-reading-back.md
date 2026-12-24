@@ -43,7 +43,8 @@ Pitloom applies them, and the order a program reading the SBOM undoes them.
    its cap: each escaped code point adds five characters.
 3. **Scalar text.** A number or boolean is text with one spelling: `true`,
    `false`, a decimal integer, a float in RFC 8785 spelling, `NaN`, `INF`,
-   `-INF`; `-0.0` is `0`. An integer over 640 digits is
+   `-INF` (XML Schema's spelling: Python's `float()` reads it; JavaScript's
+   `Number("INF")` is `NaN`, so convert it yourself); `-0.0` is `0`. An integer over 640 digits is
    `<integer of N bits>` (`<negative integer of N bits>`), N its bit
    length, also inside an embedded JSON text. In the annotation,
    `valueTypes` names each top-level key whose value was an `integer`,

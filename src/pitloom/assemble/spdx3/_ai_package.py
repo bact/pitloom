@@ -243,13 +243,23 @@ def _checked_parameter_count(ai_model: AiModelMetadata) -> int | None:
         return None
 
 
+def _hyperparameter_text(value: Any) -> str:
+    """*value* as an ``ai_hyperparameter`` value: a list or a mapping as its
+    canonical JSON text, as in ``properties``, so a number inside it is spelt
+    as one alone; anything else its :func:`value_text`."""
+    if isinstance(value, (list, tuple, dict, set, frozenset)):
+        return canonical_json(value)
+    return value_text(value)
+
+
 def _populate_ai_pkg_hyperparameters(
     ai_pkg: spdx3.ai_AIPackage, ai_model: AiModelMetadata
 ) -> bool:
     """Populate hyperparameters dictionary entries on ai_AIPackage, the
     parameter count among them; return whether the count was written."""
     items = [
-        (str(key), value_text(val)) for key, val in ai_model.hyperparameters.items()
+        (str(key), _hyperparameter_text(val))
+        for key, val in ai_model.hyperparameters.items()
     ]
     count = _checked_parameter_count(ai_model)
     if count is not None:

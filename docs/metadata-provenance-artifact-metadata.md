@@ -34,11 +34,13 @@ names it. The rule is the same for every model format:
   [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785) (ECMAScript)
   spelling, the shortest decimal that reads back as the same double
   (`0.00001`, `1e-7`, `100`, `1e+21`); NaN and the infinities, which RFC
-  8785 has no spelling for, `NaN`, `INF` and `-INF` (the XSD `double`
-  spellings). `-0.0` is `0`, as in RFC 8785: the value is equal, only the
+  8785 has no spelling for, `NaN`, `INF` and `-INF`. This is XML
+  Schema's spelling, as SPDX 3 takes its data types from there: Python's
+  `float()` reads it, but JavaScript's `Number("INF")` is `NaN`, so convert
+  it yourself there. `-0.0` is `0`, as in RFC 8785: the value is equal, only the
   sign of the zero is lost. An `ai_hyperparameter` that is a
-  list, from a model's `config.json` or `generation_config.json`, is not
-  spelt so: it is written as Python spells the list (`[True, 1e-07]`);
+  list, from a model's `config.json` or `generation_config.json`, is its
+  RFC 8785 JSON text (`[true,1e-7]`), its numbers spelt the same way;
 - a GGUF `FLOAT32` value is spelt as the float32's own shortest decimal,
   not as the double it widens to: a stored `1e-5` is `0.00001`, not
   `9.999999747378752e-06`. The text reads back as the same float32. A
