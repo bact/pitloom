@@ -40,7 +40,6 @@ from pitloom.extract._license_conclude import (
     conclude,
     with_variant,
 )
-from pitloom.extract._license_detect import is_license_name
 from pitloom.extract._license_relation import (
     RIGHT,
     VARIANT,
@@ -260,12 +259,8 @@ def _disagree(declared: Sequence[RootRead], caller: RootLicence | None) -> bool:
 
 def _say_passed_over(passed: Iterable[RootRead], instead: str, project: str) -> None:
     """One ``INFO:`` for each value *passed* over for the licence *instead*
-    of *project*; not for what a dependency lists beside its licence files
-    (``AUTHORS``)."""
+    of *project*."""
     for read in passed:
-        path = read.statement.path
-        if read.package and path is not None and not is_license_name(path):
-            continue
         emit(
             log,
             METADATA_NO_EFFECT_NO_LICENSE_NAMED,

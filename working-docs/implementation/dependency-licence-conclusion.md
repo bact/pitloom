@@ -38,7 +38,12 @@ relationship that a second licence gave.
 ## Decisions (owner to confirm)
 
 1. Every licence file a dependency lists is a statement and is declared, not
-   only the first one LicenseID identifies.
+   only the first one LicenseID identifies. Not read: a listed `NOTICE`,
+   `AUTHORS`, `README` and the like (setuptools lists the first two by default;
+   a notice names what the package bundles), and a file listed in a folder
+   (`_vendor/x/LICENSE`) beside one that is not. A bundled library's licence at
+   the top (`LICENSE-3RD-PARTY`) is still a statement, so it costs the
+   conclusion.
 2. The PyPI record stays a fallback, asked only when the installed copy gives
    no licence. One package is never counted twice, and `statements-agree` never
    means "two copies of one record".
@@ -47,10 +52,12 @@ relationship that a second licence gave.
 4. Two headers that differ are a `metadata-conflict` `WARNING:` with
    `PACKAGE=<name>` and a conflict record; not a `license-conflict`.
 5. A stated value passed over (mccabe's `Expat license`) has an `INFO:` at the
-   default level. A listed file that is no licence file by name (`AUTHORS`,
-   `NOTICE`) is not said.
+   default level.
 6. A `License` header holding a whole licence text is a statement, so its first
    line is no longer kept as `Normalized-From` on the file's entry.
+
+7. `License: UNKNOWN` beside an `MIT License` classifier names MIT, so its
+   files are not read, whatever they hold.
 
 ## Not done here
 

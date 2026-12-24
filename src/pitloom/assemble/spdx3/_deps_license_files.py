@@ -40,6 +40,21 @@ if TYPE_CHECKING:
 _UNNAMED_KINDS = frozenset({"text", "noassertion"})
 
 
+#: What the name of a file listed as a ``License-File`` starts with when it
+#: speaks of others, or of no licence: setuptools lists ``NOTICE*`` and
+#: ``AUTHORS*`` by default, and a notice names the licences of what a package
+#: bundles.
+_NOT_OF_THE_PACKAGE = (
+    "AUTHORS",
+    "CHANGELOG",
+    "CHANGES",
+    "CODE_OF_CONDUCT",
+    "CONTRIBUTORS",
+    "NOTICE",
+    "README",
+)
+
+
 def read_dist_info_text(candidate: Any, dist: Any) -> str | None:
     """The text of the installed file *candidate* (an
     :class:`importlib.metadata.PackagePath` of the distribution *dist*)
@@ -96,12 +111,25 @@ def dist_license_files(dist: Any, license_files: list[str]) -> list[Any]:
     return [by_entry[entry] for entry in dict.fromkeys(found)]
 
 
+def _own_licence_files(files: list[Any]) -> list[Any]:
+    """Those of *files* (:func:`dist_license_files`) that state the
+    package's own licence: not a ``NOTICE``, an ``AUTHORS`` or the like, nor
+    one listed in a folder (``_vendor/x/LICENSE``) beside one that is not."""
+    kept = [
+        (str(path).split("/", 1)[1].removeprefix("licenses/"), path)
+        for path in files
+        if not str(path).rsplit("/", 1)[1].upper().startswith(_NOT_OF_THE_PACKAGE)
+    ]
+    top = [path for listed, path in kept if "/" not in listed]
+    return top or [path for _, path in kept]
+
+
 def dist_licences(
     dist_name: str, pkg_meta: CoreMetadata, stated: str | None, source: str
 ) -> tuple[StatedLicence, ...]:
     """What each installed licence file of *dist_name*
-    (:func:`dist_license_files`) holds, when its Core Metadata licence
-    *stated* names no SPDX licence (absent, ``UNKNOWN``/``NOASSERTION``, or
+    (:func:`dist_license_files`, those of its own licence) holds, when its
+    Core Metadata licence *stated* names no SPDX licence (absent, ``UNKNOWN``/``NOASSERTION``, or
     text such as a classifier's own name ``Apache Software License``); else
     none, no file read. *source* is the label of the distribution's metadata
     record, which the provenance of a file names before it.
@@ -118,6 +146,7 @@ def dist_licences(
         dist = get_pkg_distribution(dist_name)
     except PackageNotFoundError:
         return ()
+    listed = dist_license_files(dist, pkg_meta.get_all("License-File") or [])
     return tuple(
         StatedLicence(
             text,
@@ -126,7 +155,7 @@ def dist_licences(
             package=dist_name,
             record=source,
         )
-        for path in dist_license_files(dist, pkg_meta.get_all("License-File") or [])
+        for path in _own_licence_files(listed)
         if (text := read_dist_info_text(path, dist))
     )
 

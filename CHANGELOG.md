@@ -194,8 +194,8 @@ and this project adheres to
   declared, with a conflict ([#000])
 - A fragment's `hasConcludedLicense`, or a caller's `license_concluded=`,
   replaces Pitloom's own conclusion for the project's package ([#000])
-- Each dependency gets a concluded licence by the same rules; each
-  installed licence file declares one, two headers that differ are a conflict ([#000])
+- Each dependency gets a concluded licence by the same rules; its licence
+  files, read when its metadata names none, each declare one ([#000])
 - A dependency's `Expat license` or `Public domain` beside a licence is passed
   over with an `INFO:`, no longer a licence text with a conflict ([#000])
 - An sdist's `pyproject.toml` fills in a licence `PKG-INFO` lacks; one that

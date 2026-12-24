@@ -84,7 +84,9 @@ from what its installed copy states:
   are a `conflict` with a `WARNING:`, and none is concluded.
 - Its installed licence files are each another, but are read only when the
   first of those headers names no SPDX licence and the classifiers name at
-  most one licence ([Sources per subject](#sources-per-subject)). So most conclusions rest on
+  most one licence ([Sources per subject](#sources-per-subject)). A listed
+  `NOTICE`, `AUTHORS` or `README` speaks of others and is not read, nor is a
+  file listed in a folder (`_vendor/x/LICENSE`) beside one that is not. So most conclusions rest on
   the headers alone (`sole-statement`).
 - Its PyPI record is asked only when the installed copy gives no licence, so
   it is never a second statement of the same package.
@@ -98,8 +100,9 @@ from what its installed copy states:
 | ply: `BSD`, no file | it, as licence text | none | |
 
 A dependency that states no licence, or only `NOASSERTION`/`UNKNOWN`, and a
-library found bundled in a wheel have no concluded licence. A line on a
-dependency begins with `PACKAGE=<name>`.
+library found bundled in a wheel have no concluded licence. The two lines on a
+stated value (`metadata-conflict`, `metadata-no-effect/no-license-named`) begin
+with `PACKAGE=<name>` for a dependency.
 
 ## How a licence file is read
 

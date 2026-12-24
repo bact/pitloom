@@ -209,6 +209,23 @@ _CASES: dict[str, tuple[str, Mapping[str, bytes], Said]] = {
         {_LICENSE: MIT_TEXT + b"\n\n" + APACHE_TEXT},
         Said([], [], None, []),
     ),
+    # What a package lists beside its licence speaks of others.
+    "notice-of-bundled-code": (
+        f"{_OSI}Apache Software License\n",
+        {_LICENSE: APACHE_TEXT, "licenses/NOTICE": MIT_TEXT, "licenses/AUTHORS": b"Jo"},
+        Said(["Apache Software License", "Apache-2.0"], ["Apache-2.0"], "narrowed", []),
+    ),
+    "vendored": (
+        "",
+        {_LICENSE: MIT_TEXT, "licenses/pkg/_vendor/x/LICENSE": APACHE_TEXT},
+        Said(["MIT"], ["MIT"], "sole-statement", []),
+    ),
+    "only-in-a-folder": (
+        "",
+        {"licenses/LICENSES/MIT.txt": MIT_TEXT},
+        Said(["MIT"], ["MIT"], "sole-statement", []),
+    ),
+    "authors-alone": ("", {"licenses/AUTHORS": b"Jane"}, Said([], [], None, [])),
     "two-files": (
         "",
         {"licenses/LICENSE.MIT": MIT_TEXT, "licenses/LICENSE.APACHE": APACHE_TEXT},
@@ -424,6 +441,18 @@ def test_two_statements_of_a_pypi_record_that_differ() -> None:
         "Source: PyPI JSON API | Package: dep",
         "Source: PyPI JSON API | Package: dep | Field: info.classifiers",
     ]
+
+
+def test_a_hostile_value_is_escaped_in_the_conflict() -> None:
+    # it names a licence (GPL), and not which: it differs from the classifier
+    info = _pypi(license="Apache-2.0 \u202e GPL", classifiers=[_trove(_MIT)])
+    (statement,) = [
+        e["statement"]
+        for e in dependency_graph(None, info)
+        if e["type"] == "Annotation" and '"candidates"' in e["statement"]
+    ]
+    value = json.loads(statement)["candidates"][0]["value"]
+    assert "GPL" in value and "\u202e" not in value and "u202e" in value
 
 
 def test_a_dependency_with_no_record_has_no_licence() -> None:

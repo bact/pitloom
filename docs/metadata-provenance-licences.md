@@ -277,8 +277,8 @@ licence is concluded unless they, or the metadata, disagree
 dependency](licence-decision-rules.md#what-pitloom-concludes-for-a-dependency)).
 When no file is identified, the metadata's value stands alone. With no
 LicenseID database the files give no licence, said once
-(`license-db-missing`): `INFO:` when the metadata states anything, else
-`WARNING:`, as for a project.
+(`license-db-missing`): `INFO:` when the metadata states a licence by name,
+else `WARNING:`, as for a project.
 
 The project's own `License ::` classifiers are read the same way: after
 `project.license` in `pyproject.toml` (`Field: project.classifiers`, also in the
