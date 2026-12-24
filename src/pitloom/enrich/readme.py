@@ -341,7 +341,6 @@ class ReadmeEnricher:
         if lone:
             warn_lone_surrogates(log, file=card_path)
         datasets_value = read["datasets"]
-        base_value = read["base_model"]
         if relation is not None:
             relation = relation._replace(word=read["base_model_relation"])
 
@@ -354,7 +353,7 @@ class ReadmeEnricher:
             record_legacy_claim(model.provenance, claim, CARD_ENTRY)
             changed += [EnrichedField.of(claim.field, claim, t) for t in stated.texts]
 
-        bases = add_card_base_models(model, base_value, card_path, relation)
+        bases = add_card_base_models(model, read["base_model"], card_path, relation)
         changed += bases.fields
         filled: list[str] = []
         if isinstance(datasets_value, list):

@@ -212,6 +212,7 @@ _PASSED = "metadata-no-effect/no-license-named"
         "setuptools-another",
     ],
 )
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def test_a_list_beside_another_source(
     read: Callable[[Path, str, str], ProjectMetadata],
     first: str,

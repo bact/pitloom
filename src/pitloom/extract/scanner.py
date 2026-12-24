@@ -55,23 +55,18 @@ import functools
 import logging
 import operator
 from collections.abc import Callable, Iterable, Sequence
-from pathlib import Path, PurePosixPath
 from typing import TypeVar
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
-from pitloom.core.base_model_caller import mark_read
-from pitloom.core.claim import REASON_READER_NOT_RUN, SourceRef
-from pitloom.core.internal_error import InternalError, reraise_internal
-from pitloom.core.legacy_entry import place_entry
+from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_format_recognition import FormatRecognition
 from pitloom.core.model_usage import merge_usages
 from pitloom.core.path_probe import is_missing_errno
-from pitloom.core.source_metadata import model_cap
-from pitloom.extract._format_only import format_only, own_source, set_paths
 from pitloom.extract._model_directory import (
     DirectoryCandidate,
     read_directory_candidate,
 )
+from pitloom.extract._model_file_read import read_or_stub, settled
 from pitloom.extract._model_grouping import (
     ScanPlan,
     key_of,
@@ -84,17 +79,8 @@ from pitloom.extract._model_sidecar_facts import beside_file, fill_from_sidecars
 from pitloom.extract._model_sidecars import SidecarCache
 from pitloom.extract._model_sniff import sniff_recognition
 from pitloom.extract._model_variants import record_variants
-from pitloom.extract._reader_log import capture_reader_logs
 from pitloom.extract._scanner_messages import (
-    relog_reader_records,
     say_not_a_model,
-    say_unread,
-)
-from pitloom.extract._source_outcomes import (
-    failed,
-    record_partial,
-    record_uncounted,
-    refused,
 )
 from pitloom.extract._unread_entry import fill_stub, unread_entry
 from pitloom.extract._usage_attach import attach_from_source, usage_models
@@ -102,24 +88,15 @@ from pitloom.extract._usage_parse import decode_python
 from pitloom.extract.ai_model import (
     NotAModel,
     detect_ai_model_format_from_name,
-    read_ai_model,
 )
 from pitloom.extract.ai_model.format_roles import is_unread
-from pitloom.extract.ai_model.limits import (
-    ModelOverCap,
-    ScanBudgetExceeded,
-    cap_and_warn,
-)
-from pitloom.extract.ai_model.reader_requirements import require_library
 from pitloom.extract.scan_candidates import (
     ModelCandidate,
     UsageSource,
     is_scan_candidate,
 )
-from pitloom.logging_config import loggable
 from pitloom.messages import emit, say_summary
 from pitloom.messages.files import (
-    METADATA_NOT_READ,
     Cap,
     warn_file_unreadable,
     warn_over_cap,
@@ -142,64 +119,6 @@ _USAGE_SCAN_MAX_BYTES = 1024 * 1024
 # case-insensitively). Positional consumers (enrichment results, registry
 # claims in pitloom.assemble.spdx3.ai) rely on this order.
 _PATH_ORDER = operator.attrgetter("distribution_path", "physical_path")
-
-
-def _restore_source_name(
-    meta: AiModelMetadata, path: Path, candidate: ModelCandidate
-) -> None:
-    """Name *candidate*'s file in the entries a reader wrote under the name
-    of *path*, the copy it read: in the model's provenance and in that of
-    each dataset the reader found. A claim names the file by its path
-    inside what holds it, with that as its ``Container``
-    (:attr:`ModelCandidate.source_label`, :attr:`ModelCandidate.container`),
-    as its source outcome does; an entry of today's form, and a claim of a
-    file nothing holds, by the file's own name.
-
-    The source only (:func:`~pitloom.core.legacy_entry.place_entry`): a
-    model's own metadata may contain the same text.
-    """
-    dist_name = PurePosixPath(candidate.distribution_path).name
-    inside: SourceRef | None = None
-    if candidate.source_label is not None:
-        inside = SourceRef(label=candidate.source_label, container=candidate.container)
-    own = None if inside is not None else own_source(candidate)
-    maps = [meta.provenance]
-    maps.extend(ref.metadata.provenance for ref in meta.datasets)
-    for provenance in maps:
-        for key, value in provenance.items():
-            provenance[key] = place_entry(value, path.name, dist_name, inside, own)
-
-
-def _read_materialized(
-    candidate: ModelCandidate, fmt: AiModelFormat, path: Path
-) -> tuple[AiModelMetadata, list[Cap]]:
-    """Read the file at *path*, relaying the reader's log records: the
-    model, and the limits on one field or part its reader reached."""
-    reached: list[Cap] = []
-    with capture_reader_logs() as records:
-        try:
-            meta = read_ai_model(path, model_format=fmt)
-        finally:
-            reached += relog_reader_records(log, records, fmt, candidate, path)
-    _restore_source_name(meta, path, candidate)
-    set_paths(meta.format_info, candidate)
-    record_uncounted(meta, candidate)
-    return meta, reached
-
-
-def _settled(
-    meta: AiModelMetadata,
-    candidate: ModelCandidate,
-    fmt: AiModelFormat,
-    reached: list[Cap],
-) -> AiModelMetadata:
-    """*meta*, read and filled, with the cut every surface shares, and the
-    file's outcome ``partial`` when a limit on one field or part was
-    reached (*reached*, the reader's)."""
-    reached += cap_and_warn(meta, fmt, loggable(candidate.physical_path))
-    record_partial(meta, candidate, reached)
-    mark_read(meta)  # its claims now name the file by the candidate's label
-    return meta
 
 
 def read_model_candidate(
@@ -264,54 +183,14 @@ def _entry(
     the model file."""
     if is_unread(fmt):  # nothing is read: no gate, no library
         return unread_entry(fmt, candidate, listed=listed, sidecars=sidecars)
-    meta, reached = _read_or_stub(candidate, fmt)
+    meta, reached = read_or_stub(candidate, fmt)
     if reached is None:
         if listed:
             fill_stub(meta, candidate, fmt, sidecars)
         return meta
     if listed:
         fill_from_sidecars(meta, beside_file(candidate, fmt), sidecars)
-    return _settled(meta, candidate, fmt, reached)
-
-
-def _read_or_stub(
-    candidate: ModelCandidate, fmt: AiModelFormat
-) -> tuple[AiModelMetadata, list[Cap] | None]:
-    """The model read from *candidate*'s file of *fmt* and the limits on
-    one field or part its reader reached; or its format-only entry, with
-    the source outcome that says why, and ``None``: nothing was read."""
-    where = loggable(candidate.physical_path)
-    if candidate.gate is not None and fmt in candidate.gate.formats:
-        candidate.gate.met.add(fmt)
-        return format_only(fmt, candidate, REASON_READER_NOT_RUN), None
-
-    path: Path | None = None
-    try:
-        # Before the model is copied out of its archive.
-        require_library(fmt)
-        with candidate.materialize() as path:
-            meta, reached = _read_materialized(candidate, fmt, path)
-    except ModelOverCap as e:
-        path_in = candidate.physical_path
-        if e.member is not None:
-            path_in += f":{e.member}"
-        warn_over_cap(log, model_cap(e.cap, fmt), path_in, METADATA_NOT_READ)
-        return refused(fmt, candidate, e.cap), None
-    except ScanBudgetExceeded:
-        log.debug("Scan budget spent; %s kept without metadata", where)
-        return format_only(fmt, candidate), None
-    except InternalError:
-        raise  # a programming error (a reader's record not relayable)
-    # pylint: disable-next=broad-exception-caught
-    except Exception as e:
-        say_unread(log, fmt, candidate, e, path)
-        return failed(fmt, candidate, e), None
-    log.debug(
-        "Discovered AI model: %s (format: %s)",
-        loggable(candidate.distribution_path),
-        fmt,
-    )
-    return meta, reached
+    return settled(meta, candidate, fmt, reached)
 
 
 def scan_step(

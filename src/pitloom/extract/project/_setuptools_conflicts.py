@@ -42,7 +42,7 @@ from pitloom.core.provenance_keys import provenance_key_for
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.core.value_strength import is_real
 from pitloom.extract._core_metadata import first_license, license_from_classifiers
-from pitloom.extract._license_root_conflict import is_of_the_list
+from pitloom.extract._license_compare import is_of_the_list
 from pitloom.extract.authors import AuthorField, read_author_fields
 from pitloom.extract.project._field_agreement import (
     add_conflict,
@@ -181,11 +181,9 @@ def _record_licence(
     py_licence, py_option = own_licence(py)
     cfg_licence, cfg_option = own_licence(cfg)
     # A placeholder never conflicts (disagree): it gave way to the other.
-    if not (
-        py_option and cfg_option and disagree("license_name", py_licence, cfg_licence)
-    ):
+    if py_licence is None or cfg_licence is None or not (py_option and cfg_option):
         return
-    if py_licence is None or cfg_licence is None:
+    if not disagree("license_name", py_licence, cfg_licence):
         return
     if is_of_the_list(
         _as_carried(py_licence, py_option), _as_carried(cfg_licence, cfg_option)

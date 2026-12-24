@@ -47,7 +47,9 @@ written, and pins every set).
 reading, anchoring, listing as another serialisation, the probe said aloud
 and the late batch, and stays in that of a container that stands (a file
 of either directly in a SavedModel's or an Orbax step's directory leaves
-it a model directory).
+it a model directory). A Core ML package, which is read on disk, stays in the
+late batch with the other directories: its numbering is that of a wheel,
+where it is not read.
 
 **Not decided by these sets** (each can overrule or pre-empt one):
 

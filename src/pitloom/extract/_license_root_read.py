@@ -30,6 +30,7 @@ from pitloom.extract._license_classify import (
     is_broken_expression,
     is_weak_licence,
 )
+from pitloom.extract._license_compare import as_classified
 from pitloom.extract._license_detect import _looks_like_spdx_license_id, member_file
 from pitloom.extract._license_entries import (
     DETECTION_METHOD,
@@ -55,7 +56,6 @@ __all__ = [
     "DECLARED_KEY",
     "RootLicence",
     "RootRead",
-    "as_classified",
     "is_project_file",
     "metadata_read",
     "other_metadata",
@@ -68,8 +68,6 @@ __all__ = [
 #: The provenance keys of the main package's two licences.
 DECLARED_KEY: Final = "license"
 CONCLUDED_KEY: Final = "license_concluded"
-
-_LGPL_21: Final = "LGPL-2.1"
 
 
 class RootLicence(NamedTuple):
@@ -231,18 +229,6 @@ def metadata_read(metadata: ProjectMetadata) -> RootRead | None:
     licence = RootLicence(value, entry)
     package = None if carried is None else carried.package
     return RootRead(statement, licence, shown, text, source, classified, package)
-
-
-def as_classified(
-    classifier: LicenseStatement, other: LicenseStatement
-) -> LicenseStatement:
-    """What *classifier* says beside *other*. The trove list has no LGPL
-    2.1: a project of that version can only name version 2."""
-    expression = classifier.expression
-    if expression is None or _LGPL_21 not in (other.expression or ""):
-        return classifier
-    told = expression.replace("LGPL-2.0", _LGPL_21)
-    return read_statement(told, StatementSource(DECLARED_KEY)) or classifier
 
 
 def other_metadata(main: RootRead, metadata: ProjectMetadata) -> Iterator[RootRead]:

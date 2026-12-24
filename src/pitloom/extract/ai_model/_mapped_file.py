@@ -23,8 +23,9 @@ from pitloom.core.internal_error import reraise_internal
 from pitloom.core.quote_source import quote_source
 
 if TYPE_CHECKING:
-    from collections.abc import Generator
+    from collections.abc import Callable, Generator
     from pathlib import Path
+    from typing import BinaryIO
 
 __all__ = ["mapped", "read_failure"]
 
@@ -36,10 +37,20 @@ def read_failure(label: str, shown: str, exc: Exception) -> ValueError:
     return ValueError(f"Failed to read {label} file {shown}: {exc}")
 
 
+def _open(path: Path) -> BinaryIO:
+    """*path* opened for binary reading."""
+    # pylint: disable-next=consider-using-with
+    return open(path, "rb")  # closed by mapped
+
+
 @contextmanager
-def mapped(model_path: Path, label: str) -> Generator[bytes | mmap, None, None]:
+def mapped(
+    model_path: Path, label: str, opener: Callable[[Path], BinaryIO] = _open
+) -> Generator[bytes | mmap, None, None]:
     """The file at *model_path* memory mapped for reading (``b""`` when it
     is empty: an empty file cannot be mapped), unmapped and closed on exit.
+    *opener* opens it (one that confines it to a directory, for a file of a
+    model directory); what else than an ``OSError`` it raises goes out.
 
     Raises:
         ValueError: The file cannot be opened or read (an ``OSError``,
@@ -49,7 +60,7 @@ def mapped(model_path: Path, label: str) -> Generator[bytes | mmap, None, None]:
             (``ValueError``). Each as :func:`read_failure` words it.
     """
     try:
-        with model_path.open("rb") as handle:
+        with opener(model_path) as handle:
             if not os.fstat(handle.fileno()).st_size:
                 yield b""
                 return

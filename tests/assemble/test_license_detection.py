@@ -192,6 +192,13 @@ def test_citation_cff(raw: bytes, expected: str | None) -> None:
         (b'{"license": "https://spdx.org/licenses/Apache-2.0.html"}', "Apache-2.0"),
         (b'{"license": "spdx.org/licenses/MIT/"}', "MIT"),
         (b'{"license": "LICENSES/MIT.txt"}', "MIT"),
+        # The last part names none; the address is known.
+        (
+            b'{"license": "http://www.apache.org/licenses/LICENSE-2.0"}',
+            "http://www.apache.org/licenses/LICENSE-2.0",
+        ),
+        # Neither is known: the last part, as written.
+        (b'{"license": "https://example.org/licenses/Foo-1.0"}', "Foo-1.0"),
         (b'{"license": "MIT/Foo"}', "MIT/Foo"),  # nothing dropped
         (b'{"license": "Apache-2.0/MIT"}', "Apache-2.0/MIT"),  # a choice
         (b'{"license": "MIT / some text"}', None),

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-16
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -33,7 +33,8 @@ second check is not of the format and is treated as any other file.
 
 A file whose suffix names one format Pitloom reads (`x.onnx`, `x.pt`,
 `x.safetensors`, `x.gguf`) is never one of these, whatever its bytes.
-TensorFlow Lite and Core ML `.mlmodel` files are read: see
+TensorFlow Lite and Core ML `.mlmodel` files are read, and a Core ML
+`.mlpackage` directory ([below](#a-core-ml-package-is-read)): see
 [AI model formats](ai-model-formats.md).
 
 What the SBOM holds for such a model:
@@ -124,8 +125,8 @@ does from its members. The grouping asks only that one question of
   model, as named: it is listed on its own, and one `INFO:` names the
   folder's model it is otherwise a file of.
 - **`loom model FOLDER`**: a folder whose one model file is of a format
-  Pitloom reads has that file as its target; the files and model
-  directories with no reader beside it are listed with it when grouped,
+  Pitloom reads has that file as its target; the model
+  directories and the files with no reader beside it are listed with it when grouped,
   else named in one
   [`target-ambiguous`](message-codes-targets.md#target-ambiguous) `INFO:`
   as not part of its model and not listed. A folder with no model file
@@ -141,8 +142,8 @@ and no property for a file's model format, so the file is a plain
 Some formats are a directory, not a file. The directory is the model: its
 package is named after it and `contains` every regular file in it, each
 with its SHA-256 and SHA-512 (relationship comment `Files of the model
-directory`). No file in it is read for facts, and its provenance holds one
-source outcome that names the directory, `Outcome: failed | Reason:
+directory`). But for a Core ML package, no file in it is read for facts,
+and its provenance holds one source outcome that names the directory, `Outcome: failed | Reason:
 no-reader`, and the claim of its format, told by its marker file
 (`Technique: format-signature`, `Location: Manifest.json`). One `INFO:`
 per model says so ([`no-reader`](message-codes-model-formats.md#no-reader)).
@@ -153,6 +154,52 @@ per model says so ([`no-reader`](message-codes-model-formats.md#no-reader)).
 | Compiled Core ML | named `*.mlmodelc` | its `metadata.json`: a JSON array whose first item has a string `metadataOutputVersion` |
 | TensorFlow SavedModel | any | a `saved_model.pb` opening with the bytes `08 01 12`, or a `saved_model.pbtxt` opening with `saved_model_schema_version` or `meta_graphs` |
 | Orbax checkpoint | any (a `CheckpointManager` step) | its `_CHECKPOINT_METADATA`: a JSON object with an `item_handlers` key |
+
+### A Core ML package is read
+
+`Manifest.json` names the package's model specification
+(`rootModelIdentifier`, an entry of `itemInfoEntries` with a `path` under
+`Data/`), and Pitloom reads it as it reads a `.mlmodel` file: the same
+[fields](ai-model-formats-fields.md), the parameter count of an ML Program
+among them. The facts are the package's: each claim's `Source` is the
+directory, and its `Location` the specification's path in it, `#` and the
+place in it (`Data/com.apple.CoreML/model.mlmodel#/specificationVersion`).
+The manifest's `fileFormatVersion` is the property `package_format_version`.
+The weight file is listed and hashed, never opened for facts: Pitloom does
+not check that it holds the weights the specification names.
+
+The path in the manifest is text a package's author wrote, so it is never
+opened as written. One that is absolute, has a `..`, `.` or empty part, a
+backslash, a colon or a NUL, or more than 15 parts is refused; each part of
+any other must be an entry, spelt exactly so, of the directory before it,
+and no linked directory is entered. The specification must be one of the
+package's listed files. Where the specification cannot be read, the package keeps
+its files and hashes, one `WARNING:`
+([`model-unreadable`](message-codes-models.md#model-unreadable)) says why,
+and the source outcome is `failed` (over a built-in limit it is `refused`,
+with [`over-cap`](message-codes-files.md#over-cap)):
+
+| The manifest's model file | Reason |
+| :------------------------ | :----- |
+| is no file of the package, or the path is refused | `source-malformed` |
+| is a link out of the package (any link, in a Git URL's clone) | `file-unreadable` |
+| is not one of its listed files (a project leaves it out of its distribution; past the walk's cap) | `file-unreadable` |
+| cannot be opened, or a directory it is in cannot be listed | `file-unreadable` |
+| is a Git LFS pointer (as in a Git URL's clone of a Hugging Face repository) | `lfs-pointer` |
+| does not open as a Core ML specification, or does not parse | `source-malformed` |
+
+A package is read where it is one directory on disk: named on its own
+(`loom model`, `loom enrich`), in a folder, a project, the Hatchling hook
+and a Git URL. One in a **wheel**, or that a build puts together from
+several directories (Hatchling's `force-include`), is not: it is listed
+with the source outcome `no-reader`, and its `INFO:` line says so.
+
+A `.mlmodel` file in a package, named on its own, is read as its own model,
+without the weight file; one `INFO:`
+([`serialization-ambiguous/in-directory`](message-codes-model-formats.md#serialization-ambiguousin-directory))
+names the package to use instead.
+
+### Which files are the directory's
 
 **The outermost model directory owns its files.** Once a directory is a
 model directory, Pitloom looks for no other model inside it: every file
@@ -226,7 +273,8 @@ GGUF), else left as they are, said in one
   writes) is taken from the last, said in one
   [`file-discovery-conflict`](message-codes-file-discovery.md#file-discovery-conflict)
   `WARNING:`. `loom enrich DIR` lists none of them and reads and
-  hashes none: its `no-reader` line says `the files in it not read`.
+  hashes none (its `no-reader` line says `the files in it not read`); of a
+  Core ML package it reads the manifest and the specification.
 - **Its name** is its own, however it is named: `loom model .`, by name or
   by absolute path give one SBOM. A Git URL whose repository root is the
   model names it by the repository (`.../x.mlpackage.git` is the bundle
