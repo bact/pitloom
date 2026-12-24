@@ -247,6 +247,11 @@ _CASES: dict[str, tuple[str, Mapping[str, bytes], Said]] = {
         {_LICENSE: MIT_TEXT},
         Said(["MIT"], ["MIT"], "sole-statement", []),
     ),
+    "placeholder-in-the-file": (
+        "",
+        {_LICENSE: b"NOASSERTION\n"},
+        Said(["expandedlicensing_NoAssertionLicense"], [], None, []),
+    ),
     "none": (
         "License: NONE\n",
         _NO_FILES,

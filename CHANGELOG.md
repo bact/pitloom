@@ -199,10 +199,6 @@ and this project adheres to
   declared, with a conflict ([#846])
 - A fragment's `hasConcludedLicense`, or a caller's `license_concluded=`,
   replaces Pitloom's own conclusion for the project's package ([#846])
-- Each dependency gets a concluded licence by the same rules; its licence
-  files, read when its metadata names none, each declare one ([#000])
-- A dependency's `Expat license` or `Public domain` beside a licence is passed
-  over with an `INFO:`, no longer a licence text with a conflict ([#000])
 - An sdist's `pyproject.toml` fills in a licence `PKG-INFO` lacks; one that
   differs is a conflict, with a `[metadata-conflict]` `WARNING:` ([#846])
 - A `license` field and a classifier that differ are a conflict, with a
@@ -213,6 +209,10 @@ and this project adheres to
   source's, with an `INFO:` `[metadata-no-effect/no-license-named]` ([#846])
 - `embed-wheel --project-dir` also reads the project's licence files when the
   wheel states no licence ([#846])
+- Each dependency gets a concluded licence by the same rules; its licence
+  files, read when its metadata names none, each declare one ([#000])
+- A dependency's `Expat license` or `Public domain` beside a licence is passed
+  over with an `INFO:`, no longer a licence text with a conflict ([#000])
 
 ### Fixed
 

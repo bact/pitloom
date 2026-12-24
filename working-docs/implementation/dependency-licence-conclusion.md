@@ -62,7 +62,9 @@ relationship that a second licence gave.
 ## Not done here
 
 - A dependency's declared claims are still on the shared licence element, not
-  on its package (7.3a); a value passed over has no record (7.3c).
+  on its package (7.3a). So where an earlier package made the element, the
+  SBOM does not say which file or header text gave this one's licence; for a
+  header text the `Normalized-From` note on the relationship used to. A value passed over has no record (7.3c).
 - `license_from_candidates()` has no caller in `src/` now. It goes with 7.2e,
   which changes how a file is read; the licence sweep still compares itself to
   it.
