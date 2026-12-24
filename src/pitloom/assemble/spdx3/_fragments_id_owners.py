@@ -53,8 +53,7 @@ class IdOwners:
         self._open: set[str] = set()
         self._taken: dict[str, list[spdx3.SHACLObject | str]] = {}
         for obj in objects:
-            if isinstance(obj, spdx3.Element) and obj.spdxId:
-                self.note(str(obj.spdxId), obj)
+            self.hold(obj)
 
     def open_fragment(self) -> None:
         """Before a fragment is merged: the ids the base refers to, once."""
@@ -63,6 +62,11 @@ class IdOwners:
             rewrite_references(self._base, {}, mapped_only=True, named=named)
             self._base = ()
             self._open.update(named - self._first.keys())
+
+    def hold(self, obj: spdx3.SHACLObject) -> None:
+        """*obj*, with the id its input gives it, is kept in the document."""
+        if isinstance(obj, spdx3.Element) and obj.spdxId:
+            self.note(str(obj.spdxId), obj)
 
     def note(self, spdx_id: str, kept: spdx3.SHACLObject | str) -> None:
         """An input's element *spdx_id* is, in the document, *kept*."""

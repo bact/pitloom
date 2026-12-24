@@ -79,7 +79,7 @@ The `selected` candidate, the pin's claim, now names the lock:
 ```
 
 It is added after the strings of a package are held together
-(`agreed_by`, `core/field_conflict.py`), once however many ranges the lock
+(`agreed_by`, until slice 7a: see [dependency-conflicts-as-built.md](dependency-conflicts-as-built.md)), once however many ranges the lock
 broke. The element's entry is not changed.
 
 ## What is held typed now, and what is not
@@ -164,8 +164,8 @@ changed.
 - An `agrees` entry has no place for a location, a container or a listed
   name of its source, nor for that source's own
   spelling of the value (`3.6` beside a pin of `3.6.0`). The first is
-  the entry's ruled shape; the second is for slice 7a, with "the spelling of a
-  version".
+  the entry's ruled shape; the second stays lost
+  ([slice 7a](dependency-conflicts-as-built.md)).
 - `Rule: explicit-pin` on the element's `version` entry, and its `agrees`
-  (point 11 above): slice 7a.
+  (point 11 above): built in slice 7a.
 - `conclusion_claims` still has no caller in `src` (slice 10).

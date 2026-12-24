@@ -468,8 +468,7 @@ def _merge_fragment_set(
             continue
         survivor, criterion = _find_survivor(obj, index, pending_licenses, id_map)
         if survivor is None:
-            if isinstance(obj, spdx3.Element) and obj.spdxId:
-                index.owners.note(str(obj.spdxId), obj)
+            index.owners.hold(obj)
             index.keep_apart(obj)
             kept.append(obj)
             continue

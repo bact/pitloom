@@ -119,10 +119,9 @@ def _fragment(**extra: object) -> dict[str, object]:
 
 def _printed(caplog: pytest.LogCaptureFixture) -> list[str]:
     """Each record of *caplog* as the command line prints it."""
-    return [
-        f"{r.levelname}: {r.getMessage()} [{getattr(r, 'pitloom_code', '')}]"
-        for r in caplog.records
-    ]
+    line = "{0.levelname}: {1} [{2}]".format
+    code = "pitloom_code"
+    return [line(r, r.getMessage(), getattr(r, code, "")) for r in caplog.records]
 
 
 # -- the entries ---------------------------------------------------------------
