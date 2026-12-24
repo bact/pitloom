@@ -102,31 +102,57 @@ def _same_source(one: str, two: Mapping[str, Any]) -> bool:
     return said == held
 
 
+def _standing(candidate: Mapping[str, Any]) -> tuple[Any, ...]:
+    """What became of a ``conflict/2`` *candidate*, where and by which rule."""
+    return tuple(candidate.get(key) for key in ("status", "slot", "rule"))
+
+
+#: What :func:`_standing` is of the version kept and of one passed over.
+_KEPT_PIN = ("selected", "version", _PIN_RULE)
+_PASSED = ("passed-over", None, None)
+#: The start of a range, which is no version.
+_COMPARISONS = ("<", ">", "!", "~", "=")
+
+
+def _side(value: Any, role: Any, of: Mapping[str, Any]) -> tuple[Any, ...]:
+    """A *value*, its *role* and the facets of its source *of* that both
+    forms have (a candidate says more of the place in it)."""
+    return (value, role, *(of.get(key) for key in ("source", "kind", "basis")))
+
+
 def _same_version_conflict(one: list[Any], two: list[Any]) -> bool:
     """Whether *two* state the versions of a dependency *one* do: the same
     values, each of its source, none lost and none added, one of them kept by
     the rule. The lock's version may be the kept pin's instead, which then
     names the lock among the sources that agree."""
-    kept = [c for c in two if c["status"] == "selected"]
-    if [c.get("rule") for c in kept] != [_PIN_RULE]:
+    if [_standing(c) for c in two] != [_KEPT_PIN] + [_PASSED] * (len(two) - 1):
         return False
-    before = {(c.get("value"), _facets(str(c["source"])).get("source")) for c in one}
-    after = {(c.get("value"), c.get("source")) for c in two}
-    agreeing = {(kept[0].get("value"), a["source"]) for a in kept[0].get("agrees", ())}
-    if agreeing:
-        after = after - {(kept[0].get("value"), kept[0].get("source"))} | agreeing
-    return before == after
+    before = [_side(c["value"], c["role"], _facets(str(c["source"]))) for c in one]
+    after = [_side(c["value"], _ROLES.get(c.get("asserter")), c) for c in two]
+    for lock in two[0].get("agrees", ()):
+        after[0] = _side(two[0]["value"], _ROLES.get(lock.get("asserter")), lock)
+    ranges = [c.get("value_type") == "specifier" for c in two]
+    return Counter(before) == Counter(after) and ranges == [
+        str(c["value"]).startswith(_COMPARISONS) for c in two
+    ]
 
 
 def locked_versions_record(one: Any, two: Any, *, field: str) -> bool:
     """Whether *two*, with nothing (*one*) before it, is the record of a
-    package a lock pins at several versions: none kept, of one package."""
+    package a lock pins at several versions, or of several such packages: no
+    version kept, two at least of each package, each once."""
     if one is not None or field != "locked_dependency" or not isinstance(two, list):
         return False
-    return len(two) > 1 and all(
-        (c.get("status"), c.get("value_type"), "package" in c)
-        == ("passed-over", "version", True)
-        for c in two
+    found = Counter((c.get("package"), c.get("value")) for c in two)
+    packages = Counter(package for package, _ in found)
+    return (
+        bool(two)
+        and all(
+            (*_standing(c), c.get("value_type")) == (*_PASSED, "version") for c in two
+        )
+        and max(found.values()) == 1
+        and None not in packages
+        and min(packages.values()) > 1
     )
 
 

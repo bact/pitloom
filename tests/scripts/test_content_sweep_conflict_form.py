@@ -131,11 +131,23 @@ def test_only_a_licence_conflict_may_keep_neither(
 
 
 _LOCK = _CLAIM.format("pylock.toml").replace("manifest", "lock-file")
+_FACETS = {
+    "pyproject.toml": {"kind": "manifest"},
+    "pylock.toml": {"kind": "lock-file"},
+}
 
 
 def _version(source: str, value: str, status: str, **extra: Any) -> dict[str, Any]:
     ruled = {"rule": "explicit-pin", "slot": "version"} if status == "selected" else {}
-    return {"value": value, "source": source, "status": status, **ruled, **extra}
+    stated = {"asserter": "originator", "basis": "declared", **_FACETS[source]}
+    return {
+        "value": value,
+        "source": source,
+        "status": status,
+        **stated,
+        **ruled,
+        **extra,
+    }
 
 
 def _held(value: str, source: str) -> dict[str, Any]:
@@ -147,9 +159,13 @@ _PIN = [_held("1", _LIST), _held("2", _LOCK)]
 _RANGE = [_held(">=4", _LIST), _held("3", _LOCK)]
 _KEPT = _version("pylock.toml", "3", "selected")
 _OVER = _version("pyproject.toml", ">=4", "passed-over", value_type="specifier")
-_AGREED = _version(
-    "pyproject.toml", "3", "selected", agrees=[{"source": "pylock.toml"}]
-)
+_NAMED = {
+    "source": "pylock.toml",
+    "kind": "lock-file",
+    "asserter": "originator",
+    "basis": "declared",
+}
+_AGREED = _version("pyproject.toml", "3", "selected", agrees=[_NAMED])
 
 
 @pytest.mark.parametrize(
@@ -165,11 +181,18 @@ _AGREED = _version(
         ),
         (_RANGE, [_KEPT, _OVER], True),
         (_RANGE, [_AGREED, _OVER], True),
-        (_RANGE, [{**_AGREED, "agrees": [{"source": "x"}]}, _OVER], False),
+        (_RANGE, [_AGREED | {"agrees": [_NAMED | {"source": "x"}]}, _OVER], False),
         (_RANGE, [_KEPT], False),
-        (_RANGE, [_KEPT, {**_OVER, "value": ">=5"}], False),
-        (_RANGE, [{**_KEPT, "rule": "source-order"}, _OVER], False),
-        (_RANGE, [{**_KEPT, "status": "passed-over"}, _OVER], False),
+        (_RANGE, [_KEPT, _OVER, _OVER], False),
+        (_RANGE, [_KEPT, _OVER | {"value": ">=5"}], False),
+        (_RANGE, [_KEPT, _OVER | {"value_type": None}], False),
+        (_RANGE, [_KEPT, _OVER | {"asserter": "sbom-tool"}], False),
+        (_RANGE, [_KEPT, _OVER | {"basis": "measured"}], False),
+        (_RANGE, [_KEPT, _OVER | {"kind": "lock-file"}], False),
+        (_RANGE, [_KEPT, _OVER | {"status": "coexisting"}], False),
+        (_RANGE, [_KEPT | {"rule": "source-order"}, _OVER], False),
+        (_RANGE, [_KEPT | {"slot": None}, _OVER], False),
+        (_RANGE, [_KEPT | {"status": "passed-over"}, _OVER], False),
     ],
     ids=[
         "pin",
@@ -177,8 +200,15 @@ _AGREED = _version(
         "agreeing-pin",
         "other-lock",
         "range-lost",
+        "range-twice",
         "other-range",
+        "range-as-version",
+        "other-role",
+        "other-basis",
+        "other-kind",
+        "other-status",
         "other-rule",
+        "no-slot",
         "none-kept",
     ],
 )
@@ -191,25 +221,63 @@ def test_a_dependencys_version_is_compared_by_its_own_rule(
     assert form.same_conflict(one, two, field=field) is same
 
 
+def _locked(package: str | None, value: str, **extra: Any) -> dict[str, Any]:
+    found = {"status": "passed-over", "value_type": "version", "value": value}
+    return found | ({} if package is None else {"package": package}) | extra
+
+
 @pytest.mark.parametrize(
-    ("one", "change", "same"),
+    ("two", "new"),
     [
-        (None, {}, True),
-        ([], {}, False),
-        (None, {"status": "selected"}, False),
-        (None, {"value_type": None}, False),
-        (None, {"field": "version"}, False),
+        ([_locked("a", "1"), _locked("a", "2")], True),
+        ([_locked(n, v) for n in "ab" for v in "12"], True),
+        ([_locked("a", "1"), _locked("b", "2")], False),
+        ([_locked("a", "1"), _locked("a", "1")], False),
+        ([_locked("a", "1"), _locked("a", "2"), _locked("a", "1")], False),
+        ([_locked("a", "1"), _locked("a", "2", status="selected")], False),
+        ([_locked("a", "1"), _locked("a", "2", value_type=None)], False),
+        ([_locked(None, "1"), _locked(None, "2")], False),
+        ([_locked("a", "1")], False),
+        ([], False),
+        (None, False),
     ],
-    ids=["new", "one-before", "one-kept", "no-version", "other-field"],
+    ids=[
+        "one-package",
+        "two-packages",
+        "one-version-each",
+        "one-version-twice",
+        "a-version-again",
+        "one-kept",
+        "no-version",
+        "no-package",
+        "one",
+        "empty",
+        "none",
+    ],
 )
 def test_a_package_locked_at_several_versions_is_a_new_record(
-    form: ModuleType, one: Any, change: dict[str, Any], same: bool
+    form: ModuleType, two: Any, new: bool
 ) -> None:
-    found = {"status": "passed-over", "value_type": "version", "package": "a"} | change
-    field = found.pop("field", "locked_dependency")
-    assert form.locked_versions_record(one, [found, found], field=field) is same
-    assert not form.locked_versions_record(one, [found], field=field)
-    assert not form.locked_versions_record(one, None, field=field)
+    assert form.locked_versions_record(None, two, field="locked_dependency") is new
+    assert not form.locked_versions_record([], two, field="locked_dependency")
+    assert not form.locked_versions_record(None, two, field="version")
+
+
+@pytest.mark.parametrize(
+    ("disputed", "cls"), [(1, "conflict-rule"), (0, "UNEXPLAINED")]
+)
+def test_a_rule_with_no_conflict_is_unexplained(
+    content_sweep: dict[str, ModuleType], disputed: int, cls: str
+) -> None:
+    assert content_sweep
+    records = importlib.import_module("_cs_deps_records")
+    classify = importlib.import_module("_cs_deps_classify").classify_run
+    said = {"kind": "conflict", "field": "author", "candidate": _TWO}
+    held = [_annotation("Annotation-9", said)] * disputed
+    base = _document(_annotation("Annotation-1", _fields()), *held)
+    head = _document(_annotation("Annotation-1", _fields(rule="explicit-pin")), *held)
+    views = tuple(records.read_sbom_view(found) for found in (base, head))
+    assert [f.cls for f in classify("c/annotation-full", views, None)] == [cls]
 
 
 @pytest.mark.parametrize(

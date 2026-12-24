@@ -30,8 +30,11 @@ from collections.abc import Iterable
 from dataclasses import replace
 from typing import Final, NamedTuple
 
+from packaging.utils import canonicalize_name
+
 from pitloom.core import claim as cm
 from pitloom.core.field_conflict import claim_candidate
+from pitloom.core.url_masking import masked_given_path
 from pitloom.logging_config import loggable
 
 __all__ = ["LOCKED_DEPENDENCY_FIELD", "SeveralVersions", "several_versions_conflicts"]
@@ -54,7 +57,8 @@ class SeveralVersions(NamedTuple):
 
 
 def _record(claim: cm.Claim, several: SeveralVersions) -> cm.ConflictRecord:
-    own = replace(claim, package=several.package)
+    # The spelling of the package's own claims and PURL, whatever the lock's.
+    own = replace(claim, package=canonicalize_name(several.package))
     return cm.ConflictRecord(
         field=LOCKED_DEPENDENCY_FIELD,
         candidates=tuple(
@@ -67,23 +71,32 @@ def _record(claim: cm.Claim, several: SeveralVersions) -> cm.ConflictRecord:
     )
 
 
+def _alike_once_masked(several: SeveralVersions) -> bool:
+    """Whether two of the versions differ only in a credential (a
+    ``Pipfile.lock`` can hold a URL as one), which the SBOM masks."""
+    shown = {masked_given_path(version, line=False) for version in several.versions}
+    return len(shown) < len(several.versions)
+
+
 def several_versions_conflicts(
     claim: cm.Claim, several: Iterable[SeveralVersions]
 ) -> tuple[cm.ConflictRecord, ...]:
     """One record per package of *several*, its candidates made from
     *claim*, the lock's claim of its list; a record that breaks a rule of
     :func:`~pitloom.core.claim.conflict_problems` (fewer than two versions,
-    two that print alike) is not held: the ``WARNING:`` alone says it."""
+    two that print alike, a credential masked) is not held: the ``WARNING:`` alone says it."""
     held: list[cm.ConflictRecord] = []
     for found in several:
         record = _record(claim, found)
-        problems = cm.conflict_problems(record)
-        if problems:
+        codes = {problem.code for problem in cm.conflict_problems(record)}
+        if _alike_once_masked(found):
+            codes.add("candidate-repeated")
+        if codes:
             log.debug(
                 "%s record of %s not held: it breaks %s",
                 LOCKED_DEPENDENCY_FIELD,
                 loggable(found.package),
-                ", ".join(sorted({problem.code for problem in problems})),
+                ", ".join(sorted(codes)),
             )
             continue
         held.append(record)

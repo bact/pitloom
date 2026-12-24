@@ -221,9 +221,9 @@ Both say the same things, in this order of segments:
 | `Tool` | The tool Pitloom got it with, and its version (`fickling <version>`, `cisco-ai-provenance-kit 1.2.0`). |
 | `Reference` | Only with `Method: matched`: what identifies the reference set the value was matched against, when the tool's version alone does not ([Model Provenance Kit](model-provenance-kit.md#the-reference-set)). |
 | `Basis` | What the value rests on: see below. |
-| `Agrees` | Another source that states the same value: the label of its claim (a match the weights confirm, pointing at the card's base model). |
+| `Agrees` | Another source that states the same value: the label of its claim (a match the weights confirm, pointing at the card's base model; a pin the lock agrees with, pointing at the lock). |
 | `Reason` | Only with `Basis: not-measured`: why. |
-| `Rule` | The rule that chose the value: `latest` (the URL named no version), `running-environment` (a wheel picked for the running environment), `default-branch` (the Hub repository's default branch: its commit, or a file read there when no commit is known). |
+| `Rule` | The rule that chose the value: `latest` (the URL named no version), `running-environment` (a wheel picked for the running environment), `default-branch` (the Hub repository's default branch: its commit, or a file read there when no commit is known), `source-order` ([project metadata](metadata-provenance-project.md#conflicts)), `explicit-pin` ([a dependency's version](metadata-provenance-dependencies.md#version-conflicts)). |
 | `Value` | A fact no SPDX property holds, such as the hashes a merge writes out. |
 
 `Technique` values of the content facts:
@@ -299,8 +299,10 @@ from the `classifiers`; in an old-form string, one with no `Method`,
 `classifiers` location. Anything else is kept, so a claim from a manifest that says how its
 value was got or changed stays, and so does a string that cannot be read
 whole. An entry holding a claim that a kept claim names in `Agrees` is kept
-too, so `Agrees` always names a claim in the statement (the card's
-`base_model` claim beside a weight match that agrees with it); a claim is
+too, so `Agrees` names a claim in the statement (the card's
+`base_model` claim beside a weight match that agrees with it), but for a
+dependency's version: the lock it names is the main package's
+`locked_dependency` claim. A claim is
 named when its source label and each facet the `Agrees` entry records (kind,
 asserter, basis) are its own. `detail = "full"` keeps every entry.
 

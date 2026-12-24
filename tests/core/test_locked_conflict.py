@@ -57,6 +57,13 @@ def test_every_version_is_passed_over_by_no_rule() -> None:
     assert not cm.conflict_problems(record)
 
 
+def test_a_package_has_the_name_of_its_other_claims() -> None:
+    (record,) = several_versions_conflicts(
+        _CLAIM, [SeveralVersions("Foo_Bar", ("1", "2"))]
+    )
+    assert {c.claim.package for c in record.candidates} == {"foo-bar"}
+
+
 def test_one_order_whatever_order_the_versions_were_met_in() -> None:
     versions = ("3.5.0", "3.4.0", "10.0")
     records = {
@@ -86,8 +93,12 @@ def test_three_packages_three_records_in_the_order_given() -> None:
 
 @pytest.mark.parametrize(
     "versions",
-    [("3.4.0",), ("1" + chr(0x202E), "1" + chr(92) + "u202e")],
-    ids=["one-version", "alike-once-escaped"],
+    [
+        ("3.4.0",),
+        ("1" + chr(0x202E), "1" + chr(92) + "u202e"),
+        ("===https://a:pw1@h/x", "===https://b:pw2@h/x"),
+    ],
+    ids=["one-version", "alike-once-escaped", "alike-once-masked"],
 )
 def test_a_record_that_breaks_a_rule_is_not_held(
     versions: tuple[str, ...], caplog: pytest.LogCaptureFixture

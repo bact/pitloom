@@ -69,14 +69,17 @@ _PACKAGE_FIELDS = ("name", "version", "dependency", "primary_purpose")
 
 
 class _Recorder:  # pylint: disable=too-few-public-methods
-    """Adds the findings of one run to a list."""
+    """Adds the findings of one run to a list. A rule on an entry of a
+    package that is not *disputed* (has no conflict record) is unexplained."""
 
     def __init__(self, run: str, found: list[Finding]) -> None:
-        self.run, self.found = run, found
+        self.run, self.found, self.disputed = run, found, False
 
     def __call__(
         self, cls: str, field: str, detail: str, base: Any = "", head: Any = ""
     ) -> None:
+        if cls == CONFLICT_RULE and not self.disputed:
+            cls = UNEXPLAINED
         self.found.append(Finding(cls, self.run, field, detail, str(base), str(head)))
 
 
@@ -275,6 +278,7 @@ def classify_run(
             continue
         one, two = base.packages[ident], head.packages[ident]
         ref = None if reference is None else reference.packages.get(ident)
+        add.disputed = bool(two.conflicts)
         _props(add, one, two)
         _conflicts(add, one, two)
         _entries(add, (one.statement, two.statement), _name(one), None)
