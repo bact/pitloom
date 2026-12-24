@@ -22,7 +22,7 @@ See also: [../README.md](../README.md) (every generated file) and
 | `module-docstring` | `parsed` | the first line of a module's docstring, found in its source without running it |
 | `call-keyword` | `parsed` | a literal keyword argument of a named call, found in source without running it |
 | `list-split` | `parsed` | one text split into several values |
-| `copyright-lines` | `parsed` | copyright-shaped lines of a licence file |
+| `copyright-lines` | `parsed` | copyright-shaped lines of a licence file, or of a file's own header |
 | `url-path` | `parsed` | an identifier picked out of the path of a URL the source states |
 | `tag-prefix` | `parsed` | the rest of a list item after a fixed prefix |
 | `first-paragraph` | `parsed` | the first prose paragraph of a card's body, by a fixed rule of what is not prose |

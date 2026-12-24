@@ -229,10 +229,13 @@ and this project adheres to
   files, read when its metadata names none, each declare one ([#864])
 - A dependency's `Expat license` or `Public domain` beside a licence is passed
   over with an `INFO:`, no longer a licence text with a conflict ([#864])
+- A file's header (copyright, type, contributors) and content type provenance is
+  written as claims; an override's names its configuration file, asserter
+  `sbom-author` ([#866])
 - Several `License ::` classifiers are each declared, none concluded, no longer
-  joined by `AND`; `[license-ambiguous]` reworded ([#000])
+  joined by `AND`; `[license-ambiguous]` reworded ([#867])
 - A model card's `license` list declares each licence, concludes none, with a
-  comment, as a dataset card's ([#000])
+  comment, as a dataset card's ([#867])
 
 ### Fixed
 
@@ -315,9 +318,9 @@ and this project adheres to
   (`https://***:***@host/`), and so is that credential elsewhere, ids apart
   ([#861])
 - `MIT/Apache-2.0` in `codemeta.json` or `CITATION.cff` is `Apache-2.0 OR MIT`,
-  as elsewhere: the first dropped MIT, the second read none ([#000])
+  as elsewhere: the first dropped MIT, the second read none ([#867])
 - An address in `codemeta.json` such as `http://www.apache.org/licenses/LICENSE-2.0`
-  gives `Apache-2.0`, not the text `LICENSE-2.0` ([#000])
+  gives `Apache-2.0`, not the text `LICENSE-2.0` ([#867])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -399,6 +402,8 @@ and this project adheres to
 [#862]: https://github.com/bact/pitloom/pull/862
 [#863]: https://github.com/bact/pitloom/pull/863
 [#864]: https://github.com/bact/pitloom/pull/864
+[#866]: https://github.com/bact/pitloom/pull/866
+[#867]: https://github.com/bact/pitloom/pull/867
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

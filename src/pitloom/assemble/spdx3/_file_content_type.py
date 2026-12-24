@@ -13,45 +13,45 @@ The first that gives a value wins:
    (:mod:`pitloom.core.model_media_type`), content type detection on or off;
 3. what the detector found, when detection is on.
 
-See also: :mod:`pitloom.assemble.spdx3._document_files` (the caller).
+See also: :mod:`pitloom.assemble.spdx3._document_files` (the caller),
+:mod:`pitloom.assemble.spdx3._file_header_claims` (the header's claims).
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable
-from functools import lru_cache
-from importlib.metadata import PackageNotFoundError
-from importlib.metadata import version as _pkg_version
-from typing import NamedTuple
+from typing import Final, NamedTuple
 
+from pitloom.assemble.spdx3._file_header_claims import file_source
+from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.model_media_type import media_type_entry, registered_media_type
+from pitloom.core.claim.technique_names import (
+    TECHNIQUE_CONTENT_TYPE,
+    TECHNIQUE_FILE_EXTENSION,
+)
+from pitloom.core.installed_tool import installed_version, versioned_tool
+from pitloom.core.invocation import caller_claim
+from pitloom.core.legacy_entry import claim_entry
+from pitloom.core.model_media_type import (
+    CONTENT_TYPE_KEY,
+    media_type_entry,
+    registered_media_type,
+)
 from pitloom.core.project import ProjectFile
-from pitloom.core.provenance import provenance_segment, provenance_source
 
 __all__ = ["ModelMediaType", "file_content_type", "model_media_types"]
 
 #: The ``content_type_method`` of a configured override.
-_OVERRIDE = "config_override"
+_OVERRIDE: Final = "config_override"
+#: The ``content_type_method`` of a type Magika told, and its package.
+_MAGIKA: Final = "magika"
 
 
-@lru_cache(maxsize=1)
-def _magika_version() -> str:
-    """Best-effort ``magika`` package version for the ``detected``-role
-    provenance ``Tool:`` segment. Falls back to ``"unknown"`` if the
-    version can't be resolved -- shouldn't happen in practice, since
-    ``content_type_method == "magika"`` is only ever set after ``magika``
-    actually ran successfully earlier in this same process.
-
-    Cached for process lifetime -- the installed version can't change
-    mid-process, and this is called once per file whose content type was
-    magika-detected, same rationale as ``_get_magika()`` in
-    :mod:`pitloom.extract._file_headers`.
-    """
-    try:
-        return _pkg_version("magika")
-    except PackageNotFoundError:
-        return "unknown"
+def _magika_tool() -> str:
+    """The ``Tool`` of a type Magika told: ``magika <version>``, its name
+    alone when the version cannot be read."""
+    found = installed_version(_MAGIKA)
+    return _MAGIKA if found is None else versioned_tool(_MAGIKA, found)
 
 
 class ModelMediaType(NamedTuple):
@@ -76,28 +76,55 @@ def model_media_types(
     return found
 
 
+def _override_claim(package_file: ProjectFile) -> cm.Claim:
+    """The claim of a configured override: the SBOM author's own, found in
+    the configuration file, or made by the library caller that built the
+    override."""
+    if package_file.content_type_source is None:
+        return caller_claim(CONTENT_TYPE_KEY)
+    return cm.Claim(
+        field=CONTENT_TYPE_KEY,
+        source=package_file.content_type_source,
+        asserter=cm.SBOM_AUTHOR,
+        basis=cm.DECLARED,
+    )
+
+
+def _detected_claim(package_file: ProjectFile, label: str) -> cm.Claim:
+    """The claim of a type Pitloom told itself: matched to the content by
+    Magika, else looked up from the file name's extension."""
+    by_magika = package_file.content_type_method == _MAGIKA
+    return cm.Claim(
+        field=CONTENT_TYPE_KEY,
+        source=file_source(
+            package_file,
+            label,
+            cm.KIND_ARTIFACT_CONTENT if by_magika else cm.KIND_ARTIFACT_NAME,
+        ),
+        asserter=cm.SBOM_TOOL,
+        method=cm.MATCHED if by_magika else cm.SYNTHESIZED,
+        technique=TECHNIQUE_CONTENT_TYPE if by_magika else TECHNIQUE_FILE_EXTENSION,
+        tool=_magika_tool() if by_magika else None,
+        basis=cm.DETECTED if by_magika else cm.INFERRED,
+    )
+
+
 def file_content_type(
     package_file: ProjectFile, label: str, registered: ModelMediaType | None
-) -> tuple[str, str] | None:
+) -> tuple[str, cm.ClaimText] | None:
     """The ``contentType`` of *package_file*, named *label* in provenance,
     and that value's entry; *registered* is the media type of the model it
     is the file of. ``None`` when nothing gives one."""
-    method = package_file.content_type_method
-    if registered is not None and method != _OVERRIDE:
+    override = package_file.content_type_method == _OVERRIDE
+    if registered is not None and not override:
         return registered.media_type, media_type_entry(
             label, registered.container, on_disk=package_file.on_disk
         )
     if not package_file.content_type:
         return None
-    source = provenance_source(label)
-    if method == _OVERRIDE:
-        entry = provenance_segment(source, "Role", "sbomAuthorSupplied")
-    elif method == "magika":
-        entry = provenance_segment(
-            provenance_segment(source, "Method", "magika_content_detection"),
-            "Tool",
-            f"magika=={_magika_version()}",
-        )
-    else:
-        entry = provenance_segment(source, "Method", "extension_guess")
-    return package_file.content_type, entry
+    claim = (
+        _override_claim(package_file)
+        if override
+        else _detected_claim(package_file, label)
+    )
+    return package_file.content_type, claim_entry(claim)

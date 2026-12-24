@@ -87,8 +87,9 @@ def test_build_file_absolute_physical_path_uses_distribution_path_in_provenance(
 
     assert "pitloom-build-and-read" not in comment
     assert comment == (
-        "Metadata provenance: copyright_text: Source: pkg/tagged.py | "
-        "Field: SPDX-FileCopyrightText"
+        "Metadata provenance/2: copyright_text: Source: pkg/tagged.py | "
+        "Kind: artifact-content | Location: SPDX-FileCopyrightText | "
+        "Asserter: originator | Basis: declared"
     )
 
     fields = _annotation_fields_for(graph, file_elem["spdxId"])
@@ -161,16 +162,16 @@ def test_build_file_primary_purpose_and_content_type_independent() -> None:
     assert fields is not None
     # declared: no Method segment recorded.
     assert "method" not in fields["file_type"]
-    # detected: Method segment present, distinct field key from file_type.
-    assert fields["content_type"]["method"] == "extension_guess"
+    # Pitloom's own: a method and its technique, under a key of its own.
+    assert fields["content_type"]["technique"] == "file-extension"
 
 
 def test_build_file_content_type_config_override_is_sbom_author_supplied() -> None:
     """A [[tool.pitloom.content-type.override]] match
     (content_type_method="config_override") sets contentType natively,
-    same as a detected value, but records role sbomAuthorSupplied in
-    provenance -- never magika_content_detection/extension_guess,
-    since Pitloom didn't detect anything for this file."""
+    same as a detected value, but its claim is the SBOM author's, with no
+    method: Pitloom didn't detect anything for this file. One built in
+    code names the script that built it."""
     files = [
         ProjectFile(
             physical_path="vendor/lib.bin",
@@ -187,9 +188,13 @@ def test_build_file_content_type_config_override_is_sbom_author_supplied() -> No
 
     fields = _annotation_fields_for(graph, file_elem["spdxId"])
     assert fields is not None
-    assert fields["content_type"]["role"] == "sbomAuthorSupplied"
-    assert "method" not in fields["content_type"]
-    assert "tool" not in fields["content_type"]
+    source = fields["content_type"].pop("source")
+    assert source.endswith(".py")
+    assert fields["content_type"] == {
+        "kind": "caller",
+        "asserter": "sbom-author",
+        "basis": "declared",
+    }
 
 
 def test_build_file_unmapped_file_type_goes_to_summary_not_content_type() -> None:

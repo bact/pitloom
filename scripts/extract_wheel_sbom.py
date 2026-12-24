@@ -13,10 +13,11 @@ and must match its ``RECORD`` hash. The bytes are copied unchanged to
 OUT_DIR.
 
 ``--require-magika`` also fails unless every file's content type in the
-SBOM was detected by magika (``Method: magika_content_detection``): a
-build without Pitloom's ``content-type`` extra silently falls back to file
-extensions. A file with no content type (a directory) is ignored, and so is
-an empty file, which magika cannot classify.
+SBOM was detected by magika (``Technique: content-type``; ``Method:
+magika_content_detection`` from an earlier Pitloom): a build without
+Pitloom's ``content-type`` extra silently falls back to file extensions. A
+file with no content type (a directory) is ignored, and so is an empty
+file, which magika cannot classify.
 
 Prints ``WHEEL=... SBOM=... SHA256=...``. ``--github-output`` appends
 ``wheel-path``, ``sbom-name``, ``sbom-path`` and ``sbom-sha256`` to that
@@ -42,13 +43,17 @@ from typing import Any
 from pitloom.embed import find_embedded_sbom
 from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
 
-_MAGIKA_METHOD = "magika_content_detection"
+# How a content type was told: the ``Technique`` of a claim, or the
+# ``Method`` of an entry an earlier Pitloom wrote.
+_BY_MAGIKA = frozenset({"content-type", "magika_content_detection"})
 # Magika cannot classify empty content, so Pitloom falls back to the file
 # extension there (an empty ``__init__.py``): such a file is not a failure.
+_BY_EXTENSION = frozenset({"file-extension", "extension_guess"})
 _EMPTY_SHA256 = hashlib.sha256(b"").hexdigest()
 _SAFE_NAME = re.compile(r"[A-Za-z0-9._+-]+")
 # A content type recorded in a ``comment`` instead of an Annotation.
-_COMMENT_RE = re.compile(r"content_type: [^;\n]*? \| (Method|Role): (\w+)")
+# Only at the start of an entry: a file's name may hold the words too.
+_COMMENT_RE = re.compile(r"(?:Metadata provenance(?:/2)?: |; )content_type: ([^;\n]*)")
 
 
 class ExtractError(ValueError):
@@ -101,6 +106,56 @@ def _add_method(methods: dict[str, set[str]], subject: object, how: str) -> None
     methods.setdefault(str(subject), set()).add(how)
 
 
+def _how(entry: Any) -> str:
+    """How the content type of a parsed provenance *entry* was told:
+    ``content-type``, ``extension_guess``, ``asserter sbom-author``;
+    ``unknown`` when it does not say, which no check accepts. A claim says
+    it by its ``Technique``, and only Pitloom's own counts."""
+    if not isinstance(entry, dict):
+        return "unknown"
+    if "asserter" in entry:
+        if entry["asserter"] == "sbom-tool" and "technique" in entry:
+            return str(entry["technique"])
+        return f"asserter {entry['asserter']}"
+    if "method" in entry:
+        return str(entry["method"])
+    return f"role {entry['role']}" if "role" in entry else "unknown"
+
+
+def _comment_entries(comment: str) -> list[dict[str, str]]:
+    """The content type entries in a provenance *comment*, keys lower-case."""
+    return [
+        {
+            key.strip().lower(): value
+            for key, _, value in (
+                part.partition(": ") for part in found.group(1).split(" | ")
+            )
+        }
+        for found in _COMMENT_RE.finditer(comment)
+    ]
+
+
+def _statement_entries(statement: object) -> list[Any]:
+    """The content type entries of a provenance *statement*: of ``fields/2``
+    the claim or list of claims (``field``) and an entry of the older form
+    (``legacy``), of ``fields/1`` its one map (``fields``)."""
+    try:
+        loaded = json.loads(statement) if isinstance(statement, str) else None
+    except ValueError:
+        return []
+    if not isinstance(loaded, dict):
+        return []
+    maps = (loaded.get(key) for key in ("field", "legacy", "fields"))
+    found = [
+        m["content_type"] for m in maps if isinstance(m, dict) and "content_type" in m
+    ]
+    return [
+        entry
+        for item in found
+        for entry in (item if isinstance(item, list) and item else [item])
+    ]
+
+
 def _content_type_methods(graph: list[Any]) -> dict[str, set[str]]:
     """Every content-type method recorded per ``software_File`` spdxId, from
     its comment and its Annotations alike: graph order must not matter."""
@@ -109,26 +164,15 @@ def _content_type_methods(graph: list[Any]) -> dict[str, set[str]]:
         if not isinstance(element, dict):
             continue
         if element.get("type") == "software_File":
-            match = _COMMENT_RE.search(str(element.get("comment", "")))
-            if match:
-                kind, value = match.groups()
-                how = value if kind == "Method" else f"role {value}"
-                _add_method(methods, element.get("spdxId"), how)
+            subject = element.get("spdxId")
+            entries: list[Any] = [*_comment_entries(str(element.get("comment", "")))]
         elif element.get("type") == "Annotation":
-            try:
-                statement = json.loads(element.get("statement", ""))
-                # fields/2 keeps today's entries under "legacy".
-                recorded = (statement.get("legacy") or statement["fields"])[
-                    "content_type"
-                ]
-                how = (
-                    str(recorded["method"])
-                    if "method" in recorded
-                    else (f"role {recorded.get('role', 'unknown')}")
-                )
-            except (TypeError, ValueError, KeyError, AttributeError):
-                continue
-            _add_method(methods, element.get("subject"), how)
+            subject = element.get("subject")
+            entries = _statement_entries(element.get("statement"))
+        else:
+            continue
+        for entry in entries:
+            _add_method(methods, subject, _how(entry))
     return methods
 
 
@@ -155,10 +199,10 @@ def _check_magika(graph: list[Any]) -> None:
         raise ExtractError("SBOM records no file content types: magika did not run")
     for element in typed:
         found = methods.get(str(element.get("spdxId")), set())
-        if found == {_MAGIKA_METHOD}:
+        if found and found <= _BY_MAGIKA:
             continue
         # Magika cannot classify empty content: the extension is expected.
-        if found == {"extension_guess"} and _is_empty(element):
+        if found and found <= _BY_EXTENSION and _is_empty(element):
             continue
         how = ", ".join(sorted(found)) or "no record"
         raise ExtractError(
