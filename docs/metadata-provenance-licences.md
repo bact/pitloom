@@ -306,8 +306,9 @@ The project's own `License ::` classifiers are read the same way: after
 Hatchling build hook), `license` in `setup.cfg` (`Field: metadata.classifiers`),
 `license` in `setup.py` (`Field: setup(classifiers=...)`), or
 `License-Expression`/`License` in a wheel, an sdist or installed metadata
-(`Field: Classifier`). A Poetry project's classifiers are not read: Poetry
-writes the licence classifier from `license` itself. `License :: OSI Approved`
+(`Field: Classifier`). A Poetry project's classifiers are only compared with
+its `license`, never read in its place: Poetry writes the licence classifier
+from `license` itself. `License :: OSI Approved`
 is a category, not a licence: it is left out, alone or beside a more specific
 classifier under it, as if absent. `setup.cfg` `classifiers` are listed as
 setuptools lists them (one per line, else comma-separated). When `setup.py`

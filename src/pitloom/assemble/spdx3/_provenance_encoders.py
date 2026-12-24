@@ -121,7 +121,7 @@ def display_statement(statement: dict[str, Any]) -> DisplayStatement:
     entry, the later in key order (that function's rule).
 
     For a ``fields`` provenance statement, an enrichment statement and a
-    conflict record only. Never the artifact-metadata statement, which
+    ``conflict/1`` record only. Never the artifact-metadata statement, which
     keeps the text as read (it is what undoes this escape), nor a
     statement naming elements by an ``spdxId`` a fragment gave (a
     unification statement): such an id may hold a control, and must stay

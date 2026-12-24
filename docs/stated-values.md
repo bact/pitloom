@@ -130,6 +130,7 @@ dataset and lock file metadata, these are:
   `author`, `author_email` and the `Homepage` and `Source` URLs;
 - declared metadata against an installed `.egg-info` or `.dist-info`: version
   and licence;
+- a licence field against a `License ::` classifier of one source;
 - the project's stated licence against the licence Pitloom detects in its
   files;
 - a dependency's licence, stated as free text, against its installed licence
@@ -240,6 +241,7 @@ warnings for the project's other fields are printed too.
 | project's stated licence, different licence in its files | both, each `hasDeclaredLicense`; none concluded | a conflict annotation; with only the family stated, the files' is `hasConcludedLicense`, with no conflict |
 | `PKG-INFO`, `pyproject.toml` of an sdist (licence) | `PKG-INFO`'s | a conflict annotation and one `WARNING:` (`metadata-conflict`) |
 | the `license` field and a `License ::` classifier of one source | the field's | the same; with several classifiers, only when each differs |
+| a `license` string and `License ::` classifiers in `[project]` of a project directory | the string; it can still be concluded | no annotation, one `WARNING:` (`license-conflict`), also when they agree |
 | dependency's free-text licence, different licence in its files | both, each `hasDeclaredLicense` | the same; with only the family stated, the files' is also `hasConcludedLicense` |
 | exact pin, lock | the declared pin | a conflict annotation and one `WARNING:` (`dependency-pin-conflict`) |
 | range, lock | the locked version | the same |

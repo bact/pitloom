@@ -195,11 +195,11 @@ def build_conflict_record_annotation(
     annotation_spdx_id: str,
 ) -> spdx3.Annotation:
     """Return an Annotation holding *record* as its ``conflict/2`` statement
-    (:func:`~pitloom.core.claim.conflict.conflict_statement`), in the order
-    *record* has, display-escaped."""
+    (:func:`~pitloom.core.claim.conflict.conflict_statement`, which
+    display-escapes each string), in the order *record* has."""
     return build_json_annotation(
         subject_spdx_id,
-        display_statement(conflict_statement(record)).text,
+        canonical_json(conflict_statement(record)),
         creation_info,
         annotation_spdx_id,
     )

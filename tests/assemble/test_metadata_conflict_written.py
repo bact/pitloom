@@ -242,3 +242,26 @@ def test_an_untyped_conflict_has_no_status_to_change() -> None:
     metadata = ProjectMetadata(name="p", field_conflicts={"license": (untyped,)})
     held = RootLicences().conflicts_in(metadata)
     assert held.field_conflicts == metadata.field_conflicts
+
+
+def test_every_string_of_a_record_is_display_escaped() -> None:
+    """Each text a project or a fragment gives, wherever the record holds
+    it: a control, a bidi mark and a lone surrogate."""
+    hostile = "x\x07\u202e\u200b\ud800"
+    claim = _claim(hostile, (hostile, "b"), value=hostile)
+    assert claim.source is not None
+    claim = replace(claim, source=replace(claim.source, container=hostile))
+    passed = replace(
+        _CFG, claim=claim, fragment=hostile, ref=hostile, value_type=hostile
+    )
+    text = str(
+        build_conflict_record_annotation(
+            "https://spdx.org/spdxdocs/d#P", _record(_KEPT, passed), _CI, "https://x#c"
+        ).statement
+    )
+    assert not any(char in text for char in "\x07\u202e\u200b\ud800")
+    shown = r"x\u0007\u202e\u200b\ud800"
+    (_, found) = json.loads(text)["candidate"]
+    assert found.pop("location") == [shown, "b"]
+    said = {key for key, value in found.items() if value == shown}
+    assert said == {"value", "source", "container", "fragment", "ref", "value_type"}

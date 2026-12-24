@@ -86,7 +86,8 @@ the field `field` differently. Find it by `kind` and `schema`, never by its id
 
 - `status`: `selected` is the value the build that wrote the record kept,
   `passed-over` one stated and not kept; `rule` says why (`source-order`: the
-  source Pitloom reads first stands, not that it is right). In a merged SBOM
+  source, or the key, first in Pitloom's order for the field, not that it is
+  right). In a merged SBOM
   compare with the element: two builds may have kept different values.
 - A `license` record may have no `selected` one: neither value is, on its own,
   what the element declares. Read its `hasDeclaredLicense`, and its `license`

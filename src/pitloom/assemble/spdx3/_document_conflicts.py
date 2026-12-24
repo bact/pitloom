@@ -44,9 +44,10 @@ def attach_metadata_field_conflicts(
     under the field's name in the SBOM. In every provenance format and at
     every detail level (ruled 2026-12-09, step 8 Q10).
 
-    A conflict with no typed record to write (a licence matched from a full
-    text against a classifier; a library caller's own) is written as
-    ``conflict/1``, the ones of a field in one record, so none is lost.
+    A conflict with no typed record to write (a full licence text in a
+    ``license`` option or a ``License`` header against a classifier; a library
+    caller's own) is written as ``conflict/1``, the ones of a field in one
+    record, so none is lost. The text of a ``[project]`` table is typed.
 
     The order is that of the dict, then of the conflicts held, each fixed
     by its producer

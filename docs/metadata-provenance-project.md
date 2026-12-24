@@ -153,16 +153,17 @@ or `build-backend`, `Asserter: originator`, `Basis: declared`, no method or
 technique) is left out at `detail = "minimal"`, and from the comment line
 at every level. A claim from Core Metadata (`PKG-INFO`, `METADATA`) is kept
 at `minimal`; an earlier release dropped the sdist's and the wheel's. A
-stand-in mark is always kept, and so is the entry of a field with a
-conflict record.
+stand-in mark is always kept, and so is the entry of a field whose
+[`conflict/2` record](#conflicts) has a `selected` value.
 
 ## Conflicts
 
 Where the project's metadata states a field in two ways (`setup.py` against
 `setup.cfg`, a manifest against the `PKG-INFO` or `METADATA` beside it; for a
-licence also a `license` field against a classifier), the package has the
-value Pitloom keeps, and a `conflict` Annotation (`conflict/2`) lists every
-value stated, in every format and at every
+licence also a `license` field against a classifier, but for a [`license`
+string in `pyproject.toml`](stated-values.md#what-is-kept-and-said)), the
+package has the value Pitloom keeps, and a `conflict` Annotation
+(`conflict/2`) lists every value stated, in every format and at every
 `detail`. Its field is `name`, `version`, `license`, `description`, `author`,
 `project_url.Homepage` or `project_url.Source`:
 
@@ -192,22 +193,25 @@ To read one:
   two may have kept different values: compare with the element.
 - `slot` says where the selected value stands: the field itself, or
   `declared_license` for a licence. A value passed over has none.
-- `rule` says why, by slot: `source-order`, the source Pitloom reads first
-  stands ([which one that is](stated-values.md#when-two-values-conflict)). It
-  does not say that the value is right, or newer.
+- `rule` says why, by slot: `source-order`, the source, or the key, that comes
+  first in Pitloom's order for the field stands ([what is
+  kept](stated-values.md#what-is-kept-and-said)): `license` of `setup.cfg`
+  before a classifier of `setup.py`. It does not say that the value is right,
+  or newer.
 - A licence conflict may have no `selected` value and no `rule`: neither value
   is, on its own, what the package declares. Read `hasDeclaredLicense` for
   that, and the package's `license` entry for its source (`detail =
-  "minimal"` can leave that entry out). The declared licence can equal a value passed over: with
-  `Proprietary` in `setup.py`, `Apache-2.0` in `setup.cfg` and an Apache 2.0
-  `LICENSE`, it is `Apache-2.0`, from `LICENSE`.
+  "minimal"` can leave that entry out). The declared licence can equal a value
+  passed over: with `Proprietary` in `setup.py`, `Apache-2.0` in `setup.cfg`
+  and an Apache 2.0 `LICENSE`, it is `Apache-2.0`, from `LICENSE`.
 - The other keys of a candidate are those of a claim: who states the value,
   and where.
 
 The package's own entry of the field is the selected candidate's claim, with
-the same `rule` (`Rule: source-order` on a comment line), except where the
-licence kept was matched from a full licence text: that entry says how it was
-matched, and no rule. `author` and `author_email` are kept each by itself, so
+the same `rule` (`Rule: source-order` on a comment line). One licence entry
+names no rule, only how it was matched: that of a full licence text written in
+`license` of `setup.py`, `setup.cfg` or `[tool.poetry]`, or in a `License`
+header. A `file` or `text` table of `[project]` is like any other. `author` and `author_email` are kept each by itself, so
 an author can have two records, both of the field `author`.
 
 The Annotations are numbered apart from the others: as built, their ids end in
@@ -216,8 +220,8 @@ The Annotations are numbered apart from the others: as built, their ids end in
 
 A licence conflict that a licence file, a library caller or a dependency is a
 side of, one of a dependency's version, and one of a base model is
-`conflict/1`, as is a licence matched from a full text against a classifier,
-with a [`role`](metadata-provenance.md#conflict-candidate-roles) for each candidate
+`conflict/1`, as is such a full licence text against a classifier, with a
+[`role`](metadata-provenance.md#conflict-candidate-roles) for each candidate
 and no `status` or `rule`.
 
 A version stated as `UNKNOWN` (exactly, in upper case; surrounding white

@@ -109,15 +109,17 @@ copies the author records of the project.
 4. **The licence entry's `Rule`.** That entry is still today's string
    (`legacy`); it gets `Rule: source-order` at its end, also after 7.2b, whose
    conclusion is an entry of its own (`license_concluded`) and is absent
-   beside such a conflict. An entry matched from a full licence text holds no
-   one claim, so it names no rule, though its record does.
+   beside such a conflict. A full licence text written in `license` of
+   `setup.py`, `setup.cfg` or `[tool.poetry]`, or in a `License` header, has
+   an entry with no one claim, so it names no rule, though a record that keeps
+   it does (`setup.py`'s text against `setup.cfg`'s `MIT`). A `file` or `text`
+   table of `[project]` has one claim and the rule.
 5. **Kept at `minimal` by the rule's word.** `source-order` makes an entry
    high signal; no other written entry has it. The plan asks for `minimal`;
    the comment line follows the same test, so it has the entry too.
 6. **A conflict with no typed record** (a library caller's; from Pitloom's own
-   readers only a licence matched from a full text against a classifier, since
-   its entry holds no one claim) is written as `conflict/1`, under the new id prefix,
-   rather than dropped.
+   readers only such a full licence text, item 4, against a classifier) is
+   written as `conflict/1`, under the new id prefix, rather than dropped.
 7. **The plan's "Risks" line** ("licences ... keep `conflict/1` until ... 10")
    is read as the records `_license_second.py` writes: step 7's reading (a
    statement against a project file or a caller) and a dependency's. A licence

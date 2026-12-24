@@ -410,7 +410,10 @@ question 13 is ruled (owner, 2026-12-24): A. Slice 1 holds a licence
 `selected` in the project's record that step 7's record of the same field may
 hold as `coexisting`; one record says it: step 7's, with the rule
 (`source-order`) for the one passed over. Writers `_license_conclusion.py` (the main package) and `deps_license.py`, both by `_license_second.emit_licence_conflict`; and
-the untyped licence of a full text (slice 3b's as-built note, item 6); adds
+the untyped licence of a full text (slice 3b's as-built note, item 6); the
+record missing today for a PEP 639 `license` string beside classifiers in
+`[project]` of a directory (one `license-conflict` `WARNING:`, the string concluded; an
+sdist with no `PKG-INFO` has the record); adds
 passed-over candidates, `grade`, `no_conclusion` and a `WARNING:`. Before:
 `docs/metadata-provenance-licences.md:49-61`; after: the sketch of
 [conflict.md](conflict.md#record-shape). Must fail without it: each
