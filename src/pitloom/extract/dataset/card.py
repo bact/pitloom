@@ -29,6 +29,7 @@ from pitloom.extract.dataset.licence import (
     LICENSE_FIELD,
     LICENSE_LINK_FIELD,
     LICENSE_NAME_FIELD,
+    LOCAL_CARD,
     apply_dataset_licence,
     dataset_licence,
     field_provenance,
@@ -80,7 +81,7 @@ def read_dataset_card(
         source=source,
         name=read[LICENSE_NAME_FIELD],
         link=read[LICENSE_LINK_FIELD],
-        lister="dataset card",
+        lister=LOCAL_CARD,
     )
     if licence is not None:  # set again, in place, by apply_dataset_licence
         provenance["license"] = licence.provenance

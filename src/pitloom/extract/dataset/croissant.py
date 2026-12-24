@@ -49,6 +49,7 @@ from pitloom.extract.dataset.croissant_key import (
     VERSION_KEYS,
 )
 from pitloom.extract.dataset.licence import (
+    CROISSANT_FILE,
     DatasetLicence,
     apply_dataset_licence,
     dataset_licence,
@@ -180,7 +181,7 @@ def _extract_croissant_core_fields(
         provenance["download_url"] = field_provenance(src_label, "url")
 
     licence = dataset_licence(
-        get_first(data, *LICENSE_KEYS), source=src_label, lister="Croissant file"
+        get_first(data, *LICENSE_KEYS), source=src_label, lister=CROISSANT_FILE
     )
     if licence is not None:  # set again, in place, by apply_dataset_licence
         provenance["license"] = licence.provenance

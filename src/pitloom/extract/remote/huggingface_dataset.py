@@ -51,6 +51,7 @@ from pitloom.core.source_metadata import model_cap
 from pitloom.enrich.readme import MODEL_CARD_MAX_BYTES, CardKind, read_card
 from pitloom.extract.dataset.card import card_tags
 from pitloom.extract.dataset.licence import (
+    HUB_CARD,
     LICENSE_FIELD,
     LICENSE_LINK_FIELD,
     LICENSE_NAME_FIELD,
@@ -175,7 +176,7 @@ def _apply_card(
         link=card.get(LICENSE_LINK_FIELD),
         field_prefix=_CARD_FIELD,
         where=where,
-        lister="Hugging Face dataset card",
+        lister=HUB_CARD,
     )
     apply_dataset_licence(meta, licence)
     found: CardParagraph | None = None
