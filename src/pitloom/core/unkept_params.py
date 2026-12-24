@@ -84,6 +84,10 @@ _ENCODED_PERCENT_RE: Final = re.compile(r"%(?:25)+")
 #: What a URL parser deletes anywhere: ``?co\nde=`` is ``?code=``.
 _DROPPED: Final = str.maketrans("", "", "\t\r\n")
 _SPACES_RE: Final = re.compile(r"[\s+]+")
+#: An escape of JSON text, or of a source.
+_ESCAPE_RE: Final = re.compile(
+    r"""\\(?:u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})|(["\\/]))"""
+)
 
 
 class _Value(NamedTuple):
@@ -258,9 +262,26 @@ def mask_spaced_beside(shown: str) -> str:
     return mask_spaced(shown) if any(_values(shown)) else shown
 
 
+def _unescaped(found: re.Match[str]) -> str:
+    """The character the escape *found* stands for; as written when that is
+    not printable, so a line gains no control character."""
+    code = found[1] or found[2]
+    char = chr(int(code, 16)) if code else found[3]
+    return char if char.isprintable() else found[0]
+
+
 def shown_masked(text: str) -> str:
     """*text*, a URL, a name, a version or an id, as a line shows it: with
-    each credential in it masked."""
+    each credential in it masked. One that only escapes hide (JSON text held
+    as a string: ``https\\u003a//u\\u003ap@h``) is masked too, and the text is
+    then shown with its escapes undone."""
+    plain = text
+    for _ in range(4):  # text nested in text, each with its own escapes
+        plain = _ESCAPE_RE.sub(_unescaped, plain)
+    if plain != text:
+        masked = mask_spaced(masked_given_path(mask_unkept(plain)))
+        if masked != plain:
+            return masked
     return mask_spaced(masked_given_path(mask_unkept(text)))
 
 

@@ -176,6 +176,10 @@ URL field's value is. A statement is left as written only when its `contentType`
 is exactly `application/json`, as Pitloom wrote it. A file given to `embed-wheel
 --sbom` is embedded unchanged.
 
+A limit: a credential that an earlier statement holds as JSON text inside a
+string, written with `\"` or `\/` escapes, may be reported as masked although the
+statement still holds it.
+
 ## Fields read
 
 Only the fields below are read, each as one whole value, wherever the element

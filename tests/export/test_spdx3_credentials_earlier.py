@@ -17,12 +17,14 @@ from __future__ import annotations
 import json
 import logging
 import time
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.export._spdx3_credentials import (
+    _statements,
     check_graph_credentials,
     mask_graph_values,
 )
@@ -309,3 +311,70 @@ def test_finding_what_stays_takes_linear_time() -> None:
     records.note(["word " * 200_000])
     assert len(records.staying()) == len(values)
     assert time.monotonic() - started < 20
+
+
+@pytest.mark.parametrize("refuse", [False, True])
+def test_a_statement_only_the_reader_fails_on_is_an_unreadable_one(
+    refuse: bool,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The reader's parse needs more stack than a plain one: at one depth of
+    nesting only it fails."""
+
+    def loads(text: str, **kwargs: Any) -> Any:
+        if "object_pairs_hook" in kwargs:
+            raise RecursionError
+        return json.loads(text, **kwargs)
+
+    monkeypatch.setattr(_statements, "json", SimpleNamespace(loads=loads))
+    text = json.dumps({"schema": _SCHEMA, "u": _URL})
+    graph = [_conflict(_URL, "x"), _statement(text)]
+    if refuse:
+        with pytest.raises(ValueError):
+            _run(graph, caplog, refuse=True)
+    else:
+        assert not any(_GONE in line for line in _run(graph, caplog))
+    assert graph[1]["statement"] == text
+
+
+@pytest.mark.parametrize(
+    "value",
+    [f"foo @ {_URL}.whl", f"{_URL} ", f"see {_URL} and {_URL}"],
+    ids=["requirement", "trailing-space", "twice-in-prose"],
+)
+def test_one_url_of_an_unreadable_statement_is_one_finding(
+    value: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    text = json.dumps({"schema": _SCHEMA, "u": value})[:-1]
+    assert len(_run([_statement(text)], caplog)) == 1
+
+
+def test_a_weak_url_hides_no_password_beside_it(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    value = f"https://h.example/?session=1 then {_URL}"
+    text = json.dumps({"schema": _SCHEMA, "u": value})[:-1]
+    with pytest.raises(ValueError):
+        _run([_statement(text)], caplog, refuse=True)
+
+
+#: A URL with a password only its escapes hide, as JSON text in a string.
+_ESCAPED = f"https\\u003a\\/\\/u\\u003a{_S}@h.example\\/?code=X"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        f'{{{_HEAD}, "d": {json.dumps(_ESCAPED)}, "d": 1}}',
+        f'{{{_HEAD}, "d": {json.dumps(json.dumps(_ESCAPED))}, "d": 1}}',
+        json.dumps({"schema": _SCHEMA, "url": _ESCAPED}),
+        json.dumps({"schema": _SCHEMA, "url": json.dumps({"a": _ESCAPED})}),
+        json.dumps({"schema": _SCHEMA, _ESCAPED: _URL}),
+    ],
+    ids=["hidden", "hidden-json", "value", "value-json", "pointer"],
+)
+def test_no_line_shows_a_password_that_escapes_hide(
+    text: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    assert _run([_statement(text)], caplog)  # asserts the secret is in none

@@ -74,10 +74,7 @@ from pitloom.export._spdx3_credentials._fields import (
     VALUE_FIELDS,
     is_value_key,
 )
-from pitloom.export._spdx3_credentials._statements import (
-    read_statement,
-    unreadable_earlier,
-)
+from pitloom.export._spdx3_credentials._statements import read_statement
 
 __all__ = ["Stated", "mask_graph_values", "mask_object_values"]
 
@@ -248,10 +245,9 @@ def _is_kept(text: str, stated: Stated) -> bool:
     ``application/json``, as Pitloom wrote it."""
     own = read_statement(text)
     if own is None:
-        strings = unreadable_earlier(text)
-        if strings is None:
-            return False
-        stated.records.note(strings)
+        return False
+    if isinstance(own, list):  # cannot be read
+        stated.records.note(own)
         return True
     data, hidden = own
     if not data["schema"].startswith(EARLIER_SCHEMA_PREFIX):
