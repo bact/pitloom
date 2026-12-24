@@ -13,7 +13,7 @@ statements of the metadata that differ).
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import replace
 from typing import Final, NamedTuple
 
@@ -86,6 +86,16 @@ class RootRead(NamedTuple):
     #: The text as carried, for :func:`same_words`.
     text: str
     source: cm.SourceRef | None = None
+    #: Whether it is a classifier, for :func:`as_classified`.
+    classified: bool = False
+
+    def beside(self, others: Iterable[RootRead]) -> RootRead:
+        """It as it reads beside *others* (:func:`as_classified`)."""
+        statement = self.statement
+        if self.classified:
+            for other in others:
+                statement = as_classified(statement, other.statement)
+        return self._replace(statement=statement)
 
     @property
     def declares(self) -> bool:
@@ -149,7 +159,8 @@ def read_alone(licence: StatedLicence, *, beside_stated: bool) -> RootRead | Non
         shown = member_file(source.label, source.container)
     else:
         shown = stating_file(read.entry)
-    return RootRead(statement, read, shown, text, source)
+    classified = not isinstance(licence.text, str)
+    return RootRead(statement, read, shown, text, source, classified)
 
 
 def _claim_source(entry: str | None) -> cm.SourceRef | None:
@@ -195,7 +206,9 @@ def metadata_read(metadata: ProjectMetadata) -> RootRead | None:
     elif matched:
         entry = _matched(entry)
     shown = stating_file(entry)
-    return RootRead(statement, RootLicence(value, entry), shown, text, source)
+    classified = carried is not None and not isinstance(carried.text, str)
+    licence = RootLicence(value, entry)
+    return RootRead(statement, licence, shown, text, source, classified)
 
 
 def as_classified(
@@ -219,12 +232,8 @@ def other_metadata(main: RootRead, metadata: ProjectMetadata) -> Iterator[RootRe
         if carried.source == main.source or several or is_project_file(carried):
             continue
         read = read_alone(carried, beside_stated=True)
-        if read is None:
-            continue
-        if not isinstance(carried.text, str):
-            told = as_classified(read.statement, main.statement)
-            read = read._replace(statement=told)
-        yield read
+        if read is not None:
+            yield read.beside([main])
 
 
 def _caller_entry(statement: LicenseStatement) -> str:

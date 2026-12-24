@@ -20,6 +20,7 @@ from pathlib import Path
 import pytest
 from licenseid import LicenseDetector
 
+from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract import _license_text_match
 from pitloom.extract._license_root import read_root_licences
@@ -270,8 +271,45 @@ def test_a_placeholder_of_pkg_info_is_said(
             "BSD-3-Clause",
             False,
         ),
+        (
+            f"Classifier: {_TROVE}Apache Software License\n",
+            'license = "MIT OR Apache-2.0"\n',
+            "MIT OR Apache-2.0",
+            "Apache-2.0 OR MIT",
+            False,
+        ),
+        (
+            f"Classifier: {_TROVE}BSD License\n",
+            'license = "LicenseRef-Foo"\n',
+            "LicenseRef-Foo",
+            "LicenseRef-Foo",
+            False,
+        ),
+        (
+            f"License: see LICENSE\nClassifier: {_TROVE}BSD License\n",
+            'license = "MIT"\n',
+            "MIT",
+            None,
+            True,
+        ),
+        (
+            f"Classifier: {_TROVE}GNU Lesser General Public License v2 or later "
+            "(LGPLv2+)\n",
+            'license = "LGPL-2.1-or-later"\n',
+            "GNU Lesser General Public License v2 or later (LGPLv2+)",
+            "LGPL-2.1-or-later",
+            False,
+        ),
     ],
-    ids=["first-names-none", "two-variants", "member-after-its-family"],
+    ids=[
+        "first-names-none",
+        "two-variants",
+        "member-after-its-family",
+        "choice-after-a-family",
+        "unlisted-after-a-family",
+        "licence-kept-before-a-family",
+        "lgpl-2.1",
+    ],
 )
 def test_every_two_statements_are_compared(
     tmp_path: Path,
@@ -285,3 +323,7 @@ def test_every_two_statements_are_compared(
     assert [licence.value for licence in found.declared] == [declared]
     assert (found.concluded and found.concluded.value) == concluded
     assert (found.metadata_conflict is not None) == conflict
+    if found.metadata_conflict is not None:
+        kept = next(iter(conflict_candidates([found.metadata_conflict])))
+        # ``GPL-3.0`` is no side: the two others differ on its variant.
+        assert kept["value"] == declared or declared == "GPL-3.0"

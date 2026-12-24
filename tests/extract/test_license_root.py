@@ -423,9 +423,26 @@ def test_a_callers_conclusion_that_is_no_one_licence_conflicts(caller: str) -> N
         ("license:\r\n- MIT\r\n- MIT\r\ntitle: x\r\n- ISC", "MIT"),
         ("license:\n- MIT\n--- # x\n", "MIT"),
         ("license:\ntitle: x\n", None),
+        ("license:\n  MIT\n", "MIT"),
+        ("license: [MIT,\n  ISC] # c\ntitle: x\n", "MIT OR ISC"),
+        ("license:\n  [MIT, ISC]\n", "MIT OR ISC"),
+        ("license: null\n", None),
         ("title: x\n", None),
     ],
-    ids=["comment", "expression", "flow", "gaps", "crlf", "end", "empty", "absent"],
+    ids=[
+        "comment",
+        "expression",
+        "flow",
+        "gaps",
+        "crlf",
+        "end",
+        "empty",
+        "next-line",
+        "open-flow",
+        "next-flow",
+        "null",
+        "absent",
+    ],
 )
 def test_the_licence_of_a_citation_file(text: str, licence: str | None) -> None:
     found = license_candidates_from_members({"CITATION.cff": text.encode()})

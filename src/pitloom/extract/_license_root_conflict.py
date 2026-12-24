@@ -40,7 +40,10 @@ from pitloom.extract._license_root_read import (
     read_alone,
 )
 from pitloom.extract._license_statement import NO_MATCH, LicenseStatement
-from pitloom.extract._license_words import names_another_licence
+from pitloom.extract._license_words import (
+    names_another_licence,
+    tells_another_licence,
+)
 from pitloom.messages import emit
 from pitloom.messages.metadata import METADATA_CONFLICT, TWO_STATEMENTS_LINE
 
@@ -78,7 +81,9 @@ def statements_differ(first: StatedLicence, second: StatedLicence) -> bool:
             return False
     one = statement_of(first, beside_stated=True)
     other = statement_of(second, beside_stated=True)
-    return one is not None and other is not None and differ(one, other)
+    if one is None or other is None:
+        return False
+    return differ(_told(first, one, other), _told(second, other, one))
 
 
 def _each(licence: StatedLicence) -> list[LicenseStatement]:
@@ -106,6 +111,9 @@ def _two_licences(first: StatedLicence, second: StatedLicence) -> bool:
         if len(side) == 1 and names_no_licence(side[0]):
             named = [s for s in facing if not names_no_licence(s)]
             return names_another_licence(side[0], named)
+        if len(side) == 1 < len(facing) and side[0].expression is None:
+            if is_broken_expression(side[0].written or ""):
+                return tells_another_licence(side[0], facing)
     if any(is_weak_licence(s.written or "") for s in ones + others):
         return False
     pairs = list(product(ones, others))
@@ -116,16 +124,18 @@ def _two_licences(first: StatedLicence, second: StatedLicence) -> bool:
 
 
 def metadata_conflict(
-    main: RootRead, metadata: ProjectMetadata
+    main: RootRead, beside: RootRead | None, metadata: ProjectMetadata
 ) -> FieldConflict | None:
     """The conflict of the first two statements of the project's *metadata*
-    that differ, *main*, its settled licence, before the others, with one
+    that differ, *main*, its settled licence, before the others and *beside*,
+    the one declared in its place, next, with one
     ``WARNING:`` (``metadata-conflict``); ``None`` when there is none. For a
     licence of a reader only: a library caller's has no source."""
     if main.source is None:
         return None
     stated = [s for s in metadata.stated_licences if not is_project_file(s)]
-    stated.sort(key=lambda s: s.source != main.source)
+    first = [main.source, None if beside is None else beside.source]
+    stated.sort(key=lambda s: first.index(s.source) if s.source in first else 2)
     pair = next((p for p in combinations(stated, 2) if _two_licences(*p)), None)
     if pair is None:
         return None

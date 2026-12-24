@@ -49,7 +49,10 @@ sets it.
    a `License` field and a classifier of one source too; several classifiers
    differ only when each does. A variant, a family LicenseID does not tell
    the other is outside, and a value naming none do not. The trove list has
-   no LGPL 2.1, so its version 2 classifiers say nothing against 2.1.
+   no LGPL 2.1, so its version 2 classifiers say nothing against 2.1. A
+   broken expression and the several classifiers that spell it out do not
+   differ. A family beside a licence it is not told to exclude (`BSD License`
+   beside `BSD-3-Clause OR MIT`) gives way to it.
 3. A broken expression (`MIT OR Foo-1.0`) names a licence, so it is neither
    passed over nor compared: declared as text with its `WARNING:`, it
    conflicts with any other licence and nothing is concluded.
@@ -57,7 +60,11 @@ sets it.
    licence (`GPL`, `MIT, Apache-2.0`), unless the word is of the licence
    declared beside it (`BSD` beside `BSD-3-Clause`). The words are the first
    parts of the SPDX ids and the licences' names without a version, from
-   LicenseID's list, so with no database the value is passed over.
+   LicenseID's list, so with no database the value is passed over. GNU
+   names LicenseID does not read (`GNU Lesser GPL v3+`) are abbreviated and
+   read again, so a version or `or later` counts; a stated exception or
+   version no declared licence has is a conflict. A copyright holder's name
+   and `GPL compatible` name no licence.
 4. A value that names no licence (`Proprietary`) beside any declared licence
    is passed over, with `metadata-no-effect/no-license-named`; alone it stays
    declared as licence text, and two that differ are a conflict.

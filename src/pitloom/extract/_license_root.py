@@ -46,6 +46,7 @@ from pitloom.extract._license_relation import (
     holds_licence,
     names_no_licence,
     relate,
+    statement_family,
 )
 from pitloom.extract._license_root_conflict import metadata_conflict
 from pitloom.extract._license_root_read import (
@@ -69,7 +70,7 @@ from pitloom.extract._license_statement import (
     StatementSource,
     read_statement,
 )
-from pitloom.extract._license_words import names_another_licence
+from pitloom.extract._license_words import names_another_licence, respelled
 from pitloom.extract.license_refs import classifier_terms
 from pitloom.extract.project._field_agreement import add_conflict
 from pitloom.messages import emit
@@ -125,13 +126,16 @@ def _declaring_beside(
 ) -> RootRead | None:
     """The first other statement of the project's metadata that declares a
     licence, when *main*, its settled one, names none (``see LICENSE``
-    beside the ``MIT License`` classifier); a licence before a family, which
-    says less."""
-    if main is None or main.source is None or not names_no_licence(main.statement):
+    beside the ``MIT License`` classifier) or a family; a licence before a
+    family, which says less."""
+    if main is None or main.source is None:
+        return None
+    is_family = statement_family(main.statement) is not None
+    if not is_family and not names_no_licence(main.statement):
         return None
     found = [r for r in other_metadata(main, metadata) if r.declares]
     named = (r for r in found if r.statement.expression is not None)
-    return next(named, found[0] if found else None)
+    return next(named, found[0] if found and not is_family else None)
 
 
 def _variant_beside(
@@ -296,6 +300,9 @@ def _conclude_from(
     variant = None if settled is None else _variant_beside(settled, metadata)
     if variant is not None:
         statements.append(variant)
+    # ``GNU GPLv3+`` beside the text of version 3
+    again = (respelled(r.statement) for r in stated if r.is_value)
+    statements += [one for one in again if one is not None]
     return _concluded_licence(statements, conclude(statements))
 
 
@@ -305,13 +312,16 @@ def _declared_of(
     metadata: ProjectMetadata,
     *,
     concluded: bool,
+    recorded: set[str],
 ) -> list[RootRead]:
     """Those of *stated* that are declared, the values passed over left out
-    and said, with those of the *metadata*'s other statements."""
+    and said, with those of the *metadata*'s other statements that are in no
+    conflict (*recorded*)."""
     named = next(
         (r.statement.expression or r.licence.value for r in stated if r.declares), None
     )
     main_text = None if main is None else main.text
+    declared = [r for r in stated if r.declares]
     kept = [r for r in stated if r.declares or r is main or r.is_value]
     if named is None:
         return kept
@@ -322,7 +332,12 @@ def _declared_of(
     ]
     others = [] if main is None else other_metadata(main, metadata)
     unheard = [
-        r for r in others if r.is_value and not r.is_broken and r.text != main_text
+        r
+        for r in others
+        if r.is_value
+        and r.text != main_text
+        and _licence_of(r.licence.value) not in recorded
+        and not _is_unsettled(r, declared)
     ]
     _say_passed_over([*passed, *unheard], named, metadata.name)
     return [r for r in kept if r not in passed]
@@ -344,16 +359,32 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
     main = metadata_read(metadata)
     files, apart = _files_of(metadata, main)
     conflicts = metadata.field_conflicts.get(DECLARED_KEY, ())
-    found = None if conflicts or main is None else metadata_conflict(main, metadata)
+    beside = _declaring_beside(main, metadata)
+    found = None
+    if main is not None and not conflicts:
+        found = metadata_conflict(main, beside, metadata)
     recorded = _recorded(conflicts if found is None else (found,))
-    beside = None
-    if main is not None and _licence_of(main.licence.value) not in recorded:
-        beside = _declaring_beside(main, metadata)
+    if main is not None and _licence_of(main.licence.value) in recorded:
+        beside = None
+    if beside is not None and main is not None and main.declares:
+        # a family beside one of its licences, or one it is not told of
+        main = beside
+        beside = None
     stated = [r for r in (main, beside, *apart) if r is not None]
+    if main is not None:
+        others = [*stated, *other_metadata(main, metadata)]
+        stated = [r.beside(others) for r in stated]
+        main = stated[0]
     concluded = None
     if not recorded:
         concluded = _conclude_from(stated, beside or main, metadata)
-    declared = _declared_of(stated, main, metadata, concluded=concluded is not None)
+    declared = _declared_of(
+        stated,
+        main,
+        metadata,
+        concluded=concluded is not None,
+        recorded=recorded,
+    )
     _say_files(files, None if concluded is None else concluded.value)
     caller = _caller_concluded(metadata)
     if not declared and metadata.license_name:

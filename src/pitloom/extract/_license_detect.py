@@ -144,20 +144,22 @@ def _license_from_citation_cff(raw: bytes) -> str | None:
     key = re.search(r"^license:(.*)$", text, re.MULTILINE)
     if key is None:
         return None
-    value = _cff_value(key.group(1))
-    if value.startswith("[") and value.endswith("]"):
-        items = [_cff_value(item) for item in value[1:-1].split(",")]
-    elif value:
-        return value if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.\-+]*", value) else None
+    lines = [_cff_value(key.group(1))]
+    for line in text[key.end() :].splitlines()[1:]:
+        value = _cff_value(line)
+        if value and not (line[0].isspace() or re.match(r"-\s", line)):
+            break
+        lines.append(value)
+    lines = [line for line in lines if line]
+    if lines and lines[0].startswith("["):
+        items = " ".join(lines).partition("]")[0][1:].split(",")
+    elif lines and re.match(r"-\s", lines[0]):
+        items = [line[1:] for line in lines if re.match(r"-\s", line)]
     else:
-        items = []
-        for line in text[key.end() :].splitlines():
-            item = re.match(r"\s*-\s+(.*)", line)
-            if item is not None:
-                items.append(_cff_value(item.group(1)))
-            elif _cff_value(line):
-                break
-    return " OR ".join(dict.fromkeys(item for item in items if item)) or None
+        value = lines[0] if lines else ""
+        items = [value] if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.\-+]*", value) else []
+    named = dict.fromkeys(_cff_value(item) for item in items)
+    return " OR ".join(n for n in named if n not in ("", "~", "null")) or None
 
 
 def _license_from_codemeta_json(raw: bytes) -> str | None:
