@@ -253,12 +253,13 @@ class ConfigFields(NamedTuple):
     tokenizer_max_length: Stated | None
 
     @property
-    def model_family(self) -> Stated | None:
-        """The model family: ``model_type``, the one statement
-        :attr:`type_of_model` holds too, so the two the files give never
-        disagree. A model file that states a type of its own keeps it, and
-        the family is still the folder's: the two can then differ in one
-        SBOM, each with its claim."""
+    def loader_model_type(self) -> Stated | None:
+        """``model_type``, the key a library such as ``transformers`` picks
+        the model's loading code by: the one statement :attr:`type_of_model`
+        holds too, so the two the files give never disagree. A model file
+        that states a type of its own keeps it, and this stays the
+        folder's: the two can then differ in one SBOM, each with its
+        claim."""
         return self.type_of_model
 
 
@@ -373,7 +374,7 @@ def config_fields(
     """Map the parsed ``config.json``, ``generation_config.json`` and
     ``tokenizer_config.json`` (each ``None`` when absent) onto model fields:
 
-    - ``model_type`` -> ``type_of_model`` and ``model_family``; the first
+    - ``model_type`` -> ``type_of_model`` and ``loader_model_type``; the first
       ``architectures`` entry -> ``architecture``;
     - the ``config.json`` keys of :data:`HYPERPARAMETER_KEYS` and the
       ``generation_config.json`` keys of :data:`GENERATION_KEYS` (prefixed

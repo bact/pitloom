@@ -137,7 +137,7 @@ def test_every_surface_takes_the_facts_and_lists_the_files(
     assert package["ai_typeOfModel"] == ["gpt2", "GPT2LMHeadModel"]
     stated = {h["key"]: h["value"] for h in package["ai_hyperparameter"]}
     assert stated["vocab_size"] == "50257" and stated["generation.top_p"] == "0.95"
-    assert not {"model_family", "tokenizer.class"} & set(stated)
+    assert not {"loader_model_type", "tokenizer.class"} & set(stated)
     # the files: one relationship, to file elements that carry their hashes
     [contains] = [e for e in graph if e.get("comment") == _COMMENT]
     assert (contains["type"], contains["relationshipType"]) == (
@@ -199,7 +199,7 @@ def test_the_full_detail_keeps_every_claim(tmp_path: Path, surface: str) -> None
     assert set(beside) == {
         "type_of_model",
         "architecture",
-        "property.model_family",
+        "property.loader_model_type",
         "property.tokenizer_class",
         "property.tokenizer_max_length",
         _COUNT,
@@ -255,7 +255,7 @@ def test_the_model_s_own_metadata_annotation_holds_the_properties(
     ]
     assert statement["metadata"] == {
         "format": "pt",
-        "model_family": "gpt2",
+        "loader_model_type": "gpt2",
         "tokenizer_class": "GPT2Tokenizer",
         "tokenizer_max_length": "1024",
         "tokenizer_vocabulary_size": "14",
