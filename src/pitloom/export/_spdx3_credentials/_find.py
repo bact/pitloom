@@ -281,13 +281,13 @@ def element_name(element: dict[str, Any]) -> str:
 
 
 def _value_hit(
-    value: str, reading: Reading, others: tuple[str, ...], read: _ReadHit
+    value: str, reading: Reading, others: tuple[str, ...], reader: _ReadHit
 ) -> tuple[str, str, Finding] | None:
     """The text a credential is found in, the text read and the hit:
-    *read* (:func:`read_hit`) of *value*, and when it finds none, of each of its
+    *reader* (:func:`read_hit`) of *value*, and when it finds none, of each of its
     *others* (:data:`~pitloom.export._spdx3_credentials._statements.Value`)."""
     for text in dict.fromkeys((value, *others)):
-        hit = read(text, reading)
+        hit = reader(text, reading)
         if hit is not None:
             read, first = hit
             if reading.hit_only:
