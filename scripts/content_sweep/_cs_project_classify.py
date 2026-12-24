@@ -20,7 +20,11 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from _cs_conflict_form import names_the_rule, same_conflict
+from _cs_conflict_form import (
+    locked_versions_record,
+    names_the_rule,
+    same_conflict,
+)
 from _cs_project_records import CLAIMS_MAP, CONFLICT_KIND, LEGACY_MAP, View
 from _cs_project_rules import (
     ADDED,
@@ -33,6 +37,7 @@ from _cs_project_rules import (
     DROPPED,
     DROPPED_FIELDS,
     FILLED,
+    LOCKED_VERSIONS,
     RENUMBERED,
     SHORT_FORM,
     STAND_IN,
@@ -306,6 +311,8 @@ class _Compare(_Run):
                 self.add(DROPPED, fld, "conflict record", left, None)
             elif source_only(left, right):
                 self.add(CONFLICT_SOURCE, fld, "conflict candidates", left, right)
+            elif locked_versions_record(left, right, field=fld):
+                self.add(LOCKED_VERSIONS, fld, "conflict record", left, right)
             elif same_conflict(left, right, field=fld):
                 self.add(CONFLICT_RECORD, fld, "conflict record", left, right)
             else:

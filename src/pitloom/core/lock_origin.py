@@ -132,7 +132,7 @@ def lock_conflicts(origin: LockOrigin) -> tuple[cm.ConflictRecord, ...]:
     """The conflict record of each package *origin*'s source pins at
     several versions, on the field ``locked_dependency``
     (:func:`~pitloom.core.locked_conflict.several_versions_conflicts`, from
-    :func:`lock_claim`); held, not written.
+    :func:`lock_claim`).
 
     Raises:
         pitloom.core.internal_error.InternalError: As :func:`lock_claim`.

@@ -130,6 +130,88 @@ def test_only_a_licence_conflict_may_keep_neither(
     assert form.same_conflict(_ONE, two, field=field) is same
 
 
+_LOCK = _CLAIM.format("pylock.toml").replace("manifest", "lock-file")
+
+
+def _version(source: str, value: str, status: str, **extra: Any) -> dict[str, Any]:
+    ruled = {"rule": "explicit-pin", "slot": "version"} if status == "selected" else {}
+    return {"value": value, "source": source, "status": status, **ruled, **extra}
+
+
+def _held(value: str, source: str) -> dict[str, Any]:
+    return {"value": value, "role": "declared", "source": source}
+
+
+_LIST = _CLAIM.format("pyproject.toml")
+_PIN = [_held("1", _LIST), _held("2", _LOCK)]
+_RANGE = [_held(">=4", _LIST), _held("3", _LOCK)]
+_KEPT = _version("pylock.toml", "3", "selected")
+_OVER = _version("pyproject.toml", ">=4", "passed-over", value_type="specifier")
+_AGREED = _version(
+    "pyproject.toml", "3", "selected", agrees=[{"source": "pylock.toml"}]
+)
+
+
+@pytest.mark.parametrize(
+    ("one", "two", "same"),
+    [
+        (
+            _PIN,
+            [
+                _version("pyproject.toml", "1", "selected"),
+                _version("pylock.toml", "2", "passed-over"),
+            ],
+            True,
+        ),
+        (_RANGE, [_KEPT, _OVER], True),
+        (_RANGE, [_AGREED, _OVER], True),
+        (_RANGE, [{**_AGREED, "agrees": [{"source": "x"}]}, _OVER], False),
+        (_RANGE, [_KEPT], False),
+        (_RANGE, [_KEPT, {**_OVER, "value": ">=5"}], False),
+        (_RANGE, [{**_KEPT, "rule": "source-order"}, _OVER], False),
+        (_RANGE, [{**_KEPT, "status": "passed-over"}, _OVER], False),
+    ],
+    ids=[
+        "pin",
+        "range",
+        "agreeing-pin",
+        "other-lock",
+        "range-lost",
+        "other-range",
+        "other-rule",
+        "none-kept",
+    ],
+)
+def test_a_dependencys_version_is_compared_by_its_own_rule(
+    form: ModuleType, one: Any, two: Any, same: bool
+) -> None:
+    said = {"candidate": two, "field": "version", "rule": {"version": "explicit-pin"}}
+    field = form.conflict_field(said)
+    assert field == "dependency_version"
+    assert form.same_conflict(one, two, field=field) is same
+
+
+@pytest.mark.parametrize(
+    ("one", "change", "same"),
+    [
+        (None, {}, True),
+        ([], {}, False),
+        (None, {"status": "selected"}, False),
+        (None, {"value_type": None}, False),
+        (None, {"field": "version"}, False),
+    ],
+    ids=["new", "one-before", "one-kept", "no-version", "other-field"],
+)
+def test_a_package_locked_at_several_versions_is_a_new_record(
+    form: ModuleType, one: Any, change: dict[str, Any], same: bool
+) -> None:
+    found = {"status": "passed-over", "value_type": "version", "package": "a"} | change
+    field = found.pop("field", "locked_dependency")
+    assert form.locked_versions_record(one, [found, found], field=field) is same
+    assert not form.locked_versions_record(one, [found], field=field)
+    assert not form.locked_versions_record(one, None, field=field)
+
+
 @pytest.mark.parametrize(
     ("one", "two", "ruled"),
     [
@@ -137,6 +219,11 @@ def test_only_a_licence_conflict_may_keep_neither(
         ({"source": "a"}, {"source": "a", "rule": "variant-default"}, False),
         ({"source": "a"}, {"source": "b", "rule": "source-order"}, False),
         (["Source: a"], ["Source: a | Rule: source-order"], True),
+        ({"a": 1}, {"a": 1, "rule": "explicit-pin", "agrees": []}, True),
+        ({"a": 1}, {"a": 1, "rule": "source-order", "agrees": []}, False),
+        ("Source: a", "Source: a | Rule: explicit-pin", True),
+        ("Source: a", "Source: a | Agrees: b | Rule: explicit-pin", True),
+        ("Source: a", "Source: a | Agrees: b | Rule: source-order", False),
         ("Source: a", "Source: a", False),
         (1, 2, False),
     ],

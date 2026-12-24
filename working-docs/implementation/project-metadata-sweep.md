@@ -75,6 +75,7 @@ the dependency packages, must be byte-identical or is unexplained.
 | `conflict-source-claim-form` | conflict candidates that differ only in `source`, the head's a claim string |
 | `conflict-record-2` | a `conflict/1` record as `conflict/2` records: every candidate once, with the same value, role and source, the first `selected`, by a rule, or for a licence none (`_cs_conflict_form.py`) |
 | `conflict-rule` | an entry that also names the rule `source-order` |
+| `locked-versions-record` | the new record of a package a lock pins at several versions |
 | `entry-added` | a head entry with no base counterpart (a field kept at `minimal`; the wheel route's new fields) |
 | `filled-from-manifest` | a property absent on the base that an sdist run now holds |
 | `annotation-renumbered` | an Annotation whose number moved while the main package's fields or conflict Annotation was added or dropped, or a conflict record got an id of its own (`Annotation-conflict-<n>`) |

@@ -5,7 +5,8 @@
 
 """A package that a project's lock pins at several versions: the typed
 conflict record of the main package's field ``locked_dependency`` (ruled
-2026-12-09: step 5, Q7 A), held and not written.
+2026-12-09: step 5, Q7 A), written on it by
+:mod:`pitloom.assemble.spdx3._dep_conflicts`.
 
 No pin is kept for such a package (the ``lock-entry-conflict``
 ``WARNING:``), so no rule chose: every version is a candidate
@@ -72,7 +73,7 @@ def several_versions_conflicts(
     """One record per package of *several*, its candidates made from
     *claim*, the lock's claim of its list; a record that breaks a rule of
     :func:`~pitloom.core.claim.conflict_problems` (fewer than two versions,
-    two that print alike) is not held, as nothing writes it."""
+    two that print alike) is not held: the ``WARNING:`` alone says it."""
     held: list[cm.ConflictRecord] = []
     for found in several:
         record = _record(claim, found)

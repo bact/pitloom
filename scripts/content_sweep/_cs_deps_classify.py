@@ -22,7 +22,11 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from _cs_conflict_form import names_the_rule, same_conflict
+from _cs_conflict_form import (
+    locked_versions_record,
+    names_the_rule,
+    same_conflict,
+)
 from _cs_deps_records import OUTCOME_MAP, PackageView, SbomView
 from _cs_deps_rules import (
     ADDED,
@@ -33,6 +37,7 @@ from _cs_deps_rules import (
     DROPPED,
     DROPPED_FIELDS,
     LIBRARY_PURPOSE,
+    LOCKED_VERSIONS,
     OUTCOME,
     PACKAGE_SPLIT,
     PHANTOM_NOTE,
@@ -246,6 +251,11 @@ def _conflicts(add: Any, base: PackageView, head: PackageView) -> None:
             if same_conflict(json.loads(one), json.loads(two), field=field):
                 add(CONFLICT_RECORD, field, "", one, two)
                 continue
+        if locked_versions_record(
+            one, None if two is None else json.loads(two), field=field
+        ):
+            add(LOCKED_VERSIONS, field, "", "-", two)
+            continue
         add(UNEXPLAINED, field, "conflict record changed", one or "-", two or "-")
 
 

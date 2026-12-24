@@ -40,7 +40,7 @@ ruling pages: corrections are made in place; what it added is marked
 | 8.1a project metadata, typed | partly, #725 | name and version typed; a licence is an `UntypedConflict` on `main` (measured on `setuptools-installed-conflict`); typed by slice 1 |
 | 8.1b dependency version, typed | done, #731 | the several-versions record is held, not written (`core/locked_conflict.py`) |
 | 8.1c licences, typed | left | waits for 7.2; `conclusion_claims` (`extract/_license_claims_conflict.py:273`) has no caller in `src` |
-| 8.2a, 8.2b, 8.2c write `conflict/2` | 8.2a built (slice 3b), 8.2b and 8.2c left | [as built](wiring-step-8/metadata-conflicts-as-built.md); the other areas write `conflict/1` |
+| 8.2a, 8.2b, 8.2c write `conflict/2` | 8.2a (slice 3b) and 8.2b (7a) built, 8.2c left | as built: [8.2a](wiring-step-8/metadata-conflicts-as-built.md), [8.2b](wiring-step-8/dependency-conflicts-as-built.md); the other areas write `conflict/1` |
 | 8.3a `unification/2` | done, #703 | `provenance.py:66` |
 | 8.3b `artifact-metadata/3` | built | [as built](wiring-step-8/artifact-metadata-as-built.md) |
 | 8.3c `enrichment/2` | built | [as built](wiring-step-8/enrichment-record-as-built.md); the card's licence and dataset keep their old entries on the element (7.3) |
@@ -101,7 +101,7 @@ letter marks a slice the review cut in two, each its own pull request.
 | 5 | `enrichment/2`, with its schema | 8.3c | built; question 4 taken |
 | 6a | `artifact-metadata/3`, with its schema | 8.3b | built |
 | 6b | one run-record scope per element | 8.5 | 4b (same files) |
-| 7a | `conflict/2` for dependencies | 8.2b | 2, 3b; the step 5 session; question 12 taken |
+| 7a | `conflict/2` for dependencies | 8.2b | built, branch `conflict-record-2-dependencies` ([as built](wiring-step-8/dependency-conflicts-as-built.md)); question 12 taken |
 | 7b | a record at each tie | 8.4 | 3b for `fragment-conflict`; else each site's area; question 14 |
 | 8 | probe corpus of old-form input | 9.0b | now |
 | 9 | file-header and loom entries | 9.1a, 9.1b | built |
@@ -338,6 +338,8 @@ offline, though the SBOMs differ.
   8): out of this slice, named in the docs.
 
 ### Slices 7a and 7b: conflict/2 for dependencies; a record at each tie
+
+7a is built: [as built](wiring-step-8/dependency-conflicts-as-built.md), with what is to confirm.
 
 - **7a, 8.2b.** `deps.py:474` writes the typed record; the several versions
   of a locked package get their record on the main package's

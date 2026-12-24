@@ -260,9 +260,9 @@ two places:
   `pdm.lock` hold a PEP 440 version, so `UNKNOWN` there is a malformed
   entry: skipped with a `WARNING:` (`lock-entry-malformed`), with the
   same result. A genuine disagreement also
-  adds a `conflict` Annotation (`field: "dependency_version"`) to the
-  generated SBOM, not just a stderr `WARNING:` -- see [Metadata
-  provenance](metadata-provenance.md#how-a-dependency-version-source-is-chosen).
+  adds a `conflict` Annotation (`field: "version"`), not just a stderr
+  `WARNING:`: [how to read
+  it](metadata-provenance-dependencies.md#version-conflicts).
   See [How Pitloom reads a stated value](stated-values.md).
 
 A version with a number over 640 digits (`1.` followed by 5,000 nines; any

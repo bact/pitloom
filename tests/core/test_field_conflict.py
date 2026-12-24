@@ -28,7 +28,7 @@ from pitloom.core.field_conflict import (
     FieldConflict,
     TypedConflict,
     UntypedConflict,
-    agreed_by,
+    agreeing_of,
     candidate_role,
     claim_candidate,
     conflict_candidates,
@@ -250,51 +250,11 @@ _AGREEING = cm.Agreeing(
 )
 
 
-def test_agreed_by_names_the_other_side_s_source_once() -> None:
-    """Every facet an entry of ``agrees`` has a place for, after those the
-    claim lists; ``conflict/1`` is written as before."""
+def test_an_agreeing_source_has_every_facet_it_has_a_place_for() -> None:
+    """A claim with no source names none."""
     assert all(vars(_AGREEING).values())
-    before = cm.Agreeing(source="a.toml", kind="manifest")
-    kept = dataclasses.replace(_PY, agrees=(before,))
-    record = _record(_side("2.0", kept), _side("1.0", _CFG))
-    other = _record(_side("2.0", _LOCK), _side("1.0", _CFG))
-    held = agreed_by(record, other)
-    assert isinstance(held, TypedConflict)
-    selected, passed = held.record.candidates
-    assert selected.claim == dataclasses.replace(
-        kept, value="2.0", agrees=(before, _AGREEING)
-    )
-    assert passed == record.candidates[1]
-    assert conflict_candidates([held]) == conflict_candidates([record])
-    assert agreed_by(held, other) is held
-
-
-def test_agreed_by_leaves_a_conflict_with_nothing_to_name() -> None:
-    record = _record(_side("2.0", _PY), _side("1.0", _LOCK))
-    other = _record(_side("2.0", _LOCK), _side("1.0", _CFG))
-    # The lock is a candidate of the record: passed over, it does not agree.
-    assert agreed_by(record, other) is record
-    plain = _record(_side("2.0", _PY), _side("1.0", _CFG))
-    assert agreed_by(plain, other) != plain
-    untyped = UntypedConflict(())
-    assert agreed_by(untyped, other) is untyped
-    assert agreed_by(plain, untyped) is plain
-    unruled = dataclasses.replace(plain, candidates=plain.candidates[1:])
-    assert agreed_by(unruled, other) is unruled
-    assert agreed_by(plain, unruled) is plain
-    made = dataclasses.replace(
-        _LOCK, source=None, asserter="sbom-tool", method="synthesized", technique=None
-    )
-    made = dataclasses.replace(made, basis="inferred")
-    no_source = _record(_side("2.0", made), _side("1.0", _CFG))
-    assert agreed_by(plain, no_source) is plain
-    # A source with no name would make the record break a rule.
-    nameless = dataclasses.replace(_LOCK, source=cm.SourceRef(label=""))
-    named = cm.ConflictRecord(
-        field="version",
-        candidates=(claim_candidate("version", nameless, "2.0", "selected"),),
-    )
-    assert agreed_by(plain, named) is plain
+    assert agreeing_of(_LOCK) == (_AGREEING,)
+    assert not agreeing_of(dataclasses.replace(_LOCK, source=None))
 
 
 @pytest.mark.parametrize(

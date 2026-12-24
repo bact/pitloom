@@ -20,9 +20,9 @@ import pytest
 
 from pitloom.assemble.spdx3._dep_claims import dependency_entries, is_lock_listing
 from pitloom.assemble.spdx3._dep_groups import Declared, DependencyGroup
+from pitloom.assemble.spdx3._dep_version_conflict import VersionConflict
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry
-from pitloom.core.field_conflict import UntypedConflict
 from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.lock_origin import LockOrigin, lock_provenance
@@ -43,13 +43,9 @@ _UV = lock_provenance(LockOrigin("uv.lock", "resolved_lockfile", "poetry.lock"))
 _PINS = lock_provenance(LockOrigin("requirements.txt", "pinned_requirements"))
 
 
-#: A conflict, as one string's resolution holds it.
-_CONFLICT = UntypedConflict(
-    (
-        {"value": "1.0", "role": "declared", "source": "a"},
-        {"value": "2.0", "role": "declared", "source": "b"},
-    )
-)
+#: The lock's version that gave way to a pin, and one that stood over a range.
+_PINNED = VersionConflict("2.0")
+_RANGED = VersionConflict("2.0", ">=3")
 
 
 def _group(
@@ -63,7 +59,7 @@ def _group(
             name,
             "3.10",
             way,  # type: ignore[arg-type]
-            _CONFLICT if flag else None,
+            (_PINNED if way == "pin" else _RANGED) if flag else None,
         )
         for way, flag in zip(ways, flags, strict=True)
     )
@@ -121,19 +117,25 @@ def test_an_exact_pin_is_parsed_from_the_list(conflict: bool, rule: str | None) 
 
 
 @pytest.mark.parametrize(
-    ("conflicts", "rule"),
-    [((True, False), None), ((False, True), "explicit-pin")],
-    ids=["only-the-range-conflicts", "only-the-pin-conflicts"],
+    ("conflicts", "rule", "agrees"),
+    [
+        ((False, False), None, []),
+        ((True, False), "explicit-pin", ["uv.lock"]),
+        ((False, True), "explicit-pin", []),
+        ((True, True), "explicit-pin", []),
+    ],
+    ids=["none", "only-the-range-conflicts", "only-the-pin-conflicts", "both"],
 )
-def test_the_rule_is_the_standing_strings(
-    conflicts: tuple[bool, bool], rule: str | None
+def test_the_pin_stands_by_the_rule_over_either(
+    conflicts: tuple[bool, bool], rule: str | None, agrees: list[str]
 ) -> None:
     """``foo>=2`` (resolved by the lock) and ``foo==1.0`` (pinned) in one
-    group: the pin's claim stands; it carries the rule only when the pin
-    itself beat another value, never for the range's conflict."""
+    group: the pin's claim stands, by the rule over the range and over the
+    lock; a lock that gave way to no pin agrees with it."""
     group = _group("lock", "pin", conflicts=conflicts)
     (version,) = _claims(dependency_entries(group, _MANIFEST, _UV)["version"])
     assert (version.method, version.rule) == (cm.PARSED, rule)
+    assert [found.source for found in version.agrees] == agrees
 
 
 def test_a_pin_wins_over_a_lock_in_one_group() -> None:

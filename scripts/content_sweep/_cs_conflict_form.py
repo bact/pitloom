@@ -16,6 +16,7 @@ compares), ``_cs_segments.py`` (a provenance string read back).
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from collections.abc import Mapping
 from typing import Any
@@ -26,14 +27,23 @@ __all__ = [
     "KEPT_RULE",
     "candidates_of",
     "conflict_field",
+    "locked_versions_record",
     "names_the_rule",
     "same_conflict",
 ]
 
 #: The rule a project field's kept value names.
 KEPT_RULE = "source-order"
+#: The rule a dependency's version names.
+_PIN_RULE = "explicit-pin"
+#: What ``conflict/1`` calls a dependency's version.
+_DEPENDENCY_VERSION = "dependency_version"
 #: A ``conflict/2`` field -> the name ``conflict/1`` gives it.
 _FIELDS = {"author": "authors"}
+#: The rule, and the sources that agree, of an entry's comment text.
+_RULE_TEXT = re.compile(
+    rf" \| Rule: {KEPT_RULE}$|(?: \| Agrees: .*)? \| Rule: {_PIN_RULE}$"
+)
 #: An asserter -> the ``role`` a ``conflict/1`` candidate has for it.
 _ROLES = {
     None: "declared",
@@ -49,6 +59,8 @@ def conflict_field(said: Mapping[str, Any]) -> str:
     """The field of the conflict statement *said*, by one name for both
     forms."""
     field = str(said.get("field", ""))
+    if "candidate" in said and said.get("rule") == {field: _PIN_RULE}:
+        return _DEPENDENCY_VERSION
     return _FIELDS.get(field, field) if "candidate" in said else field
 
 
@@ -90,6 +102,34 @@ def _same_source(one: str, two: Mapping[str, Any]) -> bool:
     return said == held
 
 
+def _same_version_conflict(one: list[Any], two: list[Any]) -> bool:
+    """Whether *two* state the versions of a dependency *one* do: the same
+    values, each of its source, none lost and none added, one of them kept by
+    the rule. The lock's version may be the kept pin's instead, which then
+    names the lock among the sources that agree."""
+    kept = [c for c in two if c["status"] == "selected"]
+    if [c.get("rule") for c in kept] != [_PIN_RULE]:
+        return False
+    before = {(c.get("value"), _facets(str(c["source"])).get("source")) for c in one}
+    after = {(c.get("value"), c.get("source")) for c in two}
+    agreeing = {(kept[0].get("value"), a["source"]) for a in kept[0].get("agrees", ())}
+    if agreeing:
+        after = after - {(kept[0].get("value"), kept[0].get("source"))} | agreeing
+    return before == after
+
+
+def locked_versions_record(one: Any, two: Any, *, field: str) -> bool:
+    """Whether *two*, with nothing (*one*) before it, is the record of a
+    package a lock pins at several versions: none kept, of one package."""
+    if one is not None or field != "locked_dependency" or not isinstance(two, list):
+        return False
+    return len(two) > 1 and all(
+        (c.get("status"), c.get("value_type"), "package" in c)
+        == ("passed-over", "version", True)
+        for c in two
+    )
+
+
 def same_conflict(one: Any, two: Any, *, field: str) -> bool:
     """Whether *two*, ``conflict/2`` candidates, state what *one*, the
     ``conflict/1`` ones, do: the same values, roles and sources, none lost
@@ -102,6 +142,8 @@ def same_conflict(one: Any, two: Any, *, field: str) -> bool:
         return False
     if not all(isinstance(c, dict) and "status" in c for c in two):
         return False
+    if field == _DEPENDENCY_VERSION:
+        return _same_version_conflict(one, two)
     none_kept = field == "license" and not any(
         c["status"] == "selected" or "slot" in c or "rule" in c for c in two
     )
@@ -128,10 +170,12 @@ def same_conflict(one: Any, two: Any, *, field: str) -> bool:
 
 def _without_rule(entry: Any) -> Any:
     """*entry* (a statement's record or a comment's text) with no rule."""
-    if isinstance(entry, dict) and entry.get("rule") == KEPT_RULE:
-        return {key: value for key, value in entry.items() if key != "rule"}
+    if isinstance(entry, dict) and entry.get("rule") in (KEPT_RULE, _PIN_RULE):
+        # A pin the lock agrees with names the lock beside the rule.
+        said = ("rule", "agrees") if entry["rule"] == _PIN_RULE else ("rule",)
+        return {key: value for key, value in entry.items() if key not in said}
     if isinstance(entry, str):
-        return entry.removesuffix(f" | Rule: {KEPT_RULE}")
+        return _RULE_TEXT.sub("", entry)
     if isinstance(entry, list):
         return [_without_rule(item) for item in entry]
     return entry
