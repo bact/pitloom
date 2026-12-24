@@ -139,18 +139,18 @@ _PLATFORMS = [
     # Azure DevOps rejects the blob filter, and puts the ref in the query.
     (
         "azure-devops",
-        "https://dev.azure.com/mseng/PipelineTools/_git/PipelineTools",
+        "https://dev.azure.com/powershell/PowerShell/_git/PSGallery-Cache-Repo",
         None,
         "",
-        "readme.md",
+        "es-metadata.yml",
     ),
     (
         "azure-devops-page",
-        "https://dev.azure.com/mseng/PipelineTools/_git/PipelineTools"
-        "?path=/templates&version=GBmaster",
-        "master",
-        "templates",
-        "cluster-control-job.yml",
+        "https://dev.azure.com/powershell/PowerShell/_git/PSGallery-Cache-Repo"
+        "?path=/.pipeline&version=GBazure-pipelines",
+        "azure-pipelines",
+        ".pipeline",
+        "feed-sync.yml",
     ),
     # Bitbucket Cloud. A file page is written like a folder page.
     (

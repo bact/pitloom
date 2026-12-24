@@ -255,7 +255,7 @@ def test_the_summary_tells_each_writer_and_those_it_cannot_reach(
     assert "| W5 | not reached | 0 | 0 | 0 | 0 |" in text
     assert "Writers the corpus cannot reach:" in text
     assert "- W5: needs a Hugging Face Hub" in text
-    assert "- W9: needs a PyPI URL" in text
+    assert "- W9: retired" in text
     assert "`unattributed` (0 on the base side)" in text
 
 

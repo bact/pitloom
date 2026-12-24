@@ -12,7 +12,6 @@ See also: ``test_content_sweep_run.py`` (the sweep without the flag).
 """
 
 import importlib
-import json
 import os
 import subprocess
 import sys
@@ -23,54 +22,19 @@ from typing import Any
 
 import pytest
 
+from tests.scripts._content_sweep_network import (
+    BLOCK,
+    HUB,
+    PHI,
+    PYPI,
+    REPO,
+    SHA,
+    WHEEL,
+    hub_sbom,
+    pypi_sbom,
+)
+
 pytestmark = pytest.mark.platform
-
-REPO = Path(__file__).resolve().parents[2]
-PHI = "model-safetensors-phi-tiny-random.safetensors"
-HUB = "network-hub-openai-community-gpt2"
-PYPI = "network-pypi-six-1.16.0"
-SHA = "a" * 40
-WHEEL = "https://files.pythonhosted.org/packages/ab/cd/six-1.16.0-py2.py3-none-any.whl"
-BLOCK = "LICENCE_SWEEP_NETGUARD"
-
-
-def _hub_sbom(sha: str = SHA, entry: bool = True) -> bytes:
-    """A Hub model SBOM: a count whose entry is the Hub's own."""
-    pkg = "https://x/d#P-1"
-    fields = {
-        "parameter_count": {
-            "source": "Hugging Face Hub",
-            "method": "tensor_element_sum",
-        }
-    }
-    graph: list[dict[str, Any]] = [
-        {
-            "type": "ai_AIPackage",
-            "spdxId": pkg,
-            "software_packageUrl": f"pkg:huggingface/o/m@{sha}",
-            "ai_hyperparameter": [{"key": "parameters", "value": "5"}],
-        }
-    ]
-    if entry:
-        statement = json.dumps({"kind": "fields", "fields": fields})
-        graph.append({"type": "Annotation", "subject": pkg, "statement": statement})
-    return json.dumps({"@graph": graph}).encode("ascii")
-
-
-def _pypi_sbom(url: str = WHEEL, entry: bool = True) -> bytes:
-    """A wheel SBOM: the digest the tool measured and the one PyPI declared."""
-    pkg = "https://x/d#P-2"
-    fields = {
-        "sha256": {"evidence": "measured_read", "value": "ab", "source": "file"},
-        "sha256_declared": {"evidence": "declared", "value": "ab", "source": "PyPI"},
-    }
-    graph: list[dict[str, Any]] = [
-        {"type": "software_Package", "spdxId": pkg, "comment": f"from {url}"}
-    ]
-    if entry:
-        statement = json.dumps({"kind": "fields", "fields": fields})
-        graph.append({"type": "Annotation", "subject": pkg, "statement": statement})
-    return json.dumps({"@graph": graph}).encode("ascii")
 
 
 def _tree() -> Any:
@@ -208,54 +172,6 @@ def test_the_network_is_open_for_a_network_case_with_the_flag_only(
     assert ("HF_HUB_OFFLINE" not in seen[0]) is open_
 
 
-def test_every_run_of_a_network_case_must_show_its_writer_but_one(
-    content_sweep: dict[str, ModuleType],
-) -> None:
-    net, diff = content_sweep["_cs_network"], content_sweep["_cs_diff"]
-
-    def files(sbom: bytes | None, code: int = 0) -> Any:
-        return diff.RunFiles(code, b"", b"", sbom)
-
-    def runs(hub: bytes | None, pypi: bytes | None, setting: str = "both-full") -> Any:
-        return {
-            f"{HUB}/{setting}": files(hub),
-            f"{PYPI}/{setting}": files(pypi),
-            f"{PYPI}/comment-full": files(_pypi_sbom(entry=False)),  # the exclusion
-            "other/x": files(None),
-        }
-
-    wanted = {HUB: "W5", PYPI: "W9"}
-    good = runs(_hub_sbom(), _pypi_sbom())
-    assert net.failed_runs(wanted, {"base": good, "head": good}) == ([], [])
-    # One run short of its writer is reported, on each side it happens.
-    short = runs(_hub_sbom(entry=False), _pypi_sbom(entry=False), "annotation-full")
-    short.update({f"{HUB}/both-full": files(_hub_sbom())})
-    got = net.failed_runs(wanted, {"base": short, "head": short})
-    assert got == (
-        [],
-        sorted(
-            f"{r}/annotation-full {s}" for r in (HUB, PYPI) for s in ("base", "head")
-        ),
-    )
-    # The exclusion is W9 under comment-full only: W5 there must show it.
-    comment = {f"{HUB}/comment-full": files(_hub_sbom(entry=False))}
-    assert net.failed_runs({HUB: "W5"}, {"base": comment}) == (
-        [],
-        [f"{HUB}/comment-full base"],
-    )
-    # A failed fetch is told from a run that ended well without the record.
-    bad = runs(files(None).sbom, _pypi_sbom())
-    bad[f"{HUB}/both-minimal"] = files(_hub_sbom(), code=1)
-    assert net.failed_runs(wanted, {"head": bad}) == (
-        [f"{HUB}/both-full head", f"{HUB}/both-minimal head"],
-        [],
-    )
-    assert net.failed_runs(wanted, {"base": {}}) == (
-        [f"{HUB} base", f"{PYPI} base"],
-        [],
-    )
-
-
 def test_what_was_fetched_is_read_from_the_sbom_of_each_tree(
     content_sweep: dict[str, ModuleType],
 ) -> None:
@@ -269,23 +185,23 @@ def test_what_was_fetched_is_read_from_the_sbom_of_each_tree(
         }
 
     same = {
-        "base": side(_hub_sbom(), _pypi_sbom()),
-        "head": side(_hub_sbom(), _pypi_sbom()),
+        "base": side(hub_sbom(), pypi_sbom()),
+        "head": side(hub_sbom(), pypi_sbom()),
     }
     lines = net.fetched_objects(same)
     assert lines[0] == f"Hub model `openai-community/gpt2`, revision {SHA}"
     assert lines[1] == f"PyPI file {WHEEL} (release {net.PYPI_RELEASE})"
     other = "b" * 40
     moved = {
-        "base": side(_hub_sbom(), _pypi_sbom()),
-        "head": side(_hub_sbom(other), b""),
+        "base": side(hub_sbom(), pypi_sbom()),
+        "head": side(hub_sbom(other), b""),
     }
     assert f"base {SHA}, head {other}" in net.fetched_objects(moved)[0]
-    none = {"base": side(_hub_sbom().replace(b"pkg:huggingface", b"pkg:x"), b"{}")}
+    none = {"base": side(hub_sbom().replace(b"pkg:huggingface", b"pkg:x"), b"{}")}
     unknown = net.fetched_objects(none)
     assert "revision not found" in unknown[0] and "not found" in unknown[1]
     bare = net.fetched_objects(
-        {"base": side(_hub_sbom().replace(f"@{SHA}".encode(), b""), _pypi_sbom())}
+        {"base": side(hub_sbom().replace(f"@{SHA}".encode(), b""), pypi_sbom())}
     )
     assert "revision not found" in bare[0]
     assert net.fetched_objects({}) == net.fetched_objects({"base": {}})
@@ -297,15 +213,19 @@ def _drive(
     out: Path,
     made: Mapping[str, tuple[int, bytes | None]],
     *flags: str,
+    said: bytes = b"",
+    head: Mapping[str, tuple[int, bytes | None]] | None = None,
 ) -> int:
     """The tool on a fake child that answers by case (the case id before
-    the ``/`` to its exit status and SBOM), the same for both trees."""
+    the ``/`` to its exit status and SBOM), the same for both trees but for
+    what *head* gives; the Hub case writes *said* on stderr."""
     main = cs["main"]
 
-    def run_tree(_tree: Any, runs: list[Any], _setting: Any) -> dict[str, Any]:
+    def run_tree(tree: Any, runs: list[Any], _setting: Any) -> dict[str, Any]:
+        of = {**made, **(head or {})} if tree.label == "head" else made
         return {
             r[2]: cs["_cs_diff"].RunFiles(
-                *made[r[0].id][:1], b"", b"", made[r[0].id][1]
+                of[r[0].id][0], b"", said if r[0].id == HUB else b"", of[r[0].id][1]
             )
             for r in runs
         }
@@ -317,12 +237,12 @@ def _drive(
     return int(main.main(argv))
 
 
-GOOD = {HUB: (0, _hub_sbom()), PYPI: (0, _pypi_sbom())}
+GOOD = {HUB: (0, hub_sbom()), PYPI: (0, pypi_sbom(entry=False))}
 #: What a user gives for the network cases alone.
-NET = ("--network", "--expect-writers", "W5,W9")
+NET = ("--network", "--expect-writers", "W5")
 
 
-def test_with_the_flag_w5_and_w9_are_expected_reached_and_the_run_says_so(
+def test_with_the_flag_w5_is_expected_reached_and_the_run_says_so(
     content_sweep: dict[str, ModuleType],
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
@@ -331,8 +251,8 @@ def test_with_the_flag_w5_and_w9_are_expected_reached_and_the_run_says_so(
     assert _drive(content_sweep, monkeypatch, tmp_path / "o", GOOD, *NET) == 0
     error = capsys.readouterr().err
     assert "INFO: writer=W5 base_records=4 base_with_entry=4\n" in error
-    assert "INFO: writer=W9 base_records=8 base_with_entry=8\n" in error
-    assert "not reached" not in error
+    assert error.count("not reached") == 1
+    assert "INFO: writer=W9 not reached: retired" in error
     assert (
         f"INFO: network used; fetched Hub model openai-community/gpt2, revision {SHA}\n"
         in error
@@ -341,7 +261,7 @@ def test_with_the_flag_w5_and_w9_are_expected_reached_and_the_run_says_so(
     summary = (tmp_path / "o" / "summary.md").read_text("utf-8")
     assert "## Network" in summary and "while those objects exist" in summary
     assert f"| W5 | {HUB} (--network) |" in summary
-    assert "\nNone.\n" in summary.split("Writers the corpus cannot reach:")[1]
+    assert "- W5: " not in summary.split("Writers the corpus cannot reach:")[1]
 
 
 def test_without_the_flag_nothing_of_the_network_is_said(
@@ -358,7 +278,7 @@ def test_without_the_flag_nothing_of_the_network_is_said(
     assert "--only: no run matches 'network-*'" in capsys.readouterr().err
 
 
-def test_the_default_writers_are_those_the_corpus_reaches_and_with_the_flag_two_more(
+def test_the_default_writers_are_those_the_corpus_reaches_and_with_the_flag_w5(
     content_sweep: dict[str, ModuleType],
 ) -> None:
     main = content_sweep["main"]
@@ -372,7 +292,7 @@ def test_the_default_writers_are_those_the_corpus_reaches_and_with_the_flag_two_
     plain, net = expected(), expected("--network")
     given = expected("--network", "--expect-writers", "W1")
     assert plain == ["W1", "W2", "W3", "W4", "W6", "W7", "W8"]
-    assert net == [*plain, "W5", "W9"] and given == ["W1"]
+    assert net == [*plain, "W5"] and given == ["W1"]
 
 
 @pytest.mark.parametrize(
@@ -399,13 +319,54 @@ def test_a_failed_fetch_is_exit_2_with_a_hint_to_run_again(
     assert error.rstrip("\n").splitlines()[-1].startswith("INFO: a network case failed")
 
 
-def test_a_run_that_ended_well_without_its_writer_is_exit_2_and_no_hint_to_run_again(
+@pytest.mark.parametrize("side", ["base", "head"])
+def test_the_digest_entries_of_an_older_tree_are_counted(
+    content_sweep: dict[str, ModuleType],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    side: str,
+) -> None:
+    """On either side alone, as with an older base and a newer head."""
+    old = {PYPI: (0, pypi_sbom())}
+    made, head = ({**GOOD, **old}, GOOD) if side == "base" else (GOOD, old)
+    _drive(content_sweep, monkeypatch, tmp_path / "o", made, *NET, head=head)
+    error = capsys.readouterr().err
+    count = 8 if side == "base" else 0
+    assert f"INFO: writer=W9 base_records={count} base_with_entry={count}\n" in error
+    assert "not reached" not in error
+    summary = (tmp_path / "o" / "summary.md").read_text("utf-8")
+    assert "| W9 | an older tree | " in summary and "not reached" not in summary
+    assert "\nNone.\n" in summary.split("Writers the corpus cannot reach:")[1]
+
+
+def test_a_run_not_answered_is_no_result(
     content_sweep: dict[str, ModuleType],
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    made = {HUB: (0, _hub_sbom(entry=False)), PYPI: GOOD[PYPI]}
+    """It ends well, on what was answered."""
+    made = {**GOOD, HUB: (0, hub_sbom(entry=False))}
+    line = "WARNING: URL=https://x: 429 Too Many; not read [download-network-failed]"
+    out = tmp_path / "o"
+    code = _drive(content_sweep, monkeypatch, out, made, *NET, said=line.encode())
+    error = capsys.readouterr().err
+    assert code == 2 and "ended well" not in error
+    entry = f"{HUB}/both-full head: the fetch failed ({line})"
+    assert f"ERROR: network run {entry}\n" in error
+    assert error.count("run the sweep again") == 1
+    summary = (out / "summary.md").read_text("utf-8")
+    assert "Result: run failed\n" in summary and f"\n- {entry}\n" in summary
+
+
+def test_a_run_that_ended_well_but_shows_too_little_is_exit_2_with_no_hint(
+    content_sweep: dict[str, ModuleType],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    made = {HUB: (0, hub_sbom(entry=False)), PYPI: GOOD[PYPI]}
     code = _drive(content_sweep, monkeypatch, tmp_path / "o", made, *NET)
     error = capsys.readouterr().err
     assert code == 2
@@ -427,7 +388,7 @@ def test_a_local_run_that_fails_has_no_network_hint(
         return {
             r[2]: done(1, b"", b"", None)
             if r[0].id == PHI
-            else done(0, b"", b"", _hub_sbom() if r[0].id == HUB else _pypi_sbom())
+            else done(0, b"", b"", hub_sbom() if r[0].id == HUB else pypi_sbom())
             for r in runs
         }
 
@@ -436,7 +397,7 @@ def test_a_local_run_that_fails_has_no_network_hint(
     argv = ["--base", str(REPO), "--head", str(REPO), "--same-tree", "--network"]
     argv += ["--out", str(tmp_path / "o"), "--only", PHI + "/both-minimal"]
     argv += ["--only", "network-*", "--expect-kinds", "digest,count"]
-    argv += ["--expect-writers", "W5,W9"]
+    argv += ["--expect-writers", "W5"]
     assert main.main(argv) == 2
     assert "run the sweep again" not in capsys.readouterr().err
 
