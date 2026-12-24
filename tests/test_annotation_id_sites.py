@@ -100,6 +100,19 @@ def _skipped(tree: ast.Module) -> set[int]:
     return found
 
 
+def _names_a_bare_text(
+    node: ast.AST, constants: Iterable[str], calls: Iterable[str]
+) -> bool:
+    """Whether *node* reads one of *constants*, calls one of *calls*, or takes
+    the name of the Annotation class."""
+    if isinstance(node, ast.Call):
+        return _name(node.func) in calls
+    if isinstance(node, ast.Attribute) and node.attr == "__name__":
+        return _name(node.value) == "Annotation"
+    loaded = isinstance(getattr(node, "ctx", None), ast.Load)
+    return loaded and _name(node) in constants
+
+
 def _bare_lines(sources: Mapping[str, str | bytes]) -> dict[str, list[int]]:
     """The lines where each file of *sources* writes a bare id: by its text,
     by a constant of it, or from the name of the element's type."""
@@ -113,20 +126,13 @@ def _bare_lines(sources: Mapping[str, str | bytes]) -> dict[str, list[int]]:
         ]
         own = {*_bare_constants([tree])}
         own |= {a.asname or a.name for a in imported if a.name in constants}
-        prefixes = {a.asname for a in imported if a.name == "type_id_prefix"}
+        calls = {a.asname for a in imported if a.name == "type_id_prefix"}
+        calls = {name for name in calls if name} | {"type_id_prefix"}
         skipped = _skipped(tree) | texts
         for node in ast.walk(tree):
-            loaded = isinstance(getattr(node, "ctx", None), ast.Load)
             names = own if isinstance(node, ast.Name) else constants
-            of_type = isinstance(node, ast.Attribute) and node.attr == "__name__"
             if id(node) not in skipped and (
-                _is_bare(node)
-                or (loaded and _name(node) in names)
-                or (of_type and _name(getattr(node, "value", None)) == "Annotation")
-                or (
-                    isinstance(node, ast.Call)
-                    and _name(node.func) in {"type_id_prefix", *prefixes} - {None}
-                )
+                _is_bare(node) or _names_a_bare_text(node, names, calls)
             ):
                 found.setdefault(file, []).append(getattr(node, "lineno", 0))
     return found
