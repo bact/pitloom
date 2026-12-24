@@ -30,7 +30,6 @@ becomes of one: a caller or a card met later changes that.
 | Producer | Holds |
 | --- | --- |
 | Every Hub relation tag read (`extract/remote/_hub_base_models.py`) | its word, claim and place, of the id it names (`base_model_tag_relations`) |
-| Hub tags with two relations of one stated base model (there) | the tags, for each base model, once its `INFO:` line is said (`base_model_relation_conflicts`) |
 | A card that states a relation, the Hub's or a local one (there, and `enrich/_readme_base_models.py`) | its word with its claim, for each base model |
 | The model file, or a caller, against the local card (`enrich/_readme_base_conflict.py`) | both sides' |
 | The declared base model against a kit match (`enrich/provenance_kit/_enricher.py`) | the two |
@@ -133,16 +132,25 @@ Every other field but the licence refuses `coexisting`
 
 | Case | What the SBOM says |
 | --- | --- |
-| One base model left, every statement naming it | `agrees` on the entry's claim |
+| One base model left, every statement naming it (rare, below) | `agrees` on the entry's claim |
 | One word of relation, of every source | nothing |
-| The relations tags state of a base model that is not linked (the card names the model itself; a caller took it out) | the `Note` of the `base_model_relation` entry: `finetune, quantized of the base model acme/model, which is not linked` |
+| Any relation of a base model that is not linked (the card names the model itself; only a tag names it; a caller took it out) | the `Note` of the `base_model_relation` entry, on each source's claim: `finetune, quantized of the base model acme/model, which is not linked` |
 | A record that breaks a rule of `conflict_problems` | nothing; `WARNING:` `[model-field-invalid/base-model-record]` |
 
 The last is reached only by a claim string a library caller writes by hand as
 the `base_model` entry, with no `Kind` or no `Asserter`
 (`ClaimText("Source: my notes")`): `claims_entry` refuses one, and no reader
-makes one. A kit match names its file by `AiModelMetadata.source_name`, never
+makes one. A card's claim is added after such an entry, which stays as it is
+(`claims_entry(..., held=...)` checks only what Pitloom adds). A kit match names its file by `AiModelMetadata.source_name`, never
 empty. An `agrees` whose source has no name is left out alone.
+
+The first is rare: a statement is held only when its base model differs from
+the others', so a value must be left by two linked base models written alike.
+A library caller names `A` twice with the versions 1 and 2
+(`base_model_details`) and gives its own words as the entry; the file names
+`A`, version 1. The two have one claim, the file agrees. No order of a file,
+cards and caller's lists without this gives it (6,000 random ones), and no
+command line does.
 
 Every other case that had none in slice 3a has one: a caller's relation (its
 claim, `caller_claim`, is in the entry too), a model file's `converted`, a
@@ -154,7 +162,12 @@ A caller's relation is told from a read one by what is held: no statement, no
 tag and no relation Pitloom read (`ReadBases.relations`) has it. The last
 alone does not do: a card read after the caller marks the model anew.
 
-## Two older faults, mended
+The caller's and the tag's relation are told apart by the tags held
+(`_drawn_tags`). Keeping `base_model_relations` in `ReadBases` too would
+replace one comparison there: the claim of each tag is needed all the same,
+to put the entry right. Not done.
+
+## Older faults, mended
 
 - The claims, details and relations read beside a list go when a caller unsets
   it: a card's base models read later have the card's claim alone.
@@ -173,8 +186,9 @@ alone does not do: a card read after the caller marks the model anew.
    (`RULE_NONE_GAVE_WAY`).
 2. The model's own name is `passed-over` with a `Note`.
 3. A relation can be `coexisting`.
-4. The relations to a base model that is not linked: the `Note` of the
-   `base_model_relation` entry says the words and the base model. No record,
+4. Any relation to a base model that is not linked, one or several: the
+   `Note` of the `base_model_relation` entry says the words and the base
+   model. No record,
    no key, no line. The documented text of
    `[model-field-conflict/base-relation-tags]` says so.
 5. Base models are never a mix of `conflict/1` and `conflict/2`.
@@ -197,9 +211,12 @@ alone does not do: a card read after the caller marks the model anew.
    names with one text, say. It is `selected`, though two are linked to:
    the claim has nothing that tells them apart, and
    `candidate-repeated` refuses two.
-7. **The `Note` of an unlinked base model's relations** is on the claim of the
-   first tag, added to the entry when a caller's list took it out. The
-   location of the other tags is not said.
+7. **The `Note` of an unlinked base model's relations** is on the claim of
+   each source that states one (a card's word is not put on a tag's claim),
+   its first tag for tags, added to the entry when a caller's list took it
+   out. The location of the other tags is not said. A caller's own relation of
+   a base model it took out later, and a model file's `converted` of one a
+   caller replaced, are said so too.
 8. **A second line of `[model-field-conflict/card-base-models]`** for two
    cards, and the code `model-field-invalid/base-model-record`.
 9. **`source-order` for a caller's shortened list**, with the caller in
@@ -213,3 +230,12 @@ alone does not do: a card read after the caller marks the model anew.
 12. **A caller's registry claim is taken as a tag's**, not as the caller's
     own: a tag naming a placeholder is held nowhere, and could not be told
     from it.
+13. **A caller who unsets a Hub model's bases removes the links too.** They
+    stayed before, through `hf.base_model`.
+14. **A relation's `Note` names the base model as first stated**: the display
+    name `A` where the card's `org/a` came second.
+15. **A caller's relation at an index with no base model yet** is of the base
+    model a card adds there, as before: only where the list is as Pitloom read
+    it. Of a list the caller gave, it is dropped, as before. Settled relations
+    go with a list unset later: a card read after that has none of them (its
+    first base model had the old one's).

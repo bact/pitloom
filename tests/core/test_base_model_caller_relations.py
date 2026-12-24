@@ -23,11 +23,12 @@ import pytest
 
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.base_model_caller import with_caller_bases
+from pitloom.core.base_model_caller import mark_read, with_caller_bases
 from pitloom.core.base_models import base_relations, model_bases
+from pitloom.core.claim.entry import entry_claims
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.extract.remote.huggingface import read_huggingface
-from tests._base_model_steps import Steps, claims_in, met, read_model, records_of
+from tests._base_model_steps import Step, Steps, claims_in, met, read_model, records_of
 from tests.extract.remote.hf_patches._hf_patches_base import _patch_hf_calls
 
 _FT = "base_model_relation"
@@ -179,3 +180,100 @@ def test_the_caller_s_own_claim_of_a_tag_s_new_word_is_kept() -> None:
     model.provenance[_FT] = claims_entry(_claim("mine.md"))
     (found,) = claims_in(with_caller_bases(model), _FT)
     assert found.source is not None and found.source.label == "mine.md"
+
+
+_AHEAD = Steps.related({0: ("merge",), 1: ("finetune",)})
+
+
+@pytest.mark.parametrize(
+    ("bases", "steps", "drawn"),
+    [
+        # Of the base model a card adds there, as before one was settled.
+        (["org/a"], [_AHEAD, Steps.card("base_model: org/b")], ["merge", "finetune"]),
+        # The caller's own of each index, with no base model at one of them.
+        (["org/a"], [_AHEAD], ["merge"]),
+        (["org/a"], [_AHEAD, Steps.card("base_model: org/a")], ["merge"]),
+        (
+            ["org/a"],
+            [_AHEAD, Steps.caller(None), Steps.card("base_model: org/c")],
+            ["merge"],
+        ),
+        (
+            None,
+            [
+                Steps.related({0: ("merge",)}),
+                Steps.card("base_model: []"),
+                Steps.card("base_model: org/a"),
+            ],
+            ["merge"],
+        ),
+        # The file's "converted" is looked for once the caller has another.
+        (
+            None,
+            [
+                Steps.related({0: ("converted",)}),
+                Steps.card("base_model: []"),
+                Steps.caller(["org/a"]),
+                Steps.related({0: ("merge",)}),
+            ],
+            ["merge"],
+        ),
+    ],
+    ids=["ahead", "alone", "none-added", "unset", "of-none", "converted"],
+)
+def test_a_relation_at_an_index_with_no_base_model(
+    tmp_path: Path,
+    bases: list[str] | None,
+    steps: list[Step],
+    drawn: list[str],
+) -> None:
+    """A library caller's is no relation of a base model that was read."""
+    model = AiModelMetadata(name="org/me") if bases is None else read_model(*bases)
+    source = cm.SourceRef(label="m.gguf", kind=cm.KIND_ARTIFACT_CONTENT)
+    model.provenance[_FT] = claims_entry(replace(_claim("x"), source=source))
+    mark_read(model)
+    found = with_caller_bases(met(tmp_path, model, *steps))
+    assert _words(found) == [(word,) for word in drawn]
+
+
+def test_a_relation_of_a_placeholder_that_was_read_is_of_no_other(
+    tmp_path: Path,
+) -> None:
+    model = read_model("N/A", "org/a")
+    model.base_model_relations_at = {0: ("merge",)}
+    model.provenance["base_model_relation"] = "from our log"
+    found = met(tmp_path, model, Steps.caller(["N/A", "org/a"], "ours"))
+    assert _words(with_caller_bases(found)) == [()]
+
+
+def test_a_claim_written_by_hand_stays_beside_one_that_is_put_right() -> None:
+    """It breaks a rule (no ``Kind``): neither a claim added after it nor
+    one left out is an error of Pitloom's."""
+    mine = cm.ClaimText("Source: my notes | Value: adapter")
+    model = read_model("org/a")
+    model.base_model_relations_at = {0: ("merge",)}
+    model.provenance[_FT] = mine
+    assert _entry(with_caller_bases(model)) == [(None, None), _CALLER]
+    model = _hub(["o/b"], "finetune:o/b")
+    held = [*(entry_claims(mine) or ()), *claims_in(model, _FT)]
+    model.provenance[_FT] = claims_entry(held=held)
+    model.base_models = ["o/c"]
+    model.base_model_relations_at = {0: ("adapter",)}
+    assert _entry(with_caller_bases(model)) == [(None, None)]
+
+
+def test_a_relation_ahead_of_a_caller_s_own_list_is_dropped(tmp_path: Path) -> None:
+    steps = Steps.caller(["org/b"]), _AHEAD, Steps.card("base_model: org/c")
+    assert _words(met(tmp_path, read_model("org/a"), *steps)) == [("merge",), ()]
+
+
+def test_a_tag_of_another_base_model_states_no_relation_of_a_caller_s() -> None:
+    """The entry has a registry's claim, of the tag of ``o/z`` alone."""
+    model = _hub(["o/b"], "finetune:o/z")
+    source = cm.SourceRef(label="Hugging Face Hub API", kind=cm.KIND_REGISTRY)
+    claim = replace(_claim("x"), source=source, asserter=cm.OTHER_PARTY)
+    model.provenance[_FT] = claims_entry(claim)
+    model.base_model_relations = {"o/b": "merge"}
+    model = with_caller_bases(model)
+    assert _words(model) == [("merge",)]
+    assert [kind for kind, _ in _entry(model)] == ["caller"]

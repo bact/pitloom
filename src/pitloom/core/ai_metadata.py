@@ -302,9 +302,6 @@ class AiModelMetadata:
     # source, of the declared one and a model the weights match. What became
     # of each: pitloom.core.base_model_conflict.base_model_conflicts().
     base_model_conflicts: tuple[BaseStatement, ...] = ()
-    # Hub relation tags naming one stated base model with two relations, one
-    # item per base model: each has had its INFO: line.
-    base_model_relation_conflicts: tuple[RelationStatements, ...] = ()
     # Every Hub relation tag read, with its claim, of the id it names, in tag
     # order: what a library caller or a card states instead is held to it.
     base_model_tag_relations: tuple[RelationStatements, ...] = ()

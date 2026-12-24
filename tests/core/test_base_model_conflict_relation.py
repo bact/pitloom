@@ -303,7 +303,7 @@ def test_a_base_model_linked_to_is_in_no_note_of_one_that_is_not(
     tmp_path: Path,
 ) -> None:
     model = met(tmp_path, read_model("org/a"), tags("org/A", "finetune", "merge"))
-    assert model.base_model_relation_conflicts
+    assert model.base_model_tag_relations
     assert not base_model_conflicts(model, own_name_key(model)).unlinked
 
 
@@ -365,6 +365,49 @@ def test_the_note_that_names_a_base_model_masks_and_cuts_it(
     assert notes == [f"of the base model {named}"] * 2
     want = f"finetune, quantized of the base model {named}, which is not linked"
     assert claim.note == want
+
+
+def test_every_relation_to_a_base_not_linked_is_noted_by_its_source(
+    tmp_path: Path,
+) -> None:
+    """A model file's, a card's and a caller's, each once, whatever the
+    spelling; a word is masked and cut as a base model's name is."""
+    model = read_model("org/a", _URL_A)
+    model.base_model_relations_at = {0: ("converted",)}
+    (claim, _) = claims_in(model, "base_model")
+    of_file = replace(claim, field="base_model_relation")
+    model.provenance["base_model_relation"] = claims_entry(of_file)
+    mark_read(model)
+    steps = [
+        related({0: ("merge",)}),
+        card("base_model: org/a\nbase_model_relation: 'https://u:s3cret@h.co/x'"),
+        caller(["org/b"]),
+    ]
+    found = with_caller_bases(met(tmp_path, model, *steps))
+    gone = base_model_conflicts(found, own_name_key(found)).unlinked
+    assert [(one.kind, one.note) for one in gone] == [
+        (kind, f"{word} of the base model org/a, which is not linked")
+        for kind, word in (
+            (cm.KIND_ARTIFACT_CONTENT, "converted"),
+            (cm.KIND_CALLER, "merge"),
+            (cm.KIND_CARD, "https://***:***@h.co/x"),
+        )
+    ]
+
+
+def test_two_base_models_not_linked_have_a_note_each(tmp_path: Path) -> None:
+    steps = [tags(base, "finetune") for base in ("org/x", "org/y", "ORG/X")]
+    model = read_model("org/a")
+    held: tuple[RelationStatements, ...] = ()
+    for step in steps:
+        model = met(tmp_path, model, step)
+        held += model.base_model_tag_relations
+    model.base_model_tag_relations = held
+    gone = base_model_conflicts(model, own_name_key(model)).unlinked
+    assert [one.note for one in gone] == [
+        f"finetune of the base model {base}, which is not linked"
+        for base in ("org/x", "org/y")
+    ]
 
 
 def test_two_spellings_of_one_base_have_one_record_of_its_relation(

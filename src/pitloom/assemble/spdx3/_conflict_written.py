@@ -114,7 +114,7 @@ def with_rule(entry: str, record: cm.ConflictRecord) -> str:
             continue
         if isinstance(entry, ClaimEntry):
             entry = claims_entry(
-                *(
+                held=(
                     replace(claim, rule=stands.rule)
                     if claim.rule is None and _same_source(claim, stands)
                     else claim
@@ -137,7 +137,7 @@ def with_agrees(entry: str, claim: cm.Claim) -> str:
     for at, held in enumerate(claims):
         if _same_source(held, claim):
             claims[at] = replace(held, agrees=claim.agrees)
-            return claims_entry(*claims)
+            return claims_entry(held=claims)
     return entry
 
 
@@ -155,5 +155,5 @@ def with_note(entry: str, claim: cm.Claim) -> str:
         if _same_source(held, claim):
             notes = (held.note, claim.note)
             claims[at] = replace(held, note=", ".join(filter(None, notes)))
-            return claims_entry(*claims)
-    return claims_entry(*claims, claim)
+            return claims_entry(held=claims)
+    return claims_entry(claim, held=claims)

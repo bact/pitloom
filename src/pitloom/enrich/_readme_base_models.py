@@ -136,7 +136,7 @@ def _add_claims(model: AiModelMetadata, claims: Sequence[Claim]) -> None:
     :func:`~pitloom.core.base_model_caller.settle_caller_bases`)."""
     entry = model.provenance.get(BASE_MODEL_FIELD)
     held = entry_claims(entry) if isinstance(entry, ClaimText) else None
-    model.provenance[BASE_MODEL_FIELD] = claims_entry(*(held or ()), *claims)
+    model.provenance[BASE_MODEL_FIELD] = claims_entry(*claims, held=held or ())
 
 
 def _states_none(model: AiModelMetadata, claim: Claim) -> list[EnrichedField]:
@@ -407,7 +407,7 @@ def _record_relation(
     before = model.provenance.get(BASE_MODEL_RELATION_FIELD)
     held_claims = entry_claims(before) if isinstance(before, ClaimText) else ()
     model.provenance[BASE_MODEL_RELATION_FIELD] = claims_entry(
-        *(held_claims or ()), claim
+        claim, held=held_claims or ()
     )
     return [EnrichedField.of(BASE_MODEL_RELATION_FIELD, claim, relation.word)]
 

@@ -116,6 +116,13 @@ class ReadBases(NamedTuple):
     entry: str = ""
     relation_entry: str = ""
 
+    def related(self) -> list[tuple[int, tuple[str, ...]]]:
+        """The index of each base model read that has a relation, and its
+        relations: not one a library caller states at an index that has no
+        base model yet."""
+        places = range(len(self.texts))
+        return [(at, words) for at, words in self.relations.items() if at in places]
+
 
 if TYPE_CHECKING:
     from typing import TypeAlias

@@ -421,3 +421,46 @@ def test_the_relations_to_a_base_not_linked_are_in_the_entry_s_note(
     assert entry["note"] == (
         f"finetune, quantized of the base model {noted}, which is not linked"
     )
+
+
+@pytest.mark.parametrize(
+    ("bases", "card", "kept", "notes"),
+    [
+        (["o/b", "o/c"], {}, ["o/c"], [("registry", "finetune")]),
+        # The card's word is said by its own claim, the tag's by the tag's.
+        (
+            ["o/b", "o/c"],
+            {"base_model_relation": "merge"},
+            ["o/c"],
+            [("card", "merge"), ("registry", "finetune")],
+        ),
+        (["o/c"], {}, ["o/c"], [("registry", "finetune")]),
+        (["o/b"], {}, ["o/b"], [("registry", None)]),
+    ],
+    ids=["caller", "card-and-tag", "tag-alone", "linked"],
+)
+def test_one_relation_to_a_base_not_linked_is_noted(
+    bases: list[str],
+    card: dict[str, str],
+    kept: list[str],
+    notes: list[tuple[str, str | None]],
+) -> None:
+    info = {"id": _OWN, "tags": ["base_model:finetune:o/b"]}
+    with _patch_hf_calls(card_data={"base_model": bases, **card}, hub_info=info):
+        model = read_huggingface(_OWN)
+    model.base_models = kept
+    said = [
+        json.loads(e["statement"])
+        for e in json.loads(build_model(model, CREATED).to_json())["@graph"]
+        if e["type"] == "Annotation"
+    ]
+    (fields,) = [s["field"] for s in said if s["kind"] == "fields"]
+    entry = fields["base_model_relation"]
+    assert [
+        (one["kind"], one.get("note"))
+        for one in (entry if isinstance(entry, list) else [entry])
+    ] == [
+        (kind, word and f"{word} of the base model o/b, which is not linked")
+        for kind, word in notes
+    ]
+    assert "base_model_relation" not in [s["field"] for s in said if "rule" in s]

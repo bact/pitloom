@@ -3,7 +3,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The classes of the remote-route sweep for the conflict record of a base
-model: ``conflict/1`` as ``conflict/2``, and its rule on the entry kept.
+model: ``conflict/1`` as ``conflict/2``, its rule on the entry kept, and the
+``Note`` of a relation to a base model that is not linked.
 
 The record of the second form says more: which base model a relation is of
 and by which rule a candidate was passed over (each in its ``note``), and
@@ -17,6 +18,7 @@ See also: ``_cs_conflict_form.py`` (the record of a project's field),
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Mapping
 from typing import Any
 
@@ -29,6 +31,7 @@ __all__ = [
     "CONFLICT_RECORD",
     "CONFLICT_RULE",
     "CONFLICT_RULINGS",
+    "UNLINKED_NOTE",
     "ruled",
     "same_base_conflict",
 ]
@@ -37,10 +40,12 @@ __all__ = [
 CONFLICT_PART = "statement.conflict"
 CONFLICT_RECORD = "conflict-record-2"
 CONFLICT_RULE = "conflict-rule"
+UNLINKED_NOTE = "unlinked-base-note"
 _PLAN = "step 8 plan, wiring-step-8/base-model-conflicts-as-built.md"
 CONFLICT_RULINGS = {
     CONFLICT_RECORD: f"{_PLAN}: each statement of the first form in the second",
     CONFLICT_RULE: f"{_PLAN}: the entry kept names the rule of its record",
+    UNLINKED_NOTE: f"{_PLAN}: the note names a relation to a base not linked",
 }
 #: The rules a base model can be kept by; ``no-rule`` is on no entry.
 _RULES = ("basis-order", "source-order", "strength")
@@ -55,6 +60,7 @@ _ROLES = {
 }
 #: The facets of a candidate that its claim string in the first form lacks.
 _OWN = ("agrees", "note", "rule", "slot", "status", "value", "value_type")
+_UNLINKED_RE = re.compile(r"\S.* of the base model .+, which is not linked")
 _ENTRY_PARTS = ("statement.field", "comment.v2")
 
 
@@ -130,6 +136,19 @@ def same_base_conflict(one: Any, two: Any) -> bool:
     return all(field == _RELATION and c.get("basis") == "declared" for c in left)
 
 
+def _without_note(entry: Any) -> Any:
+    """*entry*, a claim's record, a list of them or a claim string, with no
+    ``Note`` of a relation to a base model that is not linked."""
+    if isinstance(entry, list):
+        return [_without_note(one) for one in entry]
+    if isinstance(entry, dict) and _UNLINKED_RE.fullmatch(str(entry.get("note"))):
+        return {key: value for key, value in entry.items() if key != "note"}
+    if isinstance(entry, str):
+        start, sep, note = entry.rpartition(" | Note: ")
+        return start if sep and _UNLINKED_RE.fullmatch(note) else entry
+    return entry
+
+
 def _loaded(text: str | None) -> Any:
     try:
         return json.loads(text or "null")
@@ -147,5 +166,9 @@ def ruled(compare: Any, key: tuple[str, str, str]) -> bool:
         return True
     if key[1] in _ENTRY_PARTS and names_the_rule(one, two, _RULES):
         compare.add(CONFLICT_RULE, key, "the rule the value was kept by")
+        return True
+    of_relation = key[1] in _ENTRY_PARTS and key[2] == _RELATION
+    if of_relation and one != two and _without_note(two) == one:
+        compare.add(UNLINKED_NOTE, key, "the relation to a base not linked")
         return True
     return False

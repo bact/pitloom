@@ -193,6 +193,7 @@ ruling of each class; "step 6" is `wiring-step-6/`
 | `download-location` | step 6 Q6 C, plan example (k) | a head `software_downloadLocation` equal to the URL the base's `download_location` entry names (the file fetched) | nothing more |
 | `git-commit`, `git-download-location`, `git-url-claim-replaced`, `address-asked` | step 6 Q8 C, Q9 | [git-state.md](../design/provenance-taxonomy/wiring-step-6/git-state.md#the-sweep) | |
 | `conflict-record-2`, `conflict-rule` | [step 8, base models](../design/provenance-taxonomy/wiring-step-8/base-model-conflicts-as-built.md) | each `conflict/1` statement of a base model is a `conflict/2` candidate, or agrees with one, and no candidate is new; the entry kept gains only that `rule` | which candidate should stand |
+| `unlinked-base-note` | the same (ruling 4) | the `base_model_relation` entry gains only a `Note`, `<words> of the base model <id>, which is not linked` | that the base model is not linked |
 | `statement-added` | follows from the classes above | the keys of a fields statement, and its Annotation's properties, that the base did not write, on an element with at least one explained entry | nothing more |
 
 `UNEXPLAINED`, besides anything no class takes: an entry of today's form

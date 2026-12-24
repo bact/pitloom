@@ -58,8 +58,8 @@ def _model(tmp_path: Path) -> AiModelMetadata:
         source=cm.SourceRef(label=f"see {_BASE}", kind=cm.KIND_CARD),
     )
     model.base_model_conflicts += (BaseStatement(_BASE, claim),)
-    (tags,) = model.base_model_relation_conflicts
-    model.base_model_relation_conflicts += (tags._replace(base=_GONE),)
+    tag = model.base_model_tag_relations[0]
+    model.base_model_tag_relations += (tag._replace(base=_GONE),)
     return model
 
 

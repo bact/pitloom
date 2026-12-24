@@ -28,7 +28,6 @@ from pitloom.enrich.readme import ReadmeEnricher
 from pitloom.extract.remote._hub_base_models import (
     RelationTag,
     card_relation_statements,
-    tag_relation_conflicts,
     tag_statements,
 )
 from pitloom.extract.remote._hub_claims import HubRepo
@@ -131,9 +130,6 @@ class Steps:
                 model.base_model_relations_at = dict.fromkeys(places, (card,))
                 mark_read(model)
             model.base_model_tag_relations = tag_statements(tags)
-            model.base_model_relation_conflicts = tag_relation_conflicts(
-                tags, model.base_models or [], False, "org/me"
-            )
 
         return step
 

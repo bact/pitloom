@@ -119,6 +119,27 @@ def test_a_record_that_breaks_its_rules_is_said_and_left_out(
     )
 
 
+def test_a_card_after_an_entry_that_breaks_its_rules_is_read(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A library caller's hand-written claims stay as they are, the card's
+    after them; each record they break is said, and none is raised."""
+    model = read_model("org/a")
+    for field in ("base_model", "base_model_relation"):
+        model.provenance[field] = cm.ClaimText("Source: my notes")
+    model.base_model_relations_at = {0: ("merge",)}
+    text = "base_model: [org/a, org/b]\nbase_model_relation: finetune"
+    model = met(tmp_path, model, card(text))
+    for field in ("base_model", "base_model_relation"):
+        found = [one.source and one.source.label for one in claims_in(model, field)]
+        assert found == ["my notes", "README.md"]
+    caplog.clear()
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        assert not conflicts_of(model)
+    codes = [getattr(line, "pitloom_code", None) for line in caplog.records]
+    assert codes == ["model-field-invalid/base-model-record"] * 2
+
+
 @pytest.mark.parametrize(
     ("steps", "rule", "notes"),
     [

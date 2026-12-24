@@ -151,11 +151,12 @@ words, as a model can have several base models. A GGUF file that states
 - `value` is the text as the source spells it; `[]`, with `"value_type":
   "empty-list"`, states that there is no base model.
 - The `note` of each candidate of `base_model_relation` names the base model:
-  `of the base model org/a`. Two relations that tags state of a base model
-  that is not linked (the model itself, or one a library caller took out) are
-  in no record: the `Note` of the model's `base_model_relation` entry says
-  `finetune, quantized of the base model acme/model, which is not linked`. A
-  URL's credential in such a note is masked.
+  `of the base model org/a`. Any relation of a base model that is not linked
+  (the model itself, one only a Hub tag names, or one a library caller took
+  out) is in no record: the `Note` of the model's `base_model_relation` entry
+  says `finetune, quantized of the base model acme/model, which is not
+  linked`, on the claim of each source that states one. A URL's credential in
+  such a note is masked.
 
 The claim that stands names the `rule` too, in the record and in the model's
 provenance entry, but for `no-rule`. Four claims do not:
@@ -171,8 +172,12 @@ provenance entry, but for `no-rule`. Four claims do not:
   unsets the list: the entry goes with it.
 
 Where the sources turn out to state one base model, there is no record: its
-claim names the others in `Agrees`, at every detail level. Sources that state
-one relation of a base model have neither.
+claim names the others in `Agrees`, at every detail level. This is rare. It
+takes a library caller that names two releases of one display name
+(`base_model_details`) with its own words as the provenance entry, where the
+model file names one of them: the two are written alike, and the file agrees.
+Sources that spell one base model in two ways never differ, and have no
+`Agrees`. Sources that state one relation of a base model have neither.
 
 ## Spellings of one model
 
