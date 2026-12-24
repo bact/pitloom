@@ -157,17 +157,26 @@ class _Found:
 
 
 def _note(
-    candidate: KitCandidate, technique: str | None, unsupported: bool
+    candidate: KitCandidate,
+    technique: str | None,
+    unsupported: bool,
+    value: str,
 ) -> str | None:
     """The ``Note`` of *candidate*'s claim by *technique* (``None``: a
-    compare's): each score of that technique the report holds, as it spells
-    the number, then that the kit is of no supported version."""
+    compare's) of *value*: each score of that technique the report holds, as
+    it spells the number, then the kit's own name of the match when *value*
+    is another (the Hub id of the declared base model it agrees with), then
+    that the kit is of no supported version."""
     keys = SCORE_KEYS if technique is None else TECHNIQUE_SCORES[technique]
     parts = [
         f"{key} {number}"
         for key, number in candidate.scores.items()
         if key in keys and number is not None
     ]
+    named = candidate.model_id.strip()
+    # A compare's candidate is named as the run was given it, not by the kit.
+    if technique is not None and named != value:
+        parts.append(f"the kit names it {named}")
     if unsupported:
         parts.append(UNSUPPORTED_NOTE)
     return "; ".join(parts) or None
@@ -234,7 +243,7 @@ class ProvenanceKitEnricher:
             basis=cm.DETECTED,
             agrees=agrees,
             value=value,
-            note=_note(candidate, technique, self._runner.unsupported),
+            note=_note(candidate, technique, self._runner.unsupported, value),
         )
 
     def _compared(
