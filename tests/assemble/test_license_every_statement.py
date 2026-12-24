@@ -42,6 +42,9 @@ _TROVES = (
     *("BSD License", "GNU General Public License v3 (GPLv3)"),
     *("Other/Proprietary License", "Public Domain"),
 )
+#: What states no licence, and the words that tell of one but name none.
+_VAGUE = {"", "Dual", "See LICENSE", "Public Domain", "Other/Proprietary License"}
+_WORDS = {"GPL", "gpl", "GPL License", "MIT/X11"}
 _LICENCES = {
     "MIT": r"\bMIT\b",
     "ISC": r"\bISCL?\b",
@@ -64,6 +67,16 @@ class _Source(NamedTuple):
     @property
     def troves(self) -> list[str]:
         return [f"License :: OSI Approved :: {name}" for name in self.listed]
+
+    @property
+    def states(self) -> bool:
+        """Whether it states a licence, by an id or by a word."""
+        return bool({self.field, *self.listed} - _VAGUE)
+
+    @property
+    def names(self) -> bool:
+        """Whether it names a licence or a family of licences."""
+        return bool({self.field, *self.listed} - _VAGUE - _WORDS)
 
 
 def _named(*texts: str) -> set[str]:
@@ -169,6 +182,35 @@ def test_no_licence_is_lost_in_any_order(
     assert several  # some project states more than one conflict of two
 
 
+def _own(root: Path, source: _Source) -> list[str]:
+    """What *source*, as the only one, declares."""
+    _write(root, (source, _Source(""), _Source("")), "License")
+    return _read(root).declared
+
+
+@pytest.mark.parametrize("part", range(4))
+def test_the_highest_source_that_states_a_licence_is_declared(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, part: int
+) -> None:
+    """Beside a conflict, what is declared is what the first source that
+    names a licence says alone, whatever a later one says of itself."""
+    apart = 0
+    for seed in range(100 + part * 40, 140 + part * 40):
+        sources = _drawn(seed)
+        read = _check(tmp_path / f"{seed}", sources, caplog)
+        if not read.recorded:
+            continue
+        # the field of setup.cfg stands before the classifiers of setup.py
+        first, second, installed = sources
+        if second.field and not first.field:
+            first, second = second, first
+        stating = [one for one in (first, second, installed) if one.states]
+        own = _own(tmp_path / f"{seed}-own", stating[0])
+        assert read.declared == own, (sources, read, own)
+        apart += len(stating) > 1
+    assert apart > 5
+
+
 @pytest.mark.parametrize("field", ["MIT", "Apache-2.0", "MIT OR ISC"])
 def test_no_licence_is_lost_beside_an_expression(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, field: str
@@ -203,8 +245,36 @@ _ISC_APACHE = _Source("ISC", ("ISC License (ISCL)", "Apache Software License"))
             (_Source("BSD"), _Source("MIT AND (BSD OR GPL)"), _Source("GPL")),
             ["BSD", "MIT AND (BSD OR GPL)", "GPL"],
         ),
-        # a more precise form of the licence kept is not dropped
-        ((_Source("BSD"), _Source("MIT"), _Source("BSD-2-Clause")), ["BSD", "MIT"]),
+        # an exact licence is named beside the family or the version kept
+        *(
+            ((_Source(word), *map(_Source, rest)), [word, "MIT", exact])
+            for word, exact in (
+                ("BSD", "BSD-2-Clause"),
+                ("BSD", "0BSD"),
+                ("GPL", "GPL-3.0-or-later"),
+                ("GPLv3", "GPL-3.0-or-later"),
+                ("Apache", "Apache-1.1"),
+            )
+            for rest in ((exact, "MIT"), ("MIT", exact))
+        ),
+        (
+            (
+                _Source("BSD", ("MIT License",)),
+                _Source("BSD-3-Clause"),
+                _Source("BSD-2-Clause"),
+            ),
+            ["BSD", "MIT License", "BSD-3-Clause", "BSD-2-Clause"],
+        ),
+        # what a later source says of itself does not make it the one kept
+        *(
+            (order, ["MIT", "BSD"])
+            for order in (
+                (_Source("MIT"), _Source("BSD", ("MIT License",)), _Source("")),
+                (_Source("MIT"), _Source(""), _Source("BSD", ("MIT License",))),
+                (_Source(""), _Source("MIT"), _Source("BSD", ("MIT License",))),
+                (_Source("Dual"), _Source("MIT"), _Source("BSD", ("MIT License",))),
+            )
+        ),
         ((_Source("GPL"), _Source("gpl"), _Source("GPL License")), []),
         ((_Source("GPL"), _Source("GPL+"), _Source("")), ["GPL", "GPL+"]),
         # a bracket or a character of an identifier is no spelling
@@ -259,6 +329,7 @@ def test_what_the_record_holds(
 ) -> None:
     read = _check(tmp_path / "d", sources, caplog)
     assert sorted(set(read.recorded)) == sorted(recorded)
+    assert not recorded or read.declared[0] == recorded[0]
     assert len(set(read.recorded[1:])) == len(read.recorded[1:])
 
 

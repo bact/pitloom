@@ -110,18 +110,18 @@ _CASES = {
         "MIT",
         "GPL-3.0",
         None,
-        None,
-        ("GPL-3.0", "MIT"),
+        "setup.py",
+        ("GPL-3.0", "GPL-3.0-or-later", "MIT"),
     ),
     # the first agrees with each of two that differ
     "members-of-a-family": Three(
         "BSD",
         "BSD-3-Clause",
         "BSD-2-Clause",
-        "BSD-3-Clause",
+        "BSD",
         None,
-        "setup.cfg",
-        ("BSD-2-Clause", "BSD-3-Clause"),
+        "setup.py",
+        ("BSD", "BSD-2-Clause", "BSD-3-Clause"),
     ),
 }
 

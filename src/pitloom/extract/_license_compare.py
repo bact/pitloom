@@ -247,11 +247,14 @@ def _terms_of(items: Iterable[Item]) -> list[_Term]:
     return list(held.values())
 
 
-def _is_held(one: _Term, others: Iterable[_Term], *, certain: bool) -> bool:
+def _is_held(
+    one: _Term, others: Iterable[_Term], *, certain: bool, whole: bool
+) -> bool:
     """Whether one of *others* names the licence *one* does, but for a
     variant or a family's member that only one of the two states; none when
     another of them states another variant of it. Unless *certain*, a licence
-    LicenseID cannot tell of is taken to be of a family."""
+    LicenseID cannot tell of is taken to be of a family. *whole*: none names
+    it that says less of it (``GPL`` of ``GPL-3.0-only``)."""
     kinds = []
     told = [other for other in others if one.is_told and other.is_told]
     for other in told:
@@ -261,6 +264,8 @@ def _is_held(one: _Term, others: Iterable[_Term], *, certain: bool) -> bool:
         )
         if found.kind == SAME:
             return True
+        if whole and found.specific == RIGHT:
+            continue
         if found.kind == DIFFERS and found.levels == (VARIANT,):
             kinds.append(DIFFERS)
         elif found.kind == SILENT or (
@@ -271,17 +276,22 @@ def _is_held(one: _Term, others: Iterable[_Term], *, certain: bool) -> bool:
 
 
 def unnamed_of(
-    items: Iterable[Item], others: Iterable[Item], *, certain: bool = False
+    items: Iterable[Item],
+    others: Iterable[Item],
+    *,
+    certain: bool = False,
+    whole: bool = False,
 ) -> list[Item]:
     """Those of *items* that name a licence none of *others* does, or, when
-    *certain*, of which that cannot be told."""
+    *certain*, of which that cannot be told; when *whole*, also one of which
+    they say less."""
     held = _terms_of(others)
     exact = {term.exact for term in held} - {None}
     return [
         one
         for one in items
         if not all(
-            term.exact in exact or _is_held(term, held, certain=certain)
+            term.exact in exact or _is_held(term, held, certain=certain, whole=whole)
             for term in _terms_of([one])
         )
     ]
@@ -323,16 +333,19 @@ def adds_variant(one: LicenseStatement, statements: Iterable[LicenseStatement]) 
 
 
 def _operand_apart(
-    operand: Item | None, others: Sequence[Item], *, certain: bool = False
+    operand: Item | None, others: Sequence[Item], *, whole: bool = False
 ) -> bool:
     """Whether *operand*, one licence of a broken expression, is one that
-    none of *others* names (:func:`unnamed_of`), or is missing. The words of
-    a name that is not read are compared, on either side."""
+    none of *others* names, or, when *whole*, of which they say less, or is
+    missing. The words of a name that is not read are compared, on either
+    side."""
     if operand is None:
         return True
     text, told = operand.read.written or "", _is_told(operand)
-    if told and not unnamed_of([operand], others, certain=certain):
+    if told and not unnamed_of([operand], others, certain=whole, whole=whole):
         return False
+    if told and whole:
+        return True
     reads = [one.read for one in others if not (told and _is_told(one))]
     named = any(names_licence_of(text, read) for read in reads)
     return not named or (not told and tells_another_licence(operand.read, reads))
@@ -388,20 +401,14 @@ def _one_name(first: Item, second: Item) -> bool:
 
 def _is_covered(one: Item, held: Sequence[Item]) -> bool:
     """Whether each licence *one* names is named by one of *held*, single
-    licences and texts, in a more or a less precise form."""
+    licences and texts, in as precise a form or a more precise one."""
     if not one.names:
         reads = [other.read for other in held]
         return not names_another_licence(one.read, reads)
     if one.is_broken:
         parts = _operands(one)
-        return not any(_operand_apart(part, held, certain=True) for part in parts)
-    texts = [o.read.written or "" for o in held if not _is_told(o)]
-    apart = (one._replace(read=part) for part in each_term(one.read))
-    return all(
-        not unnamed_of([part], held, certain=True)
-        or any(names_licence_of(text, part.read) for text in texts)
-        for part in apart
-    )
+        return not any(_operand_apart(part, held, whole=True) for part in parts)
+    return not unnamed_of([one], held, certain=True, whole=True)
 
 
 def unheld(source: SourceLicences, held: Sequence[Item]) -> list[StatedLicence]:

@@ -37,7 +37,7 @@ from pitloom.extract._license_compare import (
     unheld,
 )
 from pitloom.extract._license_reading import licence_text
-from pitloom.extract._license_relation import SAME, SILENT, each_term, relate
+from pitloom.extract._license_relation import RIGHT, SAME, SILENT, each_term, relate
 from pitloom.extract._license_root_read import (
     DECLARED_KEY,
     RootRead,
@@ -106,20 +106,22 @@ def _those_that_differ(sources: Iterable[SourceLicences]) -> list[StatedLicence]
 
 def is_said(read: RootRead, recorded: Collection[str]) -> bool:
     """Whether the licence of *read* is one of those *recorded*, the values
-    of a conflict, in a more or a less precise form."""
+    of a conflict, in no less precise a form."""
     if read.licence.value in recorded:
         return True
     source = StatementSource(DECLARED_KEY)
     each = (read_statement(value, source) for value in recorded)
     held = [one for one in each if one is not None]
-    found = [relate(read.statement, one) for one in held]
-    if any(one.kind in (SAME, SILENT) and one.term is None for one in found):
+    found = (relate(one, read.statement) for one in held)
+    if any(
+        one.kind in (SAME, SILENT) and one.term is None and one.specific != RIGHT
+        for one in found
+    ):
         return True
-    if any(same_name(read.statement, one) for one in held):
-        return True
-    pairs = [(one, read.statement) for one in held]
-    pairs += [(other, one) for one, other in pairs]
-    return any(_is_name_of(text, one) for text, one in pairs)
+    return any(
+        same_name(read.statement, one) or _is_name_of(read.statement, one)
+        for one in held
+    )
 
 
 def _is_name_of(text: LicenseStatement, licence: LicenseStatement) -> bool:
@@ -147,6 +149,26 @@ def kept_source(
         for item in (*source.fields, *source.classifiers)
     )
     return next((source for source, text in texts if text == kept), sources[0])
+
+
+def _kept_of(main: RootRead, sources: Sequence[SourceLicences]) -> RootRead:
+    """What stands where the *sources* differ: what the first that tells of a
+    licence says alone, *main* where that is its source; a conflict within a
+    later source never decides it."""
+    first, *others = sources
+    held = [item.read for one in others for item in one.naming]
+    word = main.statement.written or ""
+    if (
+        first.naming
+        or names_another_licence(main.statement, held)
+        or any(names_licence_of(word, read) for read in held)
+    ):
+        return main
+    source = next((one for one in others if one.naming), first)
+    inner, lead = differing_within(source), source.lead
+    if source is first or lead is None:
+        return main
+    return _read_of(lead.whole if inner is None else inner[0], main) or main
 
 
 def _left_unsaid(
@@ -183,7 +205,7 @@ def _sides(
     reads = [read for one in found if (read := _read_of(one, main)) is not None]
     if not reads and not recorded:
         return []
-    kept = main if main in reads or not reads else reads[0]
+    kept = _kept_of(main, sources)
     if recorded:
         kept = next((r for r in reads if r.licence.value == recorded[0]), main)
     said = [*recorded, kept.licence.value]
