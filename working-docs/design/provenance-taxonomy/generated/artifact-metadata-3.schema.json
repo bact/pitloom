@@ -8,11 +8,7 @@
   "$id": "https://bact.github.io/pitloom/provenance/artifact-metadata/3/schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "dependentRequired": {
-    "truncated": ["truncated_key_count"],
-    "truncated_key": ["truncated"],
-    "truncated_key_count": ["truncated"]
-  },
+  "dependentRequired": {"truncated": ["truncated_key_count"], "truncated_key": ["truncated"], "truncated_key_count": ["truncated"]},
   "properties": {
     "format": {"minLength": 1, "type": "string"},
     "kind": {"const": "artifact-metadata"},

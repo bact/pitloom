@@ -47,7 +47,7 @@ from pitloom.export._spdx3_credentials._find import (
 )
 from pitloom.export._spdx3_credentials._pieces import Pieces, is_one_url
 
-__all__ = ["Records", "mask_conflict_records"]
+__all__ = ["Records", "mask_conflict_records", "masked_record_value"]
 
 #: The keys of a conflict statement that hold no value: its ids and its form.
 _KEPT_KEYS = STATEMENT_ID_KEYS | {"kind", "schema"}
@@ -71,6 +71,14 @@ def _secret_masked(text: str, pieces: Pieces) -> str:
     if shown == text and whole and holds_url_credentials(plain, account=True):
         return sanitize_url(masked, weak=False)
     return shown
+
+
+def masked_record_value(text: str) -> str:
+    """*text*, one value, as a conflict record of it alone is written: a
+    merge knows by it a value an earlier SBOM states masked."""
+    pieces = Pieces()
+    pieces.learn(text)
+    return _secret_masked(text, pieces)
 
 
 @dataclass

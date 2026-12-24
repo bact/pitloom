@@ -100,7 +100,8 @@ def test_a_held_subject_is_read_in_its_own_document(tmp_path: Path, swap: bool) 
             )
         documents.append(document)
     merged = _merged(tmp_path, *(documents[::-1] if swap else documents))
-    notes = [s for i, s, _ in _statements(merged) if "unification" not in i]
+    made = ("unification", "conflict")  # the merge's own records
+    notes = [s for i, s, _ in _statements(merged) if not any(m in i for m in made)]
     assert len(set(notes)) == len(notes) == 2
 
 

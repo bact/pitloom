@@ -26,6 +26,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._fragments_annotations import AnnotationsAbout, lookup_rank
 from pitloom.assemble.spdx3._fragments_concluded import PitloomConclusions
+from pitloom.assemble.spdx3._fragments_conflicts import MergeConflicts
 from pitloom.assemble.spdx3._fragments_evidence import drop_superseded_absences
 from pitloom.assemble.spdx3._fragments_generated import GeneratedValues
 from pitloom.assemble.spdx3._fragments_hashes import (
@@ -97,10 +98,15 @@ class _MergeIndex:
 
     *namespace* (the main document's id) is where a fragment element that
     must be kept apart from a holder of its id gets its new id; without
-    one, the id's own namespace."""
+    one, the id's own namespace. *ties*: as for
+    :class:`~pitloom.assemble.spdx3._fragments_conflicts.MergeConflicts`."""
 
     def __init__(
-        self, exporter: Spdx3JsonExporter, namespace: str | None = None
+        self,
+        exporter: Spdx3JsonExporter,
+        namespace: str | None = None,
+        *,
+        ties: bool = False,
     ) -> None:
         self.exporter = exporter
         self.namespace = namespace
@@ -117,6 +123,8 @@ class _MergeIndex:
         self.generated = GeneratedValues(self.model_names, exporter.object_set.objects)
         #: The licences Pitloom concluded in the base and each fragment.
         self.conclusions = PitloomConclusions(exporter)
+        #: The fields two documents of the merge state differently.
+        self.conflicts = MergeConflicts(self.own_objects, ties=ties)
         #: Every element a fragment folded into, by object id: the only ones
         #: whose ``not_measured`` provenance a merge can supersede.
         self.folded: dict[int, spdx3.SHACLObject] = {}
@@ -148,21 +156,25 @@ class _MergeIndex:
         noted before its generated values are replaced, which reads the note."""
         self.folded.setdefault(id(survivor), survivor)
         skip = self.model_names.record(survivor, obj)
-        self.generated.replace(survivor, obj)
+        fold = self.conflicts.fold(_as_element(survivor), _as_element(obj))
+        for pyname in self.generated.replace(survivor, obj):
+            fold.filled(pyname)
         before, incoming = element_hashes(survivor), element_hashes(obj)
-        _merge_properties(_as_element(survivor), _as_element(obj), skip)
+        _merge_properties(_as_element(survivor), _as_element(obj), skip, fold)
         self.run_reach.fold(_as_element(survivor), _as_element(obj), before, incoming)
 
-    def finish(self) -> None:
+    def finish(self) -> dict[str, str]:
         """Settle what needs every fragment folded: the base models' names
         (:meth:`ModelNames.finish`), then the ``not_measured`` provenance a
         merged value supersedes (:func:`drop_superseded_absences`) on the
         elements a fragment folded into, and a licence Pitloom concluded
         that a fragment concludes otherwise
-        (:class:`PitloomConclusions`)."""
-        self.model_names.finish()
+        (:class:`PitloomConclusions`), and the conflict records
+        (:meth:`MergeConflicts.finish`, whose map it returns)."""
+        self.model_names.finish(self.conflicts)
         drop_superseded_absences(self.exporter, self.folded.values())
         self.conclusions.drop_superseded()
+        return self.conflicts.finish(self.exporter)
 
     def note_source(self, source: str, objects: Iterable[spdx3.SHACLObject]) -> None:
         """Record that *source* (the base document, ``""``, or a fragment
@@ -404,6 +416,7 @@ def _merge_fragment_set(
 
     # While each Annotation's subject is still the fragment's own.
     index.model_names.open_fragment(kept, fragment_ids, folds)
+    index.conflicts.open_fragment(fragment_file, fragment_set, kept)
     rewrite_references(
         (obj for obj in objects if not isinstance(obj, _ENVELOPE_TYPES)), id_map
     )
