@@ -225,6 +225,10 @@ _PARAMETER_RE: Final = re.compile(
 #: ``max-source-metadata-bytes``'s smallest budget but 0: a drift test holds
 #: it equal to :data:`pitloom.core.provenance.MIN_SOURCE_METADATA_BYTES`.
 BUDGET_MINIMUM: Final = 8
+#: The largest size in bytes an option takes, 2**63-1: the largest file a
+#: system of today has, and one bound on every Python version (a longer
+#: integer may have no decimal text there).
+SIZE_MAXIMUM: Final = 2**63 - 1
 #: What a URL credential fingerprint looks like. A refusal says this, never
 #: the value given: it may be the credential itself, pasted by mistake.
 FINGERPRINT_SHAPE: Final = "sha256: and 16 to 64 lowercase hex digits"
@@ -240,6 +244,7 @@ EXPECTED: Final[Mapping[str, str]] = MappingProxyType(
         "integer": "an integer",
         "positive": "an integer of at least 1",
         "budget": f"0 (no cap) or an integer of at least {BUDGET_MINIMUM}",
+        "size": "at most 2^63-1",
         "string": "a string",
         "non-empty": "a non-empty string",
         "string-or-table": "a string or an inline table",

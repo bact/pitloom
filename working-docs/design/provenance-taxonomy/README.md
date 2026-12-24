@@ -243,8 +243,8 @@ mapping targets; none is written into an SBOM.
    Each key changes in its own area's output-change PR, so keys of areas
    not yet flipped and of `fields/1` keep their spelling until then
    (`properties.*`, `hyperparameters.*` and `authors` are singular in the
-   SBOM since #707, #717 and #721; the loom library's fragment writer still
-   writes `hyperparameters.`, `_loom_caller.py`, planned in step 9 PR 9.1a). The ruling as recorded:
+   SBOM since #707, #717 and #721, and in the loom library's fragment since
+   the loom half of step 9 PR 9.1b). The ruling as recorded:
    [wiring-step-5/questions.md](wiring-step-5/questions.md), "Names are
    singular". A value's kebab-case is checked in the code (problem
    `vocabulary-not-kebab`). The code's two slot constants

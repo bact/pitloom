@@ -1,6 +1,6 @@
 ---
 Created: 2026-02-07
-Last-Modified: 2026-11-05
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -150,7 +150,8 @@ consistent, machine-parsable pattern
   licenseid==<version>` (also `Method`, `Resolution-1`, `Expansion-1`,
   `Deprecated-License-Id`; `Normalizer: py-spdx-license==` until #440)
 - Tracking SDK:
-  `Source: src/eval.py | Method: inspect_caller (tool: pitloom.loom, function: evaluate)`
+  `Source: src/eval.py | Kind: caller | Location: evaluate | Asserter: sbom-tool |
+  Method: derived | Technique: caller-frame | Tool: pitloom.loom | Basis: measured`
 
 ### 4. Tracked metadata fields
 

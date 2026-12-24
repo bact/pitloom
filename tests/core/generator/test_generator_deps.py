@@ -12,14 +12,12 @@ import json
 
 import pytest
 
-from pitloom.assemble.spdx3.document import (
-    build,
-)
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.phantom_dependency import PhantomDependency
 from pitloom.core.project import ProjectFile, ProjectMetadata
 from pitloom.extract.binary import find_phantom_dependencies
+from tests._assembling import build
 
 
 @pytest.mark.parametrize(

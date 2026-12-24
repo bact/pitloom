@@ -23,7 +23,6 @@ from typing import Any
 
 import pytest
 
-from pitloom.assemble.spdx3.document import build, build_model
 from pitloom.core.ai_metadata import (
     AiModelFormat,
     AiModelFormatInfo,
@@ -38,6 +37,7 @@ from pitloom.core.model_name_cap import (
 )
 from pitloom.core.project import ProjectMetadata
 from pitloom.enrich.base import EnrichmentResult
+from tests._assembling import build, build_model
 from tests._enrichment import card_field
 from tests.warning_helpers import logged_warnings
 

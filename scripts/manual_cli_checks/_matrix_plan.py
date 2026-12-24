@@ -240,11 +240,10 @@ PLAN: dict[str | tuple[str, str], str | list[Variant]] = {
         ]
         for command in ("wheel", "env")
     },
-    # Live on a model file, but a model-only SBOM has no Relationship
-    # element for it to describe.
-    ("model", "--describe-relationship"): [
-        _v("--describe-relationship", "same", "--describe-relationship"),
-        _v("--no-describe-relationship", "same", "--no-describe-relationship"),
+    # An enrichment fragment has no run record, so nothing tells the setting.
+    ("enrich", "--use-lockfile"): [
+        _v("--use-lockfile", "same", "--use-lockfile"),
+        _v("--no-use-lockfile", "same", "--no-use-lockfile"),
     ],
     # embed-wheel prints no verbose details, and says so.
     ("embed-wheel", "-v"): [_v("-v", "warns:-v", "-v")],
@@ -400,9 +399,10 @@ PLAN: dict[str | tuple[str, str], str | list[Variant]] = {
     "--creation-comment": [
         _v("text", "contains:matrix comment", "--creation-comment", "matrix comment")
     ],
+    # The matrix's project has no lock file: only the run record changes.
     "--use-lockfile": [
         _v("--use-lockfile", "same", "--use-lockfile"),
-        _v("--no-use-lockfile", "same", "--no-use-lockfile"),
+        _v("--no-use-lockfile", "changes", "--no-use-lockfile"),
     ],
     "--sbom": [
         Variant(

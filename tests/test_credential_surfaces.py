@@ -35,7 +35,6 @@ import pytest
 
 from pitloom.__main__ import main
 from pitloom.assemble import generate_project_sbom
-from pitloom.assemble.spdx3.document import build_model
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.config import PitloomConfig
 from pitloom.core.dataset_metadata import DatasetReference
@@ -43,6 +42,7 @@ from pitloom.extract.dataset.croissant import read_croissant
 from pitloom.id_registry import IdRegistry
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages import code_of
+from tests._assembling import build_model
 from tests._author_routes import CREATED, hook_sbom, write_wheel
 from tests.cli.shared import FRAGMENT_FIXTURE
 

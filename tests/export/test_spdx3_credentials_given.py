@@ -30,7 +30,6 @@ from pitloom.assemble import (
     embed_wheel_sbom,
     generate_merged_sbom,
 )
-from pitloom.assemble.spdx3.document import build_model
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.claim import SCHEMA_BASE
 from pitloom.core.credential_policy import CredentialPolicy
@@ -40,6 +39,7 @@ from pitloom.export._spdx3_credentials import (
 )
 from pitloom.export._spdx3_credentials._find import graph_strings
 from pitloom.messages import code_of
+from tests._assembling import build_model
 from tests._author_routes import CREATED, write_wheel
 from tests.cli.shared import FRAGMENT_FIXTURE
 

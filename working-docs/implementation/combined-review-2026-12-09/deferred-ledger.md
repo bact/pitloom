@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -27,7 +27,7 @@ named.
 | # | Item [PR] | Still true (E) | Where now; smallest fix | Verdict (E) |
 | --- | --- | --- | --- | --- |
 | 1 | the credential check does not scan a package's `comment` (pre-existing) [721] | yes, READ | `export/_spdx3_credentials/_find.py:252-281` reads only lines starting `Metadata provenance:`, `.../2:`, `Source outcome/1:`; `_fields.py:148` calls other lines prose; scan prose lines as URL text (~15 lines and tests); may raise false hits, touches `loom` exit and warnings | FIX IN OWN PR (security) |
-| 2 | `_loom_caller.py:190` writes plural `hyperparameters.{key}` [715] | yes, READ | `core/model_keys.py:40` has `HYPERPARAMETER_PREFIX = "hyperparameter"`; one line and a test; changes loom library fragment keys | LEAVE to step 9 PR 9.1a, which lists the file (`wiring-step-9/pull-requests.md:43`); else own PR |
+| 2 | (done: [loom-entries-as-built.md](../../design/provenance-taxonomy/wiring-step-9/loom-entries-as-built.md)) `_loom_caller.py:190` writes plural `hyperparameters.{key}` [715] | yes, READ | `core/model_keys.py:40` has `HYPERPARAMETER_PREFIX = "hyperparameter"`; one line and a test; changes loom library fragment keys | LEAVE to step 9 PR 9.1a, which lists the file (`wiring-step-9/pull-requests.md:43`); else own PR |
 | 3 | an `agrees` entry with a wrong asserter/basis pair is refused by neither the model check nor the schema [723] | yes, READ | `core/claim/_check.py:329-343` (`_agrees` checks R1 and R10 only), `_agrees.py:150-171`; call `_pair` per entry (~6 lines, a test) | FIX NOW for the model check; the schema half waits on step 9 Q19: OWNER |
 | 4 | `run_record_is_valid` accepts a run record with no `schema` key [723] | yes, READ; unreachable from the merge | `assemble/spdx3/_run_record_check.py:128-140`; the one `src` caller pre-filters by schema; public through `run_record_check.py`, used by `scripts/claim_schemas/records.py`; one line and a test | FIX NOW |
 | 5 | `refused`/`failed` accept any reason [728] | yes, READ | `core/claim/_reasons.py:153-154`; narrow the list | OWNER (which reasons each outcome may carry) |

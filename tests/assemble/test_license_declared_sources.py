@@ -29,9 +29,9 @@ from pitloom.assemble import (
     generate_project_sbom,
     generate_wheel_sbom,
 )
-from pitloom.assemble.spdx3.document import build_model
 from pitloom.core.creation import CreationMetadata
 from pitloom.extract._license_text_match import LicenseTextReading
+from tests._assembling import build_model
 from tests._license_graph import (
     deployed,
     graph_of,

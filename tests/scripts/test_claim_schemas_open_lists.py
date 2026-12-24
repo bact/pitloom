@@ -57,7 +57,8 @@ def test_no_schema_holds_a_closed_list_a_record_has_to_meet() -> None:
             if path[-1] == "const":
                 # Only what identifies the record.
                 assert path[:-1] in (("properties", "schema"), ("properties", "kind"))
-            else:
+            elif path[:3] != ("properties", "setting", "properties"):
+                # A known setting's value keeps its closed shape, as when read.
                 named = set(re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)*", str(value)))
                 assert not named & registered, (name, path)
     assert conditions > 100

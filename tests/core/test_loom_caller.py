@@ -18,12 +18,15 @@ import logging
 import os
 import sys
 import tempfile
+import types
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
 
 from pitloom import _loom_caller, loom
+from pitloom._loom_claims import LoomCaller
+from pitloom.logging_config import CODE_ATTR
 from tests.registry_helpers import make_registry
 
 # A POSIX system lets a process keep a current directory that was removed.
@@ -101,8 +104,8 @@ def test_loom_nested_runs_restore_previous_run() -> None:
         assert inner_file.exists()
 
 
-def test_caller_info_module_level_and_external_path(tmp_path: Path) -> None:
-    """_get_caller_info formats '<module>' and paths outside cwd properly."""
+def test_caller_module_level_and_external_path(tmp_path: Path) -> None:
+    """_get_caller names '<module>', and a file outside cwd by its name."""
     fake_frame = collections.namedtuple(
         "fake_frame", ["filename", "function", "lineno"]
     )
@@ -116,9 +119,8 @@ def test_caller_info_module_level_and_external_path(tmp_path: Path) -> None:
     )
     with patch("pitloom._loom_caller.inspect.stack", return_value=[frame]):
         # pylint: disable=protected-access
-        info = _loom_caller._get_caller_info()
-        assert "train_script.py" in info
-        assert "function: <module>" in info
+        found = _loom_caller._get_caller()
+        assert found == LoomCaller("train_script.py", "<module>")
 
     # Frame with a named function outside cwd
     frame2 = fake_frame(
@@ -128,20 +130,57 @@ def test_caller_info_module_level_and_external_path(tmp_path: Path) -> None:
     )
     with patch("pitloom._loom_caller.inspect.stack", return_value=[frame2]):
         # pylint: disable=protected-access
-        info2 = _loom_caller._get_caller_info()
-        assert "eval_script.py" in info2
-        assert "function: evaluate" in info2
+        found2 = _loom_caller._get_caller()
+        assert found2 == LoomCaller("eval_script.py", "evaluate")
 
 
-def test_caller_info_all_frames_skipped_returns_fallback() -> None:
-    """_get_caller_info falls through to the fallback when every frame on the
-    stack belongs to the loom/caller modules themselves (never a match)."""
+def test_caller_all_frames_skipped_is_said_and_gives_none(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """With every frame of the stack in a file named as a loom module (a
+    script called ``loom.py``), no caller is found: said, never a stand-in
+    label."""
     fake_frame = collections.namedtuple("fake_frame", ["filename"])
     frames = [fake_frame(filename="loom.py"), fake_frame(filename="_loom_caller.py")]
     with patch("pitloom._loom_caller.inspect.stack", return_value=frames):
         # pylint: disable=protected-access
-        info = _loom_caller._get_caller_info()
-    assert info == "Source: unknown | Method: inspect_caller (tool: pitloom.loom)"
+        assert _loom_caller._get_caller() is None
+    (said,) = caplog.records
+    assert said.levelno == logging.WARNING
+    assert getattr(said, CODE_ATTR) == "caller-info-unreadable"
+
+
+_RUNNER = str(Path(tempfile.gettempdir(), "lib", "runpy.py"))
+
+
+def _runpy(file: str | None) -> types.ModuleType:
+    module = types.ModuleType("runpy")
+    if file is not None:
+        module.__file__ = file
+    return module
+
+
+@pytest.mark.parametrize(
+    ("runpy", "frame"),
+    [(_runpy(_RUNNER), _RUNNER), (_runpy(None), "<frozen runpy>")],
+    ids=["file", "frozen"],
+)
+def test_the_search_for_the_caller_ends_at_the_interpreters_own_code(
+    runpy: types.ModuleType, frame: str, tmp_path: Path
+) -> None:
+    """The runner of ``python -m`` and the import system: neither is the
+    caller or the script, nor is a file below, which only started or
+    imported the one above."""
+    fake_frame = collections.namedtuple("fake_frame", ["filename", "function"])
+    script = tmp_path / "driver.py"
+    script.write_bytes(b"")
+    below = fake_frame(str(script), "main")
+    frames = [fake_frame("loom.py", "f"), fake_frame(frame, "_run_code"), below]
+    # pylint: disable=protected-access
+    with patch.dict(sys.modules, {"runpy": runpy}):
+        with patch("pitloom._loom_caller.inspect.stack", return_value=frames):
+            assert _loom_caller._get_caller() is None
+            assert _loom_caller._get_caller_script_path() is None
 
 
 def test_caller_script_path_all_frames_skipped_returns_none() -> None:
@@ -201,8 +240,8 @@ def test_caller_info_warns_once_then_downgrades_to_debug(
     with patch("pitloom._loom_caller.inspect.stack", side_effect=RuntimeError("fail")):
         with caplog.at_level(logging.DEBUG, logger="pitloom.loom"):
             # pylint: disable=protected-access
-            _loom_caller._get_caller_info()
-            _loom_caller._get_caller_info()
+            _loom_caller._get_caller()
+            _loom_caller._get_caller()
 
     matching = [r for r in caplog.records if "caller info not determined" in r.message]
     assert len(matching) == 2

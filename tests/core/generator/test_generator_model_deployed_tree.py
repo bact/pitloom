@@ -24,10 +24,10 @@ from typing import Any
 
 import pytest
 
-from pitloom.assemble.spdx3.document import build_deployed
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.project import ProjectMetadata
+from tests._assembling import build_deployed
 from tests._license_graph import license_elements
 
 

@@ -35,6 +35,7 @@ from pitloom.assemble.spdx3.deps import add_dependencies
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._author_routes import CREATED, hook_sbom, isolate
+from tests.assemble._run_record import without_run_record
 from tests.assemble.conftest import _make_ci
 from tests.assemble.embed_surfaces_shared import run_cli
 
@@ -181,14 +182,16 @@ def test_every_spelling_of_a_direct_reference_is_not_looked_up(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, calls: Calls, dependency: str
 ) -> None:
     """With only the direct reference declared, the SBOM is the offline
-    one, byte for byte, and the same on a second run."""
+    one but for the run record (``network_access``), and the same, byte for
+    byte, on a second run."""
     isolate(tmp_path, monkeypatch)
     project = _project(tmp_path, {"pyproject.toml": _pyproject([dependency])})
     online = generate_project_sbom(project, creation_metadata=CREATED)
     again = generate_project_sbom(project, creation_metadata=CREATED)
     offline = generate_project_sbom(project, creation_metadata=CREATED, offline=True)
     assert not calls
-    assert online == again == offline
+    assert online == again
+    assert without_run_record(online) == without_run_record(offline)
     assert "impostor-pkg" in {e.get("name") for e in json.loads(online)["@graph"]}
 
 

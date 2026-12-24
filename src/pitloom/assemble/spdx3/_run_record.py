@@ -135,13 +135,13 @@ def add_run_record(
     creation_info: spdx3.CreationInfo,
     doc_name: str,
     doc_uuid: str,
-    settings: RunSettings | None = None,
+    settings: RunSettings,
     *,
     asked: Mapping[str, str] | None = None,
 ) -> spdx3.Annotation:
-    """Add the run record of a run with *settings* (default: every default
-    in force) to *exporter*, on the ``SpdxDocument`` *document_id*: after
-    every other Annotation of the build, under its own id prefix. Its scope
+    """Add the run record of a run with *settings* to *exporter*, on the
+    ``SpdxDocument`` *document_id*: after every other Annotation of the
+    build, under its own id prefix. Its scope
     is the run's: the document's namespace, and by id each element of
     *exporter* outside it (a registry's id), so a merge cannot stretch its
     defaults over another run's elements. Only elements of the kinds a
@@ -162,9 +162,7 @@ def add_run_record(
         annotationType=spdx3.AnnotationType.other,
         contentType="application/json",
         subject=document_id,
-        statement=canonical_json(
-            run_statement(settings or RunSettings(), scope, asked)
-        ),
+        statement=canonical_json(run_statement(settings, scope, asked)),
     )
     exporter.add_annotation(annotation)
     return annotation
