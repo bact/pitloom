@@ -128,10 +128,12 @@ and this project adheres to
   ([#721])
 - A credential in a dependency's direct URL is no longer written to the SBOM,
   so no `credentials-unsafe` line fires for it ([#721])
-- A name, version or dependency-version conflict candidate's `source` is a
-  claim string, under `conflict/1` still ([#725], [#731])
+- A conflict within a project's metadata is a `conflict/2` record (find it by
+  `schema`, not id) with a `status` and `rule` ([#725], [#863])
 - A model's `ai_typeOfModel` is written only when observed: none for NumPy;
   for ONNX only a graph that is one ONNX-ML linear, SVM or tree model ([#726])
+- A dependency-version conflict candidate's `source` is a claim string, under
+  `conflict/1` still ([#731])
 - A project version stated as `UNKNOWN` (setup files, sdist, wheel, installed
   metadata) is not one: another source's is used with no conflict; else the
   SBOM has none, with one `INFO:` `[project-version-missing]` naming the file
@@ -183,8 +185,7 @@ and this project adheres to
   version, with an `INFO:` `[dependency-pin-conflict/marker]`, or to the exact
   pin that applies here ([#817])
 - A stated family (`BSD License`) is no conflict with a file's licence of it,
-  which is concluded with a `Narrowed-From` note; LicenseID 0.10.5 required
-  ([#819], [#858])
+  which is concluded; LicenseID 0.10.5 required ([#819], [#858])
 - A dataset reference whose further licences are dropped in a merge is now said
   (`dataset-conflict`) ([#819])
 - A package's SHA-256 has a `verified_using` claim naming the lock's (or PyPI's)
@@ -221,9 +222,16 @@ and this project adheres to
 - `loom model` with an ID registry gives a model's other files (a model
   directory's, `config.json`, tokenizer files) the registry's ids, as `project`
   does ([#855])
+- Preserved model metadata is `artifact-metadata/3`: keys `value_type`,
+  `truncated_key`, `truncated_key_count`; the limits are in the run record and
+  the source outcome only ([#862])
+- Each dependency gets a concluded licence by the same rules; its licence
+  files, read when its metadata names none, each declare one ([#864])
+- A dependency's `Expat license` or `Public domain` beside a licence is passed
+  over with an `INFO:`, no longer a licence text with a conflict ([#864])
 - A file's header (copyright, type, contributors) and content type provenance is
   written as claims; an override's names its configuration file, asserter
-  `sbom-author` ([#000])
+  `sbom-author` ([#866])
 
 ### Fixed
 
@@ -383,7 +391,10 @@ and this project adheres to
 [#857]: https://github.com/bact/pitloom/pull/857
 [#858]: https://github.com/bact/pitloom/pull/858
 [#861]: https://github.com/bact/pitloom/pull/861
-[#000]: https://github.com/bact/pitloom/pull/000
+[#862]: https://github.com/bact/pitloom/pull/862
+[#863]: https://github.com/bact/pitloom/pull/863
+[#864]: https://github.com/bact/pitloom/pull/864
+[#866]: https://github.com/bact/pitloom/pull/866
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

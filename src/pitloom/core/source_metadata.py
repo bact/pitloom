@@ -34,8 +34,8 @@ SOURCE_METADATA_MAX_DEPTH = 32
 #: hyperparameters, properties, raw metadata). A real model has tens to a
 #: few hundreds; the first ones stay: in file order, or in key order for
 #: Safetensors ``__metadata__``, which the library returns in no fixed order.
-#: Applied by :func:`pitloom.extract.ai_model.limits.cap_entries`; here so
-#: the annotation can name it without importing the readers.
+#: Applied by :func:`pitloom.extract.ai_model.limits.cap_entries`; here beside
+#: :data:`MODEL_ENTRIES_CAP`.
 MAX_MODEL_ENTRIES = 1000
 
 #: :data:`MAX_MODEL_ENTRIES` as a model warning names it.

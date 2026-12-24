@@ -83,7 +83,8 @@ def test_a_dependencys_classifiers_are_the_same_and(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     with caplog.at_level(logging.WARNING, logger="pitloom"):
-        targets = license_targets(_SOURCES[source](found))
+        graph = _SOURCES[source](found)
+    targets = license_targets(graph, ("hasDeclaredLicense",))
     assert targets == ([] if expected is None else [expected])
     assert len(caplog.records) == warnings
 

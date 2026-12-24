@@ -14,6 +14,7 @@ sources a reader compares).
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 from itertools import combinations, product
 
 from pitloom.core.field_conflict import (
@@ -38,32 +39,45 @@ from pitloom.extract._license_root_read import (
     as_classified,
     is_project_file,
     read_alone,
+    subject_of,
 )
-from pitloom.extract._license_statement import NO_MATCH, LicenseStatement
+from pitloom.extract._license_statement import NO_MATCH, NOTICE, LicenseStatement
 from pitloom.extract._license_words import (
     names_another_licence,
     tells_another_licence,
 )
 from pitloom.messages import emit
-from pitloom.messages.metadata import METADATA_CONFLICT, TWO_STATEMENTS_LINE
+from pitloom.messages.metadata import (
+    METADATA_CONFLICT,
+    PACKAGE_TWO_STATEMENTS_LINE,
+    TWO_STATEMENTS_LINE,
+)
 
 __all__ = ["differ", "metadata_conflict", "statements_differ"]
 
 log = logging.getLogger(__name__)
 
 
+def _as_noticed(statement: LicenseStatement) -> LicenseStatement:
+    """*statement*, a notice of one licence as that licence."""
+    if statement.outcome != NOTICE or len(statement.candidates) != 1:
+        return statement
+    return replace(statement, expression=statement.candidates[0])
+
+
 def differ(first: LicenseStatement, second: LicenseStatement) -> bool:
     """Whether two statements of one project's metadata state two licences.
     One that names no licence states none; one may say less or more of the
     variant or name a family that LicenseID does not tell the other is
-    outside; a text that could not be read, or that names no one licence
-    (several, a notice), tells nothing."""
+    outside; a notice says which licence it is of; a text that could not be
+    read, or that names no one licence, tells nothing."""
     first_none, second_none = names_no_licence(first), names_no_licence(second)
     if first_none != second_none:
         silent, other = (first, second) if first_none else (second, first)
         return names_another_licence(silent, [other])
     if first_none:
         return first.written != second.written
+    first, second = _as_noticed(first), _as_noticed(second)
     if any(s.expression is None and s.outcome != NO_MATCH for s in (first, second)):
         return False
     if any(is_broken_expression(s.written or "") for s in (first, second)):
@@ -148,9 +162,11 @@ def metadata_conflict(
         log,
         METADATA_CONFLICT,
         logging.WARNING,
-        line=TWO_STATEMENTS_LINE,
+        line=TWO_STATEMENTS_LINE
+        if main.package is None
+        else PACKAGE_TWO_STATEMENTS_LINE,
         once=f"two-licences|{metadata.name}|{kept}|{dropped}",
-        file=main.shown,
+        **subject_of(main),
         field=DECLARED_KEY,
         kept=kept.value,
         dropped=dropped.value,

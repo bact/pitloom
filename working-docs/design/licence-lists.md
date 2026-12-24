@@ -210,7 +210,7 @@ fail from it.
 differs from the sketch above where the sketch could not say what is:
 
 - `applied` may be `first` (only the first item is read: two tags in a file, the
-  licence files of a dependency and of a Hub model) and `one` for a list that is
+  licence files of a Hub model) and `one` for a list that is
   not read as a list. A row that differs from its format has a `ruling`, which
   for a reading older than the table says so, until its ruling is built.
 - `basis` is not a field but `ListReading.by_specification`, so it cannot
@@ -227,9 +227,8 @@ differs from the sketch above where the sketch could not say what is:
   one for a model card (not read as a licence).
 - `/` in one value has a row, `slash-in-one-value`, though LicenseID reads it.
 - Each reader that can meet a list is run on a list of two and compared with
-  its row (`tests/assemble/test_licence_list_readers.py`). Not run: a field
-  that only holds one text, and a dependency's licence files, which need an
-  installed tree.
+  its row (`tests/assemble/test_licence_list_readers.py`); a field that only
+  holds one text is not run.
 - The lints find the ways a join or a reader is usually written, not every one.
 - Found on the way, not changed: `codemeta.json` `"license": "MIT/Apache-2.0"`
   is taken for a URL and gives `Apache-2.0`, and `MIT` is dropped without a line.

@@ -4,10 +4,10 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Tests for pitloom.assemble.spdx3._deps_license_files: an installed
-dependency's licence files, and the licence they name when its Core
-Metadata names none.
+dependency's licence files, read when its Core Metadata names no licence.
 
-See also: test_deps_enrichment_originator_license.py (the same files read
+See also: test_dependency_licences.py (what the SBOM says of them),
+test_deps_enrichment_originator_license.py (the same files read
 for copyright notices) and test_license_detection_corpus.py (the licence
 texts used here).
 """
@@ -15,7 +15,6 @@ texts used here).
 from __future__ import annotations
 
 import functools
-import json
 import logging
 from importlib.metadata import PackageNotFoundError
 from pathlib import Path
@@ -23,28 +22,29 @@ from typing import Any
 
 import pytest
 from licenseid import LicenseDetector
-from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3 import _deps_license_files as files_mod
-from pitloom.assemble.spdx3 import deps_installed
 from pitloom.assemble.spdx3._deps_license_files import (
+    dist_licences,
     dist_license_files,
-    license_from_dist_files,
-    with_dist_license_files,
 )
-from pitloom.assemble.spdx3._license_elements import get_or_create_license_element
-from pitloom.assemble.spdx3.deps import _enrich_from_installed
-from pitloom.assemble.spdx3.provenance import (
-    DEPLOYED_PACKAGE_SOURCE,
-    INSTALLED_DEPENDENCY_SOURCE,
-)
-from pitloom.core.models import _clear_doc_counters, compute_doc_uuid, generate_spdx_id
-from pitloom.export.spdx3_json import Spdx3JsonExporter
+from pitloom.assemble.spdx3.deps_originator import dependency_licence_origin
+from pitloom.assemble.spdx3.provenance import INSTALLED_DEPENDENCY_SOURCE
+from pitloom.core import claim as cm
+from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract import _license_text_match
+from pitloom.extract._core_metadata_license import (
+    core_metadata_licences,
+    core_metadata_license_with_source,
+)
+from pitloom.extract._dependency_licences import (
+    DependencyLicence,
+    read_dependency_licences,
+)
 from pitloom.logging_config import CODE_ATTR
 from tests.fixtures.real_world import requests_license_bytes
 
-from .conftest import _FakeDistribution, _FakeMetadata, _FakePackagePath, _make_ci
+from .conftest import _FakeDistribution, _FakeMetadata, _FakePackagePath
 
 # Installed-file paths, licence-file reads and the database's home directory
 # are the operating system's.
@@ -166,7 +166,7 @@ def test_a_nul_in_license_file_names_no_file(
     assert not dist_license_files(dist, [value])
     _patch_dist(monkeypatch, dist)
     meta = _FakeMetadata({}, license_files=[value])
-    assert license_from_dist_files("dep", meta, None, "s") is None
+    assert not dist_licences("dep", meta, None, "s")
 
 
 def _patch_dist(monkeypatch: pytest.MonkeyPatch, dist: Any) -> list[str]:
@@ -180,108 +180,53 @@ def _patch_dist(monkeypatch: pytest.MonkeyPatch, dist: Any) -> list[str]:
     return asked
 
 
-@pytest.mark.usefixtures("licenseid_db_path")
+_LICENSE = f"{_DI}/licenses/LICENSE"
+
+
 @pytest.mark.parametrize(
-    ("stated", "classifiers", "files", "expected"),
+    ("stated", "classifiers", "read"),
     [
         # A classifier's own name, no version: the file says which.
-        (
-            "Apache Software License",
-            [_APACHE_CLASSIFIER],
-            {f"{_DI}/licenses/LICENSE": _MIT},
-            "MIT",
-        ),
-        (None, [], {f"{_DI}/LICENSE": _MIT}, "MIT"),
-        ("", [], {f"{_DI}/LICENSE": _MIT}, "MIT"),
-        ("UNKNOWN", [], {f"{_DI}/LICENSE": _MIT}, "MIT"),
+        ("Apache Software License", [_APACHE_CLASSIFIER], True),
+        (None, [], True),
+        ("", [], True),
+        ("  ", [], True),
+        ("UNKNOWN", [], True),
+        ("NOASSERTION", [], True),
+        (_LGPL3, [_LGPL3_PLUS], True),
         # Several licences (python-dateutil): no file narrows them to one.
-        (
-            "Dual License",
-            [_BSD_CLASSIFIER, _APACHE_CLASSIFIER],
-            {f"{_DI}/LICENSE": _MIT},
-            None,
-        ),
-        # A verbatim LGPL 3 text: the LGPLv3+ classifier wins the tie.
-        (_LGPL3, [_LGPL3_PLUS], {f"{_DI}/LICENSE": _LGPL3}, "LGPL-3.0-or-later"),
-        (None, [], {f"{_DI}/LICENSE": _LGPL3}, "LGPL-3.0-only"),
-        # A file of several licence texts first ends the search.
-        (
-            None,
-            [],
-            {f"{_DI}/LICENSE": _SEVERAL, f"{_DI}/COPYING": _MIT},
-            None,
-        ),
-        (None, [], {f"{_DI}/LICENSE": "not a licence"}, None),
-        (None, [], {}, None),
+        ("Dual License", [_BSD_CLASSIFIER, _APACHE_CLASSIFIER], False),
     ],
-    ids=[
-        "classifier-name",
-        "absent",
-        "blank",
-        "unknown",
-        "dual",
-        "classifier-breaks-tie",
-        "tie-unstated",
-        "several-texts",
-        "no-match",
-        "no-file",
-    ],
+    ids=["name", "absent", "empty", "blank", "unknown", "noassertion", "body", "dual"],
 )
-# pylint: disable-next=too-many-arguments,too-many-positional-arguments
-def test_license_from_dist_files(
+def test_the_files_are_read_when_the_metadata_names_no_licence(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     stated: str | None,
     classifiers: list[str],
-    files: dict[str, str],
-    expected: str | None,
+    read: bool,
 ) -> None:
+    """Each file listed is a statement of its own, in order; not one that is
+    empty."""
+    files = {_LICENSE: _MIT, f"{_DI}/licenses/NONE": "", f"{_DI}/licenses/B": _SEVERAL}
     _patch_dist(monkeypatch, _dist(tmp_path, files))
-    # A file under licenses/ is listed, as PEP 639 writes it.
-    listed = [p.split("/licenses/", 1)[1] for p in files if "/licenses/" in p]
+    listed = [path.rsplit("/", 1)[1] for path in files]
     meta = _FakeMetadata({}, license_files=listed, classifiers=classifiers)
-    found = license_from_dist_files("dep", meta, stated, "s")
-    assert (found and found[0]) == expected
-    if found:
-        path = next(iter(files))
-        assert found[1].startswith(
-            f"Source: s | Package: dep | File: {path} | Method: licenseid_detection"
+    found = dist_licences("dep", meta, stated, "s")
+    assert found == (
+        tuple(
+            StatedLicence(
+                files[path],
+                cm.SourceRef(label=path, kind=cm.KIND_PACKAGE_FILE),
+                is_file=True,
+                package="dep",
+                record="s",
+            )
+            for path in (_LICENSE, f"{_DI}/licenses/B")
         )
-
-
-@pytest.mark.parametrize(
-    ("stated", "g2"),
-    [
-        ("Apache Software License", True),
-        (None, False),
-        ("", False),
-        ("  ", False),
-        ("UNKNOWN", False),
-        ("NOASSERTION", False),
-    ],
-    ids=["text", "absent", "empty", "blank", "unknown", "noassertion"],
-)
-def test_stated_text_keeps_its_place(
-    monkeypatch: pytest.MonkeyPatch, stated: str | None, g2: bool
-) -> None:
-    """Stated text stays, the files' licence a second declared one; a
-    placeholder or nothing gives way to the files' licence."""
-    monkeypatch.setattr(
-        files_mod, "license_from_dist_files", lambda *_: ("MIT", "from-file")
+        if read
+        else ()
     )
-    found = with_dist_license_files("dep", _FakeMetadata({}), (stated, "meta"), "s")
-    if g2:
-        assert found == (stated, "meta", ("MIT", "from-file"))
-    else:
-        assert found == ("MIT", "from-file", (None, None))
-
-
-def test_no_file_licence_keeps_the_stated_one(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(files_mod, "license_from_dist_files", lambda *_: None)
-    found = with_dist_license_files("dep", _FakeMetadata({}), ("x y", "meta"), "s")
-    assert found == ("x y", "meta", (None, None))
 
 
 @pytest.mark.parametrize("stated", ["MIT", "Apache-2.0 OR MIT", "NONE"])
@@ -290,7 +235,7 @@ def test_a_named_licence_reads_no_file(
 ) -> None:
     """Metadata that names a licence, or states none, is the answer."""
     asked = _patch_dist(monkeypatch, None)
-    assert license_from_dist_files("dep", _FakeMetadata({}), stated, "s") is None
+    assert not dist_licences("dep", _FakeMetadata({}), stated, "s")
     assert not asked
 
 
@@ -299,285 +244,40 @@ def test_a_missing_distribution_gives_none(monkeypatch: pytest.MonkeyPatch) -> N
         raise PackageNotFoundError(name)
 
     monkeypatch.setattr(files_mod, "get_pkg_distribution", missing)
-    assert license_from_dist_files("dep", _FakeMetadata({}), None, "s") is None
-
-
-def _licence_of(element: dict[str, Any]) -> str:
-    return str(
-        element.get("simplelicensing_licenseExpression")
-        or element.get("simplelicensing_licenseText")
-    )
-
-
-def _enriched_graph(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    meta: _FakeMetadata,
-    files: dict[str, str],
-    source: str,
-    *,
-    existing: str | None = None,
-) -> list[dict[str, Any]]:
-    """The graph of one dependency ``dep`` enriched from *meta* and the
-    licence *files* of its fake installed copy, by the route *source*;
-    with *existing*, a licence element of that value is made first (as
-    the project's own licence would be)."""
-    monkeypatch.setattr(deps_installed, "get_pkg_metadata", lambda name: meta)
-    _patch_dist(monkeypatch, _dist(tmp_path, files))
-    doc_uuid = compute_doc_uuid("demo", "1.0", [])
-    _clear_doc_counters(doc_uuid)
-    exporter = Spdx3JsonExporter()
-    ci = _make_ci()
-    if existing is not None:
-        get_or_create_license_element(
-            existing, "Source: pyproject.toml", ci, "demo", doc_uuid, exporter
-        )
-    dep = spdx3.software_Package(
-        spdxId=generate_spdx_id("Package", doc_name="demo", doc_uuid=doc_uuid),
-        name="dep",
-        creationInfo=ci,
-    )
-    dep.software_packageVersion = "1.0"
-    exporter.add_package(dep)
-    filled = _enrich_from_installed(
-        "dep", dep, ci, "demo", doc_uuid, exporter, installed_source=source
-    )
-    assert "license" in filled
-    graph: list[dict[str, Any]] = json.loads(exporter.to_json(pretty=False))["@graph"]
-    return graph
-
-
-def _licence_links(graph: list[dict[str, Any]]) -> list[tuple[str, str]]:
-    """``(relationship type, licence)`` of each licence relationship, sorted;
-    a licence body shown as ``<text>``."""
-    by_id = {e.get("spdxId"): e for e in graph}
-    custom = {
-        d["key"]: d["value"]
-        for e in graph
-        for d in e.get("simplelicensing_customIdToUri", ())
-    }
-
-    def licence(ref: str) -> str:
-        value = _licence_of(by_id[ref])
-        value = _licence_of(by_id[custom[value]]) if value in custom else value
-        return "<text>" if len(value) > 100 else value
-
-    return sorted(
-        (e["relationshipType"], licence(e["to"][0]))
-        for e in graph
-        if e.get("type") == "Relationship" and e["relationshipType"].endswith("License")
-    )
-
-
-def _conflicts(graph: list[dict[str, Any]]) -> list[list[str]]:
-    """The candidate roles of each licence conflict annotation."""
-    return [
-        [c["role"] for c in json.loads(e["statement"])["candidates"]]
-        for e in graph
-        if e.get("type") == "Annotation" and '"kind":"conflict"' in e["statement"]
-    ]
-
-
-_DECLARED = "hasDeclaredLicense"
-_NOTICE_AND_FILE = [(_DECLARED, "<text>"), (_DECLARED, "Apache-2.0")]
-
-
-@pytest.mark.usefixtures("licenseid_db_path")
-@pytest.mark.parametrize(
-    "source", [INSTALLED_DEPENDENCY_SOURCE, DEPLOYED_PACKAGE_SOURCE]
-)
-@pytest.mark.parametrize(
-    ("fields", "classifiers", "text", "expected", "conflicts"),
-    [
-        # Stated text and the file's licence are both the originator's
-        # claims: both declared; they differ, so a conflict is noted.
-        (
-            {},
-            [_APACHE_CLASSIFIER],
-            _MIT,
-            [(_DECLARED, "Apache Software License"), (_DECLARED, "MIT")],
-            1,
-        ),
-        # Nothing stated: the file's licence, declared.
-        ({}, [], _MIT, [(_DECLARED, "MIT")], 0),
-        # python-dateutil: a dual licence the file would narrow, not read.
-        (
-            {"License": "Dual License"},
-            [_BSD_CLASSIFIER, _APACHE_CLASSIFIER],
-            _MIT,
-            [(_DECLARED, "Dual License")],
-            0,
-        ),
-        # A header holding the licence body LicenseID reads as the file's
-        # licence is that licence: one declared id.
-        ({"License": _MIT}, [], _MIT, [(_DECLARED, "MIT")], 0),
-        # The same with a verbatim LGPL 3 body: only the classifier
-        # (LGPLv3+) decides it reads as the file's LGPL-3.0-or-later.
-        (
-            {"License": _LGPL3},
-            [_LGPL3_PLUS],
-            _LGPL3,
-            [(_DECLARED, "LGPL-3.0-or-later")],
-            0,
-        ),
-        # A header holding a notice of the file's whole licence: declared as
-        # written; the file's licence beside it (a dependency has no
-        # concluded licence).
-        (
-            {"License": _APACHE_NOTICE},
-            [_APACHE_CLASSIFIER],
-            _APACHE,
-            _NOTICE_AND_FILE,
-            1,
-        ),
-        # A short name LicenseID reads as nothing stays beside the file's
-        # licence, though it names it by usage: a conflict.
-        (
-            {"License": "Expat license"},
-            [],
-            _MIT,
-            [(_DECLARED, "Expat license"), (_DECLARED, "MIT")],
-            1,
-        ),
-        # A body of another licence than the file's: a real conflict.
-        (
-            {"License": _MIT},
-            [],
-            _LGPL3,
-            [(_DECLARED, "<text>"), (_DECLARED, "LGPL-3.0-only")],
-            1,
-        ),
-    ],
-    ids=[
-        "stated-text",
-        "unstated",
-        "dual",
-        "body-agrees",
-        "body-agrees-by-classifier",
-        "notice-kept",
-        "short-name",
-        "body-differs",
-    ],
-)
-# pylint: disable-next=too-many-arguments,too-many-positional-arguments
-def test_dependency_licence_from_its_file(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    source: str,
-    fields: dict[str, str],
-    classifiers: list[str],
-    text: str,
-    expected: list[tuple[str, str]],
-    conflicts: int,
-) -> None:
-    """A dependency's licence file is read on the project and the
-    environment route alike, with the file in provenance; it and the
-    stated licence are the originator's claims, so declared."""
-    meta = _FakeMetadata({"Version": "1.0", **fields}, classifiers=classifiers)
-    graph = _enriched_graph(
-        tmp_path, monkeypatch, meta, {f"{_DI}/LICENSE": text}, source
-    )
-    assert _licence_links(graph) == expected
-    assert (f"File: {_DI}/LICENSE" in json.dumps(graph)) == (len(classifiers) < 2)
-    assert _conflicts(graph) == [["declared", "declared"]] * conflicts
-
-
-@pytest.mark.usefixtures("licenseid_db_path")
-def test_a_matched_body_keeps_the_stated_text_in_provenance(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """The one declared id a matched ``License`` body gives keeps the body
-    as ``Normalized-From``, on a new element: nothing read is lost."""
-    meta = _FakeMetadata({"Version": "1.0", "License": _MIT})
-    graph = _enriched_graph(
-        tmp_path,
-        monkeypatch,
-        meta,
-        {f"{_DI}/LICENSE": _MIT},
-        INSTALLED_DEPENDENCY_SOURCE,
-    )
-    [element] = [
-        e for e in graph if e.get("simplelicensing_licenseExpression") == "MIT"
-    ]
-    assert "Normalized-From: " + _MIT.split("\n", 1)[0] in element["comment"]
-    assert f"File: {_DI}/LICENSE" in element["comment"]
-
-
-@pytest.mark.usefixtures("licenseid_db_path")
-def test_a_matched_body_keeps_its_text_on_an_existing_element(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """When the ``MIT`` element already exists (the project's own licence),
-    the dependency's relationship to it carries the body as
-    ``Normalized-From`` and the file it was matched in: the note is this
-    source's, not the element's."""
-    meta = _FakeMetadata({"Version": "1.0", "License": _MIT})
-    graph = _enriched_graph(
-        tmp_path,
-        monkeypatch,
-        meta,
-        {f"{_DI}/LICENSE": _MIT},
-        INSTALLED_DEPENDENCY_SOURCE,
-        existing="MIT",
-    )
-    assert _licence_links(graph) == [(_DECLARED, "MIT")]
-    [rel] = [e for e in graph if e.get("relationshipType") == _DECLARED]
-    noted = json.dumps([e for e in graph if e.get("subject") == rel["spdxId"]])
-    assert "normalized-from" in noted.lower()
-    assert f"{_DI}/LICENSE" in noted
-
-
-@pytest.mark.usefixtures("licenseid_db_path")
-@pytest.mark.parametrize(
-    "source", [INSTALLED_DEPENDENCY_SOURCE, DEPLOYED_PACKAGE_SOURCE]
-)
-@pytest.mark.parametrize(
-    "files",
-    [{f"{_DI}/LICENSE": "not a licence"}, {f"{_DI}/LICENSE": _MIT}],
-    ids=["unread", "read"],
-)
-def test_stated_text_is_declared_whether_or_not_the_file_reads(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    source: str,
-    files: dict[str, str],
-) -> None:
-    """The stated ``Apache Software License`` is declared both when the
-    licence file gives no licence and when it gives one: its type does not
-    depend on the file."""
-    meta = _FakeMetadata({"Version": "1.0"}, classifiers=[_APACHE_CLASSIFIER])
-    graph = _enriched_graph(tmp_path, monkeypatch, meta, files, source)
-    assert (_DECLARED, "Apache Software License") in _licence_links(graph)
-    assert all(kind == _DECLARED for kind, _ in _licence_links(graph))
+    assert not dist_licences("dep", _FakeMetadata({}), None, "s")
 
 
 @pytest.mark.parametrize(
-    ("stated", "classifiers", "level"),
-    [
-        (None, [_LGPL3_PLUS], logging.INFO),
-        ("Apache Software License", [_APACHE_CLASSIFIER], logging.WARNING),
-        (None, [], logging.WARNING),
-    ],
-    ids=["classifier-id", "classifier-name", "nothing"],
+    ("classifiers", "level"),
+    [([_APACHE_CLASSIFIER], logging.INFO), ([], logging.WARNING)],
+    ids=["stated", "nothing"],
 )
-# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def test_a_missing_database_is_said_as_for_a_project(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
-    stated: str | None,
     classifiers: list[str],
     level: int,
 ) -> None:
     """With no database the file gives no licence, said as for a project
-    (``license-db-missing``): ``INFO:`` when a classifier names an SPDX
-    licence, so only the file's reading is lost; else ``WARNING:``."""
+    (``license-db-missing``): ``INFO:`` beside a stated licence, so only the
+    file's reading is lost; else ``WARNING:``."""
     _patch_dist(monkeypatch, _dist(tmp_path, {f"{_DI}/LICENSE": _MIT}))
     real = functools.partial(LicenseDetector, db_path=str(tmp_path / "none.db"))
     monkeypatch.setattr(_license_text_match, "LicenseDetector", real)
     meta = _FakeMetadata({}, classifiers=classifiers)
+    origin = dependency_licence_origin(INSTALLED_DEPENDENCY_SOURCE, "dep")
+    record = DependencyLicence(
+        *core_metadata_license_with_source(meta, origin),
+        core_metadata_licences(meta, origin),
+    )
+    files = dist_licences("dep", meta, record.value, INSTALLED_DEPENDENCY_SOURCE)
+    assert files
     with caplog.at_level(logging.INFO):
-        assert license_from_dist_files("dep", meta, stated, "s") is None
+        found = read_dependency_licences("dep", record, files)
+    assert [licence.value for licence in found.declared] == [
+        c.rsplit(" :: ", 1)[1] for c in classifiers
+    ]
     assert [(r.levelno, getattr(r, CODE_ATTR, None)) for r in caplog.records] == [
         (level, "license-db-missing")
     ]

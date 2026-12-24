@@ -260,7 +260,7 @@ def test_the_model_s_own_metadata_annotation_holds_the_properties(
         "tokenizer_max_length": "1024",
         "tokenizer_vocabulary_size": "14",
     }
-    assert statement["valueTypes"] == {
+    assert statement["value_type"] == {
         "tokenizer_max_length": "integer",
         "tokenizer_vocabulary_size": "integer",
     }

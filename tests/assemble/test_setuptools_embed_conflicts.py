@@ -47,9 +47,15 @@ def test_the_authors_conflict_comes_with_the_authors(
         (name,) = [n for n in archive.namelist() if n.endswith(".spdx3.json")]
         graph = json.loads(archive.read(name))["@graph"]
     statements = [json.loads(e.get("statement", "{}")) for e in graph]
-    found = {
-        s["field"]: [c["value"] for c in s["candidates"]]
+    found = [
+        (s["field"], s["rule"], [(c["value"], c["status"]) for c in s["candidate"]])
         for s in statements
         if s.get("kind") == "conflict"
-    }
-    assert found == {"authors": ["Bob", "Ann"]}
+    ]
+    assert found == [
+        (
+            "author",
+            {"author": "source-order"},
+            [("Bob", "selected"), ("Ann", "passed-over")],
+        )
+    ]

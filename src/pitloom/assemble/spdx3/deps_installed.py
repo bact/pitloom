@@ -24,12 +24,12 @@ from pitloom.assemble.spdx3._dep_declared_pin import (
     DeclaredPin,
     _declared_pin,
 )
-from pitloom.assemble.spdx3._deps_license_files import with_dist_license_files
+from pitloom.assemble.spdx3._deps_license_files import dist_licences
 from pitloom.assemble.spdx3._deps_pin_checks import (
     is_exact_pin_conflict,
     satisfies_constraint,
 )
-from pitloom.assemble.spdx3.deps_license import WeakLicense, _apply_license
+from pitloom.assemble.spdx3.deps_license import WeakLicense, apply_dependency_license
 from pitloom.assemble.spdx3.deps_originator import (
     _apply_originator,
     _find_license_copyright,
@@ -47,12 +47,14 @@ from pitloom.core.models import build_pypi_purl
 from pitloom.core.pep508 import parse_requirement
 from pitloom.core.provenance import (
     ProvenanceConfig,
-    provenance_segment,
-    provenance_source,
 )
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.export.spdx3_json import Spdx3JsonExporter
-from pitloom.extract._core_metadata_license import core_metadata_license_with_source
+from pitloom.extract._core_metadata_license import (
+    core_metadata_licences,
+    core_metadata_license_with_source,
+)
+from pitloom.extract._dependency_licences import DependencyLicence
 from pitloom.extract._extract_utils import pkg_meta_get
 from pitloom.extract.lock.common import is_same_version
 from pitloom.messages import emit
@@ -86,13 +88,6 @@ _DOWNLOAD_LABELS = ("download",)
 _DEFAULT_LOCKED_PROVENANCE = "Source: lock file | Method: resolved_lockfile"
 
 log = logging.getLogger(__name__)
-
-
-def package_provenance_source(source: str, dep_name: str) -> str:
-    """``"Source: <source> | Package: <dep_name>"``, the provenance of a
-    dependency's metadata. *dep_name* can be requirement text that did not
-    parse (:func:`_parse_dep_name`): sanitised, so it adds no segment."""
-    return provenance_segment(provenance_source(source), "Package", dep_name)
 
 
 def get_pkg_metadata(dep_name: str) -> email.message.Message[str, str]:
@@ -282,14 +277,15 @@ def _enrich_from_installed(
     content_type_detector: str = "auto",
     weak: WeakLicense | None = None,
     installed_source: str = INSTALLED_DEPENDENCY_SOURCE,
+    entries: dict[str, str] | None = None,
 ) -> set[str]:
     """Populate optional fields on a dependency package from installed metadata.
 
     *weak* holds an ``UNKNOWN``/``NOASSERTION`` licence for the caller to emit
-    last (see :class:`~pitloom.assemble.spdx3.deps_license.WeakLicense`).
-    *installed_source* names the record in provenance; a licence from it is
-    declared, the package's own statement (see
-    :func:`~pitloom.assemble.spdx3.provenance.is_license_concluded`)."""
+    last (see :class:`~pitloom.assemble.spdx3.deps_license.WeakLicense`;
+    ``None``: it is left out).
+    *installed_source* names the record in provenance; *entries*, the
+    package's own provenance entries, takes that of the licence concluded."""
     try:
         pkg_meta = get_pkg_metadata(dep_name)
     except PackageNotFoundError:
@@ -356,21 +352,18 @@ def _enrich_from_installed(
         filled.add("copyright")
 
     origin = dependency_licence_origin(installed_source, dep_name)
-    license_id, provenance = core_metadata_license_with_source(pkg_meta, origin)
-    license_id, provenance, other = with_dist_license_files(
-        dep_name, pkg_meta, (license_id, provenance), installed_source
+    metadata = DependencyLicence(
+        *core_metadata_license_with_source(pkg_meta, origin),
+        core_metadata_licences(pkg_meta, origin),
     )
-    if _apply_license(
-        license_id,
-        provenance,
+    if apply_dependency_license(
+        metadata,
+        dist_licences(dep_name, pkg_meta, metadata.value, installed_source),
         dep_package,
-        creation_info,
-        doc_name,
-        doc_uuid,
+        (creation_info, doc_name, doc_uuid),
         exporter,
         weak=weak,
-        other_declared_id=other[0],
-        other_declared_provenance=other[1],
+        entries=entries,
         provenance_config=provenance_config,
         encoder=encoder,
     ):

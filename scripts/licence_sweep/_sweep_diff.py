@@ -238,6 +238,21 @@ def diff_records(
     return {kind: moves[kind] for kind in KINDS if kind in moves}
 
 
+def lost_licences(base: Iterable[Record], head: Iterable[Record]) -> list[str]:
+    """The id of each element that has a licence in *base*, declared or
+    concluded, and none in *head*, its record gone or not. ``NOASSERTION``
+    counts as a licence: it is what a source said."""
+    was, now = (
+        {str(r["id"]) for r in records if r["record"] == "element" and _has_one(r)}
+        for records in (base, head)
+    )
+    return sorted(was - now)
+
+
+def _has_one(record: Record) -> bool:
+    return bool(record["declared"] or record["concluded"])
+
+
 def render_diff(moves: dict[str, list[Record]], base: Record, head: Record) -> str:
     """The diff as text: the two trees, the counts of every kind (zero
     included), then each move under its kind."""

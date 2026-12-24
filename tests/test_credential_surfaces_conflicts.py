@@ -258,4 +258,4 @@ def test_two_values_that_differ_only_in_the_credential_stay_two(
         if e["type"] == "Annotation" and '"conflict"' in e.get("statement", "")
     ]
     homepage = next(r for r in records if r["field"] == "project_url.Homepage")
-    assert [c["value"] for c in homepage["candidates"]] == [_MASKED, _MASKED]
+    assert [c["value"] for c in homepage["candidate"]] == [_MASKED, _MASKED]

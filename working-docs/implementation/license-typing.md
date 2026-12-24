@@ -267,14 +267,14 @@ however it was read: a manifest, an in-package file (`LICENSE` detection,
 `CITATION.cff`, `codemeta.json`), a model card (local front matter or the
 Hugging Face card and repository files), an AI model file's own metadata,
 the package's own installed metadata (the installed-project reader, and a
-`loom env` package, labelled `deployed package metadata`). A third-party
-record is concluded: the PyPI JSON API and a dependency's installed copy in a
-project SBOM (`installed metadata`), whose environment need not hold the
-artefact the SBOM describes. No source at all is concluded.
+`loom env` package, labelled `deployed package metadata`), the PyPI JSON API
+and a dependency's installed copy. No source at all is concluded.
 
-Two-candidate mode is unchanged: when the manifest states a licence it
-stays declared, and the directory's detection is the concluded second
-opinion. So `detect_license_for_project` no longer replaces a stated
+What Pitloom concludes from the statements of the main package or a dependency
+is apart from this:
+[root-licence-conclusion.md](root-licence-conclusion.md),
+[dependency-licence-conclusion.md](dependency-licence-conclusion.md). So
+`detect_license_for_project` no longer replaces a stated
 licence text it cannot identify with a directory value; it returns the
 text as written. A `Method` is recorded only when LicenseID identified
 the text: `license = {text = "MIT License\n"}` once gained a false
@@ -304,7 +304,8 @@ it for a licence not on the SPDX List. A name LicenseID reads as one id
 Order: installed `License-Expression`/`License`, installed `License ::`
 classifiers, then the PyPI record. `UNKNOWN`/`NOASSERTION` does not end it:
 
-- `WeakLicense` holds the first one stated; `_apply_license(weak=...)` holds
+- `WeakLicense` holds the first one stated;
+  `apply_dependency_license(weak=...)` holds
   instead of emitting; `emit_weak_license` emits it after the last source,
   with the first source's provenance, only if no source stated a licence.
 - `NONE` is a statement and ends the cascade (PyPI is not asked).

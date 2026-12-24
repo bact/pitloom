@@ -26,7 +26,11 @@ import logging
 from collections.abc import Iterable, Sequence
 from typing import Final, NamedTuple
 
-from pitloom.core.field_conflict import FieldConflict, conflict_candidates
+from pitloom.core.field_conflict import (
+    FieldConflict,
+    conflict_candidates,
+    none_selected,
+)
 from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
@@ -59,6 +63,7 @@ from pitloom.extract._license_root_read import (
     other_metadata,
     read_alone,
     same_words,
+    subject_of,
 )
 from pitloom.extract._license_statement import (
     NEAR_MISS,
@@ -102,11 +107,20 @@ class RootLicences(NamedTuple):
     metadata_conflict: FieldConflict | None = None
 
     def conflicts_in(self, metadata: ProjectMetadata) -> ProjectMetadata:
-        """*metadata* with :attr:`metadata_conflict`, if there is one."""
-        if self.metadata_conflict is None:
+        """*metadata* with :attr:`metadata_conflict`, if there is one; a
+        conflict whose kept value is none of :attr:`declared` (``Proprietary``,
+        passed over beside a licence file) keeps neither."""
+        found = self.metadata_conflict
+        if found is None and not metadata.field_conflicts.get(DECLARED_KEY):
             return metadata
         held = metadata.replace_with_fresh_containers()
-        add_conflict(held, DECLARED_KEY, self.metadata_conflict)
+        if found is not None:
+            add_conflict(held, DECLARED_KEY, found)
+        declared = {_licence_of(licence.value) for licence in self.declared}
+        held.field_conflicts[DECLARED_KEY] = tuple(
+            one if _keeps_one_of(one, declared) else none_selected(one)
+            for one in held.field_conflicts[DECLARED_KEY]
+        )
         return held
 
     def recorded_in(self, provenance: dict[str, str]) -> dict[str, str]:
@@ -227,6 +241,13 @@ def _licence_of(value: str) -> str:
     return value.strip() if read is None or read.expression is None else read.expression
 
 
+def _keeps_one_of(conflict: FieldConflict, licences: set[str]) -> bool:
+    """Whether the licence *conflict* keeps, its first candidate as it is
+    written, is one of *licences*."""
+    first = next(iter(conflict_candidates([conflict])), None)
+    return first is not None and _licence_of(str(first["value"])) in licences
+
+
 def _recorded(conflicts: Iterable[FieldConflict]) -> set[str]:
     """The licences *conflicts*, between two sources of the project's
     metadata, list."""
@@ -260,12 +281,13 @@ def _say_passed_over(passed: Iterable[RootRead], instead: str, project: str) -> 
     """One ``INFO:`` for each value *passed* over for the licence *instead*
     of *project*."""
     for read in passed:
+        key = f"licence-passed-over|{project}|{read.shown}|{read.licence.value}"
         emit(
             log,
             METADATA_NO_EFFECT_NO_LICENSE_NAMED,
             logging.INFO,
-            once=f"licence-passed-over|{project}|{read.shown}|{read.licence.value}",
-            file=read.shown,
+            once=key.casefold(),
+            **subject_of(read),
             field=DECLARED_KEY,
             license=read.licence.value,
             expression=instead,
@@ -317,9 +339,10 @@ def _declared_of(
     """Those of *stated* that are declared, the values passed over left out
     and said, with those of the *metadata*'s other statements that are in no
     conflict (*recorded*)."""
-    named = next(
-        (r.statement.expression or r.licence.value for r in stated if r.declares), None
-    )
+    # a licence before a family (``BSD License``), which is none
+    names = [r.statement.expression for r in stated if r.statement.expression]
+    names += [r.licence.value for r in stated if r.declares]
+    named = next(iter(names), None)
     main_text = None if main is None else main.text
     declared = [r for r in stated if r.declares]
     kept = [r for r in stated if r.declares or r is main or r.is_value]

@@ -28,6 +28,7 @@ from pitloom.assemble.spdx3.deps import add_dependencies
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
+from pitloom.extract._dependency_licences import DependencyLicence
 from tests._license_graph import dependency_graph, graph_of, license_targets
 from tests.assemble.conftest import _FakeMetadata, _make_ci
 
@@ -43,9 +44,9 @@ def _dependency(
     calls: list[object] = []
     real_reader = deps_pypi._extract_pypi_license
 
-    def spy(info: dict[str, Any], source: str) -> tuple[str | None, str]:
+    def spy(info: dict[str, Any], package: str) -> DependencyLicence:
         calls.append(info)
-        return real_reader(info, source)
+        return real_reader(info, package)
 
     with patch.object(deps, "_extract_pypi_license", spy):
         graph = dependency_graph(
@@ -144,7 +145,7 @@ def test_licence_cascade(
     reader (``None``: not checked); *notes*: a provenance note that must be
     there, and one that must not."""
     graph, calls = _dependency(**given)
-    assert license_targets(graph) == [target]
+    assert license_targets(graph, ("hasDeclaredLicense",)) == [target]
     if asked is not None:
         assert len(calls) == asked
     if notes is not None:
@@ -175,7 +176,7 @@ def test_licence_cascade(
 def test_pypi_record_skips_a_placeholder_for_something_better(
     info: dict[str, Any], expected: str | None
 ) -> None:
-    assert deps_pypi._extract_pypi_license(info, "Source: x")[0] == expected
+    assert deps_pypi._extract_pypi_license(info, "x").value == expected
 
 
 def test_a_held_noassertion_belongs_to_one_dependency() -> None:

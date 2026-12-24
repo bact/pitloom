@@ -273,8 +273,12 @@ def test_a_fragment_replaces_the_conclusion_of_each_sbom(
         fragment = _concluding(tmp_path, _package(pair[0]), "Apache-2.0")
         for files in ([*pair, fragment], [pair[0], fragment, pair[1]]):
             graph = _merge(tmp_path, files)
-            assert said(graph, _named(graph)).concluded == ["Apache-2.0"]
-            assert "license_concluded" not in json.dumps(graph)
+            package = _named(graph)
+            assert said(graph, package).concluded == ["Apache-2.0"]
+            # The two dependencies keep theirs.
+            assert "license_concluded" not in json.dumps(
+                [e for e in graph if package in (e.get("spdxId"), e.get("subject"))]
+            )
 
 
 def _named(graph: list[dict[str, Any]]) -> str:

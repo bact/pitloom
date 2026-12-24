@@ -6,7 +6,7 @@
 """GGUF scalars as text: a ``FLOAT32`` is spelt as the float32's own
 shortest decimal, a ``FLOAT64`` as stored, a ``BOOL`` ``true``/``false``,
 the same in ``properties``, ``ai_hyperparameter`` and the artifact-metadata
-annotation, which types each key in ``valueTypes``.
+annotation, which types each key in ``value_type``.
 
 See also: :mod:`tests.core.test_scalar_text` (the spelling) and
 :mod:`tests.assemble.test_source_metadata_annotation` (every format).
@@ -108,7 +108,7 @@ def test_gguf_scalar_has_one_spelling_in_every_sink(
         assert meta.properties[key] == text
         assert key not in hyper
     assert statement["metadata"][key] == text
-    assert statement["valueTypes"][key] == kind
+    assert statement["value_type"][key] == kind
     if vtype == FLOAT32 and text not in ("NaN", "-INF"):
         # The narrowed double is the same float32 as stored.
         numpy = pytest.importorskip("numpy")
