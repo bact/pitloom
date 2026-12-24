@@ -23,11 +23,11 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_caller import mark_read
 from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.base_model_key import hub_model_of
-from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.legacy_entry import claim_entry, claims_entry
 from pitloom.enrich.provenance_kit import BASE_FIELD
 from pitloom.enrich.provenance_kit._kit_bases import compared_base, declared_bases
 from pitloom.enrich.provenance_kit._runner import RunResult
+from tests._conflicts import base_candidates
 from tests._kit_enrich import compare_result as _compare
 from tests._kit_enrich import enrich_with as _enrich
 from tests._kit_enrich import kit_claims as _claims
@@ -123,13 +123,24 @@ def test_a_match_that_is_none_of_them_is_a_conflict_with_the_compared_one(
     _enrich(model, _scan())
     weights, _ = _claims(model)
     assert weights.agrees == () and model.weight_matches == ["gpt2"]
-    assert conflict_candidates(model.base_model_conflicts) == [
+    assert base_candidates(model) == [
         {"value": kept, "role": "declared", "source": claim_entry(claim)},
         {"value": "gpt2", "role": "detected", "source": claims_entry(weights)},
     ]
     ((_, code, line),) = _said(caplog)
     assert code == "base-model-conflict"
     assert f"declared base models; both kept, {kept} first" in line
+
+
+def test_the_declared_base_model_is_held_as_its_entry_states_it() -> None:
+    """With the release a GGUF entry states: two of one name are two."""
+    model = _two_bases("acme/one", "acme/two")
+    release = BaseDetail(False, version="2")
+    model.base_model_details = {0: release}
+    mark_read(model)
+    _enrich(model, _scan())
+    declared, matched = model.base_model_conflicts
+    assert (declared.detail, matched.detail) == (release, None)
 
 
 def test_a_base_it_may_be_is_named_and_no_conflict_is_held(

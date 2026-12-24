@@ -34,6 +34,7 @@ from pitloom.core.base_models import (
 from pitloom.core.claim.entry import entry_claims
 from pitloom.extract.remote.huggingface import read_huggingface
 from tests._author_routes import CREATED
+from tests._base_model_steps import records_of
 from tests.extract.remote.hf_patches._hf_patches_base import _patch_hf_calls
 
 _OWN = "acme/model"
@@ -331,3 +332,15 @@ def test_no_record_without_two_relations_on_an_edge(
     _, records, said = _run(card, tags, caplog)
     assert records == []
     assert said == []
+
+
+def test_the_word_of_the_card_stands_by_the_card() -> None:
+    """In the record, as the tags' first does by its tag."""
+    tags = ["base_model:finetune:o/b", "base_model:merge:o/b"]
+    found = records_of(_hub_model("distill", tags))[0]
+    assert found is not None
+    assert [row[:3] for row in found[2]] == [
+        ("coexisting", "distill", "README.md"),
+        ("coexisting", "finetune", "Hugging Face Hub API"),
+        ("passed-over", "merge", "Hugging Face Hub API"),
+    ]
