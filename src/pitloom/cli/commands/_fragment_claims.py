@@ -1,0 +1,79 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""The claim strings ``loom fragment validate`` cannot read.
+
+A claim string is a comment, or a part of one, that starts ``Source: ``:
+a line, or what follows ``; `` where a merge joined two comments.
+
+See also: :mod:`pitloom.cli.commands.fragment` (the command) and
+:func:`pitloom.core.claim.parse_claim_string` (the reader).
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import re
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any, Final
+
+from pitloom.core.claim import parse_claim_string
+from pitloom.core.internal_error import reraise_internal
+from pitloom.messages.fragments import warn_claim_unread
+
+__all__ = ["warn_unread_claims"]
+
+log = logging.getLogger(__name__)
+
+_START: Final = "Source: "
+_PARTS: Final = re.compile(rf"\r?\n|; (?={_START})")
+
+
+def _comments(document: Any) -> Iterator[tuple[str, str]]:
+    """``(element id, comment)`` of each ``comment`` of *document*, in the
+    document's order; the id is that of the object holding it, else of the
+    nearest one above it, else ``-``."""
+    stack: list[tuple[Any, str]] = [(document, "-")]
+    while stack:
+        node, held_by = stack.pop()
+        if isinstance(node, list):
+            stack += [(item, held_by) for item in reversed(node)]
+        elif isinstance(node, dict):
+            own = node.get("spdxId") or node.get("@id")
+            element = own if isinstance(own, str) else held_by
+            comment = node.get("comment")
+            if isinstance(comment, str):
+                yield element, comment
+            stack += [(item, element) for item in reversed(list(node.values()))]
+
+
+def _unread(document: Any) -> Iterator[tuple[str, str]]:
+    """``(element id, first problem)`` of each claim string of *document*
+    that does not read."""
+    for element, comment in _comments(document):
+        for part in _PARTS.split(comment):
+            text = part.lstrip()
+            if not text.startswith(_START):
+                continue
+            problems = parse_claim_string(text, field="").problems
+            if problems:
+                yield element, f"{problems[0].code} at {problems[0].place}"
+
+
+def warn_unread_claims(path: Path) -> None:
+    """One ``WARNING:`` when a comment of the JSON document at *path* holds
+    a claim string that does not read. Nothing for a file that cannot be
+    read or is not JSON: the validation says why."""
+    try:
+        document = json.loads(path.read_bytes())
+    except (OSError, ValueError, RecursionError) as exc:
+        reraise_internal(exc)
+        return
+    found = list(_unread(document))
+    if found:
+        element, problem = found[0]
+        warn_claim_unread(log, path, element, problem, len(found))

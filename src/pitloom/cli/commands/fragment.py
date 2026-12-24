@@ -24,6 +24,7 @@ from pitloom.assemble.spdx3._fragments_read import (
 )
 from pitloom.assemble.spdx3.fragments import _find_fragment_document_id
 from pitloom.cli._path_args import non_empty_path
+from pitloom.cli.commands._fragment_claims import warn_unread_claims
 from pitloom.cli.commands.utils import (
     _import_spdx3_validate,
     _validate_spdx3_documents,
@@ -75,6 +76,8 @@ def _run_fragment_validate(args: argparse.Namespace) -> int:
     exit_code = _validate_spdx3_documents(
         [str(p) for p in paths], check_merged=not args.no_merge
     )
+    for p in paths:
+        warn_unread_claims(p)
     if exit_code == 0:
         for p in paths:
             print_kv(FILE=p, STATUS="valid")

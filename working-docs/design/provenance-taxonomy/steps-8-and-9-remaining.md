@@ -65,7 +65,7 @@ ruling pages: corrections are made in place; what it added is marked
 | Q5 C: a reader skips an unknown setting or word with one `INFO:` ("this release must ship that skipping") | a setting: built (slice 4a); a word: left (**review**: on no PR row of either plan) | a setting: `_setting_valid`, `_run_record_check.py`; a word: `reason-unknown`, `technique-unregistered`; slices 4a, 12b |
 | 9.1a, 9.1b loom library (U4) | built | [as built](wiring-step-9/loom-entries-as-built.md) |
 | 9.1a, 9.1b file headers (U1 to U3) | built | [as built](wiring-step-9/file-headers-as-built.md) |
-| 9.2a labels of no area | left | N1 gone with U4 ([as built](wiring-step-9/loom-entries-as-built.md)); N2 `document.py:305`, `_dep_groups.py:169`, `:275`; N3 `_dep_claims.py:68`; N6 `_document_model.py:438`; N7 `ai.py:263`; N8 `dataset.py:129`; N4 has no writer left |
+| 9.2a labels of no area | partly: N2, N5 (the skill writes claim strings; `loom fragment validate` warns, Q3 d), T1 built; N3, N6 to N8 left | N1 gone with U4 ([as built](wiring-step-9/loom-entries-as-built.md)); N2 `document.py:305`, `_dep_groups.py:169`, `:275`; N3 `_dep_claims.py:68`; N6 `_document_model.py:438`; N7 `ai.py:263`; N8 `dataset.py:129`; N4 has no writer left |
 | 9.2b a `\|` kept | done, #736 | one leftover, question 8 |
 | 9.2c three renames | done, #712 | |
 | 9.2d reason class | left | `reason_class()` (`core/claim/_reasons.py:150`) has no writer; `not-able` still spelt so (`:73`) |

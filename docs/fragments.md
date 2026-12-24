@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-04
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -266,6 +266,11 @@ line. A document the validator could not load says why the same way, then ends
 `FILE=<file> STATUS=valid` lines are printed only when every check
 passes: if only the merged check fails, no document gets one, though each
 is valid on its own.
+
+A comment line that starts `Source: ` and does not read as a claim string
+(see [Metadata provenance](metadata-provenance.md)) gets one `WARNING:` per
+file ([`fragment-invalid/claim-string`](message-codes-fragments.md#fragment-invalidclaim-string));
+it does not change the exit status.
 
 **The merged check can fail two valid SBOMs.** spdx3-validate builds the
 merged graph by joining the documents' blank nodes, which are local to

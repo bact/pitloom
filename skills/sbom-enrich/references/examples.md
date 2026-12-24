@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-05
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -92,7 +92,7 @@ Put the printed id where `<AIPackage-spdxId>` appears below.
     },
     {
       "creationInfo": "_:creationinfo-agent",
-      "comment": "Source: AI agent | Role: inferred -- name and role inferred from README.md's prose \"Evaluation\" section, not its YAML frontmatter (loom enrich already covered the frontmatter-only fields).",
+      "comment": "Source: README.md | Kind: card | Asserter: ai-agent | Basis: inferred | Note: name and role from the prose \"Evaluation\" section, not the YAML frontmatter (loom enrich covered that)",
       "dataset_datasetAvailability": "directDownload",
       "dataset_datasetType": ["image"],
       "description": "Evaluation dataset referenced in the project README's prose.",
@@ -102,7 +102,7 @@ Put the printed id where `<AIPackage-spdxId>` appears below.
     },
     {
       "creationInfo": "_:creationinfo-agent",
-      "comment": "Source: AI agent | Role: inferred -- README.md's prose \"Evaluation\" section states the model was evaluated on imagenet-val.",
+      "comment": "Source: README.md | Kind: card | Asserter: ai-agent | Basis: inferred | Note: the prose \"Evaluation\" section states the model was evaluated on imagenet-val",
       "from": "<AIPackage-spdxId>",
       "relationshipType": "testedOn",
       "spdxId": "https://spdx.org/spdxdocs/pitloom-agent/Relationship/imagenet-val-tested-on-01",
@@ -129,14 +129,14 @@ model by a `Relationship`, so the override is a pair of `@graph` entries, with
 ```json
 {
   "creationInfo": "_:creationinfo-agent",
-  "comment": "Source: AI agent | Role: inferred | Overrides: apache-2.0 (from loom enrich's frontmatter parse) | Reason: README body states license changed to MIT as of v2, frontmatter header is stale.",
+  "comment": "Source: README.md | Kind: card | Asserter: ai-agent | Basis: inferred | Note: overrides apache-2.0 (from loom enrich's frontmatter parse): the README body says the licence is MIT as of v2 and the header is stale",
   "simplelicensing_licenseExpression": "MIT",
   "spdxId": "https://spdx.org/spdxdocs/pitloom-agent/LicenseExpression/mit-01",
   "type": "simplelicensing_LicenseExpression"
 },
 {
   "creationInfo": "_:creationinfo-agent",
-  "comment": "Source: AI agent | Role: inferred | Overrides: apache-2.0 (from loom enrich's frontmatter parse) | Reason: README body states license changed to MIT as of v2, frontmatter header is stale.",
+  "comment": "Source: README.md | Kind: card | Asserter: ai-agent | Basis: inferred | Note: overrides apache-2.0 (from loom enrich's frontmatter parse): the README body says the licence is MIT as of v2 and the header is stale",
   "from": "<AIPackage-spdxId>",
   "relationshipType": "hasConcludedLicense",
   "spdxId": "https://spdx.org/spdxdocs/pitloom-agent/Relationship/mit-concluded-01",
@@ -174,14 +174,14 @@ survives on the relationship's `comment`, not the shared licence.
 Say neither frontmatter nor prose says what the model was actually
 *trained* on -- only what it was evaluated on. In an interactive session,
 the agent asks the SBOM author directly, and marks the answer
-`sbomAuthorSupplied`, not `inferred` -- the agent didn't derive this, it
+`sbom-author`, not `ai-agent` -- the agent didn't derive this, it
 was told. Two more `@graph` entries (a dataset and the `trainedOn`
 relationship to it):
 
 ```json
 {
   "creationInfo": "_:creationinfo-agent",
-  "comment": "Source: SBOM author | Role: sbomAuthorSupplied | Date: 2026-08-10 -- SBOM author confirmed in the enrichment session that this model was fine-tuned on an internal, unpublished dataset not described in any project file.",
+  "comment": "Source: SBOM author | Kind: session | Asserter: sbom-author | Basis: declared | Note: fine-tuned on an internal, unpublished dataset that no project file describes",
   "dataset_datasetType": ["other"],
   "description": "Training dataset per the SBOM author, not documented in any project file.",
   "name": "internal-finetune-set",
@@ -190,7 +190,7 @@ relationship to it):
 },
 {
   "creationInfo": "_:creationinfo-agent",
-  "comment": "Source: SBOM author | Role: sbomAuthorSupplied | Date: 2026-08-10 -- same enrichment-session answer.",
+  "comment": "Source: SBOM author | Kind: session | Asserter: sbom-author | Basis: declared | Note: same answer",
   "from": "<AIPackage-spdxId>",
   "relationshipType": "trainedOn",
   "spdxId": "https://spdx.org/spdxdocs/pitloom-agent/Relationship/internal-finetune-set-trained-on-01",
@@ -216,14 +216,14 @@ and restate the package with its base `spdxId` and `name`, copied exactly
 ```json
 {
   "creationInfo": "_:creationinfo-agent",
-  "comment": "Source: AI agent | Role: inferred -- the model card's \"Model details\" section calls Acme Labs a company.",
+  "comment": "Source: README.md | Kind: card | Asserter: ai-agent | Basis: inferred | Note: the \"Model details\" section calls Acme Labs a company",
   "name": "Acme Labs",
   "spdxId": "https://spdx.org/spdxdocs/pitloom-agent/Organization/acme-labs-01",
   "type": "Organization"
 },
 {
   "creationInfo": "_:creationinfo-agent",
-  "comment": "Source: AI agent | Role: inferred -- originatedBy added from the model card.",
+  "comment": "Source: README.md | Kind: card | Asserter: ai-agent | Basis: inferred | Note: originatedBy added from the model card",
   "name": "probe-net",
   "originatedBy": [
     "https://spdx.org/spdxdocs/pitloom-agent/Organization/acme-labs-01"
@@ -279,9 +279,9 @@ python3 -c "import json,sys; ids=lambda p:{o['spdxId'] for o in json.load(open(p
 
 Notes:
 
-- `comment` on the inferred element carries the required provenance marker
-  `Source: AI agent | Role: inferred`, plus a short note on how the
-  value was derived.
+- `comment` on the inferred element carries the required claim string, with a
+  short `Note:` on how the value was derived. These examples leave `Tool` out;
+  add your own `Tool: <agent> <version>` when you know it.
 - Only include elements/fields the agent actually inferred -- do not
   restate what Pitloom already extracted.
 - IDs (`spdxId`) must be unique; namespacing them under a distinct path

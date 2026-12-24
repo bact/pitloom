@@ -6,61 +6,71 @@ SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
-# Provenance markers and roles
+# Provenance claim strings
 
 See also: `../SKILL.md` ("Contribute enrichment as a fragment", steps 4 and 6,
 which hold the rules), `examples.md` (complete fragments) and
 `minimum-elements-questions.md` (step d's question bank).
 
 Every inferred field's `comment` (or the fragment's `CreationInfo.comment`)
-carries one provenance marker. Include your own agent name, vendor and today's
-date when you know them: Pitloom cannot verify them, but they help a reviewer.
+carries one claim string, the form Pitloom's own SBOMs use: `Key: value`
+segments joined by ` | `, in the order shown, on one line.
 
 ```text
-Source: <your agent name> (<vendor>) | Role: inferred | Date: <ISO 8601 date>
+Source: README.md | Kind: card | Asserter: ai-agent | Tool: <agent> <version> | Basis: inferred
 ```
 
-Fill in your own identity, e.g. `Source: Claude Code (Anthropic) | Role:
-inferred | Date: 2026-08-10` or `Source: Codex (OpenAI) | Role: inferred |
-Date: 2026-08-10`. Never copy another agent's name. If you don't know your
-own name or vendor, fall back to the generic form rather than guessing:
+- `Source` is what you read: a file's project-relative path with `/`, a URL,
+  or a service's name. Add `Location:` after `Kind:` to name a key in it.
+- `Tool` is your own name and version, e.g. `Tool: Codex 1.2`. Never copy
+  another agent's. If you do not know them, leave `Tool` out:
+  `Source: README.md | Kind: card | Asserter: ai-agent | Basis: inferred`.
+- No date: the fragment's `creationInfo.created` holds it.
+- Anything else to say goes in `Note:`, the last segment, never after the
+  string as free text. A value holds no `|` and no line break.
+- `loom fragment validate` on the merged SBOM warns of a claim string it
+  cannot read.
+
+## `Kind`
+
+- `card` -- a model or dataset card, or a Croissant file.
+- `manifest` -- a file that describes the package, such as `pyproject.toml`.
+- `package-file` -- another file shipped in the project.
+- `repository` -- a file of the hosting repository that is not shipped.
+- `linked-document` -- a page a link in a source leads to.
+- `registry` -- a registry's API, such as `PyPI JSON API`.
+- `session` -- the SBOM author's answer.
+
+## `Asserter` and `Basis`: whose statement it is
+
+- `ai-agent`, `Basis: inferred` -- your own reasoning from prose.
+- `originator`, `Basis: declared` -- the subject's own statement, read where it
+  states it (a file's own licence field). You go in `Tool`.
+- `other-party`, `Basis: declared` -- another party's statement, relayed as
+  given (a paper's, a hub's). You go in `Tool`.
+- `sbom-author`, `Basis: declared` -- the SBOM author stated the fact. No
+  `Tool`.
 
 ```text
-Source: AI agent | Role: inferred
+Source: pyproject.toml | Kind: manifest | Location: project.license | Asserter: originator | Tool: <agent> <version> | Basis: declared
+Source: Hugging Face Hub API | Kind: registry | Asserter: other-party | Tool: <agent> <version> | Basis: declared
+Source: SBOM author | Kind: session | Asserter: sbom-author | Basis: declared
 ```
 
-**In an interactive session** (a human present to answer), a field the SBOM
-author directly tells you is not an inference: mark it `sbomAuthorSupplied`,
-not `inferred`:
-
-```text
-Source: SBOM author | Role: sbomAuthorSupplied | Date: <ISO 8601 date>
-```
-
-## The `Role:` vocabulary an agent uses
-
-- `inferred` -- your own reasoning from prose.
-- `declared` -- the subject's own claim, read where it states it (a file's own
-  licence field).
-- `externalReported` -- another party's determination, relayed as given (a
-  paper's, a hub's).
-- `sbomAuthorSupplied` -- the SBOM author stated the fact themselves.
-
-## Step 4: the answer decides the role
+## Step 4: the answer decides the asserter
 
 Is the answer the fact, or a pointer to the fact?
 
 - The SBOM author states the fact itself ("it's MIT", "yes, trained on our
-  internal support-ticket corpus"): mark it `Source: SBOM author | Role:
-  sbomAuthorSupplied | Date: <ISO 8601 date>`, never `Role: inferred`; you
-  didn't derive it, you relayed what you were told.
+  internal support-ticket corpus"): write the `SBOM author` line above, never
+  `ai-agent`; you didn't derive it, you relayed what you were told.
 - The SBOM author points at a source instead ("look at CONTRIBUTING.md", "read
   the wiki page", "try the HF card", "infer it from the changelog"): go look.
-  The role is *never* `sbomAuthorSupplied` here. It is whichever of
-  `declared`/`externalReported`/`inferred` matches how you actually got the
+  The asserter is *never* `sbom-author` here. It is whichever of
+  `originator`/`other-party`/`ai-agent` matches how you actually got the
   value from that source once you looked.
 - Using a source outside the project needs the consent of step 5 first. That
-  gate is not a role: it never makes the result `sbomAuthorSupplied`.
+  gate is not an asserter: it never makes the result `sbom-author`.
 
 ## Step 6: overriding the deterministic result
 
@@ -68,10 +78,10 @@ The deterministic result wins by default: if step 2 already set a field, do
 not re-propose a different value in your own fragment (two conflicting
 relationships on one subject, no way to tell which is current). Override only
 when prose clearly contradicts it (e.g. a stale frontmatter `license:`): record
-*both* values and your reasoning in that entry's provenance comment,
+*both* values and your reasoning in that entry's `Note:`,
 
 ```text
-Source: <your agent name> (<vendor>) | Role: inferred | Overrides: <deterministic value> | Reason: <why>
+Source: README.md | Kind: card | Asserter: ai-agent | Tool: <agent> <version> | Basis: inferred | Note: overrides <deterministic value>: <why>
 ```
 
 and say so in your final report (step 11) -- never silently. A complete
@@ -94,7 +104,7 @@ the field `field` differently. Find it by `kind` and `schema`, never by its id
   entry if it has one; that licence can equal a `passed-over` value.
 - A value you found that is one of its candidates is not a new finding: do not
   propose it as one. The element's value stands by default, as above.
-- Override only as above, with every candidate's value under `Overrides:`.
+- Override only as above, with every candidate's value in the `Note:`.
 
 In the final report name the field, the value kept, each value passed over and
 its `source`, and the rule: the user can settle it in the project's own files.

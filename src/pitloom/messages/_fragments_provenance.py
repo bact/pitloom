@@ -10,11 +10,14 @@ get no default from it), a ``fields`` statement holding a key its
 schema has not (not read), and a list of source outcomes that breaks the
 grammar or the rules of an outcome (dropped from its statement); and what
 a later Pitloom wrote that this one does not know, a setting of a run
-record (``fragment-unsupported/setting``: kept as written).
+record (``fragment-unsupported/setting``: kept as written). Also a claim
+string in a comment that ``loom fragment validate`` cannot read
+(``fragment-invalid/claim-string``).
 
 See also: :mod:`pitloom.messages._fragments_say` (its helpers),
 :mod:`pitloom.assemble.spdx3._run_record_merge` (the caller)
 and :mod:`pitloom.messages._fragments_merge` (the other merge lines).
+The claim strings are read by :mod:`pitloom.cli.commands._fragment_claims`.
 """
 
 from __future__ import annotations
@@ -103,6 +106,36 @@ FRAGMENT_INVALID_PROVENANCE: Final = Message(
     since="0.26.0",
 )
 
+#: A claim string in a comment of a checked document that does not read.
+#: Said once per file, naming the first element and how many there are.
+CLAIM_UNREAD_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s ELEMENT=%(spdx_id)s: a claim string in a comment "
+    "cannot be read (%(error)s), %(number)s such string(s) in the file; "
+    "correct the comment",
+    since="0.26.0",
+)
+
+FRAGMENT_INVALID_CLAIM: Final = Message(
+    code="fragment-invalid/claim-string",
+    condition="invalid",
+    lines=(CLAIM_UNREAD_LINE,),
+    summary="'loom fragment validate' found a comment line starting 'Source: ' "
+    "that Pitloom cannot read as a claim string: a segment with an unknown "
+    "key, a value outside its list, a '|' not between two segments, or a "
+    "repeated key.",
+    did="Checked the document as usual: this line changes neither the result "
+    "nor the exit status. The comment is kept as written.",
+    effect="none",
+    actor="user",
+    advice="Tell the user which comment does not read, as the line says. A "
+    "claim string is 'Key: value' segments joined by ' | ', such as 'Source: "
+    "README.md | Kind: card'; free text goes in a last 'Note: ' segment. Do "
+    f"not edit the file for them; {ASK_FIRST}",
+    subject_key="FILE",
+    since="0.26.0",
+)
+
 #: Settings of a run record a later Pitloom added: a new setting keeps
 #: the schema's version, so the record is adopted.
 SETTINGS_UNKNOWN_LINE: Final = Line(
@@ -133,4 +166,8 @@ FRAGMENT_UNSUPPORTED_SETTING: Final = Message(
     since="0.26.0",
 )
 
-ENTRIES: Final = (FRAGMENT_INVALID_PROVENANCE, FRAGMENT_UNSUPPORTED_SETTING)
+ENTRIES: Final = (
+    FRAGMENT_INVALID_PROVENANCE,
+    FRAGMENT_INVALID_CLAIM,
+    FRAGMENT_UNSUPPORTED_SETTING,
+)
