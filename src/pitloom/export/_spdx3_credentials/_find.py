@@ -43,7 +43,7 @@ from pitloom.export._spdx3_credentials._fields import (
     URL_READING,
     Reading,
 )
-from pitloom.export._spdx3_credentials._hit import read_hit
+from pitloom.export._spdx3_credentials._hit import hit_alone, read_hit
 from pitloom.export._spdx3_credentials._statements import (
     At,
     Value,
@@ -83,7 +83,9 @@ class GraphFinding:
     value: str = field(repr=False)
     #: The value as the detector read it (a display escape written
     #: back): what a line shows, masked,
-    #: so the masker sees what the detector saw. *value* when the same.
+    #: so the masker sees what the detector saw. *value* when the same. Of
+    #: a statement's text, the credential alone
+    #: (:func:`~pitloom.export._spdx3_credentials._hit.hit_alone`).
     read: str = field(default="", repr=False)
 
     @property
@@ -304,6 +306,8 @@ def find_graph_credentials(
             text, read, first = hit
             if text in found and (first.weak or not found[text].finding.weak):
                 continue
+            if reading.hit_only:
+                read = hit_alone(read, first.weak, reading)
             found[text] = GraphFinding(
                 element_name(element),
                 pointer_text(at.keys(), shown),

@@ -39,6 +39,7 @@ __all__ = [
     "REFERENCE_FIELDS",
     "SOURCE_OUTCOME_COMMENT_PREFIX",
     "STATEMENT_ID_KEYS",
+    "STATEMENT_TEXT_READING",
     "URL_FIELDS",
     "URL_READING",
     "VALUE_FIELDS",
@@ -55,6 +56,9 @@ class Reading:
     scp: bool = True
     account: bool = True
     embedded: bool = False
+    #: A line names the credential alone, never the text around it
+    #: (:func:`~pitloom.export._spdx3_credentials._hit.hit_alone`).
+    hit_only: bool = False
 
 
 #: An identifier Pitloom or a merged document stores: read for a URL or a
@@ -64,6 +68,8 @@ class Reading:
 #: names no credential. (The ID registry's key and id read it so too; its
 #: namespace refuses it.)
 IDENTIFIER_READING: Final = Reading(embedded=True)
+#: Text of an earlier release's statement, read as free text.
+STATEMENT_TEXT_READING: Final = Reading(embedded=True, hit_only=True)
 #: A URL field of an SBOM.
 URL_READING: Final = Reading()
 

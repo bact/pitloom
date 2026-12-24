@@ -36,7 +36,7 @@ from pitloom.export._spdx3_credentials._fields import (
     NOTE_MAPS,
     NOTE_READING,
     NOTE_SEPARATOR,
-    URL_READING,
+    STATEMENT_TEXT_READING,
     Reading,
 )
 from pitloom.export._spdx3_credentials._hit import read_hit
@@ -251,8 +251,8 @@ def statement_values(
     for value in values:
         best = max(best, _strength(value[1], value[2]))
         yield value
-    if _strength(statement, URL_READING) > best:
-        yield at, statement, URL_READING, ()
+    if _strength(statement, STATEMENT_TEXT_READING) > best:
+        yield at, statement, STATEMENT_TEXT_READING, ()
 
 
 def _read_values(
@@ -288,20 +288,20 @@ def _unread_values(statement: str, at: At) -> Iterator[Value]:
 
     def strength(text: str) -> int:
         if text not in strengths:
-            strengths[text] = _strength(text, IDENTIFIER_READING)
+            strengths[text] = _strength(text, STATEMENT_TEXT_READING)
         return strengths[text]
 
     def read(text: str, shown: int) -> Iterator[Value]:
         """*text*, when it may show more than its parts do (*shown*)."""
         if shown < _STRONG and strength(text) > shown:
-            yield at, text, IDENTIFIER_READING, ()
+            yield at, text, STATEMENT_TEXT_READING, ()
 
     def parts_of(one: str) -> Iterator[Value]:
         """The parts of *one*, a word, then *one*."""
         parts = dict.fromkeys(_PART_RE.findall(one))
         for part in parts:
             if part not in strengths and strength(part):
-                yield at, part, IDENTIFIER_READING, ()
+                yield at, part, STATEMENT_TEXT_READING, ()
         if one not in parts:
             yield from read(one, max((strengths[p] for p in parts), default=0))
 

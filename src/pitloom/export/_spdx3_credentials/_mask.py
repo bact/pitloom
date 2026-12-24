@@ -256,7 +256,6 @@ def _is_kept(text: str, stated: Stated) -> bool:
         EARLIER_SCHEMA_PREFIX
     ):
         return False
-    stated.passed(text)  # and each URL of it as written
     if isinstance(own, str):  # cannot be read
         stated.records.unsure = True
         return True
