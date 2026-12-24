@@ -33,7 +33,7 @@ import pytest
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.core.project import ProjectFile
-from pitloom.extract import scanner, scanner_wheel
+from pitloom.extract import _model_file_read, scanner, scanner_wheel
 from pitloom.extract.ai_model import read_ai_model
 from pitloom.extract.scan_candidates import ReaderGate
 from pitloom.extract.scanner_project import scan_project_for_ai_models
@@ -121,7 +121,9 @@ def test_default_lists_every_gated_format_without_reading_it(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     caplog.set_level(logging.INFO)
-    with mock.patch.object(scanner, "read_ai_model", wraps=read_ai_model) as spy:
+    with mock.patch.object(
+        _model_file_read, "read_ai_model", wraps=read_ai_model
+    ) as spy:
         models = _scan(_wheel(tmp_path, list(_GATED)))
     formats = sorted(str(m.format_info.model_format) for m in models)
     assert formats == [
@@ -186,7 +188,9 @@ def test_a_successful_scan_reports_the_gate_after_removing_its_scratch(
 
 def test_trust_reads_every_gated_format(tmp_path: Path) -> None:
     with mock.patch.object(
-        scanner, "read_ai_model", side_effect=lambda p, model_format: AiModelMetadata()
+        _model_file_read,
+        "read_ai_model",
+        side_effect=lambda p, model_format: AiModelMetadata(),
     ) as spy:
         _scan(_wheel(tmp_path, list(_GATED)), trust=True)
     assert spy.call_count == len(_GATED) + 1
@@ -269,7 +273,9 @@ def test_a_project_scan_in_a_git_clone_is_gated(
 ) -> None:
     pytest.importorskip("safetensors")  # the one reader the gate lets run
     caplog.set_level(logging.INFO)
-    with mock.patch.object(scanner, "read_ai_model", wraps=read_ai_model) as spy:
+    with mock.patch.object(
+        _model_file_read, "read_ai_model", wraps=read_ai_model
+    ) as spy:
         models = _scan_project_in_a_clone(tmp_path, list(_GATED))
     assert [c.args[0].suffix for c in spy.call_args_list] == [".safetensors"]
     read = sorted((str(m.format_info.model_format), bool(m.provenance)) for m in models)
@@ -291,7 +297,9 @@ def test_a_trusted_git_clone_is_not_gated(
     """The user vouched for the clone's model files: every reader runs, as in
     a local project, and no gate line is said."""
     caplog.set_level(logging.INFO)
-    with mock.patch.object(scanner, "read_ai_model", wraps=read_ai_model) as spy:
+    with mock.patch.object(
+        _model_file_read, "read_ai_model", wraps=read_ai_model
+    ) as spy:
         models = _scan_project_in_a_clone(
             tmp_path, list(_GATED), trust_model_files=True
         )

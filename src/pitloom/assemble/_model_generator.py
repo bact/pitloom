@@ -19,10 +19,11 @@ from pathlib import Path
 from pitloom._sbom_io import refuse_empty_output, write_sbom_output
 from pitloom.assemble._model_enrich import enrich_model, project_document_id
 from pitloom.assemble._model_local import (
+    ModelRegistryHits,
     asks_for_scan,
     model_file_digests,
     model_folder,
-    model_registry_id,
+    model_registry_hits,
     read_local_model,
 )
 from pitloom.assemble.spdx3.document import build_model
@@ -244,7 +245,7 @@ def generate_model_sbom(
         )
         model = read_huggingface(source_str, policy=policy)
         asked = asked_of_hub_url(source_str, model.version)
-        entity_spdx_id = digest = None
+        held, digest = ModelRegistryHits(), None
     else:
         model_path = model_path_of(Path(source), subject=source_str)
         # Resolved before read_local_model()/run_enrichers() below -- a
@@ -258,7 +259,7 @@ def generate_model_sbom(
         )
         model = read_local_model(model_path, shown)
         digest = model_file_digests(model_path)
-        entity_spdx_id = model_registry_id(
+        held = model_registry_hits(
             resolved_registry,
             model,
             model_path,
@@ -271,7 +272,8 @@ def generate_model_sbom(
     exporter = build_model(
         model,
         creation_metadata or cfg.creation_metadata,
-        entity_spdx_id=entity_spdx_id,
+        entity_spdx_id=held.package,
+        member_spdx_ids=held.members,
         registry=resolved_registry,
         provenance=cfg.provenance,
         enrichment_results=enrichment_results,
