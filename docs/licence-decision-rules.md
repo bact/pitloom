@@ -28,21 +28,62 @@ licence is declared and which concluded.
   files agree with becomes the files' id (see
   [Sources per subject](#sources-per-subject)); otherwise it stays text.
   It is recorded as `hasDeclaredLicense`.
-- A **concluded** licence is Pitloom's own judgement, here from reading the
-  project's licence files beside the licence it states. It is recorded as
-  `hasConcludedLicense`.
+- A **concluded** licence is Pitloom's own judgement of all that is declared.
+  It is recorded as `hasConcludedLicense`.
 
-Several of each may coexist. Each is recorded as its own value, with its
-own provenance; none overwrites another. When two disagree, a `conflict`
-Annotation lists both
+Several licences may be declared. Each is recorded as its own value, with
+its own provenance; none overwrites another. At most one is concluded.
+When two declared licences disagree, none is concluded and a `conflict`
+Annotation lists them
 ([format](metadata-provenance-licences.md#how-a-licence-source-is-chosen)).
-A stated value that names only a family of licences (`BSD License`) does not
-disagree with a licence of it (`BSD-3-Clause`), which is concluded
-([families](metadata-provenance-licences.md#families-of-licences)).
+
+## What Pitloom concludes for a project
+
+The project's metadata is one statement (its manifest, the headers of its
+sdist or wheel, an installed copy): the first by order of the sources that
+names a licence. When two of these sources, or a `license` field and a
+classifier, state licences that differ, that one is declared, a `WARNING:`
+([`metadata-conflict`](message-codes-metadata.md#metadata-conflict)) and a
+`conflict` record name both, and none is concluded. A variant or a family's
+member that only one of them states is no difference, nor is a classifier of
+LGPL 2 beside LGPL 2.1, which has none of its own. Each of its own files (`CITATION.cff`, `codemeta.json`, a licence file) is
+another, read alone; a licence file that a manifest's `file` table or a
+`License` header already holds word for word is not counted twice. The
+`license_concluded` provenance entry names the rule in `Rule`:
+
+| What is stated | Declared | Concluded | `Rule` |
+| --- | --- | --- | --- |
+| One licence, by one source | it | the same | `sole-statement` |
+| `MIT`, and an MIT `LICENSE` | `MIT` | `MIT` | `statements-agree` |
+| `BSD License`, a [family](metadata-provenance-licences.md#families-of-licences), and a BSD-3-Clause `LICENSE` | both | `BSD-3-Clause` | `narrowed` |
+| `GPL-3.0-or-later`, and the GPL 3.0 text, which states no variant | `GPL-3.0-or-later`, `GPL-3.0` | `GPL-3.0-or-later` | `stated-twin` |
+| `GPLv2`, no variant stated anywhere | `GPL-2.0` | `GPL-2.0-only` | `variant-default` |
+| `Apache-2.0`, and an MIT `LICENSE` | both | none, with a `conflict` | |
+| `MIT`, and a `LICENSE` of several licences' texts | `MIT` | none, with one `INFO:` | |
+| `Proprietary`, which names no SPDX licence, and an MIT `LICENSE` | `MIT` | `MIT`; one `INFO:` ([`metadata-no-effect/no-license-named`](message-codes-metadata.md#metadata-no-effectno-license-named)) names the value passed over | `sole-statement` |
+| `GPL`, which names licences but no one SPDX licence, and an MIT `LICENSE` | both, the first as licence text | none, with a `conflict` | |
+| `MIT`, and the `Apache Software License` classifier | `MIT` | none, with a `conflict` and a `WARNING:` | |
+| `Proprietary` alone | it, as licence text | none | |
+| `see LICENSE`, and the `MIT License` classifier | `MIT` | `MIT`; the same `INFO:` | `sole-statement` |
+| `MIT OR Foo-1.0`, a broken expression, and an MIT `LICENSE` | both, the first as licence text with a `WARNING:` | none, with a `conflict` | |
+| Several `License ::` classifiers of which one names no SPDX licence | their AND | none | |
+
+A library caller's `license_concluded=` stands, and Pitloom concludes none.
+So does a fragment's `hasConcludedLicense` for the project's package:
+merging it drops Pitloom's own conclusion, with one `INFO:`
+([`generated-value-conflict`](message-codes-fragment-merges.md#generated-value-conflict)).
+A licence that an SBOM of Pitloom 0.25.2 or earlier concludes has no such
+mark: it stays beside the others, so generate that SBOM again first.
+
+A `license` list in `CITATION.cff` is a choice, as its format says: `MIT` and
+`Apache-2.0` are declared as `Apache-2.0 OR MIT`.
 
 ## How a licence file is read
 
-Pitloom reads a licence file in this order:
+For a dependency or a Hub model, Pitloom reads a licence file in this
+order. A project's own file is read by steps 1 to 3 alone, without regard to
+what is stated elsewhere, and its entry has no `Rule`: the rule is that of the
+[conclusion](#what-pitloom-concludes-for-a-project).
 
 1. **The whole file is one line that looks like an SPDX id or
    expression** (one token of letters, digits, `.`, `-`, `+`, under 100
@@ -83,7 +124,8 @@ licences a file matches. It is compared with the licence the file gives.
 
 ## The rules
 
-Each licence a licence file decides names its rule in its provenance
+Each licence a dependency's or a Hub model's licence file decides names its
+rule in its provenance
 (`Rule: single-text`; `rule` in a provenance Annotation).
 
 | # | Rule | When | Gives |
@@ -91,14 +133,15 @@ Each licence a licence file decides names its rule in its provenance
 | 1 | `stated-in-file` | A licence file is one line that looks like an SPDX id or expression, or a `CITATION.cff`/`codemeta.json` `license` field is one id. | That id or expression, as written; a value that names no licence is licence text (a `WARNING:` when it looks like an expression). |
 | 2 | `single-text` | One whole licence text ranked first, a text no other List id shares; or an `SPDX-License-Identifier:` tag in the file, whatever text is beside it. | That licence, stated or not: an `MIT` tag beside the Apache 2.0 notice gives `MIT`. |
 | 3 | `variant-default` | One whole text two ids share (`GPL-2.0-only`, `GPL-2.0-or-later`), nothing stated names either, and the text states no variant. | LicenseID's default, the one it ranks first (`GPL-2.0-only` for the GPL 2.0 text, with LicenseID's `variant not stated` note). |
-| 4 | `text-variant` | The text states its variant (an "or (at your option) any later version" notice): a whole text, or a notice when the stated licence names the other variant; or an `SPDX-License-Identifier:` tag names an `-only` or `-or-later` id. | That variant, whatever the stated licence says: an LGPL 2.1 "or later" notice gives `LGPL-2.1-or-later` beside a stated `LGPL-2.1-only`, so the declared and concluded licences differ visibly. |
+| 4 | `text-variant` | The text states its variant (an "or (at your option) any later version" notice): a whole text, or a notice when the stated licence names the other variant; or an `SPDX-License-Identifier:` tag names an `-only` or `-or-later` id. | That variant, whatever the stated licence says: an LGPL 2.1 "or later" notice gives `LGPL-2.1-or-later` beside a stated `LGPL-2.1-only`, so the two licences differ visibly. |
 | 5 | `stated-twin` | One whole text two ids share, the text states no variant, and the stated licence names one of the two. | The stated one: the GPL 2.0 text with `GPL-2.0-or-later` stated gives `GPL-2.0-or-later`. |
 | 6 | `stated-agrees` | Only a notice or fragment of the licence ranked first, and the stated licence is that licence or shares its text; the notice states no other variant. | The stated one: the Apache 2.0 notice with `Apache-2.0` stated gives `Apache-2.0`; the one-line MPL 2.0 header with `MPL-2.0-no-copyleft-exception` stated gives that id. |
 | 7 | `stated-tie` | Two texts ranked first alike; the stated licence is one of them (or a twin of one), and the file is more than a fragment of it. | The stated one. |
 
 ### No licence
 
-These give no licence from the file:
+These give no licence from the file. The last column is for a dependency and
+a Hub model: every licence file of a project is read.
 
 | Case | Said | Next licence file read |
 | --- | --- | --- |
@@ -117,10 +160,10 @@ second value to compare.
 
 | Subject | Stated licence (declared) | Licence files read | What the files give |
 | --- | --- | --- | --- |
-| Project directory, `loom project`, `generate_project_sbom()`, the Hatchling build hook | `project.license`, `[tool.poetry] license`, `setup.cfg`/`setup.py` `license`, the `License ::` classifiers, then (not on the hook) a `.egg-info`/`.dist-info` beside the project for a licence these leave unstated | `CITATION.cff`, `codemeta.json`, then `LICENSE`, `LICENCE`, `COPYING`, `COPYRIGHT` (bare or `.txt`, `.rst`, `.md`) at the root, first decided wins, read after every stated licence | With a stated licence, an installed one too: the **concluded** licence. With none, or only a placeholder (`UNKNOWN`, `NOASSERTION`, which then gives way, with one `INFO:`, [`metadata-no-effect/placeholder`](message-codes-metadata.md#metadata-no-effectplaceholder)): the **declared** licence. |
-| sdist | `License-Expression`/`License` of its `PKG-INFO` (else `pyproject.toml`), the `License ::` classifiers | the same files at the root of the directory holding `PKG-INFO` | As for a project directory. |
-| Wheel, `loom wheel` | `License-Expression`/`License` of its `METADATA`, the `License ::` classifiers | none | Nothing: only the declared licence. |
-| Wheel, `loom embed-wheel` with `--project-dir` | the wheel's `METADATA`, as above | the project directory's, as for a project, only when the wheel states a licence | The **concluded** licence. |
+| Project directory, `loom project`, `generate_project_sbom()`, the Hatchling build hook | `project.license`, `[tool.poetry] license`, `setup.cfg`/`setup.py` `license`, the `License ::` classifiers, then (not on the hook) a `.egg-info`/`.dist-info` beside the project for a licence these leave unstated | every one of `CITATION.cff`, `codemeta.json`, then `LICENSE`, `LICENCE`, `COPYING`, `COPYRIGHT` (bare or `.txt`, `.rst`, `.md`) at the root, read after every stated licence | A **declared** licence each. A stated placeholder (`UNKNOWN`, `NOASSERTION`) gives way to one, with one `INFO:` ([`metadata-no-effect/placeholder`](message-codes-metadata.md#metadata-no-effectplaceholder)). |
+| sdist | `License-Expression`/`License` of its `PKG-INFO`, the `License ::` classifiers; its `pyproject.toml` when these state none or a placeholder. Two that differ are a conflict, with one `WARNING:` ([`metadata-conflict`](message-codes-metadata.md#metadata-conflict)): `PKG-INFO`'s stands | the same files at the root of the directory holding `PKG-INFO` | As for a project directory. |
+| Wheel, `loom wheel` | `License-Expression`/`License` of its `METADATA`, the `License ::` classifiers | none | Nothing: the declared licence is the one statement. |
+| Wheel, `loom embed-wheel` with `--project-dir` | the wheel's `METADATA`, as above | the project directory's, as for a project | As for a project directory. |
 | Dependency (installed, in a project SBOM or `loom env`) | installed `License-Expression`/`License`, then `License ::` classifiers, then the PyPI record | its `License-File` entries (under `.dist-info/licenses/`, else at the `.dist-info` root; with none, the licence files at that root by name), only when the metadata names no SPDX licence and the classifiers name at most one licence | A second **declared** licence. It is the **concluded** one too when the metadata names only its family; Pitloom concludes no other licence for a dependency. |
 | Hugging Face Hub model | the model card's `license` | `LICENSE`, `LICENCE`, `COPYING` (bare, `.txt` or `.md`) and `NOTICE` that the repository lists, only when the card states no licence or a vague one (`other`, `custom`, `proprietary`, `unknown`, `unlicensed`, `n/a`) | The **declared** licence. Each file is read as text (rule 1 does not apply), and nothing counts as stated, so a notice alone gives none. |
 
@@ -171,19 +214,19 @@ Pitloom adds:
 
 A project states `GPLv2` and ships the GPL 2.0 text as `LICENSE`:
 
-- declared `GPL-2.0`: `GPLv2` re-spelt; a bare deprecated id stays as
-  written, its provenance noting the two ids it could mean;
-- concluded `GPL-2.0-only`, rule `variant-default`, with LicenseID's
-  `INFO: licenseid: input: variant not stated: GPL-2.0; using GPL-2.0-only`;
-- the two differ, so a `conflict` Annotation lists both.
+- declared `GPL-2.0`: `GPLv2` re-spelt, and the text, which states no
+  variant; a bare deprecated id stays as written, its provenance noting the
+  two ids it could mean;
+- concluded `GPL-2.0-only`, rule `variant-default`: nothing states the
+  variant, so it is the one LicenseID takes by default;
+- the two are no conflict: the conclusion only says more.
 
-A project states `Apache License 2.0` and its `LICENSE` holds only the
-Apache 2.0 notice, after the copyright lines:
+A project's `LICENSE` holds only the Apache 2.0 notice, after the
+copyright lines:
 
-- declared `Apache-2.0`, the List name read as its id;
-- concluded `Apache-2.0`, rule `stated-agrees`: the notice is a fragment,
-  and the stated licence is that licence.
-- With `MIT` stated, or nothing stated, the notice gives no licence:
+- the whole notice declares `Apache-2.0`, whatever else is stated;
+- a file that holds only a part of the notice, or more than it, declares
+  nothing. It is said unless the licence it names is concluded:
 
   ```text
   INFO: FILE=LICENSE: only a notice or fragment of Apache-2.0; not concluded without a stated licence that agrees [license-ambiguous/notice]
@@ -192,8 +235,8 @@ Apache 2.0 notice, after the copyright lines:
 python-dateutil's `LICENSE` is the Apache 2.0 notice, then the
 BSD-3-Clause text:
 
-- as a project's licence file it gives no licence, whatever is stated, and
-  no licence file after it is read:
+- as a project's licence file it declares no licence, and none is concluded
+  whatever else is stated:
 
   ```text
   INFO: FILE=LICENSE: holds several licences (Apache-2.0, BSD-3-Clause); none concluded from it [license-ambiguous/several-texts]

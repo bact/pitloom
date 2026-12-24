@@ -6,8 +6,8 @@
 """One project, one licence value on every surface: the directory through
 ``loom project`` and the library, the Hatchling hook's reader, and the
 project's sdist as ``.tar.gz`` (``loom generate``) and ``.zip`` (library).
-The project's own licence files give the concluded second opinion when the
-manifest states a licence, the declared licence when it is silent.
+The manifest's licence and each of the project's own licence files are
+declared; one licence is concluded when they do not disagree.
 
 See also: tests/extract/project/test_sdist_license.py (the sdist reader's
 adversarial archives) and test_license_elements_surfaces.py (one value, one
@@ -24,7 +24,12 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import generate_project_sbom
-from tests._license_graph import hook_metadata, license_value, project_graph
+from tests._license_graph import (
+    hook_metadata,
+    license_value,
+    project_graph,
+    root_licences,
+)
 from tests.assemble.embed_surfaces_shared import run_cli
 
 from .conftest import _make_sdist
@@ -35,18 +40,19 @@ _MIT = 'license = "MIT"\n'
 _MIT_HEADER = "License-Expression: MIT\n"
 
 #: id -> (``[project]`` licence line, PKG-INFO licence header (``None``: no
-#: PKG-INFO), root members), and the expected (declared, concluded).
+#: PKG-INFO), root members), and the expected (declared, concluded, rule).
 _Variant = tuple[str, str | None, dict[str, bytes]]
-_VARIANTS: dict[str, tuple[_Variant, tuple[list[str], list[str]]]] = {
-    "agree": ((_MIT, _MIT_HEADER, {"LICENSE": b"MIT\n"}), (["MIT"], ["MIT"])),
-    "conflict": (
-        (_MIT, _MIT_HEADER, {"LICENSE": b"Apache-2.0\n"}),
-        (["MIT"], ["Apache-2.0"]),
-    ),
-    "silent": (("", "", {"LICENSE": b"Apache-2.0\n"}), (["Apache-2.0"], [])),
+_Expected = tuple[list[str], list[str], str | None]
+_AGREE: _Expected = (["MIT"], ["MIT"], "statements-agree")
+_DIFFER: _Expected = (["Apache-2.0", "MIT"], [], None)
+_FILE_ALONE: _Expected = (["Apache-2.0"], ["Apache-2.0"], "sole-statement")
+_VARIANTS: dict[str, tuple[_Variant, _Expected]] = {
+    "agree": ((_MIT, _MIT_HEADER, {"LICENSE": b"MIT\n"}), _AGREE),
+    "conflict": ((_MIT, _MIT_HEADER, {"LICENSE": b"Apache-2.0\n"}), _DIFFER),
+    "silent": (("", "", {"LICENSE": b"Apache-2.0\n"}), _FILE_ALONE),
     "blank": (
         ('license = ""\n', "License: \n", {"LICENSE": b"Apache-2.0\n"}),
-        (["Apache-2.0"], []),
+        _FILE_ALONE,
     ),
     "cff": (
         (
@@ -57,13 +63,10 @@ _VARIANTS: dict[str, tuple[_Variant, tuple[list[str], list[str]]]] = {
                 "LICENSE": b"Apache-2.0\n",
             },
         ),
-        (["BSD-3-Clause"], []),
+        (["Apache-2.0", "BSD-3-Clause"], [], None),
     ),
-    "no-file": ((_MIT, _MIT_HEADER, {}), (["MIT"], [])),
-    "no-pkg-info": (
-        (_MIT, None, {"LICENSE": b"Apache-2.0\n"}),
-        (["MIT"], ["Apache-2.0"]),
-    ),
+    "no-file": ((_MIT, _MIT_HEADER, {}), (["MIT"], ["MIT"], "sole-statement")),
+    "no-pkg-info": ((_MIT, None, {"LICENSE": b"Apache-2.0\n"}), _DIFFER),
 }
 
 
@@ -168,4 +171,5 @@ def test_one_licence_value_on_every_surface(
 
     graph = _SURFACES[surface](tmp_path, project, monkeypatch)
 
-    assert _package_licences(graph) == expected
+    assert _package_licences(graph) == expected[:2]
+    assert root_licences(graph)[2] == expected[2]
