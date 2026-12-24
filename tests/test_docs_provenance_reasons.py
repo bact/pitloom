@@ -47,6 +47,7 @@ WRITTEN: frozenset[str] = frozenset(
         "no-reader",  # a recognised model format with no reader
         "not-cached",  # a kit compare whose base model is not cached
         "tool-failed",  # a kit run that did not finish properly
+        "tool-not-applicable",  # a kit run that cannot be of the model
         "over-hub-timeout",  # a Hub request past its time limit
         "over-hub-fetch-limit",  # a Hub file or lookup over a cap
         "access-denied",  # Hub or authors-file HTTP 401 or 403

@@ -37,6 +37,10 @@ loads of the folder; a folder where that cannot be told is not scanned):
   (said once per model, after a compare that gave a report,
   ``provenance-scan-no-effect/offline``).
 
+A run that is not started gives a result too (:attr:`RunResult.not_run`),
+for its source outcome: a folder not scanned, and each cause a declared
+base model is not compared for, once per model.
+
 The folder is passed as an absolute path, checked first to be a directory
 holding a regular ``config.json`` (the kit takes a path that is not there
 for a Hub id, and looks it up). A base model is passed only as a Hub id the
@@ -91,27 +95,22 @@ from typing import Final
 
 from pitloom.core import bounded_run
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.base_model_display import statement_hub_id
-from pitloom.core.base_model_key import names_hub_revision
 from pitloom.core.bounded_run import NotStopped, capture_started
-from pitloom.core.kit_report import KitReport
+from pitloom.core.claim.outcome_names import REASON_NOT_CACHED
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
-from pitloom.enrich.provenance_kit._kit_bases import (
-    AT_REVISION,
-    ENDPOINT_NOT_USED,
-    NOT_CACHED,
-    NOT_HUB_ID,
-    ONE_COMPARED,
-    SCAN_UNATTRIBUTED,
-    compared_hub_id,
-    declared_statements,
-)
+from pitloom.enrich.provenance_kit._kit_bases import NOT_CACHED, SCAN_UNATTRIBUTED
 from pitloom.enrich.provenance_kit._kit_cache import not_cached
+from pitloom.enrich.provenance_kit._kit_compared import compare_with
 from pitloom.enrich.provenance_kit._kit_env import kit_environment, refused_endpoint
 from pitloom.enrich.provenance_kit._kit_executable import KIT_PROGRAM, find_kit
-from pitloom.enrich.provenance_kit._kit_folder import expected_load, kit_folder
+from pitloom.enrich.provenance_kit._kit_folder import (
+    cause_note,
+    expected_load,
+    kit_folder,
+)
 from pitloom.enrich.provenance_kit._kit_loaded import unattributed
 from pitloom.enrich.provenance_kit._kit_reference import reference_set
+from pitloom.enrich.provenance_kit._kit_result import RunResult
 from pitloom.enrich.provenance_kit._kit_start import (
     PROBE_ARGUMENT,
     held_run,
@@ -213,31 +212,6 @@ class _Run:
         return " ".join((KIT_PROGRAM, self.kind, *self.operands))
 
 
-@dataclass(frozen=True)
-class RunResult:
-    """What one run of the kit gave.
-
-    Attributes:
-        kind: The subcommand run (:data:`SUBCOMMANDS`).
-        base: For ``compare``, the base model's Hub id it was run against.
-        report: The report read; ``None`` when the run gave none.
-        failure: Why it gave none, in fixed words (``FAILED_*``).
-        not_run: Why the run was not started, in fixed words
-            (:data:`NOT_RUN_NOT_CACHED`); ``None`` for a run started.
-        unattributed: Why the report read cannot be tied to the file the
-            run is of, in fixed words (:func:`._kit_loaded.unattributed`;
-            its report is then not kept); ``None`` when it can, or needs
-            no check.
-    """
-
-    kind: str
-    base: str | None = None
-    report: KitReport | None = None
-    failure: str | None = None
-    not_run: str | None = None
-    unattributed: str | None = None
-
-
 @dataclass
 # pylint: disable-next=too-many-instance-attributes
 class KitRunner:
@@ -331,9 +305,11 @@ class KitRunner:
     ) -> list[RunResult]:
         """What the runs for *model*, whose file is in *model_dir*
         (``None``: a model with no local folder), gave: the scan first,
-        then the compare with its declared base model, when one is run.
-        None for a model the kit cannot read, or whose folder's scan is
-        not of its file, said once. Each run is done once per runner.
+        then the compare with its declared base model, when one is run or
+        it is not cached, then each cause a base model is not compared for.
+        A model the kit cannot read, or whose folder's scan is not of its
+        file, gives the scan not run, said once. Each run is done once per
+        runner.
 
         Raises:
             pitloom.messages.CodedRuntimeError: The system would not start
@@ -343,57 +319,28 @@ class KitRunner:
         folder, why = kit_folder(model, model_dir)
         if folder is None:
             warn_not_scanned(log, shown, why or "")
-            return []
-        compared = self._compare_with(model, shown)
+            return [RunResult("scan", not_run=cause_note(why or ""))]
+        compared, skipped = compare_with(model, shown, self.endpoint_refusal)
         expected = expected_load(folder)
         results = [self._result(_Run("scan", folder, expected=expected))]
         if compared is None or results[0].failure == FAILED_NO_SIGNALS:
-            return results  # no base, or the same weights: no compare
+            return [*results, *skipped]  # no base, or the same weights
         stated, hub_id = compared
         if results[0].unattributed is not None:
             # The compare reads the same weights: it would be unattributed.
             warn_not_compared(log, shown, stated, SCAN_UNATTRIBUTED)
-            return results
+            return [*results, *skipped]  # not tied to its file: no outcome
         if not_cached(hub_id):
             warn_not_compared(log, shown, stated, NOT_CACHED.format(base=hub_id))
             not_run = NOT_RUN_NOT_CACHED.format(base=hub_id)
-            return [*results, RunResult("compare", hub_id, not_run=not_run)]
+            missing = RunResult(
+                "compare", hub_id, not_run=not_run, reason=REASON_NOT_CACHED
+            )
+            return [*results, missing, *skipped]
         compare = self._result(_Run("compare", folder, hub_id, expected))
         if self.offline and compare.failure is None and compare.unattributed is None:
             say_offline_compare(log, shown, stated)
-        return [*results, compare]
-
-    def _compare_with(
-        self, model: AiModelMetadata, shown: str
-    ) -> tuple[str, str] | None:
-        """The base model a compare of *model* (named *shown*) is run with
-        (:func:`._kit_bases.compared_hub_id`), as stated and by its Hub
-        id; ``None`` when none is. Each other base model it declares is
-        said not compared, once per base model
-        (:func:`._kit_bases.declared_statements`), and why."""
-        bases = declared_statements(model)
-        found = compared_hub_id(bases)
-        blocked = self._blocked()
-        compared = None if blocked is not None else found
-        for index, (base, detail) in enumerate(bases):
-            if compared is not None and index == compared[0]:
-                continue
-            if statement_hub_id(base, detail) is None:
-                revision = detail is None and names_hub_revision(base)
-                why = AT_REVISION if revision else NOT_HUB_ID
-            elif compared is None:
-                why = str(blocked)  # names an id: not compared, as blocked
-            else:
-                why = ONE_COMPARED.format(base=compared[1])
-            warn_not_compared(log, shown, base, why)
-        return None if compared is None else (bases[compared[0]][0], compared[1])
-
-    def _blocked(self) -> str | None:
-        """Why no compare runs (``HF_ENDPOINT`` refused); ``None`` when one
-        can, offline too (a compare reads the cache only)."""
-        if self.endpoint_refusal is not None:
-            return ENDPOINT_NOT_USED.format(why=self.endpoint_refusal)
-        return None
+        return [*results, compare, *skipped]
 
     def _result(self, run: _Run) -> RunResult:
         """What *run* gave, run once per runner."""

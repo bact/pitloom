@@ -103,7 +103,9 @@ stated by two shapes, and a memory test that measured the allocator.
 4. **Which types count, and how** (owner rulings R2b and the compressed
    rule):
    - An ML Program counts each `const` tensor by its stated shape; a blob
-     (`fileName`, `offset`) once; immediate values summed.
+     (`fileName`, `offset`) once; immediate values summed. Since then,
+     constants that are settings are left out:
+     [coreml-count.md](coreml-count.md).
    - A `constexpr_*` operation, or a blob anywhere but a `const` tensor
      `val`, is compressed: `not-measured`, `weights-undecoded`, `Note:
      mlProgram: compressed weights`, outcome `partial`.

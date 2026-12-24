@@ -323,7 +323,8 @@ Open, for the later slices:
 
 ## Found wrong in the current behaviour or notes
 
-1. **An ML Program's count includes constants that are no weights.** Every
+1. **An ML Program's count includes constants that are no weights** (fixed,
+   slice 0: [coreml-count.md](../implementation/model-claims-replay/coreml-count.md)). Every
    immediate `const` is summed, whatever its type: the default float 16
    export of a 1,088-parameter model reports 1,090 (two `STRING` scalars,
    the `cast` operations' type names); the real VAE decoder reports
