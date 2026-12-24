@@ -336,6 +336,8 @@ and this project adheres to
   its prose or a key, or one that cannot be read, is warned about or refused
   ([#869])
 - A password hidden by escapes in a URL is masked in printed lines ([#869])
+- A model file or merged fragment named outside UTF-8 no longer stops `loom`,
+  and a model stays linked to its file; such names are written as `\udcXX` with a warning ([#883])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -427,6 +429,7 @@ and this project adheres to
 [#879]: https://github.com/bact/pitloom/pull/879
 [#881]: https://github.com/bact/pitloom/pull/881
 [#882]: https://github.com/bact/pitloom/pull/882
+[#883]: https://github.com/bact/pitloom/pull/883
 [#884]: https://github.com/bact/pitloom/pull/884
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

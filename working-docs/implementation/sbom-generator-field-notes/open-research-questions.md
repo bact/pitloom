@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-14
-Last-Modified: 2026-12-20
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -340,12 +340,6 @@ licence, lookup skipped" and "the index had none" look the same. See
 *Unverified:* that npm (`git+` and `file:` specifiers), Cargo (`git`, `path`,
 alternative registries) and Go (`replace`) have the same name-keyed lookup
 exposure; only Python was measured.
-
-*Open:* is a lone surrogate written as the text `\udcff` unambiguous? It
-stands for the byte `0xFF` of a non-UTF-8 file name, and a file literally
-named with a backslash and `udcff` has the same output spelling. Not
-checked whether two such names can reach one SBOM. See
-[provenance-free-text-and-file-name-crashes.md](provenance-free-text-and-file-name-crashes.md).
 
 *Unverified:* is an `OSError`'s `strerror` stable enough to print in a line a
 skill may match? On POSIX it is the C library's text; on Windows the system
