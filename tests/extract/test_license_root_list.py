@@ -14,14 +14,16 @@ from __future__ import annotations
 
 import pytest
 
+from pitloom.core import claim as cm
 from pitloom.core.claim.entry import LegacyEntry
-from pitloom.core.claim import claim_model as cm
 from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
 from pitloom.extract._license_root_list import noted
 from pitloom.extract._license_root_read import RootLicence
 
 _LEFT_OUT = "classifiers left out: ISC License (ISCL), Zlib"
-_STATED = stated_licence_entry(LicenceOrigin(cm.SourceRef("PKG-INFO")))
+_STATED = stated_licence_entry(
+    LicenceOrigin(cm.SourceRef(label="PKG-INFO", kind=cm.KIND_CORE_METADATA))
+)
 
 
 @pytest.mark.parametrize("entry", ["Source: PKG-INFO", _STATED], ids=["text", "claim"])

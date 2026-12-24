@@ -8,7 +8,8 @@
 comes first. Only a conflict's kept side is the order's.
 
 See also: :mod:`tests.assemble.test_license_one_source` (every surface that
-reads one source) and :mod:`tests.assemble.test_license_classifiers_sources`.
+reads one source), :mod:`tests.assemble.test_license_classifiers_sources` and
+:mod:`tests.assemble.test_license_three_sources`.
 """
 
 from __future__ import annotations

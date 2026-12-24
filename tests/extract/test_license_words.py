@@ -16,7 +16,10 @@ import pytest
 from licenseid import LicenseDetector
 
 from pitloom.extract import _license_relation, _license_text_match, _license_words
-from pitloom.extract._license_resolve import clear_resolution_cache
+from pitloom.extract._license_resolve import (
+    clear_resolution_cache,
+    shared_resolution,
+)
 from pitloom.extract._license_statement import (
     LicenseStatement,
     StatementSource,
@@ -106,11 +109,10 @@ def test_the_terms_are_forgotten_with_the_resolutions(
     """The terms of an expression are resolved once, until the resolutions
     are forgotten."""
     asked: list[str] = []
-    real = _license_relation.shared_resolution
 
     def resolution(expression: str) -> Any:
         asked.append(expression)
-        return real(expression)
+        return shared_resolution(expression)
 
     monkeypatch.setattr(_license_relation, "shared_resolution", resolution)
     clear_resolution_cache()
