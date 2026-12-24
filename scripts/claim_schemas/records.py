@@ -54,6 +54,7 @@ from scripts.claim_schemas.claim import (
     claim_properties,
     claim_rules,
     claim_schema,
+    class_rules,
     reason_words,
     rule_words,
     techniques,
@@ -253,6 +254,12 @@ def _licence_slot_rules() -> list[Rule]:
     return [Rule(("licence-slot-wrong",), schema) for schema in wrong]
 
 
+def _claim_only(rule: Rule) -> bool:
+    """Whether *rule*, of a claim's ``reason``, is not a candidate's."""
+    codes = " ".join(rule.codes)
+    return "reason-not-allowed" in codes or "reason-class-" in codes
+
+
 def _candidate_rules() -> list[Rule]:
     """R15: the status, the slot and the why of a candidate, after the
     rules of its claim but that of a claim's ``reason``
@@ -262,7 +269,9 @@ def _candidate_rules() -> list[Rule]:
     # with none, and with a why.
     not_passed: Final = without(cm.CANDIDATE_STATUSES, [cm.PASSED_OVER])
     return [
-        *(rule for rule in claim_rules() if "reason-not-allowed" not in rule.codes),
+        *(rule for rule in claim_rules() if not _claim_only(rule)),
+        # A candidate's reason is one that names no licence.
+        *class_rules("reason", cm.NAMING_NO_CLAIM_REASONS),
         Rule(
             ("passed-over-with-slot",),
             when(holds(status=cm.PASSED_OVER), lacks("slot")),
@@ -371,6 +380,18 @@ def _conflict_rules() -> list[Rule]:
     ]
 
 
+def _no_conclusion_class_rules() -> list[Rule]:
+    """``reason_class`` beside ``no_conclusion``: that of a no-claim
+    reason, none for a conclusion's own value."""
+    return [
+        *class_rules("no_conclusion", cm.NO_CLAIM_REASONS),
+        Rule(
+            ("reason-class-without-reason",),
+            when(holds(no_conclusion=cm.NO_CONCLUSION_OWN), lacks("reason_class")),
+        ),
+    ]
+
+
 def _conflict() -> Schema:
     pair: Final[Schema] = {
         "type": "array",
@@ -400,11 +421,14 @@ def _conflict() -> Schema:
             "minItems": 1,
         },
         "no_conclusion": word(without(reason_words(), cm.NO_CONCLUSION_REASONS)),
+        "reason_class": word(),
     }
     same_keys("conflict record", properties, CONFLICT_STATEMENT_KEYS)
     required: Final = ["schema", "kind", "field", "candidate"]
     return {
-        **closed(properties, required, _conflict_rules()),
+        **closed(
+            properties, required, [*_conflict_rules(), *_no_conclusion_class_rules()]
+        ),
         "$defs": {
             "candidate": _candidate(),
             "licence_candidate": {
@@ -435,7 +459,12 @@ def _enrichment() -> Schema:
 def record_rules() -> list[Rule]:
     """Every rule of a conflict record and of its candidates, beyond
     those of a claim."""
-    return [*_candidate_rules(), *_conflict_rules(), *_licence_slot_rules()]
+    return [
+        *_candidate_rules(),
+        *_conflict_rules(),
+        *_no_conclusion_class_rules(),
+        *_licence_slot_rules(),
+    ]
 
 
 def schemas() -> dict[str, Schema]:

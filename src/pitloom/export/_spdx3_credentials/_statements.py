@@ -148,6 +148,8 @@ def outcome_values(text: str) -> list[tuple[str, str]]:
     if found is None:
         return _segment_values(text)
     source = found.source
+    # As written, not derived: a value here may hold anything.
+    written = dict(_segment_values(text))
     values = {
         "container": source.container,
         "kind": source.kind,
@@ -156,6 +158,7 @@ def outcome_values(text: str) -> list[tuple[str, str]]:
         "note": found.note,
         "outcome": found.outcome,
         "reason": found.reason,
+        "reason_class": written.get("reason-class"),
         "source": source.label,
     }
     pairs: list[tuple[str, str]] = []

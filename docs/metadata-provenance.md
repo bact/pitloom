@@ -224,6 +224,7 @@ Both say the same things, in this order of segments:
 | `Basis` | What the value rests on: see below. |
 | `Agrees` | Another source that states the same value: the label of its claim (a match the weights confirm, pointing at the card's base model). |
 | `Reason` | Only with `Basis: not-measured`: why. |
+| `Reason-Class` | With `Reason`: its [class](metadata-provenance-reasons.md#reason-classes). |
 | `Rule` | The rule that chose the value: `latest` (the URL named no version), `running-environment` (a wheel picked for the running environment), `default-branch` (the Hub repository's default branch: its commit, or a file read there when no commit is known). |
 | `Value` | A fact no SPDX property holds, such as the hashes a merge writes out. |
 
@@ -267,7 +268,7 @@ read in full has no entry:
 - A file over `max-dataset-hash-bytes` has no hash, and its `verified_using`
   entry reads `Source: data.csv | Kind: artifact-content | Asserter:
   sbom-tool | Method: derived | Technique: content-hash | Basis:
-  not-measured | Reason: over-dataset-hash-size`. Its size is recorded from
+  not-measured | Reason: over-dataset-hash-size | Reason-Class: limit`. Its size is recorded from
   `stat()`, and `byte_size` reads `... | Technique: file-stat | Basis:
   measured`.
 - A file hashed in full has its size, counted from the bytes read, and a
@@ -276,14 +277,14 @@ read in full has no entry:
 - An over-cap file under 1,024 bytes (it might be a Git LFS pointer, and
   Pitloom never reads past the cap to tell) gets no size, and `byte_size`
   reads `Technique: file-stat | Basis: not-measured | Reason:
-  over-dataset-hash-size`. A size above 2^53-1 gets none either, with
+  over-dataset-hash-size | Reason-Class: limit`. A size above 2^53-1 gets none either, with
   `Reason: over-size-number-limit`.
 - A Git LFS pointer gets no size (its own is not the content's), and its hash
   reads `Source: data.bin | Kind: pointer | Location: oid | Asserter:
   originator | Technique: pointer-oid | Basis: declared`.
 - A file the system refuses to read has no hash, and its `verified_using`
   entry reads `... | Technique: content-hash | Basis: not-measured | Reason:
-  file-unreadable`; its size is from `stat()`, or, under 1,024 bytes,
+  file-unreadable | Reason-Class: fault`; its size is from `stat()`, or, under 1,024 bytes,
   `byte_size` reads the same `not-measured` entry. A path whose `stat()` is
   refused gets the `verified_using` entry only.
 - A directory holding a file it cannot read, or a subdirectory it cannot

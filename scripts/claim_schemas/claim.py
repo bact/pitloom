@@ -22,6 +22,7 @@ a claim record) and :mod:`scripts.claim_schemas.checks`.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import fields
 from typing import Final
 
@@ -159,6 +160,7 @@ def claim_properties() -> Schema:
             "technique": word(cm.STAND_IN_TECHNIQUES),
             "reason": word(without(reason_words(), cm.REASONS)),
             "rule": word(cm.ELIGIBILITY_RULES),
+            "reason_class": word(),
             "change": {
                 "type": "array",
                 "items": word(),
@@ -171,7 +173,7 @@ def claim_properties() -> Schema:
     )
     for stem in sorted(cm.NUMBERED_KEYS):
         typed[stem.lower()] = texts()
-    keys = [key.lower() for key in cm.KEY_ORDER]
+    keys = [key.lower().replace("-", "_") for key in cm.KEY_ORDER]
     same_keys("claim record", typed, keys)
     return {key: typed[key] for key in keys}
 
@@ -392,9 +394,49 @@ def _claim_only_rules() -> list[Rule]:
     ]
 
 
+def reasons_by_class(reasons: Sequence[str]) -> dict[str, list[str]]:
+    """*reasons* that have a class, by class, in the order of the classes."""
+    found = {
+        name: [r for r in reasons if cm.reason_class(r) == name]
+        for name in cm.REASON_CLASSES
+    }
+    return {name: words for name, words in found.items() if words}
+
+
+def class_rules(key: str, reasons: Sequence[str]) -> list[Rule]:
+    """``reason_class`` beside *key*, whose known *reasons* have one: the
+    class of the reason, and no class with no *key*."""
+    rules = [
+        Rule(
+            ("reason-class-missing", "reason-class-wrong"),
+            when(
+                holds(**{key: found}),
+                {
+                    "properties": {
+                        "reason_class": none_of(without(cm.REASON_CLASSES, [name]))
+                    },
+                    **has("reason_class"),
+                },
+            ),
+        )
+        for name, found in reasons_by_class(reasons).items()
+    ]
+    rules.append(
+        Rule(
+            ("reason-class-without-reason",),
+            {"dependentRequired": {"reason_class": [key]}},
+        )
+    )
+    return rules
+
+
 def claim_rules(source: bool = True) -> list[Rule]:
     """Every rule of a claim record; *source* as for :func:`facet_rules`."""
-    return [*facet_rules(source), *_claim_only_rules()]
+    return [
+        *facet_rules(source),
+        *_claim_only_rules(),
+        *class_rules("reason", cm.REASONS),
+    ]
 
 
 def claim_schema(source: bool = True, **more: Schema) -> Schema:

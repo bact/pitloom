@@ -19,6 +19,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom._loom_caller import pointer_provenance
 from pitloom._loom_dataset_keys import DigestEvidence, digest_evidence, record_size
+from pitloom.core.claim import reason_class
 from pitloom.core.dataset_hash import DatasetDigest
 from pitloom.core.evidence import Fact
 from pitloom.core.internal_error import InternalError
@@ -50,12 +51,18 @@ _POINTER = (
 
 def _hash_nm(reason: str) -> str:
     """The tail of a hash not measured."""
-    return f"{_FROM}Technique: content-hash | Basis: not-measured | Reason: {reason}"
+    return (
+        f"{_FROM}Technique: content-hash | Basis: not-measured | Reason: {reason}"
+        f" | Reason-Class: {reason_class(reason)}"
+    )
 
 
 def _size_nm(reason: str) -> str:
     """The tail of a size not measured."""
-    return f"{_FROM}Technique: file-stat | Basis: not-measured | Reason: {reason}"
+    return (
+        f"{_FROM}Technique: file-stat | Basis: not-measured | Reason: {reason}"
+        f" | Reason-Class: {reason_class(reason)}"
+    )
 
 
 @pytest.mark.parametrize(("label", "written"), _LABELS, ids=_LABEL_IDS)

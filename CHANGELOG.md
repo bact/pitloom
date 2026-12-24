@@ -69,6 +69,8 @@ and this project adheres to
   `application/vnd.hdfgroup.hdf5`, `--content-type` given or not ([#856])
 - A Core ML `.mlpackage` on disk is read by its model specification: the fields
   of a `.mlmodel`, in the package that lists its files ([#857])
+- Every provenance reason is written with its class: `reason_class` in a JSON
+  record, `Reason-Class` in a comment line ([#000])
 
 ### Changed
 
@@ -404,6 +406,7 @@ and this project adheres to
 [#866]: https://github.com/bact/pitloom/pull/866
 [#869]: https://github.com/bact/pitloom/pull/869
 [#871]: https://github.com/bact/pitloom/pull/871
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

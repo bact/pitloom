@@ -186,7 +186,65 @@
         {
           "if": {"required": ["reference"]},
           "then": {"properties": {"method": {"not": {"enum": ["parsed", "derived", "synthesized"]}}}, "required": ["method"]}
-        }
+        },
+        {
+          "if": {
+            "properties": {"reason": {"enum": ["download-network-failed", "file-unreadable", "dir-unlistable", "source-malformed", "tool-failed"]}},
+            "required": ["reason"]
+          },
+          "then": {
+            "properties": {"reason_class": {"not": {"enum": ["limit", "policy", "denied", "reference", "unable", "inconclusive"]}}},
+            "required": ["reason_class"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "reason": {
+                "enum": ["over-dataset-hash-size", "over-model-extract-size", "over-size-number-limit", "download-timeout", "over-hub-timeout", "over-hub-fetch-limit", "over-reader-field-limit", "over-reader-model-limit"]
+              }
+            },
+            "required": ["reason"]
+          },
+          "then": {
+            "properties": {"reason_class": {"not": {"enum": ["fault", "policy", "denied", "reference", "unable", "inconclusive"]}}},
+            "required": ["reason_class"]
+          }
+        },
+        {
+          "if": {"properties": {"reason": {"enum": ["reader-not-run", "address-refused", "not-cached"]}}, "required": ["reason"]},
+          "then": {
+            "properties": {"reason_class": {"not": {"enum": ["fault", "limit", "denied", "reference", "unable", "inconclusive"]}}},
+            "required": ["reason_class"]
+          }
+        },
+        {
+          "if": {"properties": {"reason": {"enum": ["access-denied"]}}, "required": ["reason"]},
+          "then": {
+            "properties": {"reason_class": {"not": {"enum": ["fault", "limit", "policy", "reference", "unable", "inconclusive"]}}},
+            "required": ["reason_class"]
+          }
+        },
+        {
+          "if": {"properties": {"reason": {"enum": ["lfs-pointer"]}}, "required": ["reason"]},
+          "then": {
+            "properties": {"reason_class": {"not": {"enum": ["fault", "limit", "policy", "denied", "unable", "inconclusive"]}}},
+            "required": ["reason_class"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "reason": {"enum": ["tool-missing", "tool-incompatible", "format-unsupported", "weights-undecoded", "no-reader", "tool-not-applicable"]}
+            },
+            "required": ["reason"]
+          },
+          "then": {
+            "properties": {"reason_class": {"not": {"enum": ["fault", "limit", "policy", "denied", "reference", "inconclusive"]}}},
+            "required": ["reason_class"]
+          }
+        },
+        {"dependentRequired": {"reason_class": ["reason"]}}
       ],
       "properties": {
         "agrees": {
@@ -280,6 +338,7 @@
             "enum": ["entry-unsupported", "several-texts", "partial-notice", "near-miss", "tie-unbroken", "no-match", "names-no-license", "no-weight-signals", "no-statement", "differs", "relation-unknown", "notice-not-agreed", "not-combined", "statement-blocks"]
           }
         },
+        "reason_class": {"$ref": "#/$defs/word"},
         "reference": {"type": "string"},
         "resolution": {"items": {"type": "string"}, "minItems": 1, "type": "array"},
         "rule": {"$ref": "#/$defs/word", "not": {"const": "not-comparable"}},

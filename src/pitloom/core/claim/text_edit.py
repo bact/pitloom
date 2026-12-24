@@ -52,7 +52,8 @@ def _placed(text: str, key: str, segment: str) -> ClaimText:
     parts = text.split(_SEPARATOR)
     for index, part in enumerate(parts):
         # A numbered key (``Resolution-1``) is placed by its stem.
-        place = KEY_ORDER.index(part.partition(":")[0].partition("-")[0])
+        name = part.partition(":")[0]
+        place = KEY_ORDER.index(name if name in KEY_ORDER else name.partition("-")[0])
         if place == order:
             parts[index] = segment
             break

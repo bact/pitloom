@@ -182,6 +182,14 @@
           "if": {"required": ["reference"]},
           "then": {"properties": {"method": {"not": {"enum": ["parsed", "derived", "synthesized"]}}}, "required": ["method"]}
         },
+        {
+          "if": {"properties": {"reason": {"enum": ["several-texts", "partial-notice", "near-miss", "tie-unbroken"]}}, "required": ["reason"]},
+          "then": {
+            "properties": {"reason_class": {"not": {"enum": ["fault", "limit", "policy", "denied", "reference", "unable"]}}},
+            "required": ["reason_class"]
+          }
+        },
+        {"dependentRequired": {"reason_class": ["reason"]}},
         {"if": {"properties": {"status": {"const": "passed-over"}}, "required": ["status"]}, "then": {"not": {"required": ["slot"]}}},
         {
           "if": {"properties": {"status": {"enum": ["selected", "coexisting"]}}, "required": ["status"]},
@@ -289,6 +297,7 @@
             "enum": ["over-dataset-hash-size", "over-model-extract-size", "over-size-number-limit", "download-timeout", "download-network-failed", "lfs-pointer", "file-unreadable", "dir-unlistable", "reader-not-run", "tool-missing", "access-denied", "tool-incompatible", "over-hub-timeout", "over-hub-fetch-limit", "address-refused", "over-reader-field-limit", "over-reader-model-limit", "source-malformed", "format-unsupported", "weights-undecoded", "no-reader", "not-cached", "tool-failed", "tool-not-applicable", "entry-unsupported", "no-match", "names-no-license", "no-weight-signals", "no-statement", "differs", "relation-unknown", "notice-not-agreed", "not-combined", "statement-blocks"]
           }
         },
+        "reason_class": {"$ref": "#/$defs/word"},
         "ref": {"type": "string"},
         "reference": {"type": "string"},
         "resolution": {"items": {"type": "string"}, "minItems": 1, "type": "array"},
@@ -422,6 +431,30 @@
         "properties": {"rule": {"properties": {"declared_license": {"not": {"const": "no-rule"}}}, "required": ["declared_license"]}},
         "required": ["rule"]
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "no_conclusion": {
+            "enum": ["several-texts", "partial-notice", "near-miss", "tie-unbroken", "no-match", "names-no-license", "no-weight-signals"]
+          }
+        },
+        "required": ["no_conclusion"]
+      },
+      "then": {
+        "properties": {"reason_class": {"not": {"enum": ["fault", "limit", "policy", "denied", "reference", "unable"]}}},
+        "required": ["reason_class"]
+      }
+    },
+    {"dependentRequired": {"reason_class": ["no_conclusion"]}},
+    {
+      "if": {
+        "properties": {
+          "no_conclusion": {"enum": ["no-statement", "differs", "relation-unknown", "notice-not-agreed", "not-combined", "statement-blocks"]}
+        },
+        "required": ["no_conclusion"]
+      },
+      "then": {"not": {"required": ["reason_class"]}}
     }
   ],
   "properties": {
@@ -447,6 +480,7 @@
         "enum": ["over-dataset-hash-size", "over-model-extract-size", "over-size-number-limit", "download-timeout", "download-network-failed", "lfs-pointer", "file-unreadable", "dir-unlistable", "reader-not-run", "tool-missing", "access-denied", "tool-incompatible", "over-hub-timeout", "over-hub-fetch-limit", "address-refused", "over-reader-field-limit", "over-reader-model-limit", "source-malformed", "format-unsupported", "weights-undecoded", "no-reader", "not-cached", "tool-failed", "tool-not-applicable", "entry-unsupported"]
       }
     },
+    "reason_class": {"$ref": "#/$defs/word"},
     "rule": {"additionalProperties": {"$ref": "#/$defs/word", "not": {"const": "not-comparable"}}, "minProperties": 1, "type": "object"},
     "schema": {"const": "https://bact.github.io/pitloom/provenance/conflict/2"}
   },

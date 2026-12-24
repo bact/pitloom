@@ -68,7 +68,7 @@ ruling pages: corrections are made in place; what it added is marked
 | 9.2a labels of no area | left | N1 gone with U4 ([as built](wiring-step-9/loom-entries-as-built.md)); N2 `document.py:305`, `_dep_groups.py:169`, `:275`; N3 `_dep_claims.py:68`; N6 `_document_model.py:438`; N7 `ai.py:263`; N8 `dataset.py:129`; N4 has no writer left |
 | 9.2b a `\|` kept | done, #736 | one leftover, question 8 |
 | 9.2c three renames | done, #712 | |
-| 9.2d reason class | left | `reason_class()` (`core/claim/_reasons.py:150`) has no writer; the class is spelt `unable` (slice 12b, part A) |
+| 9.2d reason class | built (slice 12b, part B) | [as ruled](reason.md#ruled-2026-12-24-a-no-claim-reason-has-the-class-inconclusive) |
 | 9.3a, 9.3b removal | left | 104 files of `src` hold the word `legacy` (`grep`) |
 | 9.4a id seed from typed facts | left | seed is a text: `core/lock_origin.py:145`, `core/models.py:165` |
 | 9.4b record ids | left | 9 `generate_spdx_id("Annotation", ...)` calls in `assemble/spdx3` (4 of them conflict records, which move in step 8), plus the loom dataset's and `RunRecord-<n>` (`_run_record.py:67`) |

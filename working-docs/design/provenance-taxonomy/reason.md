@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-28
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -373,8 +373,32 @@ the means: a needed tool, or support for this shape of input".
 [below](#ruled-2026-12-16-entry-unusable-is-renamed-entry-unsupported).)
 
 Built (2026-12-24): the code spells the class `unable`
-(`REASON_TO_CLASS` in `src/pitloom/core/claim/_reasons.py`); the class is
-not written in an SBOM yet.
+(`REASON_TO_CLASS` in `src/pitloom/core/claim/_reasons.py`).
+
+## Ruled 2026-12-24: a no-claim reason has the class `inconclusive`
+
+**Ruled (owner, 2026-12-24):** the seven no-claim reasons
+(`several-texts`, `partial-notice`, `near-miss`, `tie-unbroken`,
+`no-match`, `names-no-license`, `no-weight-signals`) get a class, a seventh
+one, `inconclusive`. So every reason of the closed lists has a class, and
+a reason of them with no class in a fragment is malformed, without
+exception. In the conflict record, a no-claim reason of a `passed-over`
+candidate or as `no_conclusion` takes `inconclusive` too; a conclusion's own
+six values are not reasons and take no class. Where an outcome is recorded,
+the class `inconclusive` and the outcome `inconclusive` go together. This
+replaces, for the class only, "not a seventh class of reason" of 2026-12-08
+[above](#found-and-ruled-2026-12-08-a-reading-that-gives-no-claim); the two
+lists of reasons stay two.
+
+**To be confirmed by the owner:** the classes of `tool-not-applicable`
+(`unable`) and `over-hub-timeout` (`limit`), as built.
+
+Built (2026-12-24): the class is written beside every reason
+(`reason_class`, `Reason-Class`), derived from the reason by the printers
+and checked by the readers (`reason-class-missing`, `reason-class-wrong`,
+`reason-class-without-reason`). `no_conclusion`'s class is the statement's
+own `reason_class` (the key is the build's, not ruled). A reason this
+version does not know is not checked.
 
 ## Ruled 2026-12-16: `entry-unusable` is renamed `entry-unsupported`
 

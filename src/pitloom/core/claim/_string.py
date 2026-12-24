@@ -14,7 +14,7 @@ and a name cannot forge a segment. :func:`parse_claim_string` is its inverse for
 a string it wrote; it reports what it cannot read as
 :class:`~pitloom.core.claim._problems.ClaimProblem` values and never
 raises. :func:`claim_record` is
-the same claim as a dict with lower-case one-word keys, sorted, for JSON.
+the same claim as a dict with snake_case keys, sorted, for JSON.
 
 The grammar:
 
@@ -49,9 +49,11 @@ The readers of a provenance map (the ranking of
 and the provenance comment) call :func:`parse_claim_string` on a
 :class:`~pitloom.core.claim._text.ClaimText`. The content facts are
 written in the claim form: :func:`pitloom.core.legacy_entry.claim_entry`
-makes the string, the ``fields/2`` encoder the record (its keys are
-single words, a numbered key's values one list: no key needs the
-snake_case rule's underscore).
+makes the string, the ``fields/2`` encoder the record (:func:`record_key`;
+a numbered key's values are one list).
+
+``Reason-Class`` is not a field of a claim: the printers derive it from
+the reason, and the readers check it.
 
 See also: :mod:`pitloom.core.claim._records` (the records),
 :mod:`pitloom.core.claim._check` (the rules a claim must meet) and
@@ -66,6 +68,7 @@ from typing import TYPE_CHECKING, Final, TypeVar
 
 from pitloom.core.claim import _agrees
 from pitloom.core.claim._problems import ClaimProblem, problem
+from pitloom.core.claim._reasons import reason_class, reason_class_problem
 from pitloom.core.claim._records import ChangeSteps, Claim, SourceRef
 from pitloom.core.claim._source_keys import (
     SOURCE_KEYS,
@@ -97,6 +100,7 @@ __all__ = [
     "claim_string",
     "keyed_string",
     "parse_claim_string",
+    "record_key",
 ]
 
 _T = TypeVar("_T", bound=str)
@@ -115,6 +119,7 @@ KEY_ORDER: Final[tuple[str, ...]] = (
     "Basis",
     "Agrees",
     "Reason",
+    "Reason-Class",
     "Budget",
     "Count",
     "Written",
@@ -172,6 +177,11 @@ def _tool(claim: Claim) -> str | None:
     return None if claim.change is None else claim.change.tool
 
 
+def record_key(key: str) -> str:
+    """The JSON key of the string key *key*: lower-cased, ``-`` as ``_``."""
+    return key.lower().replace("-", "_")
+
+
 def _values(claim: Claim) -> dict[str, tuple[str, ...]]:
     """Each written key of *claim* with its values, in :data:`KEY_ORDER`:
     one value for a plain key, the kinds for ``Change``, the keys of a
@@ -187,6 +197,7 @@ def _values(claim: Claim) -> dict[str, tuple[str, ...]]:
         "Reference": claim.reference,
         "Basis": claim.basis,
         "Reason": claim.reason,
+        "Reason-Class": None if claim.reason is None else reason_class(claim.reason),
         "Budget": claim.budget,
         "Count": claim.count,
         "Written": change.written,
@@ -246,7 +257,7 @@ def keyed_string(written: Mapping[str, tuple[str, ...]]) -> str:
 
 
 def claim_record(claim: Claim) -> dict[str, str | list[str] | list[dict[str, str]]]:
-    """*claim* as a dict for JSON: each written key lower-cased (one word),
+    """*claim* as a dict for JSON: each written key as :func:`record_key`,
     sorted; ``change``, ``resolution``, ``expansion`` and a tuple
     ``location`` as lists in order, ``agrees`` as a list of objects
     (:func:`~pitloom.core.claim._agrees.agrees_records`), every other value
@@ -257,14 +268,15 @@ def claim_record(claim: Claim) -> dict[str, str | list[str] | list[dict[str, str
     location = None
     if claim.source is not None:
         location = claim.source.location
-    for key, values in sorted(_values(claim).items(), key=lambda kv: kv[0].lower()):
+    written = _values(claim).items()
+    for key, values in sorted(written, key=lambda kv: record_key(kv[0])):
         shown = [provenance_json_text(value) for value in values]
         if key == "Agrees":
             record[_agrees.AGREES_KEY] = _agrees.agrees_records(claim.agrees)
         elif _listed(key, location):
-            record[key.lower()] = shown
+            record[record_key(key)] = shown
         else:
-            record[key.lower()] = shown[0]
+            record[record_key(key)] = shown[0]
     return record
 
 
@@ -327,16 +339,17 @@ class SegmentReader:
 
     def _key(self, key: str, value: str, index: int) -> None:
         stem, dash, digits = key.partition("-")
-        if dash:
+        # A plain key may hold a ``-`` (``Reason-Class``): looked for first.
+        if key in self.keys:
+            self._keep(self.plain, key, value, index)
+        elif dash:
             number = _number(digits)
             if stem not in self.numbered or number is None:
                 self.problem("unknown-key", index)
             else:
                 self._keep(self.numbered[stem], number, value, index)
-        elif key not in self.keys:
-            self.problem("unknown-key", index)
         else:
-            self._keep(self.plain, key, value, index)
+            self.problem("unknown-key", index)
 
     def _keep(
         self,
@@ -374,6 +387,15 @@ class SegmentReader:
                 self.problem("numbering-gap", by_number[number][0])
                 break
         return tuple(by_number[number][1] for number in numbers)
+
+    def check_reason_class(self) -> None:
+        """``Reason-Class`` beside ``Reason``
+        (:func:`~pitloom.core.claim._reasons.reason_class_problem`)."""
+        written = self.plain.get("Reason-Class")
+        code = reason_class_problem(self.text("Reason"), self.text("Reason-Class"))
+        if code is not None:
+            index = (written or self.plain["Reason"])[0]
+            self.problem(code, index, "Reason-Class")
 
     def source(self) -> SourceRef | None:
         label = self.text("Source")
@@ -471,5 +493,6 @@ def parse_claim_string(
         resolutions=reader.series("Resolution"),
         expansions=reader.series("Expansion"),
     )
+    reader.check_reason_class()
     found = sorted(reader.problems, key=lambda item: item[0])
     return ParsedClaim(claim=claim, problems=tuple(p for _, p in found))

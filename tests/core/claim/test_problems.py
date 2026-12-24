@@ -72,6 +72,9 @@ _BAD_STRINGS = (
     "Basis: known",
     "Note: n | Location: l",
     "Resolution-2: b",
+    "Reason: no-reader | Reason-Class: fault",
+    "Reason-Class: fault",
+    "Reason: no-reader",
 )
 
 

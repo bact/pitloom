@@ -25,7 +25,7 @@ from typing import NoReturn
 
 import pytest
 
-from pitloom.core.claim import outcome_string
+from pitloom.core.claim import outcome_string, reason_class
 from pitloom.extract._model_named import read_model_file
 from pitloom.extract.ai_model import _mapped_file as mapped_file
 from pitloom.extract.ai_model import coreml as adapter
@@ -75,6 +75,7 @@ def _not_measured(location: str, reason: str, note: str | None = None) -> str:
         f"Source: m.mlmodel | Kind: artifact-content | Location: {location}"
         " | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum"
         f" | Basis: not-measured | Reason: {reason}"
+        f" | Reason-Class: {reason_class(reason)}"
     )
     return text if note is None else f"{text} | Note: {note}"
 
@@ -214,11 +215,13 @@ def test_why_a_model_has_no_count(
     [
         (
             model(description(), lfield(500, b"")),
-            "partial | Reason: format-unsupported | Note: neuralNetwork",
+            "partial | Reason: format-unsupported"
+            " | Reason-Class: unable | Note: neuralNetwork",
         ),
         (
             model(description(), ml_program(op("constexpr_x"))),
-            "partial | Reason: weights-undecoded | Note: mlProgram: compressed weights",
+            "partial | Reason: weights-undecoded"
+            " | Reason-Class: unable | Note: mlProgram: compressed weights",
         ),
         (model(description(), lfield(900, b"")), None),
         (model(description(), ml_program(const(tensor_type(2), blob=(_W, 0)))), None),
@@ -278,7 +281,10 @@ def test_a_blob_of_two_counts_is_said_once_and_the_model_kept(
     assert "\n" not in text
     assert meta.parameter_count is None
     assert meta.description == "about"
-    assert "Reason: source-malformed" in meta.provenance["parameter_count"]
+    assert (
+        "Reason: source-malformed | Reason-Class: fault"
+        in meta.provenance["parameter_count"]
+    )
 
 
 def test_a_count_not_made_and_a_cut_field_are_two_outcomes(tmp_path: Path) -> None:
@@ -288,8 +294,10 @@ def test_a_count_not_made_and_a_cut_field_are_two_outcomes(tmp_path: Path) -> No
     found = read_model_file(_write(tmp_path, data), shown="m.mlmodel")
     head = "Source: m.mlmodel | Kind: artifact-content | Outcome: partial | Reason: "
     assert [outcome_string(o) for o in found.source_outcome] == [
-        head + "format-unsupported | Note: neuralNetwork",
-        head + "over-reader-field-limit | Note: Core ML string, byte limit 1048576",
+        head + "format-unsupported | Reason-Class: unable | Note: neuralNetwork",
+        head
+        + "over-reader-field-limit | Reason-Class: limit"
+        + " | Note: Core ML string, byte limit 1048576",
     ]
 
 

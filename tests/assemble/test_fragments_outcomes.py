@@ -35,7 +35,7 @@ _GGUF = Path(__file__).resolve().parents[1] / "fixtures" / "aimodels" / "gguf"
 _FIXED = CreationMetadata(creation_datetime="2026-01-01T00:00:00Z")
 _GATED = (
     "Source: m.gguf | Kind: artifact-content | Outcome: refused | "
-    "Reason: reader-not-run"
+    "Reason: reader-not-run | Reason-Class: policy"
 )
 _NAME_TECHNIQUE = "file-name-stem"
 _CODE = "fragment-invalid/provenance"
@@ -97,7 +97,9 @@ def _merge(folder: Path, caplog: pytest.LogCaptureFixture) -> tuple[str, list[st
     return merged, lines
 
 
-_MISSING_KIND = "Source: m.gguf | Outcome: refused | Reason: reader-not-run"
+_MISSING_KIND = (
+    "Source: m.gguf | Outcome: refused | Reason: reader-not-run | Reason-Class: policy"
+)
 
 
 @pytest.mark.parametrize(
@@ -215,6 +217,7 @@ def test_a_comment_line_is_kept_as_read(
     model["comment"] = (
         "Metadata provenance/2: parameter_count: Source: x | Basis: nonsense\n"
         "Source outcome/1: Source: m.gguf | Outcome: used | Reason: reader-not-run"
+        " | Reason-Class: policy"
     )
     folder = tmp_path / "in"
     folder.mkdir()

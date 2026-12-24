@@ -211,9 +211,9 @@ def test_rejected_dims_warn_once(
         meta = read_onnx(_write(tmp_path, graph))
     assert meta.parameter_count is None  # never the partial sum 3
     entry = meta.provenance.get(PARAMETER_COUNT_PROVENANCE_KEY, "")
-    assert entry.endswith("Basis: not-measured | Reason: over-reader-field-limit") == (
-        claimed
-    )
+    assert entry.endswith(
+        "Basis: not-measured | Reason: over-reader-field-limit | Reason-Class: limit"
+    ) == (claimed)
     assert bool(entry) == claimed
     [message] = logged_warnings(caplog)
     assert needle in message

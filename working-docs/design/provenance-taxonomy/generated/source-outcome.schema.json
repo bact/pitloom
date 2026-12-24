@@ -21,10 +21,39 @@
       {"pattern": " \\| Outcome: partial(?: \\| Note: |$)"},
       {
         "pattern": " \\| Outcome: partial \\| Reason: (?:download-network-failed|lfs-pointer|file-unreadable|dir-unlistable|reader-not-run|tool-missing|access-denied|tool-incompatible|address-refused|source-malformed|no-reader|not-cached|tool-failed|tool-not-applicable|several-texts|partial-notice|near-miss|tie-unbroken|no-match|names-no-license|no-weight-signals|no-statement|differs|relation-unknown|notice-not-agreed|not-combined|statement-blocks)(?: |$)"
+      },
+      {"pattern": " \\| Outcome: [a-z0-9]+(?:-[a-z0-9]+)* \\| Reason-Class: "},
+      {"pattern": " \\| Reason: (?:download-network-failed|file-unreadable|dir-unlistable|source-malformed|tool-failed)(?: \\| Note: |$)"},
+      {
+        "pattern": " \\| Reason: (?:download-network-failed|file-unreadable|dir-unlistable|source-malformed|tool-failed) \\| Reason-Class: (?:limit|policy|denied|reference|unable|inconclusive)(?: |$)"
+      },
+      {
+        "pattern": " \\| Reason: (?:over-dataset-hash-size|over-model-extract-size|over-size-number-limit|download-timeout|over-hub-timeout|over-hub-fetch-limit|over-reader-field-limit|over-reader-model-limit)(?: \\| Note: |$)"
+      },
+      {
+        "pattern": " \\| Reason: (?:over-dataset-hash-size|over-model-extract-size|over-size-number-limit|download-timeout|over-hub-timeout|over-hub-fetch-limit|over-reader-field-limit|over-reader-model-limit) \\| Reason-Class: (?:fault|policy|denied|reference|unable|inconclusive)(?: |$)"
+      },
+      {"pattern": " \\| Reason: (?:reader-not-run|address-refused|not-cached)(?: \\| Note: |$)"},
+      {
+        "pattern": " \\| Reason: (?:reader-not-run|address-refused|not-cached) \\| Reason-Class: (?:fault|limit|denied|reference|unable|inconclusive)(?: |$)"
+      },
+      {"pattern": " \\| Reason: (?:access-denied)(?: \\| Note: |$)"},
+      {"pattern": " \\| Reason: (?:access-denied) \\| Reason-Class: (?:fault|limit|policy|reference|unable|inconclusive)(?: |$)"},
+      {"pattern": " \\| Reason: (?:lfs-pointer)(?: \\| Note: |$)"},
+      {"pattern": " \\| Reason: (?:lfs-pointer) \\| Reason-Class: (?:fault|limit|policy|denied|unable|inconclusive)(?: |$)"},
+      {
+        "pattern": " \\| Reason: (?:tool-missing|tool-incompatible|format-unsupported|weights-undecoded|no-reader|tool-not-applicable|entry-unsupported)(?: \\| Note: |$)"
+      },
+      {
+        "pattern": " \\| Reason: (?:tool-missing|tool-incompatible|format-unsupported|weights-undecoded|no-reader|tool-not-applicable|entry-unsupported) \\| Reason-Class: (?:fault|limit|policy|denied|reference|inconclusive)(?: |$)"
+      },
+      {"pattern": " \\| Reason: (?:several-texts|partial-notice|near-miss|tie-unbroken|no-match|names-no-license|no-weight-signals)(?: \\| Note: |$)"},
+      {
+        "pattern": " \\| Reason: (?:several-texts|partial-notice|near-miss|tie-unbroken|no-match|names-no-license|no-weight-signals) \\| Reason-Class: (?:fault|limit|policy|denied|reference|unable)(?: |$)"
       }
     ]
   },
-  "pattern": "^Source: [^|\\n\\r]* \\| Kind: [a-z0-9]+(?:-[a-z0-9]+)*(?: \\| Location: [^|\\n\\r]*)?(?: \\| Container: [^|\\n\\r]*)?(?: \\| Listed: [^|\\n\\r]*)? \\| Outcome: [a-z0-9]+(?:-[a-z0-9]+)*(?: \\| Reason: [a-z0-9]+(?:-[a-z0-9]+)*)?(?: \\| Note: [^|\\n\\r]*)?$",
+  "pattern": "^Source: [^|\\n\\r]* \\| Kind: [a-z0-9]+(?:-[a-z0-9]+)*(?: \\| Location: [^|\\n\\r]*)?(?: \\| Container: [^|\\n\\r]*)?(?: \\| Listed: [^|\\n\\r]*)? \\| Outcome: [a-z0-9]+(?:-[a-z0-9]+)*(?: \\| Reason: [a-z0-9]+(?:-[a-z0-9]+)*)?(?: \\| Reason-Class: [a-z0-9]+(?:-[a-z0-9]+)*)?(?: \\| Note: [^|\\n\\r]*)?$",
   "title": "Pitloom provenance: source outcome",
   "type": "string"
 }

@@ -10,7 +10,8 @@ SPDX-License-Identifier: CC0-1.0
 
 `Reason` is a short code, never free text: why a fact was not measured
 (`Basis: not-measured`), or why a source gave less than it holds (a
-[source outcome](metadata-provenance-source-outcomes.md)). A reason is
+[source outcome](metadata-provenance-source-outcomes.md)). Its
+[class](#reason-classes) is written beside it. A reason is
 paired with the
 [run-record](metadata-provenance-run-record.md#the-run-record) setting that
 caused it, where there is one.
@@ -56,6 +57,30 @@ claim (a [source outcome](metadata-provenance-source-outcomes.md)
 reference set holds no model the weights match, and `no-weight-signals`,
 a report saying the kit computed no weight signals for
 the model.
+
+## Reason classes
+
+Every reason has one class, written straight after it: `Reason-Class` in the
+one-line form, `reason_class` in a JSON record. A reader can act on the class
+without knowing each reason.
+
+| Class | What happened | Reasons |
+| --- | --- | --- |
+| `fault` | The read was tried and broke. | `file-unreadable`, `dir-unlistable`, `download-network-failed`, `source-malformed`, `tool-failed` |
+| `limit` | A size or time bound of Pitloom stopped it. | `download-timeout` and every reason that starts `over-` |
+| `policy` | A rule of Pitloom did not allow it. | `reader-not-run`, `address-refused`, `not-cached` |
+| `denied` | The other side refused access. | `access-denied` |
+| `reference` | What was read points to the content and is not it. | `lfs-pointer` |
+| `unable` | Pitloom lacks the means: a tool, or support for this input. | `tool-missing`, `tool-incompatible`, `format-unsupported`, `weights-undecoded`, `no-reader`, `tool-not-applicable`, `entry-unsupported` |
+| `inconclusive` | The source was read and gave no claim. | `several-texts`, `partial-notice`, `near-miss`, `tie-unbroken`, `no-match`, `names-no-license`, `no-weight-signals` |
+
+Where an outcome is recorded, the class `inconclusive` and the outcome
+`inconclusive` go together. In a
+[conflict record](metadata-provenance.md), a candidate passed over for a
+no-claim reason, and a `no_conclusion` that is one, carry `reason_class:
+inconclusive`; the other values of `no_conclusion` (`no-statement`,
+`differs`, `relation-unknown`, `notice-not-agreed`, `not-combined`,
+`statement-blocks`) are not reasons and have no class.
 
 ## See also
 

@@ -16,7 +16,8 @@ a record's candidates.
   (:func:`~pitloom.core.claim._string.claim_record`, which writes them)
   and its own, :data:`CANDIDATE_OWN_KEYS`;
 - ``rule``, a map from slot to rule; ``grade``, a list of
-  ``{"pair": [i, j], "grade": <word>}``; ``no_conclusion``.
+  ``{"pair": [i, j], "grade": <word>}``; ``no_conclusion`` and, when it
+  is a no-claim reason, its ``reason_class``.
 
 ``None`` and an empty tuple are not written: a ``passed-over`` candidate
 has no ``slot`` key, a record with no rule no ``rule``. Every string goes
@@ -48,6 +49,7 @@ from pitloom.core.claim._candidate_json import (
 from pitloom.core.claim._check_conflict import conflict_problems
 from pitloom.core.claim._fields import parse_claim_record
 from pitloom.core.claim._problems import ClaimProblem, problem
+from pitloom.core.claim._reasons import reason_class, reason_class_problem
 from pitloom.core.claim._records import Candidate, ConflictRecord, Grade
 from pitloom.core.claim._string import vocabulary_member
 from pitloom.core.claim._vocab import (
@@ -59,6 +61,7 @@ from pitloom.core.claim._vocab import (
     PASSED_OVER,
     SELECTED,
 )
+from pitloom.core.claim._vocab_outcome import NO_CONCLUSION_OWN
 from pitloom.core.provenance import provenance_json_text
 
 __all__ = [
@@ -75,7 +78,16 @@ _V = TypeVar("_V")
 
 #: Every key a conflict statement may hold.
 CONFLICT_STATEMENT_KEYS: Final[frozenset[str]] = frozenset(
-    {"schema", "kind", "field", "candidate", "rule", "grade", "no_conclusion"}
+    {
+        "schema",
+        "kind",
+        "field",
+        "candidate",
+        "rule",
+        "grade",
+        "no_conclusion",
+        "reason_class",
+    }
 )
 _GRADE_KEYS: Final[frozenset[str]] = frozenset({"pair", "grade"})
 #: The place of each status in the order of the candidates.
@@ -121,6 +133,9 @@ def conflict_statement(record: ConflictRecord) -> dict[str, object]:
         ]
     if record.no_conclusion is not None:
         statement["no_conclusion"] = provenance_json_text(record.no_conclusion)
+        found = reason_class(record.no_conclusion)
+        if found is not None:
+            statement["reason_class"] = found
     return _sorted(statement)
 
 
@@ -358,6 +373,13 @@ def parse_conflict_statement(
             grades.append(grade)
     rules = _rules(statement, problems)
     no_conclusion = reader.text("no_conclusion")
+    code = reason_class_problem(
+        no_conclusion,
+        reader.text("reason_class"),
+        no_reason=no_conclusion in NO_CONCLUSION_OWN,
+    )
+    if code is not None:
+        problems.append(problem(code, "reason_class"))
     if problems or field is None:
         return ParsedConflict(problems=tuple(problems))
     record = ConflictRecord(

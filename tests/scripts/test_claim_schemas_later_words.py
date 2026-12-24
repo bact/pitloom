@@ -67,9 +67,12 @@ _UNMEASURED: Final[_Json] = {
     "basis": cm.NOT_MEASURED,
     "kind": cm.KIND_ARTIFACT_CONTENT,
     "reason": cm.REASON_LFS_POINTER,
+    "reason_class": "reference",
     "source": "m.bin",
 }
-_OUTCOME: Final = "Source: a | Kind: card | Outcome: refused | Reason: lfs-pointer"
+_UNREAD: Final[_Json] = {"reason_class": "inconclusive"}
+_HEAD: Final = "Source: a | Kind: card | Outcome: refused | Reason: lfs-pointer"
+_OUTCOME: Final = f"{_HEAD} | Reason-Class: reference"
 
 
 def _fields() -> _Json:
@@ -130,7 +133,7 @@ def _conflict() -> _Json:
         "candidate": [
             coexisting,
             {**tool, **steps, "eligibility_rule": _SHUT_OUT, "value": "b"},
-            {**tool, "reason": cm.NO_CLAIM_NEAR_MISS, "value": "c"},
+            {**tool, **_UNREAD, "reason": cm.NO_CLAIM_NEAR_MISS, "value": "c"},
         ],
         "grade": [{"grade": cm.INCOMPATIBLE, "pair": [0, 1]}],
         "rule": {cm.CONCLUDED_LICENSE_SLOT: cm.RULE_LATEST},
@@ -173,6 +176,7 @@ _CLAIM_WORDS: Final[dict[_Path, tuple[str, ...]]] = {
     ("technique",): _TECHNIQUES,
     ("rule",): _RULES,
     ("reason",): _REASONS,
+    ("reason_class",): cm.REASON_CLASSES,
     ("agrees", 0, "asserter"): cm.ASSERTERS,
     ("agrees", 0, "basis"): cm.BASES,
     ("agrees", 0, "kind"): cm.SOURCE_KINDS,
@@ -186,10 +190,10 @@ def _places() -> Iterator[tuple[str, str, _Json, _Path, tuple[str, ...]]]:
     statement, the path in it and the registered words of its name."""
     for path, words in _CLAIM_WORDS.items():
         key = " ".join(str(part) for part in path if part != 0)
-        own = path == ("reason",)
+        own = str(path[0]).startswith("reason")
         field: _Path = ("field", "b" if own else "a", *path)
         yield cs.FIELDS, f"claim {key}", _fields(), field, words
-        if not own:
+        if not own:  # an added claim has a value, so no reason
             added = _enrichment(_CLAIM)
             yield cs.ENRICHMENT, f"claim {key}", added, field, words
         default: _Path = ("default", "verified_using", *path)
@@ -209,6 +213,8 @@ def _places() -> Iterator[tuple[str, str, _Json, _Path, tuple[str, ...]]]:
     ]
     for name, path, words in rest:
         yield cs.CONFLICT, name, _conflict(), path, words
+    held = {**_conflict(), **_UNREAD, "no_conclusion": "near-miss"}
+    yield cs.CONFLICT, "reason_class", held, ("reason_class",), cm.REASON_CLASSES
 
 
 _PLACES: Final = list(_places())
@@ -241,7 +247,7 @@ def test_the_table_of_places_has_every_word_of_every_schema() -> None:
     names = cs.EVERY
     found = {(name, place) for name in names for place in _refs(cs.schema(name))}
     # A claim with a reason has no value, and an added one has: see below.
-    found.remove((cs.ENRICHMENT, "claim reason"))
+    found -= {(cs.ENRICHMENT, f"claim {k}") for k in ("reason", "reason_class")}
     # Read by no check: see test_claim_schemas_artifact_metadata.py.
     found.remove((cs.ARTIFACT_METADATA, "value_type"))
     assert found == {place[:2] for place in _PLACES}
@@ -445,7 +451,7 @@ def test_a_name_of_a_setting_or_slot_is_whole_in_python_too() -> None:
     run = cs.schema(cs.RUN)["properties"]["setting"]["propertyNames"]
     conflict = cs.schema(cs.CONFLICT)
     slot = conflict["$defs"]["licence_candidate"]["properties"]["slot"]
-    rules = [rule["then"]["properties"] for rule in conflict["allOf"] if "then" in rule]
+    rules = [rule.get("then", {}).get("properties", {}) for rule in conflict["allOf"]]
     (names,) = [
         found["rule"]["propertyNames"]
         for found in rules

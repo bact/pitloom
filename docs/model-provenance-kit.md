@@ -217,7 +217,7 @@ a source outcome `refused`, reason `not-cached`:
 
 ```text
 WARNING: FILE=<file>: not compared with declared base model <base> by provenancekit: not in the local Hugging Face cache, and a compare does not download it; download it first (hf download <id>) to compare with it [provenance-scan-no-effect]
-Source outcome/1: Source: model.safetensors | Kind: artifact-content | Outcome: refused | Reason: not-cached | Note: cisco-ai-provenance-kit compare: <id> not in the local Hugging Face cache
+Source outcome/1: Source: model.safetensors | Kind: artifact-content | Outcome: refused | Reason: not-cached | Reason-Class: policy | Note: cisco-ai-provenance-kit compare: <id> not in the local Hugging Face cache
 ```
 
 To compare, download the base model yourself (`hf download <id>`, or a
@@ -254,7 +254,7 @@ Pitloom's 8 MiB cap is said once:
   to its file records none, nor does the compare it stops.
 
   ```text
-  Source outcome/1: Source: model.gguf | Kind: artifact-content | Outcome: refused | Reason: tool-not-applicable | Note: cisco-ai-provenance-kit scan: the kit reads safetensors and PyTorch weights only, not gguf
+  Source outcome/1: Source: model.gguf | Kind: artifact-content | Outcome: refused | Reason: tool-not-applicable | Reason-Class: unable | Note: cisco-ai-provenance-kit scan: the kit reads safetensors and PyTorch weights only, not gguf
   ```
 
 - **Offline** (`--offline`, `offline=` in the library, or `offline` in the

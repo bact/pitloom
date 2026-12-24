@@ -169,6 +169,7 @@ def test_a_rejection_is_one_warning_and_no_count(
         PARAMETER_COUNT_PROVENANCE_KEY: "Source: m | Kind: artifact-content | "
         "Location: f | Asserter: sbom-tool | Method: derived | Technique: "
         "tensor-element-sum | Basis: not-measured | Reason: over-reader-field-limit"
+        " | Reason-Class: limit"
     }
     assert provenance == (claims if "cap;" in message else {})
     assert logged_warnings(caplog) == [message]
