@@ -25,7 +25,11 @@ from typing import Any, Final
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._fragments_flip import unescape_comment_part
-from pitloom.assemble.spdx3._fragments_props import _class_properties, _is_empty
+from pitloom.assemble.spdx3._fragments_props import (
+    _SKIP_MERGE_PROPS,
+    _class_properties,
+    _is_empty,
+)
 from pitloom.assemble.spdx3._provenance_comment import (
     CLAIM_COMMENT_PREFIX,
     read_provenance_comment_line,
@@ -68,8 +72,6 @@ _KEYED_FIELDS: Final[dict[str, str]] = {
     "ai_hyperparameter": HYPERPARAMETER_PREFIX,
     "ai_metric": "metric",
 }
-#: What an element has of its own: no fold merges it.
-_NEVER_MERGED: Final = frozenset({"_id", "creationInfo"})
 #: The word of a vocabulary that says nothing (``completeness``).
 _NO_ASSERTION: Final = "noAssertion"
 _PROFILE: Final = re.compile(r"^[a-z]+_(?=[a-z])")
@@ -174,7 +176,7 @@ def property_of(element: spdx3.Element, name: str) -> tuple[str, str | None] | N
     *name* is of (:func:`field_of`); ``None`` for none, and for one that no
     fold merges."""
     for pyname in _class_properties(element):
-        if pyname in _NEVER_MERGED:
+        if pyname in _SKIP_MERGE_PROPS:
             continue
         stem = _KEYED_FIELDS.get(pyname)
         if stem is None:
@@ -201,6 +203,8 @@ def _plain(value: Any) -> Any:
         return [_plain(item) for item in value]
     if isinstance(value, datetime):
         return to_spdx3_datetime(value).strftime("%Y-%m-%dT%H:%M:%SZ")
+    if isinstance(value, bool):
+        return value
     term = _TERM.fullmatch(value) if isinstance(value, str) else None
     return str(value) if term is None else term[1]
 

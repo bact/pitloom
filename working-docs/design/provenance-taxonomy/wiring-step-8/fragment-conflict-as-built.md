@@ -58,6 +58,9 @@ today's, with today's `WARNING:`, and the element gets a `conflict/2` record.
   the credential, for the exporter to mask it wherever the SBOM has it. The
   candidates of one held record stay apart, though two may be masked alike:
   joined, they would be no conflict, and the credential would come back.
+- **A name's depth.** `x/p` and `p` are one name. Where the element has another
+  depth of a held candidate's, the candidate of who gave it that name takes its
+  place: the held one's file does not state it.
 - **An element's id** as a value (`supplied_by`, a relationship's `from`) is
   the one the element has now, in a held record too.
 - **When.** The records are written last, after the relationships and the run
@@ -97,6 +100,9 @@ today's, with today's `WARNING:`, and the element gets a `conflict/2` record.
 
 - At `detail = "minimal"` a project's SBOM states no claim for its own name or
   version, so the project's candidate has none either.
+- A dropped placeholder's claim (`UNKNOWN`, of an `originator`) joins the
+  element's, and a merge of that SBOM reads it as the claim of the value that
+  was kept: no record says otherwise, as there was no conflict.
 - A masked URL and one with another credential are one candidate at a re-merge
   (that of the same file when its name is the same): the merged SBOM no longer
   tells them apart. Two of one file that differ in the credential alone are one

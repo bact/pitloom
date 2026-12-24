@@ -25,8 +25,10 @@ from pitloom.assemble.spdx3._fragments_candidates import Candidates
 from pitloom.assemble.spdx3._fragments_equal import json_key
 from pitloom.assemble.spdx3._fragments_ids import mint_extra_id
 from pitloom.assemble.spdx3._fragments_renamed import RenamedIds
-from pitloom.assemble.spdx3._fragments_stated import Stated, candidate_of
+from pitloom.assemble.spdx3._fragments_stated import Stated, candidate_of, value_of
 from pitloom.core import claim as cm
+from pitloom.core.claim._vocab_outcome import NO_CLAIM_NEAR_MISS as NEAR_MISS
+from pitloom.core.claim.conflict import parse_conflict_statement
 from tests._candidates import candidate
 from tests._merge_conflicts import (
     ELEMENT,
@@ -171,7 +173,7 @@ def test_alike_values_of_two_records_are_joined_by_their_file() -> None:
     # The file of the credential, not the first of the mask; then the mask's.
     named = candidate("version", cm.PASSED_OVER, value=_SECOND, fragment="c.json")
     assert candidates.add(named) == 1
-    assert candidates.standing(_MASKED, 1) == 1
+    assert candidates.standing(_MASKED, 1, None) == 1
 
 
 @pytest.mark.parametrize("word", ["UNKNOWN", "NOASSERTION", " unknown", "N/A"])
@@ -270,7 +272,7 @@ def test_each_value_is_read_a_fixed_number_of_times(held: bool) -> None:
         else:
             for one in values:
                 candidates.add(one)
-        candidates.standing(texts[-1], None)
+        candidates.standing(texts[-1], None, None)
     assert len(candidates.found) == number
     assert reads.call_count <= 4 * number
 
@@ -339,7 +341,8 @@ def test_a_candidate_states_the_credential_for_it_to_be_masked(turned: bool) -> 
     candidates = Candidates("version", {})
     for one in (claimed, raw) if turned else (raw, claimed):
         candidates.add(one)
-    (found,) = candidates.found
+    assert len(candidates.found) == 1
+    found = candidates.found[0]
     assert (found.claim.value, found.claim.asserter) == (_FIRST, "originator")
 
 
@@ -369,3 +372,74 @@ def test_a_word_that_is_a_placeholder_of_a_dataset_alone(tmp_path: Path) -> None
     files = [("a.json", _version("N/A")), ("b.json", _version("unknown"))]
     merged = merge(tmp_path, document("m"), files)
     assert [o[0] for o in _values(merged)] == ["N/A", "unknown"]
+
+
+def test_many_names_of_one_file_are_told_apart_by_their_paths() -> None:
+    """Each is compared once, not with every other of the same last part."""
+    candidates = Candidates("name", {})
+    values = [f"a{n}/f" for n in range(50)]
+    with patch(
+        "pitloom.assemble.spdx3._fragments_candidates._paths_suffix_match"
+    ) as compared:
+        for value in values:
+            candidates.add(candidate("name", cm.PASSED_OVER, value=value))
+    assert len(candidates.found) == 50 and not compared.called
+    found = [
+        candidates.add(candidate("name", cm.PASSED_OVER, value=value))
+        for value in ("x/a7/f", "f", "7/f", "a7/f/")
+    ]
+    assert found == [7, 0, 50, 51]
+
+
+@pytest.mark.parametrize(
+    "why",
+    [
+        {"eligibility_rule": "not-comparable"},
+        {"asserter": "originator", "basis": "declared", "reason": NEAR_MISS},
+    ],
+    ids=["rule", "reason"],
+)
+def test_a_candidate_once_passed_over_can_be_selected(
+    tmp_path: Path, why: dict[str, str]
+) -> None:
+    """Another tool's record may say why: the file that states the credential
+    comes first now, and it stays masked."""
+    passed = {"fragment": "a.json", "kind": "fragment", "source": "a.json"}
+    chosen = {"fragment": "b.json", "kind": "fragment", "source": "b.json"}
+    statement = {
+        "candidate": [
+            {**chosen, "slot": "version", "status": "selected", "value": "1"},
+            {**passed, **why, "status": "passed-over", "value": _MASKED},
+        ],
+        "field": "version",
+        "kind": "conflict",
+        "rule": {"version": "tie-break"},
+        "schema": cm.CONFLICT_SCHEMA,
+    }
+    record = parse_conflict_statement(statement).usable_record
+    assert record is not None  # it breaks no rule as it is
+    held = [*_version(_MASKED), annotation(json.dumps(statement))]
+    fragments: _Fragments = [("c.json", _version(_FIRST)), ("m.json", held)]
+    merged = merge(tmp_path, document("s"), fragments, directory=True)
+    assert "secretpw1" not in merged.text
+    assert _values(merged) == [
+        (_MASKED, cm.SELECTED, "a.json"),
+        ("1", cm.PASSED_OVER, "b.json"),
+    ]
+
+
+def test_a_truth_value_is_written_as_json() -> None:
+    assert [value_of(value) for value in (True, False)] == ["true", "false"]
+
+
+def test_one_json_in_the_element_s_spelling_keeps_its_file(tmp_path: Path) -> None:
+    """Its file states the same value: only the text differs."""
+    one, other = '{"a":1,"b":2}', '{"b": 2, "a": 1}'
+    files = [("a.json", _version(one)), ("b.json", _version("x"))]
+    first = merge(tmp_path / "1", document("f"), files)
+    base = document("s", _version(other))
+    merged = merge(tmp_path / "2", base, [("m.json", first)])
+    assert _values(merged) == [
+        (other, cm.SELECTED, "a.json"),
+        ("x", cm.PASSED_OVER, "b.json"),
+    ]

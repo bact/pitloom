@@ -327,11 +327,10 @@ class MergeConflicts:
         text = None if of is None else self._text(element, *of)
         if of is None or text is None:  # no value to compare: as recorded
             return recorded
-        at = candidates.standing(text, recorded)
-        if at is None and is_claimed(element, text):
-            new = candidate_of(self._giver(element, *of), name, text)
-            at = None if new is None else candidates.add(new)
-        return at
+        own = None
+        if is_claimed(element, text):
+            own = candidate_of(self._giver(element, *of), name, text)
+        return candidates.standing(text, recorded, own)
 
     def _text(self, element: spdx3.Element, pyname: str, key: str | None) -> str | None:
         """The value *element* has of the property *pyname*, or of its entry

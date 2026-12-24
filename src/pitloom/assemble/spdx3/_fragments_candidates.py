@@ -47,6 +47,8 @@ class Candidates:
         self.found: list[cm.Candidate] = []
         self._name = name
         self._masks = masks
+        #: A run of parts, and the part above it -> the longer run's number.
+        self._steps: dict[tuple[int, str], int] = {}
         #: Likeness -> the places in :attr:`found`, in order, as a set.
         self._places: dict[_Likeness, dict[int, None]] = {}
 
@@ -59,14 +61,27 @@ class Candidates:
 
     def _likenesses(self, text: str) -> list[_Likeness]:
         """What a candidate of the value *text* is found by: its text, its
-        text masked, the JSON it is, and a name's last part."""
+        text masked, the JSON it is, and of a name the path and each path it
+        ends in."""
         found: list[_Likeness] = [("text", text), ("shown", self._shown(text))]
         key = json_key(text)
         if key is not None:
             found.append(("json", key))
         if self._name == "name":
-            found.append(("file", text.rpartition("/")[2]))
+            *above, whole = self._path(text)
+            found += [("file", whole), *(("ends", step) for step in above)]
         return found
+
+    def _path(self, text: str) -> list[int]:
+        """A number for each run of parts the path *text* ends in, the last
+        part's first, the same for every path: one comparison says that two
+        paths share an end, however many do."""
+        steps = [0]
+        for part in reversed(text.split("/")):
+            steps.append(
+                self._steps.setdefault((steps[-1], part), len(self._steps) + 1)
+            )
+        return steps[1:]
 
     def _index(self, at: int) -> None:
         """Let the candidate at *at* be found."""
@@ -95,13 +110,17 @@ class Candidates:
         likenesses: list[_Likeness] = [("shown", text)]
         if shown != text:  # it states a credential: that one, else a mask
             likenesses = [("text", text), ("text", shown)]
-        likenesses += self._likenesses(text)[2:]
+        key = json_key(text)
+        if key is not None:
+            likenesses.append(("json", key))
+        if self._name == "name":
+            *above, whole = self._path(text)
+            likenesses += [("ends", whole), *(("file", step) for step in above)]
         for kind, alike in likenesses:
-            for key in ((alike, fragment),) if own else ((alike, fragment), alike):
-                for at in self._places.get((kind, key), ()):
-                    value = self.found[at].claim.value
-                    if kind != "file" or _paths_suffix_match(value, text):
-                        return at
+            for of in ((alike, fragment),) if own else ((alike, fragment), alike):
+                at = next(iter(self._places.get((kind, of), ())), None)
+                if at is not None:
+                    return at
         return None
 
     def _put(self, new: cm.Candidate, at: int | None) -> int:
@@ -153,16 +172,24 @@ class Candidates:
             self._index(at)
         return selected
 
-    def standing(self, text: str, near: int | None) -> int | None:
+    def standing(
+        self, text: str, near: int | None, own: cm.Candidate | None
+    ) -> int | None:
         """Where the candidate of *text*, the value the element has, is: of
         two alike, that of the file of the one at *near*. It takes the
-        element's spelling."""
-        fragment = None if near is None else self.found[near].fragment
-        at = self._find(text, fragment)
-        if at is not None and self.found[at].claim.value != text:
-            self._unindex(at)
-            self.found[at] = _with_value(self.found[at], text)
-            self._index(at)
+        element's spelling; when that is a path at another depth, which its
+        file does not state, *own*, the candidate of who gave the element the
+        value, takes its place."""
+        at = self._find(text, None if near is None else self.found[near].fragment)
+        if at is None:
+            return None if own is None else self.add(own)
+        held = self.found[at]
+        if held.claim.value == text:
+            return at
+        self._unindex(at)
+        path = _paths_suffix_match(held.claim.value, text)
+        self.found[at] = own if path and own else _with_value(held, text)
+        self._index(at)
         return at
 
     def are(self, candidates: Iterable[cm.Candidate]) -> bool:
@@ -192,7 +219,13 @@ class Candidates:
         rules: tuple[tuple[str, str], ...] = ()
         if standing is not None:
             chosen = marked[standing]
-            marked[standing] = replace(chosen, status=cm.SELECTED, slot=self._name)
+            marked[standing] = replace(
+                chosen,
+                claim=replace(chosen.claim, reason=None),  # why it was passed over
+                eligibility_rule=None,
+                status=cm.SELECTED,
+                slot=self._name,
+            )
             tie = ties and chosen.fragment is not None
             rule = cm.RULE_TIE_BREAK if tie else cm.RULE_SOURCE_ORDER
             rules = ((self._name, rule),)

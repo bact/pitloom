@@ -12,6 +12,7 @@ See also: ``test_fragments_conflicts.py``.
 
 from __future__ import annotations
 
+import json
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -228,3 +229,15 @@ def test_a_generated_value_a_fragment_replaced_is_the_fragment_s(
         ("one", "a.json"),
         ("two", "b.json"),
     ]
+
+
+def test_an_entry_that_is_no_claim_gives_the_candidate_none(tmp_path: Path) -> None:
+    """One of an earlier form, which this version keeps under ``legacy``."""
+    entry = {"legacy": {"version": {"source": "PyPI", "method": "parsed"}}}
+    statement = json.dumps(
+        {**entry, "field": {}, "kind": "fields", "schema": cm.FIELDS_SCHEMA_V2}
+    )
+    fragments = [("a.json", _document("2", statement=statement))]
+    merged = merge(tmp_path, document("m", _document("1")), fragments)
+    claim = merged.records[ELEMENT, "version"].candidates[1].claim
+    assert (claim.asserter, claim.source and claim.source.label) == (None, "a.json")

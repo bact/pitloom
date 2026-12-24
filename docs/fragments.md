@@ -64,8 +64,8 @@ side's adjoining line is a `Metadata provenance:` or `Metadata provenance/2:` li
 keeps the kept element's value (an empty one takes the fragment's), with a
 `WARNING: Merge: ELEMENT=<spdx-id>: <property> differs; kept <kept>, dropped <dropped> [fragment-conflict]`
 naming the dropped one. A value is cut to its first 120 characters in the line.
-The element keeps both: a [conflict record](#a-field-two-files-state-differently)
-lists each value whole.
+A [conflict record](#a-field-two-files-state-differently) on the element lists
+each value whole, but for a placeholder such as `UNKNOWN`.
 
 ### A field two files state differently
 

@@ -240,7 +240,7 @@ def test_a_candidate_is_known_by_its_mask(masked_first: bool) -> None:
         candidates.add(candidate("version", _PASSED, value=text))
     assert len(candidates.found) == 1
     # The element's own spelling is the one the record then states.
-    assert candidates.standing(raw, None) == 0
+    assert candidates.standing(raw, None, None) == 0
     assert candidates.found[0].claim.value == raw
 
 
@@ -326,19 +326,20 @@ def test_one_json_or_name_in_two_spellings_is_one_candidate(tmp_path: Path) -> N
     assert [c.claim.value for c in record.candidates] == ["x", "d/y.py", "e/y.py"]
 
 
-def test_the_value_selected_is_spelt_as_the_element_s(tmp_path: Path) -> None:
-    """The record held has the name at another depth of the path."""
+def test_a_name_at_another_depth_is_of_the_file_that_states_it(tmp_path: Path) -> None:
+    """The file of the record held does not: its claim is not of that name."""
 
     def named(name: str) -> list[dict[str, Any]]:
         return [{**element(), "name": name}]
 
-    held = [("a.json", named("d/x")), ("b.json", named("q"))]
+    claim = {"comment": claim_line("name", _CLAIM)}
+    held = [("a.json", [{**named("d/x")[0], **claim}]), ("b.json", named("q"))]
     first = merge(tmp_path / "1", document("f"), held)
     fragments: list[tuple[str, Any]] = [("m.json", first)]
     merged = merge(tmp_path / "2", document("m", named("x")), fragments)
     assert merged.elements[ELEMENT]["name"] == "x"
     assert shown(merged.records[ELEMENT, "name"])[1] == [
-        ("x", _SELECTED, "a.json", "a.json", None),
+        ("x", _SELECTED, None, None, None),
         ("q", _PASSED, "b.json", "b.json", None),
     ]
 
