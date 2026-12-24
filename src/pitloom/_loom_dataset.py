@@ -59,6 +59,8 @@ from pitloom._loom_dataset_keys import (
     merkle_root_comment,
     name_key_reason,
     record_size,
+    warn_outside_root,
+    warn_registry_left_out,
 )
 from pitloom._loom_dataset_meta import (
     DatasetDoc,
@@ -85,16 +87,11 @@ from pitloom.id_registry import (
     LookupKey,
     artifact_key,
     path_key,
-    registry_file_path,
 )
 from pitloom.messages import emit
 from pitloom.messages.files import warn_file_unreadable
 from pitloom.messages.id_registry_ids import (
-    DATASET_DIR_LINE,
-    OUTSIDE_ROOT_LINE,
-    REGISTRY_CONFLICT_FILE_SET,
     REGISTRY_CONFLICT_SPELLING,
-    REGISTRY_PATH_KEY_UNUSABLE,
     SPELLING_LINE,
 )
 
@@ -461,14 +458,7 @@ class LoomElements:
             return key, True
         real = os.path.realpath(path)
         if self._first_time("outside", real):
-            emit(
-                log,
-                REGISTRY_PATH_KEY_UNUSABLE,
-                logging.WARNING,
-                line=OUTSIDE_ROOT_LINE,
-                entity=name,
-                root=registry.root_dir(),
-            )
+            warn_outside_root(name, registry)
         return nfc(name), False
 
     def _package(
@@ -504,11 +494,4 @@ class LoomElements:
         left out of the directory dataset *name*."""
         real = os.path.realpath(name)
         if self._first_time("left-out", real):
-            emit(
-                log,
-                REGISTRY_CONFLICT_FILE_SET,
-                logging.WARNING,
-                line=DATASET_DIR_LINE,
-                file=registry_file_path(self._session.registry),
-                dir=name,
-            )
+            warn_registry_left_out(name, self._session.registry)

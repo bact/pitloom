@@ -471,9 +471,8 @@ def test_each_model_has_its_own_hash_object(project: Path) -> None:
 
 
 def test_annotations_name_the_resolved_model(project: Path) -> None:
-    """Every annotation written at a call names the model's id once it is
-    resolved, and so does the one of its hash; an empty hyperparameter
-    update writes none."""
+    """Every annotation, the hash's included, names the model's id once it
+    is resolved; an empty hyperparameter update writes none."""
     with loom.run(project / "out.json"):
         loom.set_model("m", path="m.bin", hyperparameters={"lr": "0.1"})
         loom.set_model_hyperparameters({})

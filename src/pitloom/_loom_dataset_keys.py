@@ -46,8 +46,12 @@ from pitloom.id_registry import (
 from pitloom.id_registry.import_keys import name_key_reason
 from pitloom.messages import emit
 from pitloom.messages.id_registry_ids import (
+    DATASET_DIR_LINE,
     HASHLESS_PIN_LINE,
+    OUTSIDE_ROOT_LINE,
+    REGISTRY_CONFLICT_FILE_SET,
     REGISTRY_HASH_MISSING,
+    REGISTRY_PATH_KEY_UNUSABLE,
     UNGATED_LINE,
     info_name_key,
 )
@@ -62,7 +66,35 @@ __all__ = [
     "merkle_root_comment",
     "name_key_reason",
     "record_size",
+    "warn_outside_root",
+    "warn_registry_left_out",
 ]
+
+
+def warn_outside_root(name: str, registry: IdRegistry) -> None:
+    """Say the file *name* lies outside *registry*'s project root, so it
+    has no path key."""
+    emit(
+        log,
+        REGISTRY_PATH_KEY_UNUSABLE,
+        logging.WARNING,
+        line=OUTSIDE_ROOT_LINE,
+        entity=name,
+        root=registry.root_dir(),
+    )
+
+
+def warn_registry_left_out(name: str, registry: IdRegistry | None) -> None:
+    """Say the file of *registry* was left out of the directory dataset
+    *name*."""
+    emit(
+        log,
+        REGISTRY_CONFLICT_FILE_SET,
+        logging.WARNING,
+        line=DATASET_DIR_LINE,
+        file=registry_file_path(registry),
+        dir=name,
+    )
 
 
 def _files(count: int) -> str:
