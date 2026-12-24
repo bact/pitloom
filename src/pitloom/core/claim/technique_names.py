@@ -3,9 +3,10 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The names of the techniques the model readers, the dependency writers
-and the loom library write, and those of model provenance (``same-folder-grouping``,
-``relation-implied``, ``conventional-file-name``, ``weight-comparison`` and
+"""The names of the techniques the model readers, the dependency writers,
+the file writers and the loom library write, and those of model provenance
+(``same-folder-grouping``, ``relation-implied``,
+``conventional-file-name``, ``weight-comparison`` and
 ``architecture-comparison``), from the one registry
 (:mod:`pitloom.core.claim._techniques`), for a caller outside
 :mod:`pitloom.core.claim` (the package's ``__init__`` is at its size
@@ -19,6 +20,8 @@ from __future__ import annotations
 from pitloom.core.claim._techniques import (
     TECHNIQUE_BUNDLED_LIBRARY,
     TECHNIQUE_CALLER_FRAME,
+    TECHNIQUE_CONTENT_TYPE,
+    TECHNIQUE_COPYRIGHT_LINES,
     TECHNIQUE_ENVIRONMENT_INSPECTION,
     TECHNIQUE_FILE_EXTENSION,
     TECHNIQUE_FILE_NAME_STEM,
@@ -43,7 +46,9 @@ __all__ = [
     "TECHNIQUE_ARCHITECTURE_COMPARISON",
     "TECHNIQUE_BUNDLED_LIBRARY",
     "TECHNIQUE_CALLER_FRAME",
+    "TECHNIQUE_CONTENT_TYPE",
     "TECHNIQUE_CONVENTIONAL_FILE_NAME",
+    "TECHNIQUE_COPYRIGHT_LINES",
     "TECHNIQUE_ENVIRONMENT_INSPECTION",
     "TECHNIQUE_FILE_EXTENSION",
     "TECHNIQUE_FILE_NAME_STEM",

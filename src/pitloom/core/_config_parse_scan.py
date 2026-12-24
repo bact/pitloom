@@ -12,6 +12,7 @@ See also: :mod:`pitloom.core._config_read` (read primitives),
 from __future__ import annotations
 
 import re
+from pathlib import Path
 from typing import Any
 
 from pitloom.core._config_read import (
@@ -23,7 +24,7 @@ from pitloom.core._config_read import (
 from pitloom.core._config_types import (
     VALID_CONTENT_TYPE_DETECTORS,
 )
-from pitloom.core.content_type_config import ContentTypeOverride
+from pitloom.core.content_type_config import ConfigOrigin, ContentTypeOverride
 from pitloom.core.model_extract_limit import (
     DEFAULT_MAX_DATASET_HASH_BYTES,
     DEFAULT_MAX_DOWNLOAD_BYTES,
@@ -42,10 +43,22 @@ _PROVENANCE = ConfigPlace("tool.pitloom.provenance")
 _CONTENT_TYPE_RE = re.compile(r"^[^/\s]+/[^/\s]+$")
 
 
+def _override_origin(path: Path | None, is_setup_cfg: bool) -> ConfigOrigin | None:
+    """Where the overrides of the file *path* are, ``None`` with no file (a
+    mapping a library caller parsed). The path is made absolute here: the
+    current directory may be another one when a claim names the file."""
+    if path is None:
+        return None
+    table = _OVERRIDE.table
+    return ConfigOrigin(
+        path.absolute(), table.replace(".", ":") if is_setup_cfg else table
+    )
+
+
 def _read_content_type_overrides(
-    raw: dict[str, Any],
+    raw: dict[str, Any], origin: ConfigOrigin | None = None
 ) -> tuple[ContentTypeOverride, ...]:
-    """Read ``[[tool.pitloom.content-type.override]]``."""
+    """Read ``[[tool.pitloom.content-type.override]]``, found at *origin*."""
     raw_overrides = raw.get("override", [])
     overrides: list[ContentTypeOverride] = []
     for index, entry in enumerate(_read_array_of_tables(raw_overrides, _OVERRIDE)):
@@ -65,7 +78,9 @@ def _read_content_type_overrides(
                 got=entry.get("content-type", MISSING),
             )
         overrides.append(
-            ContentTypeOverride(pattern=pattern, content_type=content_type)
+            ContentTypeOverride(
+                pattern=pattern, content_type=content_type, origin=origin
+            )
         )
     return tuple(overrides)
 
@@ -125,8 +140,11 @@ def _read_max_source_metadata_bytes(provenance_data: dict[str, Any]) -> int:
 
 def _read_content_type_settings(
     pitloom_data: dict[str, Any],
+    *,
+    path: Path | None = None,
+    is_setup_cfg: bool = False,
 ) -> tuple[bool, str, tuple[ContentTypeOverride, ...]]:
-    """Read ``[tool.pitloom.content-type]`` settings."""
+    """Read ``[tool.pitloom.content-type]`` settings from the file *path*."""
     raw = pitloom_data.get("content-type", {})
     if not isinstance(raw, dict):
         raise config_invalid(_CONTENT_TYPE, "table", got=raw)
@@ -138,5 +156,5 @@ def _read_content_type_settings(
         _CONTENT_TYPE.at("detector"),
         "one-of-detector",
     )
-    overrides = _read_content_type_overrides(raw)
+    overrides = _read_content_type_overrides(raw, _override_origin(path, is_setup_cfg))
     return enabled, detector, overrides
