@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -50,8 +50,8 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
   is a usage error (`must be a non-empty string`, `[option-invalid]`, exit 2).
 - `--enrich` / `--no-enrich` -- Pitloom's own deterministic, local,
   frontmatter-only enrichment pass, in the same generate call. Add it only
-  for a project directory or a local model file: on a wheel, env, sdist
-  or Hugging Face target it has no effect and logs a `WARNING:`. See
+  for a project directory, local model file or Git URL: on a wheel, env,
+  sdist, PyPI URL or Hugging Face target it has no effect and logs a `WARNING:`. See
   "Combine with enrichment or a named standard" in `../SKILL.md`.
 - `--extract-file-header` / `--no-extract-file-header` -- per-file SPDX
   header tag scanning (copyright, contributor, licence, file type). On by
