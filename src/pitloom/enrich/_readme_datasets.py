@@ -14,7 +14,6 @@ from __future__ import annotations
 import logging
 from collections.abc import Iterable
 from pathlib import Path
-from typing import Final
 
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.claim import Claim
@@ -27,16 +26,14 @@ from pitloom.core.dataset_roles import (
     imply_dataset_roles,
 )
 from pitloom.core.hub_dataset_id import (
-    CARD_DATASETS_FIELD,
-    HUB_DATASET_ID_METHOD,
     CardDatasetSource,
     card_dataset_pointers,
     hub_card_datasets,
     hub_dataset_page,
 )
-from pitloom.core.legacy_entry import LegacyForm, legacy_claim_entry
+from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.model_keys import ENRICHED_DATASET_PREFIX
-from pitloom.enrich._readme_claims import CARD_ENTRY, card_claim
+from pitloom.enrich._readme_claims import card_claim
 from pitloom.enrich.base import EnrichedField
 from pitloom.messages import emit
 from pitloom.messages.model_fields import MODEL_FIELD_CONFLICT_CARD_DATASET_ROLE
@@ -45,18 +42,13 @@ __all__ = ["add_card_datasets"]
 
 log = logging.getLogger(__name__)
 
-#: How the name a dataset page's URL gives is written on its element.
-_PAGE_ID_ENTRY: Final = LegacyForm(
-    method=HUB_DATASET_ID_METHOD, field=CARD_DATASETS_FIELD
-)
-
 
 # pylint: disable-next=too-few-public-methods
 class _DatasetClaims:
     """The claims of the fields of the datasets the card *card_name* lists
     under ``datasets`` (*texts*): :meth:`entry`, a
     :attr:`~pitloom.core.hub_dataset_id.CardDatasetSource.claims`, writes
-    each as its element's entry of today's form; :attr:`of_name` keeps the
+    each as its element's entry; :attr:`of_name` keeps the
     first claim of each name."""
 
     def __init__(self, card_name: str, texts: Iterable[str | None]) -> None:
@@ -70,7 +62,7 @@ class _DatasetClaims:
         claim = card_claim(self._card_name, self._where[text], field, from_page=page_id)
         if field == "name":
             self.of_name.setdefault(hub_dataset_page(text) or text, claim)
-        return legacy_claim_entry(claim, _PAGE_ID_ENTRY if page_id else CARD_ENTRY)
+        return claim_entry(claim)
 
 
 def add_card_datasets(
@@ -94,9 +86,7 @@ def add_card_datasets(
     name may be any dataset's
     (:class:`~pitloom.core.hub_dataset_id.CardDatasetSource`)."""
     claims = _DatasetClaims(card_path.name, texts)
-    card = CardDatasetSource(
-        stated="", from_page="", locate_ids=False, claims=claims.entry
-    )
+    card = CardDatasetSource(locate_ids=False, claims=claims.entry)
     named = [text for text in texts if text is not None]
     existing = {dataset_key(ref.metadata.name): ref for ref in model.datasets}
     # A conflict is said of the model, by its file as its reader's are.

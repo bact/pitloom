@@ -25,6 +25,7 @@ from pitloom.core.path_below import nfc
 from pitloom.core.source_path import single_file_source
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
 from pitloom.enrich.readme import DATASET_CARD, find_card_file, read_card_frontmatter
+from pitloom.extract.dataset._claims import record_dataset_claim
 from pitloom.extract.dataset.licence import (
     LICENSE_FIELD,
     LICENSE_LINK_FIELD,
@@ -32,7 +33,6 @@ from pitloom.extract.dataset.licence import (
     LOCAL_CARD,
     apply_dataset_licence,
     dataset_licence,
-    field_provenance,
 )
 from pitloom.extract.dataset.values import stated_text, stated_texts, stated_version
 from pitloom.messages.text import warn_lone_surrogates
@@ -58,7 +58,8 @@ def read_dataset_card(
     """The metadata the dataset card in *directory* states, or ``None``
     when it has no card or no frontmatter. Named by its ``pretty_name``,
     else by *directory*'s name; each field read is recorded in
-    ``provenance`` (``Source: <label>/README.md | Field: <key>``). *label*
+    ``provenance``, but the tags: no SBOM property holds a dataset's
+    keywords. *label*
     is used as given; without one it is *directory*'s POSIX path from the
     current directory, else (outside it) its name alone
     (:func:`~pitloom.core.source_path.single_file_source`): never an
@@ -75,7 +76,7 @@ def read_dataset_card(
     provenance: dict[str, str] = {}
     pretty_name = stated_text(read["pretty_name"], source, "pretty_name")
     if pretty_name:
-        provenance["name"] = field_provenance(source, "pretty_name")
+        record_dataset_claim(provenance, "name", source, ("pretty_name",))
     licence = dataset_licence(
         read[LICENSE_FIELD],
         source=source,
@@ -87,9 +88,7 @@ def read_dataset_card(
         provenance["license"] = licence.provenance
     version = stated_version(read["version"], source, numbers=False)
     if version:
-        provenance["version"] = field_provenance(source, "version")
-    if tags:
-        provenance["keywords"] = field_provenance(source, "tags")
+        record_dataset_claim(provenance, "version", source, ("version",))
     meta = DatasetMetadata(
         name=pretty_name or nfc(directory.name),  # a disk name: NFC
         version=version,

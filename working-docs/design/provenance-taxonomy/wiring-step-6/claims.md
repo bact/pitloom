@@ -143,7 +143,8 @@ map this to field like description or comment if we like"
 changed (the assembler dropped it; a full-detail SBOM of a dataset card
 with tags compared before and after: identical). The value stays in
 `DatasetMetadata.keywords`. The local dataset card and Croissant readers
-still write the entry, so `UNWRITTEN_DATASET_FIELDS` stays. A later
+write none either since their fields became claims (2026-12-24: taken, owner
+to confirm); `UNWRITTEN_DATASET_FIELDS` stays for a caller's own entry. A later
 idea, not planned: a dataset's keywords could be mapped to a field such
 as description or comment; the entry returns with it.
 
