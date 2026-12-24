@@ -219,6 +219,13 @@ def _recorded(conflicts: Iterable[FieldConflict]) -> set[str]:
     return {_licence_of(value) for value in _values(conflicts)}
 
 
+def _is_recorded(value: str, recorded: Iterable[str]) -> bool:
+    """Whether *value* is one *recorded*, the values of a conflict, or one of
+    the names, some with a comma, that such a value joins."""
+    licence, name = _licence_of(value), f", {value}, "
+    return any(licence == _licence_of(one) or name in f", {one}, " for one in recorded)
+
+
 def _kept_by(conflicts: Iterable[FieldConflict]) -> str | None:
     """The value the first of *conflicts* keeps; ``None`` with none."""
     return next(iter(_values(conflicts)), None)
@@ -364,16 +371,12 @@ def _declared_of(
     main_text = None if main is None else main.text
     declared = [r for r in stated if r.declares]
     kept = [r for r in stated if r.declares or r is main or r.is_value or r in listed]
-    held = {_licence_of(value) for value in recorded}
-    # the names of a list, one of which may hold a comma
-    names_held = "".join(f", {value}, " for value in recorded)
     unheard = [
         r
         for r in heard.others
         if r.is_value
         and r.text != main_text
-        and _licence_of(r.licence.value) not in held
-        and f", {r.licence.value}, " not in names_held
+        and not _is_recorded(r.licence.value, recorded)
         and not _is_unsettled(r, declared)
     ]
     if named is None:
