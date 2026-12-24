@@ -209,6 +209,18 @@ def _is_changed(name: str, carried: StatedLicence, entry: str | None) -> bool:
     return name not in told
 
 
+def _stated_as(
+    name: str, metadata: ProjectMetadata
+) -> tuple[StatedLicence | None, str | None]:
+    """The statement and the provenance entry of *name*, the licence of
+    *metadata*; ``None`` for both when a library caller set it after the
+    reader (:func:`_is_changed`)."""
+    entry, carried = metadata.provenance.get(DECLARED_KEY), settled_licence(metadata)
+    if carried is not None and _is_changed(name, carried, entry):
+        return None, None
+    return carried, entry
+
+
 def metadata_read(metadata: ProjectMetadata) -> RootRead | None:
     """The settled licence of the project's metadata, ``license_name``;
     ``None`` when the metadata is silent (a licence one of the project's
@@ -221,10 +233,7 @@ def metadata_read(metadata: ProjectMetadata) -> RootRead | None:
     statement = read_statement(name, place)
     if name is None or statement is None or classify_license(name, warn=False) is None:
         return None
-    entry = metadata.provenance.get(DECLARED_KEY)
-    carried = settled_licence(metadata)
-    if carried is not None and _is_changed(name, carried, entry):
-        carried = entry = None
+    carried, entry = _stated_as(name, metadata)
     source = _claim_source(entry)
     if carried is not None and is_project_file(carried):
         return None

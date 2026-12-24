@@ -190,7 +190,6 @@ def test_a_claim_of_a_caller_with_no_source_is_no_internal_error() -> None:
 def test_a_held_side_of_one_classifier_is_not_the_whole_list() -> None:
     """Both sides name the source of the list: each is its own value."""
     (listed,) = _source("top.cfg", (_MIT, _ISC))
-    sides = {"MIT": cm.SELECTED, "ISC": cm.PASSED_OVER}
     record = cm.ConflictRecord(
         field=cm.LICENSE_FIELD,
         candidates=tuple(
@@ -202,10 +201,9 @@ def test_a_held_side_of_one_classifier_is_not_the_whole_list() -> None:
                     source=listed.source,
                     value=name,
                 ),
-                status=status,
-                slot=DECLARED if status == cm.SELECTED else None,
+                status=cm.PASSED_OVER,
             )
-            for name, status in sides.items()
+            for name in ("MIT", "ISC")
         ),
     )
     metadata = ProjectMetadata(name="p", version="1", stated_licences=(listed,))
