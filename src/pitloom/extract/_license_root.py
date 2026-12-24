@@ -398,6 +398,13 @@ def _declared_of(
     return [r for r in kept if r not in passed]
 
 
+def _alone(metadata: ProjectMetadata) -> tuple[RootLicence, ...]:
+    """The licence of *metadata* that no statement gives: a file's own text
+    or placeholder, with nothing beside it."""
+    name, entry = metadata.license_name, metadata.provenance.get(DECLARED_KEY)
+    return (RootLicence(name, entry),) if entry and name and name.strip() else ()
+
+
 def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
     """The licences of the main package of *metadata*
     (:class:`RootLicences`), each statement read alone. A file whose text
@@ -430,10 +437,7 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
     _say_files(files, None if concluded is None else concluded.value)
     caller = _caller_concluded(metadata)
     if not declared and metadata.license_name:
-        # A file's own text or placeholder, with nothing beside it.
-        name, entry = metadata.license_name, metadata.provenance.get(DECLARED_KEY)
-        only = (RootLicence(name, entry),) if entry and name.strip() else ()
-        return RootLicences(only, caller)
+        return RootLicences(_alone(metadata), caller)
     values = {_licence_of(r.licence.value) for r in declared}
     licences = [r.licence for r in declared]
     if heard.left_out and concluded is not None and caller is None:
