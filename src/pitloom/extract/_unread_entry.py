@@ -129,6 +129,7 @@ def _member(
         listed.size,
         serialisation,
         listed.unmeasured,
+        listed.lfs_oid,
     )
 
 
