@@ -131,26 +131,36 @@ class _MergeIndex:
         #: The elements each run record reaches, through every fold and
         #: rename (:class:`~pitloom.assemble.spdx3._run_record_merge.RunReach`).
         self.run_reach = RunReach(exporter.object_set.objects, namespace)
+        #: The surviving id of each element of the current fragment that was
+        #: folded, and the ids the fragments merged so far root: both follow
+        #: an element that :meth:`promote` gives another id.
+        self.id_map: dict[str, str] = {}
+        self.roots: list[str] = []
         for obj in sorted(exporter.object_set.objects, key=_canonical_merge_key):
             self._index(obj)
 
-    def _index(self, obj: spdx3.SHACLObject) -> None:
+    def _index_hash(self, obj: spdx3.SHACLObject) -> None:
         if isinstance(obj, _HASHABLE_TYPES):
             element = _as_element(obj)
             digest = sha256_of(element)
             if digest:
                 self.by_hash.setdefault((type(obj).__name__, digest), element)
+
+    def _index(self, obj: spdx3.SHACLObject) -> None:
+        self._index_hash(obj)
         if isinstance(obj, _STRUCTURAL_TYPES):
             self.structural.setdefault(type(obj), []).append(obj)
 
     def fold(self, survivor: spdx3.SHACLObject, obj: spdx3.SHACLObject) -> None:
-        """Fold the fields of *obj* into *survivor*; a base model's fold is
-        noted before its generated values are replaced, which reads the note."""
+        """Fold the fields of *obj* into *survivor*, found by a SHA-256 it
+        gains too; a base model's fold is noted before its generated values
+        are replaced, which reads the note."""
         self.folded.setdefault(id(survivor), survivor)
         skip = self.model_names.record(survivor, obj)
         self.generated.replace(survivor, obj)
         before, incoming = element_hashes(survivor), element_hashes(obj)
         _merge_properties(_as_element(survivor), _as_element(obj), skip)
+        self._index_hash(survivor)
         self.run_reach.fold(_as_element(survivor), _as_element(obj), before, incoming)
 
     def finish(self) -> None:
@@ -193,13 +203,17 @@ class _MergeIndex:
         self, survivor: spdx3.Element, new_id: str, events: _UnificationEvents
     ) -> str:
         """Give the kept *survivor* the id *new_id* (held by no element) and
-        point every reference, recorded event and registry record at it;
-        return the old id. The old id's recorded registry key moves to
-        *new_id* unless *new_id* has one of its own."""
+        point every reference, recorded event, root, folded element and
+        registry record at it; return the old id. The old id's recorded
+        registry key moves to *new_id* unless *new_id* has one of its own."""
         old_id = require_spdx_id(survivor)
         survivor.spdxId = new_id
         self.exporter.object_set.create_index()
         rewrite_references(self.exporter.object_set.objects, {old_id: new_id})
+        for folded, kept_as in self.id_map.items():
+            if kept_as == old_id:
+                self.id_map[folded] = new_id
+        self.roots = [new_id if root == old_id else root for root in self.roots]
         if old_id in events:
             events[new_id] = events.pop(old_id)
         non_readers = self.exporter.registry_non_readers
@@ -356,10 +370,10 @@ def _merge_fragment_set(
     index: _MergeIndex,
     fragment_file: str,
     events: _UnificationEvents,
-) -> list[str]:
+) -> None:
     """Unify and add every top-level element of *fragment_set* into
-    *index*'s exporter; return the ids its envelopes root (see
-    :func:`_envelope_roots`).
+    *index*'s exporter; add the ids its envelopes root (see
+    :func:`_envelope_roots`) to its roots.
 
     Two passes: first a survivor for every element, then every element
     reference becomes the survivor's id string, on the elements folded into
@@ -370,7 +384,7 @@ def _merge_fragment_set(
     to it follow; its old id stays the other element's."""
     index.run_reach.open_fragment(fragment_set, fragment_file)
     index.conclusions.open_document(fragment_set.objects)
-    id_map: dict[str, str] = {}
+    id_map = index.id_map = {}
     folds: list[tuple[spdx3.SHACLObject, spdx3.SHACLObject]] = []
     kept: list[spdx3.SHACLObject] = []
     envelopes: list[spdx3.SHACLObject] = []
@@ -411,4 +425,4 @@ def _merge_fragment_set(
         index.fold(survivor, obj)
     for obj in kept:
         index.register(obj)
-    return _envelope_roots(envelopes, id_map)
+    index.roots += _envelope_roots(envelopes, id_map)

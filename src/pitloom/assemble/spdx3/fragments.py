@@ -178,14 +178,12 @@ def _fragment_is_missing(fragment_path: Path) -> bool:
     return False
 
 
-def _amend_relationships(
-    exporter: Spdx3JsonExporter, index: _MergeIndex, roots: list[str]
-) -> list[str]:
+def _amend_relationships(exporter: Spdx3JsonExporter, index: _MergeIndex) -> list[str]:
     """Fold each relationship stated twice (:func:`amend_relationships`),
-    the document's own kept first; return *roots* with a folded id as the
-    one kept."""
+    the document's own kept first; return the roots of *index* with a folded
+    id as the one kept."""
     folded = amend_relationships(exporter, merge=True, own_ids=index.own_relationships)
-    return [folded.get(root, root) for root in roots]
+    return [folded.get(root, root) for root in index.roots]
 
 
 def _raise_on_dangling_references(exporter: Spdx3JsonExporter) -> None:
@@ -436,7 +434,6 @@ def merge_fragments(
     events: _UnificationEvents = {}
     fragment_imports: list[spdx3.ExternalMap] = []
     unmet_required: list[str] = []
-    roots: list[str] = []
     profiles: set[str] = set()
 
     loaded_fragments: list[tuple[FragmentConfig, spdx3.SHACLObjectSet, str | None]] = []
@@ -466,10 +463,10 @@ def merge_fragments(
                 spdx3.ExternalMap(externalSpdxId=frag_doc_id, locationHint=frag.path)
             )
         profiles |= declared_profiles(fragment_set)
-        roots.extend(_merge_fragment_set(fragment_set, index, frag.path, events))
+        _merge_fragment_set(fragment_set, index, frag.path, events)
 
     index.finish()
-    roots = _amend_relationships(exporter, index, roots)
+    roots = _amend_relationships(exporter, index)
 
     if main_doc is not None:
         _update_profile_conformance(main_doc, exporter, profiles)
