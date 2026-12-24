@@ -90,11 +90,11 @@ pin as the list holds it, or the version alone?
 Example (measured: `tests/fixtures/projects/dependency-pin-conflict/`,
 `loom project --offline`): its `pylock.toml` pins `cfgv` at `3.4.0` and
 `3.5.0`; the package is left out with a `lock-entry-conflict` line.
-Held (built so, not ruled): two candidates, values `cfgv==3.4.0` and
+Held then (before the ruling below): two candidates, values `cfgv==3.4.0` and
 `cfgv==3.5.0`, each `passed-over`, no slot, the lock's claim as its
-facets, `rule: {"locked_dependency": "no-rule"}`. A candidate has no
-`package` (step 8 Q13 b gives it the claim's, not built), so the value
-names the package. Two spellings of one release (`3.4` and `3.4.0`)
+facets, `rule: {"locked_dependency": "no-rule"}`. A candidate had no
+`package` (step 8 Q13 b gives it the claim's; built 2026-12-23), so the
+value named the package. Two spellings of one release (`3.4` and `3.4.0`)
 are one candidate (agreement), the first by sort.
 
 Options:

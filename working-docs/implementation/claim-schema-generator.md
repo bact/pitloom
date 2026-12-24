@@ -165,13 +165,15 @@ the five schemas: none has a lookahead.
 ## Checks the schemas cannot express
 
 [generated/checks.md](../design/provenance-taxonomy/generated/checks.md)
-is the list, regenerated with the code. At this commit, of 82 problem
-codes: 52 said, 18 in part, 12 not. `change-empty` counts as said:
+is the list, regenerated with the code. At this commit, of 84 problem
+codes: 52 said, 18 in part, 14 not. `change-empty` counts as said:
 `minItems` 1 refuses `change: []`, the one way a record holds an empty
 change (the reader's code for it is `value-not-in-list`).
 
 Not said:
 
+- `candidate-field-differs`, `candidate-names-element`: a candidate writes
+  neither the field nor the element of its claim.
 - `grade-pair-repeated`: compares the pairs of two grades.
 - `key-in-both-maps`: compares the keys of two maps.
 - `key-not-string`, `rule-repeated`: cannot occur in parsed JSON.

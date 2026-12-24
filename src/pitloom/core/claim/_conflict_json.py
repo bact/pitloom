@@ -229,7 +229,7 @@ def _candidate(
     claim = parsed.claim
     if "value" not in entry:
         problems.append(problem("key-missing", reader.at("value")))
-    if status is None or claim.value is None:
+    if status is None:
         return None
     return Candidate(
         claim=claim,
@@ -315,11 +315,15 @@ def parse_conflict_statement(
     holds, with the problems met; never raises.
 
     The inverse of :func:`conflict_statement`: the statement it wrote of
-    a record that breaks no rule comes back equal, with ``schema`` and
-    ``kind`` set, the rules in the order of their slots (RFC 8785), and a
-    value the sanitiser changed as its sanitised text. What the printer
-    does not write does not come back: an empty tuple ``location`` reads
-    as ``None`` (the checks report such a location).
+    a record that breaks no rule, each claim's :attr:`Claim.tool` holding
+    the one ``Tool``, comes back equal, with ``schema`` and ``kind`` set,
+    the rules in the order of their slots (RFC 8785), and a value the
+    sanitiser changed as its sanitised text. The tool of a claim's
+    ``change`` comes back as :attr:`Claim.tool`, as from
+    :func:`~pitloom.core.claim._fields.parse_claim_record`. What the
+    printer does not write does not come back: *element* is the caller's,
+    and an empty tuple ``location`` reads as ``None`` (the checks report
+    such a location).
 
     Nothing is guessed and no part is left out: a statement of another
     schema or kind, one that is no object, a key that is not the

@@ -117,7 +117,10 @@ _BOTH_ENDS = (("no-conclusion-with-selected", "no_conclusion"),)
         (
             cm.ConflictRecord(
                 field="version",
-                candidates=(changed(_KEPT, slot="version"), _PASSED),
+                candidates=(
+                    changed(_KEPT, field="version", slot="version"),
+                    changed(_PASSED, field="version"),
+                ),
                 rules=(("version", cm.RULE_SOURCE_ORDER),),
                 no_conclusion=cm.NO_CONCLUSION_DIFFERS,
             ),

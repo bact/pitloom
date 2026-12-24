@@ -288,6 +288,13 @@ def test_agreed_by_leaves_a_conflict_with_nothing_to_name() -> None:
     made = dataclasses.replace(made, basis="inferred")
     no_source = _record(_side("2.0", made), _side("1.0", _CFG))
     assert agreed_by(plain, no_source) is plain
+    # A source with no name would make the record break a rule.
+    nameless = dataclasses.replace(_LOCK, source=cm.SourceRef(label=""))
+    named = cm.ConflictRecord(
+        field="version",
+        candidates=(claim_candidate("version", nameless, "2.0", "selected"),),
+    )
+    assert agreed_by(plain, named) is plain
 
 
 @pytest.mark.parametrize(

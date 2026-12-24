@@ -122,6 +122,15 @@ another value than the one the site compares; a record that
     schema**: `not-comparable` as a `rule`, of a claim or of a slot, and a
     rule of a claim as an `eligibility_rule`. A word registered later is
     accepted in both (step 9 Q19), as elsewhere.
+11. **The `selected` candidate names the lock in `agrees`, and the
+    element's own `version` entry does not.** Q3 and Q13 b say that a
+    selected candidate equals its standing claim, key for key. Reason: the
+    entry is written today, so adding `agrees` to it changes the SBOM.
+    Slice 7a decides: `agrees` on the entry too, or the exception ruled.
+12. **A candidate's claim of another field, or with an element, is a
+    problem** (`candidate-field-differs`, `candidate-names-element`): the
+    statement writes neither, so both would be lost unsaid. No builder
+    makes one.
 
 ## The licence record of step 7
 
@@ -156,5 +165,6 @@ changed.
   spelling of the value (`3.6` beside a pin of `3.6.0`). The first is
   the entry's ruled shape; the second is for slice 7a, with "the spelling of a
   version".
-- `Rule: explicit-pin` on the element's `version` entry: slice 7a.
+- `Rule: explicit-pin` on the element's `version` entry, and its `agrees`
+  (point 11 above): slice 7a.
 - `conclusion_claims` still has no caller in `src` (slice 10).

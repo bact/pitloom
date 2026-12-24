@@ -21,8 +21,9 @@ plan), [pull-requests.md](pull-requests.md),
 
 Status (2026-12-09): Q7 to Q12 are ruled (owner, 2026-12-09); step 8
 Q13, opened by PR 714 while the typed record was built, is ruled
-(owner, 2026-12-09: b, then A; ruled, not built; it is not step 9's
-Q13, the lossless handling of `|`); the
+(owner, 2026-12-09: b, then A;
+[built 2026-12-23](candidate-holds-claim-as-built.md), held, not written;
+it is not step 9's Q13, the lossless handling of `|`); the
 second half of Q9 a was superseded later the same day. Step 8 Q14 to
 Q16 come from PR 725 and its review (now in
 [questions-14-to-16.md](questions-14-to-16.md)): Q15 is ruled (owner, 2026-12-09:
@@ -272,8 +273,9 @@ of the conflict rules: stderr, as today, no record. Not chosen: B.
 Always cited as "step 8 Q13": [step 9](../wiring-step-9/questions.md)
 has a Q13 of its own (the lossless handling of `|`), cited as "step 9
 Q13". Blocked 8.2c; opened by PR 714 (2026-12-09) while the typed record
-was built. Ruled (below), and nothing is built for it: the code is not
-changed (`Candidate` in `core/claim/_records.py`, `CANDIDATE_OWN_KEYS`).
+was built. Ruled (below) and
+[built 2026-12-23](candidate-holds-claim-as-built.md): `Candidate`
+(`core/claim/_records.py`) holds its claim. The facts below are of before.
 
 Nearest rulings: Q2 a (a candidate is flat, with the key names of a
 claim record); Q3 (a selected candidate is sanitised as, and equals,

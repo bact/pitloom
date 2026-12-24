@@ -144,6 +144,8 @@ NOT_SAID: Final[Mapping[str, str]] = {
     "rule-repeated": "a JSON object holds a key once",
     "key-not-string": "a JSON key is a string",
     "slot-not-of-field": "compares a candidate's `slot` with the `field`",
+    "candidate-field-differs": "a candidate writes no field: it is the record's",
+    "candidate-names-element": "no key of a candidate names the element",
     "grade-pair-repeated": "compares the pairs of two grades, in either order",
     "key-in-both-maps": "compares the keys of two maps",
     "numbering-gap": "the one-line string of a claim has no schema",

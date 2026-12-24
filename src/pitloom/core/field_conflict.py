@@ -346,7 +346,8 @@ def agreed_by(conflict: FieldConflict, other: FieldConflict) -> FieldConflict:
     candidate lists (``agrees``; step 8 Q18). ``conflict/1`` is written as
     before. *conflict* itself when either has no such candidate, when that
     source is none, is listed already, or is of a claim *conflict* has a
-    candidate of: one that stands or was passed over does not also agree."""
+    candidate of (one that stands or was passed over does not also agree),
+    or when the record would break a rule with it."""
     record, theirs = _record_of(conflict), _record_of(other)
     if record is None or theirs is None:
         return conflict
@@ -375,6 +376,8 @@ def agreed_by(conflict: FieldConflict, other: FieldConflict) -> FieldConflict:
             for found in record.candidates
         ),
     )
+    if cm.conflict_problems(changed):
+        return conflict
     return _held(changed, tuple(conflict_candidates([conflict])))
 
 

@@ -77,8 +77,10 @@ def _slot(record: ConflictRecord, candidate: Candidate) -> list[ClaimProblem]:
     return problems
 
 
-def _claim(claim: Claim) -> list[ClaimProblem]:
-    """The rules the *claim* of a candidate breaks: those of
+def _claim(field: str, claim: Claim) -> list[ClaimProblem]:
+    """The rules the *claim* of a candidate of a record of *field* breaks:
+    that it is of that field and names no element (the record names both,
+    and the statement writes neither of the claim's); those of
     :func:`~pitloom.core.claim._check.claim_problems`, but a candidate's
     claim has a value also where its source gave a no-claim reason, so
     ``reason-not-allowed`` is not one (:func:`_why_passed` checks the
@@ -86,6 +88,10 @@ def _claim(claim: Claim) -> list[ClaimProblem]:
     problems = [
         found for found in claim_problems(claim) if found.code != "reason-not-allowed"
     ]
+    if claim.field != field:
+        problems.append(problem("candidate-field-differs", "field"))
+    if claim.element is not None:
+        problems.append(problem("candidate-names-element", "element"))
     if claim.value is None:
         problems.append(problem("facet-missing", "value"))
     return problems
@@ -114,7 +120,7 @@ def _candidate(
     return [
         replace(found, place=f"{prefix}.{found.place}" if found.place else prefix)
         for found in (
-            *_claim(candidate.claim),
+            *_claim(record.field, candidate.claim),
             *_slot(record, candidate),
             *_why_passed(candidate),
         )
@@ -205,7 +211,8 @@ def conflict_problems(record: ConflictRecord) -> tuple[ClaimProblem, ...]:
     """The rules a conflict *record* breaks: per candidate (at its place
     ``candidate[<n>]``, from 0) the rules of its claim
     (:func:`~pitloom.core.claim._check.claim_problems`, but for a ``reason``
-    beside a value) and that it has a value (R16), its status and slot
+    beside a value), that it is of the record's field and names no element
+    of its own (R15) and has a value (R16), its status and slot
     (R15: a slot unless ``passed-over``, then none; the slot word of a
     field with one slot is the field name; ``selected`` in the declared
     licence slot only when the record names the rule that chose it, else

@@ -335,14 +335,17 @@ offline, though the SBOMs differ.
   with `value_type: specifier`; a new `locked_dependency` record with two
   `passed-over` candidates, values `3.4.0` and `3.5.0`, `package: cfgv`
   (ruled: Q17 B), `rule: no-rule`.
-- **Two points slice 1 left to 7a.** (1) In the Q18 case
+- **Three points slices 1 and 2 left to 7a.** (1) In the Q18 case
   the element's `version` entry gains `Rule: explicit-pin` (recommended;
   taken, owner to confirm: question 12). (2) A group of strings takes the version
   spelling of its first string, while the standing pin may be spelt
   otherwise (`3.6` against `3.6.0`): each candidate keeps its own source's
   spelling (step 8 Q3: a candidate equals its claim), equal releases are
   compared the PEP 440 way and joined, and the `selected` candidate has the
-  spelling of the element's entry. Proposed; no question.
+  spelling of the element's entry. Proposed; no question. (3) The
+  `selected` candidate names the lock in `agrees`, the element's entry does
+  not (against Q3 and Q13 b): `agrees` on the entry too, or the exception
+  ruled ([as built](wiring-step-8/candidate-holds-claim-as-built.md), point 11).
 - **7b, 8.4.** `fragment-conflict` first (`_fragments_props.py`; no area's
   files), before the release; then `dataset-conflict`, ONNX's repeated key,
   `installed-metadata-ambiguous`, `file-discovery-conflict`, the two with no

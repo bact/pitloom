@@ -114,5 +114,7 @@ since step 8 Q13 b ([as built](candidate-holds-claim-as-built.md)).
   while the entry names the pin, which says `3.6.0`. As on `main`.
   `["idna==3.6", "idna===3.6.0", "idna[x]>=4"]` holds two records for
   the same reason, one per spelling; so may `>=4`, `===3.6.0`, `>=5`, the
-  last range apart from the first.
+  last range apart from the first. With `IDNA[z]<2` as well, the lock (at
+  `3.6`) is `passed-over` in one of the two records and an agreeing source
+  in the other.
   Recommended: write the standing string's spelling.

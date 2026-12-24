@@ -269,6 +269,14 @@ BAD_RECORDS: dict[str, tuple[ConflictRecord, tuple[tuple[str, str], ...]]] = {
         _with(_COUNT, 1, value=None),
         (("facet-missing", "candidate[1].value"),),
     ),
+    "claim-of-another-field": (
+        _with(_COUNT, 1, field="version"),
+        (("candidate-field-differs", "candidate[1].field"),),
+    ),
+    "claim-with-an-element": (
+        _with(_COUNT, 0, element="e"),
+        (("candidate-names-element", "candidate[0].element"),),
+    ),
     "claim-rule-of-a-change": (
         _with(_COUNT, 1, change=ChangeSteps(written="7 B")),
         (("written-form-only", "candidate[1].written"),),
@@ -306,9 +314,11 @@ BAD_RECORDS: dict[str, tuple[ConflictRecord, tuple[tuple[str, str], ...]]] = {
 def test_good_records_break_no_rule() -> None:
     """The record of conflict.md, a selection with a passed-over other
     party, and an other-party licence with no slot pass."""
-    licence = dataclasses.replace(_PAGE, candidates=(_MIT, _APACHE, _HUB))
+    hub = changed(_HUB, field="license")
+    licence = dataclasses.replace(_PAGE, candidates=(_MIT, _APACHE, hub))
     assert not conflict_problems(_PAGE)
     assert not conflict_problems(_COUNT)
+    assert not conflict_problems(dataclasses.replace(_COUNT, element="e"))
     assert not conflict_problems(licence)
     # A passed-over candidate with its eligibility rule, or its no-claim
     # reason; each beside the claim's own rule, which any status may have.
@@ -380,7 +390,9 @@ def test_licence_slot_is_checked_for_a_licence_with_a_slot_only() -> None:
     """R14 needs a licence field and a slot: each condition alone."""
     other = _with(_PAGE, 0, asserter="other-party")
     # Another field: R14 is silent, and the slot is then no slot of it.
-    assert found_in(conflict_problems(dataclasses.replace(other, field="x"))) == (
+    renamed = tuple(changed(found, field="x") for found in other.candidates)
+    of_x = dataclasses.replace(other, field="x", candidates=renamed)
+    assert found_in(conflict_problems(of_x)) == (
         ("slot-not-of-field", "candidate[0].slot"),
         ("slot-not-of-field", "candidate[1].slot"),
     )
