@@ -26,7 +26,6 @@ from unittest.mock import patch
 import pytest
 from pyproject_metadata import StandardMetadata
 
-from pitloom.core._config_types import PitloomConfig
 from pitloom.extract.project import read_project
 from pitloom.extract.project._poetry_fields import _FIELD_SHAPES
 from pitloom.extract.project._pyproject_fields import (
@@ -36,7 +35,6 @@ from pitloom.extract.project._pyproject_fields import (
 )
 from pitloom.extract.project.poetry import extract_poetry_metadata
 from pitloom.extract.project.pyproject import (
-    _read_pyproject_fallback,
     _try_read_poetry,
     read_pyproject,
 )
@@ -138,23 +136,11 @@ def test_read_pyproject_no_project_no_poetry_no_license_found() -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_read_pyproject_fallback_records_name_provenance() -> None:
-    """``_read_pyproject_fallback`` records ``prov["name"]`` when a non-empty
-    *name* is supplied even though there is no usable ``[project]`` section
-    (e.g. a caller reusing a name resolved from elsewhere)."""
-    with tempfile.TemporaryDirectory() as d:
-        tmp_path = Path(d)
-        pyproject_path = tmp_path / "pyproject.toml"
-        pyproject_path.write_text("[build-system]\n")
-        metadata, _config = _read_pyproject_fallback(
-            {},
-            pyproject_path,
-            "mypkg",
-            PitloomConfig(),
-            include_locked_dependencies=True,
-        )
-    assert metadata.name == "mypkg"
-    assert metadata.provenance["name"] == "Source: pyproject.toml | Field: project.name"
+def test_a_pyproject_with_no_project_table_states_no_name(tmp_path: Path) -> None:
+    """No name, and so no entry of one."""
+    (tmp_path / "pyproject.toml").write_text("[build-system]\n", encoding="utf-8")
+    metadata, _config = read_pyproject(tmp_path / "pyproject.toml")
+    assert (metadata.name, metadata.provenance) == ("", {})
 
 
 def test_read_pyproject_dynamic_version_unresolvable() -> None:

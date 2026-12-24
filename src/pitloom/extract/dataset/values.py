@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Sequence
 from urllib.parse import urlsplit
 
 from pitloom.core.canonical_json import MAX_SAFE_INTEGER
@@ -48,9 +49,12 @@ __all__ = [
     "is_placeholder",
     "is_stated_count",
     "stated_count",
+    "stated_items",
     "stated_name",
+    "stated_name_at",
     "stated_text",
     "stated_texts",
+    "stated_texts_split",
     "stated_url",
     "stated_version",
     "text_of",
@@ -127,19 +131,39 @@ def stated_texts(
     one ``WARNING:`` for the field; a single text is one item, or, with
     *split*, several when it reads as a comma-separated list (a comma, no
     semicolon, under 200 characters)."""
-    if not isinstance(value, list):
-        text = stated_text(value, source, field)
-        if text is None:
-            return []
-        if split and "," in text and ";" not in text and len(text) < 200:
-            return [part.strip() for part in text.split(",") if part.strip()]
-        return [text]
-    found: list[str] = []
+    if split:
+        return stated_texts_split(value, source, field)[0]
+    if isinstance(value, list):
+        return [text for _, text in stated_items(value, source, field)]
+    text = stated_text(value, source, field)
+    return [] if text is None else [text]
+
+
+def stated_texts_split(
+    value: object, source: str, field: str
+) -> tuple[list[str], bool]:
+    """:func:`stated_texts` of *value*, and whether they are the parts of
+    one text split at its commas."""
+    texts = stated_texts(value, source, field, split=False)
+    if isinstance(value, list) or not texts:
+        return texts, False
+    (text,) = texts
+    if "," in text and ";" not in text and len(text) < 200:
+        return [part.strip() for part in text.split(",") if part.strip()], True
+    return texts, False
+
+
+def stated_items(
+    items: Sequence[object], source: str, field: str
+) -> list[tuple[int, str]]:
+    """The stripped text of each of *items* that reads as text, with its
+    place; one ``WARNING:`` for those of another shape."""
+    found: list[tuple[int, str]] = []
     refused: list[object] = []
-    for item in value:
+    for place, item in enumerate(items):
         text, holds_text = (None, False) if isinstance(item, list) else text_of(item)
         if text is not None:
-            found.append(text)
+            found.append((place, text))
         elif not holds_text:
             refused.append(item)
     if refused:
@@ -152,24 +176,33 @@ def stated_name(value: object, source: str, field: str) -> str | None:
     of a node (a ``Person`` or ``Organization``); of a list, its first item
     that states something. A blank name or a placeholder
     (:func:`is_placeholder`) is none, silently."""
+    return stated_name_at(value, source, field)[0]
+
+
+def stated_name_at(
+    value: object, source: str, field: str
+) -> tuple[str | None, tuple[str | int, ...]]:
+    """:func:`stated_name`, and where in *value* it was read: the place in a
+    list, the key of a node, neither for a text by itself."""
+    where: tuple[str | int, ...] = ()
     if isinstance(value, list):
-        value = next(
-            (
-                item
-                for item in value
-                if not _is_blank(item)
-                and not (isinstance(item, str) and is_placeholder(item))
-            ),
-            None,
-        )
+        for place, item in enumerate(value):
+            if not _is_blank(item) and not (
+                isinstance(item, str) and is_placeholder(item)
+            ):
+                value, where = item, (place,)
+                break
+        else:
+            return None, ()
     if isinstance(value, dict):
         for key in ("name", "sc:name", "schema:name"):
             if key in value:
                 value, field = value[key], f"{field} name"
+                where = (*where, key)
                 break
         else:
-            return None
-    return _not_placeholder(stated_text(value, source, field))
+            return None, ()
+    return _not_placeholder(stated_text(value, source, field)), where
 
 
 def _not_placeholder(text: str | None) -> str | None:

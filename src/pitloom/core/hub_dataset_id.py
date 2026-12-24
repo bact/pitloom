@@ -24,15 +24,12 @@ from pitloom.core.dataset_names import dataset_key, distinct_dataset_names
 from pitloom.core.hub_areas import first_part_reserved, is_hub_host
 from pitloom.core.hub_repo_id import is_hub_repo_id
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.provenance import provenance_segment
 from pitloom.messages.files import Cap
 
 __all__ = [
-    "CARD_DATASETS_FIELD",
     "CARD_DATASETS_POINTER",
     "CardDatasetSource",
     "HUB_DATASETS_PREFIX",
-    "HUB_DATASET_ID_METHOD",
     "card_dataset_pointers",
     "hub_card_dataset",
     "hub_card_datasets",
@@ -40,12 +37,8 @@ __all__ = [
     "is_hub_dataset_id",
 ]
 
-#: The provenance method of a dataset named by the Hub id its page names.
-HUB_DATASET_ID_METHOD: Final = "hub_dataset_id"
-#: The provenance ``Field`` of a model card's ``datasets`` list, on the Hub
-#: or in a local card.
-CARD_DATASETS_FIELD: Final = "model card YAML (datasets)"
-#: The JSON Pointer of that list in the card's front matter.
+#: The JSON Pointer of a model card's ``datasets`` list, on the Hub or in
+#: a local card, in its front matter.
 CARD_DATASETS_POINTER: Final = "#/datasets"
 #: The Hub's dataset pages: the prefix of ``<prefix><id>``.
 HUB_DATASETS_PREFIX: Final = "https://huggingface.co/datasets/"
@@ -103,29 +96,14 @@ def card_dataset_pointers(items: Iterable[object]) -> dict[str, str]:
 class CardDatasetSource(NamedTuple):
     """How a model card's route cites and locates the datasets it lists."""
 
-    #: The provenance of a name or location as the card writes it.
-    stated: str
-    #: The provenance, with no ``Method``, of a name read from a dataset
-    #: page: :data:`HUB_DATASET_ID_METHOD` is appended to it.
-    from_page: str
     #: Whether a bare Hub dataset id is located at its page: on the Hub's
     #: own card (whose ids are Hub ids), not on a local card (whose may be
     #: any name).
     locate_ids: bool
-    #: For a route written in the claim form: the entry of a dataset's
-    #: field (``name``, ``download_url``) read from one entry of the list
-    #: (its text), the name being the id a page names when the flag is
-    #: set. ``None``: today's strings, *stated* and *from_page*.
-    claims: Callable[[str, str, bool], str] | None = None
-
-    def entry(self, field: str, text: str, *, page_id: bool = False) -> str:
-        """The provenance of a dataset's *field* read from the list entry
-        *text*; *page_id*: the value is the id a page URL names."""
-        if self.claims is not None:
-            return self.claims(field, text, page_id)
-        if page_id:
-            return provenance_segment(self.from_page, "Method", HUB_DATASET_ID_METHOD)
-        return self.stated
+    #: The entry of a dataset's field (``name``, ``download_url``) read from
+    #: one entry of the list (its text), the name being the id a page names
+    #: when the flag is set.
+    claims: Callable[[str, str, bool], str]
 
 
 def hub_card_dataset(text: str, card: CardDatasetSource) -> DatasetMetadata:
@@ -141,11 +119,11 @@ def hub_card_dataset(text: str, card: CardDatasetSource) -> DatasetMetadata:
             name=page_id,
             download_url=text,
             provenance={
-                "name": card.entry("name", text, page_id=True),
-                "download_url": card.entry("download_url", text),
+                "name": card.claims("name", text, True),
+                "download_url": card.claims("download_url", text, False),
             },
         )
-    named = {"name": card.entry("name", text)}
+    named = {"name": card.claims("name", text, False)}
     if card.locate_ids and is_hub_dataset_id(text):
         return DatasetMetadata(
             name=text, download_url=HUB_DATASETS_PREFIX + text, provenance=named
