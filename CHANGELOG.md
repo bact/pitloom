@@ -245,9 +245,8 @@ and this project adheres to
 - Provenance names: `file_contributor`, `dataset_type`, `download_url` (was
   `download_location`); CRFsuite `attribute_count`, `feature_count` and fastText
   `loss_name`, in the artifact metadata too ([#879])
-- The document id of a project with a lock or pin file takes that file's name and
-  kind, not a provenance text; the ids of such an SBOM change once: run
-  `loom enrich --project-dir` again for its fragments ([#000])
+- The document id of a project with a lock or pin file is made from that file's
+  name and kind; its ids change once: run `loom enrich` again ([#000])
 
 ### Fixed
 
