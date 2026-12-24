@@ -6,10 +6,10 @@
 """A field that two sources state differently: what
 :attr:`~pitloom.core.project.ProjectMetadata.field_conflicts` holds for a
 project-metadata field, and a dependency's version
-(:mod:`pitloom.assemble.spdx3._dep_version_conflict`), and the
-``conflict/1`` candidates written from that. A project-metadata field's typed
-record is written as ``conflict/2`` instead
-(:mod:`pitloom.assemble.spdx3._document_conflicts`).
+(:mod:`pitloom.assemble.spdx3._dep_version_record`), and the
+``conflict/1`` candidates written from that. A typed record is written as
+``conflict/2`` instead (:mod:`pitloom.assemble.spdx3._document_conflicts`,
+:mod:`pitloom.assemble.spdx3._dep_conflicts`).
 
 A conflict is held as a typed
 :class:`~pitloom.core.claim.ConflictRecord` (the candidates with the
@@ -46,8 +46,8 @@ __all__ = [
     "FieldConflict",
     "TypedConflict",
     "UntypedConflict",
-    "agreed_by",
     "agreeing_of",
+    "broken_rules",
     "candidate_role",
     "claim_candidate",
     "conflict_candidates",
@@ -56,7 +56,6 @@ __all__ = [
     "none_selected",
     "record_of",
     "ruled_conflict",
-    "selected_from",
     "source_order_conflict",
     "with_conflict",
 ]
@@ -67,18 +66,19 @@ log = logging.getLogger(__name__)
 class _ConflictCandidateRequired(TypedDict):
     value: str
     role: str
-    source: str
 
 
 class ConflictCandidate(_ConflictCandidateRequired, total=False):
     """One source's reported value for a field under dispute, as a
-    ``conflict/1`` statement writes it.
+    ``conflict/1`` statement writes it; with no ``source`` when none was
+    recorded (a library caller's list).
 
     Defined here so :mod:`pitloom.extract` and :mod:`pitloom.assemble` both
     use it; :mod:`pitloom.core.project` and
     :mod:`pitloom.assemble.spdx3.provenance` re-export it.
     """
 
+    source: str
     ref: str
 
 
@@ -104,21 +104,18 @@ FieldConflict: TypeAlias = "cm.ConflictRecord | TypedConflict | UntypedConflict"
 
 
 class ConflictSide(NamedTuple):
-    """One side of a difference: the *value* as its reader holds it,
-    *entry*, the provenance entry of the source that states it, and
-    *value_type*, its candidate's ``value_type`` (``specifier`` for a
-    range; ``None``: none written)."""
+    """One side of a difference: the *value* as its reader holds it, and
+    *entry*, the provenance entry of the source that states it."""
 
     value: Any
     entry: str
-    value_type: str | None = None
 
 
 def _slot_of(field: str) -> str:
     """The slot the kept value of *field* stands in: the declared
     licence's for a licence, else the field's name. A licence claim that
     has another slot breaks a rule of the record."""
-    return cm.DECLARED_LICENSE_SLOT if field == cm.LICENSE_FIELD else field
+    return cm.LICENSE_DECLARED_SLOT if field == cm.LICENSE_FIELD else field
 
 
 def claim_candidate(
@@ -206,8 +203,11 @@ def conflict_candidates(conflicts: Iterable[FieldConflict]) -> list[ConflictCand
 def _as_written(side: ConflictSide) -> ConflictCandidate:
     """*side* as a ``conflict/1`` candidate: its value, its entry as the
     ``source``, and the ``role`` of the one claim its entry keeps
-    (:func:`entry_role`)."""
-    return {"value": side.value, "role": entry_role(side.entry), "source": side.entry}
+    (:func:`entry_role`). No ``source`` for an empty entry."""
+    written: ConflictCandidate = {"value": side.value, "role": entry_role(side.entry)}
+    if side.entry:
+        written["source"] = side.entry
+    return written
 
 
 def _one_claim_of(entry: object) -> cm.Claim | None:
@@ -247,15 +247,17 @@ def _ruled_record(
     return cm.ConflictRecord(
         field=field,
         candidates=(
-            claim_candidate(
-                field, kept_claim, kept.value, cm.SELECTED, kept.value_type
-            ),
-            claim_candidate(
-                field, dropped_claim, dropped.value, cm.PASSED_OVER, dropped.value_type
-            ),
+            claim_candidate(field, kept_claim, kept.value, cm.SELECTED),
+            claim_candidate(field, dropped_claim, dropped.value, cm.PASSED_OVER),
         ),
         rules=((_slot_of(field), rule),),
     )
+
+
+def broken_rules(record: cm.ConflictRecord) -> str:
+    """The code of each rule of :func:`~pitloom.core.claim.conflict_problems`
+    the conflict *record* breaks, sorted, comma-separated; ``""``: none."""
+    return ", ".join(sorted({found.code for found in cm.conflict_problems(record)}))
 
 
 def _held(
@@ -275,12 +277,11 @@ def held_conflict(
     not print so (:class:`TypedConflict`); *written* alone
     (:class:`UntypedConflict`), with a ``DEBUG`` line, when the record
     breaks a rule of :func:`~pitloom.core.claim.conflict_problems`."""
-    problems = cm.conflict_problems(record)
-    if problems:
+    if problems := broken_rules(record):
         log.debug(
             "conflict of %s held untyped: the record breaks %s",
             loggable(record.field),
-            ", ".join(sorted({found.code for found in problems})),
+            problems,
         )
         return UntypedConflict(written)
     return _held(record, written)
@@ -291,16 +292,13 @@ def ruled_conflict(
     rule: str,
     kept: ConflictSide,
     dropped: ConflictSide,
-    *,
-    kept_first: bool = True,
 ) -> FieldConflict:
     """The conflict of *field* between two sources, settled by the
     selection *rule*: *kept* stands, *dropped* gave way. The candidates
-    are held in the order ``conflict/1`` writes them: *kept* first, or
-    *dropped* first when *kept_first* is false.
+    are held in the order ``conflict/1`` writes them: *kept* first.
 
     A typed record, *kept* ``selected`` in the slot of the field (its
-    name; ``declared_license`` for a licence, ruled 2026-12-21, step 8 Q14)
+    name; ``license_declared`` for a licence, step 8 Q14)
     and *dropped* ``passed-over``, ``rule`` *rule* for the slot, when each
     side is one claim with a text value, and the
     record breaks no rule of :func:`~pitloom.core.claim.conflict_problems`;
@@ -308,13 +306,10 @@ def ruled_conflict(
     today's string (:class:`TypedConflict`). Otherwise an
     :class:`UntypedConflict`.
     """
-    sides = (kept, dropped) if kept_first else (dropped, kept)
-    written = tuple(_as_written(side) for side in sides)
+    written = (_as_written(kept), _as_written(dropped))
     record = _ruled_record(field, rule, kept, dropped)
     if record is None:
         return UntypedConflict(written)
-    if not kept_first:
-        record = replace(record, candidates=record.candidates[::-1])
     return held_conflict(record, written)
 
 
@@ -333,43 +328,6 @@ def none_selected(conflict: FieldConflict) -> FieldConflict:
     return _held(changed, tuple(conflict_candidates([conflict])))
 
 
-def selected_from(conflict: FieldConflict, standing: ConflictSide) -> FieldConflict:
-    """*conflict* with its ``selected`` candidate made from *standing*, the
-    side the element's own entry is of, which gives the same value (ruled
-    2026-12-21, step 8 Q18: the record and the entry name one claim).
-    ``conflict/1`` is written as before. *conflict* itself when it is
-    untyped, when that candidate is of *standing*'s claim already, or when
-    *standing* is not one claim the record can hold.
-
-    The side the candidate was made from agrees with *standing*:
-    :func:`agreed_by` names it."""
-    record, claim = record_of(conflict), _one_claim(standing)
-    if record is None or claim is None:
-        return conflict
-    candidates = list(record.candidates)
-    for index, found in enumerate(candidates):
-        if found.status != cm.SELECTED:
-            continue
-        own = claim_candidate(
-            record.field, claim, standing.value, cm.SELECTED, found.value_type
-        )
-        if _without_value(own) == _without_value(found):
-            return conflict
-        candidates[index] = own
-    changed = replace(record, candidates=tuple(candidates))
-    if cm.conflict_problems(changed):
-        return conflict
-    return _held(changed, tuple(conflict_candidates([conflict])))
-
-
-def _selected(record: cm.ConflictRecord) -> cm.Candidate | None:
-    """The first candidate of *record* that is ``selected``."""
-    for candidate in record.candidates:
-        if candidate.status == cm.SELECTED:
-            return candidate
-    return None
-
-
 def agreeing_of(claim: cm.Claim) -> tuple[cm.Agreeing, ...]:
     """The source of *claim* as one that agrees with another; none when it
     names no source."""
@@ -385,38 +343,6 @@ def agreeing_of(claim: cm.Claim) -> tuple[cm.Agreeing, ...]:
         tool=claim.tool,
     )
     return (entry,)
-
-
-def agreed_by(conflict: FieldConflict, other: FieldConflict) -> FieldConflict:
-    """*conflict* with the source of the candidate *other* has ``selected``,
-    which gave the same value, among those the claim of its own ``selected``
-    candidate lists (``agrees``; step 8 Q18). ``conflict/1`` is written as
-    before. *conflict* itself when either has no such candidate, when that
-    source is none, is listed already, or is of a claim *conflict* has a
-    candidate of (one that stands or was passed over does not also agree),
-    or when the record would break a rule with it."""
-    record, theirs = record_of(conflict), record_of(other)
-    if record is None or theirs is None:
-        return conflict
-    stands, agreeing = _selected(record), _selected(theirs)
-    if stands is None or agreeing is None or agreeing.claim.source is None:
-        return conflict
-    if _without_value(agreeing) in map(_without_value, record.candidates):
-        return conflict
-    (entry,) = agreeing_of(agreeing.claim)
-    if entry in stands.claim.agrees:
-        return conflict
-    named = replace(stands.claim, agrees=(*stands.claim.agrees, entry))
-    changed = replace(
-        record,
-        candidates=tuple(
-            replace(found, claim=named) if found is stands else found
-            for found in record.candidates
-        ),
-    )
-    if cm.conflict_problems(changed):
-        return conflict
-    return _held(changed, tuple(conflict_candidates([conflict])))
 
 
 def source_order_conflict(

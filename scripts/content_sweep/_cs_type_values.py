@@ -61,7 +61,7 @@ FEEDS: dict[str, tuple[str, ...]] = {
     TYPE_PROPERTY: ("type_of_model", "architecture"),
     "ai_domain": ("domain",),
     "ai_informationAboutApplication": ("input", "output", "inputs", "outputs"),
-    "originatedBy": ("originator", "originators"),
+    "originatedBy": ("author", "originators"),
     "suppliedBy": ("supplier",),
 }
 #: The entries of ``ai_hyperparameter`` that are not ``hyperparameter.<key>``.

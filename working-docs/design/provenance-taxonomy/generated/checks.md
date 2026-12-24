@@ -53,7 +53,7 @@ Of the 89 problem codes of `pitloom.core.claim.PROBLEM_CODES`, the schemas say
 | `method-not-allowed` | R7 | yes | a rule: `if` |
 | `method-read-written` | R16 | yes | `not` the word `read` in `method` |
 | `no-conclusion-unknown` | R15 | in part | a known reason of a source that gave nothing is refused, and a word that is not kebab-case; a kebab-case word outside the list passes, as a later release may register it (the term pages list the words of this one) |
-| `no-conclusion-with-selected` | R15 | in part | a `selected` candidate beside `no_conclusion` is refused in the slot `concluded_license`, and for a field other than `license` in any; a licence `selected` in a slot a later release names passes |
+| `no-conclusion-with-selected` | R15 | in part | a `selected` candidate beside `no_conclusion` is refused in the slot `license_concluded`, and for a field other than `license` in any; a licence `selected` in a slot a later release names passes |
 | `no-key` | grammar | in part | the `pattern` of a source outcome refuses it; the one-line string of a claim has no schema |
 | `no-source` | grammar | yes | a rule: `dependentRequired` |
 | `numbering-gap` | grammar | no | the one-line string of a claim has no schema |

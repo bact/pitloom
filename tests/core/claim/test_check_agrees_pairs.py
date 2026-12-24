@@ -10,9 +10,12 @@ rules of a claim).
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from pitloom.core import claim as cm
+from pitloom.core.claim.agrees import sound_agrees
 
 
 def _claim(entry: cm.Agreeing) -> cm.Claim:
@@ -53,3 +56,15 @@ def test_the_pair_of_an_agrees_entry(
     entry = cm.Agreeing(source="b", asserter=asserter, basis=basis, method=method)
     found = [(p.code, p.place) for p in cm.claim_problems(_claim(entry))]
     assert found == ([] if code is None else [(code, "agrees[1].basis")])
+
+
+def test_only_the_bad_entries_are_left_out() -> None:
+    """Also one with a blank source; a sound claim is itself."""
+    good = cm.Agreeing(source="g")
+    bad = cm.Agreeing(source="b", asserter=cm.AI_AGENT, basis=cm.DECLARED)
+    claim = replace(_claim(bad), agrees=(bad, good, cm.Agreeing(source=" ")))
+    sound, broken = sound_agrees(claim)
+    assert sound == replace(claim, agrees=(good,))
+    assert [p.code for p in broken] == ["asserter-basis-pair", "source-missing"]
+    kept, none = sound_agrees(sound)
+    assert kept is sound and not none

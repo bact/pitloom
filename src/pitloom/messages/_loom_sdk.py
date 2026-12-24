@@ -60,7 +60,7 @@ CALLER_INFO_UNREADABLE: Final = Message(
     "function that made a loom call, or the script that opened the run. "
     "Said once per process.",
     did="Recorded what the call declared with no provenance entry for its "
-    "caller or its hyperparameters (the entry of a dataset's declared_license= "
+    "caller or its hyperparameters (the entry of a dataset's license_declared= "
     "says Source: unknown), or the fragment without the calling "
     "script's file and its relationships to the model and output datasets; "
     "the fragment is written.",

@@ -206,8 +206,8 @@ model, which `ai_AIPackage` has no property for.
 - **Proposed**: a runtime-requirement property on `ai_AIPackage`
   (operator set and version, least runtime version), and named entry
   points (see the next section).
-- **Pitloom today**: the properties `operators`, `custom_operators`,
-  `min_runtime_version` and `signature_defs` in the artifact-metadata
+- **Pitloom today**: the properties `operator`, `custom_operator`,
+  `min_runtime_version` and `signature_def` in the artifact-metadata
   annotation, each with its claim; `ai_informationAboutApplication` holds
   the first subgraph's inputs and outputs only.
 - **Ledger**: [FG-37][fg37] ([GitHub][fg37-gh]).

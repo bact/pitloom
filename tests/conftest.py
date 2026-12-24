@@ -23,7 +23,7 @@ from pitloom import logging_config
 from pitloom.core.installed_tool import clear_version_cache
 from pitloom.extract._license import clear_resolution_cache
 from pitloom.extract._license_text_match import _get_detector
-from pitloom.logging_config import _WARNED_ONCE
+from pitloom.logging_config import _WARNED_ONCE, CODE_ATTR
 from pitloom.messages import strict_surfaces
 from tests._environ import environ_restored
 from tests._logger_state import pitloom_logger_unconfigured
@@ -222,6 +222,20 @@ def _restore_pitloom_logger() -> Iterator[None]:
         logging.setLogRecordFactory(_RECORD_FACTORY)
 
 
+#: The marker of a test that hands Pitloom a claim or a source outcome that
+#: breaks a rule, as a library caller or a fragment can.
+_HANDED_IN = "handed_in_bad_data"
+#: The codes of the lines said of such data. Any other test that sees one
+#: fails: Pitloom's own writers break no rule.
+_BAD_DATA_CODES = frozenset(
+    {
+        "claim-invalid/agreeing-source",
+        "claim-invalid/reason-class",
+        "claim-invalid/source-outcome",
+    }
+)
+
+
 @pytest.fixture(autouse=True)
 def _catalogued_records_are_valid(request: pytest.FixtureRequest) -> Iterator[None]:
     """Fail a test during which any log record carried a ``pitloom_code``
@@ -243,7 +257,11 @@ def _catalogued_records_are_valid(request: pytest.FixtureRequest) -> Iterator[No
     # pylint: disable-next=protected-access
     write = logging_config._write_error_line
 
+    handed_in = request.node.get_closest_marker(_HANDED_IN) is not None
+
     def watching(self: logging.Logger, record: logging.LogRecord) -> None:
+        if getattr(record, CODE_ATTR, None) in _BAD_DATA_CODES and not handed_in:
+            problems.append(f"a writer of Pitloom's own broke a rule: {record.msg}")
         problem = record_problem(record)
         if problem is not None:
             finding = strict_finding(record)

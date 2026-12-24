@@ -63,7 +63,8 @@ See also: :mod:`pitloom.core.claim._records` (the records),
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from functools import lru_cache
 from typing import TYPE_CHECKING, Final, TypeVar
 
 from pitloom.core.claim import _agrees
@@ -99,6 +100,7 @@ __all__ = [
     "claim_record",
     "claim_string",
     "keyed_string",
+    "forget_claim_strings",
     "parse_claim_string",
     "record_key",
 ]
@@ -135,6 +137,13 @@ KEY_ORDER: Final[tuple[str, ...]] = (
 NUMBERED_KEYS: Final[frozenset[str]] = frozenset({"Resolution", "Expansion"})
 
 _SEPARATOR: Final = " | "
+#: What :func:`parse_claim_string` remembers: the claims of this many strings,
+#: the last read, none longer than this many characters. The writers of an
+#: element read each of its strings several times, one element after another.
+#: The length bounds memory: a hostile string has a problem for each segment,
+#: some 50 bytes held for each character, 15 MB in all.
+_REMEMBERED_STRINGS: Final = 256
+_REMEMBERED_CHARACTERS: Final = 1024
 _CHANGE_SEPARATOR: Final = ", "
 #: The longest ``n`` of a numbered key the parser reads, in digits.
 _MAX_NUMBER_DIGITS: Final = 6
@@ -466,13 +475,24 @@ def parse_claim_string(
     spaces kept. A segment that cannot be read is left out and reported
     (:class:`~pitloom.core.claim._problems.ClaimProblem`); an unknown key
     is not a note. Linear in the
-    length of *text*."""
+    length of *text*, and quicker for one of the last strings read
+    (:data:`_REMEMBERED_STRINGS`): all but *field* and *element* depends on
+    *text* alone."""
+    read = _parsed if len(text) > _REMEMBERED_CHARACTERS else _remembered
+    parsed = read(str.__str__(text))
+    if field == "" and element is None:
+        return parsed
+    return replace(parsed, claim=replace(parsed.claim, field=field, element=element))
+
+
+def _parsed(text: str) -> ParsedClaim:
+    """What *text*, a claim string, holds, of the field ``""`` and of no
+    element (:func:`parse_claim_string`)."""
     reader = SegmentReader()
     reader.read(text)
     source = reader.source()
     claim = Claim(
-        field=field,
-        element=element,
+        field="",
         source=source,
         package=reader.text("Package"),
         asserter=reader.term("Asserter", ASSERTERS),
@@ -496,3 +516,8 @@ def parse_claim_string(
     reader.check_reason_class()
     found = sorted(reader.problems, key=lambda item: item[0])
     return ParsedClaim(claim=claim, problems=tuple(p for _, p in found))
+
+
+_remembered = lru_cache(maxsize=_REMEMBERED_STRINGS)(_parsed)
+#: Let go of the strings remembered: one may hold a credential.
+forget_claim_strings: Final = _remembered.cache_clear

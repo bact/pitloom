@@ -121,7 +121,7 @@ def _conflict() -> _Json:
         "asserter": cm.ORIGINATOR,
         "basis": cm.DECLARED,
         "kind": cm.KIND_MANIFEST,
-        "slot": cm.DECLARED_LICENSE_SLOT,
+        "slot": cm.LICENSE_DECLARED_SLOT,
         "source": "pyproject.toml",
         "status": cm.COEXISTING,
         "value": "MIT",
@@ -136,7 +136,7 @@ def _conflict() -> _Json:
             {**tool, **_UNREAD, "reason": cm.NO_CLAIM_NEAR_MISS, "value": "c"},
         ],
         "grade": [{"grade": cm.INCOMPATIBLE, "pair": [0, 1]}],
-        "rule": {cm.CONCLUDED_LICENSE_SLOT: cm.RULE_LATEST},
+        "rule": {cm.LICENSE_CONCLUDED_SLOT: cm.RULE_LATEST},
         "no_conclusion": cm.NO_CONCLUSION_DIFFERS,
     }
 
@@ -159,8 +159,8 @@ def _sound(name: str, statement: _Json) -> bool:
     return not problems
 
 
-_DECLARED: Final = cm.DECLARED_LICENSE_SLOT
-_CONCLUDED: Final = cm.CONCLUDED_LICENSE_SLOT
+_DECLARED: Final = cm.LICENSE_DECLARED_SLOT
+_CONCLUDED: Final = cm.LICENSE_CONCLUDED_SLOT
 _REASONS: Final = (*cm.VOCABULARIES["reason"], *cm.NO_CONCLUSION_REASONS)
 _SHUT_OUT: Final = cm.ELIGIBILITY_NOT_COMPARABLE
 _RULES: Final = (*cm.SELECTION_RULES, *cm.CONCLUSION_RULES, _SHUT_OUT)
@@ -208,7 +208,7 @@ def _places() -> Iterator[tuple[str, str, _Json, _Path, tuple[str, ...]]]:
         ("candidate status", ("candidate", 0, "status"), cm.CANDIDATE_STATUSES),
         ("candidate eligibility_rule", ("candidate", 1, "eligibility_rule"), _RULES),
         ("grade grade", ("grade", 0, "grade"), cm.GRADES),
-        ("rule", ("rule", cm.CONCLUDED_LICENSE_SLOT), _RULES),
+        ("rule", ("rule", cm.LICENSE_CONCLUDED_SLOT), _RULES),
         ("no_conclusion", ("no_conclusion",), _REASONS),
     ]
     for name, path, words in rest:
@@ -381,7 +381,7 @@ def _records() -> Iterator[cm.ConflictRecord]:
         basis=cm.DECLARED,
         source=cm.SourceRef(label="b", kind=cm.KIND_REGISTRY),
     )
-    slots = (None, cm.DECLARED_LICENSE_SLOT, cm.CONCLUDED_LICENSE_SLOT, "name")
+    slots = (None, cm.LICENSE_DECLARED_SLOT, cm.LICENSE_CONCLUDED_SLOT, "name")
     whys = ((None, None), (_SHUT_OUT, None), (None, cm.NO_CLAIM_NEAR_MISS))
     for field in (cm.LICENSE_FIELD, "name"):
         for asserter, status, slot, source, (shut_out, reason) in itertools.product(

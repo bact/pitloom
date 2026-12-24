@@ -137,7 +137,10 @@ def test_a_conflict_record_writes_and_checks_the_classes(
         del wrong["reason_class"]
         code = "reason-class-missing"
     parsed = cf.parse_conflict_statement(wrong)
-    assert _codes(parsed.problems) == [code] and parsed.record is None
+    assert _codes(parsed.problems) == [code]
+    # The class alone costs nothing: the record is read.
+    assert parsed.record == cf.parse_conflict_statement(statement).record
+    assert parsed.usable_record is None
 
 
 def test_an_edit_of_a_claim_text_keeps_the_class_in_place() -> None:

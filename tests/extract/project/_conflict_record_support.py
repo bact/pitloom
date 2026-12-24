@@ -32,7 +32,7 @@ def the_record(held: tuple[FieldConflict, ...]) -> cm.ConflictRecord:
     assert not cm.conflict_problems(record)
     statuses = [candidate.status for candidate in record.candidates]
     assert statuses == ["selected"] + ["passed-over"] * (len(statuses) - 1)
-    slot = "declared_license" if record.field == "license" else record.field
+    slot = "license_declared" if record.field == "license" else record.field
     assert record.candidates[0].slot == slot
     assert record.rules == ((slot, "source-order"),)
     return record

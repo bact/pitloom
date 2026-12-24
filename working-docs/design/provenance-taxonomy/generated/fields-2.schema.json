@@ -6,10 +6,7 @@
       "allOf": [
         {
           "not": {
-            "properties": {
-              "asserter": {"const": "originator"},
-              "basis": {"enum": ["measured", "detected", "inferred", "lower-bound", "not-measured"]}
-            },
+            "properties": {"asserter": {"const": "originator"}, "basis": {"enum": ["measured", "detected", "inferred", "lower-bound", "not-measured"]}},
             "required": ["asserter", "basis"]
           }
         },
@@ -33,7 +30,7 @@
         },
         {
           "if": {"properties": {"asserter": {"const": "sbom-tool"}, "basis": {"const": "declared"}}, "required": ["asserter", "basis"]},
-          "then": {"properties": {"method": {"not": {"enum": ["parsed", "matched", "synthesized"]}}}, "required": ["method"]}
+          "then": {"properties": {"method": {"not": {"enum": ["read", "parsed", "matched", "synthesized"]}}}, "required": ["method"]}
         },
         {
           "not": {
@@ -168,7 +165,8 @@
               "technique": {
                 "enum": ["file-directive", "pointer-oid", "stated-count", "module-attribute", "module-docstring", "call-keyword", "list-split", "copyright-lines", "url-path", "tag-prefix", "first-paragraph", "license-name", "license-text", "content-type", "content-hash", "merkle-root", "file-stat", "byte-count", "tensor-element-sum", "element-count", "packed-version", "code-lookup", "format-signature", "caller-frame", "environment-inspection", "installed-requirement-match", "bundled-library", "library-file-suffix", "template-composition", "vcs-tag", "file-name-stem", "file-extension", "conventional-file-name", "format-implied", "label-summary", "identifier-composition", "relation-implied", "same-folder-grouping", "weight-comparison", "architecture-comparison", "stand-in-root", "stand-in-name", "stand-in-version", "stand-in-created"]
               }
-            }
+            },
+            "required": ["asserter"]
           },
           "then": {"required": ["source"]}
         },
@@ -184,7 +182,7 @@
         {"if": {"properties": {"method": {"const": "matched"}}, "required": ["method"]}, "then": {"not": {"required": ["written"]}}},
         {
           "if": {"required": ["reference"]},
-          "then": {"properties": {"method": {"not": {"enum": ["parsed", "derived", "synthesized"]}}}, "required": ["method"]}
+          "then": {"properties": {"method": {"not": {"enum": ["read", "parsed", "derived", "synthesized"]}}}, "required": ["method"]}
         },
         {
           "if": {
@@ -252,10 +250,7 @@
             "allOf": [
               {
                 "not": {
-                  "properties": {
-                    "asserter": {"const": "originator"},
-                    "basis": {"enum": ["measured", "detected", "inferred", "lower-bound", "not-measured"]}
-                  },
+                  "properties": {"asserter": {"const": "originator"}, "basis": {"enum": ["measured", "detected", "inferred", "lower-bound", "not-measured"]}},
                   "required": ["asserter", "basis"]
                 }
               },
@@ -267,10 +262,7 @@
               },
               {
                 "not": {
-                  "properties": {
-                    "asserter": {"const": "ai-agent"},
-                    "basis": {"enum": ["declared", "measured", "detected", "lower-bound", "not-measured"]}
-                  },
+                  "properties": {"asserter": {"const": "ai-agent"}, "basis": {"enum": ["declared", "measured", "detected", "lower-bound", "not-measured"]}},
                   "required": ["asserter", "basis"]
                 }
               },
@@ -282,7 +274,7 @@
               },
               {
                 "if": {"properties": {"asserter": {"const": "sbom-tool"}, "basis": {"const": "declared"}}, "required": ["asserter", "basis"]},
-                "then": {"properties": {"method": {"not": {"enum": ["parsed", "matched", "synthesized"]}}}, "required": ["method"]}
+                "then": {"properties": {"method": {"not": {"enum": ["read", "parsed", "matched", "synthesized"]}}}, "required": ["method"]}
               },
               {
                 "not": {
@@ -398,9 +390,7 @@
           {
             "pattern": " \\| Reason: (?:tool-missing|tool-incompatible|format-unsupported|weights-undecoded|no-reader|tool-not-applicable|entry-unsupported) \\| Reason-Class: (?:fault|limit|policy|denied|reference|inconclusive)(?: |$)"
           },
-          {
-            "pattern": " \\| Reason: (?:several-texts|partial-notice|near-miss|tie-unbroken|no-match|names-no-license|no-weight-signals)(?: \\| Note: |$)"
-          },
+          {"pattern": " \\| Reason: (?:several-texts|partial-notice|near-miss|tie-unbroken|no-match|names-no-license|no-weight-signals)(?: \\| Note: |$)"},
           {
             "pattern": " \\| Reason: (?:several-texts|partial-notice|near-miss|tie-unbroken|no-match|names-no-license|no-weight-signals) \\| Reason-Class: (?:fault|limit|policy|denied|reference|unable)(?: |$)"
           }

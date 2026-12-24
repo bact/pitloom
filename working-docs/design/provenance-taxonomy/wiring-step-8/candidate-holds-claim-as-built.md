@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-23
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -17,6 +17,9 @@ this completes), [conflict.md](../conflict.md) ("Candidate status"),
 Built 2026-12-23, output-neutral: the records are held as ruled and no
 SBOM changes. `conflict/1` is written as before; slices 3b, 7a and 10 write
 `conflict/2` from what is held.
+
+The slot words here are those of 2026-12-24 (`license_declared`); when this
+was built they were `declared_license` and `concluded_license`.
 
 ## Q13 (b, then A): what a candidate holds
 
@@ -79,7 +82,7 @@ The `selected` candidate, the pin's claim, now names the lock:
 ```
 
 It is added after the strings of a package are held together
-(`agreed_by`, `core/field_conflict.py`), once however many ranges the lock
+(`agreed_by`, until slice 7a: see [dependency-conflicts-as-built.md](dependency-conflicts-as-built.md)), once however many ranges the lock
 broke. The element's entry is not changed.
 
 ## What is held typed now, and what is not
@@ -143,14 +146,14 @@ tool, the resolutions, and the `rule` of the concluded claim
 asserter, basis and source left out here):
 
 ```json
-{"value": "GPL-2.0", "status": "coexisting", "slot": "declared_license",
+{"value": "GPL-2.0", "status": "coexisting", "slot": "license_declared",
  "tool": "licenseid==0.10.4"}
 ```
 
 After:
 
 ```json
-{"value": "GPL-2.0", "status": "coexisting", "slot": "declared_license",
+{"value": "GPL-2.0", "status": "coexisting", "slot": "license_declared",
  "tool": "licenseid==0.10.4", "written": "GPLv2", "change": ["respelled"],
  "resolution": ["GPLv2 -> GPL-2.0 (separator, version_spelling)"],
  "superseded": "GPL-2.0 (GPL-2.0-only or GPL-2.0-or-later)"}
@@ -164,8 +167,8 @@ changed.
 - An `agrees` entry has no place for a location, a container or a listed
   name of its source, nor for that source's own
   spelling of the value (`3.6` beside a pin of `3.6.0`). The first is
-  the entry's ruled shape; the second is for slice 7a, with "the spelling of a
-  version".
+  the entry's ruled shape; the second stays lost
+  ([slice 7a](dependency-conflicts-as-built.md)).
 - `Rule: explicit-pin` on the element's `version` entry, and its `agrees`
-  (point 11 above): slice 7a.
+  (point 11 above): built in slice 7a.
 - `conclusion_claims` still has no caller in `src` (slice 10).

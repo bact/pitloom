@@ -4,8 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Tests for pitloom.core.base_model_conflict: the typed record of what
-became of the statements held, a row for each way sources meet, beside the
-``conflict/1`` candidates.
+became of the statements held, a row for each way sources meet.
 
 See also: tests/core/test_base_model_conflict_links.py (each record against
 the links of the SBOM), tests/core/test_base_model_caller.py,
@@ -17,7 +16,6 @@ tests/enrich/provenance_kit/test_enricher_bases.py (what each source holds).
 
 from __future__ import annotations
 
-import logging
 from dataclasses import replace
 from pathlib import Path
 
@@ -29,11 +27,12 @@ from pitloom.core.base_model_caller import mark_read
 from pitloom.core.base_model_conflict import (
     EMPTY_LIST,
     EMPTY_LIST_TYPE,
+    LEFT_OUT_NOTE,
     NONE_NOTE,
     OWN_BASE_NOTE,
 )
 from pitloom.core.base_model_display import BaseDetail
-from pitloom.core.base_model_statements import base_statement, entry_statement
+from pitloom.core.base_model_statements import BaseStatement
 from pitloom.core.base_models import CARD_BASE_MODELS_CAP
 from pitloom.core.field_conflict import agreeing_of
 from pitloom.core.legacy_entry import claims_entry
@@ -273,20 +272,18 @@ def test_a_note_says_why_a_statement_was_passed_over(tmp_path: Path) -> None:
     comparison, that the file alone names it."""
     steps = [caller(["org/b", "org/me"], _WORDS), card("base_model: []")]
     (found,) = conflicts_of(met(tmp_path, read_model("org/a"), *steps))
-    assert found.record is not None
-    assert [(c.claim.value, c.claim.note) for c in found.record.candidates] == [
+    assert [(c.claim.value, c.claim.note) for c in found.candidates] == [
         ("org/b", _WORDS),
         ("org/me", f"{_WORDS}, {OWN_BASE_NOTE}"),
         ("org/a", None),
-        (EMPTY_LIST, NONE_NOTE),
+        (EMPTY_LIST, f"{NONE_NOTE}, passed over by strength"),
     ]
     # The file alone names it, until a second card does too.
     model = read_model("org/a")
     for text, note in (("org/b", FILE_ONLY_NOTE), ("org/A", None)):
         (union,) = conflicts_of(met(tmp_path, model, card(f"base_model: {text}")))
-        assert union.record is not None
-        assert union.record.candidates[0].claim.value == "org/a"
-        assert union.record.candidates[0].claim.note == note
+        assert union.candidates[0].claim.value == "org/a"
+        assert union.candidates[0].claim.note == note
 
 
 def _read(*named: tuple[str, BaseDetail | None]) -> AiModelMetadata:
@@ -298,8 +295,8 @@ def _read(*named: tuple[str, BaseDetail | None]) -> AiModelMetadata:
     claims = claims_in(model, "base_model")
     other = cm.SourceRef(label="other.md", kind=cm.KIND_CARD)
     model.base_model_conflicts = (
-        *(base_statement(t, c, d) for (t, d), c in zip(named, claims, strict=True)),
-        base_statement("gpt2", replace(claims[0], source=other)),
+        *(BaseStatement(t, c, d) for (t, d), c in zip(named, claims, strict=True)),
+        BaseStatement("gpt2", replace(claims[0], source=other)),
     )
     return model
 
@@ -311,14 +308,14 @@ def test_a_statement_is_of_the_base_models_the_fold_says() -> None:
         ("org/M", BaseDetail(False, version="2")),
         ("Org/m", BaseDetail(False, organization="Org")),
     )
-    ((_, _, rows),) = [found for found in records_of(releases) if found]
+    ((_, _, rows),) = records_of(releases)
     assert rows[:2] == [(_ALL, "org/M", _FILE, []), (_ALL, "Org/m", _FILE, [])]
     path = _read(
         ("./m", None),
         ("M", BaseDetail(True, version="2")),
         ("./m", BaseDetail(False, organization="Org")),
     )
-    ((_, _, rows),) = [found for found in records_of(path) if found]
+    ((_, _, rows),) = records_of(path)
     assert [agrees for _, _, _, agrees in rows] == [[_FILE], [_FILE], []]
 
 
@@ -367,12 +364,8 @@ def test_those_a_claim_lists_already_stay_listed(tmp_path: Path) -> None:
     held = replace(
         claim, agrees=other, source=cm.SourceRef(label="c.md", kind=cm.KIND_CARD)
     )
-    model.base_model_conflicts = (base_statement("org/A", held),)
-    ((_, _, rows),) = [
-        found
-        for found in records_of(met(tmp_path, model, card("base_model: org/b")))
-        if found
-    ]
+    model.base_model_conflicts = (BaseStatement("org/A", held),)
+    ((_, _, rows),) = records_of(met(tmp_path, model, card("base_model: org/b")))
     assert rows[0] == (_ALL, "org/a", _FILE, ["k", "c.md", "o"])
 
 
@@ -382,9 +375,83 @@ def test_a_statement_cut_at_the_cap_is_the_one_of_the_entry(tmp_path: Path) -> N
     texts = [f"org/b{at}" for at in range(CARD_BASE_MODELS_CAP.limit + 1)]
     model = met(tmp_path, read_model("org/a"), card(f"base_model: {texts}"))
     assert claims_in(model, "base_model")[-1].change is not None
-    ((_, _, rows),) = [found for found in records_of(model) if found]
+    ((_, _, rows),) = records_of(model)
     assert len(rows) == CARD_BASE_MODELS_CAP.limit + 1
     assert not [row for row in rows if row[3]]
+
+
+@pytest.mark.parametrize(
+    ("bases", "note", "kept"),
+    [
+        (["org/b"], LEFT_OUT_NOTE, [(_ONE, "org/b", _FILE, [_CALLER])]),
+        (
+            ["org/c", "org/b"],
+            LEFT_OUT_NOTE,
+            [(_ALL, one, _FILE, [_CALLER]) for one in ("org/c", "org/b")],
+        ),
+        (
+            ["org/c", "org/B"],
+            None,
+            [(_ALL, "org/c", _FILE, []), (_ALL, "org/B", _CALLER, [_FILE])],
+        ),
+        (
+            ["org/c", "org/z"],
+            None,
+            [(_ALL, "org/c", _FILE, []), (_ALL, "org/z", _CALLER, [])],
+        ),
+    ],
+    ids=["one-left", "two-left", "respelt", "with-another"],
+)
+def test_what_a_caller_s_list_leaves_out_says_so(
+    tmp_path: Path, bases: list[str], note: str | None, kept: list[Row]
+) -> None:
+    """Each base model it keeps has the source's claim, the caller among
+    those that agree; with one of the caller's own, that claim says it."""
+    model = met(tmp_path, read_model("org/a", "org/b", "org/c"), caller(bases))
+    ((_, found, rows),) = records_of(model)
+    assert found == "source-order"
+    assert [row for row in rows if row[0] != _GONE] == kept
+    (record,) = conflicts_of(model)
+    notes = {c.claim.note for c in record.candidates if c.status == _GONE}
+    assert notes == {note}
+    assert not [one for one in claims_in(model, "base_model") if one.agrees]
+
+
+#: A library caller's own entry, of what it read.
+_NOTES = cm.ClaimText(
+    "Source: notes.md | Kind: card | Asserter: originator | Basis: declared"
+)
+
+
+@pytest.mark.parametrize(
+    ("bases", "steps", "noted"),
+    [
+        (["org/a", "org/b"], [weights("gpt2"), caller(["org/b"])], ["org/a"]),
+        (["org/a", "org/b"], [caller(["org/b"]), card("base_model: []")], ["org/a"]),
+        (
+            ["org/a", "org/b"],
+            [caller(["org/b"]), card("base_model: org/me")],
+            ["org/a"],
+        ),
+        (["org/a", "org/b", "N/A"], [caller(["org/b"])], ["org/a"]),
+        (
+            ["org/a", "org/b"],
+            [caller(["org/b"]), weights("gpt2"), caller(["org/b", "org/z"])],
+            [],
+        ),
+        (["org/a"], [caller(["org/z"], _NOTES)], []),
+    ],
+    ids=["match", "none", "itself", "placeholder", "added-later", "own-words"],
+)
+def test_only_what_the_caller_left_out_says_so(
+    tmp_path: Path, bases: list[str], steps: list[Step], noted: list[str]
+) -> None:
+    """Each other one was passed over by another rule."""
+    model = met(tmp_path, read_model(*bases), *steps)
+    (record,) = conflicts_of(model)
+    gone = [c.claim for c in record.candidates if c.status == _GONE]
+    assert len(gone) >= 1
+    assert [c.value for c in gone if LEFT_OUT_NOTE in (c.note or "")] == noted
 
 
 @pytest.mark.parametrize("dropped", [False, True])
@@ -396,11 +463,11 @@ def test_a_note_of_the_first_comparison_stays(tmp_path: Path, dropped: bool) -> 
     met(tmp_path, model, card("base_model: org/b"))
     if dropped:
         model = met(tmp_path, model, caller(["org/b"]))
-    model.base_model_conflicts += (base_statement("org/a", claim),)
+    model.base_model_conflicts += (BaseStatement("org/a", claim),)
     (found,) = conflicts_of(model)
-    assert found.record is not None
-    of_file = [c.claim for c in found.record.candidates if c.claim.value == "org/a"]
-    assert [one.note for one in of_file] == [FILE_ONLY_NOTE]
+    of_file = [c.claim for c in found.candidates if c.claim.value == "org/a"]
+    left = f", {LEFT_OUT_NOTE}" if dropped else ""
+    assert [one.note for one in of_file] == [f"{FILE_ONLY_NOTE}{left}"]
 
 
 def test_a_match_over_no_declared_statement_is_by_source_order(tmp_path: Path) -> None:
@@ -411,50 +478,18 @@ def test_a_match_over_no_declared_statement_is_by_source_order(tmp_path: Path) -
     model.provenance["base_model"] = claims_entry(of_hub)
     mark_read(model)
     found = records_of(met(tmp_path, model, weights("gpt2")))
-    assert [one[1] for one in found if one] == ["source-order"]
+    assert [one[1] for one in found] == ["source-order"]
 
 
 def test_a_base_model_named_as_the_empty_list_is_told_from_it() -> None:
     model = read_model(EMPTY_LIST)
     claims = claims_in(model, "base_model")
     model.base_model_conflicts = (
-        base_statement(EMPTY_LIST, claims[0]),
-        base_statement("", claims[0]),
+        BaseStatement(EMPTY_LIST, claims[0]),
+        BaseStatement("", claims[0]),
     )
     (found,) = conflicts_of(model)
-    assert found.record is not None
-    assert [(c.claim.value, c.value_type) for c in found.record.candidates] == [
+    assert [(c.claim.value, c.value_type) for c in found.candidates] == [
         (EMPTY_LIST, None),
         (EMPTY_LIST, EMPTY_LIST_TYPE),
     ]
-
-
-@pytest.mark.parametrize("case", ["no-claim", "another-value", "no-entry"])
-def test_statements_with_no_claim_of_their_own_have_no_record(case: str) -> None:
-    """``conflict/1`` has them, each once."""
-    model = read_model("org/a")
-    claim = claims_in(model, "base_model")[0]
-    held = entry_statement("org/b", None, "by hand")
-    if case == "another-value":
-        held = base_statement("org/b", replace(claim, value="org/z"))
-    elif case == "no-entry":
-        held = base_statement("org/b", claim)
-        model.provenance["base_model"] = "by hand"
-    model.base_model_conflicts = (base_statement("org/a", claim), held, held)
-    (found,) = conflicts_of(model)
-    assert found.record is None
-    assert [c["value"] for c in found.written] == ["org/a", "org/b"]
-
-
-def test_a_source_with_no_name_agrees_with_no_entry(
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    """An ``agrees`` entry names its source; with one candidate left there
-    is no record."""
-    model = read_model("org/a")
-    claim = claims_in(model, "base_model")[0]
-    held = base_statement("org/A", replace(claim, source=None))
-    model.base_model_conflicts = (base_statement("org/a", claim), held)
-    with caplog.at_level(logging.DEBUG, logger="pitloom"):
-        assert records_of(model) == [None]
-    assert "no record: it breaks candidates-too-few" in caplog.text

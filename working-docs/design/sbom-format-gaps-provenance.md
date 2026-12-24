@@ -318,3 +318,23 @@ ledger's.
   [metadata-conflicts-as-built.md](provenance-taxonomy/wiring-step-8/metadata-conflicts-as-built.md)
 - Status: noted
 - Date: 2026-12-24
+
+### FG-48 No string can hold a file name that is not UTF-8
+
+- Format and version: SPDX 3.0.1 (JSON-LD), and CycloneDX 1.x (JSON)
+- Element or property: `software_File` `name`, and every string that
+  repeats it (a model's name, its PURL, provenance, an `spdxId`)
+- Fact to record: a file's name is a sequence of bytes on POSIX and in a
+  tar archive, and these bytes are not UTF-8
+- Pitloom today: each undecodable byte is written as the six characters
+  `\udcXX` (`XX` the byte in hex), with a `WARNING:` (`text-malformed`);
+  digests are of the content, and an ID registry file does not take the name
+- Why imprecise: no property holds bytes, and nothing marks the text as an
+  escape, so a file literally named with those six characters has the same
+  `name`; the two stay separate elements, and the export says so when both
+  are in one graph
+- Proposal: to SPDX, an optional byte form of a file name (percent-encoded
+  or base64), beside `name`
+- Evidence: `tests/test_undecodable_name_routes.py`
+- Status: noted
+- Date: 2026-12-24

@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import dataclasses
 import enum
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Final
 
@@ -63,7 +64,6 @@ __all__ = [
     "record_claim",
     "record_legacy_claim",
     "relabel_entry",
-    "stand_in_entry",
     "stand_in_mark",
     "states_same_fact",
 ]
@@ -288,20 +288,23 @@ def claim_entry(claim: cm.Claim) -> cm.ClaimText:
     return cm.claim_text(_checked(claim))
 
 
-def claims_entry(*claims: cm.Claim) -> ce.ClaimEntry:
+def claims_entry(*claims: cm.Claim, held: Iterable[cm.Claim] = ()) -> ce.ClaimEntry:
     """*claims*, one or more of one field (two files that each state a
     part of it, or the parts of a table), as one provenance entry in the
     claim form that keeps them (:class:`pitloom.core.claim.ClaimEntry`):
-    its JSON record is each claim's, a list for several.
+    its JSON record is each claim's, a list for several. *held*: the claims
+    the field's entry has already, before them and as they are: one a library
+    caller wrote by hand may break a rule, which is no fault of Pitloom's.
 
     Raises:
-        pitloom.core.internal_error.InternalError: There is none, or one
-            breaks a rule of :func:`pitloom.core.claim.claim_problems` or
-            has no source.
+        pitloom.core.internal_error.InternalError: There is none, or one of
+            *claims* breaks a rule of
+            :func:`pitloom.core.claim.claim_problems` or has no source.
     """
-    if not claims:
+    found = (*held, *(_checked(claim) for claim in claims))
+    if not found:
         raise InternalError("a claims entry needs a claim")
-    return ce.ClaimEntry.of(tuple(_checked(claim) for claim in claims))
+    return ce.ClaimEntry.of(found)
 
 
 def record_claim(provenance: dict[str, str], claim: cm.Claim) -> None:
@@ -315,21 +318,6 @@ def record_claim(provenance: dict[str, str], claim: cm.Claim) -> None:
         pitloom.core.internal_error.InternalError: As :func:`claim_entry`.
     """
     provenance[claim.field] = claim_entry(claim)
-
-
-def stand_in_entry(stand_in: cm.StandIn, label: str) -> str:
-    """*stand_in*, no claim, as today's entry: ``Source: <label> | Method:
-    <the old word of its technique>`` (``synthetic environment root``), for
-    an area not yet flipped.
-
-    Raises:
-        pitloom.core.internal_error.InternalError: Its technique has not
-            exactly one old word in the registry.
-    """
-    entry = cm.TECHNIQUES_BY_NAME.get(stand_in.technique)
-    if entry is None or len(entry.was) != 1:
-        raise InternalError(f"a stand-in with no one old word: {stand_in.technique}")
-    return provenance_segment(provenance_source(label), "Method", entry.was[0])
 
 
 def stand_in_mark(stand_in: cm.StandIn) -> ce.StandInText:

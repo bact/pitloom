@@ -134,7 +134,7 @@ told, is a claim on that file's element:
 
 | Field | Claim |
 | --- | --- |
-| `copyright_text`, `file_type`, `file_contributors` | `Source: <the file> \| Kind: artifact-content \| Location: <the tag> \| Asserter: originator \| Basis: declared`, the tag `SPDX-FileCopyrightText`, `SPDX-FileType` or `SPDX-FileContributor` |
+| `copyright_text`, `file_type`, `file_contributor` | `Source: <the file> \| Kind: artifact-content \| Location: <the tag> \| Asserter: originator \| Basis: declared`, the tag `SPDX-FileCopyrightText`, `SPDX-FileType` or `SPDX-FileContributor` |
 | `copyright_text`, from a `Copyright (c) ...` line with no tag | no `Location`, and `Method: parsed \| Technique: copyright-lines` |
 | `content_type`, from the content | `Kind: artifact-content \| Asserter: sbom-tool \| Method: matched \| Technique: content-type \| Tool: magika <version> \| Basis: detected` |
 | `content_type`, from the file name's extension | `Kind: artifact-name \| Asserter: sbom-tool \| Method: synthesized \| Technique: file-extension \| Basis: inferred` |
@@ -176,7 +176,11 @@ technique) is left out at `detail = "minimal"`, and from the comment line
 at every level. A claim from Core Metadata (`PKG-INFO`, `METADATA`) is kept
 at `minimal`; an earlier release dropped the sdist's and the wheel's. A
 stand-in mark is always kept, and so is the entry of a field whose
-[`conflict/2` record](#conflicts) has a `selected` value.
+[`conflict/2` record](#conflicts) has a `selected` value, where the entry
+names the rule that chose it: `source-order`, `basis-order` or `strength`. A
+claim that has another `Rule` already keeps that one, and its entry is kept
+or left out as with no record: a file of a Hub model read at no known commit
+(`default-branch`).
 
 ## Conflicts
 
@@ -212,9 +216,12 @@ To read one:
 - `status` says what became of a value: `selected`, the one the build that
   wrote the record kept; `passed-over`, one stated and not kept. The selected
   one comes first. A merged SBOM holds the records of every build merged, and
-  two may have kept different values: compare with the element.
+  two may have kept different values: compare with the element. Where the
+  files merged differ, the merge adds [a record of its
+  own](fragments.md#a-field-two-files-state-differently), whose candidates
+  name their `fragment`.
 - `slot` says where the selected value stands: the field itself, or
-  `declared_license` for a licence. A value passed over has none.
+  `license_declared` for a licence. A value passed over has none.
 - `rule` says why, by slot: `source-order`, the source, or the key, that comes
   first in Pitloom's order for the field stands ([what is
   kept](stated-values.md#what-is-kept-and-said)): `license` of `setup.cfg`
@@ -240,9 +247,11 @@ The Annotations are numbered apart from the others: as built, their ids end in
 `Annotation-conflict-<n>`. A merge gives one whose id is taken a new id,
 `Annotation-<n>`.
 
-A licence conflict that a licence file, a library caller or a dependency is a
-side of, one of a dependency's version, and one of a base model is
-`conflict/1`, as is such a full licence text against a classifier, with a
+The record of a model's [base models](ai-model-formats-base-models.md#conflict-records)
+and [a dependency's version](metadata-provenance-dependencies.md#version-conflicts)
+are `conflict/2` too. A licence conflict that a licence file, a library caller
+or a dependency is a side of is `conflict/1`, as is such a full licence text
+against a classifier, with a
 [`role`](metadata-provenance.md#conflict-candidate-roles) for each candidate
 and no `status` or `rule`.
 

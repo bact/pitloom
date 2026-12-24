@@ -62,7 +62,9 @@ the model.
 
 Every reason has one class, written straight after it: `Reason-Class` in the
 one-line form, `reason_class` in a JSON record. A reader can act on the class
-without knowing each reason.
+without knowing each reason. In an SBOM fragment, a missing, wrong or stray
+class is read as if it were not there, with one `WARNING:`
+[`claim-invalid/reason-class`](message-codes-claims.md#claim-invalidreason-class).
 
 | Class | What happened | Reasons |
 | --- | --- | --- |

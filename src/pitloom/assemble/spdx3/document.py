@@ -27,6 +27,7 @@ from typing import Any
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._ai_batches import ModelBatches, settled_model_ids
+from pitloom.assemble.spdx3._dep_conflicts import attach_dependency_conflicts
 from pitloom.assemble.spdx3._dep_groups import project_dependencies
 from pitloom.assemble.spdx3._document_conflicts import attach_metadata_field_conflicts
 from pitloom.assemble.spdx3._document_deployed import build_deployed
@@ -304,6 +305,13 @@ def build(
         doc_uuid=doc_uuid,
         exporter=exporter,
     )
+    # --- Packages its lock pins at several versions ---
+    attach_dependency_conflicts(
+        main_package,
+        groups.locked_conflicts,
+        (spdx_ci, metadata.name, doc_uuid),
+        exporter,
+    )
 
     # --- Locked (e.g. poetry.lock-resolved) transitive-only dependencies ---
     release_info_cache = None if offline else _prefetch_combined_release_info(groups)
@@ -315,7 +323,7 @@ def build(
     with dependency_author_splits():
         add_dependencies(
             dependencies=metadata.dependencies,
-            dep_provenance=metadata.provenance.get("dependencies", "Unknown source"),
+            dep_provenance=metadata.provenance.get("dependencies", ""),
             main_package_spdx_id=require_spdx_id(main_package),
             creation_info=spdx_ci,
             doc_name=metadata.name,

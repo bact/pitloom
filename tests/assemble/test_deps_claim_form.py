@@ -140,10 +140,10 @@ def test_an_unsupported_lock_entry_is_a_partial_outcome(
     assert _fields(again) == _fields(sbom)
 
 
-def test_the_rule_goes_with_the_string_that_disagreed(tmp_path: Path) -> None:
+def test_a_pin_the_lock_agrees_with_stands_over_a_range(tmp_path: Path) -> None:
     """``idna>=99`` (resolved by the pin file to 3.10, which it does not
     meet) and ``idna==3.10`` (agreeing with it) are one package: the pin
-    stands, with no rule; the conflict record still names the range."""
+    stands over the range by the rule, and names the pin file (step 8 Q18)."""
     project = (
         '[project]\nname = "demo"\nversion = "1.0"\n'
         'dependencies = ["idna>=99", "idna==3.10"]\n'
@@ -151,12 +151,13 @@ def test_the_rule_goes_with_the_string_that_disagreed(tmp_path: Path) -> None:
     files = {"pyproject.toml": project.encode(), "requirements.txt": b"idna==3.10\n"}
     sbom = _sbom(tmp_path / "p", files)
     version = _fields(sbom)["idna"]["version"]
-    assert (version["method"], "rule" in version) == ("parsed", False)
+    assert (version["method"], version["rule"]) == ("parsed", "explicit-pin")
+    assert [found["source"] for found in version["agrees"]] == ["requirements.txt"]
     statements = [
         json.loads(e["statement"]) for e in sbom["@graph"] if "statement" in e
     ]
     assert [s["field"] for s in statements if s.get("kind") == "conflict"] == [
-        "dependency_version"
+        "version"
     ]
 
 

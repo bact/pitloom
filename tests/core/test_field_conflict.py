@@ -28,7 +28,7 @@ from pitloom.core.field_conflict import (
     FieldConflict,
     TypedConflict,
     UntypedConflict,
-    agreed_by,
+    agreeing_of,
     candidate_role,
     claim_candidate,
     conflict_candidates,
@@ -139,30 +139,19 @@ def test_two_claims_make_a_typed_record(kept: str, dropped: str) -> None:
     assert conflict_candidates([record]) == _as_written(*sides)
 
 
-@pytest.mark.parametrize("kept_first", [True, False])
-def test_a_ruled_record_keeps_the_order_written(kept_first: bool) -> None:
-    """The record holds its candidates in the order ``conflict/1`` writes
-    them; the winner and the rule are the same either way; a side's
-    ``value_type`` reaches its candidate."""
-    kept = _side("2.0", _PY)
-    dropped = ConflictSide(">=3", _entry(_CFG), "specifier")
-    record = ruled_conflict(
-        "version", cm.RULE_EXPLICIT_PIN, kept, dropped, kept_first=kept_first
-    )
+def test_a_ruled_record_has_the_rule_given_and_the_kept_value_first() -> None:
+    kept, dropped = _side("2.0", _PY), _side("1.0", _CFG)
+    record = ruled_conflict("version", cm.RULE_EXPLICIT_PIN, kept, dropped)
     assert isinstance(record, cm.ConflictRecord)
-    selected = claim_candidate("version", _PY, "2.0", "selected")
-    passed = claim_candidate("version", _CFG, ">=3", "passed-over", "specifier")
-    expected = (selected, passed) if kept_first else (passed, selected)
-    assert record.candidates == expected
-    assert record.rules == (("version", "explicit-pin"),)
-    sides = (kept, dropped) if kept_first else (dropped, kept)
-    assert conflict_candidates([record]) == _as_written(*sides)
-    old = ConflictSide("2.0", "old form")
-    untyped = ruled_conflict(
-        "version", cm.RULE_EXPLICIT_PIN, old, dropped, kept_first=kept_first
+    assert record.candidates == (
+        claim_candidate("version", _PY, "2.0", "selected"),
+        claim_candidate("version", _CFG, "1.0", "passed-over"),
     )
-    old_sides = (old, dropped) if kept_first else (dropped, old)
-    assert untyped == UntypedConflict(tuple(_as_written(*old_sides)))
+    assert record.rules == (("version", "explicit-pin"),)
+    assert conflict_candidates([record]) == _as_written(kept, dropped)
+    old = ConflictSide("2.0", "old form")
+    untyped = ruled_conflict("version", cm.RULE_EXPLICIT_PIN, old, dropped)
+    assert untyped == UntypedConflict(tuple(_as_written(old, dropped)))
 
 
 def _unchecked(claim: cm.Claim) -> cm.ConflictRecord:
@@ -250,51 +239,11 @@ _AGREEING = cm.Agreeing(
 )
 
 
-def test_agreed_by_names_the_other_side_s_source_once() -> None:
-    """Every facet an entry of ``agrees`` has a place for, after those the
-    claim lists; ``conflict/1`` is written as before."""
+def test_an_agreeing_source_has_every_facet_it_has_a_place_for() -> None:
+    """A claim with no source names none."""
     assert all(vars(_AGREEING).values())
-    before = cm.Agreeing(source="a.toml", kind="manifest")
-    kept = dataclasses.replace(_PY, agrees=(before,))
-    record = _record(_side("2.0", kept), _side("1.0", _CFG))
-    other = _record(_side("2.0", _LOCK), _side("1.0", _CFG))
-    held = agreed_by(record, other)
-    assert isinstance(held, TypedConflict)
-    selected, passed = held.record.candidates
-    assert selected.claim == dataclasses.replace(
-        kept, value="2.0", agrees=(before, _AGREEING)
-    )
-    assert passed == record.candidates[1]
-    assert conflict_candidates([held]) == conflict_candidates([record])
-    assert agreed_by(held, other) is held
-
-
-def test_agreed_by_leaves_a_conflict_with_nothing_to_name() -> None:
-    record = _record(_side("2.0", _PY), _side("1.0", _LOCK))
-    other = _record(_side("2.0", _LOCK), _side("1.0", _CFG))
-    # The lock is a candidate of the record: passed over, it does not agree.
-    assert agreed_by(record, other) is record
-    plain = _record(_side("2.0", _PY), _side("1.0", _CFG))
-    assert agreed_by(plain, other) != plain
-    untyped = UntypedConflict(())
-    assert agreed_by(untyped, other) is untyped
-    assert agreed_by(plain, untyped) is plain
-    unruled = dataclasses.replace(plain, candidates=plain.candidates[1:])
-    assert agreed_by(unruled, other) is unruled
-    assert agreed_by(plain, unruled) is plain
-    made = dataclasses.replace(
-        _LOCK, source=None, asserter="sbom-tool", method="synthesized", technique=None
-    )
-    made = dataclasses.replace(made, basis="inferred")
-    no_source = _record(_side("2.0", made), _side("1.0", _CFG))
-    assert agreed_by(plain, no_source) is plain
-    # A source with no name would make the record break a rule.
-    nameless = dataclasses.replace(_LOCK, source=cm.SourceRef(label=""))
-    named = cm.ConflictRecord(
-        field="version",
-        candidates=(claim_candidate("version", nameless, "2.0", "selected"),),
-    )
-    assert agreed_by(plain, named) is plain
+    assert agreeing_of(_LOCK) == (_AGREEING,)
+    assert not agreeing_of(dataclasses.replace(_LOCK, source=None))
 
 
 @pytest.mark.parametrize(
@@ -327,7 +276,7 @@ def test_a_side_that_is_not_one_claim_keeps_the_conflict_untyped(
 
 def test_a_licence_kept_by_an_order_is_selected_as_the_declared_one() -> None:
     """A licence's slot is not the field's name: the one kept is
-    ``selected`` in ``declared_license`` by the rule of that slot (step 8
+    ``selected`` in ``license_declared`` by the rule of that slot (step 8
     Q14, ruled 2026-12-21). One no source declares fills no such slot."""
     kept = _side("MIT", dataclasses.replace(_PY, field="license"))
     dropped = _side("Apache-2.0", dataclasses.replace(_CFG, field="license"))
@@ -335,10 +284,10 @@ def test_a_licence_kept_by_an_order_is_selected_as_the_declared_one() -> None:
     record = source_order_conflict("license", kept, dropped)
     assert isinstance(record, cm.ConflictRecord)
     assert [(c.status, c.slot) for c in record.candidates] == [
-        ("selected", "declared_license"),
+        ("selected", "license_declared"),
         ("passed-over", None),
     ]
-    assert record.rules == (("declared_license", "source-order"),)
+    assert record.rules == (("license_declared", "source-order"),)
     assert not cm.conflict_problems(record)
     for asserter in ("other-party", "sbom-author"):
         other = _side("MIT", dataclasses.replace(_PY, asserter=asserter))

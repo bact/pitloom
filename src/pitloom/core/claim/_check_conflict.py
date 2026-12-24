@@ -28,11 +28,12 @@ from pitloom.core.claim._candidate_json import candidate_text
 from pitloom.core.claim._check import claim_problems, member_problems, rule_problems
 from pitloom.core.claim._defaults import licence_slot
 from pitloom.core.claim._problems import ClaimProblem, problem
+from pitloom.core.claim._records import Claim, SourceRef
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from pitloom.core.claim._records import Candidate, Claim, ConflictRecord
+    from pitloom.core.claim._records import Candidate, ConflictRecord
 
 __all__ = ["LIST_FIELDS", "conflict_problems"]
 
@@ -44,11 +45,15 @@ __all__ = ["LIST_FIELDS", "conflict_problems"]
 #: its field holds a list.
 LIST_FIELDS: Final[tuple[str, ...]] = ("base_model", "base_model_relation")
 
+#: The keys of a claim that a value nobody is known to state has not
+#: (:func:`_is_unclaimed`).
+_UNCLAIMED_LACKS: Final[frozenset[str]] = frozenset({"asserter", "basis", "source"})
+
 
 def _slots_of(field: str) -> tuple[str, ...]:
     """The slot words of *field*: a licence's two, else the field name."""
     if field == v.LICENSE_FIELD:
-        return (v.DECLARED_LICENSE_SLOT, v.CONCLUDED_LICENSE_SLOT)
+        return (v.LICENSE_DECLARED_SLOT, v.LICENSE_CONCLUDED_SLOT)
     return (field,)
 
 
@@ -56,10 +61,10 @@ def _is_selected_by_no_rule(record: ConflictRecord, candidate: Candidate) -> boo
     """Whether *candidate* is ``selected`` in the declared licence slot
     while *record* names no rule that chose it there (``no-rule`` says that
     none did): such a licence is ``coexisting``."""
-    if (candidate.status, candidate.slot) != (v.SELECTED, v.DECLARED_LICENSE_SLOT):
+    if (candidate.status, candidate.slot) != (v.SELECTED, v.LICENSE_DECLARED_SLOT):
         return False
     return not any(
-        slot == v.DECLARED_LICENSE_SLOT and rule != v.RULE_NO_RULE
+        slot == v.LICENSE_DECLARED_SLOT and rule != v.RULE_NO_RULE
         for slot, rule in record.rules
     )
 
@@ -68,7 +73,7 @@ def _takes_several(field: str, slot: str | None) -> bool:
     """Whether *slot* of a record of *field* takes several values: the
     declared licence's, and the one slot of a field that holds a list
     (:data:`LIST_FIELDS`)."""
-    if slot == v.DECLARED_LICENSE_SLOT:
+    if slot == v.LICENSE_DECLARED_SLOT:
         return True
     return field in LIST_FIELDS and slot == field
 
@@ -114,6 +119,23 @@ def _claim(field: str, claim: Claim) -> list[ClaimProblem]:
     return problems
 
 
+def _is_unclaimed(record: ConflictRecord, candidate: Candidate) -> bool:
+    """Whether *candidate* is a value nobody is known to state, which only a
+    record a merge makes holds (one of its candidates names its fragment):
+    a value and, of a fragment, the fragment as its source. No asserter or
+    basis is assumed for one (asserter.md, rule 7), so none is missing."""
+    if all(one.fragment is None for one in record.candidates):
+        return False
+    claim, source = candidate.claim, None
+    if candidate.fragment is not None and claim.source is not None:
+        source = SourceRef(label=claim.source.label, kind=v.KIND_FRAGMENT)
+    if (source is None) != (candidate.fragment is None):
+        return False
+    return claim == Claim(
+        field=claim.field, element=claim.element, source=source, value=claim.value
+    )
+
+
 def _why_passed(candidate: Candidate) -> list[ClaimProblem]:
     rule, reason = candidate.eligibility_rule, candidate.claim.reason
     problems: list[ClaimProblem] = []
@@ -134,10 +156,13 @@ def _candidate(
     """The problems of *candidate*, each at its place under
     ``candidate[<index>]``."""
     prefix = f"candidate[{index}]"
+    claim = _claim(record.field, candidate.claim)
+    if _is_unclaimed(record, candidate):
+        claim = [found for found in claim if found.place not in _UNCLAIMED_LACKS]
     return [
         replace(found, place=f"{prefix}.{found.place}" if found.place else prefix)
         for found in (
-            *_claim(record.field, candidate.claim),
+            *claim,
             *_slot(record, candidate),
             *_why_passed(candidate),
         )
@@ -165,7 +190,7 @@ def _selected(record: ConflictRecord) -> list[ClaimProblem]:
         problem("selected-repeated", f"candidate[{index}].slot")
         for index in _repeated(selected)
     ]
-    concluded = any(slot != v.DECLARED_LICENSE_SLOT for _, slot in selected)
+    concluded = any(slot != v.LICENSE_DECLARED_SLOT for _, slot in selected)
     if concluded and record.no_conclusion is not None:
         problems.append(problem("no-conclusion-with-selected", "no_conclusion"))
     return problems
@@ -246,7 +271,9 @@ def conflict_problems(record: ConflictRecord) -> tuple[ClaimProblem, ...]:
     ``candidate[<n>]``, from 0) the rules of its claim
     (:func:`~pitloom.core.claim._check.claim_problems`, but for a ``reason``
     beside a value), that it is of the record's field and names no element
-    of its own (R15) and has a value (R16), its status and slot
+    of its own (R15) and has a value (R16; in a record a merge makes, a value
+    alone, or one with its fragment as the source, needs no asserter and no
+    basis), its status and slot
     (R15: a slot unless ``passed-over``, then none; the slot word of a
     field with one slot is the field name; ``selected`` in the declared
     licence slot only when the record names the rule that chose it, else

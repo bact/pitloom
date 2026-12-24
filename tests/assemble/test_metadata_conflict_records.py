@@ -51,7 +51,7 @@ _PY = (
 _WANT = [
     ("name", "name", "p-one", "p-two"),
     ("version", "version", "2.0.0", "1.0.0"),
-    ("license", "declared_license", "Apache-2.0", "MIT"),
+    ("license", "license_declared", "Apache-2.0", "MIT"),
     ("description", "description", "py text", "cfg text"),
     ("author", "author", "Ann", "Bob"),
     ("author", "author", "ann@x.example", "bob@x.example"),
@@ -244,8 +244,8 @@ def test_a_licence_narrowed_from_its_family_keeps_its_claim(tmp_path: Path) -> N
 
 
 def test_the_other_areas_keep_their_form(tmp_path: Path) -> None:
-    """A declared against a detected licence and a dependency's version are
-    ``conflict/1``, numbered with the plain Annotations."""
+    """A declared against a detected licence is ``conflict/1``, numbered with
+    the plain Annotations; a dependency's version is not."""
     root = _project(tmp_path / "p")
     (root / "LICENSE").write_bytes(b"SPDX-License-Identifier: BSD-3-Clause\n")
     (root / "setup.py").write_bytes(
@@ -258,7 +258,7 @@ def test_the_other_areas_keep_their_form(tmp_path: Path) -> None:
         b'[[packages]]\nname = "requests"\nversion = "2.1"\n'
     )
     sbom = generate_project_sbom(root, offline=True, use_lockfile=True)
-    old = {}
+    old, versions = {}, []
     for element in json.loads(sbom)["@graph"]:
         said = json.loads(element.get("statement", "{}"))
         if said.get("kind") != "conflict":
@@ -274,8 +274,10 @@ def test_the_other_areas_keep_their_form(tmp_path: Path) -> None:
                 for c in said["candidates"]
             )
             old[said["field"]] = [c["value"] for c in said["candidates"]]
-    assert old["dependency_version"] == ["2.0", "2.1"]
-    assert set(old) <= {"dependency_version", "license"}
+        elif said["field"] == "version" and "package" in said["candidate"][1]:
+            versions += [c["value"] for c in said["candidate"]]
+    assert versions == ["2.0", "2.1"]
+    assert set(old) <= {"license"}
 
 
 def test_hostile_text_of_a_source_is_escaped_in_the_record(tmp_path: Path) -> None:

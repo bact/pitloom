@@ -42,6 +42,7 @@ from pitloom.core.model_member import MemberFile
 from pitloom.core.model_name_cap import MAX_MODEL_NAME_CHARS, cap_model_name
 from pitloom.core.model_name_entry import cut_name_entry, file_name_entry
 from pitloom.core.model_usage import ModelUsage
+from pitloom.core.untrusted_text import FILE_SYSTEM_PATH
 
 if TYPE_CHECKING:
     from pitloom.core.base_model_statements import BaseStatement, RelationStatements
@@ -63,7 +64,9 @@ class AiModelFormatInfo:
     container: str | None = None
 
     # Canonical distribution path of the file inside the project
-    file_path_relative: str | None = None
+    file_path_relative: str | None = field(
+        default=None, metadata={FILE_SYSTEM_PATH: True}
+    )
 
     # Project-root-relative filesystem path (e.g. "src/pkg/model.bin"), as
     # opposed to file_path_relative's wheel-distribution path. Set by
@@ -72,7 +75,7 @@ class AiModelFormatInfo:
     # project-relative path (--allow-build). Never a temporary path. The
     # registry key (joined to the project prefix) only when the model's file
     # is not among its document's files (assemble.spdx3.ai.model_lookup_key).
-    physical_path: str | None = None
+    physical_path: str | None = field(default=None, metadata={FILE_SYSTEM_PATH: True})
 
     model_format: AiModelFormat = AiModelFormat.UNKNOWN  # e.g. AiModelFormat.GGUF
     # How the format was recognised, by the scan or the reader's dispatch;
@@ -302,12 +305,13 @@ class AiModelMetadata:
     # source, of the declared one and a model the weights match. What became
     # of each: pitloom.core.base_model_conflict.base_model_conflicts().
     base_model_conflicts: tuple[BaseStatement, ...] = ()
-    # Those of the field base_model_relation: Hub relation tags naming one
-    # base model with two relations, one item per base model.
-    base_model_relation_conflicts: tuple[RelationStatements, ...] = ()
-    # The relation a card states of a base model, with its claim (a claim of
-    # the provenance entry does not say its word), one item per statement.
-    base_model_card_relations: tuple[RelationStatements, ...] = ()
+    # Every Hub relation tag read, with its claim, of the id it names, in tag
+    # order: what a library caller or a card states instead is held to it.
+    base_model_tag_relations: tuple[RelationStatements, ...] = ()
+    # The relation a card, or a library caller, states of a base model, with
+    # its claim (a claim of the provenance entry does not say its word), one
+    # item per statement; a GGUF file's "converted" once a caller replaced it.
+    base_model_relation_statements: tuple[RelationStatements, ...] = ()
 
     # The files that are part of the model and are not its model file (the
     # weights of an OpenVINO IR pair, a model directory's files, another
@@ -365,6 +369,20 @@ class AiModelMetadata:
         """What a message names this model by, as read: its file's path, else
         its URL, else its name (the ``file`` field masks, then escapes)."""
         return self.format_info.shown_path or self.url or self.resolve_name()[0]
+
+    @property
+    def source_name(self) -> str:
+        """What a claim read from the model's file names it by: its source
+        label, else its file name, else the last part of its path, else the
+        name shown for the model. Never empty, and never a whole path (one
+        as read may be a temporary one)."""
+        info = self.format_info
+        path = info.physical_path or info.file_path_relative or ""
+        last = path.replace("\\", "/").rstrip("/").rpartition("/")[2]
+        for name in (info.source_label, info.file_name, last):
+            if name and name.strip():
+                return name
+        return self.resolve_name()[0]
 
     def name_cut_length(self) -> int | None:
         """The length, in code points, of the name :meth:`resolve_name`

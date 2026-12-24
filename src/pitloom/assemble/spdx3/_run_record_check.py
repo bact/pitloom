@@ -28,6 +28,7 @@ from collections.abc import Mapping
 from typing import Any, Final
 
 from pitloom.core import claim as cm
+from pitloom.core.claim.class_problems import blocking
 from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.output_settings import OUTPUT_SETTING_SHAPES
 from pitloom.core.run_settings import (
@@ -130,7 +131,7 @@ def _default_valid(name: object, record: object) -> bool:
         return False
     rest = {k: v for k, v in record.items() if k != "applies_to"}
     parsed = cm.parse_claim_record(rest, field=str(name))
-    return not parsed.problems and not cm.default_problems(parsed.claim)
+    return not blocking(parsed.problems) and not cm.default_problems(parsed.claim)
 
 
 def _scope_valid(scope: object) -> bool:

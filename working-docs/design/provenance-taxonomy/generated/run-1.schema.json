@@ -6,10 +6,7 @@
       "allOf": [
         {
           "not": {
-            "properties": {
-              "asserter": {"const": "originator"},
-              "basis": {"enum": ["measured", "detected", "inferred", "lower-bound", "not-measured"]}
-            },
+            "properties": {"asserter": {"const": "originator"}, "basis": {"enum": ["measured", "detected", "inferred", "lower-bound", "not-measured"]}},
             "required": ["asserter", "basis"]
           }
         },
@@ -33,7 +30,7 @@
         },
         {
           "if": {"properties": {"asserter": {"const": "sbom-tool"}, "basis": {"const": "declared"}}, "required": ["asserter", "basis"]},
-          "then": {"properties": {"method": {"not": {"enum": ["parsed", "matched", "synthesized"]}}}, "required": ["method"]}
+          "then": {"properties": {"method": {"not": {"enum": ["read", "parsed", "matched", "synthesized"]}}}, "required": ["method"]}
         },
         {
           "not": {
@@ -164,7 +161,7 @@
         {"if": {"properties": {"method": {"const": "matched"}}, "required": ["method"]}, "then": {"not": {"required": ["written"]}}},
         {
           "if": {"required": ["reference"]},
-          "then": {"properties": {"method": {"not": {"enum": ["parsed", "derived", "synthesized"]}}}, "required": ["method"]}
+          "then": {"properties": {"method": {"not": {"enum": ["read", "parsed", "derived", "synthesized"]}}}, "required": ["method"]}
         },
         {
           "if": {
@@ -232,10 +229,7 @@
             "allOf": [
               {
                 "not": {
-                  "properties": {
-                    "asserter": {"const": "originator"},
-                    "basis": {"enum": ["measured", "detected", "inferred", "lower-bound", "not-measured"]}
-                  },
+                  "properties": {"asserter": {"const": "originator"}, "basis": {"enum": ["measured", "detected", "inferred", "lower-bound", "not-measured"]}},
                   "required": ["asserter", "basis"]
                 }
               },
@@ -247,10 +241,7 @@
               },
               {
                 "not": {
-                  "properties": {
-                    "asserter": {"const": "ai-agent"},
-                    "basis": {"enum": ["declared", "measured", "detected", "lower-bound", "not-measured"]}
-                  },
+                  "properties": {"asserter": {"const": "ai-agent"}, "basis": {"enum": ["declared", "measured", "detected", "lower-bound", "not-measured"]}},
                   "required": ["asserter", "basis"]
                 }
               },
@@ -262,7 +253,7 @@
               },
               {
                 "if": {"properties": {"asserter": {"const": "sbom-tool"}, "basis": {"const": "declared"}}, "required": ["asserter", "basis"]},
-                "then": {"properties": {"method": {"not": {"enum": ["parsed", "matched", "synthesized"]}}}, "required": ["method"]}
+                "then": {"properties": {"method": {"not": {"enum": ["read", "parsed", "matched", "synthesized"]}}}, "required": ["method"]}
               },
               {
                 "not": {

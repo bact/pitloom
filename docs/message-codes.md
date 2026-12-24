@@ -41,12 +41,15 @@ the table of prefixes.
   `model-field-conflict/card-base-models`,
   `model-field-conflict/card-dataset-role`, `model-field-invalid`,
   `model-field-invalid/base-dot-segment`,
+  `model-field-invalid/base-model-record`,
   `model-field-invalid/base-placeholder`, `model-field-invalid/own-base`,
   `model-field-unreadable`, `parameter-count-invalid`
 - [Fields not recordable](message-codes-model-fields-unrecordable.md):
   `field-not-recordable`, `field-not-recordable/fragment`,
   `field-not-recordable/fragment-base-model`,
   `field-not-recordable/fragment-merge`
+- [Provenance claims](message-codes-claims.md): `claim-invalid/agreeing-source`,
+  `claim-invalid/reason-class`, `claim-invalid/source-outcome`
 - [Model formats not read](message-codes-model-formats.md): `no-reader`,
   `serialization-ambiguous`, `serialization-ambiguous/in-directory`,
   `serialization-ambiguous/marker`, `serialization-ambiguous/nested`
@@ -143,13 +146,15 @@ the table of prefixes.
   `license-expression-invalid/resolved`, `license-expression-malformed`,
   `license-relationship-invalid`
 - [SBOM fragments](message-codes-fragments.md): `datetime-missing`,
-  `fragment-digest-invalid`, `fragment-invalid`, `fragment-invalid/provenance`,
+  `fragment-digest-invalid`, `fragment-invalid`,
+  `fragment-invalid/claim-string`, `fragment-invalid/provenance`,
   `fragment-missing`, `fragment-unreadable`, `fragment-unsupported/setting`,
   `fragment-unusable`, `reference-not-found`, `reference-not-found/dataset`,
   `sbom-invalid`, `sbom-wrong-format`
 - [SBOM fragment merges](message-codes-fragment-merges.md): `fragment-conflict`,
   `fragment-conflict/run-record`, `fragment-hash-conflict`,
-  `fragment-id-conflict`, `generated-value-conflict`, `relationship-conflict`
+  `fragment-id-conflict`, `fragment-id-conflict/reference`,
+  `generated-value-conflict`, `relationship-conflict`
 - [Wheels](message-codes-wheels.md): `archive-member-conflict`,
   `archive-member-invalid`, `archive-member-unsafe`, `dist-info-ambiguous`,
   `dist-info-conflict`, `dist-info-missing`, `wheel-invalid`,

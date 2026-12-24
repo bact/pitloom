@@ -24,7 +24,7 @@ neither statement; a `code` or `model_key` value in one is warned of as
 written.
 
 The rows were checked by running 0.25.2 and this version on the same
-inputs, except these, read from the code only: `dataset`, `originator`,
+inputs, except these, read from the code only: `dataset`, `author`,
 `archive_content`, the fragment entry key `role`, the unification
 record and the `Source` of a dataset file read with no label.
 
@@ -42,7 +42,9 @@ record and the `Source` of a dataset file read with no label.
 | Comment line | `Metadata provenance:` | `Metadata provenance/2:` for claims; `Metadata provenance:` for `legacy` entries only; a source not read in full (a model, a lock entry, a Hub file) adds a `Source outcome/1:` line, such as `Source outcome/1: Source: uv.lock \| Kind: lock-file \| Outcome: partial \| Reason: entry-unsupported \| Reason-Class: unable \| Note: packaging` |
 | Comment line at `detail = "full"` | every entry | only the entries `minimal` keeps; the others (at `full`, a project's name, version, author, URLs and `dependency`, a dependency's `dependency`) are in the Annotation only |
 | Conflict record of the project's name, version, licence, description, author or URL | `conflict/1`: `candidates`, each with `value`, `role` and `source` (`Source: setup.py \| Field: setup(name=...)`); id `Annotation-<n>` | `conflict/2`: each `candidate` with the keys of its claim, a `status` (`selected`, `passed-over`) and `slot`; a `rule`; the field `authors` is `author`, one record per author option; id `Annotation-conflict-<n>`, which a merge can change; the package's entry says the rule too ([how to read it](metadata-provenance-project.md#conflicts)) |
-| Conflict candidate `source` (dependency version) | `Source: pyproject.toml \| Field: project.dependencies` | `Source: pyproject.toml \| Kind: manifest \| Location: project.dependencies \| Asserter: originator \| Basis: declared`; a licence candidate of a `conflict/1` keeps the 0.25.2 form |
+| Conflict record of a dependency's version | `conflict/1`, field `dependency_version`; a range, the lock's version and a pin each a candidate with a `role`; id `Annotation-<n>` | `conflict/2`, field `version`, with `status`, `slot` and the `rule` `explicit-pin`, which the package's `version` entry says too; id `Annotation-conflict-<n>` ([how to read it](metadata-provenance-dependencies.md#version-conflicts)); a licence candidate of a `conflict/1` keeps the 0.25.2 form |
+| A package a lock (not `requirements.txt`) pins at several versions | a `WARNING:` only | also a `conflict/2` record of `locked_dependency` on the main package |
+| Conflict record of a model's base models, or of its relation to one | none | `conflict/2` ([how to read it](ai-model-formats-base-models.md#conflict-records)) |
 | Unification record | `unification/1`, key `fragments` | `unification/2`, key `fragment` |
 | Preserved model metadata | `artifact-metadata/2`: keys `valueTypes`, `truncatedKeyCount`, `truncatedKeys`, `maxMetadataBytes`, `maxEntries` | `artifact-metadata/3`: `value_type`, `truncated_key_count`, `truncated_key`; the budget is `source_metadata_size` in the run record, and the entry cap in the note of the file's source outcome |
 | Enrichment record | `enrichment/1`: `changes`, a list of `field`, `before`, `after`, `role`, `source` | `enrichment/2`: `field`, a map from each field to its claim record with its `value` (a list for several values); `datasets:<name>` is `dataset.<name>`, `base_models:<n>` is `base_model`, `base_model_match:<model>` is `base_model_match`. A credential's fingerprint accepted for a dataset name in `enrichment/1` must be accepted again: see [what an enrichment run added](metadata-provenance-model-claims.md#what-an-enrichment-run-added) |
@@ -60,6 +62,10 @@ record and the `Source` of a dataset file read with no label.
 | Main package | `authors` | `author` |
 | Main package | `urls` | `project_url.<label>`, one per URL label |
 | Main package | `dependencies`, `locked_dependencies` | `dependency`, `locked_dependency` |
+| Dataset read from a Croissant file through the library | `dataset_types` | `dataset_type` |
+| Dataset, from a Croissant file or a dataset card, but its licence | `Source: c.json \| Field: version` | a claim: `Source: c.json \| Kind: card \| Location: #/version \| ...`; none for `keywords` |
+| Dataset a local model card lists | `Method: yaml_frontmatter` or `hub_dataset_id` | a claim: `Kind: card`, `Location: #/datasets/<n>`; `Technique: url-path` for a name picked out of a page's address |
+| Main package fetched from PyPI | `download_location` | `download_url` |
 | Dependency | `originatedBy` | `author` |
 | Dependency | `software_attributionText` (a note) | `attribution_text`, a claim of the authors file read; none for a sentence Pitloom composed |
 | Dependency | `dependencies` | `dependency` |
@@ -67,7 +73,7 @@ record and the `Source` of a dataset file read with no label.
 | Dependency | no concluded licence | `license_concluded`, on the package, with the `Rule` that decided it ([conclusions](licence-decision-rules.md#what-pitloom-concludes-for-a-dependency)) |
 | Dependency | `version` (a `note`) | `version`, a claim (`Kind: environment`, `lock-file` or `pin-file`) |
 | AI model | `hyperparameters.<key>`, `properties.<key>` | `hyperparameter.<key>`, `property.<key>` |
-| AI model | `inputs`, `outputs`, `datasets`, `originators` | `input`, `output`, `dataset`, `originator` |
+| AI model | `inputs`, `outputs`, `datasets`, `originators` | `input`, `output`, `dataset`, `author` |
 | AI model | `format_version` | `format_version`: stated in the file (`declared`), looked up from a version it states (a Keras HDF5 generation, `code-lookup`) or implied by its format (`.keras` `v3`, `format-implied`) |
 | AI model | none | `model_format`, how Pitloom told the file's format |
 | AI model | `framework` | none |
@@ -75,10 +81,11 @@ record and the `Source` of a dataset file read with no label.
 | Licence that is one of a family another source names | a conflict record | no record: the licence is concluded, `Rule: narrowed`; between two sources of the metadata, `Narrowed-From` on the licence relationship ([families](metadata-provenance-licences.md#families-of-licences)) |
 | `loom` run | `package: Source: train.py \| Method: inspect_caller (tool: pitloom.loom, function: fit)` | `package: Source: train.py \| Kind: caller \| Location: fit \| Asserter: sbom-tool \| Method: derived \| Technique: caller-frame \| Tool: pitloom.loom \| Basis: measured`; no entry when no caller is found (was `Source: unknown`) |
 | `loom` run | `hyperparameters.<key>: Source: train.py \| Method: inspect_caller (...) \| Field: <key>` | `hyperparameter.<key>: Source: train.py \| Kind: caller \| Location: <key> \| Asserter: originator \| Basis: declared \| Note: function fit` |
-| File | `copyright_text`, `file_type`, `file_contributors`: `Source: a.py \| Field: SPDX-FileType` (`Field: bare Copyright line` for a notice with no tag) | the same keys: `Source: a.py \| Kind: artifact-content \| Location: SPDX-FileType \| Asserter: originator \| Basis: declared` ([files](metadata-provenance-project.md#files)) |
+| File | `copyright_text`, `file_type`, `file_contributors`: `Source: a.py \| Field: SPDX-FileType` (`Field: bare Copyright line` for a notice with no tag) | the same keys, but `file_contributor`: `Source: a.py \| Kind: artifact-content \| Location: SPDX-FileType \| Asserter: originator \| Basis: declared` ([files](metadata-provenance-project.md#files)) |
 | File | `content_type`: `Method: magika_content_detection \| Tool: magika==1.0.3`; `Method: extension_guess`; `Source: a.bin \| Role: sbomAuthorSupplied` for an override | `Technique: content-type \| Tool: magika 1.0.3`; `Technique: file-extension`; for an override `Source` is the configuration file and `Asserter` is `sbom-author` |
 | Bundled library | `package: Phantom dependency bundled in distribution artifact` (a `note`) | `name` (`Technique: file-name-stem`), `primary_purpose` (`Technique: library-file-suffix`) and, in a vendoring directory, `dependency` (`Technique: bundled-library`) claims |
 | Artefact metadata | `labels`, `archive_contents` | `label`, `archive_content` |
+| Artefact metadata and `property.<key>` | CRFsuite `num_attributes`, `num_features`; fastText `lossName` | `attribute_count`, `feature_count`; `loss_name` |
 
 ## Example
 
@@ -127,6 +134,7 @@ Metadata provenance/2: author: Source: installed metadata | Kind: environment | 
 
 | What | 0.25.2 | Now |
 | --- | --- | --- |
+| `loom` SDK argument of the four `add_*dataset` functions | `declared_license=` | `license_declared=`; the old one raises `TypeError`. The licence entry's `Field:` (`legacy.license.location` in the Annotation) names the new one |
 | Flag | `--content-type-method` | `--content-type-detector`; the old flag exits 2 (`unrecognized arguments`) |
 | Config key | `[tool.pitloom.content-type] method` | `detector`; the old key is not read, and its `[config-unknown-key]` warning names the new one |
 | Fragment entry key | `role` | `describes`; as for `method` |

@@ -64,6 +64,7 @@ if TYPE_CHECKING:
     from pitloom.extract.scan_candidates import ModelCandidate
 
 __all__ = [
+    "cap_stub",
     "fill_stub",
     "measure_beside",
     "serialisation_files",
@@ -178,10 +179,17 @@ def fill_stub(
     """Give *meta*, the format-only entry of *candidate*, a file of *fmt*
     whose reader did not give its content, what the Hugging Face files
     beside it state when the file is sound
-    (:func:`~pitloom.extract._model_sidecar_facts.fill_unread_from_sidecars`),
-    cut and settled as every model's."""
-    if fill_unread_from_sidecars(meta, beside_file(candidate, fmt), sidecars):
-        cap_and_warn(meta, fmt, loggable(candidate.physical_path))
+    (:func:`~pitloom.extract._model_sidecar_facts.fill_unread_from_sidecars`);
+    the caller settles it (:func:`cap_stub`)."""
+    fill_unread_from_sidecars(meta, beside_file(candidate, fmt), sidecars)
+
+
+def cap_stub(
+    meta: AiModelMetadata, candidate: ModelCandidate, fmt: AiModelFormat
+) -> None:
+    """Cut and settle *meta*, a format-only entry, as every model's: its
+    name is that of its file, which may not be UTF-8."""
+    cap_and_warn(meta, fmt, loggable(candidate.physical_path))
 
 
 def unread_entry(

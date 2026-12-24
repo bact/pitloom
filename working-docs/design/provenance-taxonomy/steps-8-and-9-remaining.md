@@ -38,20 +38,20 @@ ruling pages: corrections are made in place; what it added is marked
 | 8.0a the sweep reads the four other record kinds | partly | `scripts/content_sweep` compares conflict records in the dependency and project sweeps, artifact metadata in the model facts; nothing reads `enrichment` or `unification` (read) |
 | 8.0b display escape of `conflict/1` | done, #702 | |
 | 8.1a project metadata, typed | partly, #725 | name and version typed; a licence is an `UntypedConflict` on `main` (measured on `setuptools-installed-conflict`); typed by slice 1 |
-| 8.1b dependency version, typed | done, #731 | the several-versions record is held, not written (`core/locked_conflict.py`) |
+| 8.1b dependency version, typed | done, #731 | the several-versions record (`core/locked_conflict.py`) is written since 7a |
 | 8.1c licences, typed | left | waits for 7.2; `conclusion_claims` (`extract/_license_claims_conflict.py:273`) has no caller in `src` |
-| 8.2a, 8.2b, 8.2c write `conflict/2` | 8.2a built (slice 3b), 8.2b and 8.2c left | [as built](wiring-step-8/metadata-conflicts-as-built.md); the other areas write `conflict/1` |
+| 8.2a, 8.2b, 8.2c write `conflict/2` | 8.2a (slice 3b) and 8.2b (7a) built, 8.2c left | as built: [8.2a](wiring-step-8/metadata-conflicts-as-built.md), [8.2b](wiring-step-8/dependency-conflicts-as-built.md); the other areas write `conflict/1` |
 | 8.3a `unification/2` | done, #703 | `provenance.py:66` |
 | 8.3b `artifact-metadata/3` | built | [as built](wiring-step-8/artifact-metadata-as-built.md) |
 | 8.3c `enrichment/2` | built | [as built](wiring-step-8/enrichment-record-as-built.md); the card's licence and dataset keep their old entries on the element (7.3) |
-| 8.4 a record at selections with none | left | `tie-break` has no writer outside `core/claim` (read) |
+| 8.4 a record at selections with none | `fragment-conflict` built ([as built](wiring-step-8/fragment-conflict-as-built.md)), the other sites left | `tie-break` is written by `loom merge` alone |
 | 8.5 one run-record scope per element | built | [as built](wiring-step-8/one-run-record-scope-as-built.md) |
 | Q13 b, key `eligibility_rule` | built (slice 2), held, not written | [as built](wiring-step-8/candidate-holds-claim-as-built.md) |
 | Q14 B, Q18 B | built, branch `conflict-record-rulings` (slice 1) | on `main` `selected-in-declared-slot` is unconditional (`core/claim/_check_conflict.py:60`); the branch allows it where the record names a rule for the slot; output-neutral; three points left (slices 7a, 10) |
 | Q15; Q16; "UNKNOWN never conflicts" | done, #732; #795; #796, #797, #800 | Q15 c (a file name) open |
-| Q17 B | built with it (slice 2), held, not written | the same page |
+| Q17 B | built with it (slice 2), written since 7a | the same page |
 | the role of a candidate from its claim | done, #775 | goes with `conflict/1`: `conflict/2` has no `role` |
-| a conflict of `base_model`, `base_model_relation` | typed (slice 3a), derived, not written | [as built](wiring-step-8/base-model-conflicts-as-built.md): four producers; on no plan row; a fourth writer of `conflict/1`, `assemble/spdx3/_ai_weight_match.py`: slice 3c |
+| a conflict of `base_model`, `base_model_relation` | built: typed (slice 3a), written as `conflict/2` (3c) | [as built](wiring-step-8/base-model-conflicts-as-built.md): four producers; on no plan row |
 | noted with Q13: a conflict statement with an unknown `status` or `grade` word gives no record; no cap on its lists | left (**review**: forgotten) | step 9 Q5 C wants the word skipped: slice 12b; the cap: question 10 |
 | 8.2a's check of `sbom-format-gaps.md` (SPDX 3 has no property for a rival value) | built (slice 3b) | no entry was there: [FG-47](../sbom-format-gaps-provenance.md) |
 
@@ -65,12 +65,12 @@ ruling pages: corrections are made in place; what it added is marked
 | Q5 C: a reader skips an unknown setting or word with one `INFO:` ("this release must ship that skipping") | a setting: built (slice 4a); a word: left (**review**: on no PR row of either plan) | a setting: `_setting_valid`, `_run_record_check.py`; a word: `reason-unknown`, `technique-unregistered`; slices 4a, 12b |
 | 9.1a, 9.1b loom library (U4) | built | [as built](wiring-step-9/loom-entries-as-built.md) |
 | 9.1a, 9.1b file headers (U1 to U3) | built | [as built](wiring-step-9/file-headers-as-built.md) |
-| 9.2a labels of no area | left | N1 gone with U4 ([as built](wiring-step-9/loom-entries-as-built.md)); N2 `document.py:305`, `_dep_groups.py:169`, `:275`; N3 `_dep_claims.py:68`; N6 `_document_model.py:438`; N7 `ai.py:263`; N8 `dataset.py:129`; N4 has no writer left |
+| 9.2a labels of no area | partly: N2, N5 (the skill writes claim strings; `loom fragment validate` warns, Q3 d), T1 built; N3, N6 to N8 left | N1 gone with U4 ([as built](wiring-step-9/loom-entries-as-built.md)); N2 `document.py:305`, `_dep_groups.py:169`, `:275`; N3 `_dep_claims.py:68`; N6 `_document_model.py:438`; N7 `ai.py:263`; N8 `dataset.py:129`; N4 has no writer left |
 | 9.2b a `\|` kept | done, #736 | one leftover, question 8 |
 | 9.2c three renames | done, #712 | |
 | 9.2d reason class | built (slice 12b, part B) | [as ruled](reason.md#ruled-2026-12-24-a-no-claim-reason-has-the-class-inconclusive) |
 | 9.3a, 9.3b removal | left | 104 files of `src` hold the word `legacy` (`grep`) |
-| 9.4a id seed from typed facts | left | seed is a text: `core/lock_origin.py:145`, `core/models.py:165` |
+| 9.4a id seed from typed facts | built, branch `document-id-lock-facts` | [ids-once.md](wiring-step-9/ids-once.md) |
 | 9.4b record ids | left | 9 `generate_spdx_id("Annotation", ...)` calls in `assemble/spdx3` (4 of them conflict records, which move in step 8), plus the loom dataset's and `RunRecord-<n>` (`_run_record.py:67`) |
 | 9.4c markers to version 1 | left | |
 | 9.5a ledger, definitions, term namespace | left | five lines of `mappings/` still name `pitloom.dev` (measured) |
@@ -95,13 +95,13 @@ letter marks a slice the review cut in two, each its own pull request.
 | 2 | a candidate holds its claim: Q13 b, `eligibility_rule`, Q17 B | 8.2's groundwork | built, branch `conflict-candidate-claim` ([as built](wiring-step-8/candidate-holds-claim-as-built.md)); question 5 taken |
 | 3a | base-model conflicts typed, output-neutral | none (**review**) | built, branch `base-model-conflict-typed` ([as built](wiring-step-8/base-model-conflicts-as-built.md)); question 11 ruled A |
 | 3b | `conflict/2` for project metadata | 8.2a | built, branch `conflict-record-2-metadata` ([as built](wiring-step-8/metadata-conflicts-as-built.md)); question 1 ruled A |
-| 3c | `conflict/2` for base models | none (**review**) | 3a, 3b; question 6 taken, 11 ruled A |
+| 3c | `conflict/2` for base models | none (**review**) | built, branch `base-model-conflict-record-2` ([as built](wiring-step-8/base-model-conflicts-as-built.md)); question 6 taken, 11 ruled A |
 | 4a | a merge skips a setting it does not know | step 9 Q5 C, RG-S3 | built |
 | 4b | output-shaping settings in the run record | C7 | built, branch `run-record-output-settings` (on 4a's); question 2 taken |
 | 5 | `enrichment/2`, with its schema | 8.3c | built; question 4 taken |
 | 6a | `artifact-metadata/3`, with its schema | 8.3b | built |
 | 6b | one run-record scope per element | 8.5 | built |
-| 7a | `conflict/2` for dependencies | 8.2b | 2, 3b; the step 5 session; question 12 taken |
+| 7a | `conflict/2` for dependencies | 8.2b | built, branch `conflict-record-2-dependencies` ([as built](wiring-step-8/dependency-conflicts-as-built.md)); question 12 taken |
 | 7b | a record at each tie | 8.4 | 3b for `fragment-conflict`; else each site's area; question 14 |
 | 8 | probe corpus of old-form input | 9.0b | now |
 | 9 | file-header and loom entries | 9.1a, 9.1b | built |
@@ -109,8 +109,8 @@ letter marks a slice the review cut in two, each its own pull request.
 | 11 | labels of no area | 9.2a | 9, rest of 5.2, 7.3 |
 | 12a | schema lists opened | Q19 B | built |
 | 12b | reason class; an unknown word skipped; pairs in `agrees` | 9.2d, Q5 C, P13 | every area's reasons; question 7 taken |
-| 13 | ids, once | 9.4a, 9.4b | 3b, 3c, 5, 6a, 6b, 7a, 10, rest of 5.2; question 3 taken |
-| 14 | removal; markers to 1 | 9.3a, 9.3b, 9.4c | 8, 9, 11, 13; gates RG-E1 to E3; questions 8, 9 taken |
+| 13 | ids, once | 9.4a, 9.4b | 3b, 3c, 5, 6a, 6b, 7a, 10, rest of 5.2; question 3 taken; [9.4a built, 9.4b prepared](wiring-step-9/ids-once.md) |
+| 14 | removal; markers to 1 ([removal.md](wiring-step-9/removal.md)) | 9.3a, 9.3b, 9.4c | 8, 9, 11, 13; gates RG-E1 to E3; questions 8, 9 taken |
 | 15 | ledger; run-record points | 9.5a, 9.5b | script now; final run after 14 |
 | 16 | publish; release | 9.6, 9.7 | all |
 
@@ -154,7 +154,7 @@ must then write those too, or merge first.
 
 ### Slices 1 and 2: typed, output-neutral
 
-Slice 1 (read, the diff of the branch): `selected` in `declared_license` is
+Slice 1 (read, the diff of the branch): `selected` in the declared slot is
 allowed when the record names a rule for that slot other than `no-rule`,
 and such a record may hold `no_conclusion`; the setuptools licence conflict
 is a `ConflictRecord`; `conflict/1` is written as before. Slice 2 waits
@@ -227,38 +227,19 @@ Built: [as built](wiring-step-8/metadata-conflicts-as-built.md), with what is to
   `conflict/1` fragment into the new form, passed through with no line, and
   a merge-made candidate names its `fragment` (ruled: Q9 b). Sweep: every
   old candidate has one new candidate with the same value.
-- **Risks:** dependencies, licences and base models keep `conflict/1` until
-  7a, 10 and 3c, so `main` mixes the two (ruled acceptable: step 8 Q1).
+- **Risks:** dependencies and licences keep `conflict/1` until
+  7a and 10, so `main` mixes the two (ruled acceptable: step 8 Q1).
   Every `Annotation-<n>` after a conflict moves. The licences meant are
   those of step 7's reading (a statement against a file or a caller) and a
   dependency's; two statements of the project's metadata are written here,
   and their record is folded into step 7's by slice 10 (question 13, ruled A).
 
-### Slice 3c: conflict/2 for base models (review)
+### Slice 3c: conflict/2 for base models (built)
 
-After 3a (question 11 is ruled: A). Files: `assemble/spdx3/_ai_weight_match.py`,
-`docs/ai-model-formats-base-models.md`, the message text of
-`messages/_model_field_lineage.py:222` (it names `conflict/1`). Before: a
-`conflict/1` with every candidate `role: declared`, the card's value first.
-After (by hand, question 11 A): the card's and the file's base models `coexisting`,
-`rule: {"base_model": "no-rule"}`. **Must fail without it:** the marker for
-`base_model` and `base_model_relation`; a `Not Matched` compare still
-writes no record (question 6); no writer of `conflict/1` is left but licences and
-dependencies. One record of `base_model` and one of the relation to each base
-model are derived and checked already, at the place that writes: this slice
-switches what is written, and settles "Open for slice 3c" of the
-[as-built note](wiring-step-8/base-model-conflicts-as-built.md).
-
-It also mends two older faults, as each changes output (measured):
-
-- **The claims of an unset list stay.** The file states `org/a`; a caller
-  sets `base_models = None`; the card states `org/b`. Linked: `org/b` alone.
-  Today the entry of `base_model` has two claims, `m.gguf` and `README.md`.
-  Wanted: the card's.
-- **A false `Note`.** A Hub card states `o/b`, a local card `c/d`. Today the
-  `conflict/1` candidate `o/b`, whose source is the Hub's `README.md`, has
-  `Note: named by the model file only: ...`. Wanted: only on a claim of a
-  model file.
+As built, with the owner's rulings of 2026-12-24:
+[base models](wiring-step-8/base-model-conflicts-as-built.md). Two older
+faults were mended with it: the claims of a list a caller unset, and the
+`Note` of a model file's claim on a Hub card's.
 
 ### Slice 4: output-shaping settings in the run record (C7)
 
@@ -339,6 +320,8 @@ offline, though the SBOMs differ.
 
 ### Slices 7a and 7b: conflict/2 for dependencies; a record at each tie
 
+7a is built: [as built](wiring-step-8/dependency-conflicts-as-built.md), with what is to confirm.
+
 - **7a, 8.2b.** `deps.py:474` writes the typed record; the several versions
   of a locked package get their record on the main package's
   `locked_dependency` (ruled: step 5 Q7, step 8 Q17). Before (measured,
@@ -361,7 +344,8 @@ offline, though the SBOMs differ.
   not (against Q3 and Q13 b): `agrees` on the entry too, or the exception
   ruled ([as built](wiring-step-8/candidate-holds-claim-as-built.md), point 11).
 - **7b, 8.4.** `fragment-conflict` first (`_fragments_props.py`; no area's
-  files), before the release; then `dataset-conflict`, ONNX's repeated key,
+  files), before the release ([built](wiring-step-8/fragment-conflict-as-built.md));
+  then `dataset-conflict`, ONNX's repeated key,
   `installed-metadata-ambiguous`, `file-discovery-conflict`, the two with no
   value (`no-rule`), and a measured value against a stated one: one PR per
   area, after the release if ruled so (question 14). The value written stays

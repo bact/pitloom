@@ -71,7 +71,5 @@ def file_header_entries(package_file: ProjectFile, label: str) -> dict[str, str]
     if package_file.file_type:
         entries["file_type"] = stated("file_type", "SPDX-FileType")
     if package_file.file_contributors:
-        entries["file_contributors"] = stated(
-            "file_contributors", "SPDX-FileContributor"
-        )
+        entries["file_contributor"] = stated("file_contributor", "SPDX-FileContributor")
     return entries

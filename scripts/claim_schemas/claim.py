@@ -185,9 +185,10 @@ def _other_methods(method: str) -> list[str]:
 
 def _method_is(method: str) -> Schema:
     """The object has a ``method``, and it is *method* or a class
-    registered later."""
+    registered later. ``read`` is another class too: an ``agrees`` entry
+    may carry it."""
     return {
-        "properties": {"method": none_of(_other_methods(method))},
+        "properties": {"method": none_of(without(cm.METHOD_CLASSES, [method]))},
         **has("method"),
     }
 
@@ -328,6 +329,8 @@ def _tool_and_source_rules(source: bool) -> list[Rule]:
                             method=_written_methods(),
                             technique=[*techniques(), *cm.STAND_IN_TECHNIQUES],
                         ),
+                        # A candidate that nobody is known to state has none.
+                        **has("asserter"),
                         "not": {
                             **holds(asserter=cm.SBOM_TOOL),
                             "anyOf": [

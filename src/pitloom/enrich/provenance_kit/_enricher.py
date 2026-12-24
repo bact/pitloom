@@ -63,11 +63,12 @@ from pathlib import Path
 from typing import ClassVar, Final
 
 from pitloom.core import claim as cm
+from pitloom.core.agrees_left_out import kept_agrees
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_caller import settle_caller_bases
 from pitloom.core.base_model_display import statement_hub_id
 from pitloom.core.base_model_key import hub_model_of
-from pitloom.core.base_model_statements import base_statement, entry_statement
+from pitloom.core.base_model_statements import BaseStatement, settled_claims
 from pitloom.core.base_models import stated_base_models
 from pitloom.core.claim import outcome_names as on
 from pitloom.core.claim.entry import ClaimEntry
@@ -86,7 +87,7 @@ from pitloom.core.kit_report import (
     KitReport,
     reference_verdict,
 )
-from pitloom.core.legacy_entry import claim_entry, claims_entry
+from pitloom.core.legacy_entry import claims_entry
 from pitloom.enrich.base import EnrichedField, EnrichmentResult
 from pitloom.enrich.provenance_kit._kit_bases import (
     compared_base,
@@ -224,10 +225,10 @@ class ProvenanceKitEnricher:
         sole = len(declared_bases(model)) == 1
         named = bool(agrees and agreed) and (compared or not sole)
         value = agreed if named else candidate.model_id.strip()
-        return cm.Claim(
+        claim = cm.Claim(
             field=MATCH_FIELD,
             source=cm.SourceRef(
-                label=info.source_label or info.file_name or "",
+                label=model.source_name,
                 kind=cm.KIND_ARTIFACT_CONTENT,
                 container=info.container,
                 listed=info.source_listed,
@@ -242,6 +243,8 @@ class ProvenanceKitEnricher:
             value=value,
             note=_note(candidate, technique, self._runner.unsupported, value),
         )
+        # The card's claim may be a library caller's own.
+        return kept_agrees(claim, model.shown_source)
 
     def _compared(
         self, model: AiModelMetadata, candidate: KitCandidate, found: _Found
@@ -417,16 +420,15 @@ def _record_conflict(model: AiModelMetadata, differing: cm.Claim) -> None:
     declared value and the model *differing* names, which the weights match:
     the declared first, the base model a compare runs with
     (:func:`~pitloom.enrich.provenance_kit._kit_bases.compared_base`) with its
-    claim (the whole entry when it keeps no claim per base model)."""
+    claim."""
     base = compared_base(model)
-    claim = _card_claim(model, base)
+    texts = [text.strip() for text in stated_base_models(model)]
+    claims = settled_claims(model.provenance.get(BASE_FIELD, ""), len(texts))
+    claim = claims[texts.index(base)]
     detail = next((d for text, d in declared_statements(model) if text == base), None)
-    entry = (
-        model.provenance.get(BASE_FIELD, "") if claim is None else claim_entry(claim)
-    )
     model.base_model_conflicts += (
-        entry_statement(base, claim, entry, detail),
-        base_statement(differing.value or "", differing),
+        BaseStatement(base, claim, detail),
+        BaseStatement(differing.value or "", differing),
     )
 
 
@@ -437,7 +439,7 @@ def _not_run_outcome(model: AiModelMetadata, result: RunResult) -> cm.SourceOutc
     fixed words (:attr:`~._runner.RunResult.not_run`)."""
     info = model.format_info
     return source_outcome(
-        info.source_label or info.file_name or "",
+        model.source_name,
         cm.OUTCOME_REFUSED,
         result.reason,
         info.container,
@@ -475,7 +477,7 @@ def _outcome(
         for result in results
     )
     return source_outcome(
-        info.source_label or info.file_name or "",
+        model.source_name,
         cm.OUTCOME_FAILED if failures else cm.OUTCOME_INCONCLUSIVE,
         reason,
         info.container,

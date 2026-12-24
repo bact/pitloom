@@ -22,6 +22,8 @@ from pitloom.assemble.spdx3._file_content_type import file_content_type
 from pitloom.assemble.spdx3._file_header_claims import file_header_entries
 from pitloom.assemble.spdx3._provenance_encoders import (
     fields_statement,
+)
+from pitloom.assemble.spdx3._provenance_minimal import (
     filter_high_signal,
 )
 from pitloom.core import claim as cm
@@ -103,7 +105,7 @@ def _records(entries: dict[str, str]) -> dict[str, Any]:
         ({"file_type": "IMAGE"}, {"file_type": _stated("SPDX-FileType")}),
         (
             {"file_contributors": ["A", "B"]},
-            {"file_contributors": _stated("SPDX-FileContributor")},
+            {"file_contributor": _stated("SPDX-FileContributor")},
         ),
         ({}, {}),
     ],
@@ -250,9 +252,7 @@ def test_an_override_names_the_config_file_it_was_read_from(
         "__init__.py": {
             "copyright_text": _stated("SPDX-FileCopyrightText", "src/demo/__init__.py"),
             "file_type": _stated("SPDX-FileType", "src/demo/__init__.py"),
-            "file_contributors": _stated(
-                "SPDX-FileContributor", "src/demo/__init__.py"
-            ),
+            "file_contributor": _stated("SPDX-FileContributor", "src/demo/__init__.py"),
             "content_type": _BY_EXTENSION,
         },
     }

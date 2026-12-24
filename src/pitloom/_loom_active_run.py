@@ -229,7 +229,7 @@ class _ActiveRun:
         name: str,
         dataset_type: str,
         croissant: str | os.PathLike[str] | None,
-        declared_license: str | None,
+        license_declared: str | None,
     ) -> spdx3.dataset_DatasetPackage:
         """Build a ``dataset_DatasetPackage`` for *name* (see
         :meth:`~pitloom._loom_dataset.LoomElements.dataset`), with what its
@@ -240,13 +240,13 @@ class _ActiveRun:
             name=name,
             dataset_type=dataset_type,
             croissant=croissant,
-            declared_license=declared_license,
+            license_declared=license_declared,
         )
         caller = _get_caller()
         sources = read_sources(
             name,
             croissant=croissant,
-            declared_license=declared_license,
+            license_declared=license_declared,
             caller_info=licence_caller_text(caller),
         )
         return self.elements.dataset(name, dataset_type, caller, sources)
@@ -257,7 +257,7 @@ class _ActiveRun:
         dataset_type: str = "text",
         *,
         croissant: str | os.PathLike[str] | None = None,
-        declared_license: str | None = None,
+        license_declared: str | None = None,
     ) -> None:
         """Add a dataset the run's model uses: trained on, or tested on in
         a run that only uses the model (see
@@ -265,7 +265,7 @@ class _ActiveRun:
         _append_once(
             self.datasets,
             self._build_dataset_package(
-                name, dataset_type, croissant, declared_license
+                name, dataset_type, croissant, license_declared
             ),
         )
 
@@ -275,13 +275,13 @@ class _ActiveRun:
         dataset_type: str = "text",
         *,
         croissant: str | os.PathLike[str] | None = None,
-        declared_license: str | None = None,
+        license_declared: str | None = None,
     ) -> None:
         """Add a validation dataset."""
         _append_once(
             self.validation_datasets,
             self._build_dataset_package(
-                name, dataset_type, croissant, declared_license
+                name, dataset_type, croissant, license_declared
             ),
         )
 
@@ -291,13 +291,13 @@ class _ActiveRun:
         dataset_type: str = "text",
         *,
         croissant: str | os.PathLike[str] | None = None,
-        declared_license: str | None = None,
+        license_declared: str | None = None,
     ) -> None:
         """Declare a raw/source dataset consumed by a preprocessing step."""
         _append_once(
             self.input_datasets,
             self._build_dataset_package(
-                name, dataset_type, croissant, declared_license
+                name, dataset_type, croissant, license_declared
             ),
         )
 
@@ -309,14 +309,14 @@ class _ActiveRun:
         input_datasets: list[str] | tuple[str, ...] | None = None,
         *,
         croissant: str | os.PathLike[str] | None = None,
-        declared_license: str | None = None,
+        license_declared: str | None = None,
     ) -> None:
         """Declare a derived/processed dataset produced by a preprocessing step."""
         check_sdk_arguments(
             (), data_preprocessing=data_preprocessing, input_datasets=input_datasets
         )
         dataset_pkg = self._build_dataset_package(
-            name, dataset_type, croissant, declared_license
+            name, dataset_type, croissant, license_declared
         )
         if data_preprocessing is not None:
             dataset_pkg.dataset_dataPreprocessing = list(data_preprocessing)

@@ -82,8 +82,8 @@ def read_bundle(
     meta.member_files = members
     beside = None if names is None else beside_directory(candidate)
     if reached is None:
-        if fill_unread_from_sidecars(meta, beside, sidecars):
-            cap_and_warn(meta, fmt, loggable(candidate.physical_path))
+        fill_unread_from_sidecars(meta, beside, sidecars)
+        cap_and_warn(meta, fmt, loggable(candidate.physical_path))
         return meta
     fill_from_sidecars(meta, beside, sidecars)
     return settled(meta, as_file, fmt, reached)

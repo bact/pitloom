@@ -50,7 +50,8 @@ defined as "no rule chose between them". Options:
 
 The builder's pick, named as the builder's (not the owner's): A.
 
-**Ruled (owner, 2026-12-21): B.** The licence a rule kept is
+**Ruled (owner, 2026-12-21): B.** (The slot is `license_declared` since
+2026-12-24; this page keeps the word of its day.) The licence a rule kept is
 `selected` in `declared_license`, the other `passed-over`, with
 `rule: {"declared_license": "source-order"}`. The check
 `selected-in-declared-slot` allows `selected` there when the record

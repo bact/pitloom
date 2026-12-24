@@ -91,7 +91,7 @@ _SLOTS: dict[str, frozenset[str]] = {
     ),
     "field": frozenset({_vocab.LICENSE_FIELD}),
     "licence slot": frozenset(
-        {_vocab.DECLARED_LICENSE_SLOT, _vocab.CONCLUDED_LICENSE_SLOT}
+        {_vocab.LICENSE_DECLARED_SLOT, _vocab.LICENSE_CONCLUDED_SLOT}
     ),
     "run record kind and schema": frozenset({_vocab.RUN_KIND, _vocab.RUN_SCHEMA}),
     "conflict record kind and schema": frozenset(

@@ -66,7 +66,11 @@ from scripts.claim_schemas.list_field import (
     list_field_rule,
     with_candidate,
 )
-from scripts.claim_schemas.no_claim import artifact_metadata, unification
+from scripts.claim_schemas.no_claim import (
+    artifact_metadata,
+    unclaimed_candidate,
+    unification,
+)
 from scripts.claim_schemas.outcome import source_outcome
 from scripts.claim_schemas.parts import (
     DRAFT,
@@ -95,7 +99,7 @@ SOURCE_OUTCOME_FILE: Final = "source-outcome.schema.json"
 #: The ``kind`` of an enrichment record, as its writer spells it.
 _ENRICHMENT_KIND: Final = "enrichment"
 #: The slots of a licence this version knows.
-_LICENCE_SLOTS: Final = (cm.DECLARED_LICENSE_SLOT, cm.CONCLUDED_LICENSE_SLOT)
+_LICENCE_SLOTS: Final = (cm.LICENSE_DECLARED_SLOT, cm.LICENSE_CONCLUDED_SLOT)
 #: A licence slot is named by its spelling, so that one a later release
 #: names is accepted: snake_case, as the two of today and as a setting.
 _SLOT_NAME: Final[Schema] = spelt(UNKNOWN_SETTING_PATTERN)
@@ -264,7 +268,7 @@ def _candidate_rules() -> list[Rule]:
     """R15: the status, the slot and the why of a candidate, after the
     rules of its claim but that of a claim's ``reason``
     (``pitloom.core.claim._check_conflict._claim``)."""
-    declared: Final = cm.DECLARED_LICENSE_SLOT
+    declared: Final = cm.LICENSE_DECLARED_SLOT
     # The known ones: a status registered later may go with a slot or
     # with none, and with a why.
     not_passed: Final = without(cm.CANDIDATE_STATUSES, [cm.PASSED_OVER])
@@ -272,6 +276,7 @@ def _candidate_rules() -> list[Rule]:
         *(rule for rule in claim_rules() if not _claim_only(rule)),
         # A candidate's reason is one that names no licence.
         *class_rules("reason", cm.NAMING_NO_CLAIM_REASONS),
+        Rule(("facet-missing",), unclaimed_candidate()),
         Rule(
             ("passed-over-with-slot",),
             when(holds(status=cm.PASSED_OVER), lacks("slot")),
@@ -306,7 +311,7 @@ def _candidate() -> Schema:
         "eligibility_rule": word(rule_words()),
     }
     same_keys("candidate", own, CANDIDATE_OWN_KEYS)
-    required = ["asserter", "basis", "status", "value"]
+    required = ["status", "value"]
     return closed({**properties, **own}, required, _candidate_rules())
 
 
@@ -334,8 +339,8 @@ def _conflict_rules() -> list[Rule]:
     licence has several slots, and may have one registered later, so a
     rule that counts or weighs a ``selected`` licence names the slot; for
     another field every ``selected`` candidate is in its one slot."""
-    declared: Final = cm.DECLARED_LICENSE_SLOT
-    of_licence: Final = _selected([declared, cm.CONCLUDED_LICENSE_SLOT])
+    declared: Final = cm.LICENSE_DECLARED_SLOT
+    of_licence: Final = _selected([declared, cm.LICENSE_CONCLUDED_SLOT])
     of_licence["properties"]["candidate"]["items"] = {
         "$ref": "#/$defs/licence_candidate"
     }
@@ -355,6 +360,15 @@ def _conflict_rules() -> list[Rule]:
             },
         ),
         list_field_rule(),
+        Rule(
+            ("facet-missing",),
+            {
+                "anyOf": [
+                    with_candidate(has("fragment")),
+                    every_candidate(has("asserter", "basis")),
+                ]
+            },
+        ),
         Rule(
             ("coexisting-wrong-slot",),
             {

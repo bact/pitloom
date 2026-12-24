@@ -36,7 +36,7 @@ from __future__ import annotations
 import unicodedata
 from collections import Counter
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
@@ -73,6 +73,7 @@ __all__ = [
     "is_kebab_case",
     "location_problems",
     "outcome_problems",
+    "sound_agrees",
     "vocabulary_problems",
 ]
 
@@ -368,6 +369,26 @@ def _agrees(agrees: tuple[Agreeing, ...]) -> list[ClaimProblem]:
         method = effective_method(entry.asserter, entry.method)
         problems += _pair(entry.asserter, entry.basis, method, f"{place}.basis")
     return problems
+
+
+def sound_agrees(claim: Claim) -> tuple[Claim, tuple[ClaimProblem, ...]]:
+    """*claim* without each entry of ``agrees`` that breaks a rule (or whose
+    source is blank), and the problems of those left out; *claim* itself and
+    none when all are sound. For a claim Pitloom did not write, or an entry
+    copied from one: its own writers are refused instead
+    (:func:`claim_problems`)."""
+    kept: list[Agreeing] = []
+    broken: list[ClaimProblem] = []
+    for entry in claim.agrees:
+        found = _agrees((entry,))
+        if not found and not entry.source.strip():
+            found = [problem("source-missing", f"{AGREES_KEY}[0].source")]
+        broken += found
+        if not found:
+            kept.append(entry)
+    if not broken:
+        return claim, ()
+    return replace(claim, agrees=tuple(kept)), tuple(broken)
 
 
 def claim_problems(claim: Claim) -> tuple[ClaimProblem, ...]:

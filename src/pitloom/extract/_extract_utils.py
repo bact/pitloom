@@ -14,7 +14,6 @@ import os
 import re
 import stat
 import urllib.request
-from collections.abc import Iterable
 from importlib.metadata import PackageMetadata
 from pathlib import Path, PureWindowsPath
 from typing import TYPE_CHECKING, Any
@@ -25,7 +24,6 @@ from pitloom.core.given_file import FETCH_MAX_BYTES
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_confine import NotRegularFileError
 from pitloom.core.path_probe import is_missing_errno
-from pitloom.core.provenance import provenance_segment
 from pitloom.messages import CodedValueError, recoded, url_text, whole_seconds
 from pitloom.messages.files import OVER_CAP, SOURCE_LINE, Cap, file_unreadable_error
 from pitloom.messages.network import (
@@ -41,50 +39,6 @@ if TYPE_CHECKING:
     #: An installed or archived package's Core Metadata: parsed from its raw
     #: text (``email``), or :mod:`importlib.metadata`'s view of it.
     CoreMetadata = email.message.Message[str, str] | PackageMetadata
-
-
-def record_dict_field_provenance(
-    provenance: dict[str, str],
-    field_name: str,
-    keys: Iterable[str],
-    source: str,
-    *,
-    location_prefix: str = "",
-) -> None:
-    """Record *exact per-key* provenance for a dict-valued metadata field.
-
-    A dict field like ``properties`` or ``hyperparameters`` is assembled from
-    many individual source keys, so each entry needs its own provenance,
-    not one shared note for the whole dict. Sets
-    ``provenance["<field_name>.<key>"] = "<source> | Field: <location_prefix><key>"``
-    for every key, so each property/hyperparameter is individually traceable
-    through both the Annotation ``statement`` and the ``comment``. Entries
-    are added in sorted key order.
-
-    Use *location_prefix* when the dict key is a short name under a common
-    origin path (e.g. ``"config.config."`` for a Keras hyperparameter stored
-    under ``config.config.<key>``); by default the key *is* the origin (the
-    GGUF kv key, the safetensors ``__metadata__`` key, ...).
-
-    *keys* come from the metadata artifact itself, not from Pitloom: each
-    goes through :func:`~pitloom.core.provenance.provenance_segment`, which
-    escapes it (see
-    :func:`~pitloom.core.provenance.sanitize_provenance_text` for why).
-
-    Args:
-        provenance: The metadata object's provenance map, updated in place.
-        field_name: The dict field's name (``"properties"``, ``"hyperparameters"``).
-        keys: The dict's keys (each becomes its own provenance entry).
-        source: The base source string, e.g. ``"Source: model.gguf"``, as
-            :func:`~pitloom.core.provenance.provenance_source` built it.
-        location_prefix: Prepended to each key to form the ``Field:`` location.
-    """
-    # Sorted: the source's own key order (a file header, a JSON object)
-    # must not change the output bytes.
-    for key in sorted(keys, key=str):
-        provenance[f"{field_name}.{key}"] = provenance_segment(
-            source, "Field", f"{location_prefix}{key}"
-        )
 
 
 def field_declared(container: Any, key: str) -> bool:
@@ -111,10 +65,13 @@ def field_declared(container: Any, key: str) -> bool:
 
 def get_first(d: dict[str, Any], *keys: str) -> Any:
     """Return the value for the first matching key in *d*, or ``None``."""
-    for k in keys:
-        if k in d:
-            return d[k]
-    return None
+    return d.get(first_key(d, *keys))
+
+
+def first_key(d: dict[str, Any], *keys: str) -> str:
+    """The first of *keys* that *d* has, the one :func:`get_first` reads,
+    else the first of them."""
+    return next((key for key in keys if key in d), keys[0])
 
 
 def pkg_meta_get(pkg_meta: CoreMetadata, key: str, default: str = "") -> str:

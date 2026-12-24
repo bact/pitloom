@@ -172,7 +172,7 @@ def test_the_croissant_net_is_an_internal_error(tmp_path: Path) -> None:
     path = tmp_path / "c.json"
     path.write_text(json.dumps({"name": "d"}), encoding="utf-8")
     with patch(
-        "pitloom.extract.dataset.croissant._extract_croissant_rai_fields",
+        "pitloom.extract.dataset.croissant._read_rai_fields",
         side_effect=RecursionError("secret text"),
     ):
         with pytest.raises(InternalError) as caught:
@@ -211,7 +211,7 @@ def test_a_loom_dataset_s_escaped_text_is_coded(
     )
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         with loom.run(tmp_path / "out.json"):
-            loom.add_dataset(f"evil{_RLO}txt", declared_license="MIT")
+            loom.add_dataset(f"evil{_RLO}txt", license_declared="MIT")
     line = _one_trusted(caplog, "text-unsafe")
     assert line == (
         "WARNING: loom SDK: DATASET='evil\\u202etxt': invisible or bidi control "

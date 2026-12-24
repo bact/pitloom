@@ -5,7 +5,7 @@
 
 """Write the conflicts of :attr:`ProjectMetadata.field_conflicts` as
 Annotations on the main project package: ``conflict/2``, with the value
-kept and the rule that kept it; a dependency's as ``conflict/1``
+kept and the rule that kept it; a dependency's licence as ``conflict/1``
 (:func:`attach_field_conflicts`).
 
 See also: :mod:`pitloom.assemble.spdx3._conflict_written` (the record as

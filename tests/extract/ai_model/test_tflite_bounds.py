@@ -234,14 +234,14 @@ def test_aliased_signatures_keep_one_total_of_names(
     maps: 1,000 signatures and 1,000 names kept in all, not 1,000 a list
     (some 8 million), the cut said once and on the claim."""
     meta = read_tflite(_write(tmp_path, aliased_signatures(4096, 1001)))
-    text = meta.properties["signature_defs"]
+    text = meta.properties["signature_def"]
     assert len(text) < 64 * 1024
     found = json.loads(text)
     assert len(found) == MAX_MODEL_ENTRIES
     assert sum(len(s["inputs"]) + len(s["outputs"]) for s in found) == 1000
-    assert meta.provenance["property.signature_defs"].endswith(" | Change: cut")
+    assert meta.provenance["property.signature_def"].endswith(" | Change: cut")
     [record] = [r for r in caplog.records if r.levelno == logging.WARNING]
     assert getattr(record, CODE_ATTR) == "over-cap"
     assert record.getMessage().endswith(
-        "the first 1000 kept in property.signature_defs, property.signature_defs.inputs"
+        "the first 1000 kept in property.signature_def, property.signature_def.inputs"
     )

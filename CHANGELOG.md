@@ -70,7 +70,8 @@ and this project adheres to
 - A Core ML `.mlpackage` on disk is read by its model specification: the fields
   of a `.mlmodel`, in the package that lists its files ([#857])
 - Every provenance reason is written with its class: `reason_class` in a JSON
-  record, `Reason-Class` in a comment line ([#000])
+  record, `Reason-Class` in a comment line; a bad class in a fragment is
+  ignored, with a `WARNING:` ([#000])
 
 ### Changed
 
@@ -117,9 +118,9 @@ and this project adheres to
 - A PyPI, Git or Hugging Face URL over 2,048 characters or holding an invisible
   character is refused ([#715], [#826])
 - Provenance keys are singular: `dataset`, `hyperparameter.*`, `property.*`,
-  `originator`, `dependency`, `locked_dependency`; a dependency's `originatedBy`
+  `author`, `dependency`, `locked_dependency`; a dependency's `originatedBy`
   is `author`, `software_attributionText` is `attribution_text`; no model
-  `framework` ([#715], [#717], [#721])
+  `framework` ([#715], [#717], [#721], [#879])
 - AI model readers write provenance as claims with a location in the file, no
   format version entry; `ai_informationAboutApplication` JSON keys are `input`,
   `output`; properties `labels`, `archive_contents` are `label`,
@@ -130,12 +131,13 @@ and this project adheres to
   ([#721])
 - A credential in a dependency's direct URL is no longer written to the SBOM,
   so no `credentials-unsafe` line fires for it ([#721])
-- A conflict within a project's metadata is a `conflict/2` record (find it by
-  `schema`, not id) with a `status` and `rule` ([#725], [#863])
+- A conflict within a project's metadata, or of a model's base models or its
+  relation to one, is a `conflict/2` record (find it by `schema`, not id) with a
+  `status` and `rule` ([#725], [#863], [#877])
 - A model's `ai_typeOfModel` is written only when observed: none for NumPy;
   for ONNX only a graph that is one ONNX-ML linear, SVM or tree model ([#726])
-- A dependency-version conflict candidate's `source` is a claim string, under
-  `conflict/1` still ([#731])
+- A dependency-version conflict is a `conflict/2` record of `version`; a package
+  locked at several versions gets one of `locked_dependency` ([#731], [#878])
 - A project version stated as `UNKNOWN` (setup files, sdist, wheel, installed
   metadata) is not one: another source's is used with no conflict; else the
   SBOM has none, with one `INFO:` `[project-version-missing]` naming the file
@@ -197,7 +199,7 @@ and this project adheres to
 - `loom merge` keeps a run record setting it does not know, with one `INFO:`
   `[fragment-unsupported/setting]`, instead of dropping the record ([#825])
 - A `loom` run's caller and `hyperparameter.<key>` provenance is written as
-  claims, none when no caller is found, but for `declared_license=` ([#836])
+  claims, none when no caller is found, but for `license_declared=` ([#836])
 - The run record lists the settings that shape the SBOM (`provenance_detail`,
   `network_access` and 15 more); a merge's own record, its limits only ([#837])
 - The record of what an enrichment run added is `enrichment/2`: a `field` map of
@@ -237,6 +239,23 @@ and this project adheres to
 - In a merge, a file or model that two runs of different settings wrote is in
   neither run record's scope; its hashes get an entry of their own, with an
   `INFO:` `[fragment-conflict/run-record]` ([#871])
+- A merge records each field two files state differently as a `conflict/2`
+  Annotation, whose candidates name their `fragment` ([#873])
+- The `sbom-enrich` skill writes claim strings, not `Role:` lines; `loom fragment
+  validate` warns of a claim string it cannot read ([#875])
+- A library caller's dependency list with no recorded source gets no `dependency`
+  entry or conflict `source`, no longer `Unknown source` or an empty one ([#875])
+- Provenance names: `file_contributor`, `dataset_type`, `download_url` (was
+  `download_location`); CRFsuite `attribute_count`, `feature_count` and fastText
+  `loss_name`, in the artifact metadata too ([#879])
+- A bad `agrees` entry or source outcome handed in by a caller or fragment is
+  warned of (`claim-invalid/...`); the SBOM is still written ([#881])
+- The `loom` SDK's `declared_license=` argument is `license_declared=`; the old
+  one raises `TypeError` ([#882])
+- The document id of a project with a lock or pin file is made from that file's
+  name and kind; its ids change once: run `loom enrich` again ([#884])
+- Dataset fields read from a Croissant file, a dataset card or a local model
+  card's list are claims (`Kind: card`) but the licence; `keywords` has none ([#886])
 
 ### Fixed
 
@@ -322,6 +341,15 @@ and this project adheres to
   its prose or a key, or one that cannot be read, is warned about or refused
   ([#869])
 - A password hidden by escapes in a URL is masked in printed lines ([#869])
+- `loom merge` no longer fails with `[reference-not-found]`, depending on file
+  order, when an input names, or is rooted at, an id that another input drops;
+  `[fragment-id-conflict/reference]` warns when two elements had it ([#876])
+- `loom merge` unifies a file with an earlier copy also by a digest that copy
+  got in the same merge ([#876])
+- A model file or merged fragment named outside UTF-8 no longer stops `loom`,
+  and a model stays linked to its file; such names are written as `\udcXX` with a warning ([#883])
+- A merge of two fragments' comments no longer drops the prefix of a provenance
+  line whose first entry both have ([#886])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -406,6 +434,17 @@ and this project adheres to
 [#866]: https://github.com/bact/pitloom/pull/866
 [#869]: https://github.com/bact/pitloom/pull/869
 [#871]: https://github.com/bact/pitloom/pull/871
+[#873]: https://github.com/bact/pitloom/pull/873
+[#875]: https://github.com/bact/pitloom/pull/875
+[#876]: https://github.com/bact/pitloom/pull/876
+[#877]: https://github.com/bact/pitloom/pull/877
+[#878]: https://github.com/bact/pitloom/pull/878
+[#879]: https://github.com/bact/pitloom/pull/879
+[#881]: https://github.com/bact/pitloom/pull/881
+[#882]: https://github.com/bact/pitloom/pull/882
+[#883]: https://github.com/bact/pitloom/pull/883
+[#884]: https://github.com/bact/pitloom/pull/884
+[#886]: https://github.com/bact/pitloom/pull/886
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

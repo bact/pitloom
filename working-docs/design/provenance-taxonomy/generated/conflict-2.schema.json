@@ -6,10 +6,7 @@
       "allOf": [
         {
           "not": {
-            "properties": {
-              "asserter": {"const": "originator"},
-              "basis": {"enum": ["measured", "detected", "inferred", "lower-bound", "not-measured"]}
-            },
+            "properties": {"asserter": {"const": "originator"}, "basis": {"enum": ["measured", "detected", "inferred", "lower-bound", "not-measured"]}},
             "required": ["asserter", "basis"]
           }
         },
@@ -33,7 +30,7 @@
         },
         {
           "if": {"properties": {"asserter": {"const": "sbom-tool"}, "basis": {"const": "declared"}}, "required": ["asserter", "basis"]},
-          "then": {"properties": {"method": {"not": {"enum": ["parsed", "matched", "synthesized"]}}}, "required": ["method"]}
+          "then": {"properties": {"method": {"not": {"enum": ["read", "parsed", "matched", "synthesized"]}}}, "required": ["method"]}
         },
         {
           "not": {
@@ -168,7 +165,8 @@
               "technique": {
                 "enum": ["file-directive", "pointer-oid", "stated-count", "module-attribute", "module-docstring", "call-keyword", "list-split", "copyright-lines", "url-path", "tag-prefix", "first-paragraph", "license-name", "license-text", "content-type", "content-hash", "merkle-root", "file-stat", "byte-count", "tensor-element-sum", "element-count", "packed-version", "code-lookup", "format-signature", "caller-frame", "environment-inspection", "installed-requirement-match", "bundled-library", "library-file-suffix", "template-composition", "vcs-tag", "file-name-stem", "file-extension", "conventional-file-name", "format-implied", "label-summary", "identifier-composition", "relation-implied", "same-folder-grouping", "weight-comparison", "architecture-comparison", "stand-in-root", "stand-in-name", "stand-in-version", "stand-in-created"]
               }
-            }
+            },
+            "required": ["asserter"]
           },
           "then": {"required": ["source"]}
         },
@@ -180,7 +178,7 @@
         {"if": {"properties": {"method": {"const": "matched"}}, "required": ["method"]}, "then": {"not": {"required": ["written"]}}},
         {
           "if": {"required": ["reference"]},
-          "then": {"properties": {"method": {"not": {"enum": ["parsed", "derived", "synthesized"]}}}, "required": ["method"]}
+          "then": {"properties": {"method": {"not": {"enum": ["read", "parsed", "derived", "synthesized"]}}}, "required": ["method"]}
         },
         {
           "if": {"properties": {"reason": {"enum": ["several-texts", "partial-notice", "near-miss", "tie-unbroken"]}}, "required": ["reason"]},
@@ -190,12 +188,37 @@
           }
         },
         {"dependentRequired": {"reason_class": ["reason"]}},
+        {
+          "anyOf": [
+            {"required": ["asserter", "basis"]},
+            {
+              "anyOf": [
+                {
+                  "properties": {
+                    "kind": {
+                      "not": {
+                        "enum": ["manifest", "build-backend", "core-metadata", "lock-file", "pin-file", "package-file", "artifact-content", "artifact-name", "pointer", "card", "repository", "companion-file", "linked-document", "registry", "environment", "config", "caller", "session"]
+                      }
+                    }
+                  },
+                  "required": ["fragment", "source", "kind"]
+                },
+                {"not": {"anyOf": [{"required": ["fragment"]}, {"required": ["source"]}]}}
+              ],
+              "propertyNames": {
+                "not": {
+                  "enum": ["location", "container", "listed", "package", "asserter", "method", "technique", "tool", "reference", "basis", "agrees", "reason", "reason_class", "budget", "count", "written", "change", "resolution", "expansion", "superseded", "rule", "note"]
+                }
+              }
+            }
+          ]
+        },
         {"if": {"properties": {"status": {"const": "passed-over"}}, "required": ["status"]}, "then": {"not": {"required": ["slot"]}}},
         {
           "if": {"properties": {"status": {"enum": ["selected", "coexisting"]}}, "required": ["status"]},
           "then": {"not": {"anyOf": [{"required": ["eligibility_rule"]}, {"required": ["reason"]}]}, "required": ["slot"]}
         },
-        {"not": {"properties": {"slot": {"enum": ["concluded_license"]}, "status": {"const": "coexisting"}}, "required": ["status", "slot"]}},
+        {"not": {"properties": {"slot": {"enum": ["license_concluded"]}, "status": {"const": "coexisting"}}, "required": ["status", "slot"]}},
         {"not": {"required": ["eligibility_rule", "reason"]}}
       ],
       "properties": {
@@ -205,10 +228,7 @@
             "allOf": [
               {
                 "not": {
-                  "properties": {
-                    "asserter": {"const": "originator"},
-                    "basis": {"enum": ["measured", "detected", "inferred", "lower-bound", "not-measured"]}
-                  },
+                  "properties": {"asserter": {"const": "originator"}, "basis": {"enum": ["measured", "detected", "inferred", "lower-bound", "not-measured"]}},
                   "required": ["asserter", "basis"]
                 }
               },
@@ -220,10 +240,7 @@
               },
               {
                 "not": {
-                  "properties": {
-                    "asserter": {"const": "ai-agent"},
-                    "basis": {"enum": ["declared", "measured", "detected", "lower-bound", "not-measured"]}
-                  },
+                  "properties": {"asserter": {"const": "ai-agent"}, "basis": {"enum": ["declared", "measured", "detected", "lower-bound", "not-measured"]}},
                   "required": ["asserter", "basis"]
                 }
               },
@@ -235,7 +252,7 @@
               },
               {
                 "if": {"properties": {"asserter": {"const": "sbom-tool"}, "basis": {"const": "declared"}}, "required": ["asserter", "basis"]},
-                "then": {"properties": {"method": {"not": {"enum": ["parsed", "matched", "synthesized"]}}}, "required": ["method"]}
+                "then": {"properties": {"method": {"not": {"enum": ["read", "parsed", "matched", "synthesized"]}}}, "required": ["method"]}
               },
               {
                 "not": {
@@ -312,7 +329,7 @@
         "value_type": {"type": "string"},
         "written": {"type": "string"}
       },
-      "required": ["asserter", "basis", "status", "value"],
+      "required": ["status", "value"],
       "type": "object"
     },
     "coexisting": {"properties": {"status": {"const": "coexisting"}}, "required": ["status"]},
@@ -320,20 +337,15 @@
       "allOf": [
         {
           "not": {
-            "properties": {"asserter": {"const": "sbom-tool"}, "kind": {"enum": ["linked-document"]}, "slot": {"enum": ["concluded_license"]}},
+            "properties": {"asserter": {"const": "sbom-tool"}, "kind": {"enum": ["linked-document"]}, "slot": {"enum": ["license_concluded"]}},
             "required": ["asserter", "kind", "slot"]
           }
         },
-        {"not": {"properties": {"asserter": {"enum": ["originator"]}, "slot": {"enum": ["concluded_license"]}}, "required": ["asserter", "slot"]}},
+        {"not": {"properties": {"asserter": {"enum": ["originator"]}, "slot": {"enum": ["license_concluded"]}}, "required": ["asserter", "slot"]}},
+        {"not": {"properties": {"asserter": {"enum": ["sbom-tool", "sbom-author"]}, "slot": {"enum": ["license_declared"]}}, "required": ["asserter", "slot"]}},
         {
           "not": {
-            "properties": {"asserter": {"enum": ["sbom-tool", "sbom-author"]}, "slot": {"enum": ["declared_license"]}},
-            "required": ["asserter", "slot"]
-          }
-        },
-        {
-          "not": {
-            "properties": {"asserter": {"enum": ["other-party", "ai-agent"]}, "slot": {"enum": ["declared_license", "concluded_license"]}},
+            "properties": {"asserter": {"enum": ["other-party", "ai-agent"]}, "slot": {"enum": ["license_declared", "license_concluded"]}},
             "required": ["asserter", "slot"]
           }
         }
@@ -360,9 +372,7 @@
       "then": {
         "not": {
           "properties": {
-            "candidate": {
-              "contains": {"properties": {"slot": {"const": "concluded_license"}, "status": {"const": "selected"}}, "required": ["status", "slot"]}
-            }
+            "candidate": {"contains": {"properties": {"slot": {"const": "license_concluded"}, "status": {"const": "selected"}}, "required": ["status", "slot"]}}
           },
           "required": ["candidate", "no_conclusion"]
         },
@@ -370,12 +380,12 @@
           "candidate": {
             "allOf": [
               {
-                "contains": {"properties": {"slot": {"const": "declared_license"}, "status": {"const": "selected"}}, "required": ["status", "slot"]},
+                "contains": {"properties": {"slot": {"const": "license_declared"}, "status": {"const": "selected"}}, "required": ["status", "slot"]},
                 "maxContains": 1,
                 "minContains": 0
               },
               {
-                "contains": {"properties": {"slot": {"const": "concluded_license"}, "status": {"const": "selected"}}, "required": ["status", "slot"]},
+                "contains": {"properties": {"slot": {"const": "license_concluded"}, "status": {"const": "selected"}}, "required": ["status", "slot"]},
                 "maxContains": 1,
                 "minContains": 0
               }
@@ -401,10 +411,7 @@
             "if": {"properties": {"candidate": {"items": {"$ref": "#/$defs/coexisting"}}}},
             "then": {"properties": {"rule": {"additionalProperties": {"not": {"$ref": "#/$defs/rule_that_chose"}}}}}
           },
-          {
-            "if": {"properties": {"field": {"const": "base_model"}}, "required": ["field"]},
-            "then": {"properties": {"rule": {"required": ["base_model"]}}}
-          },
+          {"if": {"properties": {"field": {"const": "base_model"}}, "required": ["field"]}, "then": {"properties": {"rule": {"required": ["base_model"]}}}},
           {
             "if": {"properties": {"field": {"const": "base_model_relation"}}, "required": ["field"]},
             "then": {"properties": {"rule": {"required": ["base_model_relation"]}}}
@@ -415,43 +422,40 @@
       }
     },
     {
+      "anyOf": [
+        {"properties": {"candidate": {"contains": {"required": ["fragment"]}}}, "required": ["candidate"]},
+        {"properties": {"candidate": {"items": {"required": ["asserter", "basis"]}}}}
+      ]
+    },
+    {
       "if": {"not": {"properties": {"field": {"enum": ["license", "base_model", "base_model_relation"]}}, "required": ["field"]}},
       "then": {"properties": {"candidate": {"items": {"not": {"$ref": "#/$defs/coexisting"}}}}}
     },
     {
       "if": {
         "properties": {
-          "candidate": {
-            "contains": {"properties": {"slot": {"const": "declared_license"}, "status": {"const": "selected"}}, "required": ["status", "slot"]}
-          }
+          "candidate": {"contains": {"properties": {"slot": {"const": "license_declared"}, "status": {"const": "selected"}}, "required": ["status", "slot"]}}
         },
         "required": ["candidate"]
       },
       "then": {
-        "properties": {"rule": {"properties": {"declared_license": {"not": {"const": "no-rule"}}}, "required": ["declared_license"]}},
+        "properties": {"rule": {"properties": {"license_declared": {"not": {"const": "no-rule"}}}, "required": ["license_declared"]}},
         "required": ["rule"]
       }
     },
     {
       "if": {
         "properties": {
-          "no_conclusion": {
-            "enum": ["several-texts", "partial-notice", "near-miss", "tie-unbroken", "no-match", "names-no-license", "no-weight-signals"]
-          }
+          "no_conclusion": {"enum": ["several-texts", "partial-notice", "near-miss", "tie-unbroken", "no-match", "names-no-license", "no-weight-signals"]}
         },
         "required": ["no_conclusion"]
       },
-      "then": {
-        "properties": {"reason_class": {"not": {"enum": ["fault", "limit", "policy", "denied", "reference", "unable"]}}},
-        "required": ["reason_class"]
-      }
+      "then": {"properties": {"reason_class": {"not": {"enum": ["fault", "limit", "policy", "denied", "reference", "unable"]}}}, "required": ["reason_class"]}
     },
     {"dependentRequired": {"reason_class": ["no_conclusion"]}},
     {
       "if": {
-        "properties": {
-          "no_conclusion": {"enum": ["no-statement", "differs", "relation-unknown", "notice-not-agreed", "not-combined", "statement-blocks"]}
-        },
+        "properties": {"no_conclusion": {"enum": ["no-statement", "differs", "relation-unknown", "notice-not-agreed", "not-combined", "statement-blocks"]}},
         "required": ["no_conclusion"]
       },
       "then": {"not": {"required": ["reason_class"]}}

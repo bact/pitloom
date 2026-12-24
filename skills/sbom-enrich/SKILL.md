@@ -74,18 +74,17 @@ Do not edit the generated SBOM JSON directly. Write inferred facts as a
 small, standalone SPDX 3 JSON **fragment** that Pitloom merges on the next run.
 
 Every inferred field's `comment` (or the fragment's `CreationInfo.comment`)
-must carry a provenance marker, so it is never confused with extracted
-metadata. Use your own agent name, vendor and today's date, never another
-agent's:
+must carry a claim string, so it is never confused with extracted metadata.
+`Source` is what you read; `Tool` is your own name and version, never another
+agent's (no date: the fragment's `created` holds it):
 
 ```text
-Source: <your agent name> (<vendor>) | Role: inferred | Date: <ISO 8601 date>
+Source: README.md | Kind: card | Asserter: ai-agent | Tool: <agent> <version> | Basis: inferred
 ```
 
-Unknown name/vendor: use `Source: AI agent | Role: inferred`, not a guess.
-Other `Role:` values: `declared`, `externalReported`, `sbomAuthorSupplied`.
-Before writing a marker line, read `references/provenance-roles.md` for the
-exact lines and filled-in examples.
+Version unknown: write your name alone. Before writing a line, read
+`references/provenance-roles.md` for the other `Asserter` and `Kind` values,
+`Tool` when your name is unknown too, and how to add a `Note`.
 
 **Where a fragment can be merged.** Registered fragments are merged only into
 an SBOM that Pitloom generates from a project directory: `loom project <dir>`,
@@ -154,17 +153,17 @@ Steps:
    provenance/consent, deployment restrictions; not facts derivable from
    files), with targeted questions for *specific* gaps. **Skip this step in a
    non-interactive run** -- do not block waiting for input. **The answer
-   decides the role:** a fact the author states is `sbomAuthorSupplied`, never
-   `inferred`; if the author points at a source, go look, and the role is
-   *never* `sbomAuthorSupplied` (`references/provenance-roles.md`).
+   decides the asserter:** a fact the author states is `sbom-author`, never
+   `ai-agent`; if the author points at a source, go look, and the asserter is
+   *never* `sbom-author` (`references/provenance-roles.md`).
 5. **Before using any source outside this project** -- one the SBOM author
    pointed you at (step 4), or one you noticed **on your own initiative** (in
    your context window, another readable file, or a remote location such as
    PyPI, arXiv, Hugging Face Hub, GitHub, GitLab, Codeberg or a URL already in
    context) -- stop and ask the SBOM author for permission first. Name exactly
    what you found and where; an unprompted find needs an *at least as* explicit
-   ask. Never fold such a finding into a fragment silently. This gate is not a
-   provenance role: it never makes the result `sbomAuthorSupplied`.
+   ask. Never fold such a finding into a fragment silently. This gate is not an
+   asserter: it never makes the result `sbom-author`.
    **Non-interactive run:** use no outside source; list what you found and where
    in the final report as "not used -- needs consent".
 6. Draft your own fragment (`*.spdx3.json`) containing only the elements or
@@ -183,8 +182,8 @@ Steps:
    a field step 2 set. First read the element's `conflict/2` Annotations in the
    base SBOM (`references/provenance-roles.md`) and report any on that field.
    **Override** only when prose clearly contradicts it (e.g. a stale
-   frontmatter `license:`): record *both* values and your reason in that
-   entry's provenance comment (`Overrides:`/`Reason:`, form in the same file)
+   frontmatter `license:`): record *both* values and your reason in the
+   `Note:` of that entry's claim string (form in the same file)
    and say so in the final report (step 11), never silently.
 7. **Pre-merge check (mandatory):** read every drafted fragment (step 2's and
    step 6's) with the JSON-LD deserialiser `merge_fragments()` uses, run with
@@ -271,7 +270,7 @@ c. **Resolve gaps by the precedence of steps 2-5.** This fills *extraction*
    gaps, not *recording* gaps (an element whose SPDX 3.0.1 field does not
    exist): never stretch a neighbouring property; list it in step g.
 d. **Interactive only, one field at a time.** When you ask, read
-   `references/minimum-elements-questions.md` and apply step 4's role rule; the
+   `references/minimum-elements-questions.md` and apply step 4's asserter rule; the
    user can stop at any point (go to step f, list the rest as open gaps). Skip
    in a non-interactive run.
 e. **Contradiction check** before drafting, against the base SBOM's value,

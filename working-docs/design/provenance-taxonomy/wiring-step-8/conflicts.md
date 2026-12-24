@@ -149,19 +149,22 @@ by no writer yet.
 | `schema`, `kind` | `.../provenance/conflict/2`, `conflict` | ruled (flip-rulings, the markers; `CONFLICT_SCHEMA`, `core/claim/_vocab.py:399`) |
 | `field` | Pitloom's field name (`license`, `version`, `locked_dependency`) | ruled; `version` in place of `dependency_version` ruled (Q2 e) |
 | `candidate` | the list of candidates (was `candidates`) | ruled by the singular rule |
-| `rule` | a map from slot to the selection or conclusion rule of that slot: `{"concluded_license": "statements-agree"}` | ruled (Q2 b) |
+| `rule` | a map from slot to the selection or conclusion rule of that slot: `{"license_concluded": "statements-agree"}` | ruled (Q2 b) |
 | `grade` | the list of graded pairs, each `{"pair": [i, j], "grade": "compatible"}` (was `grades`) | ruled (G1; Q2 c: the outer key singular, the inner `grade` kept) |
 | `no_conclusion` | why nothing is concluded (`differs`, `several-texts`, ...) | ruled (value: conflict.md, "Candidate status"; key: Q2 d) |
 
 A **slot word** is Pitloom's own, format-neutral name, never a
 property or relationship name of SPDX (ruled, Q2 g): the field name
-for a field with one slot (`version`), `declared_license` and
-`concluded_license` for a licence. The mapping to SPDX
+for a field with one slot (`version`), `license_declared` and
+`license_concluded` for a licence. The mapping to SPDX
 (`software_packageVersion`, `hasDeclaredLicense`,
 `hasConcludedLicense`) belongs to the mapping pages. Built
-(2026-12-09): `DECLARED_LICENSE_SLOT` and `CONCLUDED_LICENSE_SLOT`
-hold `declared_license` and `concluded_license`
-(`core/claim/_vocab.py`); no writer printed the old values.
+(2026-12-09): `LICENSE_DECLARED_SLOT` and `LICENSE_CONCLUDED_SLOT`
+(`core/claim/_vocab.py`) hold these words. Until the ruling of 2026-12-24
+([name-ledger](../name-ledger/README.md)) the words were
+`declared_license` and `concluded_license`, which development versions
+wrote and no release did; before 2026-12-09 the SPDX names, which no
+writer printed.
 
 A candidate is written **flat, with the key names of a claim record**
 (`source`, `kind`, `location`, `container`, `asserter`, `method`,
@@ -267,10 +270,12 @@ inputs keeps each record once. Proposed for `conflict/2`:
   subject), and the record keeps its own id from the fragment (its
   document's namespace; a re-mint would break the fold of equal
   records by id, measured above); the id form is ruled (Q4, below);
-- two records for one field on an element that a fold unifies stay two,
-  each the record of its own run; equal records fold by id as today;
-- the merge's own selections (`fragment-conflict`) write a record in
-  the last group (scope item 3).
+- two records a build made for one field, on an element that a fold
+  unifies, stay two, each the record of its own run; equal records fold by
+  id as today;
+- the merge's own selections (`fragment-conflict`) have one record per
+  element and field, joined at a re-merge
+  ([built](fragment-conflict-as-built.md)).
 
 A record whose candidates come from two runs (the merge's own) names
 each candidate's fragment under the key `fragment`, not `container`

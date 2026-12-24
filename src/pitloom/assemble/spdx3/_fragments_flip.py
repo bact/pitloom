@@ -54,6 +54,7 @@ from pitloom.core.claim import (
     parse_claim_record,
     parse_claim_string,
 )
+from pitloom.core.claim.class_problems import blocking
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.provenance import (
     joined_notes,
@@ -152,7 +153,7 @@ def _claims(record: object, name: str) -> tuple[Claim, ...]:
     if isinstance(record, list):
         items = record
     parsed = [parse_claim_record(item, field=name) for item in items]
-    if any(found.problems for found in parsed):
+    if any(blocking(found.problems) for found in parsed):
         return ()
     return tuple(found.claim for found in parsed)
 
@@ -165,7 +166,7 @@ def _covered(name: str, text: str, claims: dict[str, list[ParsedClaim]]) -> bool
     claim with its technique and no source)."""
     entry = parse_provenance_value(unescape_comment_part(text))
     readable = {
-        field: tuple(p.claim for p in found if not p.problems)
+        field: tuple(p.claim for p in found if not blocking(p.problems))
         for field, found in claims.items()
     }
     marks = {

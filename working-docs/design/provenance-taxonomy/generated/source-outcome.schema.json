@@ -34,9 +34,7 @@
         "pattern": " \\| Reason: (?:over-dataset-hash-size|over-model-extract-size|over-size-number-limit|download-timeout|over-hub-timeout|over-hub-fetch-limit|over-reader-field-limit|over-reader-model-limit) \\| Reason-Class: (?:fault|policy|denied|reference|unable|inconclusive)(?: |$)"
       },
       {"pattern": " \\| Reason: (?:reader-not-run|address-refused|not-cached)(?: \\| Note: |$)"},
-      {
-        "pattern": " \\| Reason: (?:reader-not-run|address-refused|not-cached) \\| Reason-Class: (?:fault|limit|denied|reference|unable|inconclusive)(?: |$)"
-      },
+      {"pattern": " \\| Reason: (?:reader-not-run|address-refused|not-cached) \\| Reason-Class: (?:fault|limit|denied|reference|unable|inconclusive)(?: |$)"},
       {"pattern": " \\| Reason: (?:access-denied)(?: \\| Note: |$)"},
       {"pattern": " \\| Reason: (?:access-denied) \\| Reason-Class: (?:fault|limit|policy|reference|unable|inconclusive)(?: |$)"},
       {"pattern": " \\| Reason: (?:lfs-pointer)(?: \\| Note: |$)"},

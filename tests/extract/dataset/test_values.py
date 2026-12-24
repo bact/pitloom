@@ -22,6 +22,7 @@ from pitloom.extract.dataset.values import (
     is_stated_count,
     stated_count,
     stated_name,
+    stated_name_at,
     stated_text,
     stated_texts,
     stated_version,
@@ -122,6 +123,11 @@ def test_stated_name(
 ) -> None:
     assert stated_name(value, _SRC, "creator") == expected
     assert bool(_warned(caplog)) is warns
+
+
+@pytest.mark.parametrize("value", [[], [{}], {}, [{"url": "u"}]])
+def test_a_name_that_is_not_stated_has_no_place(value: object) -> None:
+    assert stated_name_at(value, _SRC, "creator") == (None, ())
 
 
 _HUGE = 10**MAX_VERSION_DIGITS

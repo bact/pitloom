@@ -48,13 +48,16 @@ _SRC = Path(__file__).parents[3] / "src" / "pitloom"
 _PREFIX = "Source: "
 _FIXED = {row.legacy for row in LEGACY_LABELS if not row.pattern}
 _UNMAPPED = {row.legacy for row in UNMAPPED_LABELS}
-#: Labels an AI agent writes by the skills' instructions, not the code.
-_FROM_SKILLS = {"SBOM author", "AI agent", "<agent> (<vendor>)"}
+#: A label an AI agent writes by the skills' instructions, not the code.
+_FROM_SKILLS = {"SBOM author"}
 #: Labels an earlier release wrote and no code writes now (a model's
 #: name from its file's name is a claim of that file; pipdeptree's
 #: package and a bundled library are claims): the rows stay, to read
-#: that release's text.
+#: that release's text. The same for a label an earlier skill wrote.
 _READ_ONLY = {
+    "AI agent",
+    "<agent> (<vendor>)",
+    "Unknown source",
     "Pitloom generator",
     "pipdeptree (deployed environment)",
     "Phantom dependency bundled in distribution artifact",
@@ -102,7 +105,7 @@ def _written_labels() -> set[str]:
 def test_every_written_label_is_mapped_or_reported() -> None:
     """A label literal of the code is a fixed row or an unmapped one."""
     written = _written_labels()
-    assert {"pyproject.toml", "Hugging Face Hub", "lock file", "unknown"} <= written
+    assert {"Hugging Face Hub", "lock file", "unknown"} <= written
     assert not written - _FIXED - _UNMAPPED
 
 
@@ -133,13 +136,12 @@ def test_every_fixed_label_is_still_in_the_code() -> None:
 
 
 def test_labels_of_the_skills_are_still_in_the_skills() -> None:
-    """The labels only an agent writes are in the skills' texts."""
+    """The label only an agent writes is in the skills' texts."""
     skills = _SRC.parents[1] / "skills"
     files = sorted(skills.rglob("*.md"))
     text = "\n".join(p.read_text(encoding="utf-8") for p in files)
     assert _FROM_SKILLS <= _UNMAPPED
-    for label in ("Source: SBOM author", "Source: AI agent", "(<vendor>)"):
-        assert label in text
+    assert "Source: SBOM author" in text
 
 
 def test_label_rows_land_on_a_kind_or_on_no_source() -> None:

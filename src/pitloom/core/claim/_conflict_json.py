@@ -37,8 +37,8 @@ record), :mod:`pitloom.core.claim._fields` (the reader of a claim record).
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from dataclasses import dataclass, replace
+from collections.abc import Iterator, Mapping
+from dataclasses import asdict, dataclass, replace
 from typing import Final, TypeGuard, TypeVar
 
 from pitloom.core.claim._candidate_json import (
@@ -62,6 +62,7 @@ from pitloom.core.claim._vocab import (
     SELECTED,
 )
 from pitloom.core.claim._vocab_outcome import NO_CONCLUSION_OWN
+from pitloom.core.claim.class_problems import blocking
 from pitloom.core.provenance import provenance_json_text
 
 __all__ = [
@@ -71,6 +72,7 @@ __all__ = [
     "conflict_statement",
     "ordered_conflict",
     "parse_conflict_statement",
+    "record_escaped",
 ]
 
 _T = TypeVar("_T", bound=str)
@@ -137,6 +139,22 @@ def conflict_statement(record: ConflictRecord) -> dict[str, object]:
         if found is not None:
             statement["reason_class"] = found
     return _sorted(statement)
+
+
+def _strings(value: object) -> Iterator[str]:
+    """Each string *value*, of a dataclass made a dict, holds."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, Mapping):
+        yield from _strings(tuple(value.values()))
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            yield from _strings(item)
+
+
+def record_escaped(record: ConflictRecord) -> bool:
+    """Whether :func:`conflict_statement` escapes a character of *record*."""
+    return any(provenance_json_text(one) != one for one in _strings(asdict(record)))
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -347,8 +365,9 @@ def parse_conflict_statement(
     outside its closed list, a missing ``field``, ``candidate``,
     ``status``, ``value``, ``pair`` or ``grade``, or an empty list or map
     gives no record (the places of ``grade`` count the candidates, so one
-    left out would move them). A statement read whole gives its record,
-    and the problems of
+    left out would move them). A bad reason class alone costs nothing
+    (:mod:`pitloom.core.claim.class_problems`). A statement read whole gives
+    its record, its class problems and the problems of
     :func:`~pitloom.core.claim._check_conflict.conflict_problems`."""
     if not isinstance(statement, Mapping) or statement.get("schema") != CONFLICT_SCHEMA:
         return ParsedConflict(problems=(problem("statement-schema-wrong"),))
@@ -380,7 +399,7 @@ def parse_conflict_statement(
     )
     if code is not None:
         problems.append(problem(code, "reason_class"))
-    if problems or field is None:
+    if blocking(problems) or field is None:
         return ParsedConflict(problems=tuple(problems))
     record = ConflictRecord(
         field=field,
@@ -392,7 +411,9 @@ def parse_conflict_statement(
         schema=CONFLICT_SCHEMA,
         kind=CONFLICT_KIND,
     )
-    return ParsedConflict(record=record, problems=conflict_problems(record))
+    return ParsedConflict(
+        record=record, problems=(*problems, *conflict_problems(record))
+    )
 
 
 def _text(value: str | None) -> str:

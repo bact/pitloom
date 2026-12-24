@@ -116,7 +116,7 @@ def test_a_pinned_files_record(
     else:
         sbom = generate_pypi_sbom(URL, kind=kind, creation_metadata=CREATION)
     assert the_record(sbom) == {
-        "download_location": _location(index),
+        "download_url": _location(index),
         "version": _VERSION,
     }
     package = _main_package(sbom)
@@ -169,9 +169,7 @@ def test_the_wheel_picked_among_several_says_the_rule(fake: FakePypi) -> None:
     data = wheel_bytes()
     publish_demo(fake, {VERSION: [Dist(WHEEL_NAME, data), Dist(CP_WHEEL_NAME, data)]})
     sbom = generate_pypi_sbom(URL, creation_metadata=CREATION)
-    assert the_record(sbom)["download_location"] == _location(
-        1, rule="running-environment"
-    )
+    assert the_record(sbom)["download_url"] == _location(1, rule="running-environment")
     assert _main_package(sbom)["software_downloadLocation"] == fake.url(
         f"/files/{CP_WHEEL_NAME}"
     )
@@ -191,7 +189,7 @@ def test_an_unpinned_yanked_pre_release(fake: FakePypi) -> None:
     publish_demo(fake, {version: [dist]})
     sbom = generate_pypi_sbom(f"{PAGE}{NAME}/", creation_metadata=CREATION)
     assert the_record(sbom) == {
-        "download_location": _location(0),
+        "download_url": _location(0),
         "version": {**_VERSION, "rule": "latest"},
     }
     assert _main_package(sbom)["software_packageVersion"] == version
@@ -220,7 +218,7 @@ def test_the_record_follows_the_provenance_format(
     assert len(lines) == comments
     if comments:
         assert lines == [
-            "Metadata provenance/2: download_location: Source: PyPI JSON API"
+            "Metadata provenance/2: download_url: Source: PyPI JSON API"
             " | Kind: registry | Location: #/urls/0/url | Asserter: other-party"
             " | Basis: declared; version: Source: PyPI JSON API | Kind: registry"
             " | Location: #/info/version | Asserter: originator | Basis: declared"

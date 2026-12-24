@@ -39,7 +39,7 @@ from _cs_facts import usable_sbom
 from _cs_project_classify import classify_run
 from _cs_project_corpus import CONFIGS, build_corpus
 from _cs_project_records import CLAIMS_MAP, LEGACY_MAP, View, read_view
-from _cs_project_rules import CLASSES, DROPPED, UNEXPLAINED, Finding
+from _cs_project_rules import CLAIM_KEYS, CLASSES, DROPPED, UNEXPLAINED, Finding
 from _cs_report import markdown_table, quote, status_line
 from _cs_run import RunFiles, Setting, plan
 
@@ -49,17 +49,6 @@ RunTrees = Callable[
     [tuple[Path, Path], list[tuple[Case, str, str]], Setting],
     tuple[dict[str, str], dict[str, dict[str, RunFiles]]],
 ]
-#: The project fields the classes are about: each needs a base entry.
-COVERED_FIELDS = (
-    "name",
-    "version",
-    "description",
-    "authors",
-    "urls",
-    "readme",
-    "keywords",
-    "requires_python",
-)
 #: The stand-in values a main package's property may hold.
 STAND_INS = {
     "name": ('"unknown"', '"deployed-environment"', '""'),
@@ -95,14 +84,19 @@ def _classify(base: dict[str, View], head: dict[str, View]) -> list[Finding]:
 
 
 def _coverage(base: dict[str, View]) -> dict[str, int]:
-    """How many base runs hold an entry of each covered field (in the
-    statement, the comment or a conflict record)."""
-    counts: dict[str, int] = dict.fromkeys(COVERED_FIELDS, 0)
+    """How many base runs hold an entry of each project field the classes are
+    about and an element holds (in the statement, the comment or a conflict
+    record), under the name of either form: ``authors`` or ``author``. A
+    field Pitloom writes no entry of (``DROPPED_FIELDS``) is not one."""
+    counts: dict[str, int] = dict.fromkeys(CLAIM_KEYS, 0)
     for view in base.values():
         keys = {key for name, key in view.statement if name in (LEGACY_MAP, CLAIMS_MAP)}
         keys |= {key for _, key in view.comment} | set(view.conflicts)
-        for fld in COVERED_FIELDS:
-            counts[fld] += fld in keys
+        for fld, claim_key in CLAIM_KEYS.items():
+            counts[fld] += fld in keys or any(
+                key.startswith(claim_key) if claim_key[-1] == "." else key == claim_key
+                for key in keys
+            )
     return counts
 
 
