@@ -7,9 +7,9 @@
 The release workflow (``pypi-publish.yml``) runs this on Pitloom's own
 release SBOM, both the copy embedded in the wheel and the standalone one,
 so a release never ships an SBOM that lost either licence. Its ``build``
-job has no LicenseID database: if ``codemeta.json`` lost its licence, the
-concluded licence would fall back to licence-text detection and silently
-disappear.
+job has no LicenseID database, so the text of ``LICENSE`` is not read there:
+the metadata and ``codemeta.json`` state the licence. With another licence in
+any of them two are declared and none is concluded, which fails here.
 
 Each PATH is an SBOM JSON file or a wheel (``.whl``), whose one embedded
 SBOM is found as ``loom verify-wheel`` finds it

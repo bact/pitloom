@@ -29,6 +29,7 @@ from pitloom.assemble.spdx3.provenance import (
 )
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract._license_detect import LICENSE_FILE_MAX_BYTES
+from pitloom.extract._license_root import read_root_licences
 from pitloom.extract.project import read_project
 from pitloom.extract.project.sdist import read_sdist
 from tests._raw_archive import write_raw_tar, write_raw_zip
@@ -200,14 +201,17 @@ def test_licence_sources_as_a_directory_reads_them(
     assert not is_license_concluded(entry)
 
 
-def test_a_stated_licence_gets_the_files_as_concluded(tmp_path: Path) -> None:
+def test_a_stated_licence_and_a_differing_file_are_both_declared(
+    tmp_path: Path,
+) -> None:
     pkg_info = _PKG_INFO + b"License-Expression: MIT\n"
     members = {f"{_TOP}/PKG-INFO": pkg_info, f"{_TOP}/LICENSE": b"Apache-2.0\n"}
     metadata = read_sdist(_sdist(tmp_path, members), read_config=False).metadata
-    assert metadata.license_name == "MIT"
-    assert (metadata.license_concluded or "").strip() == "Apache-2.0"
-    concluded = parse_provenance_value(metadata.provenance["license_concluded"])
-    assert concluded["source"] == "LICENSE"
+    assert (metadata.license_name, metadata.license_concluded) == ("MIT", None)
+    root = read_root_licences(metadata)
+    assert [x.value.strip() for x in root.declared] == ["MIT", "Apache-2.0"]
+    assert parse_provenance_value(root.declared[1].entry)["source"] == "LICENSE"
+    assert (root.concluded, root.conflict) == (None, True)
 
 
 _MIT_LATIN1 = (

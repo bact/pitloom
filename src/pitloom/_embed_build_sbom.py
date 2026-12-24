@@ -29,7 +29,7 @@ from typing import TypeVar, cast
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom._embed_overlay import add_concluded_license as _add_concluded_license
+from pitloom._embed_overlay import add_project_licences as _add_project_licences
 from pitloom._embed_overlay import adopt_project_authors as _adopt_project_authors
 from pitloom._embed_overlay import merge_file_extras as _merge_file_extras
 from pitloom.assemble.spdx3.document import build as assemble_spdx3
@@ -439,7 +439,7 @@ def build_sbom_from_project_and_wheel(
         project_metadata = wheel_metadata.replace_with_fresh_containers(
             files=merged_files
         )
-        _add_concluded_license(project_metadata, Path(project_dir))
+        _add_project_licences(project_metadata, Path(project_dir))
         if not _adopt_project_authors(
             project_metadata,
             Path(project_dir),

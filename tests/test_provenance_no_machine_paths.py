@@ -60,7 +60,8 @@ def work_fixture(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     )
     (tmp_path / "proj" / "LICENSE").write_bytes(b"MIT License\n")
     (tmp_path / "proj" / "README.md").write_bytes(b"# pk\n")
-    (package / "__init__.py").write_bytes(b"# SPDX-License-Identifier: MIT\n")
+    # Not the LICENSE file's MIT: that element is named by its first source.
+    (package / "__init__.py").write_bytes(b"# SPDX-License-Identifier: ISC\n")
     (package / "a.py").write_bytes(b"x = 1\n")
     outside = tmp_path / "outside"
     (outside / "corpus").mkdir(parents=True)

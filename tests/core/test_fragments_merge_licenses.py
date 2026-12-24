@@ -105,6 +105,9 @@ def _unifications(graph: list[dict[str, Any]]) -> dict[str, list[str]]:
 def test_fragment_licence_unifies_with_the_base(tmp_path: Path, value: str) -> None:
     """The base's element is kept as it was: the fragment's ``name`` and
     ``comment`` are not folded into an element others share."""
+    base = _merge(tmp_path, "MIT")
+    (base_id,) = license_values(base)
+    (built,) = [e for e in base if e.get("spdxId") == base_id]
     document = _fragment(("L", "expression", value))
     document["@graph"][2].update(name="Overrides: x", comment="from README")
     graph = _merge(tmp_path, "MIT", document)
@@ -113,9 +116,9 @@ def test_fragment_licence_unifies_with_the_base(tmp_path: Path, value: str) -> N
     (kept,) = values
     assert not kept.startswith(_NS)  # the base's element, not the fragment's
     (element,) = [e for e in graph if e.get("spdxId") == kept]
-    assert element["name"] == "MIT"
-    assert "comment" not in element
-    assert license_targets(graph) == ["MIT", "MIT"]
+    assert element == built
+    # The base declares and concludes it; the fragment's package declares it.
+    assert license_targets(graph) == ["MIT", "MIT", "MIT"]
     assert _unifications(graph) == {kept: [f"{_NS}#L"]}
 
 
@@ -150,7 +153,8 @@ def test_a_users_text_ref_expression_is_not_the_fragments_wrapper(
     a second element, so its package keeps the text."""
     ref = text_ref("Foo Terms")
     graph = _merge(tmp_path, ref, _fragment(("L", "text", "Foo Terms")))
-    assert sorted(license_targets(graph)) == sorted([ref, "Foo Terms"])
+    # The base declares and concludes its own.
+    assert sorted(license_targets(graph)) == sorted([ref, ref, "Foo Terms"])
     assert not _unifications(graph)
 
 
@@ -203,7 +207,7 @@ def test_a_named_individual_target_is_left_alone(tmp_path: Path) -> None:
         ]
     )
     graph = _merge(tmp_path, "MIT", document)
-    assert sorted(license_targets(graph)) == ["MIT", "MIT", "NOASSERTION"]
+    assert sorted(license_targets(graph)) == ["MIT", "MIT", "MIT", "NOASSERTION"]
 
 
 def test_classifier_and_points_at_the_kept_texts(tmp_path: Path) -> None:

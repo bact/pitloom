@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from pitloom.messages._field_writers import DescribedValue
 from pitloom.messages._fragment_merges_say import (
+    say_conclusion_replaced,
     say_generated_value_replaced,
     say_model_name_replaced,
     say_not_measured_dropped,
@@ -27,6 +28,7 @@ from pitloom.messages._fragment_merges_say import (
     warn_property_conflict,
 )
 from pitloom.messages._fragments_merge import (
+    CONCLUSION_REPLACED_LINE,
     ENTRY_CONFLICT_LINE,
     FRAGMENT_CONFLICT,
     FRAGMENT_HASH_CONFLICT,
@@ -47,6 +49,7 @@ from pitloom.messages._fragments_merge import (
 )
 
 __all__ = [
+    "CONCLUSION_REPLACED_LINE",
     "ENTRY_CONFLICT_LINE",
     "FRAGMENT_CONFLICT",
     "FRAGMENT_HASH_CONFLICT",
@@ -65,6 +68,7 @@ __all__ = [
     "RELATIONSHIP_COMMENTS_JOINED_LINE",
     "RELATIONSHIP_CONFLICT",
     "DescribedValue",
+    "say_conclusion_replaced",
     "say_generated_value_replaced",
     "say_model_name_replaced",
     "say_not_measured_dropped",

@@ -37,7 +37,6 @@ from pitloom.assemble.spdx3.provenance import (
 )
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry
-from pitloom.core.invocation import invocation_claim
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract._license import clear_resolution_cache
@@ -138,13 +137,13 @@ def test_build_license_elements_single_candidate_transparent_source_is_declared(
     assert rel_declared.relationshipType == spdx3.RelationshipType.hasDeclaredLicense
 
 
-def test_build_license_elements_empty_string_concluded_id_is_single_candidate() -> None:
-    """An empty-string concluded_license_id (never a meaningful license id,
+def test_build_license_elements_empty_string_other_id_is_single_candidate() -> None:
+    """An empty-string other_declared_id (never a meaningful license id,
     unlike a field like requires_python where "" can mean "explicitly no
     constraint") must dispatch to single-candidate mode exactly like None
     -- not silently enter two-candidate mode with a spurious empty second
     candidate."""
-    doc_uuid = compute_doc_uuid("empty-concluded", "1.0", [])
+    doc_uuid = compute_doc_uuid("empty-other", "1.0", [])
     _clear_doc_counters(doc_uuid)
     exporter = Spdx3JsonExporter()
     ci = _make_ci()
@@ -154,10 +153,10 @@ def test_build_license_elements_empty_string_concluded_id_is_single_candidate() 
         package_spdx_id="https://example.com/Package-1",
         license_provenance="Source: pyproject.toml | Field: project.license",
         creation_info=ci,
-        doc_name="empty-concluded",
+        doc_name="empty-other",
         doc_uuid=doc_uuid,
         exporter=exporter,
-        concluded_license_id="",
+        other_declared_id="",
     )
 
     assert rel_concluded is None
@@ -185,7 +184,7 @@ def test_build_license_relationship_raises_when_relationship_build_fails() -> No
 
 
 def _two_candidates(
-    declared: str, concluded: str
+    declared: str, other: str
 ) -> tuple[
     tuple[spdx3.Relationship | None, spdx3.Relationship | None], Spdx3JsonExporter
 ]:
@@ -201,13 +200,13 @@ def _two_candidates(
         doc_name="two",
         doc_uuid=doc_uuid,
         exporter=exporter,
-        concluded_license_id=concluded,
+        other_declared_id=other,
     )
     return rels, exporter
 
 
 @pytest.mark.parametrize(
-    ("declared", "concluded", "expected"),
+    ("declared", "other", "expected"),
     [
         ("  ", "MIT", (False, True)),
         ("MIT", "  ", (True, False)),
@@ -215,11 +214,11 @@ def _two_candidates(
     ],
 )
 def test_build_license_elements_two_candidates_one_states_no_licence(
-    declared: str, concluded: str, expected: tuple[bool, bool]
+    declared: str, other: str, expected: tuple[bool, bool]
 ) -> None:
     """A candidate that states no licence yields no relationship and no
     conflict annotation; the other one is unaffected."""
-    rels, exporter = _two_candidates(declared, concluded)
+    rels, exporter = _two_candidates(declared, other)
 
     assert tuple(r is not None for r in rels) == expected
     assert not [
@@ -228,7 +227,7 @@ def test_build_license_elements_two_candidates_one_states_no_licence(
 
 
 @pytest.mark.parametrize(
-    ("declared", "concluded", "same_target", "conflicts"),
+    ("declared", "other", "same_target", "conflicts"),
     [
         ("UNKNOWN", "noassertion", True, 0),
         ("NONE", "none", True, 0),
@@ -248,17 +247,17 @@ def test_build_license_elements_two_candidates_one_states_no_licence(
     ],
 )
 def test_build_license_elements_two_candidates_with_individuals(
-    declared: str, concluded: str, same_target: bool, conflicts: int
+    declared: str, other: str, same_target: bool, conflicts: int
 ) -> None:
     """Two candidates that are the same individual (``UNKNOWN`` is
     ``NOASSERTION``) are no conflict. ``NOASSERTION`` against a real licence
     is none either, nor against ``NONE`` (it only says "unknown"; both
     relationships stay, each for its own role); ``NONE`` against a real
     licence is one."""
-    (rel_declared, rel_concluded), exporter = _two_candidates(declared, concluded)
+    (rel_declared, rel_other), exporter = _two_candidates(declared, other)
 
-    assert rel_declared is not None and rel_concluded is not None
-    assert (rel_declared.to == rel_concluded.to) is same_target
+    assert rel_declared is not None and rel_other is not None
+    assert (rel_declared.to == rel_other.to) is same_target
     objects = exporter.object_set.objects
     found = [
         o
@@ -277,7 +276,7 @@ def test_build_license_elements_two_candidates_with_individuals(
 
 
 @pytest.mark.parametrize(
-    ("declared", "concluded"),
+    ("declared", "other"),
     [
         ("MIT License", "MIT"),
         ("MIT", "mit license"),
@@ -288,23 +287,23 @@ def test_build_license_elements_two_candidates_with_individuals(
     ids=["name-id", "id-name", "deprecated-name-id", "deprecated-id-name"],
 )
 def test_a_list_name_is_its_id_only_through_the_reading(
-    declared: str, concluded: str
+    declared: str, other: str
 ) -> None:
     """LicenseID reads the SPDX List name as its id: one licence, no
     conflict. With no reading (no packaged list) the name stays text and no
     second list makes them one: the conflict is recorded."""
-    (rel_declared, rel_concluded), exporter = _two_candidates(declared, concluded)
-    assert rel_declared is not None and rel_concluded is not None
-    assert rel_declared.to == rel_concluded.to
+    (rel_declared, rel_other), exporter = _two_candidates(declared, other)
+    assert rel_declared is not None and rel_other is not None
+    assert rel_declared.to == rel_other.to
     assert not _conflicts(exporter)
     clear_resolution_cache()
     with patch(
         "pitloom.extract._license_resolve.resolve",
         side_effect=RuntimeError("no reading"),
     ):
-        (rel_declared, rel_concluded), exporter = _two_candidates(declared, concluded)
-    assert rel_declared is not None and rel_concluded is not None
-    assert rel_declared.to != rel_concluded.to
+        (rel_declared, rel_other), exporter = _two_candidates(declared, other)
+    assert rel_declared is not None and rel_other is not None
+    assert rel_declared.to != rel_other.to
     assert _conflicts(exporter)
 
 
@@ -430,49 +429,27 @@ def _claim_entry(asserter: cm.Asserter) -> ClaimEntry:
     return ClaimEntry.of((claim,))
 
 
-#: A library caller's ``license_concluded`` argument, as its claim.
-_CALLER = ClaimEntry.of((invocation_claim("license_concluded", "license_concluded"),))
-
-
 _STATED = "Source: pyproject.toml | Field: project.license"
-_DETECTED = "Source: LICENSE | Method: licenseid_detection"
 
 
 @pytest.mark.parametrize(
-    ("declared", "second", "roles"),
+    ("declared", "other", "roles"),
     [
-        (_STATED, ("concluded", _DETECTED), ["declared", "detected"]),
-        (_STATED, ("concluded", None), ["declared", "detected"]),
-        (_STATED, ("other", _STATED), ["declared", "declared"]),
-        (
-            _STATED,
-            ("concluded", _CALLER),
-            ["declared", "sbomAuthorSupplied"],
-        ),
+        (_STATED, _STATED, ["declared", "declared"]),
+        (_STATED, None, ["declared", "declared"]),
         (
             _claim_entry(cm.OTHER_PARTY),
-            ("other", _claim_entry(cm.SBOM_TOOL)),
+            _claim_entry(cm.SBOM_TOOL),
             ["externalReported", "detected"],
         ),
     ],
-    ids=["detected", "no-source", "two-declared", "caller", "claims"],
+    ids=["two-declared", "no-source", "claims"],
 )
 def test_a_licence_conflict_candidate_takes_its_own_claims_role(
-    declared: str, second: tuple[str, str | None], roles: list[str]
+    declared: str, other: str | None, roles: list[str]
 ) -> None:
-    """Each candidate's role is that of the one claim its provenance keeps
-    (a library caller's ``license_concluded`` is ``sbom-author``); a
-    provenance not in the claim form gives its slot's role: ``declared``
-    for a declared licence, ``detected`` for the concluded one."""
-    slot, provenance = second
-    keys: dict[str, Any] = (
-        {"other_declared_id": "Apache-2.0", "other_declared_provenance": provenance}
-        if slot == "other"
-        else {
-            "concluded_license_id": "Apache-2.0",
-            "concluded_license_provenance": provenance,
-        }
-    )
+    """Each candidate's role is that of the one claim its provenance keeps;
+    a provenance not in the claim form gives ``declared``."""
     doc_uuid = compute_doc_uuid("roles", "1.0", [])
     _clear_doc_counters(doc_uuid)
     exporter = Spdx3JsonExporter()
@@ -484,7 +461,8 @@ def test_a_licence_conflict_candidate_takes_its_own_claims_role(
         doc_name="roles",
         doc_uuid=doc_uuid,
         exporter=exporter,
-        **keys,
+        other_declared_id="Apache-2.0",
+        other_declared_provenance=other,
     )
     (found,) = _conflicts(exporter)
     statement = json.loads(str(getattr(found, "statement", "")))
