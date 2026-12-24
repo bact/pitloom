@@ -89,6 +89,7 @@ _FIELDS_OF: dict[str, tuple[str, ...]] = {
     "assemble/spdx3/_document_files.py": ("spdx-license-identifier",),
     "assemble/spdx3/deps_pypi.py": ("core-metadata-license", "trove-classifiers"),
     "enrich/readme.py": ("huggingface-model-card",),
+    "extract/card_licence.py": ("huggingface-model-card",),
     "extract/_core_metadata_license.py": (
         "core-metadata-license-expression",
         "core-metadata-license",

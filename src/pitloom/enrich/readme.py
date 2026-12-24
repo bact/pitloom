@@ -54,6 +54,7 @@ from pitloom.enrich._readme_claims import CARD_ENTRY, CARD_LICENSE_POINTER, card
 from pitloom.enrich._readme_datasets import add_card_datasets
 from pitloom.enrich.base import EnrichedField, EnrichmentResult
 from pitloom.extract._beside import LeftFolderError, link_leaves, open_regular
+from pitloom.extract.card_licence import CardLicences, card_licences
 from pitloom.logging_config import field_loss_suffix
 from pitloom.messages import emit
 from pitloom.messages.files import (
@@ -312,12 +313,16 @@ class ReadmeEnricher:
         frontmatter = read_card_frontmatter(card_path, MODEL_CARD, folder=model_dir)
         if frontmatter is None:
             return EnrichmentResult(source_name=self.name)
-        # Only the four keys read below, and only their strings: YAML aliases
+        # Only the four keys read below, and only their texts: YAML aliases
         # make the whole frontmatter an expanded tree of exponential size (or
         # a cycle), and a list one text repeated past any size: each object
         # is read once (each_once). A "\ud800" in YAML is a lone
         # surrogate no output can hold.
-        license_value = frontmatter.get("license")
+        licences = (
+            CardLicences()
+            if model.license
+            else card_licences(frontmatter.get("license"), str(card_path))
+        )
         datasets_value = frontmatter.get("datasets")
         relation_value = frontmatter.get("base_model_relation")
         say_unread_card_relation(relation_value, str(card_path))
@@ -325,7 +330,7 @@ class ReadmeEnricher:
         read = {
             "base_model": base_model_texts(frontmatter.get("base_model"), card_path),
             "base_model_relation": None if relation is None else relation.word,
-            "license": license_value if isinstance(license_value, str) else None,
+            "license": licences.texts or ((licences.vague,) if licences.vague else ()),
             "datasets": (
                 [e if isinstance(e, str) else None for e in each_once(datasets_value)]
                 if isinstance(datasets_value, list)
@@ -335,22 +340,19 @@ class ReadmeEnricher:
         read, lone = escape_lone_surrogates_in(read)
         if lone:
             warn_lone_surrogates(log, file=card_path)
-        license_value, datasets_value = read["license"], read["datasets"]
+        datasets_value = read["datasets"]
         base_value = read["base_model"]
         if relation is not None:
             relation = relation._replace(word=read["base_model_relation"])
 
         changed: list[EnrichedField] = []
 
-        if (
-            not model.license
-            and isinstance(license_value, str)
-            and license_value.strip()
-        ):
-            model.license = license_value.strip()
+        stated = CardLicences(tuple(read["license"]))
+        if stated.texts:
+            model.license, model.further_licenses = stated.texts[0], stated.further
             claim = card_claim(card_path.name, CARD_LICENSE_POINTER, "license")
             record_legacy_claim(model.provenance, claim, CARD_ENTRY)
-            changed.append(EnrichedField.of(claim.field, claim, model.license))
+            changed += [EnrichedField.of(claim.field, claim, t) for t in stated.texts]
 
         bases = add_card_base_models(model, base_value, card_path, relation)
         changed += bases.fields

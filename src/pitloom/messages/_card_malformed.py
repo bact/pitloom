@@ -49,10 +49,19 @@ CARD_BASE_ITEMS_LINE: Final = Line(
     since="0.26.0",
 )
 
-#: A Hugging Face model card's ``license`` that is no text.
+#: A model card's ``license`` (beside a local model or on the Hub) that is no
+#: text.
 CARD_LICENSE_SHAPE_LINE: Final = Line(
     level="WARNING",
     template="FILE=%(file)s: model card license is not a text; no license read from it",
+    since="0.26.0",
+)
+#: A model card's ``license`` list (beside a local model or on the Hub)
+#: holding items that are no text.
+CARD_LICENSE_ITEMS_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: model card license lists %(number)s item(s) "
+    "that are no text; left out",
     since="0.26.0",
 )
 
@@ -65,6 +74,7 @@ CARD_MALFORMED: Final = Message(
         CARD_BASE_ITEMS_LINE,
         CARD_RELATION_SHAPE_LINE,
         CARD_LICENSE_SHAPE_LINE,
+        CARD_LICENSE_ITEMS_LINE,
     ),
     summary="The YAML frontmatter at the top of a card (the block between "
     "two --- lines) does not parse: a model card beside a local model, a "
@@ -74,8 +84,8 @@ CARD_MALFORMED: Final = Message(
     "local model, or a Hugging Face model's) states base_model in a shape "
     "no reader takes: a mapping, a number or true/false, or a list holding "
     "such items (or null); or a base_model_relation that is no text; or a "
-    "Hugging Face model card states a license that is no text (a number, "
-    "true/false, a mapping or several items). "
+    "license that is no text (a number, true/false or a mapping), or a list "
+    "holding such items. "
     "Each line is said once per card.",
     did="Used nothing of the frontmatter and went on: a model card beside a "
     "local model sets no license or datasets; a Hugging Face model card "
@@ -86,8 +96,9 @@ CARD_MALFORMED: Final = Message(
     "base_model of another shape, read no base model from it; of a list, "
     "left out each item that is no text and read the rest; of a "
     "base_model_relation that is no text, read no relation; of a license "
-    "that is no text, read no license from the card (the repository's "
-    "licence files are still looked at).",
+    "that is no text, read no license from the card (the licence files of a "
+    "Hugging Face repository are still looked at); of a list, declared each "
+    "text and left out the rest.",
     effect="thinner",
     actor="user",
     advice="Tell the user which card's frontmatter is not valid YAML and what "

@@ -1,0 +1,68 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""What a model card's ``license`` states, whatever its shape.
+
+See also: tests/assemble/test_card_licence_list.py (the SBOM).
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from pitloom.core.dataset_metadata import FurtherLicences
+from pitloom.extract.card_licence import CardLicences, card_licences
+
+_SHAPE = "model card license is not a text; no license read from it"
+
+
+def _left_out(number: int) -> str:
+    return f"model card license lists {number} item(s) that are no text; left out"
+
+
+@pytest.mark.parametrize(
+    ("value", "expected", "said"),
+    [
+        (None, CardLicences(), None),
+        ([], CardLicences(), None),
+        (["", None], CardLicences(), None),
+        (" mit ", CardLicences(("mit",)), None),
+        (["mit"], CardLicences(("mit",)), None),
+        (["mit", "apache-2.0"], CardLicences(("mit", "apache-2.0")), None),
+        (["mit", "MIT", "mit"], CardLicences(("mit",)), None),
+        ("other", CardLicences((), "other"), None),
+        (["Other", "unknown"], CardLicences((), "Other"), None),
+        (["other", "mit"], CardLicences(("mit",), "other"), None),
+        ("NOASSERTION", CardLicences(("NOASSERTION",)), None),
+        (["noassertion", "mit"], CardLicences(("mit",)), None),
+        (["NOASSERTION", "other"], CardLicences(("NOASSERTION",), "other"), None),
+        (3, CardLicences(), _SHAPE),
+        ([True], CardLicences(), _SHAPE),
+        ({"a": "mit"}, CardLicences(), _SHAPE),
+        (["mit", 3, ["isc"], "isc"], CardLicences(("mit", "isc")), _left_out(2)),
+    ],
+    ids=str,
+)
+def test_what_a_card_states(
+    value: object,
+    expected: CardLicences,
+    said: str | None,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    for _ in range(2):  # said once per card
+        assert card_licences(value, "c.md") == expected
+    assert caplog.messages == ([f"FILE=c.md: {said}"] if said else [])
+
+
+def test_the_licences_after_the_first() -> None:
+    assert CardLicences(("mit",)).further is None
+    assert CardLicences(("mit", "isc")).further == FurtherLicences(
+        ("isc",), "model card"
+    )
+
+
+def test_an_object_repeated_by_aliases_is_read_once() -> None:
+    texts = ["mit"]
+    assert card_licences([texts, *["isc"] * 9], "c.md").texts == ("isc",)
