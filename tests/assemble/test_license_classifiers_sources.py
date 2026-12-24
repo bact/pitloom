@@ -37,7 +37,7 @@ _ONLY_SETUPTOOLS = "from setuptools import setup\nsetup(name='demo', version='1.
 
 
 def _sdist(tmp: Path, headers: str, table: str) -> ProjectMetadata:
-    members = {
+    members: dict[str, bytes | None] = {
         "PKG-INFO": f"{_HEAD}{headers}".encode(),
         "pyproject.toml": f"{_TABLE}{table}".encode(),
     }
