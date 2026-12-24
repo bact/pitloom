@@ -15,9 +15,11 @@ from __future__ import annotations
 
 import functools
 import logging
+import posixpath
 import tarfile
 import zipfile
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import IO, NamedTuple
 
@@ -267,15 +269,41 @@ def _zip_entries(
         yield name, functools.partial(zf.open, info)
 
 
+@contextmanager
+def _opened(
+    sdist_path: Path, logger: logging.Logger | None
+) -> Iterator[Iterator[_Entry]]:
+    """The files of the archive *sdist_path*, open while in the context."""
+    if sdist_path.name.lower().endswith(".zip"):
+        with zipfile.ZipFile(sdist_path, "r") as zf:
+            yield _zip_entries(zf, logger, sdist_path.name)
+        return
+    with tarfile.open(sdist_path, "r:*") as tf:
+        yield _tar_entries(tf, logger, sdist_path.name)
+
+
 def scan_archive(sdist_path: Path, *, root_only: bool = False) -> ArchiveMembers:
     """Scan the archive's members under their normalised names. Member-name
     warnings come from the full scan only: a *root_only* read serves
     ``--verbose`` source reporting, whose run reads the archive in full."""
-    logger = None if root_only else log
-    if sdist_path.name.lower().endswith(".zip"):
-        with zipfile.ZipFile(sdist_path, "r") as zf:
-            entries = _zip_entries(zf, logger, sdist_path.name)
-            return _scan(entries, root_only=root_only, archive=str(sdist_path))
-    with tarfile.open(sdist_path, "r:*") as tf:
-        entries = _tar_entries(tf, logger, sdist_path.name)
+    with _opened(sdist_path, None if root_only else log) as entries:
         return _scan(entries, root_only=root_only, archive=str(sdist_path))
+
+
+def read_named_member(sdist_path: Path, file: str) -> bytes | None:
+    """The bytes of *file*, a path in the project the archive *sdist_path*
+    holds, that its metadata names as the licence; ``None`` when it has no such
+    file or one over the cap, warned about."""
+    path = posixpath.normpath(file)
+    with _opened(sdist_path, None) as found:
+        entries = dict(found)
+        name = f"{_top_directory(list(entries), ROOT_MEMBERS)}/{path}"
+        stream = entries[name]() if name in entries else None
+        if stream is None:
+            return None
+        keep = functools.partial(_read_capped, cap=LICENSE_FILE_CAP)
+        content, _ = _read_member(stream, keep)
+    if isinstance(content, Cap):
+        warn_archive_member_over_cap(log, content, str(sdist_path), name)
+        return None
+    return content

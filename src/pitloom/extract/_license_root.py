@@ -24,27 +24,20 @@ from __future__ import annotations
 from collections.abc import Collection, Iterable, Sequence
 from typing import NamedTuple
 
-from pitloom.core.field_conflict import (
-    FieldConflict,
-    none_selected,
-)
+from pitloom.core.field_conflict import FieldConflict, none_selected
 from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.license_text_ref import text_ref
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
-from pitloom.extract._license_claims_conflict import conclusion_claims
 from pitloom.extract._license_classify import classify_license, is_broken_expression
 from pitloom.extract._license_conclude import (
     RELATION_UNKNOWN,
     STATEMENTS_DIFFER,
-    Conclusion,
     conclude,
 )
-from pitloom.extract._license_relation import (
-    names_no_licence,
-    states_proprietary,
-)
+from pitloom.extract._license_relation import names_no_licence, states_proprietary
+from pitloom.extract._license_root_conclude import conclude_from, is_unsettled
 from pitloom.extract._license_root_conflict import (
     is_said,
     metadata_conflicts,
@@ -82,14 +75,12 @@ from pitloom.extract._license_root_values import (
     licences_recorded,
     values_of,
 )
-from pitloom.extract._license_root_variant import variant_beside
 from pitloom.extract._license_statement import (
     NO_MATCH,
     LicenseStatement,
     StatementSource,
     read_statement,
 )
-from pitloom.extract._license_words import names_another_licence, respelled
 from pitloom.extract.project._field_agreement import add_conflict
 
 __all__ = ["CONCLUDED_KEY", "DECLARED_KEY", "RootLicence", "RootLicences"]
@@ -139,37 +130,17 @@ class RootLicences(NamedTuple):
         return held
 
 
-def _is_unsettled(read: RootRead, stated: Sequence[RootRead]) -> bool:
-    """Whether *read*, one of *stated*, names licences and not which: a
-    broken expression, or a value naming another licence than those
-    declared (``GPL`` beside an MIT file)."""
-    declared = [r.statement for r in stated if r.declares]
-    return read.is_broken or (
-        read.is_value and names_another_licence(read.statement, declared)
-    )
-
-
 def _passed_over(read: RootRead, *, concluded: bool) -> bool:
     """Whether *read*, which is not unsettled, declares no licence and is
     left out beside one that does: a value that names none
     (``Dual``; ruled 2026-12-08), or a text that only names some once
     one is *concluded*. A text of several licences and one not read are
-    not: nothing told what they say."""
-    if read.declares:
+    not: nothing told what they say. Nor is the text of a file the metadata
+    names as the licence."""
+    if read.declares or read.is_named_text:
         return False
     outcome = read.statement.outcome
     return outcome == NO_MATCH or read.is_value or (concluded and outcome in NAMING)
-
-
-def _concluded_licence(
-    statements: Sequence[LicenseStatement], conclusion: Conclusion
-) -> RootLicence | None:
-    """The licence of *conclusion*, with the entry of its claim; ``None``
-    when nothing is concluded."""
-    if conclusion.expression is None:
-        return None
-    claims = conclusion_claims(statements, conclusion).claims
-    return RootLicence(conclusion.expression, claims_entry(claims[-1]))
 
 
 def _caller_concluded(metadata: ProjectMetadata) -> RootLicence | None:
@@ -251,23 +222,6 @@ def _files_of(
     return files, [r for r in files if same_words(r.text) != words]
 
 
-def _conclude_from(
-    stated: Sequence[RootRead], settled: RootRead | None, metadata: ProjectMetadata
-) -> RootLicence | None:
-    """The licence Pitloom concludes from *stated*; *settled*, the one of
-    the metadata's sources among them."""
-    if any(_is_unsettled(r, stated) for r in stated):
-        return None
-    statements = [r.statement for r in stated]
-    variant = None if settled is None else variant_beside(settled, metadata)
-    if variant is not None:
-        statements.append(variant)
-    # ``GNU GPLv3+`` beside the text of version 3
-    again = (respelled(r.statement) for r in stated if r.is_value)
-    statements += [one for one in again if one is not None]
-    return _concluded_licence(statements, conclude(statements))
-
-
 class _Heard(NamedTuple):
     """The statements that stand for a package's licence."""
 
@@ -323,16 +277,16 @@ def _declared_of(
     named = next(iter(names), None)
     if listed:
         named = ", ".join(r.licence.value for r in listed)
-    main_text = None if main is None else main.text
+    main_text = "" if main is None else same_words(main.text)
     declared = [r for r in stated if r.declares]
     kept = [r for r in stated if r.declares or r is main or r.is_value or r in listed]
     unheard = [
         r
         for r in heard.others
         if r.is_value
-        and r.text != main_text
+        and same_words(r.text) != main_text
         and not is_recorded(r.licence.value, recorded)
-        and not _is_unsettled(r, declared)
+        and not is_unsettled(r, declared)
     ]
     if named is None:
         if main is not None and (main.is_broken or main.declares or recorded):
@@ -342,7 +296,7 @@ def _declared_of(
         r
         for r in stated
         if r not in listed
-        and not _is_unsettled(r, stated)
+        and not is_unsettled(r, stated)
         and _passed_over(r, concluded=concluded)
     ]
     # a value one of the classifiers states too is declared by it
@@ -356,14 +310,15 @@ def _beside_custom(
     declared: Iterable[RootRead], custom: Sequence[RootRead], project: str
 ) -> list[RootRead]:
     """What *project* declares when *custom*, its files' own texts, are its
-    licence: the ones of *declared* that hold one of these texts (a ``file``
-    table's), then the other texts. The rest give way to the first text."""
+    licence: the ones of *declared* that hold one of these texts or that of a
+    ``license.file`` table, then the other texts. The rest give way to the
+    first text."""
     refs = {text_ref(read.licence.value) for read in custom}
     same: dict[str, RootRead] = {}
     other: list[RootRead] = []
     for read in declared:
         ref = text_ref(read.licence.value)
-        if ref in refs:
+        if ref in refs or read.is_named_text:
             same.setdefault(ref, read)
         else:
             other.append(read)
@@ -407,7 +362,7 @@ def _outcome(
     return with_blocking(
         given,
         heard.stated,
-        lambda reads: _conclude_from(reads, heard.main, metadata),
+        lambda reads: conclude_from(reads, heard.main, metadata),
     )
 
 
@@ -444,7 +399,7 @@ custom_texts`). *hold_own_text*: another source is to be asked first, so
     heard = _heard(main, apart, metadata, kept)
     concluded = None
     if not recorded and not heard.listed:
-        concluded = _conclude_from(heard.stated, heard.main, metadata)
+        concluded = conclude_from(heard.stated, heard.main, metadata)
     declared = _declared_of(
         heard,
         metadata.name,
@@ -460,7 +415,11 @@ custom_texts`). *hold_own_text*: another source is to be asked first, so
         return RootLicences(held=_carried(custom, metadata))
     if custom:
         declared = _beside_custom(declared, custom, metadata.name)
-    say_files(files, _outcome(declared, caller or concluded, heard, metadata))
+    say_files(
+        files,
+        _outcome(declared, caller or concluded, heard, metadata),
+        metadata.license_table_file,
+    )
     if not declared and metadata.license_name:
         return RootLicences(_alone(metadata), caller)
     values = {licence_of(r.licence.value) for r in declared}

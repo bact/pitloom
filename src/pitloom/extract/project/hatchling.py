@@ -53,7 +53,10 @@ from pitloom.extract.project._optional_dependencies import (
     add_optional_dependencies,
     extras_table,
 )
-from pitloom.extract.project._pyproject_license import PEP_639_LICENSE_FIELD
+from pitloom.extract.project._pyproject_license import (
+    PEP_639_LICENSE_FIELD,
+    license_table_file,
+)
 from pitloom.extract.project.pyproject import fill_from_poetry
 from pitloom.messages.metadata import METADATA_USE
 
@@ -251,6 +254,18 @@ def _license_table(core: Any) -> dict[str, Any] | None:
     return raw
 
 
+def _hatchling_table_file(core: Any, project_dir: Path) -> StatedLicence | None:
+    """The file the ``license`` table names
+    (:func:`~pitloom.extract.project._pyproject_license.license_table_file`)."""
+    file = (_license_table(core) or {}).get("file")
+    if not file:
+        return None
+    try:
+        return license_table_file(core.license, file, project_dir)
+    except OSError:
+        return None
+
+
 def _license_field(core: Any, expression: str | None) -> str:
     """The ``[project]`` key a stated licence comes from, as the CLI names
     it: ``license.text`` for a ``{text = ...}`` table, else ``license``."""
@@ -342,6 +357,7 @@ def metadata_from_hatchling(
         requires_python=requires_python,
         license_name=license_name,
         stated_licences=_hatchling_licences(core),
+        license_table_file=_hatchling_table_file(core, project_dir),
         keywords=list(core.keywords or []),
         authors=authors,
         urls=urls,

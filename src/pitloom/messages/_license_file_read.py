@@ -20,7 +20,7 @@ from pitloom.messages._types import ASK_FIRST, Line, Message
 
 _SINCE: Final = "0.26.0"
 _TOPIC: Final = "licences"
-_ONCE: Final = "Said once per file and text per process."
+_ONCE: Final = "Said once per file, text and outcome per process."
 _STATE_IT: Final = (
     "the author states the licence in project.license as an SPDX license "
     "expression, and generates again"
@@ -71,6 +71,21 @@ LICENSE_FILE_NO_LICENSE: Final = Summary(
     "be one, or holds copyright lines only, when nothing is declared from it.",
     topic=_TOPIC,
 )
+LICENSE_FILE_NAMES_LICENSES: Final = Summary(
+    template="FILE=%(file)s: licence file names licences but holds the text of "
+    "none; none read from it",
+    meaning="A licence file that says in its own words which licences apply "
+    "(Licensed under either of ...). The licence concluded is from another "
+    "source.",
+    topic=_TOPIC,
+)
+LICENSE_FILE_NAMES_LICENSES_OPEN: Final = Summary(
+    template="FILE=%(file)s: licence file names licences but holds the text of "
+    "none; none read from it, and none concluded",
+    meaning="The same, where the SBOM concludes no licence. The author states "
+    "it in project.license as an SPDX license expression (MIT OR Apache-2.0).",
+    topic=_TOPIC,
+)
 #: The lines with no code.
 SUMMARIES: Final = (
     LICENSE_FILE_READ,
@@ -80,6 +95,8 @@ SUMMARIES: Final = (
     LICENSE_FILE_PLACEHOLDER,
     LICENSE_FILE_NOT_TEXT,
     LICENSE_FILE_NO_LICENSE,
+    LICENSE_FILE_NAMES_LICENSES,
+    LICENSE_FILE_NAMES_LICENSES_OPEN,
 )
 
 #: What a file that leaves the licence open beside a stated one adds to its line.
@@ -144,15 +161,27 @@ LICENSE_CUSTOM_TEXT_CONCLUDED_LINE: Final = Line(
     level="INFO",
     template="FILE=%(file)s: no known licence's text; declared as %(expression)s",
 )
+#: One beside a file that is read as a licence.
+LICENSE_CUSTOM_TEXT_BLOCKS_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s: no known licence's text; none read from it" + _BLOCKS,
+)
 LICENSE_CUSTOM_TEXT: Final = Message(
     code="license-ambiguous/custom-text",
     condition="ambiguous",
-    lines=(LICENSE_CUSTOM_TEXT_LINE, LICENSE_CUSTOM_TEXT_CONCLUDED_LINE),
+    lines=(
+        LICENSE_CUSTOM_TEXT_LINE,
+        LICENSE_CUSTOM_TEXT_CONCLUDED_LINE,
+        LICENSE_CUSTOM_TEXT_BLOCKS_LINE,
+    ),
     summary="A licence file holds a text of its own, no licence LicenseID "
-    "knows (a company's terms), and nothing else states a licence: no "
-    "metadata, no other file, not the PyPI record of a dependency.",
+    "knows (a company's terms). It is the licence when license.file names it or "
+    "nothing else states one: no metadata, no other file, not the PyPI record "
+    "of a dependency.",
     did="Declared the text as a custom licence, under a LicenseRef- made from "
-    f"it, and concluded none. {_ONCE}",
+    "it, and concluded none. When the line says none is read from it, another "
+    "licence file is read as the licence named: declared that one and concluded "
+    f"none, for the package's may be either. {_ONCE}",
     effect="none",
     actor="none",
     advice="Nothing to do when the text is the author's own. If it is a listed "

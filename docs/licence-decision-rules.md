@@ -169,8 +169,9 @@ from what its installed copy states:
   `CODE_OF_CONDUCT`, `OPEN_SOURCE_LICENSES`) or of bundled code (a path with
   `vendor`, `bundled`, `dependencies`, `third party` or `3rd party`) never
   counts.
-- Its PyPI record is asked only when the installed copy gives no licence, so
-  it is never a second statement of the same package.
+- Its PyPI record is asked only when the installed copy names no licence, and
+  is then read with it: before a licence file in words of its own is declared,
+  and beside a value that names none (`Dual`), which gives way.
 
 | Dependency | Declared | Concluded | `Rule` |
 | --- | --- | --- | --- |
@@ -260,7 +261,7 @@ every licence file of a project or a dependency is read.
 | The score ranked first is below 0.85 | as below | yes |
 | The text is under 100 characters | as below | yes |
 
-Each `INFO:` line is said once per file and text per process. A file that
+Each `INFO:` line is said once per file, text and outcome per process. A file that
 gives no licence reports no conflict with the stated licence: there is no
 second value to compare.
 
@@ -280,8 +281,10 @@ A dependency's files have these lines with `-v` only.
 | is one line that names no SPDX licence (`Dual`, `MIT OR Foo`), and nothing passes it over | `FILE=LICENSE: licence file holds 'Dual', no SPDX licence; declared as written` | that line, as licence text |
 | holds only `UNKNOWN` or `NOASSERTION` | `FILE=LICENSE: licence file holds the placeholder 'UNKNOWN'; NOASSERTION unless another source states a licence` | `NOASSERTION`, if nothing states a licence |
 | holds a text no known licence has (a company's own terms), and nothing else names a licence | [`license-ambiguous/custom-text`](message-codes-licences.md#license-ambiguouscustom-text) | the text, as a custom licence `LicenseRef-loom-text-...`; none is concluded |
-| holds such a text beside a licence that another source or file names, is under 100 characters, or holds copyright lines only | `FILE=LICENSE: licence file names no licence; none read from it` | nothing |
-| is no plain UTF-8 text: a PDF, an RTF, an archive, UTF-16 | `FILE=LICENSE.pdf: licence file is not plain UTF-8 text; no licence read from it` | nothing |
+| holds such a text, in a licence file, beside another file that is read, and no metadata states a licence | the same code: `..., and none concluded beside Apache-2.0` | nothing: the package's licence may be either |
+| names licences in its own words (`Licensed under either of ...`) and is no licence's text | `FILE=LICENSE: licence file names licences but holds the text of none; none read from it`, with `, and none concluded` when none is | nothing |
+| holds other such text beside a licence that the metadata states, is under 100 characters, or holds copyright lines only | `FILE=LICENSE: licence file names no licence; none read from it` | nothing |
+| is no plain UTF-8 text: a PDF, an RTF, an archive, UTF-16 | `FILE=EULA.rtf: licence file is not plain UTF-8 text; no licence read from it` | nothing |
 | is a Git LFS pointer, in a directory, an sdist or an installed dependency | [`license-lfs-pointer`](message-codes-licences.md#license-lfs-pointer) | nothing |
 | is blank | none | nothing |
 
@@ -293,9 +296,13 @@ A file is the project's own terms only when its name is a licence file's
 (`LICENSE`, `COPYING`, `LICENSE-MIT`), never `NOTICE` or `AUTHORS`, and no other
 file names licences without one being read from it (several texts, a notice, a
 tie, a near miss): what applies is then open, and none is declared.
-A stated value that names no licence (`Dual`) gives way to such a text, with
-an `INFO:`. For a dependency, the PyPI record is asked first: a licence it
-states is the one declared.
+A stated value that names no licence (`Dual`, `See LICENSE`, `UNKNOWN`) gives
+way to such a text, with an `INFO:`; one that tells of a licence (`GPL`, `BSD`,
+`GPL or commercial`) stays declared, and the text is not. For a dependency, the
+PyPI record is asked first: a licence it states is the one declared.
+
+The file that `license = {file = "..."}` names has its line whatever its name,
+and its text is always declared. In words of its own, it leaves none concluded.
 
 ### Names of licence files
 
@@ -303,11 +310,12 @@ A licence file's name is `LICENSE`, `LICENCE`, `COPYING` or `COPYRIGHT` (or
 `LICENSES`, `LICENCES`), in any case, alone or set off by `-`, `_` or `.`:
 `LICENSE-MIT`, `LICENSE.APACHE`, `COPYING.LESSER`, `MIT-LICENSE.txt`. The bare
 names and those with `.txt`, `.rst` or `.md` come first, then the others in
-alphabetical order. These are none:
+alphabetical order. No other suffix counts but a licence (`LICENSE.MIT`) or a
+version (`LICENSE-2.0`): not code, data, a signature, a PDF or a copy
+(`license.py`, `LICENSE.asc`, `LICENSE.old`). These are none either:
 
-- code, data and templates (`license.py`, `licenses.json`);
-- a copy that an editor or a patch leaves (`.orig`, `.rej`, `.bak`, `~`);
-- the text of a file header (`LICENSE-HEADER`, `license_header.txt`);
+- the licence of one other file (REUSE: `logo.png.license`), a hidden file;
+- a file header, a report or a list (`LICENSE-HEADER`, `license_report.md`);
 - the licence of bundled code (`LICENSE-third-party.txt`, `LICENSE_vendor`).
 
 At most 32 licence files of a package are read, the bare names first; the rest

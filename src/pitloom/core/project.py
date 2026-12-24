@@ -249,6 +249,9 @@ class ProjectMetadata:
     #: ``license_name`` was not taken from included, in the order read:
     #: the metadata, then the project's own files.
     stated_licences: tuple[StatedLicence, ...] = ()
+    #: The file ``project.license.file`` names, as it was read, a pointer or
+    #: no text included, for its line; ``None`` with no such table.
+    license_table_file: StatedLicence | None = None
     #: The copyright notices found in the project's own licence files
     #: (:mod:`pitloom.extract.copyright_notices`), ``None`` when none was.
     copyright_text: str | None = None

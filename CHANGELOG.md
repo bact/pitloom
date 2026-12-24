@@ -268,11 +268,13 @@ and this project adheres to
   with `-v` only ([#000])
 - A licence file in words of its own is declared as a custom licence when nothing
   names one; none concluded, `[license-ambiguous/custom-text]` ([#000])
+- The text of the file `license.file` names is always declared, and the file has
+  its line whatever its name, in an sdist too ([#000])
 - A licence file that is a Git LFS pointer is said, `[license-lfs-pointer]`
   ([#000])
 - `LICENSE-MIT`, `COPYING.LESSER` and the like are read as licence files, not
-  only `LICENSE`, `COPYING` with `.txt`, `.rst`, `.md`; at most 32 per package
-  ([#000])
+  only `LICENSE`, `COPYING` with `.txt`, `.rst`, `.md`; at most 32 per package.
+  One of another licence (`FONT-LICENSE.txt`) leaves none concluded ([#000])
 
 ### Fixed
 

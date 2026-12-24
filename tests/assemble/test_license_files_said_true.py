@@ -7,7 +7,8 @@
 licence alone, that holds a value, or that is no text.
 
 See also: tests/assemble/test_license_files_said.py (the lines of a file that
-is read, and whether a dependency's are said).
+is read, and whether a dependency's are said) and
+tests/assemble/test_license_files_own_words.py (a package's own terms).
 """
 
 from __future__ import annotations
@@ -119,6 +120,16 @@ _CASES: dict[
         ["Apache-2.0"],
         {"LICENSE": "licence file names Apache-2.0, as stated"},
     ),
+    "notice-as-stated-and-another-file": (
+        "Apache-2.0",
+        {"LICENSE": APACHE_TEXT, "COPYING": _NOTICE},
+        ["Apache-2.0"],
+        ["Apache-2.0"],
+        {
+            "LICENSE": _READ.format("Apache-2.0"),
+            "COPYING": "licence file names Apache-2.0, as stated",
+        },
+    ),
     "notice-as-another-file": (
         "",
         {"LICENSE": APACHE_TEXT, "COPYING": _NOTICE},
@@ -152,6 +163,14 @@ _CASES: dict[
         [],
         {"LICENSE": _NEAR_MIT + _BESIDE.format("ISC")},
     ),
+    # only the tie is why: a near miss of the licence stated agrees with it
+    "one-of-two-blocks": (
+        "MIT",
+        {"LICENSE": _GRANT, "COPYING": _NEAR},
+        ["MIT"],
+        [],
+        {"LICENSE": _TIE + _BESIDE.format("MIT"), "COPYING": _NEAR_MIT},
+    ),
     "several-blocks": (
         "MIT",
         {"LICENSE": MIT_TEXT + b"\n\n" + APACHE_TEXT},
@@ -175,8 +194,8 @@ _CASES: dict[
         {"LICENSE": _TIE, "COPYING": _NONE},
     ),
     # only a text is a licence
-    "pdf": ("", {"LICENSE.pdf": _PDF}, [], [], {"LICENSE.pdf": _NOT_TEXT}),
-    "rtf": ("", {"LICENSE.rtf": _RTF}, [], [], {"LICENSE.rtf": _NOT_TEXT}),
+    "pdf": ("", {"LICENSE": _PDF}, [], [], {"LICENSE": _NOT_TEXT}),
+    "rtf": ("", {"LICENSE.txt": _RTF}, [], [], {"LICENSE.txt": _NOT_TEXT}),
     "utf-16": (
         "",
         {"LICENSE": _OWN.decode().encode("utf-16")},
@@ -208,7 +227,7 @@ _CASES: dict[
         "",
         dict.fromkeys(
             ("LICENSE.orig", "LICENSE.rej", "LICENSE.bak", "LICENSE~")
-            + ("LICENSE-HEADER", "license_header.txt"),
+            + ("LICENSE-HEADER", "license_header.txt", "LICENSE.old", "LICENSE.pdf"),
             _OWN,
         ),
         [],

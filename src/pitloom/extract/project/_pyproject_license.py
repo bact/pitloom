@@ -18,6 +18,7 @@ from typing import Any
 
 from pyproject_metadata import License
 
+from pitloom.core.claim import KIND_PACKAGE_FILE, SourceRef
 from pitloom.core.legacy_entry import NO_FIELD
 from pitloom.core.lfs_pointer import is_pointer_text
 from pitloom.core.project import project_relative_or_fallback
@@ -182,6 +183,20 @@ def pyproject_licences(
             pyproject_source(_CLASSIFIERS_FIELD, container),
         ),
     )
+
+
+def license_table_file(
+    text: object, file: object, project_dir: Path, container: str | None = None
+) -> StatedLicence | None:
+    """The file *file* that a ``license`` table names, holding *text*, below
+    *project_dir* or in *container* (an sdist); ``None`` when the table names
+    none or it was not read."""
+    if not isinstance(text, str) or not isinstance(file, (str, Path)) or not text:
+        return None
+    path = _as_written(Path(file), project_dir)
+    label = project_relative_or_fallback(path.as_posix(), path.name)
+    source = SourceRef(label=label, kind=KIND_PACKAGE_FILE, container=container)
+    return StatedLicence(text, source, is_file=True)
 
 
 def _license_from_field(

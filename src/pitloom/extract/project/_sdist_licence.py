@@ -16,7 +16,9 @@ directory and its installed copy).
 from __future__ import annotations
 
 import logging
+import posixpath
 from collections.abc import Mapping, Sequence
+from pathlib import Path
 from typing import Any
 
 from pitloom.core.field_conflict import ConflictSide, source_order_conflict
@@ -27,6 +29,8 @@ from pitloom.extract._license import (
     is_weak_licence,
     stating_file,
 )
+from pitloom.extract._license_detect import decode_text
+from pitloom.extract._license_file_name import pick_license_names
 from pitloom.extract.project._field_agreement import add_conflict
 from pitloom.extract.project._licence_family import settle_family
 from pitloom.extract.project._licence_sides import (
@@ -34,7 +38,11 @@ from pitloom.extract.project._licence_sides import (
     licence_side,
     metadata_licences,
 )
-from pitloom.extract.project._pyproject_license import licences_from_project_table
+from pitloom.extract.project._pyproject_license import (
+    licences_from_project_table,
+    license_table_file,
+)
+from pitloom.extract.project._sdist_scan import read_named_member
 from pitloom.messages import emit
 from pitloom.messages.metadata import (
     METADATA_CONFLICT,
@@ -42,7 +50,7 @@ from pitloom.messages.metadata import (
     SDIST_MANIFEST_LINE,
 )
 
-__all__ = ["apply_manifest_licence"]
+__all__ = ["apply_manifest_licence", "named_licence_file"]
 
 log = logging.getLogger(__name__)
 
@@ -51,6 +59,25 @@ _KEY = provenance_key_for("license_name")
 
 def _weak(licence: StatedLicence) -> bool:
     return isinstance(licence.text, str) and is_weak_licence(licence.text.strip())
+
+
+def named_licence_file(
+    pyproject: object, sdist_path: Path, container: str
+) -> tuple[dict[str, bytes], StatedLicence | None]:
+    """The file that the ``license.file`` table of the archive's *pyproject*
+    names, when its name is not that of a licence file, which is read with the
+    others: its bytes by the path as the table spells it, and what it holds."""
+    project = pyproject.get("project") if isinstance(pyproject, dict) else None
+    table = project.get("license") if isinstance(project, dict) else None
+    file = table.get("file") if isinstance(table, dict) else None
+    if not isinstance(file, str) or pick_license_names([posixpath.normpath(file)]):
+        return {}, None
+    raw = read_named_member(sdist_path, file)
+    if raw is None:
+        return {}, None
+    text = decode_text(raw, "replace")
+    path = posixpath.normpath(file)
+    return {file: raw}, license_table_file(text, path, Path(), container)
 
 
 def apply_manifest_licence(

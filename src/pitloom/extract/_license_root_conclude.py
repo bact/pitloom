@@ -1,0 +1,80 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""The licence Pitloom concludes from what the sources of a package state,
+and what leaves it open.
+
+See also: :mod:`pitloom.extract._license_root` (the caller) and
+:mod:`pitloom.extract._license_conclude` (the rules).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.project import ProjectMetadata
+from pitloom.extract._license_claims_conflict import conclusion_claims
+from pitloom.extract._license_conclude import Conclusion, conclude
+from pitloom.extract._license_root_files import is_own_text
+from pitloom.extract._license_root_read import RootLicence, RootRead
+from pitloom.extract._license_root_variant import variant_beside
+from pitloom.extract._license_statement import LicenseStatement
+from pitloom.extract._license_words import names_another_licence, respelled
+
+__all__ = ["conclude_from", "is_unsettled"]
+
+
+def is_unsettled(read: RootRead, stated: Sequence[RootRead]) -> bool:
+    """Whether *read*, one of *stated*, names licences and not which: a
+    broken expression, or a value naming another licence than those
+    declared (``GPL`` beside an MIT file)."""
+    declared = [r.statement for r in stated if r.declares]
+    return read.is_broken or (
+        read.is_value and names_another_licence(read.statement, declared)
+    )
+
+
+def _concluded_licence(
+    statements: Sequence[LicenseStatement], conclusion: Conclusion
+) -> RootLicence | None:
+    """The licence of *conclusion*, with the entry of its claim; ``None``
+    when nothing is concluded."""
+    if conclusion.expression is None:
+        return None
+    claims = conclusion_claims(statements, conclusion).claims
+    return RootLicence(conclusion.expression, claims_entry(claims[-1]))
+
+
+def _is_open(read: RootRead, stated: Sequence[RootRead]) -> bool:
+    """Whether *read*, one of *stated*, is a licence file in words of its own
+    beside one that is read (``LICENSE-APACHE``), where no value states a
+    licence: the package's may be the one or the other."""
+    if not is_own_text(read):
+        return False
+    paths = [r.statement.path for r in stated if r.statement.expression is not None]
+    return None not in paths
+
+
+def conclude_from(
+    stated: Sequence[RootRead],
+    settled: RootRead | None,
+    metadata: ProjectMetadata,
+) -> RootLicence | None:
+    """The licence Pitloom concludes from *stated*; *settled*, the one of
+    the metadata's sources among them. None beside the text of a file the
+    metadata names, in words of its own."""
+    if settled is not None and settled.is_named_text:
+        return None
+    if any(is_unsettled(r, stated) or _is_open(r, stated) for r in stated):
+        return None
+    statements = [r.statement for r in stated]
+    variant = None if settled is None else variant_beside(settled, metadata)
+    if variant is not None:
+        statements.append(variant)
+    # ``GNU GPLv3+`` beside the text of version 3
+    again = (respelled(r.statement) for r in stated if r.is_value)
+    statements += [one for one in again if one is not None]
+    return _concluded_licence(statements, conclude(statements))

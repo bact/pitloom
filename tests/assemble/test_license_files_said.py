@@ -95,8 +95,12 @@ _CASES: dict[
         _NO_TABLE,
         {"LICENSE": _OWN, "COPYING": MIT_TEXT},
         ["MIT"],
-        ["MIT"],
-        {"LICENSE": _NONE, "COPYING": _READ.format("MIT")},
+        [],
+        {
+            "LICENSE": "no known licence's text; none read from it, and none "
+            "concluded beside MIT",
+            "COPYING": _READ.format("MIT"),
+        },
     ),
     "own-text-beside-a-broken-expression": (
         _text("MIT OR"),

@@ -222,7 +222,7 @@ LICENSE_NOTICE: Final = Message(
     did="Concluded no licence from the file and reported no conflict with "
     "the stated licence; read the next licence file. A line that says so "
     "concluded none beside the stated licence either: the notice names "
-    "another. Said once per file and text per process.",
+    "another. Said once per file, text and outcome per process.",
     effect="none",
     actor="none",
     advice="Nothing to do: a notice points to a licence and is not its "
@@ -260,7 +260,7 @@ LICENSE_SEVERAL_TEXTS: Final = Message(
     "and the texts do not say whether they combine with AND or OR.",
     did="Concluded no licence from the file, stated or not, and read no "
     "licence file after it. A line that says so concluded none beside the "
-    "stated licence either. Said once per file and text per process.",
+    "stated licence either. Said once per file, text and outcome per process.",
     effect="none",
     actor="none",
     advice="Nothing to do: the SBOM keeps the licence the package states "

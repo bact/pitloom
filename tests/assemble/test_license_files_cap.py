@@ -6,7 +6,7 @@
 """At most 32 licence files of one package are read, on every route, and one
 ``WARNING:`` counts the rest.
 
-See also: tests/extract/test_license_file_name.py (which names go first).
+See also: tests/extract/test_license_file_names.py (which names go first).
 """
 
 from __future__ import annotations

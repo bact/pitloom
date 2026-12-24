@@ -59,11 +59,17 @@ LICENCE_PLACEHOLDER_LINE: Final = Line(
     "in %(source)s, which states nothing; used %(expression)s, read from "
     "%(file)s",
 )
+#: The same, given way to a licence file's own words, *expression*.
+LICENCE_PLACEHOLDER_FOR_TEXT_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s: %(field)s: stated as the placeholder %(license)s, "
+    "which states nothing; used %(expression)s",
+)
 
 METADATA_NO_EFFECT_PLACEHOLDER: Final = Message(
     code="metadata-no-effect/placeholder",
     condition="no-effect",
-    lines=(LICENCE_PLACEHOLDER_LINE,),
+    lines=(LICENCE_PLACEHOLDER_LINE, LICENCE_PLACEHOLDER_FOR_TEXT_LINE),
     summary="The project states its licence only as a placeholder, UNKNOWN "
     "or NOASSERTION (any case), the words legacy setuptools and SPDX write "
     "for a licence not given, in setup.py, setup.cfg, pyproject.toml, "
@@ -71,7 +77,8 @@ METADATA_NO_EFFECT_PLACEHOLDER: Final = Message(
     "the project, no other source states one, and a licence file at the "
     "project root (COPYING, a CITATION.cff, a codemeta.json) or an sdist's "
     "pyproject.toml states a licence. The line names the file that states "
-    "the placeholder and the one that states the licence.",
+    "the placeholder and the one that states the licence, or the licence "
+    "file's own words (LicenseRef-) that are declared.",
     did="Wrote the file's licence as the declared licence, and no "
     "NOASSERTION: a placeholder is no claim, so it gives way, as a "
     "dependency's does to its own licence files. NONE is a statement and "

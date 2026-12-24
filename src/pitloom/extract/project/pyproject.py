@@ -60,6 +60,7 @@ from pitloom.extract.project._pyproject_fields import (
 )
 from pitloom.extract.project._pyproject_license import (
     confine_license_file,
+    license_table_file,
     project_classifiers,
     pyproject_licences,
     stated_pyproject_license,
@@ -229,6 +230,11 @@ def read_pyproject(
         requires_python=str(std.requires_python) if std.requires_python else None,
         license_name=license_name,
         stated_licences=pyproject_licences(std.license, classifiers),
+        license_table_file=license_table_file(
+            getattr(std.license, "text", None),
+            getattr(std.license, "file", None),
+            pyproject_path.parent,
+        ),
         keywords=std.keywords or [],
         authors=authors,
         urls=std.urls or {},
