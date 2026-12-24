@@ -133,9 +133,10 @@ NUMBERED_KEYS: Final[frozenset[str]] = frozenset({"Resolution", "Expansion"})
 _SEPARATOR: Final = " | "
 #: What :func:`parse_claim_string` remembers: the claims of this many strings,
 #: the last read, none longer than this many characters. The writers of an
-#: element read each of its strings several times, one element after another.
-#: The length bounds memory: a hostile string has a problem for each segment,
-#: some 50 bytes held for each character.
+#: element read each of its strings several times, one element after another
+#: (a pass over the whole document reads each once more). The length bounds
+#: memory: a hostile string has a problem for each segment, some 50 bytes held
+#: for each character, 15 MB in all.
 _REMEMBERED_STRINGS: Final = 256
 _REMEMBERED_CHARACTERS: Final = 1024
 _CHANGE_SEPARATOR: Final = ", "

@@ -67,6 +67,8 @@ def test_the_characters_of_a_str_subclass_are_read() -> None:
     """Not what its ``__str__`` gives."""
 
     class Named(str, Enum):
+        """A text with a name."""
+
         TEXT = _TEXT
 
     assert parse_claim_string(Named.TEXT, field="") == parse_claim_string(
