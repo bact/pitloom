@@ -58,6 +58,7 @@ pytestmark = pytest.mark.platform
 _CONFIG = b'{"model_type": "gpt2"}'
 _GPT2 = config_fields({"model_type": "gpt2"}, None, None)
 _MALFORMED = Problem(cm.OUTCOME_FAILED, "source-malformed")
+_OVER = "over-cap/reader-model-limit"
 
 
 def _said(caplog: pytest.LogCaptureFixture) -> list[tuple[str, str]]:
@@ -257,9 +258,9 @@ def test_a_file_at_a_limit_is_read_and_one_over_it_is_refused(
     for read, path in ((big, over), (_read(far), far)):
         assert read.listed is not None and read.problem is not None
         assert read.listed.sha256 == hashlib.sha256(path.read_bytes()).hexdigest()
-    assert _said(caplog) == [("WARNING", "over-cap")] * 3
+    assert _said(caplog) == [("WARNING", _OVER)] * 3
     _read(over)  # and at each read
-    assert _said(caplog) == [("WARNING", "over-cap")] * 4
+    assert _said(caplog) == [("WARNING", _OVER)] * 4
     lines = [r.getMessage() for r in caplog.records]
     assert lines[0].endswith("larger than the 64-byte small cap; no fact read from it")
     assert "4-item nested cap" in lines[1]
@@ -281,7 +282,7 @@ def test_a_tokenizer_over_the_tokens_walked_is_refused(
         "over-reader-model-limit",
         "tokenizer json token, item limit 16777216",
     )
-    assert _said(caplog) == [("WARNING", "over-cap")]
+    assert _said(caplog) == [("WARNING", _OVER)]
     assert caplog.records[0].getMessage() == (
         "FILE=shown/tokenizer.json: larger than the 16777216-item "
         "tokenizer-json-token cap; no fact read from it"

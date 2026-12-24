@@ -10,8 +10,6 @@ The readers carry what each source says as written
 alone (:func:`~pitloom.extract._license_statement.read_statement`), so
 that no LicenseID call and no message is made before then.
 
-Nothing Pitloom writes reads this module yet.
-
 See also: :mod:`pitloom.extract._license_conclude` (the licence concluded
 from the statements) and :mod:`pitloom.extract._license_claims` (their
 claims).
@@ -31,7 +29,7 @@ from pitloom.extract._license_statement import (
     read_statement,
 )
 
-__all__ = ["LicenceReading", "read_licences"]
+__all__ = ["LicenceReading", "licence_text", "read_licences", "statement_of"]
 
 
 class LicenceReading(NamedTuple):
@@ -53,7 +51,17 @@ def _statement_source(licence: StatedLicence) -> StatementSource:
     return StatementSource(" ".join((source.label, *named)))
 
 
-def _text(licence: StatedLicence) -> str | None:
+def statement_of(
+    licence: StatedLicence, *, beside_stated: bool
+) -> LicenseStatement | None:
+    """*licence* read alone (*beside_stated* as for
+    :func:`~pitloom.extract._license_statement.read_statement`)."""
+    return read_statement(
+        licence_text(licence), _statement_source(licence), beside_stated=beside_stated
+    )
+
+
+def licence_text(licence: StatedLicence) -> str | None:
     """The one text of *licence*: classifiers are the licence they state
     together (:func:`~pitloom.extract._core_metadata.\
 license_from_classifiers`), which asks LicenseID for several."""
@@ -67,10 +75,7 @@ def read_licences(stated: Sequence[StatedLicence]) -> LicenceReading:
     database is said as for a second opinion (*beside_stated* of
     :func:`~pitloom.extract._license_statement.read_statement`)."""
     several = len(stated) > 1
-    read = [
-        read_statement(_text(s), _statement_source(s), beside_stated=several)
-        for s in stated
-    ]
+    read = [statement_of(s, beside_stated=several) for s in stated]
     kept = [(r, s.source) for r, s in zip(read, stated, strict=True) if r is not None]
     return LicenceReading(
         tuple(statement for statement, _ in kept),

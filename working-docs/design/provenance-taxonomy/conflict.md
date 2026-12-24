@@ -113,10 +113,10 @@ Since (owner, 2026-12-09, step 8 Q13-b: A): on a candidate `rule` and
 arrived at, such as `variant-default`; the no-claim reason of its
 source). The "as `rule`" wording above is superseded: the shut-out
 rule (`not-comparable`) sits under its own candidate key
-`eligibility_rule` (one-line form `Eligibility-Rule`). Ruled, not
-built (`CANDIDATE_OWN_KEYS` is unchanged). Open, not ruled: whether
-`eligibility_rule` and a `reason` may stand together. The candidate
-also holds its `Claim` in the model (step 8 Q13, option b; the record stays flat).
+`eligibility_rule` (one-line form `Eligibility-Rule`), never beside a
+`reason` (taken, owner to confirm). The candidate holds its `Claim` in the
+model (step 8 Q13, option b; the record stays flat). Built 2026-12-23
+([as built](wiring-step-8/candidate-holds-claim-as-built.md)).
 
 **Ruled (owner, 2026-12-08): a value that names no licence**
 (`BSD License`) beside a licence file: the declared licence holds only

@@ -73,6 +73,14 @@ def license_value(element: dict[str, Any]) -> str | None:
     )
 
 
+def _target_value(by_id: dict[str, dict[str, Any]], target: str) -> str:
+    """The value of a relationship's licence *target*: an element's, or
+    ``NOASSERTION``/``NONE``; a dangling one raises."""
+    if target in INDIVIDUAL_BY_REFERENCE:
+        return INDIVIDUAL_BY_REFERENCE[target].spdx_name
+    return str(license_value(text_behind(by_id, by_id[target])))
+
+
 def license_targets(graph: list[dict[str, Any]]) -> list[str]:
     """What each declared/concluded licence relationship points at, in graph
     order: an element's value, or ``NOASSERTION``/``NONE`` for an individual.
@@ -85,11 +93,7 @@ def license_targets(graph: list[dict[str, Any]]) -> list[str]:
             "hasConcludedLicense",
         ):
             continue
-        for target in rel["to"]:
-            if target in INDIVIDUAL_BY_REFERENCE:
-                out.append(INDIVIDUAL_BY_REFERENCE[target].spdx_name)
-            else:
-                out.append(str(license_value(text_behind(by_id, by_id[target]))))
+        out += [_target_value(by_id, target) for target in rel["to"]]
     return out
 
 
@@ -110,6 +114,34 @@ def text_behind(
 def license_values(graph: list[dict[str, Any]]) -> dict[str, str | None]:
     """``spdxId`` -> value, for every licence element of *graph*."""
     return {e["spdxId"]: license_value(e) for e in license_elements(graph)}
+
+
+def root_licences(
+    graph: list[dict[str, Any]],
+) -> tuple[list[str], list[str], str | None]:
+    """The declared and the concluded licences of the SBOM's root package,
+    in graph order, and the ``rule`` of its ``license_concluded`` entry."""
+    (sbom,) = [e for e in graph if e["type"] == "software_Sbom"]
+    (root,) = sbom["rootElement"]
+    by_id = {e["spdxId"]: e for e in graph if e.get("type") in LICENSE_TYPES}
+    declared, concluded = (
+        [
+            _target_value(by_id, target)
+            for rel in graph
+            if rel.get("relationshipType") == kind and rel["from"] == root
+            for target in rel["to"]
+        ]
+        for kind in ("hasDeclaredLicense", "hasConcludedLicense")
+    )
+    rules = [
+        fields["license_concluded"].get("rule")
+        for e in graph
+        if e["type"] == "Annotation" and e["subject"] == root
+        if "license_concluded"
+        in (fields := statement_entries(json.loads(e["statement"])))
+    ]
+    assert len(rules) == bool(concluded)
+    return declared, concluded, rules[0] if rules else None
 
 
 def graph_of(exporter: Spdx3JsonExporter) -> list[dict[str, Any]]:

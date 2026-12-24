@@ -14,8 +14,6 @@ A text that states no variant gives the bare id (``GPL-2.0``), never a
 guessed ``-only``. What the statement alone cannot settle is an outcome,
 not a guess: a notice, a tie, a near miss, several texts.
 
-Nothing Pitloom writes reads this module yet.
-
 See also: :mod:`pitloom.extract._license_relation` (how two statements
 relate), :mod:`pitloom.extract._license_conclude` (the licence concluded
 from the statements of one element) and
@@ -39,11 +37,11 @@ from pitloom.extract._license_notice import named_among, without_copyright_lines
 from pitloom.extract._license_resolve import DeclaredResolution
 from pitloom.extract._license_text_match import (
     _MIN_LICENSE_TEXT_LENGTH,
-    _ask_detector,
     _first_ranked,
     _fragment,
     _same_text,
     _several_licences,
+    ask_detector,
 )
 from pitloom.extract._license_variant import (
     bare_id,
@@ -391,12 +389,12 @@ def _read_text(
                 rows = detector.detect(rest)
         return _whole_notice(detector, rest, rows, (source, thresholds))
 
-    found = _ask_detector(read, declared=declared)
+    found = ask_detector(read, declared=declared)
     if found is None:
         return LicenseStatement(source.label, MATCHED, NOT_READ, path=source.path)
     if found.outcome != NOTICE and not found.fragments:
         return found
-    return _ask_detector(whole, declared=declared) or found
+    return ask_detector(whole, declared=declared) or found
 
 
 def read_statement(

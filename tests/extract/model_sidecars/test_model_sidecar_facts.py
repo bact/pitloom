@@ -285,7 +285,7 @@ def test_a_file_that_gives_nothing_is_a_source_outcome_and_the_rest_is_read(
     # each is still a file of the model
     assert [f.name for f in meta.member_files] == sorted(HF_FOLDER_SIDECARS)
     codes = sorted(getattr(r, CODE_ATTR, "") for r in caplog.records)
-    assert codes == ["json-malformed", "json-malformed", "over-cap"]
+    assert codes == ["json-malformed", "json-malformed", "over-cap/reader-model-limit"]
 
 
 def test_a_folder_with_none_of_the_files_gives_nothing(tmp_path: Path) -> None:

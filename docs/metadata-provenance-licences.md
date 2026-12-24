@@ -17,36 +17,33 @@ from a licence file, rule by rule, is in
 
 ## How a licence source is chosen
 
-For the project's own declared licence (`project.license` or
-`project.license.text` in `pyproject.toml`, `[tool.poetry] license`,
-`license` in `setup.cfg`, or the `License-Expression`/`License` field of
-an sdist's `PKG-INFO`), Pitloom also independently checks the project's
-licence files for a second opinion, regardless of whether a declared value
-was already found; which files, for each subject, is in
+A project can state its licence in several places: its metadata
+(`project.license` in `pyproject.toml`, `[tool.poetry] license`, `license`
+in `setup.cfg`, the `License-Expression`/`License` field of an sdist's
+`PKG-INFO`) and its own files (`LICENSE`, `CITATION.cff`,
+`codemeta.json`). The metadata is one statement and each file another;
+Pitloom reads each alone and records each as `hasDeclaredLicense`: all are
+the project's own statements, however they were read. Which files, for each subject, is in
 [Sources per subject](licence-decision-rules.md#sources-per-subject). A
 file's text is matched against known SPDX licences via LicenseID
-(`method: licenseid_detection`). Which licence a file gives,
-and when it gives none (several licence texts, a notice nothing stated
-agrees with, a tie), is set out in
-[Licence decision rules](licence-decision-rules.md). It counts as
-Pitloom's own independent-detection procedure. Both sides are normalised
-before comparison -- not just casing (a declared `"mit"` and a detected
-`"MIT"` are recognised as the same licence), but also equivalent compound
-expressions written differently (`"MIT AND MIT"` and plain `"MIT"`;
-`"MIT OR Apache-2.0"` and `"Apache-2.0 OR MIT"` all normalise to the same
-value) -- so none of these are misreported as a conflict.
+(`method: licenseid_detection`).
 
-- If the project states no licence, the directory's value is recorded as
-  `hasDeclaredLicense`: a `CITATION.cff`, `codemeta.json` or `LICENSE` file
-  in the project is the project's own statement, however it was read.
-- If both exist and **agree**, both `hasDeclaredLicense` and
-  `hasConcludedLicense` are recorded, pointing at the same licence. A
-  licence name LicenseID reads as the other value's id (a classifier's
-  `MIT License` and a detected `MIT`, both `MIT`) agrees too: one element, no
-  conflict.
-- If both exist and **disagree**, both are still recorded -- pointing at
-  two different licences -- and Pitloom adds a `conflict` Annotation
-  (`field: "license"`) on the package listing both candidates and where
+What is declared is normalised before comparison -- not just casing
+(`"mit"` and `"MIT"` are recognised as the same licence), but also
+equivalent compound expressions written differently (`"MIT AND MIT"` and
+plain `"MIT"`; `"MIT OR Apache-2.0"` and `"Apache-2.0 OR MIT"` all
+normalise to the same value) -- so none of these are misreported as a
+conflict.
+
+- If they **agree**, or only one source states a licence, there is one
+  `hasDeclaredLicense` and one `hasConcludedLicense`, pointing at the same
+  licence. A licence name LicenseID reads as the other value's id (a
+  classifier's `MIT License` and a detected `MIT`, both `MIT`) agrees too.
+  Which licence is concluded when one says more than the other is in
+  [What Pitloom concludes](licence-decision-rules.md#what-pitloom-concludes-for-a-project).
+- If they **disagree**, each is still declared -- pointing at different
+  licences --, none is concluded, and Pitloom adds a `conflict` Annotation
+  (`field: "license"`) on the package listing every candidate and where
   each came from, so the disagreement is visible rather than one value
   silently overriding the other:
 
@@ -54,7 +51,7 @@ value) -- so none of these are misreported as a conflict.
   {
     "candidates": [
       {"ref": "...#License-1", "role": "declared", "source": "Source: pyproject.toml | Field: project.license", "value": "MIT"},
-      {"ref": "...#License-2", "role": "detected", "source": "Source: LICENSE | Method: licenseid_detection | Tool: licenseid==0.10.4", "value": "Apache-2.0"}
+      {"ref": "...#License-2", "role": "declared", "source": "Source: LICENSE | Method: licenseid_detection | Tool: licenseid==0.10.4", "value": "Apache-2.0"}
     ],
     "field": "license",
     "kind": "conflict",
@@ -65,8 +62,7 @@ value) -- so none of these are misreported as a conflict.
   `ref` is the `spdxId` of the candidate's licence element. `role` says
   *whose* determination each candidate is, from the asserter of its claim
   ([conflict candidate roles](metadata-provenance.md#conflict-candidate-roles)):
-  here `declared` for the project's own stated licence and `detected` for
-  the licence Pitloom concluded from the text it found; a concluded licence
+  here `declared` for both, the project's own statements. A concluded licence
   a library caller gives (`license_concluded`) is `sbomAuthorSupplied`
   when its provenance is a claim. A dependency's
   licence conflict (its stated licence text against the licence its
@@ -74,7 +70,7 @@ value) -- so none of these are misreported as a conflict.
   candidates: both are the dependency's own statements.
 
 - A `NOASSERTION` (or `UNKNOWN`) candidate is not a disagreement: it only
-  says "not known". Both relationships are still recorded and no `conflict`
+  says "not known". A real licence is recorded in its place and no `conflict`
   Annotation is added. `NONE` against a real licence is a conflict.
 - A value that names only a family of licences is not in conflict with a
   licence of that family; see [Families of licences](#families-of-licences).
@@ -82,24 +78,15 @@ value) -- so none of these are misreported as a conflict.
 The same rule applies where a project's static metadata is checked against
 its installed metadata: an agreeing pair, or a `NOASSERTION`/`UNKNOWN` on
 either side, is no conflict, and a real installed licence replaces a
-`NOASSERTION`/`UNKNOWN` static one, or the name of its family. The installed licence is a stated
-licence like the static one: when the static metadata states none, it is
-the declared licence, and the project's licence files, read after every
-metadata source, give the concluded licence beside it.
+`NOASSERTION`/`UNKNOWN` static one, or the name of its family. The
+installed licence is a stated licence like the static one: when the static
+metadata states none, it is the declared licence.
 
-The check runs where Pitloom reads a project's own files: `loom project`
-or `generate_project_sbom()` on a directory or an sdist, and the Hatchling
-build hook; the files it reads are in
-[Sources per subject](licence-decision-rules.md#sources-per-subject). When
-the project's metadata states no licence, the detected
-one is its declared licence instead. A licence file that gives no licence
-is covered in [No licence](licence-decision-rules.md#no-licence). The
-declared licence is what the source says, whatever the files give: a
-`project.license.text` holding the Apache 2.0 notice stays that text, and
-a whole Apache 2.0 `LICENSE` beside it gives the concluded `Apache-2.0`.
-An SBOM from `loom wheel` records only the licence the wheel's metadata
-states, with no `hasConcludedLicense` second opinion; `embed-wheel
---project-dir` adds a concluded licence from the project directory.
+The files are read on `loom project` or `generate_project_sbom()` on a
+directory or an sdist, in the Hatchling build hook, and by `embed-wheel
+--project-dir`. A licence file that gives no licence is covered in
+[No licence](licence-decision-rules.md#no-licence). An SBOM from `loom
+wheel` has only the wheel's own metadata, one statement.
 
 ### Families of licences
 
@@ -110,19 +97,19 @@ outside it (`MIT`) it is one. The families and their members are
 LicenseID's. The value is the classifier's name, or the whole classifier,
 as PyPI spells it. A name LicenseID reads as one licence (`MIT License`) is
 that licence, not a family, and a pair LicenseID cannot tell (the family
-against `BSD-3-Clause OR MIT`) stays a conflict. So does a family beside a
+against `BSD-3-Clause OR MIT`) stays a conflict, but for a project, which
+concludes the other. So does a family beside a
 member when the family's name was already kept over a licence outside it, or
 one of two dataset references lists several licences.
 
 | Where the two values meet | What is recorded |
 | --- | --- |
-| A project's stated licence and its licence files | The family's name declared, the member concluded. |
-| A dependency's stated licence and its licence files | Both declared, and the member concluded. |
+| A project's or a dependency's stated licence and its licence files | Both declared, and the member concluded. |
 | Two sources of a project's metadata (`setup.py` and `setup.cfg`; the static and the installed metadata) | The member declared, whichever source comes first, with one `INFO:` ([`license-ambiguous/family`](message-codes-licences.md#license-ambiguousfamily)). |
 | Two references of a model to one dataset | The member declared, with the same `INFO:`. |
 
 `Narrowed-From` in the provenance is the value that named only the family.
-It is on the package's (or the dataset's) relationship to the member, never
+It is on a dependency's (or a dataset's) relationship to the member, never
 on the licence element, which other packages may share. For a licence from a
 licence file:
 
@@ -246,12 +233,11 @@ These provenance keys record what changed, in the entry's `license` field:
 | `Resolution-1` | The value, what it was read as and the steps: `Apache2 -> Apache-2.0 (separator, version_spelling)`. |
 | `Expansion-1` | A qualifier written out, apart from the respelling: `plus_to_or_later` (`GPLv3+`), `stated_qualifier` (`GPL 3.0 or later`, `MIT or later`). |
 | `Tool` | The LicenseID version that read it. |
-| `Rule` | On every licence Pitloom reads from a project's, a dependency's or a Hub model's licence files (not one the metadata declares through `project.license.file` or a `License` field): the concluded licence; the declared one of a project that states none; a dependency's licence from its files, including a second declared licence beside stated text and a header that agrees with it; a Hub model's licence from its licence file. The rule that decided it, one of the ids below. |
+| `Rule` | On the licence Pitloom concludes for a project ([what each means](licence-decision-rules.md#what-pitloom-concludes-for-a-project)), and on every licence it reads from a dependency's or a Hub model's licence files: a dependency's licence from its files, including a second declared licence beside stated text and a header that agrees with it; a Hub model's licence from its licence file. The rule that decided it; for licence files, one of the ids below. |
 
 ### Licence rules
 
-Each licence read from a project's, a dependency's or a Hub model's
-licence files names the rule that decided it in its provenance
+Each licence read from a dependency's or a Hub model's licence files names the rule that decided it in its provenance
 (`Rule: single-text`, `rule` in a provenance Annotation). The ids, in
 brief; [Licence decision rules](licence-decision-rules.md#the-rules)
 defines each one:
@@ -338,9 +324,8 @@ keeps the expression and drops the classifiers, with one `WARNING:`
 (`an SPDX license expression and License :: classifiers both state a
 licence`, `license-conflict`). So a directory, its sdist, its wheel and
 the build hook record the same declared licence, except a licence file or text
-that Pitloom identifies as a listed licence: the directory and the build hook
-record its id, the sdist and the wheel the text. A directory, an sdist and
-the build hook add the concluded second opinion above (a wheel only through
+that Pitloom identifies as a listed licence: each records its id. A directory, an sdist and
+the build hook read the licence files too (a wheel only through
 `embed-wheel --project-dir`). A directory's `[project].license` `file`, or
 `[project].readme` file, outside the project directory (`..`, an absolute
 path or a symlink out) is not read: the field is dropped with a `WARNING:`
@@ -353,7 +338,7 @@ its manifest, a file it ships, an AI model file's own metadata, a model card,
 its installed metadata or licence files (the project, a `loom env` package,
 or a dependency's installed copy read for a project SBOM), its PyPI JSON API
 record -- is `hasDeclaredLicense`. A licence with no source named, and the
-project directory's second opinion above, are `hasConcludedLicense`.
+licence Pitloom concludes for the main package, are `hasConcludedLicense`.
 
 ## How the copyright text is found
 

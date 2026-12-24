@@ -7,7 +7,8 @@
 
 See also: :mod:`pitloom.assemble.spdx3.deps`, which calls into this module
 to build declared/concluded license relationships for a dependency package,
-and :mod:`pitloom.assemble.spdx3._license_second` (whether two licences of
+:mod:`pitloom.assemble.spdx3._license_conclusion` (the main package's) and
+:mod:`pitloom.assemble.spdx3._license_second` (whether two licences of
 one package conflict).
 """
 
@@ -28,7 +29,6 @@ from pitloom.assemble.spdx3._license_elements import (
 )
 from pitloom.assemble.spdx3._license_relationship import build_license_relationship
 from pitloom.assemble.spdx3._license_second import (
-    CONCLUDED_ROLE,
     DECLARED_ROLE,
     LicenceSide,
     differ,
@@ -41,7 +41,6 @@ from pitloom.assemble.spdx3.provenance import (
     is_license_concluded,
     parse_provenance_value,
 )
-from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract._license import classify_license
@@ -119,8 +118,6 @@ def build_license_elements(
     doc_uuid: str,
     exporter: Spdx3JsonExporter,
     *,
-    concluded_license_id: str | None = None,
-    concluded_license_provenance: str | None = None,
     other_declared_id: str | None = None,
     other_declared_provenance: str | None = None,
     provenance_config: ProvenanceConfig | None = None,
@@ -130,49 +127,36 @@ def build_license_elements(
     """Get or create licence element(s) and build declared/concluded
     license relationships.
 
-    Single-candidate mode (*concluded_license_id* falsy, the default):
+    Single-candidate mode (*other_declared_id* falsy, the default):
     one element, declared XOR concluded by its source
     (:func:`~pitloom.assemble.spdx3.provenance.is_license_concluded` on
     *license_provenance*): a source is the package's own statement, so
     declared; a value with no source concluded.
 
-    Two-candidate mode (G2, *concluded_license_id* given -- only the main
-    project package path supplies this, since it's the only one with a
-    local directory to independently detect a second opinion from):
-    *license_id* is always the declared value, *concluded_license_id* the
-    independently detected one. Both relationships are built
-    unconditionally, whether or not the two agree -- when they *do* agree,
-    both point at the same deduped license element. When they disagree, an
-    additional G2 conflict Annotation is emitted on *package_spdx_id*
-    recording both candidates; see
-    :func:`~pitloom.assemble.spdx3.provenance.build_conflict_annotation`.
-    ``NOASSERTION`` (also ``UNKNOWN``) only says "not known", so it never
-    conflicts: against a real licence both relationships stay, the real
-    licence being the only one with content; ``NONE`` is a statement and
-    conflicts with a real licence. A licence's SPDX List name against its id
-    (``MIT License`` and ``MIT``, ``GNU Free Documentation License v1.3`` and
-    ``GFDL-1.3``: LicenseID reads the name as the id) is the same licence,
-    not a conflict. Nor is a value that names only a family of licences
-    (``BSD License``) against a licence of it (``BSD-3-Clause``;
-    :func:`~pitloom.extract._license_family.narrowing`): the relationship
-    to the member then records the family's name as ``Narrowed-From``.
-
     Two-declared mode (*other_declared_id* given: an installed dependency's
     licence file beside its stated licence text, both the originator's
     claims --
     :func:`~pitloom.assemble.spdx3._deps_license_files.with_dist_license_files`):
-    as two-candidate mode, but the second licence is declared too; it wins
-    over *concluded_license_id* when both are given. When one of the two is
-    the family of the other, a ``hasConcludedLicense`` to the member, which
-    holds the ``Narrowed-From``, is added to *exporter* here.
+    both relationships are built, whether or not the two agree; when they
+    do, both point at the same deduped licence element. When they disagree
+    (:func:`~pitloom.assemble.spdx3._license_second.differ`), a conflict
+    Annotation on *package_spdx_id* records both candidates.
+    ``NOASSERTION`` (also ``UNKNOWN``) only says "not known", so it never
+    conflicts; ``NONE`` is a statement and conflicts with a real licence.
+    A licence's SPDX List name against its id (``MIT License`` and ``MIT``)
+    is the same licence. Nor is a value that names only a family of
+    licences (``BSD License``) a conflict against a licence of it
+    (``BSD-3-Clause``;
+    :func:`~pitloom.extract._license_family.narrowing`): a
+    ``hasConcludedLicense`` to the member, which holds the family's name as
+    ``Narrowed-From``, is then added to *exporter* here.
 
     A conflict candidate's ``role`` is that of the one claim its given
-    provenance keeps (:func:`~pitloom.core.field_conflict.entry_role`; a
-    library caller's ``license_concluded`` is ``sbomAuthorSupplied``), else
-    its slot's: ``declared``, or ``detected`` for the concluded licence.
+    provenance keeps (:func:`~pitloom.core.field_conflict.entry_role`),
+    else ``declared``.
 
-    Dispatches on truthiness: a licence id is never meaningfully ``""``, so
-    that must not route into two-candidate mode.
+    The main package's licences are built by
+    :mod:`pitloom.assemble.spdx3._license_conclusion`.
 
     *escapes* is the collector of the model *package_spdx_id* is, or
     cites, if any: each statement written is noted there.
@@ -199,7 +183,7 @@ def build_license_elements(
         escapes=escapes,
     )
     declared = element_of(license_id, license_provenance)
-    if not (concluded_license_id or other_declared_id):
+    if not other_declared_id:
         if declared is None:
             return None, None
         if is_license_concluded(parse_provenance_value(license_provenance)):
@@ -210,37 +194,26 @@ def build_license_elements(
     # spelling difference ("mit" vs "MIT", "MIT AND MIT" vs "MIT") is one
     # licence element and no conflict; the element's provenance records a
     # normalisation (see get_or_create_license_element).
-    second_type, second_role = (
-        (spdx3.RelationshipType.hasDeclaredLicense, DECLARED_ROLE)
-        if other_declared_id
-        else (spdx3.RelationshipType.hasConcludedLicense, CONCLUDED_ROLE)
-    )
     # Without an entry of its own, the second takes the first's, but not the
     # note of the family the first licence is of.
-    concluded = element_of(
-        other_declared_id or concluded_license_id or "",
-        other_declared_provenance
-        or concluded_license_provenance
-        or split_narrowed_from(license_provenance)[0],
+    other = element_of(
+        other_declared_id,
+        other_declared_provenance or split_narrowed_from(license_provenance)[0],
     )
-    found = family_of_sides(declared, concluded)
+    found = family_of_sides(declared, other)
 
-    related = relate_pair((declared, concluded), second_type, found, relate, exporter)
+    related = relate_pair((declared, other), found, relate, exporter)
     if (
         declared is not None
-        and concluded is not None
+        and other is not None
         and found is None
-        and differ(declared, concluded)
+        and differ(declared, other)
     ):
         emit_licence_conflict(
             package_spdx_id,
             (
                 LicenceSide(declared, license_provenance, DECLARED_ROLE),
-                LicenceSide(
-                    concluded,
-                    other_declared_provenance or concluded_license_provenance,
-                    second_role,
-                ),
+                LicenceSide(other, other_declared_provenance, DECLARED_ROLE),
             ),
             (creation_info, doc_name, doc_uuid),
             exporter,
@@ -400,87 +373,3 @@ def emit_weak_license(
             provenance_config=provenance_config,
             encoder=encoder,
         )
-
-
-# pylint: disable-next=too-many-arguments
-def attach_main_package_license(
-    metadata: ProjectMetadata,
-    main_package: spdx3.software_Package,
-    spdx_ci: spdx3.CreationInfo,
-    doc_uuid: str,
-    exporter: Spdx3JsonExporter,
-    *,
-    provenance_config: ProvenanceConfig | None = None,
-    encoder: ProvenanceEncoder | None = None,
-) -> None:
-    """Attach declared and/or concluded licence elements and relationships for
-    the main Python project package.
-
-    ``metadata.license_name`` truthy does not guarantee two-candidate mode:
-    when ``metadata.license_concluded`` is falsy, :func:`build_license_elements`
-    still runs single-candidate on ``license_name``'s own provenance (an
-    in-package source, so declared, when the manifest states nothing). A
-    ``license_concluded`` with no ``license_name`` is always concluded. No
-    licence at all (absent or blank) adds no relationship: Pitloom asserts
-    nothing.
-    """
-    # A blank value states no licence: it is absent.
-    license_name = (
-        metadata.license_name if classify_license(metadata.license_name) else None
-    )
-    license_concluded = (
-        metadata.license_concluded
-        if classify_license(metadata.license_concluded)
-        else None
-    )
-    if license_name:
-        relationships = build_license_elements(
-            license_id=license_name,
-            package_spdx_id=require_spdx_id(main_package),
-            license_provenance=metadata.provenance.get(
-                "license", "Source: pyproject.toml | Field: project.license"
-            ),
-            creation_info=spdx_ci,
-            doc_name=metadata.name,
-            doc_uuid=doc_uuid,
-            exporter=exporter,
-            concluded_license_id=license_concluded,
-            concluded_license_provenance=metadata.provenance.get("license_concluded"),
-            provenance_config=provenance_config,
-            encoder=encoder,
-        )
-    elif license_concluded:
-        # The concluded slot is honoured as such, whatever its source.
-        element = get_or_create_license_element(
-            license_concluded,
-            metadata.provenance.get(
-                "license_concluded", "Source: LICENSE | Method: licenseid_detection"
-            ),
-            spdx_ci,
-            metadata.name,
-            doc_uuid,
-            exporter,
-            provenance_config=provenance_config,
-            encoder=encoder,
-        )
-        relationships = (
-            None,
-            build_license_relationship(
-                require_spdx_id(main_package),
-                element,
-                spdx3.RelationshipType.hasConcludedLicense,
-                spdx_ci,
-                metadata.name,
-                doc_uuid,
-                exporter,
-                provenance_config=provenance_config,
-                encoder=encoder,
-            )
-            if element
-            else None,
-        )
-    else:
-        return
-    for rel in relationships:
-        if rel:
-            exporter.add_relationship(rel)

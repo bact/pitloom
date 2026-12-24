@@ -83,9 +83,9 @@ four gaps and none of the rest, and would be a second copy of the keys.
   claim key is typed in `claim.py` or listed in its `PLAIN_KEYS` (any
   string); one in neither stops it too.
 - Output: sorted keys, ASCII, LF, one final newline, no date; each file
-  at most 500 lines and 30,720 bytes (the largest: `conflict-2`, 486
+  at most 500 lines and 30,720 bytes (the largest: `conflict-2`, 470
   lines).
-- 19 term pages (18 vocabularies and an index), `checks.md`, `README.md`.
+- 20 term pages (19 vocabularies and an index), `checks.md`, `README.md`.
 
 Small changes outside `scripts/`: `pitloom.core.claim.conflict` (a
 public module naming the conflict statement's writer, reader and key
@@ -113,7 +113,8 @@ schema published before it accepts it. Built (slice 12a):
 - **A known word in the wrong key is still refused** where another key of
   the same name holds it: `read` as a written `method`, a stand-in as a
   claim's `technique`, a reason of no claim as a claim's `reason`, a
-  conclusion rule on a candidate: `{"not": {"enum": [...]}}`.
+  rule of a claim as a candidate's `eligibility_rule` and the reverse:
+  `{"not": {"enum": [...]}}`.
 - **A rule names the known words that are wrong, never those that are
   right**: "`ai-agent` with `measured`" is a `not` over the two keys, so a
   later word in either says nothing. `enum` and `const` stand under `if`,
@@ -127,7 +128,7 @@ schema published before it accepts it. Built (slice 12a):
 | a claim has a `source` but for a `synthesized` one of `sbom-tool` | required | not asked with a later `asserter` or `method`: it may be exempt too |
 | `reason` only with `not-measured` | refused | accepted with a later `basis` |
 | a `slot` unless `passed-over` | required | not asked with a later `status` |
-| `rule` or `reason` only when `passed-over` | refused | accepted with a later `status` |
+| `eligibility_rule` or `reason` only when `passed-over` | refused | accepted with a later `status` |
 | a value got by Pitloom's own method is `sbom-tool`'s but from a `fragment` | refused | accepted from a later `kind`; from `originator`, `matched`, also with a later `technique` |
 | a `declared` basis of `sbom-tool` has the method `derived` | refused | accepted with a later `method` |
 | `reference` only with `matched` | refused | accepted with a later `method` |
@@ -164,13 +165,15 @@ the five schemas: none has a lookahead.
 ## Checks the schemas cannot express
 
 [generated/checks.md](../design/provenance-taxonomy/generated/checks.md)
-is the list, regenerated with the code. At this commit, of 82 problem
-codes: 52 said, 18 in part, 12 not. `change-empty` counts as said:
+is the list, regenerated with the code. At this commit, of 84 problem
+codes: 52 said, 18 in part, 14 not. `change-empty` counts as said:
 `minItems` 1 refuses `change: []`, the one way a record holds an empty
 change (the reader's code for it is `value-not-in-list`).
 
 Not said:
 
+- `candidate-field-differs`, `candidate-names-element`: a candidate writes
+  neither the field nor the element of its claim.
 - `grade-pair-repeated`: compares the pairs of two grades.
 - `key-in-both-maps`: compares the keys of two maps.
 - `key-not-string`, `rule-repeated`: cannot occur in parsed JSON.
@@ -183,10 +186,10 @@ Not said:
 
 In part:
 
-- `value-not-in-list`, `technique-unregistered`, `rule-unknown`: only a
-  misspelt word is refused.
-- `reason-unknown`, `no-conclusion-unknown`, `reason-not-of-outcome`,
-  `rule-not-selection`, `reason-not-naming`: a misspelt word, or a known
+- `value-not-in-list`, `technique-unregistered`: only a misspelt word is
+  refused.
+- `rule-unknown`, `reason-unknown`, `no-conclusion-unknown`, `reason-not-of-outcome`,
+  `rule-not-eligibility`, `reason-not-naming`: a misspelt word, or a known
   one that is wrong there, is refused; an unregistered one is not.
 - `coexisting-wrong-slot`, `licence-slot-wrong`: of a licence, a known slot
   or one that is not snake_case; of another field every `coexisting`

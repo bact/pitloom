@@ -206,36 +206,30 @@ class SourceOutcome:
 
 
 @dataclass(frozen=True, kw_only=True)
-# pylint: disable-next=too-many-instance-attributes
 class Candidate:
-    """One candidate of a conflict record: the claim's *value*, its
-    *status*, the *slot* it fills (``None``: no slot, so ``passed-over``),
-    its facets (*asserter*, *basis*, *method*, *technique*, *tool*,
-    *source*), *ref* (the spdxId of the element that holds the value),
-    *value_type* (key ``value_type``: ``version``, ``specifier``) and a
-    *note* (free text). Why a ``passed-over`` candidate lost before any
-    selection is on the candidate: *rule*, the selection rule that passed
-    it over (``not-comparable``), or *reason*, the no-claim reason of the
-    source that named it (``near-miss``). The rule of a slot is in
-    :attr:`ConflictRecord.rules`. *fragment* (key ``fragment``) is the
-    fragment file a candidate of a record the merge makes came from; the
-    source's own container stays in *source*."""
+    """One candidate of a conflict record: its *claim*, whole, with a
+    value, and what the record says of it. The claim's ``field`` is the
+    record's and its ``element`` ``None`` (:attr:`ConflictRecord.element`
+    names it); its ``rule`` and ``reason`` are the claim's own: the rule by
+    which its value was arrived at (``variant-default``), the no-claim
+    reason of the source that named it (``near-miss``).
 
-    value: str
+    The candidate's own: its *status*; the *slot* it fills (``None``: no
+    slot, so ``passed-over``); *ref*, the spdxId of the element that holds
+    the value; *value_type* (``version``, ``specifier``); *fragment*, the
+    fragment file a candidate of a record the merge makes came from (the
+    source's own container stays in the claim); *eligibility_rule*, the rule
+    that shut it out before any selection (``not-comparable``). The rule of
+    a slot is in :attr:`ConflictRecord.rules`. Each is a key of the
+    statement, flat beside the claim's."""
+
+    claim: Claim
     status: CandidateStatus
     slot: str | None = None
-    asserter: Asserter | None = None
-    basis: Basis | None = None
-    method: MethodClass | None = None
-    technique: str | None = None
-    tool: str | None = None
-    source: SourceRef | None = None
     ref: str | None = None
     value_type: str | None = None
-    note: str | None = None
-    rule: str | None = None
-    reason: str | None = None
     fragment: str | None = None
+    eligibility_rule: str | None = None
 
 
 @dataclass(frozen=True)

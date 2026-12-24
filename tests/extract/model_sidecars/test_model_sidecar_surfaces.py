@@ -302,7 +302,11 @@ def test_each_run_in_one_process_says_its_warnings(
         assert "Outcome: refused | Reason: over-reader-model-limit" in text
         said.append(capsys.readouterr().err)
     assert said[0] == said[1]
-    assert said[0].count("[json-malformed]") == said[0].count("[over-cap]") == 1
+    assert (
+        said[0].count("[json-malformed]")
+        == said[0].count("[over-cap/reader-model-limit]")
+        == 1
+    )
 
 
 def test_in_a_src_layout_the_claim_names_the_folder_on_disk(tmp_path: Path) -> None:

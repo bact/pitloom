@@ -361,12 +361,12 @@ def test_a_tree_against_itself_moves_nothing(scripts_dir: Path, tmp_path: Path) 
     project = by_id[
         "case-project:other-licence :: software_Package sweep-case-other-licence 1.0"
     ]
-    assert (project["declared"], project["concluded"]) == (["Apache-2.0"], ["MIT"])
+    assert (project["declared"], project["concluded"]) == (["Apache-2.0", "MIT"], [])
     assert len(project["conflicts"]) == 1
     wheel = by_id[
         "case-wheel:other-licence :: software_Package sweep-case-other-licence 1.0"
     ]
-    assert (wheel["declared"], wheel["concluded"]) == (["Apache-2.0"], [])
+    assert (wheel["declared"], wheel["concluded"]) == (["Apache-2.0"], ["Apache-2.0"])
     assert (
         by_id["probe/tag-over-other-text"]["tag"]["beside_first"]["expression"] == "MIT"
     )

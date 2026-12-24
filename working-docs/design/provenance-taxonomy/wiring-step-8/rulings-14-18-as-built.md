@@ -11,7 +11,9 @@ SPDX-License-Identifier: CC0-1.0
 See also: [questions-14-to-16.md](questions-14-to-16.md) (Q14),
 [questions-17-to-18.md](questions-17-to-18.md) (Q18),
 [pull-requests.md](pull-requests.md) (rows 8.1a and 8.1b, which this
-completes), [conflict.md](../conflict.md) ("Candidate status").
+completes), [conflict.md](../conflict.md) ("Candidate status"),
+[candidate-holds-claim-as-built.md](candidate-holds-claim-as-built.md) (Q13 b and Q17,
+which came next).
 
 Built 2026-12-23, output-neutral: the typed records are held as ruled and
 no SBOM changes. `conflict/1` is written as before; PRs 8.2a to 8.2c write
@@ -75,11 +77,11 @@ and a range the lock breaks are one record: one selection.
 where the strings of a package are held together
 (`group_version_conflicts`).
 
+The lock is a source that agrees with that candidate, in its `agrees`,
+since step 8 Q13 b ([as built](candidate-holds-claim-as-built.md)).
+
 ## Not built, for a later row
 
-- **The lock as an agreeing source of that candidate.** A candidate has
-  no `agrees` until step 8 Q13 b, so the record held names the pin alone.
-  Nothing is lost in an SBOM: `conflict/1` names the lock as before.
 - **`Rule: explicit-pin` on the element's `version` entry** in the Q18
   case. The entry names no rule (step 5, Q2 A: the pin conflicts with
   nothing), while the record names `explicit-pin`. Recommended for 8.2b:
@@ -112,5 +114,7 @@ where the strings of a package are held together
   while the entry names the pin, which says `3.6.0`. As on `main`.
   `["idna==3.6", "idna===3.6.0", "idna[x]>=4"]` holds two records for
   the same reason, one per spelling; so may `>=4`, `===3.6.0`, `>=5`, the
-  last range apart from the first.
+  last range apart from the first. With `IDNA[z]<2` as well, the lock (at
+  `3.6`) is `passed-over` in one of the two records and an agreeing source
+  in the other.
   Recommended: write the standing string's spelling.

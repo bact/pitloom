@@ -20,11 +20,12 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterable
-from typing import Any, NamedTuple, cast
+from typing import Any, cast
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._fragments_annotations import AnnotationsAbout, lookup_rank
+from pitloom.assemble.spdx3._fragments_concluded import PitloomConclusions
 from pitloom.assemble.spdx3._fragments_evidence import drop_superseded_absences
 from pitloom.assemble.spdx3._fragments_generated import GeneratedValues
 from pitloom.assemble.spdx3._fragments_hashes import (
@@ -39,11 +40,11 @@ from pitloom.assemble.spdx3._fragments_licenses import (
 )
 from pitloom.assemble.spdx3._fragments_model_names import ModelNames
 from pitloom.assemble.spdx3._fragments_props import (
-    _class_properties,
     _merge_properties,
     _signature,
 )
 from pitloom.assemble.spdx3._fragments_refs import same_lineage
+from pitloom.assemble.spdx3._fragments_rewrite import rewrite_references
 from pitloom.assemble.spdx3._run_record_merge import RunReach, element_hashes
 from pitloom.export.hashes import sha256_of
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
@@ -90,98 +91,7 @@ def _as_element(obj: spdx3.SHACLObject) -> spdx3.Element:
     return cast(spdx3.Element, obj)
 
 
-class _Rewrite(NamedTuple):
-    """One :func:`rewrite_references`: its *id_map* and *mapped_only*, and
-    the objects *seen*."""
-
-    id_map: dict[str, str]
-    mapped_only: bool
-    seen: set[int]
-
-
-def _as_id_ref(value: Any, how: _Rewrite) -> Any:
-    """*value* with an element reference as the id string of the element
-    that survives the merge; an object with no id is rewritten in place."""
-    if isinstance(value, spdx3.Element) and value.spdxId:
-        spdx_id = str(value.spdxId)
-        return how.id_map.get(spdx_id, value if how.mapped_only else spdx_id)
-    if isinstance(value, spdx3.SHACLObject):
-        _to_id_refs(value, how)
-    elif isinstance(value, str):
-        return how.id_map.get(value, value)
-    return value
-
-
-def _list_to_id_refs(
-    obj: spdx3.SHACLObject,
-    pyname: str,
-    items: list[Any],
-    how: _Rewrite,
-) -> None:
-    """Rewrite the list *items* of *obj*'s *pyname* as :func:`_to_id_refs`
-    does; a surviving id the rewrite repeats is kept once, at its first
-    place."""
-    rewritten = False
-    for i, item in enumerate(items):
-        new = _as_id_ref(item, how)
-        if new is not item:
-            items[i] = new
-            rewritten = True
-    if not rewritten:
-        return
-    survivors = set(how.id_map.values())
-    met: set[str] = set()
-    kept: list[Any] = []
-    for item in items:
-        if isinstance(item, str) and item in survivors:
-            if item in met:
-                continue
-            met.add(item)
-        kept.append(item)
-    if len(kept) != len(items):
-        setattr(obj, pyname, kept)
-
-
-def rewrite_references(
-    objects: Iterable[spdx3.SHACLObject],
-    id_map: dict[str, str],
-    *,
-    mapped_only: bool = False,
-) -> None:
-    """Rewrite every element reference of each of *objects* in place as an
-    id string through *id_map* (dropped id -> surviving id), as
-    :func:`_to_id_refs` does; a nested object two of them share is
-    rewritten once. With *mapped_only*, only one to an id of *id_map*: a
-    link to another element follows it when it is renamed later."""
-    if mapped_only and not id_map:
-        return
-    how = _Rewrite(id_map, mapped_only, set())
-    for obj in objects:
-        _to_id_refs(obj, how)
-
-
-def _to_id_refs(obj: spdx3.SHACLObject, how: _Rewrite) -> None:
-    """Rewrite *obj*'s element references in place as id strings through
-    the id map of *how* (dropped id -> surviving id), nested objects with no id
-    (``CreationInfo``, ``DictionaryEntry``) included: a reference to an
-    element object of the fragment would otherwise be serialised as a second
-    copy of it. A string equal to a dropped id (a ``customIdToUri`` value)
-    is rewritten too."""
-    if id(obj) in how.seen:
-        return
-    how.seen.add(id(obj))
-    for pyname in _class_properties(obj):
-        if pyname == "_id":
-            continue
-        value = getattr(obj, pyname, None)
-        if isinstance(value, spdx3.ListProxy):
-            _list_to_id_refs(obj, pyname, cast(list[Any], value), how)
-            continue
-        new = _as_id_ref(value, how)
-        if new is not value:
-            setattr(obj, pyname, new)
-
-
+# pylint: disable-next=too-many-instance-attributes
 class _MergeIndex:
     """Cumulative unification state across fragments.
 
@@ -205,6 +115,8 @@ class _MergeIndex:
         self.model_names = ModelNames(exporter, exporter.object_set.objects)
         #: The properties of those models that Pitloom generated.
         self.generated = GeneratedValues(self.model_names, exporter.object_set.objects)
+        #: The licences Pitloom concluded in the base and each fragment.
+        self.conclusions = PitloomConclusions(exporter)
         #: Every element a fragment folded into, by object id: the only ones
         #: whose ``not_measured`` provenance a merge can supersede.
         self.folded: dict[int, spdx3.SHACLObject] = {}
@@ -245,9 +157,12 @@ class _MergeIndex:
         """Settle what needs every fragment folded: the base models' names
         (:meth:`ModelNames.finish`), then the ``not_measured`` provenance a
         merged value supersedes (:func:`drop_superseded_absences`) on the
-        elements a fragment folded into."""
+        elements a fragment folded into, and a licence Pitloom concluded
+        that a fragment concludes otherwise
+        (:class:`PitloomConclusions`)."""
         self.model_names.finish()
         drop_superseded_absences(self.exporter, self.folded.values())
+        self.conclusions.drop_superseded()
 
     def note_source(self, source: str, objects: Iterable[spdx3.SHACLObject]) -> None:
         """Record that *source* (the base document, ``""``, or a fragment
@@ -454,6 +369,7 @@ def _merge_fragment_set(
     in the first pass (:meth:`_MergeIndex.keep_apart`), so the references
     to it follow; its old id stays the other element's."""
     index.run_reach.open_fragment(fragment_set, fragment_file)
+    index.conclusions.open_document(fragment_set.objects)
     id_map: dict[str, str] = {}
     folds: list[tuple[spdx3.SHACLObject, spdx3.SHACLObject]] = []
     kept: list[spdx3.SHACLObject] = []

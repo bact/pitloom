@@ -18,7 +18,7 @@ registry pin states, a version per marker, a version that is not one exact
 version) is also noted, by its package, in the list
 :func:`unsupported_entries` opens around one read of a lock (the
 cascade's): the lock's ``partial`` outcomes.
-A package pinned at several versions is noted, with its pins, in the list
+A package pinned at several versions is noted, with them, in the list
 :func:`several_versions_entries` opens the same way: the lock's held
 conflict records (:func:`pitloom.core.lock_origin.lock_conflicts`).
 """
@@ -136,13 +136,13 @@ def several_versions_names(
     return tuple(first[key] for key in sorted(first))
 
 
-def note_several_versions(package: str, pins: tuple[str, ...]) -> None:
-    """Note that the lock pins *package* at the releases *pins* (one pin
-    each, :func:`pitloom.extract.lock.common.distinct_pins`) in the list
+def note_several_versions(package: str, versions: tuple[str, ...]) -> None:
+    """Note that the lock pins *package* at the releases *versions* (one
+    each, :func:`pitloom.extract.lock.common.distinct_versions`) in the list
     :func:`several_versions_entries` opened; nothing when none is open."""
     found = _SEVERAL.get()
     if found is not None:
-        found.append(SeveralVersions(package, pins))
+        found.append(SeveralVersions(package, versions))
 
 
 def warn_conflicting_versions(

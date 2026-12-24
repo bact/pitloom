@@ -19,10 +19,13 @@ from unittest.mock import patch
 
 import pytest
 
+from pitloom.extract._license_root import read_root_licences
 from pitloom.extract._license_text_match import LicenseTextReading
 from pitloom.extract.project import read_project
 from pitloom.extract.project.pyproject import read_pyproject
 from pitloom.messages import code_of
+from tests._licence_route_readers import MIT
+from tests.fixtures.real_world import requests_license_bytes
 
 
 def test_extract_pitloom_creation_tool_missing_name_raises() -> None:
@@ -304,48 +307,43 @@ version = "1.0.0"
     return pyproject_path
 
 
-def test_license_concluded_populated_on_conflict() -> None:
-    """A declared MIT license and an independently-detected Apache-2.0
-    LICENSE file both surface -- declared value untouched, concluded value
-    is the independent detection, disagreement visible to the caller."""
+def test_license_conflict_declares_both_and_concludes_none() -> None:
+    """A declared MIT license and an Apache-2.0 LICENSE file are both
+    declared, the metadata's first, and the disagreement is visible to the
+    caller; readers never set ``license_concluded``."""
     with tempfile.TemporaryDirectory() as tmpdir:
         tmppath = Path(tmpdir)
         pyproject_path = _write_pyproject(tmppath)
-        (tmppath / "LICENSE").write_text("Apache License\nVersion 2.0" + "x" * 200)
+        (tmppath / "LICENSE").write_bytes(requests_license_bytes())
 
-        with patch(
-            "pitloom.extract._license.read_license_text",
-            return_value=LicenseTextReading("Apache-2.0"),
-        ):
-            metadata = read_project(pyproject_path.parent)[0]
+        metadata = read_project(pyproject_path.parent)[0]
+        root = read_root_licences(metadata)
 
-        assert metadata.license_name == "MIT"
-        assert metadata.license_concluded == "Apache-2.0"
-        assert metadata.provenance["license"] == (
-            "Source: pyproject.toml | Field: project.license"
-        )
-        concluded_prov = metadata.provenance["license_concluded"]
-        assert "LICENSE" in concluded_prov
-        assert "Method: licenseid_detection" in concluded_prov
-        assert "Tool: licenseid==" in concluded_prov
+    assert (metadata.license_name, metadata.license_concluded) == ("MIT", None)
+    assert metadata.provenance["license"] == (
+        "Source: pyproject.toml | Field: project.license"
+    )
+    assert [x.value for x in root.declared] == ["MIT", "Apache-2.0"]
+    assert root.declared[1].entry.startswith(
+        "Source: LICENSE | Method: licenseid_detection | Tool: licenseid=="
+    )
+    assert (root.concluded, root.conflict) == (None, True)
 
 
 def test_license_concluded_matches_declared_no_conflict() -> None:
-    """Declared and independently-detected agree -- concluded is still
-    populated (needed to build the second native relationship), just equal."""
+    """Declared and file agree -- one licence is concluded."""
     with tempfile.TemporaryDirectory() as tmpdir:
         tmppath = Path(tmpdir)
         pyproject_path = _write_pyproject(tmppath)
-        (tmppath / "LICENSE").write_text("MIT License\n\nPermission" + "x" * 200)
+        (tmppath / "LICENSE").write_bytes(MIT)
 
-        with patch(
-            "pitloom.extract._license.read_license_text",
-            return_value=LicenseTextReading("MIT"),
-        ):
-            metadata = read_project(pyproject_path.parent)[0]
+        root = read_root_licences(read_project(pyproject_path.parent)[0])
 
-        assert metadata.license_name == "MIT"
-        assert metadata.license_concluded == "MIT"
+    assert [x.value for x in root.declared] == ["MIT", "MIT"]
+    assert root.concluded is not None
+    assert root.concluded.value == "MIT"
+    assert "| Rule: statements-agree |" in root.concluded.entry
+    assert root.conflict is False
 
 
 def test_license_concluded_none_when_no_license_file() -> None:
