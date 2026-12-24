@@ -31,7 +31,7 @@ from pathlib import Path
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._fragments_base_stubs import join_base_stubs
-from pitloom.assemble.spdx3._fragments_ids import mint_extra_id
+from pitloom.assemble.spdx3._fragments_ids import extra_ids, mint_extra_id
 from pitloom.assemble.spdx3._fragments_license_ranges import (
     find_license_range_violations,
 )
@@ -295,11 +295,10 @@ def _emit_unification_annotations(
     if namespace is None or not isinstance(creation_info, spdx3.CreationInfo):
         return
     existing_ids = set(exporter.object_set.obj_by_id.keys())
+    fresh_ids = extra_ids(namespace, "Annotation-unification", existing_ids)
     for survivor_id in sorted(events):
         for criterion in sorted(events[survivor_id]):
             rec = events[survivor_id][criterion]
-            ann_id = mint_extra_id(namespace, "Annotation-unification", existing_ids)
-            existing_ids.add(ann_id)
             exporter.add_annotation(
                 build_unification_annotation(
                     subject_spdx_id=survivor_id,
@@ -307,7 +306,7 @@ def _emit_unification_annotations(
                     unified_ids=list(rec["unified"]),
                     fragments=list(rec["fragments"]),
                     creation_info=creation_info,
-                    annotation_spdx_id=ann_id,
+                    annotation_spdx_id=next(fresh_ids),
                 )
             )
 

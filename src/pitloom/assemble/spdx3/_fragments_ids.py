@@ -14,7 +14,8 @@ annotations and SBOM).
 from __future__ import annotations
 
 import logging
-from collections.abc import Container
+from collections.abc import Container, Iterator
+from itertools import count
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -29,15 +30,19 @@ from pitloom.messages.fragment_merges import (
 log = logging.getLogger(__name__)
 
 
-def mint_extra_id(namespace: str, prefix: str, *taken: Container[str]) -> str:
-    """The first ``<namespace>#<prefix>-<n>`` id, counting from 1, that none
-    of *taken* contains."""
-    n = 1
-    while True:
+def extra_ids(namespace: str, prefix: str, *taken: Container[str]) -> Iterator[str]:
+    """Each ``<namespace>#<prefix>-<n>`` id, counting from 1, that none of
+    *taken* contains when its turn comes: many ids of one prefix cost one
+    count, not one each."""
+    for n in count(1):
         candidate = f"{namespace}#{prefix}-{n}"
         if not any(candidate in ids for ids in taken):
-            return candidate
-        n += 1
+            yield candidate
+
+
+def mint_extra_id(namespace: str, prefix: str, *taken: Container[str]) -> str:
+    """The first id :func:`extra_ids` gives."""
+    return next(extra_ids(namespace, prefix, *taken))
 
 
 def rename_id_clash(
