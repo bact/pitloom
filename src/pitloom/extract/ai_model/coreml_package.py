@@ -29,6 +29,9 @@ recognition).
 from __future__ import annotations
 
 import os
+from collections.abc import Generator, Set
+from contextlib import contextmanager
+from contextvars import ContextVar
 from os import scandir
 from pathlib import Path
 from typing import Any, BinaryIO, Final
@@ -43,6 +46,7 @@ from pitloom.core.path_confine import NotRegularFileError, OutsideRootError
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.quote_source import quote_source
 from pitloom.extract._beside import link_leaves, open_regular, read_head
+from pitloom.extract._model_link_out import is_junction
 from pitloom.extract.ai_model._content_claims import (
     pointer_location,
     record_model_claim,
@@ -63,9 +67,10 @@ from pitloom.messages.models import (
     LIMIT_PACKAGE_NO_ROOT,
     LIMIT_PACKAGE_NOT_COREML,
     LIMIT_PACKAGE_POINTER,
+    LIMIT_PACKAGE_UNLISTED,
 )
 
-__all__ = ["no_root", "read_coreml_package", "root_parts", "specification_name"]
+__all__ = ["only_listed", "read_coreml_package", "root_parts"]
 
 _LABEL: Final = "Core ML"
 #: The directory of a package that every item's path is in.
@@ -77,7 +82,23 @@ _MAX_PARTS: Final = 15
 _NEVER_IN_PART: Final = frozenset("/\\:\0")
 
 
-def no_root() -> ModelLimitExceeded:
+#: The files a read may take the specification from: their POSIX paths from
+#: the package; ``None``: any (:func:`only_listed`).
+_listed: ContextVar[Set[str] | None] = ContextVar("pitloom_package_files", default=None)
+
+
+@contextmanager
+def only_listed(names: Set[str] | None) -> Generator[None, None, None]:
+    """In the block, a specification that is not one of *names* (POSIX
+    paths from the package; ``None``: no such limit) is not read."""
+    token = _listed.set(names)
+    try:
+        yield
+    finally:
+        _listed.reset(token)
+
+
+def _no_root() -> ModelLimitExceeded:
     """The error of a package whose manifest names no model file in it."""
     return ModelLimitExceeded(LIMIT_PACKAGE_NO_ROOT, fault=REASON_SOURCE_MALFORMED)
 
@@ -103,12 +124,12 @@ def root_parts(manifest: dict[str, Any]) -> tuple[str, ...]:
     item = items.get(manifest["rootModelIdentifier"])
     written = item.get("path") if isinstance(item, dict) else None
     if not isinstance(written, str):
-        raise no_root()
+        raise _no_root()
     parts = written.split("/", _MAX_PARTS)
     if len(parts) > _MAX_PARTS or any(
         part in ("", ".", "..") or not _NEVER_IN_PART.isdisjoint(part) for part in parts
     ):
-        raise no_root()
+        raise _no_root()
     return (_ITEMS, *parts)
 
 
@@ -127,15 +148,10 @@ def _read_manifest(bundle: Path) -> dict[str, Any]:
     raise ValueError(f"not a Core ML package: no usable {PACKAGE_MANIFEST}")
 
 
-def specification_name(bundle: Path) -> str:
-    """The POSIX path, from the package *bundle*, of the model file its
-    manifest names (:func:`root_parts`): text, to compare with a listing.
-
-    Raises:
-        pitloom.extract.ai_model.limits.ModelLimitExceeded: It names none.
-        ValueError: No manifest.
-    """
-    return "/".join(root_parts(_read_manifest(bundle)))
+def _unlisted() -> ModelLimitExceeded:
+    """The error of a package whose model file is on disk and is not one of
+    the files listed for it."""
+    return ModelLimitExceeded(LIMIT_PACKAGE_UNLISTED, fault=REASON_FILE_UNREADABLE)
 
 
 def _find(bundle: Path, parts: tuple[str, ...]) -> Path:
@@ -148,23 +164,27 @@ def _find(bundle: Path, parts: tuple[str, ...]) -> Path:
         OSError: A directory cannot be listed.
     """
     found = bundle
+    real_root = os.path.normcase(os.path.realpath(bundle))
     for depth, part in enumerate(parts, start=1):
         try:
             with scandir(found) as entries:
                 entry = next((e for e in entries if e.name == part), None)
         except OSError as exc:
             if is_missing_errno(exc):  # gone since it was listed
-                raise no_root() from exc
+                raise _no_root() from exc
             raise
         if entry is None:
-            raise no_root()
+            raise _no_root()
         found = Path(entry.path)
-        if depth < len(parts) and not entry.is_dir(follow_symlinks=False):
-            raise no_root()
+        if depth < len(parts) and (
+            not entry.is_dir(follow_symlinks=False)
+            or is_junction(entry.path, "/".join(parts[:depth]), real_root)
+        ):
+            raise _no_root()
     if os.path.islink(found) and (in_remote_clone() or link_leaves(found, bundle)):
         raise _is_link()
     if not os.path.isfile(found):
-        raise no_root()
+        raise _no_root()
     return found
 
 
@@ -179,7 +199,7 @@ def _open_specification(path: Path, bundle: Path) -> BinaryIO:
     try:
         handle = open_regular(path, folder=bundle)
     except NotRegularFileError as exc:
-        raise no_root() from exc
+        raise _no_root() from exc
     except OutsideRootError as exc:  # swapped for a link since it was found
         raise _is_link() from exc
     try:
@@ -206,7 +226,8 @@ def read_coreml_package(bundle: Path) -> AiModelMetadata:
         pitloom.extract.ai_model.limits.ModelOverCap: As ``read_coreml``.
         pitloom.extract.ai_model.limits.ModelLimitExceeded: The manifest
             names no model file in the package, or that file is a link not
-            followed, a Git LFS pointer or no Core ML specification.
+            followed, not listed (:func:`only_listed`), a Git LFS pointer or
+            no Core ML specification.
         ValueError: The manifest, or the model file, cannot be read.
     """
     manifest = _read_manifest(bundle)
@@ -215,9 +236,12 @@ def read_coreml_package(bundle: Path) -> AiModelMetadata:
         path = _find(bundle, parts)
     except OSError as exc:
         raise read_failure(_LABEL, quote_source(bundle), exc) from exc
+    member, names = "/".join(parts), _listed.get()
+    if names is not None and member not in names:
+        raise _unlisted()
     opened = mapped(path, _LABEL, lambda found: _open_specification(found, bundle))
     fmt = AiModelFormat.COREML_PACKAGE
-    source = CoremlSource(bundle.name, str(bundle), fmt, "/".join(parts))
+    source = CoremlSource(bundle.name, str(bundle), fmt, member)
     meta = coreml_metadata(load_coreml(opened, fmt), source)
     version = stated_text(manifest["fileFormatVersion"])
     if version:

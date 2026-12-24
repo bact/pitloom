@@ -27,11 +27,11 @@ import pytest
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.core.path_confine import NotRegularFileError, OutsideRootError
+from pitloom.extract import _model_link_out
 from pitloom.extract.ai_model import coreml, coreml_package, read_ai_model
 from pitloom.extract.ai_model.coreml_package import (
     read_coreml_package,
     root_parts,
-    specification_name,
 )
 from pitloom.extract.ai_model.formats import Limits
 from pitloom.extract.ai_model.limits import ModelLimitExceeded, ModelOverCap
@@ -46,8 +46,10 @@ from tests._symlink import CAN_SYMLINK, case_sensitive
 from tests.fixtures.coreml_build import (
     const,
     description,
+    lfield,
     ml_program,
     model,
+    op,
     rich,
     tensor_type,
 )
@@ -278,6 +280,51 @@ def test_a_directory_that_is_a_link_is_not_entered(
     assert _refused(bundle) == _NO_ROOT
 
 
+def test_a_directory_that_is_a_junction_is_not_entered(
+    bundle: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A Windows junction, no symbolic link to ``DirEntry``; emulated."""
+    monkeypatch.setattr(
+        _model_link_out, "isjunction", lambda path: Path(path).name == "Data"
+    )
+    assert _refused(bundle) == _NO_ROOT
+
+
+@_symlink
+def test_a_directory_swapped_for_a_link_before_the_open(
+    tmp_path: Path, bundle: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The open itself is confined to the package."""
+    items, elsewhere = bundle / "Data" / "com.apple.CoreML", tmp_path / "elsewhere"
+    real = coreml_package.open_regular
+
+    def swapped(path: Path, *, folder: Path | None = None) -> BinaryIO:
+        shutil.move(items, elsewhere)
+        items.symlink_to(elsewhere, target_is_directory=True)
+        assert path.is_file()  # through the link: not vacuous
+        return real(path, folder=folder)
+
+    monkeypatch.setattr(coreml_package, "open_regular", swapped)
+    assert _refused(bundle) == _LINK
+
+
+@pytest.mark.parametrize(
+    ("body", "location"),
+    [
+        (lfield(500, b""), "#/neuralNetwork"),
+        (ml_program(const(tensor_type(3)), op("constexpr_lut_to_dense")), "#/mlProg"),
+    ],
+    ids=["neural-network", "compressed"],
+)
+def test_weights_not_counted_are_placed_in_the_package(
+    bundle: Path, body: bytes, location: str
+) -> None:
+    (bundle / _SPEC).write_bytes(model(description(), body))
+    meta = read_coreml_package(bundle)
+    assert meta.parameter_count is None
+    assert f"Location: {_SPEC}{location}" in meta.provenance["parameter_count"]
+
+
 @_symlink
 def test_no_link_is_followed_in_a_git_urls_clone(tmp_path: Path, bundle: Path) -> None:
     held = bundle / "Data" / "held.mlmodel"
@@ -386,14 +433,13 @@ def _lower_case(manifest: Path) -> None:
 
 
 @pytest.mark.parametrize("broken", [_remove, _oversize, _no_object, _lower_case])
-@pytest.mark.parametrize("read", [read_coreml_package, specification_name])
 def test_a_package_with_no_usable_manifest(
-    bundle: Path, broken: Callable[[Path], None], read: Callable[[Path], object]
+    bundle: Path, broken: Callable[[Path], None]
 ) -> None:
     """Such a directory is not recognised: a change since then."""
     broken(bundle / "Manifest.json")
     with pytest.raises(ValueError, match="no usable Manifest.json"):
-        read(bundle)
+        read_coreml_package(bundle)
 
 
 def test_two_names_that_differ_in_case_are_two_files(bundle: Path) -> None:

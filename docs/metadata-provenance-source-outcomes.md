@@ -79,7 +79,9 @@ Five more come from the model's reader, or from there being none
 - a model file or a model directory in a format Pitloom recognises and
   has no reader for ([the formats](ai-model-formats-unread.md)), listed by
   its files and hashes only, on stderr `INFO: ... no reader for this
-  format ... [no-reader]`: `Outcome: failed`, reason `no-reader`.
+  format ... [no-reader]`: `Outcome: failed`, reason `no-reader`. So is a
+  Core ML `.mlpackage` in a wheel, or that a build puts together from
+  several directories: its reader reads one directory on disk only.
   Pitloom went to the source and took no fact from it, and no install and
   no option changes that: it differs from `tool-missing` (a library is
   absent and can be installed), from `reader-not-run` (a reader exists and

@@ -20,7 +20,8 @@ into its own package.
 - `ai_model/coreml_package.py`: the manifest's root path, checked by its
   spelling (`root_parts`, pure); then each part looked for in the listing of
   the directory before it (`_find`). No text of the manifest is joined to a
-  path. The file is opened through `_beside.open_regular`, which checks the
+  path. `only_listed` holds the names a read may open, checked on the path
+  the read itself took from the manifest, which is parsed once. The file is opened through `_beside.open_regular`, which checks the
   file opened, and its first bytes are checked before it is mapped.
 - `ai_model/coreml.py`: `coreml_metadata` maps a specification for both; a
   `CoremlSource` carries the label, the member and the format that claims and
@@ -58,7 +59,9 @@ format; two specifications; a manifest over the cap.
 - **E. A named inner `model.mlmodel`** is its own model, with an `INFO:`
   under a new code, `serialization-ambiguous/in-directory`.
 - **F. A failed read takes nothing from the files beside the package**
-  (`config.json`), the rule of a model file; while unread it did.
+  (`config.json`), the rule of a model file; while unread it did. But for a
+  Git LFS pointer (a Hugging Face clone's), which is no fault of the
+  package: `lfs-pointer` joins `SOUND_UNREAD`.
 - **G. `read_ai_model(DIRECTORY)` needs `model_format=`**: with none it still
   refuses a directory. `loom model` and the generators recognise it.
 - **H. A folder with one read model file and a package** is still that
@@ -66,3 +69,8 @@ format; two specifications; a manifest over the cap.
   formats with no reader".
 - **I. The weight file is not checked**: a package whose weights are missing
   or a pointer still states its count (`declared`). Slice 3.
+- **J. A specification on disk that the listing leaves out** (excluded from
+  a distribution, or past the 10,000-file cap) is `file-unreadable`, its
+  warning `its model file is not among its listed files`: the manifest is
+  not at fault. *Alternative*: read one past the cap, which breaks "only a
+  listed file".

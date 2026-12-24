@@ -31,6 +31,7 @@ from pitloom.core.file_hash import HexDigests
 from pitloom.core.model_member import LINK_OUT_OF_FOLDER
 from pitloom.core.path_confine import NotRegularFileError, OutsideRootError
 from pitloom.extract import _model_directory_walk as walk_module
+from pitloom.extract import _model_link_out
 from pitloom.extract._beside import open_regular
 from pitloom.extract._model_directory import (
     directory_serialisation_files,
@@ -180,13 +181,13 @@ def test_a_junction_is_listed_not_entered(
     both are emulated)."""
     root = _tree(tmp_path / "d", {"j/inside": b"", "k/kept": b""})
     junction = os.path.join(root, "j")
-    # The walk module's own names, never the shared os.path's.
+    # The link module's own names, never the shared os.path's.
     if probe == "isjunction":
         monkeypatch.setattr(
-            walk_module, "isjunction", lambda path: os.fspath(path) == junction
+            _model_link_out, "isjunction", lambda path: os.fspath(path) == junction
         )
     else:
-        monkeypatch.setattr(walk_module, "isjunction", None)
+        monkeypatch.setattr(_model_link_out, "isjunction", None)
         real = os.path.realpath
 
         def realpath(path: Any, **kwargs: Any) -> str:
@@ -194,7 +195,7 @@ def test_a_junction_is_listed_not_entered(
                 return str(tmp_path / "elsewhere")
             return str(real(path, **kwargs))
 
-        monkeypatch.setattr(walk_module, "realpath", realpath)
+        monkeypatch.setattr(_model_link_out, "realpath", realpath)
     listed = walk_directory(root, "d")
     assert listed == [
         ListedFile("j", unmeasured=JUNCTION),

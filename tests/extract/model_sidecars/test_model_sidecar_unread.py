@@ -66,7 +66,7 @@ def _outcome(outcome: cm.Outcome, reason: str) -> cm.SourceOutcome:
     return cm.SourceOutcome(source=source, outcome=outcome, reason=reason)
 
 
-def test_the_rule_names_three_outcomes_of_every_one_there_is() -> None:
+def test_the_rule_names_the_sound_outcomes_of_every_one_there_is() -> None:
     """Over the whole vocabulary, so a word added is on the unsound side
     until someone rules on it."""
     sound = {
@@ -80,6 +80,7 @@ def test_the_rule_names_three_outcomes_of_every_one_there_is() -> None:
         ("failed", "no-reader"),
         ("refused", "reader-not-run"),
         ("failed", "tool-missing"),
+        ("failed", "lfs-pointer"),  # a model directory's model file
     }
 
 

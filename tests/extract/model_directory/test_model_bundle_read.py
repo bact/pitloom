@@ -13,12 +13,16 @@ test_model_directory_surfaces.py (every surface).
 
 from __future__ import annotations
 
+import errno
 import json
 import logging
+import os
+import shutil
 import unicodedata
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -30,7 +34,7 @@ from pitloom.extract._model_directory import read_directory_candidate
 from pitloom.extract._model_directory_disk import local_directory_candidate
 from pitloom.extract._model_directory_walk import ListedFile
 from pitloom.extract._model_named import read_model_file
-from pitloom.extract.ai_model import coreml
+from pitloom.extract.ai_model import coreml, coreml_package, read_ai_model
 from pitloom.extract.ai_model.formats import Limits
 from pitloom.logging_config import CODE_ATTR
 from tests._model_fixtures import (
@@ -39,6 +43,7 @@ from tests._model_fixtures import (
     marked,
     write_model_project,
 )
+from tests.fixtures.coreml_build import description, lfield, metadata, model
 
 pytestmark = pytest.mark.platform
 
@@ -112,7 +117,6 @@ def _no_file(bundle: Path) -> None:
     ("broken", "reason", "text"),
     [
         (_malformed, "source-malformed", "failed to extract metadata"),
-        (_pointer, "lfs-pointer", "its model file is a Git LFS pointer"),
         (_no_file, "source-malformed", "its manifest names no model file"),
     ],
 )
@@ -138,6 +142,64 @@ def test_a_failed_read_leaves_the_listed_files_and_says_why(
     assert entry.parameter_count is None
     assert entry.member_files
     assert entry.type_of_model is None
+
+
+def test_a_package_whose_model_is_a_pointer_takes_the_folders_facts(
+    bundle: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """As in a clone of a Hugging Face repository: a file not fetched is no
+    fault of the package. Its fragment (enrich) still takes none."""
+    _pointer(bundle)
+    (bundle.parent / "config.json").write_bytes(_CONFIG)
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        entry = _read(bundle)
+    [line] = [text for code, text in _said(caplog) if code == "model-unreadable"]
+    assert "its model file is a Git LFS pointer" in line
+    [outcome] = entry.source_outcome
+    assert (outcome.outcome, outcome.reason) == ("failed", "lfs-pointer")
+    assert (entry.type_of_model, entry.parameter_count) == ("bert", None)
+    assert read_model_file(bundle, group=False).type_of_model is None
+
+
+def test_the_folders_text_a_pointer_takes_is_settled(bundle: Path) -> None:
+    _pointer(bundle)
+    (bundle.parent / "config.json").write_bytes(b'{"model_type": "a\\ud800"}')
+    kept = _read(bundle).type_of_model
+    assert kept is not None and kept.startswith("a") and "\ud800" not in kept
+
+
+def test_the_claims_of_a_package_in_a_container_name_it(bundle: Path) -> None:
+    """As a Git URL's: its path in the repository, and the repository."""
+    candidate = replace(
+        local_directory_candidate(bundle, bundle.name, marked(_F)),
+        source_label="models/tiny.mlpackage",
+        container="https://example.org/r",
+        container_note="at x",
+    )
+    held = "Source: models/tiny.mlpackage"
+    claims = read_directory_candidate(candidate).provenance
+    for key in ("version", "parameter_count", "property.package_format_version"):
+        assert held in claims[key] and "https://example.org/r" in claims[key]
+    (bundle / _SPEC).unlink()
+    [outcome] = read_directory_candidate(candidate).source_outcome
+    assert (outcome.source.label, outcome.source.container, outcome.note) == (
+        "models/tiny.mlpackage",
+        "https://example.org/r",
+        "at x",
+    )
+
+
+def test_a_field_limit_leaves_a_partial_outcome(
+    bundle: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    (bundle / _SPEC).write_bytes(
+        model(description(metadata(lfield(1, "d" * 2_000_000))), lfield(500, b""))
+    )
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        entry = _read(bundle)
+    outcome = entry.source_outcome[-1]
+    assert (outcome.outcome, outcome.reason) == ("partial", "over-reader-field-limit")
+    assert outcome.source.label == "tiny.mlpackage"
 
 
 def test_a_read_package_is_filled_from_beside_it(bundle: Path) -> None:
@@ -168,7 +230,52 @@ def test_a_specification_the_listing_leaves_out_is_not_read(bundle: Path) -> Non
     assert _read(bundle, whole).parameter_count == 10
     entry = _read(bundle, [file for file in whole if file.name != _SPEC])
     assert entry.parameter_count is None
-    assert [o.reason for o in entry.source_outcome] == ["source-malformed"]
+    # The limit ends with the read.
+    assert read_ai_model(bundle, model_format=_F).parameter_count == 10
+    assert [o.reason for o in entry.source_outcome] == ["file-unreadable"]
+
+
+def test_a_manifest_changed_during_the_read_opens_no_unlisted_file(
+    bundle: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The path checked against the listing is the one the read uses."""
+    other = (bundle / _SPEC).with_name("other.mlmodel")
+    shutil.copy(bundle / _SPEC, other)
+    whole = local_directory_candidate(bundle, bundle.name, marked(_F)).files()
+    listed = [file for file in whole if "other" not in file.name]
+    real = coreml_package.package_manifest
+
+    def renamed(data: bytes) -> dict[str, Any] | None:
+        manifest = real(data)
+        assert manifest is not None
+        [item] = [
+            entry
+            for entry in manifest["itemInfoEntries"].values()
+            if entry["path"].endswith("model.mlmodel")
+        ]
+        item["path"] = "com.apple.CoreML/other.mlmodel"
+        return manifest
+
+    monkeypatch.setattr(coreml_package, "package_manifest", renamed)
+    assert _read(bundle, whole).parameter_count == 10
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        assert _read(bundle, listed).parameter_count is None
+    assert "not among its listed files" in caplog.text
+
+
+def test_a_directory_denied_is_not_the_manifests_fault(
+    bundle: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The walk could not list it either, so the file is not listed."""
+
+    def refused(_path: Path) -> Any:
+        raise PermissionError(errno.EACCES, os.strerror(errno.EACCES))
+
+    monkeypatch.setattr(coreml_package, "scandir", refused)
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        entry = _read(bundle, [])
+    assert [o.reason for o in entry.source_outcome] == ["file-unreadable"]
+    assert "names no model file" not in caplog.text
 
 
 def test_a_project_that_excludes_the_specification(tmp_path: Path) -> None:
@@ -179,7 +286,7 @@ def test_a_project_that_excludes_the_specification(tmp_path: Path) -> None:
     config.write_bytes(config.read_bytes() + b'exclude = ["*.mlmodel"]\n')
     text = generate_project_sbom(project, offline=True)
     assert '"value":"10"' not in text
-    assert "Outcome: failed | Reason: source-malformed" in text
+    assert "Outcome: failed | Reason: file-unreadable" in text
     assert _SPEC not in text
 
 

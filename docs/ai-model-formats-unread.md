@@ -173,16 +173,18 @@ opened as written. One that is absolute, has a `..`, `.` or empty part, a
 backslash, a colon or a NUL, or more than 15 parts is refused; each part of
 any other must be an entry, spelt exactly so, of the directory before it,
 and no linked directory is entered. The specification must be one of the
-package's listed files (a project that leaves it out of its distribution
-has it not read). Where the specification cannot be read, the package keeps
+package's listed files. Where the specification cannot be read, the package keeps
 its files and hashes, one `WARNING:`
 ([`model-unreadable`](message-codes-models.md#model-unreadable)) says why,
-and the source outcome is `failed`:
+and the source outcome is `failed` (over a built-in limit it is `refused`,
+with [`over-cap`](message-codes-files.md#over-cap)):
 
 | The manifest's model file | Reason |
 | :------------------------ | :----- |
 | is no file of the package, or the path is refused | `source-malformed` |
 | is a link out of the package (any link, in a Git URL's clone) | `file-unreadable` |
+| is not one of its listed files (a project leaves it out of its distribution; past the walk's cap) | `file-unreadable` |
+| cannot be opened, or a directory it is in cannot be listed | `file-unreadable` |
 | is a Git LFS pointer (as in a Git URL's clone of a Hugging Face repository) | `lfs-pointer` |
 | does not open as a Core ML specification, or does not parse | `source-malformed` |
 

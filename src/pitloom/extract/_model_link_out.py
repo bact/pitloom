@@ -22,7 +22,7 @@ from __future__ import annotations
 import logging
 import os
 from collections.abc import Callable
-from os.path import islink
+from os.path import islink, realpath
 from pathlib import Path, PurePath, PurePosixPath
 
 from pitloom.core.clone_mark import in_remote_clone
@@ -39,6 +39,7 @@ from pitloom.messages.files import (
 __all__ = [
     "candidate_out",
     "first_link_out",
+    "is_junction",
     "isjunction",
     "placed_outside",
     "project_link_out",
@@ -55,6 +56,20 @@ log = logging.getLogger("pitloom.extract._model_directory")
 #: found by its real path.
 # pylint: disable-next=invalid-name
 isjunction: Callable[[str], bool] | None = getattr(os.path, "isjunction", None)
+
+
+def is_junction(path: str, name: str, real_root: str) -> bool:
+    """Whether the directory *path* (*name*, its POSIX path from a root
+    whose real path, case-normalised, is *real_root*) is a Windows
+    junction, which ``is_symlink()`` does not report: by
+    ``os.path.isjunction`` (Python 3.12), else by its real path, which for
+    any directory reached through no link is *real_root* joined with
+    *name*."""
+    # pylint: disable-next=not-callable
+    if isjunction is not None and isjunction(path):
+        return True
+    expected = os.path.normcase(os.path.join(real_root, *name.split("/")))
+    return os.path.normcase(realpath(path)) != expected
 
 
 def say_outside(file: str, *, scanned: bool = False) -> None:

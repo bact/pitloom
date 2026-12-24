@@ -35,6 +35,9 @@ LIMIT_ZIP_MALFORMED: Final = "malformed ZIP central directory"
 LIMIT_PACKAGE_NO_ROOT: Final = "its manifest names no model file in the package"
 #: A Core ML package whose model file is a link Pitloom does not follow.
 LIMIT_PACKAGE_LINK: Final = "its model file is a link, not followed"
+#: A Core ML package whose model file is on disk and not listed (left out of
+#: a project's distribution, or past a cap of the walk).
+LIMIT_PACKAGE_UNLISTED: Final = "its model file is not among its listed files"
 #: A Core ML package whose model file is a Git LFS pointer.
 LIMIT_PACKAGE_POINTER: Final = "its model file is a Git LFS pointer"
 #: A Core ML package whose model file is of another format.
@@ -52,4 +55,5 @@ MODEL_LIMIT_REASONS: Final = (
     LIMIT_PACKAGE_LINK,
     LIMIT_PACKAGE_POINTER,
     LIMIT_PACKAGE_NOT_COREML,
+    LIMIT_PACKAGE_UNLISTED,
 )
