@@ -252,11 +252,11 @@ def test_a_candidate_is_known_by_its_mask(masked_first: bool) -> None:
         ("software_packageVersion", None, "version"),
         ("ai_metricDecisionThreshold", None, "metric_decision_threshold"),
         ("ai_metric", "f1.x", "metric.f1.x"),
-        ("software_downloadLocation", None, "download_location"),
+        ("software_downloadLocation", None, "download_url"),
     ],
 )
 def test_the_field_of_a_property(pyname: str, key: str | None, name: str) -> None:
-    assert field_of(spdx3.software_Package(), pyname, key) == name
+    assert field_of(pyname, key) == name
 
 
 def test_of_one_value_the_file_that_claims_it_is_the_candidate(tmp_path: Path) -> None:

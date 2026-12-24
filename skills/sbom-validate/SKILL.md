@@ -235,7 +235,7 @@ asked for `embed-wheel --allow-build`, always pass an explicit
 `loom wheel`, `project` or `generate` on a `pypi.org/project/` page (Pitloom
 0.24.0 or later) writes an ordinary SPDX 3 file: `loom fragment validate
 <sbom-file>` applies, and a clean generated file passes. Its provenance record
-on the main package (two PyPI JSON API claims, `download_location` and
+on the main package (two PyPI JSON API claims, `download_url` and
 `version`, as an `Annotation` and as `Metadata provenance/2:` comment text)
 is nothing to fix; nor is a run record's `asked`. `verify-wheel`, `validate-wheel` and
 `embed-wheel` take a local `.whl` file, never a URL (`ERROR: loom <command>: FILE=<file>: not a .whl file [target-wrong-format]`):

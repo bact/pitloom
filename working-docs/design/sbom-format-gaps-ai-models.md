@@ -179,8 +179,8 @@ limit. The rules of an entry are the ledger's.
   a runtime must supply, the least runtime version
   (`min_runtime_version`), and its signatures (several named entry
   points, each with its own inputs and outputs)
-- Pitloom today: properties `operators`, `custom_operators`,
-  `min_runtime_version`, `signature_defs` in the artifact-metadata
+- Pitloom today: properties `operator`, `custom_operator`,
+  `min_runtime_version`, `signature_def` in the artifact-metadata
   annotation, each with its claim; `ai_informationAboutApplication` holds
   the first subgraph's inputs and outputs only (FG-3)
 - Why imprecise: no property says what a model needs from its runtime;

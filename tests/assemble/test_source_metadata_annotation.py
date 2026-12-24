@@ -88,11 +88,11 @@ _FOLDER_LISTS = {
     "pytorch": {"archive_content"},
     "pytorch_pt2": {"archive_content", "tags"},
     "tflite": {
-        "custom_operators",
-        "metadata_names",
-        "operators",
-        "signature_defs",
-        "tensor_types",
+        "custom_operator",
+        "metadata_name",
+        "operator",
+        "signature_def",
+        "tensor_type",
     },
 }
 
@@ -323,8 +323,8 @@ _INTEGER_PROPERTIES = frozenset(
         "archive_member_count",
         "buffer_count",
         "layer_count",
-        "num_attributes",
-        "num_features",
+        "attribute_count",
+        "feature_count",
         "num_labels",
         "schema_version",
         "specification_version",
