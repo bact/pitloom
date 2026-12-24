@@ -131,7 +131,7 @@ prose) is left to [the `sbom-enrich` Skill](agent-skills.md).
 | PT2 (`torch.export`) | `extra/author`: one name | -- | Sum over the sizes of every stored weight (parameters and buffers) in `data/weights/model_weights_config.json` |
 | CRFsuite | -- | -- | The feature count of the `FEAT` chunk: each feature stores one weight |
 | Safetensors | `modelspec.author` in `__metadata__` (ModelSpec): one name | -- | Sum over every tensor shape in the header (the tensor shapes in the header) |
-| Core ML | `metadata.author` of the model: one name | -- | An ML Program only: the element counts of its constant tensors, each weight blob once, by the shapes the model file states; none for compressed weights or any other type that stores weights ([Weights not counted](metadata-provenance-model-claims.md#weights-not-counted)) |
+| Core ML | `metadata.author` of the model: one name | -- | An ML Program only: the element counts of its constant tensors that are no settings, each weight blob once, by the shapes the model file states; none for compressed weights or any other type that stores weights ([Weights not counted](metadata-provenance-model-claims.md#weights-not-counted)) |
 | TensorFlow Lite | `author` in the `TFLITE_METADATA` buffer (TFLite Model Metadata): one name | -- | Sum over the shapes of the tensors whose buffer holds data, each buffer once (a shared buffer counted once) |
 | Hugging Face Hub | The repository owner (`author`): one name | The same name | `safetensors.total`, else `gguf.total`, as the Hub states it |
 
@@ -232,7 +232,8 @@ it labels that too.
 - Core ML counts only an ML Program (`mlProgram`): the element count of
   each `const` operation's tensor, by the dimensions the model file states,
   each weight blob (file name and offset) once; the weight file is never
-  opened. A blob stated by two element counts gives no count
+  opened. The settings an operation takes are constants there too, so some
+  are left out ([which](#constants-that-are-settings-core-ml)). A blob stated by two element counts gives no count
   (`source-malformed`) and one `parameter-count-invalid` warning; the
   model's other fields are kept. An ML Program with compressed weights (a
   `constexpr_` operation, or a weight blob anywhere but in a `const`
@@ -263,7 +264,8 @@ it labels that too.
 
 It is the number of elements of **all** stored tensors, not the "trainable
 parameters" of a size such as `bom:ai-model-size`. Do not filter by type:
-int8 weights are parameters.
+int8 weights are parameters. A Core ML ML Program is the one exception
+([below](#constants-that-are-settings-core-ml)).
 
 - It includes buffers stored as tensors (attention masks, shape constants)
   and tied weights stored twice (a PT2 archive stores a tied weight once:
@@ -286,6 +288,26 @@ int8 weights are parameters.
   a repository of several components, such as the diffusion pipeline
   `stabilityai/stable-diffusion-xl-base-1.0`, whose `safetensors.total` is
   the UNet only, the Hub's total may cover only part of the repository.
+
+### Constants that are settings (Core ML)
+
+An ML Program writes every value an operation is given as a `const`: weights,
+and also strides, axes, shapes and mode names. These are not counted:
+
+- a `BOOL` or `STRING` tensor (a boolean attention mask included);
+- an integer tensor whose every use is an input that takes a setting, such as
+  a convolution's `strides`, `pad`, `dilations` and `groups`, a `shape`,
+  `axes`, `perm`, or a slice's `begin` and `end`.
+
+Any other integer tensor is counted, as it can hold a quantised or palettised
+weight: the input of `dequantize`, `cast` or an arithmetic operation, the
+`indices` of `gather`, or a constant with no use. So are floating-point
+settings (an epsilon, a scale), which nothing in the file tells from a learned
+scalar: usually a few tens of elements in a real model.
+
+A constant written in the model file itself, not in the weight file, is
+repeated in each function that uses it; of those with one type and value, the
+most that any one function holds are counted.
 
 ## Several serialisations of one model
 

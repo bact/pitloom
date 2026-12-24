@@ -89,7 +89,8 @@ class Limits:
             tuple, list or dictionary value nests values).
         max_coreml_name_bytes: Longest ML Program name read: a function's
             name and ``opset``, a block specialization's key and a blob
-            file name. Real ones are identifiers and paths of a few tens of
+            file name (an integer constant with a longer name is counted,
+            its uses not followed). Real ones are identifiers and paths of a few tens of
             bytes (``@model_path/weights/weight.bin``). An operation type
             or an attribute key is compared by its length first, never
             read whole.
