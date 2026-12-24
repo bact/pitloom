@@ -52,6 +52,7 @@ CASES = {
     "hub-no-card",
     "hub-no-sha",
     "hub-offline-variable",
+    "hub-relation-tags",
     "hub-timeout",
     "hub-unreadable-answer",
     "hub-url-revision",

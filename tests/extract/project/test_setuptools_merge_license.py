@@ -139,7 +139,7 @@ def test_setuptools_licence(
     candidates = conflict_candidates(metadata.field_conflicts.get("license", ()))
     assert ([c["value"] for c in candidates] or None) == conflict
     if candidates:
-        assert candidates[0]["source"] == source  # the winner first
+        assert candidates[0].get("source", "") == source  # the winner first
 
 
 @pytest.mark.parametrize(
@@ -168,7 +168,7 @@ def test_setup_py_overriding_a_real_value_is_a_conflict(
         assert metadata.requires_python == (py or cfg)
     if candidates:
         assert getattr(metadata, key) == candidates[0]["value"]
-        assert [c["source"].split(" |")[0] for c in candidates] == [
+        assert [c.get("source", "").split(" |")[0] for c in candidates] == [
             "Source: setup.py",
             "Source: setup.cfg",
         ]
@@ -198,7 +198,7 @@ def test_an_installed_conflict_adds_to_the_setuptools_one(tmp_path: Path) -> Non
     metadata = read_project(tmp_path, quiet=True)[0]
     candidates = conflict_candidates(metadata.field_conflicts["license"])
     assert [c["value"] for c in candidates] == ["MIT", "Apache-2.0", "BSD-3-Clause"]
-    assert candidates[2]["source"].startswith("Source: p.egg-info")
+    assert candidates[2].get("source", "").startswith("Source: p.egg-info")
 
 
 @pytest.mark.parametrize(

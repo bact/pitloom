@@ -20,7 +20,7 @@ See also: :mod:`pitloom.assemble.spdx3._ai_base_model`,
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from typing import Final
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -42,6 +42,7 @@ from pitloom.core.base_models import (
     RELATION_MERGE,
     RELATION_QUANTIZED,
 )
+from pitloom.core.claim.line import is_claim_line
 from pitloom.core.provenance import escape_provenance_comment_part
 
 __all__ = [
@@ -100,25 +101,50 @@ def _comment_word(word: str) -> str:
     return escape_provenance_comment_part(word).replace(",", "\\u002c")
 
 
+def _comment_parts(comment: str) -> Iterator[tuple[str, str]]:
+    """The parts of *comment*, each with what stands before it: ``"\\n"``
+    before a line's first part, ``"; "`` within a line. A claim string
+    (:func:`~pitloom.core.claim.line.is_claim_line`) is one part, a ``"; "``
+    in it too."""
+    for line in comment.split("\n"):
+        before = "\n"
+        for part in [line] if is_claim_line(line) else line.split("; "):
+            yield before, part
+            before = "; "
+
+
 def fold_derivations(comment: str) -> str:
-    """The relationship *comment* (parts joined by ``"; "``) with every
-    ``derivation:`` part folded into the first: the words of all, each once,
-    in the order :func:`derivation_edges` writes them. Another part is
-    unchanged, as is a comment with fewer than two such parts."""
-    parts = comment.split("; ")
-    at = [i for i, p in enumerate(parts) if p.startswith(DERIVATION_COMMENT_PREFIX)]
+    """The relationship *comment* with every ``derivation:`` part
+    (:func:`_comment_parts`) folded into the first: the words of all, each
+    once, in the order :func:`derivation_edges` writes them. Another part is
+    unchanged, as is a comment with fewer than two such parts. The parts
+    on either side of one folded away keep a line break between them if
+    either had one."""
+    parts = list(_comment_parts(comment))
+    at = [
+        i for i, (_, p) in enumerate(parts) if p.startswith(DERIVATION_COMMENT_PREFIX)
+    ]
     if len(at) < 2:
         return comment
     words = [
         word
         for index in at
-        for word in parts[index].removeprefix(DERIVATION_COMMENT_PREFIX).split(", ")
+        for word in parts[index][1].removeprefix(DERIVATION_COMMENT_PREFIX).split(", ")
     ]
     folded = prefixed_comment(
         DERIVATION_COMMENT_PREFIX, ordered_words(words, DERIVATION_EDGES)
     )
-    parts[at[0]] = folded or ""
-    return "; ".join(p for i, p in enumerate(parts) if p and i not in at[1:])
+    parts[at[0]] = (parts[at[0]][0], folded or "")
+    joined, line_break = "", False
+    for index, (before, part) in enumerate(parts):
+        line_break = line_break or before == "\n"
+        if not part or index in at[1:]:
+            continue
+        if joined:
+            joined += "\n" if line_break else "; "
+        joined += part
+        line_break = False
+    return joined
 
 
 def derivation_edges(

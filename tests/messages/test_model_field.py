@@ -118,6 +118,7 @@ def test_the_base_model_entries() -> None:
         ("model-field-conflict/base-model-path", "none"),
         ("model-field-conflict/base-relation-tag", "none"),
         ("model-field-conflict/base-relation-tags", "none"),
+        ("model-field-invalid/base-model-record", "user"),
         ("model-field-invalid/base-placeholder", "none"),
     ]
     assert [len(m.lines) for m in LINEAGE_ENTRIES[:3]] == [4, 1, 3]

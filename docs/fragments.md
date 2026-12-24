@@ -60,7 +60,8 @@ and `comment`. Fields merge into the kept element: lists as a union,
 filled, a differing one is dropped with a
 `WARNING: Merge: ELEMENT=<spdx-id>: <property> key <entry-key> differs; kept <kept>, dropped <dropped> [fragment-conflict]`),
 a `comment` appended after `; `, or on a new line when either
-side's adjoining line is a `Metadata provenance:` or `Metadata provenance/2:` line, and any other field
+side's adjoining line is a claim string, a `Metadata provenance:` or
+`Metadata provenance/2:` line, and any other field
 keeps the kept element's value (an empty one takes the fragment's), with a
 `WARNING: Merge: ELEMENT=<spdx-id>: <property> differs; kept <kept>, dropped <dropped> [fragment-conflict]`
 naming the dropped one. A value is cut to its first 120 characters in the line.
@@ -208,7 +209,7 @@ apart. One is kept: the project's own, else the lowest
 `Relationship-10`), whatever the order of the fragments. It takes the other's
 fields as a unified element does: each part of its `comment` the kept one
 lacks appended, in order, after `; ` (on a new line when either side is a
-provenance line). A part is what `; ` or a line break separates, so a `; `
+claim string or a provenance line). A part is what `; ` or a line break separates, so a `; `
 written inside one comment splits it into two parts too. The fold is said in
 one
 `INFO: Merge: ELEMENT=<spdx-id>: relationship also stated as <reference> with another comment; one kept, both comments on it [relationship-conflict]`
@@ -322,6 +323,11 @@ line. A document the validator could not load says why the same way, then ends
 `FILE=<file> STATUS=valid` lines are printed only when every check
 passes: if only the merged check fails, no document gets one, though each
 is valid on its own.
+
+A comment line that starts `Source: ` and does not read as a claim string
+(see [Metadata provenance](metadata-provenance.md)) gets one `WARNING:` per
+file ([`fragment-invalid/claim-string`](message-codes-fragments.md#fragment-invalidclaim-string));
+it does not change the exit status.
 
 **The merged check can fail two valid SBOMs.** spdx3-validate builds the
 merged graph by joining the documents' blank nodes, which are local to

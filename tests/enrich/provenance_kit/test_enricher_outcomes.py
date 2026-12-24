@@ -197,3 +197,17 @@ def test_a_compare_not_run_always_records_its_outcome(
     enrich_with(model, *others, _NOT_RUN)
     found = [(o.outcome, o.reason, o.note) for o in model.source_outcome]
     assert found == [_REFUSED] and not kit_claims(model)
+
+
+@pytest.mark.parametrize(
+    "result", [_scan(), RunResult("scan", failure=FAILED_EXIT), _NOT_RUN]
+)
+def test_a_model_with_no_file_name_is_named_all_the_same(result: RunResult) -> None:
+    """An empty source would be one of nothing."""
+    model = kit_model(_BASE)
+    model.format_info.file_name = model.format_info.physical_path = None
+    enrich_with(model, result)
+    claims = [] if result.failure or result.not_run else kit_claims(model)
+    found = [one.source for one in claims]
+    found += [one.source for one in model.source_outcome]
+    assert found and {one.label for one in found if one} == {model.name}
