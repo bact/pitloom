@@ -118,7 +118,7 @@ def metadata_conflict(
     held: tuple[FieldConflict, ...] = ()
     for side in dropped:
         held = with_conflict(held, source_order_conflict(DECLARED_KEY, kept, side))
-    return held[0]
+    return next(iter(held), None)
 
 
 def _read_of(licence: StatedLicence, main: RootRead) -> RootRead | None:
