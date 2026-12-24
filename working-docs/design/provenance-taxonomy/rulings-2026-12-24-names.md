@@ -30,6 +30,9 @@ reads one (the credential check, a merge).
 | `property.training_inputs` | `property.training_input` |
 | `property.undeclared_fields` | `property.undeclared_field` |
 
+By the same rule, not named by the owner, as the ledger did not list it: Core
+ML's `property.type_members` is `property.type_member`.
+
 A `property.<name>` is also the key `<name>` under `metadata` of the artifact
 metadata record: the two change together. A Python attribute that holds a list
 keeps its plural name (`DatasetMetadata.dataset_types`, `file_contributors`,

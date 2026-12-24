@@ -328,14 +328,14 @@ def test_the_other_properties_and_their_places(tmp_path: Path) -> None:
     )
     meta = read_coreml(_write(tmp_path, data))
     props, prov = meta.properties, meta.provenance
-    assert props["type_members"] == "[500,502]"
+    assert props["type_member"] == "[500,502]"
     assert props["undeclared_field"] == "[5000]"
     assert props["is_updatable"] == "true"
     assert (props["predicted_feature_name"], props["predicted_probabilities_name"]) == (
         "label",
         "probs",
     )
-    assert prov["property.type_members"] == stated("m.mlmodel")
+    assert prov["property.type_member"] == stated("m.mlmodel")
     assert prov["property.undeclared_field"] == stated("m.mlmodel")
     assert prov["property.is_updatable"] == stated("m.mlmodel", "/isUpdatable")
     assert prov["property.training_input"] == stated(

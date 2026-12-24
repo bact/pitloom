@@ -268,7 +268,7 @@ def _values(model: CoremlModel) -> tuple[dict[str, str], dict[str, Any]]:
         ("function", list(model.functions)),
     ]
     if len(model.type_members) > 1:
-        lists.insert(0, ("type_members", list(model.type_members)))
+        lists.insert(0, ("type_member", list(model.type_members)))
     for key, listed in lists:
         if listed:
             properties[key] = canonical_json(listed)

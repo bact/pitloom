@@ -104,6 +104,7 @@ OLDER_PROPERTIES = {
     "loss_name": "lossName",
     "state": "states",
     "training_input": "training_inputs",
+    "type_member": "type_members",
     "undeclared_field": "undeclared_fields",
 }
 #: In report order.
