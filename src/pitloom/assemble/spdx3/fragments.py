@@ -295,11 +295,7 @@ def _emit_unification_annotations(
     if namespace is None or not isinstance(creation_info, spdx3.CreationInfo):
         return
     existing_ids = set(exporter.object_set.obj_by_id.keys())
-<<<<<<< Updated upstream
-    prefix, numbers = "Annotation-unification", count(1)
-=======
     prefix, numbers = annotation_id_prefix("unification"), count(1)
->>>>>>> Stashed changes
     for survivor_id in sorted(events):
         for criterion in sorted(events[survivor_id]):
             rec = events[survivor_id][criterion]
