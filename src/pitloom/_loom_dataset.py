@@ -46,6 +46,7 @@ from pitloom._loom_caller import (
     HASH_PROVENANCE_FIELD,
     LOOM_PROVENANCE_CONFIG,
     cwd_relative_label,
+    hash_provenance,
     registry_miss_callback,
     stated_hashes,
 )
@@ -398,6 +399,7 @@ class LoomElements:
         """The run's ``software_File`` for the file at *path* holding
         *digests* (``None``: not hashed), added to the document once; a Git
         LFS *pointer* (*digests* hold its ``oid``) says so in its ``Hash``.
+        The hash has its provenance entry.
 
         Named by its path key (:func:`~pitloom.id_registry.path_key`,
         on-disk spelling) when it is inside the registry's project root,
@@ -428,6 +430,17 @@ class LoomElements:
         if digests is not None:
             file_element.verifiedUsing = stated_hashes(digests, pointer)
         self._exporter.add_file(file_element)
+        if digests is not None:
+            stated = hash_provenance(cwd_relative_label(name), pointer)
+            emit_provenance(
+                subject=file_element,
+                provenance={HASH_PROVENANCE_FIELD: stated},
+                creation_info=self._creation_info,
+                doc_name=element_name,
+                doc_uuid=self._doc_uuid,
+                exporter=self._exporter,
+                provenance_config=LOOM_PROVENANCE_CONFIG,
+            )
         self._files[(element_name, hex_digest)] = file_element
         return file_element
 

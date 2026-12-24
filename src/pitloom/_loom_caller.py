@@ -26,9 +26,11 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.__about__ import __version__
 from pitloom._loom_claims import LoomCaller
+from pitloom.core import claim as cm
 from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.lfs_pointer import LfsPointer, pointer_entry
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export.spdx3_json import file_hashes, lfs_pointer_hashes
@@ -73,9 +75,10 @@ log = logging.getLogger("pitloom.loom")
 #: rather than threading a format setting through the whole SDK surface.
 LOOM_PROVENANCE_CONFIG = ProvenanceConfig(format="both")
 
-#: The provenance field of a package's ``verifiedUsing``: a hash copied from
-#: a Git LFS pointer's ``oid`` (:func:`pointer_provenance`), or why there is
-#: none (:class:`~pitloom.core.evidence.Fact`).
+#: The provenance field of an element's ``verifiedUsing``: a hash loom
+#: measured or copied from a Git LFS pointer's ``oid``
+#: (:func:`hash_provenance`), or why there is none
+#: (:class:`~pitloom.core.evidence.Fact`).
 HASH_PROVENANCE_FIELD = VERIFIED_USING_FIELD
 
 #: Pitloom's own modules on the stack of a loom call; caller provenance
@@ -369,8 +372,32 @@ def stated_hashes(digests: HexDigests, pointer: LfsPointer | None) -> list[spdx3
     return file_hashes(digests)
 
 
-def pointer_provenance(label: str) -> str:
-    """The provenance of a hash copied from the Git LFS pointer *label*
-    names (:func:`cwd_relative_label`, taken when the path was given), for
-    :data:`HASH_PROVENANCE_FIELD`."""
-    return pointer_entry(label)
+def hash_provenance(label: str, pointer: LfsPointer | None) -> str:
+    """The provenance of the hash of the file *label* names
+    (:func:`cwd_relative_label`, taken when the path was given), for
+    :data:`HASH_PROVENANCE_FIELD`: measured, or copied from *pointer* when
+    the file is a Git LFS pointer. A loom fragment has no run record, whose
+    default would say the hash is measured, so each hash has its entry."""
+    if pointer is not None:
+        return pointer_entry(label)
+    return claim_entry(derived_claim(HASH_PROVENANCE_FIELD, label))
+
+
+def derived_claim(
+    field: str,
+    label: str,
+    technique: str = cm.TECHNIQUE_CONTENT_HASH,
+    basis: cm.Basis = cm.MEASURED,
+    reason: str | None = None,
+) -> cm.Claim:
+    """The claim of a fact loom took from the file system or a read of
+    the file *label* names (as read, not cleaned)."""
+    return cm.Claim(
+        field=field,
+        source=cm.SourceRef(label=label, kind=cm.KIND_ARTIFACT_CONTENT),
+        asserter=cm.SBOM_TOOL,
+        method=cm.DERIVED,
+        technique=technique,
+        basis=basis,
+        reason=reason,
+    )

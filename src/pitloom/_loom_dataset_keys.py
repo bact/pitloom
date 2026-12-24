@@ -20,8 +20,9 @@ from pathlib import Path
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom._loom_caller import HASH_PROVENANCE_FIELD
+from pitloom._loom_caller import HASH_PROVENANCE_FIELD, derived_claim
 from pitloom.core import claim as cm
+from pitloom.core.claim.technique_names import TECHNIQUE_MERKLE_ROOT
 from pitloom.core.dataset_hash import DatasetDigest, hash_dataset
 from pitloom.core.evidence import (
     BYTE_SIZE_FIELD,
@@ -148,19 +149,18 @@ class DigestEvidence:
             (``measured_stat``), or ``not_measured`` (withheld for a file not
             read that may be a pointer, or over the largest integer
             canonical JSON writes); ``None`` for no size and no entry.
-        hash_provenance: The provenance entry of *hash*: the pointer's
-            claim for a declared one, the ``not-measured`` one with its
-            reason; ``None`` for a hash read (a measured hash has no
-            entry; the run record's default names files and models only)
-            and for no hash.
+        hash_provenance: The provenance entry of *hash*: the measured one
+            (``merkle-root`` for a directory), the pointer's claim for a
+            declared one, the ``not-measured`` one with its reason;
+            ``None`` for no hash.
         size_provenance: The entry of *size* (``byte_size``), for every
             size: ``byte-count`` for one read, ``file-stat`` for one taken
             from the file system or not measured; ``None`` for no size.
 
     Raises:
         pitloom.core.internal_error.InternalError: An entry is missing for
-            a fact that writes one, or given for one that writes none (an
-            instance built by hand would otherwise fall back, in
+            a fact, or given for none (an instance built by hand would
+            otherwise fall back, in
             :func:`pitloom.core.evidence.record_fact`, to the fact's own
             form).
     """
@@ -171,9 +171,8 @@ class DigestEvidence:
     size_provenance: str | None = None
 
     def __post_init__(self) -> None:
-        hash_writes = self.hash is not None and self.hash.level != MEASURED_READ
         pairs = (
-            (hash_writes, self.hash_provenance),
+            (self.hash is not None, self.hash_provenance),
             (self.size is not None, self.size_provenance),
         )
         for writes, entry in pairs:
@@ -181,29 +180,9 @@ class DigestEvidence:
                 raise InternalError("a digest's evidence and its entries disagree")
 
 
-def _derived_claim(
-    field: str,
-    label: str,
-    technique: str,
-    basis: cm.Basis,
-    reason: str | None = None,
-) -> cm.Claim:
-    """The claim of a fact loom took from the file system or a read of
-    the file *label* names (as read, not cleaned)."""
-    return cm.Claim(
-        field=field,
-        source=cm.SourceRef(label=label, kind=cm.KIND_ARTIFACT_CONTENT),
-        asserter=cm.SBOM_TOOL,
-        method=cm.DERIVED,
-        technique=technique,
-        basis=basis,
-        reason=reason,
-    )
-
-
 def _unread_entry(field: str, technique: str, label: str, reason: str | None) -> str:
     """The entry of a *field* not measured for *reason*."""
-    found = _derived_claim(field, label, technique, cm.NOT_MEASURED, reason)
+    found = derived_claim(field, label, technique, cm.NOT_MEASURED, reason)
     return claim_entry(found)
 
 
@@ -220,7 +199,7 @@ def _size_entry(size: Fact[int], label: str) -> str:
         if size.level == MEASURED_READ
         else cm.TECHNIQUE_FILE_STAT
     )
-    return claim_entry(_derived_claim(BYTE_SIZE_FIELD, label, technique, cm.MEASURED))
+    return claim_entry(derived_claim(BYTE_SIZE_FIELD, label, technique, cm.MEASURED))
 
 
 def digest_evidence(found: DatasetDigest, label: str) -> DigestEvidence:
@@ -232,7 +211,7 @@ def digest_evidence(found: DatasetDigest, label: str) -> DigestEvidence:
     unreadable, a directory unlistable): the hash ``not_measured`` with that
     reason, and a file's ``stat()`` size when known; a file with none (it may
     be a pointer, or its ``stat()`` failed) gets a ``not_measured`` size.
-    Hashed: the size read, with its entry (the hash has none). Else
+    Hashed: the hash and the size read, each with its entry. Else
     (absent, empty, gone since found: no reason) nothing. A directory has
     no size and no size entry. Each entry is written from a claim about
     *label* as given."""
@@ -260,10 +239,13 @@ def digest_evidence(found: DatasetDigest, label: str) -> DigestEvidence:
     if hex_digest is None:
         return DigestEvidence()
     read = Fact.measured_read(hex_digest)
+    whole = found.kind != "dir"
+    technique = cm.TECHNIQUE_CONTENT_HASH if whole else TECHNIQUE_MERKLE_ROOT
+    hashed = claim_entry(derived_claim(HASH_PROVENANCE_FIELD, label, technique))
     if found.size is None:
-        return DigestEvidence(read)
+        return DigestEvidence(read, hash_provenance=hashed)
     size = count_fact(found.size, MEASURED_READ, label, BYTE_SIZE_FIELD)
-    return DigestEvidence(read, size, size_provenance=_size_entry(size, label))
+    return DigestEvidence(read, size, hashed, _size_entry(size, label))
 
 
 def record_size(
