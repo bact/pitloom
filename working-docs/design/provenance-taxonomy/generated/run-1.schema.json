@@ -355,10 +355,20 @@
       "additionalProperties": false,
       "properties": {
         "element": {
-          "items": {"maxLength": 2048, "minLength": 1, "pattern": "^[ -~]*$", "type": "string"},
+          "items": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "pattern": "^(?:[^\\u0000-\\u001f\\u007f-\\u00a0\\u00ad\\u034f\\u061c\\u1680\\u180e\\u2000-\\u200f\\u2028-\\u202f\\u205f-\\u2064\\u2066-\\u206f\\u3000\\ud800-\\uf8ff\\ufdd0-\\ufdef\\ufeff\\ufff0-\\uffff\udb40\udc00-\udb43\udfff\udb80\udc00-\udbff\udfff]+)$",
+            "type": "string"
+          },
           "type": "array"
         },
-        "namespace": {"maxLength": 2048, "minLength": 1, "pattern": "^[ -~]*$", "type": "string"}
+        "namespace": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "pattern": "^(?:[^\\u0000-\\u001f\\u007f-\\u00a0\\u00ad\\u034f\\u061c\\u1680\\u180e\\u2000-\\u200f\\u2028-\\u202f\\u205f-\\u2064\\u2066-\\u206f\\u3000\\ud800-\\uf8ff\\ufdd0-\\ufdef\\ufeff\\ufff0-\\uffff\udb40\udc00-\udb43\udfff\udb80\udc00-\udbff\udfff]+)$",
+          "type": "string"
+        }
       },
       "required": [],
       "type": "object"
@@ -366,17 +376,37 @@
     "setting": {
       "additionalProperties": {"maxLength": 2048, "minLength": 1, "type": "string"},
       "properties": {
-        "dataset_hash_size": {"pattern": "^(?:[0-9]{1,20} B)$", "type": "string"},
+        "content_type_detection": {"pattern": "^(?:on|off)$", "type": "string"},
+        "content_type_detector": {"pattern": "^(?:auto|magika|extension)$", "type": "string"},
+        "dataset_hash_size": {"pattern": "^(?:[0-9]+ B)$", "type": "string"},
+        "download_size": {"pattern": "^(?:[0-9]+ B)$", "type": "string"},
+        "file_header_read": {"pattern": "^(?:on|off)$", "type": "string"},
         "hub_fetch_limit": {"pattern": "^(?:fixed)$", "type": "string"},
         "hub_timeout": {
           "pattern": "^(?:(0|[1-9][0-9]{0,19})(\\.[0-9]{0,19}[1-9])? s)$",
           "type": "string"
         },
-        "model_extract_size": {"pattern": "^(?:[0-9]{1,20} B)$", "type": "string"},
+        "id_registry": {"pattern": "^(?:on|off)$", "type": "string"},
+        "local_enrichment": {"pattern": "^(?:on|off)$", "type": "string"},
+        "lock_file_use": {"pattern": "^(?:on|off)$", "type": "string"},
+        "model_extract_size": {"pattern": "^(?:[0-9]+ B)$", "type": "string"},
         "model_reader": {"pattern": "^(?:all|safe-only)$", "type": "string"},
+        "model_usage_scan": {"pattern": "^(?:on|off)$", "type": "string"},
+        "network_access": {"pattern": "^(?:on|off)$", "type": "string"},
+        "project_build": {"pattern": "^(?:off|isolated|environment)$", "type": "string"},
+        "provenance_detail": {"pattern": "^(?:minimal|full)$", "type": "string"},
+        "provenance_format": {"pattern": "^(?:annotation|comment|both)$", "type": "string"},
+        "provenance_scan": {"pattern": "^(?:on|off)$", "type": "string"},
+        "provenance_scan_timeout": {
+          "pattern": "^(?:(0|[1-9][0-9]{0,19})(\\.[0-9]{0,19}[1-9])? s)$",
+          "type": "string"
+        },
         "reader_field_limit": {"pattern": "^(?:fixed)$", "type": "string"},
         "reader_model_limit": {"pattern": "^(?:fixed)$", "type": "string"},
-        "size_number_limit": {"pattern": "^(?:fixed)$", "type": "string"}
+        "relationship_description": {"pattern": "^(?:on|off)$", "type": "string"},
+        "size_number_limit": {"pattern": "^(?:fixed)$", "type": "string"},
+        "source_metadata": {"pattern": "^(?:auto|always|never)$", "type": "string"},
+        "source_metadata_size": {"pattern": "^(?:unbounded|[0-9]+ B)$", "type": "string"}
       },
       "propertyNames": {
         "maxLength": 64,

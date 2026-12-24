@@ -25,12 +25,7 @@ from pathlib import Path
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3.document import (
-    _ai_model_identity,
-    build,
-    build_deployed,
-    build_model,
-)
+from pitloom.assemble.spdx3.document import _ai_model_identity
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
@@ -43,6 +38,7 @@ from pitloom.id_registry import (
     IdRegistry,
     RegistryEntry,
 )
+from tests._assembling import build, build_deployed, build_model
 from tests.id_registry.surfaces_base import _run_cli
 
 _CREATED = CreationMetadata(creation_datetime="2026-01-01T00:00:00+00:00")

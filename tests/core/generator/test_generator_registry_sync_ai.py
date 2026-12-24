@@ -22,12 +22,12 @@ from pathlib import Path
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3.document import build
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.project import ProjectMetadata
 from pitloom.id_registry import IdRegistry, RegistryEntry
+from tests._assembling import build
 
 
 def _numpy_models() -> list[AiModelMetadata]:

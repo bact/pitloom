@@ -29,7 +29,6 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3._display_text_elements import (
     escape_fragment_display_text,
 )
-from pitloom.assemble.spdx3.document import build_model
 from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.config import FragmentConfig
@@ -37,6 +36,7 @@ from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.core.untrusted_text import escape_display_controls_in_iri
 from pitloom.export.spdx3_json import Spdx3JsonExporter, sha256_hash
 from pitloom.messages import code_of
+from tests._assembling import build_model
 from tests._author_routes import CREATED
 from tests._license_graph import fragment_graph, write_fragment
 

@@ -26,9 +26,10 @@ import pytest
 
 from pitloom import __main__
 from pitloom.assemble import enrich_model
-from pitloom.assemble.spdx3.document import build_enrichment_fragment, build_model
+from pitloom.assemble.spdx3.document import build_enrichment_fragment
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.enrich.readme import ReadmeEnricher
+from tests._assembling import build_model
 from tests._author_routes import CREATED
 from tests.extract.ai_model.gguf_builders import STRING, UINT32, gguf_file, kv, string
 

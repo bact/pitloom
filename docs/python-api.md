@@ -114,6 +114,12 @@ a model file, `enrich_model()` without `project_target=`) it is the *only*
 config that call can get: nothing is read from the current directory. See
 [Where settings come from](configuration.md#where-settings-come-from).
 
+A `PitloomConfig` checks its sizes (`max_dataset_hash_bytes`,
+`max_model_extract_bytes`, `max_download_bytes`,
+`provenance_max_source_metadata_bytes`) when it is made, before anything is
+read: not an integer raises `TypeError`, one the option does not take
+`ValueError`, both `option-invalid`.
+
 On `generate_project_sbom()`, `pitloom_config=` *with* `project_metadata=`
 skips re-reading the project (the caller asserts the two are consistent);
 `pitloom_config=` alone re-reads `project_target`'s metadata with the project's
@@ -155,7 +161,7 @@ Other arguments that mirror a CLI flag or config key:
   wheel's model scan; it wins over `pitloom_config=`'s
   `max-model-extract-bytes`. Other targets warn that it has no effect; on every
   target a value that is not an integer (`True` and `"5"` included) raises
-  `TypeError` and an integer below 1 `ValueError`, both `option-invalid`.
+  `TypeError` and one below 1 or over 2^63-1 `ValueError`, both `option-invalid`.
 - `max_download_bytes=` (`generate()`, `generate_wheel_sbom()`,
   `generate_project_sbom()`, `generate_pypi_sbom()`, `generate_git_sbom()`,
   `generate_git_project_sbom()`, `generate_model_sbom()`):
@@ -164,7 +170,7 @@ Other arguments that mirror a CLI flag or config key:
   Hugging Face model (512 MiB by default); it wins over `pitloom_config=`'s
   `max-download-bytes`. Other targets warn that it has no effect; on every
   target a value that is not an integer (`True` and `"5"` included) raises
-  `TypeError` and an integer below 1 `ValueError`, both `option-invalid`.
+  `TypeError` and one below 1 or over 2^63-1 `ValueError`, both `option-invalid`.
 - `credentials=CredentialPolicy(...)` (every generator function,
   `loom.Run`; `ConfigOverrides.credentials` for `embed_wheel_sbom()`;
   `generate_merged_sbom()`, keyword only, which reads no config):

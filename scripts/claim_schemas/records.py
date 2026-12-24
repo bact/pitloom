@@ -40,6 +40,7 @@ from pitloom.core.claim.conflict import (
     CONFLICT_STATEMENT_KEYS,
 )
 from pitloom.core.run_settings import (
+    RUN_RECORD_ID_PATTERN,
     RUN_RECORD_TEXT_MAX,
     RUN_SETTING_NAMES,
 )
@@ -153,7 +154,7 @@ def _run() -> Schema:
         "type": "string",
         "minLength": 1,
         "maxLength": RUN_RECORD_TEXT_MAX,
-        "pattern": "^[ -~]*$",
+        "pattern": f"^(?:{RUN_RECORD_ID_PATTERN})$",
     }
     same_keys("run setting", SETTING_VALUE_SHAPES, RUN_SETTING_NAMES)
     settings: Schema = {

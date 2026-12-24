@@ -32,6 +32,74 @@ Recorded today (read, `RunSettings.written`): `dataset_hash_size`,
 `reader_model_limit`, `size_number_limit`; in a Hub run also
 `hub_fetch_limit`, `hub_timeout`.
 
+## State and decisions (4b)
+
+**Built** 2026-12-23, branch `run-record-output-settings`, on 4a's. The names
+and shapes are in `core/output_settings.py`; the one constructor is
+`run_settings_of` (`core/run_route.py`), called by each generator with its
+target kind of `core/inert_options.py`; `run_settings` left
+`AssembleOptions`, and no builder has a default for it. The user's page is
+the run record's (`docs/metadata-provenance-run-record.md`).
+
+**Taken, owner to confirm** (each reversible before the tag):
+
+- **2 a** the names and values of the table below, with content types as two
+  settings (below), so 17. **2 b** the
+  word asked for. **2 c** the environment is left out. **2 d** the merge's own
+  record keeps the limits and `model_reader` only, so it no longer folds with a
+  run's: a merged SBOM holds one more record than before.
+- **A setting that cannot act on the route** is written as configured
+  (`lock_file_use: on` for a wheel). An *optional* step (enrichment, content
+  types, model usage scan, relationship descriptions, provenance scan) is
+  `off` on a kind that never takes it, by the table of
+  `core/inert_options.py`: `on` would claim a step that did not run.
+- **An option dropped with "has no effect"** never reaches the record, on any
+  surface, but `--offline` on a local model, below (`overrides_without`, `core/config_cascade.py`):
+  `--no-extract-file-header` on a wheel leaves `on`, while the key in a
+  `--config` file gives `off`. The alternative, recording dropped flags,
+  would need each route to carry them on.
+- **`id_registry`** is whether the route resolved a registry, so `off` for a
+  Hub model, which uses none.
+- **`download_size`** is the cap the fetch ran under, on the Git and PyPI
+  routes too, where the fetch consumes the option before the SBOM is built.
+- **Two settings for content types**: `content_type_detection` (`on`, `off`;
+  off where the target never does it) and `content_type_detector` (`auto`,
+  `magika`, `extension`), always the one in force. The detector also steers
+  whether and how a dependency's authors file is fetched and typed, with
+  detection off: with one setting, two SBOMs differed with equal records.
+- **`--offline` on a local model** changes nothing but the record (measured:
+  no reader of any format opens a connection, `enrich` on and a card naming a
+  base model and datasets), and is recorded there, the one dropped option that
+  is: no network is also what happened, and `on` would contradict the user. The
+  `WARNING:` says "except in the run record". With a scan it acts. The
+  `WARNING:` was false when a library caller's own `PitloomConfig` asked for
+  the scan; it is no longer said then.
+- **A size option takes at most 2^63-1**, refused (`option-invalid`,
+  `config-invalid`) when the `PitloomConfig` is made or the file read: Python
+  has no decimal text for a very long integer, so such a cap failed uncoded
+  after the work. The record's own check has no bound: one of 20 digits made
+  a merge refuse a run's own record.
+- **An id of `scope` may hold non-ASCII letters**: `iri_segment` keeps them, so
+  Pitloom wrote ids its own check refused (`run/1`'s `[ -~]`, for which no page
+  gives a reason or a ruling). Controls, invisible and bidi characters,
+  surrogates, private use and white space but U+0020 stay refused, by a fixed
+  list the schema shares (`RUN_RECORD_ID_PATTERN`). **Open:** `iri_segment`
+  also keeps the non-ASCII spaces (U+00A0, U+1680, U+2000 to U+200A, U+202F,
+  U+205F, U+3000; macOS writes U+202F in the names of screenshots), so a name
+  holding one still gives a record a merge does not adopt. Percent-encoding
+  them there changes ids, so it goes with slice 13. A namespace
+  over `RUN_RECORD_TEXT_MAX` (measured: a wheel name of 2100 characters) is not
+  adopted either; open too.
+- **`use_lockfile` with ready-made `project_metadata`** decides nothing and is
+  not recorded: the record has the configuration's.
+- **The `[fragment-invalid/provenance]` warning** "reaches none" is said only
+  when *no* record of the fragment reaches a hashed element: a merged SBOM's
+  own record reaches nothing by design, so merging it again warned each time.
+
+**Left-out list, as code:** `tests/core/test_run_route.py` holds it with a
+reason per field and flag; a new `PitloomConfig` field or a new flag of a
+command that writes an SBOM fails there until it is on one side.
+
 ## Two pull requests
 
 - **4a, the reader first** (Q5 C of step 9, gate RG-S3; needs nothing). Built.
@@ -60,7 +128,8 @@ unless said. Names are proposed unless marked; question 2.
 | `offline` | F, K, L, A | `network_access` (ruled, step 5) | `on`, `off` (ruled) |
 | `use-lockfile` | F, K, L, A | `lock_file_use` | `on`, `off` |
 | `extract-file-header` | F, K, L, A | `file_header_read` | `on`, `off` |
-| `content-type.enabled`, `.detector` | F, K, L, A | `content_type_detector` | `off`, `auto`, `magika`, `extension` |
+| `content-type.enabled` | F, K, L, A | `content_type_detection` | `on`, `off` |
+| `content-type.detector` | F, K, L, A | `content_type_detector` | `auto`, `magika`, `extension` |
 | `enrich` | F, K, L, A | `local_enrichment` | `on`, `off` |
 | `scan-model-usage` | F, K, L, A | `model_usage_scan` | `on`, `off` (never given is `off`) |
 | `describe-relationship` | F, K, L | `relationship_description` | `on`, `off` (never given: what the route then does) |

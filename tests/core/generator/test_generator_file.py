@@ -13,10 +13,10 @@ from typing import cast
 
 import pytest
 
-from pitloom.assemble.spdx3.document import build
 from pitloom.core.document import DocumentModel
 from pitloom.core.project import FilesOrigin, ProjectFile, ProjectMetadata
 from pitloom.id_registry import FILE_TYPE
+from tests._assembling import build
 from tests._license_graph import license_elements, license_value
 from tests.registry_helpers import make_registry
 

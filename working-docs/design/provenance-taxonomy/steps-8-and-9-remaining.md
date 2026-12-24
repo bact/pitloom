@@ -97,7 +97,7 @@ letter marks a slice the review cut in two, each its own pull request.
 | 3b | `conflict/2` for project metadata | 8.2a | 1, 2; question 1 ruled A |
 | 3c | `conflict/2` for base models | none (**review**) | 3a, 3b; questions 6, 11 |
 | 4a | a merge skips a setting it does not know | step 9 Q5 C, RG-S3 | built |
-| 4b | output-shaping settings in the run record | C7 | 4a; question 2 taken |
+| 4b | output-shaping settings in the run record | C7 | built, branch `run-record-output-settings` (on 4a's); question 2 taken |
 | 5 | `enrichment/2`, with its schema | 8.3c | now; question 4 taken |
 | 6a | `artifact-metadata/3`, with its schema | 8.3b | 4b (the setting, same files) |
 | 6b | one run-record scope per element | 8.5 | 4b (same files) |
@@ -127,7 +127,7 @@ must then write those too, or merge first.
   guard 2). The first draft put base models into 8.2a with no typed step
   and licences' `Rule` into a neutral build: hence 3a, and question 12 in 7a.
 - **Too big for one pull request, cut:** 3 (two areas, one with an open
-  question), 4 (a reader change and sixteen names), 6 (two records' worth
+  question), 4 (a reader change and seventeen names), 6 (two records' worth
   of files), 7 (8.4 is seven sites in other areas' files), 12 (the schema
   lists need nothing; the reason class needs every area).
 - **Output that changes more than once for one reader**, all before the
@@ -254,7 +254,7 @@ offline, though the SBOMs differ.
 
 - **4a, first:** a merge skips a setting it does not know with one `INFO:`
   and keeps the record (step 9 Q5 C; built).
-- **4b:** sixteen settings (provenance detail and format, network access,
+- **4b:** seventeen settings (provenance detail and format, network access,
   lock file use, file headers, the content-type detector, enrichment, the
   usage scan, relationship text, source metadata and its size, the download
   size, the ID registry, the project build, the kit scan and its time

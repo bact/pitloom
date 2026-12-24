@@ -33,7 +33,6 @@ import pytest
 from pitloom import __main__
 from pitloom.assemble import generate_model_sbom
 from pitloom.assemble._model_generator import enrich_model
-from pitloom.assemble.spdx3.document import build_model
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.file_hash import file_digests
@@ -43,6 +42,7 @@ from pitloom.extract.scanner_project import scan_project_for_ai_models
 from pitloom.extract.scanner_wheel import BUDGET_FACTOR, scan_wheel_for_ai_models
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages import code_of
+from tests._assembling import build_model
 from tests._wheel_models import safetensors_bytes, write_model_wheel
 from tests.extract.ai_model.gguf_builders import gguf_file
 from tests.warning_helpers import error_lines, file_values, logged_warnings
