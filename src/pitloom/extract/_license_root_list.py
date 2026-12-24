@@ -238,7 +238,9 @@ def standing_licences(
     fields = [one for source in scope for one in source.fields if one.names]
     listed = [one for source in scope for one in source.classifiers]
     left_out: tuple[str, ...] = ()
-    if inner is not None:
+    if inner is not None and kept == main.licence.value:
+        reads: tuple[RootRead, ...] = (main,)
+    elif inner is not None:
         # one source that differs in itself: its field, and not the other side
         field = next(one for one in scope[0].fields if one.whole == inner[0])
         reads = tuple(filter(None, (_read(field, main),)))
