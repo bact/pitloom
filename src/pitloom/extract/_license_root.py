@@ -374,6 +374,16 @@ def _declared_of(
     return [r for r in kept if r not in passed], said
 
 
+def _dropped(main: RootRead | None, sides: Sequence[RootRead]) -> Sequence[RootRead]:
+    """Those of *sides*, the statements that differ, that gave way: all but
+    the first, and that too when *main* is another licence, which a library
+    caller put over all that the readers compared."""
+    if main is None or main.source is not None or not sides:
+        return sides[1:]
+    kept = main.licence.value == sides[0].licence.value
+    return sides[1:] if kept else sides
+
+
 def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
     """The licences of the main package of *metadata*
     (:class:`RootLicences`), each statement read alone. A file whose text
@@ -406,15 +416,14 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
         only = (RootLicence(name, entry),) if entry and name.strip() else ()
         return RootLicences(only, caller)
     licences = [r.licence for r in declared]
-    # a library caller's licence stands over all that the readers compared
-    given = None if main is None or main.source is not None else main.licence.value
-    kept_too = given is None or not sides or given == sides[0].licence.value
-    dropped = sides[1:] if kept_too else sides
     said = Statements(
         declared,
         heard.stated,
         kept=sides[0] if sides else heard.main,
-        gave_way=[*(each_alone(r, metadata) for r in dropped), heard.left_out],
+        gave_way=[
+            *(each_alone(r, metadata) for r in _dropped(main, sides)),
+            heard.left_out,
+        ],
         others=heard.others,
         nameless=nameless,
         concluded=caller or concluded,

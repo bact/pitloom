@@ -115,6 +115,8 @@ class _MergeIndex:
         #: The document's Annotations as the current fragment finds them.
         self.annotations = AnnotationsAbout((), (), (), {})
         self.own_objects = tuple(exporter.object_set.objects)
+        #: The new id of each element the open fragment gave a held one.
+        self.renamed: dict[str, str] = {}
         self.by_hash: dict[tuple[str, str], spdx3.Element] = {}
         self.sources: dict[str, set[str]] = {}
         self.note_source("", exporter.object_set.objects)
@@ -246,7 +248,9 @@ class _MergeIndex:
         if not isinstance(obj, spdx3.Annotation):  # one keeps its own
             namespace = self.namespace or namespace
         taken = (self.exporter.object_set.obj_by_id, fragment_ids)
-        fragment_ids.add(rename_id_clash(_as_element(obj), holder, namespace, *taken))
+        new_id = rename_id_clash(_as_element(obj), holder, namespace, *taken)
+        fragment_ids.add(new_id)
+        self.renamed[str(spdx_id)] = new_id
 
     def find_by_hash(self, obj: spdx3.Element) -> spdx3.Element | None:
         digest = sha256_of(obj)
@@ -385,9 +389,7 @@ def _merge_fragment_set(
     index.run_reach.open_fragment(fragment_set, fragment_file)
     index.conclusions.open_document(fragment_set.objects)
     id_map: dict[str, str] = {}
-    #: The id each element kept has now, for a record that names it as text.
-    renamed: dict[str, str] = {}
-    now = ChainMap(id_map, renamed)
+    index.renamed = {}
     folds: list[tuple[spdx3.SHACLObject, spdx3.SHACLObject]] = []
     kept: list[spdx3.SHACLObject] = []
     envelopes: list[spdx3.SHACLObject] = []
@@ -407,12 +409,10 @@ def _merge_fragment_set(
             continue
         if isinstance(obj, spdx3.Annotation) and index.conclusions.records.is_ours(obj):
             # after every licence, and before it is compared with those held
-            follow_licences([obj], now)
+            follow_licences([obj], ChainMap(id_map, index.renamed))
         survivor, criterion = _find_survivor(obj, index, pending_licenses, id_map)
         if survivor is None:
-            own_id = str(getattr(obj, "spdxId", None))
             index.keep_apart(obj, fragment_ids)
-            renamed[own_id] = str(getattr(obj, "spdxId", None))
             kept.append(obj)
             continue
         survivor_id, dropped_id = _resolve_ids(obj, survivor, criterion, index, events)

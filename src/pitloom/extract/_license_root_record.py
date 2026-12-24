@@ -391,6 +391,11 @@ def _in_declared_slot(
     ]
 
 
+def _in_concluded_slot(claim: cm.Claim) -> cm.Candidate:
+    slot = cm.LICENSE_CONCLUDED_SLOT
+    return cm.Candidate(claim=claim, status=cm.SELECTED, slot=slot)
+
+
 def _standing(found: Statements) -> _Licences:
     """The licences declared, with each source that agrees with one."""
     standing = _Licences()
@@ -404,11 +409,11 @@ def _standing(found: Statements) -> _Licences:
 def _passed_over(
     found: Statements,
     gave_way: _Licences,
-    beside: Sequence[str],
+    beside: Iterable[cm.Claim],
     conclusion: conclude.Conclusion | None,
 ) -> list[cm.Candidate]:
     """The licences that *gave_way*, and those a text only names
-    (:func:`_named_only`), *beside* the licences that stand; of the texts
+    (:func:`_named_only`), *beside* the claims that stand; of the texts
     that block the *conclusion*, when some do."""
     blocks = conclusion is not None and conclusion.reason == conclude.STATEMENT_BLOCKS
     only = conclusion.blocked_by if conclusion is not None and blocks else None
@@ -418,7 +423,8 @@ def _passed_over(
         )
         for side in gave_way.sides.values()
     ]
-    return passed + _named_only(found.read, beside, only)
+    values = [str(claim.value) for claim in beside]
+    return passed + _named_only(found.read, values, only)
 
 
 def licence_record(found: Statements) -> cm.ConflictRecord | None:
@@ -437,29 +443,32 @@ def licence_record(found: Statements) -> cm.ConflictRecord | None:
         named = _nameless([found.kept]) if by_name else []
     sides = list(standing.sides.values())
     concluded = _concluded(found.concluded)
-    values = [str(side.claim.value) for side in sides]
+    beside = [side.claim for side in sides]
     conclusion = None
     if concluded is None:
         conclusion = conclude.conclude([read.statement for read in found.read])
     else:
-        values.append(str(concluded.value))
-    passed = _passed_over(found, gave_way, values, conclusion)
+        beside.append(concluded)
+    passed = _passed_over(found, gave_way, beside, conclusion)
     if not sides or not (passed or found.disagree or unread):
         return None
-    shut = (*compared, *found.nameless)
-    passed += named + _nameless(shut, sides, [*sides, *gave_way.sides.values()])
+    passed += named + _nameless(
+        (*compared, *found.nameless), sides, [*sides, *gave_way.sides.values()]
+    )
     candidates = _in_declared_slot(standing, chosen) + passed
     grades = _grades(sides)
     rules = [(cm.LICENSE_DECLARED_SLOT, cm.RULE_SOURCE_ORDER)] if chosen else []
     why = None
     if conclusion is not None:
-        differ = bool(gave_way.sides or (grades and found.disagree))
-        why = _why_none(found, conclusion, differ=differ)
+        why = _why_none(
+            found,
+            conclusion,
+            differ=bool(gave_way.sides or (grades and found.disagree)),
+        )
     if concluded is not None:
-        slot = cm.LICENSE_CONCLUDED_SLOT
-        candidates.append(cm.Candidate(claim=concluded, status=cm.SELECTED, slot=slot))
+        candidates.append(_in_concluded_slot(concluded))
         if concluded.rule is not None:
-            rules.append((slot, concluded.rule))
+            rules.append((cm.LICENSE_CONCLUDED_SLOT, concluded.rule))
     if len(candidates) < 2:
         return None
     return ordered_conflict(

@@ -132,7 +132,7 @@ def test_a_value_that_names_no_licence_is_passed_over_as_not_comparable() -> Non
         + (cm.ELIGIBILITY_NOT_COMPARABLE, None, None),
     ]
     # The rule is the candidate's, not a slot's.
-    assert record is not None and record.rules == ()
+    assert record is not None and not record.rules
 
 
 def test_another_spelling_of_a_value_that_stands_is_not_listed() -> None:
