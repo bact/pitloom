@@ -66,13 +66,20 @@ def metadata_sources(main: RootRead, metadata: ProjectMetadata) -> list[SourceLi
 
 def _two_that_differ(sources: Iterable[SourceLicences]) -> Pair | None:
     """The first two statements that differ, source by source: those of one,
-    then one of it and one of a later source; ``None`` when all agree."""
+    then one of it and one of a later source; ``None`` when all agree. Two
+    later sources that name no licence (``BSD``, ``Dual``) give way to one
+    that does, and are not compared."""
     held = list(sources)
+    named = any(source.naming for source in held)
     for place, source in enumerate(held):
         found = differing_within(source)
         if found is not None:
             return found
-        pairs = (differing(source, other) for other in held[place + 1 :])
+        pairs = (
+            differing(source, other)
+            for other in held[place + 1 :]
+            if source.naming or other.naming or not named
+        )
         if (found := next(filter(None, pairs), None)) is not None:
             return found
     return None
@@ -92,10 +99,11 @@ def metadata_conflict(
     if pair is not None and pair[1].source == main.source:
         # a field too long to be declared: the settled classifier is kept
         pair = (pair[1], pair[0])
-    sides = [s for s in (_side(one, main) for one in pair or ()) if s is not None]
-    if not sides:
+    reads = [_read_of(one, main) for one in pair or ()]
+    sides = [r for r in reads if r is not None]
+    if len(sides) < 2:
         return None
-    kept, dropped = sides
+    kept, dropped = (ConflictSide(*read.licence) for read in sides)
     emit(
         log,
         METADATA_CONFLICT,
@@ -104,7 +112,7 @@ def metadata_conflict(
         if main.package is None
         else PACKAGE_TWO_STATEMENTS_LINE,
         once=f"two-licences|{metadata.name}|{kept}|{dropped}",
-        **subject_of(main),
+        **subject_of(sides[0]),
         field=DECLARED_KEY,
         kept=kept.value,
         dropped=dropped.value,
@@ -112,9 +120,8 @@ def metadata_conflict(
     return source_order_conflict(DECLARED_KEY, kept, dropped)
 
 
-def _side(licence: StatedLicence, main: RootRead) -> ConflictSide | None:
-    """*licence* as one side of the record, *main* as it is declared."""
+def _read_of(licence: StatedLicence, main: RootRead) -> RootRead | None:
+    """*licence* read alone, *main* as it is declared."""
     if licence.source == main.source:
-        return ConflictSide(*main.licence)
-    read = read_alone(licence, beside_stated=True)
-    return None if read is None else ConflictSide(*read.licence)
+        return main
+    return read_alone(licence, beside_stated=True)

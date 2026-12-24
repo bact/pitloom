@@ -93,11 +93,12 @@ def _kept_source(
     the first, that of *main*, when none is told."""
     if kept == main.licence.value:
         return sources[0]
-    for source in sources:
-        for item in (*source.fields, *source.classifiers):
-            if (licence_text(item.whole) or "").strip() == kept:
-                return source
-    return sources[0]
+    texts = (
+        (source, (licence_text(item.whole) or "").strip())
+        for source in sources
+        for item in (*source.fields, *source.classifiers)
+    )
+    return next((source for source, text in texts if text == kept), sources[0])
 
 
 def _names_of(items: Sequence[Item]) -> tuple[str, ...]:

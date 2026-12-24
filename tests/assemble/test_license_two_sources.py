@@ -190,6 +190,9 @@ _CASES = {
     "second-differs-in-itself": Case(
         Source("", "BSD"), Source("BSD-3-Clause", "GPLv3+"), _kept("BSD-3-Clause")
     ),
+    "second-names-two": Case(
+        Source("Dual"), Source("MIT", "ISC"), _kept("MIT", _PASSED)
+    ),
     # a name of no licence gives way unless each source lists it
     "one-of-a-vague-list": Case(
         Source("", "MIT"), Source("", "MIT Other"), Answer(["MIT"], "MIT", [_PASSED])
