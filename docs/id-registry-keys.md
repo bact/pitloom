@@ -47,10 +47,12 @@ file key's id).
 `model` also looks up the other files it lists for a model (the files of a
 model directory, its `config.json` and tokenizer files, its other
 serialisations) by their paths, gated by their SHA-256, so each has the id
-`project` gives it. A file the registry does not hold gets the id
-(`#File-member-<n>`) it has without a registry, unless the registry holds that
-id for another file. A file outside the registry's root is not looked up, nor
-is a link out of the model's folder.
+`project` gives it when the project is at the registry's root. A file the
+registry does not hold gets the id (`#File-member-<n>`) it has without a
+registry; when the registry holds numbers of that series, those are skipped.
+Not looked up: a file outside the registry's root, one with no SHA-256 (a
+dangling link, a link to a directory, an unreadable file), and a link out of
+the model's folder.
 
 ## Model name keys
 

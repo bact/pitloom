@@ -16,6 +16,7 @@ import logging
 import os
 from collections.abc import Callable, Mapping
 from pathlib import Path
+from types import MappingProxyType
 from typing import NamedTuple
 
 from pitloom.assemble.spdx3._document_file_hits import lookup_file
@@ -27,7 +28,10 @@ from pitloom.core.model_member import LINK_OUT_OF_FOLDER
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.project import FilesOrigin, ProjectFile
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
-from pitloom.extract._model_directory_disk import parent_folder
+from pitloom.extract._model_directory_disk import (
+    model_directory_name,
+    parent_folder,
+)
 from pitloom.extract.model_target import read_model_file
 from pitloom.id_registry import (
     Alias,
@@ -172,7 +176,30 @@ class ModelRegistryHits(NamedTuple):
     :attr:`~pitloom.core.model_member.MemberFile.name`)."""
 
     package: str | None = None
-    members: Mapping[str, str] = {}
+    members: Mapping[str, str] = MappingProxyType({})
+
+
+def _member_keys(registry: IdRegistry, model_path: Path) -> Callable[[str], str | None]:
+    """What gives a member file's key in *registry* from its name: its path
+    from the model's folder, whose spelling, with that of a model directory's
+    own name, is the one on disk; ``None`` for a file outside the root."""
+    folder = parent_folder(model_path)
+    if folder is None:
+        return lambda name: None
+    prefix = path_key(registry, folder, on_disk=True)
+    if prefix is None:  # the root may be in the folder
+        return lambda name: path_key(registry, folder / name)
+    if not os.path.isdir(model_path):
+        return lambda name: join_key(prefix, name)
+    own = path_key(registry, model_path, on_disk=True)
+    typed = f"{model_directory_name(model_path)}/"
+
+    def in_directory(name: str) -> str | None:
+        if own is None or not name.startswith(typed):
+            return join_key(prefix, name)
+        return join_key(own, name.removeprefix(typed))
+
+    return in_directory
 
 
 def model_registry_hits(
@@ -183,38 +210,29 @@ def model_registry_hits(
 ) -> ModelRegistryHits:
     """The ids *registry* holds for the model at *model_path*
     (:func:`model_registry_id`) and for its member files, claimed in one
-    session. A member file is looked up as a project looks up its own file
-    of that path: by its path from the registry's root, gated by its SHA-256
-    (a Git LFS pointer's ``oid``; ungated when it has neither). Not one
-    outside the root (its name alone tells no two files apart), nor a link
-    out of the model's folder (a project's file of that path is the content
-    its build ships, no file of the model)."""
+    session. A member file is looked up as a project at the registry's root
+    looks up its own file of that path: by its path from the root, gated by
+    its SHA-256 (a Git LFS pointer's ``oid``). Not one with neither (a
+    dangling link, a link to a directory, an unreadable file), whose path
+    alone does not say it is the file the registry holds; nor one outside
+    the root; nor a link out of the model's folder (a project's file of that
+    path is the content its build ships, no file of the model)."""
     if registry is None:
         return ModelRegistryHits()
     session = IdRegistrySession(registry)
     package = _package_hit(session, registry, model, model_path, digest)
     members: dict[str, str] = {}
-    folder = parent_folder(model_path)
-    if folder is not None and model.member_files:
-        prefix = path_key(registry, folder, on_disk=True)
-        digests = {
-            file.name: file.sha256 or file.lfs_oid
-            for file in model.member_files
-            if file.unmeasured != LINK_OUT_OF_FOLDER
-        }
-        for name, sha256 in sorted(digests.items()):
-            key = (  # no prefix: the registry's root may be in the folder
-                path_key(registry, folder / name)
-                if prefix is None
-                else join_key(prefix, name)
-            )
-            if key is None:
-                continue
-            file = ProjectFile(key, name, digest_sha256=sha256)
-            spdx_id = lookup_file(
-                session, file, file_lookup_key(file, FilesOrigin(), "")
-            )
-            if spdx_id is not None:
-                members[name] = spdx_id
+    key_of = _member_keys(registry, model_path)
+    for member in sorted(model.member_files, key=lambda file: file.name):
+        sha256 = member.sha256 or member.lfs_oid
+        if sha256 is None or member.unmeasured == LINK_OUT_OF_FOLDER:
+            continue
+        key = key_of(member.name)
+        if key is None:
+            continue
+        file = ProjectFile(key, member.name, digest_sha256=sha256)
+        spdx_id = lookup_file(session, file, file_lookup_key(file, FilesOrigin(), ""))
+        if spdx_id is not None:
+            members[member.name] = spdx_id
     session.info_layout_alias_hits()
     return ModelRegistryHits(package, members)

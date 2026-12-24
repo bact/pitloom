@@ -33,8 +33,9 @@ it, have their own series (``Relationship-member-N``, ``File-member-N``;
 ``Relationship-metadata-N`` for ``hasMetadata``), so a model with member
 files moves no other element's id. A file an ID registry holds an id for
 (*held_ids*: ``loom model`` looks its files up as a project does) has that
-one, and its number of the series is left out, so the registry moves no
-other file's id either.
+one, and its number of the series is left out, so finding it moves no other
+file's id. A number the registry holds is never minted: the files after it
+move on.
 """
 
 from __future__ import annotations

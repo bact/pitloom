@@ -56,7 +56,12 @@ from pitloom.core.base_model_caller import with_caller_bases
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.git_state import GitState
-from pitloom.core.models import _clear_doc_counters, compute_doc_uuid, generate_spdx_id
+from pitloom.core.models import (
+    _clear_doc_counters,
+    compute_doc_uuid,
+    generate_spdx_id,
+    reserve_spdx_ids,
+)
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.run_settings import RunSettings
 from pitloom.enrich.base import EnrichmentResult
@@ -200,6 +205,8 @@ def build_model(
     exporter = Spdx3JsonExporter()
     doc_name, doc_uuid, _ = _ai_model_identity(model)
     _start_doc_ids(doc_name, doc_uuid, registry, _unlooked_keys(model))
+    # Held under an unlooked key too, a file's id is not reserved above.
+    reserve_spdx_ids(doc_name, doc_uuid, (member_spdx_ids or {}).values())
 
     spdx_ci, agents, tools = build_creation_info(creation_metadata, doc_name, doc_uuid)
 

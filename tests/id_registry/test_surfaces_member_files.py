@@ -35,6 +35,7 @@ from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.id_registry import FILE_TYPE, IdRegistry, RegistryEntry
 from tests._model_fixtures import (
     DIRECTORY_FORMATS,
+    UNREAD_FIXTURES,
     copy_directory_fixture,
     make_hf_model_folder,
     write_model_project,
@@ -59,7 +60,9 @@ def _files(sbom: str) -> dict[str, str]:
 def _hf_folder(folder: Path) -> Path:
     """A read model, its Hugging Face files and another serialisation."""
     make_hf_model_folder(folder)
-    (folder / "flax_model.msgpack").write_bytes(b"flax weights")
+    shutil.copyfile(
+        _FIXTURES / UNREAD_FIXTURES[AiModelFormat.FLAX], folder / "flax_model.msgpack"
+    )
     return folder / "model.safetensors"
 
 
@@ -168,19 +171,89 @@ def test_a_git_lfs_pointer_is_gated_by_its_oid(
     assert (_project_ids(project)[name] == entry.spdx_id) is known
 
 
-def test_a_folder_typed_in_another_letter_case_is_the_one_on_disk(
-    tmp_path: Path,
+@pytest.mark.parametrize("kind", ["hugging-face", str(AiModelFormat.COREML_PACKAGE)])
+def test_a_path_typed_in_another_letter_case_is_the_one_on_disk(
+    tmp_path: Path, kind: str
 ) -> None:
     project = write_model_project(tmp_path / "proj", [])
-    model = _hf_folder(project / "demo")
-    typed = project / "DEMO" / model.name
+    model = _MODELS[kind](project / "demo")
+    typed = project / "DEMO" / model.name.upper()
     if not typed.exists():
         pytest.skip("a case-sensitive file system")
-    _registry(project)
+    entries = _registry(project).elements.values()
 
     found = _files(generate_model_sbom(typed, id_registry=project / _REGISTRY))
 
-    assert found.items() <= _project_ids(project).items()
+    assert found
+    assert set(found.values()) <= {entry.spdx_id for entry in entries}
+
+
+def test_a_model_directory_is_keyed_by_its_spelling_on_disk(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """As the test above on any file system: the listing gives another case
+    than the path given."""
+    model = copy_directory_fixture(AiModelFormat.COREML_PACKAGE, tmp_path)
+    registry = IdRegistry.new("other", project_root=tmp_path)
+    registry.generate([model], tmp_path)
+    for type_name, key in list(registry.elements):
+        registry.elements[(type_name, key.replace(model.name, "On-Disk"))] = (
+            registry.elements.pop((type_name, key))
+        )
+    registry.save(tmp_path / _REGISTRY)
+    monkeypatch.setattr(
+        "pitloom.id_registry.keys._on_disk",
+        lambda _ancestor, parts: tuple(
+            "On-Disk" if part == model.name else part for part in parts
+        ),
+    )
+
+    found = _files(generate_model_sbom(model, id_registry=tmp_path / _REGISTRY))
+
+    held = {entry.spdx_id for entry in registry.elements.values()}
+    assert found and set(found.values()) <= held
+
+
+@pytest.mark.skipif(not CAN_SYMLINK, reason="needs symbolic links")
+@pytest.mark.parametrize("target", ["gone", "../shared"], ids=["dangling", "folder"])
+def test_a_file_with_no_digest_is_not_looked_up(tmp_path: Path, target: str) -> None:
+    """Its path alone does not say it is what the registry holds there."""
+    project = write_model_project(tmp_path / "proj", [])
+    model = copy_directory_fixture(AiModelFormat.COREML_PACKAGE, project / "demo")
+    (project / "demo" / "shared").mkdir()
+    link = model / "link"
+    link.write_bytes(b"a file")
+    registry = _registry(project)
+    link.unlink()
+    os.symlink(target, link, target_is_directory=target != "gone")
+
+    found = _files(generate_model_sbom(model, id_registry=project / _REGISTRY))
+
+    entry = registry.get(FILE_TYPE, f"demo/{model.name}/link")
+    assert entry is not None
+    assert found[f"{model.name}/link"] != entry.spdx_id
+
+
+def test_an_id_held_for_a_file_and_a_card_dataset_is_the_files(
+    tmp_path: Path,
+) -> None:
+    """A registry with one id of this document under two keys: the file takes
+    it, and the dataset, never looked up, mints another."""
+    model = _hf_folder(tmp_path)
+    (tmp_path / "README.md").write_bytes(b"---\ndatasets:\n- squad\n---\n# x\n")
+    graph = json.loads(generate_model_sbom(model, enrich=True))["@graph"]
+    (dataset,) = (e["spdxId"] for e in graph if e["type"] == "dataset_DatasetPackage")
+    registry = IdRegistry.new("other", project_root=tmp_path)
+    config = hashlib.sha256((tmp_path / "config.json").read_bytes()).hexdigest()
+    registry.elements[("dataset_DatasetPackage", "squad")] = RegistryEntry(
+        dataset, None
+    )
+    registry.elements[(FILE_TYPE, "config.json")] = RegistryEntry(dataset, config)
+    registry.save(tmp_path / _REGISTRY)
+
+    found = generate_model_sbom(model, enrich=True, id_registry=tmp_path / _REGISTRY)
+
+    assert _files(found)["config.json"] == dataset
 
 
 def test_files_outside_the_registry_root_are_not_looked_up(tmp_path: Path) -> None:
