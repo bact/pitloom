@@ -297,6 +297,31 @@ def test_respects_the_real_byte_budget(budget: int, capped: int) -> None:
     assert len(ann.statement.encode("utf-8")) <= budget
 
 
+def test_a_record_of_exactly_the_budget_fits() -> None:
+    """At both checks: of the whole record, and of one with a key dropped."""
+
+    def statement(budget: int) -> str:
+        annotation = build_source_metadata_annotation(
+            "urn:example:m",
+            "gguf",
+            {"a": "x" * 40, "b": "y" * 200, "c": "z" * 90},
+            _make_ci(),
+            _DOC_NAME,
+            _DOC_UUID,
+            max_metadata_bytes=budget,
+        )
+        assert annotation is not None and annotation.statement is not None
+        return annotation.statement
+
+    whole = statement(0)
+    assert statement(len(whole)) == whole
+    one_less = statement(len(whole) - 1)
+    assert json.loads(one_less)["truncated_key"] == ["b"]
+    assert statement(len(one_less)) == one_less
+    two_less = statement(len(one_less) - 1)
+    assert json.loads(two_less)["truncated_key"] == ["b", "c"]
+
+
 def test_negative_max_bytes_rejected() -> None:
     with pytest.raises(ValueError, match="of at least 8, got an integer -5") as exc:
         build_source_metadata_annotation(

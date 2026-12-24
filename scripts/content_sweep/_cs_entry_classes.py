@@ -30,7 +30,7 @@ in its older spelling (``property.*`` read as ``properties.*``, counted as
 
 Each value of an element that changed without being an entry is classed
 too (``_cs_value_classes.py``: ``io-keys-singular``,
-``metadata-keys-singular``), one stdout line each.
+``metadata-keys-singular``, ``metadata-record-3``), one stdout line each.
 
 What a class proves: no loss the rulings do not name, and the same source
 (or the same file inside its container). It reads no other facet: the

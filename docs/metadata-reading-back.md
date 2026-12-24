@@ -35,9 +35,9 @@ Pitloom applies them, and the order a program reading the SBOM undoes them.
    is cut to its first 1012, `...`, `~` and 8 hex digits of the SHA-256 of
    the whole name, so two long names stay apart; a label over 4096 bytes
    means no label is recorded; a list or map keeps its first 1000 entries;
-   `max-source-metadata-bytes` drops whole annotation entries. Each is
-   announced by a `WARNING:` and, in the annotation, by `truncated`,
-   `truncated_key_count` and `truncated_key`
+   `max-source-metadata-bytes` drops whole annotation entries. All but the
+   last are announced by a `WARNING:`. An annotation with keys left out says
+   so by `truncated`, `truncated_key_count` and `truncated_key`
    ([size-bounded preservation](metadata-provenance-artifact-metadata.md#size-bounded-preservation)).
    Caps come before the escape, so an escaped value can be longer than
    its cap: each escaped code point adds five characters.

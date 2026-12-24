@@ -149,9 +149,11 @@ _V3 = {
     [
         (_V2, _V3, "metadata-record-3"),
         (_V2, {**_V3, "truncated_key_count": 2}, "UNEXPLAINED"),
+        (_V2, {**_V3, "truncated": 1}, "UNEXPLAINED"),
+        (_V2, {**_V3, "truncated_key_count": 3.0}, "UNEXPLAINED"),
         ({**_V2, "schema": "https://x/artifact-metadata/1"}, _V3, "UNEXPLAINED"),
     ],
-    ids=["renamed", "count-moved", "older"],
+    ids=["renamed", "count-moved", "flag-a-number", "count-a-float", "older"],
 )
 def test_the_record_written_as_version_3(
     values: ModuleType, old: dict[str, Any], new: dict[str, Any], expected: str

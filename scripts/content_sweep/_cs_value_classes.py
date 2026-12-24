@@ -92,11 +92,17 @@ def metadata_class(base: Any, head: Any) -> str | None:
             moved[key] = renamed(moved[key], METADATA_KEYS)
     if moved == new:
         return METADATA_KEYS_SINGULAR
-    return METADATA_RECORD_3 if _as_record_3(old) == new else UNEXPLAINED
+    # As text: ``1 == True`` and ``1 == 1.0`` in Python.
+    same = json.dumps(_as_record_3(old), sort_keys=True) == json.dumps(
+        new, sort_keys=True
+    )
+    return METADATA_RECORD_3 if same else UNEXPLAINED
 
 
 def _as_record_3(old: dict[str, Any]) -> dict[str, Any] | None:
-    """The ``artifact-metadata/2`` statement *old* as ``/3`` writes it."""
+    """The ``artifact-metadata/2`` statement *old* as ``/3`` writes it. Its
+    limits are left out unread: that the run record and the source outcome
+    of the head hold them is for the tests of those to say."""
     base, _, version = str(old.get("schema")).rpartition("/")
     if version != "2":
         return None
