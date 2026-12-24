@@ -364,7 +364,7 @@ base_model_match: Source: model.safetensors | Kind: artifact-content |
 | `Tool` | the kit and its version; the name alone when the version cannot be told |
 | `Reference` | what identifies the set of reference models the scan compared with (below) |
 | `Value` | the matched model, as the kit names it (a short name of its database, such as `gpt2`) |
-| `Note` | the kit's scores of that technique, each number as the report spells it: `pipeline_score` and `identity_score` on a `weight-comparison` claim, `mfi_score` (the metadata fingerprint) on an `architecture-comparison` claim, all three on a `compare` claim |
+| `Note` | the kit's scores of that technique, each number as the report spells it: `pipeline_score` and `identity_score` on a `weight-comparison` claim, `mfi_score` (the metadata fingerprint) on an `architecture-comparison` claim, all three on a `compare` claim; then `the kit names it <name>` where `Value` is the Hub id of the declared base model the match agrees with |
 | `Agrees` | the claim of the declared base model the match is, when it is one of them |
 
 The base model the card declares stays as it is (the field `base_model`,

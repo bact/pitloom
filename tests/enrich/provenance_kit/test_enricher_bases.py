@@ -299,3 +299,19 @@ def test_a_compare_agrees_with_a_base_stated_with_white_space() -> None:
     _enrich(model, _compare("compare-finetune-confirmed.json", "distilbert/distilgpt2"))
     (only,) = _claims(model)
     assert only.agrees and only.value == "distilbert/distilgpt2"
+
+
+def test_the_note_keeps_the_kits_name_beside_the_hub_id() -> None:
+    """Of several base models, the claim's value is the Hub id of the one
+    the match is; the kit's own name is not lost."""
+    model = _two_bases("acme/other", "openai-community/gpt2")
+    _enrich(model, _scan())
+    claims = _claims(model)
+    assert [c.value for c in claims] == ["openai-community/gpt2"] * 2
+    assert all(str(c.note).endswith("; the kit names it gpt2") for c in claims)
+
+
+def test_the_note_repeats_no_name_the_value_already_is() -> None:
+    model = _two_bases("acme/one", "acme/two")
+    _enrich(model, _scan())
+    assert not any("the kit names it" in str(c.note) for c in _claims(model))
