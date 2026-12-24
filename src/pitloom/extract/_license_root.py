@@ -344,7 +344,7 @@ def _heard(
 
 
 def _declared_of(
-    heard: _Heard, project: str, *, concluded: bool, recorded: set[str]
+    heard: _Heard, project: str, *, concluded: bool, recorded: Sequence[str]
 ) -> list[RootRead]:
     """Those *heard* that are declared, the values passed over left out
     and said, with those of the *project*'s other statements that are in no
@@ -364,14 +364,16 @@ def _declared_of(
     main_text = None if main is None else main.text
     declared = [r for r in stated if r.declares]
     kept = [r for r in stated if r.declares or r is main or r.is_value or r in listed]
-    # each value of a conflict, and each classifier of one that is a list
-    held = recorded.union(*(value.split(", ") for value in recorded))
+    held = {_licence_of(value) for value in recorded}
+    # the names of a list, one of which may hold a comma
+    names_held = "".join(f", {value}, " for value in recorded)
     unheard = [
         r
         for r in heard.others
         if r.is_value
         and r.text != main_text
         and _licence_of(r.licence.value) not in held
+        and f", {r.licence.value}, " not in names_held
         and not _is_unsettled(r, declared)
     ]
     if named is None:
@@ -418,7 +420,10 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
     if not recorded and not heard.listed:
         concluded = _conclude_from(heard.stated, heard.main, metadata)
     declared = _declared_of(
-        heard, metadata.name, concluded=concluded is not None, recorded=recorded
+        heard,
+        metadata.name,
+        concluded=concluded is not None,
+        recorded=_values(conflicts),
     )
     _say_files(files, None if concluded is None else concluded.value)
     caller = _caller_concluded(metadata)
