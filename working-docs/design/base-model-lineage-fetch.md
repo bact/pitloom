@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -118,7 +118,10 @@ now. That gives the bounds Pitloom already has:
 
 ## Open questions
 
-Owner rulings on one page,
+**All ruled (owner, 2026-12-23 and 2026-12-24); the entries hold each ruling.** In
+short: `--base-model-depth` with no `--config` key; Pitloom downloads, into the
+user's Hugging Face cache; a base model refused by depth gets a reason of its own
+(`over-base-model-depth` by the naming rule). Owner rulings on one page,
 [open-rulings.md](../implementation/model-claims-replay/open-rulings.md): R-15
 to R-21 ([lineage and
 datasets](../implementation/model-claims-replay/open-rulings/lineage-and-datasets.md)).
