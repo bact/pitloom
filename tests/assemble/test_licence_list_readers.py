@@ -173,6 +173,7 @@ _ONE_TEXT = {
     "onnx",
     "pytorch-pt2",
     "safetensors",
+    "safetensors-modelspec",
     "tflite",
 }
 

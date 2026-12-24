@@ -125,6 +125,7 @@ PLANNED_ROWS: Final = (
             url="https://docs.conda.io/projects/conda-build/en/latest/"
             "resources/define-metadata.html#about-section",
             read=_READ_ON,
+            words="a YAML list for multiple license files",
         ),
         status=PLANNED,
     ),

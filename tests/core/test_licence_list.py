@@ -33,6 +33,8 @@ from pitloom.core.licence_list import (
     Reading,
     read_list,
 )
+from pitloom.extract import _license_detect
+from pitloom.extract.ai_model import _gguf_licence
 from pitloom.extract.remote import huggingface_fetch
 
 _ROW = LIST_READINGS["citation-cff"]
@@ -79,8 +81,8 @@ def test_a_row_is_complete(row: ListReading) -> None:
     else:
         url = urlsplit(row.spec.url)
         assert (url.scheme, url.hostname in _HOSTS) == ("https", True)
-    if row.reading in (AND, OR, ONE) and row.status != READ:
-        assert row.spec.words
+    # with no words, the page was read and has none on a licence
+    assert row.spec.words or (row.status, row.reading) == (PLANNED, UNSTATED)
 
 
 @_ROWS
@@ -161,3 +163,16 @@ def test_the_files_of_a_hub_model_are_the_ones_read() -> None:
     names = huggingface_fetch._HF_LICENSE_FILENAMES
     stems = dict.fromkeys(name.partition(".")[0] for name in names)
     assert row.field == ", ".join(stems)
+
+
+def test_the_files_of_a_project_are_the_ones_read() -> None:
+    row = LIST_READINGS["licence-files"]
+    # pylint: disable-next=protected-access
+    assert row.field == ", ".join(_license_detect._LICENSE_STEMS)
+
+
+def test_the_keys_of_a_gguf_file_are_the_ones_read() -> None:
+    row = LIST_READINGS["gguf"]
+    # pylint: disable-next=protected-access
+    keys = (_gguf_licence._GGUF_LICENSE_KEY, _gguf_licence._GGUF_LICENSE_NAME_KEY)
+    assert row.field == ", ".join(keys)
