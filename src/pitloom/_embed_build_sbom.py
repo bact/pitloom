@@ -210,6 +210,7 @@ class EmbedFileCache:
             content_type.enabled,
             content_type.detector,
             content_type.overrides,
+            tuple(o.origin for o in content_type.overrides),  # not in their ==
             build_options,
             exclude_path,
         )

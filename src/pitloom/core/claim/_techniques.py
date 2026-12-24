@@ -141,6 +141,10 @@ TECHNIQUE_FILE_NAME_STEM: Final = "file-name-stem"
 #: The ``synthesized`` technique of a content type (a model file's format)
 #: looked up from the file name's extension.
 TECHNIQUE_FILE_EXTENSION: Final = "file-extension"
+#: The ``matched`` technique of a media type told from a file's content.
+TECHNIQUE_CONTENT_TYPE: Final = "content-type"
+#: The ``parsed`` technique of notice lines picked out of a file's text.
+TECHNIQUE_COPYRIGHT_LINES: Final = "copyright-lines"
 #: The ``derived`` technique of a value read from an installed environment
 #: (ruled 2026-12-09).
 TECHNIQUE_ENVIRONMENT_INSPECTION: Final = "environment-inspection"
@@ -234,9 +238,9 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         "parsed_author_list",
     ),
     _t(
-        "copyright-lines",
+        TECHNIQUE_COPYRIGHT_LINES,
         PARSED,
-        "copyright-shaped lines of a licence file",
+        "copyright-shaped lines of a licence file, or of a file's own header",
         "copyright_notice_lines",
     ),
     _t(
@@ -268,7 +272,7 @@ TECHNIQUES: Final[tuple[Technique, ...]] = (
         "licenseid_detection",
     ),
     _t(
-        "content-type",
+        TECHNIQUE_CONTENT_TYPE,
         MATCHED,
         "file content matched to a media type",
         "magika_content_detection",

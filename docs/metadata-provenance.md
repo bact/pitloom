@@ -77,7 +77,8 @@ carry another address and are not read as Pitloom's by this version; only the
 A `fields/2` statement has up to three maps and a list. `field` holds
 the claim records of a [content fact](#content-facts-the-claim-form) (a
 parameter count, an array length, an archive's member count, a hash or
-size of a dataset), of the main package's
+size of a dataset), of [a file's header and content
+type](metadata-provenance-project.md#files), of the main package's
 [project metadata](metadata-provenance-project.md) (name, version,
 description, authors, URLs) and of the Hub and PyPI URL routes' entries; a
 field two files state has a list of two records. `legacy` holds every
@@ -178,8 +179,6 @@ value, not just where it read it from:
 | `licenseid_resolution` | A declared licence value read as one SPDX id by LicenseID (`Apache2` as `Apache-2.0`) -- the resolver's reading of what the author wrote, not the author's own words; the value as written stays in `Normalized-From`. |
 | `copyright_notice_lines` | The main package's copyright text: the copyright notice lines of the named licence files, as written (see [How the copyright text is found](metadata-provenance-licences.md#how-the-copyright-text-is-found)). |
 | `inspect_caller` | The licence a script gave a `loom` dataset (`declared_license=`), with the script and function that called the SDK, found by Python stack inspection. The SDK's other entries are [claims](python-api-tracking.md#provenance-of-a-run). |
-| `magika_content_detection` | Per-file content type resolved by the [`magika`](https://pypi.org/project/magika/) content-detection library. |
-| `extension_guess` | Per-file content type resolved by a filename-extension fallback (no `magika`, or no confident result). |
 | `resolved_lockfile` | Written by an earlier release for a dependency list or version from a lock file; now `Kind: lock-file` ([dependencies](metadata-provenance-dependencies.md#fields)). |
 | `pinned_requirements` | Written by an earlier release for a dependency list or version from a pinned `requirements.txt`; now `Kind: pin-file` ([dependencies](metadata-provenance-dependencies.md#fields)). |
 | `yaml_frontmatter` | Read from a local README/model card's YAML frontmatter block during enrichment. |

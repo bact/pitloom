@@ -240,7 +240,7 @@ def load_config_file(path: Path, *, source: str = "--config") -> PitloomConfig:
     """
     data = load_project_toml(path, kind="config file", use=CONFIG_USE)
     try:
-        cfg = parse_pitloom_config(data, source=str(path))
+        cfg = parse_pitloom_config(data, source=str(path), path=path)
     except InternalError:
         raise  # already named: not re-wrapped (an InternalError is a ValueError)
     except ValueError as exc:

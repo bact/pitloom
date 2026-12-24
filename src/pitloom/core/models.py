@@ -20,7 +20,8 @@ from uuid import UUID, uuid4, uuid5
 from packaging.utils import canonicalize_name
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.core._models_wheel import _resolve_file_header_extras, get_wheel_files
+from pitloom.core._models_wheel import get_wheel_files
+from pitloom.core._models_wheel_header import _resolve_file_header_extras
 from pitloom.core._models_wheel_types import FileHeaderExtras
 from pitloom.core.internal_error import InternalError
 from pitloom.core.iri import doc_namespace, iri_segment

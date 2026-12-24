@@ -229,6 +229,9 @@ and this project adheres to
   files, read when its metadata names none, each declare one ([#864])
 - A dependency's `Expat license` or `Public domain` beside a licence is passed
   over with an `INFO:`, no longer a licence text with a conflict ([#864])
+- A file's header (copyright, type, contributors) and content type provenance is
+  written as claims; an override's names its configuration file, asserter
+  `sbom-author` ([#866])
 
 ### Fixed
 
@@ -391,6 +394,7 @@ and this project adheres to
 [#862]: https://github.com/bact/pitloom/pull/862
 [#863]: https://github.com/bact/pitloom/pull/863
 [#864]: https://github.com/bact/pitloom/pull/864
+[#866]: https://github.com/bact/pitloom/pull/866
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

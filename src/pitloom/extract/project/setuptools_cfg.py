@@ -268,7 +268,7 @@ def read_setup_cfg_options(
         options["extras_require"] = extras
     named = bool(options.get("name") and options["name"].value)
     try:
-        config = _config_if_read(cfg, read_config and named, str(setup_cfg_path))
+        config = _config_if_read(cfg, read_config and named, setup_cfg_path)
     except configparser.InterpolationError as exc:  # a bad % in [tool:pitloom]
         raise _interpolation_error(cfg, setup_cfg_path, exc) from exc
     return options, config
@@ -315,11 +315,13 @@ def read_setup_cfg(
 
 
 def _config_if_read(
-    cfg: configparser.ConfigParser, read: bool, source: str
+    cfg: configparser.ConfigParser, read: bool, path: Path
 ) -> PitloomConfig:
-    """``[tool:pitloom]`` from *cfg* (the file *source*), or the defaults
+    """``[tool:pitloom]`` from *cfg* (the file *path*), or the defaults
     without parsing it."""
-    return _read_pitloom_config_from_cfg(cfg, source) if read else PitloomConfig()
+    if not read:
+        return PitloomConfig()
+    return _read_pitloom_config_from_cfg(cfg, str(path), path)
 
 
 def setup_cfg_pitloom_config(text: str, source: str | None = None) -> PitloomConfig:
@@ -437,10 +439,13 @@ def _populate_sub_sections_from_cfg(
 
 
 def _read_pitloom_config_from_cfg(
-    cfg: configparser.ConfigParser, source: str | None = None
+    cfg: configparser.ConfigParser,
+    source: str | None = None,
+    path: Path | None = None,
 ) -> PitloomConfig:
     """Read ``[tool:pitloom]`` settings from a parsed ``setup.cfg``, named
-    *source* in an unknown-key ``WARNING:``."""
+    *source* in an unknown-key ``WARNING:``; *path* is that file on disk,
+    ``None`` for an archive's member."""
     if not any(
         cfg.has_section(s) for s in cfg.sections() if s.startswith("tool:pitloom")
     ):
@@ -485,4 +490,4 @@ def _read_pitloom_config_from_cfg(
     )
     if tool_name:
         tool_pitloom["creation-tool"] = [{"name": tool_name}]
-    return parse_pitloom_config(data, is_setup_cfg=True, source=source)
+    return parse_pitloom_config(data, is_setup_cfg=True, source=source, path=path)
