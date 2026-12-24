@@ -4,7 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """How the scanner names the file a reader read under another name (a copy
-out of a wheel or a clone): :func:`pitloom.extract.scanner._restore_source_name`.
+out of a wheel or a clone):
+:func:`pitloom.extract._model_file_read._restore_source_name`.
 
 See also: tests/extract/scanner/test_scanner_wheel_dataset_provenance.py
 (the datasets' entries), tests/extract/scanner/test_scanner_reader_logs.py.
@@ -21,8 +22,8 @@ from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.legacy_entry import claims_entry
+from pitloom.extract._model_file_read import _restore_source_name
 from pitloom.extract.scan_candidates import ModelCandidate
-from pitloom.extract.scanner import _restore_source_name
 
 pytestmark = pytest.mark.platform  # path names
 _TAIL = " | Asserter: originator | Basis: declared"

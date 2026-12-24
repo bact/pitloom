@@ -366,7 +366,7 @@ def test_exception_text_names_the_stable_path_not_the_copy(
     def fail(path: Path, **_kwargs: Any) -> None:
         raise ValueError(f"cannot parse {path} ({path.resolve()})")
 
-    monkeypatch.setattr("pitloom.extract.scanner.read_ai_model", fail)
+    monkeypatch.setattr("pitloom.extract._model_file_read.read_ai_model", fail)
     caplog.set_level(logging.WARNING)
     assert len(_cap_case(tmp_path, producer, 100)) == 1  # stub, not dropped
     (message,) = logged_warnings(caplog)
@@ -392,7 +392,7 @@ def test_a_duplicate_member_refuses_the_wheel_and_no_model_is_read(
         )
     seen: list[Path] = []
     monkeypatch.setattr(
-        "pitloom.extract.scanner.read_ai_model",
+        "pitloom.extract._model_file_read.read_ai_model",
         lambda path, **_: seen.append(path),
     )
 

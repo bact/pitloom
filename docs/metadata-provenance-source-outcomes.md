@@ -79,7 +79,9 @@ Five more come from the model's reader, or from there being none
 - a model file or a model directory in a format Pitloom recognises and
   has no reader for ([the formats](ai-model-formats-unread.md)), listed by
   its files and hashes only, on stderr `INFO: ... no reader for this
-  format ... [no-reader]`: `Outcome: failed`, reason `no-reader`.
+  format ... [no-reader]`: `Outcome: failed`, reason `no-reader`. So is a
+  Core ML `.mlpackage` in a wheel, or that a build puts together from
+  several directories: its reader reads one directory on disk only.
   Pitloom went to the source and took no fact from it, and no install and
   no option changes that: it differs from `tool-missing` (a library is
   absent and can be installed), from `reader-not-run` (a reader exists and
@@ -113,13 +115,13 @@ Source outcome/1: Source: e-truncated.safetensors | Kind: artifact-content | Out
 For a model file read whose weights Pitloom does not count, see
 [Weights not counted](metadata-provenance-model-claims.md#weights-not-counted).
 Real output for a Core ML neural network, a Core ML ML Program with
-palettised weights, and a Core ML package (a directory, which has no
+palettised weights, and a TensorFlow SavedModel (a directory, which has no
 reader):
 
 ```text
 Source outcome/1: Source: nn-classifier.mlmodel | Kind: artifact-content | Outcome: partial | Reason: format-unsupported | Note: neuralNetworkClassifier
 Source outcome/1: Source: linear-ml-program-palettised.mlmodel | Kind: artifact-content | Outcome: partial | Reason: weights-undecoded | Note: mlProgram: compressed weights
-Source outcome/1: Source: tiny.mlpackage | Kind: artifact-content | Outcome: failed | Reason: no-reader
+Source outcome/1: Source: tiny_savedmodel | Kind: artifact-content | Outcome: failed | Reason: no-reader
 ```
 
 A run of the Model Provenance Kit (`--provenance-scan`, [Model Provenance
