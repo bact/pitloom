@@ -130,6 +130,23 @@ VALUE_FIELDS: Final = frozenset(
         *("name", "software_packageVersion"),
     }
 )
+#: Each element field of free text, where a header's credential that stands
+#: alone is masked too; no name, version, type or hash is one.
+FREE_TEXT_FIELDS: Final = frozenset(
+    {
+        *("comment", "description", "summary", "statement"),
+        *("simplelicensing_licenseText", "software_attributionText"),
+        *("software_copyrightText", "ai_informationAboutApplication"),
+        *("ai_informationAboutTraining", "ai_limitation", "ai_modelExplainability"),
+        *("ai_modelDataPreprocessing", "dataset_dataCollectionProcess"),
+        *("dataset_dataPreprocessing", "dataset_intendedUse"),
+    }
+)
+#: The ``field`` of a conflict record whose values are free text.
+FREE_TEXT_RECORD_FIELDS: Final = frozenset(
+    {"comment", "copyright_text", "description", "license", "summary"}
+)
+
 #: The keys of Pitloom's statements that hold an id of the SBOM.
 STATEMENT_ID_KEYS: Final = frozenset({"element", "namespace", "ref", "unified"})
 #: The keys of Pitloom's statements and comment that hold a value of the

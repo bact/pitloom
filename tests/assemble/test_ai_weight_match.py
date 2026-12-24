@@ -44,7 +44,7 @@ from pitloom.assemble.spdx3.relationship_edges import (
 )
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.field_conflict import ConflictSide, source_order_conflict
+from pitloom.core.base_model_statements import entry_statement
 from pitloom.core.hub_repo_id import hub_repo_key
 from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import claims_entry
@@ -198,14 +198,15 @@ def test_a_conflict_is_one_annotation_with_the_card_first() -> None:
             value="gpt2",
         )
     )
-    conflict = source_order_conflict(
-        "base_model", ConflictSide("acme/base", card), ConflictSide("gpt2", kit)
+    held = (
+        entry_statement("acme/base", card.claims[0], card),
+        entry_statement("gpt2", kit.claims[0], kit),
     )
     model = AiModelMetadata(
         name="ft",
         base_models=["acme/base"],
         weight_matches=["gpt2"],
-        base_model_conflicts=(conflict,),
+        base_model_conflicts=held,
     )
     exporter, pkg, _ = _drawn(model)
     (annotation,) = _of(exporter, spdx3.Annotation)

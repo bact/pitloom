@@ -20,6 +20,7 @@ from collections.abc import Mapping
 from typing import Final
 
 from pitloom.core import claim as cm
+from pitloom.core.claim.conflict import LIST_FIELDS
 from scripts.claim_schemas.claim import claim_rules
 from scripts.claim_schemas.records import record_rules
 
@@ -107,8 +108,14 @@ IN_PART: Final[Mapping[str, str]] = {
         f"that is not kebab-case; {_LATER}"
     ),
     "coexisting-wrong-slot": (
-        "for a field other than `license` every `coexisting` candidate is "
-        f"refused; {_KNOWN_SLOT}"
+        "for a field that is neither `license` nor one that holds a list "
+        f"({', '.join(f'`{field}`' for field in LIST_FIELDS)}) every "
+        f"`coexisting` candidate is refused; {_KNOWN_SLOT}"
+    ),
+    "coexisting-rule-wrong": (
+        "for a field that holds a list: with a `passed-over` candidate the "
+        "rule is named and is not `no-rule`; with every candidate "
+        f"`coexisting` it is named and no other known rule; {_LATER}"
     ),
     "licence-slot-wrong": _KNOWN_SLOT,
     "no-conclusion-with-selected": (

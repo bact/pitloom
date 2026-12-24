@@ -22,7 +22,7 @@ this module applies to each candidate) and
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from pitloom.core.claim import _vocab as v
 from pitloom.core.claim import _vocab_outcome as vo
@@ -36,7 +36,15 @@ if TYPE_CHECKING:
 
     from pitloom.core.claim._records import Candidate, Claim, ConflictRecord
 
-__all__ = ["conflict_problems"]
+__all__ = ["LIST_FIELDS", "conflict_problems"]
+
+#: The fields that hold a list, whose one slot takes several values: each
+#: candidate that stands beside another is ``coexisting``. ``base_model`` is
+#: ruled (2026-12-24, steps 8 and 9, question 11); ``base_model_relation``
+#: holds two when a card's word stands beside a Hub tag's. A closed list: a
+#: field not named here takes one value, and no record says of itself that
+#: its field holds a list.
+LIST_FIELDS: Final[tuple[str, ...]] = ("base_model", "base_model_relation")
 
 
 def _slots_of(field: str) -> tuple[str, ...]:
@@ -58,6 +66,15 @@ def _is_selected_by_no_rule(record: ConflictRecord, candidate: Candidate) -> boo
     )
 
 
+def _takes_several(field: str, slot: str | None) -> bool:
+    """Whether *slot* of a record of *field* takes several values: the
+    declared licence's, and the one slot of a field that holds a list
+    (:data:`LIST_FIELDS`)."""
+    if slot == v.DECLARED_LICENSE_SLOT:
+        return True
+    return field in LIST_FIELDS and slot == field
+
+
 def _slot(record: ConflictRecord, candidate: Candidate) -> list[ClaimProblem]:
     problems = member_problems("status", candidate.status, v.CANDIDATE_STATUSES)
     if candidate.slot is None and candidate.status != v.PASSED_OVER:
@@ -66,7 +83,9 @@ def _slot(record: ConflictRecord, candidate: Candidate) -> list[ClaimProblem]:
         problems.append(problem("passed-over-with-slot", "slot"))
     if record.field != v.LICENSE_FIELD and candidate.slot not in (None, record.field):
         problems.append(problem("slot-not-of-field", "slot"))
-    if candidate.status == v.COEXISTING and candidate.slot != v.DECLARED_LICENSE_SLOT:
+    if candidate.status == v.COEXISTING and not _takes_several(
+        record.field, candidate.slot
+    ):
         problems.append(problem("coexisting-wrong-slot", "slot"))
     if _is_selected_by_no_rule(record, candidate):
         problems.append(problem("selected-in-declared-slot", "slot"))
@@ -154,6 +173,23 @@ def _selected(record: ConflictRecord) -> list[ClaimProblem]:
     return problems
 
 
+def _coexisting(record: ConflictRecord) -> list[ClaimProblem]:
+    """Of a field that holds a list, where a candidate is ``coexisting``:
+    none is ``selected`` beside it (the values that stand do so alike),
+    and the rule of the slot is ``no-rule`` when every candidate stands,
+    and one that chose when any was passed over."""
+    statuses = {candidate.status for candidate in record.candidates}
+    if record.field not in LIST_FIELDS or v.COEXISTING not in statuses:
+        return []
+    problems: list[ClaimProblem] = []
+    if v.SELECTED in statuses:
+        problems.append(problem("coexisting-with-selected", "candidate"))
+    rule = next((rule for slot, rule in record.rules if slot == record.field), None)
+    if rule is None or (rule != v.RULE_NO_RULE) != (v.PASSED_OVER in statuses):
+        problems.append(problem("coexisting-rule-wrong", "rule"))
+    return problems
+
+
 def _rules(record: ConflictRecord) -> list[ClaimProblem]:
     problems = [
         found
@@ -216,14 +252,18 @@ def conflict_problems(record: ConflictRecord) -> tuple[ClaimProblem, ...]:
     (R15: a slot unless ``passed-over``, then none; the slot word of a
     field with one slot is the field name; ``selected`` in the declared
     licence slot only when the record names the rule that chose it, else
-    ``coexisting``), for a licence the slot of its
+    ``coexisting``; ``coexisting`` in that slot, and in the slot of a field
+    that holds a list, only), for a licence the slot of its
     asserter (R14), and its eligibility rule or a no-claim reason that names
     a licence (:data:`~pitloom.core.claim._vocab_outcome.NAMING_NO_CLAIM_REASONS`),
     one at most and only when ``passed-over`` (R15); then at most one
     ``selected`` per slot and no ``no_conclusion`` beside a candidate
     ``selected`` in another slot than the declared licence's (a value
     concluded and "nothing concluded" contradict each other; a licence
-    selected as the declared one is no conclusion), one rule per slot from
+    selected as the declared one is no conclusion), of a field that holds a
+    list no ``selected`` beside a ``coexisting`` one, whose slot's rule is
+    ``no-rule`` when none was passed over, else one that chose, one rule per
+    slot from
     the registries, each for a slot of the field, the grades, and the
     record's own keys (R15: two candidates at least, none written as another
     is, each such one after the first reported: two that differ only by what
@@ -237,6 +277,7 @@ def conflict_problems(record: ConflictRecord) -> tuple[ClaimProblem, ...]:
         for found in _candidate(record, index, candidate)
     ]
     problems.extend(_selected(record))
+    problems.extend(_coexisting(record))
     problems.extend(_rules(record))
     problems.extend(_grades(record))
     problems.extend(_envelope(record))
