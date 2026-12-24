@@ -117,7 +117,7 @@ and this project adheres to
 - Provenance keys are singular: `dataset`, `hyperparameter.*`, `property.*`,
   `author`, `dependency`, `locked_dependency`; a dependency's `originatedBy`
   is `author`, `software_attributionText` is `attribution_text`; no model
-  `framework` ([#715], [#717], [#721], [#000])
+  `framework` ([#715], [#717], [#721], [#879])
 - AI model readers write provenance as claims with a location in the file, no
   format version entry; `ai_informationAboutApplication` JSON keys are `input`,
   `output`; properties `labels`, `archive_contents` are `label`,
@@ -244,7 +244,7 @@ and this project adheres to
   entry or conflict `source`, no longer `Unknown source` or an empty one ([#875])
 - Provenance names: `file_contributor`, `dataset_type`, `download_url` (was
   `download_location`); CRFsuite `attribute_count`, `feature_count` and fastText
-  `loss_name`, in the artifact metadata too ([#000])
+  `loss_name`, in the artifact metadata too ([#879])
 
 ### Fixed
 
@@ -417,7 +417,7 @@ and this project adheres to
 [#873]: https://github.com/bact/pitloom/pull/873
 [#875]: https://github.com/bact/pitloom/pull/875
 [#877]: https://github.com/bact/pitloom/pull/877
-[#000]: https://github.com/bact/pitloom/pull/000
+[#879]: https://github.com/bact/pitloom/pull/879
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
