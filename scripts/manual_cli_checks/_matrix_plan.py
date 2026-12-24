@@ -245,8 +245,6 @@ PLAN: dict[str | tuple[str, str], str | list[Variant]] = {
         _v("--use-lockfile", "same", "--use-lockfile"),
         _v("--no-use-lockfile", "same", "--no-use-lockfile"),
     ],
-    # embed-wheel prints no verbose details, and says so.
-    ("embed-wheel", "-v"): [_v("-v", "warns:-v", "-v")],
     "<target>": f"exclude:{_TARGET}",
     "<project_dir>": f"exclude:{_TARGET}",
     "<wheel_files>": f"exclude:{_TARGET}",

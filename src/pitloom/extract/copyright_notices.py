@@ -165,13 +165,18 @@ def find_copyright_notices(text: str) -> list[str]:
 
 
 def read_license_text(
-    path: Path, root: Path | None = None, *, shown: str | None = None
+    path: Path,
+    root: Path | None = None,
+    *,
+    shown: str | None = None,
+    say_pointer: bool = False,
 ) -> str | None:
     """The text of the licence file *path*, read as a project's own
     (:func:`~pitloom.extract._license_detect.read_license_file`: capped,
     with *root* not read outside it, a present file that is not read warned
-    about, named *shown*); ``None`` when not read."""
-    raw = read_license_file(path, root, shown=shown)
+    about, named *shown*, a Git LFS pointer with *say_pointer*); ``None``
+    when not read."""
+    raw = read_license_file(path, root, shown=shown, say_pointer=say_pointer)
     return None if raw is None else decode_text(raw, errors="replace")
 
 

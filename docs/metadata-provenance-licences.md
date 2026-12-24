@@ -329,8 +329,8 @@ licence Pitloom concludes for the main package or a dependency, are
 
 A package's `copyrightText` is the text of the copyright notices *found*
 for it, never generated. For the main package these are the notice lines
-of its own licence files: `LICENSE`, `LICENCE`, `COPYING` and `COPYRIGHT`
-(bare, or `.txt`, `.rst`, `.md`) at the project root, at the sdist's
+of its own [licence files](licence-decision-rules.md#names-of-licence-files)
+(`LICENSE`, `COPYING.txt`, `LICENSE-MIT`) at the project root, at the sdist's
 root, or in the wheel's `.dist-info/licenses/` (else its `.dist-info`
 itself) -- the files the licence detection reads, in its order. A
 dependency's are those of the `License-File`s its installed metadata

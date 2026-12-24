@@ -271,30 +271,57 @@ A dependency's files have these lines with `-v` only.
 
 | The file | Line | Declared from it |
 | --- | --- | --- |
-| states a licence | `FILE=LICENSE: licence file read as MIT` | that licence |
-| is a notice, or a text several licences share, of the licence concluded | `FILE=NOTICE.txt: licence file names Apache-2.0, as stated` | nothing |
+| states a licence, as its text or as a line (`MIT License`) | `FILE=LICENSE: licence file read as MIT` | that licence |
+| is a notice, or a text several licences share, of the licence concluded | `FILE=LICENSE.txt: licence file names Apache-2.0, as stated`; `..., as another file does` when no metadata states it | nothing |
 | is such a notice, and nothing agrees with it | [`license-ambiguous/notice`](message-codes-licences.md#license-ambiguousnotice) | nothing |
 | holds several licences | [`license-ambiguous/several-texts`](message-codes-licences.md#license-ambiguousseveral-texts) | nothing |
 | matches several licences alike | [`license-ambiguous/tie`](message-codes-licences.md#license-ambiguoustie) | nothing |
-| is close to a licence, but not its text | [`license-ambiguous/near-miss`](message-codes-licences.md#license-ambiguousnear-miss) | nothing |
+| is close to a licence, but not its text, also beside that licence stated | [`license-ambiguous/near-miss`](message-codes-licences.md#license-ambiguousnear-miss) | nothing |
+| is one line that names no SPDX licence (`Dual`, `MIT OR Foo`), and nothing passes it over | `FILE=LICENSE: licence file holds 'Dual', no SPDX licence; declared as written` | that line, as licence text |
+| holds only `UNKNOWN` or `NOASSERTION` | `FILE=LICENSE: licence file holds the placeholder 'UNKNOWN'; NOASSERTION unless another source states a licence` | `NOASSERTION`, if nothing states a licence |
 | holds a text no known licence has (a company's own terms), and nothing else names a licence | [`license-ambiguous/custom-text`](message-codes-licences.md#license-ambiguouscustom-text) | the text, as a custom licence `LicenseRef-loom-text-...`; none is concluded |
-| holds such a text beside a stated licence, is under 100 characters, or holds copyright lines only | `FILE=LICENSE: licence file names no licence; none read from it` | nothing |
-| is a Git LFS pointer | [`license-lfs-pointer`](message-codes-licences.md#license-lfs-pointer) | nothing |
+| holds such a text beside a licence that another source or file names, is under 100 characters, or holds copyright lines only | `FILE=LICENSE: licence file names no licence; none read from it` | nothing |
+| is no plain UTF-8 text: a PDF, an RTF, an archive, UTF-16 | `FILE=LICENSE.pdf: licence file is not plain UTF-8 text; no licence read from it` | nothing |
+| is a Git LFS pointer, in a directory, an sdist or an installed dependency | [`license-lfs-pointer`](message-codes-licences.md#license-lfs-pointer) | nothing |
+| is blank | none | nothing |
+
+A notice, a tie, a near miss or a file of several licences that leaves the
+conclusion open beside a stated licence says so at the end of its line
+(`, and none concluded beside MIT`).
 
 A file is the project's own terms only when its name is a licence file's
-(`LICENSE`, `COPYING`, `LICENSE-MIT`), never `NOTICE` or `AUTHORS`.
+(`LICENSE`, `COPYING`, `LICENSE-MIT`), never `NOTICE` or `AUTHORS`, and no other
+file names licences without one being read from it (several texts, a notice, a
+tie, a near miss): what applies is then open, and none is declared.
 A stated value that names no licence (`Dual`) gives way to such a text, with
-an `INFO:`.
+an `INFO:`. For a dependency, the PyPI record is asked first: a licence it
+states is the one declared.
+
+### Names of licence files
+
+A licence file's name is `LICENSE`, `LICENCE`, `COPYING` or `COPYRIGHT` (or
+`LICENSES`, `LICENCES`), in any case, alone or set off by `-`, `_` or `.`:
+`LICENSE-MIT`, `LICENSE.APACHE`, `COPYING.LESSER`, `MIT-LICENSE.txt`. The bare
+names and those with `.txt`, `.rst` or `.md` come first, then the others in
+alphabetical order. These are none:
+
+- code, data and templates (`license.py`, `licenses.json`);
+- a copy that an editor or a patch leaves (`.orig`, `.rej`, `.bak`, `~`);
+- the text of a file header (`LICENSE-HEADER`, `license_header.txt`);
+- the licence of bundled code (`LICENSE-third-party.txt`, `LICENSE_vendor`).
+
+At most 32 licence files of a package are read, the bare names first; the rest
+are counted in one `WARNING:` ([`over-cap`](message-codes-files.md#over-cap)).
 
 ## Sources per subject
 
 | Subject | Stated licence (declared) | Licence files read | What the files give |
 | --- | --- | --- | --- |
-| Project directory, `loom project`, `generate_project_sbom()`, the Hatchling build hook | `project.license`, `[tool.poetry] license`, `setup.cfg`/`setup.py` `license`, the `License ::` classifiers, then (not on the hook) a `.egg-info`/`.dist-info` beside the project for a licence these leave unstated | every one of `CITATION.cff`, `codemeta.json`, then `LICENSE`, `LICENCE`, `COPYING`, `COPYRIGHT` (bare or `.txt`, `.rst`, `.md`) at the root, read after every stated licence | A **declared** licence each. A stated placeholder (`UNKNOWN`, `NOASSERTION`) gives way to one, with one `INFO:` ([`metadata-no-effect/placeholder`](message-codes-metadata.md#metadata-no-effectplaceholder)). |
+| Project directory, `loom project`, `generate_project_sbom()`, the Hatchling build hook | `project.license`, `[tool.poetry] license`, `setup.cfg`/`setup.py` `license`, the `License ::` classifiers, then (not on the hook) a `.egg-info`/`.dist-info` beside the project for a licence these leave unstated | every one of `CITATION.cff`, `codemeta.json`, then the [licence files](#names-of-licence-files) at the root, read after every stated licence | A **declared** licence each. A stated placeholder (`UNKNOWN`, `NOASSERTION`) gives way to one, with one `INFO:` ([`metadata-no-effect/placeholder`](message-codes-metadata.md#metadata-no-effectplaceholder)). |
 | sdist | `License-Expression`/`License` of its `PKG-INFO`, the `License ::` classifiers; its `pyproject.toml` when these state none or a placeholder. Two that differ are a conflict, with one `WARNING:` ([`metadata-conflict`](message-codes-metadata.md#metadata-conflict)): `PKG-INFO`'s stands | the same files at the root of the directory holding `PKG-INFO` | As for a project directory. |
 | Wheel, `loom wheel` | `License-Expression`/`License` of its `METADATA`, the `License ::` classifiers | none | Nothing: the declared licence is the one statement. |
 | Wheel, `loom embed-wheel` with `--project-dir` | the wheel's `METADATA`, as above | the project directory's, as for a project | As for a project directory. |
-| Dependency (installed, in a project SBOM or `loom env`) | installed `License-Expression`/`License`, then `License ::` classifiers, then the PyPI record | its `License-File` entries (under `.dist-info/licenses/`, else at the `.dist-info` root; with none, the licence files at that root by name), only when the first of these that is stated names no SPDX licence, or is several classifiers of which one names none | A **declared** licence each, as for a project directory. |
+| Dependency (installed, in a project SBOM or `loom env`) | installed `License-Expression`/`License`, then `License ::` classifiers, then the PyPI record | its `License-File` entries (under `.dist-info/licenses/`, else at the `.dist-info` root; with none, the [licence files](#names-of-licence-files) at that root), only when the first of these that is stated names no SPDX licence, or is several classifiers of which one names none | A **declared** licence each, as for a project directory. |
 | Hugging Face Hub model | the model card's `license`, each of a list | `LICENSE`, `LICENCE`, `COPYING` (bare, `.txt` or `.md`) and `NOTICE` that the repository lists, only when the card states no licence or a vague one (`other`, `custom`, `unknown`, `unlicensed`, `n/a`) | The **declared** licence. Each file is read as text (rule 1 does not apply), and nothing counts as stated, so a notice alone gives none. |
 
 A dependency stating `License: GNU LGPL` (no SPDX licence) and the `LGPLv3+`

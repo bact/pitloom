@@ -50,6 +50,7 @@ from pitloom.messages.licences import (
     LICENSE_LFS_CLONE_LINE,
     LICENSE_LFS_LINE,
     LICENSE_LFS_POINTER,
+    LICENSE_LFS_SHIPPED_LINE,
 )
 from pitloom.messages.models import (
     LFS_CLONE_ERROR_LINE,
@@ -279,12 +280,15 @@ def log_pointer_not_read(path: str, pointer: LfsPointer) -> None:
     )
 
 
-def say_license_pointer(name: str, *, once: str) -> None:
-    """The one ``INFO:`` that the project's licence file *name* is a pointer,
-    so no licence was read from it (``license-lfs-pointer``), said once
-    per *once* and process, with the advice of
-    :func:`warn_pointers_not_read`."""
+def say_license_pointer(name: str, *, once: str, shipped: bool = False) -> None:
+    """The one ``INFO:`` that the licence file *name* is a pointer, so no
+    licence was read from it (``license-lfs-pointer``), said once per *once*
+    and process, with the advice of :func:`warn_pointers_not_read`; none for
+    one *shipped* so in an sdist or an installed package, which nothing here
+    can pull."""
     line = LICENSE_LFS_CLONE_LINE if in_remote_clone() else LICENSE_LFS_LINE
+    if shipped:
+        line = LICENSE_LFS_SHIPPED_LINE
     key = f"licence-pointer|{once}"
     emit(_log, LICENSE_LFS_POINTER, logging.INFO, line=line, once=key, file=name)
 

@@ -38,7 +38,7 @@ from pitloom.core.installed_tool import versioned_tool
 from pitloom.core.internal_error import reraise_internal
 from pitloom.extract._licenseid_relay import relay_licenseid_warnings, say
 from pitloom.logging_config import loggable
-from pitloom.messages.licences import say_license_resolved
+from pitloom.messages.licence_expressions import say_license_resolved
 
 _logger = logging.getLogger(__name__)
 

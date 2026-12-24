@@ -46,6 +46,7 @@ from pitloom.extract._core_metadata_license import (
 from pitloom.extract._license_detect import (
     LICENSE_FILE_CAP,
     LICENSE_FILE_MAX_BYTES,
+    within_files_cap,
 )
 from pitloom.extract._license_file_name import pick_license_names
 from pitloom.extract._wheel_container import say_name, wheel_container
@@ -98,9 +99,10 @@ def _license_members(
     bytes: the names
     :func:`~pitloom.extract._license_file_name.pick_license_names` picks among the
     files right in its ``licenses/`` (PEP 639), then right in it (an older
-    wheel), a name in ``licenses/`` winning. One over the size cap is warned
-    about, as *wheel*'s file name:name, and left out."""
-    found: dict[str, bytes] = {}
+    wheel), a name in ``licenses/`` winning, up to the cap
+    (:func:`~pitloom.extract._license_detect.within_files_cap`). One over the
+    size cap is warned about, as *wheel*'s file name:name, and left out."""
+    picked: dict[str, list[tuple[str, zipfile.ZipInfo]]] = {}
     for folder in (f"{prefix}licenses/", prefix):
         # A nested name ("vendor/LICENSE") is no licence-file name.
         here = {
@@ -109,17 +111,19 @@ def _license_members(
             if name.startswith(folder)
         }
         for base in pick_license_names(here):
-            if base in found:
-                continue
+            picked.setdefault(base, []).append((folder, here[base]))
+    found: dict[str, bytes] = {}
+    for base in within_files_cap(list(picked), wheel.name, key=str(wheel)):
+        for folder, info in picked[base]:
             # Read whole above (hashed): a damaged member refused the wheel.
-            with zf.open(here[base]) as fh:
+            with zf.open(info) as fh:
                 raw = fh.read(LICENSE_FILE_MAX_BYTES + 1)
-            if len(raw) > LICENSE_FILE_MAX_BYTES:
-                warn_archive_member_over_cap(
-                    log, LICENSE_FILE_CAP, wheel, f"{folder}{base}"
-                )
-                continue
-            found[base] = raw
+            if len(raw) <= LICENSE_FILE_MAX_BYTES:
+                found[base] = raw
+                break
+            warn_archive_member_over_cap(
+                log, LICENSE_FILE_CAP, wheel, f"{folder}{base}"
+            )
     return found
 
 

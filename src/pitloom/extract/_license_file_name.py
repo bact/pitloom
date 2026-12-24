@@ -12,15 +12,24 @@ See also: :mod:`pitloom.extract._license_detect` (their reading).
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from pathlib import PurePosixPath
 from typing import Final
 
-__all__ = ["is_licence_file_name", "is_of_the_package", "pick_license_names"]
+__all__ = [
+    "first_license_names",
+    "is_licence_file_name",
+    "is_of_the_package",
+    "pick_license_names",
+]
 
 # Candidate filenames in priority order (no-extension first, then common suffixes)
 _LICENSE_STEMS = ("LICENSE", "LICENCE", "COPYING", "COPYRIGHT")
 _LICENSE_SUFFIXES = ("", ".txt", ".rst", ".md")
+#: The names of :func:`pick_license_names` that go first, in that order.
+_PLAIN: Final = [
+    stem + suffix for stem in _LICENSE_STEMS for suffix in _LICENSE_SUFFIXES
+]
 
 #: A licence file's name: a licence word alone or set off by ``-``, ``_``
 #: or ``.``. ``NOTICE`` is none: it holds attribution, not terms.
@@ -33,9 +42,13 @@ _LICENCE_NAME: Final = re.compile(
 _NOT_TEXT: Final = frozenset(
     ".py .pyc .pyi .json .toml .yaml .yml .html .js .css .cfg .ini .xml "
     ".csv .tsv .typed .png .svg .sh .bash .bat .ps1 .c .h .cc .cpp .hpp .go "
-    ".java .rb .rs .ts .in .j2 .jinja .tmpl .tpl .template .lock".split()
+    ".java .rb .rs .ts .in .j2 .jinja .tmpl .tpl .template .lock "
+    # what an editor or a patch leaves beside a file
+    ".orig .rej .bak".split()
 )
-
+#: The header a project puts on its files, kept as a file of its own
+#: (``LICENSE-HEADER``, ``license_header.txt``).
+_HEADER: Final = re.compile(r"(?:^|[-_.])headers?(?:[-_.]|$)", re.IGNORECASE)
 
 #: What the name of a listed file starts with when it speaks of others, or
 #: of no licence: setuptools lists ``NOTICE*`` and ``AUTHORS*`` by default.
@@ -64,10 +77,14 @@ def is_licence_file_name(path: str) -> bool:
     """Whether the last part of *path* is a licence file's name:
     ``LICENSE``, ``LICENCE``, ``COPYING`` or ``COPYRIGHT``, any case, alone
     or set off by ``-``, ``_`` or ``.`` (``LICENSE-MIT``, ``COPYING.txt``),
-    and no code or data suffix. ``NOTICE`` and ``AUTHORS`` are none."""
+    and no code or data suffix. ``NOTICE`` and ``AUTHORS`` are none, nor is
+    a copy an editor or a patch leaves (``LICENSE.orig``, ``LICENSE.txt~``) or
+    the text of a file header (``LICENSE-HEADER``)."""
     name = PurePosixPath(path.replace("\\", "/")).name
     suffix = PurePosixPath(name).suffix.casefold()
-    return suffix not in _NOT_TEXT and bool(_LICENCE_NAME.match(name))
+    if suffix in _NOT_TEXT or name.endswith("~") or _HEADER.search(name):
+        return False
+    return bool(_LICENCE_NAME.match(name))
 
 
 def is_of_the_package(listed: str) -> bool:
@@ -98,9 +115,8 @@ def pick_license_names(names: Iterable[str]) -> list[str]:
     an archive), the candidate's own spelling wins, else the first in plain
     ``str`` order -- never the listing order."""
     by_key = _by_spelling(names)
-    plain = [stem + suffix for stem in _LICENSE_STEMS for suffix in _LICENSE_SUFFIXES]
     picked: list[str] = []
-    for candidate in plain:
+    for candidate in _PLAIN:
         matches = by_key.pop(candidate.lower(), None)
         if matches:
             picked.append(candidate if candidate in matches else min(matches))
@@ -110,3 +126,13 @@ def pick_license_names(names: Iterable[str]) -> list[str]:
         for name in others
         if "/" not in name and is_licence_file_name(name) and is_of_the_package(name)
     ]
+
+
+def first_license_names(names: Sequence[str], limit: int) -> list[str]:
+    """At most *limit* of *names*, licence files' names, in their order: the
+    plain ones (``LICENSE``, ``COPYING.txt``) are kept before the others."""
+    if len(names) <= limit:
+        return list(names)
+    plain = {name.lower() for name in _PLAIN}
+    kept = set(sorted(names, key=lambda name: name.lower() not in plain)[:limit])
+    return [name for name in names if name in kept]

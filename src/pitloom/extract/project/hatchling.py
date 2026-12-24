@@ -41,6 +41,7 @@ from pitloom.extract._core_metadata import (
 from pitloom.extract._extract_utils import field_declared
 from pitloom.extract._license import (
     apply_in_package_license_files,
+    licence_file_text,
     stated_license_entry,
     warn_unless_expression,
 )
@@ -181,6 +182,20 @@ def _resolve_hatchling_readme(core: Any) -> str | None:
         return None
 
 
+def _stated_values(core: Any) -> tuple[str | None, str | None]:
+    """The PEP 639 expression Hatchling core states, and the licence: that
+    expression, else the ``license`` table's text. A file that cannot be read
+    or is no text states none."""
+    try:
+        expression = core.license_expression or None
+        licence = expression or core.license or None
+    except OSError:
+        return None, None
+    if expression is None and (_license_table(core) or {}).get("file"):
+        licence = licence_file_text(licence)
+    return expression, licence
+
+
 def _resolve_hatchling_license(core: Any, provenance: dict[str, str]) -> str | None:
     """The licence Hatchling core states: ``project.license``, then a
     ``License ::`` classifier (the rule every surface uses). A PEP 639
@@ -188,12 +203,7 @@ def _resolve_hatchling_license(core: Any, provenance: dict[str, str]) -> str | N
     bundled list; Hatchling refuses an unknown one) is text, with a
     ``WARNING:``, as from ``pyproject.toml``. The project's own licence
     files follow in :func:`metadata_from_hatchling`."""
-    try:
-        expression = core.license_expression or None
-        license_hint = expression or core.license or None
-    except OSError:
-        expression = license_hint = None
-
+    expression, license_hint = _stated_values(core)
     license_hint, from_classifier = license_or_classifier(
         license_hint, core.classifiers or []
     )
@@ -215,11 +225,7 @@ def _hatchling_licences(core: Any) -> tuple[StatedLicence, ...]:
     """What ``project.license`` and the ``License ::`` classifiers each say
     of the licence, as Hatchling core holds them: both, not only the one
     :func:`_resolve_hatchling_license` picks."""
-    try:
-        expression = core.license_expression or None
-        licence = expression or core.license or None
-    except OSError:
-        expression = licence = None
+    expression, licence = _stated_values(core)
     return stated_licences(
         (licence, _stated_origin(core, expression).ref),
         (

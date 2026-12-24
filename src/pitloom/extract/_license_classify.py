@@ -41,7 +41,7 @@ from pitloom.extract._license_resolve import (
     resolve_value,
     say_resolved,
 )
-from pitloom.messages.licences import warn_license_refused
+from pitloom.messages.licence_expressions import warn_license_refused
 from pitloom.messages.text import warn_license_surrogates
 
 _logger = logging.getLogger(__name__)

@@ -267,6 +267,9 @@ and this project adheres to
   names one; none concluded, `[license-ambiguous/custom-text]` ([#000])
 - A licence file that is a Git LFS pointer is said, `[license-lfs-pointer]`
   ([#000])
+- `LICENSE-MIT`, `COPYING.LESSER` and the like are read as licence files, not
+  only `LICENSE`, `COPYING` with `.txt`, `.rst`, `.md`; at most 32 per package
+  ([#000])
 
 ### Fixed
 

@@ -26,7 +26,6 @@ repository's licence files), the callers, and
 from __future__ import annotations
 
 import functools
-import hashlib
 import logging
 import re
 from collections.abc import Callable, Collection, Sequence
@@ -35,6 +34,7 @@ from typing import NamedTuple, TypeVar
 from licenseid import DatabaseNotReadyError, Detection, LicenseDetector
 
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.license_text_ref import reading_key
 from pitloom.core.provenance import provenance_segment
 from pitloom.extract._license_classify import classify_license
 from pitloom.extract._license_detect import (
@@ -480,8 +480,7 @@ def say_reading(reading: LicenseTextReading, text: str, file: str) -> None:
     Nothing otherwise."""
     if not (reading.several or reading.notice):
         return
-    digest = hashlib.sha256(text.encode("utf-8", "replace")).hexdigest()
-    once = f"licence reading {file}\x00{digest}"
+    once = reading_key(file, text)
     if reading.several:
         say_license_several_texts(
             _logger, once=once, file=file, licences=", ".join(reading.several)

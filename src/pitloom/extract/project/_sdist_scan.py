@@ -23,6 +23,7 @@ from typing import IO, NamedTuple
 
 from pitloom.core.archive_member_names import file_members, zip_file_members
 from pitloom.core.file_hash import DigestHasher, FileDigests, digest_fields
+from pitloom.core.lfs_pointer import say_license_pointer
 from pitloom.core.project import ProjectFile
 from pitloom.core.wheel_dist_info import HeaderBlockOverCap, read_header_block
 from pitloom.extract._license_detect import (
@@ -147,15 +148,16 @@ def _top_directory(names: list[str], members: tuple[str, ...]) -> str | None:
     return next((t for m in members for t, base in roots if base == m), None)
 
 
-def _licence_member_names(names: list[str]) -> set[str]:
+def _licence_member_names(names: list[str], archive: str) -> set[str]:
     """The licence sources (:func:`~pitloom.extract._license_detect.\
 license_source_names`) among the root-level members of the project's top
     directory: the one holding the first root-level ``PKG-INFO``, else
     ``pyproject.toml``, else ``setup.cfg``, in archive order, as
-    :func:`_scan` picks those."""
+    :func:`_scan` picks those. *archive* names the sdist, for the warning of
+    too many."""
     top = _top_directory(names, ROOT_MEMBERS)
     basenames = [base for t, base in filter(None, map(_root_parts, names)) if t == top]
-    return {f"{top}/{base}" for base in license_source_names(basenames)}
+    return {f"{top}/{base}" for base in license_source_names(basenames, archive)}
 
 
 def _project_path(name: str, strip_top: str | None) -> str:
@@ -200,9 +202,9 @@ def _scan(
     :data:`ROOT_MEMBERS` basename, archive order deciding a tie between
     two top-level directories, and the licence sources of
     :func:`_licence_member_names` (one over the cap warned about, as
-    *archive*'s file name:name, and left out; a Git LFS pointer left out
-    quietly). A file keeps its own digests, a pointer's too, as the archive
-    holds it, flagged (``lfs_pointer``). Repeats of one name never get here:
+    *archive*'s file name:name, and left out; so is a Git LFS
+    pointer, said). A file keeps its own digests, a pointer's too, as the
+    archive holds it, flagged (``lfs_pointer``). Repeats of one name never get here:
     :func:`~pitloom.core.archive_member_names.file_members` keeps the
     last, as unpacking leaves it. With *root_only*, open only the root
     members and list no files or licence sources. Files come in archive
@@ -213,7 +215,9 @@ def _scan(
     entries_list = list(entries)
     strip_top = _top_directory([e[0] for e in entries_list], (PKG_INFO,))
     licence_names = (
-        set() if root_only else _licence_member_names([e[0] for e in entries_list])
+        set()
+        if root_only
+        else _licence_member_names([e[0] for e in entries_list], archive)
     )
     members = ArchiveMembers({}, [], {})
     for name, open_member in entries_list:
@@ -232,6 +236,9 @@ def _scan(
             warn_archive_member_over_cap(log, content, archive, name)
         elif content is not None and digest.lfs_pointer is None:
             members.licence[basename] = content
+        elif content is not None:
+            shown = f"{Path(archive).name}:{basename}"
+            say_license_pointer(shown, once=f"{archive}:{name}", shipped=True)
         if not root_only:
             members.files.append(
                 ProjectFile(

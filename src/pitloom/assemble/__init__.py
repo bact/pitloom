@@ -127,6 +127,7 @@ __all__ = [
     "merge_fragments",
     "project_document_id",
     "refuse_malformed_hf_target",
+    "target_is_environment_or_wheel",
     "target_is_git_url",
     "target_is_pypi_url",
     "target_resolves_to_project",
@@ -178,6 +179,13 @@ def target_is_pypi_url(target: Path | str) -> bool:
     release URL (:func:`generate_pypi_sbom`), which a CLI command routes to
     its PyPI download before any Git or local-path handling."""
     return _classify_target(target) == "pypi"
+
+
+def target_is_environment_or_wheel(target: Path | str) -> bool:
+    """Return whether :func:`generate` reads *target* as the installed
+    environment or a wheel: with ``-v`` each prints what the licence files of
+    its packages gave, and a model prints nothing."""
+    return _classify_target(target) in ("env", "wheel")
 
 
 def target_is_git_url(target: Path | str) -> bool:

@@ -48,12 +48,18 @@ def _placeholder(value: str | None) -> bool:
 
 
 def read_dependency_licences(
-    package: str, metadata: DependencyLicence, files: Iterable[StatedLicence] = ()
+    package: str,
+    metadata: DependencyLicence,
+    files: Iterable[StatedLicence] = (),
+    *,
+    hold_own_text: bool = False,
 ) -> RootLicences:
     """The licences of the dependency *package* from its *metadata* and the
     licence *files* of its installed copy. A placeholder (``UNKNOWN``,
     ``NOASSERTION``) is no claim: it is in none of them
-    (:func:`placeholder_of`)."""
+    (:func:`placeholder_of`). *hold_own_text*: another record is to be asked
+    before a file's own words are the licence
+    (:func:`~pitloom.extract._license_root.read_root_licences`)."""
     value = None if _placeholder(metadata.value) else metadata.value
     model = ProjectMetadata(
         name=package,
@@ -61,7 +67,7 @@ def read_dependency_licences(
         stated_licences=joined_licences(metadata.stated, files),
         provenance={} if value is None else {DECLARED_KEY: metadata.entry},
     )
-    return read_root_licences(model)
+    return read_root_licences(model, hold_own_text=hold_own_text)
 
 
 def placeholder_of(

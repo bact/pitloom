@@ -405,6 +405,12 @@ silent; each line once per file.
 **Risks.** The name rule is the part that moves most declared licences; if the
 slice grows, it goes alone. New `INFO:` lines on every run.
 
+**Review rulings built.** A dependency's own text waits for the PyPI record
+(`WeakLicense.own_text`). Only plain UTF-8 text is a custom text. Beside a file
+that names licences without one being read (several texts, a notice, a tie, a
+near miss) no custom text is declared. At most 32 licence files are read.
+Backups and file headers are no licence files.
+
 **Needs:** 7.2b.
 
 ## 7.2f: a wheel and a model folder (about 400)

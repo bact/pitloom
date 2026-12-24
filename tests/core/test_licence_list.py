@@ -33,7 +33,7 @@ from pitloom.core.licence_list import (
     Reading,
     read_list,
 )
-from pitloom.extract import _license_detect
+from pitloom.extract import _license_file_name
 from pitloom.extract.ai_model import _gguf_licence
 from pitloom.extract.remote import huggingface_fetch
 
@@ -168,7 +168,7 @@ def test_the_files_of_a_hub_model_are_the_ones_read() -> None:
 def test_the_files_of_a_project_are_the_ones_read() -> None:
     row = LIST_READINGS["licence-files"]
     # pylint: disable-next=protected-access
-    assert row.field == ", ".join(_license_detect._LICENSE_STEMS)
+    assert row.field == ", ".join(_license_file_name._LICENSE_STEMS)
 
 
 def test_the_keys_of_a_gguf_file_are_the_ones_read() -> None:

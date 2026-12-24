@@ -19,7 +19,7 @@ project's own licence files).
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import distribution as get_pkg_distribution
 from pathlib import Path
@@ -34,12 +34,14 @@ from pitloom.extract._core_metadata import (
 )
 from pitloom.extract._license import classify_license
 from pitloom.extract._license_compare import source_licences, unnamed_of
+from pitloom.extract._license_detect import within_files_cap
 from pitloom.extract._license_file_name import is_of_the_package, pick_license_names
 from pitloom.extract._license_relation import statement_family
 from pitloom.extract._license_root_read import read_alone
 from pitloom.extract._license_statement import NOT_READ, READ
 from pitloom.extract._license_words import tells_another_licence
 from pitloom.extract.copyright_notices import read_license_text
+from pitloom.logging_config import details_wanted
 
 if TYPE_CHECKING:
     from pitloom.extract._extract_utils import CoreMetadata
@@ -53,19 +55,23 @@ _UNNAMED_KINDS = frozenset({"text", "noassertion"})
 _REUSE = "LICENSES/"
 
 
-def read_dist_info_text(candidate: Any, dist: Any) -> str | None:
+def read_dist_info_text(
+    candidate: Any, dist: Any, *, say_pointer: bool = False
+) -> str | None:
     """The text of the installed file *candidate* (an
     :class:`importlib.metadata.PackagePath` of the distribution *dist*)
     when it is under a ``.dist-info`` and resolves inside it, whatever its
     ``RECORD`` entry spells (``..``, a symlink out)
     (:func:`~pitloom.extract.copyright_notices.read_license_text`: capped, a
-    present file that is not read warned about, by its ``RECORD`` entry);
-    else ``None``."""
+    present file that is not read warned about, by its ``RECORD`` entry, a
+    Git LFS pointer said with *say_pointer*); else ``None``."""
     entry = str(candidate)
     if not is_dist_info_path(entry):
         return None
     dist_info = Path(dist.locate_file(entry.split("/", 1)[0]))
-    return read_license_text(Path(candidate.locate()), dist_info, shown=entry)
+    return read_license_text(
+        Path(candidate.locate()), dist_info, shown=entry, say_pointer=say_pointer
+    )
 
 
 def _listed_path(dist_info: str, value: str, entries: dict[str, Any]) -> str | None:
@@ -86,7 +92,7 @@ def dist_license_files(dist: Any, license_files: list[str]) -> list[Any]:
     once each: for each of *license_files* (its ``License-File`` values),
     ``<dist-info>/licenses/<value>``, else ``<dist-info>/<value>``; with
     none, the licence files at the ``<dist-info>`` root by name
-    (:func:`~pitloom.extract._license_detect.pick_license_names`). Only
+    (:func:`~pitloom.extract._license_file_name.pick_license_names`). Only
     entries of its ``RECORD`` count; ``[]`` without a ``.dist-info``."""
     by_entry = {str(f): f for f in dist.files or () if is_dist_info_path(str(f))}
     tops = sorted({entry.split("/", 1)[0] for entry in by_entry})
@@ -133,25 +139,42 @@ def _leads_to(
     return not tells_another_licence(statement, [r.statement for r in found if r])
 
 
+def _own_names(
+    listed: Iterable[str], dist_info: str, dist_name: str
+) -> tuple[list[str], list[str]]:
+    """Of *listed*, the paths of *dist_name*'s licence files as it lists them,
+    those of its own licence: at the top, and in a ``LICENSES`` folder
+    (REUSE). Any other folder is of another component. Up to the cap in all,
+    those at the top first
+    (:func:`~pitloom.extract._license_detect.within_files_cap`); *dist_info*
+    is the folder the warning names."""
+    own = [name for name in dict.fromkeys(listed) if is_of_the_package(name)]
+    top = [name for name in own if "/" not in name]
+    reuse = [name for name in own if name.startswith(_REUSE)]
+    kept = within_files_cap([*top, *reuse], dist_info, subject="DIR", package=dist_name)
+    return [n for n in top if n in kept], [n for n in reuse if n in kept]
+
+
 def _own_licences(
-    listed: Sequence[str],
+    names: tuple[Sequence[str], Sequence[str]],
     read: Callable[[str], StatedLicence | None],
     beside_stated: bool,
 ) -> tuple[StatedLicence, ...]:
-    """The files that state the package's own licence, of those *listed*
-    (their paths as the package lists them), each as *read* gives it
+    """The files that state the package's own licence, of *names*
+    (:func:`_own_names`: at the top, in ``LICENSES``), each as *read* gives it
     (``None``: not read): the ones at the top; with none there, or when each
-    of them leads there, the ones in a ``LICENSES`` folder (REUSE). Any other
-    folder is of another component."""
-    own = [name for name in listed if is_of_the_package(name)]
-    top = [read(name) for name in own if "/" not in name]
-    at_top = tuple(file for file in top if file is not None)
-    # read only where it decides: a reading is said once
-    reuse = [name for name in own if name.startswith(_REUSE)]
-    folder = tuple(file for name in reuse if (file := read(name)) is not None)
-    if folder and all(_leads_to(file, folder, beside_stated) for file in top):
-        return folder
-    return at_top
+    of them leads there, the ones in the folder. A blank file states nothing,
+    as a project's does."""
+    top, folder = ([read(name) for name in group] for group in names)
+    there = tuple(file for file in folder if file is not None)
+    if there and all(_leads_to(file, there, beside_stated) for file in top):
+        return tuple(file for file in there if _holds_text(file))
+    return tuple(file for file in top if file is not None and _holds_text(file))
+
+
+def _holds_text(file: StatedLicence) -> bool:
+    """Whether *file* is not blank."""
+    return isinstance(file.text, str) and bool(file.text.strip())
 
 
 def _each_named(classifiers: Sequence[str]) -> bool:
@@ -205,7 +228,9 @@ def dist_licences(
 
     def read(listed: str) -> StatedLicence | None:
         path = files.get(listed)
-        text = None if path is None else read_dist_info_text(path, dist)
+        if path is None:
+            return None
+        text = read_dist_info_text(path, dist, say_pointer=details_wanted())
         if not text:
             return None
         origin = SourceRef(label=str(path), kind=KIND_PACKAGE_FILE)
@@ -214,7 +239,9 @@ def dist_licences(
         )
 
     is_text = classified is not None and classified.kind == "text"
-    return _own_licences(list(dict.fromkeys(headers or files)), read, is_text)
+    dist_info = next(iter(map(str, files.values())), "").partition("/")[0]
+    names = _own_names(headers or files, dist_info, dist_name)
+    return _own_licences(names, read, is_text)
 
 
 __all__ = ["dist_licences", "dist_license_files", "read_dist_info_text"]
