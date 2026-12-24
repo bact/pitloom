@@ -121,10 +121,11 @@ values pages.
   refers to that id: which of the two it means cannot be told. Not said when
   nothing refers to the id, or when the two ended as one element.
 - **SBOM effect**: weaker: what the SBOM says is less sure.
-- **Pitloom did**: Took every such reference as one element: the one that holds
-  the id in the merged document, else the one merged first. The line names it
-  and another it may mean. A reference inside an input that holds an element of
-  that id names that element.
+- **Pitloom did**: Took each such reference as the element the id stood for when
+  the input that refers to it was merged; if none had it yet, as the one that
+  keeps the id, else the first. The line names that element and another it may
+  mean, or two that references of different files were taken as. A reference
+  inside an input that holds an element of that id names that element.
 - **Tell the user**: which id is ambiguous and which element the reference was
   taken as, as the line says. They look at the relationships and annotations of
   the element named: if one is about the other element, they give the two
@@ -135,6 +136,7 @@ values pages.
 
   ```text
   WARNING: Merge: ELEMENT=<spdx-id>: id of <number> elements; a reference to it from another input now names <reference>, not <other-id>; check it is the right one [fragment-id-conflict/reference]
+  WARNING: Merge: ELEMENT=<spdx-id>: id of <number> elements; references to it from other inputs now name <reference> or <other-id>, by file order; check each is the right one [fragment-id-conflict/reference]
   ```
 
 ### `generated-value-conflict`

@@ -31,6 +31,7 @@ from pitloom.messages._fragment_merges_say import (
 )
 from pitloom.messages._fragments_merge import (
     AMBIGUOUS_REFERENCE_LINE,
+    AMBIGUOUS_REFERENCES_LINE,
     CONCLUSION_REPLACED_LINE,
     ENTRY_CONFLICT_LINE,
     FRAGMENT_CONFLICT,
@@ -56,6 +57,7 @@ from pitloom.messages._fragments_merge import (
 
 __all__ = [
     "AMBIGUOUS_REFERENCE_LINE",
+    "AMBIGUOUS_REFERENCES_LINE",
     "CONCLUSION_REPLACED_LINE",
     "ENTRY_CONFLICT_LINE",
     "FRAGMENT_CONFLICT",

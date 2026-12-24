@@ -116,7 +116,7 @@ class _MergeIndex:
         self.annotations = AnnotationsAbout((), (), (), {}, self.held_id)
         self.own_objects = tuple(exporter.object_set.objects)
         #: The elements each id was given to, and the ids referred to.
-        self.owners = IdOwners(self.own_objects)
+        self.owners = IdOwners(self.own_objects, self.find_by_id)
         self.adopts_roots = ties
         self.by_hash: dict[tuple[str, str], spdx3.Element] = {}
         self.sources: dict[str, set[str]] = {}
@@ -217,8 +217,9 @@ class _MergeIndex:
     def settle(self, objects: Iterable[spdx3.SHACLObject]) -> dict[str, str]:
         """Point what *objects* of the document name by an id dropped later
         at the element kept; return those ids, each with the kept one's."""
-        gone = self._dropped_for_good()
-        rewrite_references(objects, gone, mapped_only=True)
+        gone, named = self._dropped_for_good(), set[str]()
+        rewrite_references(objects, gone, mapped_only=True, named=named)
+        self.owners.settled(named, gone)
         return gone
 
     def _settle_all(self) -> None:
@@ -275,6 +276,7 @@ class _MergeIndex:
         An element of the current fragment that has the old id is another
         one: the fragment's references to that id stay."""
         old_id = require_spdx_id(survivor)
+        self.owners.promoted(old_id, survivor)
         survivor.spdxId = new_id
         self.exporter.object_set.create_index()
         rewrite_references(self.exporter.object_set.objects, {old_id: new_id})
@@ -485,10 +487,12 @@ def _merge_fragment_set(
     # While each Annotation's subject is still the fragment's own.
     index.model_names.open_fragment(kept, index.fragment_ids, folds)
     index.conflicts.open_fragment(fragment_file, fragment_set, kept, id_map)
-    elements = [obj for obj in objects if not isinstance(obj, _ENVELOPE_TYPES)]
-    named = set(envelope_roots(envelopes, {}) if index.adopts_roots else ())
-    rewrite_references(elements, id_map, named=named)
-    index.owners.cite(named, index.fragment_ids)
+    index.owners.point(
+        (obj for obj in objects if not isinstance(obj, _ENVELOPE_TYPES)),
+        envelope_roots(envelopes, {}) if index.adopts_roots else (),
+        index.fragment_ids,
+        id_map,
+    )
     index.settle(survivor for survivor, _ in folds)  # as *obj* is now
     for survivor, obj in folds:
         index.fold(survivor, obj)

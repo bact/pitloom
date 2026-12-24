@@ -105,19 +105,30 @@ AMBIGUOUS_REFERENCE_LINE: Final = Line(
     since="0.26.0",
 )
 
+#: The same, when the references to it name two of them, by file order.
+AMBIGUOUS_REFERENCES_LINE: Final = Line(
+    level="WARNING",
+    template=f"{_ELEMENT}id of %(number)s elements; references to it from "
+    "other inputs now name %(reference)s or %(other_id)s, by file order; "
+    "check each is the right one",
+    since="0.26.0",
+)
+
 FRAGMENT_ID_CONFLICT_REFERENCE: Final = Message(
     code="fragment-id-conflict/reference",
     condition="conflict",
-    lines=(AMBIGUOUS_REFERENCE_LINE,),
+    lines=(AMBIGUOUS_REFERENCE_LINE, AMBIGUOUS_REFERENCES_LINE),
     summary="Two inputs of a merge (the project's SBOM, or a fragment) give "
     "one spdxId to two different elements, and another input, which holds "
     "neither, refers to that id: which of the two it means cannot be told. "
     "Not said when nothing refers to the id, or when the two ended as one "
     "element.",
-    did="Took every such reference as one element: the one that holds the id "
-    "in the merged document, else the one merged first. The line names it "
-    "and another it may mean. A reference inside an input that holds an "
-    "element of that id names that element.",
+    did="Took each such reference as the element the id stood for when the "
+    "input that refers to it was merged; if none had it yet, as the one that "
+    "keeps the id, else the first. The line names that element and another it "
+    "may mean, or two that references of different files were taken as. A "
+    "reference inside an input that holds an element of that id names that "
+    "element.",
     effect="weaker",
     actor="user",
     advice="Tell the user which id is ambiguous and which element the "

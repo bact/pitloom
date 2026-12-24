@@ -86,6 +86,7 @@ _NEW_FIELDS = (
     "holder_type",
     "new_id",
     "other_digest",
+    "other_id",
     "property",
     "provenance_field",
     "reference",

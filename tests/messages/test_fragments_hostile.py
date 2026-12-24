@@ -307,8 +307,9 @@ def test_a_new_id_is_masked_and_escaped_in_the_id_conflict_line(
     assert "s3cret" not in line and _TOKEN not in line and "\x1b" not in line
 
 
+@pytest.mark.parametrize("both", [False, True])
 def test_the_ids_of_an_ambiguous_reference_are_masked_and_escaped(
-    capsys: pytest.CaptureFixture[str],
+    capsys: pytest.CaptureFixture[str], both: bool
 ) -> None:
     configure_logging()
     hostile = f"{_NS}#{_HOSTILE}"
@@ -318,6 +319,7 @@ def test_the_ids_of_an_ambiguous_reference_are_masked_and_escaped(
         taken=hostile,
         other=hostile,
         number=2,
+        both=both,
     )
     (line,) = capsys.readouterr().err.splitlines()
     assert "s3cret" not in line and _TOKEN not in line and "\x1b" not in line

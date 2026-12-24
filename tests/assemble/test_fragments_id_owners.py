@@ -180,6 +180,54 @@ def test_three_elements_of_an_id_are_counted(
     assert said == [_line(_SHARED, _ONE, 3)]
 
 
+def _again() -> list[_Element]:
+    """:func:`_link` of another file: other elements, the same end."""
+    first, second = _link()
+    first = {**first, "spdxId": f"{_DOCS}/q#X", "name": "more"}
+    first["verifiedUsing"] = _package("", "e")["verifiedUsing"]
+    return [first, {**second, "spdxId": f"{_DOCS}/q#R", "from": first["spdxId"]}]
+
+
+@pytest.mark.parametrize(
+    ("order", "ends"),
+    [
+        ((0, 0, 0, 1, 3, 2), [_ONE]),
+        ((0, 0, 0, 1, 2, 3), [_SHARED]),
+        ((3, 0, 0, 0, 1, 2), [_SHARED]),
+        ((0, 0, 0, 1, 3, 2, 4), [_ONE, _SHARED]),
+        ((1, 3, 0, 0, 0, 2), [_ONE]),
+    ],
+    ids=["before", "after", "first", "both", "renamed"],
+)
+def test_the_line_names_what_the_link_names(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    order: tuple[int, ...],
+    ends: list[str],
+) -> None:
+    """The first element of the id is folded away, and a later one keeps it:
+    a link is to the one its file met."""
+    third = [_package(_SHARED, "d")]
+    parts = [[_package(_ONE, "a")], _FIRST, third, _link(), _again()]
+    graph, (line,) = _merge(tmp_path / "f", [parts[i] for i in order], caplog)
+    links = {e["spdxId"]: e["to"][0] for e in graph if e["type"] == "Relationship"}
+    assert [links[key] for key in sorted(links)] == ends
+    (other,) = {_ONE, _SHARED} - {ends[0]}
+    if len(ends) == 1:
+        assert line == _line(ends[0], other)
+    else:
+        assert f"other inputs now name {_ONE} or {_SHARED}, by file order; " in line
+
+
+def test_the_line_follows_an_element_given_another_id_later(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    first = [_package(f"{_DOCS}/n#P", "a")]
+    inputs = [first, first, _FIRST, _link(), _BOTH, _BOTH, _BOTH, _SECOND]
+    graph, said = _merge(tmp_path / "f", inputs, caplog)
+    assert _target(graph) == _ONE and said == [_line(_ONE, _TWO)]
+
+
 def test_a_licence_names_an_id_by_its_uri(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -201,6 +249,10 @@ def test_the_base_document_can_be_the_one_that_refers(
     """A project's own elements name the id, or are one of the two."""
     graph, said = _merge(tmp_path / "f", _NAMES, caplog, own=tuple(_link()))
     assert _target(graph) == _ONE and said == [_line(_ONE, _TWO)]
+    graph, (line,) = _merge(
+        tmp_path / "e", [_FIRST, _SECOND], caplog, own=tuple(_link())
+    )
+    assert _target(graph) == _SHARED and f"now names {_SHARED}, not " in line
     own = tuple(_FIRST)
     graph, (line,) = _merge(tmp_path / "g", [_SECOND, _link()], caplog, own=own)
     assert f"now names {_SHARED}, not " in line
