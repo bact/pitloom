@@ -43,6 +43,9 @@ from pitloom.assemble.spdx3.provenance import (
     INSTALLED_DEPENDENCY_SOURCE,
     ProvenanceEncoder,
 )
+from pitloom.core import claim as cm
+from pitloom.core.invocation import caller_claim
+from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.models import build_pypi_purl
 from pitloom.core.pep508 import parse_requirement
 from pitloom.core.provenance import (
@@ -78,12 +81,16 @@ VERSION_FROM_ENVIRONMENT: Final = "environment"
 _HOMEPAGE_LABELS = ("homepage", "home page", "home")
 _DOWNLOAD_LABELS = ("download",)
 
-#: The entry of a project's lock when its metadata has none (a library
-#: caller's), in :mod:`pitloom.assemble.spdx3.deps` and
-#: :mod:`pitloom.assemble.spdx3._dep_groups` alike.
-_DEFAULT_LOCKED_PROVENANCE = "Source: lock file | Method: resolved_lockfile"
-
 log = logging.getLogger(__name__)
+
+
+def caller_list_entry(field: str) -> str:
+    """The entry of a project's declared (*field* ``dependencies``) or
+    locked (``locked_dependencies``) list when its metadata has none: the
+    library caller that gave the list, handing on what the project states.
+    It walks the stack for the caller's file: ask only for a list that is
+    not empty."""
+    return claims_entry(caller_claim(field, asserter=cm.ORIGINATOR))
 
 
 def get_pkg_metadata(dep_name: str) -> email.message.Message[str, str]:

@@ -240,8 +240,9 @@ and this project adheres to
   Annotation, whose candidates name their `fragment` ([#873])
 - The `sbom-enrich` skill writes claim strings, not `Role:` lines; `loom fragment
   validate` warns of a claim string it cannot read ([#875])
-- A library caller's dependency list with no recorded source gets no `dependency`
-  entry or conflict `source`, no longer `Unknown source` or an empty one ([#875])
+- A library caller's dependency or locked list with no provenance names the
+  calling script (`Kind: caller`), not `Unknown source` or `lock file` ([#875],
+  [#000])
 - Provenance names: `file_contributor`, `dataset_type`, `download_url` (was
   `download_location`); CRFsuite `attribute_count`, `feature_count` and fastText
   `loss_name`, in the artifact metadata too ([#879])
@@ -252,7 +253,7 @@ and this project adheres to
 - The document id of a project with a lock or pin file is made from that file's
   name and kind; its ids change once: run `loom enrich` again ([#884])
 - Dataset fields read from a Croissant file, a dataset card or a local model
-  card's list are claims (`Kind: card`) but the licence; `keywords` has none ([#000])
+  card's list are claims (`Kind: card`) but the licence; `keywords` has none ([#886])
 - Each hash the `loom` SDK measures has a `verified_using` entry; a stated dataset
   size over 2^53-1 has a `byte_size` one, `Basis: not-measured` ([#000])
 
@@ -348,7 +349,9 @@ and this project adheres to
 - A model file or merged fragment named outside UTF-8 no longer stops `loom`,
   and a model stays linked to its file; such names are written as `\udcXX` with a warning ([#883])
 - A merge of two fragments' comments no longer drops the prefix of a provenance
-  line whose first entry both have ([#000])
+  line whose first entry both have ([#886])
+- A version pinned in a dependency list split between `setup.py` and `setup.cfg`
+  has a `version` entry, and a conflict with a lock names its file ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -443,6 +446,7 @@ and this project adheres to
 [#882]: https://github.com/bact/pitloom/pull/882
 [#883]: https://github.com/bact/pitloom/pull/883
 [#884]: https://github.com/bact/pitloom/pull/884
+[#886]: https://github.com/bact/pitloom/pull/886
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

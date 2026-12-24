@@ -428,8 +428,6 @@ Each candidate of a `conflict/1` Annotation (for `conflict/2`, see
 [Project metadata](metadata-provenance-project.md#conflicts) and
 [Dependencies](metadata-provenance-dependencies.md#version-conflicts)) has a `role`: whose
 determination it is, from the asserter of the candidate's own claim.
-A dependency version candidate whose list has no recorded source (a library
-caller's) has no `source`.
 
 | Asserter of the claim | `role` |
 | --- | --- |

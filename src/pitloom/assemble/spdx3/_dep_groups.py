@@ -20,8 +20,9 @@ See also: :mod:`pitloom.assemble.spdx3._package_ids` (the lookups),
 from __future__ import annotations
 
 import logging
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from functools import partial
 from typing import NamedTuple
 
 from packaging.utils import canonicalize_name
@@ -37,15 +38,16 @@ from pitloom.assemble.spdx3._dep_version_conflict import (
 )
 from pitloom.assemble.spdx3._deps_pin_checks import is_placeholder_pin
 from pitloom.assemble.spdx3.deps_installed import (
-    _DEFAULT_LOCKED_PROVENANCE,
     VERSION_FROM_ENVIRONMENT,
     VERSION_FROM_LOCK,
     VERSION_FROM_PIN,
     VersionFrom,
+    caller_list_entry,
 )
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry
-from pitloom.core.lock_origin import lock_conflicts
+from pitloom.core.dependency_statements import claims_of_requirement
+from pitloom.core.lock_origin import LOCKED_DEPENDENCIES, lock_conflicts
 from pitloom.core.locked_conflict import SeveralVersions, several_versions_conflicts
 from pitloom.core.marker_here import is_true_here
 from pitloom.core.pep508 import is_direct_reference
@@ -86,6 +88,9 @@ class Declared:
     version: str
     version_from: VersionFrom | None
     conflict: VersionConflict | None
+    #: Its own claims, when its list is read from two files
+    #: (:mod:`pitloom.core.dependency_statements`).
+    claims: tuple[cm.Claim, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -224,6 +229,7 @@ def group_dependencies(
     project_name: str,
     *,
     locked_versions: dict[str, str] | None = None,
+    claims_of: Callable[[str], tuple[cm.Claim, ...]] = lambda _: (),
 ) -> DependencyGroups:
     """Resolve *dependencies* once (``resolve_dependency_with_conflict``,
     :mod:`pitloom.assemble.spdx3._dep_version_conflict`, which logs its
@@ -235,11 +241,15 @@ def group_dependencies(
     real version, said once (``dependency-pin-conflict/placeholder``). One
     whose exact pin is for another environment joins the package of the pin
     that applies here, when that pin stands over the lock
-    (:func:`_version_in_group`)."""
+    (:func:`_version_in_group`). *claims_of*: the claims of a string, none
+    when its list's entry has them."""
     scopes = DependencyScopes(dependencies, project_name)
     said: set[str] = set()  # a pin that gives way is said once per package
     resolved = tuple(
-        Declared(*resolve_dependency_with_conflict(dep, locked_versions, said=said))
+        Declared(
+            *resolve_dependency_with_conflict(dep, locked_versions, said=said),
+            claims_of(dep),
+        )
         for dep in dependencies
         if not scopes.is_self_reference(dep)
     )
@@ -291,7 +301,7 @@ def _locked_conflicts(
     form, or of several claims)."""
     origin = metadata.stated_lock_origin()
     held = () if origin is None else lock_conflicts(origin)
-    entry = metadata.provenance.get("locked_dependencies")
+    entry = metadata.provenance.get(LOCKED_DEPENDENCIES)
     if several and isinstance(entry, ClaimEntry) and len(entry.claims) == 1:
         held += several_versions_conflicts(entry.claims[0], several)
     return held
@@ -308,13 +318,18 @@ def project_dependencies(
     list :func:`group_dependencies`'d once; the records of its packages
     pinned at several versions (:func:`_locked_conflicts`), of which
     *several_versions* are those left out of its list."""
-    locked_provenance = metadata.provenance.get(
-        "locked_dependencies", _DEFAULT_LOCKED_PROVENANCE
-    )
+    locked_provenance = metadata.provenance.get(LOCKED_DEPENDENCIES, "")
+    if not locked_provenance and (locked_versions or transitive_only):
+        locked_provenance = caller_list_entry(LOCKED_DEPENDENCIES)
     direct = group_dependencies(
         metadata.dependencies,
         metadata.name,
         locked_versions=locked_versions,
+        claims_of=partial(
+            claims_of_requirement,
+            metadata.dependency_claims,
+            listing=metadata.provenance.get("dependencies", ""),
+        ),
     )
     transitive = group_dependencies(transitive_only, metadata.name)
     return ProjectDependencies(

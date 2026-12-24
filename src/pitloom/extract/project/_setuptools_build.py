@@ -19,9 +19,12 @@ and their claims), :mod:`pitloom.extract.project._setuptools_conflicts`
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import replace
 from typing import NamedTuple
 
+from pitloom.core import claim as cm
+from pitloom.core.dependency_statements import requirement_claims
 from pitloom.core.field_origin import FieldOrigin, table_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.requirements import flatten_optional_dependencies
@@ -74,15 +77,37 @@ __all__ = [
 ]
 
 
-def _dependencies(merged: SetupOptions, quiet: bool) -> list[str]:
+def _stating(merged: SetupOptions, keys: Iterable[str]) -> list[SetupOption]:
+    """The options *keys* of *merged* that state something: one with a
+    value (inherited from ``[DEFAULT]`` too), or declared empty."""
+    options = [merged[key] for key in keys if key in merged]
+    return [option for option in options if option.value or option.declared]
+
+
+def _dependencies(
+    merged: SetupOptions, quiet: bool
+) -> tuple[list[str], dict[str, tuple[cm.Claim, ...]]]:
     """``install_requires``, then each ``extras_require`` extra's
     requirements tagged as a built wheel's ``Requires-Dist`` has them
     (:func:`~pitloom.core.requirements.flatten_optional_dependencies`); an
-    ``extra:marker`` key with no extra gives an unconditional requirement."""
+    ``extra:marker`` key with no extra gives an unconditional requirement.
+    Then the claims of each, when the two options are of two files."""
     unconditional, extras = split_extras(merged, quiet)
-    base = list(option_value(merged, "install_requires") or []) + unconditional
-    return flatten_optional_dependencies(
-        base, extras, option_value(merged, "name"), source="extras_require", quiet=quiet
+    base = list(option_value(merged, "install_requires") or [])
+    flat = flatten_optional_dependencies(
+        base + unconditional,
+        extras,
+        option_value(merged, "name"),
+        source="extras_require",
+        quiet=quiet,
+    )
+    keys = ("install_requires", "extras_require")
+    stated = [option_located(option) for option in _stating(merged, keys)]
+    if len({option.file for option in stated}) < 2:
+        return flat, {}
+    lists = (flat[: len(base)], flat[len(base) :])
+    return flat, requirement_claims(
+        zip((option.claim_of("dependencies") for option in stated), lists, strict=True)
     )
 
 
@@ -219,8 +244,10 @@ def _provenance(
             if field_name in _CLAIM_FORM:
                 prov[field_name] = option_claim_entry(option, field_name)
     for prov_key, keys in PRESENCE_GATED.items():
-        declared = [merged[k] for k in keys if k in merged and merged[k].declared]
         # the files the values came from, else the one declaring it empty
+        declared = _stating(merged, keys)
+        if prov_key != "dependencies":  # an inherited value has no entry there
+            declared = [option for option in declared if option.declared]
         stating = [o for o in declared if o.value] or declared[:1]
         if not stating:
             continue
@@ -281,6 +308,7 @@ def build_setuptools_project(
     merged = _stated_options(merge_setup_options(cfg, py), cfg)
     merged, files = read_listed_requirements(merged, quiet=quiet)
     authors, authors_split = _authors(merged, quiet)
+    dependencies, dependency_claims = _dependencies(merged, quiet)
     metadata = ProjectMetadata(
         name=option_value(merged, "name") or "",
         version=option_value(merged, "version"),
@@ -290,7 +318,8 @@ def build_setuptools_project(
         keywords=list(option_value(merged, "keywords") or []),
         authors=authors,
         urls=_urls(merged, cfg),
-        dependencies=_dependencies(merged, quiet),
+        dependencies=dependencies,
+        dependency_claims=dependency_claims,
         dependency_files=files,
     )
     metadata.provenance = _provenance(merged, cfg, authors_split)
