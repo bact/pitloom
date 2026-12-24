@@ -29,7 +29,6 @@ from pitloom.assemble import ConfigOverrides, embed_wheel_sbom, generate_merged_
 from pitloom.assemble.spdx3 import provenance as assemble_provenance
 from pitloom.assemble.spdx3._provenance_encoders import PitloomV2Encoder
 from pitloom.core.credential_policy import CredentialPolicy
-from pitloom.core.provenance import provenance_note
 from pitloom.core.untrusted_text import (
     escape_display_controls,
     escape_display_controls_in_iri,
@@ -44,6 +43,7 @@ from pitloom.export._spdx3_credentials import (
 )
 from pitloom.messages import code_of
 from tests._author_routes import write_wheel
+from tests.provenance_helpers import old_note
 
 _SECRET = "S3CRET"
 _URL = f"https://u:{_SECRET}@h.example/x"
@@ -236,7 +236,7 @@ _ZWSP_DEP = f"foo @ https://h.example/x.whl?to\u200bken={_SECRET}"
 def test_a_format_character_escaped_in_a_note_hides_no_credential(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    note = provenance_note(_ZWSP_DEP)
+    note = old_note(_ZWSP_DEP)
     assert "\\u200b" in note and "\u200b" not in note
     statement = PitloomV2Encoder().encode({"declared_constraint": note})
     comment = assemble_provenance.build_provenance_comment(

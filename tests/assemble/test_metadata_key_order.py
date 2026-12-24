@@ -8,7 +8,7 @@
 Two files carrying the same metadata in a different order (a Safetensors
 header, a GGUF key-value table, a Keras config) are the same input. Keys are
 sorted where they reach the output: per-key provenance
-(:func:`pitloom.extract._extract_utils.record_dict_field_provenance`) and
+(:func:`pitloom.extract.ai_model._content_claims.record_key_claims`) and
 ``ai_hyperparameter`` (``_populate_ai_pkg_hyperparameters``, and the
 ``pitloom.loom`` run).
 
@@ -30,7 +30,6 @@ from pitloom.assemble import generate_model_sbom
 from pitloom.assemble.spdx3._ai_package import _populate_ai_pkg_hyperparameters
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.creation import CreationMetadata
-from pitloom.extract._extract_utils import record_dict_field_provenance
 from tests._wheel_models import safetensors_bytes
 
 _METADATA = {
@@ -75,12 +74,6 @@ def test_safetensors_metadata_order_does_not_change_the_bytes(
     first = _safetensors_sbom(tmp_path, _METADATA)
     assert "#/__metadata__/zeta" in first  # the keys reach the output
     assert first == _safetensors_sbom(tmp_path, permuted)
-
-
-def test_dict_field_provenance_is_recorded_in_key_order() -> None:
-    provenance: dict[str, str] = {}
-    record_dict_field_provenance(provenance, "properties", ["b", "c", "a"], "S")
-    assert list(provenance) == ["properties.a", "properties.b", "properties.c"]
 
 
 def _hyperparameter_keys(entries: Any) -> list[str]:

@@ -200,8 +200,7 @@ def test_a_json_pointer(parts: tuple[str, ...], pointer: str) -> None:
 
 
 def test_the_key_claims_are_claims_in_sorted_order() -> None:
-    """The claim form of ``record_dict_field_provenance``: sorted by key,
-    each its own claim, at the location given."""
+    """Sorted by key, each its own claim, at the location given."""
     provenance: dict[str, str] = {}
     record_key_claims(
         provenance, "properties", ["b", "a"], "m.x", location="/{}".format

@@ -64,7 +64,6 @@ __all__ = [
     "record_claim",
     "record_legacy_claim",
     "relabel_entry",
-    "stand_in_entry",
     "stand_in_mark",
     "states_same_fact",
 ]
@@ -319,21 +318,6 @@ def record_claim(provenance: dict[str, str], claim: cm.Claim) -> None:
         pitloom.core.internal_error.InternalError: As :func:`claim_entry`.
     """
     provenance[claim.field] = claim_entry(claim)
-
-
-def stand_in_entry(stand_in: cm.StandIn, label: str) -> str:
-    """*stand_in*, no claim, as today's entry: ``Source: <label> | Method:
-    <the old word of its technique>`` (``synthetic environment root``), for
-    an area not yet flipped.
-
-    Raises:
-        pitloom.core.internal_error.InternalError: Its technique has not
-            exactly one old word in the registry.
-    """
-    entry = cm.TECHNIQUES_BY_NAME.get(stand_in.technique)
-    if entry is None or len(entry.was) != 1:
-        raise InternalError(f"a stand-in with no one old word: {stand_in.technique}")
-    return provenance_segment(provenance_source(label), "Method", entry.was[0])
 
 
 def stand_in_mark(stand_in: cm.StandIn) -> ce.StandInText:
