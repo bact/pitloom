@@ -288,10 +288,20 @@ def differing(ours: SourceLicences, theirs: SourceLicences) -> Pair | None:
     (:meth:`SourceLicences.beside`)."""
     ours, theirs = ours.beside(theirs), theirs.beside(ours)
     if ours.naming and theirs.naming:
-        for one, other in product(ours.naming, theirs.naming):
-            if not (one.classified or other.classified) and _fields_differ(one, other):
+        fields = (
+            (one, other)
+            for one, other in product(ours.naming, theirs.naming)
+            if not (one.classified or other.classified)
+        )
+        for one, other in fields:
+            if _fields_differ(one, other):
                 return one.whole, other.whole
         return _sets_differ(ours.naming, theirs.naming)
+    return _nameless_differ(ours, theirs)
+
+
+def _nameless_differ(ours: SourceLicences, theirs: SourceLicences) -> Pair | None:
+    """:func:`differing` for two sources of which one names no licence."""
     first, second = ours.lead, theirs.lead
     if first is None or second is None:
         return None

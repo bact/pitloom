@@ -250,7 +250,7 @@ def standing_licences(
         reads = _listed(scope, main)
     elif any(source.fields for source in scope):
         lead = next(one for source in scope for one in source.fields)
-        reads = (main,) if kept is None else tuple(filter(None, (_read(lead, main),)))
+        reads = tuple(filter(None, (_read(lead, main),)))
     else:
         reads = _listed(scope, main) if listed else (main,)
     chosen = {(r.source, r.text) for r in reads}

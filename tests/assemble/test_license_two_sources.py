@@ -366,6 +366,9 @@ _CASES = {
         Source("", "Other"),
         Answer(["ISC", "MIT"], None, [_AMBIGUOUS, _PASSED]),
     ),
+    "no-licence-field-and-classifier": Case(
+        Source("BSD style"), Source("", "Other"), Answer(["BSD style"], None, [])
+    ),
     "second-field-speaks": Case(
         Source("Dual", "MIT"), _MIT, Answer(["MIT"], "MIT", [_PASSED])
     ),

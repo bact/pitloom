@@ -84,8 +84,9 @@ family among them, is no conflict.
 
 One rule compares a licence field with the `License ::` classifiers, and two
 sources of the metadata (`pyproject.toml` and an sdist's `PKG-INFO` or an
-installed copy, `setup.py` and `setup.cfg`) with each other. The answer is the
-same whichever comes first; only the side a conflict keeps is the first.
+installed copy, `setup.py` and `setup.cfg`) with each other. What is
+concluded, and whether they conflict, is the same whichever comes first; of two
+that agree, or conflict, the first is declared.
 
 A field of free text is `License` in core metadata, `project.license.text`,
 `[tool.poetry] license`, or `license` of `setup.cfg` and `setup.py`:
