@@ -134,11 +134,17 @@ the Hub route?
   so `NaN` is no placeholder. `INF` for `Infinity` is a change of spelling;
   say if the stated spelling should be kept.)
 
-Ruling: keep the values, written in one spelling: `NaN`, `Infinity` and `-Infinity`,
-the strings of the Protocol Buffers JSON mapping and the words of ECMAScript and
-JSON5, no longer `INF` and `-INF` of XSD. The SBOM is JSON and follows its
-convention; the Python API follows Python's, so a float stays a float there
-(owner, 2026-12-24).
+Ruling: keep as built: the values are written, always as `NaN`, `INF` and `-INF`,
+the spelling of XML Schema, from which SPDX 3 takes its data types. The Python API
+follows Python: a float stays a float there (owner, 2026-12-24). Weighed against
+`Infinity` (ECMAScript, the Protocol Buffers JSON mapping):
+
+- SPDX 3.0.1 types a hyperparameter's value `xsd:string` and has no `xsd:double`
+  property, so both are plain text in RDF today; `INF` stays right if one comes.
+- Run with PyLD 3.3.0 and rdflib 7.6.0: both spellings pass as text, and both
+  read as infinity when typed `xsd:double` or cast in SPARQL. XML Schema allows
+  only `INF` (1.1: also `+INF`), so a strict tool may refuse `Infinity`.
+- The cost: JavaScript's `Number("INF")` is `NaN`. Python's `float()` reads both.
 
 ### R-43 Config files not in UTF-8
 
