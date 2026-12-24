@@ -27,7 +27,9 @@ from typing import Any
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._provenance_encoders import TRANSPARENT_KINDS
+from pitloom.assemble.spdx3._provenance_minimal import (
+    TRANSPARENT_KINDS,
+)
 from pitloom.assemble.spdx3.provenance import emit_provenance, filter_high_signal
 from pitloom.core import claim as cm
 from pitloom.core.claim import kind_names, outcome_names, technique_names

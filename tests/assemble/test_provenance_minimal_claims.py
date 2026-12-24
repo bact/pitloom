@@ -9,7 +9,7 @@ a plain statement of a transparent manifest (the owner's ruling of
 2026-12-08), and its parity with today's rule over the legacy mapping and
 the golden file of the model readers.
 
-See also: :func:`pitloom.assemble.spdx3._provenance_encoders.filter_high_signal`,
+See also: :func:`pitloom.assemble.spdx3._provenance_minimal.filter_high_signal`,
 ``tests/assemble/test_annotation_provenance_core.py`` (today's form).
 """
 
@@ -23,7 +23,7 @@ from pathlib import Path
 
 import pytest
 
-from pitloom.assemble.spdx3._provenance_encoders import (
+from pitloom.assemble.spdx3._provenance_minimal import (
     TRANSPARENT_KINDS,
     comment_provenance,
     filter_high_signal,

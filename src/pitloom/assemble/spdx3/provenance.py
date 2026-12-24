@@ -35,22 +35,24 @@ from pitloom.assemble.spdx3._provenance_encoders import (
     DEFAULT_SCHEMA_ID,
     DEPLOYED_PACKAGE_SOURCE,
     INSTALLED_DEPENDENCY_SOURCE,
-    TRANSPARENT_SOURCES,
     PitloomV2Encoder,
     ProvenanceEncoder,
     claim_entry_record,
     display_claims,
     display_statement,
     encode_display,
-    filter_high_signal,
-    is_dataset,
-    is_license_concluded,
     resolve_encoder,
     write_provenance_comment,
 )
 from pitloom.assemble.spdx3._provenance_fields_read import (
     FieldsAnnotation,
     fields_annotation,
+)
+from pitloom.assemble.spdx3._provenance_minimal import (
+    TRANSPARENT_SOURCES,
+    filter_high_signal,
+    is_dataset,
+    is_license_concluded,
 )
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import SCHEMA_BASE, ConflictRecord, SourceOutcome
