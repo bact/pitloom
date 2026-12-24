@@ -324,9 +324,9 @@ and this project adheres to
 - A password hidden by escapes in a URL is masked in printed lines ([#869])
 - `loom merge` no longer fails with `[reference-not-found]`, depending on file
   order, when an input names an element another input holds under another id
-  ([#000])
+  ([#876])
 - `loom merge` unifies a file with an earlier copy also by a digest that copy
-  got in the same merge ([#000])
+  got in the same merge ([#876])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -412,6 +412,7 @@ and this project adheres to
 [#869]: https://github.com/bact/pitloom/pull/869
 [#871]: https://github.com/bact/pitloom/pull/871
 [#873]: https://github.com/bact/pitloom/pull/873
+[#876]: https://github.com/bact/pitloom/pull/876
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
