@@ -261,11 +261,12 @@ def _say_passed_over(passed: Iterable[RootRead], instead: str, project: str) -> 
     """One ``INFO:`` for each value *passed* over for the licence *instead*
     of *project*."""
     for read in passed:
+        key = f"licence-passed-over|{project}|{read.shown}|{read.licence.value}"
         emit(
             log,
             METADATA_NO_EFFECT_NO_LICENSE_NAMED,
             logging.INFO,
-            once=f"licence-passed-over|{project}|{read.shown}|{read.licence.value}".casefold(),
+            once=key.casefold(),
             **subject_of(read),
             field=DECLARED_KEY,
             license=read.licence.value,

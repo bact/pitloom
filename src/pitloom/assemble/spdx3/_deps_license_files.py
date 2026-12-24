@@ -129,8 +129,9 @@ def dist_licences(
 ) -> tuple[StatedLicence, ...]:
     """What each installed licence file of *dist_name*
     (:func:`dist_license_files`, those of its own licence) holds, when its
-    Core Metadata licence *stated* names no SPDX licence (absent, ``UNKNOWN``/``NOASSERTION``, or
-    text such as a classifier's own name ``Apache Software License``); else
+    Core Metadata licence *stated* names no SPDX licence (absent,
+    ``UNKNOWN``/``NOASSERTION``, or text such as a classifier's own name
+    ``Apache Software License``); else
     none, no file read. *source* is the label of the distribution's metadata
     record, which the provenance of a file names before it.
 

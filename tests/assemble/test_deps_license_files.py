@@ -235,7 +235,7 @@ def test_a_named_licence_reads_no_file(
 ) -> None:
     """Metadata that names a licence, or states none, is the answer."""
     asked = _patch_dist(monkeypatch, None)
-    assert dist_licences("dep", _FakeMetadata({}), stated, "s") == ()
+    assert not dist_licences("dep", _FakeMetadata({}), stated, "s")
     assert not asked
 
 
@@ -244,7 +244,7 @@ def test_a_missing_distribution_gives_none(monkeypatch: pytest.MonkeyPatch) -> N
         raise PackageNotFoundError(name)
 
     monkeypatch.setattr(files_mod, "get_pkg_distribution", missing)
-    assert dist_licences("dep", _FakeMetadata({}), None, "s") == ()
+    assert not dist_licences("dep", _FakeMetadata({}), None, "s")
 
 
 @pytest.mark.parametrize(
