@@ -124,7 +124,6 @@ Known, not changed:
   copy's), and the line does not name the classifiers.
 - Of three sources that state variants of one licence, the order can add the
   bare id (`GPL-3.0`) to the declared list; the conclusion does not change.
-
 - `mit/apache-2.0` in lower case is licence text, not a choice as
   `MIT/Apache-2.0` is; a model card's ids are lower case.
 - `NOASSERTION` in `setup.py` over a nameless `setup.cfg` field with a

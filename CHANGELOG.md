@@ -249,6 +249,9 @@ and this project adheres to
   classifiers names only a family (`BSD License`) ([#867])
 - `[tool.poetry]` classifiers give the licence when `license` is absent
   ([#867])
+- In a merge, a file or model that two runs of different settings wrote is in
+  neither run record's scope; its hashes get an entry of their own, with an
+  `INFO:` `[fragment-conflict/run-record]` ([#871])
 
 ### Fixed
 
@@ -417,6 +420,7 @@ and this project adheres to
 [#864]: https://github.com/bact/pitloom/pull/864
 [#866]: https://github.com/bact/pitloom/pull/866
 [#867]: https://github.com/bact/pitloom/pull/867
+[#871]: https://github.com/bact/pitloom/pull/871
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

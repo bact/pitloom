@@ -176,7 +176,8 @@ a release):
 - **SourceHut** (`git.sr.ht`, 2026-10-23, `~sircmpwn/scm.sr.ht`): the bare URL is in
   the live tests; `/tree/<ref>/item/<folder>`, a file page and `/log/<ref>`
   were fetched by hand.
-- **Azure DevOps** (2026-10-23, `mseng/PipelineTools`): the server answers
+- **Azure DevOps** (2026-10-23, and `powershell/PowerShell` on 2026-12-24): the
+  server answers
   `--filter=blob:limit` with HTTP 400. Pitloom asks again without the filter
   (an `INFO:` says so), also for a tag or commit page; a size cap, where one is
   set (see below), still bounds the transfer.
