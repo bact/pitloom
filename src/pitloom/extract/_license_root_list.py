@@ -264,12 +264,7 @@ def standing_licences(
         held = _standing_in(scope, main, metadata, inner)
     reads = held.listed if held.one is None else (held.one,)
     chosen = {(r.source, r.text) for r in reads}
-    # a list of a conflict is named whole by its record
-    rest = (
-        _read(one, main)
-        for one in items
-        if kept is None or len(one.whole.text) == 1 or not one.classified
-    )
+    rest = [_read(one, main) for one in items]
     others = tuple(r for r in rest if (r.source, r.text) not in chosen)
     if len(reads) == 1:
         return Standing(reads[0], (), others, held.left_out)
