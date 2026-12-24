@@ -339,16 +339,18 @@ def _heard(
     beside: RootRead | None,
     apart: Sequence[RootRead],
     metadata: ProjectMetadata,
-    *,
-    kept: bool,
+    recorded: set[str],
 ) -> _Heard:
-    """The statements of the *metadata*'s licence *main*, which a recorded
-    conflict *kept* or not, of the source *beside* it that names one, and of
-    the files *apart* from it."""
+    """The statements of the *metadata*'s licence *main*, of the source
+    *beside* it that names one, and of the files *apart* from it; *recorded*
+    are the licences of a conflict between its sources."""
     others = [] if main is None else [*other_metadata(main, metadata)]
-    listed = listed_classifiers(main, beside, metadata, kept=kept)
+    listed = listed_classifiers(main, beside, metadata, recorded)
     if listed and main is not None and main.source == listed[0].source:
         main = None
+    if len(listed) == 1:  # names of one licence, as one classifier
+        main, beside = (listed[0], None) if main is None else (main, listed[0])
+        listed = ()
     named = {r.licence.value for r in listed}
     if beside is not None and beside.licence.value in named:
         beside = None
@@ -424,8 +426,7 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
         found = metadata_conflict(main, beside, metadata)
     recorded = _recorded(conflicts if found is None else (found,))
     kept = main is not None and _licence_of(main.licence.value) in recorded
-    beside = None if kept else beside
-    heard = _heard(main, beside, apart, metadata, kept=kept)
+    heard = _heard(main, None if kept else beside, apart, metadata, recorded)
     concluded = None
     if not recorded and not heard.listed:
         concluded = _conclude_from(heard.stated, heard.settled, metadata)

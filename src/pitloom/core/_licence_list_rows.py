@@ -33,8 +33,6 @@ from pitloom.core._licence_list_types import (
 )
 
 _READ_ON: Final = "2026-12-24"
-#: A reading older than the table, which a ruling replaces.
-_KEPT: Final = "as before the table; to change by the owner's ruling of 2026-12-24"
 _OPEN: Final = "as before the table; the owner has not ruled"
 _NO_SPEC: Final = "There is no official specification"
 

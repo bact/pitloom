@@ -44,6 +44,7 @@ from pitloom.extract._license_root_read import (
 )
 from pitloom.extract._license_statement import NO_MATCH, NOTICE, LicenseStatement
 from pitloom.extract._license_words import (
+    has_unknown_operand,
     names_another_licence,
     tells_another_licence,
 )
@@ -139,7 +140,9 @@ def _two_licences(first: StatedLicence, second: StatedLicence) -> bool:
             and side[0].expression is None
             and is_broken_expression(side[0].written or "")
         ):
-            return tells_another_licence(side[0], facing)
+            return has_unknown_operand(side[0]) or tells_another_licence(
+                side[0], facing
+            )
     if any(is_weak_licence(s.written or "") for s in ones + others):
         return False
     pairs = list(product(ones, others))

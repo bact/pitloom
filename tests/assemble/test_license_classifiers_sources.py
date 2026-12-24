@@ -116,6 +116,22 @@ _PASSED = "metadata-no-effect/no-license-named"
             Said(["Dual"], [], None, [["Dual", _LISTED]]),
             [_CONFLICT],
         ),
+        # A conflict that kept another source's licence dropped the list.
+        (
+            _sdist,
+            f"License: Dual License\n{_LIST_HEADERS}",
+            'license = "Zlib"\n',
+            Said(["Zlib"], [], None, [[_LISTED, "Zlib"]]),
+            [_CONFLICT],
+        ),
+        # An expression with an operand that is no licence is not of the list.
+        (
+            _sdist,
+            _LIST_HEADERS,
+            'license = {text = "MIT OR Foo-1.0"}\n',
+            Said(["ISC", "MIT"], [], None, [[_LISTED, "MIT OR Foo-1.0"]]),
+            [_AMBIGUOUS, _CONFLICT],
+        ),
         # A field that is one of the list, in the other setuptools file.
         (
             _setuptools,
@@ -143,6 +159,8 @@ _PASSED = "metadata-no-effect/no-license-named"
         "sdist-another",
         "field-kept",
         "setuptools-field-kept",
+        "sdist-list-dropped",
+        "sdist-unknown-operand",
         "setuptools-field-of-it",
         "setuptools-another",
     ],

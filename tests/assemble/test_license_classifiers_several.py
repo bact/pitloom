@@ -28,6 +28,9 @@ from tests._spdx3_validate import assert_spdx3_valid
 
 _MIT = "License :: OSI Approved :: MIT License"
 _APACHE = "License :: OSI Approved :: Apache Software License"
+#: Names with "or" and "and", which are no operator between licences.
+_GPL = "License :: OSI Approved :: GNU General Public License v2 or later (GPLv2+)"
+_HPND = "License :: OSI Approved :: Historical Permission Notice and Disclaimer (HPND)"
 _PARENT = "License :: OSI Approved"
 #: "MIT License" is read as the id ``MIT``; "Apache Software License" names no
 #: one id, so it stays a text.
@@ -49,9 +52,21 @@ _SOURCES: dict[str, Callable[[list[str]], Any]] = {
         ([_APACHE, _MIT, _APACHE], _EACH, []),
         ([_PARENT, _MIT], ["MIT"], ["MIT"]),  # a trove parent is a category
         ([_PARENT], [], []),  # alone too: as if no classifier
+        ([_MIT, _GPL], ["GPL-2.0-or-later", "MIT"], []),
+        ([_HPND, _MIT], ["HPND", "MIT"], []),
+        ([_MIT, "License :: MIT"], ["MIT"], ["MIT"]),  # one, spelt twice
         ([_MIT, _MIT + " :: X"], ["X"], []),  # a licence's own trove child
     ],
-    ids=["two", "a-repeat", "a-parent", "a-parent-alone", "a-child"],
+    ids=[
+        "two",
+        "a-repeat",
+        "a-parent",
+        "a-parent-alone",
+        "or",
+        "and",
+        "a-spelling",
+        "a-child",
+    ],
 )
 def test_a_dependencys_classifiers_are_each_declared(
     source: str,
@@ -65,7 +80,7 @@ def test_a_dependencys_classifiers_are_each_declared(
     assert license_targets(graph, ("hasDeclaredLicense",)) == declared
     assert license_targets(graph, ("hasConcludedLicense",)) == concluded
     codes = [code for code, _ in coded(caplog)]
-    assert codes == ["license-ambiguous"] * (declared == _EACH)
+    assert codes == ["license-ambiguous"] * (len(declared) > 1)
 
 
 def test_one_warning_per_set_of_classifiers(caplog: pytest.LogCaptureFixture) -> None:
