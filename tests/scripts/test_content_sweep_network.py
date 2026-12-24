@@ -23,6 +23,8 @@ from typing import Any
 
 import pytest
 
+from pitloom.extract.remote._hub_claims import HUB_API
+
 pytestmark = pytest.mark.platform
 
 REPO = Path(__file__).resolve().parents[2]
@@ -35,12 +37,13 @@ BLOCK = "LICENCE_SWEEP_NETGUARD"
 
 
 def _hub_sbom(sha: str = SHA, entry: bool = True) -> bytes:
-    """A Hub model SBOM: a count whose entry is the Hub's own."""
+    """A Hub model SBOM: a count whose entry is the Hub's own, as a claim."""
     pkg = "https://x/d#P-1"
     fields = {
         "parameter_count": {
-            "source": "Hugging Face Hub",
-            "method": "tensor_element_sum",
+            "source": HUB_API,
+            "location": "#/safetensors/total",
+            "basis": "detected",
         }
     }
     graph: list[dict[str, Any]] = [
@@ -58,14 +61,22 @@ def _hub_sbom(sha: str = SHA, entry: bool = True) -> bytes:
 
 
 def _pypi_sbom(url: str = WHEEL, entry: bool = True) -> bytes:
-    """A wheel SBOM: the digest the tool measured and the one PyPI declared."""
+    """A wheel SBOM: with *entry*, as a tree before step 6 wrote it, the
+    digest the tool measured and the one PyPI declared."""
     pkg = "https://x/d#P-2"
     fields = {
         "sha256": {"evidence": "measured_read", "value": "ab", "source": "file"},
         "sha256_declared": {"evidence": "declared", "value": "ab", "source": "PyPI"},
     }
     graph: list[dict[str, Any]] = [
-        {"type": "software_Package", "spdxId": pkg, "comment": f"from {url}"}
+        {
+            "type": "software_Package",
+            "spdxId": pkg,
+            "software_downloadLocation": url,
+            "verifiedUsing": [
+                {"type": "Hash", "algorithm": "sha256", "hashValue": "c"}
+            ],
+        }
     ]
     if entry:
         statement = json.dumps({"kind": "fields", "fields": fields})
@@ -208,7 +219,7 @@ def test_the_network_is_open_for_a_network_case_with_the_flag_only(
     assert ("HF_HUB_OFFLINE" not in seen[0]) is open_
 
 
-def test_every_run_of_a_network_case_must_show_its_writer_but_one(
+def test_every_run_of_a_network_case_must_show_what_it_is_run_for(
     content_sweep: dict[str, ModuleType],
 ) -> None:
     net, diff = content_sweep["_cs_network"], content_sweep["_cs_diff"]
@@ -220,36 +231,37 @@ def test_every_run_of_a_network_case_must_show_its_writer_but_one(
         return {
             f"{HUB}/{setting}": files(hub),
             f"{PYPI}/{setting}": files(pypi),
-            f"{PYPI}/comment-full": files(_pypi_sbom(entry=False)),  # the exclusion
             "other/x": files(None),
         }
 
-    wanted = {HUB: "W5", PYPI: "W9"}
+    wanted = net.SHOWN_BY
+    assert set(wanted) == {HUB, PYPI} and wanted[HUB] == "W5"
     good = runs(_hub_sbom(), _pypi_sbom())
     assert net.failed_runs(wanted, {"base": good, "head": good}) == ([], [])
-    # One run short of its writer is reported, on each side it happens.
-    short = runs(_hub_sbom(entry=False), _pypi_sbom(entry=False), "annotation-full")
+    # One run short of it is reported, on each side it happens.
+    no_url = _pypi_sbom("https://pypi.org/project/six/1.16.0/")
+    short = runs(_hub_sbom(entry=False), no_url, "comment-full")
     short.update({f"{HUB}/both-full": files(_hub_sbom())})
     got = net.failed_runs(wanted, {"base": short, "head": short})
     assert got == (
         [],
-        sorted(
-            f"{r}/annotation-full {s}" for r in (HUB, PYPI) for s in ("base", "head")
-        ),
+        sorted(f"{r}/comment-full {s}" for r in (HUB, PYPI) for s in ("base", "head")),
     )
-    # The exclusion is W9 under comment-full only: W5 there must show it.
-    comment = {f"{HUB}/comment-full": files(_hub_sbom(entry=False))}
-    assert net.failed_runs({HUB: "W5"}, {"base": comment}) == (
-        [],
-        [f"{HUB}/comment-full base"],
-    )
-    # A failed fetch is told from a run that ended well without the record.
+    # A failed fetch is told from a run that ended well without it.
     bad = runs(files(None).sbom, _pypi_sbom())
     bad[f"{HUB}/both-minimal"] = files(_hub_sbom(), code=1)
     assert net.failed_runs(wanted, {"head": bad}) == (
         [f"{HUB}/both-full head", f"{HUB}/both-minimal head"],
         [],
     )
+    # So is a run that went on without an answer to one of its requests.
+    for code in (b"download-network-failed", b"download-timeout"):
+        said = b"WARNING: URL=https://x: 429; config.json not read [" + code + b"]\n"
+        part = {**good, f"{HUB}/both-full": diff.RunFiles(0, b"", said, _hub_sbom())}
+        assert net.failed_runs(wanted, {"base": good, "head": part}) == (
+            [f"{HUB}/both-full head"],
+            [],
+        )
     assert net.failed_runs(wanted, {"base": {}}) == (
         [f"{HUB} base", f"{PYPI} base"],
         [],
@@ -317,12 +329,12 @@ def _drive(
     return int(main.main(argv))
 
 
-GOOD = {HUB: (0, _hub_sbom()), PYPI: (0, _pypi_sbom())}
+GOOD = {HUB: (0, _hub_sbom()), PYPI: (0, _pypi_sbom(entry=False))}
 #: What a user gives for the network cases alone.
-NET = ("--network", "--expect-writers", "W5,W9")
+NET = ("--network", "--expect-writers", "W5")
 
 
-def test_with_the_flag_w5_and_w9_are_expected_reached_and_the_run_says_so(
+def test_with_the_flag_w5_is_expected_reached_and_the_run_says_so(
     content_sweep: dict[str, ModuleType],
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
@@ -331,8 +343,8 @@ def test_with_the_flag_w5_and_w9_are_expected_reached_and_the_run_says_so(
     assert _drive(content_sweep, monkeypatch, tmp_path / "o", GOOD, *NET) == 0
     error = capsys.readouterr().err
     assert "INFO: writer=W5 base_records=4 base_with_entry=4\n" in error
-    assert "INFO: writer=W9 base_records=8 base_with_entry=8\n" in error
-    assert "not reached" not in error
+    assert error.count("not reached") == 1
+    assert "INFO: writer=W9 not reached: retired" in error
     assert (
         f"INFO: network used; fetched Hub model openai-community/gpt2, revision {SHA}\n"
         in error
@@ -341,7 +353,7 @@ def test_with_the_flag_w5_and_w9_are_expected_reached_and_the_run_says_so(
     summary = (tmp_path / "o" / "summary.md").read_text("utf-8")
     assert "## Network" in summary and "while those objects exist" in summary
     assert f"| W5 | {HUB} (--network) |" in summary
-    assert "\nNone.\n" in summary.split("Writers the corpus cannot reach:")[1]
+    assert "- W5: " not in summary.split("Writers the corpus cannot reach:")[1]
 
 
 def test_without_the_flag_nothing_of_the_network_is_said(
@@ -358,7 +370,7 @@ def test_without_the_flag_nothing_of_the_network_is_said(
     assert "--only: no run matches 'network-*'" in capsys.readouterr().err
 
 
-def test_the_default_writers_are_those_the_corpus_reaches_and_with_the_flag_two_more(
+def test_the_default_writers_are_those_the_corpus_reaches_and_with_the_flag_w5(
     content_sweep: dict[str, ModuleType],
 ) -> None:
     main = content_sweep["main"]
@@ -372,7 +384,7 @@ def test_the_default_writers_are_those_the_corpus_reaches_and_with_the_flag_two_
     plain, net = expected(), expected("--network")
     given = expected("--network", "--expect-writers", "W1")
     assert plain == ["W1", "W2", "W3", "W4", "W6", "W7", "W8"]
-    assert net == [*plain, "W5", "W9"] and given == ["W1"]
+    assert net == [*plain, "W5"] and given == ["W1"]
 
 
 @pytest.mark.parametrize(
@@ -397,6 +409,19 @@ def test_a_failed_fetch_is_exit_2_with_a_hint_to_run_again(
     assert text in error
     assert error.count("run the sweep again") == 1
     assert error.rstrip("\n").splitlines()[-1].startswith("INFO: a network case failed")
+
+
+def test_the_digest_entries_of_an_older_base_are_counted(
+    content_sweep: dict[str, ModuleType],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    made = {HUB: GOOD[HUB], PYPI: (0, _pypi_sbom())}
+    assert _drive(content_sweep, monkeypatch, tmp_path / "o", made, *NET) == 0
+    error = capsys.readouterr().err
+    assert "INFO: writer=W9 base_records=8 base_with_entry=8\n" in error
+    assert "not reached" not in error
 
 
 def test_a_run_that_ended_well_without_its_writer_is_exit_2_and_no_hint_to_run_again(
@@ -436,7 +461,7 @@ def test_a_local_run_that_fails_has_no_network_hint(
     argv = ["--base", str(REPO), "--head", str(REPO), "--same-tree", "--network"]
     argv += ["--out", str(tmp_path / "o"), "--only", PHI + "/both-minimal"]
     argv += ["--only", "network-*", "--expect-kinds", "digest,count"]
-    argv += ["--expect-writers", "W5,W9"]
+    argv += ["--expect-writers", "W5"]
     assert main.main(argv) == 2
     assert "run the sweep again" not in capsys.readouterr().err
 

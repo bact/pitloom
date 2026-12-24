@@ -53,8 +53,8 @@ the source outcomes and stderr by code (``_cs_outcome_main.py``);
 against servers of this machine (``127.0.0.1``, ``_cs_remote_main.py``).
 
 ``--network`` adds two cases that reach a real Hugging Face Hub model and a
-real PyPI wheel (writers W5 and W9; every other run keeps the network
-blocked). A fetch that failed is exit 2, to run again.
+real PyPI wheel (writer W5, and the file fetched; every other run keeps the
+network blocked). A fetch that failed is exit 2, to run again.
 
 See also: ``working-docs/implementation/content-facts-sweep.md``,
 ``scripts/licence_sweep`` (the machinery reused).
@@ -87,7 +87,7 @@ from _cs_diff import (  # noqa: E402
 from _cs_facts import Fact, facts_of, usable_sbom  # noqa: E402
 from _cs_network import (  # noqa: E402
     NETWORK_WRITERS,
-    WRITER_CASES,
+    SHOWN_BY,
     failed_runs,
     fetched_objects,
 )
@@ -159,7 +159,7 @@ def _parser() -> argparse.ArgumentParser:
         "--network",
         action="store_true",
         help="also run the cases that reach a real Hub model and PyPI wheel "
-        "(W5, W9); not repeatable offline; every other run stays blocked",
+        "(W5, the file fetched); not repeatable offline; every other run stays blocked",
     )
     parser.add_argument(
         "--expect-diff",
@@ -347,7 +347,7 @@ def _sweep(args: argparse.Namespace) -> int:
     _info(data, args.network)
     unexpected = [s for s in data.statuses if not s.as_expected]
     failed = failed_runs(
-        {c: WRITER_CASES[c] for c in planned if c in WRITER_CASES},
+        {c: SHOWN_BY[c] for c in planned if c in SHOWN_BY},
         {"base": results["base"], "head": results["head"]},
     )
     if unexpected or failed[0] or failed[1]:
@@ -365,15 +365,16 @@ def _network_hint(
     failed: tuple[list[str], list[str]],
 ) -> None:
     """Say, for a network run that failed, which way: the fetch failed (the
-    hint is to run again), or it ended well without a record of its writer
+    hint is to run again), or it ended well without what the case must show
     (the tree's doing: no hint)."""
-    fetch, writer = failed
+    fetch, unshown = failed
     for entry in fetch:
         sys.stderr.write(f"ERROR: network run {entry}: the fetch failed\n")
-    for entry in writer:
+    for entry in unshown:
         sys.stderr.write(
-            f"ERROR: network run {entry}: ended well, but its SBOM has no "
-            "record of its writer; the tree no longer writes it\n"
+            f"ERROR: network run {entry}: ended well, but its SBOM does "
+            "not show the Hub's count or the PyPI file's URL; the tree no longer "
+            "writes it\n"
         )
     over = {item[2] for item in runs if item[0].network}
     if fetch or any(status.run in over for status in unexpected):
@@ -412,7 +413,8 @@ def _info(data: Summary, network: bool = False) -> None:
             f"head_records={head.records}\n"
         )
     for name, counted in writer_counts(data.base_facts).items():
-        if name in UNREACHABLE and not (network and name in NETWORK_WRITERS):
+        reached = counted.records or (network and name in NETWORK_WRITERS)
+        if name in UNREACHABLE and not reached:
             sys.stderr.write(f"INFO: writer={name} not reached: {UNREACHABLE[name]}\n")
         else:
             sys.stderr.write(

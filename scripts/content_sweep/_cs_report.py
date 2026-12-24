@@ -307,7 +307,7 @@ def _writers_section(data: Summary, by_writer: Counter[tuple[str, str]]) -> list
         "Writers the corpus cannot reach:",
         "",
     ]
-    lines += [f"- {w}: {why}" for w, why in cannot.items()] or ["None."]
+    lines += [f"- {w}: {why}" for w, why in cannot.items()]
     return lines + [""]
 
 

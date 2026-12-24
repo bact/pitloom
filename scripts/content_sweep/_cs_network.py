@@ -3,8 +3,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The two cases that need the real network (``--network``): a Hugging Face
-Hub model (writer W5) and a PyPI wheel (writer W9), the one exception to
-the network block, and what a run that used them reports.
+Hub model (writer W5) and a PyPI wheel (the file fetched), the one
+exception to the network block, and what a run that used them reports.
 
 The objects are the ones ``scripts/manual_cli_checks/_matrix_targets.py``
 already reads over the network. The CLI cannot pin a Hub revision (a
@@ -27,13 +27,14 @@ from _cs_facts import facts_of, usable_sbom
 from _cs_writers import writer_of
 
 __all__ = [
+    "FILE_URL",
     "HUB_CASE",
     "HUB_MODEL",
     "NETWORK_WRITERS",
     "PYPI_CASE",
     "PYPI_RELEASE",
     "REACHED_BY",
-    "WRITER_CASES",
+    "SHOWN_BY",
     "failed_runs",
     "fetched_objects",
     "open_network",
@@ -45,11 +46,15 @@ HUB_MODEL = "openai-community/gpt2"
 PYPI_RELEASE = "https://pypi.org/project/six/1.16.0/"
 HUB_CASE = "network-hub-openai-community-gpt2"
 PYPI_CASE = "network-pypi-six-1.16.0"
-#: The writer each network case must reach, and the writers they add.
-WRITER_CASES = {HUB_CASE: "W5", PYPI_CASE: "W9"}
-NETWORK_WRITERS = ("W5", "W9")
+#: In :data:`SHOWN_BY`: the SBOM names the file fetched from PyPI. The case
+#: has no writer of its own: a digest the SBOM does not hold has no entry.
+FILE_URL = "file-url"
+#: What the SBOM of each network case must show: the writer it reaches, or
+#: :data:`FILE_URL`; and the writers they add.
+SHOWN_BY = {HUB_CASE: "W5", PYPI_CASE: FILE_URL}
+NETWORK_WRITERS = ("W5",)
 #: What reaches each of them, for the report of a run with ``--network``.
-REACHED_BY = {"W5": f"{HUB_CASE} (--network)", "W9": f"{PYPI_CASE} (--network)"}
+REACHED_BY = {"W5": f"{HUB_CASE} (--network)"}
 
 #: Variables the block or the offline settings set, and the ones that would
 #: send the fetch elsewhere or sign it in: a network case reads the public
@@ -66,13 +71,11 @@ _DROPPED = (
 #: then returns no token, so a stored login (``$HF_HOME/token``,
 #: ``~/.cache/huggingface/token``) is never read or sent.
 _ANONYMOUS = {"HF_HUB_DISABLE_IMPLICIT_TOKEN": "1"}
-#: The one run of a network case that does not show its writer with an
-#: entry: ``(writer, setting)``. ``comment_entries`` (``_cs_facts.py``) reads
-#: the first ``Metadata provenance:`` line of a comment only, and the
-#: entries of a wheel's package sit on a later line under ``comment-full``.
-_NO_ENTRY = frozenset({("W9", "comment-full")})
 _FILE_URL = re.compile(r"https://files\.pythonhosted\.org/[^\s;|\"\\]+\.whl")
 _UNKNOWN = "not found in the SBOM"
+#: The codes of a request the Hub or PyPI did not answer (a rate limit, a
+#: timeout). A run with one still ends well, on what was answered.
+_NOT_ANSWERED = (b"[download-network-failed]", b"[download-timeout]")
 
 
 def open_network(env: Mapping[str, str], src: Path) -> dict[str, str]:
@@ -91,27 +94,37 @@ def open_network(env: Mapping[str, str], src: Path) -> dict[str, str]:
 def failed_runs(
     wanted: Mapping[str, str], results: Mapping[str, Mapping[str, RunFiles]]
 ) -> tuple[list[str], list[str]]:
-    """The network runs of *wanted* (case id to the writer it must reach)
-    that failed, as ``<run> <side>``, sorted, in two lists: those whose fetch
-    failed (no run of the case on that side, a non-zero exit, or no usable
-    SBOM) and those that ended well but whose SBOM has no record the writer
-    owns with a provenance entry (the tree no longer writes it). Every run
-    must show its writer, except the one in ``_NO_ENTRY``."""
+    """The network runs of *wanted* (case id to what it must show, as in
+    :data:`SHOWN_BY`) that failed, as ``<run> <side>``, sorted, in two lists:
+    those whose fetch failed (no run of the case on that side, a non-zero
+    exit, no usable SBOM, or a request that was not answered) and those that
+    ended well but whose SBOM does not show it (the tree no longer writes
+    it)."""
     fetch: list[str] = []
-    writer: list[str] = []
+    unshown: list[str] = []
     for side, runs in sorted(results.items()):
         for case, wants in sorted(wanted.items()):
             names = sorted(r for r in runs if r.partition("/")[0] == case)
             fetch += [] if names else [f"{case} {side}"]
             for run in names:
-                document = usable_sbom(runs[run].sbom)
-                if runs[run].exit_code != 0 or document is None:
+                raw = runs[run].sbom
+                document = usable_sbom(raw)
+                if runs[run].exit_code != 0 or raw is None or document is None:
                     fetch.append(f"{run} {side}")
-                elif (wants, run.partition("/")[2]) not in _NO_ENTRY and not any(
-                    writer_of(fact) == wants for fact in facts_of(run, document)
-                ):
-                    writer.append(f"{run} {side}")
-    return sorted(fetch), sorted(writer)
+                elif any(code in runs[run].stderr for code in _NOT_ANSWERED):
+                    fetch.append(f"{run} {side}")
+                elif not _shows(wants, run, raw, document):
+                    unshown.append(f"{run} {side}")
+    return sorted(fetch), sorted(unshown)
+
+
+def _shows(wants: str, run: str, raw: bytes, document: dict[str, Any]) -> bool:
+    """Whether the SBOM of *run*, *raw* parsed as *document*, shows *wants*:
+    the URL of a file PyPI serves, or a record the writer owns with a
+    provenance entry."""
+    if wants == FILE_URL:
+        return _file_url(raw) != _UNKNOWN
+    return any(writer_of(fact) == wants for fact in facts_of(run, document))
 
 
 def _revision(document: dict[str, Any]) -> str:
