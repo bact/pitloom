@@ -140,6 +140,9 @@ _ALLOWED = {
     "core/claim/_string.py:_MAX_NUMBER_DIGITS": "over it: the parser gives a problem",
     "core/canonical_json.py:MAX_SAFE_INTEGER": _NOT_INPUT,
     "core/given_file.py:FETCH_MAX_BYTES": "over it: the reader's own warning",
+    "extract/ai_model/coreml_package.py:_MAX_PARTS": (
+        "over it: the path is refused, said by model-unreadable"
+    ),
     "core/lfs_pointer.py:LFS_POINTER_MAX_BYTES": "a format rule: longer is content",
     "assemble/spdx3/_run_record_check.py:UNKNOWN_SETTING_MAX": (
         "over it: the record is malformed, which the merge warns of"

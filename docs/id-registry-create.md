@@ -70,6 +70,8 @@ namespace IRI; otherwise one
 own, not <namespace> [sbom-invalid]`. It keeps the namespace it adopted
 unless another run changed the file's namespace meanwhile.
 `id import SBOM_FILE` takes `-o`/`--id-registry FILE` and `--project-dir DIR`.
+A `loom model` SBOM names its files from the model's folder: import it with
+`--project-dir` that folder, else they are keyed as if they lay at the root.
 
 A new registry stores its project root (`--project-dir`, default the current
 directory, for both commands) relative to its own directory; an existing one

@@ -195,4 +195,6 @@ def test_a_demoting_container_inside_a_model_directory_is_only_nested(
         if r.levelno == logging.INFO and r.name.startswith("pitloom.extract")
         for named in _FILE.findall(r.getMessage())
     )
-    assert said == [("no-reader", "tiny.mlpackage"), (_NESTED, "tiny_savedmodel")]
+    # The .mlpackage is read, but for one in a wheel.
+    unread = [("no-reader", "tiny.mlpackage")] if surface == "wheel" else []
+    assert said == [*unread, (_NESTED, "tiny_savedmodel")]

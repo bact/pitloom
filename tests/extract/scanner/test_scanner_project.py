@@ -44,7 +44,7 @@ from pitloom.extract.scanner_project import (
 from tests.warning_helpers import file_values
 
 _LOGGER_NAME = "pitloom.extract.scanner"
-_READ = "pitloom.extract.scanner.read_ai_model"
+_READ = "pitloom.extract._model_file_read.read_ai_model"
 # Evaluated at import on every platform: short-circuit before POSIX-only names.
 _CAN_DENY_ACCESS = sys.platform != "win32" and os.geteuid() != 0
 _GGUF = b"GGUF" + struct.pack("<IQQ", 3, 0, 0)  # smallest valid GGUF

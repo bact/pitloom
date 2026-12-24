@@ -170,7 +170,8 @@ generate <url>`. Rules to state:
   format nor holding an AI model file of one` (`[model-wrong-format]`) instead.
 - A folder or repository root that is itself a model directory (a
   SavedModel, an Orbax checkpoint step, an `.mlpackage` or `.mlmodelc`) is
-  one model: every file under it is listed with its hashes and none is read
+  one model: every file under it is listed with its hashes and, but for an
+  `.mlpackage` (its model specification is read), none is read
   (`INFO: ... no reader for this format, a directory ... [no-reader]`;
   source outcome `failed`, reason `no-reader`). A root is named by its
   repository; a URL that names none (it ends in `/.git` or `/..`, or has no

@@ -34,7 +34,7 @@ from pitloom.core.claim import (
 )
 from pitloom.core.model_name_cap import MAX_MODEL_NAME_CHARS
 from pitloom.core.source_metadata import MAX_MODEL_ENTRIES
-from pitloom.extract import scanner
+from pitloom.extract import _model_file_read
 from pitloom.extract._model_named import read_model_file
 from pitloom.extract.ai_model import read_ai_model
 from pitloom.extract.ai_model._hdf5_warnings import log_model_config_problem
@@ -108,7 +108,7 @@ def _reading(
         return result
 
     reader = mock.create_autospec(read_ai_model, side_effect=read)
-    monkeypatch.setattr(scanner, "read_ai_model", reader)
+    monkeypatch.setattr(_model_file_read, "read_ai_model", reader)
 
 
 # -- refused: a limit on the whole model ------------------------------------
@@ -306,7 +306,7 @@ def test_a_line_of_another_family_that_cut_a_value_counts(
         return _meta()
 
     reader = mock.create_autospec(read_ai_model, side_effect=read)
-    monkeypatch.setattr(scanner, "read_ai_model", reader)
+    monkeypatch.setattr(_model_file_read, "read_ai_model", reader)
     with caplog.at_level(logging.WARNING):
         model = read_model_file(_model_file(tmp_path))
     note = f"raw model config, character limit {RAW_CONFIG_CHARS}"
