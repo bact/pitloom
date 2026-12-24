@@ -22,7 +22,7 @@ from pitloom.assemble.spdx3._run_record_check import _asked_valid
 from pitloom.assemble.spdx3.provenance_git import (
     add_git_state,
     asked_of_git,
-    git_download_location,
+    git_download_url,
     git_provenance,
     git_swhid,
 )
@@ -54,7 +54,7 @@ _STATE = GitState(repository=_REPO, commit=_SHA1)
     ids=["root", "folder", "folder-encoded", "url-encoded-once", "sha256"],
 )
 def test_the_download_location(change: dict[str, Any], location: str) -> None:
-    assert git_download_location(dataclasses.replace(_STATE, **change)) == location
+    assert git_download_url(dataclasses.replace(_STATE, **change)) == location
 
 
 @pytest.mark.parametrize(
@@ -88,12 +88,12 @@ def test_the_claims_say_what_was_asked_for(change: dict[str, Any], tail: str) ->
         f"Source: {_REPO} | Kind: repository{tail} | Asserter: originator"
         " | Basis: declared"
     )
-    assert git_provenance(state) == {"download_location": entry, "swhid": entry}
+    assert git_provenance(state) == {"download_url": entry, "swhid": entry}
 
 
 def test_nothing_asked_for_is_the_default_branch() -> None:
     claims = git_provenance(_STATE)
-    assert list(claims) == ["download_location", "swhid"]
+    assert list(claims) == ["download_url", "swhid"]
     assert all("Rule: default-branch" in c for c in claims.values())
     assert all("Location:" not in c for c in claims.values())
 
@@ -103,7 +103,7 @@ def test_a_sha256_commit_has_no_swhid_and_no_claim_of_one() -> None:
     package = spdx3.software_Package()
     add_git_state(package, state)
     assert git_swhid(state) is None
-    assert list(git_provenance(state)) == ["download_location"]
+    assert list(git_provenance(state)) == ["download_url"]
     assert not package.externalIdentifier
     assert package.software_downloadLocation == f"git+{_REPO}@{_SHA256}"
 

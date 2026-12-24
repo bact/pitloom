@@ -475,3 +475,14 @@ def test_a_field_a_route_already_said_is_not_said_again(
         if getattr(r, "pitloom_code", None) == "dataset-conflict"
     ] == warned
     assert [ref.said_conflicts for ref in references] == said  # not changed
+
+
+@pytest.mark.parametrize("first", [{}, {"dataset_types": ["text"]}], ids=str)
+def test_the_types_are_filled_with_their_provenance(first: dict[str, Any]) -> None:
+    """Its key is ``dataset_type``, not the name of the list."""
+    second = _ref(
+        "testedOn", dataset_types=["image"], provenance={"dataset_type": "Source: b"}
+    )
+    metadata = _one([_ref("trainedOn", **first), second]).metadata
+    assert metadata.dataset_types == first.get("dataset_types", ["image"])
+    assert metadata.provenance == ({} if first else {"dataset_type": "Source: b"})
