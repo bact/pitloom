@@ -249,6 +249,8 @@ and this project adheres to
   warned of (`claim-invalid/...`); the SBOM is still written ([#881])
 - The `loom` SDK's `declared_license=` argument is `license_declared=`; the old
   one raises `TypeError` ([#882])
+- The document id of a project with a lock or pin file is made from that file's
+  name and kind; its ids change once: run `loom enrich` again ([#884])
 
 ### Fixed
 
@@ -339,6 +341,8 @@ and this project adheres to
   `[fragment-id-conflict/reference]` warns when two elements had it ([#876])
 - `loom merge` unifies a file with an earlier copy also by a digest that copy
   got in the same merge ([#876])
+- A model file or merged fragment named outside UTF-8 no longer stops `loom`,
+  and a model stays linked to its file; such names are written as `\udcXX` with a warning ([#883])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -431,6 +435,8 @@ and this project adheres to
 [#879]: https://github.com/bact/pitloom/pull/879
 [#881]: https://github.com/bact/pitloom/pull/881
 [#882]: https://github.com/bact/pitloom/pull/882
+[#883]: https://github.com/bact/pitloom/pull/883
+[#884]: https://github.com/bact/pitloom/pull/884
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

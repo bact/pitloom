@@ -103,7 +103,7 @@ first:
 | # | Sites | Why here |
 | --- | --- | --- |
 | 1 | `core/legacy_entry.py`: print `Package` from the claim, and a `Note` from the form (a new `LegacyForm` member) | D1 (`Note: supersedes ...`) and D7 (`Package`) cannot be printed today ([claims.md](claims.md), "The legacy lookup"); the shared helper that PR 4.1 also extends |
-| 2 | D1, `core/lock_origin.py`, `lock_provenance`, from `LockOrigin` | one function, 17 + 2 entries and every lock-only package's D3 copy (326 + 34); `lock_seed_text` stays as it is: an id input, frozen |
+| 2 | D1, `core/lock_origin.py`, `lock_provenance`, from `LockOrigin` | one function, 17 + 2 entries and every lock-only package's D3 copy (326 + 34); `lock_seed_text` stays as it is: an id input, frozen (until slice 13) |
 | 3 | D7, `deps_originator.py`, `_emit_originator_provenance` (built: a new `dependency_author_claim`, called by `deps_installed.py` and `deps.py` in place of `package_provenance_source`) | 167 + 170 + 7 entries; three labels from two callers. `package_provenance_source` is left unchanged for the licence code (`_enrich_from_installed`, `deps.py` `_enrich_from_pypi`), which step 7 owns |
 | 4 | D9 and D11, `_document_deployed.py` and `extract/env.py` | `loom env` only; D11 is a line of step 4's P16, which PR 4.1 also touches (merge point) |
 | 5 | the hash sites H1 to H4 | no entry today and none in 5.1: the claims are built and not printed, so that 5.2 only switches the printing (or left to 5.2, to keep 5.1 smaller) |
@@ -424,7 +424,7 @@ keeps the old string until 5.2; to decide when 4.2 is built.
 of a `locked_dependencies` string a caller set (`parse_provenance_value`)
 and raises `InternalError` for a source not in the cascade: a string in
 the claim form must still parse there. `lock_seed_text` (an input of
-the document id) must not change. The ID registry's package key reads
+the document id) must not change (gone since slice 13). The ID registry's package key reads
 `None`, blank and `unknown` alike (`id_registry/_types.py`,
 `package_version_key`, read), so dropping `unknown` moves no registry
 key; the grouping of declared strings (`_dep_groups.py`,

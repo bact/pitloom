@@ -70,7 +70,7 @@ ruling pages: corrections are made in place; what it added is marked
 | 9.2c three renames | done, #712 | |
 | 9.2d reason class | left | `reason_class()` (`core/claim/_reasons.py:150`) has no writer; the class is spelt `unable` (slice 12b, part A) |
 | 9.3a, 9.3b removal | left | 104 files of `src` hold the word `legacy` (`grep`) |
-| 9.4a id seed from typed facts | left | seed is a text: `core/lock_origin.py:145`, `core/models.py:165` |
+| 9.4a id seed from typed facts | built, branch `document-id-lock-facts` | [ids-once.md](wiring-step-9/ids-once.md) |
 | 9.4b record ids | left | 9 `generate_spdx_id("Annotation", ...)` calls in `assemble/spdx3` (4 of them conflict records, which move in step 8), plus the loom dataset's and `RunRecord-<n>` (`_run_record.py:67`) |
 | 9.4c markers to version 1 | left | |
 | 9.5a ledger, definitions, term namespace | left | five lines of `mappings/` still name `pitloom.dev` (measured) |
@@ -109,7 +109,7 @@ letter marks a slice the review cut in two, each its own pull request.
 | 11 | labels of no area | 9.2a | 9, rest of 5.2, 7.3 |
 | 12a | schema lists opened | Q19 B | built |
 | 12b | reason class; an unknown word skipped; pairs in `agrees` | 9.2d, Q5 C, P13 | every area's reasons; question 7 taken |
-| 13 | ids, once | 9.4a, 9.4b | 3b, 3c, 5, 6a, 6b, 7a, 10, rest of 5.2; question 3 taken |
+| 13 | ids, once | 9.4a, 9.4b | 3b, 3c, 5, 6a, 6b, 7a, 10, rest of 5.2; question 3 taken; [9.4a built, 9.4b prepared](wiring-step-9/ids-once.md) |
 | 14 | removal; markers to 1 | 9.3a, 9.3b, 9.4c | 8, 9, 11, 13; gates RG-E1 to E3; questions 8, 9 taken |
 | 15 | ledger; run-record points | 9.5a, 9.5b | script now; final run after 14 |
 | 16 | publish; release | 9.6, 9.7 | all |

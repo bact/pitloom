@@ -202,6 +202,13 @@ entries stay in the last section for history.
   apart (S).** When the kept element itself names the id in doubt in the field
   in which a folded copy names it too, `fragment-id-conflict/reference` speaks
   of the kept one's. *Found 2026-12-24, review of #876.*
+- [ ] **A merge of project metadata can give a caller's locked dependencies
+  another source's origin (S).** `merge_project_metadata` fills field by field:
+  a primary with `locked_dependencies` and no origin, a secondary read from
+  `uv.lock`: the result holds the primary's list with the origin and the
+  provenance entry of `uv.lock`, which also seed the document id. Library
+  callers only; the two readers that merge give both or neither. Plan: the
+  list, its hashes, origin and entry move as one.
 
 ### Leads to verify
 
