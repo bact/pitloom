@@ -65,6 +65,8 @@ and this project adheres to
 
 ### Changed
 
+- A list-valued `ai_hyperparameter` is its JSON text (`[true,1e-7]`), not
+  Python's, so its numbers are spelt as any other ([#000])
 - Provenance statement schemas move to
   `https://bact.github.io/pitloom/provenance/`; an earlier release's statement
   is not read as Pitloom's ([#683])
@@ -192,8 +194,6 @@ and this project adheres to
   `network_access` and 15 more); a merge's own record, its limits only ([#837])
 - The record of what an enrichment run added is `enrichment/2`: a `field` map of
   claims with their `value`, no `changes`, `before`, `after` or `role` ([#840])
-- A list-valued `ai_hyperparameter` is its JSON text (`[true,1e-7]`), not
-  Python's, so its numbers are spelt as any other ([#000])
 - The `sbom-generate` skill is found by "which base model do these weights
   come from", and no longer says to skip `--enrich` for a Git URL ([#842])
 
