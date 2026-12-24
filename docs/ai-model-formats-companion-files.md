@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-17
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -91,7 +91,7 @@ statement, and stays.
 
 | In the file | In the SBOM |
 | :--- | :--- |
-| `config.json` `model_type` | `ai_typeOfModel` (first entry); also the property `model_family` |
+| `config.json` `model_type` | `ai_typeOfModel` (first entry); also the property `loader_model_type` |
 | `config.json` `architectures`, its first entry | `ai_typeOfModel` (second entry) |
 | `config.json` `vocab_size`, `hidden_size`, `num_hidden_layers`, `num_attention_heads`, `num_key_value_heads`, `head_dim`, `intermediate_size`, `max_position_embeddings`, `torch_dtype`, `rope_theta`, `sliding_window`, `seq_length` | `ai_hyperparameter`, under the same key |
 | `generation_config.json` `temperature`, `top_p`, `top_k`, `repetition_penalty`, `max_new_tokens` | `ai_hyperparameter`, under `generation.` and the key |
@@ -111,10 +111,18 @@ no entry, no claim and no line. The same rules hold for these files of a
 [Hugging Face Hub model](ai-model-formats-hugging-face.md). Nothing else of
 the tokenizer is written: not its special tokens or the number of them.
 
-- **The model family is always the folder's.** When the model file states
-  a type of its own, `ai_typeOfModel` keeps the model file's and the
-  property `model_family` still holds the folder's `model_type`: the two
-  can differ in one SBOM, each with its own provenance entry.
+- **`loader_model_type` is always the folder's.** When the model file
+  states a type of its own, `ai_typeOfModel` keeps the model file's and the
+  property `loader_model_type` still holds the folder's `model_type`: the
+  two can differ in one SBOM, each with its own provenance entry.
+- **Why two words can differ.** `model_type` is the key by which a library
+  such as `transformers` picks the code that loads the model; a model file's
+  own type, or a GGUF file's `general.architecture`, is the word of that
+  format or its tools. GGUF's `llama` also covers Mistral models, `qwen35`
+  there is `qwen3_5` in `config.json`, and
+  [TheBloke/Amber-GGUF](https://huggingface.co/TheBloke/Amber-GGUF) states
+  `llama` where its `config.json` states `amber`. So an SBOM of a local GGUF
+  file and one of the same model from the Hub can give different types.
 - **The vocabulary size counts the entries as written.** The file is not
   parsed: its bytes are walked and the entries of `model.vocab` counted,
   so a token written twice is two entries (a JSON parser keeps one), and
@@ -127,7 +135,7 @@ the tokenizer is written: not its special tokens or the number of them.
   gave; an entry cut there is said in the model's own `over-cap` line and
   its outcome `partial`. A list keeps its first 1000 items.
 
-SPDX 3.0.1 has no property for a model family or for a tokenizer, so the
+SPDX 3.0.1 has no property for a loader's model type or for a tokenizer, so the
 four properties are kept with the model's
 [metadata as read](metadata-provenance-artifact-metadata.md), under those
 names.
@@ -162,7 +170,7 @@ recorded in the model's provenance as a
 | The file | On stderr | Source outcome |
 | :--- | :--- | :--- |
 | does not parse as JSON (an empty file too), or its top level is no object; for `tokenizer.json`, is not UTF-8 or is broken (see below) | `WARNING:` [`json-malformed`](message-codes-text.md#json-malformed) | `failed`, reason `source-malformed` |
-| is over a limit of the table above (for `tokenizer.json`, its bytes or the tokens walked) | `WARNING:` [`over-cap`](message-codes-files.md#over-cap) | `refused`, reason `over-reader-model-limit`; `Note` names the limit |
+| is over a limit of the table above (for `tokenizer.json`, its bytes or the tokens walked) | `WARNING:` [`over-cap/reader-model-limit`](message-codes-files.md#over-capreader-model-limit) | `refused`, reason `over-reader-model-limit`; `Note` names the limit |
 | cannot be read | `WARNING:` [`file-unreadable`](message-codes-files.md#file-unreadable) | `failed`, reason `file-unreadable` |
 | is a link out of a repository read from a Git URL | `WARNING:` [`file-unreadable/outside-repository`](message-codes-files.md#file-unreadableoutside-repository) | none; the file is not listed |
 | is a Git LFS pointer | nothing | none |
@@ -170,7 +178,7 @@ recorded in the model's provenance as a
 
 ```text
 WARNING: FILE=hf/config.json: not valid JSON for the model config; Expecting property name enclosed in double quotes: line 1 column 2 (char 1) [json-malformed]
-WARNING: FILE=hf/config.json: larger than the 4194304-byte model-config cap; no fact read from it [over-cap]
+WARNING: FILE=hf/config.json: larger than the 4194304-byte model-config cap; no fact read from it [over-cap/reader-model-limit]
 ```
 
 ```text
@@ -208,7 +216,8 @@ The time grows with the file's tokens (a string, or one bracket), so the
 walk takes at most 16,777,216 of them: a file of real shape holds one for
 about 7 bytes (some 10 million at the 64 MiB limit), a file built of
 brackets one per byte. A file with more is refused with
-[`over-cap`](message-codes-files.md#over-cap), as one over the byte limit.
+[`over-cap/reader-model-limit`](message-codes-files.md#over-capreader-model-limit),
+as one over the byte limit.
 
 Measured on one machine, the process at its peak holds the interpreter
 and the file's bytes and little more: 73 MiB for a real file of 15 MB,

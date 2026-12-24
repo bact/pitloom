@@ -82,8 +82,8 @@ def _written(value: str, source: str) -> ConflictCandidate:
     return {"value": value, "role": "declared", "source": source}
 
 
-def _summary(record: cm.ConflictRecord) -> list[tuple[str, str, str | None]]:
-    return [(c.value, c.status, c.slot) for c in record.candidates]
+def _summary(record: cm.ConflictRecord) -> list[tuple[str | None, str, str | None]]:
+    return [(c.claim.value, c.status, c.slot) for c in record.candidates]
 
 
 def test_a_pin_stands_over_the_lock() -> None:
@@ -95,8 +95,8 @@ def test_a_pin_stands_over_the_lock() -> None:
         ("1.16.0", cm.PASSED_OVER, None),
     ]
     assert [c.value_type for c in record.candidates] == [None, None]
-    assert record.candidates[0].source == _DECLARED.claims[0].source
-    assert record.candidates[1].source == _LOCK.claims[0].source
+    assert record.candidates[0].claim.source == _DECLARED.claims[0].source
+    assert record.candidates[1].claim.source == _LOCK.claims[0].source
     assert not cm.conflict_problems(record)
     assert conflict_candidates([record]) == [
         _written("1.15.0", _DECLARED),
@@ -154,9 +154,8 @@ def test_an_entry_that_keeps_no_one_claim_is_held_untyped(
     )
 
 
-def test_a_claim_facet_a_candidate_cannot_hold_is_held_untyped() -> None:
-    """A lock claim with a ``Package`` would lose it in a candidate: today's
-    candidates are held, as written."""
+def test_the_package_of_a_lock_claim_is_held() -> None:
+    """Its candidate holds the claim whole (step 8 Q13 b)."""
     claim = cm.Claim(
         field="locked_dependencies",
         source=cm.SourceRef(label="pylock.toml", kind=cm.KIND_LOCK_FILE),
@@ -165,7 +164,22 @@ def test_a_claim_facet_a_candidate_cannot_hold_is_held_untyped() -> None:
         basis=cm.DECLARED,
     )
     found = _conflict("six==1.15.0", "1.16.0", locked_source=claims_entry(claim))
-    assert isinstance(found, UntypedConflict)
+    assert isinstance(found, cm.ConflictRecord)
+    assert [c.claim.package for c in found.candidates] == [None, "six"]
+
+
+def test_only_a_lock_that_gave_way_to_the_pin_is_named_as_agreeing() -> None:
+    """Without a pin's side no winner changes: a pin of another file beside
+    a range the lock broke is a record apart, and neither names the other."""
+    other = cm.Claim(
+        field="dependencies",
+        source=cm.SourceRef(label="requirements.txt", kind=cm.KIND_MANIFEST),
+        asserter=cm.ORIGINATOR,
+        basis=cm.DECLARED,
+    )
+    ranged = _conflict("idna>=4", "3.6")
+    pinned = _conflict("idna===3.6.0", "3.6", claims_entry(other))
+    assert group_version_conflicts([ranged, pinned]) == (ranged, pinned)
 
 
 def test_two_ranges_against_one_lock_are_one_record_of_three() -> None:
@@ -198,7 +212,7 @@ def test_one_order_whatever_order_the_strings_were_met_in() -> None:
         orders.add(ordered_conflict(held[0]))
     assert len(orders) == 1
     only = orders.pop()
-    assert [c.value for c in only.candidates] == ["3.6", ">=4", ">=5", ">=6"]
+    assert [c.claim.value for c in only.candidates] == ["3.6", ">=4", ">=5", ">=6"]
 
 
 def test_the_same_conflict_twice_is_held_once() -> None:

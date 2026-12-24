@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -56,7 +56,7 @@ names it. The rule is the same for every model format:
 - a key the file holds no value for is left out, never `null`;
 - a local model also has, under Pitloom's own names, what the
   [files beside it](ai-model-formats-companion-files.md) state and SPDX
-  has no property for (`model_family`, `tokenizer_class`,
+  has no property for (`loader_model_type`, `tokenizer_class`,
   `tokenizer_max_length`, `tokenizer_vocabulary_size`), unless the model
   file holds a key of that name;
 - a collection nested over 32 levels keeps its first 32 levels; the part

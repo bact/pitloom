@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-18
-Last-Modified: 2026-11-26
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -169,6 +169,47 @@ drift is silent.
 - **Drift sweeps after a CLI change** (2026-10-19, 2026-10-28,
   2026-11-02, 2026-11-09, 2026-11-10, 2026-11-16): see
   [skills-trigger-coverage-sweeps.md](skills-trigger-coverage-sweeps.md).
+
+- **Room for the Model Provenance Kit (2026-12-24).** `sbom-generate`'s
+  description was at the 1024-character limit. It gained `"which base model
+  do these weights come from" (Model Provenance Kit)`. YAML parsed:
+  generate 1024 to 1007; enrich 1005 and validate 999 unchanged, and neither
+  names a model format, a base model or the kit. Every format name stays
+  ("NumPy" and "fastText" gained `.npz` and `.ftz`): a first draft ending the
+  list in "etc." would have lost requests that name only a format. "directory"
+  became "folder". The room came from shortened phrasings instead. No
+  separate model skill.
+
+  | Removed or shortened | A request still matches by |
+  | :--- | :--- |
+  | "Git URL (repo, folder, model)" | "Git URL", with "AI model file or folder" for a model there |
+  | "create or update an ID registry" | "ID registry"; "pin ids", "keep ids stable" |
+  | "loom id generate/import" | "loom id" |
+  | "generate with a real build" | "real build"; "--allow-build" |
+  | "the build is taking too long" | "build too slow"; "--build-timeout" |
+  | "... credential lines" | "warns about a credential", "holds a credential" |
+
+  | Ask | Fires |
+  | :--- | :--- |
+  | "which base model do these weights come from" | generate (the quoted phrase) |
+  | "is this really a fine-tune of X" | generate (by meaning; not quoted) |
+  | "infer the dataset used to train this model" | enrich (unchanged) |
+  | "generate an SBOM for this `.npz`/fastText/OpenVINO model" | generate |
+  | "validate this model's SBOM" | validate (unchanged) |
+
+  Both tables are a reading of the descriptions, not a measured routing run.
+
+  The body section answering the new phrase reports `descendantOf` as
+  declared and points to `references/base-model.md`, which keeps the kit
+  opt-in: the user's agreement and a statement that the files are trusted,
+  never an install. `--provenance-scan` is not in 0.25.2; the reference says
+  so, and the floor in `compatibility` is unchanged. The body also said to
+  skip `--enrich` for a Git URL; it takes effect there (run against a local
+  Git server, a project and a model repository), so only the other URL and
+  archive targets are skipped. To stay under the 16 KB body ratchet, "See
+  also" was compressed and two redundant sentences dropped. No CLI subcommand
+  changed: the `add_parser(` list is the same, and `merge` and `fragment
+  list` still have no trigger ("Deferred").
 
 ## Portability across clients (2026-09-29, PR #235)
 

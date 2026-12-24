@@ -16,10 +16,7 @@
         },
         {
           "not": {
-            "properties": {
-              "asserter": {"const": "other-party"},
-              "basis": {"enum": ["measured", "lower-bound", "not-measured"]}
-            },
+            "properties": {"asserter": {"const": "other-party"}, "basis": {"enum": ["measured", "lower-bound", "not-measured"]}},
             "required": ["asserter", "basis"]
           }
         },
@@ -46,10 +43,7 @@
             "properties": {"asserter": {"const": "sbom-tool"}, "basis": {"const": "declared"}},
             "required": ["asserter", "basis"]
           },
-          "then": {
-            "properties": {"method": {"not": {"enum": ["parsed", "matched", "synthesized"]}}},
-            "required": ["method"]
-          }
+          "then": {"properties": {"method": {"not": {"enum": ["parsed", "matched", "synthesized"]}}}, "required": ["method"]}
         },
         {
           "not": {
@@ -82,10 +76,7 @@
           }
         },
         {
-          "if": {
-            "properties": {"asserter": {"enum": ["ai-agent", "sbom-author"]}},
-            "required": ["asserter"]
-          },
+          "if": {"properties": {"asserter": {"enum": ["ai-agent", "sbom-author"]}}, "required": ["asserter"]},
           "then": {"not": {"anyOf": [{"required": ["method"]}, {"required": ["technique"]}]}}
         },
         {
@@ -113,9 +104,7 @@
               "kind": {"not": {"const": "linked-document"}},
               "method": {"not": {"enum": ["derived", "synthesized"]}},
               "technique": {
-                "not": {
-                  "enum": ["content-type", "installed-requirement-match", "weight-comparison", "architecture-comparison"]
-                }
+                "not": {"enum": ["content-type", "installed-requirement-match", "weight-comparison", "architecture-comparison"]}
               }
             },
             "required": ["technique"]
@@ -186,10 +175,7 @@
             "required": ["technique", "method"]
           }
         },
-        {
-          "if": {"properties": {"method": {"const": "matched"}}, "required": ["method"]},
-          "then": {"required": ["tool"]}
-        },
+        {"if": {"properties": {"method": {"const": "matched"}}, "required": ["method"]}, "then": {"required": ["tool"]}},
         {
           "if": {
             "properties": {"method": {"const": "parsed"}, "technique": {"const": "license-name"}},
@@ -217,9 +203,7 @@
               "required": ["asserter"]
             },
             "properties": {
-              "asserter": {
-                "enum": ["originator", "sbom-tool", "other-party", "ai-agent", "sbom-author"]
-              },
+              "asserter": {"enum": ["originator", "sbom-tool", "other-party", "ai-agent", "sbom-author"]},
               "method": {"enum": ["parsed", "matched", "derived", "synthesized"]},
               "technique": {
                 "enum": ["file-directive", "pointer-oid", "stated-count", "module-attribute", "module-docstring", "call-keyword", "list-split", "copyright-lines", "url-path", "tag-prefix", "first-paragraph", "license-name", "license-text", "content-type", "content-hash", "merkle-root", "file-stat", "byte-count", "tensor-element-sum", "element-count", "packed-version", "code-lookup", "format-signature", "caller-frame", "environment-inspection", "installed-requirement-match", "bundled-library", "library-file-suffix", "template-composition", "vcs-tag", "file-name-stem", "file-extension", "conventional-file-name", "format-implied", "label-summary", "identifier-composition", "relation-implied", "same-folder-grouping", "weight-comparison", "architecture-comparison", "stand-in-root", "stand-in-name", "stand-in-version", "stand-in-created"]
@@ -228,43 +212,26 @@
           },
           "then": {"required": ["source"]}
         },
+        {"if": {"properties": {"basis": {"const": "lower-bound"}}, "required": ["basis"]}, "then": {"required": ["budget"]}},
         {
-          "if": {"properties": {"basis": {"const": "lower-bound"}}, "required": ["basis"]},
-          "then": {"required": ["budget"]}
-        },
-        {
-          "if": {
-            "properties": {"basis": {"enum": ["lower-bound", "not-measured"]}},
-            "required": ["basis"]
-          },
+          "if": {"properties": {"basis": {"enum": ["lower-bound", "not-measured"]}}, "required": ["basis"]},
           "then": {"not": {"required": ["value"]}}
         },
-        {
-          "if": {"properties": {"basis": {"const": "not-measured"}}, "required": ["basis"]},
-          "then": {"required": ["reason"]}
-        },
+        {"if": {"properties": {"basis": {"const": "not-measured"}}, "required": ["basis"]}, "then": {"required": ["reason"]}},
         {
           "if": {
-            "properties": {
-              "basis": {"enum": ["declared", "measured", "detected", "inferred", "lower-bound"]}
-            },
+            "properties": {"basis": {"enum": ["declared", "measured", "detected", "inferred", "lower-bound"]}},
             "required": ["basis"]
           },
           "then": {"not": {"required": ["reason"]}}
         },
         {
-          "if": {
-            "properties": {"change": {"contains": {"enum": ["respelled", "expanded"]}}},
-            "required": ["change"]
-          },
+          "if": {"properties": {"change": {"contains": {"enum": ["respelled", "expanded"]}}}, "required": ["change"]},
           "then": {"required": ["tool"]}
         },
         {
           "if": {"required": ["written"]},
-          "then": {
-            "properties": {"change": {"contains": {"not": {"const": "form"}}}},
-            "required": ["change"]
-          }
+          "then": {"properties": {"change": {"contains": {"not": {"const": "form"}}}}, "required": ["change"]}
         },
         {
           "if": {"properties": {"method": {"const": "matched"}}, "required": ["method"]},
@@ -272,10 +239,7 @@
         },
         {
           "if": {"required": ["reference"]},
-          "then": {
-            "properties": {"method": {"not": {"enum": ["parsed", "derived", "synthesized"]}}},
-            "required": ["method"]
-          }
+          "then": {"properties": {"method": {"not": {"enum": ["parsed", "derived", "synthesized"]}}}, "required": ["method"]}
         }
       ],
       "properties": {
@@ -300,23 +264,13 @@
         "asserter": {"$ref": "#/$defs/word"},
         "basis": {"$ref": "#/$defs/word"},
         "budget": {"type": "string"},
-        "change": {
-          "items": {"$ref": "#/$defs/word"},
-          "minItems": 1,
-          "type": "array",
-          "uniqueItems": true
-        },
+        "change": {"items": {"$ref": "#/$defs/word"}, "minItems": 1, "type": "array", "uniqueItems": true},
         "container": {"type": "string"},
         "count": {"type": "string"},
         "expansion": {"items": {"type": "string"}, "minItems": 1, "type": "array"},
         "kind": {"$ref": "#/$defs/word"},
         "listed": {"type": "string"},
-        "location": {
-          "anyOf": [
-            {"type": "string"},
-            {"items": {"type": "string"}, "minItems": 2, "type": "array"}
-          ]
-        },
+        "location": {"anyOf": [{"type": "string"}, {"items": {"type": "string"}, "minItems": 2, "type": "array"}]},
         "method": {"$ref": "#/$defs/word", "not": {"const": "read"}},
         "note": {"type": "string"},
         "package": {"type": "string"},
@@ -328,14 +282,12 @@
         },
         "reference": {"type": "string"},
         "resolution": {"items": {"type": "string"}, "minItems": 1, "type": "array"},
-        "rule": {"$ref": "#/$defs/word"},
+        "rule": {"$ref": "#/$defs/word", "not": {"const": "not-comparable"}},
         "source": {"type": "string"},
         "superseded": {"type": "string"},
         "technique": {
           "$ref": "#/$defs/word",
-          "not": {
-            "enum": ["stand-in-root", "stand-in-name", "stand-in-version", "stand-in-created"]
-          }
+          "not": {"enum": ["stand-in-root", "stand-in-name", "stand-in-version", "stand-in-created"]}
         },
         "tool": {"type": "string"},
         "value": {"type": "string"},
@@ -352,10 +304,7 @@
   "properties": {
     "field": {
       "additionalProperties": {
-        "anyOf": [
-          {"$ref": "#/$defs/added"},
-          {"items": {"$ref": "#/$defs/added"}, "minItems": 2, "type": "array"}
-        ]
+        "anyOf": [{"$ref": "#/$defs/added"}, {"items": {"$ref": "#/$defs/added"}, "minItems": 2, "type": "array"}]
       },
       "minProperties": 1,
       "type": "object"

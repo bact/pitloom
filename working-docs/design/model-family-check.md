@@ -15,18 +15,19 @@ from), [R-89](../implementation/model-claims-replay/open-rulings/output-shape.md
 change that would give the check an input) and
 [sbom-format-gaps-ai-models.md](sbom-format-gaps-ai-models.md).
 
-**State:** a design and an estimate; nothing is built. **Ruled (owner,
+**State:** a design and an estimate; the check is not built. **Ruled (owner,
 2026-12-24): after 0.26.0, with more study and design first.** Read against
-`main` at `189c43e7c`.
+`main` at `189c43e7c`. Since then the property this page is about is renamed
+from `model_family` to `loader_model_type` (slice 1, built).
 
 ## Recommendation
 
 **Do not build the check, before or after 0.26.0, until a route holds both
 words for one model.** No route of Pitloom does today (next section), so the
 check as proposed would never run. Before 0.26.0 do two small things instead:
-correct the study and the user page (slice 0), and rename the property
-`model_family`, which holds a type and not a family (slice 1); that name is the
-only thing here the release fixes.
+correct the study and the user page (slice 0), and rename the property, which
+holds a type and not a family (slice 1, built); that name is the only thing
+here the release fixes.
 
 ## The finding that changes the proposal
 
@@ -35,7 +36,7 @@ The study's question is "a GGUF file states `general.architecture`; the
 does not keep both for a GGUF file. Measured (a `config.json`
 stating `mistral` put beside each fixture, `loom model FILE`):
 
-| Model file | `ai_typeOfModel` | Property `model_family` |
+| Model file | `ai_typeOfModel` | Property `loader_model_type` |
 | --- | --- | --- |
 | GGUF (`general.architecture: llama`) | `llama` | none: the folder is not read |
 | ONNX-ML linear classifier | `linear model`, `MistralForCausalLM` | `mistral` |
@@ -56,7 +57,7 @@ Why, in the code:
   `ai_typeOfModel`.
 - The Hub route (`extract/remote/huggingface.py`) reads `config.json` and, of
   the Hub's `gguf` object, only `total`. It opens no model file. It writes no
-  `model_family` at all.
+  `loader_model_type` at all.
 
 So the pair that R-89 rules on is real only for the other formats, and there
 the file's word is a class name or a coined word (`Linear`, `Sequential`,
@@ -79,7 +80,7 @@ API; 4 of the 23 are in the public benchmark).
 | `beam_vq`, `beam` | 1 | `beam`, class name | `beam_vq` |
 | `asr`, two speech types | 2 | the type, class name | `asr` |
 
-In every row, today: one word per SBOM, no line, no `model_family`, no
+In every row, today: one word per SBOM, no line, no `loader_model_type`, no
 conflict. With the check as proposed: the same, because neither route holds
 the second word. The honest answer is **nothing changes**.
 
@@ -245,19 +246,18 @@ met and what they cover*, not of families.
 
 | Name | Fixed by 0.26.0? |
 | --- | --- |
-| Property `model_family` and its claim key `property.model_family` | **Yes**, new in 0.26.0 (#759), and it holds `model_type` word for word |
-| The sentence in `docs/ai-model-formats-companion-files.md`: "The model family is always the folder's" | Yes, as user text |
+| Property `loader_model_type` and its claim key `property.loader_model_type` | **Yes**, new in 0.26.0 (#759), and it holds `model_type` word for word |
+| The sentence in `docs/ai-model-formats-companion-files.md`: "`loader_model_type` is always the folder's" | Yes, as user text |
 | Message code `model-field-conflict/model-type` | No: a code added later is an addition |
 | The spelling rule, any table, the function names | No: no output shows them |
 | A family written to the SBOM | No, but see below |
 
-The one that matters: this study's own distinction is that `qwen2` and `qwen3`
-are one family and two types, and `model_family` holds the type (`qwen2_5_vl`,
-`gemma3_text`). If a family is ever written, the name is taken. Either rename
-the property before the release (`model_type`, or `config_model_type`, since
-`ai_typeOfModel` already carries the same word when the file states none), or
-keep it and accept that a later family needs another name. Building the check
-before 0.26.0 fixes nothing that building it after does not.
+The one that mattered: this study's own distinction is that `qwen2` and
+`qwen3` are one family and two types, and the property holds the type
+(`qwen2_5_vl`, `gemma3_text`). It was first named `model_family`, which would
+have taken the name a family needs; it is renamed before the release (see
+"Rulings and open questions"). Building the check before 0.26.0 fixes nothing
+that building it after does not.
 
 ## 7. False alarms
 
@@ -289,7 +289,7 @@ the catalogue, the generated reference and a skills check.
 | Slice | What | When | Elapsed | Owner |
 | --- | --- | --- | --- | --- |
 | 0 | Correct `model-family-list.md` (below); two sentences and three examples in the user docs on why the two words differ; label `documentation` | before 0.26.0 | 1 to 2 h | 5 min |
-| 1 | Rename the property `model_family` (about 38 occurrences in 15 files: one constant, one property, docs, CHANGELOG line, tests), if the owner wants it | before 0.26.0, or never | 1.5 to 3 h | 1 question |
+| 1 | Rename the property `model_family` to `loader_model_type` (about 38 occurrences in 15 files: one constant, one property, docs, CHANGELOG line, tests) | built | 1.5 to 3 h | none |
 | 2 | The spelling rule as a pure function with a collision test over gguf-py's words and a saved list of transformers types | with slices 3 and 4 only | 1 to 2 h | none |
 | 3 | The generated table (script, data file, drift tests, licence note) | with slice 4 only | 5 to 9 h | 1 question |
 | 4 | The comparison on the Hub route: read `gguf.architecture` of `model_info`, the rules of section 4 for parts, the `INFO` variant, catalogue and reference, cross-route test | after 0.26.0, and only with the Hub range read or a wish to read the API's word | 4 to 8 h | 2 questions |
@@ -318,7 +318,7 @@ time. Slices 2 to 4, if ever wanted: 10 to 19 h.
 Ruled (owner, 2026-12-24):
 
 - The check comes after 0.26.0; study and design it further first.
-- The property is renamed to `loader_model_type` before 0.26.0. The word is the
+- The property is renamed to `loader_model_type` before 0.26.0 (built). The word is the
   key by which a library picks the code that loads the model. Transformers
   5.27.1 says so of `model_type` (`configuration_utils.py`: "used to recreate
   the correct object in AutoConfig"). It is no family, and at times a borrowed

@@ -6,7 +6,7 @@
 """Tests for a package a lock pins at several versions: noted by the
 readers while the cascade reads a lock
 (:func:`pitloom.extract.lock.common.several_versions_entries`), one pin per
-release (:func:`pitloom.extract.lock.common.distinct_pins`), kept on the
+release (:func:`pitloom.extract.lock.common.distinct_versions`), kept on the
 :class:`~pitloom.core.lock_origin.LockOrigin` and held as a typed record
 (:func:`pitloom.core.lock_origin.lock_conflicts`), not written.
 
@@ -27,7 +27,7 @@ from pitloom.core import claim as cm
 from pitloom.core.lock_origin import lock_conflicts
 from pitloom.core.locked_conflict import SeveralVersions
 from pitloom.extract.lock.common import (
-    distinct_pins,
+    distinct_versions,
     note_several_versions,
     several_versions_entries,
     several_versions_names,
@@ -50,28 +50,28 @@ def _project(tmp_path: Path, lock_name: str, lock: str) -> Path:
 @pytest.mark.parametrize(
     ("pins", "expected"),
     [
-        ([("x", "1.0"), ("x", "1.0.0"), ("x", "2")], ("x==1.0", "x==2")),
-        ([("X", "1.0"), ("x", "1.0")], ("X==1.0",)),
-        ([("x", "===", "1.0"), ("x", "1.0.0")], ("x==1.0.0", "x===1.0")),
-        ([("x", "===", "1.0"), ("x", "==", "1.0")], ("x==1.0",)),
+        ([("x", "1.0"), ("x", "1.0.0"), ("x", "2")], ("1.0", "2")),
+        ([("X", "1.0"), ("x", "1.0")], ("1.0",)),
+        ([("x", "===", "1.0"), ("x", "1.0.0")], ("1.0", "1.0.0")),
+        ([("x", "===", "1.0"), ("x", "==", "1.0")], ("1.0",)),
     ],
     ids=["pep440-equal", "name-spelling", "arbitrary-exact", "arbitrary-same-text"],
 )
-def test_one_pin_per_release(
+def test_one_version_per_release(
     pins: list[tuple[str, ...]], expected: tuple[str, ...]
 ) -> None:
     """``1.0`` and ``1.0.0`` are one release; ``===`` compares the text."""
     for order in itertools.permutations(pins):
-        assert distinct_pins(order) == expected  # type: ignore[arg-type]
+        assert distinct_versions(order) == expected  # type: ignore[arg-type]
 
 
 def test_notes_are_kept_only_while_a_list_is_open() -> None:
-    note_several_versions("outside", ("outside==1", "outside==2"))
+    note_several_versions("outside", ("1", "2"))
     with several_versions_entries() as found:
-        note_several_versions("Foo_Bar", ("Foo_Bar==1", "Foo_Bar==2"))
-        note_several_versions("foo-bar", ("foo-bar==1", "foo-bar==2"))
-        note_several_versions("Abc", ("Abc==1", "Abc==2"))
-    note_several_versions("after", ("after==1", "after==2"))
+        note_several_versions("Foo_Bar", ("1", "2"))
+        note_several_versions("foo-bar", ("1", "2"))
+        note_several_versions("Abc", ("1", "2"))
+    note_several_versions("after", ("1", "2"))
     assert [s.package for s in found] == ["Foo_Bar", "foo-bar", "Abc"]
     assert [s.package for s in several_versions_names(found)] == ["Abc", "Foo_Bar"]
     with several_versions_entries() as second:
@@ -100,9 +100,10 @@ def test_a_pylock_keeps_its_package_at_several_versions(tmp_path: Path) -> None:
     assert metadata.locked_dependencies == ["b==1.0"]
     origin = metadata.locked_dependencies_origin
     assert origin is not None
-    assert origin.several_versions == (SeveralVersions("a", ("A==3.4", "a==3.5.0")),)
+    assert origin.several_versions == (SeveralVersions("a", ("3.4", "3.5.0")),)
     (record,) = lock_conflicts(origin)
-    assert [c.value for c in record.candidates] == ["A==3.4", "a==3.5.0"]
+    assert [c.claim.value for c in record.candidates] == ["3.4", "3.5.0"]
+    assert {c.claim.package for c in record.candidates} == {"a"}
     assert record.rules == (("locked_dependency", cm.RULE_NO_RULE),)
     assert not cm.conflict_problems(record)
 
@@ -116,7 +117,7 @@ def test_a_poetry_lock_read_first_keeps_its_package(tmp_path: Path) -> None:
     (root / "poetry.lock").write_bytes(_POETRY.encode())
     origin = read_project(root)[0].locked_dependencies_origin
     assert origin is not None and origin.source == "poetry.lock"
-    assert origin.several_versions == (SeveralVersions("a", ("a==1.0", "a==2.0")),)
+    assert origin.several_versions == (SeveralVersions("a", ("1.0", "2.0")),)
 
 
 _UV_TOP = (
@@ -135,7 +136,7 @@ def test_a_uv_lock_keeps_its_package_once_per_walk(tmp_path: Path) -> None:
     origin = read_project(_project(tmp_path, "uv.lock", lock))[0]
     assert origin.locked_dependencies_origin is not None
     assert origin.locked_dependencies_origin.several_versions == (
-        SeveralVersions("dup", ("dup==1", "dup==2")),
+        SeveralVersions("dup", ("1", "2")),
     )
 
 
@@ -146,7 +147,7 @@ def test_a_uv_lock_keeps_its_package_once_per_walk(tmp_path: Path) -> None:
         ('[[package]]\nname = "dup"\nversion = ""\n', (), "'', '2'"),
         (
             '[[package]]\nname = "dup"\n[[package]]\nname = "dup"\nversion = "3"\n',
-            (SeveralVersions("dup", ("dup==2", "dup==3")),),
+            (SeveralVersions("dup", ("2", "3")),),
             "'2', '3', 'no version'",
         ),
         ('[[package]]\nname = "dup"\nversion = 3\n', (), "'2', '3'"),

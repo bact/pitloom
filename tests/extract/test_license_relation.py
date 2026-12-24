@@ -172,7 +172,7 @@ _CASES = [
     (_named("BSD License"), _named("BSD License"), SAME, (), None),
     (_named("BSD License"), _named("Zope Public License"), UNKNOWN, (), None),
     (_named("BSD License"), _read(None), UNKNOWN, (), None),
-    (_named("BSD License"), _read("NONE"), UNKNOWN, (), None),
+    (_named("BSD License"), _read("NONE"), DIFFERS, (FAMILY,), None),
     (_named("BSD License"), _read("LicenseRef-a"), UNKNOWN, (), None),
 ]
 

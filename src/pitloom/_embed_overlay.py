@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """What a wheel embed takes from its project directory onto the wheel's own
-metadata: the rescan's per-file extras, the concluded licence and the
+metadata: the rescan's per-file extras, its licence files' statements and the
 authors.
 
 See also: :mod:`pitloom._embed_build_sbom` (the Build SBOM that calls
@@ -30,7 +30,7 @@ from pitloom.core.project import (
     ProjectMetadata,
     project_relative_or_fallback,
 )
-from pitloom.extract._license import add_file_licences, resolve_license_concluded
+from pitloom.extract._license import apply_in_package_license
 from pitloom.extract._license_detect import collect_license_candidates
 from pitloom.extract.authors import warn_project_authors_unread
 from pitloom.extract.project import read_project
@@ -39,7 +39,7 @@ from pitloom.messages.files import warn_file_unreadable
 from pitloom.messages.metadata import METADATA_CONFLICT
 
 __all__ = [
-    "add_concluded_license",
+    "add_project_licences",
     "adopt_project_authors",
     "mark_other_bytes",
     "merge_file_extras",
@@ -113,29 +113,18 @@ def mark_other_bytes(
         info.other_bytes = shipped.get(path) != digest
 
 
-def add_concluded_license(metadata: ProjectMetadata, project_dir: Path) -> None:
-    """Set *metadata*'s concluded licence from *project_dir*'s own sources.
-
-    Wheel ``METADATA`` carries only the declared licence, so the second
-    opinion comes from the project directory, through the same resolver
-    ``loom project`` uses, gated on the wheel's declared licence. An sdist
-    *project_dir* gets none, though ``loom project`` on that sdist reads
-    its licence files. What each file says is added to *metadata*'s stated
-    licences; with no declared licence no file is read.
+def add_project_licences(metadata: ProjectMetadata, project_dir: Path) -> None:
+    """Add what the licence files of *project_dir* say to *metadata*, the
+    wheel's, by the one rule of every project reader
+    (:func:`~pitloom.extract._license.apply_in_package_license`): beside
+    the licence the wheel's ``METADATA`` states they are statements of
+    their own; where it states none, or a placeholder, the first that
+    declares a licence is the declared one. An sdist *project_dir* gives
+    none, though ``loom project`` on that sdist reads its licence files.
     """
-    if metadata.license_concluded is not None or not metadata.license_name:
-        return
-    if not project_dir.is_dir():
-        return
-    candidates = collect_license_candidates(project_dir)
-    add_file_licences(metadata, candidates)
-    concluded, provenance = resolve_license_concluded(
-        candidates, stated=metadata.license_name
-    )
-    if concluded is None or provenance is None:
-        return
-    metadata.license_concluded = concluded
-    metadata.provenance["license_concluded"] = provenance
+    if project_dir.is_dir():
+        candidates = collect_license_candidates(project_dir)
+        apply_in_package_license(metadata, candidates, project_dir)
 
 
 def adopt_project_authors(

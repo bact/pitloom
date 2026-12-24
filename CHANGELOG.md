@@ -35,7 +35,7 @@ and this project adheres to
   sharesWeightsWith` ([#758], [#776])
 - Every base model a GGUF header, a Hub card or (`--enrich`) a local card
   states gets its own `descendantOf`; spellings fold ([#758], [#761])
-- A model on disk takes `model_family` and the type, architecture and
+- A model on disk takes `loader_model_type` and the type, architecture and
   hyperparameters its file lacks from `config.json` and
   `generation_config.json`; `tokenizer_config.json` and `tokenizer.json` give
   `tokenizer_*` properties ([#759])
@@ -79,8 +79,9 @@ and this project adheres to
   only the entries `minimal` keeps ([#694])
 - An `[over-cap]` line takes its run-record setting as a variant
   (`dataset-hash-size`, `model-extract-size`, `size-number-limit`); reader
-  limits are `reader-model-limit`, `reader-field-limit`; one note form,
-  `<what>, <unit> limit <n>` ([#694], [#728])
+  limits are `reader-model-limit` (also a file beside a model),
+  `reader-field-limit`; one note form, `<what>, <unit> limit <n>` ([#694],
+  [#728], [#845])
 - A merge's unification record is `unification/2`: its key `fragments` is now
   `fragment` ([#703])
 - A model file not read, over `max-model-extract-bytes` or a reader's limit,
@@ -193,6 +194,23 @@ and this project adheres to
   `network_access` and 15 more); a merge's own record, its limits only ([#837])
 - The record of what an enrichment run added is `enrichment/2`: a `field` map of
   claims with their `value`, no `changes`, `before`, `after` or `role` ([#840])
+- The `sbom-generate` skill is found by "which base model do these weights
+  come from", and no longer says to skip `--enrich` for a Git URL ([#842])
+- A project declares the licence of its metadata and of each of its own files;
+  Pitloom concludes one, by a `Rule`, unless they disagree: then all are
+  declared, with a conflict ([#846])
+- A fragment's `hasConcludedLicense`, or a caller's `license_concluded=`,
+  replaces Pitloom's own conclusion for the project's package ([#846])
+- An sdist's `pyproject.toml` fills in a licence `PKG-INFO` lacks; one that
+  differs is a conflict, with a `[metadata-conflict]` `WARNING:` ([#846])
+- A `license` field and a classifier that differ are a conflict, with a
+  `[metadata-conflict]` `WARNING:`, and no licence is concluded ([#846])
+- A `license` list in `CITATION.cff` is read whole, as a choice (`OR`), not
+  as its first item ([#846])
+- A stated value that names no licence (`Proprietary`) gives way to another
+  source's, with an `INFO:` `[metadata-no-effect/no-license-named]` ([#846])
+- `embed-wheel --project-dir` also reads the project's licence files when the
+  wheel states no licence ([#846])
 
 ### Fixed
 
@@ -332,6 +350,9 @@ and this project adheres to
 [#836]: https://github.com/bact/pitloom/pull/836
 [#837]: https://github.com/bact/pitloom/pull/837
 [#840]: https://github.com/bact/pitloom/pull/840
+[#842]: https://github.com/bact/pitloom/pull/842
+[#845]: https://github.com/bact/pitloom/pull/845
+[#846]: https://github.com/bact/pitloom/pull/846
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
