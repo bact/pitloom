@@ -24,6 +24,7 @@ from __future__ import annotations
 import io
 import json
 import logging
+import math
 import os
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -33,6 +34,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._display_text_elements import escape_fragment_display_text
 from pitloom.core.internal_error import InternalError
+from pitloom.core.scalar_text import DECIMAL_PROPERTIES, scalar_text
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
 from pitloom.messages.fragments import FragmentReadError
 from pitloom.messages.text import warn_lone_surrogates
@@ -86,6 +88,23 @@ def _json_of(raw: bytes) -> tuple[Any, bool]:
         raise FragmentReadError("json", exc) from exc
 
 
+def _check_decimals(objects: spdx3.SHACLObjectSet) -> None:
+    """Refuse a NaN or an infinity in an ``xsd:decimal`` property
+    (:data:`~pitloom.core.scalar_text.DECIMAL_PROPERTIES`), which the
+    bindings read from ``"INF"``, ``"NaN"`` or ``"1e999"`` and no SBOM can
+    hold.
+
+    Raises:
+        pitloom.messages.fragments.FragmentReadError: Stage ``spdx``.
+    """
+    for item in objects.foreach():
+        for name in DECIMAL_PROPERTIES:
+            value = getattr(item, name, None)
+            if value is not None and not math.isfinite(value):
+                cause = ValueError(f"{name} is {scalar_text(value)}, not a decimal")
+                raise FragmentReadError("spdx", cause)
+
+
 def parse_fragment(raw: bytes, *, file: str | os.PathLike[str]) -> ParsedFragment:
     """The fragment *raw* (the bytes of *file*, which a lone-surrogate
     ``WARNING:`` names) as JSON and as SPDX 3 objects.
@@ -99,8 +118,9 @@ def parse_fragment(raw: bytes, *, file: str | os.PathLike[str]) -> ParsedFragmen
 
     Raises:
         pitloom.messages.fragments.FragmentReadError: Stage ``json`` (see
-            :func:`_json_of`), or stage ``spdx``: no RFC 8785 spelling, or
-            the SPDX 3 bindings do not read it.
+            :func:`_json_of`), or stage ``spdx``: no RFC 8785 spelling,
+            the SPDX 3 bindings do not read it, or a decimal property is
+            NaN or infinite.
     """
     data, lone = _json_of(raw)
     try:
@@ -113,6 +133,7 @@ def parse_fragment(raw: bytes, *, file: str | os.PathLike[str]) -> ParsedFragmen
         raise
     except Exception as exc:
         raise FragmentReadError("spdx", exc) from exc
+    _check_decimals(objects)
     if lone:
         warn_lone_surrogates(log, file=file)
     return ParsedFragment(data, objects)

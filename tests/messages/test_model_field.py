@@ -321,7 +321,8 @@ def test_a_config_problem_names_its_first_part_then_every_reason(
         raise RecursionError
 
     monkeypatch.setattr(
-        "pitloom.extract.ai_model.keras_training_config.canonical_json", too_deep
+        "pitloom.extract.ai_model.keras_training_config.canonical_json_of_read",
+        too_deep,
     )
     raw = '{"optimizer": 1, "loss": ["x"]}'
     problem = parse_training_config(raw, "", {}, {})

@@ -17,7 +17,10 @@ See also: [license-rules.md](license-rules.md) (sources and cascade),
 one place in the code that holds how each format's list of licences is read,
 the user's page generated from it, each row with a link to the format's own
 specification, and Hugging Face covered in full. Slices A and B change no SBOM
-and are started; the questions at the end are open.
+and are started. Questions 1, 2 and 4 are ruled (owner, 2026-12-24): each licence of
+several classifiers, and of a model card list, is declared on its own and
+nothing is concluded, before 0.26.0; `/` stays `OR` for 0.26.0. Questions 3 and
+5 and the `codemeta.json` list are open.
 
 **How this was checked.** Tree `root-licence-conclusion` at 365fcd5b0,
 LicenseID 0.10.3 installed. **run**: a command on that tree (`loom project` on
@@ -282,16 +285,17 @@ worth settling before the release.
 
 ## Questions for the owner
 
-1. **Several classifiers.** The format does not say AND or OR. Today:
+1. **Several classifiers.** *Ruled as recommended, 2026-12-24, before 0.26.0.* The format does not say AND or OR. Today:
    `A AND B`, concluded when both are ids. Recommended: each declared on its
    own, none concluded, the `WARNING:` reworded; this is the rule for every
    `unstated` row and ends the contradiction with the dependency reader.
    Alternative: keep AND as "Pitloom's choice" but never conclude it.
-2. **A model card `license` list** (undocumented by Hugging Face for
+2. **A model card `license` list.** *Ruled as recommended, 2026-12-24, before
+   0.26.0.* (undocumented by Hugging Face for
    models). Recommended: as a dataset card, each declared with the comment.
 3. **GGUF `mit,apache-2.0`**, llama.cpp's spelling of a card list.
    Recommended: read the comma as a list in this field only, `unstated`.
-4. **`/` as OR outside Cargo.** Recommended: keep for 0.26.0, state it on the
+4. **`/` as OR outside Cargo.** *Ruled as recommended, 2026-12-24.* Recommended: keep for 0.26.0, state it on the
    new page as Pitloom's choice through LicenseID, decide narrowing later.
 5. **Two `SPDX-License-Identifier` tags in one file.** Recommended: each
    declared, none dropped; after 0.26.0.

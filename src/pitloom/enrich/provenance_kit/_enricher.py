@@ -43,9 +43,12 @@ signals, else ``no-match``, unless a confirmed match was left unrecorded (one
 named by no Hub id, or by the model's own name: each said by its line):
 the runs did match, so nothing says they did not. Its ``Note`` names the
 runs in fixed words; beside a claim, only the runs that failed, as
-``failed``. A compare not started, its base model not in the
-local Hugging Face cache, leaves one more: ``refused``, reason
-``not-cached``, beside any claim.
+``failed``. A run not started leaves one more, ``refused``, beside any
+claim: reason ``not-cached`` (a compare whose base model is not in the
+local Hugging Face cache), ``address-refused`` (a compare, its
+``HF_ENDPOINT`` not used), else ``tool-not-applicable`` (a model not
+scanned, a base model not compared). A run made and not tied to the
+model's file leaves none.
 
 See also: :mod:`pitloom.core.kit_report` (what a run reported),
 :mod:`pitloom.enrich.provenance_kit._runner` (the runs) and
@@ -67,7 +70,7 @@ from pitloom.core.base_model_key import hub_model_of
 from pitloom.core.base_models import stated_base_models
 from pitloom.core.claim import outcome_names as on
 from pitloom.core.claim.entry import ClaimEntry
-from pitloom.core.claim.outcome_names import REASON_NOT_CACHED, REASON_TOOL_FAILED
+from pitloom.core.claim.outcome_names import REASON_TOOL_FAILED
 from pitloom.core.claim.technique_names import (
     TECHNIQUE_ARCHITECTURE_COMPARISON,
     TECHNIQUE_WEIGHT_COMPARISON,
@@ -154,17 +157,26 @@ class _Found:
 
 
 def _note(
-    candidate: KitCandidate, technique: str | None, unsupported: bool
+    candidate: KitCandidate,
+    technique: str | None,
+    unsupported: bool,
+    value: str,
 ) -> str | None:
     """The ``Note`` of *candidate*'s claim by *technique* (``None``: a
-    compare's): each score of that technique the report holds, as it spells
-    the number, then that the kit is of no supported version."""
+    compare's) of *value*: each score of that technique the report holds, as
+    it spells the number, then the kit's own name of the match when *value*
+    is another (the Hub id of the declared base model it agrees with), then
+    that the kit is of no supported version."""
     keys = SCORE_KEYS if technique is None else TECHNIQUE_SCORES[technique]
     parts = [
         f"{key} {number}"
         for key, number in candidate.scores.items()
         if key in keys and number is not None
     ]
+    named = candidate.model_id.strip()
+    # A compare's candidate is named as the run was given it, not by the kit.
+    if technique is not None and named != value:
+        parts.append(f"the kit names it {named}")
     if unsupported:
         parts.append(UNSUPPORTED_NOTE)
     return "; ".join(parts) or None
@@ -231,7 +243,7 @@ class ProvenanceKitEnricher:
             basis=cm.DETECTED,
             agrees=agrees,
             value=value,
-            note=_note(candidate, technique, self._runner.unsupported),
+            note=_note(candidate, technique, self._runner.unsupported, value),
         )
 
     def _compared(
@@ -431,13 +443,14 @@ def _record_conflict(model: AiModelMetadata, differing: cm.Claim) -> None:
 
 def _not_run_outcome(model: AiModelMetadata, result: RunResult) -> cm.SourceOutcome:
     """The outcome of the run *result* of *model* that was not started:
-    ``refused``, reason ``not-cached``; its note names the run and why, in
+    ``refused``, with its reason
+    (:attr:`~._runner.RunResult.reason`); its note names the run and why, in
     fixed words (:attr:`~._runner.RunResult.not_run`)."""
     info = model.format_info
     return source_outcome(
         info.source_label or info.file_name or "",
         cm.OUTCOME_REFUSED,
-        REASON_NOT_CACHED,
+        result.reason,
         info.container,
         f"{KIT_TOOL} {result.kind}: {result.not_run}",
         listed=info.source_listed,

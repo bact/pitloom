@@ -32,7 +32,8 @@ and this project adheres to
   are files of that model, with a `same-folder-grouping` claim ([#755])
 - `--provenance-scan` runs Cisco's Model Provenance Kit on a local model folder;
   a weight match is a claim and an `other` edge, `weight match:
-  sharesWeightsWith` ([#758], [#776])
+  sharesWeightsWith` ([#758], [#776]); a run it cannot make is recorded
+  `refused`, `tool-not-applicable` ([#850])
 - Every base model a GGUF header, a Hub card or (`--enrich`) a local card
   states gets its own `descendantOf`; spellings fold ([#758], [#761])
 - A model on disk takes `loader_model_type` and the type, architecture and
@@ -62,6 +63,8 @@ and this project adheres to
   and in `software_downloadLocation`, in place of the project's URL ([#826])
 - The run record's `asked` keeps a Git address the server moved and the revision
   a Hugging Face URL names ([#826])
+- An ML Program's parameter count leaves out text, truth values and integer
+  settings (strides, axes, shapes), and counts a repeated constant once ([#851])
 
 ### Changed
 
@@ -209,6 +212,8 @@ and this project adheres to
   source's, with an `INFO:` `[metadata-no-effect/no-license-named]` ([#846])
 - `embed-wheel --project-dir` also reads the project's licence files when the
   wheel states no licence ([#846])
+- A list-valued `ai_hyperparameter` is its JSON text (`[true,1e-7]`), not
+  Python's, so its numbers are spelt as any other ([#852])
 
 ### Fixed
 
@@ -281,6 +286,12 @@ and this project adheres to
   as SBOMs from before and after `git lfs pull` may hold; one was dropped ([#834])
 - A claim a fragment gives for its own value stays when another fragment, or the
   project, has an equal annotation of the same id, in any fragment order ([#835])
+- A fragment with a NaN or infinite decimal property is refused
+  (`fragment-invalid`); a finite one is written with no exponent ([#852])
+- Floats in Hugging Face card values are spelt as elsewhere; a card `license`
+  that is no text is refused (`card-malformed`) ([#852])
+- An HDF5 float or complex array attribute is its JSON text, not its bytes read
+  as text; over 65536 numbers it is left out (`over-cap`) ([#852])
 - A credential in a value a conflict record holds is written masked
   (`https://***:***@host/`), and so is that credential elsewhere, ids apart
   ([#000])
@@ -354,6 +365,9 @@ and this project adheres to
 [#842]: https://github.com/bact/pitloom/pull/842
 [#845]: https://github.com/bact/pitloom/pull/845
 [#846]: https://github.com/bact/pitloom/pull/846
+[#850]: https://github.com/bact/pitloom/pull/850
+[#851]: https://github.com/bact/pitloom/pull/851
+[#852]: https://github.com/bact/pitloom/pull/852
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

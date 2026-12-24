@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-17
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -96,9 +96,9 @@ fragment); the library raises `FileNotFoundError`, `ValueError` or
 Where the flag has no effect (a Hugging Face model, a wheel, an sdist, an
 installed environment, a PyPI or Git URL, `embed-wheel` without
 `--project-dir`), no kit is looked for, and one `WARNING: Options:` line says
-so. A Git URL's clone is untrusted, so the kit never runs on it, also when a
-library caller's own `PitloomConfig` asks for the scan: run the kit on a local
-copy you trust.
+so; the SBOM records no outcome for these. A Git URL's clone is untrusted, so
+the kit never runs on it, also when a library caller's own `PitloomConfig` asks
+for the scan: run the kit on a local copy you trust.
 
 ### The kit's version
 
@@ -247,6 +247,16 @@ Pitloom's 8 MiB cap is said once:
   never an error: a GGUF or ONNX file, a model with no `config.json` beside
   it, a file of a directory whose scan would not be of that file (above)
   (`WARNING: FILE=<file>: not scanned with provenancekit: <why> [provenance-scan-no-effect]`).
+  The SBOM records it too, as a source outcome of the model file, once per
+  model and cause, in words Pitloom fixes (no path, no card text); so does
+  each base model not compared (the table below; `not-cached` alone names the
+  base model, by its Hub id). A scan made but not tied
+  to its file records none, nor does the compare it stops.
+
+  ```text
+  Source outcome/1: Source: model.gguf | Kind: artifact-content | Outcome: refused | Reason: tool-not-applicable | Note: cisco-ai-provenance-kit scan: the kit reads safetensors and PyTorch weights only, not gguf
+  ```
+
 - **Offline** (`--offline`, `offline=` in the library, or `offline` in the
   `--config` file), the scan gets `HF_HUB_OFFLINE=1` and
   `TRANSFORMERS_OFFLINE=1`, as a compare always does. A compare with a
@@ -364,8 +374,11 @@ base_model_match: Source: model.safetensors | Kind: artifact-content |
 | `Tool` | the kit and its version; the name alone when the version cannot be told |
 | `Reference` | what identifies the set of reference models the scan compared with (below) |
 | `Value` | the matched model, as the kit names it (a short name of its database, such as `gpt2`) |
-| `Note` | the kit's scores of that technique, each number as the report spells it: `pipeline_score` and `identity_score` on a `weight-comparison` claim, `mfi_score` (the metadata fingerprint) on an `architecture-comparison` claim, all three on a `compare` claim |
+| `Note` | the kit's scores of that technique, each number as the report spells it: `pipeline_score` and `identity_score` on a `weight-comparison` claim, `mfi_score` (the metadata fingerprint) on an `architecture-comparison` claim, all three on a `compare` claim; then `the kit names it <name>` where `Value` is the Hub id of the declared base model the match agrees with |
 | `Agrees` | the claim of the declared base model the match is, when it is one of them |
+
+Each score is the kit's own, recorded as reported; it is not Pitloom's
+judgement of how sure the match is.
 
 The base model the card declares stays as it is (the field `base_model`,
 the relationship `descendantOf`). What the kit adds beside it:
@@ -383,6 +396,9 @@ the relationship `descendantOf`). What the kit adds beside it:
 | A run whose output is no report Pitloom reads | A source outcome `failed`, reason `tool-incompatible`, its note saying why in fixed words, beside any claim |
 | A report saying the kit computed no weight signals | No claim, no compare; a source outcome `inconclusive`, reason `no-weight-signals`, note `no weight signals` |
 | A `compare` not run, its base model not in the local Hugging Face cache | A source outcome `refused`, reason `not-cached`, beside any claim of the scan |
+| A model not scanned | A source outcome `refused`, reason `tool-not-applicable`, its note naming the `scan` and saying why |
+| A declared base model not compared (no Hugging Face model id, a revision other than `main`, or not the one compared) | A source outcome `refused`, reason `tool-not-applicable`, its note naming the `compare` and the cause, not the base model; one per cause |
+| A `compare` not run, `HF_ENDPOINT` not used | A source outcome `refused`, reason `address-refused` |
 
 A disagreement is said, never resolved for you; both records stay and the
 exit status does not change:
