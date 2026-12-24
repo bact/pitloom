@@ -31,6 +31,7 @@ from pitloom.extract.dataset.croissant import read_croissant
 from pitloom.extract.project import read_project
 from pitloom.extract.remote import huggingface_fetch
 from pitloom.extract.remote._hub_files import HubFiles
+from tests._installed_dependency import install, library_graph, package_id
 from tests._root_licence import APACHE_TEXT, MIT_TEXT, ROUTES, Sources, said
 
 pytestmark = [pytest.mark.platform, pytest.mark.usefixtures("licenseid_db_path")]
@@ -54,6 +55,14 @@ def _project(tmp_path: Path, **files: str) -> list[str]:
 def _root_files(tmp_path: Path) -> list[str]:
     graph = ROUTES["directory"](tmp_path, Sources(files=_FILES))
     return said(graph).declared
+
+
+def _dependency_files(tmp_path: Path) -> list[str]:
+    files = {f"licenses/{name}": data for name, data in _FILES.items()}
+    with pytest.MonkeyPatch.context() as patch:
+        patch.syspath_prepend(str(install(tmp_path / "site", "", files)))
+        graph = library_graph(tmp_path)
+    return said(graph, package_id(graph)).declared
 
 
 def _member(name: str, text: str) -> list[str]:
@@ -142,6 +151,7 @@ _ONE_VALUE: dict[str, Callable[[Path, str], list[str]]] = {
 _READERS: dict[str, Callable[[Path], list[str]]] = {
     "trove-classifiers": _classifiers,
     "licence-files": _root_files,
+    "dependency-licence-files": _dependency_files,
     "huggingface-licence-files": lambda tmp: _hub(tmp, {}, list(_FILES)),
     "citation-cff": lambda _: _member(
         "CITATION.cff", "license:\n  - Apache-2.0\n  - MIT\n"
@@ -164,13 +174,11 @@ _ONE_TEXT = {
     "safetensors-modelspec",
     "tflite",
 }
-#: Tested where its installed tree is built.
-_ELSEWHERE = {"dependency-licence-files"}
 
 
 def test_every_row_that_is_read_has_its_reader_here() -> None:
     read = {kind for kind, row in LIST_READINGS.items() if row.status == READ}
-    assert read == {*_READERS, *_ONE_VALUE} | _ONE_TEXT | _ELSEWHERE
+    assert read == {*_READERS, *_ONE_VALUE} | _ONE_TEXT
     assert all(LIST_READINGS[kind].applied == ONE for kind in {*_ONE_VALUE} | _ONE_TEXT)
 
 

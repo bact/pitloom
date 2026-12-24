@@ -19,6 +19,7 @@ other fields) and :mod:`pitloom.extract._license_entries` (the claims).
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable, Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
@@ -43,6 +44,8 @@ __all__ = [
     "core_metadata_licence_origin",
     "core_metadata_licences",
     "core_metadata_license_with_source",
+    "header_licences",
+    "stated_at",
 ]
 
 #: The fold a Core-Metadata writer puts before each continuation line of a
@@ -93,13 +96,14 @@ def core_metadata_licence_origin(source: CoreMetadataSource) -> LicenceOrigin:
     )
 
 
-def _stated_at(origin: LicenceOrigin, index: int) -> LicenceOrigin:
-    """*origin* located at the header the cascade picked at *index*
-    (:data:`LICENCE_LOCATIONS`); today's entry names the classifiers
+def stated_at(
+    origin: LicenceOrigin, index: int, locations: Sequence[str] = LICENCE_LOCATIONS
+) -> LicenceOrigin:
+    """*origin* located at the header the cascade picked at *index* of
+    *locations*, the classifiers last; today's entry names the classifiers
     alone (``Field: Classifier``)."""
-    header = LICENCE_LOCATIONS[index]
-    located = origin._replace(ref=replace(origin.ref, location=header))
-    if header == CLASSIFIER_FIELD:
+    located = origin._replace(ref=replace(origin.ref, location=locations[index]))
+    if index == len(locations) - 1:
         return located._replace(field=CLASSIFIER_FIELD)
     return located
 
@@ -138,7 +142,7 @@ def core_metadata_license_with_source(
         return "", entry
     if index == 0:
         warn_unless_expression(licence, "License-Expression")
-    return licence, stated_licence_entry(_stated_at(origin, index))
+    return licence, stated_licence_entry(stated_at(origin, index))
 
 
 def core_metadata_licences(
@@ -149,11 +153,24 @@ def core_metadata_licences(
     :data:`LICENCE_LOCATIONS`: all of them, not only the one
     :func:`core_metadata_license_with_source` picks. Not interpreted: two
     classifiers are not joined here, which would ask LicenseID and say so."""
-    values: list[str | tuple[str, ...] | None] = [
+    fields = [
         _license_header(msg, "License-Expression"),
         _license_header(msg, "License"),
-        stated_licence_classifiers(msg.get_all(CLASSIFIER_FIELD) or []),
     ]
-    return stated_licences(
-        *((value, _stated_at(origin, index).ref) for index, value in enumerate(values))
+    return header_licences(fields, msg.get_all(CLASSIFIER_FIELD) or [], origin)
+
+
+def header_licences(
+    fields: Sequence[str | None],
+    classifiers: Iterable[object],
+    origin: LicenceOrigin,
+    locations: Sequence[str] = LICENCE_LOCATIONS,
+) -> tuple[StatedLicence, ...]:
+    """What each of *fields*, and the ``License ::`` *classifiers* together,
+    of one record at *origin* says of the licence, each at its place in
+    *locations*."""
+    values = [*fields, stated_licence_classifiers(classifiers)]
+    found = stated_licences(
+        *((v, stated_at(origin, i, locations).ref) for i, v in enumerate(values))
     )
+    return tuple(licence._replace(package=origin.package) for licence in found)

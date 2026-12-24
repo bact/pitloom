@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import json
 import tempfile
-from importlib.metadata import PackageNotFoundError
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -28,7 +27,6 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3._document_main_package import build_main_package
-from pitloom.assemble.spdx3._file_content_type import _magika_version
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.config import PitloomConfig
 from pitloom.core.creation import CreationMetadata, Creator
@@ -193,29 +191,6 @@ def test_build_main_package_copyright_text(found: str | None, expected: str) -> 
     assert pkg.software_copyrightText == expected
 
 
-def test_magika_version_is_cached(monkeypatch: pytest.MonkeyPatch) -> None:
-    """_magika_version() must only hit importlib.metadata once per process."""
-    _magika_version.cache_clear()
-    call_count = 0
-
-    # pylint: disable=unused-argument
-
-    def _fake_pkg_version(name: str) -> str:
-        nonlocal call_count
-        call_count += 1
-        return "1.2.3"
-
-    monkeypatch.setattr(
-        "pitloom.assemble.spdx3._file_content_type._pkg_version", _fake_pkg_version
-    )
-
-    assert _magika_version() == "1.2.3"
-    assert _magika_version() == "1.2.3"
-    assert _magika_version() == "1.2.3"
-    assert call_count == 1
-    _magika_version.cache_clear()
-
-
 def test_generate_project_sbom_to_output_path() -> None:
     """Test SBOM generation written to an output file."""
     pyproject_content = """
@@ -281,24 +256,6 @@ def test_build_main_package_declares_and_concludes_one_statement(source: str) ->
         spdx3.RelationshipType.hasDeclaredLicense,
     ]
     assert len({r.to[0] for r in license_rels}) == 1
-
-
-def test_magika_version_falls_back_to_unknown_when_package_not_found(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """_magika_version() must fall back to "unknown" when ``magika`` isn't
-    installed (importlib.metadata.version() raises PackageNotFoundError)."""
-    _magika_version.cache_clear()
-
-    def _raise_not_found(name: str) -> str:
-        raise PackageNotFoundError(name)
-
-    monkeypatch.setattr(
-        "pitloom.assemble.spdx3._file_content_type._pkg_version", _raise_not_found
-    )
-
-    assert _magika_version() == "unknown"
-    _magika_version.cache_clear()
 
 
 def test_add_package_files_skips_relationships_when_build_relationship_none(

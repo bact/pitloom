@@ -26,7 +26,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3 import deps_installed, deps_pypi
 from pitloom.assemble.spdx3._license_elements import text_ref
 from pitloom.assemble.spdx3.deps import add_dependencies
-from pitloom.assemble.spdx3.deps_license import _apply_license
+from pitloom.assemble.spdx3.deps_license import add_license_relationships
 from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.config import FragmentConfig
@@ -81,17 +81,18 @@ def _target_value(by_id: dict[str, dict[str, Any]], target: str) -> str:
     return str(license_value(text_behind(by_id, by_id[target])))
 
 
-def license_targets(graph: list[dict[str, Any]]) -> list[str]:
-    """What each declared/concluded licence relationship points at, in graph
-    order: an element's value, or ``NOASSERTION``/``NONE`` for an individual.
+def license_targets(
+    graph: list[dict[str, Any]],
+    kinds: tuple[str, ...] = ("hasDeclaredLicense", "hasConcludedLicense"),
+) -> list[str]:
+    """What each declared/concluded licence relationship (or each of *kinds*)
+    points at, in graph order: an element's value, or ``NOASSERTION``/``NONE``
+    for an individual.
     A target that is neither raises, so a dangling one cannot pass."""
     by_id = {e["spdxId"]: e for e in graph if e.get("type") in LICENSE_TYPES}
     out: list[str] = []
     for rel in graph:
-        if rel.get("relationshipType") not in (
-            "hasDeclaredLicense",
-            "hasConcludedLicense",
-        ):
+        if rel.get("relationshipType") not in kinds:
             continue
         out += [_target_value(by_id, target) for target in rel["to"]]
     return out
@@ -184,7 +185,15 @@ def two_packages(
             spdxId=f"https://x/1#Package-{i}", name=f"dep{i}", creationInfo=ci
         )
         exporter.add_package(package)
-        _apply_license(value, provenance, package, ci, "pkgs", doc_uuid, exporter)
+        add_license_relationships(
+            value,
+            require_spdx_id(package),
+            provenance,
+            (ci, "pkgs", doc_uuid),
+            exporter,
+            None,
+            None,
+        )
     return graph_of(exporter)
 
 

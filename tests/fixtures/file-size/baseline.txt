@@ -7,14 +7,12 @@
 522 scripts/manual_cli_checks/_order_invariants.py
 509 src/pitloom/_loom_active_run.py
 517 src/pitloom/assemble/spdx3/deps.py
-505 src/pitloom/core/_models_wheel.py
 516 src/pitloom/core/requirements.py
 525 src/pitloom/core/wheel_dist_info.py
 533 src/pitloom/extract/ai_model/pytorch_pt2.py
 706 src/pitloom/id_registry/_registry.py
 520 tests/assemble/test_deps_enrichment_originator_license.py
 691 tests/assemble/test_deps_enrichment_pypi_fallback.py
-585 tests/assemble/test_deps_license_files.py
 531 tests/assemble/test_enrich_readme.py
 587 tests/assemble/test_fragments_generated.py
 506 tests/assemble/test_verify_wheel_cli.py

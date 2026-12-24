@@ -64,7 +64,7 @@ ruling pages: corrections are made in place; what it added is marked
 | 9.0c schema and term pages | partly, #723 | Q19 B built: the `setting` map (slice 4a), the lists (slice 12a, [as built](../../implementation/claim-schema-generator.md#a-word-registered-later)); a schema for `enrichment` and `artifact-metadata` came with their slices (5, 6a) |
 | Q5 C: a reader skips an unknown setting or word with one `INFO:` ("this release must ship that skipping") | a setting: built (slice 4a); a word: left (**review**: on no PR row of either plan) | a setting: `_setting_valid`, `_run_record_check.py`; a word: `reason-unknown`, `technique-unregistered`; slices 4a, 12b |
 | 9.1a, 9.1b loom library (U4) | built | [as built](wiring-step-9/loom-entries-as-built.md) |
-| 9.1a, 9.1b file headers | left | U1 to U3 all in the `legacy` map (measured, slice 9) |
+| 9.1a, 9.1b file headers (U1 to U3) | built | [as built](wiring-step-9/file-headers-as-built.md) |
 | 9.2a labels of no area | left | N1 gone with U4 ([as built](wiring-step-9/loom-entries-as-built.md)); N2 `document.py:305`, `_dep_groups.py:169`, `:275`; N3 `_dep_claims.py:68`; N6 `_document_model.py:438`; N7 `ai.py:263`; N8 `dataset.py:129`; N4 has no writer left |
 | 9.2b a `\|` kept | done, #736 | one leftover, question 8 |
 | 9.2c three renames | done, #712 | |
@@ -104,7 +104,7 @@ letter marks a slice the review cut in two, each its own pull request.
 | 7a | `conflict/2` for dependencies | 8.2b | 2, 3b; the step 5 session; question 12 taken |
 | 7b | a record at each tie | 8.4 | 3b for `fragment-conflict`; else each site's area; question 14 |
 | 8 | probe corpus of old-form input | 9.0b | now |
-| 9 | file-header and loom entries | 9.1a, 9.1b | now; the step 7 session holds `_document_files.py` |
+| 9 | file-header and loom entries | 9.1a, 9.1b | built |
 | 10 | `conflict/2` for licences | 8.1c, 8.2c | 7.2, 7.3, 3b; question 13 ruled A |
 | 11 | labels of no area | 9.2a | 9, rest of 5.2, 7.3 |
 | 12a | schema lists opened | Q19 B | built |
@@ -365,26 +365,9 @@ old line still found (RG-C4, RG-W5). This clone has no tags: fetch them.
 
 ### Slice 9: file-header and loom-library entries
 
-The loom library's half is built ([as built](wiring-step-9/loom-entries-as-built.md)). Left: the file half
-(`_document_files.py`); W19 in `_loom_dataset_meta.py` is step 7's.
-
-- **Files:** `assemble/spdx3/_document_files.py` (about 111 to 245),
-  `_loom_caller.py`, `_loom_dataset_meta.py`; first output-neutral, then the
-  output change. **Before** (measured):
-
-  ```json
-  {"kind": "fields", "legacy": {
-     "file_type": {"location": "SPDX-FileType", "source": "src/x/a.py"},
-     "content_type": {"method": "extension_guess", "source": "src/x/a.py"}}}
-  ```
-
-- **After** (by hand; kind ruled by step 9 Q2, the technique to be taken
-  from the registry): `"field": {"file_type": {"source": "src/x/a.py",
-  "kind": "artifact-content", "location": "SPDX-FileType", "asserter":
-  "originator", "basis": "declared"}, ...}`; `Role: sbomAuthorSupplied`
-  becomes `Asserter: sbom-author` with the key as location.
-- **Must fail without it:** no `legacy` on a file for each of the four
-  fields; an override; a loom fragment; the neutral half byte-identical. **Risk:** step 7 holds the file's licence entry beside.
+Built: the [loom library's half](wiring-step-9/loom-entries-as-built.md) and
+the [file half](wiring-step-9/file-headers-as-built.md). W19 in
+`_loom_dataset_meta.py` and W13, a file's licence tag, are step 7's.
 
 ### Slice 10: conflict/2 for licences
 

@@ -354,7 +354,9 @@ def test_what_the_metadata_states_is_what_pitloom_reads_no_file_for(
 ) -> None:
     """``from_metadata`` beside Pitloom's own test, for every installed
     distribution: the dependency route reads the licence files where the
-    Core Metadata names no SPDX licence."""
+    Core Metadata names no SPDX licence. One whose ``License`` is a text
+    can state an id all the same (the licence's whole text, or a classifier
+    beside it)."""
     if not Path(get_default_db_path()).is_file():
         pytest.skip("licenseid database not built -- run 'licenseid update'")
     counters, corpus = sweep["_sweep_counters"], sweep["_sweep_corpus"]
@@ -371,6 +373,7 @@ def test_what_the_metadata_states_is_what_pitloom_reads_no_file_for(
             key = (counters.pep503(words[1]), words[2])
             ours[key] = bool(counters.from_metadata(record, silent))
     theirs = {}
+    texts = set()
     for found in importlib.metadata.distributions():
         if "Name" not in found.metadata:
             continue
@@ -379,8 +382,11 @@ def test_what_the_metadata_states_is_what_pitloom_reads_no_file_for(
         version = corpus.header(found.metadata, "Version")
         key = (counters.pep503(found.metadata["Name"]), version)
         theirs[key] = kind is not None and kind.kind not in _UNNAMED_KINDS
+        if kind is not None and kind.kind == "text":
+            texts.add(key)
     assert len(ours) > 20 and False in ours.values() and True in ours.values()
-    assert ours == {key: theirs[key] for key in ours}
+    moved = {key for key, mine in ours.items() if mine != theirs[key]}
+    assert moved <= texts and all(ours[key] for key in moved)
 
 
 @pytest.mark.parametrize(

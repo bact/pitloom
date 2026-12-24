@@ -64,12 +64,10 @@ conflict.
   ([conflict candidate roles](metadata-provenance.md#conflict-candidate-roles)):
   here `declared` for both, the project's own statements. A concluded licence
   a library caller gives (`license_concluded`) is `sbomAuthorSupplied`
-  when its provenance is a claim. A dependency's
-  licence conflict (its stated licence text against the licence its
-  installed licence files name; see below) has two `declared`
-  candidates: both are the dependency's own statements. Two statements of one
-  project's metadata that differ (two files, or a `license` field and a
-  classifier) are recorded another way, as `conflict/2`
+  when its provenance is a claim. A dependency's licence conflict has two
+  `declared` candidates: both are the dependency's own statements.
+  Two statements of one project's metadata that differ (two files, or a
+  `license` field and a classifier) are recorded another way, as `conflict/2`
   ([conflicts of project metadata](metadata-provenance-project.md#conflicts)).
 
 - A `NOASSERTION` (or `UNKNOWN`) candidate is not a disagreement: it only
@@ -100,8 +98,8 @@ outside it (`MIT`) it is one. The families and their members are
 LicenseID's. The value is the classifier's name, or the whole classifier,
 as PyPI spells it. A name LicenseID reads as one licence (`MIT License`) is
 that licence, not a family, and a pair LicenseID cannot tell (the family
-against `BSD-3-Clause OR MIT`) stays a conflict, but for a project, which
-concludes the other. So does a family beside a
+against `BSD-3-Clause OR MIT`) stays a conflict, but for a project or a
+dependency, which concludes the other. So does a family beside a
 member when the family's name was already kept over a licence outside it, or
 one of two dataset references lists several licences.
 
@@ -112,13 +110,9 @@ one of two dataset references lists several licences.
 | Two references of a model to one dataset | The member declared, with the same `INFO:`. |
 
 `Narrowed-From` in the provenance is the value that named only the family.
-It is on a dependency's (or a dataset's) relationship to the member, never
-on the licence element, which other packages may share. For a licence from a
-licence file:
-
-```text
-Metadata provenance: license: Source: LICENSE | Method: licenseid_detection | Rule: single-text | Tool: licenseid==0.10.5 | Narrowed-From: BSD License
-```
+It is on the package's or dataset's relationship to the member, never on the
+licence element, which other packages may share. Of a licence Pitloom
+concludes, `Rule: narrowed` says it, and both licences are declared.
 
 ## How a licence value is recorded
 
@@ -236,11 +230,11 @@ These provenance keys record what changed, in the entry's `license` field:
 | `Resolution-1` | The value, what it was read as and the steps: `Apache2 -> Apache-2.0 (separator, version_spelling)`. |
 | `Expansion-1` | A qualifier written out, apart from the respelling: `plus_to_or_later` (`GPLv3+`), `stated_qualifier` (`GPL 3.0 or later`, `MIT or later`). |
 | `Tool` | The LicenseID version that read it. |
-| `Rule` | On the licence Pitloom concludes for a project ([what each means](licence-decision-rules.md#what-pitloom-concludes-for-a-project)), and on every licence it reads from a dependency's or a Hub model's licence files: a dependency's licence from its files, including a second declared licence beside stated text and a header that agrees with it; a Hub model's licence from its licence file. The rule that decided it; for licence files, one of the ids below. |
+| `Rule` | On the licence Pitloom concludes for a project or a dependency ([what each means](licence-decision-rules.md#what-pitloom-concludes-for-a-project)), and on the licence it reads from a Hub model's licence file: the rule that decided it, one of the ids below. |
 
 ### Licence rules
 
-Each licence read from a dependency's or a Hub model's licence files names the rule that decided it in its provenance
+A licence read from a Hub model's licence file names the rule that decided it in its provenance
 (`Rule: single-text`, `rule` in a provenance Annotation). The ids, in
 brief; [Licence decision rules](licence-decision-rules.md#the-rules)
 defines each one:
@@ -279,27 +273,15 @@ header, the licence files at the `.dist-info` root by name. They are not
 read when its `License ::` classifiers name several licences (a dual
 licence such as `BSD License` and `Apache Software License`, which one
 file would narrow). The rule that reads them is the one for a project's
-own licence files: the first file LicenseID identifies gives the licence
-(provenance `File: <RECORD entry>`, `Method: licenseid_detection`); a file
-holding the texts of several licences ends the search with none, and the
-licence its `License ::` classifiers name wins among the licences ranked
-first (`LGPLv3+` makes
-a verbatim LGPL 3 text `LGPL-3.0-or-later`). The files are the
-dependency's own statement, as its metadata is, so what they give is
-declared. In place of an absent value or `NOASSERTION`/`UNKNOWN`, it is
-the licence. A stated text LicenseID reads as the same licence (a
-`License` header holding the licence body, the classifiers' licence
-winning among the licences ranked first) gives one declared licence, its provenance keeping
-the text as `Normalized-From`. Other stated text stays declared beside
-the files' licence, with a conflict annotation (`Expat license` beside
-`MIT`), unless it names only the family of that licence (`Apache Software
-License` beside `Apache-2.0`): then the files' licence is also the
-concluded one, with no conflict
-([Families of licences](#families-of-licences)). When no file is identified,
-the metadata value is
-recorded as before. With no LicenseID database the files give no licence,
-said once (`license-db-missing`): `INFO:` when a classifier names an SPDX
-licence, else `WARNING:`, as for a project.
+own licence files: each file LicenseID identifies declares its licence
+(provenance `File: <RECORD entry>`, `Method: licenseid_detection`), and one
+licence is concluded unless they, or the metadata, disagree
+([what Pitloom concludes for a
+dependency](licence-decision-rules.md#what-pitloom-concludes-for-a-dependency)).
+When no file is identified, the metadata's value stands alone. With no
+LicenseID database the files give no licence, said once
+(`license-db-missing`): `INFO:` when the metadata states a licence by name,
+else `WARNING:`, as for a project.
 
 The project's own `License ::` classifiers are read the same way: after
 `project.license` in `pyproject.toml` (`Field: project.classifiers`, also in the
@@ -342,7 +324,8 @@ its manifest, a file it ships, an AI model file's own metadata, a model card,
 its installed metadata or licence files (the project, a `loom env` package,
 or a dependency's installed copy read for a project SBOM), its PyPI JSON API
 record -- is `hasDeclaredLicense`. A licence with no source named, and the
-licence Pitloom concludes for the main package, are `hasConcludedLicense`.
+licence Pitloom concludes for the main package or a dependency, are
+`hasConcludedLicense`.
 
 ## How the copyright text is found
 

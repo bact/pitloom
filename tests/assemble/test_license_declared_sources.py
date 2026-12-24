@@ -201,10 +201,13 @@ def _read(surface: str, root: Path) -> list[dict[str, Any]]:
     return project_graph(hook_metadata(root))
 
 
-def test_a_deployed_packages_own_installed_metadata_is_declared() -> None:
+def test_a_deployed_packages_own_installed_metadata_is_declared_and_concluded() -> None:
     """``loom env``: the installed copy is the package the SBOM describes."""
     graph = graph_of(deployed({"License": "MIT"}))
-    assert _relationships(graph, "x") == [("hasDeclaredLicense", "MIT")]
+    assert sorted(_relationships(graph, "x")) == [
+        ("hasConcludedLicense", "MIT"),
+        ("hasDeclaredLicense", "MIT"),
+    ]
 
 
 @pytest.mark.parametrize(

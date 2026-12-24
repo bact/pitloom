@@ -42,11 +42,10 @@ from pitloom.assemble.spdx3.deps_installed import (
     _enrich_from_installed,
     _parse_dep_name,
     _resolve_version,
-    package_provenance_source,
 )
 from pitloom.assemble.spdx3.deps_license import (
     WeakLicense,
-    _apply_license,
+    apply_dependency_license,
     emit_weak_license,
 )
 from pitloom.assemble.spdx3.deps_originator import (
@@ -115,8 +114,10 @@ def _enrich_from_pypi(
     """Best-effort PyPI JSON API fallback for originator, license, and hash.
 
     *weak* holds an ``UNKNOWN``/``NOASSERTION`` licence for the caller to emit
-    last (see :class:`~pitloom.assemble.spdx3.deps_license.WeakLicense`);
-    *entries*, the package's own provenance entries, takes the hash's."""
+    last (see :class:`~pitloom.assemble.spdx3.deps_license.WeakLicense`;
+    ``None``: it is left out);
+    *entries*, the package's own provenance entries, takes those of the
+    licence concluded and of the hash."""
     if {"originator", "license", "hash"}.issubset(already_filled):
         return set()
 
@@ -162,18 +163,14 @@ def _enrich_from_pypi(
             filled.add("originator")
 
     if "license" not in already_filled:
-        license_id, license_source = _extract_pypi_license(
-            info, package_provenance_source(PYPI_JSON_API, dep_name)
-        )
-        if _apply_license(
-            license_id,
-            license_source,
+        if apply_dependency_license(
+            _extract_pypi_license(info, dep_name),
+            (),
             dep_package,
-            creation_info,
-            doc_name,
-            doc_uuid,
+            (creation_info, doc_name, doc_uuid),
             exporter,
             weak=weak,
+            entries=entries,
             provenance_config=provenance_config,
             encoder=encoder,
         ):
@@ -218,8 +215,9 @@ def _finish_dependency_enrichment(
     dependency (default) or a deployed package's own (``loom env``).
     *pypi* false reads no PyPI record, as *offline* does, for a package
     PyPI's record of the name may not describe (a direct reference).
-    *entries*, the package's own provenance entries, takes that of the hash
-    written, if any; *lock_entry* is that of the lock *locked_hashes* are of."""
+    *entries*, the package's own provenance entries, takes those of the
+    licence concluded and of the hash written, if any; *lock_entry* is that
+    of the lock *locked_hashes* are of."""
     dep_package.software_packageUrl = build_pypi_purl(
         dep_name, dep_version if dep_version != UNKNOWN_VERSION else None
     )
@@ -239,6 +237,7 @@ def _finish_dependency_enrichment(
         content_type_detector=content_type_detector,
         weak=weak,
         installed_source=installed_source,
+        entries=entries,
     )
 
     if "hash" not in filled and locked_hashes:
@@ -273,9 +272,7 @@ def _finish_dependency_enrichment(
         emit_weak_license(
             weak,
             dep_package,
-            creation_info,
-            doc_name,
-            doc_uuid,
+            (creation_info, doc_name, doc_uuid),
             exporter,
             provenance_config=provenance_config,
             encoder=encoder,

@@ -191,6 +191,14 @@ TWO_STATEMENTS_LINE: Final = Line(
     since="0.26.0",
 )
 
+#: The same for a dependency, *package*.
+PACKAGE_TWO_STATEMENTS_LINE: Final = Line(
+    level="WARNING",
+    template="PACKAGE=%(package)s: %(field)s: the metadata states two that "
+    "differ; kept %(kept)s, dropped %(dropped)s",
+    since="0.26.0",
+)
+
 #: ``embed-wheel --project-dir``: the project directory is another project
 #: than the wheel, so its declared authors are not used.
 EMBED_PROJECT_LINE: Final = Line(
@@ -208,6 +216,7 @@ METADATA_CONFLICT: Final = Message(
         INSTALLED_LINE,
         SDIST_MANIFEST_LINE,
         TWO_STATEMENTS_LINE,
+        PACKAGE_TWO_STATEMENTS_LINE,
         EMBED_PROJECT_LINE,
     ),
     summary="Two sources of the project's metadata give one field two real "
@@ -215,7 +224,7 @@ METADATA_CONFLICT: Final = Message(
     "setup.cfg option, as setuptools does), the declared metadata and an "
     "installed .dist-info or .egg-info (a stale install), an sdist's "
     "PKG-INFO and its pyproject.toml, or one source's licence field and its License :: "
-    "classifiers (the FILE= line). The DIR= line "
+    "classifiers (the FILE= line; PACKAGE= for a dependency's metadata). The DIR= line "
     "with 'names project' is an embed with a project directory "
     "(embed-wheel --project-dir) whose project is not the wheel's, by PEP "
     "503 name; it prints since 0.25.0.",
@@ -226,7 +235,8 @@ METADATA_CONFLICT: Final = Message(
     actor="user",
     advice="Tell the user which field disagrees, what was kept and what "
     "dropped, as the line says. They make the sources agree (or reinstall "
-    f"the project) and generate again. {_NO_EDIT}",
+    f"the project) and generate again. {_NO_EDIT} For a dependency they can "
+    "only check its licence and tell its maintainers.",
     subject_key="DIR",
     since=_SINCE,
 )

@@ -93,15 +93,23 @@ LICENCE_PASSED_OVER_LINE: Final = Line(
     template="FILE=%(file)s: %(field)s: %(license)s names no SPDX licence; "
     "passed over for %(expression)s",
 )
+#: The same for a dependency, *package*, by its metadata.
+PACKAGE_LICENCE_PASSED_OVER_LINE: Final = Line(
+    level="INFO",
+    template="PACKAGE=%(package)s: %(field)s: %(license)s names no SPDX "
+    "licence; passed over for %(expression)s",
+    since="0.26.0",
+)
 
 METADATA_NO_EFFECT_NO_LICENSE_NAMED: Final = Message(
     code="metadata-no-effect/no-license-named",
     condition="no-effect",
-    lines=(LICENCE_PASSED_OVER_LINE,),
-    summary="The project states a licence that is no SPDX licence and no "
-    "family of licences (Proprietary, see LICENSE), and another statement of "
-    "it, such as its LICENSE file, declares one. The line names the file "
-    "that states the value, the value, and the licence declared.",
+    lines=(LICENCE_PASSED_OVER_LINE, PACKAGE_LICENCE_PASSED_OVER_LINE),
+    summary="The project, or a dependency's metadata, states a licence "
+    "that is no SPDX licence and no family of licences (Proprietary, see "
+    "LICENSE), and another statement of it, such as its LICENSE file, declares "
+    "one. The line names the file that states the value (PACKAGE= for a "
+    "dependency), the value, and the licence declared.",
     did="Left the value out of the declared licences, and concluded from the "
     "statements that name a licence. With nothing beside it, the value is "
     "the declared licence, as text, with no line. Said once per project, "
@@ -111,7 +119,8 @@ METADATA_NO_EFFECT_NO_LICENSE_NAMED: Final = Message(
     advice="Tell the user which value was passed over and which licence the "
     "SBOM states: when the value restricts the licence (Proprietary), the "
     "file or the value is wrong. They state an SPDX expression, or a "
-    f"LicenseRef- of their own, in the project metadata. {_NO_EDIT}",
+    f"LicenseRef- of their own, in the project metadata. {_NO_EDIT} For a "
+    "dependency they can only check its licence and tell its maintainers.",
     subject_key="FILE",
     since="0.26.0",
 )

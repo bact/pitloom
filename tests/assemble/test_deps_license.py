@@ -17,9 +17,7 @@ higher-level, pipeline-integration license tests.
 
 from __future__ import annotations
 
-import json
 from typing import Any
-from unittest.mock import patch
 
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -35,11 +33,8 @@ from pitloom.assemble.spdx3.provenance import (
     is_license_concluded,
     parse_provenance_value,
 )
-from pitloom.core import claim as cm
-from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid
 from pitloom.export.spdx3_json import Spdx3JsonExporter
-from pitloom.extract._license import clear_resolution_cache
 from tests._license_graph import two_packages
 
 from .conftest import _make_ci
@@ -137,33 +132,6 @@ def test_build_license_elements_single_candidate_transparent_source_is_declared(
     assert rel_declared.relationshipType == spdx3.RelationshipType.hasDeclaredLicense
 
 
-def test_build_license_elements_empty_string_other_id_is_single_candidate() -> None:
-    """An empty-string other_declared_id (never a meaningful license id,
-    unlike a field like requires_python where "" can mean "explicitly no
-    constraint") must dispatch to single-candidate mode exactly like None
-    -- not silently enter two-candidate mode with a spurious empty second
-    candidate."""
-    doc_uuid = compute_doc_uuid("empty-other", "1.0", [])
-    _clear_doc_counters(doc_uuid)
-    exporter = Spdx3JsonExporter()
-    ci = _make_ci()
-
-    rel_declared, rel_concluded = build_license_elements(
-        license_id="MIT",
-        package_spdx_id="https://example.com/Package-1",
-        license_provenance="Source: pyproject.toml | Field: project.license",
-        creation_info=ci,
-        doc_name="empty-other",
-        doc_uuid=doc_uuid,
-        exporter=exporter,
-        other_declared_id="",
-    )
-
-    assert rel_concluded is None
-    assert rel_declared is not None
-    assert rel_declared.relationshipType == spdx3.RelationshipType.hasDeclaredLicense
-
-
 def test_build_license_relationship_raises_when_relationship_build_fails() -> None:
     """``build_relationship`` returns ``None`` when ``from_id`` is ``None``;
     ``build_license_relationship`` must fail loudly rather than silently
@@ -181,138 +149,6 @@ def test_build_license_relationship_raises_when_relationship_build_fails() -> No
             "uuid",
             Spdx3JsonExporter(),
         )
-
-
-def _two_candidates(
-    declared: str, other: str
-) -> tuple[
-    tuple[spdx3.Relationship | None, spdx3.Relationship | None], Spdx3JsonExporter
-]:
-    """``build_license_elements()`` with both candidates, and its exporter."""
-    doc_uuid = compute_doc_uuid("two", "1.0", [])
-    _clear_doc_counters(doc_uuid)
-    exporter = Spdx3JsonExporter()
-    rels = build_license_elements(
-        license_id=declared,
-        package_spdx_id="https://example.com/Package-1",
-        license_provenance="Source: pyproject.toml | Field: project.license",
-        creation_info=_make_ci(),
-        doc_name="two",
-        doc_uuid=doc_uuid,
-        exporter=exporter,
-        other_declared_id=other,
-    )
-    return rels, exporter
-
-
-@pytest.mark.parametrize(
-    ("declared", "other", "expected"),
-    [
-        ("  ", "MIT", (False, True)),
-        ("MIT", "  ", (True, False)),
-        ("  ", "  ", (False, False)),
-    ],
-)
-def test_build_license_elements_two_candidates_one_states_no_licence(
-    declared: str, other: str, expected: tuple[bool, bool]
-) -> None:
-    """A candidate that states no licence yields no relationship and no
-    conflict annotation; the other one is unaffected."""
-    rels, exporter = _two_candidates(declared, other)
-
-    assert tuple(r is not None for r in rels) == expected
-    assert not [
-        o for o in exporter.object_set.objects if isinstance(o, spdx3.Annotation)
-    ]
-
-
-@pytest.mark.parametrize(
-    ("declared", "other", "same_target", "conflicts"),
-    [
-        ("UNKNOWN", "noassertion", True, 0),
-        ("NONE", "none", True, 0),
-        ("NOASSERTION", "MIT", False, 0),
-        ("unknown", "MIT", False, 0),
-        ("MIT", "UNKNOWN", False, 0),
-        ("NONE", "MIT", False, 1),
-        ("MIT", "none", False, 1),
-        ("NOASSERTION", "NONE", False, 0),
-        # a licence's SPDX List name and its id are one licence, either way: both
-        # read as the id, so one element
-        ("MIT License", "MIT", True, 0),
-        ("MIT", "mit license", True, 0),
-        # not the List name: another element, and the family of the id
-        ("Apache Software License", "Apache-2.0", False, 0),
-        ("Apache Software License", "MIT", False, 1),
-    ],
-)
-def test_build_license_elements_two_candidates_with_individuals(
-    declared: str, other: str, same_target: bool, conflicts: int
-) -> None:
-    """Two candidates that are the same individual (``UNKNOWN`` is
-    ``NOASSERTION``) are no conflict. ``NOASSERTION`` against a real licence
-    is none either, nor against ``NONE`` (it only says "unknown"; both
-    relationships stay, each for its own role); ``NONE`` against a real
-    licence is one."""
-    (rel_declared, rel_other), exporter = _two_candidates(declared, other)
-
-    assert rel_declared is not None and rel_other is not None
-    assert (rel_declared.to == rel_other.to) is same_target
-    objects = exporter.object_set.objects
-    found = [
-        o
-        for o in objects
-        if isinstance(o, spdx3.Annotation) and "candidates" in (o.statement or "")
-    ]
-    assert len(found) == conflicts
-    # An individual never becomes an element.
-    held = {
-        getattr(o, "simplelicensing_licenseExpression", None)
-        or getattr(o, "simplelicensing_licenseText", None)
-        for o in objects
-        if isinstance(o, spdx3.simplelicensing_AnyLicenseInfo)
-    }
-    assert not {"NOASSERTION", "NONE"} & {h for h in held if h}
-
-
-@pytest.mark.parametrize(
-    ("declared", "other"),
-    [
-        ("MIT License", "MIT"),
-        ("MIT", "mit license"),
-        # a deprecated id's List name, either way
-        ("GNU Free Documentation License v1.3", "GFDL-1.3"),
-        ("wxWindows", "wxWindows Library License"),
-    ],
-    ids=["name-id", "id-name", "deprecated-name-id", "deprecated-id-name"],
-)
-def test_a_list_name_is_its_id_only_through_the_reading(
-    declared: str, other: str
-) -> None:
-    """LicenseID reads the SPDX List name as its id: one licence, no
-    conflict. With no reading (no packaged list) the name stays text and no
-    second list makes them one: the conflict is recorded."""
-    (rel_declared, rel_other), exporter = _two_candidates(declared, other)
-    assert rel_declared is not None and rel_other is not None
-    assert rel_declared.to == rel_other.to
-    assert not _conflicts(exporter)
-    clear_resolution_cache()
-    with patch(
-        "pitloom.extract._license_resolve.resolve",
-        side_effect=RuntimeError("no reading"),
-    ):
-        (rel_declared, rel_other), exporter = _two_candidates(declared, other)
-    assert rel_declared is not None and rel_other is not None
-    assert rel_declared.to != rel_other.to
-    assert _conflicts(exporter)
-
-
-def _conflicts(exporter: Spdx3JsonExporter) -> list[object]:
-    return [
-        o
-        for o in exporter.object_set.objects
-        if "conflict" in str(getattr(o, "statement", ""))
-    ]
 
 
 @pytest.mark.parametrize("value", ["Acme custom terms", "MIT OR", "MIT"])
@@ -418,53 +254,3 @@ def test_a_text_ref_expression_of_a_user_stays_its_own_element() -> None:
     ]
     assert len(targets) == 3
     assert targets[0] == targets[2] != targets[1]
-
-
-def _claim_entry(asserter: cm.Asserter) -> ClaimEntry:
-    """A provenance entry that keeps one claim of *asserter*."""
-    source = cm.SourceRef(label="build.py", kind=cm.KIND_CALLER)
-    claim = cm.Claim(
-        field="license", source=source, asserter=asserter, basis=cm.DECLARED
-    )
-    return ClaimEntry.of((claim,))
-
-
-_STATED = "Source: pyproject.toml | Field: project.license"
-
-
-@pytest.mark.parametrize(
-    ("declared", "other", "roles"),
-    [
-        (_STATED, _STATED, ["declared", "declared"]),
-        (_STATED, None, ["declared", "declared"]),
-        (
-            _claim_entry(cm.OTHER_PARTY),
-            _claim_entry(cm.SBOM_TOOL),
-            ["externalReported", "detected"],
-        ),
-    ],
-    ids=["two-declared", "no-source", "claims"],
-)
-def test_a_licence_conflict_candidate_takes_its_own_claims_role(
-    declared: str, other: str | None, roles: list[str]
-) -> None:
-    """Each candidate's role is that of the one claim its provenance keeps;
-    a provenance not in the claim form gives ``declared``."""
-    doc_uuid = compute_doc_uuid("roles", "1.0", [])
-    _clear_doc_counters(doc_uuid)
-    exporter = Spdx3JsonExporter()
-    build_license_elements(
-        license_id="MIT",
-        package_spdx_id="https://example.com/Package-1",
-        license_provenance=declared,
-        creation_info=_make_ci(),
-        doc_name="roles",
-        doc_uuid=doc_uuid,
-        exporter=exporter,
-        other_declared_id="Apache-2.0",
-        other_declared_provenance=other,
-    )
-    (found,) = _conflicts(exporter)
-    statement = json.loads(str(getattr(found, "statement", "")))
-    assert [c["role"] for c in statement["candidates"]] == roles
-    assert [c["value"] for c in statement["candidates"]] == ["MIT", "Apache-2.0"]

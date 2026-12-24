@@ -5,7 +5,8 @@
 
 """Write the conflicts of :attr:`ProjectMetadata.field_conflicts` as
 Annotations on the main project package: ``conflict/2``, with the value
-kept and the rule that kept it.
+kept and the rule that kept it; a dependency's as ``conflict/1``
+(:func:`attach_field_conflicts`).
 
 See also: :mod:`pitloom.assemble.spdx3._conflict_written` (the record as
 written), :mod:`pitloom.extract._license_root_conflict` (two licences of the
@@ -15,6 +16,8 @@ the metadata against a file's or a caller's, a record of its own,
 """
 
 from __future__ import annotations
+
+from collections.abc import Iterable, Mapping
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -85,4 +88,28 @@ def attach_metadata_field_conflicts(
             )
 
 
-__all__ = ["attach_metadata_field_conflicts"]
+def attach_field_conflicts(
+    field_conflicts: Mapping[str, Iterable[FieldConflict]],
+    package: spdx3.software_Package,
+    doc: tuple[spdx3.CreationInfo, str, str],
+    exporter: Spdx3JsonExporter,
+) -> None:
+    """Emit one ``conflict/1`` Annotation on *package*, a dependency, for each
+    field of *field_conflicts*, in their order. *doc* is the creation info,
+    document name and uuid."""
+    creation_info, doc_name, doc_uuid = doc
+    for field_name, conflicts in field_conflicts.items():
+        exporter.add_annotation(
+            build_conflict_annotation(
+                subject_spdx_id=require_spdx_id(package),
+                field=field_name,
+                candidates=conflict_candidates(conflicts),
+                creation_info=creation_info,
+                annotation_spdx_id=generate_spdx_id(
+                    "Annotation", doc_name=doc_name, doc_uuid=doc_uuid
+                ),
+            )
+        )
+
+
+__all__ = ["attach_field_conflicts", "attach_metadata_field_conflicts"]

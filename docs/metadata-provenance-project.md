@@ -127,6 +127,28 @@ into several authors has `Method: parsed`, `Technique: list-split`.
 version: Source: src/sampleproject_flit/__init__.py | Kind: package-file | Location: __version__ | Asserter: originator | Method: parsed | Technique: module-attribute | Tool: flit-core 4.2.0 | Basis: declared
 ```
 
+## Files
+
+What a project file's own header states, and how its `contentType` was
+told, is a claim on that file's element:
+
+| Field | Claim |
+| --- | --- |
+| `copyright_text`, `file_type`, `file_contributors` | `Source: <the file> \| Kind: artifact-content \| Location: <the tag> \| Asserter: originator \| Basis: declared`, the tag `SPDX-FileCopyrightText`, `SPDX-FileType` or `SPDX-FileContributor` |
+| `copyright_text`, from a `Copyright (c) ...` line with no tag | no `Location`, and `Method: parsed \| Technique: copyright-lines` |
+| `content_type`, from the content | `Kind: artifact-content \| Asserter: sbom-tool \| Method: matched \| Technique: content-type \| Tool: magika <version> \| Basis: detected` |
+| `content_type`, from the file name's extension | `Kind: artifact-name \| Asserter: sbom-tool \| Method: synthesized \| Technique: file-extension \| Basis: inferred` |
+| `content_type`, set by an [override](configuration-subtables.md#toolpitloomcontent-typeoverride) | `Source: pyproject.toml \| Kind: config \| Location: tool.pitloom.content-type.override \| Asserter: sbom-author \| Basis: declared` |
+
+An override's `Source` is the configuration file it was read from:
+`pyproject.toml`, `setup.cfg` (`Location: tool:pitloom:content-type:override`)
+or the one given with `--config`, by its path in the project, else by
+[its name alone](metadata-provenance.md#paths-in-source). For an override
+built in Python code it is the calling script, `Kind: caller`. A model file's
+[registered type](ai-model-formats.md) is told by its signature. A file's
+licence tag is described with
+[the licences](metadata-provenance-licences.md).
+
 ## Stand-ins
 
 A value Pitloom writes because the format wants one and no source gives it
