@@ -236,7 +236,7 @@ and this project adheres to
   neither run record's scope; its hashes get an entry of their own, with an
   `INFO:` `[fragment-conflict/run-record]` ([#871])
 - A merge records each field two files state differently as a `conflict/2`
-  Annotation, whose candidates name their `fragment` ([#000])
+  Annotation, whose candidates name their `fragment` ([#873])
 
 ### Fixed
 
@@ -406,7 +406,7 @@ and this project adheres to
 [#866]: https://github.com/bact/pitloom/pull/866
 [#869]: https://github.com/bact/pitloom/pull/869
 [#871]: https://github.com/bact/pitloom/pull/871
-[#000]: https://github.com/bact/pitloom/pull/000
+[#873]: https://github.com/bact/pitloom/pull/873
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
