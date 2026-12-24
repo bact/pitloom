@@ -174,13 +174,18 @@ carries it (the `refuse` mode refuses only what it refuses above). A statement
 is left as written only when its `contentType` is exactly `application/json`,
 as Pitloom wrote it. A file given to `embed-wheel --sbom` is embedded unchanged.
 
+A limit of `the SBOM states it masked`: the credential is looked for in the
+form the record holds it. A password that is written alone, or with another
+user name, in prose or under another key is not seen, and stays.
+
 An old statement that cannot be read as JSON (cut short, a stray quote or a
-wrong escape, say) is taken for an earlier release's when it names
-`pitloom.dev/` anywhere. All of it is read as free text, as written and with
-its escapes undone, and each credential in it (a URL, an access token anywhere,
-an scp-style address) is warned of, or refused. Beside one, every conflict
-record's line says `a statement of an earlier release still states it`, whether
-or not that statement holds its credential: Pitloom cannot be sure it does not.
+wrong escape, say) is taken for an earlier release's when a `schema` key in it
+is followed by a `pitloom.dev/` address, however it is quoted or escaped. All
+of it is read as free text, as written and with its escapes undone, and each
+credential in it (a URL, an access token anywhere, an scp-style address) is
+warned of, or refused. Beside one, every conflict record's line says `a
+statement of an earlier release still states it`, whether or not that statement
+holds its credential: Pitloom cannot be sure it does not.
 
 ## Fields read
 

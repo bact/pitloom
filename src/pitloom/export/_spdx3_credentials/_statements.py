@@ -180,8 +180,14 @@ def _segment_values(text: str) -> list[tuple[str, str]]:
 
 #: :func:`_strength` of a credential that is not weak.
 _STRONG = 2
-#: What an earlier release's ``schema`` names, its scheme aside.
-_EARLIER_HOST = EARLIER_SCHEMA_PREFIX.partition("//")[2]
+#: An earlier release's address standing as the value of a ``schema`` key,
+#: in text that is no JSON: loose about quotes, spaces and the marks between
+#: (no two parts share a character, so the search stays linear).
+_EARLIER_SCHEMA_RE = re.compile(
+    r"""schema[\s"'\\:=]*(?:https?:)?/*"""
+    + re.escape(EARLIER_SCHEMA_PREFIX.partition("//")[2]),
+    re.IGNORECASE,
+)
 #: A part of a word of free text: between quotes, markup and line-end escapes.
 _PART_RE = re.compile(r"""(?:(?!\\[nrtbf])[^\s"'`<>])+""")
 
@@ -195,8 +201,9 @@ def read_statement(
     may keep either, and the statement is written with both.
 
     One that this reader fails on (a BOM, cut short, too deep, too long a
-    number) and that names an earlier release's address anywhere, escaped or
-    not, is *statement* itself: in doubt it is an earlier release's. No
+    number) and whose ``schema`` key, escaped or not, is followed by an
+    earlier release's address (:data:`_EARLIER_SCHEMA_RE`) is *statement*
+    itself. No
     second parse decides it, since one that needs less of the stack may
     succeed where this one failed."""
     hidden: list[object] = []
@@ -212,7 +219,7 @@ def read_statement(
         data = json.loads(statement, object_pairs_hook=made)
     except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
-        named = _EARLIER_HOST in undo_escapes(statement)
+        named = _EARLIER_SCHEMA_RE.search(undo_escapes(statement))
         return statement if named else None
     schema = data.get("schema") if isinstance(data, dict) else None
     if not isinstance(schema, str) or not schema.startswith(CHECKED_SCHEMA_PREFIXES):

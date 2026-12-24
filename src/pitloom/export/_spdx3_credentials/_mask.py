@@ -237,6 +237,9 @@ def _keep(data: dict[str, Any], hidden: list[object], stated: Stated) -> None:
             _leaf(text, key, "", kept)
     for _, text in _strings_of(hidden):
         kept.value(text)
+    # A URL anywhere in it, a key too, whatever its record says it is.
+    for _, text in _strings_of([data, hidden]):
+        stated.passed(text)
     stated.records.note(text for _, text in _strings_of([data, hidden]))
 
 
@@ -249,13 +252,15 @@ def _is_kept(text: str, stated: Stated) -> bool:
     own = read_statement(text)
     if own is None:
         return False
+    if isinstance(own, tuple) and not own[0]["schema"].startswith(
+        EARLIER_SCHEMA_PREFIX
+    ):
+        return False
+    stated.passed(text)  # and each URL of it as written
     if isinstance(own, str):  # cannot be read
         stated.records.unsure = True
         return True
-    data, hidden = own
-    if not data["schema"].startswith(EARLIER_SCHEMA_PREFIX):
-        return False
-    _keep(data, hidden, stated)
+    _keep(*own, stated)
     return True
 
 
