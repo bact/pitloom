@@ -108,8 +108,9 @@ cut`.
 ## Conflict records
 
 A model whose sources state different base models has one `conflict/2`
-Annotation of the field `base_model`, and each base model with two relations
-one of `base_model_relation`. [How to read
+Annotation of the field `base_model`, and each linked base model that sources
+state two relations of (Hub tags, a card, a GGUF file's `converted`, a library
+caller) one of `base_model_relation`. [How to read
 one](metadata-provenance-project.md#conflicts) holds for these too, with more
 words, as a model can have several base models. A GGUF file that states
 `org/a` beside a card that states `org/b`:
@@ -138,11 +139,15 @@ words, as a model can have several base models. A GGUF file that states
   first.
 - `rule`, why one was passed over: `basis-order`, a declared base model
   stands before one a [weight match](model-provenance-kit.md) names;
-  `source-order`, a library caller's before the model's own sources, the
-  first tag, or a card that names the model itself (its `note` says so);
-  `strength`, a base model before a source that states there is
-  none. `no-rule`: none was. One passed over for another reason than the
-  record's rule says so in its `note`: `passed over by strength`.
+  `source-order`, a library caller's before the model's own sources, a card's
+  relation before a tag's, the first tag, or a card that names the model
+  itself (its `note` says so); `strength`, a base model before a source that
+  states there is none. `no-rule`: none was. One passed over for another
+  reason than the record's rule says so in its `note`:
+  `passed over by strength`.
+- A library caller whose list only leaves some base models out: each kept one
+  has its source's claim with the caller in its `agrees`, each other the
+  `note` `left out by the library caller`.
 - `value` is the text as the source spells it; `[]`, with `"value_type":
   "empty-list"`, states that there is no base model.
 - The `note` of each candidate of `base_model_relation` names the base model:
@@ -152,9 +157,22 @@ words, as a model can have several base models. A GGUF file that states
   `finetune, quantized of the base model acme/model, which is not linked`. A
   URL's credential in such a note is masked.
 
-The claim of a base model that stands names the `rule` too, but for `no-rule`.
+The claim that stands names the `rule` too, in the record and in the model's
+provenance entry, but for `no-rule`. Four claims do not:
+
+- one that has a rule already keeps it: a file of a Hub model read at no known
+  commit has `default-branch`;
+- the entry of a model whose record another run adds (`loom enrich`, then
+  `loom merge`);
+- the relation of a base model that a tag states, when the entry has no claim
+  of that tag: it holds one tag's claim at most, whatever other base models
+  have tags;
+- a source's statement that there is no base model, once a library caller
+  unsets the list: the entry goes with it.
+
 Where the sources turn out to state one base model, there is no record: its
-claim names the others in `Agrees`.
+claim names the others in `Agrees`, at every detail level. Sources that state
+one relation of a base model have neither.
 
 ## Spellings of one model
 

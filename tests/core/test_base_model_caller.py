@@ -358,6 +358,7 @@ def test_a_caller_s_relation_has_the_caller_s_claim(scalar: bool) -> None:
     """After the one read, once."""
     model = _read("org/a", "org/b")
     model.provenance[_FT] = claims_entry(_CONVERTED)
+    mark_read(model)
     if scalar:
         model.base_model_relation = "merge"
     else:
@@ -369,7 +370,7 @@ def test_a_caller_s_relation_has_the_caller_s_claim(scalar: bool) -> None:
         (cm.ORIGINATOR, cm.KIND_ARTIFACT_CONTENT),
         (cm.SBOM_AUTHOR, cm.KIND_CALLER),
     ]
-    assert [one.base for one in settled.base_model_card_relations] == ["org/b"]
+    assert [one.base for one in settled.base_model_relation_statements] == ["org/b"]
     assert with_caller_bases(settled) is settled
     # A later list keeps it as long as the caller states one.
     settled.base_models = ["org/b"]

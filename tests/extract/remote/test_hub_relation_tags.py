@@ -244,7 +244,9 @@ def test_an_unknown_word_beside_the_tags_of_two_bases(
         "derivation: distill",
         "derivation: merge, distill",
     ]
-    assert len(records) == len(said) == 1
+    # The card's word beside a tag's, and beside two of another base model.
+    assert [len(one["candidate"]) for one in records] == [3, 2]
+    assert len(said) == 1
 
 
 @pytest.mark.parametrize(
@@ -320,11 +322,6 @@ def test_a_cut_word_says_so() -> None:
 @pytest.mark.parametrize(
     ("card", "tags"),
     [
-        # The card states the relation: no tag's is on the edge.
-        (
-            {"base_model": "o/b", "base_model_relation": "adapter"},
-            ["base_model:quantized:O/B", "base_model:finetune:o/b"],
-        ),
         # One relation in two spellings.
         (
             {"base_model": "o/b"},
@@ -338,7 +335,7 @@ def test_a_cut_word_says_so() -> None:
         # No card base model.
         ({}, ["base_model:quantized:O/B", "base_model:finetune:o/b"]),
     ],
-    ids=["card-relation", "one-relation", "no-stated-base", "no-card-base"],
+    ids=["one-relation", "no-stated-base", "no-card-base"],
 )
 def test_no_record_without_two_relations_on_an_edge(
     card: dict[str, Any], tags: list[str], caplog: pytest.LogCaptureFixture
@@ -346,6 +343,21 @@ def test_no_record_without_two_relations_on_an_edge(
     _, records, said = _run(card, tags, caplog)
     assert records == []
     assert said == []
+
+
+def test_a_card_s_hub_word_stands_over_the_tags(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """No tag's is on the edge, so no line says one was kept."""
+    card = {"base_model": "o/b", "base_model_relation": "adapter"}
+    tags = ["base_model:quantized:O/B", "base_model:finetune:o/b"]
+    comments, (record,), said = _run(card, tags, caplog)
+    assert (comments, said) == (["derivation: adapter"], [])
+    assert [(c["value"], c["location"]) for c in record["candidate"]] == [
+        ("adapter", "#/base_model_relation"),
+        ("finetune", "#/tags/1"),
+        ("quantized", "#/tags/0"),
+    ]
 
 
 def test_the_word_of_the_card_stands_by_the_card() -> None:
@@ -366,17 +378,27 @@ def test_the_word_of_the_card_stands_by_the_card() -> None:
         ([], "o/b"),
         (["o/z"], "o/b"),
         (None, "o/b"),
+        (None, ["o/b", "https://huggingface.co/O/B"]),
     ],
-    ids=["itself", "caller-empties", "caller-replaces", "caller-unsets"],
+    ids=[
+        "itself",
+        "caller-empties",
+        "caller-replaces",
+        "caller-unsets",
+        "two-spellings",
+    ],
 )
 def test_the_relations_to_a_base_not_linked_are_in_the_entry_s_note(
-    bases: str | list[str] | None, noted: str, caplog: pytest.LogCaptureFixture
+    bases: str | list[str] | None,
+    noted: str | list[str],
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     """The card names the model itself, or a library caller's list takes the
     place of the card's: no relationship and no record has them."""
     own = bases == _OWN
-    tags = [f"base_model:{word}:{noted}" for word in ("finetune", "quantized")]
     card = {"base_model": noted}
+    noted = noted if isinstance(noted, str) else noted[0]
+    tags = [f"base_model:{word}:{noted}" for word in ("finetune", "quantized")]
     with _patch_hf_calls(card_data=card, hub_info={"id": _OWN, "tags": tags}):
         model = read_huggingface(_OWN)
     if not own:
@@ -387,11 +409,9 @@ def test_the_relations_to_a_base_not_linked_are_in_the_entry_s_note(
     said = [json.loads(e["statement"]) for e in graph if e["type"] == "Annotation"]
     records = [s["field"] for s in said if s["kind"] == "conflict"]
     drawn = [e for e in graph if e.get("relationshipType") == "descendantOf"]
-    if bases is None:
-        # The tags name it still, so it is linked, and has its record.
-        assert (records, len(drawn)) == (["base_model_relation"], 1)
-        return
-    assert records == ([] if own else ["base_model"])
+    assert len(drawn) == (bases == ["o/z"])
+    # A list unset states nothing for a record to hold.
+    assert records == ([] if own or bases is None else ["base_model"])
     (entry,) = [
         s["field"]["base_model_relation"]
         for s in said

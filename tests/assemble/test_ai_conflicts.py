@@ -191,6 +191,24 @@ def test_who_agrees_is_on_the_entry_when_one_value_is_left(tmp_path: Path) -> No
     assert [bool(claim.agrees) for claim in entry_claims(named) or ()] == [True, False]
 
 
+def test_who_agrees_keeps_that_entry_alone(tmp_path: Path) -> None:
+    """At the default detail, of a claim no other rule keeps; the other
+    entries of the source that agrees are left out as before."""
+    model = met(tmp_path, read_model(), Steps.card("base_model: org/a"))
+    (claim,) = claims_in(model, "base_model")
+    model.provenance["description"] = claims_entry(replace(claim, field="description"))
+    model.description = "d"
+    other = replace(claim, source=cm.SourceRef(label="README.md", kind=cm.KIND_CARD))
+    model.base_model_conflicts = (BaseStatement("org/A", other),)
+    text = build_model(model, CREATED).to_json()
+    graph = _graph(text)
+    (fields,) = [one["field"] for one in _statements(graph, "fields")]
+    assert [one["source"] for one in fields.pop("base_model")["agrees"]] == [
+        "README.md"
+    ]
+    assert not fields and "Agrees: README.md" in text
+
+
 def test_a_note_goes_on_the_claim_read_from_its_place_else_on_its_own() -> None:
     """After the ``Note`` it has; a caller's words that are no claim stay."""
     source = cm.SourceRef(label="hub", kind=cm.KIND_REGISTRY, location="#/tags/0")

@@ -352,3 +352,15 @@ def test_two_cards_that_differ_are_said_as_two_cards(
     assert [value for value, _ in _candidates(model)] == ["o/b", "c/d"]
     (line,) = _warned(caplog)
     assert "model card and the card read before it differ on 2 base" in line
+
+
+def test_a_card_beside_a_file_and_a_card_differs_from_the_model_file(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Two cards are said only where no model file states one."""
+    model = _gguf(["o/a"])
+    _enrich(tmp_path, "base_model: o/b\n", model)
+    _enrich(tmp_path, "base_model: c/d\n", model)
+    assert len(_warned(caplog)) == 2
+    for line in _warned(caplog):
+        assert "model card and model file differ" in line

@@ -30,6 +30,7 @@ from pitloom.core.base_model_display import (
     same_base,
     statement_is_own,
 )
+from pitloom.core.base_model_key import base_model_identity
 from pitloom.core.base_model_statements import (
     BaseStatement,
     RelationStatements,
@@ -76,6 +77,10 @@ OWN_BASE_NOTE: Final = "names the model itself, never its own base model"
 #: What the ``Note`` of a candidate says that another *rule* passed over
 #: than the one the record names for its field.
 PASSED_NOTE: Final = "passed over by {rule}"
+#: The ``Note`` of a source's base model that a library caller's list leaves
+#: out, where each base model that stands has the source's own claim: nothing
+#: else of the record says who passed it over.
+LEFT_OUT_NOTE: Final = "left out by the library caller"
 #: What the ``Note`` of the ``base_model_relation`` entry says of the
 #: relations tags state of a base model the model does not link to: no
 #: relationship has them, so they are in no record.
@@ -110,7 +115,8 @@ class _Standing:
         self.text = text
         self._claim = claim
         self._compared: str | None = None
-        self._agrees = list(claim.agrees)
+        self._agrees: list[cm.Agreeing] = []
+        self.agree(claim.agrees)
 
     def add(self, text: str, claim: cm.Claim) -> None:
         """Add the statement *text* by *claim*: itself, with the ``Note`` a
@@ -122,8 +128,11 @@ class _Standing:
         self.agree(claim.agrees)
 
     def agree(self, others: Iterable[cm.Agreeing]) -> None:
-        """Add *others* to those that agree, each listed once."""
-        self._agrees += [one for one in others if one not in self._agrees]
+        """Add *others* to those that agree, each listed once; not one whose
+        source has no name, which would cost the record what is sound."""
+        self._agrees += [
+            one for one in others if one.source.strip() and one not in self._agrees
+        ]
 
     @property
     def claim(self) -> cm.Claim:
@@ -235,6 +244,13 @@ class _Bases:
         """Whether the statement *text* names the model itself."""
         return statement_is_own(self.own_key, text.strip(), detail)
 
+    def tagged(self, base: str) -> tuple[int, ...]:
+        """The position of each base model a Hub tag's id *base* names, as
+        :func:`~pitloom.core.base_models.base_relations` reads one."""
+        keys = base_model_identity(base)
+        groups = enumerate(self.bases.fold.groups)
+        return tuple(at for at, one in groups if keys & one.identity.keys)
+
     def named_by(self, text: str, detail: BaseDetail | None) -> tuple[int, ...]:
         """The position of each base model the statement *text* names, as
         the fold has it, else by the identity of each
@@ -267,8 +283,8 @@ class _Bases:
 def _bases_record(linked: _Bases) -> cm.ConflictRecord:
     """The record of ``base_model`` of the statements held: each base model
     *linked* stands, with the source of each other statement that names it;
-    every other statement was passed over. One that there is none stands
-    when the model links to none."""
+    every other statement was passed over (:func:`_left_out`). One that
+    there is none stands when the model links to none."""
     standing = linked.standing()
     passed: list[tuple[str, cm.Claim]] = []
     none: list[_Standing] = []
@@ -290,7 +306,28 @@ def _bases_record(linked: _Bases) -> cm.ConflictRecord:
                 standing[at].add(one.text, claim)
         else:
             passed.append((one.text, claim))
-    return _record(BASE_MODEL_FIELD, standing or none, passed)
+    return _record(BASE_MODEL_FIELD, standing or none, _left_out(standing, passed))
+
+
+def _left_out(
+    standing: list[_Standing], passed: list[tuple[str, cm.Claim]]
+) -> list[tuple[str, cm.Claim]]:
+    """The statements *passed* over, one that a library caller's list alone
+    leaves out with :data:`LEFT_OUT_NOTE`: the caller only agrees with what
+    is *standing* and states nothing else. Not one that another rule than
+    ``source-order`` passed over."""
+    claims = [one.claim for one in standing]
+    agrees = any(one.kind == cm.KIND_CALLER for c in claims for one in c.agrees)
+    if not agrees or any(claim.kind == cm.KIND_CALLER for claim in claims):
+        return passed
+    return [
+        (text, _noted(claim, LEFT_OUT_NOTE))
+        if base_strength(text, None) is Strength.REAL
+        and claim.basis != cm.DETECTED
+        and OWN_BASE_NOTE not in (claim.note or "")
+        else (text, claim)
+        for text, claim in passed
+    ]
 
 
 def _relation_claim(model: AiModelMetadata, word: str) -> cm.Claim:
@@ -306,26 +343,34 @@ def _relation_claim(model: AiModelMetadata, word: str) -> cm.Claim:
     return next(found, None) or caller_claim(BASE_MODEL_RELATION_FIELD)
 
 
+def _relations_held(linked: _Bases) -> dict[int, list[BaseStatement]]:
+    """Each statement held of the relation to a base model linked to, by its
+    position, a Hub tag's after every other's."""
+    held: dict[int, list[BaseStatement]] = {}
+    for others in linked.model.base_model_relation_statements:
+        for one in others.statements:
+            for at in linked.named_by(others.base, one.detail):
+                held.setdefault(at, []).append(one)
+    for tagged in linked.model.base_model_tag_relations:
+        for at in linked.tagged(tagged.base):
+            held.setdefault(at, []).extend(tagged.statements)
+    return dict(sorted(held.items()))
+
+
 def _relation_record(
-    linked: _Bases, held: Iterable[BaseStatement], at: int
+    linked: _Bases, held: Iterable[BaseStatement], relations: Iterable[str], at: int
 ) -> cm.ConflictRecord:
-    """The record of ``base_model_relation`` of the statements of Hub tags
-    *held* of the base model at position *at*: each relation its
-    relationship has stands, by the first statement of it, a card's or a
-    library caller's before a tag's, else the model file's; every other
-    statement agrees with one or was passed over. Each claim's ``Note`` says
+    """The record of ``base_model_relation`` of the statements *held*
+    (:func:`_relations_held`) of the base model at position *at*: each of
+    the *relations* its relationship has stands, by the first statement of
+    it, else by the claim the model's entry has; every other statement
+    agrees with one or was passed over. Each claim's ``Note`` says
     of which base model it is, as nothing else of the record does."""
     model = linked.model
     of = f"of the base model {_named(linked.text(at))}"
-    stated = [
-        (one.text, _noted(one.claim, of))
-        for others in model.base_model_card_relations
-        if at in linked.named_by(others.base, None)
-        for one in others.statements
-    ]
-    stated += [(one.text, _noted(one.claim, of)) for one in held]
+    stated = [(one.text, _noted(one.claim, of)) for one in held]
     standing: dict[str, _Standing] = {}
-    for word in base_relations(model, linked.bases).per_base[at].relations:
+    for word in relations:
         first = next((claim for text, claim in stated if text == word), None)
         if first is None:
             first = _noted(_relation_claim(model, word), of)
@@ -351,7 +396,20 @@ class BaseConflicts(NamedTuple):
     unlinked: list[cm.Claim]
 
 
-def _unlinked(held: RelationStatements) -> cm.Claim:
+def _unlinked(linked: _Bases) -> list[cm.Claim]:
+    """The claim of each base model that Hub tags disagree of and the model
+    does not link to (:func:`_unlinked_claim`), whichever spellings of it are
+    stated: tags are held of every one of them."""
+    found: list[tuple[frozenset[str], cm.Claim]] = []
+    for held in linked.model.base_model_relation_conflicts:
+        keys = base_model_identity(held.base)
+        if linked.tagged(held.base) or any(keys & named for named, _ in found):
+            continue
+        found.append((keys, _unlinked_claim(held)))
+    return [claim for _, claim in found]
+
+
+def _unlinked_claim(held: RelationStatements) -> cm.Claim:
     """The claim of the first statement of *held*, the relations to a base
     model the model does not link to, with a ``Note`` of each relation, once,
     and of that base model."""
@@ -363,23 +421,26 @@ def _unlinked(held: RelationStatements) -> cm.Claim:
 def base_model_conflicts(model: AiModelMetadata, own_key: str) -> BaseConflicts:
     """What became of the statements *model* (settled, its name comparing as
     *own_key*) holds for a conflict: one record of its base models, and one
-    of its relation to each base model it links to, whichever spellings of
-    it the statements name; the relations to one it does not link to are
-    in no record (*unlinked*). One value left is no conflict (*agreed*); a
-    record that breaks a rule of one is left out, with a ``WARNING:``."""
+    of its relation to each base model it links to that sources state two
+    relations of, whichever spellings of it they name; the relations to one
+    it does not link to are in no record (*unlinked*). One base model left
+    is no conflict (*agreed*); a record that breaks a rule of one is left
+    out, with a ``WARNING:``."""
     found = BaseConflicts([], [], [])
-    if not (model.base_model_conflicts or model.base_model_relation_conflicts):
+    if not (
+        model.base_model_conflicts
+        or model.base_model_relation_statements
+        or model.base_model_tag_relations
+    ):
         return found
     linked = _Bases(model, own_key)
     records = [_bases_record(linked)] if model.base_model_conflicts else []
-    tags: dict[int, list[BaseStatement]] = {}
-    for held in model.base_model_relation_conflicts:
-        at = next(iter(linked.named_by(held.base, None)), None)
-        if at is None:
-            found.unlinked.append(_unlinked(held))
-        else:
-            tags.setdefault(at, []).extend(held.statements)
-    records += [_relation_record(linked, held, at) for at, held in tags.items()]
+    found.unlinked.extend(_unlinked(linked))
+    per_base = base_relations(model, linked.bases).per_base
+    for at, held in _relations_held(linked).items():
+        relations = per_base[at].relations
+        if len({*relations, *(one.text for one in held)}) > 1:
+            records.append(_relation_record(linked, held, relations, at))
     for record in records:
         if len(record.candidates) == 1:
             found.agreed.extend(one.claim for one in record.candidates if one.slot)

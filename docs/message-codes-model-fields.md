@@ -31,7 +31,7 @@ values pages.
 | [`model-field-conflict/card-dataset-role`](#model-field-conflictcard-dataset-role) | INFO | An enrichment run (--enrich, loom enrich) read a local model card whose base_model_relation implies a role for its datasets (a fine-tune's or an adapter's are finetunedOn), and the card lists a dataset the model file already names with another role. Said once per dataset. | 0.26.0 |
 | [`model-field-invalid`](#model-field-invalid) | WARNING | A model states a value its SBOM property cannot hold: a release time (a Hugging Face revision's, or a library caller's AiModelMetadata.release_time) that is not an ISO 8601 time. The line does not print the value. | 0.25.0 |
 | [`model-field-invalid/base-dot-segment`](#model-field-invalidbase-dot-segment) | WARNING | A model states a base model that would be a Hugging Face id at a revision or a Hub URL but for a . or .. part of its path or revision (raw or percent-encoded): a client collapses it, so the page it reaches is not the model its parts name. | 0.26.0 |
-| [`model-field-invalid/base-model-record`](#model-field-invalidbase-model-record) | WARNING | The sources of a model state different base models, or relations to one, and the conflict record of them breaks a rule of a record: a source of a statement has no name (source-missing), say, as for a model a library caller hands over that has no file name. | 0.26.0 |
+| [`model-field-invalid/base-model-record`](#model-field-invalidbase-model-record) | WARNING | The sources of a model state different base models, or relations to one, and the conflict record of them breaks a rule of a record: the claim a library caller gives as the provenance entry of its base models has no Kind (kind-missing), or does not say who states it (facet-missing), say. No statement Pitloom reads gives such a record. | 0.26.0 |
 | [`model-field-invalid/base-placeholder`](#model-field-invalidbase-placeholder) | INFO | A model card, a GGUF file or a library caller states as a base model, or a card as its base_model_relation, a word that names none: UNKNOWN, N/A or NOASSERTION (no information), or none (there is none), in any case. A repository of such a name (org/none) is a base model. | 0.26.0 |
 | [`model-field-invalid/own-base`](#model-field-invalidown-base) | WARNING | A model names itself as its base model: the base model's name (a repository id, or the id a Hugging Face URL names) is the model's own name. The match is by name alone. | 0.25.2 |
 | [`model-field-unreadable`](#model-field-unreadable) | WARNING | A model reader read the file but not one of its parts (a fastText call, a PyTorch pickle, a PT2 archive member, a Keras or HDF5 attribute or config, a GGUF base-model count that is no whole number of 0 or more): the fields the line names are not recorded, or are recorded weaker. | 0.23.0 |
@@ -297,15 +297,17 @@ values pages.
 
 - **Level**: WARNING.
 - **Means**: The sources of a model state different base models, or relations to
-  one, and the conflict record of them breaks a rule of a record: a source of a
-  statement has no name (source-missing), say, as for a model a library caller
-  hands over that has no file name.
+  one, and the conflict record of them breaks a rule of a record: the claim a
+  library caller gives as the provenance entry of its base models has no Kind
+  (kind-missing), or does not say who states it (facet-missing), say. No
+  statement Pitloom reads gives such a record.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Left the record out: the SBOM links the base models as it
   does with one, and does not say what the other source states.
 - **Tell the user**: which model has a conflict of base models the SBOM does not
-  record, and the rules the line names. A library caller's model gets its record
-  when its format_info names its file. Do not change the model for them.
+  record, and the rules the line names. It gets its record when the claim the
+  library caller gives is whole, or is left out: the caller is then named as the
+  source. Do not change the model for them.
 - **Lines**:
 
   ```text

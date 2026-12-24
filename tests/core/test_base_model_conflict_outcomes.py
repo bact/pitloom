@@ -21,6 +21,7 @@ from pathlib import Path
 import pytest
 
 from pitloom.core import claim as cm
+from pitloom.core.base_model_caller import with_caller_bases
 from pitloom.core.base_model_conflict import (
     NONE_NOTE,
     OWN_BASE_NOTE,
@@ -37,6 +38,7 @@ from tests._base_model_steps import (
     conflicts_of,
     met,
     read_model,
+    records_of,
 )
 
 caller, card, weights = Steps.caller, Steps.card, Steps.weights
@@ -75,22 +77,46 @@ def test_one_value_left_is_no_conflict_and_says_who_agrees(
     assert base_model_conflicts(model, own_name_key(model)) == ([], [], [])
 
 
+def test_a_nameless_source_that_agrees_costs_no_record() -> None:
+    """It alone is left out; those with a name stay."""
+    model = read_model("org/a")
+    (claim,) = claims_in(model, "base_model")
+    nameless = replace(claim, source=cm.SourceRef(label=" ", kind=cm.KIND_CARD))
+    named = replace(
+        nameless,
+        source=cm.SourceRef(label="c.md", kind=cm.KIND_CARD),
+        agrees=(cm.Agreeing(source=""), cm.Agreeing(source="k")),
+    )
+    model.base_model_conflicts = (
+        BaseStatement("org/A", nameless),
+        BaseStatement("org/A", named),
+        BaseStatement("org/b", replace(claim, asserter=cm.OTHER_PARTY)),
+    )
+    ((_, _, rows),) = records_of(model)
+    assert [row[1:] for row in rows] == [
+        ("org/a", "m.gguf", ["c.md", "k"]),
+        ("org/b", "m.gguf", []),
+    ]
+
+
 def test_a_record_that_breaks_its_rules_is_said_and_left_out(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    """The claim a library caller gives of its base model has no ``Kind``."""
     model = read_model("org/a")
-    (claim,) = claims_in(model, "base_model")
-    nameless = replace(claim, source=cm.SourceRef(label="", kind=cm.KIND_CARD))
-    model.base_model_conflicts = (
-        BaseStatement("org/A", nameless),
-        BaseStatement("org/b", replace(claim, asserter=cm.OTHER_PARTY)),
-    )
+    model.base_models = ["org/b"]
+    model.provenance["base_model"] = cm.ClaimText("Source: my notes")
+    model = with_caller_bases(model)
+    caplog.clear()
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         assert not conflicts_of(model)
     (line,) = caplog.records
     code = getattr(line, "pitloom_code", None)
     assert code == "model-field-invalid/base-model-record"
-    assert "record of base_model breaks its rules (source-missing)" in line.message
+    assert (
+        "record of base_model breaks its rules (facet-missing, kind-missing)"
+        in line.message
+    )
 
 
 @pytest.mark.parametrize(

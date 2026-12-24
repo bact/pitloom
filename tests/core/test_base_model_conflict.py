@@ -27,6 +27,7 @@ from pitloom.core.base_model_caller import mark_read
 from pitloom.core.base_model_conflict import (
     EMPTY_LIST,
     EMPTY_LIST_TYPE,
+    LEFT_OUT_NOTE,
     NONE_NOTE,
     OWN_BASE_NOTE,
 )
@@ -379,6 +380,80 @@ def test_a_statement_cut_at_the_cap_is_the_one_of_the_entry(tmp_path: Path) -> N
     assert not [row for row in rows if row[3]]
 
 
+@pytest.mark.parametrize(
+    ("bases", "note", "kept"),
+    [
+        (["org/b"], LEFT_OUT_NOTE, [(_ONE, "org/b", _FILE, [_CALLER])]),
+        (
+            ["org/c", "org/b"],
+            LEFT_OUT_NOTE,
+            [(_ALL, one, _FILE, [_CALLER]) for one in ("org/c", "org/b")],
+        ),
+        (
+            ["org/c", "org/B"],
+            None,
+            [(_ALL, "org/c", _FILE, []), (_ALL, "org/B", _CALLER, [_FILE])],
+        ),
+        (
+            ["org/c", "org/z"],
+            None,
+            [(_ALL, "org/c", _FILE, []), (_ALL, "org/z", _CALLER, [])],
+        ),
+    ],
+    ids=["one-left", "two-left", "respelt", "with-another"],
+)
+def test_what_a_caller_s_list_leaves_out_says_so(
+    tmp_path: Path, bases: list[str], note: str | None, kept: list[Row]
+) -> None:
+    """Each base model it keeps has the source's claim, the caller among
+    those that agree; with one of the caller's own, that claim says it."""
+    model = met(tmp_path, read_model("org/a", "org/b", "org/c"), caller(bases))
+    ((_, found, rows),) = records_of(model)
+    assert found == "source-order"
+    assert [row for row in rows if row[0] != _GONE] == kept
+    (record,) = conflicts_of(model)
+    notes = {c.claim.note for c in record.candidates if c.status == _GONE}
+    assert notes == {note}
+    assert not [one for one in claims_in(model, "base_model") if one.agrees]
+
+
+#: A library caller's own entry, of what it read.
+_NOTES = cm.ClaimText(
+    "Source: notes.md | Kind: card | Asserter: originator | Basis: declared"
+)
+
+
+@pytest.mark.parametrize(
+    ("bases", "steps", "noted"),
+    [
+        (["org/a", "org/b"], [weights("gpt2"), caller(["org/b"])], ["org/a"]),
+        (["org/a", "org/b"], [caller(["org/b"]), card("base_model: []")], ["org/a"]),
+        (
+            ["org/a", "org/b"],
+            [caller(["org/b"]), card("base_model: org/me")],
+            ["org/a"],
+        ),
+        (["org/a", "org/b", "N/A"], [caller(["org/b"])], ["org/a"]),
+        (
+            ["org/a", "org/b"],
+            [caller(["org/b"]), weights("gpt2"), caller(["org/b", "org/z"])],
+            [],
+        ),
+        (["org/a"], [caller(["org/z"], _NOTES)], []),
+    ],
+    ids=["match", "none", "itself", "placeholder", "added-later", "own-words"],
+)
+def test_only_what_the_caller_left_out_says_so(
+    tmp_path: Path, bases: list[str], steps: list[Step], noted: list[str]
+) -> None:
+    """Each other one was passed over by another rule."""
+    model = met(tmp_path, read_model(*bases), *steps)
+    (record,) = conflicts_of(model)
+    gone = [c.claim for c in record.candidates if c.status == _GONE]
+    assert len(gone) >= 1
+    assert [c.value for c in gone if LEFT_OUT_NOTE in (c.note or "")] == noted
+
+
 @pytest.mark.parametrize("dropped", [False, True])
 def test_a_note_of_the_first_comparison_stays(tmp_path: Path, dropped: bool) -> None:
     """A statement held again with another ``Note`` keeps the first, whether
@@ -391,7 +466,8 @@ def test_a_note_of_the_first_comparison_stays(tmp_path: Path, dropped: bool) -> 
     model.base_model_conflicts += (BaseStatement("org/a", claim),)
     (found,) = conflicts_of(model)
     of_file = [c.claim for c in found.candidates if c.claim.value == "org/a"]
-    assert [one.note for one in of_file] == [FILE_ONLY_NOTE]
+    left = f", {LEFT_OUT_NOTE}" if dropped else ""
+    assert [one.note for one in of_file] == [f"{FILE_ONLY_NOTE}{left}"]
 
 
 def test_a_match_over_no_declared_statement_is_by_source_order(tmp_path: Path) -> None:

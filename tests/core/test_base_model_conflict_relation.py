@@ -42,7 +42,7 @@ from tests._base_model_steps import (
 )
 
 _ALL, _ONE, _GONE = cm.COEXISTING, cm.SELECTED, cm.PASSED_OVER
-_CARD, _HUB = "README.md", "Hugging Face Hub API"
+_CARD, _HUB, _GGUF = "README.md", "Hugging Face Hub API", "m.gguf"
 _HERE = "tests/core/test_base_model_conflict_relation.py"
 _CALLER = "tests/_base_model_steps.py"
 _URL_A = "https://huggingface.co/org/a"
@@ -58,6 +58,26 @@ def entered(entry: str) -> Step:
         model.provenance["base_model_relation"] = entry
 
     return step
+
+
+def retagged(word: str) -> Step:
+    """A library caller's *word* in the place of the first tag's."""
+
+    def step(model: AiModelMetadata, _: Path) -> None:
+        model.base_model_relations = {"org/a": word}
+
+    return step
+
+
+def converted(model: AiModelMetadata, _: Path) -> None:
+    """The file states that the model was converted from its first base."""
+    source = cm.SourceRef(label=_GGUF, kind=cm.KIND_ARTIFACT_CONTENT, location="k")
+    claim = replace(claims_in(model, "base_model")[0], source=source)
+    claim = replace(claim, field="base_model_relation")
+    model.base_model_details = {0: BaseDetail(False, organization="org")}
+    model.base_model_relations_at = {0: ("converted",)}
+    model.provenance["base_model_relation"] = claims_entry(claim)
+    mark_read(model)
 
 
 @pytest.mark.parametrize(
@@ -137,6 +157,63 @@ def entered(entry: str) -> Step:
             [(_ONE, "finetune", _HUB, []), (_GONE, "quantized", _HUB, [])],
             id="card-of-another-base",
         ),
+        pytest.param(
+            [tags("org/a", "finetune"), related({0: ("merge",)})],
+            "source-order",
+            [(_ONE, "merge", _CALLER, []), (_GONE, "finetune", _HUB, [])],
+            id="caller-over-the-one-tag",
+        ),
+        pytest.param(
+            [tags("org/a", "merge", card="distill"), related({0: ("merge",)})],
+            "source-order",
+            [(_ONE, "merge", _CALLER, [_HUB]), (_GONE, "distill", _CARD, [])],
+            id="caller-as-the-tag-over-the-card",
+        ),
+        pytest.param(
+            [tags("org/a", "finetune", card="distill")],
+            "no-rule",
+            [(_ALL, "distill", _CARD, []), (_ALL, "finetune", _HUB, [])],
+            id="one-tag-beside-the-card-s",
+        ),
+        pytest.param(
+            [
+                tags("org/a", "finetune"),
+                card("base_model: org/a\nbase_model_relation: quantized"),
+            ],
+            "source-order",
+            [(_ONE, "quantized", _CARD, []), (_GONE, "finetune", _HUB, [])],
+            id="a-hub-word-of-the-card-over-the-tag",
+        ),
+        pytest.param(
+            [
+                card("base_model: org/a\nbase_model_relation: distill"),
+                related({0: ("merge",)}),
+            ],
+            "source-order",
+            [(_ONE, "merge", _CALLER, []), (_GONE, "distill", _CARD, [])],
+            id="caller-over-the-card-no-tag",
+        ),
+        pytest.param(
+            [
+                converted,
+                card("base_model: org/a\nbase_model_relation: quantized"),
+            ],
+            "no-rule",
+            [(_ALL, "converted", _GGUF, []), (_ALL, "quantized", _CARD, [])],
+            id="file-and-card",
+        ),
+        pytest.param(
+            [converted, related({0: ("merge",)}), entered("mine")],
+            "source-order",
+            [(_ONE, "merge", _CALLER, []), (_GONE, "converted", _GGUF, [])],
+            id="caller-over-the-file",
+        ),
+        pytest.param(
+            [tags("org/a", "finetune"), entered("mine"), retagged("merge")],
+            "source-order",
+            [(_ONE, "merge", _CALLER, []), (_GONE, "finetune", _HUB, [])],
+            id="caller-changes-the-tag-s-word",
+        ),
     ],
 )
 def test_the_record_of_the_relation(
@@ -201,6 +278,65 @@ def test_a_model_file_s_relation_stands_by_the_file_s_claim(
 
 
 @pytest.mark.parametrize(
+    "steps",
+    [
+        [tags("org/a", "finetune", "finetune")],
+        [
+            tags("org/a", "finetune"),
+            card("base_model: org/a\nbase_model_relation: finetune"),
+        ],
+        [tags("org/a", "finetune"), related({0: ("finetune",)})],
+        [converted, card("base_model: org/a")],
+        [tags("org/z", "finetune", "quantized")],
+    ],
+    ids=["two-tags", "tag-and-card", "tag-and-caller", "file-alone", "of-no-base"],
+)
+def test_no_record_where_all_state_one_relation(
+    tmp_path: Path, steps: list[Step]
+) -> None:
+    model = met(tmp_path, read_model("org/a"), *steps)
+    assert not records_of(model)
+    assert not base_model_conflicts(model, own_name_key(model)).agreed
+
+
+def test_a_base_model_linked_to_is_in_no_note_of_one_that_is_not(
+    tmp_path: Path,
+) -> None:
+    model = met(tmp_path, read_model("org/a"), tags("org/A", "finetune", "merge"))
+    assert model.base_model_relation_conflicts
+    assert not base_model_conflicts(model, own_name_key(model)).unlinked
+
+
+def test_the_records_are_in_the_order_of_the_base_models(tmp_path: Path) -> None:
+    """A tag's statement is read after a caller's of a later base model."""
+    steps = [tags("org/a", "finetune", "merge"), related({1: ("merge",)})]
+    model = met(tmp_path, read_model("org/a", "org/b"), *steps)
+    tagged = model.base_model_tag_relations[0]
+    model.base_model_tag_relations += (tagged._replace(base="org/b"),)
+    notes = [r.candidates[0].claim.note for r in conflicts_of(model)]
+    assert notes == [_OF_A, "of the base model org/b"]
+
+
+def test_a_relation_of_a_base_model_known_by_its_display_name(tmp_path: Path) -> None:
+    """The statement held names it as the file does, not as a repository."""
+    model = read_model("llama-3")
+    model.base_model_details = {0: BaseDetail(True, version="3.1")}
+    mark_read(model)
+    text = "base_model: llama-3\nbase_model_relation: quantized"
+    found = met(tmp_path, model, card(text), related({0: ("merge",)}))
+    fields = [
+        (field, [row[:3] for row in rows]) for field, _, rows in records_of(found)
+    ]
+    assert fields == [
+        ("base_model", [(_ALL, "llama-3", _GGUF), (_ALL, "llama-3", _CARD)]),
+        (
+            "base_model_relation",
+            [(_ONE, "merge", _CALLER), (_GONE, "quantized", _CARD)],
+        ),
+    ]
+
+
+@pytest.mark.parametrize(
     ("base", "named"),
     [
         ("org/a", "org/a"),
@@ -237,13 +373,14 @@ def test_two_spellings_of_one_base_have_one_record_of_its_relation(
     """Of every statement of either; the ``Note`` of each has the first
     spelling, of the base model linked to."""
     model = read_model("org/a", _URL_A)
-    model.base_model_relation_conflicts = ()
     found = met(tmp_path, model, tags("org/a", "finetune", "quantized"))
-    tag = found.base_model_relation_conflicts[0].statements[0]
+    first, second = found.base_model_tag_relations
+    (tag,) = first.statements
     assert tag.claim.source is not None
     source = replace(tag.claim.source, location="#/tags/9")
-    found.base_model_relation_conflicts = (
-        found.base_model_relation_conflicts[0],
+    found.base_model_tag_relations = (
+        first,
+        second,
         RelationStatements(
             _URL_A, (BaseStatement("adapter", replace(tag.claim, source=source)),)
         ),

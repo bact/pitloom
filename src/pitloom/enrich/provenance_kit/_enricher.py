@@ -227,7 +227,7 @@ class ProvenanceKitEnricher:
         return cm.Claim(
             field=MATCH_FIELD,
             source=cm.SourceRef(
-                label=info.source_label or info.file_name or "",
+                label=model.source_name,
                 kind=cm.KIND_ARTIFACT_CONTENT,
                 container=info.container,
                 listed=info.source_listed,
@@ -436,7 +436,7 @@ def _not_run_outcome(model: AiModelMetadata, result: RunResult) -> cm.SourceOutc
     fixed words (:attr:`~._runner.RunResult.not_run`)."""
     info = model.format_info
     return source_outcome(
-        info.source_label or info.file_name or "",
+        model.source_name,
         cm.OUTCOME_REFUSED,
         result.reason,
         info.container,
@@ -474,7 +474,7 @@ def _outcome(
         for result in results
     )
     return source_outcome(
-        info.source_label or info.file_name or "",
+        model.source_name,
         cm.OUTCOME_FAILED if failures else cm.OUTCOME_INCONCLUSIVE,
         reason,
         info.container,

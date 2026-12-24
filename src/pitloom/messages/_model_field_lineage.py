@@ -245,17 +245,19 @@ MODEL_FIELD_INVALID_BASE_MODEL_RECORD: Final = Message(
     condition="invalid",
     lines=(BASE_MODEL_RECORD_LINE,),
     summary="The sources of a model state different base models, or relations "
-    "to one, and the conflict record of them breaks a rule of a record: a "
-    "source of a statement has no name (source-missing), say, as for a model "
-    "a library caller hands over that has no file name.",
+    "to one, and the conflict record of them breaks a rule of a record: the "
+    "claim a library caller gives as the provenance entry of its base models "
+    "has no Kind (kind-missing), or does not say who states it "
+    "(facet-missing), say. "
+    "No statement Pitloom reads gives such a record.",
     did="Left the record out: the SBOM links the base models as it does with "
     "one, and does not say what the other source states.",
     effect="thinner",
     actor="user",
     advice="Tell the user which model has a conflict of base models the SBOM "
-    "does not record, and the rules the line names. A library caller's model "
-    "gets its record when its format_info names its file. Do not change the "
-    "model for them.",
+    "does not record, and the rules the line names. It gets its record when "
+    "the claim the library caller gives is whole, or is left out: the caller "
+    "is then named as the source. Do not change the model for them.",
     subject_key="FILE",
     since="0.26.0",
 )

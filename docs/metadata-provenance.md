@@ -303,7 +303,8 @@ whole. An entry holding a claim that a kept claim names in `Agrees` is kept
 too, so `Agrees` always names a claim in the statement (the card's
 `base_model` claim beside a weight match that agrees with it); a claim is
 named when its source label and each facet the `Agrees` entry records (kind,
-asserter, basis) are its own. `detail = "full"` keeps every entry.
+asserter, basis) are its own. A `base_model` or `version` entry whose own
+claim has `Agrees` is kept too. `detail = "full"` keeps every entry.
 
 ## Paths in `Source`
 

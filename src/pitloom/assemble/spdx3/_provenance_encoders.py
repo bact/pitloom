@@ -18,7 +18,7 @@ from typing import Any, NamedTuple, Protocol, runtime_checkable
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._display_text import COMMENT, StatementEscapes
-from pitloom.assemble.spdx3._provenance_agrees import with_agreed_claims
+from pitloom.assemble.spdx3._provenance_agrees import with_agreement
 from pitloom.assemble.spdx3._provenance_comment import build_provenance_comment
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import (
@@ -161,14 +161,15 @@ def comment_provenance(provenance: dict[str, str]) -> dict[str, str]:
     those the ``minimal`` rule keeps (:func:`_claim_is_high_signal`), at
     every detail level: the
     ``Metadata provenance/2:`` line is the short form, the Annotation holds
-    the full record. A claim a kept claim names in ``Agrees`` is kept too
-    (:func:`~pitloom.assemble.spdx3._provenance_agrees.with_agreed_claims`)."""
+    the full record. A claim a kept claim names in ``Agrees`` is kept too,
+    and one that names who agrees
+    (:func:`~pitloom.assemble.spdx3._provenance_agrees.with_agreement`)."""
     kept = {
         field: src
         for field, src in provenance.items()
         if not isinstance(src, ClaimText) or _claim_is_high_signal(src)
     }
-    return with_agreed_claims(provenance, kept)
+    return with_agreement(provenance, kept)
 
 
 def write_provenance_comment(
@@ -308,7 +309,8 @@ def filter_high_signal(provenance: dict[str, str]) -> dict[str, str]:
     by :func:`_claim_is_high_signal`, a stand-in mark always (Pitloom made
     the value), any other string by :func:`_is_high_signal`; and an entry
     holding a claim a kept claim names in ``Agrees``, so that no name
-    dangles (:func:`~pitloom.assemble.spdx3._provenance_agrees.with_agreed_claims`)."""
+    dangles, or one that names who agrees
+    (:func:`~pitloom.assemble.spdx3._provenance_agrees.with_agreement`)."""
     kept = {
         field: src
         for field, src in provenance.items()
@@ -319,7 +321,7 @@ def filter_high_signal(provenance: dict[str, str]) -> dict[str, str]:
             else _is_high_signal(parse_provenance_value(src))
         )
     }
-    return with_agreed_claims(provenance, kept)
+    return with_agreement(provenance, kept)
 
 
 # pylint: disable-next=too-few-public-methods

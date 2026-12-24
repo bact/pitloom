@@ -29,6 +29,7 @@ from pitloom.extract.remote._hub_base_models import (
     RelationTag,
     card_relation_statements,
     tag_relation_conflicts,
+    tag_statements,
 )
 from pitloom.extract.remote._hub_claims import HubRepo
 
@@ -125,10 +126,11 @@ class Steps:
                 )
                 bases = model.base_models or []
                 held = card_relation_statements(stated, bases, repo)
-                model.base_model_card_relations = held
+                model.base_model_relation_statements = held
                 places = range(len(bases))
                 model.base_model_relations_at = dict.fromkeys(places, (card,))
                 mark_read(model)
+            model.base_model_tag_relations = tag_statements(tags)
             model.base_model_relation_conflicts = tag_relation_conflicts(
                 tags, model.base_models or [], False, "org/me"
             )
@@ -177,17 +179,19 @@ def conflicts_of(model: AiModelMetadata) -> list[cm.ConflictRecord]:
     return base_model_conflicts(model, own_name_key(model)).records
 
 
+def _shown(record: cm.ConflictRecord) -> tuple[str, str, list[Row]]:
+    """The field, the rule and the candidates of *record*, which is sound."""
+    assert not cm.conflict_problems(record)
+    ((slot, rule),) = record.rules
+    assert slot == record.field
+    rows: list[Row] = []
+    for one in record.candidates:
+        assert one.claim.source is not None and one.claim.value is not None
+        agrees = [other.source for other in one.claim.agrees]
+        rows.append((one.status, one.claim.value, one.claim.source.label, agrees))
+    return record.field, rule, rows
+
+
 def records_of(model: AiModelMetadata) -> list[tuple[str, str, list[Row]]]:
     """The field, the rule and the candidates of each record of *model*."""
-    found: list[tuple[str, str, list[Row]]] = []
-    for record in conflicts_of(model):
-        assert not cm.conflict_problems(record)
-        ((slot, rule),) = record.rules
-        assert slot == record.field
-        rows: list[Row] = []
-        for one in record.candidates:
-            assert one.claim.source is not None and one.claim.value is not None
-            agrees = [other.source for other in one.claim.agrees]
-            rows.append((one.status, one.claim.value, one.claim.source.label, agrees))
-        found.append((record.field, rule, rows))
-    return found
+    return [_shown(record) for record in conflicts_of(model)]

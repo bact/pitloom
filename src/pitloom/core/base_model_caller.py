@@ -15,7 +15,8 @@ one the source states too, and leaves out a placeholder
 (:mod:`pitloom.core.base_model_words`). The caller's base models are the
 ones drawn; what the source states instead is in the conflict record.
 
-See also: :mod:`pitloom.core.base_model_statements` (the comparison) and
+See also: :mod:`pitloom.core.base_model_statements` (the comparison),
+:mod:`pitloom.core.base_model_caller_relations` (a caller's relations) and
 :mod:`pitloom.enrich._readme_base_models` (a model card's, added after a
 caller's).
 """
@@ -28,11 +29,15 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING, TypeVar
 
 from pitloom.core import claim as cm
+from pitloom.core.base_model_caller_relations import (
+    callers_relations,
+    drop_relation_claims,
+    hold_file_relations,
+    settle_relations,
+)
 from pitloom.core.base_model_display import ReadBases
-from pitloom.core.base_model_key import own_name_key
 from pitloom.core.base_model_statements import (
     BaseStatement,
-    RelationStatements,
     claims_of_bases,
     one_sided,
     with_caller_statements,
@@ -41,17 +46,10 @@ from pitloom.core.base_model_words import StatedBase, say_no_base, settle_bases
 from pitloom.core.base_models import (
     BASE_MODEL_FIELD,
     BASE_MODEL_RELATION_FIELD,
-    CARD_RELATION_UNAPPLIED_NOTES,
-    RELATION_CONVERTED,
     base_models_entry,
-    base_relations,
-    hub_relation,
-    model_bases,
     stated_base_models,
 )
-from pitloom.core.claim.entry import entry_claims
 from pitloom.core.invocation import caller_claim
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.messages import emit
 from pitloom.messages.model_fields import (
     CALLER_BASES_DIFFER_LINE,
@@ -79,6 +77,7 @@ def mark_read(model: AiModelMetadata) -> None:
         dict(model.base_model_details),
         dict(model.base_model_relations_at),
         model.provenance.get(BASE_MODEL_FIELD, ""),
+        model.provenance.get(BASE_MODEL_RELATION_FIELD, ""),
     )
 
 
@@ -98,7 +97,7 @@ def _is_callers(model: AiModelMetadata) -> bool:
         return read is not None or bool(stated_base_models(model))
     if read is None or tuple(model.base_models) != read.texts:
         return True
-    if _callers_relations(model):
+    if callers_relations(model):
         return True
     entry = model.provenance.get(BASE_MODEL_FIELD, "")
     if entry == read.entry:
@@ -196,7 +195,9 @@ def _record_conflict(
     *claims* each) against those its source states (*sources* each): both
     held with the statements held before
     (:func:`~pitloom.core.base_model_statements.with_caller_statements`), the
-    caller's first, and one ``WARNING:``."""
+    caller's first, and one ``WARNING:``. Of a list that only leaves out
+    some of the source's, each base model has the caller's claim beside the
+    source's: it says who passed over the others."""
     read = model.base_models_read
     if read is None or not sources:
         return
@@ -213,11 +214,15 @@ def _record_conflict(
     number, _ = one_sided(both, range(count), range(count, count + len(read.texts)))
     if not number:
         return
+    # A list that only leaves some out: each it keeps has the source's claim.
+    shortened = all(claim in sources for claim in claims)
+    caller = (caller_claim(BASE_MODEL_FIELD),) if shortened else ()
     model.base_model_conflicts = with_caller_statements(
         model.base_model_conflicts,
         [
-            BaseStatement(text, claim, model.base_model_details.get(at))
+            BaseStatement(text, one, model.base_model_details.get(at))
             for at, (text, claim) in enumerate(zip(held or [""], claims, strict=True))
+            for one in (claim, *caller)
         ],
         [
             BaseStatement(text, claim, read.details.get(at))
@@ -236,39 +241,6 @@ def _record_conflict(
     )
 
 
-def _drop_relation_claims(model: AiModelMetadata) -> None:
-    """Leave out of *model* each claim of a relation that is stated of no
-    base model it still states: a model file's (``converted``) when none
-    has that relation, a card's when none has another, a library caller's
-    when none has any, a Hub tag's when no tag names one. A claim recorded
-    of no base model stays."""
-    entry = model.provenance.get(BASE_MODEL_RELATION_FIELD)
-    held = entry_claims(entry) if isinstance(entry, cm.ClaimText) else None
-    if not held:
-        return
-    words = set().union(*model.base_model_relations_at.values())
-    related = base_relations(model, model_bases(model, own_name_key(model)))
-    kept = []
-    for claim in held:
-        kind = None if claim.source is None else claim.source.kind
-        if claim.asserter == cm.SBOM_AUTHOR:
-            stated = bool(words or model.base_model_relation)
-        elif kind == cm.KIND_CARD:
-            unapplied = claim.note in CARD_RELATION_UNAPPLIED_NOTES
-            stated = unapplied or bool(words - {RELATION_CONVERTED})
-        elif kind == cm.KIND_REGISTRY:
-            stated = any(one.tag is not None for one in related.per_base)
-        else:
-            stated = RELATION_CONVERTED in words
-        if stated:
-            kept.append(claim)
-    if len(kept) == len(held):
-        return
-    del model.provenance[BASE_MODEL_RELATION_FIELD]
-    if kept:
-        model.provenance[BASE_MODEL_RELATION_FIELD] = claims_entry(*kept)
-
-
 def _unset(model: AiModelMetadata, read: ReadBases) -> None:
     """Leave out of *model*, whose caller unset its base models, what was
     *read* beside them: their claims, details and relations, but for what
@@ -280,7 +252,7 @@ def _unset(model: AiModelMetadata, read: ReadBases) -> None:
         model.base_model_details = {}
     if model.base_model_relations_at == read.relations:
         model.base_model_relations_at = {}
-    _drop_relation_claims(model)
+    drop_relation_claims(model)
 
 
 def _as_read(model: AiModelMetadata, read: ReadBases | None) -> None:
@@ -294,72 +266,6 @@ def _as_read(model: AiModelMetadata, read: ReadBases | None) -> None:
         model.provenance[BASE_MODEL_FIELD] = read.entry
 
 
-def _held_words(model: AiModelMetadata, texts: set[str]) -> set[str]:
-    """The relations of the base model stated as *texts* that are no news:
-    of a statement held of it, or as Pitloom read them (of a model not
-    marked as read, the ``converted`` its entry has a file's claim for)."""
-    words = {
-        one.text
-        for stated in model.base_model_card_relations
-        if stated.base in texts
-        for one in stated.statements
-    }
-    read = model.base_models_read
-    if read is None:
-        entry = model.provenance.get(BASE_MODEL_RELATION_FIELD)
-        claims = entry_claims(entry) if isinstance(entry, cm.ClaimText) else None
-        if any(one.kind == cm.KIND_ARTIFACT_CONTENT for one in claims or ()):
-            words.add(RELATION_CONVERTED)
-    else:
-        for at, stated_words in read.relations.items():
-            if read.texts[at] in texts:
-                words.update(stated_words)
-    return {hub_relation(word) for word in words}
-
-
-def _callers_relations(model: AiModelMetadata) -> list[tuple[str, str]]:
-    """Each relation of a base model *model* links to that a library caller
-    states: the base model's text and the word. That is each neither a Hub
-    tag's nor held with its claim (:func:`_held_words`)."""
-    if not (model.base_model_relations_at or model.base_model_relation):
-        return []
-    bases = model_bases(model, own_name_key(model))
-    texts = stated_base_models(model)
-    tags = model.base_model_relations or {}
-    found: list[tuple[str, str]] = []
-    for at, related in enumerate(base_relations(model, bases).per_base):
-        members = [*bases.fold.groups[at].members]
-        members += [member for member, named in bases.fold.shared if at in named]
-        stated = [texts[bases.stated[member][0]] for member in members]
-        held = _held_words(model, set(stated))
-        if related.tag is not None:
-            held.add(hub_relation(tags[related.tag]))
-        found += [(stated[0], word) for word in related.relations if word not in held]
-    return found
-
-
-def _settle_relations(model: AiModelMetadata) -> None:
-    """Hold each relation a library caller states of a base model of
-    *model* with the caller's claim, the one its ``base_model_relation``
-    entry has, else :func:`~pitloom.core.invocation.caller_claim` (the
-    caller's own words as the ``Note``), added to the entry."""
-    found = _callers_relations(model)
-    if not found:
-        return
-    entry = model.provenance.get(BASE_MODEL_RELATION_FIELD, "")
-    held = entry_claims(entry) if isinstance(entry, cm.ClaimText) else None
-    own = [one for one in held or () if one.asserter == cm.SBOM_AUTHOR]
-    if own:
-        claim = own[0]
-    else:
-        words = None if held else entry.strip() or None
-        claim = caller_claim(BASE_MODEL_RELATION_FIELD, words)
-        model.provenance[BASE_MODEL_RELATION_FIELD] = claims_entry(*held or (), claim)
-    model.base_model_card_relations += tuple(
-        RelationStatements(text, (BaseStatement(word, claim),)) for text, word in found
-    )
-
-
 def settle_caller_bases(model: AiModelMetadata) -> None:
     """Settle the base models a library caller states of *model*, in place;
     nothing when they are the ones Pitloom read (:func:`mark_read`). A list
@@ -369,9 +275,9 @@ def settle_caller_bases(model: AiModelMetadata) -> None:
     stand; ``none`` beside no base model states that there is none. Each
     base model has its claim (:func:`_claims`), what the reader recorded
     beside one moves with it (the claim of a relation stated of a base model
-    left out goes: :func:`_drop_relation_claims`), and a difference from the
+    left out goes: :func:`drop_relation_claims`), and a difference from the
     source is recorded (:func:`_record_conflict`). A relation the caller
-    states has its claim too (:func:`_settle_relations`)."""
+    states has its claim too (:func:`settle_relations`)."""
     if not _is_callers(model):
         return
     texts = stated_base_models(model)
@@ -412,7 +318,9 @@ def settle_caller_bases(model: AiModelMetadata) -> None:
     if claims_of_bases(entry, len(model.base_models)) != tuple(claims):
         model.provenance[BASE_MODEL_FIELD] = base_models_entry(claims, cut=False)
     if read is not None:
-        _drop_relation_claims(model)
-    _settle_relations(model)
+        hold_file_relations(model, read)
+    if read is not None or model.base_model_tag_relations:
+        drop_relation_claims(model)
+    settle_relations(model)
     _record_conflict(model, claims, sources)
     mark_read(model)

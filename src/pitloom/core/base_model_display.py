@@ -105,7 +105,8 @@ class ReadBases(NamedTuple):
     index (``base_models``, ``base_model_details`` and
     ``base_model_relations_at`` of
     :class:`~pitloom.core.ai_metadata.AiModelMetadata`), and their
-    provenance *entry* (``""``: none). A library caller
+    provenance *entry* (``""``: none), with the *relation_entry* beside it
+    (``base_model_relation``'s). A library caller
     that states other base models differs from it
     (:mod:`pitloom.core.base_model_caller`)."""
 
@@ -113,6 +114,7 @@ class ReadBases(NamedTuple):
     details: dict[int, BaseDetail]
     relations: dict[int, tuple[str, ...]]
     entry: str = ""
+    relation_entry: str = ""
 
 
 if TYPE_CHECKING:

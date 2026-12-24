@@ -29,17 +29,20 @@ becomes of one: a caller or a card met later changes that.
 
 | Producer | Holds |
 | --- | --- |
-| Hub tags with two relations of one base model (`extract/remote/_hub_base_models.py`) | the tags, for each base model |
+| Every Hub relation tag read (`extract/remote/_hub_base_models.py`) | its word, claim and place, of the id it names (`base_model_tag_relations`) |
+| Hub tags with two relations of one stated base model (there) | the tags, for each base model, once its `INFO:` line is said (`base_model_relation_conflicts`) |
 | A card that states a relation, the Hub's or a local one (there, and `enrich/_readme_base_models.py`) | its word with its claim, for each base model |
 | The model file, or a caller, against the local card (`enrich/_readme_base_conflict.py`) | both sides' |
 | The declared base model against a kit match (`enrich/provenance_kit/_enricher.py`) | the two |
-| A library caller against the model source (`core/base_model_caller.py`) | the caller's first, what was held, the source's; its relation of a base model |
+| A library caller against the model source (`core/base_model_caller.py`) | the caller's first, what was held, the source's |
+| A library caller's relation (`core/base_model_caller_relations.py`) | its word; the `converted` of the model file it took the place of |
 
 `base_model_conflicts` (`core/base_model_conflict.py`), called by
 `assemble/spdx3/_ai_conflicts.py` alone, derives the records from what the
 links are drawn by: `model_bases` (the fold) and `base_relations`. There is
 one record of `base_model` for a model, and one of `base_model_relation` for
-a base model it links to.
+a base model it links to of which two words are held or drawn, whoever
+states them. All say the same word: no record, and no `agrees`.
 
 | Statement | In the record |
 | --- | --- |
@@ -90,22 +93,56 @@ Every other field but the licence refuses `coexisting`
   own SBOM and a fragment, by 3b's printer and ids: `Annotation-conflict-<n>`,
   one count per document, the metadata's first.
 - The claim that stands names the rule in the record and in the package's
-  entry; `no-rule` is on neither claim, only in the record's `rule`.
+  entry; `no-rule` is on neither claim, only in the record's `rule`. Not so:
+  a claim with a rule of its own (a Hub file's `default-branch`, no commit
+  known) keeps it in both; an entry in one document and the record in a
+  fragment (`loom enrich`, then `loom merge`: the merge edits no entry); the
+  relation of a base model whose tag has no claim in the entry (it holds the
+  first tag's, when the card states no relation; not that of a base model a
+  caller names later); a statement of no base model that stands once a caller
+  unset the list (the entry went with it).
+- The entry credits no tag with a word it does not state: where a caller
+  changes `base_model_relations`, or takes the base model out, the tag's
+  claim goes, for the caller's or for that of a tag still drawn.
+- A caller's own claim in the `base_model_relation` entry is the caller's
+  statement, whoever it says asserts it: no second one is made. One whose
+  `Value` is another word states another relation, so one is made beside it.
 - One rule for a field is not true of every candidate passed over: one that
   gave way for another reason says so, `Note: passed over by strength`
   (`PASSED_NOTE`), but for the model's own name, whose `Note` says why.
+- A caller's list that only leaves some out (`["o/c"]` of a card's `o/b`,
+  `o/c`): the claim that stands is the card's, so the caller is in its
+  `agrees` and the other's `Note` is `left out by the library caller`
+  (`LEFT_OUT_NOTE`). The rule is `source-order`: the caller's list is before
+  the card's.
 - Which base model a relation is of: the `Note` of each candidate, `of the
   base model org/a` (`ref` is an element's id, and names no base model).
 - A base model in a `Note` has the credential of its URL masked and is cut as
   a model's name is: the credential check reads none inside a note's words.
+  A value, a word of relation and a name in `agrees` are masked by the
+  exporter, as in every conflict record. A base model that only a `Note` names
+  is written elsewhere as with no record, with its own line.
+- At `minimal`, and in the comment at every detail, an entry of
+  `AGREED_FIELDS` (`base_model`, `version`) a claim of which has `agrees` is
+  kept (`with_agreement`); no other field's is. No code gives a `version`
+  claim one yet (a lock file that agrees with a pin will). It does not keep the other entries of the source that
+  agrees, as a weight match's does. Only the first row of the next
+  table gives an entry that was not kept before.
 
 ## What has no record
 
 | Case | What the SBOM says |
 | --- | --- |
-| One value left, every statement naming it | `agrees` on the entry's claim |
+| One base model left, every statement naming it | `agrees` on the entry's claim |
+| One word of relation, of every source | nothing |
 | The relations tags state of a base model that is not linked (the card names the model itself; a caller took it out) | the `Note` of the `base_model_relation` entry: `finetune, quantized of the base model acme/model, which is not linked` |
-| A record that breaks a rule of `conflict_problems` (a kit match of a model with no file name: `source-missing`) | nothing; `WARNING:` `[model-field-invalid/base-model-record]` |
+| A record that breaks a rule of `conflict_problems` | nothing; `WARNING:` `[model-field-invalid/base-model-record]` |
+
+The last is reached only by a claim string a library caller writes by hand as
+the `base_model` entry, with no `Kind` or no `Asserter`
+(`ClaimText("Source: my notes")`): `claims_entry` refuses one, and no reader
+makes one. A kit match names its file by `AiModelMetadata.source_name`, never
+empty. An `agrees` whose source has no name is left out alone.
 
 Every other case that had none in slice 3a has one: a caller's relation (its
 claim, `caller_claim`, is in the entry too), a model file's `converted`, a
@@ -123,6 +160,12 @@ alone does not do: a card read after the caller marks the model anew.
   it: a card's base models read later have the card's claim alone.
 - `named by the model file only` is the `Note` of a model file's claim alone.
   Two cards that differ (the Hub's, a local one) are said as such.
+- A model whose list a caller unset states none, though its Hub part
+  `hf.base_model` names some: `stated_base_models` falls back to the part
+  only where Pitloom read no base model (`base_models_read`).
+- A relation a caller states before the model has a base model
+  (`base_model_relations_at` alone) has the caller's claim once a card names
+  one: it was credited to the card.
 
 ## Ruled (owner, 2026-12-24)
 
@@ -159,3 +202,14 @@ alone does not do: a card read after the caller marks the model anew.
    location of the other tags is not said.
 8. **A second line of `[model-field-conflict/card-base-models]`** for two
    cards, and the code `model-field-invalid/base-model-record`.
+9. **`source-order` for a caller's shortened list**, with the caller in
+   `agrees`. `no-rule` would be false (one was passed over) and is refused
+   beside a `coexisting` one.
+10. **A tag beside a card's Hub word has a record** (`quantized` of the card,
+    `finetune` of the tag): the tag is not drawn, and said nowhere before.
+    No line. Reversal: hold the tags only where the card's word leaves one.
+11. **One word of relation from several sources gives no `agrees`**, though
+    5a says so of a value left: nothing differed.
+12. **A caller's registry claim is taken as a tag's**, not as the caller's
+    own: a tag naming a placeholder is held nowhere, and could not be told
+    from it.

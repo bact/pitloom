@@ -62,6 +62,7 @@ __all__ = [
     "relation_claims",
     "tag_relation_conflicts",
     "tag_relations",
+    "tag_statements",
     "unapplied_relation",
 ]
 
@@ -270,6 +271,13 @@ def card_relation_statements(
         return ()
     one = BaseStatement(stated.word, _card_relation_claim(stated, repo))
     return tuple(RelationStatements(base, (one,)) for base in base_models or ())
+
+
+def tag_statements(tags: tuple[RelationTag, ...]) -> tuple[RelationStatements, ...]:
+    """The statement of each of the relation *tags*, of the id it names, in
+    tag order, whatever base models the card states: a library caller or a
+    local card may state one of them later."""
+    return tuple(RelationStatements(tag.of, (_tag_statement(tag),)) for tag in tags)
 
 
 def tag_relation_conflicts(

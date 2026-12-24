@@ -96,6 +96,7 @@ from pitloom.extract.remote._hub_base_models import (
     card_relations_at,
     extract_base_models,
     tag_relation_conflicts,
+    tag_statements,
     unapplied_relation,
 )
 from pitloom.extract.remote._hub_claims import HubRepo, name_entry
@@ -303,7 +304,8 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
             ),
             hf_url,
         ),
-        base_model_card_relations=card_relation_statements(
+        base_model_tag_relations=tag_statements(tag_data.relation_tags),
+        base_model_relation_statements=card_relation_statements(
             card_relation(hf_data), base_models, repo
         ),
         type_of_model=type_of_model,
