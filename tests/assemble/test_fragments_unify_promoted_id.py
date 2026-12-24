@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import itertools
 import json
+import logging
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -41,12 +42,13 @@ def _package(spdx_id: str, **digests: str) -> dict[str, Any]:
 
 
 def _edge(spdx_id: str, start: str, end: str) -> dict[str, Any]:
+    """A relationship of a type two of which are one only with equal ends."""
     return {
         "type": "Relationship",
         "spdxId": f"{_DOCS}/{spdx_id}",
         "from": f"{_DOCS}/{start}",
         "to": [f"{_DOCS}/{end}"],
-        "relationshipType": "contains",
+        "relationshipType": "descendantOf",
     }
 
 
@@ -67,13 +69,13 @@ def _merged(
     tmp_path: Path, fragments: Sequence[tuple[str, list[dict[str, Any]]]]
 ) -> list[dict[str, Any]]:
     """The graph of *fragments* (a document name and its elements, the first
-    one its root) merged as ``loom merge`` does."""
+    one its root, or what that names) merged as ``loom merge`` does."""
     tmp_path.mkdir(exist_ok=True)
     configs = []
     for number, (name, elements) in enumerate(fragments):
         document = f"{_DOCS}/{name}"
-        root = [e["spdxId"] for e in elements[:1] if e["type"] != "Relationship"]
-        envelope = [{"type": "SpdxDocument", "spdxId": document, "rootElement": root}]
+        root = elements[0].get("from", elements[0]["spdxId"])
+        envelope = [{"type": "SpdxDocument", "spdxId": document, "rootElement": [root]}]
         path = f"{number}.spdx3.json"
         write_fragment(
             tmp_path / path, fragment_graph([*envelope, *elements], ns=f"{document}-c")
@@ -193,12 +195,12 @@ def test_an_id_dropped_by_a_digest_gained_is_followed(tmp_path: Path) -> None:
 
 
 def test_an_id_two_elements_had_names_the_first(tmp_path: Path) -> None:
-    """``n#P`` is folded into ``s#P``, then, of other bytes, into ``t#P``:
+    """``n#P`` is folded into ``s#P``, then, of other bytes, into ``s#Q``:
     an input that names it means the first, as when both are kept."""
     graph = _merged(
         tmp_path / "f",
         [
-            ("s", [_package("s#P", sha256=_A), _package("t#P", sha256=_B)]),
+            *[("s", [_package("s#P", sha256=_A), _package("s#Q", sha256=_B)])] * 3,
             ("n", [_package("n#P", sha256=_A)]),
             ("n", [_package("n#P", sha256=_B)]),
             _OVERLAY,
@@ -246,3 +248,56 @@ def test_an_id_made_in_a_merge_is_never_made_again(tmp_path: Path) -> None:
         [f"{_DOCS}/e#P", made, f"{_DOCS}/s#P"]
     )
     assert made in _roots(graph)
+
+
+def test_an_id_dropped_twice_over_is_followed_to_the_last(tmp_path: Path) -> None:
+    """``n#P`` is folded into ``s#P``, which then takes the id ``t#P``."""
+    graph = _merged(
+        tmp_path / "f",
+        [
+            _OVERLAY,
+            ("s", [_package("s#P", sha256=_A)]),
+            ("n", [_package("n#P", sha256=_A)]),
+            *[("t", [_package("t#P", sha256=_A)])] * 3,
+        ],
+    )
+    assert _ends(graph) == (_A, _C)
+    assert _roots(graph) == [f"{_DOCS}/t#P"]
+
+
+@pytest.mark.parametrize("start", ["n#P", "a#P", "s#P"])
+def test_a_relationship_stated_by_another_id_of_its_end_is_one(
+    start: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The fragment that gives ``n#P`` the id ``s#P`` restates the overlay's
+    relationship, by any id the package has or had: nothing says that both
+    are kept."""
+    caplog.set_level(logging.INFO, logger="pitloom")
+    own = [_package("s#P", sha256=_A), _package("a#P", sha256=_A)]
+    graph = _merged(
+        tmp_path / "f",
+        [
+            ("n", [_package("n#P", sha256=_A)]),
+            _OVERLAY,
+            ("s", [*own[: 1 + (start == "a#P")], _edge("o#R", start, "o#X")]),
+            *[("s", own[:1])] * 2,
+        ],
+    )
+    assert _ends(graph) == (_A, _C)
+    assert "relationship also stated" not in caplog.text
+
+
+def test_a_relationship_restated_by_an_id_dropped_before_is_one(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A merged SBOM, then an input of that merge."""
+    caplog.set_level(logging.INFO, logger="pitloom")
+    kept = _package("s#P", sha256=_A)
+    restated = [kept, _package("o#X", sha256=_C), _edge("o#R", "s#P", "o#X")]
+    graph = _merged(
+        tmp_path / "f",
+        [*[("s", [kept])] * 2, ("n", [_package("n#P", sha256=_A)]), ("s", restated)]
+        + [_OVERLAY],
+    )
+    assert _ends(graph) == (_A, _C)
+    assert "relationship also stated" not in caplog.text

@@ -190,8 +190,7 @@ class _MergeIndex:
         folded into. The first fold of an id names it for other fragments,
         as the first element of an id keeps it."""
         self.id_map[dropped_id] = survivor_id
-        if dropped_id != survivor_id:
-            self.dropped.setdefault(dropped_id, survivor_id)
+        self.dropped.setdefault(dropped_id, survivor_id)
 
     def _settle_dropped(self) -> None:
         """Point what names an element by an id dropped in a later fragment
