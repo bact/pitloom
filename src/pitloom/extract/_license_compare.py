@@ -406,22 +406,18 @@ def _is_covered(one: Item, held: Sequence[Item]) -> bool:
 
 def unheld(source: SourceLicences, held: Sequence[Item]) -> list[StatedLicence]:
     """The statements of *source* that name a licence none of *held* does:
-    each field, and those of its classifiers as one."""
+    each field, and those of its classifiers as one, without a name that such
+    a field is."""
     single = [p for o in held for p in (_operands(o) if o.is_broken else [o])]
     parts = [one for one in single if one is not None]
-    fields, rest = (
-        [
-            one
-            for one in items
-            if not any(_one_name(one, other) for other in held)
-            and not _is_covered(one, parts)
-        ]
-        for items in source
-    )
-    if not rest:
-        return [one.whole for one in fields]
-    names = tuple(text for one in rest for text in one.licence.text)
-    return [*(one.whole for one in fields), rest[0].whole._replace(text=names)]
+    found: list[Item] = []
+    for one in (*source.fields, *source.classifiers):
+        same = any(_one_name(one, other) for other in (*held, *found))
+        if not same and not _is_covered(one, parts):
+            found.append(one)
+    names = tuple(text for o in found if o.classified for text in o.licence.text)
+    listed = [o.whole._replace(text=names) for o in found if o.classified]
+    return [*(o.whole for o in found if not o.classified), *listed[:1]]
 
 
 def _nameless_apart(silent: SourceLicences, other: SourceLicences) -> Item | None:

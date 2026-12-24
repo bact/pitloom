@@ -226,6 +226,24 @@ _ISC_APACHE = _Source("ISC", ("ISC License (ISCL)", "Apache Software License"))
             ["MIT OR", "ISC License (ISCL)"],
         ),
         ((_Source("ISC"), _Source("MIT OR"), _Source("")), ["ISC", "MIT OR"]),
+        # a field and the classifier of one name are said once
+        (
+            (
+                _Source("LicenseRef-A"),
+                _Source("BSD License", ("BSD License", "Other/Proprietary License")),
+                _Source("GPL"),
+            ),
+            ["LicenseRef-A", "BSD License", "GPL"],
+        ),
+        # of a field and a classifier that says more, the classifier
+        (
+            (
+                _Source("LicenseRef-A"),
+                _Source("gpl", ("GNU General Public License v3 (GPLv3)",)),
+                _Source("MIT"),
+            ),
+            ["LicenseRef-A", "GNU General Public License v3 (GPLv3)", "MIT"],
+        ),
         # whether a reference is the BSD licence cannot be told
         (
             (_Source("LicenseRef-A"), _Source("MIT", ("BSD License",)), _Source("")),
@@ -266,10 +284,25 @@ def test_a_vague_classifier_of_a_list_dropped_is_passed_over(
     assert [one for one in messages if "Proprietary" in one and "passed over" in one]
 
 
-def test_a_classifier_of_the_list_kept_is_not_passed_over(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
+@pytest.mark.parametrize(
+    "names",
+    [
+        ("ISC License (ISCL)", "Other/Proprietary License"),
+        # joined, LicenseID reads these as the one licence MPL-2.0
+        (
+            "GNU General Public License v3 or later (GPLv3+)",
+            "Mozilla Public License 2.0 (MPL 2.0)",
+            "Other/Proprietary License",
+        ),
+    ],
+    ids=["two", "read-as-one"],
+)
+@pytest.mark.parametrize("place", [0, 1])
+def test_a_classifier_of_a_list_recorded_is_not_passed_over(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, names: tuple[str, ...], place: int
 ) -> None:
-    listed = _Source("", ("ISC License (ISCL)", "Other/Proprietary License"))
-    read = _check(tmp_path / "d", (listed, _Source("MIT"), _Source("")), caplog)
-    assert "ISC License (ISCL), Other/Proprietary License" in read.recorded
+    sources = [_Source("Apache-2.0"), _Source("")]
+    sources.insert(place, _Source("", names))
+    read = _check(tmp_path / "d", tuple(sources), caplog)
+    assert ", ".join(names) in read.recorded
     assert "passed over" not in caplog.text
