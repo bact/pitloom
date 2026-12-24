@@ -40,8 +40,8 @@ field	base_model_match	taken	method-model-techniques.md
 field	dataset.<name>	taken	steps-8-and-9-remaining/questions.md				the field of a dataset a card names
 field	dataset_types	to-change	name-ledger/README.md	2026-12-24	`dataset_types` becomes `dataset_type`		becomes `dataset_type`
 field	dependency_version	to-change	wiring-step-8/questions.md	2026-12-09	the field is `version`, not `dependency_version`		in `conflict/1` only; `version` in `conflict/2`
-field	download_location	ruled	name-ledger/README.md	2026-12-24	`download_location`, not `download_url`		
-field	download_url	to-change	name-ledger/README.md	2026-12-24	`download_location`, not `download_url`		becomes `download_location`
+field	download_location	to-change	name-ledger/README.md	2026-12-24	`download_location` becomes `download_url`		becomes `download_url`
+field	download_url	ruled	name-ledger/README.md	2026-12-24	`download_location` becomes `download_url`		
 field	extra_list.hf.tags	taken				open	keep: the Hub's own key
 field	file_contributors	to-change	name-ledger/README.md	2026-12-24	`file_contributors` becomes `file_contributor`		becomes `file_contributor`
 field	format_version	taken	../../implementation/model-claims-replay/format-fact.md				
@@ -55,7 +55,7 @@ field	hyperparameter.num_key_value_heads	taken				open	keep: the file's own key 
 field	hyperparameter.wordNgrams	taken				open	keep: fastText's own name
 field	hyperparameter.ws	taken				open	keep: fastText's own name
 field	input	taken	wiring-step-2/flip-rulings.md				ruled as the keys inside the value the field is of
-field	license_concluded	to-change	name-ledger/README.md	2026-12-24	`concluded_license`, not `license_concluded`		becomes `concluded_license`
+field	license_concluded	ruled	name-ledger/README.md	2026-12-24	the field `license_concluded` stays		
 field	model_format	taken	../../implementation/model-claims-replay/format-fact.md				
 field	name	ruled	wiring-step-5/questions.md	2026-12-09	The renamed fields are `author`, `attribution_text`, and `package` split into `name` and `version`		
 field	originator	to-change	name-ledger/README.md	2026-12-24	`author`, not `originator`		becomes `author`
@@ -66,23 +66,23 @@ field	project_url.<name>	proposed	wiring-step-5/questions.md				from `urls`
 field	property.<name>	proposed	wiring-step-5/questions.md				from `properties.*`, the file's own sub-keys as read
 field	property.TFLITE_METADATA.<name>	taken				open	keep: the file's own name
 field	property.archive_content	ruled	wiring-step-2/flip-rulings.md	2026-12-09	the property names `labels` and `archive_contents` are `label` and `archive_content`, in the artifact-metadata record and the matching provenance sub-keys together		the quote names the property; `property.` is before each
-field	property.custom_operators	taken				open	`property.custom_operator`, as the names ruled on 2026-12-24 (TensorFlow Lite)
+field	property.custom_operators	to-change	name-ledger/README.md	2026-12-24	`property.custom_operators` becomes `property.custom_operator`		becomes `property.custom_operator`
 field	property.functions	to-change	name-ledger/README.md	2026-12-24	`property.functions` becomes `property.function`		becomes `property.function`
 field	property.label	ruled	wiring-step-2/flip-rulings.md	2026-12-09	the property names `labels` and `archive_contents` are `label` and `archive_content`, in the artifact-metadata record and the matching provenance sub-keys together		the quote names the property; `property.` is before each
 field	property.lossName	to-change	name-ledger/README.md	2026-12-24	`property.lossName` becomes `property.loss_name`		becomes `property.loss_name`
-field	property.metadata_names	taken				open	`property.metadata_name`, as the names ruled on 2026-12-24 (TensorFlow Lite)
+field	property.metadata_names	to-change	name-ledger/README.md	2026-12-24	`property.metadata_names` becomes `property.metadata_name`		becomes `property.metadata_name`
 field	property.metadata_props.<name>	taken				open	keep: ONNX's own name
 field	property.metrics	taken				open	keep: the key of Keras's own training configuration
 field	property.num_attributes	to-change	name-ledger/README.md	2026-12-24	`property.num_attributes` becomes `property.attribute_count`		becomes `property.attribute_count`
 field	property.num_features	to-change	name-ledger/README.md	2026-12-24	`property.num_features` becomes `property.feature_count`		becomes `property.feature_count`
 field	property.num_labels	ruled	wiring-step-2/flip-rulings.md	2026-12-09	`num_labels` and the PT2 `tags` stay as the file's own names	kept	the file's own name; the quote names the property, `property.` is before each
-field	property.operators	taken				open	`property.operator`, as the names ruled on 2026-12-24 (TensorFlow Lite)
-field	property.signature_defs	taken				open	`property.signature_def`, as the names ruled on 2026-12-24 (TensorFlow Lite)
+field	property.operators	to-change	name-ledger/README.md	2026-12-24	`property.operators` becomes `property.operator`		becomes `property.operator`
+field	property.signature_defs	to-change	name-ledger/README.md	2026-12-24	`property.signature_defs` becomes `property.signature_def`		becomes `property.signature_def`
 field	property.states	to-change	name-ledger/README.md	2026-12-24	`property.states` becomes `property.state`		becomes `property.state`
 field	property.tags	ruled	wiring-step-2/flip-rulings.md	2026-12-09	`num_labels` and the PT2 `tags` stay as the file's own names	kept	the file's own name; the quote names the property, `property.` is before each
-field	property.tensor_types	taken				open	`property.tensor_type`, as the names ruled on 2026-12-24 (TensorFlow Lite)
+field	property.tensor_types	to-change	name-ledger/README.md	2026-12-24	`property.tensor_types` becomes `property.tensor_type`		becomes `property.tensor_type`
 field	property.training_inputs	to-change	name-ledger/README.md	2026-12-24	`property.training_inputs` becomes `property.training_input`		becomes `property.training_input`
-field	property.type_members	to-change	name-ledger/README.md	2026-12-24	To the singular:		becomes `property.type_member`; the owner did not name it: the quote is the rule the names listed there were ruled by
+field	property.type_members	proposed	name-ledger/README.md			open	`property.type_member`: the owner was told of it on 2026-12-24 and had no objection
 field	property.undeclared_fields	to-change	name-ledger/README.md	2026-12-24	`property.undeclared_fields` becomes `property.undeclared_field`		becomes `property.undeclared_field`
 field	relationship_type	ruled	wiring-step-9/questions-7-to-11.md	2026-11-23	`DatasetReference.role` becomes `relationship_type`		
 field	swhid	taken	wiring-step-6/git-and-pypi.md				
@@ -206,8 +206,8 @@ setting-value	off	ruled	wiring-steps-3-to-6-measured.md	2026-12-08	the run recor
 setting-value	on	ruled	wiring-steps-3-to-6-measured.md	2026-12-08	the run record lists the setting `network_access` (`on` or `off`)		
 setting-value	safe-only	ruled	wiring-step-2/flip-rulings.md	2026-12-08	`model_readers` is `safe-only` or `all`		
 setting-value	unbounded	taken	steps-8-and-9-remaining/run-record-settings.md				"taken, owner to confirm"
-slot	concluded_license	ruled	wiring-step-8/questions.md	2026-12-09	slot word is the field name (`version`); a licence has `declared_license` and `concluded_license`		
-slot	declared_license	ruled	wiring-step-8/questions.md	2026-12-09	slot word is the field name (`version`); a licence has `declared_license` and `concluded_license`		
+slot	concluded_license	to-change	name-ledger/README.md	2026-12-24	the slot `concluded_license` becomes `license_concluded`		becomes `license_concluded`
+slot	declared_license	to-change	name-ledger/README.md	2026-12-24	the slot `declared_license` becomes `license_declared`		becomes `license_declared`
 value-type	specifier	ruled	wiring-step-8/questions.md	2026-12-09	a range candidate carries `value_type: specifier`		
 value-type	version	taken	wiring-step-8/questions-17-to-18.md				in an example of what a candidate holds
 word-asserter	ai-agent	ruled	README.md	2026-11-23	names stand. They are the facet `Asserter` and its five values		one of the five values the quote counts; [asserter.md](../asserter.md) lists them

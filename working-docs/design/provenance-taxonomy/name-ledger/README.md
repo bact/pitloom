@@ -41,9 +41,30 @@ To another word or spelling, the same day:
 
 Where two names are of one thing, the same day:
 
-- `author`, not `originator`;
-- `download_location`, not `download_url`;
-- `concluded_license`, not `license_concluded`.
+- `author`, not `originator`.
+
+Later the same day, some in place of an earlier ruling:
+
+- `download_location` becomes `download_url`, the one word for the two. It
+  replaces the ruling of the same day the other way round, which is withdrawn. A
+  name whose value is a URL ends in `_url`; `Location` and `location` are a
+  place inside a file, and stay;
+- the slot `concluded_license` becomes `license_concluded`, the slot
+  `declared_license` becomes `license_declared`, and the field
+  `license_concluded` stays. It replaces the ruling of the same day the other
+  way round, which is withdrawn, and the two slot words of 2026-12-09 ([step
+  8](../wiring-step-8/questions.md));
+- `property.operators` becomes `property.operator`;
+- `property.custom_operators` becomes `property.custom_operator`;
+- `property.metadata_names` becomes `property.metadata_name`;
+- `property.signature_defs` becomes `property.signature_def`;
+- `property.tensor_types` becomes `property.tensor_type`;
+- a seventh class of reason, `inconclusive`, is for the seven reasons of no
+  claim, and the class `not-able` becomes `unable`.
+
+Not ruled: the owner was told of it that day and had no objection.
+
+- `property.type_members` to `property.type_member`.
 
 ## The check
 
@@ -71,7 +92,7 @@ then run it by hand.
 | --- | --- | --- | --- | --- | --- | --- |
 | Key of a claim string | [keys.md](keys.md) | 25 | 5 | 0 | 0 | 20 |
 | Key of a JSON record | [keys.md](keys.md) | 58 | 22 | 1 | 2 | 33 |
-| Slot of a conflict record | [keys.md](keys.md) | 2 | 2 | 0 | 0 | 0 |
+| Slot of a conflict record | [keys.md](keys.md) | 2 | 0 | 2 | 0 | 0 |
 | Schema marker | [keys.md](keys.md) | 7 | 1 | 5 | 0 | 1 |
 | Prefix of a comment line | [keys.md](keys.md) | 3 | 0 | 1 | 0 | 2 |
 | Kind of a record | [keys.md](keys.md) | 6 | 1 | 0 | 0 | 5 |
@@ -82,7 +103,7 @@ then run it by hand.
 | Word of a setting's value | [settings.md](settings.md) | 18 | 5 | 0 | 0 | 13 |
 | Field of a default | [settings.md](settings.md) | 1 | 1 | 0 | 0 | 0 |
 | Word of `applies_to` | [settings.md](settings.md) | 4 | 4 | 0 | 0 | 0 |
-| Field name | [fields.md](fields.md) | 158 | 10 | 14 | 2 | 132 |
+| Field name | [fields.md](fields.md) | 154 | 11 | 17 | 3 | 123 |
 | Word of `asserter` | [words.md](words.md) | 5 | 5 | 0 | 0 | 0 |
 | Word of `basis` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
 | Word of `candidate-status` | [words.md](words.md) | 3 | 0 | 0 | 0 | 3 |
@@ -100,7 +121,7 @@ then run it by hand.
 | Word of `source-kind` | [words.md](words.md) | 19 | 1 | 0 | 0 | 18 |
 | Word of `stand-in-technique` | [words.md](words.md) | 4 | 3 | 1 | 0 | 0 |
 | Word of `technique` | [words.md](words.md) | 40 | 24 | 0 | 0 | 16 |
-| Every name |  | 481 | 151 | 24 | 6 | 300 |
+| Every name |  | 477 | 150 | 29 | 7 | 291 |
 
 ## Names that break the naming rule
 
@@ -118,13 +139,9 @@ Open: the owner has yet to rule on each.
 | `hyperparameter.wordNgrams` | Field name | wordNgrams is not snake_case | keep: fastText's own name |
 | `hyperparameter.ws` | Field name | ws is a plural | keep: fastText's own name |
 | `property.TFLITE_METADATA.<name>` | Field name | TFLITE_METADATA is not snake_case | keep: the file's own name |
-| `property.custom_operators` | Field name | operators is a plural | `property.custom_operator`, as the names ruled on 2026-12-24 (TensorFlow Lite) |
-| `property.metadata_names` | Field name | names is a plural | `property.metadata_name`, as the names ruled on 2026-12-24 (TensorFlow Lite) |
 | `property.metadata_props.<name>` | Field name | props is a plural | keep: ONNX's own name |
 | `property.metrics` | Field name | metrics is a plural | keep: the key of Keras's own training configuration |
-| `property.operators` | Field name | operators is a plural | `property.operator`, as the names ruled on 2026-12-24 (TensorFlow Lite) |
-| `property.signature_defs` | Field name | defs is a plural | `property.signature_def`, as the names ruled on 2026-12-24 (TensorFlow Lite) |
-| `property.tensor_types` | Field name | types is a plural | `property.tensor_type`, as the names ruled on 2026-12-24 (TensorFlow Lite) |
+| `property.type_members` | Field name | members is a plural | `property.type_member`: the owner was told of it on 2026-12-24 and had no objection |
 | `externalReported` | Word of `role` in `conflict/1` | externalReported is not kebab-case | goes with `conflict/1`: nothing to rule |
 | `sbomAuthorSupplied` | Word of `role` in `conflict/1` | sbomAuthorSupplied is not kebab-case | goes with `conflict/1`: nothing to rule |
 | `content-type` | Word of `technique` | it names the key content_type, so it is spelt as the key | keep: it names the match, though a field is `content_type` |
@@ -149,6 +166,12 @@ Open: the owner has yet to rule on each.
 - The keys inside a value are not listed: those under `metadata` of an artifact
   metadata record, and those of a value that is JSON. Some are the file's own,
   some Pitloom's (`subgraph_index`), and no list of the code holds them.
+- Left out, as the reading finds it and no code writes it: `extra_data.hf.url`,
+  `extra_data.hf.license_name`, `extra_data.hf.license_raw`,
+  `property.keras_version`. The check fails when the code no longer leaves one
+  out.
+- Known limit: a map of entries written through a function held as a value or
+  through `__setitem__` is neither read nor said under the places not read.
 - Not listed, as no name of a record: the words of a value's strength (never
   written), the identifiers of the Annotations, and the comments of
   relationships and hashes (free text).
@@ -167,8 +190,13 @@ could give would be missing above.
 | `_loom_dataset_meta` | `merge_metadata` | `field.name` |
 | `assemble.spdx3._ai_package` | `package_provenance` | `key` |
 | `assemble.spdx3._document_conflicts` | `attach_metadata_field_conflicts` | `name` |
+| `assemble.spdx3._fragments_candidates` | `record` | `self._name` |
+| `assemble.spdx3._fragments_conflicts` | `differs` | `name` |
+| `assemble.spdx3._fragments_conflicts` | `finish` | `key[1]` |
 | `assemble.spdx3._fragments_flip` | `_claimed` | `name` |
 | `assemble.spdx3._fragments_flip` | `newer_fields_statement` | `name` |
+| `assemble.spdx3._fragments_stated` | `_comment_claims` | `unescape_provenance_comment_part(text)` |
+| `assemble.spdx3._fragments_stated` | `_entries` | `name` |
 | `assemble.spdx3._main_package_provenance` | `held_project_provenance` | `field` |
 | `assemble.spdx3._main_package_provenance` | `with_conflict_rules` | `name` |
 | `assemble.spdx3._provenance_comment` | `build_provenance_comment` | `field` |

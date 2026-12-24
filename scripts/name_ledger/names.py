@@ -41,6 +41,7 @@ from pitloom.core.run_settings import APPLIES_TO_WORDS
 from scripts.claim_schemas import records, terms
 from scripts.name_ledger import kinds
 from scripts.name_ledger.code import positional
+from scripts.name_ledger.exclusions import excluded_names
 from scripts.name_ledger.fields import Fields, Unread, read_fields
 from scripts.name_ledger.modules import FUNCTIONS, Modules
 from scripts.name_ledger.tables import Place
@@ -268,6 +269,8 @@ def collect(root: Path) -> Ledger:
     """
     modules = Modules(root)
     fields = read_fields(modules)
+    for name in excluded_names(modules, fields.names):
+        del fields.names[name]
     parts: tuple[Iterable[Name], ...] = (
         _claim_keys(),
         _record_keys(modules),
