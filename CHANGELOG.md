@@ -313,6 +313,9 @@ and this project adheres to
 - A credential in a value a conflict record holds is written masked
   (`https://***:***@host/`), and so is that credential elsewhere, ids apart
   ([#861])
+- A credential in a URL of a statement written by 0.25.2 or older is warned about
+  or refused, also in one that cannot be read ([#869])
+- A password hidden by escapes in a URL is masked in printed lines ([#869])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -395,6 +398,7 @@ and this project adheres to
 [#863]: https://github.com/bact/pitloom/pull/863
 [#864]: https://github.com/bact/pitloom/pull/864
 [#866]: https://github.com/bact/pitloom/pull/866
+[#869]: https://github.com/bact/pitloom/pull/869
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
