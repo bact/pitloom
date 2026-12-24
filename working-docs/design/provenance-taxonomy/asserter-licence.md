@@ -111,7 +111,7 @@ example has an AI agent write one
 | Hub repository licence file matched | matched | `originator` | declared | no |
 | a file's `SPDX-License-Identifier` tag | read | `originator` | declared | no |
 | library `license_concluded=` | - | `sbom-author` | concluded | no |
-| library `license_name=`, SDK `declared_license=` | - | `originator` (ruled 2026-11-23: [asserter.md](asserter.md), the argument table) | declared | no |
+| library `license_name=`, SDK `license_declared=` | - | `originator` (ruled 2026-11-23: [asserter.md](asserter.md), the argument table) | declared | no |
 | a value with no source at all | - | none | a bug at the reader; not emitted as concluded | yes: today concluded |
 
 Four rows of this table still change today's result; the fifth, the

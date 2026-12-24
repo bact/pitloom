@@ -131,7 +131,7 @@ type <type>, not text; skipped`): the source stated something not recordable.
 **Reader 1: `loom.run` with Croissant.** The four dataset calls
 (`add_dataset`, `add_validation_dataset`, `add_input_dataset`,
 `add_output_dataset`, on `loom` and on the run object) take keyword-only
-`croissant=` (a local file) and `declared_license=` (the caller's own
+`croissant=` (a local file) and `license_declared=` (the caller's own
 statement). Local file only: loom has no network switch (it reads no
 `offline` key), so there is no gate to mirror; a URL raises `ValueError`
 at the call, as do a missing, malformed or nameless Croissant file. The
@@ -218,17 +218,17 @@ other key. `loom.run` reads the card of a dataset that is a directory; no
 project scan walks dataset directories, so no other surface reads it. A
 UTF-8 BOM before the frontmatter is now dropped (model cards too).
 
-**Precedence.** Field by field: `declared_license=`, then Croissant, then
+**Precedence.** Field by field: `license_declared=`, then Croissant, then
 the card; a placeholder from a source is skipped, so a later source can still
-give the field. A `declared_license=` on any declaration of the dataset beats
+give the field. A `license_declared=` on any declaration of the dataset beats
 every Croissant file and card, whichever call came first
 (`_loom_dataset_meta.DatasetSources`: declared first, then read, each in
 declaration order); of two declared licences the first call's wins. Owner's
 rule for the caller's placeholders: an explicit
-`declared_license="NOASSERTION"` (any case) is the caller's statement and is
+`license_declared="NOASSERTION"` (any case) is the caller's statement and is
 written (as the individual); the caller's `unknown`, blank or bare `other` is
 weak as from any source (nothing written; the next source may fill it). A
-`declared_license=` that is not a string raises `TypeError` at the call.
+`license_declared=` that is not a string raises `TypeError` at the call.
 
 **Surfaces.** Library only (`loom.run`). The CLI has no dataset path; the
 hook and the Action reach a loom dataset only through its merged fragment,
@@ -333,7 +333,7 @@ list only). Non-text items: dropped with one `WARNING:` for the field
 unchanged); `further_licenses` (`FurtherLicences`: the rest, and the source
 noun) is set only through `apply_dataset_licence` and taken only together
 with `license` (`FOLLOWER_FIELDS`: the `loom` merge and the Hub repeat
-copy), so `declared_license=` and source precedence move the list whole.
+copy), so `license_declared=` and source precedence move the list whole.
 Provenance stays one entry.
 
 **AND or OR.** A card listing several licences does not say whether they

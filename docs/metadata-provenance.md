@@ -178,7 +178,7 @@ value, not just where it read it from:
 | `licenseid_detection` | Licence text matched against a known SPDX licence using the [LicenseID](https://pypi.org/project/licenseid/) library -- detected, not author-declared. |
 | `licenseid_resolution` | A declared licence value read as one SPDX id by LicenseID (`Apache2` as `Apache-2.0`) -- the resolver's reading of what the author wrote, not the author's own words; the value as written stays in `Normalized-From`. |
 | `copyright_notice_lines` | The main package's copyright text: the copyright notice lines of the named licence files, as written (see [How the copyright text is found](metadata-provenance-licences.md#how-the-copyright-text-is-found)). |
-| `inspect_caller` | The licence a script gave a `loom` dataset (`declared_license=`), with the script and function that called the SDK, found by Python stack inspection. The SDK's other entries are [claims](python-api-tracking.md#provenance-of-a-run). |
+| `inspect_caller` | The licence a script gave a `loom` dataset (`license_declared=`), with the script and function that called the SDK, found by Python stack inspection. The SDK's other entries are [claims](python-api-tracking.md#provenance-of-a-run). |
 | `resolved_lockfile` | Written by an earlier release for a dependency list or version from a lock file; now `Kind: lock-file` ([dependencies](metadata-provenance-dependencies.md#fields)). |
 | `pinned_requirements` | Written by an earlier release for a dependency list or version from a pinned `requirements.txt`; now `Kind: pin-file` ([dependencies](metadata-provenance-dependencies.md#fields)). |
 | `yaml_frontmatter` | Read from a local README/model card's YAML frontmatter block during enrichment. |

@@ -303,7 +303,7 @@ declarations; nothing is concluded; grade `compatible`.
 cut from a design sketch):
 
 ```text
-{"value": "MIT", "status": "coexisting", "slot": "declared_license", "asserter": "originator", ...}
+{"value": "MIT", "status": "coexisting", "slot": "license_declared", "asserter": "originator", ...}
 "grade": [{"pair": [0, 1], "grade": "compatible"}]
 ```
 

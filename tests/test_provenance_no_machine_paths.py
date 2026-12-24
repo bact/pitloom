@@ -170,7 +170,7 @@ def test_loom_route(work: Path) -> None:
     with loom.Run(str(fragment)):
         loom.set_model("m", path=str(outside / "m.gguf"))
         loom.add_dataset(
-            "corpus", croissant=str(outside / "ds.json"), declared_license="MIT"
+            "corpus", croissant=str(outside / "ds.json"), license_declared="MIT"
         )
     statements = list(_statements(fragment.read_text(encoding="utf-8")))
     assert any("ds.json" in json.dumps(s) for s in statements)
