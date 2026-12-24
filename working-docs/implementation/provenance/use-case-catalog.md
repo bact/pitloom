@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-25
-Last-Modified: 2026-11-05
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -109,7 +109,7 @@ the corresponding Annotation to the residual**.
 - [x] **N3 — Who/when enriched** → a second `CreationInfo` per enrichment
   run, scoped to *new elements* an enrichment run creates. Residual (every
   field an enrichment run changed, new element or in-place fill alike):
-  which field + before/after value + role, via the `provenance/enrichment/1`
+  the claim of each field with its value, via the `provenance/enrichment/2`
   Annotation schema (E1/E2).
 - [x] **N4 — External identifiers** (DOI, arXiv, repo / model-card URL) →
   `ExternalIdentifier` / `ExternalRef` on the AI package. Residual: none

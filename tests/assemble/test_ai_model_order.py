@@ -30,8 +30,9 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.project import ProjectFile
 from pitloom.enrich import run_enrichers
-from pitloom.enrich.base import EnrichedField, EnrichmentResult
+from pitloom.enrich.base import EnrichmentResult
 from pitloom.extract.scanner_project import scan_project_for_ai_models
+from tests._enrichment import card_field
 from tests.registry_helpers import make_registry
 
 _NUMPY = Path(__file__).parent.parent / "fixtures" / "aimodels" / "numpy"
@@ -147,11 +148,7 @@ def test_enrichment_results_stay_with_their_model(
 
     def _fake(model: AiModelMetadata, *_: Any, **__: Any) -> list[EnrichmentResult]:
         tag = f"tag::{model.format_info.file_path_relative}"
-        return [
-            EnrichmentResult(
-                "fake", [EnrichedField("license", None, tag, "detected", "Source: x")]
-            )
-        ]
+        return [EnrichmentResult("fake", [card_field("license", tag)])]
 
     monkeypatch.setattr(
         "pitloom.enrich.run_enrichers",
