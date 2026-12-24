@@ -40,6 +40,8 @@ CONFLICT_SOURCE = "conflict-source-claim-form"
 #: A ``conflict/1`` record as ``conflict/2``; its rule on the kept entry.
 CONFLICT_RECORD = "conflict-record-2"
 CONFLICT_RULE = "conflict-rule"
+#: The record of a package a lock pins at several versions.
+LOCKED_VERSIONS = "locked-versions-record"
 ADDED = "entry-added"
 RENUMBERED = "annotation-renumbered"
 FILLED = "filled-from-manifest"
@@ -55,6 +57,7 @@ CLASSES = (
     CONFLICT_SOURCE,
     CONFLICT_RECORD,
     CONFLICT_RULE,
+    LOCKED_VERSIONS,
     ADDED,
     FILLED,
     CONTAINER,

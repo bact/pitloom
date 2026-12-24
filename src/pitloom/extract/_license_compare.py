@@ -52,6 +52,7 @@ from pitloom.extract._license_words import (
     names_another_licence,
     names_licence_of,
     operands_of,
+    same_name,
     tells_another_licence,
 )
 
@@ -63,8 +64,10 @@ __all__ = [
     "as_classified",
     "differing",
     "differing_within",
+    "each_item",
     "each_statement",
     "source_licences",
+    "unheld",
     "unnamed_by_broken",
     "unnamed_of",
 ]
@@ -194,10 +197,15 @@ def source_licences(
     return SourceLicences(tuple(filter(None, fields)), tuple(filter(None, classifiers)))
 
 
-def each_statement(licence: StatedLicence) -> list[LicenseStatement]:
+def each_item(licence: StatedLicence) -> list[Item]:
     """What *licence* states: each classifier of several is one statement."""
     held = source_licences([licence])
-    return [one.read for one in (*held.fields, *held.classifiers)]
+    return [*held.fields, *held.classifiers]
+
+
+def each_statement(licence: StatedLicence) -> list[LicenseStatement]:
+    """:func:`each_item`, as read."""
+    return [one.read for one in each_item(licence)]
 
 
 def _beside(
@@ -382,6 +390,44 @@ def _sets_differ(ours: Sequence[Item], theirs: Sequence[Item]) -> Pair | None:
     return (first[0].whole, second[0].whole) if first and second else None
 
 
+def _one_name(first: Item, second: Item) -> bool:
+    """Whether two that name no licence are the same words, or one name."""
+    texts = (" ".join(one.words) for one in (first, second))
+    return first.words == second.words or same_name(*texts)
+
+
+def _is_covered(one: Item, held: Sequence[Item]) -> bool:
+    """Whether each licence *one* names is named by one of *held*, single
+    licences and texts, in a more or a less precise form."""
+    if any(_one_name(one, other) for other in held):
+        return True
+    if not one.names:
+        reads = [other.read for other in held]
+        return not names_another_licence(one.read, reads)
+    if one.is_broken:
+        return not any(_operand_apart(part, held) for part in _operands(one))
+    texts = [o.read.written or "" for o in held if not _is_told(o)]
+    apart = (one._replace(read=part) for part in each_term(one.read))
+    return all(
+        not unnamed_of([part], held)
+        or any(names_licence_of(text, part.read) for text in texts)
+        for part in apart
+    )
+
+
+def unheld(source: SourceLicences, held: Sequence[Item]) -> list[StatedLicence]:
+    """The statements of *source* that name a licence none of *held* does:
+    each field, and those of its classifiers as one."""
+    single = [p for o in held for p in (_operands(o) if o.is_broken else [o])]
+    parts = [one for one in single if one is not None]
+    fields = [o.whole for o in source.fields if not _is_covered(o, parts)]
+    rest = [o for o in source.classifiers if not _is_covered(o, parts)]
+    if not rest:
+        return fields
+    names = tuple(text for one in rest for text in one.licence.text)
+    return [*fields, rest[0].whole._replace(text=names)]
+
+
 def _nameless_apart(silent: SourceLicences, other: SourceLicences) -> Item | None:
     """The field of *silent*, which names no licence, whose words tell of one
     (``GPL``) that *other* does not name."""
@@ -423,7 +469,7 @@ def _nameless_differ(ours: SourceLicences, theirs: SourceLicences) -> Pair | Non
         if told is None:
             return None
         return (first.whole, told.whole) if ours.naming else (told.whole, second.whole)
-    apart = first.classified == second.classified and first.words != second.words
+    apart = first.classified == second.classified and not _one_name(first, second)
     return (first.whole, second.whole) if apart else None
 
 

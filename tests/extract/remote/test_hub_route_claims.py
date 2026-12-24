@@ -126,7 +126,7 @@ _MODEL: dict[str, str] = {
     "extra_list.hf.language": _card("#/language"),
     "extra_list.hf.tags": _card("#/tags") + " | Note: task names left out",
     "extra_list.hf.arxiv": _API + "#/tags" + _TAG_SAYS + " | Note: prefix arxiv:",
-    "originator": _API + "#/author" + _HUB_SAYS,
+    "author": _API + "#/author" + _HUB_SAYS,
     "supplier": _API + "#/author" + _HUB_SAYS,
     "version": _API + "#/sha" + _OWNER_SAYS + " | Rule: default-branch",
     "release_time": _API + "#/lastModified" + _HUB_SAYS,

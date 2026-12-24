@@ -128,7 +128,7 @@ def _dependency(root: Path) -> AbstractContextManager[Any]:
     ("project", "field", "shown"),
     [
         (_setuptools, "license", "Custom" + _SHOWN + " terms"),
-        (_dependency, "dependency_version", "1.2.3" + _SHOWN),
+        (_dependency, "version", "1.2.3" + _SHOWN),
     ],
     ids=["field-conflicts", "dependency-version"],
 )
@@ -145,9 +145,8 @@ def test_each_route_writes_its_conflict_record_escaped(
     )
     record = json.loads(text)
     assert record["field"] == field
-    typed = project is _setuptools
-    assert record["schema"] == (CONFLICT_SCHEMA if typed else CONFLICT_SCHEMA_URL)
-    candidates = record["candidate" if typed else "candidates"]
+    assert record["schema"] == CONFLICT_SCHEMA
+    candidates = record["candidate"]
     assert shown in [c["value"] for c in candidates]
     assert not any(char in text for char in _HOSTILE)
     # The ids it names are byte-exact: each names an element of the graph.
@@ -163,17 +162,20 @@ def test_a_dependency_pin_from_a_file_is_escaped_in_the_record(
     (text,) = (
         e["statement"]
         for e in json.loads(sbom)["@graph"]
-        if e.get("type") == "Annotation" and CONFLICT_SCHEMA_URL in e["statement"]
+        if e.get("type") == "Annotation" and CONFLICT_SCHEMA in e["statement"]
     )
     assert text == (
-        '{"candidates":[{"role":"declared","source":"Source: pyproject.toml'
-        " | Kind: manifest | Location: project.dependencies | Asserter:"
-        ' originator | Basis: declared","value":"1.2.3'
+        '{"candidate":[{"asserter":"originator","basis":"declared",'
+        '"kind":"manifest","location":"project.dependencies","method":"parsed",'
+        '"rule":"explicit-pin","slot":"version","source":"pyproject.toml",'
+        '"status":"selected","value":"1.2.3'
         + _SHOWN_JSON
-        + '"},{"role":"declared","source":"Source: pylock.toml | Kind:'
-        " lock-file | Asserter: originator | Basis: declared"
-        '","value":"1.2.4"}],"field":"dependency_version",'
-        '"kind":"conflict","schema":"' + CONFLICT_SCHEMA_URL + '"}'
+        + '"},{"asserter":"originator","basis":"declared","kind":"lock-file",'
+        '"location":"version","package":"requests","source":"pylock.toml",'
+        '"status":"passed-over","value":"1.2.4"}],"field":"version",'
+        '"kind":"conflict","rule":{"version":"explicit-pin"},"schema":"'
+        + CONFLICT_SCHEMA
+        + '"}'
     )
 
 

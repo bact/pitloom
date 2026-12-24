@@ -82,11 +82,11 @@ _PROPERTY_CLAIMS: Final[dict[str, tuple[str, str]]] = {
     "buffer_count": ("/buffers", _STATED_COUNT),
     "weight_buffer_count": ("subgraphs.tensors.buffer", _COUNTED),
     "min_runtime_version": ("min_runtime_version", _READ),
-    "operators": ("operator_codes.builtin_code", _LOOKED_UP),
-    "custom_operators": ("operator_codes.custom_code", _READ),
-    "tensor_types": ("subgraphs.tensors.type", _LOOKED_UP),
-    "metadata_names": ("metadata.name", _READ),
-    "signature_defs": ("/signature_defs", _READ),
+    "operator": ("operator_codes.builtin_code", _LOOKED_UP),
+    "custom_operator": ("operator_codes.custom_code", _READ),
+    "tensor_type": ("subgraphs.tensors.type", _LOOKED_UP),
+    "metadata_name": ("metadata.name", _READ),
+    "signature_def": ("/signature_defs", _READ),
     "description": ("/description", _READ),
 }
 
@@ -153,8 +153,8 @@ def _operator_names(model: TfliteModel, lists: _Lists) -> tuple[list[str], list[
         if code.builtin == CUSTOM and code.custom_code
     }
     return (
-        lists.first(sorted(builtins), "operators"),
-        lists.first(sorted(customs), "custom_operators"),
+        lists.first(sorted(builtins), "operator"),
+        lists.first(sorted(customs), "custom_operator"),
     )
 
 
@@ -165,10 +165,10 @@ def _signatures(model: TfliteModel, lists: _Lists) -> list[dict[str, Any]]:
     total, as the reader reads them)."""
     found = []
     left = MAX_MODEL_ENTRIES
-    for signature in lists.first(model.signatures, "signature_defs"):
-        inputs = lists.first(signature.inputs, "signature_defs", "inputs", left)
+    for signature in lists.first(model.signatures, "signature_def"):
+        inputs = lists.first(signature.inputs, "signature_def", "inputs", left)
         left -= len(inputs)
-        outputs = lists.first(signature.outputs, "signature_defs", "outputs", left)
+        outputs = lists.first(signature.outputs, "signature_def", "outputs", left)
         left -= len(outputs)
         found.append(
             {
@@ -215,13 +215,13 @@ def tflite_properties(
         properties["min_runtime_version"] = model.min_runtime_version
     operators, customs = _operator_names(model, lists)
     values: dict[str, Any] = {
-        "operators": operators,
-        "custom_operators": customs,
-        "tensor_types": {_type_key(n): count for n, count in model.tensor_types},
-        "metadata_names": lists.first(
-            (name or "" for name in model.metadata_names), "metadata_names"
+        "operator": operators,
+        "custom_operator": customs,
+        "tensor_type": {_type_key(n): count for n, count in model.tensor_types},
+        "metadata_name": lists.first(
+            (name or "" for name in model.metadata_names), "metadata_name"
         ),
-        "signature_defs": _signatures(model, lists),
+        "signature_def": _signatures(model, lists),
     }
     for key, value in values.items():
         if value:

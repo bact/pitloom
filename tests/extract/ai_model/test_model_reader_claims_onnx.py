@@ -83,7 +83,7 @@ def test_the_onnx_entries(tmp_path: Path) -> None:
         "description": _o("/doc_string"),
         "version": from_stated("m.onnx", "/model_version", "packed-version"),
         "license": legacy("m.onnx", "metadata_props.model_license"),
-        "originator": (
+        "author": (
             "Source: m.onnx | Kind: artifact-content"
             " | Location: /metadata_props/2/value | Asserter: originator"
             " | Method: parsed | Technique: list-split | Basis: declared"
@@ -118,7 +118,7 @@ def test_the_onnx_facets(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
         "version": ("version", f, _AC, "/model_version", "sbom-tool", "derived")
         + ("packed-version", "declared", ()),
         "license": ("license", f, _AC, "/metadata_props/1/value", *_READ),
-        "originator": ("originator", f, _AC, "/metadata_props/2/value")
+        "author": ("author", f, _AC, "/metadata_props/2/value")
         + ("originator", "parsed", "list-split", "declared", ("split",)),
         "input": ("input", f, _AC, "/graph/input", *_READ),
         "output": ("output", f, _AC, "/graph/output", *_READ),
@@ -153,10 +153,10 @@ def test_one_onnx_author_and_a_plain_version_are_read(
     """O4 with no comma and O9 with no SemVer flag: read as written."""
     seen = spy_claims(monkeypatch)
     meta = _onnx(tmp_path, "A", 7)
-    assert meta.provenance["originator"] == _o("/metadata_props/1/value")
+    assert meta.provenance["author"] == _o("/metadata_props/1/value")
     assert meta.provenance["version"] == _o("/model_version")
-    assert written(seen, "originator") == [
-        ("originator", "m.onnx", _AC, "/metadata_props/1/value", *_READ)
+    assert written(seen, "author") == [
+        ("author", "m.onnx", _AC, "/metadata_props/1/value", *_READ)
     ]
     assert written(seen, "version") == [
         ("version", "m.onnx", _AC, "/model_version", *_READ)
@@ -195,7 +195,7 @@ def test_the_safetensors_entries(tmp_path: Path) -> None:
     expected = {
         "name": _st("modelspec.title"),
         "description": _st("description"),
-        "originator": _st("modelspec.author"),
+        "author": _st("modelspec.author"),
         "license": legacy("m.safetensors", "__metadata__.license"),
         "property.a/b~c": _st("a~1b~0c"),
     }
@@ -215,9 +215,7 @@ def test_the_safetensors_facets(
     expected = {
         "name": [("name", f, _AC, "#/__metadata__/modelspec.title", *_READ)],
         "description": [("description", f, _AC, "#/__metadata__/description", *_READ)],
-        "originator": [
-            ("originator", f, _AC, "#/__metadata__/modelspec.author", *_READ)
-        ],
+        "author": [("author", f, _AC, "#/__metadata__/modelspec.author", *_READ)],
         "license": [("license", f, _AC, "#/__metadata__/license", *_READ)],
         "property.a/b~c": [
             ("property.a/b~c", f, _AC, "#/__metadata__/a~1b~0c", *_READ)

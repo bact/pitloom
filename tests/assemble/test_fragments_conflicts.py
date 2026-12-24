@@ -125,7 +125,7 @@ def test_the_document_s_own_value_is_no_tie(tmp_path: Path) -> None:
         (
             "software_Package",
             ({"software_downloadLocation": f"https://h/{n}"} for n in "ab"),
-            "download_location",
+            "download_url",
             ("https://h/a", "https://h/b"),
         ),
         (

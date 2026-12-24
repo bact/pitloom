@@ -13,6 +13,7 @@ to test and to consume from any serialiser.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Final
 
 from pitloom.core.claim import SourceOutcome
 from pitloom.core.value_strength import is_placeholder as _is_placeholder
@@ -35,6 +36,18 @@ def is_placeholder(text: str) -> bool:
 #: A field set and copied only together with the one it follows, from the
 #: same source: :class:`DatasetMetadata` field -> its follower.
 FOLLOWER_FIELDS: dict[str, str] = {"license": "further_licenses"}
+
+#: The provenance key of :attr:`DatasetMetadata.dataset_types`, singular as
+#: every key Pitloom writes.
+DATASET_TYPE_KEY: Final = "dataset_type"
+#: A :class:`DatasetMetadata` field whose provenance key is not its name.
+_PROVENANCE_KEYS: Final[dict[str, str]] = {"dataset_types": DATASET_TYPE_KEY}
+
+
+def provenance_key(field_name: str) -> str:
+    """The key of :attr:`DatasetMetadata.provenance` that the field
+    *field_name* has."""
+    return _PROVENANCE_KEYS.get(field_name, field_name)
 
 
 @dataclass(frozen=True)
@@ -171,10 +184,12 @@ class DatasetReference:
 
 
 __all__ = [
+    "DATASET_TYPE_KEY",
     "FOLLOWER_FIELDS",
     "SEVERAL_LICENCES_COMMENT",
     "DatasetMetadata",
     "DatasetReference",
     "FurtherLicences",
     "is_placeholder",
+    "provenance_key",
 ]

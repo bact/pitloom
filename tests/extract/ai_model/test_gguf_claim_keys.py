@@ -87,11 +87,11 @@ def test_the_originators_claim_is_read_at_the_keys_present(
     """One key a string; two a list, author first whatever the file's
     order (the order read)."""
     provenance = _read(tmp_path, *pairs).provenance
-    entry = provenance["originator"]
+    entry = provenance["author"]
     assert isinstance(entry, ClaimEntry) == isinstance(location, list)
-    assert _record(provenance, "originator")["location"] == location
+    assert _record(provenance, "author")["location"] == location
     joined = location if isinstance(location, str) else ", ".join(location)
-    line = str(build_provenance_comment({"originator": entry}))
+    line = str(build_provenance_comment({"author": entry}))
     assert line.startswith("Metadata provenance/2: ")
     assert f"| Location: {joined} |" in line
 
@@ -148,10 +148,10 @@ def test_the_order_of_the_file_does_not_move_the_keys(tmp_path: Path) -> None:
 def test_a_key_holding_the_join_text_stays_one_item_of_the_record() -> None:
     """The comment joins the keys by ``", "`` (the ruled form, read as one
     text); the record keeps each key whole."""
-    claim = model_claim("originator", "m.gguf", ("a, b", "c"))
+    claim = model_claim("author", "m.gguf", ("a, b", "c"))
     entry = reader_entry(claim)
     assert isinstance(entry, ClaimEntry) and entry.claims == (claim,)
-    assert _record({"originator": entry}, "originator")["location"] == ["a, b", "c"]
+    assert _record({"author": entry}, "author")["location"] == ["a, b", "c"]
     assert "| Location: a, b, c |" in entry
-    one = reader_entry(model_claim("originator", "m.gguf", "a, b"))
+    one = reader_entry(model_claim("author", "m.gguf", "a, b"))
     assert not isinstance(one, ClaimEntry) and isinstance(one, cm.ClaimText)
