@@ -164,7 +164,9 @@ def said(graph: list[dict[str, Any]], package: str | None = None) -> Said:
                 continue  # not Pitloom's
             statement = json.loads(note["statement"])
             if statement.get("kind") == "conflict":
-                conflicts.append(sorted(c["value"] for c in statement["candidates"]))
+                # conflict/2, or conflict/1 where a file or a caller differs
+                sides = statement.get("candidate") or statement["candidates"]
+                conflicts.append(sorted(c["value"] for c in sides))
             elif "license_concluded" in statement.get("field", {}):
                 rule = statement["field"]["license_concluded"].get("rule")
     return Said(

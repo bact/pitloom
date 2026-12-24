@@ -133,7 +133,7 @@ def _setuptools_conflicts(graph: list[dict[str, Any]]) -> list[dict[str, Any]]:
         if element.get("type") != "Annotation":
             continue
         statement = json.loads(element["statement"])
-        sources = [c["source"] for c in statement.get("candidates", [])]
+        sources = [c["source"] for c in statement.get("candidate", [])]
         is_conflict = statement.get("kind") == "conflict"
         if is_conflict and any("setup.py" in s for s in sources):
             found.append(statement)
@@ -159,11 +159,13 @@ def test_one_declared_licence_on_every_surface(
         assert len(conflicts) == 1
         statement = conflicts[0]
         assert statement["field"] == "license"
-        sources = {c["source"]: c["value"] for c in statement["candidates"]}
-        assert sources == {
-            "Source: setup.py | Field: setup(license=...)": "MIT",
-            "Source: setup.cfg | Field: metadata.license": "Apache-2.0",
-        }
+        assert statement["rule"] == {"declared_license": "source-order"}
+        assert [
+            (c["source"], c["value"], c["status"]) for c in statement["candidate"]
+        ] == [
+            ("setup.py", "MIT", "selected"),
+            ("setup.cfg", "Apache-2.0", "passed-over"),
+        ]
     else:
         assert not conflicts
 

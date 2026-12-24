@@ -159,7 +159,8 @@ def test_a_header_name_in_a_description_leaves_other_words(
     ]
     description = next(r for r in records if r.get("field") == "description")
     assert "Handles the X-Api-Key: *** header" in json.dumps(description)
-    assert all({"role", "source", "value"} <= set(c) for c in description["candidates"])
+    held = description["candidate"]
+    assert all({"source", "status", "value"} <= set(c) for c in held)
     assert_spdx3_valid(tmp_path / "o.json")
 
 

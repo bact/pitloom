@@ -52,7 +52,8 @@ from pitloom.assemble.spdx3._provenance_fields_read import (
     fields_annotation,
 )
 from pitloom.core.canonical_json import canonical_json
-from pitloom.core.claim import SCHEMA_BASE, SourceOutcome
+from pitloom.core.claim import SCHEMA_BASE, ConflictRecord, SourceOutcome
+from pitloom.core.claim.conflict import conflict_statement
 from pitloom.core.claim.entry import ClaimEntry, joined_records
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.models import generate_spdx_id
@@ -77,14 +78,20 @@ ARTIFACT_METADATA_SCHEMA_URL = SCHEMA_BASE + "artifact-metadata/3"
 #: Statement-schema URL for a fragment-unification process Annotation (A1).
 UNIFICATION_SCHEMA_URL = SCHEMA_BASE + "unification/2"
 
-#: Statement-schema URL for a multi-source field-value disagreement (G2).
+#: Statement-schema URL for a multi-source field-value disagreement (G2) of a
+#: licence, a dependency's version or a base model; a project-metadata field's
+#: is :data:`pitloom.core.claim.CONFLICT_SCHEMA`.
 CONFLICT_SCHEMA_URL = SCHEMA_BASE + "conflict/1"
+#: What the id of a ``conflict/2`` record is made of
+#: (:func:`~pitloom.core.models.generate_spdx_id`): a count of its own.
+CONFLICT_ID_PREFIX = "Annotation-conflict"
 
 #: Statement-schema URL for what an enrichment run added (E1/E2).
 ENRICHMENT_SCHEMA_URL = SCHEMA_BASE + "enrichment/2"
 
 __all__ = [
     "ARTIFACT_METADATA_SCHEMA_URL",
+    "CONFLICT_ID_PREFIX",
     "CONFLICT_SCHEMA_URL",
     "DEFAULT_SCHEMA_ID",
     "DEPLOYED_PACKAGE_SOURCE",
@@ -100,6 +107,7 @@ __all__ = [
     "ProvenanceEncoder",
     "annotation_fields_statement",
     "build_conflict_annotation",
+    "build_conflict_record_annotation",
     "build_enrichment_annotation",
     "build_json_annotation",
     "build_provenance_annotation",
@@ -181,6 +189,23 @@ def build_conflict_annotation(
     return build_json_annotation(
         subject_spdx_id,
         display_statement(statement).note_into(escapes, subject_spdx_id),
+        creation_info,
+        annotation_spdx_id,
+    )
+
+
+def build_conflict_record_annotation(
+    subject_spdx_id: str,
+    record: ConflictRecord,
+    creation_info: spdx3.CreationInfo,
+    annotation_spdx_id: str,
+) -> spdx3.Annotation:
+    """Return an Annotation holding *record* as its ``conflict/2`` statement
+    (:func:`~pitloom.core.claim.conflict.conflict_statement`, which
+    display-escapes each string), in the order *record* has."""
+    return build_json_annotation(
+        subject_spdx_id,
+        canonical_json(conflict_statement(record)),
         creation_info,
         annotation_spdx_id,
     )

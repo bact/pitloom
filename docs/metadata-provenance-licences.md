@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -67,7 +67,10 @@ conflict.
   when its provenance is a claim. A dependency's
   licence conflict (its stated licence text against the licence its
   installed licence files name; see below) has two `declared`
-  candidates: both are the dependency's own statements.
+  candidates: both are the dependency's own statements. Two statements of one
+  project's metadata that differ (two files, or a `license` field and a
+  classifier) are recorded another way, as `conflict/2`
+  ([conflicts of project metadata](metadata-provenance-project.md#conflicts)).
 
 - A `NOASSERTION` (or `UNKNOWN`) candidate is not a disagreement: it only
   says "not known". A real licence is recorded in its place and no `conflict`
@@ -303,8 +306,9 @@ The project's own `License ::` classifiers are read the same way: after
 Hatchling build hook), `license` in `setup.cfg` (`Field: metadata.classifiers`),
 `license` in `setup.py` (`Field: setup(classifiers=...)`), or
 `License-Expression`/`License` in a wheel, an sdist or installed metadata
-(`Field: Classifier`). A Poetry project's classifiers are not read: Poetry
-writes the licence classifier from `license` itself. `License :: OSI Approved`
+(`Field: Classifier`). A Poetry project's classifiers are only compared with
+its `license`, never read in its place: Poetry writes the licence classifier
+from `license` itself. `License :: OSI Approved`
 is a category, not a licence: it is left out, alone or beside a more specific
 classifier under it, as if absent. `setup.cfg` `classifiers` are listed as
 setuptools lists them (one per line, else comma-separated). When `setup.py`

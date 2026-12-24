@@ -1,6 +1,6 @@
 ---
 # Created: 2026-07-05
-# Last-Modified: 2026-12-23
+# Last-Modified: 2026-12-24
 # SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
@@ -41,17 +41,16 @@ reasoning, no network by default); with a local AI model file in scope, run it
 first. An agent goes further: it reads **prose**, infers a plausible licence,
 classifies a dependency's purpose, or works out `trainedOn`/`testedOn`
 relationships no structured field encodes. Do this only **after** a base SBOM
-exists (use `sbom-generate` first if not), and only when it adds real
-information. If generating that base needs `--allow-build` and the user asked
-for it, always pass an explicit `--build-timeout` (`sbom-generate`'s "Choosing
-`--build-timeout`").
+exists (use `sbom-generate` first if not), and only when it adds
+information. If that base needs `--allow-build` and the user asked for it,
+always pass `--build-timeout` (`sbom-generate`'s "Choosing `--build-timeout`").
 
 **Limitation:** enrichment only adds evidence to elements the base SBOM
 already has. Non-Python dependencies of a mixed-ecosystem project get none
 (`sbom-generate`'s "Known limitations"): say so, don't imply it closes the gap.
 
 Part of a trio with `sbom-generate` and `sbom-validate` (install all three).
-Triggers on natural-language requests (see the description), or explicitly
+Triggers on natural-language requests, or explicitly
 with `/sbom-enrich [sbom-file]` (`/pitloom:sbom-enrich` via the Claude Code
 plugin; `$sbom-enrich` in Codex). For a worked example, read
 `references/examples.md`.
@@ -180,12 +179,13 @@ Steps:
    never a bare `SimpleLicensingText`) and its `from` a package, file or
    snippet: read `references/examples.md` to write one or add to a base
    relationship. **The
-   deterministic result wins by default:** do not re-propose another value for a field step 2 set. **Override** only when
-   prose clearly contradicts it (e.g. a stale frontmatter `license:`): record
-   *both* values and your reason in that entry's provenance comment (the
-   `Overrides:`/`Reason:` form is in `references/provenance-roles.md`) and say
-   so in your final report (step 11) -- never silently. For a complete example,
-   read `references/examples.md`.
+   deterministic result wins by default:** do not re-propose another value for
+   a field step 2 set. First read the element's `conflict/2` Annotations in the
+   base SBOM (`references/provenance-roles.md`) and report any on that field.
+   **Override** only when prose clearly contradicts it (e.g. a stale
+   frontmatter `license:`): record *both* values and your reason in that
+   entry's provenance comment (`Overrides:`/`Reason:`, form in the same file)
+   and say so in the final report (step 11), never silently.
 7. **Pre-merge check (mandatory):** read every drafted fragment (step 2's and
    step 6's) with the JSON-LD deserialiser `merge_fragments()` uses, run with
    the interpreter Pitloom is installed in, not whichever `python3` is on
@@ -213,13 +213,14 @@ Steps:
    run reads licences, prepare the licence database before both, as
    `sbom-generate`'s Requirements say: a run without it has other licence ids.
 10. **Post-merge check (mandatory):** use the `sbom-validate` skill on
-    `<merged-sbom-file>` -- a valid fragment can still miss a required property
-    or use the wrong relationship type, which only shape/SHACL validation
-    catches. Minimal fallback: `pip install "pitloom[validate]>=0.25.2"` then
+    `<merged-sbom-file>`: only SHACL validation catches a missing required
+    property or a wrong relationship type. Minimal fallback:
+    `pip install "pitloom[validate]>=0.25.2"` then
     `loom fragment validate <merged-sbom-file>`.
 11. Tell the user what was found deterministically (step 2), inferred from
     prose (step 6) and supplied by the SBOM author (step 4), and call out any
-    override: provenance-tracked, agent-relayed data, not ground truth.
+    override or `conflict/2` record: provenance-tracked, agent-relayed data, not
+    ground truth.
 
 ### Troubleshooting: dangling references
 
@@ -273,10 +274,10 @@ d. **Interactive only, one field at a time.** When you ask, read
    `references/minimum-elements-questions.md` and apply step 4's role rule; the
    user can stop at any point (go to step f, list the rest as open gaps). Skip
    in a non-interactive run.
-e. **Contradiction check** before drafting, against the base SBOM's value and
-   earlier answers. Interactive: ask which stands. Non-interactive: keep the
-   base value, record the candidate in the provenance comment, list an open
-   conflict in step g. Never pick silently.
+e. **Contradiction check** before drafting, against the base SBOM's value,
+   its `conflict/2` records and earlier answers. Interactive: ask which stands.
+   Non-interactive: keep the base value, record the candidate in the provenance
+   comment, list an open conflict in step g. Never pick silently.
 f. **Draft, validate, register, merge, validate:** reuse steps 6-10.
 g. **Final report:** elements now satisfied; those unknown by the user's choice
    (write `NOASSERTION`, don't omit the field); those with no automatable path.

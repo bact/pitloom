@@ -128,10 +128,12 @@ and this project adheres to
   ([#721])
 - A credential in a dependency's direct URL is no longer written to the SBOM,
   so no `credentials-unsafe` line fires for it ([#721])
-- A name, version or dependency-version conflict candidate's `source` is a
-  claim string, under `conflict/1` still ([#725], [#731])
+- A conflict within a project's metadata is a `conflict/2` record (find it by
+  `schema`, not id) with a `status` and `rule` ([#725], [#863])
 - A model's `ai_typeOfModel` is written only when observed: none for NumPy;
   for ONNX only a graph that is one ONNX-ML linear, SVM or tree model ([#726])
+- A dependency-version conflict candidate's `source` is a claim string, under
+  `conflict/1` still ([#731])
 - A project version stated as `UNKNOWN` (setup files, sdist, wheel, installed
   metadata) is not one: another source's is used with no conflict; else the
   SBOM has none, with one `INFO:` `[project-version-missing]` naming the file
@@ -384,6 +386,7 @@ and this project adheres to
 [#858]: https://github.com/bact/pitloom/pull/858
 [#861]: https://github.com/bact/pitloom/pull/861
 [#862]: https://github.com/bact/pitloom/pull/862
+[#863]: https://github.com/bact/pitloom/pull/863
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
