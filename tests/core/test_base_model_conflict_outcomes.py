@@ -77,8 +77,9 @@ def test_one_value_left_is_no_conflict_and_says_who_agrees(
     assert base_model_conflicts(model, own_name_key(model)) == ([], [], [])
 
 
+@pytest.mark.handed_in_bad_data
 def test_a_nameless_source_that_agrees_costs_no_record() -> None:
-    """It alone is left out; those with a name stay."""
+    """It alone is left out, said; those with a name stay."""
     model = read_model("org/a")
     (claim,) = claims_in(model, "base_model")
     nameless = replace(claim, source=cm.SourceRef(label=" ", kind=cm.KIND_CARD))

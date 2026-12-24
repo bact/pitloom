@@ -226,6 +226,22 @@ def test_an_agrees_entry_meets_the_schema_as_the_check_says(
     assert _agrees(claim), entry
 
 
+def test_every_pair_of_an_agrees_entry_meets_the_schema_as_the_check_says() -> None:
+    claims = [
+        cm.Claim(
+            field="f",
+            source=cm.SourceRef(label="a", kind=cm.KIND_MANIFEST),
+            asserter=cm.ORIGINATOR,
+            basis=cm.DECLARED,
+            agrees=(cm.Agreeing(source="b", asserter=who, basis=basis, method=method),),
+        )
+        for who in (None, *cm.ASSERTERS)
+        for basis in (None, *cm.BASES)
+        for method in (None, *cm.METHOD_CLASSES)
+    ]
+    assert _disagreements(claims) == []
+
+
 _PASSED = candidate(
     cm.LICENSE_FIELD,
     cm.PASSED_OVER,

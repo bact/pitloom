@@ -43,7 +43,7 @@ the table.
 | `magic_bytes`, `header_prefix_scan`, `marker_file`, name-and-bytes rules, name-only recognition | **(d5)** no claim for any of the five: how a format was recognised is a value no element holds, and `main` writes no claim for one |
 | `coreml_model_type` | `derived` / `code-lookup` (existing) |
 | `hub_model_id` (a base stated as a Hub page) | `parsed` / `url-path` (existing) |
-| `reader-missing` (no reader for the format) | **(c4)** outcome `failed`, reason `no-reader` (new, class `not-able`; R1); not `reader-not-run` |
+| `reader-missing` (no reader for the format) | **(c4)** outcome `failed`, reason `no-reader` (new, class `unable`; R1); not `reader-not-run` |
 | `model-unreadable` | outcome `failed`, with the reason `failure_of` gives: `source-malformed`, `format-unsupported`, **(c5)** `file-unreadable`, `tool-missing` or `tool-incompatible` |
 | `over-cap` on a read | `over-reader-field-limit` (`partial`, and `not-measured` on a count not summed) / `over-reader-model-limit` (`refused`) (existing) |
 | `weight-reader-missing` | outcome `partial`, reason **(c6)** `weights-undecoded` (new) for compressed weights, `format-unsupported` for a type with no counting rule (R2b) |
@@ -235,7 +235,6 @@ one; a slice that needs it builds it, or asks.
 | Ruled | State on `main` | What a slice uses |
 | --- | --- | --- |
 | `Reason-Class` (the class written beside the reason; JSON key `reason_class`) | not written: no printer or reader has either key (reason.md, "the reason class is written") | the reason alone; `reason_class()` is a lookup for tests |
-| the class name `unable` | the code spells it `not-able` (`REASON_TO_CLASS`); the rename belongs to step 9's pull request | `not-able`, as the code has it |
 | `conflict/2` | the constant and the JSON form exist in `core/claim` (`CONFLICT_SCHEMA`, `_conflict_json.py`); every conflict Annotation written is `conflict/1` (`assemble/spdx3/provenance.py`, `CONFLICT_SCHEMA_URL`) | `conflict/1`, through `core/field_conflict.py` |
 | a claim on a Relationship | none is written in the claim form ([relationships.md](relationships.md)) | a claim on an element, under a field key |
 | a reader that skips a word it does not know (step 9, Q5) | a word outside its vocabulary is a problem today (`reason-unknown`, `technique-unregistered`); the generated schemas accept it (Q19 ruled B, 2026-12-21: the lists open; built) | every word registered before it is written; no reliance on an older reader |
