@@ -24,6 +24,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Final, NamedTuple
 
 from pitloom.core import claim as cm
+from pitloom.core.agrees_left_out import kept_agrees
 from pitloom.core.base_model_display import (
     BaseDetail,
     base_identity,
@@ -111,8 +112,9 @@ class _Standing:
     """The statement *text* by *claim*, which stands in the SBOM, and the
     others that name the same (:meth:`add`)."""
 
-    def __init__(self, text: str, claim: cm.Claim) -> None:
+    def __init__(self, text: str, claim: cm.Claim, file: str) -> None:
         self.text = text
+        self.file = file
         self._claim = claim
         self._compared: str | None = None
         self._agrees: list[cm.Agreeing] = []
@@ -128,18 +130,20 @@ class _Standing:
         self.agree(claim.agrees)
 
     def agree(self, others: Iterable[cm.Agreeing]) -> None:
-        """Add *others* to those that agree, each listed once; not one whose
-        source has no name, which would cost the record what is sound."""
-        self._agrees += [
-            one for one in others if one.source.strip() and one not in self._agrees
-        ]
+        """Add *others* to those that agree, each listed once."""
+        self._agrees += [one for one in others if one not in self._agrees]
 
     @property
     def claim(self) -> cm.Claim:
-        """The claim, with those that agree: with none, also with the
-        ``Note`` of the comparison (that one source alone states it)."""
-        note = self._claim.note or (None if self._agrees else self._compared)
-        return replace(self._claim, note=note, agrees=tuple(self._agrees))
+        """The claim, with those that agree and break no rule (one that does
+        is left out, :func:`~pitloom.core.agrees_left_out.kept_agrees`): with
+        none, also with the ``Note`` of the comparison (that one source alone
+        states it)."""
+        claim = replace(self._claim, agrees=tuple(self._agrees))
+        claim = kept_agrees(claim, self.file)
+        if claim.note or claim.agrees:
+            return claim
+        return replace(claim, note=self._compared)
 
 
 def _candidate(
@@ -161,7 +165,10 @@ def _key(candidate: cm.Candidate) -> str:
 
 
 def _record(
-    field: str, standing: Iterable[_Standing], passed: Iterable[tuple[str, cm.Claim]]
+    field: str,
+    standing: Iterable[_Standing],
+    passed: Iterable[tuple[str, cm.Claim]],
+    file: str,
 ) -> cm.ConflictRecord:
     """The record of *field* in which each of *standing* stands, ``selected``
     when alone, else ``coexisting``, and each of *passed* was passed over,
@@ -175,7 +182,7 @@ def _record(
         stand.setdefault(key, one).agree(one.claim.agrees)
     gone: dict[str, cm.Candidate] = {}
     for text, claim in passed:
-        found = _candidate(field, text, claim, cm.PASSED_OVER)
+        found = _candidate(field, text, kept_agrees(claim, file), cm.PASSED_OVER)
         gone.setdefault(_key(found), found)
     status: cm.CandidateStatus = cm.COEXISTING if len(stand) > 1 else cm.SELECTED
     kept = [_candidate(field, one.text, one.claim, status) for one in stand.values()]
@@ -277,7 +284,8 @@ class _Bases:
         entry = self.model.provenance.get(BASE_MODEL_FIELD, "")
         claims = settled_claims(entry, len(texts))
         first = [self.bases.stated[group.members[0]][0] for group in groups]
-        return [_Standing(texts[index], claims[index]) for index in first]
+        file = self.model.shown_source
+        return [_Standing(texts[index], claims[index], file) for index in first]
 
 
 def _bases_record(linked: _Bases) -> cm.ConflictRecord:
@@ -295,7 +303,7 @@ def _bases_record(linked: _Bases) -> cm.ConflictRecord:
             if standing:
                 passed.append(("", _noted(claim, NONE_NOTE)))
             else:
-                none = none or [_Standing("", claim)]
+                none = none or [_Standing("", claim, linked.model.shown_source)]
                 none[0].add("", claim)
         elif linked.is_own(one.text, one.detail):
             passed.append((one.text, _noted(claim, OWN_BASE_NOTE)))
@@ -306,7 +314,9 @@ def _bases_record(linked: _Bases) -> cm.ConflictRecord:
                 standing[at].add(one.text, claim)
         else:
             passed.append((one.text, claim))
-    return _record(BASE_MODEL_FIELD, standing or none, _left_out(standing, passed))
+    left = _left_out(standing, passed)
+    file = linked.model.shown_source
+    return _record(BASE_MODEL_FIELD, standing or none, left, file)
 
 
 def _left_out(
@@ -389,14 +399,15 @@ def _relation_record(
         first = next((claim for text, claim in stated if text == word), None)
         if first is None:
             first = _noted(_relation_claim(model, word), of)
-        standing[word] = _Standing(word, first)
+        standing[word] = _Standing(word, first, model.shown_source)
     passed: list[tuple[str, cm.Claim]] = []
     for text, claim in stated:
         if text in standing:
             standing[text].add(text, claim)
         else:
             passed.append((text, claim))
-    return _record(BASE_MODEL_RELATION_FIELD, standing.values(), passed)
+    values = standing.values()
+    return _record(BASE_MODEL_RELATION_FIELD, values, passed, model.shown_source)
 
 
 class BaseConflicts(NamedTuple):
@@ -431,8 +442,12 @@ def _unlinked(linked: _Bases) -> list[tuple[cm.Claim, str]]:
             words = {}
             found.append((keys, base, one.claim, words))
         words[_named(one.text)] = None
+    file = linked.model.shown_source
     return [
-        (claim, UNLINKED_NOTE.format(words=", ".join(words), base=_named(base)))
+        (
+            kept_agrees(claim, file),
+            UNLINKED_NOTE.format(words=", ".join(words), base=_named(base)),
+        )
         for _, base, claim, words in found
     ]
 

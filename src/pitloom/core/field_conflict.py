@@ -115,7 +115,7 @@ def _slot_of(field: str) -> str:
     """The slot the kept value of *field* stands in: the declared
     licence's for a licence, else the field's name. A licence claim that
     has another slot breaks a rule of the record."""
-    return cm.DECLARED_LICENSE_SLOT if field == cm.LICENSE_FIELD else field
+    return cm.LICENSE_DECLARED_SLOT if field == cm.LICENSE_FIELD else field
 
 
 def claim_candidate(
@@ -298,7 +298,7 @@ def ruled_conflict(
     are held in the order ``conflict/1`` writes them: *kept* first.
 
     A typed record, *kept* ``selected`` in the slot of the field (its
-    name; ``declared_license`` for a licence, ruled 2026-12-21, step 8 Q14)
+    name; ``license_declared`` for a licence, step 8 Q14)
     and *dropped* ``passed-over``, ``rule`` *rule* for the slot, when each
     side is one claim with a text value, and the
     record breaks no rule of :func:`~pitloom.core.claim.conflict_problems`;

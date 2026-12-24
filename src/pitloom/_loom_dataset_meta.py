@@ -10,7 +10,7 @@ field by field. Written onto the dataset's package when the run ends,
 through the same writer a model's datasets use.
 
 The loom call's own values win: the package keeps the declared name and
-types, ``data_preprocessing=`` beats a source's, and a ``declared_license=``
+types, ``data_preprocessing=`` beats a source's, and a ``license_declared=``
 on any declaration of the dataset beats every Croissant file and card (of
 two declared licences, the first declaration's). A Croissant URL is not
 read: loom has no network switch.
@@ -110,7 +110,7 @@ class DatasetSources:
 
 
 def _declared_licence(value: str | None) -> str | None:
-    """The licence the caller's ``declared_license=`` *value* (checked at
+    """The licence the caller's ``license_declared=`` *value* (checked at
     the call) states: their own ``NOASSERTION`` (any case) as given; a
     placeholder (blank, ``unknown``, a bare ``other``) none, as from any
     source."""
@@ -118,7 +118,7 @@ def _declared_licence(value: str | None) -> str | None:
         return None
     if value.strip().upper() == LICENCE_NOASSERTION:
         return value.strip()
-    licence = dataset_licence(value, source="declared_license")
+    licence = dataset_licence(value, source="license_declared")
     return None if licence is None else licence.text
 
 
@@ -126,7 +126,7 @@ def read_sources(
     name: str,
     *,
     croissant: str | os.PathLike[str] | None,
-    declared_license: str | None,
+    license_declared: str | None,
     caller_info: str,
 ) -> DatasetSources:
     """What the sources of the loom dataset *name* state, unmerged. Each
@@ -138,10 +138,10 @@ def read_sources(
             read as Croissant.
     """
     sources = DatasetSources()
-    licence = _declared_licence(declared_license)
+    licence = _declared_licence(license_declared)
     if licence is not None:
         provenance = {
-            "license": provenance_segment(caller_info, "Field", "declared_license")
+            "license": provenance_segment(caller_info, "Field", "license_declared")
         }
         sources.declared.append(
             DatasetMetadata(name, license=licence, provenance=provenance)

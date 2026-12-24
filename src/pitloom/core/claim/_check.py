@@ -8,7 +8,8 @@
 :func:`claim_problems` checks one :class:`~pitloom.core.claim._records.Claim`,
 :func:`outcome_problems` one
 :class:`~pitloom.core.claim._records.SourceOutcome`, and
-:func:`vocabulary_problems` the vocabularies themselves;
+:func:`~pitloom.core.claim._check_vocabulary.vocabulary_problems` the
+vocabularies themselves;
 :func:`pitloom.core.claim._check_conflict.conflict_problems` checks a
 conflict record, the claim of each candidate with :func:`claim_problems`.
 Each returns its problems as a tuple of
@@ -32,25 +33,25 @@ rules lean on), :mod:`pitloom.core.claim._techniques`,
 
 from __future__ import annotations
 
-import re
 import unicodedata
 from collections import Counter
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
 from pitloom.core.claim import _vocab as v
 from pitloom.core.claim import _vocab_outcome as vo
 from pitloom.core.claim._agrees import AGREES_KEY, AGREES_VOCABULARIES, entry_values
+from pitloom.core.claim._check_vocabulary import (
+    SHARED_WORDS,
+    is_kebab_case,
+    vocabulary_problems,
+)
 from pitloom.core.claim._defaults import default_basis, effective_method
 from pitloom.core.claim._problems import ClaimProblem, problem
 from pitloom.core.claim._reasons import reasons_of_outcome
-from pitloom.core.claim._techniques import (
-    TECHNIQUE_MERKLE_ROOT,
-    TECHNIQUES,
-    technique_class,
-)
+from pitloom.core.claim._techniques import TECHNIQUE_MERKLE_ROOT, technique_class
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -72,10 +73,9 @@ __all__ = [
     "is_kebab_case",
     "location_problems",
     "outcome_problems",
+    "sound_agrees",
     "vocabulary_problems",
 ]
-
-_KEBAB: Final = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
 #: The bases each asserter may have (basis.md, rule 4).
 ALLOWED_PAIRS: Final[Mapping[str, frozenset[str]]] = MappingProxyType(
@@ -105,30 +105,6 @@ _BY_METHOD_BASES: Final = frozenset({v.MEASURED, v.DETECTED, v.INFERRED})
 _TOOL_CHANGES: Final = frozenset({v.CHANGE_RESPELLED, v.CHANGE_EXPANDED})
 # The method classes whose value is Pitloom's own determination.
 _TOOL_METHODS: Final = frozenset({v.MATCHED, v.DERIVED, v.SYNTHESIZED})
-
-#: Words that are a whole value of one vocabulary and a hyphen-separated
-#: word of a value of another (rule R2), each with why it is let through.
-#: All were found by :func:`vocabulary_problems` and wait for a review.
-SHARED_WORDS: Final[Mapping[str, str]] = MappingProxyType(
-    {
-        "synthesized": "found: method class, in the rule synthesized-yields",
-        "environment": "found: source kind, in the rule running-environment",
-        "pointer": "found: source kind, in the reason lfs-pointer and the "
-        "technique pointer-oid",
-        "failed": "found: outcome, in the reason download-network-failed",
-        "caller": "found: source kind, in the technique caller-frame",
-        "split": "found: change kind, in the technique list-split",
-        "incompatible": "found: grade, in the reason tool-incompatible",
-        "refused": "found: outcome, in the reason address-refused",
-        "partial": "found: outcome, in the no-claim reason partial-notice",
-    }
-)
-
-
-def is_kebab_case(value: str) -> bool:
-    """Whether *value* is lower-case words joined by one hyphen (README,
-    rule 3)."""
-    return _KEBAB.fullmatch(value) is not None
 
 
 @dataclass(frozen=True)
@@ -183,19 +159,25 @@ def _written(facets: _Facets) -> list[ClaimProblem]:
     return problems
 
 
-def _pair(facets: _Facets, method: MethodClass | None) -> list[ClaimProblem]:
-    asserter, basis = facets.asserter, facets.basis
+def _pair(
+    asserter: Asserter | None,
+    basis: Basis | None,
+    method: MethodClass | None,
+    place: str = "basis",
+) -> list[ClaimProblem]:
+    """R3, R4: whether *asserter* may have *basis*, *method* being the
+    effective one; a problem is at *place*."""
     allowed = ALLOWED_PAIRS.get(asserter or "")
     if allowed is None or basis not in v.BASES:
         return []
     if basis in _TOOL_ONLY_BASES and asserter != v.SBOM_TOOL:
-        return [problem("basis-tool-only", "basis")]
+        return [problem("basis-tool-only", place)]
     if asserter == v.SBOM_TOOL and basis == v.DECLARED:
         # Pitloom states nothing of its own: only a value it derived from
         # what the source states rests on a statement (rule 3).
-        return [] if method == v.DERIVED else [problem("tool-declared", "basis")]
+        return [] if method == v.DERIVED else [problem("tool-declared", place)]
     if basis not in allowed:
-        return [problem("asserter-basis-pair", "basis")]
+        return [problem("asserter-basis-pair", place)]
     by_method = default_basis(v.SBOM_TOOL, method)
     if (
         asserter == v.SBOM_TOOL
@@ -203,7 +185,7 @@ def _pair(facets: _Facets, method: MethodClass | None) -> list[ClaimProblem]:
         and by_method is not None
         and by_method != basis
     ):
-        return [problem("tool-basis-by-method", "basis")]
+        return [problem("tool-basis-by-method", place)]
     return []
 
 
@@ -303,7 +285,7 @@ def _facet_problems(claim: Claim, tool: str | None) -> list[ClaimProblem]:
     return [
         *_facet_lists(facets),
         *_written(facets),
-        *_pair(facets, method),
+        *_pair(facets.asserter, facets.basis, method),
         *_asserter_method(facets, method),
         *_technique(facets, method),
         *_tool(facets, method),
@@ -371,7 +353,8 @@ def _change(
 
 def _agrees(agrees: tuple[Agreeing, ...]) -> list[ClaimProblem]:
     """The rules the entries of ``agrees`` break, each at
-    ``agrees[<i>].<key>``: R1 (closed lists, a kebab-case technique) and
+    ``agrees[<i>].<key>``: R1 (closed lists, a kebab-case technique), R4
+    and R3 (the Asserter-Basis pair of the entry, at its ``basis``) and
     R10 (an entry names its source)."""
     problems: list[ClaimProblem] = []
     for index, entry in enumerate(agrees):
@@ -383,7 +366,29 @@ def _agrees(agrees: tuple[Agreeing, ...]) -> list[ClaimProblem]:
             problems += member_problems(f"{place}.{key}", values[key], vocabulary)
         if entry.technique is not None and not is_kebab_case(entry.technique):
             problems.append(problem("technique-not-kebab", f"{place}.technique"))
+        method = effective_method(entry.asserter, entry.method)
+        problems += _pair(entry.asserter, entry.basis, method, f"{place}.basis")
     return problems
+
+
+def sound_agrees(claim: Claim) -> tuple[Claim, tuple[ClaimProblem, ...]]:
+    """*claim* without each entry of ``agrees`` that breaks a rule (or whose
+    source is blank), and the problems of those left out; *claim* itself and
+    none when all are sound. For a claim Pitloom did not write, or an entry
+    copied from one: its own writers are refused instead
+    (:func:`claim_problems`)."""
+    kept: list[Agreeing] = []
+    broken: list[ClaimProblem] = []
+    for entry in claim.agrees:
+        found = _agrees((entry,))
+        if not found and not entry.source.strip():
+            found = [problem("source-missing", f"{AGREES_KEY}[0].source")]
+        broken += found
+        if not found:
+            kept.append(entry)
+    if not broken:
+        return claim, ()
+    return replace(claim, agrees=tuple(kept)), tuple(broken)
 
 
 def claim_problems(claim: Claim) -> tuple[ClaimProblem, ...]:
@@ -395,8 +400,8 @@ def claim_problems(claim: Claim) -> tuple[ClaimProblem, ...]:
     and R12 (budget, value and reason by basis), R1 for
     ``Rule``, then for the change R1 (closed list, each kind once), R9 (a
     ``respelled`` or ``expanded`` step carries ``Tool``) and R13
-    (``Written``; an empty change is not written), R1 and R10 for each
-    entry of ``agrees`` (which claim may stand is not checked), and the
+    (``Written``; an empty change is not written), R1, R4, R3 and R10 for
+    each entry of ``agrees`` (which claim may stand is not checked), and the
     one-``Tool`` rule (:attr:`Claim.tool` and the change's tool, when both
     are set, are equal)."""
     change_tool = None if claim.change is None else claim.change.tool
@@ -441,54 +446,4 @@ def outcome_problems(outcome: SourceOutcome) -> tuple[ClaimProblem, ...]:
     if outcome.source.kind is None:
         problems.append(problem("kind-missing", "kind"))
     problems += source_part_problems(outcome.source)
-    return tuple(problems)
-
-
-def _default_vocabularies() -> dict[str, tuple[str, ...]]:
-    vocabularies = dict(v.VOCABULARIES)
-    vocabularies["technique"] = tuple(
-        t.name for t in TECHNIQUES if t.name not in v.STAND_IN_TECHNIQUES
-    )
-    return vocabularies
-
-
-def vocabulary_problems(
-    vocabularies: Mapping[str, Iterable[str]] | None = None,
-) -> tuple[ClaimProblem, ...]:
-    """The rules the *vocabularies* break (default: every closed vocabulary
-    and the technique registry, its stand-ins counted once): R1, every value
-    kebab-case; R2, no value in two vocabularies, and no value that is a word
-    of another vocabulary's value unless :data:`SHARED_WORDS` lets it
-    through. A problem is at ``<vocabulary>[<n>]``: the value's place in
-    its vocabulary, counted from 0; for R2, its first place in the first
-    by name of the vocabularies that hold it."""
-    named = {
-        name: tuple(values)
-        for name, values in (vocabularies or _default_vocabularies()).items()
-    }
-    problems = [
-        problem("vocabulary-not-kebab", f"{name}[{index}]")
-        for name, values in named.items()
-        for index, value in enumerate(values)
-        if not is_kebab_case(value)
-    ]
-    owners: dict[str, set[str]] = {}
-    words: dict[str, set[str]] = {}
-    for name, values in named.items():
-        for value in values:
-            owners.setdefault(value, set()).add(name)
-            parts = value.split("-")
-            for word in parts if len(parts) > 1 else ():
-                words.setdefault(word, set()).add(name)
-    for value in sorted(owners):
-        owner = min(owners[value])
-        place = f"{owner}[{named[owner].index(value)}]"
-        if len(owners[value]) > 1:
-            problems.append(problem("value-in-two-lists", place))
-        elif (
-            value in words
-            and value not in SHARED_WORDS
-            and words[value] - owners[value]
-        ):
-            problems.append(problem("value-is-word-of-other", place))
     return tuple(problems)

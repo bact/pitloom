@@ -186,7 +186,7 @@ def _settings() -> Iterator[Name]:
 
 
 def _slots() -> tuple[str, ...]:
-    return (cm.DECLARED_LICENSE_SLOT, cm.CONCLUDED_LICENSE_SLOT)
+    return (cm.LICENSE_DECLARED_SLOT, cm.LICENSE_CONCLUDED_SLOT)
 
 
 def returned_words(modules: Modules, module: str, function: str) -> set[str]:

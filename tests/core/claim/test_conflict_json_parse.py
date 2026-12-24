@@ -30,7 +30,7 @@ from pitloom.core.claim._problems import ClaimProblem
 from tests.core.claim.test_conflict_json import PAGE, VERSION
 
 _GONE = object()
-_RULES = ((v.CONCLUDED_LICENSE_SLOT, "stated-tie"),)
+_RULES = ((v.LICENSE_CONCLUDED_SLOT, "stated-tie"),)
 
 
 def _good() -> dict[str, Any]:
