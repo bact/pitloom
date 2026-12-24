@@ -196,7 +196,7 @@ and this project adheres to
 - `loom merge` keeps a run record setting it does not know, with one `INFO:`
   `[fragment-unsupported/setting]`, instead of dropping the record ([#825])
 - A `loom` run's caller and `hyperparameter.<key>` provenance is written as
-  claims, none when no caller is found, but for `declared_license=` ([#836])
+  claims, none when no caller is found, but for `license_declared=` ([#836])
 - The run record lists the settings that shape the SBOM (`provenance_detail`,
   `network_access` and 15 more); a merge's own record, its limits only ([#837])
 - The record of what an enrichment run added is `enrichment/2`: a `field` map of
@@ -245,6 +245,8 @@ and this project adheres to
 - Provenance names: `file_contributor`, `dataset_type`, `download_url` (was
   `download_location`); CRFsuite `attribute_count`, `feature_count` and fastText
   `loss_name`, in the artifact metadata too ([#879])
+- The `loom` SDK's `declared_license=` argument is `license_declared=`; the old
+  one raises `TypeError` ([#882])
 - The document id of a project with a lock or pin file is made from that file's
   name and kind; its ids change once: run `loom enrich` again ([#000])
 
@@ -421,6 +423,7 @@ and this project adheres to
 [#877]: https://github.com/bact/pitloom/pull/877
 [#878]: https://github.com/bact/pitloom/pull/878
 [#879]: https://github.com/bact/pitloom/pull/879
+[#882]: https://github.com/bact/pitloom/pull/882
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

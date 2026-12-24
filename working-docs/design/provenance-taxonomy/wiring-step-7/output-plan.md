@@ -195,7 +195,7 @@ Second reading. What each slice owes beyond the CLI:
 | Where | What changes | Slices |
 | --- | --- | --- |
 | Hatchling hook | the same reading from `self.metadata`; Pitloom's own wheel is the live case, checked by `scripts/check_sbom_license.py` | 7.2a, 7.2b, 7.2d, 7.3a |
-| library API | `generate_project_sbom`, `generate_wheel_sbom`, `generate_env_sbom` and the SDK's `declared_license=`; a caller's `license_name=` and `license_concluded=` (question 9); the two settings as arguments | 7.2b, 7.2c, 7.2d, 7.2f, 7.3b |
+| library API | `generate_project_sbom`, `generate_wheel_sbom`, `generate_env_sbom` and the SDK's `license_declared=`; a caller's `license_name=` and `license_concluded=` (question 9); the two settings as arguments | 7.2b, 7.2c, 7.2d, 7.2f, 7.3b |
 | GitHub Action | no new input (`args`, `config`); no licence database on a fresh runner, so a text is not matched and the conclusion rests on the stated licence; `docs/github-action.md` | 7.2b, 7.2d |
 | skills and plugin | the pages named in each slice; the two option names in the `sbom-generate` description only if a trigger needs them; `tests/test_skill_frontmatter.py` | each slice with a "Docs and skills" line |
 | FSCT, BSI and G7 pages (`skills/sbom-enrich/references/minimum-elements*.md`) | a concluded licence for a dependency (BSI, D5) and for a root with one statement; none where statements differ; a model's and a dataset's licence stay declared | 7.2b, 7.2c, 7.2f, 7.3b |

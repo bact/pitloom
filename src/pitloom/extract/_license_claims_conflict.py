@@ -258,7 +258,7 @@ def _conflict(
     candidates stand and either nothing is concluded or one was passed
     over."""
     candidates = [
-        _candidate(c, vocab.COEXISTING, vocab.DECLARED_LICENSE_SLOT)
+        _candidate(c, vocab.COEXISTING, vocab.LICENSE_DECLARED_SLOT)
         for _, c in declared
     ]
     candidates += passed.candidates
@@ -269,7 +269,7 @@ def _conflict(
     if concluded is None:
         grades = _grades([statement for statement, _ in declared])
     else:
-        slot = vocab.CONCLUDED_LICENSE_SLOT
+        slot = vocab.LICENSE_CONCLUDED_SLOT
         candidates.append(_candidate(concluded, vocab.SELECTED, slot))
         if concluded.rule is not None:
             slot_rules.append((slot, concluded.rule))
