@@ -19,7 +19,8 @@ An `ai_AIPackage` is a stub (Pitloom did not read the file) when its
 provenance has a source outcome of the model file itself
 (`Source outcome/1: Source: <the model file> | Kind: artifact-content | ...`)
 with `Outcome: refused` or `Outcome: failed`, whatever the reason but
-`tool-failed` and `not-cached` (a Model Provenance Kit run, not the read). Its
+`tool-failed`, `not-cached` and `tool-not-applicable`, or with a `Note` naming
+`cisco-ai-provenance-kit` (a Model Provenance Kit run, not the read). Its
 `name` is then the file's stem (`Technique: file-name-stem`). A read model has
 no such outcome, or `partial`; an outcome with `Source: config.json` or another
 file beside the model is that file's. A `Kind: artifact-content` entry does not

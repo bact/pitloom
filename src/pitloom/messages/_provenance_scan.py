@@ -351,9 +351,11 @@ PROVENANCE_SCAN_NO_EFFECT: Final = Message(
     "a base model, each one not compared.",
     did="Started no program for it; the model is still listed with what its "
     "own files and card state, and a declared base model with its "
-    "descendantOf as stated. For a base model not in the cache, the model "
-    "records a source outcome refused, reason not-cached, naming the base "
-    "model. The exit status does not change.",
+    "descendantOf as stated. The model records a source outcome refused, "
+    "once per cause: reason not-cached, naming the base model, for one not "
+    "in the cache; address-refused for an HF_ENDPOINT Pitloom does not use; "
+    "else tool-not-applicable; none for a compare stopped by a scan not tied "
+    "to this file. The exit status does not change.",
     effect="thinner",
     actor="user",
     advice="Tell the user which model or base model the kit did not check "

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -137,12 +137,17 @@ computed no weight signals for the model is `Outcome: inconclusive`, reason
 another run, or of the model card) still leaves its own `Outcome: failed`,
 its `Note` naming the runs that failed. A compare not started because its
 base model is not in the local Hugging Face cache leaves one more, beside
-any claim: `Outcome: refused`, reason `not-cached`. Real output:
+any claim: `Outcome: refused`, reason `not-cached`. A model the kit is not
+run on, or a declared base model it is not compared with, leaves `Outcome:
+refused` too, once per cause, reason `tool-not-applicable`
+(`address-refused` when `HF_ENDPOINT` is not used), its `Note` naming the
+run and the cause. Real output:
 
 ```text
 Source outcome/1: Source: model.safetensors | Kind: artifact-content | Outcome: inconclusive | Reason: no-match | Note: cisco-ai-provenance-kit scan
 Source outcome/1: Source: model.safetensors | Kind: artifact-content | Outcome: failed | Reason: tool-failed | Note: cisco-ai-provenance-kit scan: stopped at the time limit
 Source outcome/1: Source: model.safetensors | Kind: artifact-content | Outcome: refused | Reason: not-cached | Note: cisco-ai-provenance-kit compare: distilbert/distilgpt2 not in the local Hugging Face cache
+Source outcome/1: Source: model.gguf | Kind: artifact-content | Outcome: refused | Reason: tool-not-applicable | Note: cisco-ai-provenance-kit scan: the kit reads safetensors and PyTorch weights only, not gguf
 ```
 
 A source outcome names the source, what kind it is, what holds it, what

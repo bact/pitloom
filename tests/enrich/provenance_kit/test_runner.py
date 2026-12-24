@@ -52,6 +52,7 @@ from .conftest import left_behind
 pytestmark = pytest.mark.platform  # processes, paths, an environment
 
 _BASE = "distilbert/distilgpt2"
+_NOT_SCANNED = ("scan", "tool-not-applicable")
 
 
 def _failures(results: list[RunResult]) -> list[str | None]:
@@ -270,7 +271,8 @@ def test_a_folder_the_kit_cannot_read_starts_nothing(
     assert callable(spoil)
     spoil(folder)
     runner = _runner_of(write_fake_kit(kit_dir))
-    assert not runner.results_for(_model(_BASE), folder)
+    results = runner.results_for(_model(_BASE), folder)
+    assert [(r.kind, r.reason) for r in results] == [_NOT_SCANNED]
     assert kit_record(kit_dir) == []
     said = [m for m in caplog.messages if "not scanned with provenancekit" in m]
     assert said == [
@@ -317,7 +319,8 @@ def test_an_unsupported_target_is_said_once_and_never_an_error(
         assert os.path.samefile(run["argv"][5], folder)
         assert len(reports) == 1 and said == []
     else:
-        assert kit_record(kit_dir) == [] and not reports
+        assert kit_record(kit_dir) == []
+        assert [(r.kind, r.reason) for r in reports] == [_NOT_SCANNED]
         assert len(said) == 1 and why in said[0]
 
 

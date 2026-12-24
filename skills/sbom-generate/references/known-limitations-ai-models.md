@@ -25,7 +25,8 @@ A **stub** is an `ai_AIPackage` whose
 provenance has a source outcome of the model file itself
 (`Source outcome/1: Source: <the model file> | Kind: artifact-content | ...`)
 with `Outcome: refused` or `Outcome: failed`, whatever the reason but
-`tool-failed` and `not-cached` (a Model Provenance Kit run). It has no `ai_*`
+`tool-failed`, `not-cached`, `tool-not-applicable` and a Model Provenance Kit
+`address-refused` (a `Note` naming `cisco-ai-provenance-kit`). It has no `ai_*`
 property but those the config files beside it give (their entries name
 `config.json` or `generation_config.json`), and can have a `model_format` entry
 of `Kind: artifact-content` (`Technique: format-signature`: the file's first
@@ -54,7 +55,8 @@ Pitloom did, what to tell the user):
   `tool-failed`; a kit report of no weight signals: `Outcome:
   inconclusive | Reason: no-weight-signals`; a compare whose base model is
   not cached: `Outcome:
-  refused | Reason: not-cached`; a Git URL's file: its path in the repository,
+  refused | Reason: not-cached`; a kit run that cannot be of the model or a
+  base model: `refused | Reason: tool-not-applicable`; a Git URL's file: its path in the repository,
   `Container` the repository's URL); a stub after the per-wheel budget has
   none.
 - A model that was read with a part left out or cut at a built-in limit
