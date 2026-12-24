@@ -67,14 +67,19 @@ def _hyperparameters_of_a_list() -> None:
         "add_output_dataset",
     ],
 )
-def test_the_licence_argument_has_one_name(project: Path, add: str) -> None:
-    """``license_declared=`` is taken; its earlier name is refused as any
-    unknown argument is, not ignored."""
+@pytest.mark.parametrize("of_run", [False, True], ids=["module", "run"])
+def test_the_licence_argument_has_one_name(
+    project: Path, add: str, of_run: bool
+) -> None:
+    """``license_declared=`` is taken, by the module's functions and by the
+    run's methods; its earlier name is refused as any unknown argument is,
+    not ignored."""
     out = project / "out.json"
-    with loom.run(out):
-        getattr(_sdk, add)("a.txt", license_declared="MIT")
+    with loom.run(out) as run:
+        call = getattr(run if of_run else _sdk, add)
+        call("a.txt", license_declared="MIT")
         with pytest.raises(TypeError, match="unexpected keyword .*'declared_license'"):
-            getattr(_sdk, add)("a.txt", declared_license="0BSD")
+            call("a.txt", declared_license="0BSD")
     text = out.read_text(encoding="utf-8")
     assert "Field: license_declared" in text and '"MIT"' in text
     assert "0BSD" not in text
