@@ -258,6 +258,8 @@ def stating_file(provenance: str | None) -> str:
     source, member = record.get("source", ""), record.get("file")
     if member and source.endswith((".egg-info", ".dist-info")):
         return f"{source}/{member}"
+    if member and member.endswith((".egg-info", ".dist-info")):
+        return f"{member}/{source}"
     if record.get("location", "").startswith(_PYPROJECT_TABLES):
         return "pyproject.toml"
     sdist, _, name = source.partition(" ")

@@ -17,10 +17,10 @@ from typing import Final
 __all__ = ["WIDTH", "json_text"]
 
 #: The longest line a value is put on whole; a list of plain values is
-#: one line whatever its length. 130, not 100: at 100 ``conflict-2``, whose
+#: one line whatever its length. 140, not 130: at 130 ``conflict-2``, whose
 #: candidate has every key and rule of a claim, is longer than the 500
 #: lines a schema may have.
-WIDTH: Final = 130
+WIDTH: Final = 140
 
 
 def _one_line(value: object) -> str:
