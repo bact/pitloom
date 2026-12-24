@@ -122,7 +122,7 @@ _PASSED = "metadata-no-effect/no-license-named"
             f"License: Dual License\n{_LIST_HEADERS}",
             'license = "Zlib"\n',
             Said(["Zlib"], [], None, [[_LISTED, "Zlib"]]),
-            [_CONFLICT],
+            [_CONFLICT, _PASSED],
         ),
         # An expression with an operand that is no licence is not of the list.
         (
