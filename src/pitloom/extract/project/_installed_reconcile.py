@@ -30,7 +30,7 @@ from pitloom.core.stated_licence import joined_licences
 from pitloom.core.url_table import filled_urls
 from pitloom.core.value_strength import Stated, Strength
 from pitloom.extract._extract_utils import field_declared
-from pitloom.extract._license_root_conflict import statements_differ
+from pitloom.extract._license_compare import statements_differ
 from pitloom.extract._license_root_read import settled_licence
 from pitloom.extract.project._field_agreement import (
     CONFLICT_CHECKED_FIELDS,
@@ -106,7 +106,7 @@ def _licences_differ(static: ProjectMetadata, installed: ProjectMetadata) -> boo
     """Whether the settled licences of *static* and *installed* are two,
     each read as stated: the header a build wrote from the manifest's
     ``file`` table is not
-    (:func:`~pitloom.extract._license_root_conflict.statements_differ`).
+    (:func:`~pitloom.extract._license_compare.statements_differ`).
     ``True`` when what one states was not carried."""
     first, second = settled_licence(static), settled_licence(installed)
     return first is None or second is None or statements_differ(first, second)

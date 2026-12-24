@@ -197,7 +197,7 @@ def _get_or_create_expression(
 
 
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
-def _get_or_create_text_body(
+def _create_text_body(
     value: str,
     verbatim: str | None,
     provenance: str,
@@ -211,11 +211,8 @@ def _get_or_create_text_body(
     escapes: StatementEscapes | None = None,
 ) -> str:
     """The id of the ``SimpleLicensingText`` of *value* (as *verbatim*, else
-    *value*), made, with its name and provenance, unless one exists. It is
-    indexed by its stripped text."""
-    existing = exporter.find_license(TEXT_BODY_KIND, value.strip())
-    if existing:
-        return existing
+    *value*), made with its name and provenance: a text already in the
+    document is found by its wrapper before (:func:`_get_or_create_text`)."""
     text = spdx3.simplelicensing_SimpleLicensingText(
         spdxId=generate_spdx_id("License", doc_name=doc_name, doc_uuid=doc_uuid),
         creationInfo=creation_info,
@@ -255,14 +252,14 @@ def _get_or_create_text(
     """The ``LicenseExpression`` a relationship targets for a licence text
     (an ``AnyLicenseInfo``; a ``SimpleLicensingText`` is not one): one
     ``LicenseRef-`` that ``customIdToUri`` maps to the text, made, with the
-    text (:func:`_get_or_create_text_body`), unless they exist. A user's own
+    text (:func:`_create_text_body`), unless it exists. A user's own
     expression spelled as that ``LicenseRef-`` is another element (kind
     ``"expression"``)."""
     ref = text_ref(value)
     found = exporter.find_license(TEXT_WRAPPER_KIND, ref)
     if found is not None:
         return LicenseElement(found, value, provenance, False, noted)
-    text_id = _get_or_create_text_body(
+    text_id = _create_text_body(
         value,
         verbatim,
         provenance,

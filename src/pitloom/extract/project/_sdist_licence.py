@@ -30,8 +30,8 @@ from pitloom.extract._license import (
     stated_license_entry,
     stating_file,
 )
+from pitloom.extract._license_compare import statements_differ
 from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
-from pitloom.extract._license_root_conflict import statements_differ
 from pitloom.extract.project._field_agreement import add_conflict, disagree
 from pitloom.extract.project._licence_family import settle_family
 from pitloom.extract.project._pyproject_license import licences_from_project_table

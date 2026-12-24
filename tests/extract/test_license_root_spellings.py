@@ -21,10 +21,10 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._core_metadata import folder_metadata_source
 from pitloom.extract._license import license_from_candidates
+from pitloom.extract._license_compare import statements_differ
 from pitloom.extract._license_detect import license_candidates_from_members
 from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
 from pitloom.extract._license_root import RootLicences, read_root_licences
-from pitloom.extract._license_root_conflict import statements_differ
 from pitloom.extract.project import read_project
 from tests._code_records import coded
 from tests._root_licence import LGPL3_TEXT, Sources, write_project
