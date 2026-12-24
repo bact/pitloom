@@ -15,6 +15,7 @@ reader's own bounds) and :mod:`pitloom.extract.ai_model._gguf_bounds`.
 
 from __future__ import annotations
 
+import json
 import logging
 import struct
 import timeit
@@ -22,6 +23,7 @@ from pathlib import Path
 
 import pytest
 
+from pitloom.assemble import generate_model_sbom
 from pitloom.extract.ai_model import _gguf_bounds
 from pitloom.extract.ai_model.formats import Limits
 from pitloom.extract.ai_model.gguf import read_gguf
@@ -373,9 +375,17 @@ def test_the_pairs_a_partial_read_did_not_reach_are_counted(
     counts none."""
     body = kv(b"a", UINT8, b"\0") + kv(b"b", ARRAY, _DEEP if unread else _EMPTY_U8)
     body += kv(b"c", UINT8, b"\0") * unread
-    meta = read_gguf(_write(tmp_path, gguf_file(0, n_kv, body)))
+    path = _write(tmp_path, gguf_file(0, n_kv, body))
+    meta = read_gguf(path)
     assert meta.raw_metadata_unread == unread
     assert meta.raw_metadata_dropped == 0
+    graph = json.loads(generate_model_sbom(path))["@graph"]
+    (statement,) = [
+        json.loads(e["statement"])
+        for e in graph
+        if '"artifact-metadata"' in e.get("statement", "")
+    ]
+    assert statement.get("truncated_key_count", 0) == unread
 
 
 def test_a_string_value_over_its_bound_names_its_key(

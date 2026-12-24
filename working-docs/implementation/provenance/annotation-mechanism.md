@@ -164,12 +164,11 @@ looked complete. `AiModelMetadata.raw_metadata_dropped` (default `0`)
 counts the keys left out: `cap_entries()` adds its cut, and the
 Safetensors reader its own pre-cut (`_stable_metadata()` keeps
 `MAX_MODEL_ENTRIES + 1` keys so the cap still fires), so the sum is the
-true count. The envelope then gains `truncated: true`,
-`truncated_key_count` -- no key list: naming up to
-millions of keys would cost what the cap saves. Both truncations merge
+true count. The envelope then gains `truncated: true` and
+`truncated_key_count` -- no key list: naming up to millions of keys would cost what the cap saves. Both truncations merge
 in one envelope: `truncated_key` is the byte budget's,
-`truncated_key_count` counts both, and the budget check sizes the envelope with the entry-cap
-markers in it. `MAX_MODEL_ENTRIES` is in `core/source_metadata.py` (still
+`truncated_key_count` counts both, and the budget check sizes the envelope
+with the entry-cap markers in it. `MAX_MODEL_ENTRIES` is in `core/source_metadata.py` (still
 importable from `extract/ai_model/limits.py`).
 
 Only `0` or at least `MIN_SOURCE_METADATA_BYTES` (8 bytes — the smallest
@@ -304,7 +303,7 @@ spelling below.
   the 20 names, since the `... (N total)` marker lives only in the
   `properties` text, which the SBOM does not carry.
 
-**One spelling and `value_type` (2026-10-08, #294; schema `/2`).** Built
+**One spelling and `value_type` (2026-10-08, #294; schema `/2`, there named `valueTypes`).** Built
 from [scalar-text-spelling.md](../scalar-text-spelling.md)
 (option D), which supersedes the `str()` rule above for top-level
 scalars:
