@@ -24,7 +24,7 @@ neither statement; a `code` or `model_key` value in one is warned of as
 written.
 
 The rows were checked by running 0.25.2 and this version on the same
-inputs, except these, read from the code only: `dataset`, `originator`,
+inputs, except these, read from the code only: `dataset`, `author`,
 `archive_content`, the fragment entry key `role`, the unification
 record and the `Source` of a dataset file read with no label.
 
@@ -67,7 +67,7 @@ record and the `Source` of a dataset file read with no label.
 | Dependency | no concluded licence | `license_concluded`, on the package, with the `Rule` that decided it ([conclusions](licence-decision-rules.md#what-pitloom-concludes-for-a-dependency)) |
 | Dependency | `version` (a `note`) | `version`, a claim (`Kind: environment`, `lock-file` or `pin-file`) |
 | AI model | `hyperparameters.<key>`, `properties.<key>` | `hyperparameter.<key>`, `property.<key>` |
-| AI model | `inputs`, `outputs`, `datasets`, `originators` | `input`, `output`, `dataset`, `originator` |
+| AI model | `inputs`, `outputs`, `datasets`, `originators` | `input`, `output`, `dataset`, `author` |
 | AI model | `format_version` | `format_version`: stated in the file (`declared`), looked up from a version it states (a Keras HDF5 generation, `code-lookup`) or implied by its format (`.keras` `v3`, `format-implied`) |
 | AI model | none | `model_format`, how Pitloom told the file's format |
 | AI model | `framework` | none |
@@ -75,10 +75,11 @@ record and the `Source` of a dataset file read with no label.
 | Licence that is one of a family another source names | a conflict record | no record: the licence is concluded, `Rule: narrowed`; between two sources of the metadata, `Narrowed-From` on the licence relationship ([families](metadata-provenance-licences.md#families-of-licences)) |
 | `loom` run | `package: Source: train.py \| Method: inspect_caller (tool: pitloom.loom, function: fit)` | `package: Source: train.py \| Kind: caller \| Location: fit \| Asserter: sbom-tool \| Method: derived \| Technique: caller-frame \| Tool: pitloom.loom \| Basis: measured`; no entry when no caller is found (was `Source: unknown`) |
 | `loom` run | `hyperparameters.<key>: Source: train.py \| Method: inspect_caller (...) \| Field: <key>` | `hyperparameter.<key>: Source: train.py \| Kind: caller \| Location: <key> \| Asserter: originator \| Basis: declared \| Note: function fit` |
-| File | `copyright_text`, `file_type`, `file_contributors`: `Source: a.py \| Field: SPDX-FileType` (`Field: bare Copyright line` for a notice with no tag) | the same keys: `Source: a.py \| Kind: artifact-content \| Location: SPDX-FileType \| Asserter: originator \| Basis: declared` ([files](metadata-provenance-project.md#files)) |
+| File | `copyright_text`, `file_type`, `file_contributors`: `Source: a.py \| Field: SPDX-FileType` (`Field: bare Copyright line` for a notice with no tag) | the same keys, but `file_contributor`: `Source: a.py \| Kind: artifact-content \| Location: SPDX-FileType \| Asserter: originator \| Basis: declared` ([files](metadata-provenance-project.md#files)) |
 | File | `content_type`: `Method: magika_content_detection \| Tool: magika==1.0.3`; `Method: extension_guess`; `Source: a.bin \| Role: sbomAuthorSupplied` for an override | `Technique: content-type \| Tool: magika 1.0.3`; `Technique: file-extension`; for an override `Source` is the configuration file and `Asserter` is `sbom-author` |
 | Bundled library | `package: Phantom dependency bundled in distribution artifact` (a `note`) | `name` (`Technique: file-name-stem`), `primary_purpose` (`Technique: library-file-suffix`) and, in a vendoring directory, `dependency` (`Technique: bundled-library`) claims |
 | Artefact metadata | `labels`, `archive_contents` | `label`, `archive_content` |
+| Artefact metadata and `property.<key>` | CRFsuite `num_attributes`, `num_features`; fastText `lossName` | `attribute_count`, `feature_count`; `loss_name` |
 
 ## Example
 

@@ -128,8 +128,8 @@ _PLACES: Final[Mapping[str, str]] = MappingProxyType(
     {
         "specification_version": "/specificationVersion",
         "is_updatable": "/isUpdatable",
-        "training_inputs": "/description/trainingInput",
-        "functions": "/description/functions",
+        "training_input": "/description/trainingInput",
+        "function": "/description/functions",
         "default_function_name": "/description/defaultFunctionName",
     }
 )
@@ -137,7 +137,7 @@ _PLACES: Final[Mapping[str, str]] = MappingProxyType(
 #: function's description: their field there.
 _FUNCTION_FIELDS: Final[Mapping[str, str]] = MappingProxyType(
     {
-        "states": "state",
+        "state": "state",
         "predicted_feature_name": "predictedFeatureName",
         "predicted_probabilities_name": "predictedProbabilitiesName",
     }
@@ -262,10 +262,10 @@ def _values(model: CoremlModel) -> tuple[dict[str, str], dict[str, Any]]:
         properties["model_type_field"] = str(model.model_type_number)
         natives["model_type_field"] = model.model_type_number
     lists: list[tuple[str, list[Any]]] = [
-        ("undeclared_fields", list(model.undeclared_fields)),
-        ("states", [feature_spec(f) for f in model.states]),
-        ("training_inputs", [feature_spec(f) for f in model.training_inputs]),
-        ("functions", list(model.functions)),
+        ("undeclared_field", list(model.undeclared_fields)),
+        ("state", [feature_spec(f) for f in model.states]),
+        ("training_input", [feature_spec(f) for f in model.training_inputs]),
+        ("function", list(model.functions)),
     ]
     if len(model.type_members) > 1:
         lists.insert(0, ("type_members", list(model.type_members)))

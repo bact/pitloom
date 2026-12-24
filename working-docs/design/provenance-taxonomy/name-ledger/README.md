@@ -57,7 +57,7 @@ then run it by hand.
 | Word of a setting's value | [settings.md](settings.md) | 18 | 5 | 0 | 0 | 13 |
 | Field of a default | [settings.md](settings.md) | 1 | 1 | 0 | 0 | 0 |
 | Word of `applies_to` | [settings.md](settings.md) | 4 | 4 | 0 | 0 | 0 |
-| Field name | [fields.md](fields.md) | 137 | 11 | 1 | 2 | 123 |
+| Field name | [fields.md](fields.md) | 136 | 28 | 3 | 2 | 103 |
 | Word of `asserter` | [words.md](words.md) | 5 | 5 | 0 | 0 | 0 |
 | Word of `basis` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
 | Word of `candidate-status` | [words.md](words.md) | 3 | 0 | 0 | 0 | 3 |
@@ -75,7 +75,7 @@ then run it by hand.
 | Word of `source-kind` | [words.md](words.md) | 19 | 1 | 0 | 0 | 18 |
 | Word of `stand-in-technique` | [words.md](words.md) | 4 | 3 | 1 | 0 | 0 |
 | Word of `technique` | [words.md](words.md) | 40 | 23 | 0 | 0 | 17 |
-| Every name |  | 460 | 163 | 11 | 6 | 280 |
+| Every name |  | 459 | 180 | 13 | 6 | 260 |
 
 ## Names that break the naming rule
 
@@ -83,22 +83,6 @@ Open: the owner has yet to rule on each.
 
 | Name | What it is | Breaks the rule | Recommended |
 | --- | --- | --- | --- |
-| `dataset_types` | Field name | types is a plural | `dataset_type` |
-| `extra_list.hf.tags` | Field name | tags is a plural | keep: the Hub's own key |
-| `file_contributors` | Field name | contributors is a plural | `file_contributor` |
-| `hyperparameter.minCount` | Field name | minCount is not snake_case | keep: fastText's own name |
-| `hyperparameter.wordNgrams` | Field name | wordNgrams is not snake_case | keep: fastText's own name |
-| `hyperparameter.ws` | Field name | ws is a plural | keep: fastText's own name |
-| `property.TFLITE_METADATA.<name>` | Field name | TFLITE_METADATA is not snake_case | keep: the file's own name |
-| `property.functions` | Field name | functions is a plural | `property.function`: Pitloom's word (Core ML) |
-| `property.lossName` | Field name | lossName is not snake_case | `property.loss_name`: Pitloom's word, no key of fastText |
-| `property.metadata_props.<name>` | Field name | props is a plural | keep: ONNX's own name |
-| `property.metrics` | Field name | metrics is a plural | keep: the key of Keras's own training configuration |
-| `property.num_attributes` | Field name | attributes is a plural | `property.attribute_count`, as `tensor_count` |
-| `property.num_features` | Field name | features is a plural | `property.feature_count`, as `tensor_count` |
-| `property.states` | Field name | states is a plural | `property.state`: Pitloom's word (Core ML) |
-| `property.training_inputs` | Field name | inputs is a plural | `property.training_input`: Pitloom's word (Core ML) |
-| `property.undeclared_fields` | Field name | fields is a plural | `property.undeclared_field`: Pitloom's word (Core ML) |
 | `externalReported` | Word of `role` in `conflict/1` | externalReported is not kebab-case | goes with `conflict/1`: nothing to rule |
 | `sbomAuthorSupplied` | Word of `role` in `conflict/1` | sbomAuthorSupplied is not kebab-case | goes with `conflict/1`: nothing to rule |
 | `content-type` | Word of `technique` | it names the key content_type, so it is spelt as the key | keep: it names the match, though a field is `content_type` |

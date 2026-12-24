@@ -206,7 +206,7 @@ def _extract_fasttext_args(
             error=one_line(exc),
             fields=(
                 "hyperparameters",
-                "properties.lossName",
+                "properties.loss_name",
                 "type_of_model",
                 "properties.label",
                 "outputs",
@@ -228,7 +228,7 @@ def _extract_fasttext_args(
     loss_enum = getattr(args, "loss", None)
     loss_name: str | None = getattr(loss_enum, "name", None) or None
     if loss_name:
-        properties["lossName"] = loss_name
+        properties["loss_name"] = loss_name
 
     return hyperparameters, properties, type_of_model
 
@@ -359,8 +359,8 @@ def read_fasttext(model_path: Path) -> AiModelMetadata:
 
     # Per-property exact provenance (distinct origins: args.loss vs the model's
     # own label list), rather than one shared note.
-    if "lossName" in properties:
-        record_looked_up(provenance, property_key("lossName"), label, "args/loss")
+    if "loss_name" in properties:
+        record_looked_up(provenance, property_key("loss_name"), label, "args/loss")
     if LABEL_PROPERTY in properties:
         record_model_claim(
             provenance, property_key(LABEL_PROPERTY), label, "dictionary"

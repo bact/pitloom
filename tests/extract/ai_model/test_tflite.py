@@ -137,7 +137,7 @@ def test_every_value_has_its_claim(tmp_path: Path) -> None:
         "name": stated(label, meta_at + "name"),
         "version": stated(label, meta_at + "version"),
         "license": legacy(label, meta_at + "license"),
-        "originator": stated(label, meta_at + "author"),
+        "author": stated(label, meta_at + "author"),
         "input": stated(label, "/subgraphs/0/inputs"),
         "output": stated(label, "/subgraphs/0/outputs"),
         "parameter_count": from_stated(label, _COUNT_AT, "tensor-element-sum"),

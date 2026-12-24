@@ -115,9 +115,9 @@ and this project adheres to
 - A PyPI, Git or Hugging Face URL over 2,048 characters or holding an invisible
   character is refused ([#715], [#826])
 - Provenance keys are singular: `dataset`, `hyperparameter.*`, `property.*`,
-  `originator`, `dependency`, `locked_dependency`; a dependency's `originatedBy`
+  `author`, `dependency`, `locked_dependency`; a dependency's `originatedBy`
   is `author`, `software_attributionText` is `attribution_text`; no model
-  `framework` ([#715], [#717], [#721])
+  `framework` ([#715], [#717], [#721], [#000])
 - AI model readers write provenance as claims with a location in the file, no
   format version entry; `ai_informationAboutApplication` JSON keys are `input`,
   `output`; properties `labels`, `archive_contents` are `label`,
@@ -232,6 +232,9 @@ and this project adheres to
 - A file's header (copyright, type, contributors) and content type provenance is
   written as claims; an override's names its configuration file, asserter
   `sbom-author` ([#866])
+- Provenance names: `file_contributor`, `dataset_type`; in `property.*` and the
+  artifact metadata, CRFsuite `attribute_count`, `feature_count`, fastText
+  `loss_name` ([#000])
 - In a merge, a file or model that two runs of different settings wrote is in
   neither run record's scope; its hashes get an entry of their own, with an
   `INFO:` `[fragment-conflict/run-record]` ([#871])
@@ -404,6 +407,7 @@ and this project adheres to
 [#866]: https://github.com/bact/pitloom/pull/866
 [#869]: https://github.com/bact/pitloom/pull/869
 [#871]: https://github.com/bact/pitloom/pull/871
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

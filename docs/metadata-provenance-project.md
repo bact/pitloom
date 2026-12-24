@@ -134,7 +134,7 @@ told, is a claim on that file's element:
 
 | Field | Claim |
 | --- | --- |
-| `copyright_text`, `file_type`, `file_contributors` | `Source: <the file> \| Kind: artifact-content \| Location: <the tag> \| Asserter: originator \| Basis: declared`, the tag `SPDX-FileCopyrightText`, `SPDX-FileType` or `SPDX-FileContributor` |
+| `copyright_text`, `file_type`, `file_contributor` | `Source: <the file> \| Kind: artifact-content \| Location: <the tag> \| Asserter: originator \| Basis: declared`, the tag `SPDX-FileCopyrightText`, `SPDX-FileType` or `SPDX-FileContributor` |
 | `copyright_text`, from a `Copyright (c) ...` line with no tag | no `Location`, and `Method: parsed \| Technique: copyright-lines` |
 | `content_type`, from the content | `Kind: artifact-content \| Asserter: sbom-tool \| Method: matched \| Technique: content-type \| Tool: magika <version> \| Basis: detected` |
 | `content_type`, from the file name's extension | `Kind: artifact-name \| Asserter: sbom-tool \| Method: synthesized \| Technique: file-extension \| Basis: inferred` |

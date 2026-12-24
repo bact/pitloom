@@ -38,41 +38,40 @@ field	attribution_text	ruled	wiring-step-5/questions.md	2026-12-09	The renamed f
 field	author	ruled	wiring-step-5/questions.md	2026-12-09	The renamed fields are `author`, `attribution_text`, and `package` split into `name` and `version`		
 field	base_model_match	taken	method-model-techniques.md				
 field	dataset.<name>	taken	steps-8-and-9-remaining/questions.md				the field of a dataset a card names
-field	dataset_types	taken				open	`dataset_type`
+field	dataset_type	ruled	rulings-2026-12-24-names.md	2026-12-24	| `dataset_types` | `dataset_type` |		
 field	dependency_version	to-change	wiring-step-8/questions.md	2026-12-09	the field is `version`, not `dependency_version`		in `conflict/1` only; `version` in `conflict/2`
-field	download_location	taken					the same SPDX property as `download_url`
-field	download_url	taken					on a dataset; the same SPDX property as `download_location`; recommended: `download_location`
-field	extra_list.hf.tags	taken				open	keep: the Hub's own key
-field	file_contributors	taken				open	`file_contributor`
+field	download_location	ruled	rulings-2026-12-24-names.md	2026-12-24	| `download_url` | `download_location` |		
+field	download_url	to-change	rulings-2026-12-24-names.md	2026-12-24	| `download_url` | `download_location` |		becomes `download_location`
+field	extra_list.hf.tags	ruled	rulings-2026-12-24-names.md	2026-12-24	A name taken from a file or from the Hub stays as it is spelt there	kept	the Hub's own key
+field	file_contributor	ruled	rulings-2026-12-24-names.md	2026-12-24	| `file_contributors` | `file_contributor` |		
 field	format_version	taken	../../implementation/model-claims-replay/format-fact.md				
 field	hyperparameter.<name>	taken	README.md				singular in the SBOM
-field	hyperparameter.minCount	taken				open	keep: fastText's own name
-field	hyperparameter.wordNgrams	taken				open	keep: fastText's own name
-field	hyperparameter.ws	taken				open	keep: fastText's own name
+field	hyperparameter.minCount	ruled	rulings-2026-12-24-names.md	2026-12-24	A name taken from a file or from the Hub stays as it is spelt there	kept	fastText's own name
+field	hyperparameter.wordNgrams	ruled	rulings-2026-12-24-names.md	2026-12-24	A name taken from a file or from the Hub stays as it is spelt there	kept	fastText's own name
+field	hyperparameter.ws	ruled	rulings-2026-12-24-names.md	2026-12-24	A name taken from a file or from the Hub stays as it is spelt there	kept	fastText's own name
 field	input	taken	wiring-step-2/flip-rulings.md				ruled as the keys inside the value the field is of
-field	license_concluded	taken					the slot of the same thing is `concluded_license`; recommended: the slot word
+field	license_concluded	to-change	rulings-2026-12-24-names.md	2026-12-24	| `license_concluded` | `concluded_license` |		becomes `concluded_license`
 field	model_format	taken	../../implementation/model-claims-replay/format-fact.md				
 field	name	ruled	wiring-step-5/questions.md	2026-12-09	The renamed fields are `author`, `attribution_text`, and `package` split into `name` and `version`		
-field	originator	taken	wiring-step-5/questions.md				on a model; `author` on a package is the same SPDX property (Q8 chose `author`); recommended: `author`
 field	output	taken	wiring-step-2/flip-rulings.md				ruled as the keys inside the value the field is of
 field	package	taken	wiring-step-9/loom-entries-as-built.md				the entry of a loom caller
 field	primary_purpose	ruled	wiring-step-5/output-change-rulings.md	2026-12-09	on the field `primary_purpose`		
 field	project_url.<name>	proposed	wiring-step-5/questions.md				from `urls`
 field	property.<name>	proposed	wiring-step-5/questions.md				from `properties.*`, the file's own sub-keys as read
-field	property.TFLITE_METADATA.<name>	taken				open	keep: the file's own name
+field	property.TFLITE_METADATA.<name>	ruled	rulings-2026-12-24-names.md	2026-12-24	A name taken from a file or from the Hub stays as it is spelt there	kept	the file's own name
 field	property.archive_content	ruled	wiring-step-2/flip-rulings.md	2026-12-09	and `archive_content`, in the artifact-metadata record and the matching provenance sub-keys together		
-field	property.functions	taken				open	`property.function`: Pitloom's word (Core ML)
+field	property.attribute_count	ruled	rulings-2026-12-24-names.md	2026-12-24	| `property.num_attributes` | `property.attribute_count` |		
+field	property.feature_count	ruled	rulings-2026-12-24-names.md	2026-12-24	| `property.num_features` | `property.feature_count` |		
+field	property.function	ruled	rulings-2026-12-24-names.md	2026-12-24	| `property.functions` | `property.function` |		
 field	property.label	ruled	wiring-step-2/flip-rulings.md	2026-12-09	and `archive_content`, in the artifact-metadata record and the matching provenance sub-keys together		
-field	property.lossName	taken				open	`property.loss_name`: Pitloom's word, no key of fastText
-field	property.metadata_props.<name>	taken				open	keep: ONNX's own name
-field	property.metrics	taken				open	keep: the key of Keras's own training configuration
-field	property.num_attributes	taken				open	`property.attribute_count`, as `tensor_count`
-field	property.num_features	taken				open	`property.feature_count`, as `tensor_count`
+field	property.loss_name	ruled	rulings-2026-12-24-names.md	2026-12-24	| `property.lossName` | `property.loss_name` |		
+field	property.metadata_props.<name>	ruled	rulings-2026-12-24-names.md	2026-12-24	A name taken from a file or from the Hub stays as it is spelt there	kept	ONNX's own name
+field	property.metrics	ruled	rulings-2026-12-24-names.md	2026-12-24	A name taken from a file or from the Hub stays as it is spelt there	kept	the key of Keras's own training configuration
 field	property.num_labels	ruled	wiring-step-2/flip-rulings.md	2026-12-09	`num_labels` and the PT2 `tags` stay as the file's own names	kept	the file's own name
-field	property.states	taken				open	`property.state`: Pitloom's word (Core ML)
+field	property.state	ruled	rulings-2026-12-24-names.md	2026-12-24	| `property.states` | `property.state` |		
 field	property.tags	ruled	wiring-step-2/flip-rulings.md	2026-12-09	`num_labels` and the PT2 `tags` stay as the file's own names	kept	the file's own name
-field	property.training_inputs	taken				open	`property.training_input`: Pitloom's word (Core ML)
-field	property.undeclared_fields	taken				open	`property.undeclared_field`: Pitloom's word (Core ML)
+field	property.training_input	ruled	rulings-2026-12-24-names.md	2026-12-24	| `property.training_inputs` | `property.training_input` |		
+field	property.undeclared_field	ruled	rulings-2026-12-24-names.md	2026-12-24	| `property.undeclared_fields` | `property.undeclared_field` |		
 field	relationship_type	ruled	renames-and-migration.md	2026-11-23	Ruled 2026-11-23: the three words stand		
 field	swhid	taken	wiring-step-6/git-and-pypi.md				
 field	verified_using	ruled	wiring-step-2/flip-rulings.md	2026-12-08	defaults: one entry by field, `verified_using`		

@@ -1,10 +1,10 @@
 {
  "coreml/rich.mlmodel": {
+  "author": "Source: rich.mlmodel | Kind: artifact-content | Location: /description/metadata/author | Asserter: originator | Basis: declared",
   "description": "Source: rich.mlmodel | Kind: artifact-content | Location: /description/metadata/shortDescription | Asserter: originator | Basis: declared",
   "format_version": "Source: rich.mlmodel | Kind: artifact-content | Location: /specificationVersion | Asserter: originator | Basis: declared",
   "input": "Source: rich.mlmodel | Kind: artifact-content | Location: /description/input | Asserter: originator | Basis: declared",
   "license": "Source: rich.mlmodel | Field: /description/metadata/license",
-  "originator": "Source: rich.mlmodel | Kind: artifact-content | Location: /description/metadata/author | Asserter: originator | Basis: declared",
   "output": "Source: rich.mlmodel | Kind: artifact-content | Location: /description/output | Asserter: originator | Basis: declared",
   "parameter_count": "Source: rich.mlmodel | Kind: artifact-content | Location: /mlProgram/functions | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: declared",
   "property.model_type": "Source: rich.mlmodel | Kind: artifact-content | Location: /mlProgram | Asserter: sbom-tool | Method: derived | Technique: code-lookup | Basis: declared",
@@ -24,11 +24,11 @@
   "property.specification_version": "Source: model.mlmodel | Kind: artifact-content | Location: /specificationVersion | Asserter: originator | Basis: declared"
  },
  "coreml_package/tiny.mlpackage/Data/com.apple.CoreML/model.mlmodel": {
+  "author": "Source: model.mlmodel | Kind: artifact-content | Location: /description/metadata/author | Asserter: originator | Basis: declared",
   "description": "Source: model.mlmodel | Kind: artifact-content | Location: /description/metadata/shortDescription | Asserter: originator | Basis: declared",
   "format_version": "Source: model.mlmodel | Kind: artifact-content | Location: /specificationVersion | Asserter: originator | Basis: declared",
   "input": "Source: model.mlmodel | Kind: artifact-content | Location: /description/input | Asserter: originator | Basis: declared",
   "license": "Source: model.mlmodel | Field: /description/metadata/license",
-  "originator": "Source: model.mlmodel | Kind: artifact-content | Location: /description/metadata/author | Asserter: originator | Basis: declared",
   "output": "Source: model.mlmodel | Kind: artifact-content | Location: /description/output | Asserter: originator | Basis: declared",
   "parameter_count": "Source: model.mlmodel | Kind: artifact-content | Location: /mlProgram/functions | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: declared",
   "property.model_type": "Source: model.mlmodel | Kind: artifact-content | Location: /mlProgram | Asserter: sbom-tool | Method: derived | Technique: code-lookup | Basis: declared",
@@ -44,10 +44,10 @@
   "format_version": "Source: complete.crfsuite | Kind: artifact-content | Location: header/version[bytes 12-15] | Asserter: originator | Basis: declared",
   "output": "Source: complete.crfsuite | Kind: artifact-content | Location: header/type[bytes 8-11] | Asserter: sbom-tool | Method: synthesized | Technique: format-implied | Basis: inferred",
   "parameter_count": "Source: complete.crfsuite | Kind: artifact-content | Location: FEAT.num | Asserter: originator | Technique: stated-count | Basis: declared",
+  "property.attribute_count": "Source: complete.crfsuite | Kind: artifact-content | Location: header/num_attrs[bytes 24-27] | Asserter: originator | Basis: declared",
+  "property.feature_count": "Source: complete.crfsuite | Kind: artifact-content | Location: FEAT/num | Asserter: originator | Basis: declared",
   "property.label": "Source: complete.crfsuite | Kind: artifact-content | Location: labels | Asserter: originator | Basis: declared",
   "property.model_type": "Source: complete.crfsuite | Kind: artifact-content | Location: header/type[bytes 8-11] | Asserter: originator | Basis: declared",
-  "property.num_attributes": "Source: complete.crfsuite | Kind: artifact-content | Location: header/num_attrs[bytes 24-27] | Asserter: originator | Basis: declared",
-  "property.num_features": "Source: complete.crfsuite | Kind: artifact-content | Location: FEAT/num | Asserter: originator | Basis: declared",
   "property.num_labels": "Source: complete.crfsuite | Kind: artifact-content | Location: header/num_labels[bytes 20-23] | Asserter: originator | Basis: declared",
   "type_of_model": "Source: complete.crfsuite | Kind: artifact-content | Location: header/type[bytes 8-11] | Asserter: sbom-tool | Method: derived | Technique: code-lookup | Basis: declared"
  },
@@ -56,10 +56,10 @@
   "format_version": "Source: minimal.model | Kind: artifact-content | Location: header/version[bytes 12-15] | Asserter: originator | Basis: declared",
   "output": "Source: minimal.model | Kind: artifact-content | Location: header/type[bytes 8-11] | Asserter: sbom-tool | Method: synthesized | Technique: format-implied | Basis: inferred",
   "parameter_count": "Source: minimal.model | Kind: artifact-content | Location: FEAT.num | Asserter: originator | Technique: stated-count | Basis: declared",
+  "property.attribute_count": "Source: minimal.model | Kind: artifact-content | Location: header/num_attrs[bytes 24-27] | Asserter: originator | Basis: declared",
+  "property.feature_count": "Source: minimal.model | Kind: artifact-content | Location: FEAT/num | Asserter: originator | Basis: declared",
   "property.label": "Source: minimal.model | Kind: artifact-content | Location: labels | Asserter: originator | Basis: declared",
   "property.model_type": "Source: minimal.model | Kind: artifact-content | Location: header/type[bytes 8-11] | Asserter: originator | Basis: declared",
-  "property.num_attributes": "Source: minimal.model | Kind: artifact-content | Location: header/num_attrs[bytes 24-27] | Asserter: originator | Basis: declared",
-  "property.num_features": "Source: minimal.model | Kind: artifact-content | Location: FEAT/num | Asserter: originator | Basis: declared",
   "property.num_labels": "Source: minimal.model | Kind: artifact-content | Location: header/num_labels[bytes 20-23] | Asserter: originator | Basis: declared",
   "type_of_model": "Source: minimal.model | Kind: artifact-content | Location: header/type[bytes 8-11] | Asserter: sbom-tool | Method: derived | Technique: code-lookup | Basis: declared"
  },
@@ -78,7 +78,7 @@
   "hyperparameter.ws": "Source: lid.176.ftz | Kind: artifact-content | Location: args/ws | Asserter: originator | Basis: declared",
   "output": "Source: lid.176.ftz | Kind: artifact-content | Location: dictionary | Asserter: sbom-tool | Method: synthesized | Technique: format-implied | Basis: inferred",
   "property.label": "Source: lid.176.ftz | Kind: artifact-content | Location: dictionary | Asserter: originator | Basis: declared",
-  "property.lossName": "Source: lid.176.ftz | Kind: artifact-content | Location: args/loss | Asserter: sbom-tool | Method: derived | Technique: code-lookup | Basis: declared",
+  "property.loss_name": "Source: lid.176.ftz | Kind: artifact-content | Location: args/loss | Asserter: sbom-tool | Method: derived | Technique: code-lookup | Basis: declared",
   "quantization": "Source: lid.176.ftz | Kind: artifact-content | Location: quant_input | Asserter: sbom-tool | Method: derived | Technique: code-lookup | Basis: declared",
   "type_of_model": "Source: lid.176.ftz | Kind: artifact-content | Location: args/model | Asserter: sbom-tool | Method: derived | Technique: code-lookup | Basis: declared"
  },
@@ -97,7 +97,7 @@
   "hyperparameter.ws": "Source: sentimentdemo.bin | Kind: artifact-content | Location: args/ws | Asserter: originator | Basis: declared",
   "output": "Source: sentimentdemo.bin | Kind: artifact-content | Location: dictionary | Asserter: sbom-tool | Method: synthesized | Technique: format-implied | Basis: inferred",
   "property.label": "Source: sentimentdemo.bin | Kind: artifact-content | Location: dictionary | Asserter: originator | Basis: declared",
-  "property.lossName": "Source: sentimentdemo.bin | Kind: artifact-content | Location: args/loss | Asserter: sbom-tool | Method: derived | Technique: code-lookup | Basis: declared",
+  "property.loss_name": "Source: sentimentdemo.bin | Kind: artifact-content | Location: args/loss | Asserter: sbom-tool | Method: derived | Technique: code-lookup | Basis: declared",
   "quantization": "Source: sentimentdemo.bin | Kind: artifact-content | Location: quant_input | Asserter: sbom-tool | Method: derived | Technique: code-lookup | Basis: declared",
   "type_of_model": "Source: sentimentdemo.bin | Kind: artifact-content | Location: args/model | Asserter: sbom-tool | Method: derived | Technique: code-lookup | Basis: declared"
  },
@@ -339,11 +339,11 @@
   "type_of_model": "Source: example-model.pth | Kind: artifact-content | Location: model_weights/data.pkl | Asserter: originator | Method: parsed | Tool: fickling <version> | Basis: declared"
  },
  "pytorch_pt2/example-model.pt2": {
+  "author": "Source: example-model.pt2 | Kind: artifact-content | Location: rich_model/extra/author | Asserter: originator | Basis: declared",
   "description": "Source: example-model.pt2 | Kind: artifact-content | Location: rich_model/extra/description | Asserter: originator | Basis: declared",
   "format_version": "Source: example-model.pt2 | Kind: artifact-content | Location: rich_model/archive_version | Asserter: originator | Basis: declared",
   "input": "Source: example-model.pt2 | Kind: artifact-content | Location: rich_model/models/model.json#/graph_module/signature/input_specs | Asserter: originator | Basis: declared | Note: kind user_input",
   "license": "Source: example-model.pt2 | Field: extra/license",
-  "originator": "Source: example-model.pt2 | Kind: artifact-content | Location: rich_model/extra/author | Asserter: originator | Basis: declared",
   "output": "Source: example-model.pt2 | Kind: artifact-content | Location: rich_model/models/model.json#/graph_module/signature/output_specs | Asserter: originator | Basis: declared | Note: kind user_output",
   "parameter_count": "Source: example-model.pt2 | Kind: artifact-content | Location: data/weights/model_weights_config.json tensor_meta.sizes | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: declared",
   "property.archive_content": "Source: example-model.pt2 | Kind: artifact-content | Asserter: originator | Basis: declared",
@@ -373,12 +373,12 @@
   "property.format": "Source: whisper-tiny-random.safetensors | Kind: artifact-content | Location: #/__metadata__/format | Asserter: originator | Basis: declared"
  },
  "tflite/tiny.tflite": {
+  "author": "Source: tiny.tflite | Kind: artifact-content | Location: TFLITE_METADATA#/author | Asserter: originator | Basis: declared",
   "description": "Source: tiny.tflite | Kind: artifact-content | Location: TFLITE_METADATA#/description | Asserter: originator | Basis: declared",
   "format_version": "Source: tiny.tflite | Kind: artifact-content | Location: /version | Asserter: originator | Basis: declared",
   "input": "Source: tiny.tflite | Kind: artifact-content | Location: /subgraphs/0/inputs | Asserter: originator | Basis: declared",
   "license": "Source: tiny.tflite | Field: TFLITE_METADATA#/license",
   "name": "Source: tiny.tflite | Kind: artifact-content | Location: TFLITE_METADATA#/name | Asserter: originator | Basis: declared",
-  "originator": "Source: tiny.tflite | Kind: artifact-content | Location: TFLITE_METADATA#/author | Asserter: originator | Basis: declared",
   "output": "Source: tiny.tflite | Kind: artifact-content | Location: /subgraphs/0/outputs | Asserter: originator | Basis: declared",
   "parameter_count": "Source: tiny.tflite | Kind: artifact-content | Location: subgraphs.tensors, buffers | Asserter: sbom-tool | Method: derived | Technique: tensor-element-sum | Basis: declared",
   "property.TFLITE_METADATA.author": "Source: tiny.tflite | Kind: artifact-content | Location: TFLITE_METADATA#/author | Asserter: originator | Basis: declared",

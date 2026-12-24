@@ -124,7 +124,7 @@ def test_the_gguf_model_entries(tmp_path: Path) -> None:
         "architecture": _at("general.architecture"),
         "version": _at("general.version"),
         "quantization": from_stated(_F, "general.file_type", "code-lookup"),
-        "originator": _at("general.author, general.organization"),
+        "author": _at("general.author, general.organization"),
         "license": legacy(_F, "general.license"),
         "hyperparameter.llama.context_length": _at("llama.context_length"),
         "property.general.name": _at("general.name"),
@@ -172,7 +172,7 @@ def test_the_gguf_model_facets(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
         "architecture": [("architecture", _F, _AC, "general.architecture", *read)],
         "version": [("version", _F, _AC, "general.version", *read)],
         "quantization": [("quantization", _F, _AC, "general.file_type", *looked_up)],
-        "originator": [
+        "author": [
             (
                 "originator",
                 _F,

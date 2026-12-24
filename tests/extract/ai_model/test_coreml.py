@@ -108,7 +108,7 @@ def test_a_rich_model_maps_every_field_with_its_claim(tmp_path: Path) -> None:
         "description": stated(label, at + "shortDescription"),
         "input": stated(label, "/description/input"),
         "license": legacy(label, at + "license"),
-        "originator": stated(label, at + "author"),
+        "author": stated(label, at + "author"),
         "output": stated(label, "/description/output"),
         "parameter_count": from_stated(label, _COUNT_AT, "tensor-element-sum"),
         "property.model_type": from_stated(label, "/mlProgram", "code-lookup"),
@@ -305,10 +305,10 @@ def test_a_multi_function_model_places_its_io_in_the_default_function(
     assert meta.provenance["input"] == stated(
         "m.mlmodel", "/description/functions/1/input"
     )
-    assert meta.provenance["property.states"] == stated(
+    assert meta.provenance["property.state"] == stated(
         "m.mlmodel", "/description/functions/1/state"
     )
-    assert meta.provenance["property.functions"] == stated(
+    assert meta.provenance["property.function"] == stated(
         "m.mlmodel", "/description/functions"
     )
     assert meta.properties["default_function_name"] == "b"
@@ -329,16 +329,16 @@ def test_the_other_properties_and_their_places(tmp_path: Path) -> None:
     meta = read_coreml(_write(tmp_path, data))
     props, prov = meta.properties, meta.provenance
     assert props["type_members"] == "[500,502]"
-    assert props["undeclared_fields"] == "[5000]"
+    assert props["undeclared_field"] == "[5000]"
     assert props["is_updatable"] == "true"
     assert (props["predicted_feature_name"], props["predicted_probabilities_name"]) == (
         "label",
         "probs",
     )
     assert prov["property.type_members"] == stated("m.mlmodel")
-    assert prov["property.undeclared_fields"] == stated("m.mlmodel")
+    assert prov["property.undeclared_field"] == stated("m.mlmodel")
     assert prov["property.is_updatable"] == stated("m.mlmodel", "/isUpdatable")
-    assert prov["property.training_inputs"] == stated(
+    assert prov["property.training_input"] == stated(
         "m.mlmodel", "/description/trainingInput"
     )
     assert prov["property.predicted_feature_name"] == stated(
