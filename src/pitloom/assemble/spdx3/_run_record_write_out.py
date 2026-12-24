@@ -8,14 +8,19 @@ element that left every scope (RR-3, as built): one claim
 (``sbom-tool``, ``derived``, ``content-hash``, ``measured``) whose
 ``Value`` names each hash (``sha256:<hex>, sha512:<hex>``).
 
-It is written in the forms the element's provenance already takes: its
-``fields`` Annotation (made version 2), its comment's ``Metadata
-provenance/2:`` line, or both; an element with neither takes the forms
-the merged document's provenance takes, and with none there, both (the
-default format). So a merge of SBOMs written with ``format = "comment"``
-adds no Annotation, and one with ``format = "annotation"`` no comment
-line: the user's format, read from the SBOMs (a merge has no setting of
-its own).
+It is written in the forms the element's provenance already takes: a
+``fields`` Annotation, a ``Metadata provenance/2:`` line of its comment, or
+both; an element with neither takes the forms the merged document's
+provenance takes, and with none there, both (the default format). So a merge
+of SBOMs written with ``format = "comment"`` adds no Annotation, and one with
+``format = "annotation"`` no comment line: the user's format, read from the
+SBOMs (a merge has no setting of its own).
+
+The Annotation and the line hold this entry alone, and what the element had
+stays as it was: a merge of the merged SBOM with one of its fragments folds
+the two again. Such an entry on an element no run record of its fragment
+reaches says that an earlier merge took it out of its scopes
+(:func:`own_entries`).
 
 See also: :mod:`pitloom.assemble.spdx3._run_record_merge` (the caller).
 """
@@ -43,21 +48,21 @@ from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.provenance import escape_provenance_comment_part
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 
-__all__ = ["write_out_hashes"]
+__all__ = ["fold_written_out", "own_entries", "write_out_hashes"]
 
 _DIGEST_CHARS: Final = 16
 _WRITTEN_OUT: Final = "VerifiedUsing"
 
 
-def _fields_annotations(exporter: Spdx3JsonExporter) -> dict[str, spdx3.Annotation]:
+def _fields_annotations(
+    objects: Iterable[spdx3.SHACLObject],
+) -> dict[str, spdx3.Annotation]:
     """The ``fields`` provenance Annotation of each element, by subject;
     of two on one subject, the one with an entry of the hashes, else the
     first by id (the choice never depends on the order of the object set)."""
     found: dict[str, spdx3.Annotation] = {}
     with_hashes: dict[str, spdx3.Annotation] = {}
-    annotations = [
-        o for o in exporter.object_set.objects if isinstance(o, spdx3.Annotation)
-    ]
+    annotations = [o for o in objects if isinstance(o, spdx3.Annotation)]
     for obj in sorted(annotations, key=lambda a: str(a.spdxId)):
         try:
             statement = json.loads(obj.statement or "")
@@ -91,24 +96,6 @@ def _claim(element: object, hashes: Iterable[tuple[str, str]]) -> cm.ClaimText:
     )
 
 
-def _with_claim(statement: dict[str, Any], record: dict[str, Any]) -> dict[str, Any]:
-    """*statement* (a ``fields`` statement, either version, or none) as
-    version 2 with *record* under ``field``: a version 1 statement's
-    entries move to ``legacy`` unchanged."""
-    if statement.get("schema") == cm.FIELDS_SCHEMA_V1:
-        legacy = statement.get("fields")
-        statement = {"legacy": legacy} if isinstance(legacy, dict) and legacy else {}
-    claims = statement.get("field")
-    claims = dict(claims) if isinstance(claims, dict) else {}
-    claims[VERIFIED_USING_FIELD] = record
-    return {
-        **statement,
-        "schema": cm.FIELDS_SCHEMA_V2,
-        "kind": cm.FIELDS_KIND,
-        "field": claims,
-    }
-
-
 def _comment_entries(comment: str | None) -> tuple[bool, set[str]]:
     """Whether *comment* holds a provenance line, and the fields its lines
     name."""
@@ -118,17 +105,12 @@ def _comment_entries(comment: str | None) -> tuple[bool, set[str]]:
 
 
 def _with_comment_claim(comment: str | None, text: str) -> str:
-    """*comment* with the entry *text* on its ``Metadata provenance/2:``
-    line, a new line when it has none, before the source outcomes' lines
-    (the writer's order: fields lines, then outcomes)."""
+    """*comment* with the entry *text* on a ``Metadata provenance/2:`` line
+    of its own, before the source outcomes' lines (the writer's order: fields
+    lines, then outcomes)."""
     part = f"{escape_provenance_comment_part(VERIFIED_USING_FIELD, field=True)}: "
     part += escape_provenance_comment_part(text)
-    lines = (comment or "").split("\n") if comment else []
-    for index, line in enumerate(lines):
-        found = read_provenance_comment_line(line)
-        if found is not None and found.prefix == CLAIM_COMMENT_PREFIX:
-            lines[index] = found.with_parts([*found.parts, part])
-            return "\n".join(lines)
+    lines = comment.split("\n") if comment else []
     lines.insert(_first_outcome(lines), CLAIM_COMMENT_PREFIX + part)
     return "\n".join(lines)
 
@@ -142,23 +124,139 @@ def _first_outcome(lines: list[str]) -> int:
     return len(lines)
 
 
-def _new_annotation(
-    exporter: Spdx3JsonExporter, root_id: str, element: spdx3.Element
-) -> spdx3.Annotation:
-    """A ``fields`` Annotation for *element*, under an id of the merged
-    document made from the element's id."""
+def own_entries(objects: Iterable[spdx3.SHACLObject]) -> tuple[set[int], set[int]]:
+    """The object ids of those of *objects* that hold a ``verified_using``
+    entry, in either form (no default is consulted for their hashes), and of
+    those whose entry is one a merge writes out."""
+    objects = list(objects)
+    annotations = _fields_annotations(objects)
+    stated, written = set(), set()
+    for obj in objects:
+        if not isinstance(obj, spdx3.Element):
+            continue
+        annotation = annotations.get(str(obj.spdxId))
+        if VERIFIED_USING_FIELD not in _own_fields(obj, annotation):
+            continue
+        stated.add(id(obj))
+        lines = (obj.comment or "").split("\n")
+        if _annotated_hashes(annotation) or any(_commented_hashes(x) for x in lines):
+            written.add(id(obj))
+    return stated, written
+
+
+def _hashes_written_out(claim: cm.Claim) -> str | None:
+    """The ``Value`` of *claim* when it is one :func:`_claim` makes."""
+    words = (claim.asserter, claim.method, claim.technique, claim.basis)
+    made = (cm.SBOM_TOOL, cm.DERIVED, cm.TECHNIQUE_CONTENT_HASH, cm.MEASURED)
+    return claim.value if words == made else None
+
+
+def _annotated_hashes(annotation: spdx3.Annotation | None) -> str | None:
+    """The hashes the written-out entry of *annotation* names, if it holds
+    one and nothing else."""
+    text = "" if annotation is None else str(annotation.statement or "")
+    if VERIFIED_USING_FIELD not in text:
+        return None
+    try:
+        found = fields_annotation(json.loads(text))
+    except (ValueError, RecursionError) as exc:
+        reraise_internal(exc)
+        return None
+    entries = found.entries() if found is not None else {}
+    entry = entries.get(VERIFIED_USING_FIELD)
+    if len(entries) != 1 or not isinstance(entry, cm.ParsedClaim):
+        return None
+    return _hashes_written_out(entry.claim)
+
+
+def _commented_hashes(line: str) -> str | None:
+    """The hashes the written-out entry on the comment line *line* names, if
+    it holds one and nothing else."""
+    read = read_provenance_comment_line(line)
+    if read is None or len(read.parts) != 1:
+        return None
+    name, _, text = read.parts[0].partition(": ")
+    if name != VERIFIED_USING_FIELD:
+        return None
+    return _hashes_written_out(cm.parse_claim_string(text, field=name).claim)
+
+
+def fold_written_out(
+    exporter: Spdx3JsonExporter, elements: Iterable[spdx3.Element]
+) -> set[spdx3.Annotation]:
+    """Keep one written-out entry of the same hashes on each of *elements*,
+    where merged SBOMs each brought theirs: the first line of its comment
+    (the others are taken out), the first Annotation by id. Return the other
+    Annotations, for the caller to remove."""
+    subjects = set()
+    for element in elements:
+        subjects.add(str(element.spdxId))
+        if element.comment:
+            element.comment = _one_line_each(element.comment)
+    seen: set[tuple[str, str]] = set()
+    gone: set[spdx3.Annotation] = set()
+    annotations = (
+        o for o in exporter.object_set.objects if isinstance(o, spdx3.Annotation)
+    )
+    for annotation in sorted(annotations, key=lambda a: str(a.spdxId)):
+        subject = str(getattr(annotation.subject, "spdxId", None) or annotation.subject)
+        hashes = _annotated_hashes(annotation) if subject in subjects else None
+        if hashes is None:
+            continue
+        if (subject, hashes) in seen:
+            gone.add(annotation)
+        seen.add((subject, hashes))
+    return gone
+
+
+def _one_line_each(comment: str) -> str:
+    """*comment* less each written-out entry's line that names the hashes an
+    earlier one names."""
+    kept, seen = [], set()
+    for line in comment.split("\n"):
+        hashes = _commented_hashes(line)
+        if hashes is None or hashes not in seen:
+            kept.append(line)
+        seen.add(hashes)
+    return "\n".join(kept)
+
+
+def _own_fields(
+    element: spdx3.Element, annotation: spdx3.Annotation | None
+) -> set[str]:
+    """The fields *element* has an entry of, in *annotation* or its comment."""
+    commented = _comment_entries(element.comment)[1]
+    if annotation is None:
+        return commented
+    found = fields_annotation(json.loads(str(annotation.statement)))
+    return commented | (set(found.entries()) if found is not None else set())
+
+
+def _add_annotation(
+    exporter: Spdx3JsonExporter,
+    root_id: str,
+    element: spdx3.Element,
+    record: dict[str, Any],
+) -> None:
+    """Add a ``fields`` Annotation on *element* holding *record* alone, under
+    an id of the merged document made from the element's id."""
     spdx_id = str(element.spdxId)
     digest = hashlib.sha256(spdx_id.encode("utf-8")).hexdigest()[:_DIGEST_CHARS]
-    annotation = spdx3.Annotation(
-        spdxId=f"{root_id}#{_WRITTEN_OUT}-{digest}",
-        creationInfo=element.creationInfo,
-        annotationType=spdx3.AnnotationType.other,
-        contentType="application/json",
-        subject=spdx_id,
-        statement="{}",
+    statement = {
+        "schema": cm.FIELDS_SCHEMA_V2,
+        "kind": cm.FIELDS_KIND,
+        "field": {VERIFIED_USING_FIELD: record},
+    }
+    exporter.add_annotation(
+        spdx3.Annotation(
+            spdxId=f"{root_id}#{_WRITTEN_OUT}-{digest}",
+            creationInfo=element.creationInfo,
+            annotationType=spdx3.AnnotationType.other,
+            contentType="application/json",
+            subject=spdx_id,
+            statement=canonical_json(statement),
+        )
     )
-    exporter.add_annotation(annotation)
-    return annotation
 
 
 def write_out_hashes(
@@ -169,7 +267,7 @@ def write_out_hashes(
     """Write out the ``verified_using`` entry of each element with the
     hashes a default stood for, in the forms its provenance takes (see the
     module), unless it holds one of its own."""
-    annotations = _fields_annotations(exporter)
+    annotations = _fields_annotations(exporter.object_set.objects)
     in_document = (
         bool(annotations),
         any(
@@ -198,22 +296,15 @@ def _write_one(
 ) -> None:
     """Write the entry of *hashes* on *element* (see the module), unless it
     holds a ``verified_using`` entry of its own."""
-    statement: dict[str, Any] = (
-        json.loads(str(annotation.statement)) if annotation is not None else {}
-    )
-    found = fields_annotation(statement)
-    in_comment, commented = _comment_entries(element.comment)
-    held = set(found.entries()) if found is not None else set()
-    if VERIFIED_USING_FIELD in held | commented:
+    if VERIFIED_USING_FIELD in _own_fields(element, annotation):
         return
+    in_comment, _ = _comment_entries(element.comment)
     text = _claim(element, hashes)
     # Where its provenance is; with none, where the document's is.
     own = (annotation is not None, in_comment)
     to_annotation, to_comment = own if any(own) else in_document
     if to_annotation:
-        if annotation is None:
-            annotation = _new_annotation(exporter, root_id, element)
         record = dict(cm.claim_record(cm.parse_claim_string(text, field="").claim))
-        annotation.statement = canonical_json(_with_claim(statement, record))
+        _add_annotation(exporter, root_id, element, record)
     if to_comment:
         element.comment = _with_comment_claim(element.comment, text)

@@ -64,7 +64,6 @@ EXPECTED: tuple[tuple[str, str | None, tuple[str, ...]], ...] = (
     ),
     # The cases of --network (``_cs_network``): planned only with the flag.
     ("network-hub-*", None, ("W5:tensor_element_sum",)),
-    ("network-pypi-*", None, ("W9:measured_read", "W9:declared")),
 )
 
 
