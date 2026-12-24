@@ -43,6 +43,7 @@ from pitloom.core.lfs_pointer import (
 )
 from pitloom.core.model_format_recognition import BY_SUFFIX, FormatRecognition
 from pitloom.extract.ai_model._reader_registry import REGISTRY, FormatInfo
+from pitloom.extract.ai_model.directory_formats import READ_DIRECTORY_FORMATS
 from pitloom.extract.ai_model.format_recognition import (
     format_from_name,
     recognise_model_format,
@@ -341,9 +342,10 @@ def read_ai_model(
     """Extract metadata from an AI model file, dispatching by format.
 
     Args:
-        model_path: Path to the model file.
+        model_path: Path to the model file; for a *model_format* that is a
+            directory Pitloom reads (a Core ML package), to the directory.
         model_format: Format decided by the caller (e.g. from a header already
-            read); ``None`` detects it from *model_path*.
+            read); ``None`` detects it from *model_path*, a file.
 
     Returns:
         AiModelMetadata populated with available fields.
@@ -363,7 +365,10 @@ def read_ai_model(
     """
     if not model_path.exists():
         raise input_not_found(MODEL_FILE_KIND, model_path)
-    if not os.path.isfile(model_path):
+    of_kind = (
+        os.path.isdir if model_format in READ_DIRECTORY_FORMATS else os.path.isfile
+    )
+    if not of_kind(model_path):
         raise refusal_error(model_path, None, None)
 
     found: FormatRecognition | None = None

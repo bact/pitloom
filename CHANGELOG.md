@@ -67,6 +67,8 @@ and this project adheres to
   settings (strides, axes, shapes), and counts a repeated constant once ([#851])
 - An HDF5 model's own file (Keras v1-v2 too) has its registered `contentType`,
   `application/vnd.hdfgroup.hdf5`, `--content-type` given or not ([#856])
+- A Core ML `.mlpackage` on disk is read by its model specification: the fields
+  of a `.mlmodel`, in the package that lists its files ([#857])
 
 ### Changed
 
@@ -375,6 +377,7 @@ and this project adheres to
 [#852]: https://github.com/bact/pitloom/pull/852
 [#855]: https://github.com/bact/pitloom/pull/855
 [#856]: https://github.com/bact/pitloom/pull/856
+[#857]: https://github.com/bact/pitloom/pull/857
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

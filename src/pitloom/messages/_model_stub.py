@@ -292,14 +292,22 @@ MODEL_UNREADABLE: Final = Message(
     lines=(READ_FAILED_LINE, LIMIT_LINE),
     summary="A file whose header is a model format's could not be read: its "
     "reader failed (a truncated or corrupt file, a format version the reader "
-    "does not know), or the file declares more than it can hold.",
+    "does not know), or the file declares more than it can hold; or the "
+    "model file a Core ML .mlpackage names is not one Pitloom reads (absent, "
+    "a link, a Git LFS pointer, not among the package's listed files, or no "
+    "Core ML specification).",
     did=f"{_STUB}; the line says what failed.",
     effect="thinner",
     actor="user",
     advice="Tell the user the model is listed without its metadata, and what "
     "failed, as the line says. They check the file (a partial download or copy "
     "is the common cause: fetch or export it again), or update the reader's "
-    "library or Pitloom for a newer format version, and generate again. Do not "
+    "library or Pitloom for a newer format version, and generate again. For a "
+    "Core ML .mlpackage, by what the line says: a Git LFS pointer needs git "
+    "lfs pull in a local clone; a link, the file itself in its place; a file "
+    "not among the listed files is left out by the project's own build "
+    "configuration (which may be meant) or past the 10000-file cap of a "
+    "model directory. Do not "
     f"change, replace or download the file for them; {ASK_FIRST}",
     subject_key="FILE",
 )

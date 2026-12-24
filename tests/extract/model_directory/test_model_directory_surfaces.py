@@ -48,6 +48,7 @@ from tests._loom_child import run_loom
 from tests._model_fixtures import (
     DIRECTORY_FIXTURES,
     DIRECTORY_FORMATS,
+    UNREAD_DIRECTORY_FORMATS,
     copy_directory_fixture,
     directory_fixture,
     fixture_path,
@@ -104,7 +105,8 @@ def _write(surface: str, fmt: AiModelFormat, tmp_path: Path) -> Path:
         else:
             done = run_loom(["model", str(target), "-o", str(out)], tmp_path)
             assert done.returncode == 0, done.stderr
-            assert done.stderr.count(b"[no-reader]") == 1
+            unread = fmt in UNREAD_DIRECTORY_FORMATS
+            assert done.stderr.count(b"[no-reader]") == unread
     elif surface == "wheel":
         source = directory_fixture(fmt)
         members = _members(source, f"demo/{source.name}/")
@@ -156,6 +158,8 @@ def test_every_surface_lists_the_directory_as_one_model(
     source = directory_fixture(fmt)
     [package] = [e for e in graph if e.get("type") == "ai_AIPackage"]
     assert package["name"] == source.name.split(".")[0]
+    read = fmt not in UNREAD_DIRECTORY_FORMATS and surface != "wheel"
+    assert package.get("software_packageVersion") == ("1.0.0" if read else None)
     assert "verifiedUsing" not in package  # no single file: its files carry it
     files = _contained(graph, package, _OWN)
     expected = sorted(
@@ -180,7 +184,9 @@ def test_a_model_file_inside_a_model_directory_is_no_model(
         out = _write(surface, _F.COREML_PACKAGE, tmp_path)
     graph = json.loads(out.read_text(encoding="utf-8"))["@graph"]
     assert [e["name"] for e in graph if e.get("type") == "ai_AIPackage"] == ["tiny"]
-    assert _codes(caplog, "no-reader") == (0 if surface == "cli-dir" else 1)
+    assert _codes(caplog, "no-reader") == (surface == "wheel")  # else read
+    not_on_disk = "is read only as one directory on disk"
+    assert (not_on_disk in caplog.text) == (surface == "wheel")
 
 
 @pytest.mark.parametrize("surface", ["cli-file", "cli-folder", "project", "wheel"])
@@ -265,8 +271,8 @@ def test_a_named_directory_beside_a_read_model_is_listed_as_named(
         if getattr(r, CODE_ATTR, None) == "serialization-ambiguous"
     ]
     assert len(named) == 1 and "model.safetensors" in named[0]
-    # Named itself, it is the model: one outcome, no claim of a grouping.
-    assert "Reason: no-reader" in package["comment"]
+    # Named itself, it is the model, read: no claim of a grouping.
+    assert package["software_packageVersion"] == "1.0.0"
     assert "same-folder-grouping" not in package["comment"]
 
 
@@ -343,7 +349,7 @@ def test_an_ambiguous_folder_names_a_directory_as_one(
 def test_a_read_file_beside_a_bundle_is_the_model_and_names_it(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """A Core ML ``.mlmodel`` is read: beside an ``.mlpackage`` (no reader)
+    """A Core ML ``.mlmodel`` is read: beside an ``.mlpackage``
     it is the folder's model, and the bundle is named, not listed."""
     folder = tmp_path / "f"
     copy_directory_fixture(_F.COREML_PACKAGE, folder)
