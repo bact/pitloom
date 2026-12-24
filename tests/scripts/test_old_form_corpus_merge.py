@@ -146,22 +146,34 @@ _TWO_FORMS: dict[str, tuple[list[str], set[str], dict[str, int]]] = {
         {"conflict/1": 2, "fields/2": 6, "run/1": 2},
     ),
     # Read, and not replaced: ``parameter_count`` states another fact in the
-    # two forms, so neither statement is preferred.
+    # two forms, so both statements stay.
     "flip-refused-model": (
         ["step-2/model", "step-2a/model"],
-        {"fragment-conflict"},
-        {"artifact-metadata/2": 1, "enrichment/1": 1, "fields/2": 3, "run/1": 2},
+        set(),
+        {
+            "artifact-metadata/2": 1,
+            "enrichment/1": 1,
+            "fields/1": 1,
+            "fields/2": 3,
+            "run/1": 2,
+        },
     ),
-    # The old host is not read: the two statements of one id conflict.
+    # The old host is not read: two statements of one id, and both stay.
     "old-host-project": (
         ["step-2/project", "v0.25.2/project"],
-        {"fragment-conflict"},
-        {"conflict/1": 2, "fields/2": 6, "run/1": 2},
+        set(),
+        {"conflict/1": 4, "fields/1": 6, "fields/2": 6, "run/1": 2},
     ),
     "old-host-model": (
         ["step-2/model", "v0.25.2/model"],
-        {"fragment-conflict"},
-        {"artifact-metadata/2": 1, "enrichment/1": 1, "fields/2": 3, "run/1": 2},
+        set(),
+        {
+            "artifact-metadata/2": 2,
+            "enrichment/1": 2,
+            "fields/1": 3,
+            "fields/2": 3,
+            "run/1": 2,
+        },
     ),
     # A ``loom.run()`` of another release has its own ids: both forms stay.
     "loom": (
