@@ -13,8 +13,10 @@ branches not reached by the higher-level `merge_fragments()` integration tests i
 
 from __future__ import annotations
 
+import itertools
 import logging
-from typing import Any
+from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -263,6 +265,25 @@ def test_warn_if_same_name_different_hash_skips_different_names(
     with caplog.at_level(logging.WARNING, logger="pitloom.assemble.spdx3.fragments"):
         hashes.warn_if_same_name_different_hash(obj, object_set)
     assert not caplog.records
+
+
+@pytest.mark.parametrize("order", list(itertools.permutations("bcd")), ids="".join)
+def test_the_peer_named_does_not_depend_on_the_order(
+    order: tuple[str, ...], caplog: pytest.LogCaptureFixture
+) -> None:
+    """The elements of a document are a set: of several of one name, the line
+    names the smallest digest."""
+
+    def file(digit: str) -> spdx3.software_File:
+        found = spdx3.software_File(name="a.py", spdxId=f"urn:t#{digit}")
+        sha256 = spdx3.HashAlgorithm.sha256
+        found.verifiedUsing = [spdx3.Hash(algorithm=sha256, hashValue=digit * 64)]
+        return found
+
+    held = SimpleNamespace(objects=[file(one) for one in (*order, "e")])
+    hashes.warn_if_same_name_different_hash(file("e"), cast(spdx3.SHACLObjectSet, held))
+    (line,) = caplog.messages
+    assert "b" * 64 in line
 
 
 def test_warn_if_same_name_different_hash_skips_missing_existing_hash(

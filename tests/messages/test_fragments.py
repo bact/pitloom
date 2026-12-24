@@ -75,6 +75,7 @@ _FAMILIES = frozenset(
         "fragment-unusable",
         "generated-value-conflict",
         "reference-not-found",
+        "reference-type-invalid",
     }
 )
 _ENTRIES = [m for m in MESSAGES.values() if m.family in _FAMILIES]
@@ -90,6 +91,7 @@ _NEW_FIELDS = (
     "property",
     "provenance_field",
     "reference",
+    "reference_type",
 )
 _AGENT = "https://e.org/a#A"
 
@@ -179,10 +181,8 @@ def test_a_property_is_named_as_the_document_names_it(given: str, written: str) 
 def test_a_described_value_is_not_quoted_and_a_text_is() -> None:
     kept = FIELDS["kept"]
     assert kept.write("abc") == "'abc'"
-    assert (
-        kept.write(fm.DescribedValue("Hash(algorithm=sha256)"))
-        == "Hash(algorithm=sha256)"
-    )
+    described = "Hash(algorithm=sha256)"
+    assert kept.write(fm.DescribedValue(described)) == described
 
 
 def test_a_long_described_value_is_masked_cut_and_on_one_line() -> None:

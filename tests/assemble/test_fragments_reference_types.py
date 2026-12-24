@@ -1,0 +1,175 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""A merge whose document would name an element of the wrong type fails with
+its code (``reference-type-invalid``), as the bindings refuse to read it.
+
+See also: tests/assemble/test_fragments_licenses.py (licence relationships).
+"""
+
+from __future__ import annotations
+
+import inspect
+import io
+from pathlib import Path
+from typing import Any
+
+import pytest
+from spdx_python_model.bindings import v3_0_1 as spdx3
+
+from pitloom import __main__
+from pitloom.assemble import FragmentMergeError, generate_merged_sbom
+from pitloom.assemble.spdx3._fragments_reference_types import REFERENCE_TYPES
+from tests._license_graph import fragment_graph, write_fragment
+from tests.assemble.embed_surfaces_shared import demo_project
+
+pytestmark = pytest.mark.platform  # fragments on disk
+
+_ONE, _TWO = "https://example.org/one", "https://example.org/two"
+_CODE = "reference-type-invalid"
+
+
+def _element(ident: str, kind: str = "software_Package", **more: Any) -> dict[str, Any]:
+    return {"type": kind, "spdxId": ident, "name": ident[-1], **more}
+
+
+def _merge(folder: Path, *graphs: dict[str, Any]) -> str:
+    for number, graph in enumerate(graphs):
+        write_fragment(folder / f"{number}.json", graph)
+    return generate_merged_sbom(folder)
+
+
+def _one(
+    prop: str, value: Any, kind: str = "software_Package", count: int = 1
+) -> dict[str, Any]:
+    """The fragment whose *count* elements, or their creation info, have *prop*."""
+    of_info = prop in ("createdBy", "createdUsing")
+    more = {} if of_info else {prop: value}
+    names = [f"{_ONE}#{letter}" for letter in "10"[-count:]]
+    graph = fragment_graph([_element(i, kind, **more) for i in names], ns=_ONE)
+    if of_info:
+        info = next(e for e in graph["@graph"] if e["type"] == "CreationInfo")
+        info[prop] = value
+    return graph
+
+
+def _said(caplog: pytest.LogCaptureFixture) -> list[str]:
+    return [
+        r.getMessage()
+        for r in caplog.records
+        if getattr(r, "pitloom_code", "") == _CODE
+    ]
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize(
+    ("prop", "value", "wanted"),
+    [
+        ("suppliedBy", f"{_TWO}#Q", "Agent"),
+        ("originatedBy", [f"{_TWO}#Q"], "Agent"),
+        ("createdBy", [f"{_TWO}#Q"], "Agent"),
+        ("createdUsing", [f"{_TWO}#Q"], "Tool"),
+    ],
+)
+def test_a_reference_to_an_element_of_another_type_fails(
+    prop: str,
+    value: Any,
+    wanted: str,
+    reverse: bool,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """In either order; of two elements of one creation info, the first by id."""
+    graphs = [
+        _one(prop, value, count=2 if prop.startswith("created") else 1),
+        fragment_graph([_element(f"{_TWO}#Q")], ns=_TWO),
+    ]
+    with pytest.raises(FragmentMergeError) as failure:
+        _merge(tmp_path, *(reversed(graphs) if reverse else graphs))
+    assert getattr(failure.value, "pitloom_code", None) == _CODE
+    (line,) = _said(caplog)
+    assert f"ELEMENT={_ONE}#0: {prop} names {_TWO}#Q, " in line
+    assert f"which is not of the type {wanted};" in line
+
+
+@pytest.mark.parametrize(
+    ("prop", "value", "kind"),
+    [
+        ("suppliedBy", f"{_TWO}#Q", "Organization"),
+        ("suppliedBy", f"{_TWO}#Q", "Agent"),
+        ("originatedBy", [f"{_TWO}#Q"], "Person"),
+        ("createdBy", [f"{_TWO}#Q"], "SoftwareAgent"),
+        ("createdUsing", [f"{_TWO}#Q"], "Tool"),
+        ("suppliedBy", f"{_TWO}#Elsewhere", "software_Package"),
+    ],
+)
+def test_a_reference_to_the_right_type_or_to_nothing_merges(
+    prop: str, value: Any, kind: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A subclass is of the type; an element that is not there has none."""
+    two = fragment_graph([_element(f"{_TWO}#Q", kind)], ns=_TWO)
+    text = _merge(tmp_path, _one(prop, value), two)
+    spdx3.JSONLDDeserializer().read(io.BytesIO(text.encode()), spdx3.SHACLObjectSet())
+    assert not _said(caplog)
+
+
+@pytest.mark.parametrize("surface", ["merge", "project"])
+def test_each_command_says_it_and_writes_nothing(
+    surface: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    out = tmp_path / "out.spdx3.json"
+    toml = '\n[tool.pitloom.fragment]\nfiles = ["0.json", "1.json"]\n'
+    folder = demo_project(tmp_path, toml)
+    two = fragment_graph([_element(f"{_TWO}#Q")], ns=_TWO)
+    for number, graph in enumerate((_one("suppliedBy", f"{_TWO}#Q"), two)):
+        target = folder if surface == "project" else folder / "in"
+        write_fragment(target / f"{number}.json", graph)
+    argv = {
+        "merge": ["merge", str(folder / "in")],
+        "project": ["project", str(folder), "--offline"],
+    }
+    monkeypatch.setattr("sys.argv", ["loom", *argv[surface], "-o", str(out)])
+    assert __main__.main() == 1
+    lines = capsys.readouterr().err.splitlines()
+    coded = [line.split(":")[0] for line in lines if line.endswith(f" [{_CODE}]")]
+    assert coded == ["WARNING", "ERROR"]
+    assert not out.exists()
+
+
+def test_the_types_are_those_of_the_bindings() -> None:
+    """Each property of the bindings that names an element of one type only, by
+    asking each class which elements it takes: none is missing, none differs."""
+    classes = [
+        c
+        for _, c in inspect.getmembers(spdx3, inspect.isclass)
+        if issubclass(c, spdx3.SHACLObject) and not c.IS_ABSTRACT
+    ]
+    elements = [c for c in classes if issubclass(c, spdx3.Element)]
+    found: dict[str, set[type]] = {}
+    for holder in classes:
+        for name in {k[0] for k in holder().property_keys() if k[0]}:
+            taken = {e for e in elements if _takes(holder, name, e)}
+            if taken and taken != set(elements):
+                assert found.setdefault(name, taken) == taken, name
+    assert found == {
+        name: {e for e in elements if issubclass(e, wanted)}
+        for name, wanted in REFERENCE_TYPES.items()
+    }
+
+
+def _takes(holder: type, name: str, element: type) -> bool:
+    """Whether the property *name* of *holder* accepts an *element*."""
+    held = holder()
+    one = element()
+    for value in ([one], one):
+        try:
+            setattr(held, name, value)
+        except (TypeError, ValueError, AttributeError):
+            continue
+        return True
+    return False

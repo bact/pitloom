@@ -54,6 +54,10 @@ from pitloom.messages._fragments_provenance import (
     SOURCE_OUTCOME_INVALID_LINE,
     STATEMENT_KEY_UNKNOWN_LINE,
 )
+from pitloom.messages._reference_type_invalid import (
+    REFERENCE_TYPE_INVALID,
+    REFERENCE_TYPE_LINE,
+)
 from pitloom.messages._types import Line, Message
 
 #: The stage of a fragment read: the bytes (``read``), their JSON
@@ -161,6 +165,23 @@ def warn_reference_not_found(
         spdx_id=spdx_id,
         property=prop,
         reference=reference or "-",
+    )
+
+
+def warn_reference_type(
+    log: logging.Logger, *, spdx_id: str, prop: str, reference: str, expected: str
+) -> None:
+    """The one ``WARNING:`` on *log* for the element *spdx_id* whose property
+    *prop* names *reference*, which is not of the type *expected*."""
+    emit(
+        log,
+        REFERENCE_TYPE_INVALID,
+        logging.WARNING,
+        line=REFERENCE_TYPE_LINE,
+        spdx_id=spdx_id,
+        property=prop,
+        reference=reference,
+        reference_type=expected,
     )
 
 

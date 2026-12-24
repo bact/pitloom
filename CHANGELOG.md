@@ -440,6 +440,10 @@ and this project adheres to
 [#883]: https://github.com/bact/pitloom/pull/883
 [#884]: https://github.com/bact/pitloom/pull/884
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
+- A merge names the same other digest in `[fragment-hash-conflict]` on every
+  run, the smallest of several ([#000])
+- A merge whose `suppliedBy`, `createdBy` or other typed property names an
+  element of the wrong type fails, `[reference-type-invalid]` ([#000])
 
 ## [0.25.2] - 2026-12-03
 

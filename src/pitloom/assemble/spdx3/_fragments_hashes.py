@@ -51,24 +51,24 @@ def hash_conflict(a: spdx3.SHACLObject, b: spdx3.SHACLObject) -> str | None:
 def warn_if_same_name_different_hash(
     obj: spdx3.Element, object_set: spdx3.SHACLObjectSet
 ) -> None:
-    """Log a warning when *obj* shares a ``name`` with different SHA-256."""
+    """Log a warning when *obj* shares a ``name`` with different SHA-256: of
+    several, the smallest, as the set has no order."""
     name = getattr(obj, "name", None)
     obj_hash = sha256_of(obj)
     if not name or obj_hash is None:
         return
-    for existing in object_set.objects:
-        if type(existing) is not type(obj) or existing is obj:
-            continue
-        if getattr(existing, "name", None) != name:
-            continue
-        existing_hash = sha256_of(existing)
-        if existing_hash is not None and existing_hash != obj_hash:
-            warn_hash_conflict(
-                log,
-                spdx_id=require_spdx_id(obj),
-                element_type=type(obj).__name__,
-                name=name,
-                digest=obj_hash,
-                other_digest=existing_hash,
-            )
-            return
+    found = {
+        sha256_of(existing)
+        for existing in object_set.objects
+        if type(existing) is type(obj) and getattr(existing, "name", None) == name
+    }
+    others = sorted(digest for digest in found if digest not in (None, obj_hash))
+    if others:
+        warn_hash_conflict(
+            log,
+            spdx_id=require_spdx_id(obj),
+            element_type=type(obj).__name__,
+            name=name,
+            digest=obj_hash,
+            other_digest=others[0],
+        )

@@ -147,6 +147,12 @@ FRAGMENT_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             f"if none), {_MASKED}",
             free=True,
         ),
+        "reference_type": Field(
+            r"[A-Za-z_]+",
+            plain_text,
+            "<reference-type>",
+            "the SPDX 3 type a property's value must be of (`Agent`, `software_File`)",
+        ),
         "digest": Field(
             r".+",
             excerpt_text,

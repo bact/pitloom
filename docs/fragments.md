@@ -283,7 +283,10 @@ commonly a fragment merged against a stale base SBOM (see the note in
 one per reference in sorted order, then
 `ERROR: <number> reference(s) to elements not in the merged document; regenerate the base SBOM, then run the enrichment again [reference-not-found]`.
 Regenerate the base SBOM and re-run the fragment-producing step before merging
-again. Every line is in [Message codes: SBOM
+again. A property that may name one type of element only (`suppliedBy` an
+agent, `createdUsing` a tool) and names an element of another fragment that is
+of another type fails the merge likewise:
+`WARNING: Merge: ELEMENT=<spdx-id>: <property> names <reference>, which is not of the type <reference-type>; correct the fragment [reference-type-invalid]`. Every line is in [Message codes: SBOM
 fragments](message-codes-fragments.md), the lines of a merge in [Message
 codes: SBOM fragment merges](message-codes-fragment-merges.md).
 

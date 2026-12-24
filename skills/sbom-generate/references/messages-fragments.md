@@ -30,6 +30,7 @@ values pages.
 | [`fragment-unusable`](#fragment-unusable) | WARNING | A configured SBOM fragment is the document Pitloom is building: its SpdxDocument has the id the project's own SBOM gets, so it is an earlier SBOM of the same project, not a fragment written to enrich it. Merging it would fold the project into itself. | 0.25.0 |
 | [`reference-not-found`](#reference-not-found) | ERROR, WARNING | After the fragments merged, an element of the merged document names an element that is neither in it nor declared external (an import of its SpdxDocument): a relationship's from or to, an annotation's subject, a collection's rootElement, or a licence expression's customIdToUri in the document's own namespace. Usually a fragment written against an older SBOM of the project, whose element ids have changed since (a Pitloom upgrade, a change to the project's files or name), or one naming an element a fragment left out was to supply. | 0.25.0 |
 | [`reference-not-found/dataset`](#reference-not-founddataset) | WARNING | A loom run's add_output_dataset names, in input_datasets, a dataset no add_input_dataset of the same run declared (a typo, or an input declared in another run). | 0.25.0 |
+| [`reference-type-invalid`](#reference-type-invalid) | ERROR, WARNING | After the fragments merged, a property that may name one type of element names an element of another: suppliedBy, originatedBy or createdBy something that is no agent, createdUsing no tool, or a licence, snippet or security property likewise. The element is in another fragment than the reference; within one fragment it is fragment-invalid. | 0.26.0 |
 | [`sbom-invalid`](#sbom-invalid) | ERROR, WARNING | An SBOM given to read is JSON but not a valid SPDX 3 document: its @graph is not a list of objects ('embed-wheel --sbom', 'loom id import'; checked before the format, whatever the file is named), an object of it names one key twice (JSON readers disagree on which value counts, so what was checked may not be what is embedded), the SPDX 3 reader refuses it ('loom id import': an object with no type, a property of the wrong kind; the reader's text after the line's ';'), or spdx3-validate refuses it ('embed-wheel --sbom --validate', 'loom validate-wheel', 'loom fragment validate': its findings come before, each line after spdx3-validate: , then one line per document, or for the documents merged; a document it could not load says why the same way). As a WARNING: 'loom id import' into an empty registry finds a document id that cannot be a namespace: not an absolute IRI, holding '#', or holding a character an IRI cannot hold (a space). | 0.25.0 |
 | [`sbom-wrong-format`](#sbom-wrong-format) | ERROR | An SBOM given to embed or to import into an ID registry is named as SPDX 3 JSON-LD (.spdx3.json) but holds another format (a CycloneDX document, say). | 0.25.0 |
 
@@ -287,6 +288,31 @@ values pages.
 
   ```text
   WARNING: loom SDK: add_output_dataset('<dataset>') names input_datasets='<dataset-input>', which no add_input_dataset of this run declared; not linked [reference-not-found/dataset]
+  ```
+
+### `reference-type-invalid`
+
+- **Level**: ERROR, WARNING. As an ERROR, the command stops for that input and
+  writes nothing for it (exit 1).
+- **Means**: After the fragments merged, a property that may name one type of
+  element names an element of another: suppliedBy, originatedBy or createdBy
+  something that is no agent, createdUsing no tool, or a licence, snippet or
+  security property likewise. The element is in another fragment than the
+  reference; within one fragment it is fragment-invalid.
+- **SBOM effect**: not-written: no SBOM is written for the input.
+- **Pitloom did**: Said each reference as a WARNING, then wrote nothing: no SBOM
+  is written, the command exits 1, the build hook fails the build and the
+  library raises pitloom.assemble.FragmentMergeError carrying the code.
+- **Tell the user**: which property of which element names what, as the WARNING
+  lines say. They correct the fragment, or generate it again with the tool that
+  wrote it. Do not edit a fragment you did not draft in this session; ask first,
+  and with nobody to ask, report it only. The same merge run again fails the
+  same way.
+- **Lines**:
+
+  ```text
+  WARNING: Merge: ELEMENT=<spdx-id>: <property> names <reference>, which is not of the type <reference-type>; correct the fragment [reference-type-invalid]
+  ERROR: <number> reference(s) to elements of the wrong type in the merged document; correct the fragments [reference-type-invalid]
   ```
 
 ### `sbom-invalid`

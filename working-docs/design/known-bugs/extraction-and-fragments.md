@@ -156,17 +156,6 @@ the one list.
   required properties at read, as a `fragment-invalid` line "misses a
   required property" (catalogue PR 15, Q11: not in that PR).
   *Found 2026-11-23, PR 15 plan (S3).*
-- [ ] **A hash-conflict line names `<other-digest>` by set order (low).**
-  `warn_if_same_name_different_hash` returns at the first conflicting element
-  it meets in `object_set.objects` (a set); with several earlier same-name
-  elements the digest shown is not chosen by a stable tie-break. The lines
-  and SBOM are otherwise deterministic. Sort the candidates by id.
-  *Found 2026-11-23, review of catalogue PR 15 (pre-existing).*
-- [ ] **A merge writes an agent that is no agent (S-M).** `suppliedBy`,
-  `originatedBy` or `createdBy` of one fragment naming a package of another
-  (or `createdUsing`, no tool) merges with no line, and the SPDX bindings
-  refuse the SBOM with a `TypeError`. In one file it is `[fragment-invalid]`.
-  *Found 2026-12-24, review of #876.*
 - [ ] **`loom fragment validate` has an uncoded `ERROR:` for bad JSON (low).**
   `ERROR: loom fragment validate: Invalid JSON in <file>: ...` carries no
   `[code]`; `fragment-invalid` (stage `json`) fits. Also the merge's count
@@ -477,3 +466,10 @@ release ships.
   runs between the stack-size set and the thread start, and other threads run
   with it. Documented in `_start_with_stack`; harmless.
   *Found 2026-11-03, review of the 0.22.1 release.*
+- [x] **A hash-conflict line named `<other-digest>` by set order (low).**
+  Fixed: the smallest digest of the elements of that name.
+  *Found 2026-11-23, review of catalogue PR 15.*
+- [x] **A merge wrote an agent that is no agent (S-M).** A property naming an
+  element of another fragment of the wrong type (`suppliedBy` a package), which
+  the bindings refuse to read back, fails the merge: `reference-type-invalid`.
+  *Found 2026-12-24, review of #876.*
