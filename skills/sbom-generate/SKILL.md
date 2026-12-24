@@ -9,21 +9,18 @@ name: sbom-generate
 description: >-
   Generate an SPDX 3 SBOM/AIBOM with Pitloom for a Python project, sdist,
   wheel, installed environment, AI model file or folder (GGUF, ONNX,
-  PyTorch, Safetensors, Keras, HDF5, TF Lite, Core ML etc.), Hugging
-  Face model, Git URL (repo, folder, model) or PyPI URL. Triggers:
-  "generate/create/give me an SBOM/BOM", "software bill of materials",
-  "dependency inventory", "document this model's
-  provenance", "which base model do these weights come from" (Model
-  Provenance Kit). Hand off to sbom-enrich: "generate SBOM and enrich it",
-  "complete/full SBOM", "SBOM meeting NTIA/FSCT/CISA 2026/G7/BSI minimum
-  elements". PEP 770 ("embed the SBOM in this wheel",
-  "signed wheel/RECORD.jws", "--allow-signed-wheel"),
-  --allow-build/--build-timeout ("generate with a real build", "the build is
-  taking too long"), stable ids ("pin ids", "keep ids stable", "create or update
-  an ID registry", "loom id generate/import"), usage scan
-  ("which files use this model"), "warns about a credential"/"holds a
-  credential" lines.
-  Checking: sbom-validate.
+  PyTorch/PT2, Safetensors, Keras, HDF5, NumPy .npz, fastText .ftz, CRFsuite,
+  TF Lite, Core ML; unread: Flax, OpenVINO, SavedModel, Orbax), Hugging Face
+  model, Git URL or PyPI URL. Triggers: "generate/create/give me an SBOM/BOM",
+  "software bill of materials", "dependency inventory", "document this model's
+  provenance", "which base model do these weights come from" (Model Provenance
+  Kit). Hand off to sbom-enrich: "generate SBOM and enrich it", "complete/full
+  SBOM", "SBOM meeting NTIA/FSCT/CISA 2026/G7/BSI minimum elements". PEP 770
+  ("embed the SBOM in this wheel", "signed wheel/RECORD.jws",
+  "--allow-signed-wheel"), --allow-build/--build-timeout ("real build", "build
+  too slow"), stable ids ("pin ids", "keep ids stable", "ID registry", "loom
+  id"), usage scan ("which files use this model"), "warns about a
+  credential"/"holds a credential". Checking: sbom-validate.
 license: Apache-2.0
 compatibility: >-
   Requires a shell, Python 3.10+ and pitloom >= 0.25.2 (pip, uvx
@@ -153,7 +150,7 @@ For a refusal, a pick, an over-cap file, the provenance record or a follow-up
 
 ## Which base model do these weights come from?
 
-Generate (a local model needs `--enrich`), then report each `descendantOf`
+Generate (a local or Git URL model needs `--enrich`), then report each `descendantOf`
 as **declared**, not proven by the weights. Before answering, and before
 offering or running the Model Provenance Kit (`--provenance-scan`), read
 `references/base-model.md`.
@@ -233,7 +230,7 @@ Never add these unless the request or the user calls for it:
   files are trusted (a hostile one can crash or hang what reads it).
 - `--scan-model-usage`: only when asked which code loads a model.
 - `--content-type`: only when the request implies wanting MIME data.
-- `--enrich`: only for a project directory or local model file (see below).
+- `--enrich`: only for a project directory, model file or Git URL (below).
 
 Everything else is on request (`--config FILE`, `--pretty`, `--offline`,
 `-v`, `--creator-*`, `--creation-*`, `--id-registry`, ...). If the user asks
@@ -256,8 +253,8 @@ Plain "generate an SBOM" just runs the base command; a request may ask for more.
   elements"): generate with `--enrich`, then run `sbom-enrich`'s "Complete a
   standard's minimum elements" on the result.
 
-`--enrich` applies only to a project directory or local model file; for any
-other target (a Git or PyPI URL included) skip it and go to the `sbom-enrich`
+`--enrich` applies only to a project directory, local model file or Git URL;
+for any other target (a PyPI URL included) skip it and go to the `sbom-enrich`
 hand-off. Fragments merge only into a project-directory SBOM, so for any
 other target the hand-off ends with an unmerged fragment (`sbom-enrich`,
 "Where a fragment can be merged").

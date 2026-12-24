@@ -188,7 +188,7 @@ and this project adheres to
 - A `loom` run's caller and `hyperparameter.<key>` provenance is written as
   claims, none when no caller is found, but for `declared_license=` ([#836])
 - The `sbom-generate` skill is found by "which base model do these weights
-  come from"; its description names fewer model formats ([#000])
+  come from", and no longer says to skip `--enrich` for a Git URL ([#000])
 
 ### Fixed
 

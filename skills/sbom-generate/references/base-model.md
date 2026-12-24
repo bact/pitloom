@@ -14,12 +14,14 @@ Companion to `../SKILL.md`, which holds the rule for when to read this.
 
 A `descendantOf` relationship is what a source states, not a measurement:
 
-- a local model file or folder: its README/model card (read only with
-  `--enrich`) and a GGUF header;
+- a model file or folder, local or at a Git URL: its README/model card
+  (read only with `--enrich`) and a GGUF header. A GGUF at a Git URL is not
+  read by default (`[reader-unsafe/remote]`; `--trust-model-files` only for a
+  repository the user says is trusted);
 - a Hugging Face model id or URL: the model's card.
 
-No `descendantOf` means no base model was read, not that there is none. Say
-which of the two the answer rests on.
+No `descendantOf` means no base model was read, not that there is none.
+Name the source of each (model card or GGUF header).
 
 ## Checking the weights (Model Provenance Kit)
 
@@ -35,9 +37,13 @@ loom model ./my-model --enrich --provenance-scan -o sbom.spdx3.json
   does not list it, say the installed release cannot check weights.
 - The kit (`provenancekit`) is installed separately; never install it
   yourself. Missing: `ERROR:` `[provenance-kit-missing]`, exit 1, no SBOM.
-- It scans a local model folder holding `config.json`. A Hugging Face id,
-  wheel, sdist, environment or URL target gets no scan (one `WARNING:`), and
-  neither does a GGUF or ONNX file.
+- It scans a local model folder holding `config.json` and one whole weight
+  file, `model.safetensors`. Sharded weights, another file name or
+  `adapter_config.json` get no scan (`[provenance-scan-no-effect]`), and
+  neither does a GGUF or ONNX file. A sharded folder also needs one file
+  named for `loom model` (`[model-ambiguous]`).
+- A Hugging Face id, wheel, sdist, environment or URL target gets no scan
+  (one `WARNING:`).
 - It compares with a declared base model only when that model is already in
   the local Hugging Face cache; it never downloads it.
 
