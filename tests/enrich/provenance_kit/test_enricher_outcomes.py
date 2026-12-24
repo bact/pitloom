@@ -44,7 +44,12 @@ from tests._kit_enrich import enrich_with, kit_claims, kit_model
 from tests._kit_enrich import scan_result as _scan
 
 _BASE = "distilbert/distilgpt2"
-_NOT_RUN = RunResult("compare", _BASE, not_run=NOT_RUN_NOT_CACHED.format(base=_BASE))
+_NOT_RUN = RunResult(
+    "compare",
+    _BASE,
+    not_run=NOT_RUN_NOT_CACHED.format(base=_BASE),
+    reason=REASON_NOT_CACHED,
+)
 _REFUSED = (
     cm.OUTCOME_REFUSED,
     REASON_NOT_CACHED,
