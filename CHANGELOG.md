@@ -232,9 +232,10 @@ and this project adheres to
 - A file's header (copyright, type, contributors) and content type provenance is
   written as claims; an override's names its configuration file, asserter
   `sbom-author` ([#866])
-- Provenance names: `file_contributor`, `dataset_type`; in `property.*` and the
-  artifact metadata, CRFsuite `attribute_count`, `feature_count`, fastText
-  `loss_name` ([#000])
+- Provenance names: `file_contributor`, `dataset_type`, a PyPI package's
+  `download_url` (was `download_location`); in `property.*` and the artifact
+  metadata, CRFsuite `attribute_count`, `feature_count`, fastText `loss_name`
+  ([#000])
 - In a merge, a file or model that two runs of different settings wrote is in
   neither run record's scope; its hashes get an entry of their own, with an
   `INFO:` `[fragment-conflict/run-record]` ([#871])

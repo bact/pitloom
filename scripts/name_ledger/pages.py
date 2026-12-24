@@ -179,6 +179,16 @@ _RULED: Final = (
         ),
     ),
     (
+        "To the singular, the TensorFlow Lite names, the same day:",
+        (
+            "`property.custom_operators` becomes `property.custom_operator`;",
+            "`property.metadata_names` becomes `property.metadata_name`;",
+            "`property.operators` becomes `property.operator`;",
+            "`property.signature_defs` becomes `property.signature_def`;",
+            "`property.tensor_types` becomes `property.tensor_type`.",
+        ),
+    ),
+    (
         "To another word or spelling, the same day:",
         (
             "`property.lossName` becomes `property.loss_name`;",
@@ -190,8 +200,17 @@ _RULED: Final = (
         "Where two names are of one thing, the same day:",
         (
             "`author`, not `originator`;",
-            "`download_location`, not `download_url`;",
-            "`concluded_license`, not `license_concluded`.",
+            "`download_url`, not `download_location`: a name whose value is a URL "
+            "ends in `_url`, never in `_location`;",
+            "`license_concluded` and `license_declared`, not `concluded_license` "
+            "and `declared_license`.",
+        ),
+    ),
+    (
+        "The last two replace a ruling made earlier that day, which had chosen:",
+        (
+            "`download_location` over `download_url`;",
+            "`concluded_license` over `license_concluded`.",
         ),
     ),
 )

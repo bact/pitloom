@@ -30,7 +30,7 @@ from typing import NamedTuple
 
 from pitloom.core.field_conflict import ConflictSide, source_order_conflict
 from pitloom.core.field_origin import (
-    DOWNLOAD_LOCATION_LABELS,
+    DOWNLOAD_URL_LABELS,
     HOME_PAGE_LABEL,
     FieldOrigin,
     project_url_field,
@@ -131,7 +131,7 @@ _AUTHOR_OPTIONS: tuple[tuple[str, AuthorField], ...] = (
 )
 
 #: The URL labels compared: those an element holds.
-_URL_LABELS = tuple(dict.fromkeys((HOME_PAGE_LABEL, *DOWNLOAD_LOCATION_LABELS)))
+_URL_LABELS = tuple(dict.fromkeys((HOME_PAGE_LABEL, *DOWNLOAD_URL_LABELS)))
 
 
 def _option_sides(

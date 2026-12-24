@@ -38,6 +38,7 @@ _STREAMS = ("stdout", "stderr", "exit", "sbom")
 _ANNOTATION = "Annotation of "
 _NUMBER = re.compile(r" #\d+$")
 _LOCATION_PROP = "software_downloadLocation"
+#: The key of its entry in the form of 0.25.2.
 _LOCATION_ENTRY = "download_location"
 
 

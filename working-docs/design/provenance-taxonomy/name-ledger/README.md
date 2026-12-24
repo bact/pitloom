@@ -33,6 +33,14 @@ Ruled by the owner on 2026-12-24. To the singular:
 - `property.training_inputs` becomes `property.training_input`;
 - `property.undeclared_fields` becomes `property.undeclared_field`.
 
+To the singular, the TensorFlow Lite names, the same day:
+
+- `property.custom_operators` becomes `property.custom_operator`;
+- `property.metadata_names` becomes `property.metadata_name`;
+- `property.operators` becomes `property.operator`;
+- `property.signature_defs` becomes `property.signature_def`;
+- `property.tensor_types` becomes `property.tensor_type`.
+
 To another word or spelling, the same day:
 
 - `property.lossName` becomes `property.loss_name`;
@@ -42,8 +50,15 @@ To another word or spelling, the same day:
 Where two names are of one thing, the same day:
 
 - `author`, not `originator`;
-- `download_location`, not `download_url`;
-- `concluded_license`, not `license_concluded`.
+- `download_url`, not `download_location`: a name whose value is a URL ends in
+  `_url`, never in `_location`;
+- `license_concluded` and `license_declared`, not `concluded_license` and
+  `declared_license`.
+
+The last two replace a ruling made earlier that day, which had chosen:
+
+- `download_location` over `download_url`;
+- `concluded_license` over `license_concluded`.
 
 ## The check
 
@@ -71,7 +86,7 @@ then run it by hand.
 | --- | --- | --- | --- | --- | --- | --- |
 | Key of a claim string | [keys.md](keys.md) | 25 | 5 | 0 | 0 | 20 |
 | Key of a JSON record | [keys.md](keys.md) | 58 | 22 | 1 | 2 | 33 |
-| Slot of a conflict record | [keys.md](keys.md) | 2 | 2 | 0 | 0 | 0 |
+| Slot of a conflict record | [keys.md](keys.md) | 2 | 0 | 2 | 0 | 0 |
 | Schema marker | [keys.md](keys.md) | 7 | 1 | 5 | 0 | 1 |
 | Prefix of a comment line | [keys.md](keys.md) | 3 | 0 | 1 | 0 | 2 |
 | Kind of a record | [keys.md](keys.md) | 6 | 1 | 0 | 0 | 5 |
@@ -82,7 +97,7 @@ then run it by hand.
 | Word of a setting's value | [settings.md](settings.md) | 18 | 5 | 0 | 0 | 13 |
 | Field of a default | [settings.md](settings.md) | 1 | 1 | 0 | 0 | 0 |
 | Word of `applies_to` | [settings.md](settings.md) | 4 | 4 | 0 | 0 | 0 |
-| Field name | [fields.md](fields.md) | 157 | 20 | 3 | 2 | 132 |
+| Field name | [fields.md](fields.md) | 156 | 26 | 1 | 2 | 127 |
 | Word of `asserter` | [words.md](words.md) | 5 | 5 | 0 | 0 | 0 |
 | Word of `basis` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
 | Word of `candidate-status` | [words.md](words.md) | 3 | 0 | 0 | 0 | 3 |
@@ -100,7 +115,7 @@ then run it by hand.
 | Word of `source-kind` | [words.md](words.md) | 19 | 1 | 0 | 0 | 18 |
 | Word of `stand-in-technique` | [words.md](words.md) | 4 | 3 | 1 | 0 | 0 |
 | Word of `technique` | [words.md](words.md) | 40 | 24 | 0 | 0 | 16 |
-| Every name |  | 480 | 161 | 13 | 6 | 300 |
+| Every name |  | 479 | 165 | 13 | 6 | 295 |
 
 ## Names that break the naming rule
 
@@ -118,13 +133,8 @@ Open: the owner has yet to rule on each.
 | `hyperparameter.wordNgrams` | Field name | wordNgrams is not snake_case | keep: fastText's own name |
 | `hyperparameter.ws` | Field name | ws is a plural | keep: fastText's own name |
 | `property.TFLITE_METADATA.<name>` | Field name | TFLITE_METADATA is not snake_case | keep: the file's own name |
-| `property.custom_operators` | Field name | operators is a plural | `property.custom_operator`, as the names ruled on 2026-12-24 (TensorFlow Lite) |
-| `property.metadata_names` | Field name | names is a plural | `property.metadata_name`, as the names ruled on 2026-12-24 (TensorFlow Lite) |
 | `property.metadata_props.<name>` | Field name | props is a plural | keep: ONNX's own name |
 | `property.metrics` | Field name | metrics is a plural | keep: the key of Keras's own training configuration |
-| `property.operators` | Field name | operators is a plural | `property.operator`, as the names ruled on 2026-12-24 (TensorFlow Lite) |
-| `property.signature_defs` | Field name | defs is a plural | `property.signature_def`, as the names ruled on 2026-12-24 (TensorFlow Lite) |
-| `property.tensor_types` | Field name | types is a plural | `property.tensor_type`, as the names ruled on 2026-12-24 (TensorFlow Lite) |
 | `externalReported` | Word of `role` in `conflict/1` | externalReported is not kebab-case | goes with `conflict/1`: nothing to rule |
 | `sbomAuthorSupplied` | Word of `role` in `conflict/1` | sbomAuthorSupplied is not kebab-case | goes with `conflict/1`: nothing to rule |
 | `content-type` | Word of `technique` | it names the key content_type, so it is spelt as the key | keep: it names the match, though a field is `content_type` |
