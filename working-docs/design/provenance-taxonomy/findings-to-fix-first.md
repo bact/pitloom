@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-23
-Last-Modified: 2026-12-04
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -186,7 +186,7 @@ is done.
 
 | # | State |
 | --- | --- |
-| PIT-3 | Done (pull request 582). The document id is seeded from the lock's typed origin (`pitloom.core.lock_origin`); ids unchanged, pinned per lock route in `tests/core/test_lock_origin.py`. A `ProjectMetadata` built by a caller with a provenance string and no origin still seeds from that string: the target, typed facts only, is the code stage's (hazard 1) |
+| PIT-3 | Done (pull request 582). The document id is seeded from the lock's typed origin (`pitloom.core.lock_origin`); ids unchanged, pinned per lock route in `tests/core/test_lock_origin.py`. Since slice 13 no provenance string seeds it ([ids-once.md](wiring-step-9/ids-once.md)) |
 | PIT-1 | Done for every interpolated segment (pull request 583): each `Field`, `Method` and `Note` value goes through `provenance_segment`, and the lint is strict for all keys. Every provenance string the readers write for the fixture models is pinned whole (`tests/extract/ai_model/test_provenance_golden.py`): the file to compare before and after the code stage. Open: the whole literals with no interpolation (about 61), and two hand-built writers (`extract/_license.py:236`, `core/evidence.py:195`) |
 | PIT-2 | Kind A (a string built and read again in one process) is built and waits for its pull requests: the lock cascade, the setuptools options, the kept licence, the extras note. Kind B (provenance read from another document) is the code stage's |
 
@@ -217,7 +217,7 @@ a name check confirmed 46; the rows below name functions instead.
 | --- | --- | --- |
 | PIT-1 | Done for interpolated segments (583). Left: string constants that hold a whole provenance text, 72 in 27 modules by a count of the syntax trees (13 in `extract/remote/huggingface_field.py`, 8 each in `extract/project/_pyproject_fields.py` and `poetry.py`); about 12 of them belong to the builders, the frozen id seed (`core/lock_origin.py`) and two message modules. The earlier "about 61" used another counting rule | counted |
 | PIT-2 | Kind A is on `main` (585, 588, 635): the lock cascade, the setuptools options, the kept licence and the extras note read typed origins; a typed origin holds only while its provenance string is the one recorded with it (`ProjectMetadata.stated_lock_origin`, `stated_dependencies_origin`). Kind B stands: ten calls of `parse_provenance_value`, two of them the kind A fallbacks (`extract/lock/cascade.py`, `extract/project/_optional_dependencies.py`), eight for the code stage (`_fragments_generated.py`, `_fragments_model_names.py`, `_license_elements.py`, `_provenance_encoders.py` twice, `deps_license.py`, `core/evidence.py`, `export/_spdx3_credentials/_find.py`) | counted; the kind A sites read |
-| PIT-3 | Done (582, 635): `ProjectMetadata.locked_dependencies_seed` reads the stated origin; a string a caller set, emptied or removed after the origin seeds as given. The target (typed facts only) is the code stage's | read |
+| PIT-3 | Done (582, 635; typed facts only: [ids-once.md](wiring-step-9/ids-once.md)): `ProjectMetadata.locked_dependencies_seed` gives the facts of the recorded origin; no provenance string is an id input | read |
 | PIT-4 | Not settled: `extract/remote/git.py` resolves the commit and one `INFO:` names it; whether any SBOM field or provenance entry carries it was not read again | read in part |
 | PIT-6 | Stands in shape: the dependency fallback (`assemble/spdx3/deps_pypi.py`) does not read the release's version; the PyPI URL target does (`extract/remote/_pypi_release.py`) | read |
 | PIT-7 | Stands: `last_modified` is read in `extract/remote/huggingface_field.py` with the provenance `Field: model_info last_modified` | read |

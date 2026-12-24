@@ -212,7 +212,6 @@ could give would be missing above.
 | `core.claim._fields` | `_claims` | `name` |
 | `core.dataset_merge` | `merge_dataset_into` | `item.name` |
 | `core.evidence` | `record_stated` | `field` |
-| `extract._extract_utils` | `record_dict_field_provenance` | `<name>.<name>` |
 | `extract._model_file_read` | `_restore_source_name` | `key` |
 | `extract._model_sidecar_facts` | `_fill` | `hyperparameter.key` |
 | `extract.ai_model._tflite_properties` | `tflite_properties` | `property.key` |

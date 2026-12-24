@@ -60,6 +60,23 @@ SEEDED = {
         "n = 3\n"
         "def other(): ...\n"
     ),
+    "pkg/strings.py": (
+        "'Source: a docstring'\n"
+        "def f(x):\n"
+        "    'Method: a docstring'\n"
+        "    'Source: a | Method: a bare string'\n"
+        "    return f'Source: {x} | Field: k'\n"
+        "ONE = 'Method: m'\n"
+        "NOT = 'see Source: x', 'Source:x', 'Kind: card | Basis: declared'\n"
+    ),
+    "pkg/conflict.py": "c = UntypedConflict(legacy_role(None), 'conflict/1')\n",
+    "pkg/newer_rows.py": (
+        "from x import CONFLICT_SCHEMA_URL, ConflictCandidate, LegacyEntry\n"
+        "build_conflict_annotation(joined_notes(1), provenance_notes(2))\n"
+        "without_provenance_segment(provenance_record(3), 4)\n"
+        "S = 'a | Normalized-From: b | Narrowed-From: c'\n"
+        "D = 'Deprecated-License-Id: d | Evidence: e | Role: f', 'Note: g', 'File: h'\n"
+    ),
     "pkg/broken.py": "def (:\n",
     "pkg/nul.py": "x = 1\x00\n",
 }
@@ -122,6 +139,9 @@ def test_seeded_tree(run: Run, tree: Path) -> None:
         ("alias.py", "L3", "record_legacy_claim", "import", "1"),
         ("alias.py", "L3", "record_legacy_claim", "call", "2"),
         ("alias.py", "C2", "read_provenance_comment_line", "def", "3"),
+        ("conflict.py", "K4", "UntypedConflict", "call", "1"),
+        ("conflict.py", "M3", "conflict/1", "string", "1"),
+        ("conflict.py", "K4", "legacy_role", "call", "1"),
         ("defs.py", "L3", "LegacyForm", "def", "1"),
         ("defs.py", "L3", "LegacyForm", "call", "5"),
         ("defs.py", "L3", "PLAIN_FORM", "def", "5"),
@@ -129,6 +149,24 @@ def test_seeded_tree(run: Run, tree: Path) -> None:
         ("imports.py", "L3", "legacy_entry", "import", "2"),
         ("imports.py", "L4", "_legacy_methods", "import", "3"),
         ("imports.py", "L3", "legacy_licence_entry", "import", "4"),
+        ("newer_rows.py", "M3", "CONFLICT_SCHEMA_URL", "import", "1"),
+        ("newer_rows.py", "K4", "ConflictCandidate", "import", "1"),
+        ("newer_rows.py", "L3", "LegacyEntry", "import", "1"),
+        ("newer_rows.py", "M3", "build_conflict_annotation", "call", "2"),
+        ("newer_rows.py", "L2", "joined_notes", "call", "2"),
+        ("newer_rows.py", "L2", "provenance_notes", "call", "2"),
+        ("newer_rows.py", "L2", "provenance_record", "call", "3"),
+        ("newer_rows.py", "L2", "without_provenance_segment", "call", "3"),
+        ("newer_rows.py", "L1", "Narrowed-From:", "string", "4"),
+        ("newer_rows.py", "L1", "Normalized-From:", "string", "4"),
+        ("newer_rows.py", "L1", "Deprecated-License-Id:", "string", "5"),
+        ("newer_rows.py", "L1", "Evidence:", "string", "5"),
+        ("newer_rows.py", "L1", "File:", "string", "5"),
+        ("newer_rows.py", "L1", "Note:", "string", "5"),
+        ("newer_rows.py", "L1", "Role:", "string", "5"),
+        ("strings.py", "L1", "Field:", "string", "5"),
+        ("strings.py", "L1", "Source:", "string", "5"),
+        ("strings.py", "L1", "Method:", "string", "6"),
         ("uses.py", "L3", "LegacyForm", "ref", "2"),
         ("uses.py", "L2", "parse_provenance_value", "call", "3"),
         ("uses.py", "L8", "Role", "string", "4"),
@@ -138,8 +176,8 @@ def test_seeded_tree(run: Run, tree: Path) -> None:
     assert err.count("WARNING: FILE=") == 2
     assert "broken.py: not scanned (SyntaxError)" in err
     assert re.search(r"nul\.py: not scanned \((ValueError|SyntaxError)\)", err)
-    assert "INFO: 15 references in 7 files scanned" in err
-    assert "INFO: ITEM=L3 REFERENCES=8" in err
+    assert "INFO: 36 references in 10 files scanned" in err
+    assert "INFO: ITEM=L3 REFERENCES=9" in err
     assert all(LINE_RE.match(line) for line in lines)
 
 
@@ -204,6 +242,66 @@ def test_help_exits_zero(run: Run) -> None:
     assert run("--help")[0] == 0
 
 
+def test_the_exemption_does_not_depend_on_the_current_directory(
+    run: Run, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    here = tmp_path / "pitloom" / "core"
+    here.mkdir(parents=True)
+    (here / "lock_origin.py").write_text("x = 'Source: a'\n", encoding="utf-8")
+    monkeypatch.chdir(here)
+    assert run("--root", "lock_origin.py")[1] == []
+
+
+_WORDS_USED = "DECLARED\nevidence.DECLARED\ncm.NOT_MEASURED\n"
+
+
+@pytest.mark.parametrize(
+    ("file", "head", "want"),
+    [
+        (
+            "a.py",
+            "from pitloom.core.evidence import DECLARED",
+            [("import", "1"), ("ref", "2")],
+        ),
+        ("a.py", "from pitloom.core import evidence", [("ref", "3")]),
+        ("a.py", "from pitloom.core import evidence as cm", [("ref", "4")]),
+        ("a.py", "from pitloom.core.claim import DECLARED", []),
+        ("a.py", "from pitloom.core import claim as cm", []),
+        ("pitloom/core/evidence.py", "DECLARED = 1", [("def", "1"), ("ref", "2")]),
+        ("pitloom/core/claim/_vocab.py", "DECLARED = 1", []),
+    ],
+    ids=["name", "module", "alias", "claim", "claim-module", "its-own", "vocab"],
+)
+def test_an_evidence_word_counts_by_where_it_is_from(
+    run: Run, tmp_path: Path, file: str, head: str, want: list[tuple[str, str]]
+) -> None:
+    """The claim model has three of the words too."""
+    target = tmp_path / file
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(f"{head}\n{_WORDS_USED}", encoding="utf-8")
+    found = _records(run("--root", str(target))[1])
+    assert [record[3:] for record in found] == want
+    assert {record[1] for record in found} <= {"L7"}
+
+
+def test_a_file_whose_strings_are_no_old_segment(
+    run: Run, lr: ModuleType, tmp_path: Path
+) -> None:
+    """Its strings are left out, its other rows count, and it is a file of
+    the tree; the same text in any other file counts."""
+    names = importlib.import_module(f"{lr.__name__}._names")
+    assert names.NO_OLD_SEGMENT
+    for file in (*names.NO_OLD_SEGMENT, "pitloom/other.py"):
+        target = tmp_path / file
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("x = 'Source: a', 'Role', LegacyForm\n", encoding="utf-8")
+        found = [record[2] for record in _records(run("--root", str(target))[1])]
+        extra = ["Source:"] if file == "pitloom/other.py" else []
+        assert found == ["LegacyForm", "Role", *extra]
+        assert not extra or not (REPO_ROOT / "src" / file).exists()
+        assert extra or (REPO_ROOT / "src" / file).is_file()
+
+
 def test_table_rows_cite_an_inventory_item(lr: ModuleType) -> None:
     assert lr.ROWS
     for row in lr.ROWS:
@@ -232,7 +330,7 @@ def test_module_entry_point(tree: Path) -> None:
         timeout=120,
     )
     out = done.stdout.decode("utf-8")
-    assert done.returncode == 0 and out.count("\n") == 15
+    assert done.returncode == 0 and out.count("\n") == 36
     assert all(LINE_RE.match(line) for line in out.splitlines())
 
 

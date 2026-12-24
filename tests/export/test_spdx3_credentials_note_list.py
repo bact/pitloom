@@ -25,15 +25,15 @@ import pytest
 from pitloom.assemble.spdx3._provenance_comment import build_provenance_comment
 from pitloom.assemble.spdx3._provenance_encoders import PitloomV2Encoder
 from pitloom.core.credential_policy import fingerprint
-from pitloom.core.provenance import provenance_note
 from pitloom.export._spdx3_credentials import find_graph_credentials
+from tests.provenance_helpers import old_note
 
 _FIELD = "declared_constraint"
 _CRED = "foo @ https://u:PW@h.example/x"
 
 
 def _value(notes: list[str]) -> str:
-    return " | ".join(provenance_note(note) for note in notes)
+    return " | ".join(old_note(note) for note in notes)
 
 
 def _record(notes: list[str]) -> dict[str, Any]:

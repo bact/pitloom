@@ -82,7 +82,7 @@ from pitloom.extract._model_variants import record_variants
 from pitloom.extract._scanner_messages import (
     say_not_a_model,
 )
-from pitloom.extract._unread_entry import fill_stub, unread_entry
+from pitloom.extract._unread_entry import cap_stub, fill_stub, unread_entry
 from pitloom.extract._usage_attach import attach_from_source, usage_models
 from pitloom.extract._usage_parse import decode_python
 from pitloom.extract.ai_model import (
@@ -187,6 +187,7 @@ def _entry(
     if reached is None:
         if listed:
             fill_stub(meta, candidate, fmt, sidecars)
+        cap_stub(meta, candidate, fmt)
         return meta
     if listed:
         fill_from_sidecars(meta, beside_file(candidate, fmt), sidecars)

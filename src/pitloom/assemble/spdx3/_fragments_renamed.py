@@ -21,8 +21,13 @@ class RenamedIds:
         #: Fragment -> the id of each of its elements that folded into
         #: another -> that one's, when it folded.
         self.folded: dict[str, dict[str, str]] = {}
+        #: The id of each element a fragment folded, which no other has -> that
+        #: of the one kept, once every fragment is folded.
+        self.gone: dict[str, str] = {}
         #: The id of each relationship that folded into another -> that one's.
         self.relationships: dict[str, str] = {}
+        #: The id of each conflict record another replaced -> that one's.
+        self.replaced: dict[str, str] = {}
         #: An id of the document -> the one its element took later, and when.
         self._promoted: dict[str, tuple[int, str]] = {}
         self._steps = 0
@@ -40,4 +45,4 @@ class RenamedIds:
         last = 0
         while text in self._promoted and self._promoted[text][0] > last:
             last, text = self._promoted[text]
-        return text
+        return self.gone.get(text, text)

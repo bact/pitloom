@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-02
-Last-Modified: 2026-10-24
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -21,14 +21,15 @@ section 3.6 (determinism of model metadata).
 
 - **A document UUID can be content-derived.** Pitloom's is UUIDv5 over a
   NUL-joined seed: name, version, the sorted normalised dependencies, then
-  the locked dependencies and the string naming their source
-  (`Source: pylock.toml | Method: resolved_lockfile`), then the files'
-  Merkle root. The source string matters: a `poetry.lock`-only run and a
+  a mark, the locked dependencies and the kind and name of their source
+  (`lock-file`, `pylock.toml`), then the files' Merkle root. The mark keeps
+  `a`, `b` apart from `a` with `b` locked. The source matters: a `poetry.lock`-only run and a
   `pylock.toml`-only run resolving to the same pins otherwise share one
   UUID. A real lock resolving to zero dependencies still folds its source
   in, or it collides with "no lock at all"
   ([lock-file-cascade.md](../lock-file-cascade.md)).
-  Do: seed on everything that changes the content, including provenance.
+  Do: seed on typed facts that change the content, never on a formatted
+  provenance line: rewording one would move every id.
 - **`SOURCE_DATE_EPOCH` is the middle of a cascade, not the top.**
   Pitloom resolves `created` as explicit `--creation-datetime` (or its
   config key) > `SOURCE_DATE_EPOCH` > current UTC. An unparseable value is
