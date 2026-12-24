@@ -33,12 +33,18 @@ from __future__ import annotations
 import functools
 import re
 from collections import deque
+from collections.abc import Iterator
 
+from pitloom.core.url_masking._auth_schemes import (
+    auth_scheme_spans,
+    is_credential_word,
+)
 from pitloom.core.url_masking._detect import (
     Finding,
     find_url_credentials,
     holds_url_credentials,
 )
+from pitloom.core.url_masking._headers import secret_header_spans
 from pitloom.core.url_masking._hits import without_format
 from pitloom.core.url_masking._mask import masked_given_path
 from pitloom.core.url_masking._normalise import normalised
@@ -53,6 +59,7 @@ from pitloom.core.url_masking._params import (
     strip_param,
     sub_params,
 )
+from pitloom.core.url_masking._tokens import TOKEN_RE
 from pitloom.core.url_masking._userinfo import (
     is_account_name,
     mask_scp,
@@ -67,8 +74,11 @@ __all__ = [
     "DOWNLOAD_PLACEHOLDER",
     "Finding",
     "HUB_DIR_PREFIX",
+    "TOKEN_RE",
     "URL_AS_PATH_RE",
     "find_url_credentials",
+    "header_secret_spans",
+    "is_credential_word",
     "holds_url_credentials",
     "is_account_name",
     "is_named",
@@ -130,6 +140,14 @@ def _replaced_userinfo(
 
 def _mask_url_secrets(match: re.Match[str]) -> str:
     return sub_params(PARAM_RE, mask_free_param, match.group(0))
+
+
+def header_secret_spans(text: str) -> Iterator[tuple[int, int]]:
+    """The ``(start, end)`` in *text* of each credential of an HTTP header,
+    a cookie or an authorisation scheme that :func:`masked_given_path`
+    masks; two may overlap."""
+    yield from auth_scheme_spans(text)
+    yield from secret_header_spans(text)
 
 
 def sanitize_url_credentials(text: str) -> str:

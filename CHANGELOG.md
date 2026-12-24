@@ -302,6 +302,9 @@ and this project adheres to
   that is no text is refused (`card-malformed`) ([#852])
 - An HDF5 float or complex array attribute is its JSON text, not its bytes read
   as text; over 65536 numbers it is left out (`over-cap`) ([#852])
+- A credential in a value a conflict record holds is written masked
+  (`https://***:***@host/`), and so is that credential elsewhere, ids apart
+  ([#861])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
