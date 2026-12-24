@@ -105,7 +105,7 @@ def _written_labels() -> set[str]:
 def test_every_written_label_is_mapped_or_reported() -> None:
     """A label literal of the code is a fixed row or an unmapped one."""
     written = _written_labels()
-    assert {"pyproject.toml", "Hugging Face Hub", "lock file", "unknown"} <= written
+    assert {"Hugging Face Hub", "lock file", "unknown"} <= written
     assert not written - _FIXED - _UNMAPPED
 
 

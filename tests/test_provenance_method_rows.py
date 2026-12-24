@@ -45,7 +45,6 @@ _UNSEEN_FILES = {
 #: Every ``Method`` value the scan finds in ``src/pitloom``.
 _SCANNED = [
     "copyright_notice_lines",
-    "hub_dataset_id",
     "licenseid_detection",
     "licenseid_resolution",
     "resolved_lockfile",

@@ -51,10 +51,10 @@ as written. Shape, checker rules and the accepted limitation of old macOS
 volumes: [source-paths.md](source-paths.md).
 
 Today the label does the kind's work: the code lower-cases it and looks it
-up in one set, `TRANSPARENT_SOURCES` (`assemble/spdx3/_provenance_encoders.py`,
+up in one set, `TRANSPARENT_SOURCES` (`assemble/spdx3/_provenance_minimal.py`,
 read at dfa11c14); the second set, `THIRD_PARTY_SOURCES`, was removed by
 bdf35a29, and `is_license_concluded` now asks only whether a source is
-named (`assemble/spdx3/_provenance_encoders.py`, read). A file name cannot be looked up, so every dynamic
+named (`assemble/spdx3/_provenance_minimal.py`, read). A file name cannot be looked up, so every dynamic
 label has no kind. The kind is now carried with the value from the reader that
 produced it.
 
@@ -253,7 +253,7 @@ the model's bytes) is what the kind itself says: a reader who wants
 only facts the model file carries filters on `Kind`.
 
 **Detail `minimal`: transparent (owner, 2026-12-16).** The kind is in
-`TRANSPARENT_KINDS` (`assemble/spdx3/_provenance_encoders.py`), beside
+`TRANSPARENT_KINDS` (`assemble/spdx3/_provenance_minimal.py`), beside
 `manifest`, `build-backend`, `card` and `repository`. A plain
 `originator`/`declared` claim of a sidecar is dropped at `minimal` and
 kept at `full` (in the Annotation; the comment line holds what
