@@ -20,8 +20,9 @@ See also: :mod:`pitloom.assemble.spdx3._package_ids` (the lookups),
 from __future__ import annotations
 
 import logging
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from functools import partial
 from typing import NamedTuple
 
 from packaging.utils import canonicalize_name
@@ -45,6 +46,7 @@ from pitloom.assemble.spdx3.deps_installed import (
 )
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry
+from pitloom.core.dependency_statements import claims_of_requirement
 from pitloom.core.lock_origin import lock_conflicts
 from pitloom.core.locked_conflict import SeveralVersions, several_versions_conflicts
 from pitloom.core.marker_here import is_true_here
@@ -86,6 +88,9 @@ class Declared:
     version: str
     version_from: VersionFrom | None
     conflict: VersionConflict | None
+    #: Its own claims, when its list is read from two files
+    #: (:mod:`pitloom.core.dependency_statements`).
+    claims: tuple[cm.Claim, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -224,6 +229,7 @@ def group_dependencies(
     project_name: str,
     *,
     locked_versions: dict[str, str] | None = None,
+    claims_of: Callable[[str], tuple[cm.Claim, ...]] = lambda _: (),
 ) -> DependencyGroups:
     """Resolve *dependencies* once (``resolve_dependency_with_conflict``,
     :mod:`pitloom.assemble.spdx3._dep_version_conflict`, which logs its
@@ -235,11 +241,15 @@ def group_dependencies(
     real version, said once (``dependency-pin-conflict/placeholder``). One
     whose exact pin is for another environment joins the package of the pin
     that applies here, when that pin stands over the lock
-    (:func:`_version_in_group`)."""
+    (:func:`_version_in_group`). *claims_of*: the claims of a string, none
+    when its list's entry has them."""
     scopes = DependencyScopes(dependencies, project_name)
     said: set[str] = set()  # a pin that gives way is said once per package
     resolved = tuple(
-        Declared(*resolve_dependency_with_conflict(dep, locked_versions, said=said))
+        Declared(
+            *resolve_dependency_with_conflict(dep, locked_versions, said=said),
+            claims_of(dep),
+        )
         for dep in dependencies
         if not scopes.is_self_reference(dep)
     )
@@ -315,6 +325,11 @@ def project_dependencies(
         metadata.dependencies,
         metadata.name,
         locked_versions=locked_versions,
+        claims_of=partial(
+            claims_of_requirement,
+            metadata.dependency_claims,
+            listing=metadata.provenance.get("dependencies", ""),
+        ),
     )
     transitive = group_dependencies(transitive_only, metadata.name)
     return ProjectDependencies(

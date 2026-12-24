@@ -347,6 +347,8 @@ and this project adheres to
   and a model stays linked to its file; such names are written as `\udcXX` with a warning ([#883])
 - A merge of two fragments' comments no longer drops the prefix of a provenance
   line whose first entry both have ([#000])
+- A version pinned in a dependency list split between `setup.py` and `setup.cfg`
+  has a `version` entry, and a conflict with a lock names its file ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

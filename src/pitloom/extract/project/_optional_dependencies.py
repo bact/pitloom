@@ -23,6 +23,7 @@ from collections.abc import Iterable, Mapping
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import entry_claims
+from pitloom.core.dependency_statements import requirement_claims
 from pitloom.core.field_origin import FieldOrigin, located, stated_claim
 from pitloom.core.internal_error import InternalError
 from pitloom.core.project import ProjectMetadata
@@ -49,6 +50,7 @@ def add_optional_dependencies(
     declared: bool,
     own: cm.SourceRef,
     claim: cm.Claim | None = None,
+    moved: int = 0,
     quiet: bool = False,
 ) -> None:
     """Append *optional* to *metadata*'s dependencies, tagged as a built
@@ -59,11 +61,13 @@ def add_optional_dependencies(
     its location and its source, next to the source and field the base
     list came from, of *own*'s kind: *claim*, the claim of the extras when
     it says more than that *own* states them (a ``setup.py`` keyword,
-    ``parsed``); ``None`` for that one. The ``WARNING:`` for an entry that
-    cannot be used names the location without its ``project.`` prefix;
-    *quiet* silences it.
+    ``parsed``); ``None`` for that one. *moved*: how many of the last
+    requirements of *metadata* the extras' table states, with no extra. The
+    ``WARNING:`` for an entry that cannot be used names the location
+    without its ``project.`` prefix; *quiet* silences it.
     """
     field = cm.location_text(own.location) or OPTIONAL_DEPENDENCIES_FIELD
+    stated_by_base = len(metadata.dependencies) - moved
     metadata.dependencies = flatten_optional_dependencies(
         metadata.dependencies,
         optional,
@@ -77,12 +81,18 @@ def add_optional_dependencies(
         if mine is None:
             source = dataclasses.replace(own, kind=kind, location=field)
             mine = stated_claim("dependencies", source)
-        claims = _joined(_base_claims(metadata), mine)
+        base = _base_claims(metadata)
+        claims = _joined(base, mine)
         labels = dict.fromkeys(_source(c).label for c in claims)
         keys = dict.fromkeys(k for c in claims for k in _keys(_source(c)))
         metadata.record_dependencies_origin(
             FieldOrigin(", ".join(labels), ", ".join(keys)), kind, claims=claims
         )
+        if len(claims) > 1 and len(base) == 1:
+            listed = metadata.dependencies
+            metadata.dependency_claims = requirement_claims(
+                ((base[0], listed[:stated_by_base]), (mine, listed[stated_by_base:]))
+            )
 
 
 def _source(claim: cm.Claim) -> cm.SourceRef:

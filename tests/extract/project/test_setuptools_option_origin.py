@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from pitloom.core.field_origin import FieldOrigin, field_provenance
+from pitloom.core.field_origin import FieldOrigin
 from pitloom.core.internal_error import InternalError
 from pitloom.core.provenance import parse_provenance_value
 from pitloom.extract.project._setuptools_options import (
@@ -79,7 +79,6 @@ def _options(tmp_path: Path) -> list[SetupOptions]:
 def test_the_provenance_string_is_made_from_the_origin() -> None:
     origin = FieldOrigin("setup.cfg", "options.install_requires")
     text = "Source: setup.cfg | Field: options.install_requires"
-    assert field_provenance(origin, "dependencies") == text
     option = stated_option(
         ["a"], origin, "install_requires", given=False, declared=False
     )

@@ -124,11 +124,13 @@ It is read as [any `conflict/2` record](metadata-provenance-project.md#conflicts
 - Where a pin and the lock agree, and another requirement of the package is a
   range that version does not meet (`idna==3.6` and `idna[x]>=4`), the pin is
   `selected` and names the lock in `agrees`.
-- A dependency list read from two files (`setup.py` and `setup.cfg`), or
-  set by a library caller with no claim, does not say which file holds the
-  requirement, and a lock set by one with no claim cannot be named in
-  `agrees`: that conflict is a `conflict/1` record of `dependency_version`,
-  each candidate with a
+- For a dependency list read from two files (`setup.py` and `setup.cfg`),
+  the entry and the candidate name the file that states the requirement;
+  one that both state names the other file in `agrees`.
+- A dependency list a library caller sets with no claim does not say where
+  the requirement is stated, and a lock set by one with no claim cannot be
+  named in `agrees`: that conflict is a `conflict/1` record of
+  `dependency_version`, each candidate with a
   [`role`](metadata-provenance.md#conflict-candidate-roles).
 
 A package the lock pins at several versions is left out of the lock's

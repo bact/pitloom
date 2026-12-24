@@ -88,10 +88,14 @@ The three points slices 1 and 2 left:
    `passed-over` (the lock's).
 3. **The lock's own spelling is lost in `agrees`** (`3.6` beside a pin of
    `3.6.0`): an entry of `agrees` has no place for a value.
-4. **A list read from two files, or a caller's entry with no claim, keeps
-   `conflict/1`** (field `dependency_version`), under the new id prefix: which
-   file holds the requirement is not known, and a candidate must not guess.
-   The same case has no `version` entry for a pin. For a lock whose entry has
+4. **A caller's entry with no claim keeps `conflict/1`** (field
+   `dependency_version`), under the new id prefix: where the requirement is
+   stated is not known, and a candidate must not guess. The same case has no
+   `version` entry for a pin. A list read from two files (`setup.py` and
+   `setup.cfg`) was the same until PR 14.1b: its reader now records which file
+   states each requirement (`core/dependency_statements.py`), so the entry and
+   the candidate name that file, and the second in `agrees` when both state it
+   (taken, owner to confirm). For a lock whose entry has
    no claim there is no `locked_dependency` record; its `WARNING:` is said.
    A caller's list with no source is a candidate with no `source` (#875).
    A pin such a lock agrees with, over a range, is `conflict/1` too: `agrees`

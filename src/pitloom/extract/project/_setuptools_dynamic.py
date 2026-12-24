@@ -92,8 +92,9 @@ class SetuptoolsDynamic:
     names it: *dependencies_source* and *optional_source* (the file and
     field), and, when ``setup.py`` or ``setup.cfg`` gave the field, its
     option's claim (*dependencies_claim*, *optional_claim*: a ``setup.py``
-    keyword is ``parsed``). *files*: the requirements files read, as
-    listed.
+    keyword is ``parsed``). *moved*: how many of the last *dependencies*
+    are ``extras_require``'s, stated with no extra. *files*: the
+    requirements files read, as listed.
     """
 
     dependencies: list[str] | None = None
@@ -107,6 +108,7 @@ class SetuptoolsDynamic:
     )
     dependencies_claim: cm.Claim | None = None
     optional_claim: cm.Claim | None = None
+    moved: int = 0
 
     def add_dependencies(self, metadata: ProjectMetadata) -> None:
         """Append the base requirements to *metadata*, crediting their
@@ -147,6 +149,7 @@ class SetuptoolsDynamic:
             declared=dynamic or declared,
             own=extras_table(own, field),
             claim=claim,
+            moved=self.moved,
             quiet=quiet,
         )
 
@@ -302,6 +305,7 @@ def _from_setup_files(
     deps, deps_source = found.dependencies, found.dependencies_source
     optional, optional_source = found.optional, found.optional_source
     deps_claim, optional_claim = found.dependencies_claim, found.optional_claim
+    unconditional: list[str] = []
     if "extras_require" in merged:
         unconditional, optional = split_extras(merged, quiet)
         optional_source = option_origin(merged["extras_require"])
@@ -322,4 +326,5 @@ def _from_setup_files(
         optional_source,
         deps_claim,
         optional_claim,
+        len(unconditional),
     )
