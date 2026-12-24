@@ -28,7 +28,6 @@ from __future__ import annotations
 import logging
 from typing import NamedTuple
 
-from pitloom.core.claim import SourceRef
 from pitloom.core.field_conflict import ConflictSide, source_order_conflict
 from pitloom.core.field_origin import (
     DOWNLOAD_LOCATION_LABELS,
@@ -42,8 +41,12 @@ from pitloom.core.provenance_keys import provenance_key_for
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.core.value_strength import is_real
 from pitloom.extract._core_metadata import first_license, license_from_classifiers
-from pitloom.extract._license_compare import statements_differ
-from pitloom.extract._license_reading import is_classifier_list
+from pitloom.extract._license_compare import (
+    differing,
+    differing_within,
+    source_licences,
+)
+from pitloom.extract._license_reading import licence_text
 from pitloom.extract.authors import AuthorField, read_author_fields
 from pitloom.extract.project._field_agreement import (
     add_conflict,
@@ -51,7 +54,11 @@ from pitloom.extract.project._field_agreement import (
     disagree,
 )
 from pitloom.extract.project._licence_family import settle_family
-from pitloom.extract.project._setuptools_build import option_urls, url_parts
+from pitloom.extract.project._setuptools_build import (
+    licences_of_file,
+    option_urls,
+    url_parts,
+)
 from pitloom.extract.project._setuptools_claims import SETUP_PY
 from pitloom.extract.project._setuptools_options import (
     SetupOption,
@@ -165,10 +172,12 @@ def _record_overrides(
         _record(metadata, field_name, sides, True, report)
 
 
-def _as_carried(licence: str, option: SetupOption) -> StatedLicence:
-    """The *licence* of *option*; of classifiers, the list."""
-    text = licence if isinstance(option.value, str) else tuple(option.value)
-    return StatedLicence(text, SourceRef(label=option.source))
+def _licence_side(options: SetupOptions, licence: StatedLicence) -> ConflictSide:
+    """*licence*, stated in the file of *options*, as a side of a conflict."""
+    is_field = isinstance(licence.text, str)
+    option = options["license" if is_field else "classifiers"]
+    value = (licence_text(licence) or "").strip()
+    return ConflictSide(value, option.source)
 
 
 def _record_licence(
@@ -178,25 +187,30 @@ def _record_licence(
     report: ConflictReport,
     licence_from: FieldOrigin | None,
 ) -> None:
-    """The licence each file states on its own (:func:`own_licence`)."""
+    """The licence each file states on its own (:func:`own_licence`); two
+    that differ, of its field and its classifiers."""
     py_licence, py_option = own_licence(py)
     cfg_licence, cfg_option = own_licence(cfg)
     # A placeholder never conflicts (disagree): it gave way to the other.
     if py_licence is None or cfg_licence is None or not (py_option and cfg_option):
         return
-    if not disagree("license_name", py_licence, cfg_licence):
-        return
-    carried = _as_carried(py_licence, py_option), _as_carried(cfg_licence, cfg_option)
-    if any(map(is_classifier_list, carried)) and not statements_differ(*carried):
-        return
-    licence_sides = (
+    own = (
         ConflictSide(py_licence, py_option.source),
         ConflictSide(cfg_licence, cfg_option.source),
     )
-    if settle_family(metadata, licence_sides, report.subject, quiet=report.quiet):
+    is_apart = disagree("license_name", py_licence, cfg_licence)
+    if is_apart and settle_family(metadata, own, report.subject, quiet=report.quiet):
         return
-    py_wins = licence_from is not None and licence_from == py_option.origin
-    _record(metadata, "license_name", licence_sides, py_wins, report)
+    files = [source_licences(licences_of_file(options)) for options in (py, cfg)]
+    options = (cfg.get("license"), cfg.get("classifiers"))
+    py_wins = licence_from not in [one.origin for one in options if one is not None]
+    if differing_within(files[0 if py_wins else 1]) is not None:
+        return  # said when the licence is read
+    pair = differing(*files)
+    if pair is None:
+        return
+    sides = _licence_side(py, pair[0]), _licence_side(cfg, pair[1])
+    _record(metadata, "license_name", sides, py_wins, report)
 
 
 def _record_description(

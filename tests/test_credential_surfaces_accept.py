@@ -109,7 +109,7 @@ def test_every_provenance_statement_stays_json(
     proj = tmp_path / "p"
     proj.mkdir()
     (proj / "setup.cfg").write_text(
-        "[metadata]\nname = p\nversion = 1\nlicense = MIT\n", encoding="utf-8"
+        "[metadata]\nname = p\nversion = 1\nlicense = Internal\n", encoding="utf-8"
     )
     (proj / "setup.py").write_text(
         "from setuptools import setup\n"

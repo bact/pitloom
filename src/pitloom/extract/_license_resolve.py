@@ -81,8 +81,14 @@ def resolve_declared_value(value: str) -> Resolution | None:
     without it: its error relayed once per process, as LicenseID
     words it) or the resolver fails; a failure is not cached. Each caller
     gets its own copy."""
+    return copy.deepcopy(shared_resolution(value))
+
+
+def shared_resolution(value: str) -> Resolution | None:
+    """:func:`resolve_declared_value` with no copy, for a caller that only
+    reads the answer: every caller has the same one."""
     try:
-        return copy.deepcopy(_resolved(value))
+        return _resolved(value)
     except DatabaseNotReadyError as exc:
         say(str(exc))
         return None

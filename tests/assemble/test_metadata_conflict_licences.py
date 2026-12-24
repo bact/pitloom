@@ -120,7 +120,7 @@ def test_neither_is_selected_when_a_file_is_declared_instead(
     licence_file: bool, tmp_path: Path
 ) -> None:
     files = {
-        "setup.py": f"{_SETUP}license='Proprietary')\n",
+        "setup.py": f"{_SETUP}license='Commercial')\n",
         "setup.cfg": "[metadata]\nlicense = Internal\n",
     }
     if licence_file:
@@ -129,8 +129,8 @@ def test_neither_is_selected_when_a_file_is_declared_instead(
     (record,) = conflicts.values()
     kept = "passed-over" if licence_file else "selected"
     assert sorted(_statuses(record)) == [
+        ("Commercial", kept),
         ("Internal", "passed-over"),
-        ("Proprietary", kept),
     ]
     assert ("rule" in record) is ("rule" in entry) is not licence_file
     assert entry["source"] == ("LICENSE" if licence_file else "setup.py")
@@ -164,45 +164,3 @@ def test_a_licence_kept_as_spelt_is_selected(stated: str, tmp_path: Path) -> Non
     (record,) = conflicts.values()
     assert _statuses(record) == [(stated, "selected"), ("MIT", "passed-over")]
     assert entry["rule"] == "source-order"
-
-
-_OR = "BSD-3-Clause OR MIT"
-
-
-@pytest.mark.parametrize(
-    ("files", "declared"),
-    [
-        (
-            {
-                "setup.py": f"{_SETUP}license='Proprietary')\n",
-                "setup.cfg": "[metadata]\nlicense = Apache-2.0\n",
-                "LICENSE": "SPDX-License-Identifier: Apache-2.0\n",
-            },
-            "Apache-2.0",
-        ),
-        (
-            {
-                "setup.py": f"{_SETUP}license='{_OR}', classifiers=['{_APACHE}'])\n",
-                "p.egg-info/PKG-INFO": "Name: p\nVersion: 1\nLicense: MIT License\n",
-            },
-            _OR,
-        ),
-    ],
-    ids=["equals-the-declared", "no-licence-file"],
-)
-def test_values_passed_over_may_be_licences(
-    files: dict[str, str], declared: str, tmp_path: Path
-) -> None:
-    """Neither is, on its own, what the package declares, though each names
-    a licence and one can equal it."""
-    source = _written(tmp_path, files)
-    conflicts, _, _ = _read(source)
-    (record,) = conflicts.values()
-    assert {status for _, status in _statuses(record)} == {"passed-over"}
-    assert "rule" not in record
-    graph = json.loads(generate_project_sbom(source, offline=True))["@graph"]
-    assert [
-        e["simplelicensing_licenseExpression"]
-        for e in graph
-        if e["type"] == "simplelicensing_LicenseExpression"
-    ] == [declared]

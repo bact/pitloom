@@ -10,8 +10,7 @@ old plural key make the record malformed (not adopted, said once); a
 setting a later Pitloom added does not (test_run_record_unknown_setting.py); a
 statement with a key its schema has not is not read; the written-out entry
 follows the form the element's provenance takes (``format = "comment"``
-adds no Annotation); of two ``fields`` Annotations of one element, the
-first by id takes it.
+adds no Annotation).
 
 See also: tests/assemble/test_run_record_remerge.py (the merge table).
 """
@@ -224,47 +223,6 @@ def test_comment_format_gets_its_entry_in_the_comment_only(
         if e.get("type") == "Annotation" and '"kind":"fields"' in e["statement"]
     }
     assert hashed["spdxId"] not in subjects
-
-
-def test_of_two_fields_annotations_the_first_by_id_gets_the_entry(
-    runs: dict[str, list[Any]], tmp_path: Path
-) -> None:
-    """Should-fix 6: the choice does not depend on the set's order."""
-    hashed = next(
-        e
-        for e in runs["both"]
-        if e["type"] == "software_File" and e.get("verifiedUsing")
-    )
-    graph = json.loads(json.dumps(runs["both"]))
-    namespace = hashed["spdxId"].split("#")[0]
-    for name in ("Annotation-zz", "Annotation-aa"):
-        graph.append(
-            {
-                "type": "Annotation",
-                "spdxId": f"{namespace}#{name}",
-                "annotationType": "other",
-                "contentType": "application/json",
-                "creationInfo": hashed["creationInfo"],
-                "subject": hashed["spdxId"],
-                "statement": json.dumps(
-                    {
-                        "kind": "fields",
-                        "legacy": {"name": {"source": name}},
-                        "schema": "https://bact.github.io/pitloom/provenance/fields/2",
-                    },
-                    sort_keys=True,
-                ),
-            }
-        )
-    for _ in range(2):  # the same both times, whatever the set's order
-        merged = _merge(tmp_path / f"m{_}", graph, _other(hashed["spdxId"]))
-        written = [
-            e["spdxId"].rsplit("#", 1)[1]
-            for e in merged
-            if e.get("subject") == hashed["spdxId"]
-            and '"verified_using"' in e["statement"]
-        ]
-        assert written == ["Annotation-aa"] or written[0] < "Annotation-zz"
 
 
 def _hashed_ids(graph: list[Any]) -> set[str]:

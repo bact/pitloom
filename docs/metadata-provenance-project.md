@@ -127,6 +127,28 @@ into several authors has `Method: parsed`, `Technique: list-split`.
 version: Source: src/sampleproject_flit/__init__.py | Kind: package-file | Location: __version__ | Asserter: originator | Method: parsed | Technique: module-attribute | Tool: flit-core 4.2.0 | Basis: declared
 ```
 
+## Files
+
+What a project file's own header states, and how its `contentType` was
+told, is a claim on that file's element:
+
+| Field | Claim |
+| --- | --- |
+| `copyright_text`, `file_type`, `file_contributors` | `Source: <the file> \| Kind: artifact-content \| Location: <the tag> \| Asserter: originator \| Basis: declared`, the tag `SPDX-FileCopyrightText`, `SPDX-FileType` or `SPDX-FileContributor` |
+| `copyright_text`, from a `Copyright (c) ...` line with no tag | no `Location`, and `Method: parsed \| Technique: copyright-lines` |
+| `content_type`, from the content | `Kind: artifact-content \| Asserter: sbom-tool \| Method: matched \| Technique: content-type \| Tool: magika <version> \| Basis: detected` |
+| `content_type`, from the file name's extension | `Kind: artifact-name \| Asserter: sbom-tool \| Method: synthesized \| Technique: file-extension \| Basis: inferred` |
+| `content_type`, set by an [override](configuration-subtables.md#toolpitloomcontent-typeoverride) | `Source: pyproject.toml \| Kind: config \| Location: tool.pitloom.content-type.override \| Asserter: sbom-author \| Basis: declared` |
+
+An override's `Source` is the configuration file it was read from:
+`pyproject.toml`, `setup.cfg` (`Location: tool:pitloom:content-type:override`)
+or the one given with `--config`, by its path in the project, else by
+[its name alone](metadata-provenance.md#paths-in-source). For an override
+built in Python code it is the calling script, `Kind: caller`. A model file's
+[registered type](ai-model-formats.md) is told by its signature. A file's
+licence tag is described with
+[the licences](metadata-provenance-licences.md).
+
 ## Stand-ins
 
 A value Pitloom writes because the format wants one and no source gives it
@@ -160,8 +182,8 @@ stand-in mark is always kept, and so is the entry of a field whose
 
 Where the project's metadata states a field in two ways (`setup.py` against
 `setup.cfg`, a manifest against the `PKG-INFO` or `METADATA` beside it; for a
-licence also a `license` field against a classifier, but for a [`license`
-string in `pyproject.toml`](stated-values.md#what-is-kept-and-said)), the
+licence also a `license` field against a classifier, but for [an SPDX license
+expression](licence-decision-rules.md#a-licence-field-and-classifiers)), the
 package has the value Pitloom keeps, and a `conflict` Annotation
 (`conflict/2`) lists every value stated, in every format and at every
 `detail`. Its field is `name`, `version`, `license`, `description`, `author`,
@@ -201,9 +223,9 @@ To read one:
 - A licence conflict may have no `selected` value and no `rule`: neither value
   is, on its own, what the package declares. Read `hasDeclaredLicense` for
   that, and the package's `license` entry for its source (`detail =
-  "minimal"` can leave that entry out). The declared licence can equal a value
-  passed over: with `Proprietary` in `setup.py`, `Apache-2.0` in `setup.cfg`
-  and an Apache 2.0 `LICENSE`, it is `Apache-2.0`, from `LICENSE`.
+  "minimal"` can leave that entry out): with `Commercial` in `setup.py`,
+  `Internal` in `setup.cfg` and an Apache 2.0 `LICENSE`, it is `Apache-2.0`,
+  from `LICENSE`.
 - The other keys of a candidate are those of a claim: who states the value,
   and where.
 

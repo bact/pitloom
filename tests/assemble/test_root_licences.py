@@ -109,8 +109,17 @@ _STATED: dict[str, tuple[Sources, Said]] = {
         Said(["Proprietary"], [], None, []),
     ),
     "names-none-beside-a-file": (
-        Sources(*_text("Proprietary"), _FILE),
+        Sources(*_text("Commercial"), _FILE),
         Said(["MIT"], ["MIT"], "sole-statement", []),
+    ),
+    # A bare "Proprietary" is a claim: it is beside no open licence.
+    "proprietary-beside-a-file": (
+        Sources(*_text("Proprietary"), _FILE),
+        Said(["MIT", "Proprietary"], [], None, [["MIT", "Proprietary"]]),
+    ),
+    "proprietary-file": (
+        Sources(*_expression("MIT"), {"LICENSE": b"Proprietary\n"}),
+        Said(["MIT", "Proprietary"], [], None, [["MIT", "Proprietary"]]),
     ),
     "variant-guessed": (
         Sources(*_text("GPLv2")),
@@ -185,7 +194,7 @@ _STATED: dict[str, tuple[Sources, Said]] = {
         Sources(
             *_both(_text("MIT"), _classifiers("MIT License", "Apache Software License"))
         ),
-        Said(["MIT"], ["MIT"], "sole-statement", []),
+        Said(["Apache Software License", "MIT"], [], None, []),
     ),
     "none-of-the-classifiers": (
         Sources(
@@ -249,7 +258,7 @@ _STATED: dict[str, tuple[Sources, Said]] = {
         Said(["Apache-2.0 OR MIT"], ["Apache-2.0 OR MIT"], "sole-statement", []),
     ),
     "file-names-none": (
-        Sources(*_expression("MIT"), {"LICENSE": b"Proprietary\n"}),
+        Sources(*_expression("MIT"), {"LICENSE": b"Commercial\n"}),
         Said(["MIT"], ["MIT"], "sole-statement", []),
     ),
     "two-name-none": (
@@ -460,8 +469,7 @@ def test_a_one_line_file_that_names_none_is_said(
     assert [
         m for c, m in coded(caplog) if c == "metadata-no-effect/no-license-named"
     ] == [
-        "FILE=LICENSE: license: 'Proprietary' names no SPDX licence; "
-        "passed over for MIT"
+        "FILE=LICENSE: license: 'Commercial' names no SPDX licence; passed over for MIT"
     ]
 
 

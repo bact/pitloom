@@ -73,8 +73,8 @@ and this project adheres to
 ### Changed
 
 - Provenance statement schemas move to
-  `https://bact.github.io/pitloom/provenance/`; an earlier release's statement
-  is not read as Pitloom's ([#683])
+  `https://bact.github.io/pitloom/provenance/`; of an earlier release's statement
+  only URL credentials are checked ([#683])
 - Content-fact provenance is written as claims (`fields/2`, schema `pitloom/2`)
   with a run record in every SBOM; `schema = "pitloom/1"` is refused. Claims
   are on `Metadata provenance/2:`, source outcomes on `Source outcome/1:`;
@@ -213,7 +213,7 @@ and this project adheres to
   `[metadata-conflict]` `WARNING:`, and no licence is concluded ([#846])
 - A `license` list in `CITATION.cff` is read whole, as a choice (`OR`), not
   as its first item ([#846])
-- A stated value that names no licence (`Proprietary`) gives way to another
+- A stated value that names no licence (`Dual`) gives way to another
   source's, with an `INFO:` `[metadata-no-effect/no-license-named]` ([#846])
 - `embed-wheel --project-dir` also reads the project's licence files when the
   wheel states no licence ([#846])
@@ -229,10 +229,29 @@ and this project adheres to
   files, read when its metadata names none, each declare one ([#864])
 - A dependency's `Expat license` or `Public domain` beside a licence is passed
   over with an `INFO:`, no longer a licence text with a conflict ([#864])
+- A file's header (copyright, type, contributors) and content type provenance is
+  written as claims; an override's names its configuration file, asserter
+  `sbom-author` ([#866])
 - Several `License ::` classifiers are each declared, none concluded, no longer
-  joined by `AND`; `[license-ambiguous]` reworded ([#000])
+  joined by `AND`; `[license-ambiguous]` reworded ([#867])
 - A model card's `license` list declares each licence, concludes none, with a
-  comment, as a dataset card's ([#000])
+  comment, as a dataset card's ([#867])
+- A licence field and classifiers are compared by one rule on every surface, in
+  any order: [rule](docs/licence-decision-rules.md#a-licence-field-and-classifiers)
+  ([#867])
+- Free text that names only one of several classifiers (`MIT` beside MIT and
+  ISC): each is declared, none concluded, `[license-ambiguous]` ([#867])
+- An SPDX license expression replaces the classifiers in core metadata too, with
+  `[license-conflict]`; the provenance names those left out ([#867])
+- `Proprietary` alone in a licence field is a claim: beside another licence it
+  is a conflict, none concluded; on a model card it is declared ([#867])
+- An installed dependency's licence files are read when one of several
+  classifiers names only a family (`BSD License`) ([#867])
+- `[tool.poetry]` classifiers give the licence when `license` is absent
+  ([#867])
+- In a merge, a file or model that two runs of different settings wrote is in
+  neither run record's scope; its hashes get an entry of their own, with an
+  `INFO:` `[fragment-conflict/run-record]` ([#871])
 
 ### Fixed
 
@@ -315,9 +334,13 @@ and this project adheres to
   (`https://***:***@host/`), and so is that credential elsewhere, ids apart
   ([#861])
 - `MIT/Apache-2.0` in `codemeta.json` or `CITATION.cff` is `Apache-2.0 OR MIT`,
-  as elsewhere: the first dropped MIT, the second read none ([#000])
+  as elsewhere: the first dropped MIT, the second read none ([#867])
 - An address in `codemeta.json` such as `http://www.apache.org/licenses/LICENSE-2.0`
-  gives `Apache-2.0`, not the text `LICENSE-2.0` ([#000])
+  gives `Apache-2.0`, not the text `LICENSE-2.0` ([#867])
+- A URL or token credential in a statement written by 0.25.2 or older, also in
+  its prose or a key, or one that cannot be read, is warned about or refused
+  ([#869])
+- A password hidden by escapes in a URL is masked in printed lines ([#869])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -399,6 +422,10 @@ and this project adheres to
 [#862]: https://github.com/bact/pitloom/pull/862
 [#863]: https://github.com/bact/pitloom/pull/863
 [#864]: https://github.com/bact/pitloom/pull/864
+[#866]: https://github.com/bact/pitloom/pull/866
+[#867]: https://github.com/bact/pitloom/pull/867
+[#869]: https://github.com/bact/pitloom/pull/869
+[#871]: https://github.com/bact/pitloom/pull/871
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

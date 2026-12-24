@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -260,8 +260,8 @@ inputs keeps each record once. Proposed for `conflict/2`:
   (`_run_record_write_out.py:92`, `_fragments_flip.py`), until step 9
   removes that. A
   0.25.x record carries the old `pitloom.dev` marker, which no reader
-  takes for Pitloom's (read: the credential finder reads only
-  `SCHEMA_BASE`);
+  takes for Pitloom's (only the credential finder reads it, to find
+  credentials: O-8, changed 2026-12-24);
 - decided by the builder, not asked: the subject is the survivor of a
   fold (as today; the dropped element's id would leave a dangling
   subject), and the record keeps its own id from the fragment (its

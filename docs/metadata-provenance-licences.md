@@ -270,8 +270,9 @@ Software License`, which names no version), the dependency's installed
 licence files are read: those its `License-File` headers list, each under
 `.dist-info/licenses/` or else at the `.dist-info` root, or, with no
 header, the licence files at the `.dist-info` root by name. They are
-read beside several `License ::` classifiers too, which name no one licence:
-a file's licence is then declared beside each of them. The rule that reads them is the one for a project's
+read beside several `License ::` classifiers too, when one of them names only
+a family of licences (`BSD License`): a file's licence is then declared beside
+each of them. The rule that reads them is the one for a project's
 own licence files: each file LicenseID identifies declares its licence
 (provenance `File: <RECORD entry>`, `Method: licenseid_detection`), and one
 licence is concluded unless they, or the metadata, disagree
@@ -287,9 +288,8 @@ The project's own `License ::` classifiers are read the same way: after
 Hatchling build hook), `license` in `setup.cfg` (`Field: metadata.classifiers`),
 `license` in `setup.py` (`Field: setup(classifiers=...)`), or
 `License-Expression`/`License` in a wheel, an sdist or installed metadata
-(`Field: Classifier`). A Poetry project's classifiers are only compared with
-its `license`, never read in its place: Poetry writes the licence classifier
-from `license` itself. `License :: OSI Approved`
+(`Field: Classifier`). A Poetry project's (`tool.poetry.classifiers`) are read
+too when it states no `license`. `License :: OSI Approved`
 is a category, not a licence: it is left out, alone or beside a more specific
 classifier under it, as if absent. `setup.cfg` `classifiers` are listed as
 setuptools lists them (one per line, else comma-separated). When `setup.py`

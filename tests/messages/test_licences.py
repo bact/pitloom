@@ -179,6 +179,39 @@ def test_several_classifiers_are_ambiguous_once_per_set(
     )
 
 
+def test_a_field_that_names_only_one_of_the_classifiers_is_said(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    listed = [f"License :: OSI Approved :: {n} License" for n in ("MIT", "BSD")]
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        dependency_graph({"License": "MIT"}, classifiers=listed, offline=True)
+    ((code, message),) = coded(caplog)
+    assert code == "license-ambiguous"
+    assert message == (
+        f"CLASSIFIERS={listed[1]!r}, {listed[0]!r}: several licence classifiers, of "
+        "which the licence field names only MIT; each declared, none concluded"
+    )
+
+
+def test_a_dependencys_expression_beside_other_classifiers_is_said(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    listed = [f"License :: OSI Approved :: {n} License" for n in ("MIT", "BSD")]
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        for _ in range(2):
+            dependency_graph(
+                {"License-Expression": "MIT"}, classifiers=listed, offline=True
+            )
+    assert coded(caplog) == [
+        (
+            "license-conflict",
+            "PACKAGE=dep: an SPDX license expression and License :: classifiers both "
+            "state a licence; kept the expression, dropped the classifiers (PEP 639 "
+            "transitional state)",
+        )
+    ]
+
+
 @pytest.mark.parametrize("warn", [True, False], ids=["warn", "quiet"])
 def test_a_lone_surrogate_is_replaced_and_said_once(
     warn: bool, caplog: pytest.LogCaptureFixture

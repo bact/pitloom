@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -131,7 +131,14 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   and `model_reader` only, none of the settings that shape an SBOM: the runs
   that wrote the fragments chose those. Records equal scope aside fold into one, whose scope
   reaches the elements of each run; a record that differs stays, with its
-  scope, so two runs with different settings keep both values. A record reaches
+  scope, so two runs with different settings keep both values. An element is in
+  the scope of one record at most: one that differing records reach (a file or
+  model that two runs with different settings wrote) leaves the scope of each,
+  its hashes get their entry written out as below, and one `INFO:` per merge
+  with `[fragment-conflict/run-record]` says how many. It stays out in a later
+  merge of the merged SBOM, unless it has no hash or its hashes had an entry
+  before (a Git LFS pointer file): a later merge can then put it in one
+  record's scope again. A record reaches
   only the elements that came in with it: a scope naming an element outside
   its own fragment reaches none of it. A record that is not well formed (an
   unknown key, a setting's value of the wrong shape, a forged default, an
@@ -151,8 +158,9 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   malformed. A new or changed key is a new version of the schema.
   A valid record whose scope reaches none of its fragment's hashed files or
   models (an empty scope, or one naming only packages) is adopted; when no
-  record of the fragment reaches one, each gets a `WARNING:` of the same
-  code (a merged SBOM's own record reaches nothing by design, beside those
+  record of the fragment reaches one, those files have no entry of their
+  hashes and no earlier merge took one out of a scope, each gets a `WARNING:`
+  of the same code (a merged SBOM's own record reaches nothing by design, beside those
   that do). Each such line names the fragment's file
   (`FILE=`) before `ELEMENT=`.
 - A default reaches a hash only if the run that wrote the record wrote it.
@@ -162,12 +170,14 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   for get their entry written out, a claim whose `Value` names each
   (`sha256:<hex>, sha512:<hex>`); a hash from a fragment with no run record
   gets none: what is not known stays unknown. The entry is written in the
-  forms the element's provenance already takes (its `fields` Annotation, its
-  `Metadata provenance/2:` comment line, or both); an element with neither
+  forms the element's provenance already takes (a `fields` Annotation, a
+  `Metadata provenance/2:` comment line, or both), in an Annotation and on a
+  line of its own; an element with neither
   takes the forms of the merged document's provenance, and with none there,
   both. A merge of SBOMs written with `format = "comment"` adds no
   Annotation: a merge reads no configuration, so the format comes from the
-  SBOMs.
+  SBOMs. Only hashes are compared: a merge that fills in or joins another
+  field of an element leaves it in its scope.
 
 ## The settings that shape the SBOM
 

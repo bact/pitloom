@@ -7,7 +7,8 @@
 and a licence in another: an sdist's ``PKG-INFO`` and its ``pyproject.toml``,
 a directory and an install in it, ``setup.py`` and ``setup.cfg``.
 
-See also: :mod:`tests.assemble.test_license_classifiers_several`.
+See also: :mod:`tests.assemble.test_license_classifiers_several` and
+:mod:`tests.assemble.test_license_two_sources` (one answer on every surface).
 """
 
 from __future__ import annotations
@@ -67,38 +68,16 @@ _EACH = Said(["ISC", "MIT"], [], None, [])
 _OTHER = "MIT OR GPL-3.0-only"
 _EXPRESSION_KEPT = Said(["GPL-3.0-only OR MIT"], [], None, [[_LISTED, _OTHER]])
 _SOLE = "sole-statement"
-_LGPL_2 = f"{_TROVE}GNU Lesser General Public License v2 or later (LGPLv2+)"
+_EXPRESSION_WINS = Said(["GPL-3.0-only OR MIT"], ["GPL-3.0-only OR MIT"], _SOLE, [])
 _AMBIGUOUS = "license-ambiguous"
 _CONFLICT = "metadata-conflict"
 _PASSED = "metadata-no-effect/no-license-named"
+_REPLACED = "license-conflict"
 
 
 @pytest.mark.parametrize(
     ("read", "first", "second", "expected", "codes"),
     [
-        # The list is the settled one: another source's licence that is of
-        # it adds nothing, and is no conflict.
-        (_sdist, _LIST_HEADERS, 'license = {text = "MIT"}\n', _EACH, [_AMBIGUOUS]),
-        (_sdist, _LIST_HEADERS, f'classifiers = ["{_MIT}"]\n', _EACH, [_AMBIGUOUS]),
-        (_installed, _LIST_TABLE, "License: MIT\n", _EACH, [_AMBIGUOUS]),
-        (_installed, _LIST_TABLE, f"Classifier: {_MIT}\n", _EACH, [_AMBIGUOUS]),
-        # An expression that joins them is a statement of its own.
-        (
-            _installed,
-            _LIST_TABLE,
-            "License-Expression: MIT OR ISC\n",
-            Said(["ISC", "ISC OR MIT", "MIT"], [], None, []),
-            [_AMBIGUOUS],
-        ),
-        # A value that names no licence is said, not dropped in silence.
-        (
-            _sdist,
-            _LIST_HEADERS,
-            'license = {text = "Dual"}\n',
-            _EACH,
-            [_AMBIGUOUS, _PASSED],
-        ),
-        (_installed, _LIST_TABLE, "License: Dual\n", _EACH, [_AMBIGUOUS, _PASSED]),
         # Another licence is a conflict: only the settled list is declared.
         (
             _sdist,
@@ -114,21 +93,6 @@ _PASSED = "metadata-no-effect/no-license-named"
             "",
             Said(["GPL"], [], None, [["GPL", _LISTED]]),
             [_CONFLICT],
-        ),
-        (
-            _setuptools,
-            _PY_LIST,
-            "license = Dual\n",
-            _EACH,
-            [_AMBIGUOUS, _PASSED],
-        ),
-        # A conflict that kept another source's licence dropped the list.
-        (
-            _sdist,
-            f"License: Dual License\n{_LIST_HEADERS}",
-            'license = "Zlib"\n',
-            Said(["Zlib"], [], None, [[_LISTED, "Zlib"]]),
-            [_CONFLICT, _PASSED],
         ),
         # An expression with an operand that is no licence is not of the list.
         (
@@ -177,15 +141,15 @@ _PASSED = "metadata-no-effect/no-license-named"
             for read, first, second in (
                 (_setuptools, f"license={_OTHER!r}", _CFG_LIST),
                 (_setuptools, _PY_LIST, f"license = {_OTHER}\n"),
-                (_installed, f'license = "{_OTHER}"\n', _LIST_HEADERS),
             )
         ),
-        (
-            _sdist,
-            _LIST_HEADERS,
-            f'license = "{_OTHER}"\n',
-            Said(["ISC", "MIT"], [], None, [[_LISTED, _OTHER]]),
-            [_AMBIGUOUS, _CONFLICT],
+        # In a field for SPDX expressions it replaces them (PEP 639).
+        *(
+            (read, first, second, _EXPRESSION_WINS, [_REPLACED])
+            for read, first, second in (
+                (_installed, f'license = "{_OTHER}"\n', _LIST_HEADERS),
+                (_sdist, _LIST_HEADERS, f'license = "{_OTHER}"\n'),
+            )
         ),
         # One that names all of the list, and more, is no conflict.
         (
@@ -195,16 +159,6 @@ _PASSED = "metadata-no-effect/no-license-named"
             Said(["ISC AND MIT AND Zlib"], ["ISC AND MIT AND Zlib"], _SOLE, []),
             [],
         ),
-        # The trove list has no LGPL 2.1: version 2 may mean it.
-        (
-            _setuptools,
-            "license='LGPL-2.1'",
-            f"classifiers =\n    {_MIT}\n    {_LGPL_2}\n",
-            Said(["LGPL-2.1"], ["LGPL-2.1-only"], "variant-default", []),
-            [],
-        ),
-        # A name of no one licence that is of the list, in the other file.
-        (_setuptools, "license='MIT/X11'", _CFG_LIST, _EACH, [_AMBIGUOUS, _PASSED]),
         # Two spellings of one list.
         (
             _setuptools,
@@ -213,34 +167,10 @@ _PASSED = "metadata-no-effect/no-license-named"
             _EACH,
             [_AMBIGUOUS],
         ),
-        # A field that is one of the list, in the other setuptools file.
-        (
-            _setuptools,
-            "license='MIT'",
-            _CFG_LIST,
-            Said(["MIT"], ["MIT"], "sole-statement", []),
-            [],
-        ),
-        (
-            _setuptools,
-            "license='Zlib'",
-            _CFG_LIST,
-            Said(["Zlib"], [], None, [[_LISTED, "Zlib"]]),
-            [_CONFLICT],
-        ),
     ],
     ids=[
-        "sdist-field-of-it",
-        "sdist-classifier-of-it",
-        "installed-field-of-it",
-        "installed-classifier-of-it",
-        "installed-expression",
-        "sdist-no-licence",
-        "installed-no-licence",
         "sdist-another",
         "field-kept",
-        "setuptools-field-kept",
-        "sdist-list-dropped",
         "sdist-unknown-operand",
         "setuptools-nameless",
         "sdist-nameless",
@@ -250,11 +180,7 @@ _PASSED = "metadata-no-effect/no-license-named"
         "installed-other-expression",
         "sdist-other-expression",
         "setuptools-wider-expression",
-        "setuptools-lgpl",
-        "setuptools-old-name",
         "setuptools-spelling",
-        "setuptools-field-of-it",
-        "setuptools-another",
     ],
 )
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
@@ -270,7 +196,7 @@ def test_a_list_beside_another_source(
     with caplog.at_level(logging.INFO, logger="pitloom"):
         found = said(project_graph(read(tmp_path, first, second)))
     assert found == expected
-    known = {_AMBIGUOUS, _CONFLICT, _PASSED, "license-expression-invalid"}
+    known = {_AMBIGUOUS, _CONFLICT, _PASSED, _REPLACED, "license-expression-invalid"}
     assert sorted({str(c) for c, _ in coded(caplog)} & known) == codes
 
 

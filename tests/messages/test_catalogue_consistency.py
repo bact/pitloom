@@ -206,7 +206,7 @@ _QUOTED: Final = (
 _KEPT: Final[Mapping[str, frozenset[str]]] = MappingProxyType(
     {
         "card-malformed": frozenset({"license"}),
-        "license-ambiguous": frozenset({"license"}),
+        "license-ambiguous": frozenset({"license", "License"}),
         "license-ambiguous/family": frozenset({"License"}),
         "license-ambiguous/notice": frozenset({"license"}),
         "license-ambiguous/several-texts": frozenset({"license"}),

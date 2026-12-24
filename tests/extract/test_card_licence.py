@@ -10,12 +10,18 @@ See also: tests/assemble/test_card_licence_list.py (the SBOM).
 
 from __future__ import annotations
 
+import logging
+
 import pytest
 
 from pitloom.core.dataset_metadata import FurtherLicences
 from pitloom.extract.card_licence import CardLicences, card_licences
 
 _SHAPE = "model card license is not a text; no license read from it"
+
+
+def _passed(value: str, instead: str) -> str:
+    return f"license: {value!r} names no SPDX licence; passed over for {instead}"
 
 
 def _left_out(number: int) -> str:
@@ -37,9 +43,25 @@ def _left_out(number: int) -> str:
         (["Other", "custom"], CardLicences((), "Other"), None),
         (["other", "unknown"], CardLicences((), "unknown"), None),
         (["unknown", "other"], CardLicences((), "unknown"), None),
-        (["other", "mit"], CardLicences(("mit",), "other"), None),
+        (["other", "mit"], CardLicences(("mit",), "other"), _passed("other", "mit")),
+        (
+            ["mit", "unknown", "isc"],
+            CardLicences(("mit", "isc"), "unknown"),
+            _passed("unknown", "mit, isc"),
+        ),
+        (
+            ["other", "mit", "unknown", "other"],
+            CardLicences(("mit",), "other, unknown"),
+            _passed("other, unknown", "mit"),
+        ),
         ("NOASSERTION", CardLicences(("NOASSERTION",)), None),
-        (["noassertion", "mit"], CardLicences(("mit",)), None),
+        (
+            ["noassertion", "mit"],
+            CardLicences(("mit",), "noassertion"),
+            _passed("noassertion", "mit"),
+        ),
+        ("Proprietary", CardLicences(("Proprietary",)), None),
+        (["mit", "proprietary"], CardLicences(("mit", "proprietary")), None),
         (["NOASSERTION", "other"], CardLicences(("NOASSERTION",), "other"), None),
         (3, CardLicences(), _SHAPE),
         ([True], CardLicences(), _SHAPE),
@@ -54,8 +76,9 @@ def test_what_a_card_states(
     said: str | None,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    for _ in range(2):  # said once per card
-        assert card_licences(value, "c.md") == expected
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        for _ in range(2):  # said once per card
+            assert card_licences(value, "c.md") == expected
     assert caplog.messages == ([f"FILE=c.md: {said}"] if said else [])
 
 

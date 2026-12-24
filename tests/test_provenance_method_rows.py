@@ -46,11 +46,9 @@ _UNSEEN_FILES = {
 #: Every ``Method`` value the scan finds in ``src/pitloom``.
 _SCANNED = [
     "copyright_notice_lines",
-    "extension_guess",
     "hub_dataset_id",
     "licenseid_detection",
     "licenseid_resolution",
-    "magika_content_detection",
     "resolved_lockfile",
     "yaml_frontmatter",
 ]

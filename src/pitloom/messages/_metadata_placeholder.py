@@ -106,7 +106,7 @@ METADATA_NO_EFFECT_NO_LICENSE_NAMED: Final = Message(
     condition="no-effect",
     lines=(LICENCE_PASSED_OVER_LINE, PACKAGE_LICENCE_PASSED_OVER_LINE),
     summary="The project, or a dependency's metadata, states a licence "
-    "that is no SPDX licence and no family of licences (Proprietary, see "
+    "that is no SPDX licence and no family of licences (Dual, see "
     "LICENSE), and another statement of it, such as its LICENSE file or its "
     "License :: classifiers, declares one or several. The line names the file "
     "that states the value (PACKAGE= for a dependency), the value, and what is "
@@ -118,7 +118,7 @@ METADATA_NO_EFFECT_NO_LICENSE_NAMED: Final = Message(
     effect="thinner",
     actor="user",
     advice="Tell the user which value was passed over and which licence the "
-    "SBOM states: when the value restricts the licence (Proprietary), the "
+    "SBOM states: when the value restricts the licence, the "
     "file or the value is wrong. They state an SPDX expression, or a "
     f"LicenseRef- of their own, in the project metadata. {_NO_EDIT} For a "
     "dependency they can only check its licence and tell its maintainers.",

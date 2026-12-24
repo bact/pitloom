@@ -18,7 +18,7 @@ claims).
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import NamedTuple
+from typing import Final, NamedTuple
 
 from pitloom.core.claim import SourceRef
 from pitloom.core.stated_licence import StatedLicence
@@ -37,6 +37,7 @@ from pitloom.extract._license_statement import (
 __all__ = [
     "LicenceReading",
     "is_classifier_list",
+    "is_expression_field",
     "licence_text",
     "read_licences",
     "statement_of",
@@ -67,6 +68,27 @@ def is_classifier_list(licence: StatedLicence) -> bool:
     name several licences."""
     several = not isinstance(licence.text, str)
     return several and len(licence_classifier_names(licence.text)) > 1
+
+
+#: The fields that hold an SPDX license expression alone (PEP 639), where
+#: classifiers are not to state a licence too: a manifest's, a Core Metadata
+#: header, a PyPI record's.
+_EXPRESSION_FIELDS: Final = frozenset(
+    {
+        "project.license",
+        "License-Expression",
+        "license_expression",
+        "info.license_expression",
+    }
+)
+
+
+def is_expression_field(licence: StatedLicence) -> bool:
+    """Whether *licence* is of a field that holds an SPDX license expression
+    (:data:`_EXPRESSION_FIELDS`), not of a free-text one (``License``,
+    ``project.license.text``, ``license`` of ``setup.cfg``)."""
+    location = licence.source.location
+    return isinstance(location, str) and location in _EXPRESSION_FIELDS
 
 
 def statement_of(

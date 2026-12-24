@@ -43,7 +43,7 @@ from pitloom.extract._license_reading import (
     licence_text,
     statement_of,
 )
-from pitloom.extract._license_relation import statement_family
+from pitloom.extract._license_relation import statement_family, states_proprietary
 from pitloom.extract._license_statement import (
     LicenseStatement,
     StatementSource,
@@ -105,9 +105,12 @@ class RootRead:
 
     @property
     def declares(self) -> bool:
-        """Whether it declares a licence or names a family of licences."""
+        """Whether it declares a licence, names a family of licences or is a
+        bare ``Proprietary``."""
         found = self.statement
-        return found.expression is not None or statement_family(found) is not None
+        if found.expression is not None or states_proprietary(found):
+            return True
+        return statement_family(found) is not None
 
     @property
     def is_broken(self) -> bool:
@@ -118,7 +121,7 @@ class RootRead:
 
     @property
     def is_value(self) -> bool:
-        """Whether it is a value that names no licence (``Proprietary``),
+        """Whether it is a value that names no licence (``Dual``),
         not a file's text: a field's, or a file of one such line."""
         written = self.statement.written or ""
         if self.declares or is_weak_licence(written):

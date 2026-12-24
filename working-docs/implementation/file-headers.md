@@ -194,10 +194,10 @@ normal detection path exactly as before. So overrides only ever save
 cost/add determinism for the specific patterns configured -- they never
 change whether the feature runs at all.
 
-Role is `sbomAuthorSupplied`, not `detected` -- the config author is
-asserting the value directly, Pitloom isn't deriving anything for a
-match. Provenance: `Source: <file> | Role: sbomAuthorSupplied` (no
-`Tool:` segment -- there's no detector to attribute).
+The asserter is `sbom-author`, not `sbom-tool`: the config author is
+asserting the value directly, Pitloom isn't deriving anything for a match.
+Its claim names the configuration file and the table, with no `Tool`
+(there's no detector to attribute).
 
 **Config-only, deliberately.** No CLI flag (a glob -> MIME-type mapping
 isn't a good fit for a scalar flag) and no Python API parameter (a
@@ -206,12 +206,9 @@ GitHub Action input either -- the Action already inherits
 `[tool.pitloom.content-type]` from the project's `pyproject.toml`.
 
 **Known limitation:** the generated SBOM records that a file's
-`contentType` came from a config override (role `sbomAuthorSupplied`),
-but not *which* pattern matched -- an auditor can tell a config assertion
-fired, but has to check `pyproject.toml` to see which rule. Not
-currently planned to change; adding a matched-pattern field would touch
-every layer of the pipeline for a debugging convenience, not a
-correctness gap.
+`contentType` came from a config override, and which file and table hold
+it, but not *which* pattern matched: with several, an auditor has to read
+that table. Not currently planned to change.
 
 ### Surfaces
 
@@ -228,28 +225,27 @@ correctness gap.
 
 ## Provenance: intrinsic vs. extrinsic
 
-Everything read verbatim from a file's own header is *intrinsic* --
-role `declared`, full stop, using the established shape
-(`provenance/role-vocabulary.md`): `Source: <this file's
-own path> | Field: SPDX-FileCopyrightText` / `SPDX-License-Identifier` /
-`SPDX-FileType` / `SPDX-FileContributor` (the bare-copyright-line
-fallback uses `Field: bare Copyright line` instead).
+Each entry is a claim, as
+[file-headers-as-built.md](../design/provenance-taxonomy/wiring-step-9/file-headers-as-built.md)
+lists them (the file's licence entry keeps the older form until step 7).
+
+Everything read verbatim from a file's own header is *intrinsic*: the
+originator's statement, `declared`, at the tag that states it.
 
 `contentType`, however it was resolved, is *extrinsic* -- Pitloom's own
 procedure examining bytes or a filename, not a claim the file's header
-makes -- role `detected`, using the established shape: `Source: <this
-file's own path> | Method: magika_content_detection | Tool:
-magika==<version>` when `magika` did the detection, or `Source: <this
-file's own path> | Method: extension_guess` (no `Tool:` segment --
-stdlib, not a separately-versioned dependency) when it fell back.
+makes: asserter `sbom-tool`, `Technique: content-type` with `Tool: magika
+<version>` when `magika` did the detection, `Technique: file-extension`
+(no `Tool`: stdlib, not a separately-versioned dependency) when it fell
+back.
 
 A file can carry both a `declared` `primaryPurpose` entry and a
 `detected` `contentType` entry at once (the README.md case) -- because
 who actually assessed the content type depends on gating, the
 provenance line differs between an `extract-file-header`-only run (no
 `contentType` entry at all) and a run with
-`[tool.pitloom.content-type] enabled = true` too (a `detected`-role
-entry naming whichever tool actually resolved it).
+`[tool.pitloom.content-type] enabled = true` too (a `detected`
+claim naming whichever tool actually resolved it).
 
 `File.summary` aggregates every fact with no dedicated native slot --
 `file_contributors` (every one, every time) and any not-independently-

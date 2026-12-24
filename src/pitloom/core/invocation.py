@@ -20,6 +20,7 @@ which says which surface runs).
 
 from __future__ import annotations
 
+import functools
 import inspect
 import os
 from pathlib import Path, PurePath
@@ -53,9 +54,16 @@ def under(path: PurePath, root: PurePath) -> bool:
     return path.is_relative_to(root)
 
 
+@functools.lru_cache(maxsize=256)
+def _resolved(filename: str) -> Path:
+    """The absolute *filename*, resolved. Kept: a claim per project file
+    walks the same stack each time."""
+    return Path(filename).resolve()
+
+
 def _inside(filename: str, root: Path) -> bool:
     """Whether the code file *filename* lies under *root*."""
-    return under(Path(os.path.abspath(filename)).resolve(), root)
+    return under(_resolved(os.path.abspath(filename)), root)
 
 
 def caller_file(root: Path = _PACKAGE_DIR) -> str:

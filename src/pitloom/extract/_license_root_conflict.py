@@ -15,7 +15,7 @@ sources a reader compares).
 from __future__ import annotations
 
 import logging
-from itertools import combinations
+from collections.abc import Iterable
 
 from pitloom.core.field_conflict import (
     ConflictSide,
@@ -24,7 +24,13 @@ from pitloom.core.field_conflict import (
 )
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
-from pitloom.extract._license_compare import two_licences
+from pitloom.extract._license_compare import (
+    Pair,
+    SourceLicences,
+    differing,
+    differing_within,
+    source_licences,
+)
 from pitloom.extract._license_root_read import (
     DECLARED_KEY,
     RootRead,
@@ -39,26 +45,54 @@ from pitloom.messages.metadata import (
     TWO_STATEMENTS_LINE,
 )
 
-__all__ = ["metadata_conflict"]
+__all__ = ["metadata_conflict", "metadata_sources"]
 
 log = logging.getLogger(__name__)
 
 
+def metadata_sources(main: RootRead, metadata: ProjectMetadata) -> list[SourceLicences]:
+    """What each file or record of the project's *metadata* states of its
+    licence, in the order carried, that of *main*, its settled licence,
+    first."""
+    stated = [s for s in metadata.stated_licences if not is_project_file(s)]
+    settled = [s for s in stated if s.source == main.source]
+    groups: dict[tuple[str, str | None], list[StatedLicence]] = {}
+    for one in settled + stated:
+        group = groups.setdefault((one.source.label, one.source.container), [])
+        if one not in group:
+            group.append(one)
+    return [source_licences(group, main.source) for group in groups.values()]
+
+
+def _two_that_differ(sources: Iterable[SourceLicences]) -> Pair | None:
+    """The first two statements that differ, source by source: those of one,
+    then one of it and one of a later source; ``None`` when all agree."""
+    held = list(sources)
+    for place, source in enumerate(held):
+        found = differing_within(source)
+        if found is not None:
+            return found
+        pairs = (differing(source, other) for other in held[place + 1 :])
+        if (found := next(filter(None, pairs), None)) is not None:
+            return found
+    return None
+
+
 def metadata_conflict(
-    main: RootRead, beside: RootRead | None, metadata: ProjectMetadata
+    main: RootRead, metadata: ProjectMetadata
 ) -> FieldConflict | None:
     """The conflict of the first two statements of the project's *metadata*
-    that differ, *main*, its settled licence, before the others and *beside*,
-    the one declared in its place, next, with one
-    ``WARNING:`` (``metadata-conflict``); ``None`` when there is none. For a
-    licence of a reader only: a library caller's has no source."""
+    that differ (:func:`_two_that_differ`), the source of *main*, its settled
+    licence, first, with one ``WARNING:``
+    (``metadata-conflict``); ``None`` when there is none. For a licence of a
+    reader only: a library caller's has no source."""
     if main.source is None:
         return None
-    stated = [s for s in metadata.stated_licences if not is_project_file(s)]
-    first = [main.source, None if beside is None else beside.source]
-    stated.sort(key=lambda s: first.index(s.source) if s.source in first else 2)
-    pair = next((p for p in combinations(stated, 2) if two_licences(*p)), ())
-    sides = [s for s in (_side(one, main) for one in pair) if s is not None]
+    pair = _two_that_differ(metadata_sources(main, metadata))
+    if pair is not None and pair[1].source == main.source:
+        # a field too long to be declared: the settled classifier is kept
+        pair = (pair[1], pair[0])
+    sides = [s for s in (_side(one, main) for one in pair or ()) if s is not None]
     if not sides:
         return None
     kept, dropped = sides
