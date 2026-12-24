@@ -240,12 +240,6 @@ PLAN: dict[str | tuple[str, str], str | list[Variant]] = {
         ]
         for command in ("wheel", "env")
     },
-    # A model-only SBOM has no Relationship element for it to describe: only
-    # the run record's setting changes.
-    ("model", "--describe-relationship"): [
-        _v("--describe-relationship", "changes", "--describe-relationship"),
-        _v("--no-describe-relationship", "same", "--no-describe-relationship"),
-    ],
     # An enrichment fragment has no run record, so nothing tells the setting.
     ("enrich", "--use-lockfile"): [
         _v("--use-lockfile", "same", "--use-lockfile"),
