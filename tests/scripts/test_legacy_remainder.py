@@ -252,6 +252,38 @@ def test_the_exemption_does_not_depend_on_the_current_directory(
     assert run("--root", "lock_origin.py")[1] == []
 
 
+_WORDS_USED = "DECLARED\nevidence.DECLARED\ncm.NOT_MEASURED\n"
+
+
+@pytest.mark.parametrize(
+    ("file", "head", "want"),
+    [
+        (
+            "a.py",
+            "from pitloom.core.evidence import DECLARED",
+            [("import", "1"), ("ref", "2")],
+        ),
+        ("a.py", "from pitloom.core import evidence", [("ref", "3")]),
+        ("a.py", "from pitloom.core import evidence as cm", [("ref", "4")]),
+        ("a.py", "from pitloom.core.claim import DECLARED", []),
+        ("a.py", "from pitloom.core import claim as cm", []),
+        ("pitloom/core/evidence.py", "DECLARED = 1", [("def", "1"), ("ref", "2")]),
+        ("pitloom/core/claim/_vocab.py", "DECLARED = 1", []),
+    ],
+    ids=["name", "module", "alias", "claim", "claim-module", "its-own", "vocab"],
+)
+def test_an_evidence_word_counts_by_where_it_is_from(
+    run: Run, tmp_path: Path, file: str, head: str, want: list[tuple[str, str]]
+) -> None:
+    """The claim model has three of the words too."""
+    target = tmp_path / file
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(f"{head}\n{_WORDS_USED}", encoding="utf-8")
+    found = _records(run("--root", str(target))[1])
+    assert [record[3:] for record in found] == want
+    assert {record[1] for record in found} <= {"L7"}
+
+
 def test_a_file_whose_strings_are_no_old_segment(
     run: Run, lr: ModuleType, tmp_path: Path
 ) -> None:

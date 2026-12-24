@@ -83,7 +83,8 @@ type](metadata-provenance-project.md#files), of the main package's
 description, authors, URLs), of the dependencies and of the Hub and PyPI
 URL routes' entries; a field two files state has a list of two records.
 `legacy` holds the entries that have no claim record yet (a licence, a
-copyright text, a dataset's fields) in the form above.
+copyright text, a dataset's fields from a Croissant file or a local card)
+in the form above.
 `stand_in` marks a value Pitloom made up where the format wants one
 ([stand-ins](metadata-provenance-project.md#stand-ins)). A source that
 gave nothing adds a list, `source_outcome`

@@ -46,7 +46,9 @@ in an import path (`legacy_entry`), and a whole string constant of a
 `literal` row (`"legacy"`, `"Role"`, `"fields/1"`, the old prefix). An old
 segment counts by its key (`NAME=Source:`), at the start of a string or
 after `| `, in an f-string too: `"Source: x | Field: y"` is two references.
-A name inside a longer string, a docstring or a comment does not count.
+The five level names of
+`core/evidence.py` count in that module and where they come from it: the
+claim model has names spelt the same. A name inside a longer string, a docstring or a comment does not count.
 Two files are left out for the segments only, each with its reason in
 `_names.NO_OLD_SEGMENT`: the first key of a claim line, and the seed text of
 a document id. Files are parsed, never imported. A root under `tests/fixtures`
@@ -56,7 +58,9 @@ is refused (exit 2), and such files are skipped inside a larger root.
 
 Measured with the root `src`: on `main` at a4b5c845 (2026-12-09), 610 files,
 and on 2026-12-24 with the change that added M3, K4, `LegacyEntry`, the
-parser's helpers and the hand-written strings (`-`: not looked for before), 850 files. A reference
+parser's helpers and the hand-written strings, and stopped counting the claim
+model's own `DECLARED`, `LOWER_BOUND` and `NOT_MEASURED` as L7 (`-`: not
+looked for before), 850 files. A reference
 is one name at one line, definitions and imports included; it is not a count
 of writing sites (the `USE` field tells them apart).
 
@@ -67,7 +71,7 @@ of writing sites (the `USE` field tells them apart).
 | L3 `LegacyForm`, `LegacyEntry`, licence form, modules | 228 | 176 |
 | L4 legacy mapping | 50 | 51 |
 | L5 `legacy` key | 5 | 5 |
-| L7 evidence words | 158 | 180 |
+| L7 evidence words | 158 | 66 |
 | L8 `Role` | 3 | 2 |
 | M1 `fields/1` | 1 | 1 |
 | M3 `conflict/1` and its builder | - | 11 |
@@ -80,7 +84,7 @@ of writing sites (the `USE` field tells them apart).
 | C1 old prefix | 12 | 14 |
 | C2 line reader | 13 | 17 |
 | C3 generated methods | 5 | 0 |
-| total | 680 | 662 |
+| total | 680 | 548 |
 
 The inventory's own counts differ (for example L1: 139 lines in 42 files)
 because they count `grep` lines, tests and docstring mentions too.

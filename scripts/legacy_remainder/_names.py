@@ -17,6 +17,10 @@ NAME: Final = "name"  # an identifier: a def, an import, a use, an attribute
 LITERAL: Final = "literal"  # a whole string constant, equal to the text
 MODULE: Final = "module"  # a module's file name, as an import path segment
 SEGMENT: Final = "segment"  # a string that holds an old segment: "Source: ..."
+# A name of core/evidence.py that the claim model has too: counted in that
+# module, and where it is imported from it.
+EVIDENCE: Final = "evidence"
+EVIDENCE_FILE: Final = "pitloom/core/evidence.py"
 
 
 class Row(NamedTuple):
@@ -90,13 +94,18 @@ ROWS: Final[tuple[Row, ...]] = (
     Row("L4", MODULE, "_legacy_labels"),
     Row("L4", MODULE, "_legacy_methods"),
     Row("L5", LITERAL, "legacy"),  # the key of a fields/2 statement (L5, L6)
+    *(
+        Row("L7", EVIDENCE, text)
+        for text in (
+            "MEASURED_STAT",
+            "MEASURED_READ",
+            "DECLARED",
+            "LOWER_BOUND",
+            "NOT_MEASURED",
+        )
+    ),
     *_names(
         "L7",
-        "MEASURED_STAT",
-        "MEASURED_READ",
-        "DECLARED",
-        "LOWER_BOUND",
-        "NOT_MEASURED",
         "EVIDENCE_KEY",
         "LEVEL_BASIS",
         "evidence_segment",
