@@ -56,6 +56,7 @@ from pitloom.extract._model_grouping import (
     say_named_not_primary,
 )
 from pitloom.extract._model_grouping_attach import attach_planned
+from pitloom.extract._model_in_directory import say_in_directory
 from pitloom.extract._model_link_out import candidate_out
 from pitloom.extract._model_scan_plan import file_demotes, plan_scan, quiet_format
 from pitloom.extract._model_sniff import sniff_model_format
@@ -173,10 +174,11 @@ def read_model_file(
     (:mod:`pitloom.extract._model_grouping`): as its directory's primary it
     lists the unread serialisations there; as a file another serialisation's
     model would list, it is still the model, as named, said in one
-    ``INFO:``. With ``group=False`` (``loom enrich``: its fragment lists no
-    file of the model) none of that: nothing beside the file is looked at,
-    attached or said, and no file of the model is hashed (an OpenVINO IR's
-    weights file).
+    ``INFO:``; so is one that is in a model directory Pitloom reads
+    (:mod:`pitloom.extract._model_in_directory`). With ``group=False``
+    (``loom enrich``: its fragment lists no file of the model) none of
+    that: nothing beside the file is looked at, attached or said, and no
+    file of the model is hashed (an OpenVINO IR's weights file).
 
     A directory is read by :func:`read_model_directory`.
 
@@ -199,6 +201,7 @@ def read_model_file(
         plan = named_plan(path, candidate, model.format_info.model_format)
         attach_planned(model, candidate, plan)
         say_named_not_primary(candidate, plan)
+        say_in_directory(path, shown, model.format_info.model_format)
     if gate is not None:
         gate.report()
     return model

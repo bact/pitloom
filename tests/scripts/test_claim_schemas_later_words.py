@@ -446,7 +446,11 @@ def test_a_name_of_a_setting_or_slot_is_whole_in_python_too() -> None:
     conflict = cs.schema(cs.CONFLICT)
     slot = conflict["$defs"]["licence_candidate"]["properties"]["slot"]
     rules = [rule["then"]["properties"] for rule in conflict["allOf"] if "then" in rule]
-    (names,) = [r["rule"]["propertyNames"] for r in rules if "candidate" in r]
+    (names,) = [
+        found["rule"]["propertyNames"]
+        for found in rules
+        if "propertyNames" in found.get("rule", {})
+    ]
     for name in (run, slot, names):
         for text, met in (("a_b", True), ("a_b\n", False)):
             assert re.search(name["pattern"], text)

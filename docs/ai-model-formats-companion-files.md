@@ -67,13 +67,15 @@ and its tokenizer. Pitloom reads those files for a model on disk:
   either: its fragment holds no file and no fact of the model.
 - **A model whose own read gave nothing** takes the folder's facts, and
   lists its files, when the model file is sound: its format has no reader,
-  its format's library is not installed, or its reader is not run (a Git
-  URL's repository). A model whose read failed (a broken or unreadable
+  its format's library is not installed, its reader is not run (a Git
+  URL's repository), or it is a Core ML package whose model file is a Git
+  LFS pointer. A model whose read failed (a broken or unreadable
   file, an unknown version, a library that is installed and fails to
   import) or that is over a limit takes nothing and lists none of them.
   The model's
   [source outcome](metadata-provenance-source-outcomes.md) says which:
-  only reasons `no-reader`, `tool-missing` and `reader-not-run` take them.
+  only reasons `no-reader`, `tool-missing`, `reader-not-run` and
+  `lfs-pointer` take them.
 - **Every other model file of the folder** takes the folder's facts, two
   checkpoints in one folder too: the files do not say which one they
   describe. So do `ema.pt`, an adapter's weights and a second

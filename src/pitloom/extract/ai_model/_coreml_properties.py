@@ -21,9 +21,11 @@ See also: :mod:`pitloom.extract.ai_model.coreml` (the reader) and
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Any, Final
+from typing import Any, Final, overload
 
+from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.field_origin import json_pointer
 from pitloom.core.model_keys import property_key
@@ -45,6 +47,7 @@ from pitloom.extract.ai_model.formats.coreml_tables import (
 __all__ = [
     "COREMLTOOLS_VERSION_KEY",
     "WEIGHTLESS_MODEL_TYPES",
+    "CoremlSource",
     "coreml_properties",
     "description_location",
     "feature_spec",
@@ -141,6 +144,43 @@ _FUNCTION_FIELDS: Final[Mapping[str, str]] = MappingProxyType(
 )
 #: The prefix of a ``userDefined`` entry's property key.
 USER_DEFINED_PREFIX: Final = "user_defined."
+
+
+@dataclass(frozen=True)
+class CoremlSource:
+    """What a specification was read from, as its claims and messages name
+    it.
+
+    Attributes:
+        label: The name of the model: the ``.mlmodel`` file, or the package
+            (an ``.mlpackage``) that holds it.
+        where: The path of the model as the reader was handed it, which a
+            message names.
+        model_format: The format of the model.
+        member: The specification's POSIX path in the package; ``None`` for
+            a ``.mlmodel`` file of its own.
+    """
+
+    label: str
+    where: str
+    model_format: AiModelFormat = AiModelFormat.COREML
+    member: str | None = None
+
+    @overload
+    def at(self, location: str) -> str: ...
+    @overload
+    def at(self, location: None) -> str | None: ...
+    @overload
+    def at(self, location: str | None) -> str | None: ...
+
+    def at(self, location: str | None) -> str | None:
+        """Where the value at *location* (a JSON Pointer into the
+        specification, ``None`` for no one place) is in the model: after
+        the member and ``#`` in a package
+        (``Data/com.apple.CoreML/model.mlmodel#/isUpdatable``)."""
+        if self.member is None:
+            return location
+        return self.member if location is None else f"{self.member}#{location}"
 
 
 def metadata_location(*keys: str) -> str:
@@ -261,9 +301,9 @@ def _location(model: CoremlModel, key: str) -> str | None:
 
 
 def coreml_properties(
-    model: CoremlModel, label: str, provenance: dict[str, str]
+    model: CoremlModel, source: CoremlSource, provenance: dict[str, str]
 ) -> tuple[dict[str, str], dict[str, Any]]:
-    """The properties of *model* (the file *label*) as text and their
+    """The properties of *model* (read from *source*) as text and their
     native values, each with its claim in *provenance*: the specification
     version, the ``Type`` member's number when the file sets only fields the
     schema does not declare (and every declared member when the file sets
@@ -276,13 +316,14 @@ def coreml_properties(
     ``model_type`` (:func:`record_type_of_model`)."""
     properties, natives = _values(model)
     for key in properties:
-        record_model_claim(provenance, property_key(key), label, _location(model, key))
+        location = source.at(_location(model, key))
+        record_model_claim(provenance, property_key(key), source.label, location)
     return properties, natives
 
 
 def record_type_of_model(
     model: CoremlModel,
-    label: str,
+    source: CoremlSource,
     properties: dict[str, str],
     provenance: dict[str, str],
 ) -> str | None:
@@ -292,7 +333,7 @@ def record_type_of_model(
     (``code-lookup``)."""
     if model.model_type is None:
         return None
-    location = _type_location(model)
+    label, location = source.label, source.at(_type_location(model))
     properties["model_type"] = model.model_type
     record_looked_up(provenance, property_key("model_type"), label, location)
     word = TYPE_WORDS.get(model.model_type)

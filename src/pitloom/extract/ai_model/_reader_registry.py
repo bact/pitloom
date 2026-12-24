@@ -18,6 +18,7 @@ from pathlib import Path
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.extract._format_only import no_reader_outcome
 from pitloom.extract.ai_model.coreml import read_coreml
+from pitloom.extract.ai_model.coreml_package import read_coreml_package
 from pitloom.extract.ai_model.crfsuite import read_crfsuite
 from pitloom.extract.ai_model.fasttext import read_fasttext
 from pitloom.extract.ai_model.gguf import read_gguf
@@ -69,8 +70,8 @@ def _no_reader(fmt: AiModelFormat) -> Callable[[Path], AiModelMetadata]:
 # Safetensors has no fixed magic: it uses an 8-byte LE uint64 header-size
 # followed by an opening '{'; this heuristic lives in format_recognition._match_magic.
 # A format of pitloom.extract.ai_model.unread_formats or of
-# pitloom.extract.ai_model.directory_formats has no reader: its row gives the
-# format-only entry.
+# pitloom.extract.ai_model.directory_formats has no reader (but for a Core ML
+# package): its row gives the format-only entry.
 REGISTRY: tuple[FormatInfo, ...] = (
     FormatInfo(format=AiModelFormat.COREML, reader=read_coreml),
     FormatInfo(
@@ -79,7 +80,7 @@ REGISTRY: tuple[FormatInfo, ...] = (
     ),
     FormatInfo(
         format=AiModelFormat.COREML_PACKAGE,
-        reader=_no_reader(AiModelFormat.COREML_PACKAGE),
+        reader=read_coreml_package,
     ),
     FormatInfo(format=AiModelFormat.CRFSUITE, reader=read_crfsuite),
     FormatInfo(format=AiModelFormat.FASTTEXT, reader=read_fasttext),

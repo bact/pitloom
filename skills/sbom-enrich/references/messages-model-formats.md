@@ -19,8 +19,9 @@ values pages.
 
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
-| [`no-reader`](#no-reader) | INFO | A model file is in a format Pitloom recognises (Flax, OpenVINO IR, rust_model.ot) and has no reader for, or a model is a directory in such a format (a Core ML .mlpackage or compiled .mlmodelc, a TensorFlow SavedModel, an Orbax checkpoint): no weight, tensor type or format metadata is parsed. | 0.26.0 |
+| [`no-reader`](#no-reader) | INFO | A model file is in a format Pitloom recognises (Flax, OpenVINO IR, rust_model.ot) and has no reader for, or a model is a directory in such a format (a compiled Core ML .mlmodelc, a TensorFlow SavedModel, an Orbax checkpoint), or a Core ML .mlpackage in a wheel or put together from several directories by a build: no weight, tensor type or format metadata is parsed. | 0.26.0 |
 | [`serialization-ambiguous`](#serialization-ambiguous) | INFO | A directory holds one model in several serialisations (model files of different formats in one directory whose config.json is a Hugging Face model config), some in a format Pitloom recognises but does not read (Flax, OpenVINO IR, rust_model.ot, a model directory). | 0.26.0 |
+| [`serialization-ambiguous/in-directory`](#serialization-ambiguousin-directory) | INFO | A Core ML model file (.mlmodel) named on its own is a file of a Core ML .mlpackage. | 0.26.0 |
 | [`serialization-ambiguous/marker`](#serialization-ambiguousmarker) | INFO | A SavedModel or Orbax marker is in a directory that is no model directory (a model file Pitloom reads is in it, or it is a Python package). | 0.26.0 |
 | [`serialization-ambiguous/nested`](#serialization-ambiguousnested) | INFO | A directory laid out as a model directory (a Core ML .mlpackage or .mlmodelc, a TensorFlow SavedModel, an Orbax checkpoint step) lies inside another model directory. | 0.26.0 |
 
@@ -29,8 +30,9 @@ values pages.
 - **Level**: INFO.
 - **Means**: A model file is in a format Pitloom recognises (Flax, OpenVINO IR,
   rust_model.ot) and has no reader for, or a model is a directory in such a
-  format (a Core ML .mlpackage or compiled .mlmodelc, a TensorFlow SavedModel,
-  an Orbax checkpoint): no weight, tensor type or format metadata is parsed.
+  format (a compiled Core ML .mlmodelc, a TensorFlow SavedModel, an Orbax
+  checkpoint), or a Core ML .mlpackage in a wheel or put together from several
+  directories by a build: no weight, tensor type or format metadata is parsed.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Listed the model by its file name, format and measured hashes
   (a directory: by its name, format and each file in it with its measured
@@ -44,12 +46,14 @@ values pages.
   (parameter count, tensor types, the format's own metadata), and its source
   outcome says so; the config and tokenizer files beside it on disk are read as
   for any other format. Mention it only when the user asks why those facts are
-  missing; no library or flag reads the format.
+  missing; no library or flag reads the format. A Core ML .mlpackage is read
+  from disk: they can name its directory (loom model DIR).
 - **Lines**:
 
   ```text
   INFO: FORMAT=<format> FILE=<file>: no reader for this format; listed by its file and hashes; no fact taken from its content [no-reader]
   INFO: FORMAT=<format> FILE=<file>: no reader for this format, a directory; listed by the files in it and their hashes; no fact taken from its content [no-reader]
+  INFO: FORMAT=<format> FILE=<file>: a model directory of this format is read only as one directory on disk; listed by the files in it and their hashes; no fact taken from its content [no-reader]
   INFO: FORMAT=<format> FILE=<file>: no reader for this format; no fact taken from its content [no-reader]
   INFO: FORMAT=<format> FILE=<file>: no reader for this format, a directory; no fact taken from its content, the files in it not read [no-reader]
   ```
@@ -85,6 +89,23 @@ values pages.
   ```text
   INFO: FILE=<file>: <number> other serialisation(s) of this model beside it, not read (<formats>); listed as files of its package [serialization-ambiguous]
   INFO: FILE=<file>: another serialisation of this model, <files>, is its directory's model; listed as its own model, as named [serialization-ambiguous]
+  ```
+
+### `serialization-ambiguous/in-directory`
+
+- **Level**: INFO.
+- **Means**: A Core ML model file (.mlmodel) named on its own is a file of a
+  Core ML .mlpackage.
+- **SBOM effect**: none: the SBOM states what the input holds.
+- **Pitloom did**: Read the file and listed it as its own model, as named; the
+  package's other files, its weights among them, are neither listed nor hashed.
+- **Nothing to do**: The file was listed as the user named it. Mention it when
+  they want the whole model, its weight files included: they name the package
+  the line names instead (loom model DIR).
+- **Lines**:
+
+  ```text
+  INFO: FILE=<file>: a file of the <format> model directory <files>; listed as its own model, as named, without the directory's other files [serialization-ambiguous/in-directory]
   ```
 
 ### `serialization-ambiguous/marker`

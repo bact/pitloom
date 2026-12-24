@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator
+from typing import Any
 
 import pytest
 
@@ -27,8 +28,8 @@ pytestmark = pytest.mark.platform  # it loads a script by its path
 def _closed(
     schema: object, at: tuple[str, ...] = (), said: bool = True
 ) -> Iterator[tuple[bool, tuple[str, ...], object]]:
-    """Each ``enum``, ``const`` and ``pattern`` of *schema*: whether a
-    record has to meet it (not one under ``if`` or ``not``, nor a
+    """Each ``enum``, ``const``, ``pattern`` and ``$ref`` of *schema*:
+    whether a record has to meet it (not one under ``if`` or ``not``, nor a
     ``contains`` that may be met by none), its path and its value."""
     if isinstance(schema, list):
         for item in schema:
@@ -36,7 +37,7 @@ def _closed(
     if not isinstance(schema, dict):
         return
     for key, value in schema.items():
-        if key in ("enum", "const", "pattern") and not isinstance(value, dict):
+        if key in ("enum", "const", "pattern", "$ref") and not isinstance(value, dict):
             yield said, (*at, key), value
             continue
         condition = key in ("if", "not")
@@ -44,14 +45,26 @@ def _closed(
         yield from _closed(value, (*at, key), said and not condition)
 
 
+def _of_a_condition(schema: dict[str, Any]) -> set[str]:
+    """The definitions of *schema* that only a condition refers to."""
+    refs = [(said, value) for said, path, value in _closed(schema) if "$ref" in path]
+    needed = {str(value) for said, value in refs if said}
+    return {str(value).rpartition("/")[2] for _, value in refs} - {
+        value.rpartition("/")[2] for value in needed
+    }
+
+
 def test_no_schema_holds_a_closed_list_a_record_has_to_meet() -> None:
     registered = {word for words in cm.VOCABULARIES.values() for word in words}
     registered |= {*cm.TECHNIQUES_BY_NAME, *APPLIES_TO_WORDS}
     conditions = 0
     for name in cs.EVERY:
+        asked_only = _of_a_condition(cs.schema(name))
         for said, path, value in _closed(cs.schema(name)):
+            if path[0] == "$defs" and path[1] in asked_only:
+                said = False
             conditions += not said
-            if not said:
+            if not said or path[-1] == "$ref":
                 continue
             assert path[-1] != "enum", (name, path)
             if value is True:  # a flag that is written only when set

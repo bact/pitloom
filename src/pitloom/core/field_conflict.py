@@ -45,10 +45,13 @@ __all__ = [
     "TypedConflict",
     "UntypedConflict",
     "agreed_by",
+    "agreeing_of",
     "candidate_role",
     "claim_candidate",
     "conflict_candidates",
     "entry_role",
+    "held_conflict",
+    "record_of",
     "ruled_conflict",
     "selected_from",
     "source_order_conflict",
@@ -234,12 +237,11 @@ def _ruled_record(
 ) -> cm.ConflictRecord | None:
     """The record of *kept* (``selected``) over *dropped* (``passed-over``)
     by *rule*, in that order. ``None`` when a side is not one claim with a
-    text value, and, with a ``DEBUG`` line, when the record breaks a rule of
-    :func:`~pitloom.core.claim.conflict_problems`."""
+    text value."""
     kept_claim, dropped_claim = _one_claim(kept), _one_claim(dropped)
     if kept_claim is None or dropped_claim is None:
         return None
-    record = cm.ConflictRecord(
+    return cm.ConflictRecord(
         field=field,
         candidates=(
             claim_candidate(
@@ -251,15 +253,6 @@ def _ruled_record(
         ),
         rules=((_slot_of(field), rule),),
     )
-    problems = cm.conflict_problems(record)
-    if problems:
-        log.debug(
-            "conflict of %s held untyped: the record breaks %s",
-            loggable(field),
-            ", ".join(sorted({found.code for found in problems})),
-        )
-        return None
-    return record
 
 
 def _held(
@@ -269,6 +262,25 @@ def _held(
     if conflict_candidates([record]) == list(written):
         return record
     return TypedConflict(record, written)
+
+
+def held_conflict(
+    record: cm.ConflictRecord, written: tuple[ConflictCandidate, ...]
+) -> FieldConflict:
+    """What is held for the conflict *record* states and ``conflict/1``
+    writes as *written*: the record, with *written* where its own claims do
+    not print so (:class:`TypedConflict`); *written* alone
+    (:class:`UntypedConflict`), with a ``DEBUG`` line, when the record
+    breaks a rule of :func:`~pitloom.core.claim.conflict_problems`."""
+    problems = cm.conflict_problems(record)
+    if problems:
+        log.debug(
+            "conflict of %s held untyped: the record breaks %s",
+            loggable(record.field),
+            ", ".join(sorted({found.code for found in problems})),
+        )
+        return UntypedConflict(written)
+    return _held(record, written)
 
 
 def ruled_conflict(
@@ -300,7 +312,7 @@ def ruled_conflict(
         return UntypedConflict(written)
     if not kept_first:
         record = replace(record, candidates=record.candidates[::-1])
-    return _held(record, written)
+    return held_conflict(record, written)
 
 
 def selected_from(conflict: FieldConflict, standing: ConflictSide) -> FieldConflict:
@@ -313,7 +325,7 @@ def selected_from(conflict: FieldConflict, standing: ConflictSide) -> FieldConfl
 
     The side the candidate was made from agrees with *standing*:
     :func:`agreed_by` names it."""
-    record, claim = _record_of(conflict), _one_claim(standing)
+    record, claim = record_of(conflict), _one_claim(standing)
     if record is None or claim is None:
         return conflict
     candidates = list(record.candidates)
@@ -340,6 +352,23 @@ def _selected(record: cm.ConflictRecord) -> cm.Candidate | None:
     return None
 
 
+def agreeing_of(claim: cm.Claim) -> tuple[cm.Agreeing, ...]:
+    """The source of *claim* as one that agrees with another; none when it
+    names no source."""
+    if claim.source is None:
+        return ()
+    entry = cm.Agreeing(
+        source=claim.source.label,
+        kind=claim.source.kind,
+        asserter=claim.asserter,
+        basis=claim.basis,
+        method=claim.method,
+        technique=claim.technique,
+        tool=claim.tool,
+    )
+    return (entry,)
+
+
 def agreed_by(conflict: FieldConflict, other: FieldConflict) -> FieldConflict:
     """*conflict* with the source of the candidate *other* has ``selected``,
     which gave the same value, among those the claim of its own ``selected``
@@ -348,7 +377,7 @@ def agreed_by(conflict: FieldConflict, other: FieldConflict) -> FieldConflict:
     source is none, is listed already, or is of a claim *conflict* has a
     candidate of (one that stands or was passed over does not also agree),
     or when the record would break a rule with it."""
-    record, theirs = _record_of(conflict), _record_of(other)
+    record, theirs = record_of(conflict), record_of(other)
     if record is None or theirs is None:
         return conflict
     stands, agreeing = _selected(record), _selected(theirs)
@@ -356,16 +385,7 @@ def agreed_by(conflict: FieldConflict, other: FieldConflict) -> FieldConflict:
         return conflict
     if _without_value(agreeing) in map(_without_value, record.candidates):
         return conflict
-    claim = agreeing.claim
-    entry = cm.Agreeing(
-        source=agreeing.claim.source.label,
-        kind=claim.kind,
-        asserter=claim.asserter,
-        basis=claim.basis,
-        method=claim.method,
-        technique=claim.technique,
-        tool=claim.tool,
-    )
+    (entry,) = agreeing_of(agreeing.claim)
     if entry in stands.claim.agrees:
         return conflict
     named = replace(stands.claim, agrees=(*stands.claim.agrees, entry))
@@ -390,7 +410,7 @@ def source_order_conflict(
     return ruled_conflict(field, cm.RULE_SOURCE_ORDER, kept, dropped)
 
 
-def _record_of(conflict: FieldConflict) -> cm.ConflictRecord | None:
+def record_of(conflict: FieldConflict) -> cm.ConflictRecord | None:
     """The typed record of *conflict*, ``None`` for an untyped one."""
     if isinstance(conflict, TypedConflict):
         return conflict.record
@@ -402,7 +422,7 @@ def _joined(last: FieldConflict, new: FieldConflict) -> FieldConflict | None:
     *new* it has not. ``None`` unless both hold a typed record of one field
     with the same rules and the record of both breaks no rule (a second
     candidate ``selected`` in a slot does)."""
-    first, second = _record_of(last), _record_of(new)
+    first, second = record_of(last), record_of(new)
     if first is None or second is None:
         return None
     if (first.field, first.rules) != (second.field, second.rules):

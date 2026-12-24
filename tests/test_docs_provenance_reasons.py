@@ -57,21 +57,16 @@ WRITTEN: frozenset[str] = frozenset(
         "dir-unlistable",  # the system refused the listing
         "download-network-failed",  # a Hub or authors-file request failed
         "download-timeout",  # an authors file past its time limit
+        "lfs-pointer",  # a Core ML package's model file not fetched
     }
 )
 #: Registered, not written, kept in the table with :data:`_MARK`.
-UNWRITTEN_LISTED: frozenset[str] = frozenset(
-    {
-        "lfs-pointer",  # row kept from before; no writer
-    }
-)
+UNWRITTEN_LISTED: frozenset[str] = frozenset()
 #: Registered, not written, and not in the table.
 UNWRITTEN_UNLISTED: frozenset[str] = frozenset()
 #: The claim-package constant of each unwritten reason: a message code
 #: shares the spelling of some, so the constant is what a writer imports.
-_CONSTANTS = {
-    "lfs-pointer": "REASON_LFS_POINTER",
-}
+_CONSTANTS: dict[str, str] = {}
 
 
 def _rows() -> list[tuple[str, str, str]]:

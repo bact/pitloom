@@ -241,7 +241,7 @@ def test_sigterm_while_the_copy_is_parsed_says_after(
         deliver_sigterm()
         pytest.fail("the signal did not end the scan")
 
-    monkeypatch.setattr("pitloom.extract.scanner.read_ai_model", read)
+    monkeypatch.setattr("pitloom.extract._model_file_read.read_ai_model", read)
     wheel = write_model_wheel(tmp_path / "d", {_NAMES[0]: _MODEL})
     with spied_raise_signal(monkeypatch), pytest.raises(SystemExit):
         _scan(wheel)

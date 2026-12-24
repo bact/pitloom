@@ -109,7 +109,7 @@ review before each release tag. See
 - [ ] **A file of several texts gives the licence its own name declares**
   (ruled 2026-12-03), when a text in it matches.
   See [licenseid-0-10-1-adoption.md](licenseid-0-10-1-adoption.md).
-- [ ] **Adopt LicenseID 0.10.2 and later**: the families are built and the floor is 0.10.4
+- [ ] **Adopt LicenseID 0.10.2 and later**: the families are built and the floor is 0.10.5
   ([licence-families-built.md](../implementation/licenseid/licence-families-built.md)). Open: an exception text beside a licence text now gives no licence and
   no message (read `exceptions`, say it, record `EXCEPTIONS`). Certifi stays unanswered. See [licenseid-0-10-2-adoption.md](licenseid-0-10-2-adoption.md).
 - [ ] **Unify datasets across fragments in `loom merge`** (by name or purl):

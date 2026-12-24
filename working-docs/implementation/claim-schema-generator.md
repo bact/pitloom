@@ -192,8 +192,11 @@ In part:
   `rule-not-eligibility`, `reason-not-naming`: a misspelt word, or a known
   one that is wrong there, is refused; an unregistered one is not.
 - `coexisting-wrong-slot`, `licence-slot-wrong`: of a licence, a known slot
-  or one that is not snake_case; of another field every `coexisting`
-  candidate is refused.
+  or one that is not snake_case; of a field that is no licence and holds no
+  list (`LIST_FIELDS`) every `coexisting` candidate is refused; of
+  a list field the slot itself is not compared.
+- `coexisting-rule-wrong`: a rule registered later passes, and beside a
+  candidate of a later status every rule does.
 - `rule-slot-not-of-field`: a licence slot that is not snake_case only;
   another field's slot is its own name.
 - `no-conclusion-with-selected`: a licence `selected` in a later slot

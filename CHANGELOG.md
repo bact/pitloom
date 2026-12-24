@@ -67,6 +67,8 @@ and this project adheres to
   settings (strides, axes, shapes), and counts a repeated constant once ([#851])
 - An HDF5 model's own file (Keras v1-v2 too) has its registered `contentType`,
   `application/vnd.hdfgroup.hdf5`, `--content-type` given or not ([#856])
+- A Core ML `.mlpackage` on disk is read by its model specification: the fields
+  of a `.mlmodel`, in the package that lists its files ([#857])
 
 ### Changed
 
@@ -181,8 +183,8 @@ and this project adheres to
   version, with an `INFO:` `[dependency-pin-conflict/marker]`, or to the exact
   pin that applies here ([#817])
 - A stated family (`BSD License`) is no conflict with a file's licence of it,
-  which is concluded with a `Narrowed-From` note; LicenseID 0.10.4 required
-  ([#819])
+  which is concluded with a `Narrowed-From` note; LicenseID 0.10.5 required
+  ([#819], [#858])
 - A dataset reference whose further licences are dropped in a merge is now said
   (`dataset-conflict`) ([#819])
 - A package's SHA-256 has a `verified_using` claim naming the lock's (or PyPI's)
@@ -221,7 +223,7 @@ and this project adheres to
   does ([#855])
 - Preserved model metadata is `artifact-metadata/3`: keys `value_type`,
   `truncated_key`, `truncated_key_count`; the limits are in the run record and
-  the source outcome only ([#000])
+  the source outcome only ([#861])
 
 ### Fixed
 
@@ -375,6 +377,9 @@ and this project adheres to
 [#852]: https://github.com/bact/pitloom/pull/852
 [#855]: https://github.com/bact/pitloom/pull/855
 [#856]: https://github.com/bact/pitloom/pull/856
+[#857]: https://github.com/bact/pitloom/pull/857
+[#858]: https://github.com/bact/pitloom/pull/858
+[#861]: https://github.com/bact/pitloom/pull/861
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
