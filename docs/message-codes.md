@@ -137,11 +137,13 @@ the table of prefixes.
   `registry-hash-missing`, `registry-identity-missing`,
   `registry-key-ambiguous`, `registry-key-moved`, `registry-path-key-unusable`
 - [Licences](message-codes-licences.md): `license-ambiguous`,
-  `license-ambiguous/family`, `license-ambiguous/notice`,
-  `license-ambiguous/several-texts`, `license-conflict`,
-  `license-conflict/license-file`, `license-db-missing`, `license-db-unusable`,
-  `license-expression-invalid`, `license-expression-invalid/resolved`,
-  `license-expression-malformed`, `license-relationship-invalid`
+  `license-ambiguous/custom-text`, `license-ambiguous/family`,
+  `license-ambiguous/near-miss`, `license-ambiguous/notice`,
+  `license-ambiguous/several-texts`, `license-ambiguous/tie`,
+  `license-conflict`, `license-conflict/license-file`, `license-db-missing`,
+  `license-db-unusable`, `license-expression-invalid`,
+  `license-expression-invalid/resolved`, `license-expression-malformed`,
+  `license-lfs-pointer`, `license-relationship-invalid`
 - [SBOM fragments](message-codes-fragments.md): `datetime-missing`,
   `fragment-digest-invalid`, `fragment-invalid`, `fragment-invalid/provenance`,
   `fragment-missing`, `fragment-unreadable`, `fragment-unsupported/setting`,

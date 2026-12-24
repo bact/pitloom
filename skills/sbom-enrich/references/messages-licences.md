@@ -20,9 +20,12 @@ values pages.
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
 | [`license-ambiguous`](#license-ambiguous) | WARNING | A package's licence comes from its License :: trove classifiers (no licence field states one), and they name several licences, or its free-text licence field (License: in core metadata, project.license.text) names only part of what they do: MIT beside the MIT and ISC classifiers. Classifiers cannot say whether every licence applies (AND) or the licences offer a choice (OR). | 0.25.0 |
+| [`license-ambiguous/custom-text`](#license-ambiguouscustom-text) | INFO | A licence file holds a text of its own, no licence LicenseID knows (a company's terms), and nothing else states a licence. | 0.26.0 |
 | [`license-ambiguous/family`](#license-ambiguousfamily) | INFO | One source of a project's or a dataset's licence names only a family of licences (BSD License, the trove classifier's name) and another names a licence of it (BSD-3-Clause), by LicenseID's families: setup.py and setup.cfg, the declared metadata and an installed .dist-info or .egg-info, or two references of a model to one dataset. | 0.26.0 |
+| [`license-ambiguous/near-miss`](#license-ambiguousnear-miss) | INFO | The text of a licence file is close to a listed licence, but too much of it differs to be that licence: words changed, added or left out. The line names the closest one. | 0.26.0 |
 | [`license-ambiguous/notice`](#license-ambiguousnotice) | INFO | A licence file holds only a notice or a fragment of the licence LicenseID ranks first (under 0.8 of that licence's text): a header that points to the licence (the Apache 2.0 notice) or a sentence of it. Such a file names that licence only when the package states it or a licence with the same text; here it states none, or another. | 0.25.2 |
 | [`license-ambiguous/several-texts`](#license-ambiguousseveral-texts) | INFO | A licence file holds the whole texts of several licences (the project's own, then a bundled library's), or a notice of the licence LicenseID ranks first beside the whole text of another (python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text). Its closest match is only one of them, and the texts do not say whether they combine with AND or OR. | 0.25.2 |
+| [`license-ambiguous/tie`](#license-ambiguoustie) | INFO | The text of a licence file matches several licences equally well, and no licence that the package states tells which. | 0.26.0 |
 | [`license-conflict`](#license-conflict) | WARNING | A pyproject.toml declares project.license as an SPDX license expression (PEP 639) and also License :: trove classifiers that state a licence, which PEP 639 forbids and pyproject-metadata refuses. A project moving to PEP 639 often declares both. Or classifiers beside such an expression (License-Expression in core metadata too), of the same or another source, name a licence that it does not (PACKAGE= for a dependency). | 0.25.0 |
 | [`license-conflict/license-file`](#license-conflictlicense-file) | WARNING | The metadata of a project, or of a dependency (the PACKAGE= line), states one licence and a file of the package (LICENSE, COPYING, CITATION.cff, codemeta.json) another, neither a more precise form of the other: Apache-2.0 beside the MIT text, or Proprietary beside it. The line names the first such file. | 0.26.0 |
 | [`license-db-missing`](#license-db-missing) | WARNING, INFO | LicenseID's licence database is not built at the path it looks in (~/.local/share/licenseid/licenses.db). Matching a licence text to an SPDX id needs it; reading a declared expression does not. INFO when the package states a licence (only the licence-file second opinion is lost), WARNING when it states none or states a licence text, which only the database can read. | 0.25.0 |
@@ -30,6 +33,7 @@ values pages.
 | [`license-expression-invalid`](#license-expression-invalid) | WARNING | A licence value that looks like an SPDX license expression (an operator or a parenthesis, and a word LicenseID reads as a licence id), or any value in a field that holds an expression only (PEP 639 project.license, Core Metadata License-Expression, a file's SPDX-License-Identifier tag, GGUF general.license, a PyPI record's license_expression), names no licence LicenseID knows: an operand not on the SPDX License List (Acme-Terms, MIT OR Foo, Apache-2.0 WITH Bar, a WITH with no exception after it, read as a name), or, in a field that holds an expression only, a value on more than one line or longer than 200 characters (a licence text). The reason in brackets says which. | 0.25.0 |
 | [`license-expression-invalid/resolved`](#license-expression-invalidresolved) | INFO | A declared licence value is not an SPDX license expression as written, and LicenseID reads one in it beyond a change of form: a re-spelt id (Apache2), a listed licence name (MIT License), a licence URL, a separator (MIT/Apache-2.0), a stated "or later", a deprecated id reached by a re-spelling (GPLv3). The steps in brackets are LicenseID's. A change of form only (case, spacing, a + written as -or-later) is said at DEBUG, with no code. | 0.25.0 |
 | [`license-expression-malformed`](#license-expression-malformed) | WARNING | A licence value that looks like an SPDX license expression (an operator or a parenthesis, and a word LicenseID reads as a licence id), or any value in a field that holds an expression only (PEP 639 project.license, Core Metadata License-Expression, a file's SPDX-License-Identifier tag, GGUF general.license, a PyPI record's license_expression), has a syntax LicenseID cannot parse: an operator with no operand on one side (MIT OR), a parenthesis without its match. The reason in brackets is LicenseID's. | 0.25.0 |
+| [`license-lfs-pointer`](#license-lfs-pointer) | INFO | A licence file at the root of the project (LICENSE, CITATION.cff) is a Git LFS pointer, so its text is not in the checkout. | 0.26.0 |
 | [`license-relationship-invalid`](#license-relationship-invalid) | ERROR, WARNING | After a fragment merge, a hasDeclaredLicense or hasConcludedLicense relationship has an end of the wrong type: it starts at something that is no package, file or snippet, or goes to something that is no AnyLicenseInfo or subclass (a LicenseExpression, an expandedlicensing licence or a named individual such as NoAssertionLicense). A SimpleLicensingText is not one: a licence text is reached through a LicenseExpression of one LicenseRef- that its customIdToUri maps to the text. One WARNING names each wrong end, then the ERROR ends the run. | 0.24.0 |
 
 ### `license-ambiguous`
@@ -59,6 +63,23 @@ values pages.
 
 - **Since**: 0.25.0; lines 1-2: 0.26.0
 
+### `license-ambiguous/custom-text`
+
+- **Level**: INFO.
+- **Means**: A licence file holds a text of its own, no licence LicenseID knows
+  (a company's terms), and nothing else states a licence.
+- **SBOM effect**: none: the SBOM states what the input holds.
+- **Pitloom did**: Declared the text as a custom licence, under a LicenseRef-
+  made from it, and concluded none. Said once per file and text per process.
+- **Nothing to do**: Nothing to do when the text is the author's own. If it is a
+  listed licence in other words, the author states the licence in
+  project.license as an SPDX license expression, and generates again.
+- **Lines**:
+
+  ```text
+  INFO: FILE=<file>: no known licence's text; declared as <expression>, none concluded [license-ambiguous/custom-text]
+  ```
+
 ### `license-ambiguous/family`
 
 - **Level**: INFO.
@@ -79,6 +100,25 @@ values pages.
   INFO: DIR=<dir>: <field>: <license> names only a family of licences; used <expression>, a licence of it, from another source [license-ambiguous/family]
   INFO: FILE=<file> DATASET='<dataset>' FIELD=<dataset-field>: <license> names only a family of licences; used <expression>, a licence of it, from another source [license-ambiguous/family]
   INFO: MODEL='<model>' DATASET='<dataset>' FIELD=<dataset-field>: <license> names only a family of licences; used <expression>, a licence of it, from another source [license-ambiguous/family]
+  ```
+
+### `license-ambiguous/near-miss`
+
+- **Level**: INFO.
+- **Means**: The text of a licence file is close to a listed licence, but too
+  much of it differs to be that licence: words changed, added or left out. The
+  line names the closest one.
+- **SBOM effect**: none: the SBOM states what the input holds.
+- **Pitloom did**: Read no licence from the file. Said once per file and text
+  per process.
+- **Nothing to do**: Nothing to do. If the change to the text is not meant, the
+  author restores the original; if the package is under that licence, the author
+  states the licence in project.license as an SPDX license expression, and
+  generates again.
+- **Lines**:
+
+  ```text
+  INFO: FILE=<file>: close to <expression> but not its text; no licence read from it [license-ambiguous/near-miss]
   ```
 
 ### `license-ambiguous/notice`
@@ -125,6 +165,23 @@ values pages.
 
   ```text
   INFO: FILE=<file>: holds several licences (<licences>); none concluded from it [license-ambiguous/several-texts]
+  ```
+
+### `license-ambiguous/tie`
+
+- **Level**: INFO.
+- **Means**: The text of a licence file matches several licences equally well,
+  and no licence that the package states tells which.
+- **SBOM effect**: none: the SBOM states what the input holds.
+- **Pitloom did**: Read no licence from the file. Said once per file and text
+  per process.
+- **Nothing to do**: Nothing to do. If the package is under one of them, the
+  author states the licence in project.license as an SPDX license expression,
+  and generates again.
+- **Lines**:
+
+  ```text
+  INFO: FILE=<file>: matches several licences alike (<licences>); none read from it [license-ambiguous/tie]
   ```
 
 ### `license-conflict`
@@ -308,6 +365,25 @@ values pages.
   WARNING: FIELD=<field> LICENSE=<license>: malformed SPDX license expression (<license-reason>); recorded as licence text [license-expression-malformed]
   ```
 
+### `license-lfs-pointer`
+
+- **Level**: INFO.
+- **Means**: A licence file at the root of the project (LICENSE, CITATION.cff)
+  is a Git LFS pointer, so its text is not in the checkout.
+- **SBOM effect**: weaker: what the SBOM says is less sure.
+- **Pitloom did**: Read no licence and no copyright notice from it; the other
+  sources of the licence decide. Said once per file per process.
+- **Tell the user**: the SBOM's licence was made without that file. They run
+  'git lfs pull' in the checkout (for a Git URL: clone it with Git LFS and run
+  Pitloom on that directory) and generate again. Do not pull or clone for them;
+  ask first, and with nobody to ask, report it only.
+- **Lines**:
+
+  ```text
+  INFO: FILE=<file>: Git LFS pointer, not the licence text; no licence read from it; run 'git lfs pull' and generate again [license-lfs-pointer]
+  INFO: FILE=<file>: Git LFS pointer, not the licence text; no licence read from it; clone with git lfs, then run on the directory [license-lfs-pointer]
+  ```
+
 ### `license-relationship-invalid`
 
 - **Level**: ERROR, WARNING. As an ERROR, the command stops for that input and
@@ -334,4 +410,31 @@ values pages.
   WARNING: RELATIONSHIP=<name>: a licence relationship goes to <target>, which is not an AnyLicenseInfo; point it at a LicenseExpression [license-relationship-invalid]
   WARNING: RELATIONSHIP=<name>: a licence relationship starts at <target>, which is not a package, file or snippet; start it at one [license-relationship-invalid]
   ERROR: Fragment merge left a licence relationship of the wrong type; fix the fragment [license-relationship-invalid]
+  ```
+
+## Summaries
+
+A summary is an `INFO:` line that reports what a run did under its own rule (a
+count, the key it wrote), with no condition to name: it carries no code, and
+there is nothing to do.
+
+- A licence file that does not settle its licence alone (a notice, a text that
+  several licences share) agrees with the licence concluded.
+
+  ```text
+  INFO: FILE=<file>: licence file names <expression>, as stated
+  ```
+
+- A licence file whose text is no known licence's, is too short to be one, or
+  holds copyright lines only, when nothing is declared from it.
+
+  ```text
+  INFO: FILE=<file>: licence file names no licence; none read from it
+  ```
+
+- The licence that a licence file states. A dependency's file has this line with
+  -v only.
+
+  ```text
+  INFO: FILE=<file>: licence file read as <expression>
   ```

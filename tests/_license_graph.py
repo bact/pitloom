@@ -24,7 +24,6 @@ from hatchling.plugin.manager import PluginManager
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3 import deps_installed, deps_pypi
-from pitloom.assemble.spdx3._license_elements import text_ref
 from pitloom.assemble.spdx3.deps import add_dependencies
 from pitloom.assemble.spdx3.deps_license import add_license_relationships
 from pitloom.assemble.spdx3.fragments import merge_fragments
@@ -33,6 +32,7 @@ from pitloom.core.config import FragmentConfig
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.license_individuals import INDIVIDUAL_BY_REFERENCE
+from pitloom.core.license_text_ref import text_ref
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid
 from pitloom.core.project import ProjectMetadata
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id

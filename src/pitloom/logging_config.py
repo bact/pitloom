@@ -247,6 +247,28 @@ def set_error_frame(prefix: str) -> None:
     _ERROR_FRAME.set(prefix)
 
 
+#: Whether the run asked for details (``-v``); off for the library and hook.
+_DETAILS: ContextVar[bool] = ContextVar("pitloom_details", default=False)
+
+
+@contextmanager
+def detail_lines(wanted: bool) -> Iterator[None]:
+    """Within the block, :func:`details_wanted` is *wanted* (the command
+    line's ``-v``); the previous answer returns on exit. It is per context: a
+    worker thread does not inherit it."""
+    token = _DETAILS.set(wanted)
+    try:
+        yield
+    finally:
+        _DETAILS.reset(token)
+
+
+def details_wanted() -> bool:
+    """Whether a line is said that only ``-v`` asks for
+    (:func:`detail_lines`)."""
+    return _DETAILS.get()
+
+
 def print_error(
     message: str, *, code: str | None = None, frame: str | None = None
 ) -> None:

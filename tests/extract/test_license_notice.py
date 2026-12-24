@@ -28,8 +28,8 @@ from pitloom.extract._license_conclude import (
     Conclusion,
     conclude,
 )
+from pitloom.extract._license_file_name import is_licence_file_name
 from pitloom.extract._license_notice import (
-    is_licence_file_name,
     named_among,
     names_licence,
 )
