@@ -291,7 +291,7 @@
         "reason": {
           "$ref": "#/$defs/word",
           "not": {
-            "enum": ["over-dataset-hash-size", "over-model-extract-size", "over-size-number-limit", "download-timeout", "download-network-failed", "lfs-pointer", "file-unreadable", "dir-unlistable", "reader-not-run", "tool-missing", "access-denied", "tool-incompatible", "over-hub-timeout", "over-hub-fetch-limit", "address-refused", "over-reader-field-limit", "over-reader-model-limit", "source-malformed", "format-unsupported", "weights-undecoded", "no-reader", "not-cached", "tool-failed", "entry-unsupported", "no-match", "names-no-license", "no-weight-signals", "no-statement", "differs", "relation-unknown", "notice-not-agreed", "not-combined", "statement-blocks"]
+            "enum": ["over-dataset-hash-size", "over-model-extract-size", "over-size-number-limit", "download-timeout", "download-network-failed", "lfs-pointer", "file-unreadable", "dir-unlistable", "reader-not-run", "tool-missing", "access-denied", "tool-incompatible", "over-hub-timeout", "over-hub-fetch-limit", "address-refused", "over-reader-field-limit", "over-reader-model-limit", "source-malformed", "format-unsupported", "weights-undecoded", "no-reader", "not-cached", "tool-failed", "tool-not-applicable", "entry-unsupported", "no-match", "names-no-license", "no-weight-signals", "no-statement", "differs", "relation-unknown", "notice-not-agreed", "not-combined", "statement-blocks"]
           }
         },
         "ref": {"type": "string"},
@@ -484,7 +484,7 @@
     "no_conclusion": {
       "$ref": "#/$defs/word",
       "not": {
-        "enum": ["over-dataset-hash-size", "over-model-extract-size", "over-size-number-limit", "download-timeout", "download-network-failed", "lfs-pointer", "file-unreadable", "dir-unlistable", "reader-not-run", "tool-missing", "access-denied", "tool-incompatible", "over-hub-timeout", "over-hub-fetch-limit", "address-refused", "over-reader-field-limit", "over-reader-model-limit", "source-malformed", "format-unsupported", "weights-undecoded", "no-reader", "not-cached", "tool-failed", "entry-unsupported"]
+        "enum": ["over-dataset-hash-size", "over-model-extract-size", "over-size-number-limit", "download-timeout", "download-network-failed", "lfs-pointer", "file-unreadable", "dir-unlistable", "reader-not-run", "tool-missing", "access-denied", "tool-incompatible", "over-hub-timeout", "over-hub-fetch-limit", "address-refused", "over-reader-field-limit", "over-reader-model-limit", "source-malformed", "format-unsupported", "weights-undecoded", "no-reader", "not-cached", "tool-failed", "tool-not-applicable", "entry-unsupported"]
       }
     },
     "rule": {

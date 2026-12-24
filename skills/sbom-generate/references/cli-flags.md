@@ -93,7 +93,10 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
   a download; not cached: said
   `provenance-scan-no-effect`, recorded `refused`/`not-cached`; the user
   downloads it, e.g. `hf download <id>`, to compare); each other base model
-  is said not compared (`provenance-scan-no-effect`, once each). The kit
+  is said not compared (`provenance-scan-no-effect`, once each). A model
+  not scanned or a base not compared is also recorded `refused`, once per
+  cause (`tool-not-applicable`; `address-refused` for a refused
+  `HF_ENDPOINT`). The kit
   loads the weights. Never add it unless the
   user asks and trusts the models; never install the kit yourself.
   `--provenance-kit-command FILE` names another executable (run without a
