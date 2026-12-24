@@ -131,10 +131,10 @@ def blob_value(value_type: bytes, file_name: str | bytes, offset: int) -> bytes:
     return lfield(2, value_type) + lfield(5, lfield(1, file_name) + vfield(2, offset))
 
 
-def immediate_value(value_type: bytes) -> bytes:
-    """A MIL ``Value`` of *value_type* stored in the model file (an empty
-    ``TensorValue``: the reader counts by the type)."""
-    return lfield(2, value_type) + lfield(3, lfield(1, b""))
+def immediate_value(value_type: bytes, data: bytes = b"") -> bytes:
+    """A MIL ``Value`` of *value_type* stored in the model file, *data* its
+    ``TensorValue`` (empty: the reader counts by the type)."""
+    return lfield(2, value_type) + lfield(3, lfield(1, data))
 
 
 def op(op_type: str, *parts: bytes) -> bytes:
@@ -148,14 +148,33 @@ def attribute(name: str, value: bytes) -> bytes:
     return entry(5, name, value)
 
 
-def const(value_type: bytes, *, blob: tuple[str | bytes, int] | None = None) -> bytes:
+def const(
+    value_type: bytes,
+    *,
+    blob: tuple[str | bytes, int] | None = None,
+    name: str | None = None,
+    data: bytes = b"",
+) -> bytes:
     """A ``const`` operation whose ``val`` is *value_type*, stored in a
-    blob (*blob*: file name, offset) or in the model file."""
+    blob (*blob*: file name, offset) or, as *data*, in the model file; its
+    output named *name* (none when ``None``)."""
     if blob is None:
-        value = immediate_value(value_type)
+        value = immediate_value(value_type, data)
     else:
         value = blob_value(value_type, *blob)
-    return op("const", attribute("val", value))
+    outputs = b"" if name is None else output(name, value_type)
+    return op("const", outputs, attribute("val", value))
+
+
+def output(name: str, value_type: bytes) -> bytes:
+    """An ``Operation.outputs`` entry (field 3), a ``NamedValueType``."""
+    return lfield(3, lfield(1, name) + lfield(2, value_type))
+
+
+def named_input(parameter: str, *names: str) -> bytes:
+    """An ``Operation.inputs`` entry (field 2): *parameter* bound to the
+    values *names*."""
+    return entry(2, parameter, b"".join(lfield(1, lfield(1, n)) for n in names))
 
 
 def nested(op_type: str, *blocks: bytes) -> bytes:
