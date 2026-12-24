@@ -245,12 +245,18 @@ def statement_values(
         return
     data, hidden = own
     earlier = data["schema"].startswith(EARLIER_SCHEMA_PREFIX)
-    values = _read_values(data, hidden, at, every_string or earlier)
     if not earlier:
-        yield from values
+        yield from _read_values(data, hidden, at, every_string)
         return
+    # What a repeated key hides is text like any other: each string and key,
+    # not the parts of a note.
+    dropped: list[Value] = []
+    for _, node in json_nodes(hidden, at):
+        found = node if isinstance(node, dict) else [node]
+        texts = (one for one in found if isinstance(one, str))
+        dropped += [(at, one, STATEMENT_TEXT_READING, ()) for one in texts]
     best = 0
-    for place, text, _, others in values:
+    for place, text, _, others in [*_read_values(data, [], at, True), *dropped]:
         best = max(best, _strength(text, STATEMENT_TEXT_READING))
         yield place, text, STATEMENT_TEXT_READING, others
     if every_string and _strength(statement, STATEMENT_TEXT_READING) > best:

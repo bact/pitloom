@@ -92,7 +92,7 @@ class Records:
     #: Whether a statement left as written cannot be read, so it may hold
     #: any of them.
     unsure: bool = False
-    #: What :meth:`note` found held: raw strings, lines and keys of pieces.
+    #: What :meth:`note` found held: keys of pieces.
     _held: set[str] = field(default_factory=set)
 
     def add(self, raw: str, masked: str) -> None:
@@ -125,23 +125,18 @@ class Records:
             one for text in texts for one in dict.fromkeys((text, undo_escapes(text)))
         )
         for text in forms if self.masks else ():
-            if text in self.masks:
-                self._held.add(text)
-            lines = (line.strip() for line in text.split("\n"))
-            self._held.update(line for line in lines if line in self.lines)
             self._held.update(self.pieces.found(text))
 
     def staying(self) -> set[str]:
-        """The masks of the records of which a noted string keeps the string,
-        a line or a credential; all of them when :attr:`unsure`."""
+        """The masks of the records of which a noted string keeps a
+        credential; all of them when :attr:`unsure`."""
         if self.unsure:
             return set(self.masks.values())
         found: set[str] = set()
         for raw, masked in self.masks.items() if self._held else ():
             one = Pieces()
             one.learn(raw)
-            lines = (line.strip() for line in raw.split("\n"))
-            if not self._held.isdisjoint((raw, *lines, *one.keys())):
+            if not self._held.isdisjoint(one.keys()):
                 found.add(masked)
         return found
 
