@@ -110,7 +110,7 @@ letter marks a slice the review cut in two, each its own pull request.
 | 12a | schema lists opened | Q19 B | built |
 | 12b | reason class; an unknown word skipped; pairs in `agrees` | 9.2d, Q5 C, P13 | every area's reasons; question 7 taken |
 | 13 | ids, once | 9.4a, 9.4b | 3b, 3c, 5, 6a, 6b, 7a, 10, rest of 5.2; question 3 taken |
-| 14 | removal; markers to 1 | 9.3a, 9.3b, 9.4c | 8, 9, 11, 13; gates RG-E1 to E3; questions 8, 9 taken |
+| 14 | removal; markers to 1 ([removal.md](wiring-step-9/removal.md)) | 9.3a, 9.3b, 9.4c | 8, 9, 11, 13; gates RG-E1 to E3; questions 8, 9 taken |
 | 15 | ledger; run-record points | 9.5a, 9.5b | script now; final run after 14 |
 | 16 | publish; release | 9.6, 9.7 | all |
 

@@ -60,6 +60,16 @@ SEEDED = {
         "n = 3\n"
         "def other(): ...\n"
     ),
+    "pkg/strings.py": (
+        "'Source: a docstring'\n"
+        "def f(x):\n"
+        "    'Method: a docstring'\n"
+        "    'Source: a | Method: a bare string'\n"
+        "    return f'Source: {x} | Field: k'\n"
+        "ONE = 'Method: m'\n"
+        "NOT = 'see Source: x', 'Source:x', 'Kind: card | Basis: declared'\n"
+    ),
+    "pkg/conflict.py": "c = UntypedConflict(legacy_role(None), 'conflict/1')\n",
     "pkg/broken.py": "def (:\n",
     "pkg/nul.py": "x = 1\x00\n",
 }
@@ -122,6 +132,9 @@ def test_seeded_tree(run: Run, tree: Path) -> None:
         ("alias.py", "L3", "record_legacy_claim", "import", "1"),
         ("alias.py", "L3", "record_legacy_claim", "call", "2"),
         ("alias.py", "C2", "read_provenance_comment_line", "def", "3"),
+        ("conflict.py", "K4", "UntypedConflict", "call", "1"),
+        ("conflict.py", "M3", "conflict/1", "string", "1"),
+        ("conflict.py", "K4", "legacy_role", "call", "1"),
         ("defs.py", "L3", "LegacyForm", "def", "1"),
         ("defs.py", "L3", "LegacyForm", "call", "5"),
         ("defs.py", "L3", "PLAIN_FORM", "def", "5"),
@@ -129,6 +142,9 @@ def test_seeded_tree(run: Run, tree: Path) -> None:
         ("imports.py", "L3", "legacy_entry", "import", "2"),
         ("imports.py", "L4", "_legacy_methods", "import", "3"),
         ("imports.py", "L3", "legacy_licence_entry", "import", "4"),
+        ("strings.py", "L1", "Field:", "string", "5"),
+        ("strings.py", "L1", "Source:", "string", "5"),
+        ("strings.py", "L1", "Method:", "string", "6"),
         ("uses.py", "L3", "LegacyForm", "ref", "2"),
         ("uses.py", "L2", "parse_provenance_value", "call", "3"),
         ("uses.py", "L8", "Role", "string", "4"),
@@ -138,7 +154,7 @@ def test_seeded_tree(run: Run, tree: Path) -> None:
     assert err.count("WARNING: FILE=") == 2
     assert "broken.py: not scanned (SyntaxError)" in err
     assert re.search(r"nul\.py: not scanned \((ValueError|SyntaxError)\)", err)
-    assert "INFO: 15 references in 7 files scanned" in err
+    assert "INFO: 21 references in 9 files scanned" in err
     assert "INFO: ITEM=L3 REFERENCES=8" in err
     assert all(LINE_RE.match(line) for line in lines)
 
@@ -204,6 +220,24 @@ def test_help_exits_zero(run: Run) -> None:
     assert run("--help")[0] == 0
 
 
+def test_a_file_whose_strings_are_no_old_segment(
+    run: Run, lr: ModuleType, tmp_path: Path
+) -> None:
+    """Its strings are left out, its other rows count, and it is a file of
+    the tree; the same text in any other file counts."""
+    names = importlib.import_module(f"{lr.__name__}._names")
+    assert names.NO_OLD_SEGMENT
+    for file in (*names.NO_OLD_SEGMENT, "pitloom/other.py"):
+        target = tmp_path / file
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("x = 'Source: a', 'Role', LegacyForm\n", encoding="utf-8")
+        found = [record[2] for record in _records(run("--root", str(target))[1])]
+        extra = ["Source:"] if file == "pitloom/other.py" else []
+        assert found == ["LegacyForm", "Role", *extra]
+        assert not extra or not (REPO_ROOT / "src" / file).exists()
+        assert extra or (REPO_ROOT / "src" / file).is_file()
+
+
 def test_table_rows_cite_an_inventory_item(lr: ModuleType) -> None:
     assert lr.ROWS
     for row in lr.ROWS:
@@ -232,7 +266,7 @@ def test_module_entry_point(tree: Path) -> None:
         timeout=120,
     )
     out = done.stdout.decode("utf-8")
-    assert done.returncode == 0 and out.count("\n") == 15
+    assert done.returncode == 0 and out.count("\n") == 21
     assert all(LINE_RE.match(line) for line in out.splitlines())
 
 

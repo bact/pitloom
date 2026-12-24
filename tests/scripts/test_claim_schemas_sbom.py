@@ -22,9 +22,9 @@ import pytest
 
 from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3._provenance_encoders import PitloomV2Encoder
-from pitloom.core.provenance import provenance_note
 from tests._author_routes import CREATED, isolate
 from tests.cli.shared import SAFETENSORS_FIXTURE
+from tests.provenance_helpers import old_note
 from tests.scripts import _claim_schemas as cs
 
 pytestmark = pytest.mark.platform  # it writes a project and loads a script
@@ -93,7 +93,7 @@ def test_every_statement_of_an_sbom_meets_its_schema(
 
 def test_a_legacy_entry_holds_its_notes_as_a_list() -> None:
     """Ruling 1A: ``note`` is a list of exact strings, never one string."""
-    value = " | ".join(provenance_note(n) for n in ("a |", "b"))
+    value = " | ".join(old_note(n) for n in ("a |", "b"))
     statement = json.loads(PitloomV2Encoder().encode({"declared_constraint": value}))
     assert statement["legacy"]["declared_constraint"]["note"] == ["a |", "b"]
     assert cs.meets(cs.FIELDS, statement)

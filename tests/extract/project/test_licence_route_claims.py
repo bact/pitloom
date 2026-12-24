@@ -27,7 +27,6 @@ from pitloom.core.legacy_licence_entry import LicenceForm, legacy_licence_entry
 from pitloom.core.provenance import provenance_source
 from pitloom.extract._core_metadata import (
     archive_metadata_source,
-    classifier_provenance,
     core_metadata_entry,
     folder_metadata_source,
 )
@@ -295,9 +294,8 @@ def test_the_hook_writers_name_one_source() -> None:
     ids=["sdist", "wheel", "folder"],
 )
 def test_the_fronts_of_one_core_metadata_entry_agree(source: Any) -> None:
-    """The licence writer (the legacy source, ``File``: the container) and
-    the string front of a classifier (``classifier_provenance``, which the
-    PyPI route still calls); the dependencies writer's entry is a claim of
+    """The licence writer (the legacy source, ``File``: the container), of
+    the licence field and of a classifier; the dependencies writer's entry is a claim of
     the file at ``Requires-Dist`` (PR #721)."""
     origin = core_metadata_licence_origin(source)
     entry = stated_licence_entry(origin)
@@ -306,7 +304,7 @@ def test_the_fronts_of_one_core_metadata_entry_agree(source: Any) -> None:
     assert dependencies.startswith(f"Source: {source.file} | Kind: core-metadata")
     assert " | Location: Requires-Dist | " in dependencies
     at_classifier = origin._replace(field="Classifier")
-    assert stated_licence_entry(at_classifier) == classifier_provenance(entry)
+    assert stated_licence_entry(at_classifier) == f"{entry} | Field: Classifier"
 
 
 @pytest.mark.parametrize(

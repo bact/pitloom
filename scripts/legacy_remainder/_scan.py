@@ -5,7 +5,9 @@
 """Find the references to the names of :mod:`._names` in Python files, by
 :mod:`ast`: nothing is imported or run. A name in a comment is not in the
 tree; a name in a string counts only as a whole string constant of a
-``literal`` row.
+``literal`` row, or as the key of an old segment (``Source: ``, at the start
+of a string or after ``| ``) of a ``segment`` row. A docstring counts for
+neither.
 
 See also: ``scripts/legacy_remainder/__init__.py``.
 """
@@ -16,11 +18,12 @@ from __future__ import annotations
 
 import ast
 import os
+import re
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import NamedTuple
 
-from ._names import LITERAL, MODULE, NAME, ROWS
+from ._names import LITERAL, MODULE, NAME, NO_OLD_SEGMENT, ROWS, SEGMENT
 
 IMPORT = "import"
 CALL = "call"
@@ -31,6 +34,8 @@ STRING = "string"
 _BY_NAME = {row.text: row for row in ROWS if row.kind == NAME}
 _BY_MODULE = {row.text: row for row in ROWS if row.kind == MODULE}
 _BY_LITERAL = {row.text: row for row in ROWS if row.kind == LITERAL}
+_BY_SEGMENT = {row.text: row for row in ROWS if row.kind == SEGMENT}
+_SEGMENT_RE = re.compile(rf"(?:^|\| )({'|'.join(_BY_SEGMENT)}): ")
 
 
 class Hit(NamedTuple):
@@ -48,6 +53,7 @@ class _Finder(ast.NodeVisitor):
         self.hits: list[Hit] = []
         self._aliases: dict[str, str] = {}
         self._callees: set[int] = set()
+        self._statements: set[int] = set()
 
     def _add(self, text: str, item: str, use: str, node: ast.AST) -> None:
         self.hits.append(Hit(item, text, use, getattr(node, "lineno", 0)))
@@ -98,20 +104,27 @@ class _Finder(ast.NodeVisitor):
         self._named(node.attr, self._use(node), node)
         self.generic_visit(node)
 
+    def visit_Expr(self, node: ast.Expr) -> None:  # noqa: N802
+        self._statements.add(id(node.value))  # a docstring, a bare string
+        self.generic_visit(node)
+
     def visit_Constant(self, node: ast.Constant) -> None:  # noqa: N802
         text = node.value
-        if not isinstance(text, str):
+        if not isinstance(text, str) or id(node) in self._statements:
             return
         row = _BY_LITERAL.get(text)
         if row is not None:
             self._add(row.text, row.item, STRING, node)
+        for key in _SEGMENT_RE.findall(text):
+            self._add(f"{key}:", _BY_SEGMENT[key].item, STRING, node)
 
     def _use(self, node: ast.expr) -> str:
         return CALL if id(node) in self._callees else REF
 
 
-def scan_source(source: str) -> list[Hit]:
-    """The references in *source*, by line, then name, then use.
+def scan_source(source: str, path: str = "") -> list[Hit]:
+    """The references in *source*, by line, then name, then use; in a file
+    of :data:`._names.NO_OLD_SEGMENT`, by its *path*, no segment.
 
     Raises:
         SyntaxError: *source* does not parse (also a null byte, from 3.12).
@@ -121,7 +134,10 @@ def scan_source(source: str) -> list[Hit]:
     """
     finder = _Finder()
     finder.visit(ast.parse(source))
-    return sorted(set(finder.hits), key=lambda hit: (hit.line, hit.name, hit.use))
+    hits = set(finder.hits)
+    if path.endswith(tuple(NO_OLD_SEGMENT)):
+        hits = {hit for hit in hits if not hit.name.endswith(":")}
+    return sorted(hits, key=lambda hit: (hit.line, hit.name, hit.use))
 
 
 def is_fixture_path(path: Path) -> bool:

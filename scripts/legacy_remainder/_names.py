@@ -16,6 +16,7 @@ from typing import Final, NamedTuple
 NAME: Final = "name"  # an identifier: a def, an import, a use, an attribute
 LITERAL: Final = "literal"  # a whole string constant, equal to the text
 MODULE: Final = "module"  # a module's file name, as an import path segment
+SEGMENT: Final = "segment"  # a string that holds an old segment: "Source: ..."
 
 
 class Row(NamedTuple):
@@ -32,7 +33,12 @@ def _names(item: str, *texts: str) -> tuple[Row, ...]:
 
 
 ROWS: Final[tuple[Row, ...]] = (
-    *_names("L1", "provenance_source", "provenance_segment", "provenance_note"),
+    *_names("L1", "provenance_source", "provenance_segment"),
+    # An old string written by hand, one row per key of the old form.
+    *(
+        Row("L1", SEGMENT, key)
+        for key in ("Source", "File", "Field", "Method", "Evidence", "Role", "Note")
+    ),
     *_names(
         "L2",
         "parse_provenance_value",
@@ -53,6 +59,7 @@ ROWS: Final[tuple[Row, ...]] = (
         "record_legacy_claim",
         "states_same_fact",
         "relabel_entry",
+        "LegacyEntry",
     ),
     Row("L3", MODULE, "legacy_entry"),
     Row("L3", MODULE, "legacy_licence_entry"),
@@ -83,6 +90,9 @@ ROWS: Final[tuple[Row, ...]] = (
     Row("L8", LITERAL, "Role"),
     *_names("V1", "FIELDS_SCHEMA_V1", "fields_statement_version"),
     Row("M1", LITERAL, "fields/1"),
+    *_names("M3", "CONFLICT_SCHEMA_URL", "build_conflict_annotation"),
+    Row("M3", LITERAL, "conflict/1"),
+    *_names("K4", "ConflictCandidate", "UntypedConflict", "legacy_role"),
     *_names("V3", "newer_fields_statement", "one_comment_form"),
     *_names("V5", "NOTE_MAPS"),
     *_names("C1", "PROVENANCE_COMMENT_PREFIX"),
@@ -101,5 +111,12 @@ ROWS: Final[tuple[Row, ...]] = (
 
 # Inventory names with no identifier to look for (open points, listed in
 # working-docs/implementation/legacy-remainder-report.md): L7 `Fact.provenance`
-# (a generic attribute), V2 and V4 (no unique function), C4, C5, K4, S2 (the
+# (a generic attribute), V2 and V4 (no unique function), C4, C5, S2 (the
 # keys "field" and "legacy" at five hand-copied sites).
+
+#: Files whose strings look like an old segment and are not: the path's end
+#: to the reason. Their other rows count as anywhere.
+NO_OLD_SEGMENT: Final[dict[str, str]] = {
+    "pitloom/core/claim/line.py": "the first key of a claim line",
+    "pitloom/core/lock_origin.py": "the seed text of a document id",
+}

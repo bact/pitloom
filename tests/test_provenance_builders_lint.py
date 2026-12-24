@@ -54,7 +54,6 @@ _APPROVED = frozenset(
     {
         "provenance_source",
         "provenance_segment",
-        "provenance_note",
         "evidence_segment",
         "field_provenance",
         "directive_source",
@@ -242,7 +241,7 @@ def test_the_guard_sees_a_raw_name() -> None:
         "a = 1 + label\n"
         "a = ' | '.join(sorted(constraints))\n"
         "a = ' | '.join(sanitize_provenance_text(c) for c in constraints)\n"
-        "a = ' | '.join(provenance_note(c) for c in constraints)\n"
+        "a = ' | '.join(provenance_source(c) for c in constraints)\n"
         "a = f'{base} | Deprecated-License-Id: {ids}'\n"
         "a = ', '.join(names)\n"
     )

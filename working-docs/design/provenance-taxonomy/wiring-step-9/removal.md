@@ -1,0 +1,141 @@
+---
+Created: 2026-12-24
+Last-Modified: 2026-12-24
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# Wiring step 9: the removal of the old form, item by item
+
+See also: [pull-requests.md](pull-requests.md) (rows 9.3a, 9.3b, 9.4c),
+[inventory.md](inventory.md) (the items, by id),
+[release-gates.md](release-gates.md) (the gates),
+[steps-8-and-9-remaining.md](../steps-8-and-9-remaining.md) (slice 14),
+[legacy-remainder-report.md](../../../implementation/legacy-remainder-report.md)
+(the count).
+
+Slice 14 of what remains: the old provenance string, its writers, readers
+and markers go. Read on `main` at 003ba2a9c (2026-12-24), before the licence
+branches of step 7 and the licence conflict records of step 8 were merged.
+Paths are under `src/pitloom`; `A3` is `assemble/spdx3`. The counts of tests
+and docs are by `grep`, an upper bound.
+
+## Ruled already
+
+- Step 9 Q1 (owner, 2026-12-09): no code reads any old form, the old
+  one-line comment included. Old input is kept as text; nothing is said.
+- Step 9 Q16 (owner, 2026-12-09): every marker and comment line restarts at
+  1 in one mechanical pull request. After the readers are gone: this plan's
+  order.
+- The one exception (O-8 as changed 2026-12-24): the credential check reads
+  statements under the old marker host.
+
+## Writers still live
+
+They must be gone, or typed, before the `legacy` map can go.
+
+| Writer | Where | Whose |
+| --- | --- | --- |
+| licences, every route | `core/legacy_licence_entry.py`, `extract/_license*.py`, `_core_metadata_license.py`, `extract/project/*`, `huggingface_fetch.py`, `_content_claims.py` (`record_licence_claim`), `A3/_document_files.py`, `deps_pypi.py`, `enrich/readme.py`, the default labels in `ai.py`, `_document_model.py`, `dataset.py` | step 7, 7.3a to 7.3d |
+| `conflict/1` | `A3/_license_conclusion.py`, `_document_conflicts.py`, `_dep_conflicts.py` (a record with no typed form) | step 8, slice 10 |
+| the main package's copyright text; the loom data set's licence; the Hub's `extra_data` | `extract/copyright_notices.py`, `_loom_claims.py`, `extract/remote/_hub_claims.py` | step 7, 7.3b |
+| a data set's fields but its licence | `extract/dataset/croissant.py` (11 sites), `card.py`, `enrich/_readme_datasets.py` | no plan named them; now a pull request of its own, before 14.2 |
+| the main package's `name` with no `[project]` table | `extract/project/pyproject.py` (a literal) | the same pull request |
+| a library caller's own string | anything that is no typed claim falls into `legacy` (`A3/_provenance_encoders.py`, `fields_statement`) | open: question 1 below |
+
+## What goes
+
+- **Writers**: `core/legacy_entry.py` (named in 85 files),
+  `core/legacy_licence_entry.py`, `core/claim/_legacy*.py`, the builders in
+  `core/provenance.py`, the old words of `core/evidence.py`, the `legacy`
+  branch, the old comment line, `UntypedConflict`, `ConflictCandidate`,
+  `legacy_role`.
+- **Readers of a merge**: the `fields/1` branch of `core/claim/_fields.py`,
+  `A3/_fragments_flip.py`, `_fragments_flip_project.py`, and the old
+  branches of `_provenance_fields_read`, `_provenance_comment`,
+  `_fragments_concluded`, `_fragments_evidence`, `_fragments_generated`,
+  `_fragments_model_names`, `_run_record_write_out`; then the parser
+  `parse_provenance_value`.
+- **Two parsers of the old string that decide output**:
+  `is_license_concluded` (declared or concluded) and the filter of
+  `detail = "minimal"`. Each needs a typed replacement first.
+
+## What stays, to read 0.25.2
+
+- The credential check's reader of the old host: `EARLIER_SCHEMA_PREFIX`,
+  its key in `NOTE_MAPS`, `_statements.py`; and its reading of the
+  unnumbered line `Metadata provenance: ` (gate RG-C4).
+- `lock_seed_text` in `core/lock_origin.py`: it looks like the old form and
+  seeds the document id. Only 9.4a (slice 13) changes it.
+- The old-form corpus and the old-form readers of the sweep scripts.
+
+For a merge, nothing. Three effects on a merged 0.25.2 file, for the
+CHANGELOG: a superseded `not_measured` entry stays in the comment; an old
+licence conclusion entry is no longer removed when another conclusion wins;
+one element can hold both comment forms.
+
+## Markers
+
+`fields/2`, `conflict/2`, `enrichment/2`, `unification/2`,
+`artifact-metadata/3` and `Metadata provenance/2: ` go to 1. `run/1` and
+`Source outcome/1: ` are there already.
+
+- Not only constants: the names `FIELDS_SCHEMA_V1` and `_V2`,
+  `V2_STATEMENT_KEYS`, `parse_fields_statement_v2`, `PitloomV2Encoder`; the
+  names and `$id` of the generated schemas; two message texts; about 18
+  pages of `docs/`; references of the three skills; about 100 test files.
+- `fields/1` and `conflict/1` under the present host mean the old shape
+  today. Their reader and writer must be gone first.
+- The corpus of `step-2a` and `step-2` (never released) would then be read
+  as the new form and may give `[fragment-invalid/provenance]`: its expected
+  results change. The files of 0.25.2 are safe, under another host.
+- `scripts/name_ledger/names.py` raises `ValueError` when the statement of
+  `conflict/1` is gone; `scripts/legacy_remainder` counts `fields/1` and
+  `conflict/1` as old. Both change in the pull request that causes it.
+
+## Tests, docs and skills
+
+- About 65 test files use the old names, about 125 hold an old string;
+  `tests/fixtures/aimodels/provenance-golden.json` holds the old form too.
+  Guards to rewrite: `test_provenance_builders_lint`,
+  `test_provenance_method_rows`, `test_schema_markers`,
+  `test_legacy_remainder`, `test_old_form_corpus_merge`.
+- `docs/`: `metadata-provenance.md` and its sub-pages, `fragments.md`,
+  `configuration-subtables.md`, `url-credentials.md` (reworded, not
+  removed), `python-api-tracking.md`, `ai-model-scan-limits.md`.
+- `skills/`: `known-limitations-licences.md`, `examples.md`,
+  `model-stub-diagnosis.md`, `sbom-validate/SKILL.md`.
+
+## The pull requests
+
+| PR | What | Output | Needs |
+| --- | --- | --- | --- |
+| 14.0 | the count sees the hand-written strings and the `conflict/1` names; unused functions go | none | nothing |
+| 14.1 | the two deciding parsers get a typed replacement | none | 7.3 |
+| 14.2 | the writer sinks: the `legacy` branch, the old comment line, the builder and model of `conflict/1` | none: byte-identical | slices 10 and 11, 7.3, the two unnamed writers, question 1 |
+| 14.3 | the entry module renamed (about 85 files), alone | none | 14.2 |
+| 14.4 | the old printers, the mapping tables and the evidence words, with their tests | none | 14.3 |
+| 14.5 | the merge readers and the string parser | for old input only | 14.4 |
+| 14.6 | the markers | the markers | 14.5; slices 12b and 13, so that each form changes once |
+
+14.1 to 14.4 are row 9.3a, 14.5 is 9.3b, 14.6 is 9.4c. Slice 13 (the ids)
+goes before 14.6 only. The gates are RG-E1 to RG-E3: 14.2 starts when the
+count shows no writer left outside the files that step 9 owns.
+
+## Questions for the owner
+
+Not ruled; the picks are this plan's.
+
+1. A library caller's own free-text provenance string, once `legacy` is
+   gone. A: refused with a coded error that names the claim form. B: the
+   entry dropped with a `WARNING:`. C: a map of free text stays. Pick: A;
+   nothing is lost silently, and the library has no compatibility to keep.
+2. The setting `[tool.pitloom.provenance] schema = "pitloom/2"`: does it go
+   to `pitloom/1` too? Q16 speaks of markers, not of this id, and
+   `pitloom/1` is refused today. Pick: yes, one number everywhere.
+
+Taken and not confirmed, and 14 rests on both: questions 8 (a backslash in a
+field name is escaped on the comment line) and 9 (`loom fragment validate`
+says nothing of an old statement) of
+[steps-8-and-9-remaining/questions.md](../steps-8-and-9-remaining/questions.md).

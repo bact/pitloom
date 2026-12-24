@@ -50,7 +50,7 @@ def _bad_roots(roots: list[Path]) -> list[str]:
 def _report(path: Path, per_item: Counter[str]) -> list[str]:
     """The data lines of *path*; a warning on stderr when it cannot be read."""
     try:
-        hits = scan_source(path.read_bytes().decode("utf-8-sig"))
+        hits = scan_source(path.read_bytes().decode("utf-8-sig"), path.as_posix())
     except (
         OSError,
         SyntaxError,
