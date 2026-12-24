@@ -107,6 +107,15 @@ of metadata). `loom env` and `embed-wheel` read the same metadata by the same
 readers. Not in the tables: a model or dataset card (a list, never a field
 beside it), `CITATION.cff` and `codemeta.json` (a licence file's own list).
 
+Beside a conflict no stated licence is lost: each is declared, in the conflict
+record, a more or less precise form of one held there, or in a passed-over
+`INFO:`; the value kept is never listed as dropped, and the order of the sources
+decides neither the conclusion nor whether there is a conflict. Pinned with
+generated sources in `tests/assemble/test_license_every_statement.py`: add a
+new shape of text to its lists. A spelling is one name only where neither text
+is a license expression (`GPL`, `gpl`); a bracket or a character of a
+`LicenseRef-` makes another licence.
+
 Taken, owner to confirm:
 
 - Two *fields* of which one says more (`MIT` and `MIT OR Zlib`) conflict, as two
