@@ -143,8 +143,8 @@ values pages.
   WARNING: DIR=<dir>: <field>: setup.py and setup.cfg disagree; kept setup.cfg's <kept>, dropped setup.py's <dropped> [metadata-conflict]
   WARNING: DIR=<dir>: <field>: declared and installed metadata disagree; kept the declared <kept>, dropped the installed <dropped> [metadata-conflict]
   WARNING: DIR=<dir>: <field>: PKG-INFO and pyproject.toml disagree; kept <kept> of PKG-INFO, dropped <dropped> of pyproject.toml [metadata-conflict]
-  WARNING: FILE=<file>: <field>: the metadata states two that differ; kept <kept>, dropped <dropped> [metadata-conflict]
-  WARNING: PACKAGE=<package>: <field>: the metadata states two that differ; kept <kept>, dropped <dropped> [metadata-conflict]
+  WARNING: FILE=<file>: <field>: the metadata states licences that differ; kept <kept>, dropped <dropped> [metadata-conflict]
+  WARNING: PACKAGE=<package>: <field>: the metadata states licences that differ; kept <kept>, dropped <dropped> [metadata-conflict]
   WARNING: DIR=<dir>: names project <project-value>, not the wheel's <wheel-value>; authors from the wheel METADATA [metadata-conflict]
   ```
 

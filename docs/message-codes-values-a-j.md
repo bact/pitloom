@@ -30,6 +30,7 @@ prefix uses.
 | `<base>` | a base model the model declares (its card, its file or the Hub), as stated, credentials masked, cut short; escaped when it holds a control character |
 | `<base-name>` | the SBOM base name used (in <base-name>.spdx3.json), cut to 500 characters (`...` after it when cut); escaped when it holds a control character |
 | `<base-source>` | the file that states a base model, as its claim names it (`README.md`), else the model's own; cut short, escaped when it holds a control character |
+| `<broken-rules>` | each rule of a conflict record that one breaks, by its code (`source-missing`), sorted, comma-separated |
 | `<cap>` | the cap's name as the user gives it, a flag's or key's name (`max-model-extract-bytes`), or a fixed cap's (`canonical-JSON-integer`); the code's variant names the run record's setting (`model-extract-size`) |
 | `<card>` | the kind of card: `model card`, `dataset card`, `Hugging Face dataset card` |
 | `<claimant>` | the other element, key or spelling that wants the same id or holds it (a path, a name, `name@version`), as given, a URL's credentials masked; in quotes, escaped, when it holds a control character |

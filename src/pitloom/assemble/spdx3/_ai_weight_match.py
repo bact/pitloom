@@ -22,10 +22,6 @@ Hub id at its Hub page). A match that names the model itself
 scores and the tool are in the claim (``base_model_match`` of the model's
 provenance), not in the comment.
 
-The conflicts of a model's base models and of its relation to one
-(:func:`~pitloom.core.base_model_conflict.base_model_conflicts`) are each one
-``conflict/1`` annotation on the model's package.
-
 See also: :mod:`pitloom.enrich.provenance_kit._enricher` (the writer of
 both fields) and :mod:`pitloom.assemble.spdx3._ai_base_model`.
 """
@@ -40,6 +36,7 @@ from pitloom.assemble.spdx3._ai_base_model import (
     find_or_create_base_pkg,
 )
 from pitloom.assemble.spdx3._ai_base_model_amend import restated_lineage
+from pitloom.assemble.spdx3._ai_conflicts import add_base_model_conflicts
 from pitloom.assemble.spdx3._ai_lineage_ids import LINEAGE_ID_WIDTH, lineage_prefix
 from pitloom.assemble.spdx3._ai_package import _LineageContext
 from pitloom.assemble.spdx3._display_text import (
@@ -48,12 +45,10 @@ from pitloom.assemble.spdx3._display_text import (
     StatementEscapes,
 )
 from pitloom.assemble.spdx3.model_matches import weight_match_edge
-from pitloom.assemble.spdx3.provenance import build_conflict_annotation
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.base_model_conflict import base_model_conflicts
 from pitloom.core.base_model_key import base_model_key, is_own_base, own_name_key
 from pitloom.core.hub_repo_id import is_hub_repo_id
-from pitloom.core.models import build_relationship, generate_spdx_id
+from pitloom.core.models import build_relationship
 from pitloom.enrich.base import EnrichmentResult
 
 __all__ = [
@@ -67,15 +62,12 @@ def add_weight_matches(
     own_key: str,
     ai_model: AiModelMetadata,
     ctx: _LineageContext,
-    *,
-    escapes: StatementEscapes | None = None,
 ) -> list[tuple[str, spdx3.Element]]:
     """*ai_model*'s weight matches, from its package *from_id* (whose name
     compares as *own_key*), in the document of *ctx*: one relationship per
-    matched model, the stub packages made for them (both labelled, for
-    :func:`~pitloom.assemble.spdx3._ai_package.finish_ai_package`), and the
-    annotation of each conflict of its base models. The one step of
-    every assembler, after the model's declared lineage is drawn."""
+    matched model and the stub packages made for them (both labelled, for
+    :func:`~pitloom.assemble.spdx3._ai_package.finish_ai_package`). The one
+    step of every assembler, after the model's declared lineage is drawn."""
     created: list[tuple[str, spdx3.Element]] = []
     drawn: set[str] = set()
     edge = weight_match_edge()
@@ -105,20 +97,6 @@ def add_weight_matches(
         if rel is not None:
             ctx.exporter.add_relationship(rel)
             created.append((BASE_MODEL_RELATIONSHIP, rel))
-    # Each record is derived and checked here; the SBOM has conflict/1.
-    for conflict in base_model_conflicts(ai_model, own_key):
-        ctx.exporter.add_annotation(
-            build_conflict_annotation(
-                subject_spdx_id=from_id,
-                field=conflict.field,
-                candidates=conflict.written,
-                creation_info=ctx.creation_info,
-                annotation_spdx_id=generate_spdx_id(
-                    "Annotation", doc_name=ctx.doc_name, doc_uuid=ctx.doc_uuid
-                ),
-                escapes=escapes,
-            )
-        )
     return created
 
 
@@ -139,7 +117,9 @@ def fragment_lineage(
     document drew whose relation the run learned, restated
     (:func:`~pitloom.assemble.spdx3._ai_base_model_amend.restated_lineage`),
     and the models a Model Provenance Kit run found
-    its weights to match; from the package *ai_package_spdx_id* of the base
+    its weights to match, with the conflicts of its base models
+    (:func:`~pitloom.assemble.spdx3._ai_conflicts.add_base_model_conflicts`);
+    from the package *ai_package_spdx_id* of the base
     document, named as *model* is."""
     own_key = own_name_key(model)
     held = next(
@@ -154,7 +134,8 @@ def fragment_lineage(
     )
     learned = next((r.related_held for r in enrichment_results if r.related_held), {})
     related += restated_lineage(ai_package_spdx_id, model, held, learned, ctx)
-    related += add_weight_matches(
-        ai_package_spdx_id, own_key, model, ctx, escapes=escapes
+    related += add_weight_matches(ai_package_spdx_id, own_key, model, ctx)
+    add_base_model_conflicts(
+        ai_package_spdx_id, own_key, model, ctx, {}, escapes=escapes
     )
     return related

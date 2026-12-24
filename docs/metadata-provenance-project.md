@@ -176,7 +176,11 @@ technique) is left out at `detail = "minimal"`, and from the comment line
 at every level. A claim from Core Metadata (`PKG-INFO`, `METADATA`) is kept
 at `minimal`; an earlier release dropped the sdist's and the wheel's. A
 stand-in mark is always kept, and so is the entry of a field whose
-[`conflict/2` record](#conflicts) has a `selected` value.
+[`conflict/2` record](#conflicts) has a `selected` value, where the entry
+names the rule that chose it: `source-order`, `basis-order` or `strength`. A
+claim that has another `Rule` already keeps that one, and its entry is kept
+or left out as with no record: a file of a Hub model read at no known commit
+(`default-branch`).
 
 ## Conflicts
 
@@ -243,8 +247,9 @@ The Annotations are numbered apart from the others: as built, their ids end in
 `Annotation-conflict-<n>`. A merge gives one whose id is taken a new id,
 `Annotation-<n>`.
 
-A licence conflict that a licence file, a library caller or a dependency is a
-side of, one of a dependency's version, and one of a base model is
+The record of a model's [base models](ai-model-formats-base-models.md#conflict-records)
+is `conflict/2` too. A licence conflict that a licence file, a library caller
+or a dependency is a side of and one of a dependency's version are
 `conflict/1`, as is such a full licence text against a classifier, with a
 [`role`](metadata-provenance.md#conflict-candidate-roles) for each candidate
 and no `status` or `rule`.

@@ -315,7 +315,7 @@ def build(
     with dependency_author_splits():
         add_dependencies(
             dependencies=metadata.dependencies,
-            dep_provenance=metadata.provenance.get("dependencies", "Unknown source"),
+            dep_provenance=metadata.provenance.get("dependencies", ""),
             main_package_spdx_id=require_spdx_id(main_package),
             creation_info=spdx_ci,
             doc_name=metadata.name,

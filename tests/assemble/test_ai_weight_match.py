@@ -6,7 +6,7 @@
 """What a Model Provenance Kit run found, in the SBOM: ``other``
 (``weight match: sharesWeightsWith``) to a stub of each matched model (shared with a
 declared base model's, never the model itself, kept out of the ID
-registry), the ``conflict/1`` annotation with the card's value first, the
+registry), the ``conflict/2`` annotation with the card's value selected, the
 same from both assemblers (a single model's and a project's) and in an
 enrichment fragment.
 
@@ -29,6 +29,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble import enrich_model, generate_model_sbom, generate_project_sbom
 from pitloom.assemble.spdx3 import _ai_weight_match, model_matches
 from pitloom.assemble.spdx3._ai_base_model import base_model_lineage_from
+from pitloom.assemble.spdx3._ai_conflicts import add_base_model_conflicts
 from pitloom.assemble.spdx3._ai_package import _build_ai_package, _LineageContext
 from pitloom.assemble.spdx3._ai_weight_match import (
     add_weight_matches,
@@ -44,7 +45,7 @@ from pitloom.assemble.spdx3.relationship_edges import (
 )
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.base_model_statements import entry_statement
+from pitloom.core.base_model_statements import BaseStatement
 from pitloom.core.hub_repo_id import hub_repo_key
 from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import claims_entry
@@ -85,6 +86,7 @@ def _drawn(
     if declared_first:
         base_model_lineage_from(pkg.spdxId, own_key, model, ctx)
     created = add_weight_matches(pkg.spdxId, own_key, model, ctx)
+    add_base_model_conflicts(pkg.spdxId, own_key, model, ctx, {})
     return exporter, pkg, created
 
 
@@ -178,7 +180,7 @@ def test_a_match_shares_the_stub_of_a_declared_base_model() -> None:
     ]
 
 
-def test_a_conflict_is_one_annotation_with_the_card_first() -> None:
+def test_a_conflict_is_one_annotation_with_the_card_s_selected() -> None:
     card = claims_entry(
         cm.Claim(
             field="base_model",
@@ -199,23 +201,29 @@ def test_a_conflict_is_one_annotation_with_the_card_first() -> None:
         )
     )
     held = (
-        entry_statement("acme/base", card.claims[0], card),
-        entry_statement("gpt2", kit.claims[0], kit),
+        BaseStatement("acme/base", card.claims[0]),
+        BaseStatement("gpt2", kit.claims[0]),
     )
     model = AiModelMetadata(
         name="ft",
         base_models=["acme/base"],
         weight_matches=["gpt2"],
         base_model_conflicts=held,
+        provenance={"base_model": card},
     )
     exporter, pkg, _ = _drawn(model)
     (annotation,) = _of(exporter, spdx3.Annotation)
     assert _id(annotation.subject) == pkg.spdxId
     statement = json.loads(annotation.statement)
     assert statement["field"] == "base_model"
-    assert [c["value"] for c in statement["candidates"]] == ["acme/base", "gpt2"]
-    assert "Kind: card" in statement["candidates"][0]["source"]
-    assert "Method: matched" in statement["candidates"][1]["source"]
+    assert statement["rule"] == {"base_model": "basis-order"}
+    assert [
+        (c["status"], c["value"], c["kind"], c.get("method"))
+        for c in statement["candidate"]
+    ] == [
+        ("selected", "acme/base", "card", None),
+        ("passed-over", "gpt2", "artifact-content", "matched"),
+    ]
 
 
 # -- end to end, with a fake kit ------------------------------------------
@@ -253,14 +261,11 @@ def _lineage(sbom: str) -> list[tuple[str, str, str, str]]:
 def _conflicts(sbom: str) -> list[list[str]]:
     found = []
     for element in _graph(sbom):
-        if (
-            element["type"] != "Annotation"
-            or '"candidates"' not in element["statement"]
-        ):
+        if element["type"] != "Annotation" or '"candidate"' not in element["statement"]:
             continue
         statement = json.loads(element["statement"])
         if statement.get("field") == "base_model":
-            found.append([c["value"] for c in statement["candidates"]])
+            found.append([c["value"] for c in statement["candidate"]])
     return found
 
 

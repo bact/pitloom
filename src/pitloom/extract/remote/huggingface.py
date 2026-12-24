@@ -95,7 +95,8 @@ from pitloom.extract.remote._hub_base_models import (
     card_relation_statements,
     card_relations_at,
     extract_base_models,
-    tag_relation_conflicts,
+    say_tag_relation_conflicts,
+    tag_statements,
     unapplied_relation,
 )
 from pitloom.extract.remote._hub_claims import HubRepo, name_entry
@@ -270,6 +271,17 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
         outcomes.append(hub_info[FAILURE_KEY])
     outcomes += hub.outcomes_of(repo_id, hf_url)
 
+    say_tag_relation_conflicts(
+        tag_data.relation_tags,
+        base_models,
+        any(
+            leaves_no_tag(word)
+            for words in card_relations_at(hf_data, base_models).values()
+            for word in words
+        ),
+        hf_url,
+    )
+
     meta = AiModelMetadata(
         format_info=AiModelFormatInfo(
             file_name=None,
@@ -294,17 +306,8 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
             None if tag_data.relations is None else dict(tag_data.relations)
         ),
         base_model_relations_at=card_relations_at(hf_data, base_models),
-        base_model_relation_conflicts=tag_relation_conflicts(
-            tag_data.relation_tags,
-            base_models,
-            any(
-                leaves_no_tag(word)
-                for words in card_relations_at(hf_data, base_models).values()
-                for word in words
-            ),
-            hf_url,
-        ),
-        base_model_card_relations=card_relation_statements(
+        base_model_tag_relations=tag_statements(tag_data.relation_tags),
+        base_model_relation_statements=card_relation_statements(
             card_relation(hf_data), base_models, repo
         ),
         type_of_model=type_of_model,

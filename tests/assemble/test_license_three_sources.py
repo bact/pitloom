@@ -28,7 +28,8 @@ pytestmark = [pytest.mark.platform, pytest.mark.usefixtures("licenseid_db_path")
 class Three(NamedTuple):
     """The licence each source states, and the answer: the one declared, the
     one concluded, the file a ``metadata-conflict`` names, and the licences
-    its record holds."""
+    the record holds; *lists_isc*, the source that also has the ISC
+    classifier."""
 
     setup_py: str
     setup_cfg: str
@@ -37,7 +38,7 @@ class Three(NamedTuple):
     concluded: str | None
     file: str | None = None
     recorded: tuple[str, ...] = ()
-    classifiers: tuple[str, ...] = ()
+    lists_isc: str | None = None
 
 
 _CASES = {
@@ -71,7 +72,46 @@ _CASES = {
         None,
         "setup.py",
         ("GPL-3.0-only", "ISC License (ISCL)", "MIT", "Zlib"),
-        ("License :: OSI Approved :: ISC License (ISCL)",),
+        "setup_py",
+    ),
+    "a-later-one-differs-in-itself": Three(
+        "Zlib",
+        "MIT",
+        "Zlib",
+        "Zlib",
+        None,
+        "setup.py",
+        ("ISC License (ISCL)", "MIT", "Zlib"),
+        "setup_cfg",
+    ),
+    "the-installed-one-differs-in-itself": Three(
+        "Dual",
+        "See LICENSE",
+        "MIT",
+        "MIT",
+        None,
+        "demo.egg-info/PKG-INFO",
+        ("ISC License (ISCL)", "MIT"),
+        "installed",
+    ),
+    # a conflict two readers found hides no licence of the third
+    "apart-and-a-conflict": Three(
+        "GPL", "BSD", "MIT", "GPL", None, "setup.py", ("BSD", "GPL", "MIT")
+    ),
+    "a-conflict-and-apart": Three(
+        "BSD", "MIT", "GPL", "BSD", None, "setup.py", ("BSD", "GPL", "MIT")
+    ),
+    "nameless-beside-a-conflict": Three(
+        "GPL", "Dual", "Zlib", "GPL", None, None, ("GPL", "Zlib")
+    ),
+    "one-more-precise-of-a-conflict": Three(
+        "GPL-3.0",
+        "GPL-3.0-or-later",
+        "MIT",
+        "GPL-3.0",
+        None,
+        None,
+        ("GPL-3.0", "MIT"),
     ),
     # the first agrees with each of two that differ
     "members-of-a-family": Three(
@@ -86,33 +126,45 @@ _CASES = {
 }
 
 
+_ISC = "License :: OSI Approved :: ISC License (ISCL)"
+
+
 @pytest.mark.parametrize("name", _CASES)
 def test_three_sources(
     name: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     case = _CASES[name]
+    listed = {case.lists_isc: _ISC}
     (tmp_path / "setup.py").write_text(
         "from setuptools import setup\n"
         f"setup(name='demo', version='1.0', license={case.setup_py!r}, "
-        f"classifiers={list(case.classifiers)!r})\n",
+        f"classifiers={[listed.get('setup_py', '')]!r})\n",
         encoding="utf-8",
     )
     (tmp_path / "setup.cfg").write_text(
-        f"[metadata]\nlicense = {case.setup_cfg}\n", encoding="utf-8"
+        f"[metadata]\nlicense = {case.setup_cfg}\n"
+        f"classifiers =\n    {listed.get('setup_cfg', '')}\n",
+        encoding="utf-8",
     )
     (tmp_path / "demo.egg-info").mkdir()
     (tmp_path / "demo.egg-info" / "PKG-INFO").write_text(
-        f"Metadata-Version: 2.1\nName: demo\nVersion: 1.0\nLicense: {case.installed}\n",
+        f"Metadata-Version: 2.1\nName: demo\nVersion: 1.0\nLicense: {case.installed}\n"
+        f"Classifier: {listed.get('installed', '')}\n",
         encoding="utf-8",
     )
-    metadata = read_project(tmp_path)[0]
-    assert len({s.source.label for s in metadata.stated_licences}) == 3
     with caplog.at_level(logging.INFO, logger="pitloom"):
+        metadata = read_project(tmp_path)[0]
+        assert len({s.source.label for s in metadata.stated_licences}) == 3
         found = said(project_graph(metadata))
     assert found.declared == [case.declared]
     assert found.concluded == ([] if case.concluded is None else [case.concluded])
     assert found.conflicts == ([list(case.recorded)] if case.recorded else [])
     lines = [text for code, text in coded(caplog) if code == "metadata-conflict"]
-    assert [line.split(": ")[0] for line in lines] == (
+    subjects = [line.split(": ")[0] for line in lines]
+    assert [one for one in subjects if one.startswith("FILE=")] == (
         [] if case.file is None else [f"FILE={case.file}"]
     )
+    # none that a source states is left out unsaid
+    told = [*found.declared, *case.recorded, *(text for _, text in coded(caplog))]
+    for value in (case.setup_py, case.setup_cfg, case.installed):
+        assert any(value.removesuffix("-or-later") in one for one in told)
