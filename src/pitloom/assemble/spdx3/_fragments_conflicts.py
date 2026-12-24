@@ -58,6 +58,7 @@ from pitloom.assemble.spdx3.provenance import (
 )
 from pitloom.core import claim as cm
 from pitloom.core.claim.conflict import ordered_conflict
+from pitloom.export._spdx3_credentials import REFERENCE_FIELDS
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 
 __all__ = ["MergeConflicts", "PropertyFold"]
@@ -269,8 +270,9 @@ class MergeConflicts:
         nothing (one record of an element no fragment folded into, or values
         that are no two claims)."""
         named = [self._named(held) for held in records]
+        of = property_of(element, name)
         now = [
-            self._ids_now(one, self._origins.get(id(held.annotation)))
+            self._ids_now(of, one, self._origins.get(id(held.annotation)))
             for held, one in zip(records, named, strict=True)
         ]
         untouched = not differences and id(element) not in self._comments
@@ -278,7 +280,8 @@ class MergeConflicts:
             return None
         candidates = Candidates(name, self._masks)
         selected = [candidates.add_record(one) for one in now]
-        for new in self._ids_now([o for one in differences for o in one.candidates]):
+        met = [found for one in differences for found in one.candidates]
+        for new in self._ids_now(of, met):
             candidates.add(new)
         standing = self._standing(element, name, candidates, [*selected, None][0])
         for held, own, at in zip(records, named, selected, strict=True):
@@ -302,10 +305,16 @@ class MergeConflicts:
         return [named_fragment(one, fragment) for one in held.record.candidates]
 
     def _ids_now(
-        self, candidates: list[cm.Candidate], fragment: str | None = None
+        self,
+        of: tuple[str, str | None] | None,
+        candidates: list[cm.Candidate],
+        fragment: str | None = None,
     ) -> list[cm.Candidate]:
         """*candidates*, *fragment*'s when given, with the id an element now
-        has as the value that names it."""
+        has as the value that names it; as they are when the property *of*
+        them holds text, which may equal an id and names nothing."""
+        if of is None or of[0].rstrip("_") not in REFERENCE_FIELDS:
+            return candidates
         found = []
         for one in candidates:
             value = self.ids.now(one.claim.value or "", fragment)

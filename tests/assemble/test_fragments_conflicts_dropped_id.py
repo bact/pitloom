@@ -94,6 +94,22 @@ def test_a_record_of_a_dropped_id_is_the_elements(
     assert merged.elements[subject]["software_packageVersion"] == chosen
 
 
+@pytest.mark.parametrize("order", list(itertools.permutations("NSAB")), ids="".join)
+def test_a_candidate_that_equals_a_dropped_id_is_text(
+    order: tuple[str, ...], tmp_path: Path
+) -> None:
+    held = {
+        "N": [_package(_N)],
+        "S": [_package(_S)],
+        "A": [_package(_X, "b", summary=_N)],
+        "B": [_package(_X, "b", summary="other")],
+    }
+    files = [(f"{name}.json", held[name]) for name in order]
+    merged = merge(tmp_path, document("d"), files, directory=True)
+    chosen = _N if order.index("A") < order.index("B") else "other"
+    assert _values(merged, "summary") == (_X, {_N, "other"}, chosen)
+
+
 @pytest.mark.parametrize("late", [True, False])
 def test_a_candidate_names_the_id_kept(late: bool, tmp_path: Path) -> None:
     """Two files give a relationship two starts; the id one names is dropped
