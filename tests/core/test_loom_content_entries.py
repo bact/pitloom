@@ -5,7 +5,7 @@
 
 """The exact provenance strings a loom dataset package records of its hash
 and size (:func:`pitloom._loom_dataset_keys.digest_evidence`,
-:func:`pitloom._loom_caller.pointer_provenance`), for a file name as a
+:func:`pitloom._loom_caller.hash_provenance`), for a file name as a
 reader gets it: each shape, each reason, each kind of hostile text.
 
 See also: tests/core/test_loom_dataset_size.py (the evidence levels),
@@ -17,7 +17,7 @@ from __future__ import annotations
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom._loom_caller import pointer_provenance
+from pitloom._loom_caller import hash_provenance
 from pitloom._loom_dataset_keys import DigestEvidence, digest_evidence, record_size
 from pitloom.core.dataset_hash import DatasetDigest
 from pitloom.core.evidence import Fact
@@ -42,6 +42,8 @@ _OVER = "over-dataset-hash-size"
 _FROM = "Kind: artifact-content | Asserter: sbom-tool | Method: derived | "
 _STAT = _FROM + "Technique: file-stat | Basis: measured"
 _COUNT = _FROM + "Technique: byte-count | Basis: measured"
+_HASH = _FROM + "Technique: content-hash | Basis: measured"
+_ROOT = _FROM + "Technique: merkle-root | Basis: measured"
 _POINTER = (
     "Kind: pointer | Location: oid | Asserter: originator | "
     "Technique: pointer-oid | Basis: declared"
@@ -63,10 +65,10 @@ def test_a_pointers_hash_entry(label: str, written: str) -> None:
     """A hash copied from a pointer: the label and the pointer's ``oid``
     declared, from the helper and from the evidence of a dataset file."""
     expected = f"Source: {written} | {_POINTER}"
-    assert pointer_provenance(label) == expected
-    found = DatasetDigest(
-        "file", _HEX, 1, lfs_pointers=((label, LfsPointer("c" * 64, 9)),)
-    )
+    pointer = LfsPointer("c" * 64, 9)
+    assert hash_provenance(label, pointer) == expected
+    assert hash_provenance(label, None) == f"Source: {written} | {_HASH}"
+    found = DatasetDigest("file", _HEX, 1, lfs_pointers=((label, pointer),))
     evidence = digest_evidence(found, label)
     assert evidence.hash_provenance == expected
     assert evidence.size_provenance is None
@@ -94,10 +96,12 @@ def test_a_pointers_hash_entry(label: str, written: str) -> None:
         ),
         (
             DatasetDigest("file", _HEX, 1, size=_BIG),
-            None,
+            _HASH,
             _size_nm("over-size-number-limit"),
         ),
-        (DatasetDigest("file", _HEX, 1, size=3), None, _COUNT),
+        (DatasetDigest("file", _HEX, 1, size=3), _HASH, _COUNT),
+        (DatasetDigest("file", _HEX, 1), _HASH, None),
+        (DatasetDigest("dir", _HEX, 2), _ROOT, None),
         (
             DatasetDigest("dir", omitted="dir-unlistable"),
             _hash_nm("dir-unlistable"),
@@ -121,6 +125,8 @@ def test_a_pointers_hash_entry(label: str, written: str) -> None:
         "stat-too-big",
         "read-too-big",
         "read",
+        "read-no-size",
+        "dir-read",
         "dir-unlistable",
         "dir-member",
         "gone",
@@ -134,8 +140,8 @@ def test_an_unread_files_entries(
     size_tail: str | None,
 ) -> None:
     """Every entry of a hash and a size: ``not-measured`` with its reason,
-    a ``stat()`` size, a size read (``byte-count``); a hash read writes
-    none."""
+    a ``stat()`` size, a size read (``byte-count``), a hash read (of a
+    directory, a ``merkle-root``)."""
     evidence = digest_evidence(found, label)
     want_hash = None if hash_tail is None else f"Source: {written} | {hash_tail}"
     want_size = None if size_tail is None else f"Source: {written} | {size_tail}"
@@ -160,7 +166,7 @@ _STAT_FACT = Fact.measured_stat(5, "d.csv")
         {"hash": _DECLARED},
         {"hash": Fact.not_measured("d.csv", _OVER)},
         {"size": _STAT_FACT},
-        {"hash": _READ, "hash_provenance": "Source: x"},
+        {"hash": _READ},
         {"size": Fact.measured_read(5)},
         {"hash_provenance": "Source: x"},
         {"hash": _DECLARED, "hash_provenance": "Source: p.bin", "size": _STAT_FACT},
@@ -169,7 +175,7 @@ _STAT_FACT = Fact.measured_stat(5, "d.csv")
         "declared-no-entry",
         "unread-no-entry",
         "stat-no-entry",
-        "read-hash-entry",
+        "read-hash-no-entry",
         "read-size-no-entry",
         "entry-no-hash",
         "size-missing",
@@ -178,7 +184,7 @@ _STAT_FACT = Fact.measured_stat(5, "d.csv")
 def test_evidence_built_by_hand_must_carry_its_entries(
     changes: dict[str, object],
 ) -> None:
-    """An entry is given exactly for a fact that writes one, so no hand-built
+    """An entry is given exactly for a fact, so no hand-built
     evidence falls back to the fact's own form in ``record_fact``."""
     with pytest.raises(InternalError, match="entries disagree"):
         DigestEvidence(**changes)  # type: ignore[arg-type]

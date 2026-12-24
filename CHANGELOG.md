@@ -253,6 +253,8 @@ and this project adheres to
   name and kind; its ids change once: run `loom enrich` again ([#884])
 - Dataset fields read from a Croissant file, a dataset card or a local model
   card's list are claims (`Kind: card`) but the licence; `keywords` has none ([#000])
+- Each hash the `loom` SDK measures has a `verified_using` entry; a stated dataset
+  size over 2^53-1 has a `byte_size` one, `Basis: not-measured` ([#000])
 
 ### Fixed
 

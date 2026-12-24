@@ -32,6 +32,7 @@ from pitloom.core.file_hash import HexDigests
 from pitloom.id_registry import DATASET_PACKAGE_TYPE, FILE_TYPE, IdRegistry
 from tests._spdx3_validate import assert_spdx3_valid
 from tests.hash_helpers import file_hashes_json
+from tests.provenance_helpers import statement_entries
 from tests.registry_helpers import Entries, make_registry
 
 from .conftest import _relationships
@@ -116,7 +117,9 @@ def test_file_dataset_contains_its_keyed_file(
         loom.add_dataset(given)
         package = run.datasets[0]
         # the cached one
-        held = run.elements.file(given, Path(given), HexDigests(_SHA), pointer=None)
+        held = run.elements.file(
+            given, Path(given), HexDigests(_SHA), pointer=None, label=given
+        )
         shared.append(package.verifiedUsing[0] is held.verifiedUsing[0])
 
     with caplog.at_level(logging.WARNING, logger="pitloom.loom"):
@@ -350,6 +353,19 @@ def test_script_is_keyed_from_the_root_when_run_from_a_subdirectory(
         f"{_NS}#File-2",
         "train.py",
     )
+    (statement,) = [
+        json.loads(e["statement"])
+        for e in graph
+        if e["type"] == "Annotation" and e["subject"] == script_file["spdxId"]
+    ]
+    assert statement_entries(statement)["verified_using"] == {
+        "source": "train.py",
+        "kind": "artifact-content",
+        "asserter": "sbom-tool",
+        "method": "derived",
+        "technique": "content-hash",
+        "basis": "measured",
+    }
 
 
 def test_dataset_elements_validate(

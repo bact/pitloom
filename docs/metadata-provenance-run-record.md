@@ -121,8 +121,9 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   no default applies to any element (a `loom merge` of fragments none of
   which has a record writes its own record with `"scope":{}`). A record read
   from a fragment without `scope` is malformed and not read. An element from
-  a fragment with no run record (another tool's, or a 0.25.x fragment) is in
-  no scope and gets no default.
+  a fragment with no run record (a `loom` run's, whose hashes have entries of
+  their own, another tool's, or a 0.25.x fragment) is in no scope and gets no
+  default.
 - A [merge](fragments.md) puts each fragment's record on the merged
   document, under the id `<document>#RunRecord-<16 hex>`, the start of the
   SHA-256 of its statement: two runs of one document id (a wheel read with

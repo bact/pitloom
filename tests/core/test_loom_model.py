@@ -472,7 +472,8 @@ def test_each_model_has_its_own_hash_object(project: Path) -> None:
 
 def test_annotations_name_the_resolved_model(project: Path) -> None:
     """Every annotation written at a call names the model's id once it is
-    resolved; an empty hyperparameter update writes none."""
+    resolved, and so does the one of its hash; an empty hyperparameter
+    update writes none."""
     with loom.run(project / "out.json"):
         loom.set_model("m", path="m.bin", hyperparameters={"lr": "0.1"})
         loom.set_model_hyperparameters({})
@@ -481,7 +482,7 @@ def test_annotations_name_the_resolved_model(project: Path) -> None:
     graph = json.loads((project / "out.json").read_text(encoding="utf-8"))["@graph"]
     (model,) = [e for e in graph if e["type"] == "ai_AIPackage"]
     subjects = [e["subject"] for e in graph if e["type"] == "Annotation"]
-    assert subjects == [model["spdxId"]] * 2
+    assert subjects == [model["spdxId"]] * 3
     assert "urn:pitloom:loom:pending" not in json.dumps(graph)
 
 

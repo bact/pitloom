@@ -246,7 +246,9 @@ class LoomElements:
         digests = HexDigests(hex_digest, found.hex_sha512)
         pointer = found.lfs_pointers[0][1] if found.lfs_pointers else None
         package.verifiedUsing = stated_hashes(digests, pointer)
-        held = self.file(name, Path(name), digests, pointer=pointer)
+        held = self.file(
+            name, Path(name), digests, pointer=pointer, label=cwd_relative_label(name)
+        )
         # build_relationship() gives None only for a None from_id.
         relationship = build_relationship(
             from_id=require_spdx_id(package),
@@ -372,8 +374,9 @@ class LoomElements:
         return package
 
     def script_file(self, name: str, path: Path) -> spdx3.software_File:
-        """The ``software_File`` of the run's script: *name* as captured,
-        *path* absolute (the current directory may have changed since).
+        """The ``software_File`` of the run's script: *name* as captured (its
+        provenance label), *path* absolute (the current directory may have
+        changed since).
         Hashed in full: the dataset ceiling does not apply."""
         read: FileDigests | None = None
         try:
@@ -383,10 +386,11 @@ class LoomElements:
             if not is_missing_errno(exc):
                 warn_file_unreadable(log, exc, file=name, use="for the script hash")
         if read is None:
-            return self.file(name, path, None, pointer=None)
+            return self.file(name, path, None, pointer=None, label=name)
         if read.lfs_pointer is not None:
             self._pointers.note(name, read.lfs_pointer)
-        return self.file(name, path, read.stated(), pointer=read.lfs_pointer)
+        pointer = read.lfs_pointer
+        return self.file(name, path, read.stated(), pointer=pointer, label=name)
 
     def file(
         self,
@@ -395,11 +399,12 @@ class LoomElements:
         digests: HexDigests | None,
         *,
         pointer: LfsPointer | None,
+        label: str,
     ) -> spdx3.software_File:
         """The run's ``software_File`` for the file at *path* holding
         *digests* (``None``: not hashed), added to the document once; a Git
         LFS *pointer* (*digests* hold its ``oid``) says so in its ``Hash``.
-        The hash has its provenance entry.
+        The hash has its provenance entry, of the file *label* names.
 
         Named by its path key (:func:`~pitloom.id_registry.path_key`,
         on-disk spelling) when it is inside the registry's project root,
@@ -431,7 +436,7 @@ class LoomElements:
             file_element.verifiedUsing = stated_hashes(digests, pointer)
         self._exporter.add_file(file_element)
         if digests is not None:
-            stated = hash_provenance(cwd_relative_label(name), pointer)
+            stated = hash_provenance(label, pointer)
             emit_provenance(
                 subject=file_element,
                 provenance={HASH_PROVENANCE_FIELD: stated},

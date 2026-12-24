@@ -239,7 +239,7 @@ Both say the same things, in this order of segments:
 | `element-count` | A count of things Pitloom met one by one (`Basis: measured`): the length (`<key>.length`) of a GGUF array of strings or of arrays, a ZIP model archive's member count (`archive_member_count`, central directory). |
 | `stated-count` | A count a header states, taken as it is (`Asserter: originator`, `Basis: declared`; Pitloom counted nothing): the length of a GGUF array of numbers or booleans, or of an array not read to its end; a CRFsuite model's parameter count (`FEAT` feature count, one weight each). |
 | `content-hash` | A hash of the content. A hash Pitloom measured has no entry of its own where [the run record](metadata-provenance-run-record.md#the-run-record) says so; an entry says it was not measured, or came from elsewhere. |
-| `merkle-root` | A project's or a wheel's own hash: the SHA-256 Merkle root over its files' hashes, each measured by Pitloom ([Package hash](wheel-sbom.md#package-hash)). It has no `Source`. |
+| `merkle-root` | A project's or a wheel's own hash: the SHA-256 Merkle root over its files' hashes, each measured by Pitloom ([Package hash](wheel-sbom.md#package-hash)); it has no `Source`. Also a `loom` dataset directory's, whose `Source` is the directory. |
 | `byte-count` | A size counted from the bytes read. |
 | `file-stat` | A size taken from the file system without reading the content. |
 | `caller-frame` | The script and function that made a [`loom` call](python-api-tracking.md#provenance-of-a-run), found on the Python call stack. |
@@ -265,8 +265,8 @@ Basis: detected`.
 version can write, with the run-record setting that caused it.
 
 For a dataset in `loom` (a file or a directory; the
-[Python API](python-api-tracking.md)), a fact is written as follows; a hash
-read in full has no entry:
+[Python API](python-api-tracking.md)), a fact is written as follows. The
+fragment of a run has no run record, so each hash has an entry:
 
 - A file over `max-dataset-hash-bytes` has no hash, and its `verified_using`
   entry reads `Source: data.csv | Kind: artifact-content | Asserter:
@@ -274,8 +274,13 @@ read in full has no entry:
   not-measured | Reason: over-dataset-hash-size`. Its size is recorded from
   `stat()`, and `byte_size` reads `... | Technique: file-stat | Basis:
   measured`.
-- A file hashed in full has its size, counted from the bytes read, and a
-  `byte_size` entry with `Technique: byte-count | Basis: measured`.
+- A dataset file hashed in full: its `verified_using` entry reads `Source:
+  data.csv | Kind: artifact-content | Asserter: sbom-tool | Method: derived |
+  Technique: content-hash | Basis: measured`, and so do those of its
+  `software_File`, the run's script and a model's `path=`. Its size is
+  counted from the bytes read, with `Technique: byte-count`.
+- A directory hashed in full: the same with `Technique: merkle-root`, and
+  no size.
 - A directory over the cap: the same `verified_using` entry, and no size.
 - An over-cap file under 1,024 bytes (it might be a Git LFS pointer, and
   Pitloom never reads past the cap to tell) gets no size, and `byte_size`
@@ -294,6 +299,10 @@ read in full has no entry:
   list: the `verified_using` entry with `file-unreadable` or
   `dir-unlistable`, and no size.
 - A file or directory gone while it was read is absent: no entry.
+
+A `byte_size` above 2^53-1 that a library caller states is not written; its
+entry names the caller and reads `Basis: not-measured | Reason:
+over-size-number-limit`, with the caller's own provenance text as `Note`.
 
 `detail = "minimal"` (the default) filters both forms of an entry. It leaves
 out an entry only when it is a plain statement of a transparent source (a

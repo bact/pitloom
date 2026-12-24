@@ -24,11 +24,13 @@ from typing import Any
 import pytest
 
 from pitloom import loom
+from pitloom._loom_caller import derived_claim
 from pitloom._loom_dataset_keys import DigestEvidence, digest_evidence
 from pitloom._loom_dataset_meta import DatasetSources
 from pitloom.core import dataset_hash
 from pitloom.core.dataset_hash import DatasetDigest
 from pitloom.core.dataset_metadata import DatasetMetadata
+from pitloom.core.legacy_entry import claim_entry
 from pitloom.logging_config import CODE_ATTR
 from tests._lfs import lfs_pointer_bytes
 from tests._spdx3_validate import assert_spdx3_valid
@@ -184,17 +186,19 @@ def test_a_size_past_canonical_json_is_not_measured_with_one_warning(
 def test_within_the_cap_only_a_file_read_states_its_size(
     project: Path, name: str, size: int | None
 ) -> None:
-    """A file read: its hash (no entry: the run record's default) and the
-    bytes read, with a ``byte-count`` ``byte_size`` entry. A pointer (its own
-    size is not the content's) and a directory: no size and no entry; the
-    pointer's hash entry is declared."""
+    """A file read: its hash and the bytes read, each with a measured entry
+    (a fragment has no run record to say it). A pointer (its own size is not
+    the content's) and a directory: no size and no entry of one; the
+    pointer's hash entry is declared, the directory's a ``merkle-root``."""
     graph = _run(project / "o.json", name)
     package = _package(graph, name)
     assert package.get("dataset_datasetSize") == size
     fields = _fields(graph, name)
     if name == "t.txt":
         assert package["verifiedUsing"] == file_hashes_json(_SMALL)
-        assert set(fields) == {"package", "byte_size"}
+        assert set(fields) == {"package", "verified_using", "byte_size"}
+        measured = _record("content-hash", "measured")
+        assert fields["verified_using"] == {"source": name, **measured}
         assert fields["byte_size"] == {
             "source": name,
             **_record("byte-count", "measured"),
@@ -210,6 +214,9 @@ def test_within_the_cap_only_a_file_read_states_its_size(
             "technique": "pointer-oid",
             "basis": "declared",
         }
+    else:
+        measured = _record("merkle-root", "measured")
+        assert fields["verified_using"] == {"source": name, **measured}
 
 
 def test_a_directory_over_the_cap_says_why_and_states_no_size(
@@ -402,7 +409,7 @@ def test_a_size_read_past_canonical_json_is_not_measured() -> None:
     assert evidence.size_provenance == "Source: x | " + _unread_claim(
         "file-stat", "over-size-number-limit"
     )
-    assert evidence.hash_provenance is None
+    assert evidence.hash_provenance == claim_entry(derived_claim("verified_using", "x"))
 
 
 @pytest.mark.parametrize("name", ["big.bin", "p.bin"], ids=["over-size", "pointer"])
