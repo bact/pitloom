@@ -248,9 +248,10 @@ The Annotations are numbered apart from the others: as built, their ids end in
 `Annotation-<n>`.
 
 The record of a model's [base models](ai-model-formats-base-models.md#conflict-records)
-is `conflict/2` too. A licence conflict that a licence file, a library caller
-or a dependency is a side of and one of a dependency's version are
-`conflict/1`, as is such a full licence text against a classifier, with a
+and [a dependency's version](metadata-provenance-dependencies.md#version-conflicts)
+are `conflict/2` too. A licence conflict that a licence file, a library caller
+or a dependency is a side of is `conflict/1`, as is such a full licence text
+against a classifier, with a
 [`role`](metadata-provenance.md#conflict-candidate-roles) for each candidate
 and no `status` or `rule`.
 

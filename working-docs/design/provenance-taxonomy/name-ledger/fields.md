@@ -21,7 +21,7 @@ Spelt: snake_case, singular, each part between dots.
 | `author` | `_embed_overlay`, `assemble.spdx3._document_conflicts` and 11 more | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) |  |
 | `base_model` | `core.base_model_caller`, `core.base_model_conflict` and 5 more | taken, not ruled | - |  |
 | `base_model_match` | `enrich.provenance_kit._enricher` | taken, not ruled | [method-model-techniques.md](../method-model-techniques.md) |  |
-| `base_model_relation` | `core.base_model_caller`, `core.base_model_conflict` and 4 more | taken, not ruled | - |  |
+| `base_model_relation` | `core.base_model_caller_relations`, `core.base_model_conflict` and 4 more | taken, not ruled | - |  |
 | `byte_size` | `_loom_dataset_keys` | taken, not ruled | - |  |
 | `content_type` | `assemble.spdx3._document_files`, `assemble.spdx3._file_content_type` and 1 more | taken, not ruled | - |  |
 | `copyright_text` | `assemble.spdx3._file_header_claims`, `extract.copyright_notices` | taken, not ruled | - |  |
@@ -32,7 +32,7 @@ Spelt: snake_case, singular, each part between dots.
 | `dataset.<name>` | `enrich._readme_datasets` | taken, not ruled | [steps-8-and-9-remaining/questions.md](../steps-8-and-9-remaining/questions.md) | the field of a dataset a card names |
 | `dataset_types` | `extract.dataset.croissant` | ruled, to change, 2026-12-24 | [name-ledger/README.md](../name-ledger/README.md) | becomes `dataset_type` |
 | `dependency` | `assemble.spdx3._dep_claims`, `assemble.spdx3._document_conflicts` and 16 more | taken, not ruled | - |  |
-| `dependency_version` | `assemble.spdx3.deps` | ruled, to change, 2026-12-09 | [wiring-step-8/questions.md](../wiring-step-8/questions.md) | in `conflict/1` only; `version` in `conflict/2` |
+| `dependency_version` | `assemble.spdx3._dep_conflicts` | ruled, to change, 2026-12-09 | [wiring-step-8/questions.md](../wiring-step-8/questions.md) | in `conflict/1` only; `version` in `conflict/2` |
 | `description` | `extract.ai_model._gguf_datasets`, `extract.ai_model.coreml` and 19 more | taken, not ruled | - |  |
 | `doi` | `extract.remote.huggingface_field` | taken, not ruled | - |  |
 | `domain` | `extract.ai_model.fasttext`, `extract.remote.huggingface_field` | taken, not ruled | - |  |
@@ -167,6 +167,6 @@ Spelt: snake_case, singular, each part between dots.
 | `type_of_model` | `extract._model_sidecar_facts`, `extract.ai_model._coreml_properties` and 6 more | taken, not ruled | - |  |
 | `variant_of` | `extract._model_variants` | taken, not ruled | - |  |
 | `verified_using` | `_loom_dataset`, `_loom_dataset_keys` and 8 more | taken, not ruled | [wiring-step-2/flip-rulings.md](../wiring-step-2/flip-rulings.md) | ruled as the key of a default |
-| `version` | `assemble.spdx3._dep_claims`, `assemble.spdx3._dep_version_conflict` and 25 more | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) |  |
+| `version` | `assemble.spdx3._dep_claims`, `assemble.spdx3._dep_version_record` and 25 more | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) |  |
 | `writing_tool` | `extract.ai_model.coreml`, `extract.ai_model.onnx` | taken, not ruled | - |  |
 | `writing_tool_version` | `extract.ai_model.coreml`, `extract.ai_model.onnx` | taken, not ruled | - |  |

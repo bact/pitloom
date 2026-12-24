@@ -189,12 +189,7 @@ def test_the_requirement_leaves_whole() -> None:
     ],
 )
 def test_a_pin_not_here_is_no_conflict_candidate(dep: str, conflicts: bool) -> None:
-    held = build_dependency_version_conflict(
-        dep,
-        "1.16",
-        dep_source="Source: pyproject.toml | Field: dependencies",
-        locked_source="Source: uv.lock | Method: resolved_lockfile",
-    )
+    held = build_dependency_version_conflict(dep, "1.16")
     assert (held is not None) is conflicts
 
 

@@ -20,7 +20,13 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from _cs_conflict_form import names_the_rule, same_conflict
+from _cs_conflict_form import (
+    locked_versions_record,
+    names_the_rule,
+    same_conflict,
+    same_conflict_element,
+    same_version_element,
+)
 from _cs_project_records import CLAIMS_MAP, CONFLICT_KIND, LEGACY_MAP, View
 from _cs_project_rules import (
     ADDED,
@@ -33,6 +39,7 @@ from _cs_project_rules import (
     DROPPED,
     DROPPED_FIELDS,
     FILLED,
+    LOCKED_VERSIONS,
     RENUMBERED,
     SHORT_FORM,
     STAND_IN,
@@ -306,6 +313,8 @@ class _Compare(_Run):
                 self.add(DROPPED, fld, "conflict record", left, None)
             elif source_only(left, right):
                 self.add(CONFLICT_SOURCE, fld, "conflict candidates", left, right)
+            elif locked_versions_record(left, right, field=fld):
+                self.add(LOCKED_VERSIONS, fld, "conflict record", left, right)
             elif same_conflict(left, right, field=fld):
                 self.add(CONFLICT_RECORD, fld, "conflict record", left, right)
             else:
@@ -324,9 +333,23 @@ class _Compare(_Run):
             )
         for key in sorted(set(base.elements) | set(head.elements)):
             left, right = base.elements.get(key), head.elements.get(key)
-            if left != right:
-                self.add(self.renamed(left, right), "element", key, left, right)
+            if left == right:
+                continue
+            if same_conflict_element(left, right):
+                cls = CONFLICT_RECORD
+            elif self._disputed(key) and same_version_element(left, right):
+                cls = CONFLICT_RULE
+            else:
+                cls = self.renamed(left, right)
+            self.add(cls, "element", key, left, right)
         self._renumbered()
+
+    def _disputed(self, key: str) -> bool:
+        """Whether the package the element *key* is, or is the ``fields``
+        Annotation of, has a conflict record of its version."""
+        package = key.removeprefix("Annotation[").partition("|")[0]
+        record = f"Annotation[{package}|other|{CONFLICT_KIND}|dependency_version]"
+        return record in self.head.elements
 
     def _renumbered(self) -> None:
         base, head = self.base.annotations, self.head.annotations

@@ -133,8 +133,8 @@ and this project adheres to
   `status` and `rule` ([#725], [#863], [#877])
 - A model's `ai_typeOfModel` is written only when observed: none for NumPy;
   for ONNX only a graph that is one ONNX-ML linear, SVM or tree model ([#726])
-- A dependency-version conflict candidate's `source` is a claim string, under
-  `conflict/1` still ([#731])
+- A dependency-version conflict is a `conflict/2` record of `version`; a package
+  locked at several versions gets one of `locked_dependency` ([#731], [#878])
 - A project version stated as `UNKNOWN` (setup files, sdist, wheel, installed
   metadata) is not one: another source's is used with no conflict; else the
   SBOM has none, with one `INFO:` `[project-version-missing]` naming the file
@@ -414,6 +414,7 @@ and this project adheres to
 [#873]: https://github.com/bact/pitloom/pull/873
 [#875]: https://github.com/bact/pitloom/pull/875
 [#877]: https://github.com/bact/pitloom/pull/877
+[#878]: https://github.com/bact/pitloom/pull/878
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
