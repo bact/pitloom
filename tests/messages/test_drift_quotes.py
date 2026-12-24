@@ -37,6 +37,7 @@ _NOT_QUOTED: frozenset[str] = frozenset(
     {
         "archive-member-conflict",
         "caller-info-unreadable",
+        "claim-invalid",
         "dataset-conflict",
         "dataset-field-invalid",
         "dataset-name-missing",

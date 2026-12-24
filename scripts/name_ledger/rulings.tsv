@@ -291,9 +291,9 @@ word-reason	weights-undecoded	ruled	reason-model-provenance.md	2026-12-17	ruled 
 word-reason-class	denied	ruled	reason.md	2026-12-09	`fault`, `limit`, `policy`, `denied`, `reference`, `unable`		
 word-reason-class	fault	ruled	reason.md	2026-12-09	`fault`, `limit`, `policy`, `denied`, `reference`, `unable`		
 word-reason-class	limit	ruled	reason.md	2026-12-09	`fault`, `limit`, `policy`, `denied`, `reference`, `unable`		
-word-reason-class	not-able	to-change	reason.md	2026-12-09	`fault`, `limit`, `policy`, `denied`, `reference`, `unable`		becomes `unable` in PR 9.2d; the quote gives the new name
 word-reason-class	policy	ruled	reason.md	2026-12-09	`fault`, `limit`, `policy`, `denied`, `reference`, `unable`		
 word-reason-class	reference	ruled	reason.md	2026-12-09	`fault`, `limit`, `policy`, `denied`, `reference`, `unable`		
+word-reason-class	unable	ruled	reason.md	2026-12-09	`fault`, `limit`, `policy`, `denied`, `reference`, `unable`		
 word-selection-rule	basis-order	ruled	README.md	2026-11-23	with six values; the conflict rule `basis-order` and the grades `compatible` and `incompatible`		
 word-selection-rule	default-branch	taken	conflict.md				
 word-selection-rule	explicit-pin	taken	conflict.md				
