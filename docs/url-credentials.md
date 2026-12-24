@@ -153,9 +153,11 @@ annotation lists both values. A credential in either is written masked
 and the same credential is masked wherever it stands elsewhere in the SBOM,
 in an escaped or percent-encoded form too: the field that keeps the value,
 statements and provenance lines. The credential of an HTTP header or cookie is
-masked only where it stands in a header, so the same word elsewhere (a
-package's name) stays. The text around it stays, and an id is never changed. A
-credential that no conflict record holds is not masked by this step. The
+masked where it stands in a header. One that looks random (eight characters or
+more that read as no word, name or version) is also masked where it stands
+alone in free text (a description, a comment, a licence text); a name, a
+version or a type is never touched, and a token that reads as a word stays. The
+text around a credential stays, and an id is never changed. A credential that no conflict record holds is not masked by this step. The
 values are compared as the sources state them, so two that differ only in the
 credential are still two candidates. A user name alone on an `ssh` or `git`
 URL and a parameter that may be a credential only (`session`) are kept.

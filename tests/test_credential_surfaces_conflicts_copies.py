@@ -161,3 +161,34 @@ def test_a_header_name_in_a_description_leaves_other_words(
     assert "Handles the X-Api-Key: *** header" in json.dumps(description)
     assert all({"role", "source", "value"} <= set(c) for c in description["candidates"])
     assert_spdx3_valid(tmp_path / "o.json")
+
+
+@pytest.mark.parametrize(
+    "word, stays", [("requests", True), ("Zq7SECRET9x", False)], ids=["word", "random"]
+)
+def test_a_header_token_elsewhere_is_masked_only_when_random(
+    word: str,
+    stays: bool,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    isolate(tmp_path, monkeypatch)
+    terms = f"Authorization: Bearer {word}\nThe key {word} is above."
+    argv = _setup(tmp_path, "license = MIT", f"version='1.0', license={terms!r}")
+    (tmp_path / "setup.cfg").write_text(
+        "[metadata]\nname = demo\nversion = 1.0\nlicense = MIT\n"
+        "[options]\ninstall_requires = requests\n",
+        "utf-8",
+    )
+    assert _run(monkeypatch, *argv, "-o", "o.json") == 0
+    graph = json.loads((tmp_path / "o.json").read_text("utf-8"))["@graph"]
+    assert "requests" in {e.get("name") for e in graph}
+    text = next(
+        e["simplelicensing_licenseText"]
+        for e in graph
+        if "simplelicensing_licenseText" in e
+    )
+    shown = word if stays else "***"
+    assert text == f"Authorization: Bearer ***\nThe key {shown} is above."
+    assert stays or word not in (tmp_path / "o.json").read_text("utf-8")
+    assert_spdx3_valid(tmp_path / "o.json")

@@ -36,6 +36,7 @@ from pitloom.core.url_masking import (
     sanitize_url,
 )
 from pitloom.export._spdx3_credentials._fields import (
+    FREE_TEXT_RECORD_FIELDS,
     JSON_CONTENT_TYPE,
     PITLOOM_SCHEMA_PREFIX,
     STATEMENT_ID_KEYS,
@@ -142,22 +143,25 @@ def _strings(node: Any, key: str) -> Iterator[str]:
         yield node
 
 
-def _masked_node(node: Any, key: str, records: Records) -> Any:
+def _masked_node(node: Any, key: str, records: Records, free: bool) -> Any:
     """*node*, at *key* of a conflict statement, each string and key as
-    *records* masks it."""
+    *records* masks it; *free*: the record's values are free text."""
     if isinstance(node, dict):
         found: dict[str, Any] = {}
         for name, item in node.items():
             shown: str = records.masks.get(name, str(name))
             while shown in found:  # two keys alike once masked: both kept
                 shown += " "
-            found[shown] = _masked_node(item, name, records)
+            found[shown] = _masked_node(item, name, records, free)
         return found
     if isinstance(node, list):
-        return [_masked_node(item, key, records) for item in node]
+        return [_masked_node(item, key, records, free) for item in node]
     if not isinstance(node, str) or key in _KEPT_KEYS:
         return node
-    return records.masks.get(node, node)
+    node = records.masks.get(node, node)
+    if free and key in ("note", "value"):
+        return records.pieces.freed(node)
+    return node
 
 
 def _conflict_statement(element: dict[str, Any]) -> tuple[Any, list[Any]] | None:
@@ -225,11 +229,14 @@ def mask_conflict_records(graph: list[dict[str, Any]]) -> Records:
             records.add(value, masked)
     changed: list[tuple[dict[str, Any], str]] = []
     for element, data, strings in found:
-        # A record with no credential stays byte for byte, whatever its form.
-        if not any(value in records.masks for value in strings):
-            continue
+        field_name = data.get("field")
+        free = isinstance(field_name, str) and field_name in FREE_TEXT_RECORD_FIELDS
         try:
-            statement_text = canonical_json(_masked_node(data, "", records))
+            masked_data = _masked_node(data, "", records, free)
+            # A record with no credential stays byte for byte, in any form.
+            if masked_data == data and not any(v in records.masks for v in strings):
+                continue
+            statement_text = canonical_json(masked_data)
         except (RecursionError, ValueError) as exc:
             reraise_internal(exc)
             continue

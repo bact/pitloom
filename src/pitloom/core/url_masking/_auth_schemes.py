@@ -224,6 +224,12 @@ def _is_credential(scheme: str, core: str) -> bool:
     )
 
 
+def is_credential_word(word: str) -> bool:
+    """Whether *word*, alone, is a credential by its shape: eight characters
+    or more that read as no word, name or version."""
+    return _is_credential("", word)
+
+
 def _unmasked_scheme_spans(
     header: re.Match[str], kind: str, run: str | None
 ) -> Iterator[tuple[int, int]]:

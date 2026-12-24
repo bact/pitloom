@@ -13,7 +13,10 @@ dropped, then after each round of percent-decoding, and pieces are compared
 decoded, so a normalised, escaped or encoded copy is found; the piece is
 replaced where it stands in the string as written. A header's credential is
 looked for only where the header masker finds one, so the same word
-elsewhere (a package's name) stays. One pass over the candidates of each
+elsewhere (a package's name) stays. A header credential that looks random
+(:func:`~pitloom.core.url_masking.is_credential_word`) is also masked where
+it stands alone, a whole token, in free text (:meth:`Pieces.freed`); one that
+reads as a word stays. One pass over the candidates of each
 reading, each looked up in a set: the time is linear in the text, however
 many pieces are held.
 
@@ -36,6 +39,7 @@ from pitloom.core.url_masking import (
     find_url_credentials,
     header_secret_spans,
     is_account_name,
+    is_credential_word,
     masked_given_path,
 )
 
@@ -56,10 +60,16 @@ _BACKSLASH_END_RE: Final = re.compile(r"[/\\\n]")
 _SPACE_RE: Final = re.compile(r"\s")
 #: A word that may hold ``user:password@host``.
 _WORD_RE: Final = re.compile(r"[^\s/]+")
-#: What may stand before an scp-style user name in one word.
-_BEFORE_USER_RE: Final = re.compile(r"[=([<\"'`+?&@,;{|]")
-#: The most places of one word an scp-style user name is looked for at.
-_STARTS: Final = 8
+#: What may stand before an scp-style user name in one word, as written or
+#: percent-encoded.
+_BEFORE_USER_RE: Final = re.compile(
+    r"[=([<\"'`+?&@,;{|]|%(?:2[26-8BCbc]|3[BCDFbcdf]|5[Bb]|7[BCbc])"
+)
+#: Between a JSON key and its string value.
+_MEMBER_RE: Final = re.compile(r"[\"']:[\"']")
+#: A token as it stands in prose: ``=`` is part of it only at its end.
+_TOKEN_END: Final = r"\s\"'`,;:()\[\]{}<>&?#|=*"
+_BARE_RE: Final = re.compile(rf"(?:[^{_TOKEN_END}]|=+(?![^{_TOKEN_END}]))+")
 #: A URL in prose.
 _PROSE_URL_RE: Final = re.compile(rf"{URL_AS_PATH_RE.pattern}[^\s\"'<>`]*")
 _SCHEME_RE: Final = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*\Z")
@@ -178,24 +188,53 @@ def _openings(text: str) -> Iterator[tuple[int, int, str]]:
 
 
 def _words(text: str) -> Iterator[tuple[int, int, str]]:
-    """Each ``(start, at, word)`` where ``user:password`` may stand before an
-    ``@`` in a word with no ``//``: at its start, or after a mark before the
-    first ``:``."""
+    """Each ``(start, at, word)`` where ``user:password`` stands before the
+    last ``@`` of a word with no ``//``: it starts after the last JSON
+    ``":"`` of the word, then after the last mark before the first ``:``.
+    One start per word, so nothing before the user name is taken."""
     for found in _WORD_RE.finditer(text):
         word = found[0]
         at = word.rfind("@")
-        colon = word.find(":", 0, max(at, 0))
+        if at < 0:
+            continue
+        start = max((m.end() for m in _MEMBER_RE.finditer(word, 0, at)), default=0)
+        colon = word.find(":", start, at)
         if colon < 0:
             continue
-        marks = [m.end() for m in _BEFORE_USER_RE.finditer(word, 0, colon)]
-        for start in [0, *marks[-_STARTS:]]:
-            yield found.start() + start, found.start() + at, word[start:]
+        marks = _BEFORE_USER_RE.finditer(word, start, colon)
+        start = max((m.end() for m in marks), default=start)
+        yield found.start() + start, found.start() + at, word[start:]
 
 
 def _strong(value: str) -> bool:
     """Whether the detector finds a credential in *value*, not only what may
     be one."""
     return any(not f.weak for f in find_url_credentials(value, account=True))
+
+
+def _written(text: str, spans: Callable[[str], Iterator[_Span]]) -> str:
+    """*text* with each of *spans*, found in any reading of it, written over
+    where it stands."""
+    found: list[_Span] = []
+    for view, at in _views(text):
+        for start, end, mask in spans(view):
+            if at is None:
+                found.append((start, end, mask))
+            else:
+                found.append((at[start][0], at[end - 1][1], mask))
+    if not found:
+        return text
+    parts: list[str] = []
+    done = 0
+    # Of two that overlap, the one that starts first, then the longer.
+    for start, end, mask in sorted(found, key=lambda s: (s[0], -s[1])):
+        if start >= done:
+            parts += (text[done:start], mask)
+            done = end
+        elif end > done:
+            done = end
+    parts.append(text[done:])
+    return "".join(parts)
 
 
 class Pieces:
@@ -206,6 +245,8 @@ class Pieces:
         self.params: set[str] = set()
         self.tokens: set[str] = set()
         self.headers: set[str] = set()
+        #: Those of *headers* that are masked where they stand alone.
+        self.bare: set[str] = set()
 
     def learn(self, text: str) -> None:
         """Hold each credential of *text*, a string of a conflict record."""
@@ -215,8 +256,11 @@ class Pieces:
             self.tokens.update(found[0] for found in TOKEN_RE.finditer(view))
             self._learn_params(view, whole)
             for start, end in header_secret_spans(view):
-                if view[start:end].strip("*"):
-                    self.headers.add(_key(view[start:end]))
+                found = view[start:end]
+                if found.strip("*"):
+                    self.headers.add(_key(found))
+                    if is_credential_word(found.rstrip(".")):
+                        self.bare.add(_key(found.rstrip(".")))
 
     def _learn_userinfo(self, view: str, whole: bool) -> None:
         for start, at, scheme in _openings(view):
@@ -247,26 +291,19 @@ class Pieces:
 
     def replaced(self, text: str) -> str:
         """*text* with each credential held written masked where it stands."""
-        found: list[_Span] = []
-        for view, at in _views(text):
-            for start, end, mask in self._spans(view):
-                if at is None:
-                    found.append((start, end, mask))
-                else:
-                    found.append((at[start][0], at[end - 1][1], mask))
-        if not found:
-            return text
-        parts: list[str] = []
-        done = 0
-        # Of two that overlap, the one that starts first, then the longer.
-        for start, end, mask in sorted(found, key=lambda s: (s[0], -s[1])):
-            if start >= done:
-                parts += (text[done:start], mask)
-                done = end
-            elif end > done:
-                done = end
-        parts.append(text[done:])
-        return "".join(parts)
+        return _written(text, self._spans)
+
+    def freed(self, text: str) -> str:
+        """*text*, free text (never a name, a version or a type), with each
+        random-looking header credential that stands alone in it masked: a
+        whole token, never a part of one."""
+        return _written(text, self._bare_spans) if self.bare else text
+
+    def _bare_spans(self, view: str) -> Iterator[_Span]:
+        for found in _BARE_RE.finditer(view):
+            token = found[0].rstrip(".")
+            if _key(token) in self.bare:
+                yield found.start(), found.start() + len(token), _MASK
 
     def _spans(self, view: str) -> Iterator[_Span]:
         for start, at, scheme in _openings(view):

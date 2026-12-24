@@ -177,9 +177,9 @@ def test_a_hostile_fragment_is_masked_in_time(unit: str) -> None:
         (f"X-Api-Key: {_S[:5]}", f"see X-Api-Key: {_S[:5]}", "see X-Api-Key: ***"),
         (f"Cookie: a={_S}; b=c", f"Cookie: a={_S} now", "Cookie: a=*** now"),
         (
-            f"Authorization: Bearer {_S}abc",
-            f"the word {_S}abc in no header",
-            f"the word {_S}abc in no header",
+            "Authorization: Bearer documentation",
+            "the documentation in no header",
+            "the documentation in no header",
         ),
         (_URL, f"{_URL} and {_URL}", f"{_MASKED} and {_MASKED}"),
         (_URL, f"{_URL}?next={_URL}", f"{_MASKED}?next={_MASKED}"),
@@ -191,7 +191,7 @@ def test_a_hostile_fragment_is_masked_in_time(unit: str) -> None:
         "basic-with-slashes",
         "short-key",
         "cookie",
-        "no-header",
+        "plain-word",
         "twice",
         "inside",
         "encoded-past-the-rounds",
@@ -406,3 +406,49 @@ def test_a_header_s_word_stays_outside_a_header(
     before = json.dumps(graph[1:])
     _masked(graph, caplog)
     assert json.dumps(graph[1:]) == before
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "u:%s@h.example:o/r",
+        '{"repo":"u:%s@h.example:o/r","k":1}',
+        "pkg:generic/x?vcs_url=git%%2Bu:%s@h.example:o%%2Fr",
+        "repo=u:%s@h.example:o/r",
+        "(u:%s@h.example:o/r)",
+    ],
+    ids=["plain", "json", "purl", "equals", "bracket"],
+)
+def test_the_text_before_an_scp_address_stays(
+    value: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    plain = f"u:{_S}@h.example:o/r"
+    graph = [_conflict(value % _S), {"type": "P", "comment": plain}]
+    _masked(graph, caplog)
+    written = json.loads(graph[0]["statement"])["candidates"][0]["value"]
+    assert written == (value % _S).replace(f"u:{_S}", "***:***")
+    assert graph[1]["comment"] == "***:***@h.example:o/r"
+
+
+_RANDOM = "Zq7Kx9Wm2Pv4"
+
+
+def test_a_random_token_is_masked_alone_in_free_text_only() -> None:
+    text = f"use {_RANDOM}. or k={_RANDOM}, not x{_RANDOM} or {_RANDOM}/y"
+    record = {"kind": "conflict", "schema": _SCHEMA + "conflict/1"}
+    other = {**record, "field": "description", "candidates": [{"value": text}]}
+    named = {**record, "field": "name", "candidates": [{"value": _RANDOM}]}
+    graph = [
+        _conflict(f"Authorization: Bearer {_RANDOM}"),
+        _annotation(other),
+        _annotation(named),
+        {"type": "simplelicensing_SimpleLicensingText", "name": text},
+        {"type": "software_Package", "name": _RANDOM, "description": text},
+    ]
+    named_before = graph[2]["statement"]
+    mask_graph_values(graph)
+    shown = f"use ***. or k=***, not x{_RANDOM} or {_RANDOM}/y"
+    assert json.loads(graph[1]["statement"])["candidates"][0]["value"] == shown
+    assert graph[2]["statement"] == named_before
+    assert graph[3]["name"] == graph[4]["description"] == shown
+    assert graph[4]["name"] == _RANDOM

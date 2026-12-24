@@ -35,7 +35,10 @@ import re
 from collections import deque
 from collections.abc import Iterator
 
-from pitloom.core.url_masking._auth_schemes import auth_scheme_spans
+from pitloom.core.url_masking._auth_schemes import (
+    auth_scheme_spans,
+    is_credential_word,
+)
 from pitloom.core.url_masking._detect import (
     Finding,
     find_url_credentials,
@@ -75,6 +78,7 @@ __all__ = [
     "URL_AS_PATH_RE",
     "find_url_credentials",
     "header_secret_spans",
+    "is_credential_word",
     "holds_url_credentials",
     "is_account_name",
     "is_named",
