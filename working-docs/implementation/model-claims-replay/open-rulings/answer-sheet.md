@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-22
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -11,7 +11,8 @@ SPDX-License-Identifier: CC0-1.0
 See also: [open-rulings.md](../open-rulings.md) (the index and the summary
 tables) and the group files it lists, which hold each entry in full.
 
-For one fast pass over the 35 points still open, all in (b). All of
+For one fast pass over the 25 points still open, all in (b). Ruled on
+2026-12-24: R-29, R-36, R-42, R-54, R-58, R-66, R-68, R-79, R-85 and R-89. All of
 (a) and (c), R-11 to R-13, R-18 to R-20, R-33, R-37, R-40, R-43, R-47, R-70 to R-73 and
 R-76 are ruled as recommended (owner, 2026-12-23), and R-78 is ruled B. The rows of the ruled ones are kept as asked. Re-checked on 2026-12-22 against `main` at 5b98faa3, after #792,
 #795, #796 and #797. The lines here are advice; every other
@@ -27,8 +28,8 @@ released term is never renamed"), so no word may still be provisional.
 R-71 to R-76 are ruled, and so are `no-match`, `split` and the 13 licence words
 (owner, 2026-12-23): `PROVISIONAL` (`core/claim/_vocab.py`) is empty.
 **R-79, R-80, R-81** set what the step 9 pull request holds: R-80 is ruled,
-R-81 is ruled into step 8 (owner, 2026-12-24), and the default of R-79 stands if
-it is not. Nothing else blocks. The second part of (b)
+R-81 is ruled into step 8 and R-79 into step 9 (owner, 2026-12-24). Nothing else
+blocks. The second part of (b)
 changes SBOM content, so it is best ruled before the release too.
 
 ## (a) Bulk confirm
@@ -104,7 +105,7 @@ told by a file's whole name (Flax, `rust_model.ot`)?
   for `saved_model.pb`, `Manifest.json`: the marker's bytes are read.
 - B: a new technique `marker-file`.
 
-**R-79 `Reason-Class`: now or with step 9?**
+**R-79 `Reason-Class`: now or with step 9?** Ruled (owner, 2026-12-24): see its entry.
 
 - A (default, recommended): with step 9; no key on a source outcome until
   then.
@@ -162,7 +163,7 @@ C (owner, 2026-12-23).
   claim and no implied dataset role. A blank word stays absent. Say whether
   `unknown` should be left out: no placeholder word is read for this field.
 
-**R-29 Member files and an ID registry.**
+**R-29 Member files and an ID registry.** Ruled (owner, 2026-12-24): see its entry.
 
 - A (built): `loom model DIR --id-registry` mints `File-member-N`; a project
   with the same registry reuses the registry's id for the same file.
@@ -184,7 +185,7 @@ C (owner, 2026-12-23).
 - C (recommended): fill for a gated read and a missing library (the file is
   sound); a failed or refused read stays empty.
 
-**R-68 A `Not Matched` compare.** Keep for now.
+**R-68 A `Not Matched` compare.** Ruled (owner, 2026-12-24): see its entry.
 
 - A (built, recommended): `base-model-conflict` `WARNING:`, outcome
   `inconclusive` / `no-match`, no record: `conflict/1` has no value for "not
@@ -192,27 +193,27 @@ C (owner, 2026-12-23).
 - B: a conflict Annotation with that side. If wanted, say so before
   `conflict/2` is published.
 
-**R-58 The enrich fragment carries no claims.**
+**R-58 The enrich fragment carries no claims.** Ruled (owner, 2026-12-24): see its entry.
 
 - A (built, recommended): relationship and enrichment records only; the claim
   form of that record is step 9's.
 - B: add the `fields/2` claims and the outcome to the fragment.
 
-**R-36 A member file that could not be hashed.**
+**R-36 A member file that could not be hashed.** Ruled (owner, 2026-12-24): see its entry.
 
 - A (built, recommended for now): the comment `not measured: ...` on the
   `software_File`.
 - B: a `not-measured` claim on the file; needs claim entries on every file
   element (OP6), one decision for all files.
 
-**R-85 SPDX home of the format.**
+**R-85 SPDX home of the format.** Ruled (owner, 2026-12-24): see its entry.
 
 - A (built, recommended): two lines of `ai_AIPackage.comment`, such as
   `Model file format: gguf`; gap FG-39.
 - B: a `property.*` entry of the annotation only, or `software_contentType`
   (a media type, on a file).
 
-**R-89 A model's own type against the folder's.**
+**R-89 A model's own type against the folder's.** Ruled (owner, 2026-12-24): see its entry.
 
 - A (built, recommended): `ai_typeOfModel` from the file, `model_family` from
   the folder, each with its claim; no record. Two vocabularies, so a record
@@ -225,7 +226,7 @@ C (owner, 2026-12-23).
   is a `fragment-conflict` `WARNING:`. One id is one element.
 - B: amend, as for an id of the fragment's own.
 
-**R-42 `NaN` and `Infinity` in a config.**
+**R-42 `NaN` and `Infinity` in a config.** Ruled (owner, 2026-12-24): see its entry.
 
 - A (built, recommended): written as hyperparameter values `NaN` and `INF`
   (probed). #795 agrees: a value that is no text is real.
@@ -266,14 +267,14 @@ same-stem rule links `model.mlmodel`; B: invent a conventional name.
 Lines, codes, limits, which files are read or scanned, and features not
 built. Recommended against the built default first.
 
-**R-54 A companion file over the reader limit.**
+**R-54 A companion file over the reader limit.** Ruled (owner, 2026-12-24): see its entry.
 
 - A (built): the plain `[over-cap]` line; the outcome's reason is
   `over-reader-model-limit` (probed).
 - B (recommended): a line of the variant `over-cap/reader-model-limit` for a
   file beside a model, so code and reason agree.
 
-**R-66 Skill discovery of the kit.**
+**R-66 Skill discovery of the kit.** Ruled (owner, 2026-12-24): see its entry.
 
 - A (built): the description of `sbom-generate` is at 1,024 characters; no
   trigger names the kit.
