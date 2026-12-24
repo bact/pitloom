@@ -214,6 +214,13 @@ def _spans(text: str) -> Iterator[tuple[int, int]]:
         header = following
 
 
+def secret_header_spans(text: str) -> Iterator[tuple[int, int]]:
+    """The ``(start, end)`` in *text* of each value
+    :func:`mask_secret_headers` masks."""
+    if ":" in text or "," in text:
+        yield from _spans(text)
+
+
 def mask_secret_headers(text: str) -> str:
     """*text* with the value of each secret header and each cookie written
     as ``***``, the header and cookie names kept (see the module's rule)."""
