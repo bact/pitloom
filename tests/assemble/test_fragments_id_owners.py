@@ -17,7 +17,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._fragments_id_owners import IdOwners
+from pitloom.assemble.spdx3._fragments_renamed import RenamedIds
 from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core.config import FragmentConfig
 from pitloom.logging_config import CODE_ATTR
@@ -287,6 +290,73 @@ def test_a_root_is_a_reference_where_it_is_kept(
     assert said == ([_line(_ONE, _TWO)] if adopt else [])
 
 
+def test_a_link_two_files_hold_is_said_as_it_stands(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The second file's reference is taken as the other element, and folded
+    into a link that names the first: only that one is named."""
+    ones = [[_package(_ONE, "a")]] * 3
+    third = [_package(_SHARED, "d")]
+    graph, said = _merge(
+        tmp_path / "f", [_link(), *ones, _FIRST, _link(), third], caplog
+    )
+    assert _target(graph) == _ONE and said == [_line(_ONE, _SHARED)]
+
+
+@pytest.mark.parametrize("first", [_OTHER, _SHARED], ids=["gone", "stays"])
+def test_a_reference_no_longer_in_the_document_says_nothing(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, first: str
+) -> None:
+    """Of two files' relationship of one id, what the first says stays."""
+    ends = [_SHARED, _OTHER] if first == _SHARED else [_OTHER, _SHARED]
+    links = [[_link()[0], {**_link(_OTHER)[1], "from": end}] for end in ends]
+    graph, said = _merge(tmp_path / "f", [_FIRST, _SECOND, *links], caplog)
+    (held,) = (e for e in graph if e["type"] == "Relationship")
+    assert held["from"] == first
+    assert len(said) == (first == _SHARED)
+
+
+@pytest.mark.parametrize("ours", [True, False], ids=["replaced", "kept"])
+def test_an_element_no_longer_in_the_document_is_not_named(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, ours: bool
+) -> None:
+    """A licence Pitloom concluded goes when a file concludes another."""
+    shared = f"{_DOCS}/s#R"
+    package = _package(_ONE, "a")
+    if ours:
+        package["comment"] = (
+            "Metadata provenance/2: license_concluded: Source: LICENSE | Kind: file"
+            " | Asserter: sbom-tool | Basis: inferred | Value: MIT"
+        )
+
+    def concluded(licence: str, rel_id: str, name: str) -> list[_Element]:
+        expression = {
+            "type": "simplelicensing_LicenseExpression",
+            "spdxId": f"{_DOCS}/{name}#L",
+            "simplelicensing_licenseExpression": licence,
+        }
+        rel = {**_link(f"{_DOCS}/{name}#L")[1], "spdxId": rel_id, "from": _ONE}
+        return [expression, {**rel, "relationshipType": "hasConcludedLicense"}]
+
+    note = {
+        "type": "Annotation",
+        "spdxId": f"{_DOCS}/o#N",
+        "annotationType": "other",
+        "subject": shared,
+        "statement": "s",
+    }
+    inputs = [
+        [{**_package(shared, "e"), "name": "shared"}],
+        [package, *concluded("MIT", shared, "m")],
+        [_package(_ONE, "a"), *concluded("ISC", f"{_DOCS}/i#R", "i")],
+        [_link()[0], note],
+    ]
+    graph, said = _merge(tmp_path / "f", inputs, caplog)
+    left = [e for e in graph if e.get("relationshipType") == "hasConcludedLicense"]
+    assert len(left) == (1 if ours else 2)
+    assert len(said) == (0 if ours else 1)
+
+
 def test_a_relationship_folded_later_is_named_by_the_one_kept(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -309,6 +379,32 @@ def test_a_relationship_folded_later_is_named_by_the_one_kept(
     (new_id,) = ids - {kept}
     assert f"ELEMENT={shared}: id of 2 elements; " in line
     assert f" now names {kept}, not {new_id}; " in line
+
+
+def test_what_is_folded_is_followed_by_its_last_id(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A reference held by an element folded into one of another id, to a
+    record that another replaced in the end."""
+
+    def annotation(spdx_id: str) -> spdx3.Annotation:
+        found = spdx3.Annotation()
+        found.spdxId = spdx_id
+        return found
+
+    one, two, written = (annotation(f"{_DOCS}/{n}#A") for n in "abw")
+    kept, folded = annotation(f"{_DOCS}/k#N"), annotation(f"{_DOCS}/f#N")
+    folded.subject = _SHARED
+    owners = IdOwners([kept], {_SHARED: one}.get)
+    owners.fold(_SHARED, annotation(_SHARED), one)
+    owners.fold(_SHARED, annotation(_SHARED), two)
+    owners.fold(str(folded.spdxId), folded, kept)
+    owners.point([folded], (), {str(folded.spdxId)}, {_SHARED: _SHARED})
+    kept.subject = str(written.spdxId)
+    ids = RenamedIds()
+    ids.replaced = {str(one.spdxId): str(written.spdxId)}
+    owners.say([kept, two, written], ids, ())
+    assert caplog.messages == [_line(str(written.spdxId), str(two.spdxId))]
 
 
 def _project(folder: Path, names: list[str]) -> list[str]:

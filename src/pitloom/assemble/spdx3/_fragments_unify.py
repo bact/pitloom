@@ -217,9 +217,9 @@ class _MergeIndex:
     def settle(self, objects: Iterable[spdx3.SHACLObject]) -> dict[str, str]:
         """Point what *objects* of the document name by an id dropped later
         at the element kept; return those ids, each with the kept one's."""
-        gone, named = self._dropped_for_good(), set[str]()
-        rewrite_references(objects, gone, mapped_only=True, named=named)
-        self.owners.settled(named, gone)
+        gone, objects = self._dropped_for_good(), list(objects)
+        rewrite_references(objects, gone, mapped_only=True)
+        self.owners.settled(objects, gone)
         return gone
 
     def _settle_all(self) -> None:
@@ -475,7 +475,7 @@ def _merge_fragment_set(
         own_id = require_spdx_id(_as_element(obj))
         survivor_id, dropped_id = _resolve_ids(obj, survivor, criterion, index, events)
         index.note_dropped(own_id, survivor_id)
-        index.owners.note(own_id, survivor)
+        index.owners.fold(own_id, obj, survivor)
         if criterion in ("id", "sha256") and not isinstance(survivor, str):
             folds.append((survivor, obj))
         if criterion in ("license", "sha256"):

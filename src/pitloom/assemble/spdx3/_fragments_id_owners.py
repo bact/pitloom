@@ -15,11 +15,12 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from typing import Final
+from typing import Final, NamedTuple, TypeAlias
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._fragments_rewrite import rewrite_references
+from pitloom.assemble.spdx3._fragments_renamed import RenamedIds
+from pitloom.assemble.spdx3._fragments_rewrite import references_of, rewrite_references
 from pitloom.messages.fragment_merges import warn_ambiguous_reference
 
 __all__ = ["IdOwners"]
@@ -27,6 +28,16 @@ __all__ = ["IdOwners"]
 log = logging.getLogger(__name__)
 
 _ID: Final = "spdxId"
+#: An element of the document, or the id of a licence kept.
+_Kept: TypeAlias = "spdx3.SHACLObject | str"
+
+
+class _Reference(NamedTuple):
+    """A reference of *holder* (``None``: of an envelope's roots) that was
+    taken as the element *kept*."""
+
+    kept: _Kept
+    holder: spdx3.SHACLObject | None
 
 
 class IdOwners:
@@ -37,7 +48,8 @@ class IdOwners:
     has in the end. A reference is taken when its input is merged, if the id
     was dropped before (:meth:`point`); else it stays the id, *open*, until
     the element that has the id takes another (:meth:`promoted`), an element
-    of the id is folded away (:meth:`settled`) or the merge ends."""
+    of the id is folded away (:meth:`settled`) or the merge ends. What is
+    said of it is what the finished document holds (:meth:`say`)."""
 
     def __init__(
         self,
@@ -48,28 +60,34 @@ class IdOwners:
         self._base = objects
         #: Each id with the element it was first given to, and the others: an
         #: object of the document, or the id of a licence kept.
-        self._first: dict[str, spdx3.SHACLObject | str] = {}
-        self._others: dict[str, list[spdx3.SHACLObject | str]] = {}
-        self._open: set[str] = set()
-        self._taken: dict[str, list[spdx3.SHACLObject | str]] = {}
+        self._first: dict[str, _Kept] = {}
+        self._others: dict[str, list[_Kept]] = {}
+        #: Each element folded away, by object id, with the one kept.
+        self._into: dict[int, tuple[spdx3.SHACLObject, _Kept]] = {}
+        #: Each id referred to, with what holds the reference; and taken.
+        self._open: dict[str, list[spdx3.SHACLObject | None]] = {}
+        self._taken: dict[str, list[_Reference]] = {}
         for obj in objects:
             self.hold(obj)
 
     def open_fragment(self) -> None:
         """Before a fragment is merged: the ids the base refers to, once."""
-        if self._base:
-            named: set[str] = set()
-            rewrite_references(self._base, {}, mapped_only=True, named=named)
-            self._base = ()
-            self._open.update(named - self._first.keys())
+        base, self._base = self._base, ()
+        for obj in base:
+            for spdx_id in references_of(obj) - self._first.keys():
+                self._open.setdefault(spdx_id, []).append(obj)
 
     def hold(self, obj: spdx3.SHACLObject) -> None:
         """*obj*, with the id its input gives it, is kept in the document."""
         if isinstance(obj, spdx3.Element) and obj.spdxId:
-            self.note(str(obj.spdxId), obj)
+            self._note(str(obj.spdxId), obj)
 
-    def note(self, spdx_id: str, kept: spdx3.SHACLObject | str) -> None:
-        """An input's element *spdx_id* is, in the document, *kept*."""
+    def fold(self, spdx_id: str, obj: spdx3.SHACLObject, kept: _Kept) -> None:
+        """*obj*, *spdx_id* in its input, is *kept* in the document."""
+        self._into[id(obj)] = (obj, kept)
+        self._note(spdx_id, kept)
+
+    def _note(self, spdx_id: str, kept: _Kept) -> None:
         if self._first.setdefault(spdx_id, kept) is not kept:
             self._others.setdefault(spdx_id, []).append(kept)
 
@@ -83,45 +101,90 @@ class IdOwners:
         """Point the references of *elements*, of an input that holds
         *own_ids*, at the elements kept (*id_map*), and note the others it
         refers to; *roots*: those its envelopes name, not rewritten here."""
-        named = set(roots)
-        rewrite_references(elements, id_map, named=named)
-        foreign = named - own_ids
-        self.settled(foreign, id_map)
-        self._open.update(foreign - id_map.keys())
+        elements = list(elements)
+        named: list[tuple[spdx3.SHACLObject | None, set[str]]] = [(None, set(roots))]
+        named += [(obj, references_of(obj)) for obj in elements]
+        rewrite_references(elements, id_map)
+        for holder, ids in named:
+            for spdx_id in ids - own_ids:
+                if spdx_id in id_map:
+                    self._take(spdx_id, self._kept(id_map[spdx_id]), [holder])
+                else:
+                    self._open.setdefault(spdx_id, []).append(holder)
 
-    def settled(self, named: Iterable[str], id_map: Mapping[str, str]) -> None:
-        """References to the ids *named* are rewritten through *id_map*."""
-        for spdx_id in named:
-            if spdx_id in id_map:
-                kept_id = id_map[spdx_id]
-                self._take(spdx_id, self._find(kept_id) or kept_id)
+    def settled(
+        self, objects: Iterable[spdx3.SHACLObject], gone: Mapping[str, str]
+    ) -> None:
+        """The references of *objects* are rewritten through *gone*."""
+        waiting = gone.keys() & self._open.keys()
+        rewritten = {id(obj) for obj in objects} if waiting else set()
+        for spdx_id in waiting:
+            left: list[spdx3.SHACLObject | None] = []
+            for holder in self._open.pop(spdx_id):
+                if id(self._in_document(holder)) in rewritten:
+                    self._take(spdx_id, self._kept(gone[spdx_id]), [holder])
+                else:
+                    left.append(holder)
+            if left:
+                self._open[spdx_id] = left
 
     def promoted(self, old_id: str, survivor: spdx3.SHACLObject) -> None:
         """Every reference to *old_id* follows *survivor*, given another id."""
-        if old_id in self._open:
-            self._open.remove(old_id)
-            self._take(old_id, survivor)
+        self._take(old_id, survivor, self._open.pop(old_id, ()))
 
-    def _take(self, spdx_id: str, kept: spdx3.SHACLObject | str) -> None:
-        self._taken.setdefault(spdx_id, []).append(kept)
+    def _kept(self, spdx_id: str) -> _Kept:
+        return self._find(spdx_id) or spdx_id
 
-    def say(self, folded: Mapping[str, str]) -> None:
+    def _in_document(self, holder: spdx3.SHACLObject | None) -> _Kept | None:
+        """What *holder* is in the document: itself, or what it is folded into."""
+        return self._into[id(holder)][1] if id(holder) in self._into else holder
+
+    def _take(
+        self,
+        spdx_id: str,
+        kept: _Kept,
+        holders: Iterable[spdx3.SHACLObject | None],
+    ) -> None:
+        taken = self._taken.setdefault(spdx_id, [])
+        taken.extend(_Reference(kept, holder) for holder in holders)
+
+    def say(
+        self,
+        objects: Iterable[spdx3.SHACLObject],
+        ids: RenamedIds,
+        roots: Iterable[str],
+    ) -> None:
         """One ``WARNING:`` for each id referred to that stands for two
-        elements or more of the merged document. *folded*: a relationship's
-        id with that of the one it is folded into."""
+        elements or more of the finished document: *objects*, rooting
+        *roots*. *ids*: what the ids of the relationships and records folded
+        since became. An element that went, and a reference that no more is
+        where it was made, are not said."""
+        ambiguous = self._others.keys() & {*self._open, *self._taken}
+        if not ambiguous:
+            return
+        held = {str(o.spdxId): o for o in objects if isinstance(o, spdx3.Element)}
+        rooted = {*roots}
 
-        def final(kept: spdx3.SHACLObject | str) -> str:
+        def final(kept: _Kept) -> str:
             spdx_id = kept if isinstance(kept, str) else str(getattr(kept, _ID))
-            return folded.get(spdx_id, spdx_id)
+            spdx_id = ids.relationships.get(spdx_id, spdx_id)
+            return ids.replaced.get(spdx_id, spdx_id)
 
-        for spdx_id in sorted(self._others.keys() & {*self._open, *self._taken}):
-            taken = [final(one) for one in self._taken.get(spdx_id, ())]
-            if spdx_id in self._open and self._find(folded.get(spdx_id, spdx_id)):
-                taken.append(final(spdx_id))
-            taken = list(dict.fromkeys(taken))
+        def stands(reference: _Reference) -> bool:
+            holder = self._in_document(reference.holder)
+            obj = None if holder is None else held.get(final(holder))
+            named = references_of(obj) if obj else rooted if holder is None else set()
+            return final(reference.kept) in named & held.keys()
+
+        for spdx_id in sorted(ambiguous):
+            references = [
+                *self._taken.get(spdx_id, ()),
+                *(_Reference(spdx_id, one) for one in self._open.get(spdx_id, ())),
+            ]
+            taken = list(dict.fromkeys(final(r.kept) for r in references if stands(r)))
             owners = (self._first[spdx_id], *self._others[spdx_id])
-            others = {final(owner) for owner in owners} - {*taken}
-            if len(taken) + len(others) > 1:
+            others = {final(owner) for owner in owners} & held.keys() - {*taken}
+            if taken and len(taken) + len(others) > 1:
                 warn_ambiguous_reference(
                     log,
                     spdx_id=spdx_id,

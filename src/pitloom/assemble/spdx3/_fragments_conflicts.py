@@ -228,6 +228,7 @@ class MergeConflicts:
                 if old.annotation is not stays:
                     gone.add(old.annotation)
                     replaced[require_spdx_id(old.annotation)] = require_spdx_id(stays)
+        self.ids.replaced = replaced
         remove_annotations(exporter, gone)
         rewrite_references(exporter.object_set.objects, replaced, mapped_only=True)
         return [replaced.get(root, root) for root in roots]

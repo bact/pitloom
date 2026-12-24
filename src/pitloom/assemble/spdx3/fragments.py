@@ -185,7 +185,6 @@ def _amend_relationships(exporter: Spdx3JsonExporter, index: _MergeIndex) -> lis
     index.finish()
     folded = amend_relationships(exporter, merge=True, own_ids=index.own_relationships)
     index.conflicts.ids.relationships = folded
-    index.owners.say(folded)
     return [folded.get(root, root) for root in index.roots]
 
 
@@ -480,6 +479,7 @@ def merge_fragments(
         roots = index.conflicts.finish(exporter, main_doc, roots)
         if adopt_fragment_roots:
             main_doc.rootElement = sorted({*roots, *(main_doc.rootElement or [])})
+    index.owners.say(exporter.object_set.objects, index.conflicts.ids, roots)
 
     # Checked even when no fragment loaded (a missing required fragment may
     # be the only one), and before the dangling-references raise below: a

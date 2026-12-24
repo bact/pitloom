@@ -26,6 +26,8 @@ class RenamedIds:
         self.gone: dict[str, str] = {}
         #: The id of each relationship that folded into another -> that one's.
         self.relationships: dict[str, str] = {}
+        #: The id of each conflict record another replaced -> that one's.
+        self.replaced: dict[str, str] = {}
         #: An id of the document -> the one its element took later, and when.
         self._promoted: dict[str, tuple[int, str]] = {}
         self._steps = 0

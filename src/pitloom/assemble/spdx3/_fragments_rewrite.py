@@ -20,18 +20,17 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3._fragments_props import _class_properties
 from pitloom.export._spdx3_credentials import REFERENCE_FIELDS
 
-__all__ = ["envelope_roots", "rewrite_references"]
+__all__ = ["envelope_roots", "references_of", "rewrite_references"]
 
 
 class _Rewrite(NamedTuple):
     """One :func:`rewrite_references`: its *id_map*, the ids it maps to
-    (*survivors*), its *mapped_only*, the objects *seen* and the ids *named*."""
+    (*survivors*), its *mapped_only* and the objects *seen*."""
 
     id_map: dict[str, str]
     survivors: frozenset[str]
     mapped_only: bool
     seen: set[int]
-    named: set[str]
 
 
 def _as_id_ref(value: Any, how: _Rewrite) -> Any:
@@ -43,7 +42,6 @@ def _as_id_ref(value: Any, how: _Rewrite) -> Any:
     if isinstance(value, spdx3.SHACLObject):
         _to_id_refs(value, how)
     elif isinstance(value, str):
-        how.named.add(value)
         return how.id_map.get(value, value)
     return value
 
@@ -82,19 +80,15 @@ def rewrite_references(
     id_map: dict[str, str],
     *,
     mapped_only: bool = False,
-    named: set[str] | None = None,
 ) -> None:
     """Rewrite every element reference of each of *objects* in place as an
     id string through *id_map* (dropped id -> surviving id), as
     :func:`_to_id_refs` does; a nested object two of them share is
     rewritten once. With *mapped_only*, only one to an id of *id_map*: a
-    link to another element follows it when it is renamed later. *named*
-    gains every id a reference states as a string (one an element of
-    *objects* does not hold, in a file as read)."""
-    if mapped_only and not id_map and named is None:
+    link to another element follows it when it is renamed later."""
+    if mapped_only and not id_map:
         return
-    found: set[str] = set() if named is None else named
-    how = _Rewrite(id_map, frozenset(id_map.values()), mapped_only, set(), found)
+    how = _Rewrite(id_map, frozenset(id_map.values()), mapped_only, set())
     for obj in objects:
         _to_id_refs(obj, how)
 
@@ -124,6 +118,37 @@ def _to_id_refs(obj: spdx3.SHACLObject, how: _Rewrite) -> None:
         for entry in obj.simplelicensing_customIdToUri:
             if isinstance(entry, spdx3.DictionaryEntry):
                 entry.value = _as_id_ref(entry.value, how)
+
+
+def _reference_values(obj: spdx3.SHACLObject) -> list[Any]:
+    """The values of the fields of *obj* that :func:`rewrite_references`
+    rewrites: ids, elements and nested objects."""
+    values: list[Any] = []
+    for pyname in _class_properties(obj):
+        if pyname.rstrip("_") in REFERENCE_FIELDS:
+            value = getattr(obj, pyname, None)
+            many = isinstance(value, spdx3.ListProxy)
+            values += cast(list[Any], value) if many else [value]
+    if isinstance(obj, spdx3.simplelicensing_LicenseExpression):
+        entries = obj.simplelicensing_customIdToUri
+        values += [getattr(entry, "value", None) for entry in entries]
+    return values
+
+
+def references_of(obj: spdx3.SHACLObject) -> set[str]:
+    """The ids of the elements *obj* refers to, in the fields
+    :func:`rewrite_references` rewrites, nested objects with no id included."""
+    found: set[str] = set()
+    pending = [obj]
+    while pending:
+        for value in _reference_values(pending.pop()):
+            if isinstance(value, spdx3.Element) and value.spdxId:
+                found.add(str(value.spdxId))
+            elif isinstance(value, spdx3.SHACLObject):
+                pending.append(value)
+            elif isinstance(value, str):
+                found.add(value)
+    return found
 
 
 def envelope_roots(
