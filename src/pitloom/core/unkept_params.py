@@ -49,6 +49,8 @@ __all__ = [
     "secret_value_spans",
     "shown_masked",
     "strip_unkept",
+    "undo_escapes",
+    "unescaped_masked",
     "without_mint",
 ]
 
@@ -84,6 +86,10 @@ _ENCODED_PERCENT_RE: Final = re.compile(r"%(?:25)+")
 #: What a URL parser deletes anywhere: ``?co\nde=`` is ``?code=``.
 _DROPPED: Final = str.maketrans("", "", "\t\r\n")
 _SPACES_RE: Final = re.compile(r"[\s+]+")
+#: An escape of JSON text, or of a source.
+_ESCAPE_RE: Final = re.compile(
+    r"""\\(?:u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})|(["\\/]))"""
+)
 
 
 class _Value(NamedTuple):
@@ -258,10 +264,41 @@ def mask_spaced_beside(shown: str) -> str:
     return mask_spaced(shown) if any(_values(shown)) else shown
 
 
+def _unescaped(found: re.Match[str]) -> str:
+    """The character the escape *found* stands for; as written when that is
+    not printable, so a line gains no control character."""
+    code = found[1] or found[2]
+    char = chr(int(code, 16)) if code else found[3]
+    return char if char.isprintable() else found[0]
+
+
+def undo_escapes(text: str) -> str:
+    """*text* with each escape of a printable character undone, one by one:
+    one that is no escape stays, and turns off nothing."""
+    for _ in range(4):  # text nested in text, each with its own escapes
+        text = _ESCAPE_RE.sub(_unescaped, text)
+    return text
+
+
+def _masked_line(text: str) -> str:
+    """*text* as written, with each credential in it masked."""
+    return mask_spaced(masked_given_path(mask_unkept(text)))
+
+
+def unescaped_masked(shown: str) -> str:
+    """*shown*, text already masked for a line, masked once more with its
+    escapes undone (``https\\u003a//u\\u003ap@h``); as it is unless that masks
+    more, so a line never hides less than *shown* does."""
+    plain = undo_escapes(shown)
+    masked = _masked_line(plain)
+    return shown if masked == plain else masked
+
+
 def shown_masked(text: str) -> str:
     """*text*, a URL, a name, a version or an id, as a line shows it: with
-    each credential in it masked."""
-    return mask_spaced(masked_given_path(mask_unkept(text)))
+    each credential in it masked, one that only escapes hide too
+    (:func:`unescaped_masked`)."""
+    return unescaped_masked(_masked_line(text))
 
 
 class SearchText(NamedTuple):
