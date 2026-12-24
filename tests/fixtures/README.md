@@ -75,7 +75,7 @@ SPDX-License-Identifier: CC0-1.0
       `tests/enrich/provenance_kit/`
     - [Details](./provenance-kit/README.md)
 17. Licences of two sources (`licence-between-sources.json`)
-    - 153 drawn or chosen projects whose two or three sources of metadata state
+    - 155 drawn or chosen projects whose two or three sources of metadata state
       licences, with what was declared and concluded before lists of classifiers
       were read, for `tests/assemble/test_license_between_sources.py`
 18. Old-form corpus (`old-forms/`)
