@@ -96,9 +96,9 @@ fragment); the library raises `FileNotFoundError`, `ValueError` or
 Where the flag has no effect (a Hugging Face model, a wheel, an sdist, an
 installed environment, a PyPI or Git URL, `embed-wheel` without
 `--project-dir`), no kit is looked for, and one `WARNING: Options:` line says
-so; the SBOM records no outcome for these. A Git URL's clone is untrusted, so the kit never runs on it, also when a
-library caller's own `PitloomConfig` asks for the scan: run the kit on a local
-copy you trust.
+so; the SBOM records no outcome for these. A Git URL's clone is untrusted, so
+the kit never runs on it, also when a library caller's own `PitloomConfig` asks
+for the scan: run the kit on a local copy you trust.
 
 ### The kit's version
 
@@ -253,9 +253,10 @@ Pitloom's 8 MiB cap is said once:
   base model, by its Hub id). A scan made but not tied
   to its file records none, nor does the compare it stops.
 
-```text
-Source outcome/1: Source: model.gguf | Kind: artifact-content | Outcome: refused | Reason: tool-not-applicable | Note: cisco-ai-provenance-kit scan: the kit reads safetensors and PyTorch weights only, not gguf
-```
+  ```text
+  Source outcome/1: Source: model.gguf | Kind: artifact-content | Outcome: refused | Reason: tool-not-applicable | Note: cisco-ai-provenance-kit scan: the kit reads safetensors and PyTorch weights only, not gguf
+  ```
+
 - **Offline** (`--offline`, `offline=` in the library, or `offline` in the
   `--config` file), the scan gets `HF_HUB_OFFLINE=1` and
   `TRANSFORMERS_OFFLINE=1`, as a compare always does. A compare with a
