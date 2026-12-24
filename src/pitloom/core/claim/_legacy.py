@@ -214,7 +214,19 @@ _SOURCE_METHODS: Final[tuple[LegacyMapping, ...]] = (
         DERIVED,
         technique="caller-frame",
         kind=KIND_CALLER,
-        note="the tool and function leave the tag: Tool: pitloom.loom",
+        variant="the caller of a loom call",
+        note="the tool and function leave the tag: Tool: pitloom.loom, "
+        "Location: <function>",
+    ),
+    claim_row(
+        "fragments",
+        "inspect_caller",
+        ORIGINATOR,
+        DECLARED,
+        READ,
+        kind=KIND_CALLER,
+        variant="a value the caller gave (a hyperparameter)",
+        note="the function leaves the tag: Note: function <function>",
     ),
     claim_row(
         _LI,

@@ -8,7 +8,7 @@ for project metadata: which claims stand for an entry of the legacy form
 when the claim form names a field, a source or a value otherwise.
 
 The claim form of a main package's metadata differs from the legacy form
-in three ways a merge has to read through:
+in four ways a merge has to read through:
 
 - names: ``authors`` is ``author``; the URL table ``urls`` is one entry per
   label the package uses (``project_url.<label>``), none when it uses none;
@@ -18,7 +18,9 @@ in three ways a merge has to read through:
   container (``sdist PKG-INFO | File: x.tar.gz`` is ``PKG-INFO`` in
   ``x.tar.gz``; ``x.egg-info | File: PKG-INFO`` is ``PKG-INFO`` in
   ``x.egg-info``); a value from two files is two claims, one per file; a
-  stand-in is a mark of its technique, no claim.
+  stand-in is a mark of its technique, no claim;
+- a loom call's caller: its script's label is user text, compared whole;
+  its function, named in the old ``Method``, is the claim's ``Location``.
 
 Read here only, to compare an earlier release's entry with a claim; no
 writer uses these spellings.
@@ -49,6 +51,10 @@ _URL_PART: Final = project_url_field("")
 _ARCHIVE_FILES: Final = {"sdist PKG-INFO": "PKG-INFO", "wheel METADATA": "METADATA"}
 #: The suffixes of a metadata folder the legacy label names.
 _FOLDERS: Final = (".egg-info", ".dist-info")
+#: The legacy ``Method`` of a loom call's caller, and what stands before the
+#: function in it.
+_CALLER_METHOD: Final = "inspect_caller"
+_FUNCTION: Final = ", function: "
 
 
 def claims_standing_for(name: str, names: Iterable[str]) -> list[str]:
@@ -61,16 +67,35 @@ def claims_standing_for(name: str, names: Iterable[str]) -> list[str]:
     return [field for field in names if field == new]
 
 
+def _is_caller(entry: Mapping[str, str]) -> bool:
+    """Whether the legacy *entry* is of a loom call's caller."""
+    return cm.normalise_legacy_method(entry.get("method", "")) == _CALLER_METHOD
+
+
 def _labels(entry: Mapping[str, str]) -> list[str]:
-    """The labels a claim may give for the source of the legacy *entry*: its
+    """The labels a claim may give for the source of the legacy *entry*: the
+    label alone for a loom call's caller (a script may have any name); its
     file for a metadata folder, the file's name for an archive's Core
     Metadata, each file of two joined by a comma, else its label."""
     label = entry.get("source", "")
+    if _is_caller(entry):
+        return [label]
     if label.endswith(_FOLDERS) and "file" in entry:
         return [entry["file"]]
     if label in _ARCHIVE_FILES:
         return [_ARCHIVE_FILES[label]]
     return list(dict.fromkeys([label, *(part.strip() for part in label.split(","))]))
+
+
+def _same_function(entry: Mapping[str, str], claim: cm.Claim) -> bool:
+    """Whether *claim* names the function the legacy *entry* of a loom
+    call's caller names in its ``Method``: one script's functions are
+    different callers. Any other entry names none."""
+    if not _is_caller(entry):
+        return True
+    _, named, function = entry["method"].partition(_FUNCTION)
+    location = None if claim.source is None else claim.source.location
+    return bool(named) and function.removesuffix(")") == location
 
 
 def same_fact(entry: Mapping[str, str], claims: Iterable[cm.Claim]) -> bool:
@@ -81,7 +106,8 @@ def same_fact(entry: Mapping[str, str], claims: Iterable[cm.Claim]) -> bool:
     labels = _labels(entry)
     found = list(claims)
     return bool(found) and all(
-        any(states_same_fact({**entry, "source": label}, claim) for label in labels)
+        _same_function(entry, claim)
+        and any(states_same_fact({**entry, "source": label}, claim) for label in labels)
         for claim in found
     )
 

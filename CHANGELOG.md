@@ -185,6 +185,8 @@ and this project adheres to
   among its files: that pointer's hash was not measured ([#823])
 - `loom merge` keeps a run record setting it does not know, with one `INFO:`
   `[fragment-unsupported/setting]`, instead of dropping the record ([#825])
+- A `loom` run's caller and `hyperparameter.<key>` provenance is written as
+  claims, none when no caller is found, but for `declared_license=` ([#836])
 - The run record lists the settings that shape the SBOM (`provenance_detail`,
   `network_access` and 15 more); a merge's own record, its limits only ([#000])
 
@@ -257,6 +259,8 @@ and this project adheres to
   twice in a provenance statement, not only the last ([#833])
 - A merge keeps both of two annotations of one id that say different things,
   as SBOMs from before and after `git lfs pull` may hold; one was dropped ([#834])
+- A claim a fragment gives for its own value stays when another fragment, or the
+  project, has an equal annotation of the same id, in any fragment order ([#835])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -320,6 +324,8 @@ and this project adheres to
 [#826]: https://github.com/bact/pitloom/pull/826
 [#833]: https://github.com/bact/pitloom/pull/833
 [#834]: https://github.com/bact/pitloom/pull/834
+[#835]: https://github.com/bact/pitloom/pull/835
+[#836]: https://github.com/bact/pitloom/pull/836
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-10
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -59,7 +59,11 @@ the one list.
   touches provenance. #596 covers the restated value only. P2, not P0: the
   false claim is the fixed P0's, but it needs two fragments that each replace
   the generated value, one of them with a generated value of its own, and the
-  warning names the property. Fix lead: drop a fragment's generated-method
+  warning names the property. The same holds of D's claim in an Annotation it
+  shares with the project or another fragment (equal, of one id). So also
+  of a replacing fragment that copied the project's Annotation with its
+  "generated" claim: the claim stays beside the new value (taken, owner to
+  confirm: a fragment's own claim is never judged; before, it went). Fix lead: drop a fragment's generated-method
   provenance of a property whose value lost to the replacement
   (`GeneratedValues.replace`, where `_restate` handles the restated case).
 
@@ -232,19 +236,12 @@ the one list.
   names the base (S).** A fragment file with a restating and a replacing
   model, both folding into base `#M` by sha256, each with a `fields`
   Annotation whose `subject` is `#M`: neither Annotation can be told to be
-  one model's, so both are left untouched and the restating one keeps its
+  one model's, so both stay and the restating one keeps its
   `description` claim (the behaviour before #596). An Annotation naming a
   fragment model, or a fragment with one fold into the base, is right
   (`ModelNames.open_fragment`). Fix idea: tell them apart by the
   Annotation's own evidence, or drop the field from every such Annotation
   whose value equals the replaced one.
-  *Found 2026-12-01, round-2 review of #596.*
-- [ ] **Two fragments' equal Annotations of one spdxId merge by fragment
-  order (S).** Two that say different things both stay
-  (`_fragments_annotations.py`), so a field drop finds each one's own. Left:
-  fragment R restates a base model's generated value, C replaces it, and
-  their `fields` Annotations are equal, id included. RC folds C's into R's,
-  then drops it with R's value; CR keeps C's.
   *Found 2026-12-01, round-2 review of #596.*
 - [ ] **`promote` leaves the fragment's `id_map` stale (S, on `main`).** One
   fragment with two sha256 duplicates of a base model: the first-sorted
@@ -428,6 +425,12 @@ release ships.
 
 ### Fixed, Found in review rounds, not yet prioritised
 
+- [x] **Two fragments' Annotations of one spdxId merge by fragment order
+  (S).** Fixed by #834 and #835: two that say different things both stay
+  (`_fragments_annotations.py`), and a field of one they share goes only when
+  each fragment that names it there restated the replaced value
+  (`ModelNames._stated`).
+  *Found 2026-12-01, round-2 review of #596.*
 - [x] **Usage scan: a latin-1 coding cookie skips the file, and
   `open(b"model.pkl")` is not matched (S).** Fixed by #602: a script is
   decoded as Python reads it (`tokenize.detect_encoding`: its cookie or
