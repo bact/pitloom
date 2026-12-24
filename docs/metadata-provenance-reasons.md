@@ -34,7 +34,7 @@ but does not write, marked so:
 | `access-denied` | -- | The Hugging Face Hub's API, or the host of a dependency's authors file, refused the request (HTTP 401 or 403): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. |
 | `address-refused` | -- | A Hugging Face Hub file whose download address was refused (a redirect to a host not allowed), or a dependency's authors file whose address redirects away from the file (`[url-unsafe]`): a [source outcome](metadata-provenance-source-outcomes.md) `refused`. |
 | `entry-unsupported` | -- | An entry of a lock or pin file that Pitloom does not support (a directory, path, VCS or URL source, a version per marker), the package in its `Note`: a [source outcome](metadata-provenance-source-outcomes.md) `partial`. |
-| `file-unreadable`, `dir-unlistable` | -- | The system refused to read the file, or to list the directory. |
+| `file-unreadable`, `dir-unlistable` | -- | The system refused to read the file, or to list the directory. `file-unreadable` also for a [Core ML package](ai-model-formats-unread.md#a-core-ml-package-is-read) whose model file is a link not followed, or is not one of its listed files. |
 | `download-network-failed` | -- | A request that failed: a Hugging Face Hub file or API request (the code of the `WARNING:` that said why), or a dependency's authors file (an HTTP status other than 401, 403, 404 or 410, a connection that failed, an answer shorter than the length it declared, or an HTML page in place of the file; the `WARNING:` that said why): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. |
 | `download-timeout` | -- | A dependency's authors file not read whole within 10 seconds (the code of its `WARNING:`): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. |
 | `lfs-pointer` | -- | The model file of a [Core ML package](ai-model-formats-unread.md#a-core-ml-package-is-read) is a Git LFS pointer, its content not fetched: a [source outcome](metadata-provenance-source-outcomes.md) `failed`. |
@@ -46,7 +46,7 @@ and `[over-cap/size-number-limit]` (a wheel's model over
 reader's built-in limit, `[over-cap/reader-model-limit]` or
 `[over-cap/reader-field-limit]`). A config or tokenizer file beside a
 model that is over its limit records `over-reader-model-limit` and says
-the plain `[over-cap]`, in a line that names the file.
+`[over-cap/reader-model-limit]`, in a line that names the file.
 
 Two reasons are of another kind, for a source that was read and gave no
 claim (a [source outcome](metadata-provenance-source-outcomes.md)

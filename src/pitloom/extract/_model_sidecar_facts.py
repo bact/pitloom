@@ -17,9 +17,10 @@ of each is the file, by the kind of the place it was read in
 ``companion-file``, or ``repository`` in a Git URL's clone), at a JSON
 Pointer into it.
 
-A fact SPDX 3.0.1 has no property for (the model family, the tokenizer's
-class, maximum length and vocabulary size) is a property of the model,
-under Pitloom's own name, kept with the model's metadata as read.
+A fact SPDX 3.0.1 has no property for (the loader's model type, the
+tokenizer's class, maximum length and vocabulary size) is a property of
+the model, under Pitloom's own name, kept with the model's metadata as
+read.
 
 Not every file of a model format in such a folder is the model its
 config describes (:func:`config_describes`). A format whose file states
@@ -91,7 +92,7 @@ if TYPE_CHECKING:
     from pitloom.extract.scan_candidates import ModelCandidate
 
 __all__ = [
-    "MODEL_FAMILY_PROPERTY",
+    "LOADER_MODEL_TYPE_PROPERTY",
     "NOT_DESCRIBED_FORMATS",
     "SOUND_UNREAD",
     "TOKENIZER_CLASS_PROPERTY",
@@ -108,10 +109,12 @@ __all__ = [
 ]
 
 #: The properties of a model that the files beside it give, by Pitloom's
-#: own names: its family (``model_type``), its tokenizer's class, the most
-#: tokens that tokenizer is stated to take (``model_max_length``) and the
-#: number of entries of its vocabulary.
-MODEL_FAMILY_PROPERTY: Final = "model_family"
+#: own names: its loader's model type (``model_type``, the key a library
+#: picks the model's loading code by; not a bare ``model_type``, a property
+#: some model file readers write with another meaning), its tokenizer's
+#: class, the most tokens that tokenizer is stated to take
+#: (``model_max_length``) and the number of entries of its vocabulary.
+LOADER_MODEL_TYPE_PROPERTY: Final = "loader_model_type"
 TOKENIZER_CLASS_PROPERTY: Final = "tokenizer_class"
 TOKENIZER_MAX_LENGTH_PROPERTY: Final = "tokenizer_max_length"
 VOCABULARY_SIZE_PROPERTY: Final = "tokenizer_vocabulary_size"
@@ -259,7 +262,7 @@ def _fill(meta: AiModelMetadata, fields: ConfigFields, folder: SidecarFolder) ->
             meta.provenance, _stated(folder, fields.architecture, "architecture")
         )
     for name, stated in (
-        (MODEL_FAMILY_PROPERTY, fields.model_family),
+        (LOADER_MODEL_TYPE_PROPERTY, fields.loader_model_type),
         (TOKENIZER_CLASS_PROPERTY, fields.tokenizer_class),
         (TOKENIZER_MAX_LENGTH_PROPERTY, fields.tokenizer_max_length),
     ):

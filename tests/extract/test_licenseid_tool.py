@@ -99,7 +99,7 @@ def test_an_error_that_is_no_unreadable_version_is_raised(error: Exception) -> N
         licenseid_version()
 
 
-_NO_TOOL = "Method: licenseid_detection | Rule: single-text"
+_NO_TOOL = "Method: licenseid_detection"
 
 
 @unreadable
@@ -121,7 +121,10 @@ def test_a_project_file_matched_with_no_version_read(found: object) -> None:
         apply_in_package_license_files(
             metadata, members, "p.tar.gz", project="p.tar.gz"
         )
-    assert in_directory == ("MIT", f"Source: LICENSE | {_NO_TOOL}")
+    assert in_directory == (
+        "MIT",
+        f"Source: LICENSE | {_NO_TOOL} | Rule: single-text",
+    )
     assert metadata.license_name == "MIT"
     assert metadata.provenance["license"] == (
         f"Source: LICENSE | File: p.tar.gz | {_NO_TOOL}"

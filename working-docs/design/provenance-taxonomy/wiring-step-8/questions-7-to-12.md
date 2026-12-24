@@ -21,8 +21,9 @@ plan), [pull-requests.md](pull-requests.md),
 
 Status (2026-12-09): Q7 to Q12 are ruled (owner, 2026-12-09); step 8
 Q13, opened by PR 714 while the typed record was built, is ruled
-(owner, 2026-12-09: b, then A; ruled, not built; it is not step 9's
-Q13, the lossless handling of `|`); the
+(owner, 2026-12-09: b, then A;
+[built 2026-12-23](candidate-holds-claim-as-built.md), held, not written;
+it is not step 9's Q13, the lossless handling of `|`); the
 second half of Q9 a was superseded later the same day. Step 8 Q14 to
 Q16 come from PR 725 and its review (now in
 [questions-14-to-16.md](questions-14-to-16.md)): Q15 is ruled (owner, 2026-12-09:
@@ -272,8 +273,9 @@ of the conflict rules: stderr, as today, no record. Not chosen: B.
 Always cited as "step 8 Q13": [step 9](../wiring-step-9/questions.md)
 has a Q13 of its own (the lossless handling of `|`), cited as "step 9
 Q13". Blocked 8.2c; opened by PR 714 (2026-12-09) while the typed record
-was built. Ruled (below), and nothing is built for it: the code is not
-changed (`Candidate` in `core/claim/_records.py`, `CANDIDATE_OWN_KEYS`).
+was built. Ruled (below) and
+[built 2026-12-23](candidate-holds-claim-as-built.md): `Candidate`
+(`core/claim/_records.py`) holds its claim. The facts below are of before.
 
 Nearest rulings: Q2 a (a candidate is flat, with the key names of a
 claim record); Q3 (a selected candidate is sanitised as, and equals,
@@ -305,7 +307,8 @@ changes the Python model, not the record's shape; so a selected
 candidate equals its standing claim for every key (Q3), also one added
 later, and a claim's `written`, `change`, `superseded`, `package`,
 `budget`, `count`, `resolution` and `expansion` have their place. Not
-chosen: a, c. Ruled, not built.
+chosen: a, c. Built 2026-12-23, held and not written:
+[as built](candidate-holds-claim-as-built.md).
 
 **Ruled (owner, 2026-12-09): A**, on the clash b leaves. The owner's
 words: "Step 8 Q13-b: A". With b, two meanings want the key `rule` on
@@ -323,9 +326,10 @@ own; the shut-out rule gets its own candidate key `eligibility_rule`
 key is the JSON key with `_` as `-` and each word capitalised).
 Example given to the owner:
 `{"source": "setup.cfg", "value": "GPL-2.0-only", "rule": "variant-default", "eligibility_rule": "not-comparable", "status": "passed-over"}`.
-Ruled, not built. **Open, not ruled:** whether `eligibility_rule` and a
-`reason` may stand together ("never both" of 2026-12-08 was about the
-shut-out rule and the reason); the owner was not asked.
+Built with b. Whether `eligibility_rule` and a `reason` may stand together
+("never both" of 2026-12-08 was about the shut-out rule and the reason):
+not both, taken, owner to confirm
+([question 5](../steps-8-and-9-remaining/questions.md)).
 
 Noted with it, for the same PR or later:
 

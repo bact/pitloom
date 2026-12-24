@@ -98,7 +98,7 @@ that is there and gave no fact is a source of that model too, with an
 outcome of its own beside the model file's: `Outcome: failed`, reason
 `source-malformed` (no JSON object) or `file-unreadable`; `Outcome:
 refused`, reason `over-reader-model-limit`, with the limit in `Note` (on
-stderr the plain `[over-cap]`, whose line names the file). Its `Kind` is
+stderr `[over-cap/reader-model-limit]`, whose line names the file). Its `Kind` is
 `companion-file` and its `Container` the folder (`repository` and the
 address in a checkout fetched from a Git URL). A file that is absent has
 no outcome.

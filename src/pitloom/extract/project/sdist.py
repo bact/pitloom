@@ -62,6 +62,7 @@ from pitloom.extract.project._sdist_authors import (
     apply_declared_authors,
     declared_authors,
 )
+from pitloom.extract.project._sdist_licence import apply_manifest_licence
 from pitloom.extract.project._sdist_pyproject import (
     metadata_from_pyproject,
     pyproject_name_entry,
@@ -229,17 +230,25 @@ def _warn_pkg_info_over_cap(sdist_name: str, cap: Cap, *, fallback: bool) -> Non
     warn_over_cap(log, cap, f"{sdist_name}:{PKG_INFO}", f"not read{loss}")
 
 
-def _apply_manifest(metadata: ProjectMetadata, pyproject: Any, container: str) -> None:
+def _apply_manifest(
+    metadata: ProjectMetadata,
+    pyproject: Any,
+    container: str,
+    archive: tuple[str, dict[str, bytes]],
+) -> None:
     """Fill what *metadata*, read from ``PKG-INFO``, lacks from the
     ``[project]`` table of the archive's parsed *pyproject* (in the archive
     *container*): the name, the version, the description and the URL
     table, each when the table states it (ruled 2026-12-08, Q6:
     ``PKG-INFO`` first, the manifest filling in), and a URL label
     ``PKG-INFO`` states only as a placeholder
-    (:func:`~pitloom.core.url_table.filled_urls`)."""
+    (:func:`~pitloom.core.url_table.filled_urls`); the licence by
+    :func:`~pitloom.extract.project._sdist_licence.apply_manifest_licence`,
+    *archive* being its name as given and its licence files."""
     project = pyproject.get("project") if isinstance(pyproject, dict) else None
     if not isinstance(project, dict):
         return
+    apply_manifest_licence(metadata, project, archive[1], container, archive[0])
     name = stated_name(project.get("name"))
     if name and "name" not in metadata.provenance:
         metadata.name = name
@@ -397,7 +406,7 @@ def read_sdist(
             archive_metadata_source(PKG_INFO, container, _LEGACY_PKG_INFO),
             quiet_authors=authors is not None,
         )
-        _apply_manifest(metadata, pyproject, container)
+        _apply_manifest(metadata, pyproject, container, (name, members.licence))
     elif pyproject is not None:
         metadata = metadata_from_pyproject(pyproject, members.licence, name, container)
     else:

@@ -1,6 +1,6 @@
 ---
 # Created: 2026-07-05
-# Last-Modified: 2026-12-23
+# Last-Modified: 2026-12-24
 # SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
@@ -8,22 +8,19 @@
 name: sbom-generate
 description: >-
   Generate an SPDX 3 SBOM/AIBOM with Pitloom for a Python project, sdist,
-  wheel, installed environment, AI model file (GGUF, ONNX, PyTorch/PT2,
-  Safetensors, Keras, HDF5, NumPy, fastText, CRFsuite, TF Lite, Core ML;
-  unread: Flax, OpenVINO, SavedModel, Orbax) or directory, Hugging Face
-  model, Git URL (repo, folder, model) or PyPI URL. Triggers:
-  "generate/create/give me an SBOM/BOM", "software bill of materials",
-  "dependency inventory", "document this model's
-  provenance". Hand off to sbom-enrich: "generate SBOM and enrich it",
-  "complete/full SBOM", "SBOM meeting NTIA/FSCT/CISA 2026/G7/BSI minimum
-  elements". PEP 770 ("embed the SBOM in this wheel",
-  "signed wheel/RECORD.jws", "--allow-signed-wheel"),
-  --allow-build/--build-timeout ("generate with a real build", "the build is
-  taking too long"), stable ids ("pin ids", "keep ids stable", "create or update
-  an ID registry", "loom id generate/import"), usage scan
-  ("which files use this model"), "warns about a credential"/"holds a
-  credential" lines.
-  Checking: sbom-validate.
+  wheel, installed environment, AI model file or folder (GGUF, ONNX,
+  PyTorch/PT2, Safetensors, Keras, HDF5, NumPy .npz, fastText .ftz, CRFsuite,
+  TF Lite, Core ML; unread: Flax, OpenVINO, SavedModel, Orbax), Hugging Face
+  model, Git URL or PyPI URL. Triggers: "generate/create/give me an SBOM/BOM",
+  "software bill of materials", "dependency inventory", "document this model's
+  provenance", "which base model do these weights come from" (Model Provenance
+  Kit). Hand off to sbom-enrich: "generate SBOM and enrich it", "complete/full
+  SBOM", "SBOM meeting NTIA/FSCT/CISA 2026/G7/BSI minimum elements". PEP 770
+  ("embed the SBOM in this wheel", "signed wheel/RECORD.jws",
+  "--allow-signed-wheel"), --allow-build/--build-timeout ("real build", "build
+  too slow"), stable ids ("pin ids", "keep ids stable", "ID registry", "loom
+  id"), usage scan ("which files use this model"), "warns about a
+  credential"/"holds a credential". Checking: sbom-validate.
 license: Apache-2.0
 compatibility: >-
   Requires a shell, Python 3.10+ and pitloom >= 0.25.2 (pip, uvx
@@ -42,7 +39,7 @@ AI/ML model files and environments. This skill drives its CLI
 (`loom` / `pitloom`) and hands off to its siblings `sbom-enrich` and
 `sbom-validate` (install all three).
 
-Triggers on natural-language requests (see the description), or explicitly
+Triggers on natural-language requests (see the description) or explicitly
 with `/sbom-generate [target]` (`/pitloom:sbom-generate` via the Claude Code
 plugin; `$sbom-generate` in Codex). `target` is optional: a project
 directory, sdist/wheel path, local model file or folder, Hugging Face model
@@ -114,8 +111,6 @@ the version matters (a re-run reproducing a base SBOM's ids), pin it:
 
 ## Smart entry point: `loom generate`
 
-Use `loom generate` for automatic target detection:
-
 ```bash
 loom generate . -o sbom.spdx3.json                  # project directory
 loom generate mypackage-1.0.0.tar.gz -o sbom.spdx3.json         # sdist
@@ -152,6 +147,13 @@ SBOM); `loom project <url>` reads the sdist (Source SBOM). **Run it only with
 older versions (before 0.24.0) clone it as Git: on one, do not run it; report.
 For a refusal, a pick, an over-cap file, the provenance record or a follow-up
 (enrich, validate), read `references/pypi-url.md`.
+
+## Which base model do these weights come from?
+
+Generate (a local or Git URL model needs `--enrich`), then report each `descendantOf`
+as **declared**, not proven by the weights. Before answering, and before
+offering or running the Model Provenance Kit (`--provenance-scan`), read
+`references/base-model.md`.
 
 ## Lock files
 
@@ -228,7 +230,7 @@ Never add these unless the request or the user calls for it:
   files are trusted (a hostile one can crash or hang what reads it).
 - `--scan-model-usage`: only when asked which code loads a model.
 - `--content-type`: only when the request implies wanting MIME data.
-- `--enrich`: only for a project directory or local model file (see below).
+- `--enrich`: only for a project directory, model file or Git URL (below).
 
 Everything else is on request (`--config FILE`, `--pretty`, `--offline`,
 `-v`, `--creator-*`, `--creation-*`, `--id-registry`, ...). If the user asks
@@ -251,8 +253,8 @@ Plain "generate an SBOM" just runs the base command; a request may ask for more.
   elements"): generate with `--enrich`, then run `sbom-enrich`'s "Complete a
   standard's minimum elements" on the result.
 
-`--enrich` applies only to a project directory or local model file; for any
-other target (a Git or PyPI URL included) skip it and go to the `sbom-enrich`
+`--enrich` applies only to a project directory, local model file or Git URL;
+for any other target (a PyPI URL included) skip it and go to the `sbom-enrich`
 hand-off. Fragments merge only into a project-directory SBOM, so for any
 other target the hand-off ends with an unmerged fragment (`sbom-enrich`,
 "Where a fragment can be merged").
@@ -340,14 +342,11 @@ often outlives a harness's own call limit, and a harness that `SIGKILL`s
 
 Before running `--allow-build`, read `references/build-timeout.md`
 (estimating the build time, sizing against harness limits, the interactive
-and non-interactive question flow, what to do on timeout). The `sbom-enrich`
-and `sbom-validate` skills point here for the same rule.
+and non-interactive question flow, what to do on timeout).
 
 ## See also
 
-- `sbom-enrich`: the agentic enrichment pass and minimum-elements checks.
-  <https://github.com/bact/pitloom/blob/main/skills/sbom-enrich/SKILL.md>
-- `sbom-validate`: schema/SHACL check of any SBOM this skill produces.
-  <https://github.com/bact/pitloom/blob/main/skills/sbom-validate/SKILL.md>
-- `docs/resources.md`: SPDX 3 spec, ontology and JSON Schema links.
+- Siblings `sbom-enrich` and `sbom-validate`:
+  <https://github.com/bact/pitloom/tree/main/skills>
+- SPDX 3 spec, ontology and JSON Schema:
   <https://bact.github.io/pitloom/resources/>

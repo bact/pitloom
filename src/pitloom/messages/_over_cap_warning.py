@@ -23,6 +23,7 @@ from pitloom.messages._emit import emit
 from pitloom.messages._over_cap import (
     BUDGET_NO_FIT_LINE,
     BUDGET_NO_KEY_LINE,
+    COMPANION_NOT_READ,
     FILE_BUDGET_NO_FIT_LINE,
     FILE_BUDGET_NO_KEY_LINE,
     KEY_LINE,
@@ -63,22 +64,30 @@ def _reader_line(
     cap: Cap, line: Line, values: dict[str, object]
 ) -> tuple[Message, Line]:
     """The variant of a model reader's *cap* and its line, *values* made
-    the line's: the cap's name as ``reader_cap``; a limit on the whole
-    model says what was done itself.
+    the line's: the cap's name as ``reader_cap``. A limit on a whole file
+    says what was done itself, for a model or a file beside one.
 
     Raises:
-        pitloom.core.internal_error.InternalError: The cap names no model,
-            or a limit on the whole model is given another outcome.
+        pitloom.core.internal_error.InternalError: A field's cap names no
+            model, or a limit on a whole file names neither a model nor a
+            file, or is given another outcome.
     """
     message = _READER_VARIANTS[str(cap.setting)]
-    whole = message is OVER_CAP_READER_MODEL_LIMIT
-    if line is not MODEL_LINE or (whole and values["outcome"] != METADATA_NOT_READ):
-        raise InternalError(f"the cap of {cap.setting!r} is said in another line")
     values["reader_cap"] = values.pop("purpose")
-    if whole:
-        del values["outcome"]  # written out in the variant's line
-    (variant,) = message.lines
-    return message, variant
+    if message is not OVER_CAP_READER_MODEL_LIMIT:
+        if line is MODEL_LINE:
+            return message, message.lines[0]
+    else:
+        of_model, of_companion = message.lines
+        # The outcome is written out in each of the variant's lines.
+        outcome = values.pop("outcome")
+        if line is MODEL_LINE and outcome == METADATA_NOT_READ:
+            return message, of_model
+        if line is KEY_LINE and cap.subject == "FILE" and outcome == COMPANION_NOT_READ:
+            values["file"] = values.pop("name")
+            del values["key"]
+            return message, of_companion
+    raise InternalError(f"the cap of {cap.setting!r} is said in another line")
 
 
 def _cap_line(

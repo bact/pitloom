@@ -83,7 +83,7 @@ def test_each_fact_of_the_folder_has_its_claim(tmp_path: Path) -> None:
         "vocab_size": 50257,
     }
     mine = {
-        "model_family": "gpt2",
+        "loader_model_type": "gpt2",
         "tokenizer_class": "GPT2Tokenizer",
         "tokenizer_max_length": "1024",
         "tokenizer_vocabulary_size": "14",
@@ -98,7 +98,7 @@ def test_each_fact_of_the_folder_has_its_claim(tmp_path: Path) -> None:
     assert claims == {
         "type_of_model": _stated("config.json", "/model_type"),
         "architecture": _stated("config.json", "/architectures/0"),
-        "property.model_family": _stated("config.json", "/model_type"),
+        "property.loader_model_type": _stated("config.json", "/model_type"),
         "property.tokenizer_class": _stated(
             "tokenizer_config.json", "/tokenizer_class"
         ),
@@ -185,8 +185,8 @@ def test_the_model_file_s_own_statement_stands(
     assert meta.architecture == ("GPT2LMHeadModel" if own is None else kept)
     assert ("type_of_model" in meta.provenance) is (own is None)
     assert ("architecture" in meta.provenance) is (own is None)
-    # the family is its own field: filled whatever the type
-    assert meta.properties["model_family"] == "gpt2"
+    # the loader's type is its own field: filled whatever the type
+    assert meta.properties["loader_model_type"] == "gpt2"
 
 
 def test_a_key_the_model_file_states_is_not_replaced(tmp_path: Path) -> None:
@@ -195,7 +195,7 @@ def test_a_key_the_model_file_states_is_not_replaced(tmp_path: Path) -> None:
         folder,
         _meta(
             hyperparameters={"vocab_size": 7, "torch_dtype": None},
-            properties={"model_family": "own"},
+            properties={"loader_model_type": "own"},
             raw_metadata={"tokenizer_class": "Own", "tokenizer_max_length": "5"},
         ),
     )
@@ -203,7 +203,7 @@ def test_a_key_the_model_file_states_is_not_replaced(tmp_path: Path) -> None:
     assert meta.hyperparameters["torch_dtype"] is None  # a key that is there
     assert meta.hyperparameters["generation.top_p"] == 0.95
     assert meta.properties == {
-        "model_family": "own",
+        "loader_model_type": "own",
         "tokenizer_vocabulary_size": "14",
     }
     assert meta.raw_metadata == {
@@ -216,10 +216,23 @@ def test_a_key_the_model_file_states_is_not_replaced(tmp_path: Path) -> None:
     assert not claimed & {
         "hyperparameter.vocab_size",
         "hyperparameter.torch_dtype",
-        "property.model_family",
+        "property.loader_model_type",
         "property.tokenizer_class",
         "property.tokenizer_max_length",
     }
+
+
+def test_a_file_s_own_model_type_property_does_not_hide_the_loader_s(
+    tmp_path: Path,
+) -> None:
+    """The Core ML and CRFsuite readers write ``model_type`` with another
+    meaning, so the folder's word has its own name, and only that one."""
+    folder = make_hf_model_folder(tmp_path / "hf")
+    meta = _fill(folder, _meta(properties={"model_type": "own"}))
+    assert meta.properties["model_type"] == "own"
+    assert meta.properties["loader_model_type"] == "gpt2"
+    assert "model_family" not in meta.properties
+    assert "property.loader_model_type" in meta.provenance
 
 
 @pytest.mark.parametrize(
@@ -272,7 +285,7 @@ def test_a_file_that_gives_nothing_is_a_source_outcome_and_the_rest_is_read(
     # each is still a file of the model
     assert [f.name for f in meta.member_files] == sorted(HF_FOLDER_SIDECARS)
     codes = sorted(getattr(r, CODE_ATTR, "") for r in caplog.records)
-    assert codes == ["json-malformed", "json-malformed", "over-cap"]
+    assert codes == ["json-malformed", "json-malformed", "over-cap/reader-model-limit"]
 
 
 def test_a_folder_with_none_of_the_files_gives_nothing(tmp_path: Path) -> None:
@@ -344,7 +357,7 @@ def test_a_file_the_config_does_not_describe_takes_nothing_from_the_folder(
     assert took is described
     assert (meta.type_of_model == "gpt2") is described
     assert bool(meta.member_files) is described
-    assert "model_family" in meta.properties or not described
+    assert "loader_model_type" in meta.properties or not described
     # nothing is said of a folder that is not read
     assert described or not [r for r in caplog.records if hasattr(r, CODE_ATTR)]
     assert config_describes(fixture, name) is described
@@ -353,11 +366,9 @@ def test_a_file_the_config_does_not_describe_takes_nothing_from_the_folder(
 
 def test_each_folder_of_a_scan_gives_its_own_facts(tmp_path: Path) -> None:
     """One scan's memory is by file, never by name alone."""
-    for name, family in (("a", "bert"), ("b", "t5")):
+    for name, word in (("a", "bert"), ("b", "t5")):
         folder = make_hf_model_folder(tmp_path / name)
-        (folder / "config.json").write_bytes(
-            json.dumps({"model_type": family}).encode()
-        )
+        (folder / "config.json").write_bytes(json.dumps({"model_type": word}).encode())
     files = []
     for path in sorted(p for p in tmp_path.rglob("*") if p.is_file()):
         name, data = path.relative_to(tmp_path).as_posix(), path.read_bytes()
@@ -367,7 +378,7 @@ def test_each_folder_of_a_scan_gives_its_own_facts(tmp_path: Path) -> None:
         tmp_path, files, scan_usage=False, usage_hint=lambda: False
     )
     assert [m.type_of_model for m in models] == ["bert", "t5"]
-    assert [m.properties["model_family"] for m in models] == ["bert", "t5"]
+    assert [m.properties["loader_model_type"] for m in models] == ["bert", "t5"]
 
 
 def test_only_the_model_s_own_directory_is_read(tmp_path: Path) -> None:

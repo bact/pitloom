@@ -87,8 +87,8 @@ Pitloom did, what to tell the user):
   `config.json` and `generation_config.json` are also its `hasMetadata`.
   `loom enrich` reads none of them.
   One that gave nothing says one `WARNING:` (`[json-malformed]`,
-  `[file-unreadable]`, or `[over-cap]` above 4 MiB, 64 MiB for
-  `tokenizer.json`) and leaves a source outcome on the model (`Source:
+  `[file-unreadable]`, or `[over-cap/reader-model-limit]` above 4 MiB,
+  64 MiB for `tokenizer.json`) and leaves a source outcome on the model (`Source:
   config.json | Kind: companion-file | Container: <folder> | Outcome:
   failed | Reason: source-malformed`; over a limit: `refused |
   Reason: over-reader-model-limit`). The model is kept as its own file

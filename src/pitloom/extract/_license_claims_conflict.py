@@ -14,8 +14,6 @@ statements conflict, nothing is concluded or a licence was passed over, a
 conflict record with its candidates, their statuses, grades and the rule
 of each slot.
 
-Nothing Pitloom writes reads this module yet.
-
 See also: :mod:`pitloom.extract._license_claims` (one statement, and the
 values with no constant), :mod:`pitloom.extract._license_conclude` and
 :mod:`pitloom.extract._license_relation` (the typed results read here).
@@ -101,25 +99,15 @@ def _candidate(
     status: CandidateStatus,
     slot: str | None,
     *,
-    rule: str | None = None,
-    reason: str | None = None,
+    eligibility_rule: str | None = None,
 ) -> Candidate:
-    """*claim* as a candidate of a conflict record; a ``passed-over`` one
-    with the *rule* that passed it over or the no-claim *reason* of its
-    source."""
-    change_tool = claim.change.tool if claim.change is not None else None
+    """*claim* as a candidate of a conflict record, which names the element;
+    one shut out before any selection with its *eligibility_rule*."""
     return Candidate(
-        value=str(claim.value),
+        claim=replace(claim, element=None),
         status=status,
         slot=slot,
-        asserter=claim.asserter,
-        basis=claim.basis,
-        method=claim.method,
-        technique=claim.technique,
-        tool=claim.tool or change_tool,
-        source=claim.source,
-        rule=rule,
-        reason=reason,
+        eligibility_rule=eligibility_rule,
     )
 
 
@@ -152,8 +140,9 @@ def _named_only(
             statement_facets(statement, source, licence, tool),
             asserter=vocab.SBOM_TOOL,
             basis=vocab.DETECTED,
+            reason=reason,
         )
-        found.append(_candidate(claim, vocab.PASSED_OVER, None, reason=reason))
+        found.append(_candidate(claim, vocab.PASSED_OVER, None))
     return found
 
 
@@ -181,8 +170,10 @@ def _passed_over(
                 )
                 continue
             claim = statement_facets(statement, source, statement.written, tool)
-            rule = vocab.RULE_NOT_COMPARABLE
-            found.append(_candidate(claim, vocab.PASSED_OVER, None, rule=rule))
+            rule = vocab.ELIGIBILITY_NOT_COMPARABLE
+            found.append(
+                _candidate(claim, vocab.PASSED_OVER, None, eligibility_rule=rule)
+            )
             continue
         place = statement.path or statement.label
         if statement.outcome in NAMING_REASONS and (
