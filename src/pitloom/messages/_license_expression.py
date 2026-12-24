@@ -210,9 +210,10 @@ LICENSE_NOTICE: Final = Message(
     "that points to the licence (the Apache 2.0 notice) or a sentence of "
     "it. Such a file names that licence only when the package states it "
     "or a licence with the same text; here it states none, or another.",
-    did="Concluded no licence from the file and reported no conflict with "
-    "the stated licence; read the next licence file. Said once per file "
-    "and text per process.",
+    did="Concluded no licence from the file; read the next licence file. "
+    "Where a project or a dependency declares another licence, its conflict "
+    "record lists the one the notice names as passed over. Said once per "
+    "file and text per process.",
     effect="none",
     actor="none",
     advice="Nothing to do: a notice points to a licence and is not its "

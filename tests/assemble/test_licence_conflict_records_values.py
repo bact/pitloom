@@ -24,8 +24,10 @@ from pitloom.core.claim.entry import LegacyEntry
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license_root import RootLicences, read_root_licences
+from pitloom.extract._license_root_conflict import recorded_sides
 from pitloom.extract._license_root_read import DECLARED_KEY
 from pitloom.extract.project import read_project
+from tests._root_licence import MIT_TEXT
 from tests.assemble._licence_conflict_cases import (
     TROVE,
     Case,
@@ -99,6 +101,20 @@ CASES = {
             passed("MIT/X11", _PY, why=_NOT),
         ),
     ),
+    # the source kept differs in itself, and one before it says the same
+    "a-licence-stated-before-the-one-kept": Case(
+        with_setup_py("license='ISC'", f"license = ISC\n{_listed(_MIT)}"),
+        ["ISC"],
+        [],
+        differ(kept("ISC", _PY, agrees=(_CFG,)), passed("MIT", _CFG)),
+    ),
+    # what states no licence is no side of a conflict
+    "no-assertion-beside-a-near-miss": Case(
+        with_setup_py("license='NOASSERTION'", "", LICENSE=MIT_TEXT.decode()[:700]),
+        ["expandedlicensing_NoAssertionLicense"],
+        [],
+        None,
+    ),
 }
 
 
@@ -169,6 +185,33 @@ def test_a_claim_of_a_caller_with_no_source_is_no_internal_error() -> None:
     assert found.record is not None
     values = [one.claim.value for one in found.record.candidates]
     assert values == ["MIT", "ISC"]
+
+
+def test_a_held_side_of_one_classifier_is_not_the_whole_list() -> None:
+    """Both sides name the source of the list: each is its own value."""
+    (listed,) = _source("top.cfg", (_MIT, _ISC))
+    sides = {"MIT": cm.SELECTED, "ISC": cm.PASSED_OVER}
+    record = cm.ConflictRecord(
+        field=cm.LICENSE_FIELD,
+        candidates=tuple(
+            cm.Candidate(
+                claim=cm.Claim(
+                    field=cm.LICENSE_FIELD,
+                    asserter=cm.ORIGINATOR,
+                    basis=cm.DECLARED,
+                    source=listed.source,
+                    value=name,
+                ),
+                status=status,
+                slot=DECLARED if status == cm.SELECTED else None,
+            )
+            for name, status in sides.items()
+        ),
+    )
+    metadata = ProjectMetadata(name="p", version="1", stated_licences=(listed,))
+    metadata.field_conflicts[DECLARED_KEY] = (record,)
+    held = [side.licence.value for side in recorded_sides(metadata)]
+    assert held == ["MIT", "ISC"]
 
 
 # ---------------------------------------------------------------------------

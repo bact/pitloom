@@ -66,9 +66,9 @@ wheel` has only the wheel's own metadata, one statement.
 
 ### The conflict record
 
-One `conflict` Annotation (`conflict/2`) of a package, the project or a
-dependency, lists every licence a source of it states, in every format and at
-every `detail`. For `MIT` in `pyproject.toml` and an Apache 2.0 `LICENSE`:
+When the sources of a package, the project or a dependency, state licences
+that differ, one `conflict` Annotation (`conflict/2`) of it lists them, those
+declared and those that gave way, in every format and at every `detail`. For `MIT` in `pyproject.toml` and an Apache 2.0 `LICENSE`:
 
 ```json
 {
@@ -101,28 +101,41 @@ metadata](metadata-provenance-project.md#conflicts), and:
 - `rule`, for the declared slot, is `source-order`: the source read first
   stands, and the candidate of that source has the rule too. For the concluded
   slot it is the `Rule` of the conclusion.
-- `no_conclusion` says why no licence is concluded, such as `differs`.
+- `no_conclusion` says why no licence is concluded: `differs`, two licences
+  do; `relation-unknown`, Pitloom cannot compare them; `not-combined`, several
+  classifiers do not say which apply; `no-statement`, what is declared names
+  only a [family](#families-of-licences) (`BSD License`), and a licence is not
+  concluded from that; else the reason a licence file gave, as in `reason`.
+  A merge takes it out when the merged package has a concluded licence.
 - `agrees` lists the other sources that state the same licence, such as the
   `LICENSE` file that holds it.
 - `grade` is about two licences that both stand: `compatible` when both can be
   true, as a file's licence beside the project's, `incompatible` when not.
   It says nothing of whether two licences may legally be combined.
 - `eligibility_rule: not-comparable` marks a text that names no SPDX licence
-  (`Dual`), which cannot be compared. `reason` marks a licence that only a
+  (`Dual`), which cannot be compared; it is listed once, as first written.
+  `reason` marks a licence that only a
   part of a file, or one of several texts in it, names.
 - `value` is the licence as declared; `written` or `change` says how the
   source spelt it.
 - `asserter: sbom-author` with `kind: caller` is a licence a library caller
   gives, `asserter: sbom-tool` in the concluded slot is Pitloom's conclusion.
+  A caller's declared licence has no `rule`: no order of sources chose it, and
+  every licence read beside it gave way.
 
-There is a record whenever a licence is declared and a source states
-another, or states a text that names none, also where the rules conclude
-one: `MIT` as an SPDX license expression beside the `Apache Software
-License` classifier. A less exact name of a declared licence (`BSD`,
-`MIT/X11`), or its family, gives none.
+There is a record whenever a licence is declared and a source states or
+names another, also where the rules conclude one: `MIT` as an SPDX license
+expression beside the `Apache Software License` classifier. A text that
+names no licence (`Dual`, `see LICENSE`) beside a declared licence gives
+none, only its `INFO:`; it is a candidate of a record there is for another
+reason. Two such texts that differ, with no licence declared, are recorded. A
+less exact name of a declared licence (`BSD`), or its family, gives none.
+Where that name was chosen over a licence that differs (`MIT/X11` over `BSD
+License`, with an MIT `LICENSE`), the licence it names has the `rule`.
 
+A licence element that a merge joins with another takes its `ref` along.
 When a merged fragment concludes another licence, Pitloom's conclusion leaves
-the record with its relationship. A record that would break a rule of its
+the record with its relationship. A record of another author stays as it is. A record that would break a rule of its
 form, such as one of a library caller's own claim, is left out with
 `WARNING: PACKAGE=<package>: conflict record of the licence breaks its rules (<broken-rules>); not written [license-record-invalid]`
 ([code](message-codes-licences.md#license-record-invalid)).

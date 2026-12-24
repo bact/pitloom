@@ -55,7 +55,7 @@ slice 10 in every row: only the record changes.
 | `two-variants-spelt-out` | GPL-3.0-only, -or-later / none | `conflict/1` | `~`D both; `i`; `differs` |
 | `no-licence-and-a-licence` | NONE, MIT / none | `conflict/1` | `~`D both; `i`; `differs` (`conclusion_claims` says `relation-unknown`) |
 | `one-file-agrees` | MIT, Apache-2.0 / none | `conflict/1`, silent on `LICENSE` | `~`D MIT [LICENSE], `~`D Apache-2.0; `c`; `differs` |
-| `a-value-that-names-none` (`Dual`, file MIT) | MIT / MIT | none | `=`C MIT `sole-statement`, `~`D MIT, `x` Dual `not-comparable` |
+| `a-value-that-names-none` (`Dual`, file MIT) | MIT / MIT | none | none (as-built, "Taken" 1; was: `x` Dual `not-comparable`) |
 | `a-broken-expression`, `a-word-of-several-licences` (`GPL`) | both / none | `conflict/1` | `~`D both; no grade; `relation-unknown` |
 | `a-file-of-several-texts` | MIT / none | none | `~`D MIT, `x` Apache-2.0 and `x` LGPL-3.0-only (`sbom-tool`, reason `several-texts`); NC `several-texts` |
 | `a-field-and-a-classifier`, `two-manifests` | MIT / none | `conflict/2`, no `ref`, no NC | `=`D MIT `<so>`, `x` the other; `differs` |
@@ -78,7 +78,7 @@ slice 10 in every row: only the record changes.
 | `proprietary-and-internal-and-a-file` (item 8) | Proprietary, BSD-3-Clause / none | `conflict/1`, no `Internal` | `~`D both, `x` Internal `not-comparable`; `c`; `differs` |
 | `a-choice-a-classifier-and-an-installed-copy` (item 8) | BSD-3-Clause OR MIT / none | the installed MIT is missing | `=`D the choice `<so>`, `x` Apache classifier, `x` MIT; `differs` |
 | `proprietary-over-the-licence-of-the-file` (item 9) | Proprietary, Apache-2.0 / none | Apache-2.0 `passed-over`, yet declared | `~`D Proprietary, `~`D Apache-2.0 [setup.cfg]; `c`; `differs` (question 1) |
-| `a-value-that-names-none-over-a-licence` | Apache-2.0 / Apache-2.0 | none | `=`C Apache-2.0 `statements-agree`, `~`D Apache-2.0 [LICENSE], `x` Dual |
+| `a-value-that-names-none-over-a-licence` | Apache-2.0 / Apache-2.0 | none | none (the same) |
 
 No record, as before: one licence said twice, a family beside its member, a
 bare `GPL-3.0` beside a stated variant; a list of classifiers

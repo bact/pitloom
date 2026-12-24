@@ -163,9 +163,9 @@ class _Licences:
 
     def add(self, read: RootRead) -> None:
         """Take *read* as a licence of its own, else as a source that agrees
-        with the one it states."""
+        with the one it states; ``NOASSERTION`` is no claim."""
         key = licence_key(read.licence.value)
-        if key is not None and not self.agree(read):
+        if key is not None and key[0] != "noassertion" and not self.agree(read):
             self.sides[key] = _side(read)
 
     def agree(self, read: RootRead) -> bool:
@@ -187,12 +187,19 @@ class _Licences:
 
     def chosen_by(self, kept: RootRead) -> tuple[set[tuple[str, str]], bool]:
         """Those of the file or record of *kept*, the statement the order of
-        sources chose; else, *named*, the one its value is a less exact name
-        of (``MIT/X11``), which its source then agrees with."""
-        place = _place(_side(kept).claim)
-        found = {key for key, side in self.sides.items() if _place(side.claim) == place}
-        if place is None or found:
-            return (set() if place is None else found), False
+        sources chose, or of its value, which a source before it may state;
+        else, *named*, the one its value is a less exact name of
+        (``MIT/X11``), which its source then agrees with."""
+        place, own = _place(_side(kept).claim), licence_key(kept.licence.value)
+        if place is None:
+            return set(), False
+        found = {
+            key
+            for key, side in self.sides.items()
+            if key == own or _place(side.claim) == place
+        }
+        if found:
+            return found, False
         written = kept.statement.written or ""
         named = {k for k, s in self.sides.items() if is_name_of(written, s.statement)}
         for key in named:

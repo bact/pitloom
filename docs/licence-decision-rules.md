@@ -55,16 +55,16 @@ statement, read alone; a licence file that a manifest's `file` table or a
 | `GPL-3.0-or-later`, and the GPL 3.0 text, which states no variant | `GPL-3.0-or-later`, `GPL-3.0` | `GPL-3.0-or-later` | `stated-twin` |
 | `GPLv2`, no variant stated anywhere | `GPL-2.0` | `GPL-2.0-only` | `variant-default` |
 | `Apache-2.0`, and an MIT `LICENSE` | both | none, with a `conflict` | |
-| `MIT`, and a `LICENSE` of several licences' texts | `MIT` | none, with one `INFO:` | |
+| `MIT`, and a `LICENSE` of several licences' texts | `MIT` | none, with one `INFO:` and a `conflict` that lists the licences of the file | |
 | `Commercial`, which names no licence, and an MIT `LICENSE` | `MIT` | `MIT`; one `INFO:` ([`metadata-no-effect/no-license-named`](message-codes-metadata.md#metadata-no-effectno-license-named)) names the value passed over | `sole-statement` |
 | `Proprietary`, alone in its field, and an MIT `LICENSE` | both, the first as licence text | none, with a `conflict` | |
 | `GPL`, which names licences but no one SPDX licence, and an MIT `LICENSE` | both, the first as licence text | none, with a `conflict` | |
 | `MIT` as free text, and the `Apache Software License` classifier | `MIT` | none, with a `conflict` and a `WARNING:` | |
-| `MIT` as an SPDX license expression, and that classifier | `MIT` | `MIT`, with a `WARNING:` ([`license-conflict`](message-codes-licences.md#license-conflict)) | `sole-statement` |
+| `MIT` as an SPDX license expression, and that classifier | `MIT` | `MIT`, with a `conflict` and a `WARNING:` ([`license-conflict`](message-codes-licences.md#license-conflict)) | `sole-statement` |
 | `Proprietary` alone | it, as licence text | none | |
 | `see LICENSE`, and the `MIT License` classifier | `MIT` | `MIT`; the same `INFO:` | `sole-statement` |
 | `MIT OR Foo-1.0`, a broken expression, and an MIT `LICENSE` | both, the first as licence text with a `WARNING:` | none, with a `conflict` | |
-| The `MIT License` and `BSD License` classifiers, with or without a `LICENSE` | each, and the file's licence | none, with a `WARNING:` ([`license-ambiguous`](message-codes-licences.md#license-ambiguous)) | |
+| The `MIT License` and `BSD License` classifiers, with or without a `LICENSE` | each, and the file's licence | none, with a `WARNING:` ([`license-ambiguous`](message-codes-licences.md#license-ambiguous)); with a `conflict` when the file's licence is none of them | |
 
 A library caller's `license_concluded=` stands, and Pitloom concludes none.
 So does a fragment's `hasConcludedLicense` for the project's package, or for
@@ -257,8 +257,12 @@ every licence file of a project or a dependency is read.
 | The text is under 100 characters | nothing | yes |
 
 Each `INFO:` line is said once per file and text per process. A file that
-gives no licence reports no conflict with the stated licence: there is no
-second value to compare.
+names licences here and gives none declares nothing. Where a project or a
+dependency declares another licence, its [conflict
+record](metadata-provenance-licences.md#the-conflict-record) lists each licence
+the file names, `passed-over`, with the `reason` (`several-texts`,
+`partial-notice`, `near-miss`, `tie-unbroken`). A file whose words name no
+licence is in no record.
 
 ## Sources per subject
 

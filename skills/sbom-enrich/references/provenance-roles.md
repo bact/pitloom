@@ -129,9 +129,10 @@ the field `field` differently. Find it by `kind` and `schema`, never by its id
   (`UNKNOWN`, `NOASSERTION`), and each candidate is a value to report.
 - A `locked_dependency` record is of the package its candidates name in
   `package`: the lock has it at several versions, and none is kept.
-- A `license` record may have no `selected` one: neither value is, on its own,
-  what the element declares. Read its `hasDeclaredLicense`, and its `license`
-  entry if it has one; that licence can equal a `passed-over` value.
+- In a `license` record a candidate with `slot` `license_declared` is a licence
+  the element declares, several as `coexisting`; `license_concluded` is the one
+  concluded, and `no_conclusion` says why there is none. A candidate with
+  `eligibility_rule` `not-comparable` is a text that names no licence.
 - A `base_model` or `base_model_relation` record may have `coexisting` ones:
   the element has them all (`no-rule`: none was passed over). A value `[]`
   states that there is no base model; a relation's `note` names its base model.

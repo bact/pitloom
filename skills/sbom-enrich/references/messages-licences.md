@@ -90,8 +90,9 @@ values pages.
   that licence only when the package states it or a licence with the same text;
   here it states none, or another.
 - **SBOM effect**: none: the SBOM states what the input holds.
-- **Pitloom did**: Concluded no licence from the file and reported no conflict
-  with the stated licence; read the next licence file. Said once per file and
+- **Pitloom did**: Concluded no licence from the file; read the next licence
+  file. Where a project or a dependency declares another licence, its conflict
+  record lists the one the notice names as passed over. Said once per file and
   text per process.
 - **Nothing to do**: Nothing to do: a notice points to a licence and is not its
   text, so the SBOM concludes none from it. If the package or model is under
