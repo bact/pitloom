@@ -30,7 +30,7 @@ another tool's Annotation), and holds two strict `xfail` tests
 | `run` a merge moves | `RunRecord-<16 hex>` | `Annotation-run-<16 hex>` | `_run_record_merge.py` |
 | `enrichment` | `Annotation-<n>` | `Annotation-enrichment-<n>` | `ai.py`, `_document_model.py`, `_document_enrichment.py` |
 | `artifact-metadata` | `Annotation-<n>` | `Annotation-artifact-metadata-<n>` | `_provenance_artifact_metadata.py` |
-| `conflict/1`: dependency, base model, licence | `Annotation-<n>` | `Annotation-conflict-<n>` | with `conflict/2`: slices 7a, 3c, 10 |
+| `conflict/1`: dependency, licence (base model: done, #877) | `Annotation-<n>` | `Annotation-conflict-<n>` | with `conflict/2`: slices 7a, 10 |
 | any of these a merge gives a new id | `Annotation-<n>` | the kind's, by `statement_kind` | `_fragments_ids.py`, `rename_id_clash` |
 | `conflict/2` of a build or a merge | `Annotation-conflict-<n>` | the same | `_document_conflicts.py`, `_fragments_conflicts.py` |
 | `unification` | `Annotation-unification-<n>` | the same | `fragments.py` |

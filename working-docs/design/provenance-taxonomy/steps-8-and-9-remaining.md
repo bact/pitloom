@@ -51,7 +51,7 @@ ruling pages: corrections are made in place; what it added is marked
 | Q15; Q16; "UNKNOWN never conflicts" | done, #732; #795; #796, #797, #800 | Q15 c (a file name) open |
 | Q17 B | built with it (slice 2), held, not written | the same page |
 | the role of a candidate from its claim | done, #775 | goes with `conflict/1`: `conflict/2` has no `role` |
-| a conflict of `base_model`, `base_model_relation` | typed (slice 3a), derived, not written | [as built](wiring-step-8/base-model-conflicts-as-built.md): four producers; on no plan row; a fourth writer of `conflict/1`, `assemble/spdx3/_ai_weight_match.py`: slice 3c |
+| a conflict of `base_model`, `base_model_relation` | built: typed (slice 3a), written as `conflict/2` (3c) | [as built](wiring-step-8/base-model-conflicts-as-built.md): four producers; on no plan row |
 | noted with Q13: a conflict statement with an unknown `status` or `grade` word gives no record; no cap on its lists | left (**review**: forgotten) | step 9 Q5 C wants the word skipped: slice 12b; the cap: question 10 |
 | 8.2a's check of `sbom-format-gaps.md` (SPDX 3 has no property for a rival value) | built (slice 3b) | no entry was there: [FG-47](../sbom-format-gaps-provenance.md) |
 
@@ -65,7 +65,7 @@ ruling pages: corrections are made in place; what it added is marked
 | Q5 C: a reader skips an unknown setting or word with one `INFO:` ("this release must ship that skipping") | a setting: built (slice 4a); a word: left (**review**: on no PR row of either plan) | a setting: `_setting_valid`, `_run_record_check.py`; a word: `reason-unknown`, `technique-unregistered`; slices 4a, 12b |
 | 9.1a, 9.1b loom library (U4) | built | [as built](wiring-step-9/loom-entries-as-built.md) |
 | 9.1a, 9.1b file headers (U1 to U3) | built | [as built](wiring-step-9/file-headers-as-built.md) |
-| 9.2a labels of no area | left | N1 gone with U4 ([as built](wiring-step-9/loom-entries-as-built.md)); N2 `document.py:305`, `_dep_groups.py:169`, `:275`; N3 `_dep_claims.py:68`; N6 `_document_model.py:438`; N7 `ai.py:263`; N8 `dataset.py:129`; N4 has no writer left |
+| 9.2a labels of no area | partly: N2, N5 (the skill writes claim strings; `loom fragment validate` warns, Q3 d), T1 built; N3, N6 to N8 left | N1 gone with U4 ([as built](wiring-step-9/loom-entries-as-built.md)); N2 `document.py:305`, `_dep_groups.py:169`, `:275`; N3 `_dep_claims.py:68`; N6 `_document_model.py:438`; N7 `ai.py:263`; N8 `dataset.py:129`; N4 has no writer left |
 | 9.2b a `\|` kept | done, #736 | one leftover, question 8 |
 | 9.2c three renames | done, #712 | |
 | 9.2d reason class | left | `reason_class()` (`core/claim/_reasons.py:150`) has no writer; `not-able` still spelt so (`:73`) |
@@ -95,7 +95,7 @@ letter marks a slice the review cut in two, each its own pull request.
 | 2 | a candidate holds its claim: Q13 b, `eligibility_rule`, Q17 B | 8.2's groundwork | built, branch `conflict-candidate-claim` ([as built](wiring-step-8/candidate-holds-claim-as-built.md)); question 5 taken |
 | 3a | base-model conflicts typed, output-neutral | none (**review**) | built, branch `base-model-conflict-typed` ([as built](wiring-step-8/base-model-conflicts-as-built.md)); question 11 ruled A |
 | 3b | `conflict/2` for project metadata | 8.2a | built, branch `conflict-record-2-metadata` ([as built](wiring-step-8/metadata-conflicts-as-built.md)); question 1 ruled A |
-| 3c | `conflict/2` for base models | none (**review**) | 3a, 3b; question 6 taken, 11 ruled A |
+| 3c | `conflict/2` for base models | none (**review**) | built, branch `base-model-conflict-record-2` ([as built](wiring-step-8/base-model-conflicts-as-built.md)); question 6 taken, 11 ruled A |
 | 4a | a merge skips a setting it does not know | step 9 Q5 C, RG-S3 | built |
 | 4b | output-shaping settings in the run record | C7 | built, branch `run-record-output-settings` (on 4a's); question 2 taken |
 | 5 | `enrichment/2`, with its schema | 8.3c | built; question 4 taken |
@@ -227,38 +227,19 @@ Built: [as built](wiring-step-8/metadata-conflicts-as-built.md), with what is to
   `conflict/1` fragment into the new form, passed through with no line, and
   a merge-made candidate names its `fragment` (ruled: Q9 b). Sweep: every
   old candidate has one new candidate with the same value.
-- **Risks:** dependencies, licences and base models keep `conflict/1` until
-  7a, 10 and 3c, so `main` mixes the two (ruled acceptable: step 8 Q1).
+- **Risks:** dependencies and licences keep `conflict/1` until
+  7a and 10, so `main` mixes the two (ruled acceptable: step 8 Q1).
   Every `Annotation-<n>` after a conflict moves. The licences meant are
   those of step 7's reading (a statement against a file or a caller) and a
   dependency's; two statements of the project's metadata are written here,
   and their record is folded into step 7's by slice 10 (question 13, ruled A).
 
-### Slice 3c: conflict/2 for base models (review)
+### Slice 3c: conflict/2 for base models (built)
 
-After 3a (question 11 is ruled: A). Files: `assemble/spdx3/_ai_weight_match.py`,
-`docs/ai-model-formats-base-models.md`, the message text of
-`messages/_model_field_lineage.py:222` (it names `conflict/1`). Before: a
-`conflict/1` with every candidate `role: declared`, the card's value first.
-After (by hand, question 11 A): the card's and the file's base models `coexisting`,
-`rule: {"base_model": "no-rule"}`. **Must fail without it:** the marker for
-`base_model` and `base_model_relation`; a `Not Matched` compare still
-writes no record (question 6); no writer of `conflict/1` is left but licences and
-dependencies. One record of `base_model` and one of the relation to each base
-model are derived and checked already, at the place that writes: this slice
-switches what is written, and settles "Open for slice 3c" of the
-[as-built note](wiring-step-8/base-model-conflicts-as-built.md).
-
-It also mends two older faults, as each changes output (measured):
-
-- **The claims of an unset list stay.** The file states `org/a`; a caller
-  sets `base_models = None`; the card states `org/b`. Linked: `org/b` alone.
-  Today the entry of `base_model` has two claims, `m.gguf` and `README.md`.
-  Wanted: the card's.
-- **A false `Note`.** A Hub card states `o/b`, a local card `c/d`. Today the
-  `conflict/1` candidate `o/b`, whose source is the Hub's `README.md`, has
-  `Note: named by the model file only: ...`. Wanted: only on a claim of a
-  model file.
+As built, with the owner's rulings of 2026-12-24:
+[base models](wiring-step-8/base-model-conflicts-as-built.md). Two older
+faults were mended with it: the claims of a list a caller unset, and the
+`Note` of a model file's claim on a Hub card's.
 
 ### Slice 4: output-shaping settings in the run record (C7)
 

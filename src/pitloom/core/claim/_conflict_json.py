@@ -36,8 +36,8 @@ record), :mod:`pitloom.core.claim._fields` (the reader of a claim record).
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from dataclasses import dataclass, replace
+from collections.abc import Iterator, Mapping
+from dataclasses import asdict, dataclass, replace
 from typing import Final, TypeGuard, TypeVar
 
 from pitloom.core.claim._candidate_json import (
@@ -68,6 +68,7 @@ __all__ = [
     "conflict_statement",
     "ordered_conflict",
     "parse_conflict_statement",
+    "record_escaped",
 ]
 
 _T = TypeVar("_T", bound=str)
@@ -122,6 +123,22 @@ def conflict_statement(record: ConflictRecord) -> dict[str, object]:
     if record.no_conclusion is not None:
         statement["no_conclusion"] = provenance_json_text(record.no_conclusion)
     return _sorted(statement)
+
+
+def _strings(value: object) -> Iterator[str]:
+    """Each string *value*, of a dataclass made a dict, holds."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, Mapping):
+        yield from _strings(tuple(value.values()))
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            yield from _strings(item)
+
+
+def record_escaped(record: ConflictRecord) -> bool:
+    """Whether :func:`conflict_statement` escapes a character of *record*."""
+    return any(provenance_json_text(one) != one for one in _strings(asdict(record)))
 
 
 @dataclass(frozen=True, kw_only=True)

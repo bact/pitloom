@@ -151,6 +151,7 @@ SAMPLES: dict[str, object] = {
     "project_paths": ("src/a.py",),
     "property": "from_",
     "provenance_field": "byte_size",
+    "broken_rules": "candidate-repeated, source-missing",
     "root": "proj",
     "sbom_filename": "demo.spdx3.json",
     "sbom_value": "other-project",

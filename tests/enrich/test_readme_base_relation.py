@@ -47,6 +47,7 @@ from tests.core._dataset_roles_support import (
 
 pytestmark = pytest.mark.platform  # a card written and read
 
+_HERE = "tests/enrich/test_readme_base_relation.py"
 _FT = "base_model_relation: finetune\ndatasets: [o/d]\n"
 _CLAIM = LOCAL + " | Asserter: originator | Basis: declared"
 _ROLE = LOCAL + IMPLIED + CARD_FT
@@ -189,7 +190,12 @@ def test_a_converted_only_source_keeps_its_relation(tmp_path: Path) -> None:
         (
             "finetune",
             "base_model_relation: merge\ndatasets: [o/d]\n",
-            ("finetunedOn", None),
+            (
+                "finetunedOn",
+                f"Source: {_HERE} | Kind: caller | Asserter: sbom-tool | "
+                "Method: synthesized | Technique: relation-implied | "
+                "Basis: inferred | Note: derivation: finetune",
+            ),
         ),
     ],
     ids=["role-from-the-card", "role-from-the-caller"],
@@ -199,8 +205,8 @@ def test_a_library_caller_s_one_relation_stands(
 ) -> None:
     """The one relation a library caller states of every base model is a
     relation of each: a card naming none is recorded of none. The role
-    follows the caller's relation where it implies one, never citing the
-    card's claim; else the card's."""
+    follows the caller's relation where it implies one, citing the
+    caller's claim, never the card's; else the card's."""
     model = AiModelMetadata(name="m", base_models=["o/b"], base_model_relation=relation)
     _, held = _enrich(tmp_path, card, model)
     assert not model.base_model_relations_at and not held

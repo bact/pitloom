@@ -26,6 +26,7 @@ from decimal import Decimal
 from typing import Any, NamedTuple
 
 from _cs_project_rules import UNEXPLAINED, as_text, claim_of_text, transparent
+from _cs_remote_conflict import CONFLICT_RULINGS
 from _cs_remote_git_rules import GIT_RULINGS
 
 __all__ = [
@@ -106,6 +107,7 @@ RULINGS = {
     NOTE_FORM: "step 3, GitHub PR 728: a limit's `Note` has one writer (`Cap.note`), "
     "`<what>, <unit> limit <n>`, for the Hub's too (was `limit <n> <units>`): "
     "the same outcome, the same number, only the note's words",
+    **CONFLICT_RULINGS,
     **GIT_RULINGS,
 }
 CLASSES = (UNEXPLAINED, *RULINGS)

@@ -111,6 +111,19 @@ def _model(tmp: Path) -> list[str]:
     return ["model", "m.gguf", "--enrich"]
 
 
+def _model_relation(tmp: Path) -> list[str]:
+    """A model file and its card state two relations to one base model."""
+    pairs = [
+        text_kv("general.architecture", "llama"),
+        text_kv("general.name", "m"),
+        text_kv("general.source.repo_url", _URL),
+    ]
+    (tmp / "m.gguf").write_bytes(gguf_file(0, len(pairs), b"".join(pairs)))
+    card = {"base_model": [_URL, "o/z"], "base_model_relation": _CARD}
+    (tmp / "README.md").write_text(f"---\n{json.dumps(card)}\n---\n", "utf-8")
+    return ["model", "m.gguf", "--enrich"]
+
+
 def _fragment(tmp: Path, schema: str, candidates: list[dict[str, Any]]) -> None:
     """A fragment with a conflict record an earlier Pitloom wrote unmasked,
     in a JSON form that is not canonical."""
@@ -154,6 +167,7 @@ _ROUTES: dict[str, Callable[[Path], list[str]]] = {
     "sdist": _sdist,
     "installed": _installed,
     "model-card": _model,
+    "model-relation": _model_relation,
     "merge-conflict-1": _merge_v1,
     "merge-conflict-2": _merge_v2,
 }
@@ -210,7 +224,7 @@ def test_the_refuse_mode_still_refuses(
     seen = capsys.readouterr()
     assert _SECRET not in seen.out + seen.err
     # Prose was never refused: only a value that is, whole, a URL is.
-    if route in ("setuptools", "model-card", "merge-conflict-1", "merge-conflict-2"):
+    if route.startswith(("merge", "model")) or route == "setuptools":
         assert refused == 1
         assert not (tmp_path / "o.json").exists()
         assert "[credentials-unsafe/refused]" in seen.err

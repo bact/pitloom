@@ -233,7 +233,7 @@ def group_dependencies(
     project_name: str,
     *,
     locked_versions: dict[str, str] | None = None,
-    dep_provenance: str = "Unknown source",
+    dep_provenance: str = "",
     locked_provenance: str | None = None,
 ) -> DependencyGroups:
     """Resolve *dependencies* once (``resolve_dependency_with_conflict``,
@@ -330,7 +330,7 @@ def project_dependencies(
         metadata.dependencies,
         metadata.name,
         locked_versions=locked_versions,
-        dep_provenance=metadata.provenance.get("dependencies", "Unknown source"),
+        dep_provenance=metadata.provenance.get("dependencies", ""),
         locked_provenance=locked_provenance,
     )
     transitive = group_dependencies(

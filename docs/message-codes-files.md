@@ -45,11 +45,11 @@ values pages.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Went on without them: file discovery leaves them out of the
   SBOM (a build backend that lists before it excludes can name a directory it
-  would leave out anyway); a dataset directory gets no hash (Evidence:
-  not_measured | Reason: dir-unlistable); ID registry indexing leaves them out
-  of the index; a model or dataset card in it is not found. As an ERROR (a
-  directory named as a PATH to index), 'loom id generate' writes no registry and
-  exits 1, and the library raises ValueError carrying the code.
+  would leave out anyway); a dataset directory gets no hash (Basis: not-measured
+  | Reason: dir-unlistable); ID registry indexing leaves them out of the index;
+  a model or dataset card in it is not found. As an ERROR (a directory named as
+  a PATH to index), 'loom id generate' writes no registry and exits 1, and the
+  library raises ValueError carrying the code.
 - **Tell the user**: which directory could not be listed and what the system
   reported, as the line says. They give the account Pitloom runs as read and
   search access to it and generate again. Do not change permissions or
@@ -87,7 +87,7 @@ values pages.
   the line says what it was read for: a file scan leaves the file out of the
   SBOM (loom embed-wheel keeps it, with the wheel's own hash); a hash leaves no
   verifiedUsing (a model's ID registry lookup is then not gated; a dataset's
-  provenance says Evidence: not_measured | Reason: file-unreadable); a project
+  provenance says Basis: not-measured | Reason: file-unreadable); a project
   setting's field is not set from the file; the usage scan records no model
   reference from it; ID registry indexing leaves it out of the index; an ID
   registry file read again to save the ids a run added is not saved; no

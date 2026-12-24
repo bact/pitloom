@@ -211,7 +211,8 @@ stand. Not chosen: B of a, b and d; B of c (a `Rule` word).
 - e. `Tool: <agent> <version>`; `Asserter: ai-agent` alone when the
   agent is not known.
 
-Not built: the skill and the check.
+Built: the skill and the check (`loom fragment validate`, code
+`fragment-invalid/claim-string`).
 
 ## Q4. What is published at the marker and term addresses
 
