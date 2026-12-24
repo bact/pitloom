@@ -98,6 +98,7 @@ from _cs_report import (  # noqa: E402
     changes_jsonl,
     kind_counts,
     missing_kinds,
+    reachable,
     records_jsonl,
     sizes_tsv,
     status_line,
@@ -368,14 +369,8 @@ def _network_hint(
     hint is to run again), or it ended well without what the case must show
     (the tree's doing: no hint)."""
     fetch, unshown = failed
-    for entry in fetch:
-        sys.stderr.write(f"ERROR: network run {entry}: the fetch failed\n")
-    for entry in unshown:
-        sys.stderr.write(
-            f"ERROR: network run {entry}: ended well, but its SBOM does "
-            "not show the Hub's count or the PyPI file's URL; the tree no longer "
-            "writes it\n"
-        )
+    for entry in (*fetch, *unshown):
+        sys.stderr.write(f"ERROR: network run {entry}\n")
     over = {item[2] for item in runs if item[0].network}
     if fetch or any(status.run in over for status in unexpected):
         sys.stderr.write(
@@ -412,9 +407,10 @@ def _info(data: Summary, network: bool = False) -> None:
             f"INFO: kind={kind} base_records={count.records} "
             f"head_records={head.records}\n"
         )
+    head_writers = writer_counts(data.head_facts)
     for name, counted in writer_counts(data.base_facts).items():
-        reached = counted.records or (network and name in NETWORK_WRITERS)
-        if name in UNREACHABLE and not reached:
+        records = counted.records + head_writers[name].records
+        if not reachable(name, records, network):
             sys.stderr.write(f"INFO: writer={name} not reached: {UNREACHABLE[name]}\n")
         else:
             sys.stderr.write(

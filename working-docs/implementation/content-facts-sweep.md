@@ -361,7 +361,8 @@ are pinned by the unit tests `test_huggingface_producer_count.py` and
 - `network-pypi-six-1.16.0`: `python -m pitloom wheel
   https://pypi.org/project/six/1.16.0/`. The wheel
   `https://files.pythonhosted.org/packages/d9/5a/e7c31adbe875f2abbb91bd84cf2dc52d792b5a01506781dbcf25c91daf11/six-1.16.0-py2.py3-none-any.whl`
-  is downloaded and read. Its SBOM must name that URL (a tree before step 6
+  is downloaded and read. Its SBOM must name that wheel, with a
+  `download_location` entry saying PyPI gave the URL (a tree before step 6
   also wrote W9: the digest measured and the one PyPI declared).
 
 Both are the objects `scripts/manual_cli_checks/_matrix_targets.py` already
@@ -402,21 +403,24 @@ network case use the four provenance settings and the per-run timeout
 What changes with the flag, and what does not:
 
 - W5 joins the default `--expect-writers`, its shape
-  (`tensor_element_sum`) joins the guard, and the `INFO: writer=W5 not reached` lines are not printed. Without the
+  (`detected`) joins the guard, and the `INFO: writer=W5 not reached` lines are not printed. Without the
   flag nothing changes: the same plan (147 runs), counts and bytes.
 - With a subset (`--only 'network-*'`), name what it shows:
   `--expect-kinds digest,count --expect-writers W5` (no size, no other
   writer).
 - A network run that exits non-zero, writes no usable SBOM, times out or
   says `[download-network-failed]` or `[download-timeout]` (the Hub answers
-  429 to a busy address) is a failed fetch: `ERROR: network run <run> <side>: the fetch failed`,
+  429 to a busy address; a refusal, any other 4xx, is an answer) is a failed
+  fetch. One with such a line is first tried again, after 15 and 45 seconds
+  (`_cs_network.RETRY_AFTER`): `ERROR: network run <run> <side>: the fetch failed`,
   exit 2, and `INFO: a network case failed: ... run the sweep again`. A
   run that ended well with a usable SBOM but without what its case must show
   (`_cs_network.SHOWN_BY`: a W5 record with an entry for the Hub case, the
-  URL of the file for the PyPI case) is `ERROR: network run <run> <side>:
-  ended well, but its SBOM does not show ...; the tree no longer writes it`,
+  wheel and its entry for the PyPI case) is `ERROR: network run <run> <side>:
+  ended well, but its SBOM ...; the tree no longer writes it`,
   exit 2, and no hint to run again. The live test skips on the hint only, so
-  a tree that stopped writing either fails it.
+  a tree that stopped writing either fails it; the cause of a failed fetch is
+  shown beside it, to tell one of Pitloom's own making.
 - The summary has a section "Network" and `INFO: network used; fetched ...`
   lines name the objects (the model id and the commit each tree got, the
   wheel URL each tree's SBOM names) and say that the result holds only while

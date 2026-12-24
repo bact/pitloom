@@ -267,16 +267,28 @@ def _classes_section(data: Summary) -> list[str]:
     return lines
 
 
+def reachable(writer: str, records: int, network: bool) -> bool:
+    """Whether a run, with ``--network`` or not, that has *records* of
+    *writer* on its two sides can say something of it."""
+    return (
+        writer not in UNREACHABLE
+        or records > 0
+        or (network and writer in NETWORK_WRITERS)
+    )
+
+
 def _writers_section(data: Summary, by_writer: Counter[tuple[str, str]]) -> list[str]:
     left, right = writer_counts(data.base_facts), writer_counts(data.head_facts)
     net = bool(data.network)
     reached_by = {**REACHED_BY, **(NETWORK_REACHED_BY if net else {})}
     cannot = {
-        w: why for w, why in UNREACHABLE.items() if not (net and w in NETWORK_WRITERS)
+        w: why
+        for w, why in UNREACHABLE.items()
+        if not reachable(w, left[w].records + right[w].records, net)
     }
     rows = []
     for name in left:
-        reached = reached_by.get(name) or ("not reached" if name in REACHED_BY else "")
+        reached = reached_by.get(name) or ("not reached" if name in cannot else "")
         rows.append(
             [
                 name,

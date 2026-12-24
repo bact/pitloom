@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from _cs_diff import RunFiles
+from _cs_entries import entries_of
 from _cs_facts import facts_of, usable_sbom
 from _cs_writers import writer_of
 
@@ -35,9 +36,11 @@ __all__ = [
     "PYPI_CASE",
     "PYPI_RELEASE",
     "REACHED_BY",
+    "RETRY_AFTER",
     "SHOWN_BY",
     "failed_runs",
     "fetched_objects",
+    "not_answered",
     "open_network",
 ]
 
@@ -45,10 +48,13 @@ __all__ = [
 HUB_MODEL = "openai-community/gpt2"
 #: The PyPI release whose one wheel ``loom wheel`` downloads.
 PYPI_RELEASE = "https://pypi.org/project/six/1.16.0/"
+#: What the name of that wheel starts with.
+PYPI_FILE = "six-1.16.0-"
 HUB_CASE = "network-hub-openai-community-gpt2"
 PYPI_CASE = "network-pypi-six-1.16.0"
-#: In :data:`SHOWN_BY`: the SBOM names the file fetched from PyPI. The case
-#: has no writer of its own: a digest the SBOM does not hold has no entry.
+#: In :data:`SHOWN_BY`: the SBOM names the wheel fetched from PyPI, and an
+#: entry says PyPI gave its address. The case has no writer of its own: a
+#: digest the SBOM does not hold has no entry.
 FILE_URL = "file-url"
 #: What the SBOM of each network case must show: the writer it reaches, or
 #: :data:`FILE_URL`; and the writers they add.
@@ -74,9 +80,19 @@ _DROPPED = (
 _ANONYMOUS = {"HF_HUB_DISABLE_IMPLICIT_TOKEN": "1"}
 _FILE_URL = re.compile(r"https://files\.pythonhosted\.org/[^\s;|\"\\]+\.whl")
 _UNKNOWN = "not found in the SBOM"
-#: The codes of a request the Hub or PyPI did not answer (a rate limit, a
+#: A line of a request the Hub or PyPI did not answer (a rate limit, a
 #: timeout). A run with one still ends well, on what was answered.
-_NOT_ANSWERED = (b"[download-network-failed]", b"[download-timeout]")
+_NOT_ANSWERED = re.compile(rb"^.*\[download-(?:network-failed|timeout)\]", re.M)
+#: The status of a request that was answered with a refusal, which another
+#: try does not change: a 4xx other than 408 and 429.
+_REFUSED = re.compile(rb"HTTP Error 4(?!08|29)\d\d\b")
+#: The seconds waited before each further try of a run not answered.
+RETRY_AFTER = (15.0, 45.0)
+#: What is said of a run that ended well without what its case must show.
+_LACKS = {
+    HUB_CASE: "has no entry for the Hub's parameter count",
+    PYPI_CASE: "does not name the wheel with an entry saying PyPI gave its URL",
+}
 
 
 def open_network(env: Mapping[str, str], src: Path) -> dict[str, str]:
@@ -92,43 +108,63 @@ def open_network(env: Mapping[str, str], src: Path) -> dict[str, str]:
     return opened
 
 
+def not_answered(files: RunFiles) -> str | None:
+    """The first line of *files*' stderr that says a request was not answered
+    (see :data:`_NOT_ANSWERED`; a refusal is an answer)."""
+    for found in _NOT_ANSWERED.finditer(files.stderr):
+        if not _REFUSED.search(found.group(0)):
+            return found.group(0).decode("utf-8", "replace")
+    return None
+
+
 def failed_runs(
     wanted: Mapping[str, str], results: Mapping[str, Mapping[str, RunFiles]]
 ) -> tuple[list[str], list[str]]:
     """The network runs of *wanted* (case id to what it must show, as in
-    :data:`SHOWN_BY`) that failed, as ``<run> <side>``, sorted, in two lists:
-    those whose fetch failed (no run of the case on that side, a non-zero
-    exit, no usable SBOM, or a request that was not answered) and those that
-    ended well but whose SBOM does not show it (the tree no longer writes
-    it)."""
+    :data:`SHOWN_BY`) that failed, as ``<run> <side>: <why>``, sorted, in two
+    lists: those whose fetch failed (no run of the case on that side, a
+    non-zero exit, no usable SBOM, or a request that was not answered) and
+    those that ended well but whose SBOM does not show it (the tree no
+    longer writes it)."""
     fetch: list[str] = []
     unshown: list[str] = []
     for side, runs in sorted(results.items()):
         for case, wants in sorted(wanted.items()):
             names = sorted(r for r in runs if r.partition("/")[0] == case)
-            fetch += [] if names else [f"{case} {side}"]
+            fetch += [] if names else [f"{case} {side}: the fetch failed"]
             for run in names:
-                document = _answered(runs[run])
-                if document is None:
-                    fetch.append(f"{run} {side}")
-                elif not _shows(wants, run, document):
-                    unshown.append(f"{run} {side}")
+                failed = _failed_fetch(runs[run])
+                if failed is not None:
+                    fetch.append(f"{run} {side}: {failed}")
+                elif not _shows(wants, run, usable_sbom(runs[run].sbom) or {}):
+                    unshown.append(
+                        f"{run} {side}: ended well, but its SBOM {_LACKS[case]}; "
+                        "the tree no longer writes it"
+                    )
     return sorted(fetch), sorted(unshown)
 
 
-def _answered(files: RunFiles) -> dict[str, Any] | None:
-    """The SBOM of a run that ended well with every request answered."""
-    if files.exit_code != 0 or any(code in files.stderr for code in _NOT_ANSWERED):
-        return None
-    return usable_sbom(files.sbom)
+def _failed_fetch(files: RunFiles) -> str | None:
+    """That the fetch of a run failed, with the line of a request not
+    answered, if any; ``None`` for a run that ended well."""
+    line = not_answered(files)
+    if line is not None:
+        return f"the fetch failed ({line})"
+    ended_well = files.exit_code == 0 and usable_sbom(files.sbom) is not None
+    return None if ended_well else "the fetch failed"
 
 
 def _shows(wants: str, run: str, document: dict[str, Any]) -> bool:
-    """Whether the SBOM *document* of *run* shows *wants*: the URL of a file
-    PyPI serves, or a record the writer owns with a provenance entry."""
-    if wants == FILE_URL:
-        return _file_url(json.dumps(document).encode("ascii")) != _UNKNOWN
-    return any(writer_of(fact) == wants for fact in facts_of(run, document))
+    """Whether the SBOM *document* of *run* shows *wants*: the wheel fetched
+    from PyPI (see :data:`FILE_URL`), or a record the writer owns with a
+    provenance entry."""
+    if wants != FILE_URL:
+        return any(writer_of(fact) == wants for fact in facts_of(run, document))
+    url = _file_url(json.dumps(document).encode("ascii"))
+    return url.rpartition("/")[2].startswith(PYPI_FILE) and any(
+        entry.key == "download_location" and "PyPI" in entry.text
+        for entry in entries_of(run, document)
+    )
 
 
 def _revision(document: dict[str, Any]) -> str:

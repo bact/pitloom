@@ -29,13 +29,14 @@ from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
+from time import sleep
 from typing import IO, cast
 
 import _cs_constants as k
 from _cs_corpus import Case
 from _cs_diff import FILES, RunFiles
 from _cs_facts import creation_times, usable_sbom
-from _cs_network import open_network
+from _cs_network import RETRY_AFTER, not_answered, open_network
 from _cs_remote_env import Servers, loopback_env, require_loopback_only
 from _cs_remote_env import masks as remote_masks
 from _sweep_run import SweepError, Tree, child_env, mask
@@ -311,23 +312,36 @@ def _run_child(
     return RunFiles(code, _scrub(out, masks), _scrub(err, masks), sbom, timed_out)
 
 
+def _run_in(
+    work: Path, tree: Tree, case: Case, config: str, setting: Setting
+) -> RunFiles:
+    """:func:`_run_child` in the folder *work*, made for it and removed."""
+    work.mkdir(parents=True)
+    try:
+        return _run_child(tree, case, config, work, setting)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
 def run_one(tree: Tree, item: tuple[Case, str, str], setting: Setting) -> RunFiles:
     """Run one ``(case, config, id)`` of the plan under *tree*, save its
-    files below *where* and return them.
+    files below *where* and return them; a network run with a request not
+    answered is tried again (:data:`_cs_network.RETRY_AFTER`).
 
     Raises:
         SweepError: the process cannot start (a timeout is a status).
     """
     case, config, run = item
     save = setting.where / tree.label / case.id / config
-    work = save / "work"
-    work.mkdir(parents=True)
     try:
-        files = _run_child(tree, case, config, work, setting)
+        files = _run_in(save / "work", tree, case, config, setting)
+        for wait in RETRY_AFTER if case.network and setting.network else ():
+            if not_answered(files) is None:
+                break
+            sleep(wait)
+            files = _run_in(save / "work", tree, case, config, setting)
     except (OSError, subprocess.SubprocessError) as error:
         raise SweepError(f"{run}: {tree.label}: {error}") from error
-    finally:
-        shutil.rmtree(work, ignore_errors=True)
     _require_pinned_time(case, run, files.sbom)
     _save(save, files)
     return files

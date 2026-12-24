@@ -12,7 +12,6 @@ See also: ``test_content_sweep_run.py`` (the sweep without the flag).
 """
 
 import importlib
-import json
 import os
 import subprocess
 import sys
@@ -23,65 +22,19 @@ from typing import Any
 
 import pytest
 
-from pitloom.extract.remote._hub_claims import HUB_API
+from tests.scripts._content_sweep_network import (
+    BLOCK,
+    HUB,
+    PHI,
+    PYPI,
+    REPO,
+    SHA,
+    WHEEL,
+    hub_sbom,
+    pypi_sbom,
+)
 
 pytestmark = pytest.mark.platform
-
-REPO = Path(__file__).resolve().parents[2]
-PHI = "model-safetensors-phi-tiny-random.safetensors"
-HUB = "network-hub-openai-community-gpt2"
-PYPI = "network-pypi-six-1.16.0"
-SHA = "a" * 40
-WHEEL = "https://files.pythonhosted.org/packages/ab/cd/six-1.16.0-py2.py3-none-any.whl"
-BLOCK = "LICENCE_SWEEP_NETGUARD"
-
-
-def _hub_sbom(sha: str = SHA, entry: bool = True) -> bytes:
-    """A Hub model SBOM: a count whose entry is the Hub's own, as a claim."""
-    pkg = "https://x/d#P-1"
-    fields = {
-        "parameter_count": {
-            "source": HUB_API,
-            "location": "#/safetensors/total",
-            "basis": "detected",
-        }
-    }
-    graph: list[dict[str, Any]] = [
-        {
-            "type": "ai_AIPackage",
-            "spdxId": pkg,
-            "software_packageUrl": f"pkg:huggingface/o/m@{sha}",
-            "ai_hyperparameter": [{"key": "parameters", "value": "5"}],
-        }
-    ]
-    if entry:
-        statement = json.dumps({"kind": "fields", "fields": fields})
-        graph.append({"type": "Annotation", "subject": pkg, "statement": statement})
-    return json.dumps({"@graph": graph}).encode("ascii")
-
-
-def _pypi_sbom(url: str = WHEEL, entry: bool = True) -> bytes:
-    """A wheel SBOM: with *entry*, as a tree before step 6 wrote it, the
-    digest the tool measured and the one PyPI declared."""
-    pkg = "https://x/d#P-2"
-    fields = {
-        "sha256": {"evidence": "measured_read", "value": "ab", "source": "file"},
-        "sha256_declared": {"evidence": "declared", "value": "ab", "source": "PyPI"},
-    }
-    graph: list[dict[str, Any]] = [
-        {
-            "type": "software_Package",
-            "spdxId": pkg,
-            "software_downloadLocation": url,
-            "verifiedUsing": [
-                {"type": "Hash", "algorithm": "sha256", "hashValue": "c"}
-            ],
-        }
-    ]
-    if entry:
-        statement = json.dumps({"kind": "fields", "fields": fields})
-        graph.append({"type": "Annotation", "subject": pkg, "statement": statement})
-    return json.dumps({"@graph": graph}).encode("ascii")
 
 
 def _tree() -> Any:
@@ -219,55 +172,6 @@ def test_the_network_is_open_for_a_network_case_with_the_flag_only(
     assert ("HF_HUB_OFFLINE" not in seen[0]) is open_
 
 
-def test_every_run_of_a_network_case_must_show_what_it_is_run_for(
-    content_sweep: dict[str, ModuleType],
-) -> None:
-    net, diff = content_sweep["_cs_network"], content_sweep["_cs_diff"]
-
-    def files(sbom: bytes | None, code: int = 0) -> Any:
-        return diff.RunFiles(code, b"", b"", sbom)
-
-    def runs(hub: bytes | None, pypi: bytes | None, setting: str = "both-full") -> Any:
-        return {
-            f"{HUB}/{setting}": files(hub),
-            f"{PYPI}/{setting}": files(pypi),
-            "other/x": files(None),
-        }
-
-    wanted = net.SHOWN_BY
-    assert set(wanted) == {HUB, PYPI} and wanted[HUB] == "W5"
-    good = runs(_hub_sbom(), _pypi_sbom())
-    assert net.failed_runs(wanted, {"base": good, "head": good}) == ([], [])
-    # One run short of it is reported, on each side it happens.
-    no_url = _pypi_sbom("https://pypi.org/project/six/1.16.0/")
-    short = runs(_hub_sbom(entry=False), no_url, "comment-full")
-    short.update({f"{HUB}/both-full": files(_hub_sbom())})
-    got = net.failed_runs(wanted, {"base": short, "head": short})
-    assert got == (
-        [],
-        sorted(f"{r}/comment-full {s}" for r in (HUB, PYPI) for s in ("base", "head")),
-    )
-    # A failed fetch is told from a run that ended well without it.
-    bad = runs(files(None).sbom, _pypi_sbom())
-    bad[f"{HUB}/both-minimal"] = files(_hub_sbom(), code=1)
-    assert net.failed_runs(wanted, {"head": bad}) == (
-        [f"{HUB}/both-full head", f"{HUB}/both-minimal head"],
-        [],
-    )
-    # So is a run that went on without an answer to one of its requests.
-    for code in (b"download-network-failed", b"download-timeout"):
-        said = b"WARNING: URL=https://x: 429; config.json not read [" + code + b"]\n"
-        part = {**good, f"{HUB}/both-full": diff.RunFiles(0, b"", said, _hub_sbom())}
-        assert net.failed_runs(wanted, {"base": good, "head": part}) == (
-            [f"{HUB}/both-full head"],
-            [],
-        )
-    assert net.failed_runs(wanted, {"base": {}}) == (
-        [f"{HUB} base", f"{PYPI} base"],
-        [],
-    )
-
-
 def test_what_was_fetched_is_read_from_the_sbom_of_each_tree(
     content_sweep: dict[str, ModuleType],
 ) -> None:
@@ -281,23 +185,23 @@ def test_what_was_fetched_is_read_from_the_sbom_of_each_tree(
         }
 
     same = {
-        "base": side(_hub_sbom(), _pypi_sbom()),
-        "head": side(_hub_sbom(), _pypi_sbom()),
+        "base": side(hub_sbom(), pypi_sbom()),
+        "head": side(hub_sbom(), pypi_sbom()),
     }
     lines = net.fetched_objects(same)
     assert lines[0] == f"Hub model `openai-community/gpt2`, revision {SHA}"
     assert lines[1] == f"PyPI file {WHEEL} (release {net.PYPI_RELEASE})"
     other = "b" * 40
     moved = {
-        "base": side(_hub_sbom(), _pypi_sbom()),
-        "head": side(_hub_sbom(other), b""),
+        "base": side(hub_sbom(), pypi_sbom()),
+        "head": side(hub_sbom(other), b""),
     }
     assert f"base {SHA}, head {other}" in net.fetched_objects(moved)[0]
-    none = {"base": side(_hub_sbom().replace(b"pkg:huggingface", b"pkg:x"), b"{}")}
+    none = {"base": side(hub_sbom().replace(b"pkg:huggingface", b"pkg:x"), b"{}")}
     unknown = net.fetched_objects(none)
     assert "revision not found" in unknown[0] and "not found" in unknown[1]
     bare = net.fetched_objects(
-        {"base": side(_hub_sbom().replace(f"@{SHA}".encode(), b""), _pypi_sbom())}
+        {"base": side(hub_sbom().replace(f"@{SHA}".encode(), b""), pypi_sbom())}
     )
     assert "revision not found" in bare[0]
     assert net.fetched_objects({}) == net.fetched_objects({"base": {}})
@@ -329,7 +233,7 @@ def _drive(
     return int(main.main(argv))
 
 
-GOOD = {HUB: (0, _hub_sbom()), PYPI: (0, _pypi_sbom(entry=False))}
+GOOD = {HUB: (0, hub_sbom()), PYPI: (0, pypi_sbom(entry=False))}
 #: What a user gives for the network cases alone.
 NET = ("--network", "--expect-writers", "W5")
 
@@ -417,20 +321,22 @@ def test_the_digest_entries_of_an_older_base_are_counted(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    made = {HUB: GOOD[HUB], PYPI: (0, _pypi_sbom())}
+    made = {HUB: GOOD[HUB], PYPI: (0, pypi_sbom())}
     assert _drive(content_sweep, monkeypatch, tmp_path / "o", made, *NET) == 0
     error = capsys.readouterr().err
     assert "INFO: writer=W9 base_records=8 base_with_entry=8\n" in error
     assert "not reached" not in error
+    summary = (tmp_path / "o" / "summary.md").read_text("utf-8")
+    assert "- W9: " not in summary and "not reached" not in summary
 
 
-def test_a_run_that_ended_well_without_its_writer_is_exit_2_and_no_hint_to_run_again(
+def test_a_run_that_ended_well_but_shows_too_little_is_exit_2_with_no_hint(
     content_sweep: dict[str, ModuleType],
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    made = {HUB: (0, _hub_sbom(entry=False)), PYPI: GOOD[PYPI]}
+    made = {HUB: (0, hub_sbom(entry=False)), PYPI: GOOD[PYPI]}
     code = _drive(content_sweep, monkeypatch, tmp_path / "o", made, *NET)
     error = capsys.readouterr().err
     assert code == 2
@@ -452,7 +358,7 @@ def test_a_local_run_that_fails_has_no_network_hint(
         return {
             r[2]: done(1, b"", b"", None)
             if r[0].id == PHI
-            else done(0, b"", b"", _hub_sbom() if r[0].id == HUB else _pypi_sbom())
+            else done(0, b"", b"", hub_sbom() if r[0].id == HUB else pypi_sbom())
             for r in runs
         }
 
