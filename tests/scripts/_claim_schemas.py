@@ -22,6 +22,8 @@ from tests.scripts._json_schema_subset import valid
 
 __all__ = [
     "CONFLICT",
+    "ENRICHMENT",
+    "EVERY",
     "FIELDS",
     "LATER",
     "MISSPELT",
@@ -60,7 +62,10 @@ FIELDS: Final = "fields-2.schema.json"
 RUN: Final = "run-1.schema.json"
 CONFLICT: Final = "conflict-2.schema.json"
 UNIFICATION: Final = "unification-2.schema.json"
+ENRICHMENT: Final = "enrichment-2.schema.json"
 OUTCOME: Final = "source-outcome.schema.json"
+#: Every schema.
+EVERY: Final = (FIELDS, RUN, CONFLICT, UNIFICATION, ENRICHMENT, OUTCOME)
 #: A word no vocabulary has, as a later release may register it, and
 #: texts that are no word of any.
 LATER: Final = "word-of-later"

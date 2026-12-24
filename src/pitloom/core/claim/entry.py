@@ -18,7 +18,10 @@ See also: :mod:`pitloom.core.claim._text` (the marker of a claim string).
 
 from __future__ import annotations
 
-from typing import cast
+import json
+import re
+from collections.abc import Iterable
+from typing import Any, Final, cast
 
 from pitloom.core.claim import (
     Claim,
@@ -34,8 +37,12 @@ __all__ = [
     "LegacyEntry",
     "StandInText",
     "entry_claims",
+    "joined_records",
     "stand_in_text",
 ]
+
+#: The numbers of a location, split from the text around them.
+_NUMBERS_RE: Final = re.compile(r"([0-9]+)")
 
 
 class ClaimEntry(ClaimText):
@@ -99,3 +106,34 @@ class StandInText(str):
 def stand_in_text(stand_in: StandIn) -> StandInText:
     """The mark of *stand_in* (:class:`StandInText`)."""
     return StandInText(stand_in.technique)
+
+
+def joined_records(items: Iterable[tuple[str, Any]]) -> dict[str, Any]:
+    """The records of *items*, each a key and a claim's JSON record or a list
+    of them, by key: those of one key (two keys that differ as read can be
+    written alike) in one list, sorted once, in the order of their
+    locations, each number in one by its value (``#/datasets/2`` before
+    ``#/datasets/10``)."""
+    found: dict[str, list[Any]] = {}
+    for key, record in items:
+        found.setdefault(key, []).append(record)
+    records: dict[str, Any] = {}
+    for key, held in found.items():
+        records[key] = held[0]
+        if len(held) > 1:
+            flat: list[Any] = []
+            for one in held:
+                flat += one if isinstance(one, list) else [one]
+            records[key] = sorted(flat, key=_place)
+    return records
+
+
+def _place(record: Any) -> tuple[list[Any], str]:
+    """Where *record* sorts: by its location, then by its text. A number is
+    compared by its length, then its digits: none is too long to read."""
+    location = record.get("location") if isinstance(record, dict) else None
+    place: list[Any] = _NUMBERS_RE.split(json.dumps(location))
+    for at in range(1, len(place), 2):
+        digits = place[at].lstrip("0")
+        place[at] = (len(digits), digits)
+    return place, json.dumps(record, sort_keys=True)
