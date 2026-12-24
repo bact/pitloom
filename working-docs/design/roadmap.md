@@ -109,7 +109,7 @@ review before each release tag. See
 - [ ] **A file of several texts gives the licence its own name declares**
   (ruled 2026-12-03), when a text in it matches.
   See [licenseid-0-10-1-adoption.md](licenseid-0-10-1-adoption.md).
-- [ ] **Adopt LicenseID 0.10.2 and later**: the families are built and the floor is 0.10.4
+- [ ] **Adopt LicenseID 0.10.2 and later**: the families are built and the floor is 0.10.5
   ([licence-families-built.md](../implementation/licenseid/licence-families-built.md)). Open: an exception text beside a licence text now gives no licence and
   no message (read `exceptions`, say it, record `EXCEPTIONS`). Certifi stays unanswered. See [licenseid-0-10-2-adoption.md](licenseid-0-10-2-adoption.md).
 - [ ] **Unify datasets across fragments in `loom merge`** (by name or purl):
@@ -122,6 +122,12 @@ review before each release tag. See
   one for every component; D5, ruled 2026-12-04: by default, by the main
   package's rules): absorbed by wiring step 7, PR 7.2, not built. See
   [licences.md](provenance-taxonomy/wiring-step-7/licences.md).
+- [ ] **An option to read a dependency's licence files beside its metadata**
+  (owner, 2026-12-24). The default stays the fast one: the files are read only
+  when the metadata names no licence. Opted in, they are always read, and one
+  that differs is a conflict, as for the main package. Name proposed:
+  `scan-dependency-license`, as a flag, a `[tool.pitloom]` key, a library
+  argument and an Action input.
 - [ ] **A setting for a licence variant nothing states** (D1, ruled
   2026-12-04: `only`, the default, `or-later` or `none`; the concluded
   licence only). Partly built: `conclude(convention=)` of the typed

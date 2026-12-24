@@ -59,6 +59,7 @@ from pitloom.core.base_model_card import (
     say_unread_card_bases,
 )
 from pitloom.core.base_model_key import own_name_key
+from pitloom.core.base_model_statements import RelationStatements, base_statement
 from pitloom.core.base_model_words import StatedBase
 from pitloom.core.base_models import (
     BASE_MODEL_FIELD,
@@ -357,9 +358,9 @@ def _add_relation(
     note: str | None = None,
 ) -> _Related:
     """State the card's *relation* of each base model at *named*, with its
-    claim (:func:`_record_relation`); nothing when the card states none or
-    *named* is empty. *note*: the ``Note`` of the relation's claim (a card
-    naming no base model)."""
+    claim (:func:`_record_relation`), and hold each statement; nothing when
+    the card states none or *named* is empty. *note*: the ``Note`` of the
+    relation's claim (a card naming no base model)."""
     if relation is None or not named:
         return _Related([], {}, None)
     at: dict[int, str] = {}
@@ -368,7 +369,13 @@ def _add_relation(
         if relation.word not in map(hub_relation, held):
             model.base_model_relations_at[index] = (*held, relation.word)
             at[index] = relation.word
-    return _Related(_record_relation(model, relation, card_path, note), at, None)
+    fields = _record_relation(model, relation, card_path, note)
+    statements = (base_statement(relation.word, fields[0].claim),)
+    texts = model.base_models or []
+    model.base_model_card_relations += tuple(
+        RelationStatements(texts[index], statements) for index in named
+    )
+    return _Related(fields, at, None)
 
 
 def _record_relation(

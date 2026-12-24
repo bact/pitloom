@@ -29,7 +29,6 @@ import pytest
 from pitloom.core import claim as cm
 from pitloom.core.base_model_caller import mark_read
 from pitloom.core.claim.outcome_names import REASON_TOOL_FAILED
-from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.enrich.provenance_kit import BASE_FIELD, MATCH_FIELD
 from pitloom.enrich.provenance_kit._enricher import UNSUPPORTED_NOTE
@@ -39,6 +38,7 @@ from pitloom.enrich.provenance_kit._runner import (
     FAILED_TIMEOUT,
     RunResult,
 )
+from tests._conflicts import base_candidates
 from tests._kit_enrich import ARCH_NOTE as _ARCH_NOTE
 from tests._kit_enrich import CONFIRMED as _CONFIRMED
 from tests._kit_enrich import REFERENCE as _REFERENCE
@@ -197,7 +197,7 @@ def test_a_match_that_is_another_model_is_a_conflict_with_the_card_first(
     assert weights.agrees == ()
     assert model.weight_matches == ["gpt2"]
     assert model.base_models == ["acme/other"] and model.provenance[BASE_FIELD] is card
-    assert conflict_candidates(model.base_model_conflicts) == [
+    assert base_candidates(model) == [
         {"value": "acme/other", "role": "declared", "source": card},
         {"value": "gpt2", "role": "detected", "source": claims_entry(weights)},
     ]
@@ -359,7 +359,7 @@ def test_the_first_differing_match_is_the_conflict_s_other_side() -> None:
     model = _model("acme/other")
     _enrich(model, RunResult("scan", report=report))
     assert model.weight_matches == ["gpt2", "acme/second"]
-    assert [c["value"] for c in conflict_candidates(model.base_model_conflicts)] == [
+    assert [c["value"] for c in base_candidates(model)] == [
         "acme/other",
         "gpt2",
     ]

@@ -65,6 +65,7 @@ __all__ = [
     "RELATION_MERGE",
     "RELATION_QUANTIZED",
     "BaseRelations",
+    "ModelBases",
     "base_models_entry",
     "base_relations",
     "distinct_bases",

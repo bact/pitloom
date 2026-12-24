@@ -22,8 +22,9 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping, Sequence
 
+from pitloom.core.licence_list import read_list
+
 CLASSIFIER_REF_PREFIX = "LicenseRef-loom-classifier-"
-_AND = " AND "
 _PLAIN_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9.+-]*")
 
 
@@ -82,7 +83,7 @@ def classifier_expression(
     that repeats is kept once."""
     known = ids or {}
     terms = (known.get(n) or CLASSIFIER_REF_PREFIX + _encoded(n) for n in names)
-    return _AND.join(dict.fromkeys(terms))
+    return read_list("trove-classifiers", terms).joined or ""
 
 
 def classifier_terms(expression: str) -> list[tuple[str, str | None]] | None:
@@ -92,7 +93,7 @@ def classifier_terms(expression: str) -> list[tuple[str, str | None]] | None:
     ``LicenseRef-``. A user's own expression spelled exactly in that form is
     read as one; any other spelling, other ``LicenseRef-`` terms included, is
     not."""
-    terms = expression.split(_AND)
+    terms = expression.split(" AND ")
     if len(terms) < 2:
         return None
     found: list[tuple[str, str | None]] = []
