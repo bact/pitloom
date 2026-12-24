@@ -253,7 +253,7 @@ and this project adheres to
 - The document id of a project with a lock or pin file is made from that file's
   name and kind; its ids change once: run `loom enrich` again ([#884])
 - Dataset fields read from a Croissant file, a dataset card or a local model
-  card's list are claims (`Kind: card`) but the licence; `keywords` has none ([#000])
+  card's list are claims (`Kind: card`) but the licence; `keywords` has none ([#886])
 
 ### Fixed
 
@@ -347,7 +347,7 @@ and this project adheres to
 - A model file or merged fragment named outside UTF-8 no longer stops `loom`,
   and a model stays linked to its file; such names are written as `\udcXX` with a warning ([#883])
 - A merge of two fragments' comments no longer drops the prefix of a provenance
-  line whose first entry both have ([#000])
+  line whose first entry both have ([#886])
 - A version pinned in a dependency list split between `setup.py` and `setup.cfg`
   has a `version` entry, and a conflict with a lock names its file ([#000])
 
@@ -444,7 +444,7 @@ and this project adheres to
 [#882]: https://github.com/bact/pitloom/pull/882
 [#883]: https://github.com/bact/pitloom/pull/883
 [#884]: https://github.com/bact/pitloom/pull/884
-[#000]: https://github.com/bact/pitloom/pull/000
+[#886]: https://github.com/bact/pitloom/pull/886
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
