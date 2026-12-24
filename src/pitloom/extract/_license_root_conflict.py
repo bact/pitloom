@@ -14,7 +14,7 @@ sources a reader compares).
 from __future__ import annotations
 
 import logging
-from itertools import combinations
+from itertools import combinations, product
 
 from pitloom.core.field_conflict import (
     ConflictSide,
@@ -90,6 +90,13 @@ def _each(licence: StatedLicence) -> list[LicenseStatement]:
     return [s for s in read if s is not None]
 
 
+def _told(
+    licence: StatedLicence, one: LicenseStatement, other: LicenseStatement
+) -> LicenseStatement:
+    """*one*, of *licence*, as it reads beside *other*."""
+    return one if isinstance(licence.text, str) else as_classified(one, other)
+
+
 def _two_licences(first: StatedLicence, second: StatedLicence) -> bool:
     """Whether *first* and *second* differ, whichever of several classifiers
     is taken: that all of them apply is assumed. Two that name no licence
@@ -99,18 +106,13 @@ def _two_licences(first: StatedLicence, second: StatedLicence) -> bool:
         if len(side) == 1 and names_no_licence(side[0]):
             named = [s for s in facing if not names_no_licence(s)]
             return names_another_licence(side[0], named)
-    for one in ones:
-        for other in others:
-            if any(is_weak_licence(s.written or "") for s in (one, other)):
-                return False
-            mine, theirs = one, other
-            if not isinstance(first.text, str):
-                mine = as_classified(one, other)
-            if not isinstance(second.text, str):
-                theirs = as_classified(other, one)
-            if not differ(mine, theirs):
-                return False
-    return bool(ones and others)
+    if any(is_weak_licence(s.written or "") for s in ones + others):
+        return False
+    pairs = list(product(ones, others))
+    return bool(pairs) and all(
+        differ(_told(first, one, other), _told(second, other, one))
+        for one, other in pairs
+    )
 
 
 def metadata_conflict(
