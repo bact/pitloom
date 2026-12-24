@@ -38,16 +38,16 @@ from pitloom.assemble.spdx3._dep_version_conflict import (
 )
 from pitloom.assemble.spdx3._deps_pin_checks import is_placeholder_pin
 from pitloom.assemble.spdx3.deps_installed import (
-    _DEFAULT_LOCKED_PROVENANCE,
     VERSION_FROM_ENVIRONMENT,
     VERSION_FROM_LOCK,
     VERSION_FROM_PIN,
     VersionFrom,
+    caller_lock_entry,
 )
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.dependency_statements import claims_of_requirement
-from pitloom.core.lock_origin import lock_conflicts
+from pitloom.core.lock_origin import LOCKED_DEPENDENCIES, lock_conflicts
 from pitloom.core.locked_conflict import SeveralVersions, several_versions_conflicts
 from pitloom.core.marker_here import is_true_here
 from pitloom.core.pep508 import is_direct_reference
@@ -301,7 +301,7 @@ def _locked_conflicts(
     form, or of several claims)."""
     origin = metadata.stated_lock_origin()
     held = () if origin is None else lock_conflicts(origin)
-    entry = metadata.provenance.get("locked_dependencies")
+    entry = metadata.provenance.get(LOCKED_DEPENDENCIES)
     if several and isinstance(entry, ClaimEntry) and len(entry.claims) == 1:
         held += several_versions_conflicts(entry.claims[0], several)
     return held
@@ -318,9 +318,9 @@ def project_dependencies(
     list :func:`group_dependencies`'d once; the records of its packages
     pinned at several versions (:func:`_locked_conflicts`), of which
     *several_versions* are those left out of its list."""
-    locked_provenance = metadata.provenance.get(
-        "locked_dependencies", _DEFAULT_LOCKED_PROVENANCE
-    )
+    locked_provenance = metadata.provenance.get(LOCKED_DEPENDENCIES, "")
+    if not locked_provenance and (locked_versions or transitive_only):
+        locked_provenance = caller_lock_entry()
     direct = group_dependencies(
         metadata.dependencies,
         metadata.name,

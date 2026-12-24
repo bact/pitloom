@@ -44,8 +44,7 @@ A data set's fields but its licence are claims since the pull request
 | `conflict/1` of a licence | `A3/_license_conclusion.py`, `_document_conflicts.py`; a full-text licence in `core/field_conflict.py` | step 8, slice 10 |
 | `conflict/1` of a dependency's version | `_as_conflict_1` in `A3/_dep_version_record.py`: two locks, a caller's string, a record that breaks a rule. A declared list that two files state (`setup.cfg` and `setup.py` against a lock) is typed (14.1b, built), so only a library caller reaches it | after question 1 |
 | the other untyped fallbacks of `core/field_conflict.py` (`UntypedConflict`) | a candidate with no typed entry, or a typed record that breaks a rule | after slice 10 and question 1: checked at the start of 14.2 |
-| the note `Version resolved: Project lock file` (item N3) | `_LOCK_NOTE` in `A3/_dep_version_record.py`, for a lock whose entry holds no claim | slice 11. It has no key, so the count cannot see it |
-| `Source: lock file \| Method: resolved_lockfile` | `_DEFAULT_LOCKED_PROVENANCE` in `A3/deps_installed.py`: a caller's locked dependencies with no provenance | no plan names it: typed in 14.1b |
+| the note `Version resolved: Project lock file` (item N3) | `_LOCK_NOTE` in `A3/_dep_version_record.py`, for a lock whose entry holds no claim: a caller's string since 14.1b | slice 11. It has no key, so the count cannot see it |
 | the main package's copyright text; the loom data set's licence; `hf.license_name` and `hf.license_raw` of the Hub's `extra_data` | `extract/copyright_notices.py`, `_loom_claims.py`, `_loom_dataset_meta.py`, `extract/remote/_hub_claims.py` | step 7, 7.3b |
 | the rest of the Hub's `extra_data` entry | `extract/remote/_hub_part_claims.py`: kept for `hf.url`, whose run-record default is ruled and not built | no plan names it: 14.1b |
 | a model's name cut from an entry that is no claim | `cut_name_entry` in `core/model_name_entry.py` | question 1: only a caller's string reaches it |
@@ -149,7 +148,7 @@ one element can hold both comment forms.
 | --- | --- | --- | --- |
 | 14.0 | the count sees the hand-written strings and the `conflict/1` names; unused functions go | none | nothing |
 | 14.1 | each use of the parser that decides something gets a typed replacement (the table above) | none | 7.3; question 1 for two of them |
-| 14.1b | the writers no plan named get a claim, or go: the version conflict with no typed candidate, the default entry of a caller's locked dependencies, the `hf.url` entry, the two replaced `dependencies` entries | those records | question 1 for a caller's string |
+| 14.1b | the writers no plan named get a claim, or go. Built: a version in a list of two files, a caller's locked dependencies with no provenance (`caller`, `originator`), the two replaced `dependencies` entries. Left: the `hf.url` entry, whose run-record default is a branch of its own; a caller's `dependencies` with no provenance, still a `conflict/1` candidate with no `source` | those records | question 1 for a caller's string |
 | 14.2 | the writer sinks: the `legacy` branch, the old comment line, the builder and model of `conflict/1` | none: byte-identical | slices 10 and 11, 7.3, 14.1b, question 1 |
 | 14.3 | the entry module renamed (85 files of `src`, 141 with tests and scripts), alone | none | 14.2 |
 | 14.4 | the merge readers; the string parser moves into the credential check | for old input only | 14.3 |

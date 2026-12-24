@@ -53,6 +53,7 @@ from pitloom.assemble.spdx3._dep_version_record import (
 from pitloom.core import claim as cm
 from pitloom.core.dependency_claims import DEPENDENCY
 from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.lock_origin import LOCKED_DEPENDENCIES
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
 
 __all__ = [
@@ -79,6 +80,15 @@ def is_lock_listing(entry: str) -> bool:
     return True
 
 
+def _is_locked_list(entry: str) -> bool:
+    """Whether *entry* is the entry of a list of locked packages: a lock or
+    pin file's (:func:`is_lock_listing`), or that of a library caller that
+    gave the list
+    (:func:`~pitloom.assemble.spdx3.deps_installed.caller_lock_entry`)."""
+    claims = entry_claims_of(entry) or ()
+    return is_lock_listing(entry) or LOCKED_DEPENDENCIES in {c.field for c in claims}
+
+
 def lock_listing(listing: str, lock_entry: str) -> str:
     """The entry of the lock the packages of *listing* are locked by:
     *listing* itself when it is a lock's, else *lock_entry*."""
@@ -87,10 +97,10 @@ def lock_listing(listing: str, lock_entry: str) -> str:
 
 def _edge(listing: str, package: str) -> str:
     """The ``dependency`` entry of *package*, listed by *listing*: a lock
-    or pin file's claim with ``Package: <package>``; any other entry as it
-    is."""
+    or pin file's claim, or a locked list's, with ``Package: <package>``;
+    any other entry as it is."""
     claims = entry_claims_of(listing)
-    if claims is None or not is_lock_listing(listing):
+    if claims is None or not _is_locked_list(listing):
         return listing
     return claims_entry(
         *(dataclasses.replace(c, field=DEPENDENCY, package=package) for c in claims)
@@ -119,7 +129,7 @@ def dependency_entries(
             the claim model (a writer's constant).
     """
     entries = {DEPENDENCY: _edge(listing, group.name)} if listing else {}
-    if is_lock_listing(listing):
+    if _is_locked_list(listing):
         version: str | None = lock_version_entry(listing, group.name)
     else:
         version = version_entry(group, listing, lock_entry)

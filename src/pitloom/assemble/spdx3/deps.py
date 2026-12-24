@@ -37,12 +37,12 @@ from pitloom.assemble.spdx3._dep_hashes import (
 from pitloom.assemble.spdx3._dep_version_record import version_conflict
 from pitloom.assemble.spdx3._package_ids import DependencyIdHits, dependency_package_id
 from pitloom.assemble.spdx3.deps_installed import (
-    _DEFAULT_LOCKED_PROVENANCE,
     _DOWNLOAD_LABELS,
     _HOMEPAGE_LABELS,
     _enrich_from_installed,
     _parse_dep_name,
     _resolve_version,
+    caller_lock_entry,
 )
 from pitloom.assemble.spdx3.deps_license import (
     WeakLicense,
@@ -374,9 +374,8 @@ def add_dependencies(
     :mod:`pitloom.assemble.spdx3._dep_version_record`).
     Only meaningful when *locked_versions* is also given -- the
     transitive-only call passes neither. Defaults to
-    :data:`~pitloom.assemble.spdx3.deps_installed._DEFAULT_LOCKED_PROVENANCE`
-    when *locked_versions* resolves a version but no real provenance string
-    was supplied.
+    :func:`~pitloom.assemble.spdx3.deps_installed.caller_lock_entry` when
+    *locked_versions* has a version but no provenance was supplied.
 
     *locked_hashes*, when given, maps PEP 503-canonicalized package names
     to the SHA-256 digest a project lock file gives, and its place there
@@ -408,7 +407,9 @@ def add_dependencies(
             locked_versions=locked_versions,
         )
     scopes = groups.scopes
-    lock_entry = locked_provenance or _DEFAULT_LOCKED_PROVENANCE
+    lock_entry = locked_provenance or ""
+    if locked_versions and not lock_entry:
+        lock_entry = caller_lock_entry()
     said = _memo_of(direct_references_said)
     if release_info_cache is None and not offline:
         release_info_cache = _prefetch_pypi_release_infos(groups.release_pairs())

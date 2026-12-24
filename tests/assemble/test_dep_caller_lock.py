@@ -1,0 +1,96 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""Tests for the entry of a locked list a library caller gave with no
+provenance (:func:`pitloom.assemble.spdx3.deps_installed.caller_lock_entry`).
+
+See also: test_dep_claims.py (the entries of a package),
+test_dep_version_record.py (the record of a version).
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+from unittest import mock
+
+import pytest
+
+from pitloom.core import claim as cm
+from pitloom.core import invocation
+from pitloom.core.document import DocumentModel
+from pitloom.core.field_origin import FieldOrigin, origin_source, stated_claim_entry
+from pitloom.core.project import ProjectMetadata
+from tests._assembling import build
+from tests._author_routes import CREATED
+
+pytestmark = pytest.mark.platform  # the label is a path
+
+_LISTED = stated_claim_entry(
+    "dependencies", origin_source(FieldOrigin("pyproject.toml", "project.dependencies"))
+)
+
+
+def _statements(locked: list[str], **provenance: str) -> dict[tuple[str, str], Any]:
+    """Each provenance statement of the packages of a caller's project, by
+    package and kind."""
+    project = ProjectMetadata(
+        name="main",
+        dependencies=["idna>=4", "six==1.15.0"],
+        locked_dependencies=locked,
+        provenance=dict(provenance),
+    )
+    doc = DocumentModel(project=project, creation_metadata=CREATED)
+    graph = json.loads(build(doc, offline=True).to_json())["@graph"]
+    names = {element.get("spdxId"): element.get("name") for element in graph}
+    stated = [
+        (names[element["subject"]], json.loads(element["statement"]))
+        for element in graph
+        if "provenance/" in element.get("statement", "")
+    ]
+    return {(name, found["kind"]): found for name, found in stated}
+
+
+def test_a_callers_lock_with_no_provenance_names_the_caller() -> None:
+    """The caller hands on the project's lock, so ``originator``; the version
+    of a package only it lists is the lock's, not parsed from a pin."""
+    found = _statements(["idna==3.6", "six==1.16.0", "zope==5"], dependencies=_LISTED)
+    caller = {"asserter": cm.ORIGINATOR, "basis": cm.DECLARED, "kind": cm.KIND_CALLER}
+
+    def _of_caller(claim: dict[str, Any], **more: str) -> None:
+        assert Path(claim.pop("source")).name == Path(__file__).name
+        assert claim == {**caller, **more}
+
+    zope = found["zope", "fields"]
+    assert "legacy" not in zope
+    assert sorted(zope["field"]) == ["dependency", "version"]
+    for claim in zope["field"].values():
+        _of_caller(claim, package="zope")
+    idna = found["idna", "fields"]["field"]["version"]
+    _of_caller(idna, package="idna", rule=cm.RULE_EXPLICIT_PIN)
+    for name, over in (("idna", "pyproject.toml"), ("six", Path(__file__).name)):
+        record = found[name, "conflict"]
+        assert record["schema"].endswith("conflict/2")
+        assert Path(record["candidate"][1]["source"]).name == over
+
+
+@pytest.mark.parametrize(
+    ("locked", "provenance"),
+    [([], {}), (["idna==3.6"], {"locked_dependencies": "Source: my.lock"})],
+    ids=["no-lock", "its-own-entry"],
+)
+def test_the_caller_is_looked_up_only_for_a_lock_with_no_entry(
+    locked: list[str], provenance: dict[str, str]
+) -> None:
+    """The look-up walks the stack, which is no use to such a document."""
+    with mock.patch.object(
+        invocation, "caller_file", autospec=True, side_effect=AssertionError
+    ) as looked_up:
+        _statements(locked, **provenance)
+        looked_up.assert_not_called()
+        if locked:
+            with pytest.raises(AssertionError):
+                _statements(locked)
