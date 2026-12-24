@@ -109,7 +109,7 @@ The three points slices 1 and 2 left:
 
 ## Proof
 
-Base: `main` 587bb7dfd; head with `base-model-conflict-record-2` merged.
+Base: `main` 587bb7dfd; head with #875 and #877 merged.
 
 - 600 generated projects (pins, `===`, ranges, extras, markers, placeholders,
   respelt versions, hostile text; a list from one file or two; a lock with
