@@ -278,7 +278,7 @@ def test_read_croissant_full_sensitivity_no() -> None:
 def test_read_croissant_full_provenance_populated() -> None:
     meta = read_croissant(FIXTURES / "full.json")
     assert "name" in meta.provenance
-    assert "dataset_types" in meta.provenance
+    assert "dataset_type" in meta.provenance
 
 
 def test_read_croissant_full_no_croissant_url_for_local_file() -> None:

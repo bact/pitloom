@@ -180,7 +180,7 @@ def _shows(wants: str, run: str, document: dict[str, Any]) -> bool:
         return any(writer_of(fact) == wants for fact in facts_of(run, document))
     url = _file_url(json.dumps(document).encode("ascii"))
     return url.rpartition("/")[2].startswith(PYPI_FILE) and any(
-        entry.key == "download_location" and "PyPI" in entry.text
+        entry.key in ("download_location", "download_url") and "PyPI" in entry.text
         for entry in entries_of(run, document)
     )
 

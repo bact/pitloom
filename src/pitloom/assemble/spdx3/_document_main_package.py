@@ -23,7 +23,7 @@ from pitloom.assemble.spdx3.creation_info import (
 )
 from pitloom.assemble.spdx3.provenance_git import add_git_state
 from pitloom.core.document import DocumentModel
-from pitloom.core.field_origin import DOWNLOAD_LOCATION_LABELS, HOME_PAGE_LABEL
+from pitloom.core.field_origin import DOWNLOAD_URL_LABELS, HOME_PAGE_LABEL
 from pitloom.core.models import build_pypi_purl, generate_spdx_id
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.core.value_strength import is_real
@@ -51,21 +51,19 @@ def _download_label(urls: dict[str, str]) -> str | None:
     """The label of *urls* whose URL is the download location, if any: the
     first that states one (:func:`_stated_url`)."""
     return next(
-        (label for label in DOWNLOAD_LOCATION_LABELS if _stated_url(urls, label)),
+        (label for label in DOWNLOAD_URL_LABELS if _stated_url(urls, label)),
         None,
     )
 
 
-def used_url_labels(
-    urls: dict[str, str], download_location: str | None
-) -> frozenset[str]:
+def used_url_labels(urls: dict[str, str], download_url: str | None) -> frozenset[str]:
     """The labels of *urls* the main package writes: its download location
-    (only when the package's, *download_location*, is that label's URL: a
+    (only when the package's, *download_url*, is that label's URL: a
     downloaded archive's is the file fetched) and its home page; a label
     stating no URL (:func:`_stated_url`) is none of them."""
     labels = set()
     download = _download_label(urls)
-    if download is not None and urls[download] == download_location:
+    if download is not None and urls[download] == download_url:
         labels.add(download)
     if _stated_url(urls, HOME_PAGE_LABEL):
         labels.add(HOME_PAGE_LABEL)

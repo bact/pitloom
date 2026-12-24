@@ -91,7 +91,7 @@ def test_every_model_key_is_singular() -> None:
         "output",
         "hyperparameter",
         "property",
-        "originator",
+        "author",
     }
     assert model_keys.property_key("layer_count") == "property.layer_count"
     assert PROVENANCE_PROPERTY_FIELDS["ai_informationAboutApplication"] == {

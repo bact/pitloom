@@ -28,7 +28,7 @@ property.opset.ai.onnx: Source: squeezenet1.1-7.onnx | Kind: artifact-content | 
 Each key is singular, as every key Pitloom writes: `property.<key>`,
 `hyperparameter.<key>` (the file's own key, or Pitloom's name of the
 property, kept as the property is named), `input`, `output`,
-`originator`, `dataset`, `model_format`, `format_version`; the model's own
+`author`, `dataset`, `model_format`, `format_version`; the model's own
 field names (`properties`,
 `inputs`, ...) and the warnings that name a field keep their spelling.
 
@@ -177,7 +177,7 @@ itself; a parameter count is as right as the shapes the file states.
 `[bytes a-b]` counts from 0 and includes both ends. One entry picked from
 a list is addressed by the index read; several, by the list, with what
 was picked in `Note` (PT2: `Note: kind user_input`). A value read from
-several keys of one file (a GGUF model's `originator`, from
+several keys of one file (a GGUF model's `author`, from
 `general.author` and `general.organization`; its `dataset` from numbered
 keys) is one claim whose location is the keys in the order read: a list
 in the record, joined by `, ` on the comment line.
