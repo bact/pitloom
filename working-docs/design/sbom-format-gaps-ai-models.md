@@ -226,8 +226,9 @@ limit. The rules of an entry are the ledger's.
 
 - Format and version: SPDX 3.0.1, AI and Software profiles (read in the
   bindings: `ai_AIPackage` has no format property; `contentType` is on
-  `software_Artifact` as a media type, and no media type is registered for
-  most model formats; `standardName` and `ai_standardCompliance` name a
+  `software_Artifact` as a media type, and of the formats Pitloom knows IANA
+  has registered one for HDF5 alone, `application/vnd.hdfgroup.hdf5`, checked
+  2026-12-24; `standardName` and `ai_standardCompliance` name a
   standard the element complies with, another meaning)
 - Element or property: `ai_AIPackage`; nearest is `comment`
 - Fact to record: the model file's (or directory's) format, as Pitloom
@@ -240,16 +241,22 @@ limit. The rules of an entry are the ledger's.
 - Pitloom today: two lines of the package `comment`, `Model file format:
   <format>` and `Model file format version: <version>`, with
   `model_format` and `format_version` claims; the format is also the
-  artifact-metadata annotation's `format`
-- Why imprecise: no property; a comment is free text a consumer must parse
+  artifact-metadata annotation's `format`. The model's own `software_File`,
+  where the document has one, also gets the registered `contentType` when its
+  bytes were seen to be of that format
+- Why imprecise: no property; a comment is free text a consumer must parse.
+  `contentType` says what the bytes are, not the model format: a Keras v1-v2
+  model is an HDF5 file and gets HDF5's type; nothing says "Keras" there
 - Proposal: a model file format and its version on `ai_AIPackage` or a
   software artefact (a vocabulary of formats, or a media type where one is
   registered), to SPDX 3.1 [maintainer to add link and wording]
 - Evidence: `tests/test_model_format_surfaces.py`,
   `src/pitloom/core/model_format_entry.py`,
-  `src/pitloom/assemble/spdx3/_ai_package_comment.py`
+  `src/pitloom/assemble/spdx3/_ai_package_comment.py`,
+  `src/pitloom/core/model_media_type.py`,
+  `tests/test_model_content_type_surfaces.py`
 - Status: noted
-- Date: 2026-12-18
+- Date: 2026-12-24
 
 ### FG-43 A base model's version and organization a converter guessed
 

@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-08
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -147,3 +147,18 @@ and no surface changes:
 - Shipped in #294, not its own PR.
 - `valueTypes` is in the schema `/2` envelope, three type names.
 - `-0.0` spells `0`.
+
+## Lists, decimals and other routes (2026-12-24)
+
+- A list, mapping or NumPy array `ai_hyperparameter` is its canonical JSON
+  text (`[true,1e-7]`), not Python's. Inside it, and in an HDF5 float or complex
+  array attribute's text, NaN and the infinities are quoted strings. A lone
+  surrogate is escaped first (`canonical_json_of_read`).
+- Hugging Face card values go through `value_text()`; a `license` that is no
+  text is refused (`card-malformed`) rather than spelt.
+- SPDX's four `xsd:decimal` properties hold neither NaN nor an infinity and
+  take no exponent. Pitloom writes none itself, but a fragment may: such a
+  value refuses the fragment (`fragment-invalid`), and a finite one is
+  rewritten without an exponent on export (`decimal_text()`), since the
+  bindings write a float with `str()`.
+- Text a source quotes stays as written.

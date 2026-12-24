@@ -59,6 +59,7 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
+from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import TECHNIQUE_FORMAT_SIGNATURE
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.legacy_entry import record_claim
@@ -89,23 +90,39 @@ from pitloom.extract.ai_model.hdf5_config import (
     parse_model_config,
 )
 from pitloom.extract.ai_model.keras_training_config import parse_training_config
+from pitloom.extract.ai_model.limits import field_cap
 from pitloom.extract.ai_model.reader_requirements import missing_library
 from pitloom.logging_config import loggable
+from pitloom.messages.files import Cap, warn_over_cap
 
 log = logging.getLogger(__name__)
 
 # Elements of a string array decoded at a time.
 _DECODE_BLOCK = 1 << 16
+# Most numbers of a float or complex array attribute written as JSON text:
+# each costs a Python object and its text, and variable-length entries may
+# all point at one stored block, so a small file can hold any number of them.
+_MAX_ARRAY_NUMBERS = 1 << 16
+_ARRAY_CAP = Cap(_MAX_ARRAY_NUMBERS, "element", "HDF5-array")
 
 # What reading one attribute raises: h5py's TypeError for a type with no NumPy
 # equivalent, OSError for a damaged one, or _UnsupportedAttribute.
 _READ_ERRORS = (TypeError, ValueError, OSError)
+#: The root attributes read, in the order their warnings come.
+_ROOT_ATTRIBUTES = ("keras_version", "model_config", "training_config", "backend")
 #: The root attribute Keras writes on an HDF5 model, read as a location.
 _KERAS_VERSION_AT = "/@keras_version"
 
 
 class _UnsupportedAttribute(ValueError):
-    """An attribute value whose bytes are not stable text."""
+    """An attribute value that is not written as text: its bytes are not stable
+    text."""
+
+
+class _ArrayOverCap(_UnsupportedAttribute):
+    """A float or complex array over :data:`_ARRAY_CAP`: left out, and said
+    by :func:`~pitloom.messages.files.warn_over_cap` once the model's format
+    is known."""
 
 
 def _decode_text_array(value: Any) -> str:
@@ -125,6 +142,66 @@ def _decode_text_array(value: Any) -> str:
     return "\n".join(parts)
 
 
+def _is_float_array(value: Any) -> bool:
+    """Whether *value* is an array of floating-point or complex numbers, or a
+    variable-length one: an object array of such arrays. Integers and
+    booleans are not: a string may be stored as a byte array."""
+    dtype = getattr(value, "dtype", None)
+    if dtype is None or not getattr(value, "ndim", 0):
+        return False
+    if dtype.kind in "fc":
+        return True
+    if dtype.kind != "O" or not value.size:
+        return False
+    return _is_float_array(value.reshape(-1)[0])
+
+
+def _count_numbers(value: Any, left: int) -> int:
+    """*left* less the numbers of the array *value*, an empty row of a
+    variable-length one counting as one; stops once below zero."""
+    if value.dtype.kind != "O":
+        return left - max(value.size, 1)
+    if value.size > left:
+        return -1
+    for row in value.reshape(-1):
+        left = _count_numbers(row, left)
+        if left < 0:
+            break
+    return left
+
+
+def _rows(value: Any) -> Any:
+    """The array *value* as nested lists, variable-length rows too."""
+    if value.dtype.kind == "O":
+        return [_rows(row) for row in value]
+    return value.tolist()
+
+
+def _array_json(value: Any) -> str:
+    """The canonical JSON text of a float or complex array (a complex number
+    as its ``str()``). An array of no elements is ``[]``: a shape such as
+    ``(10**9, 0)`` stores nothing, yet would list as that many empty lists.
+
+    Raises:
+        _ArrayOverCap: Over :data:`_MAX_ARRAY_NUMBERS` numbers.
+    """
+    if not value.size:
+        return "[]"
+    if _count_numbers(value, _MAX_ARRAY_NUMBERS) < 0:
+        raise _ArrayOverCap(f"an array of over {_MAX_ARRAY_NUMBERS} numbers")
+    return canonical_json(_rows(value))
+
+
+def _decode_h5_value(value: Any) -> str:
+    """A value that is no string and no array of a dtype read above: its
+    bytes as text, else (a number, a complex one too) its
+    :func:`~pitloom.core.source_metadata.value_text`."""
+    is_complex = getattr(getattr(value, "dtype", None), "kind", None) == "c"
+    if hasattr(value, "tobytes") and scalar_type(value) is None and not is_complex:
+        return str(value.tobytes().decode("utf-8", errors="replace"))
+    return value_text(value)
+
+
 def _decode_h5_attr(value: Any) -> str | None:
     """Decode an h5py attribute value to a Python string.
 
@@ -137,18 +214,25 @@ def _decode_h5_attr(value: Any) -> str | None:
     differ per run.
 
     A numeric or boolean attribute is its
-    :func:`~pitloom.core.source_metadata.value_text`. An attribute with an
+    :func:`~pitloom.core.source_metadata.value_text` (a complex number its
+    ``str()``); an array of floating-point or complex numbers (a
+    variable-length one too) its canonical JSON text; an array of integers
+    or booleans its bytes as text. An attribute with an
     empty dataspace (``h5py.Empty``) has a dtype but no data, and decodes to
     ``None``.
 
     Raises:
         _UnsupportedAttribute: A compound dtype with an object field.
+        _ArrayOverCap: A float or complex array over
+            :data:`_MAX_ARRAY_NUMBERS`.
     """
     if value is None or getattr(value, "shape", ()) is None:
         return None  # absent, or an empty dataspace (h5py.Empty): no data
     if isinstance(value, bytes):
         return value.decode("utf-8", errors="replace")
     dtype = getattr(value, "dtype", None)
+    if _is_float_array(value):
+        return _array_json(value)
     if dtype is not None and dtype.hasobject:
         if dtype.kind != "O":
             raise _UnsupportedAttribute(
@@ -158,9 +242,7 @@ def _decode_h5_attr(value: Any) -> str | None:
         return "\n".join(str(_decode_h5_attr(leaf)) for leaf in leaves)
     if getattr(dtype, "kind", None) in ("S", "U"):
         return _decode_text_array(value)
-    if hasattr(value, "tobytes") and scalar_type(value) is None:  # not a number
-        return str(value.tobytes().decode("utf-8", errors="replace"))
-    return value_text(value)
+    return _decode_h5_value(value)
 
 
 class _Attribute(NamedTuple):
@@ -169,20 +251,36 @@ class _Attribute(NamedTuple):
 
     text: str | None
     scalar: Any = None
+    #: The name of an attribute left out as an array over :data:`_ARRAY_CAP`.
+    over_cap: str | None = None
 
 
 def _read_attr(attrs: Any, name: str) -> _Attribute:
     """Root attribute *name*; no text when it is absent. One that cannot be
     read (a type h5py has no NumPy equivalent for, a compound with a string
-    field) is one ``WARNING:`` naming the fields it would set."""
+    field) is one ``WARNING:`` naming the fields it would set; an array over
+    :data:`_ARRAY_CAP` is named in ``over_cap`` for the caller to say."""
     try:
         value = attrs.get(name)
         text = _decode_h5_attr(value)
+    except _ArrayOverCap:
+        return _Attribute(None, over_cap=name)
     except _READ_ERRORS as exc:
         reraise_internal(exc)
         log_attribute_problem(name, exc)
         return _Attribute(None)
     return _Attribute(text, value if scalar_type(value) is not None else None)
+
+
+def _warn_attributes_over_cap(
+    attributes: tuple[_Attribute, ...], fmt: AiModelFormat, where: str
+) -> None:
+    """Say each of *attributes* left out over :data:`_ARRAY_CAP`, naming the
+    model, *fmt* file *where*."""
+    for attr in attributes:
+        if attr.over_cap:
+            cap = field_cap(_ARRAY_CAP, fmt)
+            warn_over_cap(log, cap, where, f"{attr.over_cap} attribute not read")
 
 
 def _keras_format_version(keras_version: str) -> str | None:
@@ -286,13 +384,14 @@ def read_hdf5(model_path: Path) -> AiModelMetadata:
         inputs: list[dict[str, Any]] = []
         provenance: dict[str, str] = {}
 
-        keras_version_raw = _read_attr(hf.attrs, "keras_version").text
-        model_config = _read_attr(hf.attrs, "model_config")
+        attributes = tuple(_read_attr(hf.attrs, name) for name in _ROOT_ATTRIBUTES)
+        keras_version, model_config, training_config, backend = attributes
+        keras_version_raw = keras_version.text
         model_config_raw = model_config.text
-        training_config_raw = _read_attr(hf.attrs, "training_config").text
-        backend = _read_attr(hf.attrs, "backend")
+        training_config_raw = training_config.text
 
         fmt = AiModelFormat.KERAS if keras_version_raw else AiModelFormat.HDF5
+        _warn_attributes_over_cap(attributes, fmt, str(model_path))
         if keras_version_raw:
             framework = "keras"
             framework_version = keras_version_raw
@@ -337,6 +436,7 @@ def read_hdf5(model_path: Path) -> AiModelMetadata:
         format_info=AiModelFormatInfo(
             file_name=model_path.name,
             model_format=fmt,
+            opened_as=AiModelFormat.HDF5,
             format_version=format_version,
             framework=framework,
             framework_version=framework_version,

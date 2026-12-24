@@ -359,6 +359,7 @@ def _members(
             listed.size,
             serialisation,
             listed.unmeasured,
+            listed.lfs_oid,
         )
         for listed in files
     ]

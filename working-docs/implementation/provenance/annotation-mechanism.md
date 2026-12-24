@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-25
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -311,7 +311,8 @@ scalars:
 
 - *Spelling.* `pitloom.core.scalar_text.scalar_text()` is the only way a
   scalar becomes text, in `properties`, in `ai_hyperparameter` (via
-  `value_text()` in `_populate_ai_pkg_hyperparameters`) and in the
+  `value_text()`, or canonical JSON for a list or mapping, in
+  `_hyperparameter_text`) and in the
   annotation, top level and collection elements alike: `true`/`false`;
   integers in decimal, never through `rfc8785`; floats as
   `rfc8785.dumps(float(x))`; NaN, +inf, -inf as `NaN`, `INF`, `-INF`;

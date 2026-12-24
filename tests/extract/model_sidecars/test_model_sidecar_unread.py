@@ -286,7 +286,7 @@ def test_a_list_is_written_as_one_entry(tmp_path: Path, surface: str) -> None:
     graph = json.loads(out.read_text(encoding="utf-8"))["@graph"]
     [package] = [e for e in graph if e["type"] == "ai_AIPackage"]
     entries = {e["key"]: e["value"] for e in package["ai_hyperparameter"]}
-    assert entries["num_attention_heads"] == "[1, 2, 5, 8]"  # as the Hub route's
+    assert entries["num_attention_heads"] == "[1,2,5,8]"  # as the Hub route's
     assert "head_dim" not in entries
     assert_spdx3_valid(out)
 

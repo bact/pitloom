@@ -49,6 +49,13 @@ CARD_BASE_ITEMS_LINE: Final = Line(
     since="0.26.0",
 )
 
+#: A Hugging Face model card's ``license`` that is no text.
+CARD_LICENSE_SHAPE_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: model card license is not a text; no license read from it",
+    since="0.26.0",
+)
+
 CARD_MALFORMED: Final = Message(
     code="card-malformed",
     condition="malformed",
@@ -57,6 +64,7 @@ CARD_MALFORMED: Final = Message(
         CARD_BASE_SHAPE_LINE,
         CARD_BASE_ITEMS_LINE,
         CARD_RELATION_SHAPE_LINE,
+        CARD_LICENSE_SHAPE_LINE,
     ),
     summary="The YAML frontmatter at the top of a card (the block between "
     "two --- lines) does not parse: a model card beside a local model, a "
@@ -65,7 +73,9 @@ CARD_MALFORMED: Final = Message(
     "The line gives what the parser reported. Or a model card (beside a "
     "local model, or a Hugging Face model's) states base_model in a shape "
     "no reader takes: a mapping, a number or true/false, or a list holding "
-    "such items (or null); or a base_model_relation that is no text. "
+    "such items (or null); or a base_model_relation that is no text; or a "
+    "Hugging Face model card states a license that is no text (a number, "
+    "true/false, a mapping or several items). "
     "Each line is said once per card.",
     did="Used nothing of the frontmatter and went on: a model card beside a "
     "local model sets no license or datasets; a Hugging Face model card "
@@ -75,12 +85,14 @@ CARD_MALFORMED: Final = Message(
     "keywords (the description is still read from the card's text). Of a "
     "base_model of another shape, read no base model from it; of a list, "
     "left out each item that is no text and read the rest; of a "
-    "base_model_relation that is no text, read no relation.",
+    "base_model_relation that is no text, read no relation; of a license "
+    "that is no text, read no license from the card (the repository's "
+    "licence files are still looked at).",
     effect="thinner",
     actor="user",
     advice="Tell the user which card's frontmatter is not valid YAML and what "
-    "the parser reported, or which card's base_model or base_model_relation was "
-    "not read whole, as the line says. They fix the card and generate "
+    "the parser reported, or which card's base_model, base_model_relation or "
+    "license was not read whole, as the line says. They fix the card and generate "
     "again; a Hugging Face dataset card only its maintainers can fix. Do not "
     f"edit the card for them; {ASK_FIRST}",
     subject_key="FILE",
