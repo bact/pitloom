@@ -131,6 +131,8 @@ def _really_states(file: str, tags: str, caller: str, card: str) -> set[_Said]:
     said |= {("m.safetensors", "org/b"), ("m.safetensors", "gpt2")}
     said |= {("Hugging Face Hub API", word) for word in ("finetune", "quantized")}
     said.add(("README.md", relation or ""))
+    if caller == "relates":
+        said.add(("tests/_base_model_steps.py", "merge"))
     if tags == "tags-and-card":
         said.add(("README.md", "distill"))
     return said
@@ -168,17 +170,6 @@ def _cases(file: str, caller: str) -> Iterator[_Case]:
         yield _Case(tags, card, kit, last, steps)
 
 
-def _has_none(
-    field: str, caller: str, case: _Case, linked: dict[str, set[str]]
-) -> bool:
-    """Whether a conflict of *field* of *case* may have no record: a relation
-    to a base model not linked to, or that a caller states; a base model
-    whose entry has the claims of what a caller unset, too."""
-    if field == "base_model_relation":
-        return "org/a" not in linked or caller == "relates"
-    return caller == "unset" and not case.caller_last and case.card != "no-card"
-
-
 @pytest.mark.parametrize("file", _FILES)
 @pytest.mark.parametrize("caller", _CALLER_STEPS)
 def test_what_stands_is_what_is_linked(tmp_path: Path, file: str, caller: str) -> None:
@@ -188,10 +179,12 @@ def test_what_stands_is_what_is_linked(tmp_path: Path, file: str, caller: str) -
         model = met(tmp_path, read_model(*_FILES[file]), *case.steps)
         linked = _linked(model)
         said = _really_states(file, case.tags, caller, case.card)
-        for field, _, record in conflicts_of(model):
-            if record is None:
-                assert _has_none(field, caller, case, linked), case[:4]
-                continue
+        relates = case.tags != "no-tags" and "org/a" in linked and _FILES[file]
+        records = conflicts_of(model)
+        fields = [record.field for record in records]
+        assert fields.count("base_model_relation") == bool(relates), case[:4]
+        for record in records:
+            field = record.field
             seen[field] += 1
             assert not cm.conflict_problems(record), case[:4]
             assert _says(record) <= said, case[:4]
@@ -199,6 +192,4 @@ def test_what_stands_is_what_is_linked(tmp_path: Path, file: str, caller: str) -
                 linked["org/a"] if field == "base_model_relation" else linked
             ), case[:4]
     assert seen["base_model"], "no conflict met: the grid tests nothing"
-    # A caller's own relation is no statement held: it has no record.
-    recorded = file != "none" and caller != "relates"
-    assert bool(seen["base_model_relation"]) == recorded
+    assert bool(seen["base_model_relation"]) == (file != "none")

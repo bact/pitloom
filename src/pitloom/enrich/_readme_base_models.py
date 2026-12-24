@@ -59,7 +59,7 @@ from pitloom.core.base_model_card import (
     say_unread_card_bases,
 )
 from pitloom.core.base_model_key import own_name_key
-from pitloom.core.base_model_statements import RelationStatements, base_statement
+from pitloom.core.base_model_statements import BaseStatement, RelationStatements
 from pitloom.core.base_model_words import StatedBase
 from pitloom.core.base_models import (
     BASE_MODEL_FIELD,
@@ -370,7 +370,7 @@ def _add_relation(
             model.base_model_relations_at[index] = (*held, relation.word)
             at[index] = relation.word
     fields = _record_relation(model, relation, card_path, note)
-    statements = (base_statement(relation.word, fields[0].claim),)
+    statements = (BaseStatement(relation.word, fields[0].claim),)
     texts = model.base_models or []
     model.base_model_card_relations += tuple(
         RelationStatements(texts[index], statements) for index in named

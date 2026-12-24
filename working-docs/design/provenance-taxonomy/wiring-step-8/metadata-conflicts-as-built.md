@@ -18,9 +18,8 @@ Built 2026-12-24 (PR 8.2a). A conflict between two statements of a project's
 metadata (`setup.py`, `setup.cfg`, an installed or archived `PKG-INFO` or
 `METADATA`; a licence field and a classifier) is written as `conflict/2` from
 the typed record held. The areas not in it write `conflict/1` as before, with
-ids `Annotation-<n>`: see "Licence conflicts" and, for base models,
-`_ai_weight_match.py` (slice 3a's records are derived and checked, not
-written).
+ids `Annotation-<n>`: see "Licence conflicts". Base models have
+[a page of their own](base-model-conflicts-as-built.md).
 
 ## What an SBOM says
 

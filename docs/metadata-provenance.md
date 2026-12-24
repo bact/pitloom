@@ -449,9 +449,7 @@ determination it is, from the asserter of the candidate's own claim.
 The asserter alone decides the role; the claim's basis and method do
 not. A claim with no asserter is `declared`, and an `originator` claim is
 `declared` even where its field's provenance basis reads `detected` (a
-value read as stated). So a declared base model
-against the model a weight match of the Provenance Kit names is a
-`declared`/`detected` pair.
+value read as stated).
 
 A candidate whose source is no single claim (an entry string not in the
 claim form, or one that keeps several claims) takes the role of the slot

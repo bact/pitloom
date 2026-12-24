@@ -48,6 +48,7 @@ __all__ = [
     "UntypedConflict",
     "agreed_by",
     "agreeing_of",
+    "broken_rules",
     "candidate_role",
     "claim_candidate",
     "conflict_candidates",
@@ -258,6 +259,12 @@ def _ruled_record(
     )
 
 
+def broken_rules(record: cm.ConflictRecord) -> str:
+    """The code of each rule of :func:`~pitloom.core.claim.conflict_problems`
+    the conflict *record* breaks, sorted, comma-separated; ``""``: none."""
+    return ", ".join(sorted({found.code for found in cm.conflict_problems(record)}))
+
+
 def _held(
     record: cm.ConflictRecord, written: tuple[ConflictCandidate, ...]
 ) -> FieldConflict:
@@ -275,12 +282,11 @@ def held_conflict(
     not print so (:class:`TypedConflict`); *written* alone
     (:class:`UntypedConflict`), with a ``DEBUG`` line, when the record
     breaks a rule of :func:`~pitloom.core.claim.conflict_problems`."""
-    problems = cm.conflict_problems(record)
-    if problems:
+    if problems := broken_rules(record):
         log.debug(
             "conflict of %s held untyped: the record breaks %s",
             loggable(record.field),
-            ", ".join(sorted({found.code for found in problems})),
+            problems,
         )
         return UntypedConflict(written)
     return _held(record, written)

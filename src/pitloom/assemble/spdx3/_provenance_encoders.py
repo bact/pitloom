@@ -30,7 +30,9 @@ from pitloom.core.claim import (
     KIND_MANIFEST,
     KIND_REPOSITORY,
     ORIGINATOR,
+    RULE_BASIS_ORDER,
     RULE_SOURCE_ORDER,
+    RULE_STRENGTH,
     SOURCE_OUTCOME_KEY,
     STAND_IN_MAP,
     Claim,
@@ -235,10 +237,10 @@ def _one_claim_is_high_signal(found: Claim) -> bool:
     ``declared``, with no method, technique, change or superseded value, a
     source of a kind of :data:`TRANSPARENT_KINDS` (or a label of
     :data:`TRANSPARENT_SOURCES`) and not read from the ``classifiers``.
-    One kept over another source's (``source-order``) carries it: a field
-    with a conflict record keeps its entry."""
+    One kept over another source's (:data:`_KEPT_RULES`) carries it: a field
+    with a conflict record that chose keeps its entry."""
     source = found.source
-    if source is None or _says_how(found) or found.rule == RULE_SOURCE_ORDER:
+    if source is None or _says_how(found) or found.rule in _KEPT_RULES:
         return True
     if found.asserter != ORIGINATOR or found.basis != DECLARED:
         return True
@@ -257,6 +259,9 @@ def _says_how(found: Claim) -> bool:
     )
 
 
+#: The rules an entry names only when its value was kept over another
+#: source's, which a conflict record holds.
+_KEPT_RULES = (RULE_SOURCE_ORDER, RULE_BASIS_ORDER, RULE_STRENGTH)
 #: The parsed keys that say how a value was got or changed.
 _HIGH_SIGNAL_KEYS = (
     "method",
@@ -271,7 +276,7 @@ def _is_high_signal(entry: dict[str, str]) -> bool:
     method, a normalisation, a family narrowed to a licence, a non-manifest
     source, or a value read from a field other than its own (a licence from
     the ``classifiers``), a value kept over another source's
-    (``source-order``), or an
+    (:data:`_KEPT_RULES`), or an
     ``Evidence:`` segment (a fact that was not measured or only declared, which
     must survive even from a transparent source). A source naming several
     manifests (``setup.py, setup.cfg``) is a manifest read."""
@@ -279,7 +284,7 @@ def _is_high_signal(entry: dict[str, str]) -> bool:
         any(entry.get(key) for key in _HIGH_SIGNAL_KEYS)
         or EVIDENCE_KEY in entry
         or _is_classifier(entry.get("location", ""))
-        or entry.get("rule") == RULE_SOURCE_ORDER
+        or entry.get("rule") in _KEPT_RULES
     ):
         return True
     return not _names_transparent(_source_name(entry))

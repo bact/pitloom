@@ -19,7 +19,7 @@ from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_caller import mark_read, with_caller_bases
 from pitloom.core.base_model_card import CardRelation
-from pitloom.core.base_model_conflict import BaseConflict, base_model_conflicts
+from pitloom.core.base_model_conflict import base_model_conflicts
 from pitloom.core.base_model_key import own_name_key
 from pitloom.core.claim.entry import entry_claims
 from pitloom.core.legacy_entry import claims_entry
@@ -172,22 +172,18 @@ def claims_in(model: AiModelMetadata, field: str) -> tuple[cm.Claim, ...]:
     return tuple(entry_claims(entry) or ())
 
 
-def conflicts_of(model: AiModelMetadata) -> list[BaseConflict]:
-    """The conflicts of the settled *model*."""
-    return base_model_conflicts(model, own_name_key(model))
+def conflicts_of(model: AiModelMetadata) -> list[cm.ConflictRecord]:
+    """The records of the conflicts of the settled *model*."""
+    return base_model_conflicts(model, own_name_key(model)).records
 
 
-def records_of(model: AiModelMetadata) -> list[tuple[str, str, list[Row]] | None]:
+def records_of(model: AiModelMetadata) -> list[tuple[str, str, list[Row]]]:
     """The field, the rule and the candidates of each record of *model*."""
-    found: list[tuple[str, str, list[Row]] | None] = []
-    for conflict in conflicts_of(model):
-        record = conflict.record
-        if record is None:
-            found.append(None)
-            continue
+    found: list[tuple[str, str, list[Row]]] = []
+    for record in conflicts_of(model):
         assert not cm.conflict_problems(record)
         ((slot, rule),) = record.rules
-        assert slot == record.field == conflict.field
+        assert slot == record.field
         rows: list[Row] = []
         for one in record.candidates:
             assert one.claim.source is not None and one.claim.value is not None

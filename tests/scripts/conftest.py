@@ -174,6 +174,7 @@ _REMOTE_MODULES = (
     "_cs_remote_records",
     "_cs_remote_rules",
     "_cs_remote_classify",
+    "_cs_remote_conflict",
     "_cs_remote_hub",
     "_cs_remote_pypi",
     "_cs_remote_git",

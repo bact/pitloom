@@ -67,7 +67,7 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_caller import settle_caller_bases
 from pitloom.core.base_model_display import statement_hub_id
 from pitloom.core.base_model_key import hub_model_of
-from pitloom.core.base_model_statements import base_statement, entry_statement
+from pitloom.core.base_model_statements import BaseStatement, settled_claims
 from pitloom.core.base_models import stated_base_models
 from pitloom.core.claim import outcome_names as on
 from pitloom.core.claim.entry import ClaimEntry
@@ -86,7 +86,7 @@ from pitloom.core.kit_report import (
     KitReport,
     reference_verdict,
 )
-from pitloom.core.legacy_entry import claim_entry, claims_entry
+from pitloom.core.legacy_entry import claims_entry
 from pitloom.enrich.base import EnrichedField, EnrichmentResult
 from pitloom.enrich.provenance_kit._kit_bases import (
     compared_base,
@@ -417,16 +417,15 @@ def _record_conflict(model: AiModelMetadata, differing: cm.Claim) -> None:
     declared value and the model *differing* names, which the weights match:
     the declared first, the base model a compare runs with
     (:func:`~pitloom.enrich.provenance_kit._kit_bases.compared_base`) with its
-    claim (the whole entry when it keeps no claim per base model)."""
+    claim."""
     base = compared_base(model)
-    claim = _card_claim(model, base)
+    texts = [text.strip() for text in stated_base_models(model)]
+    claims = settled_claims(model.provenance.get(BASE_FIELD, ""), len(texts))
+    claim = claims[texts.index(base)]
     detail = next((d for text, d in declared_statements(model) if text == base), None)
-    entry = (
-        model.provenance.get(BASE_FIELD, "") if claim is None else claim_entry(claim)
-    )
     model.base_model_conflicts += (
-        entry_statement(base, claim, entry, detail),
-        base_statement(differing.value or "", differing),
+        BaseStatement(base, claim, detail),
+        BaseStatement(differing.value or "", differing),
     )
 
 

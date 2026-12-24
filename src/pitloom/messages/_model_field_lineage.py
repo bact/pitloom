@@ -11,7 +11,8 @@ path kept apart from a GGUF file's entries (``/base-model-path``); a
 Hugging Face Hub relation tag naming no base model the model states
 (``/base-relation-tag``); tags naming one with two relations
 (``/base-relation-tags``); a stated base model or relation that is a
-placeholder or ``none`` (``model-field-invalid/base-placeholder``).
+placeholder or ``none`` (``model-field-invalid/base-placeholder``); a
+conflict record of them that breaks its rules (``/base-model-record``).
 
 See also: :mod:`pitloom.messages._model_field` (the family's other
 entries), :mod:`pitloom.messages._model_field_fragment` (what an
@@ -220,12 +221,41 @@ MODEL_FIELD_CONFLICT_BASE_RELATION_TAGS: Final = Message(
     "Said once per model.",
     did="Put the first such tag's relation, in the Hub's tag order, on the "
     "base model's relationships, and recorded every tag's relation in a "
-    "conflict/1 annotation of base_model_relation. The line counts such base "
-    "models and names the first, with the relation kept.",
+    "conflict/2 annotation of base_model_relation. A base model that is not "
+    "linked (the model itself, or one a library caller took out) has neither: "
+    "the Note of the model's base_model_relation provenance entry names it and "
+    "the relations. The line counts such base models and names the first, with "
+    "the first tag's relation.",
     effect="none",
     actor="none",
     advice="Nothing to do: the relation kept is the Hub's first; the other is "
-    "in the conflict record.",
+    "in the conflict record, or in that Note.",
+    subject_key="FILE",
+    since="0.26.0",
+)
+
+#: The record of a conflict of a model's base models breaks its own rules.
+BASE_MODEL_RECORD_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: conflict record of %(provenance_field)s breaks its "
+    "rules (%(broken_rules)s); not written",
+)
+MODEL_FIELD_INVALID_BASE_MODEL_RECORD: Final = Message(
+    code="model-field-invalid/base-model-record",
+    condition="invalid",
+    lines=(BASE_MODEL_RECORD_LINE,),
+    summary="The sources of a model state different base models, or relations "
+    "to one, and the conflict record of them breaks a rule of a record: a "
+    "source of a statement has no name (source-missing), say, as for a model "
+    "a library caller hands over that has no file name.",
+    did="Left the record out: the SBOM links the base models as it does with "
+    "one, and does not say what the other source states.",
+    effect="thinner",
+    actor="user",
+    advice="Tell the user which model has a conflict of base models the SBOM "
+    "does not record, and the rules the line names. A library caller's model "
+    "gets its record when its format_info names its file. Do not change the "
+    "model for them.",
     subject_key="FILE",
     since="0.26.0",
 )
@@ -275,5 +305,6 @@ ENTRIES: Final = (
     MODEL_FIELD_CONFLICT_BASE_MODEL_PATH,
     MODEL_FIELD_CONFLICT_BASE_RELATION_TAG,
     MODEL_FIELD_CONFLICT_BASE_RELATION_TAGS,
+    MODEL_FIELD_INVALID_BASE_MODEL_RECORD,
     MODEL_FIELD_INVALID_BASE_PLACEHOLDER,
 )

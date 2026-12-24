@@ -6,7 +6,7 @@
 """Hub relation tags naming one base model the card states with two
 relations, the card stating none: the first tag's relation, in tag order,
 is on the edge; one ``INFO:`` per model names the base model and the
-relation kept; a ``conflict/1`` record of ``base_model_relation`` holds
+relation kept; a ``conflict/2`` record of ``base_model_relation`` holds
 each tag's relation, the first first.
 
 See also: :mod:`tests.assemble.test_model_derivations_surfaces` (a tag
@@ -33,16 +33,13 @@ from pitloom.core.base_models import (
 )
 from pitloom.core.claim.entry import entry_claims
 from pitloom.extract.remote.huggingface import read_huggingface
+from tests._assembling import build_model
 from tests._author_routes import CREATED
 from tests._base_model_steps import records_of
 from tests.extract.remote.hf_patches._hf_patches_base import _patch_hf_calls
 
 _OWN = "acme/model"
 _CODE = "model-field-conflict/base-relation-tags"
-_TAG = "Source: Hugging Face Hub API | Kind: registry | Location: #/tags/{} "
-_SAYS = (
-    "| Asserter: other-party | Method: parsed | Technique: tag-prefix | Basis: inferred"
-)
 
 
 def _run(
@@ -96,9 +93,26 @@ def test_the_first_tag_s_relation_is_kept_and_said(
     comments, records, said = _run({"base_model": "o/b"}, tags, caplog)
     assert comments == [f"derivation: {kept}"]
     (record,) = records
-    assert record["candidates"] == [
-        {"role": "declared", "source": _TAG.format(0) + _SAYS, "value": kept},
-        {"role": "declared", "source": _TAG.format(1) + _SAYS, "value": other},
+    assert record["rule"] == {"base_model_relation": "source-order"}
+    tag = {
+        "asserter": "other-party",
+        "basis": "inferred",
+        "kind": "registry",
+        "method": "parsed",
+        "note": "of the base model o/b",
+        "source": "Hugging Face Hub API",
+        "technique": "tag-prefix",
+    }
+    stands = {"slot": "base_model_relation", "rule": "source-order"}
+    assert record["candidate"] == [
+        {
+            **tag,
+            **stands,
+            "location": "#/tags/0",
+            "status": "selected",
+            "value": kept,
+        },
+        {**tag, "location": "#/tags/1", "status": "passed-over", "value": other},
     ]
     (line,) = said
     assert "state two relations of 1 base model(s), the first o/b" in line
@@ -119,9 +133,9 @@ def test_each_base_model_with_two_relations_has_its_record_said_once(
         "derivation: finetune",
         "derivation: quantized",
     ]
-    assert [[c["value"] for c in r["candidates"]] for r in records] == [
-        ["quantized", "merge"],
-        ["finetune", "adapter"],
+    assert [[(c["value"], c["note"]) for c in r["candidate"]] for r in records] == [
+        [(word, "of the base model o/a") for word in ("quantized", "merge")],
+        [(word, "of the base model o/b") for word in ("finetune", "adapter")],
     ]
     (line,) = said
     assert "of 2 base model(s), the first o/a" in line
@@ -337,10 +351,53 @@ def test_no_record_without_two_relations_on_an_edge(
 def test_the_word_of_the_card_stands_by_the_card() -> None:
     """In the record, as the tags' first does by its tag."""
     tags = ["base_model:finetune:o/b", "base_model:merge:o/b"]
-    found = records_of(_hub_model("distill", tags))[0]
-    assert found is not None
-    assert [row[:3] for row in found[2]] == [
+    *_, rows = records_of(_hub_model("distill", tags))[-1]
+    assert [row[:3] for row in rows] == [
         ("coexisting", "distill", "README.md"),
         ("coexisting", "finetune", "Hugging Face Hub API"),
         ("passed-over", "merge", "Hugging Face Hub API"),
     ]
+
+
+@pytest.mark.parametrize(
+    ("bases", "noted"),
+    [
+        (_OWN, _OWN),
+        ([], "o/b"),
+        (["o/z"], "o/b"),
+        (None, "o/b"),
+    ],
+    ids=["itself", "caller-empties", "caller-replaces", "caller-unsets"],
+)
+def test_the_relations_to_a_base_not_linked_are_in_the_entry_s_note(
+    bases: str | list[str] | None, noted: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The card names the model itself, or a library caller's list takes the
+    place of the card's: no relationship and no record has them."""
+    own = bases == _OWN
+    tags = [f"base_model:{word}:{noted}" for word in ("finetune", "quantized")]
+    card = {"base_model": noted}
+    with _patch_hf_calls(card_data=card, hub_info={"id": _OWN, "tags": tags}):
+        model = read_huggingface(_OWN)
+    if not own:
+        assert not isinstance(bases, str)
+        model.base_models = bases
+    with caplog.at_level(logging.DEBUG, logger="pitloom"):
+        graph = json.loads(build_model(model, CREATED).to_json())["@graph"]
+    said = [json.loads(e["statement"]) for e in graph if e["type"] == "Annotation"]
+    records = [s["field"] for s in said if s["kind"] == "conflict"]
+    drawn = [e for e in graph if e.get("relationshipType") == "descendantOf"]
+    if bases is None:
+        # The tags name it still, so it is linked, and has its record.
+        assert (records, len(drawn)) == (["base_model_relation"], 1)
+        return
+    assert records == ([] if own else ["base_model"])
+    (entry,) = [
+        s["field"]["base_model_relation"]
+        for s in said
+        if "field" in s and s["kind"] == "fields"
+    ]
+    assert (entry["location"], entry["kind"]) == ("#/tags/0", "registry")
+    assert entry["note"] == (
+        f"finetune, quantized of the base model {noted}, which is not linked"
+    )

@@ -90,13 +90,14 @@ def test_the_caller_s_base_models_and_format(route: str) -> None:
 def test_a_caller_against_the_model_file(
     route: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """The caller's base model is drawn; both are in one ``conflict/1``."""
+    """The caller's base model is drawn; both are in one ``conflict/2``."""
     model = read_ai_model(_model(tmp_path, "org/a", None))
-    assert not [s for s in _statements(_ROUTES[route](model)) if "conflict/1" in s]
+    assert not [s for s in _statements(_ROUTES[route](model)) if "conflict/2" in s]
     model.base_models = ["org/b"]
     text = _ROUTES[route](model)
-    (record,) = [s for s in _statements(text) if "conflict/1" in s]
-    assert "sbomAuthorSupplied" in record and "org/b" in record and "org/a" in record
+    (record,) = [s for s in _statements(text) if "conflict/2" in s]
+    assert '"asserter":"sbom-author"' in record
+    assert "org/b" in record and "org/a" in record
     lines = [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
     assert [line for line in lines if "library caller and model source" in line]
     drawn = [e.get("name") for e in json.loads(text)["@graph"]]
@@ -113,8 +114,8 @@ def test_a_card_against_the_caller(tmp_path: Path) -> None:
     assert result.related_held == {1: "finetune"}
     assert model.base_models == ["org/b", "org/a"]
     text = build_model(model, CREATED, enrichment_results=[result]).to_json()
-    (record,) = [s for s in _statements(text) if "conflict/1" in s]
-    assert "sbomAuthorSupplied" in record
+    (record,) = [s for s in _statements(text) if "conflict/2" in s]
+    assert '"asserter":"sbom-author"' in record
     fragment = build_enrichment_fragment(model, [result], CREATED).to_json()
     edges = [
         e.get("comment")
