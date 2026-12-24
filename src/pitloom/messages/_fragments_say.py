@@ -41,6 +41,8 @@ from pitloom.messages._fragments import (
     UNREADABLE_LINE,
 )
 from pitloom.messages._fragments_provenance import (
+    CLAIM_UNREAD_LINE,
+    FRAGMENT_INVALID_CLAIM,
     FRAGMENT_INVALID_PROVENANCE,
     FRAGMENT_UNSUPPORTED_SETTING,
     RUN_RECORD_EMPTY_LINE,
@@ -191,6 +193,28 @@ def warn_run_record(
         line=RUN_RECORD_OUTSIDE_LINE if outside is not None else RUN_RECORD_EMPTY_LINE,
         file=file,
         spdx_id=spdx_id,
+        number=number,
+    )
+
+
+def warn_claim_unread(
+    log: logging.Logger,
+    file: str | os.PathLike[str],
+    spdx_id: str,
+    problem: str,
+    number: int,
+) -> None:
+    """The one ``WARNING:`` on *log* for the file *file* with *number*
+    claim strings that do not read, the first on the element *spdx_id* for
+    *problem* (``fragment-invalid/claim-string``)."""
+    emit(
+        log,
+        FRAGMENT_INVALID_CLAIM,
+        logging.WARNING,
+        line=CLAIM_UNREAD_LINE,
+        file=file,
+        spdx_id=spdx_id,
+        error=problem,
         number=number,
     )
 
