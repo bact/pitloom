@@ -49,7 +49,7 @@ from pitloom.core.claim import (
 from pitloom.core.project import project_relative_or_fallback
 from pitloom.extract import _license_statement as typed
 from pitloom.extract._license_change import value_change
-from pitloom.extract._license_notice import is_licence_file_name
+from pitloom.extract._license_file_name import is_licence_file_name
 from pitloom.extract._license_relation import statement_family
 from pitloom.extract._licenseid_tool import licenseid_tool
 

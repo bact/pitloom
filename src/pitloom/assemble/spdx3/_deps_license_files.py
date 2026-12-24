@@ -19,7 +19,6 @@ project's own licence files).
 
 from __future__ import annotations
 
-import re
 from collections.abc import Callable, Sequence
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import distribution as get_pkg_distribution
@@ -30,7 +29,7 @@ from pitloom.core._models_wheel_types import is_dist_info_path
 from pitloom.core.claim import KIND_PACKAGE_FILE, SourceRef
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license import classify_license
-from pitloom.extract._license_detect import pick_license_names
+from pitloom.extract._license_file_name import is_of_the_package, pick_license_names
 from pitloom.extract._license_root_read import read_alone
 from pitloom.extract._license_statement import NOT_READ, READ
 from pitloom.extract._license_words import tells_another_licence
@@ -44,27 +43,6 @@ if TYPE_CHECKING:
 _UNNAMED_KINDS = frozenset({"text", "noassertion"})
 
 
-#: What the name of a listed file starts with when it speaks of others, or
-#: of no licence: setuptools lists ``NOTICE*`` and ``AUTHORS*`` by default.
-_SPEAKS_OF_OTHERS = (
-    "ACKNOWLEDG",
-    "AUTHORS",
-    "CHANGELOG",
-    "CHANGES",
-    "CODE_OF_CONDUCT",
-    "CONTRIBUTORS",
-    "CREDITS",
-    "NOTICE",
-    "OPEN_SOURCE",
-    "README",
-    "THANKS",
-)
-#: A path of the licence of code a package bundles.
-_BUNDLED = re.compile(
-    r"(?<![a-z])((vendor(s|ed)?|bundled|dependenc(y|ies))(?![a-z])"
-    r"|(third|3rd)[-_ .]?part(y|ies))",
-    re.IGNORECASE,
-)
 #: The folder of a project's licence texts, by the REUSE specification.
 _REUSE = "LICENSES/"
 
@@ -131,14 +109,6 @@ def _listed_as(entry: str) -> str:
     return entry.split("/", 1)[1].removeprefix("licenses/")
 
 
-def _is_of_the_package(listed: str) -> bool:
-    """Whether the name of a file, as the package lists it, lets it be the
-    package's own licence, not one of code it bundles nor a file that speaks
-    of others."""
-    name = listed.rsplit("/", 1)[-1].upper()
-    return not (name.startswith(_SPEAKS_OF_OTHERS) or _BUNDLED.search(listed))
-
-
 def _leads_to(
     file: StatedLicence | None, folder: Sequence[StatedLicence], beside_stated: bool
 ) -> bool:
@@ -167,7 +137,7 @@ def _own_licences(
     (``None``: not read): the ones at the top; with none there, or when each
     of them leads there, the ones in a ``LICENSES`` folder (REUSE). Any other
     folder is of another component."""
-    own = [name for name in listed if _is_of_the_package(name)]
+    own = [name for name in listed if is_of_the_package(name)]
     top = [read(name) for name in own if "/" not in name]
     at_top = tuple(file for file in top if file is not None)
     # read only where it decides: a reading is said once

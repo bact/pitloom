@@ -28,6 +28,7 @@ from pitloom.extract._license_entries import (
     LicenceOrigin,
     file_origin,
 )
+from pitloom.extract._license_file_name import pick_license_names
 from pitloom.extract._license_resolve import resolve_value
 from pitloom.messages.files import (
     Cap,
@@ -36,10 +37,6 @@ from pitloom.messages.files import (
 )
 
 log = logging.getLogger(__name__)
-
-# Candidate filenames in priority order (no-extension first, then common suffixes)
-_LICENSE_STEMS = ("LICENSE", "LICENCE", "COPYING", "COPYRIGHT")
-_LICENSE_SUFFIXES = ("", ".txt", ".rst", ".md")
 
 #: Root-level metadata files carrying a ``license`` field.
 CITATION_CFF = "CITATION.cff"
@@ -103,27 +100,6 @@ def _looks_like_spdx_license_expression(value: str) -> bool:
     if "\n" in stripped or len(stripped) > 200:
         return False
     return bool(_SPDX_LICENSE_EXPR_KEYWORDS_RE.search(stripped))
-
-
-def pick_license_names(names: Iterable[str]) -> list[str]:
-    """The license-file names among the root-level *names*, in priority
-    order, one per candidate name (``LICENSE``, ``LICENSE.txt``, ...).
-
-    Matching ignores case. When several names differ only in case (a
-    case-sensitive file system or an archive), the candidate's own
-    spelling wins, else the first in plain ``str`` order -- never the
-    listing order."""
-    by_key: dict[str, list[str]] = {}
-    for name in names:
-        by_key.setdefault(name.lower(), []).append(name)
-    picked: list[str] = []
-    for stem in _LICENSE_STEMS:
-        for suffix in _LICENSE_SUFFIXES:
-            candidate = stem + suffix
-            matches = by_key.get(candidate.lower())
-            if matches:
-                picked.append(candidate if candidate in matches else min(matches))
-    return picked
 
 
 def license_source_names(names: Iterable[str]) -> list[str]:
