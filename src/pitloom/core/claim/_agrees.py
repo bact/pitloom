@@ -27,7 +27,7 @@ from dataclasses import fields
 from typing import Final, TypeVar
 
 from pitloom.core.claim._problems import ClaimProblem, problem
-from pitloom.core.claim._records import Agreeing
+from pitloom.core.claim._records import Agreeing, UnreadAgreeing
 from pitloom.core.claim._vocab import (
     ASSERTERS,
     BASES,
@@ -171,8 +171,15 @@ def _entry(item: object, place: str, problems: list[ClaimProblem]) -> Agreeing |
     )
 
 
+def _unread(found: list[ClaimProblem]) -> UnreadAgreeing:
+    return UnreadAgreeing(source="", codes=tuple(one.code for one in found))
+
+
 def parse_agrees(
-    record: Mapping[str, object], problems: list[ClaimProblem]
+    record: Mapping[str, object],
+    problems: list[ClaimProblem],
+    *,
+    keep_unread: bool = False,
 ) -> tuple[Agreeing, ...]:
     """The entries the list ``agrees`` of *record*, a claim record as read
     from JSON, holds, in order, the problems met added to *problems*, each
@@ -182,18 +189,30 @@ def parse_agrees(
     (``list-not-array``) or an empty one (``list-empty``); an item that is
     no object, or has no ``source`` (left out); an unknown key, a value
     that is no string, or outside the closed vocabulary of its key (left
-    out of the entry)."""
+    out of the entry).
+
+    With *keep_unread*, none of those is added to *problems*: the whole
+    entry (or the value that is no list, or empty) is one
+    :class:`UnreadAgreeing` that holds their codes, so the rest of the claim
+    reads."""
     if AGREES_KEY not in record:
         return ()
     value = record[AGREES_KEY]
-    if not isinstance(value, list):
-        problems.append(problem("list-not-array", AGREES_KEY))
+    if not isinstance(value, list) or not value:
+        code = "list-empty" if isinstance(value, list) else "list-not-array"
+        met = [problem(code, AGREES_KEY)]
+        if keep_unread:
+            return (_unread(met),)
+        problems += met
         return ()
-    if not value:
-        problems.append(problem("list-empty", AGREES_KEY))
     found: list[Agreeing] = []
     for index, item in enumerate(value):
-        entry = _entry(item, f"{AGREES_KEY}[{index}]", problems)
+        met = []
+        entry = _entry(item, f"{AGREES_KEY}[{index}]", met)
+        if keep_unread and met:
+            found.append(_unread(met))
+            continue
+        problems += met
         if entry is not None:
             found.append(entry)
     return tuple(found)

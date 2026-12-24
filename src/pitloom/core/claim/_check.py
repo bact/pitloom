@@ -51,6 +51,7 @@ from pitloom.core.claim._check_vocabulary import (
 from pitloom.core.claim._defaults import default_basis, effective_method
 from pitloom.core.claim._problems import ClaimProblem, problem
 from pitloom.core.claim._reasons import reasons_of_outcome
+from pitloom.core.claim._records import UnreadAgreeing
 from pitloom.core.claim._techniques import TECHNIQUE_MERKLE_ROOT, technique_class
 
 if TYPE_CHECKING:
@@ -359,6 +360,9 @@ def _agrees(agrees: tuple[Agreeing, ...]) -> list[ClaimProblem]:
     problems: list[ClaimProblem] = []
     for index, entry in enumerate(agrees):
         place = f"{AGREES_KEY}[{index}]"
+        if isinstance(entry, UnreadAgreeing):
+            problems += [problem(code, place) for code in entry.codes]
+            continue
         values = entry_values(entry)
         if not entry.source:
             problems.append(problem("source-missing", f"{place}.source"))

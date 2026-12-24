@@ -26,8 +26,10 @@ log = logging.getLogger(__name__)
 
 
 def kept_agrees(claim: cm.Claim, file: str | None = None) -> cm.Claim:
-    """*claim*, its sound entries of ``agrees`` alone, with one ``WARNING:``
-    naming *file* (``None``: the claim's source) when one is left out."""
+    """*claim*, its sound entries of ``agrees`` alone, with a ``WARNING:``
+    naming *file* (``None``: the claim's source) when one is left out. It is
+    said once for each file, field and set of rules broken, not for each
+    entry: two entries that break the same rules give one line."""
     sound, broken = sound_agrees(claim)
     if broken:
         named = file or (claim.source.label if claim.source else "") or "-"
