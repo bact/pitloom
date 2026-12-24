@@ -160,4 +160,4 @@ def test_a_list_beside_another_source(
         found = said(project_graph(read(tmp_path, first, second)))
     assert found == expected
     known = {_AMBIGUOUS, _CONFLICT, _PASSED, "license-expression-invalid"}
-    assert sorted({c for c, _ in coded(caplog)} & known) == codes
+    assert sorted({str(c) for c, _ in coded(caplog)} & known) == codes
