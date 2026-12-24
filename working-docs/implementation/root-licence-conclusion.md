@@ -45,17 +45,19 @@ sets it.
    settled one is declared, the conflict recorded there stands alone, and
    nothing is concluded, also when a file agrees with one side. Source order
    picks what to quote; it is no ground for a conclusion.
-   A `License` field and a classifier of one source are compared the same
-   way (`metadata_conflict`); several classifiers differ only when each
-   does. A variant, a family and its member, and a value naming none do not.
+   Every two statements of the metadata are compared (`metadata_conflict`),
+   a `License` field and a classifier of one source too; several classifiers
+   differ only when each does. A variant, a family LicenseID does not tell
+   the other is outside, and a value naming none do not. The trove list has
+   no LGPL 2.1, so its version 2 classifiers say nothing against 2.1.
 3. A broken expression (`MIT OR Foo-1.0`) names a licence, so it is neither
    passed over nor compared: declared as text with its `WARNING:`, it
    conflicts with any other licence and nothing is concluded.
    So does a value LicenseID reads as nothing but with a word that names a
    licence (`GPL`, `MIT, Apache-2.0`), unless the word is of the licence
    declared beside it (`BSD` beside `BSD-3-Clause`). The words are the first
-   part of two or more SPDX ids, from LicenseID's list, so with no database
-   the value is passed over.
+   parts of the SPDX ids and the licences' names without a version, from
+   LicenseID's list, so with no database the value is passed over.
 4. A value that names no licence (`Proprietary`) beside any declared licence
    is passed over, with `metadata-no-effect/no-license-named`; alone it stays
    declared as licence text, and two that differ are a conflict.

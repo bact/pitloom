@@ -45,7 +45,8 @@ names a licence. When two of these sources, or a `license` field and a
 classifier, state licences that differ, that one is declared, a `WARNING:`
 ([`metadata-conflict`](message-codes-metadata.md#metadata-conflict)) and a
 `conflict` record name both, and none is concluded. A variant or a family's
-member that only one of them states is no difference. Each of its own files (`CITATION.cff`, `codemeta.json`, a licence file) is
+member that only one of them states is no difference, nor is a classifier of
+LGPL 2 beside LGPL 2.1, which has none of its own. Each of its own files (`CITATION.cff`, `codemeta.json`, a licence file) is
 another, read alone; a licence file that a manifest's `file` table or a
 `License` header already holds word for word is not counted twice. The
 `license_concluded` provenance entry names the rule in `Rule`:

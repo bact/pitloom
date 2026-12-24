@@ -354,7 +354,6 @@ _LGPL2 = (
 @pytest.mark.parametrize(
     ("licence", "classifier", "concluded"),
     [
-        ("MPLv2.0, MIT Licences", _MPL_MIT, "MIT AND MPL-2.0"),
         ("BSD-3-Clause AND MIT", _BSD, "BSD-3-Clause AND MIT"),
         ("LicenseRef-Foo", _BSD, "LicenseRef-Foo"),
         # The trove list has no LGPL 2.1.
@@ -363,7 +362,6 @@ _LGPL2 = (
         ("LGPL-3.0-or-later", _LGPL2, None),
     ],
     ids=[
-        "several-in-both",
         "family-of-a-term",
         "unlisted",
         "lgpl-2.1",
@@ -378,6 +376,15 @@ def test_what_a_classifier_can_say(
     found = read_root_licences(_metadata(tmp_path, table))
     assert (found.concluded and found.concluded.value) == concluded
     assert (found.metadata_conflict is None) == (concluded is not None)
+
+
+def test_a_value_several_classifiers_cover_is_no_conflict(tmp_path: Path) -> None:
+    """``AND`` or ``OR`` is not told, so it stays declared as written."""
+    text = "MPLv2.0, MIT Licences"
+    table = f'license = {{text = "{text}"}}\nclassifiers = ["{_MPL_MIT}"]\n'
+    found = read_root_licences(_metadata(tmp_path, table))
+    assert [licence.value for licence in found.declared] == [text]
+    assert found.concluded is None and found.metadata_conflict is None
 
 
 def test_a_value_of_another_source_that_names_none_is_said(
