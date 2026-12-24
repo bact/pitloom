@@ -233,7 +233,7 @@ it labels that too.
   each `const` operation's tensor, by the dimensions the model file states,
   each weight blob (file name and offset) once; the weight file is never
   opened. The settings an operation takes are constants there too, so some
-  are left out ([which](#constants-that-are-settings-core-ml)). A blob stated by two element counts gives no count
+  are left out ([which](#constants-that-are-settings-core-ml)). A counted blob stated by two element counts gives no count
   (`source-malformed`) and one `parameter-count-invalid` warning; the
   model's other fields are kept. An ML Program with compressed weights (a
   `constexpr_` operation, or a weight blob anywhere but in a `const`

@@ -36,15 +36,18 @@ model file states; the weight file is never opened.
   listed, is a weight of no known size: its count is ``None``.
 
 The file is a tree, so the walk is linear in its bytes: every message is
-read once, an operation's ``val`` after the operation's type, a value's
+read once (and an inline value once more, where another function holds one
+of its size), an operation's ``val`` after the operation's type, a value's
 contents after the value's own fields. It is not recursive: a stack of
 generators, each a message being read, at most a few frames per level of
 :attr:`Limits.max_coreml_nesting` deep. Memory is bounded by what it
 keeps: each blob's element count (:attr:`Limits.max_coreml_weights`), the
 functions of a program and the block specializations of one function
 (:attr:`Limits.max_coreml_functions`: which one is walked is known only
-once all are read), and the parts of a message given more than once
-(:attr:`Limits.max_coreml_message_parts`).
+once all are read), the parts of a message given more than once
+(:attr:`Limits.max_coreml_message_parts`), and, within
+:attr:`Limits.max_coreml_work`, each inline constant and integer constant's
+name, and where the names one operation uses and a block returns are.
 
 Names: an operation type and an attribute key are compared by their
 length before any byte is read (``const``, ``val``, the ``constexpr_``
@@ -60,6 +63,7 @@ See also: :mod:`pitloom.extract.ai_model.formats.coreml` (the caller),
 
 from __future__ import annotations
 
+from array import array
 from typing import TYPE_CHECKING, NamedTuple
 
 from . import coreml_tables as t
@@ -82,9 +86,9 @@ if TYPE_CHECKING:
 
 __all__ = ["MlProgramCount", "read_ml_program"]
 
-#: The uses of names an operation makes: the input's key, and the name's
-#: span in the file.
-_Uses = list[tuple["Field | None", tuple[int, int]]]
+#: The uses of names an operation makes: per input, its key and the span of
+#: each name in the file, a start then an end.
+_Uses = list[tuple["Field | None", "array[int]"]]
 
 
 class MlProgramCount(NamedTuple):
@@ -127,7 +131,7 @@ def read_ml_program(reader: Reader, message: Message) -> MlProgramCount:
     walk = _Walk(reader)
     try:
         walk.run(walk.program(message))
-        stored = stored_elements(reader.source, walk.stored)
+        stored = stored_elements(reader.source, walk.stored, reader.budget)
     except LimitExceeded as exc:
         return MlProgramCount(unread=exc.bound)
     except _Compressed:
@@ -224,16 +228,16 @@ class _Walk(ProgramFields):
         block nested in one, as the file gives them; then the names it
         returns, which protobuf writes first."""
         self.check_depth(depth)
-        outputs: list[Field] = []
+        outputs = array("Q")
         for field in self.fields(message):
             if field.number == t.BLOCK_OPERATIONS:
                 yield self.operation(field.message, depth)
             elif field.number == t.BLOCK_ATTRIBUTES:
                 yield from self._attribute(field)
             elif field.number == t.BLOCK_OUTPUTS:
-                outputs.append(field)
-        for field in outputs:
-            self._use((field.start, field.end))
+                outputs.extend((field.start, field.end))
+        for name in self._held_names(outputs):
+            self.constants.used(name)
 
     def _count_operation(self) -> None:
         """Count one more operation, within
@@ -257,7 +261,8 @@ class _Walk(ProgramFields):
         self._count_operation()
         op_type: Field | None = None
         val: Message | None = None
-        outputs: list[Field] = []
+        output: Field | None = None
+        several = False
         uses: _Uses = []
         for field in self.fields(message):
             if field.number == t.OPERATION_TYPE:
@@ -265,17 +270,17 @@ class _Walk(ProgramFields):
             elif field.number == t.OPERATION_ATTRIBUTES:
                 val = yield from self._operation_attribute(field, val)
             elif field.number == t.OPERATION_OUTPUTS:
-                outputs.append(field)
+                several = output is not None
+                output = field
             else:
                 yield from self._operation_part(field, depth, uses)
         if self.starts(op_type, t.COMPRESSED_OPERATION_PREFIX, whole=False):
             raise _Compressed
-        for key, span in uses:
-            self._use(span, op_type, key)
+        self._note_uses(op_type, uses)
         if val is None:
             return
         if self.starts(op_type, t.CONST_OPERATION, whole=True):
-            yield self.constant(val, outputs)
+            yield self.constant(val, None if several else output)
         else:
             yield self.check(val, 1)
 
@@ -294,19 +299,28 @@ class _Walk(ProgramFields):
             yield self.check(found.value, 1)
         return val
 
-    def _use(
-        self,
-        span: tuple[int, int],
-        op_type: Field | None = None,
-        key: Field | None = None,
-    ) -> None:
-        """Note a use of the name at *span*, by input *key* of an operation
-        of *op_type* or, with neither, by a block that returns it. Only a
-        name as long as a held constant's is read."""
-        if self.constants.may_hold(span[1] - span[0]):
-            name = self.reader.source.read(*span)
-            self.charge(len(name))
-            self.constants.used(name, self._setting(op_type), self._setting(key))
+    def _held_names(self, spans: array[int]) -> Iterator[bytes]:
+        """The names at *spans* (a start then an end each) that are as long
+        as a held constant's; no other is read."""
+        for start, end in zip(spans[::2], spans[1::2], strict=True):
+            if self.constants.may_hold(end - start):
+                self.charge(end - start)
+                yield self.reader.source.read(start, end)
+
+    def _note_uses(self, op_type: Field | None, uses: _Uses) -> None:
+        """Note the names an operation of *op_type* uses. Of two inputs of
+        one key, protobuf keeps the last: the names of the others are taken
+        as used as data."""
+        inputs: dict[bytes, int] | None = None
+        for index, (key, spans) in enumerate(uses):
+            for name in self._held_names(spans):
+                if inputs is None:
+                    inputs = {self._setting(k): at for at, (k, _s) in enumerate(uses)}
+                parameter = self._setting(key)
+                if inputs[parameter] == index:
+                    self.constants.used(name, self._setting(op_type), parameter)
+                else:
+                    self.constants.used(name)
 
     def _setting(self, field: Field | None) -> bytes:
         """The name of an operation type or an input, ``b""`` for one longer
@@ -329,7 +343,8 @@ class _Walk(ProgramFields):
     def argument(self, message: Message, key: Field | None, uses: _Uses) -> Frame:
         """What is bound to an operation's input *key*: the ``Argument``
         *message*'s bindings, each a ``value``, looked into, or a ``name``
-        (the last given), added to *uses*."""
+        (the last given), the names added to *uses*."""
+        names = array("Q")
         for field in self.fields(message):
             if field.number != t.ARGUMENT_ARGUMENTS:
                 continue
@@ -342,7 +357,8 @@ class _Walk(ProgramFields):
             if binding.number == t.BINDING_VALUE:
                 yield self.check(binding.message, 1)
             else:
-                uses.append((key, binding.message[-1]))
+                names.extend(binding.message[-1])
+        uses.append((key, names))
 
     def _stored(
         self, message: Message, value_type: list[Message]
@@ -404,11 +420,11 @@ class _Walk(ProgramFields):
             if side.message is not None:
                 yield self.check(side.message, depth)
 
-    def constant(self, message: Message, outputs: list[Field]) -> Frame:
+    def constant(self, message: Message, output: Field | None) -> Frame:
         """Note the tensor of ``Value`` *message*, a ``const``'s ``val``,
-        when it holds one, an integer one by the name of its one output;
-        look into it for a blob when it holds no tensor. A value with no
-        ``value`` holds nothing."""
+        when it holds one, an integer one by the name of its one *output*
+        (``None``: none, or several); look into it for a blob when it holds
+        no tensor. A value with no ``value`` holds nothing."""
         value_type: list[Message] = []
         number, stored = self._stored(message, value_type)
         if number is None:
@@ -424,15 +440,15 @@ class _Walk(ProgramFields):
         blob = self.blob_key(stored) if number == t.VALUE_BLOB_FILE else None
         constant = Constant(tensor.elements, message, blob)
         integer = tensor.data_type in INTEGER_TYPES
-        self.constants.add(constant, self._output_name(outputs) if integer else None)
+        self.constants.add(constant, self._output_name(output) if integer else None)
 
-    def _output_name(self, outputs: list[Field]) -> bytes | None:
-        """The name of an operation's one output; ``None`` for no output,
-        several, or a name that is absent or over the bound."""
-        if len(outputs) != 1:
+    def _output_name(self, output: Field | None) -> bytes | None:
+        """The name of an operation's *output*; ``None`` for no output, or
+        a name that is absent or over the bound."""
+        if output is None:
             return None
         name: Field | None = None
-        for field in self.fields(outputs[0].message):
+        for field in self.fields(output.message):
             if field.number == t.NAMED_VALUE_NAME:
                 name = field
         if name is None or name.value > self.limits.max_coreml_name_bytes:

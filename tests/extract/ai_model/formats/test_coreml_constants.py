@@ -120,6 +120,14 @@ _USES = {
         8,
     ),
     "name-bound-twice-the-first": ((_STRIDES, op("cast", _bound_twice("d", "c"))), 11),
+    "input-given-twice-the-last": (
+        (op("conv", named_input("strides", "d"), named_input("strides", "c")),),
+        8,
+    ),
+    "input-given-twice-the-first": (
+        (op("conv", named_input("strides", "c"), named_input("strides", "d")),),
+        11,
+    ),
     "type-after-inputs": (
         (lfield(3, named_input("strides", "c") + lfield(1, "conv")),),
         8,
@@ -144,16 +152,31 @@ def _named(*outputs: bytes) -> bytes:
     return op("const", *outputs, attribute("val", immediate_value(_TYPE)))
 
 
+def test_names_of_two_lengths_are_each_followed() -> None:
+    """The longest names of an operation and an input that take a setting
+    too."""
+    long = _use("reduce_log_sum_exp", "keep_dims_and_more", "long")
+    uses = (_STRIDES, _use("transpose", "perm", "long"))
+    assert _outcome(_count(ml_program(_P, _int(), _int("long"), *uses))) == 8
+    assert _outcome(_count(ml_program(_P, _int(), _int("long"), *uses, long))) == 11
+    names = [(o, i) for o, found in settings.SETTING_INPUTS.items() for i in found]
+    op_type, parameter = max(names, key=lambda pair: max(map(len, pair)))
+    assert max(len(op_type), len(parameter)) == settings.LONGEST_NAME
+    longest = _use(op_type.decode(), parameter.decode())
+    assert _outcome(_count(ml_program(_P, _int(), longest))) == 8
+
+
 @pytest.mark.parametrize(
     "outputs",
     [
         (),
         (output("c", _TYPE), output("d", _TYPE)),
+        (output("x", _TYPE), output("c", _TYPE)),
         (lfield(3, lfield(2, _TYPE)),),
         (output("", _TYPE),),
         (output("c" * 4097, _TYPE),),
     ],
-    ids=["none", "two", "no-name", "empty-name", "long-name"],
+    ids=["none", "two", "two-the-last", "no-name", "empty-name", "long-name"],
 )
 def test_a_constant_with_no_name_to_follow_counts(outputs: tuple[bytes, ...]) -> None:
     uses = (_STRIDES, _use("conv", "strides", ""), _use("conv", "pad", "c" * 4097))
@@ -243,6 +266,17 @@ def test_a_value_longer_than_a_chunk_is_compared_whole() -> None:
     long = [const(tensor_type(2), data=bytes(1 << 17) + end) for end in (b"a", b"b")]
     assert _outcome(_count(_functions(*long))) == 4
     assert _outcome(_count(_functions(long[0], long[0]))) == 2
+
+
+def test_comparing_values_is_charged_to_the_work_budget() -> None:
+    """A KiB of a value held by two functions costs a unit; a value of a
+    length no other function holds is not read."""
+    big = const(tensor_type(2), data=bytes(1 << 20))
+    other = const(tensor_type(2), data=bytes((1 << 20) + 1))
+    found = _count(_functions(big, big), max_coreml_work=1000)
+    assert found.unread == "max_coreml_work"
+    assert _outcome(_count(_functions(big, other), max_coreml_work=1000)) == 4
+    assert _outcome(_count(_functions(big, big), max_coreml_work=3000)) == 2
 
 
 def test_an_unknown_size_in_two_functions_leaves_no_count() -> None:

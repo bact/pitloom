@@ -57,8 +57,8 @@ Read with coremltools 9.0 on Linux; the scripts are not kept.
   `constexpr_` operation (`dequantize` of `INT8`, a `gather` from a palette,
   a `cast` of `INT32`): each still counts all 2,048.
 - One program's function saved twice in one bundle: 2,090, as alone.
-- Cost: the most work of one file rose from 672,406 to 694,456 units (the cap
-  is 750,000), its names read from 0.2 to 1.3 MB (the cap is 16 MiB).
+- Cost: the most work of one file rose from 672,406 to 696,355 units (the cap
+  is 750,000), its names read from 0.2 to 1.4 MB (the cap is 16 MiB).
 
 ## Taken, owner to confirm
 
@@ -69,7 +69,14 @@ Read with coremltools 9.0 on Linux; the scripts are not kept.
   exception). In Core ML a truth value is mostly an option of an operation,
   and the file does not say which is a buffer.
 - **C. Equal constants of two functions are one**, by type and bytes, as
-  coremltools' own sharing of blobs is by content. Two functions that hold
+  coremltools' own sharing of blobs is by content. The bytes are read only
+  where two functions hold a value of one size, a KiB for a unit of the
+  read's work budget; over it the count is `not-measured`, as for any bound. Two functions that hold
   equal but unrelated small tensors (two zero biases) are counted once.
 - **D. Floating-point settings stay counted** (a median of 31 elements a
   file, at most 1,899, small real biases among them).
+- **E. A blob two constants state with different sizes** makes no count only
+  when both are counted; a `BOOL` or setting constant over the same bytes is
+  not compared.
+- **F. A name used before it is defined is not seen**: MIL does not allow it,
+  and following it would need a second walk.

@@ -20,7 +20,8 @@ holds a copy: of the constants of one type and value, the most that any one
 function holds are counted.
 
 Uses are matched by name within one walked block of a function, nested
-blocks included. A name comes before its uses, as MIL requires; one name
+blocks included. A name comes before its uses, as MIL requires (a use that
+comes first, in a file that is no valid program, is not seen); one name
 given to two constants pools their uses, so both are kept unless every use
 is a setting.
 
@@ -38,7 +39,7 @@ from .coreml_settings import SETTING_INPUTS
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-    from .protobuf_wire import Message, WireSource
+    from .protobuf_wire import Budget, Message, WireSource
 
 __all__ = ["Constant", "FunctionConstants", "stored_elements"]
 
@@ -105,8 +106,19 @@ class FunctionConstants:
                 yield from constants
 
 
-def _digest(source: WireSource, message: Message) -> bytes:
-    """The SHA-256 of the bytes of *message*, read in chunks."""
+def _length(message: Message) -> int:
+    """The bytes *message* holds."""
+    return sum(end - start for start, end in message)
+
+
+def _digest(source: WireSource, message: Message, budget: Budget) -> bytes:
+    """The SHA-256 of the bytes of *message*, read in chunks, each KiB
+    (or part of one) charged to *budget*.
+
+    Raises:
+        LimitExceeded: The budget is spent; no byte is read then.
+    """
+    budget.spend(_length(message) // 1024 + 1)
     digest = hashlib.sha256()
     for start, end in message:
         for pos in range(start, end, _CHUNK):
@@ -115,14 +127,31 @@ def _digest(source: WireSource, message: Message) -> bytes:
 
 
 def stored_elements(
-    source: WireSource, functions: list[list[Constant]]
+    source: WireSource, functions: list[list[Constant]], budget: Budget
 ) -> list[int | None]:
     """The element counts of the constants each of *functions* stores in the
     model file, of those with one type and value the most in any one
-    function. The bytes of a value are read only to compare functions."""
-    if len(functions) == 1:
-        return [constant.elements for constant in functions[0]]
+    function. The bytes of a value are read, charged to *budget*, only
+    where another function holds one of its element count and length.
+
+    Raises:
+        LimitExceeded: The budget is spent.
+    """
+    met = Counter(
+        size
+        for constants in functions
+        for size in {(c.elements, _length(c.value)) for c in constants}
+    )
+    found: list[int | None] = []
     most: Counter[tuple[int | None, bytes]] = Counter()
     for constants in functions:
-        most |= Counter((c.elements, _digest(source, c.value)) for c in constants)
-    return [elements for elements, _digest_of in most.elements()]
+        held: Counter[tuple[int | None, bytes]] = Counter()
+        for constant in constants:
+            if met[constant.elements, _length(constant.value)] == 1:
+                found.append(constant.elements)
+            else:
+                value = _digest(source, constant.value, budget)
+                held[constant.elements, value] += 1
+        most |= held
+    found.extend(elements for elements, _value in most.elements())
+    return found
