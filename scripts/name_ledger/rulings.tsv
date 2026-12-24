@@ -3,11 +3,11 @@ applies-to	dataset	ruled	wiring-step-2/flip-rulings.md	2026-12-09	what it lacks:
 applies-to	file	ruled	wiring-step-2/flip-rulings.md	2026-12-09	what it lacks: `file`, `model`, `dataset`, `package`		
 applies-to	model	ruled	wiring-step-2/flip-rulings.md	2026-12-09	what it lacks: `file`, `model`, `dataset`, `package`		
 applies-to	package	ruled	wiring-step-2/flip-rulings.md	2026-12-09	what it lacks: `file`, `model`, `dataset`, `package`		
-claim-key	Agrees	ruled	wiring-step-7/questions.md	2026-12-09	The matched file is listed in `agrees`		
+claim-key	Agrees	taken	wiring-step-7/questions.md				a page rules what an entry of it holds, not its name
 claim-key	Asserter	ruled	README.md	2026-11-23	names stand. They are the facet `Asserter` and its five values		
 claim-key	Basis	ruled	README.md	2026-11-23	names stand. They are the facet `Asserter` and its five values; `Basis`		
 claim-key	Budget	taken	README.md				in the table of keys
-claim-key	Change	ruled	wiring-step-5/questions.md	2026-12-09	(`field`, `setting`, `default`, `element`, `candidate`, `change`, `fragment`, `stand_in`)		the key `change`, in its one-line form
+claim-key	Change	taken	change.md				the singular key `change` of a JSON record is ruled
 claim-key	Container	taken	README.md				in the table of keys
 claim-key	Count	taken	README.md				in the table of keys
 claim-key	Expansion-<n>	taken	README.md				in the table of keys
@@ -21,14 +21,14 @@ claim-key	Package	taken	README.md				in the table of keys
 claim-key	Reason	taken	README.md				in the table of keys
 claim-key	Reference	ruled	basis.md	2026-12-17	so `Reference` is a claim key again		
 claim-key	Resolution-<n>	taken	README.md				in the table of keys
-claim-key	Rule	ruled	README.md	2026-12-08	one key with two groups of values, no value in both (ruled 2026-12-08)		
+claim-key	Rule	taken	README.md				a page rules what the key holds (2026-12-08), not its name
 claim-key	Source	taken	README.md				in the table of keys
 claim-key	Superseded	taken	README.md				in the table of keys
 claim-key	Technique	taken	README.md				in the table of keys
 claim-key	Tool	taken	README.md				in the table of keys
 claim-key	Value	taken	README.md				in the table of keys
 claim-key	Written	taken	README.md				in the table of keys
-comment-prefix	Metadata provenance/2:	to-change	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		becomes `Metadata provenance/1:` in PR 9.4c
+comment-prefix	Metadata provenance/2:	to-change	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		becomes `Metadata provenance/1:` in PR 9.4c; the quote is of every comment line
 comment-prefix	Metadata provenance:	taken	wiring-step-9/questions-12-to-18.md				the line of the old form
 comment-prefix	Source outcome/1:	taken	wiring-step-9/questions-12-to-18.md				
 criterion	license	taken	wiring-step-8/inventory.md				
@@ -38,66 +38,77 @@ field	attribution_text	ruled	wiring-step-5/questions.md	2026-12-09	The renamed f
 field	author	ruled	wiring-step-5/questions.md	2026-12-09	The renamed fields are `author`, `attribution_text`, and `package` split into `name` and `version`		
 field	base_model_match	taken	method-model-techniques.md				
 field	dataset.<name>	taken	steps-8-and-9-remaining/questions.md				the field of a dataset a card names
-field	dataset_type	ruled	rulings-2026-12-24-names.md	2026-12-24	| `dataset_types` | `dataset_type` |		
+field	dataset_type	ruled	name-ledger/README.md	2026-12-24	`dataset_types` becomes `dataset_type`		
 field	dependency_version	to-change	wiring-step-8/questions.md	2026-12-09	the field is `version`, not `dependency_version`		in `conflict/1` only; `version` in `conflict/2`
-field	download_location	ruled	rulings-2026-12-24-names.md	2026-12-24	| `download_url` | `download_location` |		
-field	download_url	to-change	rulings-2026-12-24-names.md	2026-12-24	| `download_url` | `download_location` |		becomes `download_location`
-field	extra_list.hf.tags	ruled	rulings-2026-12-24-names.md	2026-12-24	A name taken from a file or from the Hub stays as it is spelt there	kept	the Hub's own key
-field	file_contributor	ruled	rulings-2026-12-24-names.md	2026-12-24	| `file_contributors` | `file_contributor` |		
+field	download_location	ruled	name-ledger/README.md	2026-12-24	`download_location`, not `download_url`		
+field	download_url	to-change	name-ledger/README.md	2026-12-24	`download_location`, not `download_url`		becomes `download_location`
+field	extra_list.hf.tags	taken				open	keep: the Hub's own key
+field	file_contributor	ruled	name-ledger/README.md	2026-12-24	`file_contributors` becomes `file_contributor`		
 field	format_version	taken	../../implementation/model-claims-replay/format-fact.md				
 field	hyperparameter.<name>	taken	README.md				singular in the SBOM
-field	hyperparameter.minCount	ruled	rulings-2026-12-24-names.md	2026-12-24	A name taken from a file or from the Hub stays as it is spelt there	kept	fastText's own name
-field	hyperparameter.wordNgrams	ruled	rulings-2026-12-24-names.md	2026-12-24	A name taken from a file or from the Hub stays as it is spelt there	kept	fastText's own name
-field	hyperparameter.ws	ruled	rulings-2026-12-24-names.md	2026-12-24	A name taken from a file or from the Hub stays as it is spelt there	kept	fastText's own name
+field	hyperparameter.generation.max_new_tokens	taken				open	keep: the file's own key (`generation_config.json`)
+field	hyperparameter.max_position_embeddings	taken				open	keep: the file's own key (`config.json`)
+field	hyperparameter.minCount	taken				open	keep: fastText's own name
+field	hyperparameter.num_attention_heads	taken				open	keep: the file's own key (`config.json`)
+field	hyperparameter.num_hidden_layers	taken				open	keep: the file's own key (`config.json`)
+field	hyperparameter.num_key_value_heads	taken				open	keep: the file's own key (`config.json`)
+field	hyperparameter.wordNgrams	taken				open	keep: fastText's own name
+field	hyperparameter.ws	taken				open	keep: fastText's own name
 field	input	taken	wiring-step-2/flip-rulings.md				ruled as the keys inside the value the field is of
-field	license_concluded	to-change	rulings-2026-12-24-names.md	2026-12-24	| `license_concluded` | `concluded_license` |		becomes `concluded_license`
+field	license_concluded	to-change	name-ledger/README.md	2026-12-24	`concluded_license`, not `license_concluded`		becomes `concluded_license`
 field	model_format	taken	../../implementation/model-claims-replay/format-fact.md				
 field	name	ruled	wiring-step-5/questions.md	2026-12-09	The renamed fields are `author`, `attribution_text`, and `package` split into `name` and `version`		
 field	output	taken	wiring-step-2/flip-rulings.md				ruled as the keys inside the value the field is of
 field	package	taken	wiring-step-9/loom-entries-as-built.md				the entry of a loom caller
-field	primary_purpose	ruled	wiring-step-5/output-change-rulings.md	2026-12-09	on the field `primary_purpose`		
+field	primary_purpose	taken	wiring-step-5/output-change-rulings.md				the ruling there is of a technique
 field	project_url.<name>	proposed	wiring-step-5/questions.md				from `urls`
 field	property.<name>	proposed	wiring-step-5/questions.md				from `properties.*`, the file's own sub-keys as read
-field	property.TFLITE_METADATA.<name>	ruled	rulings-2026-12-24-names.md	2026-12-24	A name taken from a file or from the Hub stays as it is spelt there	kept	the file's own name
-field	property.archive_content	ruled	wiring-step-2/flip-rulings.md	2026-12-09	and `archive_content`, in the artifact-metadata record and the matching provenance sub-keys together		
-field	property.attribute_count	ruled	rulings-2026-12-24-names.md	2026-12-24	| `property.num_attributes` | `property.attribute_count` |		
-field	property.feature_count	ruled	rulings-2026-12-24-names.md	2026-12-24	| `property.num_features` | `property.feature_count` |		
-field	property.function	ruled	rulings-2026-12-24-names.md	2026-12-24	| `property.functions` | `property.function` |		
-field	property.label	ruled	wiring-step-2/flip-rulings.md	2026-12-09	and `archive_content`, in the artifact-metadata record and the matching provenance sub-keys together		
-field	property.loss_name	ruled	rulings-2026-12-24-names.md	2026-12-24	| `property.lossName` | `property.loss_name` |		
-field	property.metadata_props.<name>	ruled	rulings-2026-12-24-names.md	2026-12-24	A name taken from a file or from the Hub stays as it is spelt there	kept	ONNX's own name
-field	property.metrics	ruled	rulings-2026-12-24-names.md	2026-12-24	A name taken from a file or from the Hub stays as it is spelt there	kept	the key of Keras's own training configuration
-field	property.num_labels	ruled	wiring-step-2/flip-rulings.md	2026-12-09	`num_labels` and the PT2 `tags` stay as the file's own names	kept	the file's own name
-field	property.state	ruled	rulings-2026-12-24-names.md	2026-12-24	| `property.states` | `property.state` |		
-field	property.tags	ruled	wiring-step-2/flip-rulings.md	2026-12-09	`num_labels` and the PT2 `tags` stay as the file's own names	kept	the file's own name
-field	property.training_input	ruled	rulings-2026-12-24-names.md	2026-12-24	| `property.training_inputs` | `property.training_input` |		
-field	property.undeclared_field	ruled	rulings-2026-12-24-names.md	2026-12-24	| `property.undeclared_fields` | `property.undeclared_field` |		
-field	relationship_type	ruled	renames-and-migration.md	2026-11-23	Ruled 2026-11-23: the three words stand		
+field	property.TFLITE_METADATA.<name>	taken				open	keep: the file's own name
+field	property.archive_content	ruled	wiring-step-2/flip-rulings.md	2026-12-09	the property names `labels` and `archive_contents` are `label` and `archive_content`, in the artifact-metadata record and the matching provenance sub-keys together		the quote names the property; `property.` is before each
+field	property.attribute_count	ruled	name-ledger/README.md	2026-12-24	`property.num_attributes` becomes `property.attribute_count`		
+field	property.custom_operators	taken				open	`property.custom_operator`, as the names ruled on 2026-12-24 (TensorFlow Lite)
+field	property.feature_count	ruled	name-ledger/README.md	2026-12-24	`property.num_features` becomes `property.feature_count`		
+field	property.function	ruled	name-ledger/README.md	2026-12-24	`property.functions` becomes `property.function`		
+field	property.label	ruled	wiring-step-2/flip-rulings.md	2026-12-09	the property names `labels` and `archive_contents` are `label` and `archive_content`, in the artifact-metadata record and the matching provenance sub-keys together		the quote names the property; `property.` is before each
+field	property.loss_name	ruled	name-ledger/README.md	2026-12-24	`property.lossName` becomes `property.loss_name`		
+field	property.metadata_names	taken				open	`property.metadata_name`, as the names ruled on 2026-12-24 (TensorFlow Lite)
+field	property.metadata_props.<name>	taken				open	keep: ONNX's own name
+field	property.metrics	taken				open	keep: the key of Keras's own training configuration
+field	property.num_labels	ruled	wiring-step-2/flip-rulings.md	2026-12-09	`num_labels` and the PT2 `tags` stay as the file's own names	kept	the file's own name; the quote names the property, `property.` is before each
+field	property.operators	taken				open	`property.operator`, as the names ruled on 2026-12-24 (TensorFlow Lite)
+field	property.signature_defs	taken				open	`property.signature_def`, as the names ruled on 2026-12-24 (TensorFlow Lite)
+field	property.state	ruled	name-ledger/README.md	2026-12-24	`property.states` becomes `property.state`		
+field	property.tags	ruled	wiring-step-2/flip-rulings.md	2026-12-09	`num_labels` and the PT2 `tags` stay as the file's own names	kept	the file's own name; the quote names the property, `property.` is before each
+field	property.tensor_types	taken				open	`property.tensor_type`, as the names ruled on 2026-12-24 (TensorFlow Lite)
+field	property.training_input	ruled	name-ledger/README.md	2026-12-24	`property.training_inputs` becomes `property.training_input`		
+field	property.type_member	ruled	name-ledger/README.md	2026-12-24	To the singular:		the owner did not name it: the quote is the rule the names listed there were ruled by
+field	property.undeclared_field	ruled	name-ledger/README.md	2026-12-24	`property.undeclared_fields` becomes `property.undeclared_field`		
+field	relationship_type	ruled	wiring-step-9/questions-7-to-11.md	2026-11-23	`DatasetReference.role` becomes `relationship_type`		
 field	swhid	taken	wiring-step-6/git-and-pypi.md				
-field	verified_using	ruled	wiring-step-2/flip-rulings.md	2026-12-08	defaults: one entry by field, `verified_using`		
+field	verified_using	taken	wiring-step-2/flip-rulings.md				ruled as the key of a default
 field	version	ruled	wiring-step-5/questions.md	2026-12-09	The renamed fields are `author`, `attribution_text`, and `package` split into `name` and `version`		
-marker	https://bact.github.io/pitloom/provenance/artifact-metadata/3	to-change	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		becomes `artifact-metadata/1` in PR 9.4c
+marker	https://bact.github.io/pitloom/provenance/artifact-metadata/3	to-change	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		becomes `artifact-metadata/1` in PR 9.4c; the quote is of every marker
 marker	https://bact.github.io/pitloom/provenance/conflict/1	taken	wiring-step-9/questions-12-to-18.md				the old record; the address becomes that of `conflict/2` in PR 9.4c
-marker	https://bact.github.io/pitloom/provenance/conflict/2	to-change	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		becomes `conflict/1` in PR 9.4c
-marker	https://bact.github.io/pitloom/provenance/enrichment/2	to-change	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		becomes `enrichment/1` in PR 9.4c
-marker	https://bact.github.io/pitloom/provenance/fields/2	to-change	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		becomes `fields/1` in PR 9.4c
-marker	https://bact.github.io/pitloom/provenance/run/1	ruled	wiring-step-2/flip-rulings.md	2026-12-08	A marker is `https://bact.github.io/pitloom/provenance/<kind>/<version>`		
-marker	https://bact.github.io/pitloom/provenance/unification/2	to-change	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		becomes `unification/1` in PR 9.4c
-record-key	agrees	ruled	wiring-step-7/questions.md	2026-12-09	The matched file is listed in `agrees`		
-record-key	applies_to	ruled	wiring-step-2/flip-rulings.md	2026-12-09	words of `applies_to` are the ID registry		
+marker	https://bact.github.io/pitloom/provenance/conflict/2	to-change	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		becomes `conflict/1` in PR 9.4c; the quote is of every marker
+marker	https://bact.github.io/pitloom/provenance/enrichment/2	to-change	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		becomes `enrichment/1` in PR 9.4c; the quote is of every marker
+marker	https://bact.github.io/pitloom/provenance/fields/2	to-change	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		becomes `fields/1` in PR 9.4c; the quote is of every marker
+marker	https://bact.github.io/pitloom/provenance/run/1	ruled	wiring-step-2/flip-rulings.md	2026-12-08	A marker is `https://bact.github.io/pitloom/provenance/<kind>/<version>`		the quote gives the form of every address; the kind `run` is ruled on the same page
+marker	https://bact.github.io/pitloom/provenance/unification/2	to-change	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		becomes `unification/1` in PR 9.4c; the quote is of every marker
+record-key	agrees	taken	wiring-step-7/questions.md				a page rules what an entry of it holds, not its name
+record-key	applies_to	taken	wiring-step-2/flip-rulings.md				its words are ruled, not the key
 record-key	asked	ruled	wiring-step-6/questions-9-to-11.md	2026-12-09	The run record has one key `asked`		
-record-key	asserter	ruled	README.md	2026-11-23	names stand. They are the facet `Asserter` and its five values		
-record-key	basis	ruled	README.md	2026-11-23	names stand. They are the facet `Asserter` and its five values; `Basis`		
+record-key	asserter	ruled	README.md	2026-11-23	names stand. They are the facet `Asserter` and its five values		the quote has the same key in its one-line form, `Asserter`
+record-key	basis	ruled	README.md	2026-11-23	names stand. They are the facet `Asserter` and its five values; `Basis`		the quote has the same key in its one-line form, `Basis`
 record-key	budget	taken	README.md				in the table of keys, in its one-line form
 record-key	candidate	ruled	wiring-step-5/questions.md	2026-12-09	(`field`, `setting`, `default`, `element`, `candidate`, `change`, `fragment`, `stand_in`)		
-record-key	candidates	to-change	wiring-step-5/questions.md	2026-12-09	(`field`, `setting`, `default`, `element`, `candidate`, `change`, `fragment`, `stand_in`)		in `conflict/1` only; `candidate` in `conflict/2`
+record-key	candidates	to-change	wiring-step-5/questions.md	2026-12-09	(`field`, `setting`, `default`, `element`, `candidate`, `change`, `fragment`, `stand_in`)		the quote gives the new name, `candidate`, as `conflict/2` has it
 record-key	change	ruled	wiring-step-5/questions.md	2026-12-09	(`field`, `setting`, `default`, `element`, `candidate`, `change`, `fragment`, `stand_in`)		
 record-key	container	taken	README.md				in the table of keys, in its one-line form
 record-key	count	taken	README.md				in the table of keys, in its one-line form
 record-key	criterion	taken	wiring-step-8/inventory.md				in `unification/2`
 record-key	default	ruled	wiring-step-5/questions.md	2026-12-09	(`field`, `setting`, `default`, `element`, `candidate`, `change`, `fragment`, `stand_in`)		
 record-key	element	ruled	wiring-step-5/questions.md	2026-12-09	(`field`, `setting`, `default`, `element`, `candidate`, `change`, `fragment`, `stand_in`)		
-record-key	eligibility_rule	ruled	README.md	2026-12-09	JSON key `eligibility_rule`; on a candidate		
+record-key	eligibility_rule	taken	conflict.md				the page says "taken, owner to confirm"
 record-key	expansion	taken	change.md				
 record-key	field	ruled	wiring-step-5/questions.md	2026-12-09	(`field`, `setting`, `default`, `element`, `candidate`, `change`, `fragment`, `stand_in`)		
 record-key	format	taken	wiring-step-8/questions-7-to-12.md				in the artifact metadata record
@@ -105,7 +116,7 @@ record-key	fragment	ruled	wiring-step-8/questions-7-to-12.md	2026-12-09	the key 
 record-key	grade	ruled	wiring-step-8/questions.md	2026-12-09	an entry keeps `pair` and `grade`		
 record-key	kind	taken	README.md				in the table of keys, in its one-line form
 record-key	legacy	taken	wiring-step-2/flip-rulings.md				"not renamed" when the names became singular
-record-key	listed	ruled	source-paths.md	2026-12-10	It is a new source part named `Listed`		
+record-key	listed	ruled	source-paths.md	2026-12-10	It is a new source part named `Listed`		the quote has the same key in its one-line form, `Listed`
 record-key	location	taken	README.md				in the table of keys, in its one-line form
 record-key	metadata	taken	wiring-step-8/questions-7-to-12.md				in the artifact metadata record
 record-key	method	taken	README.md				in the table of keys, in its one-line form
@@ -115,19 +126,19 @@ record-key	note	taken	README.md				in the table of keys, in its one-line form
 record-key	package	taken	README.md				in the table of keys, in its one-line form
 record-key	pair	ruled	wiring-step-8/questions.md	2026-12-09	an entry keeps `pair` and `grade`		
 record-key	reason	taken	README.md				in the table of keys, in its one-line form
-record-key	ref	ruled	wiring-step-8/questions-7-to-12.md	2026-12-09	a candidate holds its `Claim`, plus its own keys (`status`, `slot`, `ref`, `value_type`, `fragment`)		
-record-key	reference	ruled	basis.md	2026-12-17	so `Reference` is a claim key again		
+record-key	ref	taken	wiring-step-8/questions-7-to-12.md				named inside an option on what a candidate holds
+record-key	reference	ruled	basis.md	2026-12-17	so `Reference` is a claim key again		the quote has the same key in its one-line form, `Reference`
 record-key	resolution	taken	change.md				
 record-key	revision	proposed	wiring-step-6/questions-9-to-11.md				the session's names in `asked`, shown to the owner
 record-key	role	taken	renames-and-migration.md				in `conflict/1` only; `conflict/2` has `asserter`
-record-key	rule	ruled	README.md	2026-12-08	one key with two groups of values, no value in both (ruled 2026-12-08)		
+record-key	rule	taken	README.md				a page rules what the key holds (2026-12-08), not its name
 record-key	scope	taken	wiring-step-2/flip-rulings.md				the content is ruled, the shape is not
 record-key	setting	ruled	wiring-step-5/questions.md	2026-12-09	(`field`, `setting`, `default`, `element`, `candidate`, `change`, `fragment`, `stand_in`)		
-record-key	slot	ruled	wiring-step-8/questions-7-to-12.md	2026-12-09	a candidate holds its `Claim`, plus its own keys (`status`, `slot`, `ref`, `value_type`, `fragment`)		
+record-key	slot	taken	wiring-step-8/questions-7-to-12.md				named inside an option on what a candidate holds
 record-key	source	taken	README.md				in the table of keys, in its one-line form
 record-key	source_outcome	ruled	wiring-step-2/flip-rulings.md	2026-12-09	`source_outcome` stays, singular; no rename		
 record-key	stand_in	ruled	wiring-step-5/questions.md	2026-12-09	(`field`, `setting`, `default`, `element`, `candidate`, `change`, `fragment`, `stand_in`)		
-record-key	status	ruled	wiring-step-8/questions-7-to-12.md	2026-12-09	a candidate holds its `Claim`, plus its own keys (`status`, `slot`, `ref`, `value_type`, `fragment`)		
+record-key	status	taken	wiring-step-8/questions-7-to-12.md				named inside an option on what a candidate holds
 record-key	superseded	taken	README.md				in the table of keys, in its one-line form
 record-key	target	ruled	wiring-step-6/questions-9-to-11.md	2026-12-09	C with single `asked` key + `target`		
 record-key	technique	taken	README.md				in the table of keys, in its one-line form
@@ -142,7 +153,7 @@ record-key	version	proposed	wiring-step-6/questions-9-to-11.md				the session's 
 record-key	written	taken	README.md				in the table of keys, in its one-line form
 record-kind	artifact-metadata	taken	wiring-step-9/questions-12-to-18.md				in the list of markers
 record-kind	conflict	taken	wiring-step-9/questions-12-to-18.md				in the list of markers
-record-kind	enrichment	ruled	wiring-step-8/questions-7-to-12.md	2026-12-09	{"kind": "enrichment", "field": {<field name>: {claim record}}}		
+record-kind	enrichment	taken	wiring-step-8/questions-7-to-12.md				in an example of the ruled shape
 record-kind	fields	taken	wiring-step-9/questions-12-to-18.md				in the list of markers
 record-kind	run	ruled	wiring-step-2/flip-rulings.md	2026-12-08	with `kind` `run` and its own schema marker		
 record-kind	unification	taken	wiring-step-9/questions-12-to-18.md				in the list of markers
@@ -173,7 +184,7 @@ setting	provenance_scan_timeout	taken	steps-8-and-9-remaining/run-record-setting
 setting	reader_field_limit	ruled	wiring-step-3/limits.md	2026-12-08	Run-record settings `reader_field_limit` and `reader_model_limit`		
 setting	reader_model_limit	ruled	wiring-step-3/limits.md	2026-12-08	Run-record settings `reader_field_limit` and `reader_model_limit`		
 setting	relationship_description	taken	steps-8-and-9-remaining/run-record-settings.md				"taken, owner to confirm"
-setting	size_number_limit	taken	wiring-step-2/flip-rulings.md				O-6 of the flip page
+setting	size_number_limit	ruled	wiring-step-2/flip.md	2026-12-08	the run record lists the setting `size_number_limit` with the value `fixed`		
 setting	source_metadata	taken	steps-8-and-9-remaining/run-record-settings.md				"taken, owner to confirm"
 setting	source_metadata_size	proposed	steps-8-and-9-remaining/run-record-settings.md				
 setting-value	all	ruled	wiring-step-2/flip-rulings.md	2026-12-08	`model_readers` is `safe-only` or `all`		
@@ -197,18 +208,18 @@ setting-value	unbounded	taken	steps-8-and-9-remaining/run-record-settings.md				
 slot	concluded_license	ruled	wiring-step-8/questions.md	2026-12-09	slot word is the field name (`version`); a licence has `declared_license` and `concluded_license`		
 slot	declared_license	ruled	wiring-step-8/questions.md	2026-12-09	slot word is the field name (`version`); a licence has `declared_license` and `concluded_license`		
 value-type	specifier	ruled	wiring-step-8/questions.md	2026-12-09	a range candidate carries `value_type: specifier`		
-value-type	version	ruled	wiring-step-8/questions-17-to-18.md	2026-12-21	(`3.4.0`, `value_type: version`)		
-word-asserter	ai-agent	ruled	README.md	2026-11-23	names stand. They are the facet `Asserter` and its five values		
-word-asserter	originator	ruled	README.md	2026-11-23	names stand. They are the facet `Asserter` and its five values		
-word-asserter	other-party	ruled	README.md	2026-11-23	names stand. They are the facet `Asserter` and its five values		
-word-asserter	sbom-author	ruled	README.md	2026-11-23	names stand. They are the facet `Asserter` and its five values		
-word-asserter	sbom-tool	ruled	README.md	2026-11-23	names stand. They are the facet `Asserter` and its five values		
-word-basis	declared	ruled	README.md	2026-11-23	with six values; the conflict rule `basis-order` and the grades `compatible` and `incompatible`		
-word-basis	detected	ruled	README.md	2026-11-23	with six values; the conflict rule `basis-order` and the grades `compatible` and `incompatible`		
-word-basis	inferred	ruled	README.md	2026-11-23	with six values; the conflict rule `basis-order` and the grades `compatible` and `incompatible`		
-word-basis	lower-bound	ruled	README.md	2026-11-23	with six values; the conflict rule `basis-order` and the grades `compatible` and `incompatible`		
-word-basis	measured	ruled	README.md	2026-11-23	with six values; the conflict rule `basis-order` and the grades `compatible` and `incompatible`		
-word-basis	not-measured	ruled	README.md	2026-11-23	with six values; the conflict rule `basis-order` and the grades `compatible` and `incompatible`		
+value-type	version	taken	wiring-step-8/questions-17-to-18.md				in an example of what a candidate holds
+word-asserter	ai-agent	ruled	README.md	2026-11-23	names stand. They are the facet `Asserter` and its five values		one of the five values the quote counts; [asserter.md](../asserter.md) lists them
+word-asserter	originator	ruled	README.md	2026-11-23	names stand. They are the facet `Asserter` and its five values		one of the five values the quote counts; [asserter.md](../asserter.md) lists them
+word-asserter	other-party	ruled	README.md	2026-11-23	names stand. They are the facet `Asserter` and its five values		one of the five values the quote counts; [asserter.md](../asserter.md) lists them
+word-asserter	sbom-author	ruled	README.md	2026-11-23	names stand. They are the facet `Asserter` and its five values		one of the five values the quote counts; [asserter.md](../asserter.md) lists them
+word-asserter	sbom-tool	ruled	README.md	2026-11-23	names stand. They are the facet `Asserter` and its five values		one of the five values the quote counts; [asserter.md](../asserter.md) lists them
+word-basis	declared	ruled	README.md	2026-11-23	with six values; the conflict rule `basis-order` and the grades `compatible` and `incompatible`		one of the six values the quote counts; [basis.md](../basis.md) lists them
+word-basis	detected	ruled	README.md	2026-11-23	with six values; the conflict rule `basis-order` and the grades `compatible` and `incompatible`		one of the six values the quote counts; [basis.md](../basis.md) lists them
+word-basis	inferred	ruled	README.md	2026-11-23	with six values; the conflict rule `basis-order` and the grades `compatible` and `incompatible`		one of the six values the quote counts; [basis.md](../basis.md) lists them
+word-basis	lower-bound	ruled	README.md	2026-11-23	with six values; the conflict rule `basis-order` and the grades `compatible` and `incompatible`		one of the six values the quote counts; [basis.md](../basis.md) lists them
+word-basis	measured	ruled	README.md	2026-11-23	with six values; the conflict rule `basis-order` and the grades `compatible` and `incompatible`		one of the six values the quote counts; [basis.md](../basis.md) lists them
+word-basis	not-measured	ruled	README.md	2026-11-23	with six values; the conflict rule `basis-order` and the grades `compatible` and `incompatible`		one of the six values the quote counts; [basis.md](../basis.md) lists them
 word-candidate-status	coexisting	taken	conflict.md				
 word-candidate-status	passed-over	taken	conflict.md				
 word-candidate-status	selected	taken	conflict.md				
@@ -249,39 +260,39 @@ word-no-conclusion-reason	relation-unknown	ruled	reason.md	2026-12-08	`no-statem
 word-no-conclusion-reason	statement-blocks	ruled	reason.md	2026-12-08	`no-statement`, `differs`, `notice-not-agreed`, `not-combined`, `statement-blocks` and `relation-unknown`		
 word-outcome	failed	taken	basis.md				the outcome of a source is ruled (2026-11-28), not the words
 word-outcome	inconclusive	ruled	../../implementation/model-claims-replay/open-rulings/vocabulary-and-schema.md	2026-12-23	final as `inconclusive` (owner, 2026-12-23)		
-word-outcome	partial	ruled	basis.md	2026-12-08	with the reason of the limit; ruled 2026-12-08		
+word-outcome	partial	ruled	wiring-step-3/rulings.md	2026-12-08	Ruled (owner, 2026-12-08): a sixth outcome, `partial`		
 word-outcome	refused	taken	basis.md				the outcome of a source is ruled (2026-11-28), not the words
 word-outcome	unavailable	taken	basis.md				the outcome of a source is ruled (2026-11-28), not the words
 word-outcome	used	taken	basis.md				the outcome of a source is ruled (2026-11-28), not the words
 word-reason	access-denied	ruled	reason.md	2026-12-23	`reader-not-run`, `tool-missing` and `access-denied` are final		
-word-reason	address-refused	ruled	reason.md	2026-12-09	| `address-refused` |		
+word-reason	address-refused	taken	reason.md				its class is ruled (2026-12-09, Q18), not the word
 word-reason	dir-unlistable	ruled	reason.md	2026-12-05	`lfs-pointer`, `download-network-failed`, `file-unreadable` and `dir-unlistable` keep their spelling		
 word-reason	download-network-failed	ruled	reason.md	2026-12-05	`lfs-pointer`, `download-network-failed`, `file-unreadable` and `dir-unlistable` keep their spelling		
 word-reason	download-timeout	to-change	reason.md	2026-12-09	`download-timeout` is to be retired		to be retired; a time limit is `over-` and its setting
 word-reason	entry-unsupported	ruled	reason.md	2026-12-16	**Renamed (owner, 2026-12-16): `entry-unsupported`**		
 word-reason	file-unreadable	ruled	reason.md	2026-12-05	`lfs-pointer`, `download-network-failed`, `file-unreadable` and `dir-unlistable` keep their spelling		
-word-reason	format-unsupported	ruled	reason.md	2026-12-23	The names of 2026-12-08 below		
+word-reason	format-unsupported	ruled	reason.md	2026-12-23	The names of 2026-12-08 below		the quote points to the ruling of 2026-12-08 on the page, which names the two
 word-reason	lfs-pointer	ruled	reason.md	2026-12-05	`lfs-pointer`, `download-network-failed`, `file-unreadable` and `dir-unlistable` keep their spelling		
-word-reason	no-reader	ruled	reason-model-provenance.md	2026-12-17	ruled both names final on 2026-12-17		
-word-reason	not-cached	ruled	../../implementation/model-claims-replay/slice-8-owner-points.md	2026-12-21	the name ruled final 2026-12-21		
-word-reason	over-dataset-hash-size	ruled	wiring-step-2/flip-rulings.md	2026-12-08	A reason made from a setting is `over-` and the setting's name		
+word-reason	no-reader	ruled	reason-model-provenance.md	2026-12-17	ruled both names final on 2026-12-17		the quote is of the two words the heading above it names
+word-reason	not-cached	ruled	../../implementation/model-claims-replay/slice-8-owner-points.md	2026-12-21	reason `not-cached` (new: no existing reason fits; the nearest, `reader-not-run`, is tied to the `model_reader` setting; the name ruled final 2026-12-21		
+word-reason	over-dataset-hash-size	ruled	wiring-step-2/flip-rulings.md	2026-12-08	(flag `--max-dataset-hash-bytes`, reason `over-dataset-hash-size`)		
 word-reason	over-hub-fetch-limit	ruled	wiring-step-6/questions.md	2026-12-09	reason `over-hub-fetch-limit`, the exact limit in `Note`		
 word-reason	over-hub-timeout	ruled	wiring-step-2/flip-rulings.md	2026-12-09	its reason follows O-14: `over-hub-timeout`		
-word-reason	over-model-extract-size	ruled	wiring-step-2/flip-rulings.md	2026-12-08	A reason made from a setting is `over-` and the setting's name		
+word-reason	over-model-extract-size	ruled	wiring-step-2/flip-rulings.md	2026-12-08	(`--max-model-extract-bytes`, `over-model-extract-size`)		
 word-reason	over-reader-field-limit	ruled	wiring-step-3/limits.md	2026-12-08	Reasons `over-reader-field-limit` and `over-reader-model-limit`		
 word-reason	over-reader-model-limit	ruled	wiring-step-3/limits.md	2026-12-08	Reasons `over-reader-field-limit` and `over-reader-model-limit`		
-word-reason	over-size-number-limit	ruled	wiring-step-2/flip-rulings.md	2026-12-08	A reason made from a setting is `over-` and the setting's name		
+word-reason	over-size-number-limit	ruled	wiring-step-2/flip.md	2026-12-08	has the reason `over-size-number-limit`		
 word-reason	reader-not-run	ruled	reason.md	2026-12-23	`reader-not-run`, `tool-missing` and `access-denied` are final		
-word-reason	source-malformed	ruled	reason.md	2026-12-23	The names of 2026-12-08 below		
+word-reason	source-malformed	ruled	reason.md	2026-12-23	The names of 2026-12-08 below		the quote points to the ruling of 2026-12-08 on the page, which names the two
 word-reason	tool-failed	ruled	../../implementation/model-claims-replay/slice-8-owner-points.md	2026-12-21	the name `tool-failed` (fault) is final		
-word-reason	tool-incompatible	ruled	reason.md	2026-12-09	| `tool-incompatible` |		
+word-reason	tool-incompatible	ruled	reason.md	2026-12-09	**Ruled (owner, 2026-12-09):** a new reason. | Reason | Class | Meaning | | --- | --- | --- | | `tool-incompatible` |		
 word-reason	tool-missing	ruled	reason.md	2026-12-23	`reader-not-run`, `tool-missing` and `access-denied` are final		
 word-reason	tool-not-applicable	ruled	../../implementation/model-claims-replay/open-rulings/kit.md	2026-12-24	with the new reason `tool-not-applicable`		
-word-reason	weights-undecoded	ruled	reason-model-provenance.md	2026-12-17	ruled both names final on 2026-12-17		
+word-reason	weights-undecoded	ruled	reason-model-provenance.md	2026-12-17	ruled both names final on 2026-12-17		the quote is of the two words the heading above it names
 word-reason-class	denied	ruled	reason.md	2026-12-09	`fault`, `limit`, `policy`, `denied`, `reference`, `unable`		
 word-reason-class	fault	ruled	reason.md	2026-12-09	`fault`, `limit`, `policy`, `denied`, `reference`, `unable`		
 word-reason-class	limit	ruled	reason.md	2026-12-09	`fault`, `limit`, `policy`, `denied`, `reference`, `unable`		
-word-reason-class	not-able	to-change	reason.md	2026-12-09	`fault`, `limit`, `policy`, `denied`, `reference`, `unable`		becomes `unable` in PR 9.2d
+word-reason-class	not-able	to-change	reason.md	2026-12-09	`fault`, `limit`, `policy`, `denied`, `reference`, `unable`		becomes `unable` in PR 9.2d; the quote gives the new name
 word-reason-class	policy	ruled	reason.md	2026-12-09	`fault`, `limit`, `policy`, `denied`, `reference`, `unable`		
 word-reason-class	reference	ruled	reason.md	2026-12-09	`fault`, `limit`, `policy`, `denied`, `reference`, `unable`		
 word-selection-rule	basis-order	ruled	README.md	2026-11-23	with six values; the conflict rule `basis-order` and the grades `compatible` and `incompatible`		
@@ -299,7 +310,7 @@ word-source-kind	artifact-name	taken	source.md
 word-source-kind	build-backend	taken	source.md				
 word-source-kind	caller	taken	source.md				
 word-source-kind	card	taken	source.md				
-word-source-kind	companion-file	ruled	source.md	2026-12-17	the folder has no address (final, 2026-12-17		
+word-source-kind	companion-file	ruled	source.md	2026-12-17	The kind `companion-file` (final, 2026-12-17)		
 word-source-kind	config	taken	source.md				
 word-source-kind	core-metadata	taken	source.md				
 word-source-kind	environment	taken	source.md				
@@ -313,47 +324,47 @@ word-source-kind	pointer	taken	source.md
 word-source-kind	registry	taken	source.md				
 word-source-kind	repository	taken	source.md				
 word-source-kind	session	taken	source.md				
-word-stand-in-technique	stand-in-created	ruled	method.md	2026-12-08	the names are these; `placeholder` stays only as a value strength		
-word-stand-in-technique	stand-in-name	ruled	method.md	2026-12-08	the names are these; `placeholder` stays only as a value strength		
-word-stand-in-technique	stand-in-root	ruled	method.md	2026-12-08	the names are these; `placeholder` stays only as a value strength		
+word-stand-in-technique	stand-in-created	ruled	method.md	2026-12-08	the names are these; `placeholder` stays only as a value strength		the quote points to the list of names just above it on the page
+word-stand-in-technique	stand-in-name	ruled	method.md	2026-12-08	the names are these; `placeholder` stays only as a value strength		the quote points to the list of names just above it on the page
+word-stand-in-technique	stand-in-root	ruled	method.md	2026-12-08	the names are these; `placeholder` stays only as a value strength		the quote points to the list of names just above it on the page
 word-stand-in-technique	stand-in-version	to-change	method.md	2026-12-08	`stand-in-version` describes what the code writes today (`"unknown"`) and is retired when		retired: a version that no source gives is left absent
-word-technique	architecture-comparison	ruled	method.md	2026-12-21	the two comparisons too (owner, 2026-12-21)		
-word-technique	bundled-library	ruled	method.md	2026-12-09	| `bundled-library` | a library found vendored inside another package (ruled 2026-12-09		
-word-technique	byte-count	ruled	method.md	2026-12-08	(ruled 2026-12-08: beside `file-stat`		
+word-technique	architecture-comparison	ruled	method.md	2026-12-21	the two comparisons too (owner, 2026-12-21)		the quote is of `weight-comparison` and `architecture-comparison`, named just above it
+word-technique	bundled-library	ruled	wiring-step-5/output-change-rulings.md	2026-12-09	`bundled-library` (a library found vendored inside another package), `template-composition` (text built from values by a fixed template;		
+word-technique	byte-count	ruled	wiring-step-2/content-facts.md	2026-12-08	Ruled (owner, 2026-12-08): a size counted from the bytes read has the technique `byte-count`		
 word-technique	call-keyword	taken	method.md				
 word-technique	caller-frame	taken	method.md				
 word-technique	code-lookup	taken	method.md				
 word-technique	content-hash	taken	method.md				
 word-technique	content-type	taken	method.md			open	keep: it names the match, though a field is `content_type`
-word-technique	conventional-file-name	ruled	method.md	2026-12-23	Final (owner, 2026-12-23; [format-fact.md]		
+word-technique	conventional-file-name	ruled	method.md	2026-12-23	| `conventional-file-name` | a file's format told from the exact file name its format's convention gives it (`flax_model.msgpack`, `rust_model.ot`). Final (owner, 2026-12-23;		
 word-technique	copyright-lines	taken	method.md				
 word-technique	element-count	taken	method.md				
-word-technique	environment-inspection	ruled	method.md	2026-12-09	in place of the proposed `installed-version`		
+word-technique	environment-inspection	ruled	wiring-step-5/output-change-rulings.md	2026-12-09	`environment-inspection` (a value read from an installed environment; in place of the proposed `installed-version`		
 word-technique	file-directive	taken	method.md				
 word-technique	file-extension	ruled	../../implementation/model-claims-replay/open-rulings/vocabulary-and-schema.md	2026-12-23	keep `file-extension` (owner, 2026-12-23)		ruled for a model format; also used for a content type
 word-technique	file-name-stem	taken	method.md				
 word-technique	file-stat	taken	method.md				
-word-technique	first-paragraph	ruled	method.md	2026-12-09	(ruled 2026-12-09, as above; registered and written)		
+word-technique	first-paragraph	ruled	wiring-step-6/claims.md	2026-12-09	`tag-prefix` and `first-paragraph`. `identifier-composition` is still proposed		
 word-technique	format-implied	taken	method.md				
-word-technique	format-signature	ruled	method.md	2026-12-23	final, owner, 2026-12-23, R-72		
-word-technique	identifier-composition	ruled	method.md	2026-12-09	by a fixed pattern (ruled 2026-12-09, step 6 Q-a		
-word-technique	installed-requirement-match	ruled	method.md	2026-12-09	matched to an installed package (RULED 2026-12-09		
+word-technique	format-signature	ruled	method.md	2026-12-23	| `format-signature` | a file's format or container told from its signature bytes (taken for wiring step 3; final, owner, 2026-12-23, R-72		
+word-technique	identifier-composition	ruled	default-lookup.md	2026-12-09	`identifier-composition` (ruled 2026-12-09		
+word-technique	installed-requirement-match	ruled	wiring-step-5/output-change-rulings.md	2026-12-09	a new technique `installed-requirement-match`		
 word-technique	label-summary	taken	method.md				
-word-technique	library-file-suffix	ruled	method.md	2026-12-09	by its file name suffix (RULED 2026-12-09		
+word-technique	library-file-suffix	ruled	wiring-step-5/output-change-rulings.md	2026-12-09	(owner, 2026-12-09, words "A: primary_purpose"): `library-file-suffix`		
 word-technique	license-name	ruled	reason.md	2026-12-23	`not-comparable`, `license-name` and the change kind `split` are final		
 word-technique	license-text	taken	method.md				
 word-technique	list-split	ruled	method.md	2026-12-08	the technique is `list-split` for every such split		
-word-technique	merkle-root	ruled	method.md	2026-12-09	(ruled 2026-12-09, Q5 B of		
-word-technique	module-attribute	ruled	method.md	2026-12-08	(renamed from `assignment-scan`: ruled 2026-12-08		
-word-technique	module-docstring	taken	method.md				
+word-technique	merkle-root	ruled	wiring-step-5/questions.md	2026-12-09	technique `merkle-root` (new)		
+word-technique	module-attribute	ruled	wiring-step-4/questions.md	2026-12-08	`assignment-scan` is renamed `module-attribute`		
+word-technique	module-docstring	ruled	wiring-step-4/claims.md	2026-12-08	| `module-docstring` | `parsed` | the first line of a module's docstring, found in its source without running it | name ruled 2026-12-08		
 word-technique	packed-version	taken	method.md				
-word-technique	pointer-oid	ruled	method.md	2026-12-08	(name ruled 2026-12-08, PR 2.2		
-word-technique	relation-implied	ruled	method.md	2026-12-20	Final (owner, 2026-12-20		
+word-technique	pointer-oid	ruled	method.md	2026-12-08	| `pointer-oid` | the digest a pointer file (a Git LFS pointer) states for the content it stands for, from `Kind: pointer`, `Location: oid`, `Asserter: originator` (name ruled 2026-12-08		
+word-technique	relation-implied	ruled	method.md	2026-12-20	`relation-implied` too (owner, 2026-12-20)		
 word-technique	same-folder-grouping	ruled	method.md	2026-12-17	`same-folder-grouping` is final (owner, 2026-12-17)		
-word-technique	stated-count	ruled	method.md	2026-12-17	renamed and widened to every stated count on 2026-12-17		
-word-technique	tag-prefix	ruled	method.md	2026-12-09	(ruled 2026-12-09, Q10 of		
-word-technique	template-composition	ruled	method.md	2026-12-09	in place of the proposed `reference-sentence`		
+word-technique	stated-count	ruled	method.md	2026-12-17	`stated-count` (ruled 2026-12-17)		
+word-technique	tag-prefix	ruled	wiring-step-6/claims.md	2026-12-09	`tag-prefix` and `first-paragraph`. `identifier-composition` is still proposed		
+word-technique	template-composition	ruled	wiring-step-5/output-change-rulings.md	2026-12-09	`bundled-library` (a library found vendored inside another package), `template-composition` (text built from values by a fixed template;		
 word-technique	tensor-element-sum	taken	method.md				
 word-technique	url-path	taken	method.md				
-word-technique	vcs-tag	ruled	method.md	2026-12-08	both on a tag and off one (ruled 2026-12-08		
-word-technique	weight-comparison	ruled	method.md	2026-12-21	the two comparisons too (owner, 2026-12-21)		
+word-technique	vcs-tag	ruled	wiring-step-4/claims.md	2026-12-08	| `vcs-tag` | `synthesized` (ruled, Q2) | a version made from the nearest tag of the project's repository | name ruled 2026-12-08		
+word-technique	weight-comparison	ruled	method.md	2026-12-21	the two comparisons too (owner, 2026-12-21)		the quote is of `weight-comparison` and `architecture-comparison`, named just above it

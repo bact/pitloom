@@ -110,9 +110,11 @@ def run(ledger: Ledger, rulings: Path, taxonomy: Path, *, check: bool) -> int:
     update (or with *check*, only compare) the pages under *taxonomy*; the
     exit status, 0 or 1."""
     rows = parse(rulings.read_text(encoding="utf-8"))
-    files = _bytes_of(pages(ledger, rows))
+    texts = pages(ledger, rows)
+    files = _bytes_of(texts)
     output = taxonomy / OUTPUT_NAME
-    found = list(problems(ledger.names, rows, taxonomy))
+    written = {f"{OUTPUT_NAME}/{name}": text for name, text in texts.items()}
+    found = list(problems(ledger.names, rows, taxonomy, written))
     for name, wanted in files.items():
         problem = _file_problem(output / name, wanted, check=check)
         found += [problem] if problem else []

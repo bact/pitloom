@@ -16,11 +16,11 @@ Spelt: kebab-case.
 
 | Name | In the code | Standing | Page | Note |
 | --- | --- | --- | --- | --- |
-| `ai-agent` | `core.claim._vocab` | ruled, 2026-11-23 | [README.md](../README.md) |  |
-| `originator` | `core.claim._vocab` | ruled, 2026-11-23 | [README.md](../README.md) |  |
-| `other-party` | `core.claim._vocab` | ruled, 2026-11-23 | [README.md](../README.md) |  |
-| `sbom-author` | `core.claim._vocab` | ruled, 2026-11-23 | [README.md](../README.md) |  |
-| `sbom-tool` | `core.claim._vocab` | ruled, 2026-11-23 | [README.md](../README.md) |  |
+| `ai-agent` | `core.claim._vocab` | ruled, 2026-11-23 | [README.md](../README.md) | one of the five values the quote counts; [asserter.md](../asserter.md) lists them |
+| `originator` | `core.claim._vocab` | ruled, 2026-11-23 | [README.md](../README.md) | one of the five values the quote counts; [asserter.md](../asserter.md) lists them |
+| `other-party` | `core.claim._vocab` | ruled, 2026-11-23 | [README.md](../README.md) | one of the five values the quote counts; [asserter.md](../asserter.md) lists them |
+| `sbom-author` | `core.claim._vocab` | ruled, 2026-11-23 | [README.md](../README.md) | one of the five values the quote counts; [asserter.md](../asserter.md) lists them |
+| `sbom-tool` | `core.claim._vocab` | ruled, 2026-11-23 | [README.md](../README.md) | one of the five values the quote counts; [asserter.md](../asserter.md) lists them |
 
 ## Word of `basis` (6)
 
@@ -28,12 +28,12 @@ Spelt: kebab-case.
 
 | Name | In the code | Standing | Page | Note |
 | --- | --- | --- | --- | --- |
-| `declared` | `core.claim._vocab` | ruled, 2026-11-23 | [README.md](../README.md) |  |
-| `detected` | `core.claim._vocab` | ruled, 2026-11-23 | [README.md](../README.md) |  |
-| `inferred` | `core.claim._vocab` | ruled, 2026-11-23 | [README.md](../README.md) |  |
-| `lower-bound` | `core.claim._vocab` | ruled, 2026-11-23 | [README.md](../README.md) |  |
-| `measured` | `core.claim._vocab` | ruled, 2026-11-23 | [README.md](../README.md) |  |
-| `not-measured` | `core.claim._vocab` | ruled, 2026-11-23 | [README.md](../README.md) |  |
+| `declared` | `core.claim._vocab` | ruled, 2026-11-23 | [README.md](../README.md) | one of the six values the quote counts; [basis.md](../basis.md) lists them |
+| `detected` | `core.claim._vocab` | ruled, 2026-11-23 | [README.md](../README.md) | one of the six values the quote counts; [basis.md](../basis.md) lists them |
+| `inferred` | `core.claim._vocab` | ruled, 2026-11-23 | [README.md](../README.md) | one of the six values the quote counts; [basis.md](../basis.md) lists them |
+| `lower-bound` | `core.claim._vocab` | ruled, 2026-11-23 | [README.md](../README.md) | one of the six values the quote counts; [basis.md](../basis.md) lists them |
+| `measured` | `core.claim._vocab` | ruled, 2026-11-23 | [README.md](../README.md) | one of the six values the quote counts; [basis.md](../basis.md) lists them |
+| `not-measured` | `core.claim._vocab` | ruled, 2026-11-23 | [README.md](../README.md) | one of the six values the quote counts; [basis.md](../basis.md) lists them |
 
 ## Word of `candidate-status` (3)
 
@@ -137,7 +137,7 @@ Spelt: kebab-case.
 | --- | --- | --- | --- | --- |
 | `failed` | `core.claim._vocab_outcome` | taken, not ruled | [basis.md](../basis.md) | the outcome of a source is ruled (2026-11-28), not the words |
 | `inconclusive` | `core.claim._vocab_outcome` | ruled, 2026-12-23 | [model-claims-replay/open-rulings/vocabulary-and-schema.md](../../../implementation/model-claims-replay/open-rulings/vocabulary-and-schema.md) |  |
-| `partial` | `core.claim._vocab_outcome` | ruled, 2026-12-08 | [basis.md](../basis.md) |  |
+| `partial` | `core.claim._vocab_outcome` | ruled, 2026-12-08 | [wiring-step-3/rulings.md](../wiring-step-3/rulings.md) |  |
 | `refused` | `core.claim._vocab_outcome` | taken, not ruled | [basis.md](../basis.md) | the outcome of a source is ruled (2026-11-28), not the words |
 | `unavailable` | `core.claim._vocab_outcome` | taken, not ruled | [basis.md](../basis.md) | the outcome of a source is ruled (2026-11-28), not the words |
 | `used` | `core.claim._vocab_outcome` | taken, not ruled | [basis.md](../basis.md) | the outcome of a source is ruled (2026-11-28), not the words |
@@ -149,15 +149,15 @@ Spelt: kebab-case.
 | Name | Class | In the code | Standing | Page | Note |
 | --- | --- | --- | --- | --- | --- |
 | `access-denied` | `denied` | `core.claim._vocab_outcome` | ruled, 2026-12-23 | [reason.md](../reason.md) |  |
-| `address-refused` | `policy` | `core.claim._vocab_outcome` | ruled, 2026-12-09 | [reason.md](../reason.md) |  |
+| `address-refused` | `policy` | `core.claim._vocab_outcome` | taken, not ruled | [reason.md](../reason.md) | its class is ruled (2026-12-09, Q18), not the word |
 | `dir-unlistable` | `fault` | `core.claim._vocab_outcome` | ruled, 2026-12-05 | [reason.md](../reason.md) |  |
 | `download-network-failed` | `fault` | `core.claim._vocab_outcome` | ruled, 2026-12-05 | [reason.md](../reason.md) |  |
 | `download-timeout` | `limit` | `core.claim._vocab_outcome` | ruled, to change, 2026-12-09 | [reason.md](../reason.md) | to be retired; a time limit is `over-` and its setting |
 | `entry-unsupported` | `not-able` | `core.claim._vocab_outcome` | ruled, 2026-12-16 | [reason.md](../reason.md) |  |
 | `file-unreadable` | `fault` | `core.claim._vocab_outcome` | ruled, 2026-12-05 | [reason.md](../reason.md) |  |
-| `format-unsupported` | `not-able` | `core.claim._vocab_outcome` | ruled, 2026-12-23 | [reason.md](../reason.md) |  |
+| `format-unsupported` | `not-able` | `core.claim._vocab_outcome` | ruled, 2026-12-23 | [reason.md](../reason.md) | the quote points to the ruling of 2026-12-08 on the page, which names the two |
 | `lfs-pointer` | `reference` | `core.claim._vocab_outcome` | ruled, 2026-12-05 | [reason.md](../reason.md) |  |
-| `no-reader` | `not-able` | `core.claim._vocab_outcome` | ruled, 2026-12-17 | [reason-model-provenance.md](../reason-model-provenance.md) |  |
+| `no-reader` | `not-able` | `core.claim._vocab_outcome` | ruled, 2026-12-17 | [reason-model-provenance.md](../reason-model-provenance.md) | the quote is of the two words the heading above it names |
 | `not-cached` | `policy` | `core.claim._vocab_outcome` | ruled, 2026-12-21 | [model-claims-replay/slice-8-owner-points.md](../../../implementation/model-claims-replay/slice-8-owner-points.md) |  |
 | `over-dataset-hash-size` | `limit` | `core.claim._vocab_outcome` | ruled, 2026-12-08 | [wiring-step-2/flip-rulings.md](../wiring-step-2/flip-rulings.md) |  |
 | `over-hub-fetch-limit` | `limit` | `core.claim._vocab_outcome` | ruled, 2026-12-09 | [wiring-step-6/questions.md](../wiring-step-6/questions.md) |  |
@@ -165,14 +165,14 @@ Spelt: kebab-case.
 | `over-model-extract-size` | `limit` | `core.claim._vocab_outcome` | ruled, 2026-12-08 | [wiring-step-2/flip-rulings.md](../wiring-step-2/flip-rulings.md) |  |
 | `over-reader-field-limit` | `limit` | `core.claim._vocab_outcome` | ruled, 2026-12-08 | [wiring-step-3/limits.md](../wiring-step-3/limits.md) |  |
 | `over-reader-model-limit` | `limit` | `core.claim._vocab_outcome` | ruled, 2026-12-08 | [wiring-step-3/limits.md](../wiring-step-3/limits.md) |  |
-| `over-size-number-limit` | `limit` | `core.claim._vocab_outcome` | ruled, 2026-12-08 | [wiring-step-2/flip-rulings.md](../wiring-step-2/flip-rulings.md) |  |
+| `over-size-number-limit` | `limit` | `core.claim._vocab_outcome` | ruled, 2026-12-08 | [wiring-step-2/flip.md](../wiring-step-2/flip.md) |  |
 | `reader-not-run` | `policy` | `core.claim._vocab_outcome` | ruled, 2026-12-23 | [reason.md](../reason.md) |  |
-| `source-malformed` | `fault` | `core.claim._vocab_outcome` | ruled, 2026-12-23 | [reason.md](../reason.md) |  |
+| `source-malformed` | `fault` | `core.claim._vocab_outcome` | ruled, 2026-12-23 | [reason.md](../reason.md) | the quote points to the ruling of 2026-12-08 on the page, which names the two |
 | `tool-failed` | `fault` | `core.claim._vocab_outcome` | ruled, 2026-12-21 | [model-claims-replay/slice-8-owner-points.md](../../../implementation/model-claims-replay/slice-8-owner-points.md) |  |
 | `tool-incompatible` | `not-able` | `core.claim._vocab_outcome` | ruled, 2026-12-09 | [reason.md](../reason.md) |  |
 | `tool-missing` | `not-able` | `core.claim._vocab_outcome` | ruled, 2026-12-23 | [reason.md](../reason.md) |  |
 | `tool-not-applicable` | `not-able` | `core.claim._vocab_outcome` | ruled, 2026-12-24 | [model-claims-replay/open-rulings/kit.md](../../../implementation/model-claims-replay/open-rulings/kit.md) |  |
-| `weights-undecoded` | `not-able` | `core.claim._vocab_outcome` | ruled, 2026-12-17 | [reason-model-provenance.md](../reason-model-provenance.md) |  |
+| `weights-undecoded` | `not-able` | `core.claim._vocab_outcome` | ruled, 2026-12-17 | [reason-model-provenance.md](../reason-model-provenance.md) | the quote is of the two words the heading above it names |
 
 ## Word of `reason-class` (6)
 
@@ -183,7 +183,7 @@ Spelt: kebab-case.
 | `denied` | `core.claim` | ruled, 2026-12-09 | [reason.md](../reason.md) |  |
 | `fault` | `core.claim` | ruled, 2026-12-09 | [reason.md](../reason.md) |  |
 | `limit` | `core.claim` | ruled, 2026-12-09 | [reason.md](../reason.md) |  |
-| `not-able` | `core.claim` | ruled, to change, 2026-12-09 | [reason.md](../reason.md) | becomes `unable` in PR 9.2d |
+| `not-able` | `core.claim` | ruled, to change, 2026-12-09 | [reason.md](../reason.md) | becomes `unable` in PR 9.2d; the quote gives the new name |
 | `policy` | `core.claim` | ruled, 2026-12-09 | [reason.md](../reason.md) |  |
 | `reference` | `core.claim` | ruled, 2026-12-09 | [reason.md](../reason.md) |  |
 
@@ -236,9 +236,9 @@ Spelt: kebab-case.
 
 | Name | Class | In the code | Standing | Page | Note |
 | --- | --- | --- | --- | --- | --- |
-| `stand-in-created` | `synthesized` | `core.claim._vocab` | ruled, 2026-12-08 | [method.md](../method.md) |  |
-| `stand-in-name` | `synthesized` | `core.claim._vocab` | ruled, 2026-12-08 | [method.md](../method.md) |  |
-| `stand-in-root` | `synthesized` | `core.claim._vocab` | ruled, 2026-12-08 | [method.md](../method.md) |  |
+| `stand-in-created` | `synthesized` | `core.claim._vocab` | ruled, 2026-12-08 | [method.md](../method.md) | the quote points to the list of names just above it on the page |
+| `stand-in-name` | `synthesized` | `core.claim._vocab` | ruled, 2026-12-08 | [method.md](../method.md) | the quote points to the list of names just above it on the page |
+| `stand-in-root` | `synthesized` | `core.claim._vocab` | ruled, 2026-12-08 | [method.md](../method.md) | the quote points to the list of names just above it on the page |
 | `stand-in-version` | `synthesized` | `core.claim._vocab` | ruled, to change, 2026-12-08 | [method.md](../method.md) | retired: a version that no source gives is left absent |
 
 ## Word of `technique` (40)
@@ -247,9 +247,9 @@ Spelt: kebab-case.
 
 | Name | Class | In the code | Standing | Page | Note |
 | --- | --- | --- | --- | --- | --- |
-| `architecture-comparison` | `matched` | `core.claim._vocab` | ruled, 2026-12-21 | [method.md](../method.md) |  |
-| `bundled-library` | `synthesized` | `core.claim._techniques` | ruled, 2026-12-09 | [method.md](../method.md) |  |
-| `byte-count` | `derived` | `core.claim._techniques` | ruled, 2026-12-08 | [method.md](../method.md) |  |
+| `architecture-comparison` | `matched` | `core.claim._vocab` | ruled, 2026-12-21 | [method.md](../method.md) | the quote is of `weight-comparison` and `architecture-comparison`, named just above it |
+| `bundled-library` | `synthesized` | `core.claim._techniques` | ruled, 2026-12-09 | [wiring-step-5/output-change-rulings.md](../wiring-step-5/output-change-rulings.md) |  |
+| `byte-count` | `derived` | `core.claim._techniques` | ruled, 2026-12-08 | [wiring-step-2/content-facts.md](../wiring-step-2/content-facts.md) |  |
 | `call-keyword` | `parsed` | `core.claim._techniques` | taken, not ruled | [method.md](../method.md) |  |
 | `caller-frame` | `derived` | `core.claim._techniques` | taken, not ruled | [method.md](../method.md) |  |
 | `code-lookup` | `derived` | `core.claim._techniques` | taken, not ruled | [method.md](../method.md) |  |
@@ -258,32 +258,32 @@ Spelt: kebab-case.
 | `conventional-file-name` | `synthesized` | `core.claim._vocab` | ruled, 2026-12-23 | [method.md](../method.md) |  |
 | `copyright-lines` | `parsed` | `core.claim._techniques` | taken, not ruled | [method.md](../method.md) |  |
 | `element-count` | `derived` | `core.claim._techniques` | taken, not ruled | [method.md](../method.md) |  |
-| `environment-inspection` | `derived` | `core.claim._techniques` | ruled, 2026-12-09 | [method.md](../method.md) |  |
+| `environment-inspection` | `derived` | `core.claim._techniques` | ruled, 2026-12-09 | [wiring-step-5/output-change-rulings.md](../wiring-step-5/output-change-rulings.md) |  |
 | `file-directive` | `read` | `core.claim._techniques` | taken, not ruled | [method.md](../method.md) |  |
 | `file-extension` | `synthesized` | `core.claim._techniques` | ruled, 2026-12-23 | [model-claims-replay/open-rulings/vocabulary-and-schema.md](../../../implementation/model-claims-replay/open-rulings/vocabulary-and-schema.md) | ruled for a model format; also used for a content type |
 | `file-name-stem` | `synthesized` | `core.claim._techniques` | taken, not ruled | [method.md](../method.md) |  |
 | `file-stat` | `derived` | `core.claim._techniques` | taken, not ruled | [method.md](../method.md) |  |
-| `first-paragraph` | `parsed` | `core.claim._techniques` | ruled, 2026-12-09 | [method.md](../method.md) |  |
+| `first-paragraph` | `parsed` | `core.claim._techniques` | ruled, 2026-12-09 | [wiring-step-6/claims.md](../wiring-step-6/claims.md) |  |
 | `format-implied` | `synthesized` | `core.claim._techniques` | taken, not ruled | [method.md](../method.md) |  |
 | `format-signature` | `derived` | `core.claim._techniques` | ruled, 2026-12-23 | [method.md](../method.md) |  |
-| `identifier-composition` | `synthesized` | `core.claim._techniques` | ruled, 2026-12-09 | [method.md](../method.md) |  |
-| `installed-requirement-match` | `matched` | `core.claim._techniques` | ruled, 2026-12-09 | [method.md](../method.md) |  |
+| `identifier-composition` | `synthesized` | `core.claim._techniques` | ruled, 2026-12-09 | [default-lookup.md](../default-lookup.md) |  |
+| `installed-requirement-match` | `matched` | `core.claim._techniques` | ruled, 2026-12-09 | [wiring-step-5/output-change-rulings.md](../wiring-step-5/output-change-rulings.md) |  |
 | `label-summary` | `synthesized` | `core.claim._techniques` | taken, not ruled | [method.md](../method.md) |  |
-| `library-file-suffix` | `synthesized` | `core.claim._techniques` | ruled, 2026-12-09 | [method.md](../method.md) |  |
+| `library-file-suffix` | `synthesized` | `core.claim._techniques` | ruled, 2026-12-09 | [wiring-step-5/output-change-rulings.md](../wiring-step-5/output-change-rulings.md) |  |
 | `license-name` | `parsed` | `core.claim._vocab` | ruled, 2026-12-23 | [reason.md](../reason.md) |  |
 | `license-text` | `matched` | `core.claim._vocab` | taken, not ruled | [method.md](../method.md) |  |
 | `list-split` | `parsed` | `core.claim._techniques` | ruled, 2026-12-08 | [method.md](../method.md) |  |
-| `merkle-root` | `derived` | `core.claim._techniques` | ruled, 2026-12-09 | [method.md](../method.md) |  |
-| `module-attribute` | `parsed` | `core.claim._techniques` | ruled, 2026-12-08 | [method.md](../method.md) |  |
-| `module-docstring` | `parsed` | `core.claim._techniques` | taken, not ruled | [method.md](../method.md) |  |
+| `merkle-root` | `derived` | `core.claim._techniques` | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) |  |
+| `module-attribute` | `parsed` | `core.claim._techniques` | ruled, 2026-12-08 | [wiring-step-4/questions.md](../wiring-step-4/questions.md) |  |
+| `module-docstring` | `parsed` | `core.claim._techniques` | ruled, 2026-12-08 | [wiring-step-4/claims.md](../wiring-step-4/claims.md) |  |
 | `packed-version` | `derived` | `core.claim._techniques` | taken, not ruled | [method.md](../method.md) |  |
 | `pointer-oid` | `read` | `core.claim._techniques` | ruled, 2026-12-08 | [method.md](../method.md) |  |
 | `relation-implied` | `synthesized` | `core.claim._vocab` | ruled, 2026-12-20 | [method.md](../method.md) |  |
 | `same-folder-grouping` | `synthesized` | `core.claim._vocab` | ruled, 2026-12-17 | [method.md](../method.md) |  |
 | `stated-count` | `read` | `core.claim._techniques` | ruled, 2026-12-17 | [method.md](../method.md) |  |
-| `tag-prefix` | `parsed` | `core.claim._techniques` | ruled, 2026-12-09 | [method.md](../method.md) |  |
-| `template-composition` | `synthesized` | `core.claim._techniques` | ruled, 2026-12-09 | [method.md](../method.md) |  |
+| `tag-prefix` | `parsed` | `core.claim._techniques` | ruled, 2026-12-09 | [wiring-step-6/claims.md](../wiring-step-6/claims.md) |  |
+| `template-composition` | `synthesized` | `core.claim._techniques` | ruled, 2026-12-09 | [wiring-step-5/output-change-rulings.md](../wiring-step-5/output-change-rulings.md) |  |
 | `tensor-element-sum` | `derived` | `core.claim._techniques` | taken, not ruled | [method.md](../method.md) |  |
 | `url-path` | `parsed` | `core.claim._techniques` | taken, not ruled | [method.md](../method.md) |  |
-| `vcs-tag` | `synthesized` | `core.claim._techniques` | ruled, 2026-12-08 | [method.md](../method.md) |  |
-| `weight-comparison` | `matched` | `core.claim._vocab` | ruled, 2026-12-21 | [method.md](../method.md) |  |
+| `vcs-tag` | `synthesized` | `core.claim._techniques` | ruled, 2026-12-08 | [wiring-step-4/claims.md](../wiring-step-4/claims.md) |  |
+| `weight-comparison` | `matched` | `core.claim._vocab` | ruled, 2026-12-21 | [method.md](../method.md) | the quote is of `weight-comparison` and `architecture-comparison`, named just above it |

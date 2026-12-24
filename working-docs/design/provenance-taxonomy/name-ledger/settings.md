@@ -38,7 +38,7 @@ Spelt: snake_case, singular.
 | `reader_field_limit` | `assemble.spdx3._run_record_check` | ruled, 2026-12-08 | [wiring-step-3/limits.md](../wiring-step-3/limits.md) |  |
 | `reader_model_limit` | `assemble.spdx3._run_record_check` | ruled, 2026-12-08 | [wiring-step-3/limits.md](../wiring-step-3/limits.md) |  |
 | `relationship_description` | `assemble.spdx3._run_record_check` | taken, not ruled | [steps-8-and-9-remaining/run-record-settings.md](../steps-8-and-9-remaining/run-record-settings.md) | "taken, owner to confirm" |
-| `size_number_limit` | `assemble.spdx3._run_record_check` | taken, not ruled | [wiring-step-2/flip-rulings.md](../wiring-step-2/flip-rulings.md) | O-6 of the flip page |
+| `size_number_limit` | `assemble.spdx3._run_record_check` | ruled, 2026-12-08 | [wiring-step-2/flip.md](../wiring-step-2/flip.md) |  |
 | `source_metadata` | `assemble.spdx3._run_record_check` | taken, not ruled | [steps-8-and-9-remaining/run-record-settings.md](../steps-8-and-9-remaining/run-record-settings.md) | "taken, owner to confirm" |
 | `source_metadata_size` | `assemble.spdx3._run_record_check` | proposed | [steps-8-and-9-remaining/run-record-settings.md](../steps-8-and-9-remaining/run-record-settings.md) |  |
 

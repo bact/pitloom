@@ -164,12 +164,45 @@ _INTRO: Final = (
     'to change": a ruling renames or retires it, and the code has not followed '
     "yet.",
 )
+#: The rulings on names of the ledger that no other page holds, as
+#: (what each group is, the rulings); a row cites them here.
+_RULED: Final = (
+    (
+        "Ruled by the owner on 2026-12-24. To the singular:",
+        (
+            "`dataset_types` becomes `dataset_type`;",
+            "`file_contributors` becomes `file_contributor`;",
+            "`property.functions` becomes `property.function`;",
+            "`property.states` becomes `property.state`;",
+            "`property.training_inputs` becomes `property.training_input`;",
+            "`property.undeclared_fields` becomes `property.undeclared_field`.",
+        ),
+    ),
+    (
+        "To another word or spelling, the same day:",
+        (
+            "`property.lossName` becomes `property.loss_name`;",
+            "`property.num_attributes` becomes `property.attribute_count`;",
+            "`property.num_features` becomes `property.feature_count`.",
+        ),
+    ),
+    (
+        "Where two names are of one thing, the same day:",
+        (
+            "`author`, not `originator`;",
+            "`download_location`, not `download_url`;",
+            "`concluded_license`, not `license_concluded`.",
+        ),
+    ),
+)
 _CHECK: Final = (
     "`python scripts/generate_name_ledger.py --check` fails when:",
     (
         "a page here is stale;",
         "a row is of a name the code no longer has;",
         "a row cites a page that is not there, or a date or words not on it;",
+        "a row quotes words that do not hold the name, and its note does not say "
+        "how the quote is of it;",
         f"a name breaks {_NAMING} (a key snake_case and singular, a word of a "
         "closed list kebab-case, a word that names a field, a slot or a setting "
         "spelt as that key) and no row says that it is kept or open.",
@@ -180,9 +213,20 @@ _CHECK: Final = (
     "that. Until then run it by hand.",
 )
 _LIMITS: Final = (
+    "**The names of the old form are left out.** Until slice 14 some records "
+    "still hold them: the claim keys `Field`, `File`, `Normalized-From` and "
+    "`Deprecated-License-Id`; the keys `file`, `normalized-from`, "
+    "`deprecated-license-id` and `resolution-1` of a `legacy` map; and the "
+    "methods `licenseid_detection` and `licenseid_resolution`. They need no "
+    "ruling: none outlives the gate RG-E3 of "
+    "[the release gates](../wiring-step-9/release-gates.md), by which no "
+    "statement holds a `legacy` map and no comment the old prefix.",
     "A part of a name that is known only when Pitloom runs is `<name>`: the "
     "name of a dataset, or a key as the file described spells it "
-    "(`property.<name>`). Such a key is the file's own name, not Pitloom's.",
+    "(`property.<name>`). Such a key is the file's own name, not Pitloom's; "
+    "but for a GGUF file Pitloom adds `property.GGUF.<name>`, the counts and "
+    "the version of its header, and `property.<name>.length`, the length of "
+    "an array.",
     "A field name is listed when some code can give it; that a value of it "
     "reaches an SBOM on some route was not proved name by name.",
     "The keys inside a value are not listed: those under `metadata` of an "
@@ -196,8 +240,9 @@ _LIMITS: Final = (
 _UNREAD: Final = (
     "In these places the code passes a field name on from data, not from a "
     "constant, so the script cannot tell which: a loop over entries or fields "
-    "that exist already, a record read back, or an option of a file. A name "
-    "that only such a place could give would be missing above."
+    "that exist already, a record read back, an option of a file, or (after "
+    "`property.` and its like) a key of the file described. A name of "
+    "Pitloom's that only such a place could give would be missing above."
 )
 
 
@@ -212,6 +257,8 @@ def _index(ledger: Ledger, by_kind: Mapping[str, list[Name]], rows: _Rows) -> st
         "[the release gate RG-N1](../wiring-step-9/release-gates.md), "
         "[the generated schemas and terms](../generated/README.md).",
         *(_wrap(text) for text in _INTRO),
+        ["## Rulings of 2026-12-24"],
+        *(part for head, said in _RULED for part in (_wrap(head), _bullets(said))),
         ["## The check"],
         _wrap(before),
         _bullets(when),
