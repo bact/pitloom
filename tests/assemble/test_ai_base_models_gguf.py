@@ -313,12 +313,16 @@ def test_a_count_of_0_beside_a_card_records_the_card_s_bases(
     (statement,) = [
         json.loads(e["statement"])
         for e in graph
-        if e.get("type") == "Annotation" and "candidates" in e.get("statement", "")
+        if e.get("type") == "Annotation" and '"candidate"' in e.get("statement", "")
     ]
-    assert [c["value"] for c in statement["candidates"]] == ["", "org/a", "org/b"]
-    sources = [c["source"] for c in statement["candidates"]]
-    assert "Location: general.base_model.count" in sources[0]
-    assert "Source: README.md" in sources[1] and "#/base_model/1" in sources[2]
+    assert [
+        (c["status"], c["value"], c["source"], c["location"])
+        for c in statement["candidate"]
+    ] == [
+        ("coexisting", "org/a", "README.md", "#/base_model/0"),
+        ("coexisting", "org/b", "README.md", "#/base_model/1"),
+        ("passed-over", "[]", "m.gguf", "general.base_model.count"),
+    ]
     (line,) = said(caplog, "model-field-conflict/card-base-models")
     assert "differ on 2 base model(s)" in line
 

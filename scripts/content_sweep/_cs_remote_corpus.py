@@ -67,6 +67,7 @@ _HUB: dict[str, tuple[str, tuple[str, ...], tuple[tuple[str, str], ...], int]] =
     "hub-dataset-failure": ("sweep/dataset-failure", (), (), 0),
     "hub-no-sha": ("sweep/no-sha", (), (), 0),
     "hub-gguf-total": ("sweep/gguf-total", (), (), 0),
+    "hub-relation-tags": ("sweep/relation-tags", (), (), 0),
     "hub-401": ("sweep/secret-401", (), (), 0),
     "hub-403": ("sweep/secret-403", (), (), 0),
     "hub-403-gated": ("sweep/gated-403", (), (), 0),

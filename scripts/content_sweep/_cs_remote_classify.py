@@ -19,6 +19,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+import _cs_remote_conflict as conflict
 import _cs_remote_git_rules as git_rules
 import _cs_remote_rules as r
 from _cs_project_rules import UNEXPLAINED, Finding
@@ -460,6 +461,10 @@ def _is_header(key: Key) -> bool:
     return key[0].startswith(_ANNOTATION) or key[1] == "statement"
 
 
+def _ruled(compare: _Run, key: Key) -> bool:
+    return git_rules.ruled(compare, key) or conflict.ruled(compare, key)
+
+
 def classify_run(
     run: str, sides: tuple[Records, Records], reference: Records | None
 ) -> list[Finding]:
@@ -473,7 +478,7 @@ def classify_run(
             compare.note_form(key)
     later = []
     for key in compare.diff:
-        if key[1] in LEGACY or key in compare.matched or git_rules.ruled(compare, key):
+        if key[1] in LEGACY or key in compare.matched or _ruled(compare, key):
             continue
         if _is_header(key):
             later.append(key)

@@ -37,13 +37,14 @@ from typing import Any
 from _cs_diff import RunFiles
 from _cs_facts import usable_sbom
 from _cs_project_records import comment_entries
+from _cs_remote_conflict import CONFLICT_PART
 
 __all__ = ["Key", "document_records", "run_records"]
 
 #: ``(element, part, key)``.
 Key = tuple[str, str, str]
 RUN = "run"
-_ANNOTATION_ID = re.compile(r"#Annotation-\d+$")
+_ANNOTATION_ID = re.compile(r"#Annotation(?:-conflict)?-\d+$")
 _SKIPPED = ("creationInfo", "spdxId", "@id", "comment", "statement", "subject")
 #: The statement kinds read under a part name of their own.
 _PARTS = {"fields": "statement", "artifact-metadata": "metadata", "run": RUN}
@@ -109,6 +110,9 @@ def _add(out: dict[Key, str], key: Key, value: Any) -> None:
 def _statement_records(out: dict[Key, str], subject: str, said: Any) -> None:
     if not isinstance(said, dict):
         _add(out, (subject, "statement.text", ""), said)
+        return
+    if said.get("kind") == "conflict":
+        _add(out, (subject, CONFLICT_PART, str(said.get("field"))), said)
         return
     part = _PARTS.get(str(said.get("kind")), f"statement.{said.get('kind')}")
     element = RUN if part == RUN else subject
