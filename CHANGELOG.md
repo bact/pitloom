@@ -246,7 +246,9 @@ and this project adheres to
   `download_location`); CRFsuite `attribute_count`, `feature_count` and fastText
   `loss_name`, in the artifact metadata too ([#879])
 - A bad `agrees` entry or source outcome handed in by a caller or fragment is
-  warned of (`claim-invalid/...`); the SBOM is still written ([#881])
+  warned of (`claim-invalid/...`); the SBOM is still written ([#881], [#000])
+- A caller's invalid claim that other claims are written from stops the run with
+  `claim-invalid/entry`, not an internal error ([#000])
 - The `loom` SDK's `declared_license=` argument is `license_declared=`; the old
   one raises `TypeError` ([#882])
 
@@ -425,6 +427,7 @@ and this project adheres to
 [#879]: https://github.com/bact/pitloom/pull/879
 [#881]: https://github.com/bact/pitloom/pull/881
 [#882]: https://github.com/bact/pitloom/pull/882
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

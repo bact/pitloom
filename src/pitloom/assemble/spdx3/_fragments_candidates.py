@@ -19,6 +19,7 @@ from dataclasses import dataclass, field, replace
 from pitloom.assemble.spdx3._fragments_equal import json_key
 from pitloom.assemble.spdx3._fragments_props import _paths_suffix_match
 from pitloom.core import claim as cm
+from pitloom.core.claim.agrees import sound_agrees
 from pitloom.export._spdx3_credentials import masked_record_value
 
 __all__ = ["Candidates"]
@@ -37,6 +38,17 @@ def _says(candidate: cm.Candidate) -> tuple[bool, bool]:
 def _with_value(candidate: cm.Candidate, value: str) -> cm.Candidate:
     """*candidate* with its value spelt *value*."""
     return replace(candidate, claim=replace(candidate.claim, value=value))
+
+
+def _with_agrees(stays: cm.Claim, held: cm.Claim, new: cm.Claim) -> cm.Claim:
+    """*stays*, one of *held* and *new*; when the two differ in who agrees
+    alone and *new* has a sound source *held* has not, with the sources of
+    both. Each bad entry comes along, to be said where it is left out."""
+    if replace(held, agrees=()) != replace(new, agrees=()) or all(
+        one in held.agrees for one in sound_agrees(new)[0].agrees
+    ):
+        return stays
+    return replace(stays, agrees=tuple(dict.fromkeys((*held.agrees, *new.agrees))))
 
 
 @dataclass
@@ -152,6 +164,7 @@ class Candidates:
         held = self.found[at]
         old, text = held.claim.value or "", new.claim.value or ""
         stays = new if _says(new) > _says(held) else held
+        stays = replace(stays, claim=_with_agrees(stays.claim, held.claim, new.claim))
         if old == self._shown(text):
             stays = _with_value(stays, text)
         elif text == self._shown(old):

@@ -23,6 +23,7 @@ from pitloom.assemble.spdx3._dep_version_record import claim_source, entry_claim
 from pitloom.core import claim as cm
 from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.field_origin import json_pointer
+from pitloom.core.invalid_claim import checked_claim
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.locked_hash import HashCandidate, LockedHash
 from pitloom.export.spdx3_json import sha256_hash
@@ -84,7 +85,7 @@ def locked_hash_entry(lock_entry: str, package: str, locked: LockedHash) -> str 
             cm.Claim(
                 field=VERIFIED_USING_FIELD,
                 source=dataclasses.replace(
-                    claim_source(claim), location=locked.location
+                    claim_source(checked_claim(claim)), location=locked.location
                 ),
                 package=package,
                 asserter=cm.OTHER_PARTY,

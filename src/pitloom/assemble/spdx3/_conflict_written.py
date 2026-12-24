@@ -28,6 +28,7 @@ from pitloom.core.agrees_left_out import kept_record
 from pitloom.core.claim.conflict import ordered_conflict
 from pitloom.core.claim.entry import ClaimEntry, LegacyEntry
 from pitloom.core.field_conflict import FieldConflict, record_of
+from pitloom.core.invalid_claim import checked_claim
 from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.provenance import provenance_segment
@@ -156,7 +157,7 @@ def with_note(entry: str, claim: cm.Claim, note: str) -> str:
         if _same_source(held, claim):
             claims[at] = _noted(held, note)
             return claims_entry(held=claims)
-    return claims_entry(_noted(claim, note), held=claims)
+    return claims_entry(_noted(checked_claim(claim), note), held=claims)
 
 
 def _noted(claim: cm.Claim, note: str) -> cm.Claim:

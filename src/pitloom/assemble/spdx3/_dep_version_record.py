@@ -57,6 +57,7 @@ from pitloom.core.field_conflict import (
     entry_role,
 )
 from pitloom.core.internal_error import InternalError
+from pitloom.core.invalid_claim import checked_claim
 from pitloom.core.legacy_entry import claims_entry
 
 __all__ = [
@@ -107,6 +108,8 @@ def _lock_claims(entry: str, package: str) -> tuple[cm.Claim, ...]:
     names none), its note kept; none for an entry of today's form."""
     found = []
     for claim in entry_claims_of(entry) or ():
+        if claim.source is None:
+            checked_claim(claim)  # a library caller's: refused
         source = claim_source(claim)
         if source.kind == cm.KIND_LOCK_FILE:
             source = dataclasses.replace(source, location=_LOCK_VERSION_KEY)
@@ -125,15 +128,22 @@ def _declared_claim(listing: str) -> cm.Claim | None:
     claims = entry_claims_of(listing)
     if claims is None or len(claims) != 1:
         return None
-    return dataclasses.replace(
-        claims[0], field=VERSION_FIELD, method=cm.PARSED, technique=None
-    )
+    claim = dataclasses.replace(checked_claim(claims[0]), field=VERSION_FIELD)
+    parsed = dataclasses.replace(claim, method=cm.PARSED, technique=None)
+    # A caller's claim may be of one who parses nothing (``sbom-author``).
+    return claim if cm.claim_problems(parsed) else parsed
 
 
 def lock_version_entry(entry: str, package: str, rule: str | None = None) -> str:
     """The ``version`` entry of *package* from the lock whose entry is
     *entry*, with *rule*; today's note for an entry with no claims. The note
-    of the lock's own entry is left to that entry."""
+    of the lock's own entry is left to that entry.
+
+    Raises:
+        pitloom.messages.CodedValueError: A claim of *entry* breaks a rule
+            (``claim-invalid/entry``)."""
+    for claim in entry_claims_of(entry) or ():
+        checked_claim(claim)  # a library caller's: refused
     claims = _lock_claims(entry, package)
     if not claims:
         return _LOCK_NOTE

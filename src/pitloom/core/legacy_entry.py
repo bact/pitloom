@@ -60,6 +60,7 @@ __all__ = [
     "claims_entry",
     "legacy_claim_entry",
     "legacy_claim_source",
+    "needs_source",
     "place_entry",
     "record_claim",
     "record_legacy_claim",
@@ -257,10 +258,17 @@ def record_legacy_claim(
     provenance[claim.field] = legacy_claim_entry(claim, form)
 
 
-def _checked(claim: cm.Claim) -> cm.Claim:
-    """*claim*, once it breaks no rule and has a source. Two have none: a
+def needs_source(claim: cm.Claim) -> bool:
+    """Whether an entry of *claim* must name its source. Two need none: a
     Merkle root of an element's own files, and a licence concluded from the
-    element's statements (it names the ``Rule`` that decided).
+    element's statements (it names the ``Rule`` that decided)."""
+    concluded = claim.method == cm.SYNTHESIZED and claim.rule is not None
+    return not (concluded or claim.technique == TECHNIQUE_MERKLE_ROOT)
+
+
+def _checked(claim: cm.Claim) -> cm.Claim:
+    """*claim*, once it breaks no rule and has a source where it needs one
+    (:func:`needs_source`).
 
     Raises:
         pitloom.core.internal_error.InternalError: It does not (every
@@ -270,9 +278,7 @@ def _checked(claim: cm.Claim) -> cm.Claim:
     if problems:
         codes = ", ".join(p.code for p in problems)
         raise InternalError(f"a claim written as an entry breaks: {codes}")
-    concluded = claim.method == cm.SYNTHESIZED and claim.rule is not None
-    merkle = claim.technique == TECHNIQUE_MERKLE_ROOT
-    if claim.source is None and not (merkle or concluded):
+    if claim.source is None and needs_source(claim):
         raise InternalError("a claim entry needs a claim with a source")
     return claim
 

@@ -54,6 +54,7 @@ from pitloom.core.base_models import (
 )
 from pitloom.core.claim.entry import entry_claims
 from pitloom.core.claim.technique_names import TECHNIQUE_RELATION_IMPLIED
+from pitloom.core.invalid_claim import checked_claim
 from pitloom.core.legacy_entry import claims_entry
 
 if TYPE_CHECKING:
@@ -136,6 +137,8 @@ def _role_claim(
         return None
     stating = _stating(held, tagged)
     source = stating.source
+    if source is None:
+        checked_claim(stating)  # a library caller's: refused
     if tagged and source is not None:
         source = dataclasses.replace(source, location=pointer)
     return claims_entry(

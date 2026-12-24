@@ -33,14 +33,13 @@ from pitloom.assemble.spdx3._conflict_written import with_rule, written_record
 from pitloom.assemble.spdx3._document_main_package import used_url_labels
 from pitloom.assemble.spdx3._main_authors import holds_originator
 from pitloom.core import claim as cm
-from pitloom.core.agrees_left_out import kept_agrees
-from pitloom.core.claim import entry as ce
+from pitloom.core.claim.entry import entry_claims
 from pitloom.core.claim.technique_names import TECHNIQUE_MERKLE_ROOT
 from pitloom.core.dependency_claims import DEPENDENCY
 from pitloom.core.document import UNKNOWN_NAME
 from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.field_origin import project_url_field
-from pitloom.core.internal_error import InternalError
+from pitloom.core.invalid_claim import NO_CLAIM, checked_claim, invalid_entry
 from pitloom.core.legacy_entry import claims_entry, stand_in_mark
 from pitloom.core.project import ProjectMetadata
 
@@ -88,16 +87,18 @@ def _url_entries(entry: str, labels: frozenset[str]) -> dict[str, str]:
     the ``urls`` entry, each on its own (``project_url.<label>``).
 
     Raises:
-        pitloom.core.internal_error.InternalError: *entry* keeps no claims
-            (every project reader writes the URL table as a
-            :class:`~pitloom.core.claim.ClaimEntry`).
+        pitloom.messages.CodedValueError: A label is used and *entry*, a
+            library caller's (every project reader writes claims that keep
+            the rules), holds no claim or one that breaks a rule
+            (``claim-invalid/entry``).
     """
-    if not isinstance(entry, ce.ClaimEntry):
-        raise InternalError("a urls entry with no claims")
     used = {project_url_field(label) for label in labels}
-    return {
-        c.field: claims_entry(kept_agrees(c)) for c in entry.claims if c.field in used
-    }
+    if not used:
+        return {}
+    claims = entry_claims(entry) if isinstance(entry, cm.ClaimText) else None
+    if claims is None:
+        raise invalid_entry(URLS, NO_CLAIM)
+    return {c.field: claims_entry(checked_claim(c)) for c in claims if c.field in used}
 
 
 def _merkle_root_entry() -> str:
@@ -144,8 +145,7 @@ def held_project_provenance(
     licence, the dependencies) as it is.
 
     Raises:
-        pitloom.core.internal_error.InternalError: As
-            :func:`_url_entries`.
+        pitloom.messages.CodedValueError: As :func:`_url_entries`.
     """
     held: dict[str, str] = {}
     for field, entry in metadata.provenance.items():
