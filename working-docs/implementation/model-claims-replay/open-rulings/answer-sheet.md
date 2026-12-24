@@ -11,8 +11,8 @@ SPDX-License-Identifier: CC0-1.0
 See also: [open-rulings.md](../open-rulings.md) (the index and the summary
 tables) and the group files it lists, which hold each entry in full.
 
-One point is still open: R-34 (Core ML bundles), which waits for a design with an
-estimate. The other points of (b) were ruled on 2026-12-24. All of
+No point is open. R-70 (the kit's score) was ruled again on 2026-12-24: keep as
+built. All points of (b) were ruled on 2026-12-24. All of
 (a) and (c), R-11 to R-13, R-18 to R-20, R-33, R-37, R-40, R-43, R-47, R-70 to R-73 and
 R-76 are ruled as recommended (owner, 2026-12-23), and R-78 is ruled B. The rows of the ruled ones are kept as asked. Re-checked on 2026-12-22 against `main` at 5b98faa3, after #792,
 #795, #796 and #797. The lines here are the
@@ -298,7 +298,7 @@ temporary cache, downloaded again each run.
 **R-14 Online Hub rename lookup.** Ruled (owner, 2026-12-24): see its entry. A (built, recommended): none, the `INFO:`
 says the relation is on no edge; B: follow the Hub's redirect when online.
 
-**R-34 Core ML bundles.** A (built, recommended): `.mlpackage` and
+**R-34 Core ML bundles.** Ruled (owner, 2026-12-24): see its entry. A (built, recommended): `.mlpackage` and
 `.mlmodelc` recognised, unread; B: a reader for each, a follow-up.
 
 **R-46 Per-field limits.** Ruled (owner, 2026-12-24): see its entry. A (built, recommended): a cut hyperparameter is
