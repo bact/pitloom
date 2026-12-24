@@ -51,8 +51,8 @@ OUTCOMES: Final[tuple[Outcome, ...]] = (
 # written first, then a reader not run, a missing library or licence
 # database and access denied, then the ruled names of the model
 # readers (wiring step 3), then the two of model provenance, then the
-# two of a tool Pitloom runs (ruled 2026-12-21): one held to a local
-# cache, one that did not finish.
+# three of a tool Pitloom runs: one held to a local cache, one that did
+# not finish (both ruled 2026-12-21), one that does not apply (2026-12-24).
 REASON_OVER_DATASET_HASH_SIZE: Final = "over-dataset-hash-size"
 REASON_OVER_MODEL_EXTRACT_SIZE: Final = "over-model-extract-size"
 REASON_OVER_SIZE_NUMBER_LIMIT: Final = "over-size-number-limit"
@@ -112,6 +112,11 @@ REASON_NOT_CACHED: Final = "not-cached"
 #: how it ended. Output the tool wrote that Pitloom cannot read is
 #: ``tool-incompatible``. The source is ``failed``.
 REASON_TOOL_FAILED: Final = "tool-failed"
+#: Ruled 2026-12-24: a run of a tool Pitloom was asked for cannot be of
+#: this model or base model (a Model Provenance Kit ``scan`` of a GGUF
+#: file, a ``compare`` with a name that is no Hub id), so it is not run;
+#: ``Note`` names the run and why. The source is ``refused``.
+REASON_TOOL_NOT_APPLICABLE: Final = "tool-not-applicable"
 REASONS: Final[tuple[str, ...]] = (
     REASON_OVER_DATASET_HASH_SIZE,
     REASON_OVER_MODEL_EXTRACT_SIZE,
@@ -136,6 +141,7 @@ REASONS: Final[tuple[str, ...]] = (
     REASON_NO_READER,
     REASON_NOT_CACHED,
     REASON_TOOL_FAILED,
+    REASON_TOOL_NOT_APPLICABLE,
 )
 #: An entry of a source that Pitloom does not support: the entry is there
 #: and readable, and Pitloom cannot interpret its shape (a lock entry with

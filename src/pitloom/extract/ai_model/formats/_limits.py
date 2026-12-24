@@ -89,10 +89,12 @@ class Limits:
             tuple, list or dictionary value nests values).
         max_coreml_name_bytes: Longest ML Program name read: a function's
             name and ``opset``, a block specialization's key and a blob
-            file name. Real ones are identifiers and paths of a few tens of
-            bytes (``@model_path/weights/weight.bin``). An operation type
-            or an attribute key is compared by its length first, never
-            read whole.
+            file name (an integer constant with a longer name is counted,
+            its uses not followed). Real ones are identifiers and paths of
+            a few tens of bytes (``@model_path/weights/weight.bin``). An
+            operation type, an attribute key or an input's key is compared
+            by its length first, and read whole only within the longest
+            name looked for.
         max_coreml_type_members: Most field numbers of a ``Model.Type``
             member (or of an undeclared field in its range) listed for one
             Core ML model. Real models set one.
@@ -100,11 +102,12 @@ class Limits:
             records, each its element count (68 in a 33 M parameter
             embedding model; a large language model holds a few thousand).
         max_coreml_work: Budget for one Core ML read: each protobuf field
-            and each packed element read costs 1, so a file at the budget
+            and each packed element read costs 1, and each KiB of an inline
+            value compared between two functions (2.7 us), so a file at the budget
             costs at most about 3 s of CPU (measured: 3.9 us a unit for
             the costliest shape, a list of tuples; 1.5 us for flat
             fields). A 33 M parameter ML Program (48,702 bytes) costs
-            6,363, so the default covers an ML Program of over a hundred
+            6,489, so the default covers an ML Program of over a hundred
             times that.
         max_tflite_read_bytes: Budget for what one TensorFlow Lite read
             looks at: every byte of a table, vtable slot, scalar, vector

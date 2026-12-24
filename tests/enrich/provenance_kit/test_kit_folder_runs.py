@@ -53,6 +53,13 @@ def _enriched(
     return models
 
 
+_NOT_SCANNED = (cm.OUTCOME_REFUSED, "tool-not-applicable")
+
+
+def _outcomes(model: AiModelMetadata) -> list[tuple[str, str | None]]:
+    return [(o.outcome, o.reason) for o in model.source_outcome]
+
+
 def _coded(caplog: pytest.LogCaptureFixture, code: str) -> list[str]:
     return [
         r.getMessage()
@@ -67,7 +74,7 @@ def test_a_folder_scan_is_claimed_of_the_loaded_file_only(
     """The primary with another weight file and another serialisation
     beside it: one scan and one compare, their claims on
     ``model.safetensors`` alone, each naming that file as its source; each
-    other file is said not scanned, and gets no claim and no outcome."""
+    other file is said not scanned, gets no claim, and records that."""
     names = ("model.safetensors", "other.safetensors", "model.onnx")
     folder = folder_of(tmp_path / "ft", dict.fromkeys(names))
     models = _enriched(folder, kit_dir, names)
@@ -81,7 +88,8 @@ def test_a_folder_scan_is_claimed_of_the_loaded_file_only(
         c.source and c.source.kind == cm.KIND_ARTIFACT_CONTENT for c in entry.claims
     )
     for name in names[1:]:
-        assert not models[name].source_outcome and not models[name].weight_matches
+        assert _outcomes(models[name]) == [_NOT_SCANNED]
+        assert not models[name].weight_matches
     assert _coded(caplog, "provenance-scan-no-effect") == [
         "FILE=ft/other.safetensors: not scanned with provenancekit: "
         + not_loaded("model.safetensors of it"),
@@ -116,7 +124,7 @@ def test_a_folder_whose_loaded_file_is_none_of_its_models_is_not_run(
     files: dict[str, bytes | None],
     why: str,
 ) -> None:
-    """No kit run, no claim, no outcome, and one coded ``WARNING:`` per
+    """No kit run, no claim, one outcome and one coded ``WARNING:`` per
     model saying why (the reviewer's ``f_idx_sub``, ``f_idx_odd`` and
     ``f_other``)."""
     folder = folder_of(tmp_path / "ft", files)
@@ -124,7 +132,8 @@ def test_a_folder_whose_loaded_file_is_none_of_its_models_is_not_run(
     models = _enriched(folder, kit_dir, names)
     assert kit_record(kit_dir) == []
     for model in models.values():
-        assert MATCH_FIELD not in model.provenance and not model.source_outcome
+        assert MATCH_FIELD not in model.provenance
+        assert _outcomes(model) == [_NOT_SCANNED]
     assert _coded(caplog, "provenance-scan-no-effect") == [
         f"FILE=ft/{name}: not scanned with provenancekit: {why}" for name in names
     ]
@@ -171,14 +180,14 @@ def test_a_config_naming_other_weights_starts_no_kit(
     tmp_path: Path, kit_dir: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     """``transformers_weights`` naming another file: the kit's fall back
-    may load it, so no run, no claim, no outcome, one line saying why."""
+    may load it, so no run, no claim, one outcome and one line saying why."""
     folder = folder_of(tmp_path / "ft", {"model.safetensors": None})
     (folder / "config.json").write_bytes(
         b'{"model_type": "phi", "transformers_weights": "other.safetensors"}'
     )
     models = _enriched(folder, kit_dir, ("model.safetensors",))
     assert kit_record(kit_dir) == []
-    assert not models["model.safetensors"].source_outcome
+    assert _outcomes(models["model.safetensors"]) == [_NOT_SCANNED]
     assert _coded(caplog, "provenance-scan-no-effect") == [
         "FILE=ft/model.safetensors: not scanned with provenancekit: its "
         "config.json names another weights file (transformers_weights), which "

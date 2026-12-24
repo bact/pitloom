@@ -181,12 +181,15 @@ PROGRAM_ATTRIBUTES: Final = 4  # map<string, Value>
 FUNCTION_OPSET: Final = 2
 FUNCTION_BLOCK_SPECIALIZATIONS: Final = 3  # map<string, Block>
 FUNCTION_ATTRIBUTES: Final = 4  # map<string, Value>
+BLOCK_OUTPUTS: Final = 2  # repeated string
 BLOCK_OPERATIONS: Final = 3
 BLOCK_ATTRIBUTES: Final = 4  # map<string, Value>
 OPERATION_TYPE: Final = 1
 OPERATION_INPUTS: Final = 2  # map<string, Argument>
+OPERATION_OUTPUTS: Final = 3  # repeated NamedValueType
 OPERATION_BLOCKS: Final = 4
 OPERATION_ATTRIBUTES: Final = 5  # map<string, Value>
+NAMED_VALUE_NAME: Final = 1
 ARGUMENT_ARGUMENTS: Final = 1  # repeated Argument.Binding
 #: ``Argument.Binding``'s oneof ``binding``: ``name`` (a string) and
 #: ``value``.
@@ -215,6 +218,7 @@ PAIR_VALUE: Final = 2
 #: ``tupleType``, ``dictionaryType``, ``stateType``.
 VALUE_TYPE_TENSOR: Final = 1
 VALUE_TYPE_MEMBERS: Final = frozenset({1, 2, 3, 4, 5})
+TENSOR_DATA_TYPE: Final = 1
 TENSOR_RANK: Final = 2
 TENSOR_DIMENSIONS: Final = 3
 #: ``Dimension``'s oneof ``dimension``: ``constant`` and ``unknown``.

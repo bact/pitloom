@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-16
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -29,10 +29,11 @@ but does not write, marked so:
 | `no-reader` | -- | A model file or model directory in a format Pitloom recognises and has no reader for ([the formats](ai-model-formats-unread.md)): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. No install and no option changes it. |
 | `weights-undecoded` | -- | A model file that was read, whose stored weights need an operation Pitloom does not perform before they can be counted ([in full](metadata-provenance-model-claims.md#weights-not-counted)): a [source outcome](metadata-provenance-source-outcomes.md) `partial`, and the reason of the parameter count not summed (a Core ML ML Program with compressed weights). |
 | `not-cached` | -- | A run of the [Model Provenance Kit](model-provenance-kit.md#the-base-model-a-compare-needs) that was not started: a `compare` whose base model is not in the local Hugging Face cache (a compare runs from the cache only), the run and the base model in its `Note`: a [source outcome](metadata-provenance-source-outcomes.md) `refused`. |
+| `tool-not-applicable` | -- | A run of the [Model Provenance Kit](model-provenance-kit.md) that was asked for and cannot be of the model or a declared base model (a GGUF or ONNX file, a weight file the kit does not load, a base model that is no Hugging Face model id), so it was not started, the run and why in its `Note`: a [source outcome](metadata-provenance-source-outcomes.md) `refused`. |
 | `reader-not-run` | `model_reader` | A model reader that did not run, `model_reader` being `safe-only`: a [source outcome](metadata-provenance-source-outcomes.md). |
 | `over-hub-timeout`, `over-hub-fetch-limit` | `hub_timeout`, `hub_fetch_limit` | A Hugging Face Hub request or file past the route's fixed limits: a [source outcome](metadata-provenance-source-outcomes.md). |
 | `access-denied` | -- | The Hugging Face Hub's API, or the host of a dependency's authors file, refused the request (HTTP 401 or 403): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. |
-| `address-refused` | -- | A Hugging Face Hub file whose download address was refused (a redirect to a host not allowed), or a dependency's authors file whose address redirects away from the file (`[url-unsafe]`): a [source outcome](metadata-provenance-source-outcomes.md) `refused`. |
+| `address-refused` | -- | A Hugging Face Hub file whose download address was refused (a redirect to a host not allowed), a Model Provenance Kit `compare` not started because `HF_ENDPOINT` is not used, or a dependency's authors file whose address redirects away from the file (`[url-unsafe]`): a [source outcome](metadata-provenance-source-outcomes.md) `refused`. |
 | `entry-unsupported` | -- | An entry of a lock or pin file that Pitloom does not support (a directory, path, VCS or URL source, a version per marker), the package in its `Note`: a [source outcome](metadata-provenance-source-outcomes.md) `partial`. |
 | `file-unreadable`, `dir-unlistable` | -- | The system refused to read the file, or to list the directory. |
 | `download-network-failed` | -- | A request that failed: a Hugging Face Hub file or API request (the code of the `WARNING:` that said why), or a dependency's authors file (an HTTP status other than 401, 403, 404 or 410, a connection that failed, an answer shorter than the length it declared, or an HTML page in place of the file; the `WARNING:` that said why): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. |
