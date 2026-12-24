@@ -28,6 +28,8 @@ from tests.assemble.conftest import _make_sdist
 
 _TROVE = "License :: OSI Approved :: "
 _MIT, _ISC = f"{_TROVE}MIT License", f"{_TROVE}ISC License (ISCL)"
+_NAMELESS_NAME = "Other/Proprietary License"
+_NAMELESS = f"License :: {_NAMELESS_NAME}"
 _LISTED = "ISC License (ISCL), MIT License"
 _HEAD = "Metadata-Version: 2.4\nName: demo\nVersion: 1.0\n"
 _LIST_HEADERS = f"Classifier: {_MIT}\nClassifier: {_ISC}\n"
@@ -132,6 +134,47 @@ _PASSED = "metadata-no-effect/no-license-named"
             Said(["ISC", "MIT"], [], None, [[_LISTED, "MIT OR Foo-1.0"]]),
             [_AMBIGUOUS, _CONFLICT],
         ),
+        # A classifier that names no licence agrees with nothing.
+        (
+            _setuptools,
+            "license='Zlib'",
+            f"classifiers =\n    {_MIT}\n    {_NAMELESS}\n",
+            Said(["Zlib"], [], None, [[f"MIT License, {_NAMELESS_NAME}", "Zlib"]]),
+            [_CONFLICT],
+        ),
+        (
+            _sdist,
+            f"Classifier: {_MIT}\nClassifier: {_NAMELESS}\n",
+            'license = {text = "Zlib"}\n',
+            Said(
+                ["MIT", _NAMELESS_NAME],
+                [],
+                None,
+                [[f"MIT License, {_NAMELESS_NAME}", "Zlib"]],
+            ),
+            [_AMBIGUOUS, _CONFLICT],
+        ),
+        # Nor does a family the licence is not told to be of.
+        (
+            _setuptools,
+            "license='MIT OR Zlib'",
+            f"classifiers =\n    {_TROVE}BSD License\n    {_NAMELESS}\n",
+            Said(
+                ["MIT OR Zlib"],
+                [],
+                None,
+                [[f"BSD License, {_NAMELESS_NAME}", "MIT OR Zlib"]],
+            ),
+            [_CONFLICT],
+        ),
+        # Two spellings of one list.
+        (
+            _setuptools,
+            f"classifiers={['License :: MIT', _ISC]!r}",
+            _CFG_LIST,
+            _EACH,
+            [_AMBIGUOUS],
+        ),
         # A field that is one of the list, in the other setuptools file.
         (
             _setuptools,
@@ -161,6 +204,10 @@ _PASSED = "metadata-no-effect/no-license-named"
         "setuptools-field-kept",
         "sdist-list-dropped",
         "sdist-unknown-operand",
+        "setuptools-nameless",
+        "sdist-nameless",
+        "setuptools-family",
+        "setuptools-spelling",
         "setuptools-field-of-it",
         "setuptools-another",
     ],
@@ -178,4 +225,42 @@ def test_a_list_beside_another_source(
         found = said(project_graph(read(tmp_path, first, second)))
     assert found == expected
     known = {_AMBIGUOUS, _CONFLICT, _PASSED, "license-expression-invalid"}
+    assert sorted({str(c) for c, _ in coded(caplog)} & known) == codes
+
+
+_BOTH = f'classifiers = ["{_TROVE}BSD License", "{_TROVE}Apache Software License"]\n'
+_CHOICE = "BSD or Apache License, Version 2.0"
+
+
+@pytest.mark.parametrize(
+    ("table", "declared", "codes"),
+    [
+        # The field says how they combine, which the classifiers do not.
+        (f'license = {{text = "{_CHOICE}"}}\n{_BOTH}', [_CHOICE], []),
+        (
+            f'license = {{text = "Dual BSD/Apache"}}\n{_BOTH}',
+            ["Dual BSD/Apache"],
+            [],
+        ),
+        # A value that is one of the classifiers is declared, not passed over.
+        (
+            'license = {text = "Public Domain"}\n'
+            f'classifiers = ["License :: Public Domain", "{_MIT}"]\n',
+            ["MIT", "Public Domain"],
+            [_AMBIGUOUS],
+        ),
+    ],
+    ids=["choice", "slash", "one-of-them"],
+)
+def test_a_value_beside_its_classifiers(
+    table: str,
+    declared: list[str],
+    codes: list[str],
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        found = said(project_graph(_sdist(tmp_path, "", table)))
+    assert found == Said(declared, [], None, [])
+    known = {_AMBIGUOUS, _CONFLICT, _PASSED}
     assert sorted({str(c) for c, _ in coded(caplog)} & known) == codes

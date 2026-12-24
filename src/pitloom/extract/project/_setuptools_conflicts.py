@@ -42,9 +42,7 @@ from pitloom.core.provenance_keys import provenance_key_for
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.core.value_strength import is_real
 from pitloom.extract._core_metadata import first_license, license_from_classifiers
-from pitloom.extract._license_reading import is_classifier_list, statement_of
-from pitloom.extract._license_relation import names_no_licence
-from pitloom.extract._license_root_conflict import statements_differ
+from pitloom.extract._license_root_conflict import is_of_the_list
 from pitloom.extract.authors import AuthorField, read_author_fields
 from pitloom.extract.project._field_agreement import (
     add_conflict,
@@ -172,17 +170,6 @@ def _as_carried(licence: str, option: SetupOption) -> StatedLicence:
     return StatedLicence(text, SourceRef(label=option.source))
 
 
-def _is_of_the_list(first: StatedLicence, second: StatedLicence) -> bool:
-    """Whether one is a list of classifiers and the other a licence that
-    agrees with one of them: the list does not say which apply."""
-    lists = [is_classifier_list(licence) for licence in (first, second)]
-    if lists.count(True) != 1:
-        return False
-    read = statement_of(second if lists[0] else first, beside_stated=True)
-    named = read is not None and not names_no_licence(read)
-    return named and not statements_differ(first, second)
-
-
 def _record_licence(
     metadata: ProjectMetadata,
     cfg: SetupOptions,
@@ -200,7 +187,7 @@ def _record_licence(
         return
     if py_licence is None or cfg_licence is None:
         return
-    if _is_of_the_list(
+    if is_of_the_list(
         _as_carried(py_licence, py_option), _as_carried(cfg_licence, cfg_option)
     ):
         return

@@ -24,11 +24,12 @@ from pitloom.core.field_conflict import (
 )
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
-from pitloom.extract._core_metadata import licence_classifier_names
 from pitloom.extract._license_classify import is_broken_expression, is_weak_licence
 from pitloom.extract._license_reading import is_classifier_list, statement_of
 from pitloom.extract._license_relation import (
     DIFFERS,
+    SAME,
+    SILENT,
     UNKNOWN,
     names_no_licence,
     relate,
@@ -55,7 +56,7 @@ from pitloom.messages.metadata import (
     TWO_STATEMENTS_LINE,
 )
 
-__all__ = ["differ", "metadata_conflict", "statements_differ"]
+__all__ = ["differ", "is_of_the_list", "metadata_conflict", "statements_differ"]
 
 log = logging.getLogger(__name__)
 
@@ -92,14 +93,15 @@ def differ(first: LicenseStatement, second: LicenseStatement) -> bool:
 def statements_differ(first: StatedLicence, second: StatedLicence) -> bool:
     """:func:`differ` for two licences as carried. The header a build wrote
     from the manifest's text or ``file`` table is that text, folded. Two lists
-    of classifiers differ unless they are the same names; one and a licence,
+    of classifiers differ unless they name the same licences; one and a licence,
     when the licence is none of them."""
     if isinstance(first.text, str) and isinstance(second.text, str):
         if first.text.split() == second.text.split():
             return False
     lists = [is_classifier_list(licence) for licence in (first, second)]
     if all(lists):
-        names = [licence_classifier_names(licence.text) for licence in (first, second)]
+        read = [_each(licence) for licence in (first, second)]
+        names = [{s.expression or s.written for s in side} for side in read]
         return names[0] != names[1]
     if any(lists):
         return _two_licences(first, second)
@@ -119,6 +121,24 @@ def _each(licence: StatedLicence) -> list[LicenseStatement]:
     return [s for s in read if s is not None]
 
 
+def _naming(statements: list[LicenseStatement]) -> list[LicenseStatement]:
+    """Those of *statements* that name a licence; all when none does."""
+    return [s for s in statements if not names_no_licence(s)] or statements
+
+
+def is_of_the_list(first: StatedLicence, second: StatedLicence) -> bool:
+    """Whether one is a list of classifiers and the other a licence that is
+    one of them, or of a family among them, the list does not say which
+    apply; or both are lists that name the same licences."""
+    lists = [is_classifier_list(licence) for licence in (first, second)]
+    if all(lists) or not any(lists):
+        return all(lists) and not statements_differ(first, second)
+    return any(
+        relate(one, other).kind in (SAME, SILENT)
+        for one, other in product(_each(first), _each(second))
+    )
+
+
 def _told(
     licence: StatedLicence, one: LicenseStatement, other: LicenseStatement
 ) -> LicenseStatement:
@@ -128,9 +148,10 @@ def _told(
 
 def _two_licences(first: StatedLicence, second: StatedLicence) -> bool:
     """Whether *first* and *second* differ, whichever of several classifiers
-    is taken: the list does not say which apply. Two that name no licence
-    are no difference here: neither is a licence to keep."""
-    ones, others = _each(first), _each(second)
+    is taken: the list does not say which apply. One that names no licence
+    (``Other/Proprietary License``) agrees with nothing. Two sources that
+    name none are no difference here: neither is a licence to keep."""
+    ones, others = _naming(_each(first)), _naming(_each(second))
     for side, facing in ((ones, others), (others, ones)):
         if len(side) == 1 and names_no_licence(side[0]):
             named = [s for s in facing if not names_no_licence(s)]

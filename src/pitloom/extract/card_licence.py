@@ -51,7 +51,8 @@ class CardLicences(NamedTuple):
     #: Each licence it names, in its order; ``NOASSERTION`` when it states
     #: that alone.
     texts: tuple[str, ...] = ()
-    #: The first value that names none (``other``, ``unknown``), as written.
+    #: The value that names none, as written: ``unknown``, which says that
+    #: the licence is not known, else the first (``other``).
     vague: str | None = None
 
     @property
@@ -105,7 +106,8 @@ def card_licences(value: object, card: str) -> CardLicences:
     vague = weak = None
     for text in _texts(value, card):
         if is_vague_license_value(text):
-            vague = vague or text
+            if vague is None or text.lower() == "unknown":
+                vague = text
         elif is_weak_licence(text):
             weak = weak or text
         else:
