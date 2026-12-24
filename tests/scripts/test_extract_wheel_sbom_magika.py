@@ -141,8 +141,18 @@ _CLAIM = {"asserter": "sbom-tool", "technique": "content-type"}
             "file-extension",
         ),
         ({"field": [_CLAIM, "x"]}, "unknown"),
+        ({"field": []}, "unknown"),
     ],
-    ids=["text", "no-how", "no-asserter", "agent", "no-technique", "list", "mixed"],
+    ids=[
+        "text",
+        "no-how",
+        "no-asserter",
+        "agent",
+        "no-technique",
+        "list",
+        "mixed",
+        "empty",
+    ],
 )
 def test_an_entry_that_is_not_magikas_fails_beside_one_that_is(
     module: ModuleType, tmp_path: Path, maps: dict[str, Any], how: str

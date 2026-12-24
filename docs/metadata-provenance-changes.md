@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -32,7 +32,7 @@ record and the `Source` of a dataset file read with no label.
 | Schema address | `https://pitloom.dev/provenance/fields/1` | `https://bact.github.io/pitloom/provenance/fields/2` (`conflict/1`, `artifact-metadata/2` at the new address too) |
 | `[tool.pitloom.provenance] schema` | `"pitloom/1"` | `"pitloom/2"`; `"pitloom/1"` stops the run with `ERROR: ... [config-invalid]` |
 | `fields` statement | one map, `fields`, of entries `source`, `location`, `method`, `note`, `package`, `rule`, `tool` | `field` (claim records: `source`, `kind`, `location`, `container`, `asserter`, `method`, `technique`, `basis`, ...), `legacy` (entries of the 0.25.2 form, such as a licence), `stand_in`, `source_outcome` |
-| Source part `Listed` (`listed` in a claim record) | none | a file's name as its directory lists it, only when it differs from the NFC `Source`: written for a model file read from disk, for the project file a version was read from and for a project file's own entries, whose `Source` is now NFC (a name stored decomposed was written as listed); a name already NFC is unchanged |
+| Source part `Listed` (`listed` in a claim record) | none | a file's name as its directory lists it, only when it differs from the NFC `Source`: written for a model file read from disk, for the project file a version was read from and for a project file's header and content type, whose `Source` is now NFC (a name stored decomposed was written as listed); a name already NFC is unchanged |
 | Name of an element for a file on disk | as its directory lists it | NFC: the `name` of a project file's and directory's `software_File`, and the file name in a model file's `pkg:generic` PURL (`caf%C3%A9.gguf`, was `cafe%CC%81.gguf`); ids and registry keys do not change; a name already NFC and an archive member's name are unchanged |
 | Ids of an SBOM for a file whose name is stored decomposed | made from the name as listed | change once: a model named by its file's stem, a dataset named by its card's directory or by a path given to `loom`, and a `loom` file outside the registry root are named in NFC before the document namespace and ids are made, so one file gives the same ids on every OS; a name already NFC, and a name a file states (`[project] name`, a GGUF `general.name`), are unchanged |
 | Run record | none | a statement of kind `run`, schema `run/1`: one in each generated SBOM; a merged SBOM can hold more than one |

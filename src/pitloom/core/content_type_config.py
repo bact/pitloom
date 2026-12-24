@@ -40,7 +40,9 @@ class ContentTypeOverride:
     Attributes:
         pattern: The glob.
         content_type: The media type of each file it matches.
-        origin: The configuration file it was read from; ``None`` for one
+        origin: The configuration file it was read from (a copy given another
+            value in code must reset it: the file does not state that value);
+            ``None`` for one
             a library caller built. Not part of an override's equality.
     """
 

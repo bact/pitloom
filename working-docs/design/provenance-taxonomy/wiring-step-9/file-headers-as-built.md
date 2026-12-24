@@ -45,7 +45,7 @@ counts the origin among the settings that must not differ.
 --require-magika` (in `build.yml` and `pypi-publish.yml`) read the old
 `Method` word: the change alone would have failed every wheel build. It
 reads both forms, as an isolated build runs the released Pitloom; an entry
-it cannot read is refused, not skipped, and only a claim of `sbom-tool`
+that does not say how is refused, not skipped, and only a claim of `sbom-tool`
 counts. A test gives it the entries the writer makes.
 
 ## Taken, owner to confirm
@@ -65,14 +65,24 @@ counts. A test gives it the entries the writer makes.
 ## Left
 
 - A pointer file's `verified_using` claim and the file's licence entry name
-  the file as listed, not in NFC: on one element whose name is stored
-  decomposed, two spellings stand side by side. The licence entry is step 7's.
-- A merge with an older SBOM's fragment keeps both entries of an override:
-  their sources differ (the file, the configuration file), so neither is the
-  other's old spelling. The other entries of a file become the one claim.
+  the file as listed, not in NFC. The first stands on the file's own element
+  beside these claims, so a name stored decomposed is spelt two ways there;
+  the second, on the licence's element, is step 7's.
+- A merge with an older SBOM's fragment keeps both entries of an override in
+  the comment: their sources differ (the file, the configuration file), so
+  neither is the other's old spelling. The other entries of a file become the
+  one claim there. The Annotations of both SBOMs stay, as in any merge.
+- An override built in code and used in a worker thread names the library
+  file that runs the thread as its caller (`caller_file`: the script is not on
+  that thread's stack). Every claim of a caller has it, a model id's too; it
+  needs one answer for all of them.
+- `embed-wheel --project-dir` copies the project file's header fields to the
+  wheel's file of the same path without comparing their bytes
+  (`merge_file_extras`), as before: when they differ, the claim says
+  `artifact-content` of bytes the wheel does not hold.
 - Time: a project of 3,000 small files with headers takes about 1 ms more a
-  file. The shared claim code parses each claim string about six times
-  (`parse_claim_string`, 72,001 calls for 12,001 claims): a matter of every
-  area, not of this one.
+  file (7.6 s before, 11.2 s now). The shared claim code parses each claim
+  string about six times (`parse_claim_string`, 72,001 calls for 12,001
+  claims): a matter of every area, not of this one.
 - `Role` has no writer in `src` now; its reader stays for old input (L8 of
   [inventory.md](inventory.md)).
