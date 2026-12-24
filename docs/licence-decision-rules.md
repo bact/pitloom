@@ -133,8 +133,8 @@ what is stated elsewhere, and its entry has no `Rule`: the rule is that of the
    expression** (one token of letters, digits, `.`, `-`, `+`, under 100
    characters, such as `MIT`; or a line of up to 200 characters with `AND`,
    `OR` or `WITH`, in any case, between words), or a
-   `CITATION.cff`/`codemeta.json` `license` field is one id: taken as
-   written, rule `stated-in-file`. A value that names no licence is
+   `CITATION.cff`/`codemeta.json` `license` field is one id, or ids with `/`
+   between them (a choice): taken as written, rule `stated-in-file`. A value that names no licence is
    recorded as licence text, still marked `stated-in-file`: `Proprietary`
    silently, a dual-licence sentence (`dual licensed under MIT or
    Apache-2.0`) with a `WARNING:`.

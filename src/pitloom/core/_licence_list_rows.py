@@ -275,8 +275,7 @@ _FILE_ROWS: Final = (
 
 _SLASH_ROW: Final = ListReading(
     kind="slash-in-one-value",
-    source="One value with a slash, in any field above that holds one text but "
-    "those of CITATION.cff and codemeta.json",
+    source="One value with a slash, in any field above that holds one text",
     field="MIT/Apache-2.0",
     reading=UNSTATED,
     applied=OR,
