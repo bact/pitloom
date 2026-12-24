@@ -70,6 +70,7 @@ document id that changed) or a changed relationship is unexplained.
 | `outcome-added` | a head `partial` source outcome, reason `entry-unsupported` (`entry-unusable` until 2026-12-16) |
 | `comment-short-form` | a base comment entry whose head claims (in the head's `annotation-full` run) are all transparent, so not on the comment line |
 | `conflict-source-claim-form` | conflict candidates that differ only in `source`, the head's a claim string |
+| `conflict-record-2`, `conflict-rule` | a main-package `conflict/1` record as `conflict/2`; its rule on the kept entry (as in [project-metadata-sweep.md](project-metadata-sweep.md)) |
 
 ## What the sweep proves, and what it does not
 

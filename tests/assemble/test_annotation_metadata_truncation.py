@@ -20,7 +20,6 @@ import logging
 import pytest
 
 from pitloom.assemble.spdx3._provenance_artifact_metadata import (
-    KeysLeftOut,
     build_source_metadata_annotation,
 )
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
@@ -72,8 +71,7 @@ def test_budget_above_real_size_no_marker_keys() -> None:
     assert ann.statement is not None
     statement = json.loads(ann.statement)
     assert "truncated" not in statement
-    assert "truncatedKeys" not in statement
-    assert "maxMetadataBytes" not in statement
+    assert "truncated_key" not in statement
     assert statement["metadata"] == metadata
 
 
@@ -96,9 +94,9 @@ def test_budget_drops_the_huge_key_keeps_small_ones() -> None:
     assert len(ann.statement.encode("utf-8")) <= 500
     statement = json.loads(ann.statement)
     assert statement["truncated"] is True
-    assert statement["truncatedKeys"] == ["tokenizer.ggml.tokens"]
-    assert statement["truncatedKeyCount"] == 1
-    assert statement["maxMetadataBytes"] == 500
+    assert statement["truncated_key"] == ["tokenizer.ggml.tokens"]
+    assert statement["truncated_key_count"] == 1
+    assert not [key for key in statement if "max" in key.lower()]
     assert statement["metadata"] == {
         "general.architecture": "llama",
         "block_count": 32,
@@ -110,7 +108,7 @@ def test_budget_drops_every_key_but_envelope_still_fits(
 ) -> None:
     ci = _make_ci()
     # Each key is large enough that keeping any of them exceeds the budget,
-    # but an empty metadata dict plus the truncatedKeys marker still fits.
+    # but an empty metadata dict plus the truncated_key marker still fits.
     metadata = {"k1": "x" * 40, "k2": "y" * 40, "k3": "z" * 40}
     with caplog.at_level(logging.WARNING):
         ann = build_source_metadata_annotation(
@@ -126,8 +124,8 @@ def test_budget_drops_every_key_but_envelope_still_fits(
     assert ann.statement is not None
     statement = json.loads(ann.statement)
     assert statement["metadata"] == {}
-    assert sorted(statement["truncatedKeys"]) == sorted(metadata)
-    assert statement["truncatedKeyCount"] == len(metadata)
+    assert sorted(statement["truncated_key"]) == sorted(metadata)
+    assert statement["truncated_key_count"] == len(metadata)
     assert [r.getMessage() for r in caplog.records] == [
         "FORMAT=gguf FILE=urn:doc#ai_AIPackage-1: all 3 metadata key(s) left "
         "out to fit the 230-byte max-source-metadata-bytes cap"
@@ -247,7 +245,7 @@ def test_truncated_keys_sorted_alphabetically_regardless_of_drop_order() -> None
     assert ann is not None
     assert ann.statement is not None
     statement = json.loads(ann.statement)
-    assert statement["truncatedKeys"] == ["aaa_huge", "zzz_huge"]
+    assert statement["truncated_key"] == ["aaa_huge", "zzz_huge"]
     assert statement["metadata"] == {"mmm_small": 5}
 
 
@@ -292,11 +290,36 @@ def test_respects_the_real_byte_budget(budget: int, capped: int) -> None:
         _DOC_NAME,
         _DOC_UUID,
         max_metadata_bytes=budget,
-        left_out=KeysLeftOut(capped),
+        left_out=capped,
     )
     assert ann is not None
     assert ann.statement is not None
     assert len(ann.statement.encode("utf-8")) <= budget
+
+
+def test_a_record_of_exactly_the_budget_fits() -> None:
+    """At both checks: of the whole record, and of one with a key dropped."""
+
+    def statement(budget: int) -> str:
+        annotation = build_source_metadata_annotation(
+            "urn:example:m",
+            "gguf",
+            {"a": "x" * 40, "b": "y" * 200, "c": "z" * 90},
+            _make_ci(),
+            _DOC_NAME,
+            _DOC_UUID,
+            max_metadata_bytes=budget,
+        )
+        assert annotation is not None and annotation.statement is not None
+        return annotation.statement
+
+    whole = statement(0)
+    assert statement(len(whole)) == whole
+    one_less = statement(len(whole) - 1)
+    assert json.loads(one_less)["truncated_key"] == ["b"]
+    assert statement(len(one_less)) == one_less
+    two_less = statement(len(one_less) - 1)
+    assert json.loads(two_less)["truncated_key"] == ["b", "c"]
 
 
 def test_negative_max_bytes_rejected() -> None:
@@ -318,14 +341,14 @@ def test_negative_max_bytes_rejected() -> None:
     [
         (0, {"block_count": "integer", "huge": "integer"}),
         (500, {"block_count": "integer"}),
-        (270, None),  # its type tips block_count over: no valueTypes, no {}
+        (270, None),  # its type tips block_count over: no value_type, no {}
     ],
     ids=["unbounded", "huge-dropped", "all-dropped"],
 )
 def test_value_types_follow_the_kept_keys(
     budget: int, kept_types: dict[str, str] | None
 ) -> None:
-    """A dropped key takes its ``valueTypes`` entry with it, and a type for
+    """A dropped key takes its ``value_type`` entry with it, and a type for
     a key the metadata does not hold is never written."""
     metadata = {"general.architecture": "llama", "block_count": "32"}
     metadata["huge"] = "9" * 2000
@@ -341,48 +364,35 @@ def test_value_types_follow_the_kept_keys(
     )
     assert ann is not None and ann.statement is not None
     statement = json.loads(ann.statement)
-    assert statement.get("valueTypes") == kept_types
-    assert set(statement.get("valueTypes") or {}) <= set(statement["metadata"])
+    assert statement.get("value_type") == kept_types
+    assert set(statement.get("value_type") or {}) <= set(statement["metadata"])
     if budget:
         assert len(ann.statement.encode("utf-8")) <= budget
-        assert statement["truncatedKeyCount"] == len(statement["truncatedKeys"])
+        assert statement["truncated_key_count"] == len(statement["truncated_key"])
 
 
-_ENVELOPE = {"schema", "kind", "format", "metadata", "valueTypes"}
+_ENVELOPE = {"schema", "kind", "format", "metadata", "value_type"}
 
 
 @pytest.mark.parametrize(
     ("budget", "left_out", "markers"),
     [
-        (0, KeysLeftOut(), {}),
-        (
-            0,
-            KeysLeftOut(7),
-            {"truncated": True, "truncatedKeyCount": 7, "maxEntries": 1000},
-        ),
-        # Unread keys (a read in part) are no entry cap: no maxEntries
-        (0, KeysLeftOut(0, 3), {"truncated": True, "truncatedKeyCount": 3}),
-        (
-            0,
-            KeysLeftOut(7, 3),
-            {"truncated": True, "truncatedKeyCount": 10, "maxEntries": 1000},
-        ),
+        (0, 0, {}),
+        (0, 7, {"truncated": True, "truncated_key_count": 7}),
         (
             500,
-            KeysLeftOut(7),
+            7,
             {
                 "truncated": True,
-                "truncatedKeyCount": 8,
-                "truncatedKeys": ["tokenizer.ggml.tokens"],
-                "maxMetadataBytes": 500,
-                "maxEntries": 1000,
+                "truncated_key_count": 8,
+                "truncated_key": ["tokenizer.ggml.tokens"],
             },
         ),
     ],
-    ids=["none", "entry-cap", "unread", "entry-cap-and-unread", "entry-cap-and-budget"],
+    ids=["none", "left-out", "left-out-and-budget"],
 )
 def test_entry_cap_markers_merge_with_the_byte_budget(
-    budget: int, left_out: KeysLeftOut, markers: dict[str, object]
+    budget: int, left_out: int, markers: dict[str, object]
 ) -> None:
     """Keys over the entry cap or unread are counted, never named; a byte
     budget's dropped keys are named and counted with them."""
@@ -414,7 +424,7 @@ def test_entry_cap_markers_count_against_the_byte_budget(
         _make_ci(),
         _DOC_NAME,
         _DOC_UUID,
-        max_metadata_bytes=210,
-        left_out=KeysLeftOut(capped),
+        max_metadata_bytes=186,
+        left_out=capped,
     )
     assert (ann is not None) == emitted

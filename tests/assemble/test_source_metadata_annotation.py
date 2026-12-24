@@ -6,7 +6,7 @@
 """The artifact-metadata annotation of every AI model format: a collection
 is a JSON array (or object), a scalar is text, the same text as in
 ``properties`` and ``ai_hyperparameter``, spelt by
-:func:`~pitloom.core.scalar_text.scalar_text` and typed in ``valueTypes``;
+:func:`~pitloom.core.scalar_text.scalar_text` and typed in ``value_type``;
 the keys are the reader's own.
 
 See also: :func:`pitloom.core.source_metadata.source_metadata` (the one rule
@@ -336,7 +336,7 @@ _INTEGER_PROPERTIES = frozenset(
 
 
 def _expected_type(key: str, file_type: str | None) -> str | None:
-    """The ``valueTypes`` entry *key* must have, from the GGUF type the file
+    """The ``value_type`` entry *key* must have, from the GGUF type the file
     declares, else from its property name."""
     if file_type is not None:
         if file_type == "BOOL":
@@ -363,10 +363,10 @@ _FOREIGN_SPELLINGS = frozenset(
 def _check_value_types(
     statement: dict[str, Any], file_keys: dict[str, str] | None
 ) -> None:
-    """``valueTypes`` names exactly the non-string scalar keys, each typed as
+    """``value_type`` names exactly the non-string scalar keys, each typed as
     its text is spelt; it is absent when empty."""
     metadata = statement["metadata"]
-    types = statement.get("valueTypes")
+    types = statement.get("value_type")
     assert types != {}  # left out when empty
     expected = {
         key: kind

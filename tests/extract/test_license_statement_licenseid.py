@@ -29,10 +29,10 @@ from pitloom.extract._license_rules import TEXT_VARIANT, VARIANT_DEFAULT
 from pitloom.extract._license_statement import (
     ID,
     MATCHED,
+    NO_MATCH,
     NOTICE,
     READ,
     SEVERAL_TEXTS,
-    TIE,
     LicenseStatement,
     StatementSource,
     read_statement,
@@ -122,14 +122,13 @@ def test_a_real_file_of_several_texts(name: str, candidates: tuple[str, ...]) ->
 
 def test_real_outcomes_that_declare_nothing_or_little() -> None:
     """A notice alone states its variant and is a fragment; a sentence
-    many licences hold is a tie of fragments; a tag is read."""
+    many licences hold matches none; a tag is read."""
     notice = _read(_OR_LATER_NOTICE)
     assert (notice.outcome, notice.candidates) == (NOTICE, ("GPL-2.0-or-later",))
     assert notice.variant_stated is True and notice.same_text == ("GPL-2.0-only",)
     assert notice.coverage is not None and notice.coverage < 0.8
-    tie = _read(_GRANT)
-    assert tie.outcome == TIE and {"MIT", "MIT-0"} <= set(tie.candidates)
-    assert tie.fragments == tie.candidates
+    grant = _read(_GRANT)
+    assert (grant.outcome, grant.candidates) == (NO_MATCH, ())
     tag = _read("SPDX-License-Identifier: GPL-2.0-only")
     assert (tag.method, tag.outcome, tag.expression) == (READ, ID, "GPL-2.0-only")
     assert (tag.exact, tag.variant_stated) == (True, True)

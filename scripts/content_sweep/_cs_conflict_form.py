@@ -1,0 +1,143 @@
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""A conflict record in both of its forms, for the sweeps that compare them.
+
+``conflict/1`` lists its ``candidates``, each with a ``value``, a ``role``
+and a ``source`` (a provenance string); ``conflict/2`` lists each
+``candidate`` with the facets of its claim, a ``status`` and, for the one
+kept, its ``slot`` and ``rule``. The two author options are one record in
+the first form and two in the second.
+
+See also: ``_cs_project_classify.py`` and ``_cs_deps_classify.py`` (the
+compares), ``_cs_segments.py`` (a provenance string read back).
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+from collections.abc import Mapping
+from typing import Any
+
+from _cs_segments import segments
+
+__all__ = [
+    "KEPT_RULE",
+    "candidates_of",
+    "conflict_field",
+    "names_the_rule",
+    "same_conflict",
+]
+
+#: The rule a project field's kept value names.
+KEPT_RULE = "source-order"
+#: A ``conflict/2`` field -> the name ``conflict/1`` gives it.
+_FIELDS = {"author": "authors"}
+#: An asserter -> the ``role`` a ``conflict/1`` candidate has for it.
+_ROLES = {
+    None: "declared",
+    "originator": "declared",
+    "sbom-tool": "detected",
+    "other-party": "externalReported",
+}
+#: The facets of a candidate that are not of its source.
+_OWN = ("value", "status", "slot", "rule", "value_type", "ref")
+
+
+def conflict_field(said: Mapping[str, Any]) -> str:
+    """The field of the conflict statement *said*, by one name for both
+    forms."""
+    field = str(said.get("field", ""))
+    return _FIELDS.get(field, field) if "candidate" in said else field
+
+
+def candidates_of(said: Mapping[str, Any]) -> list[Any]:
+    """The candidates of the conflict statement *said*, as it writes them."""
+    found = said.get("candidate", said.get("candidates"))
+    return found if isinstance(found, list) else [found]
+
+
+def _stated(candidate: Mapping[str, Any]) -> tuple[Any, Any, Any]:
+    """A ``conflict/2`` *candidate* as its value, role and source label."""
+    role = _ROLES.get(candidate.get("asserter"))
+    return candidate.get("value"), role, candidate.get("source")
+
+
+def _facets(source: str) -> dict[str, str]:
+    """The facets of a claim string, by the name a statement gives each."""
+    return {key.lower(): value for key, sep, value in segments(source) if sep}
+
+
+def _same_source(one: str, two: Mapping[str, Any]) -> bool:
+    """Whether the string *one* and the candidate *two* name one source:
+    every facet, when *one* is a claim string; else its label, or for an
+    installed file (``Source: x.egg-info | File: PKG-INFO``, or the other
+    way round) both names."""
+    said = _facets(one)
+    if "file" in said:
+        return {said["source"], said["file"]} == {
+            two.get("container"),
+            two.get("source"),
+        }
+    if "kind" not in said:
+        return said.get("source", one) == two.get("source")
+    held = {
+        key: ", ".join(value) if isinstance(value, list) else value
+        for key, value in two.items()
+        if key not in _OWN
+    }
+    return said == held
+
+
+def same_conflict(one: Any, two: Any, *, field: str) -> bool:
+    """Whether *two*, ``conflict/2`` candidates, state what *one*, the
+    ``conflict/1`` ones, do: the same values, roles and sources, none lost
+    and none added, the first of *one* kept, and each kept value with its
+    slot and rule. Of the *field* ``license`` it may be that none is kept (a
+    licence file's stands): then none has a slot or a rule."""
+    if not (isinstance(one, list) and isinstance(two, list) and one and two):
+        return False
+    if not all(isinstance(c, dict) and "role" in c for c in one):
+        return False
+    if not all(isinstance(c, dict) and "status" in c for c in two):
+        return False
+    none_kept = field == "license" and not any(
+        c["status"] == "selected" or "slot" in c or "rule" in c for c in two
+    )
+    left = list(two)
+    for candidate in one:
+        found = next(
+            (
+                c
+                for c in left
+                if _stated(c)[:2] == (candidate.get("value"), candidate["role"])
+                and _same_source(str(candidate.get("source", "")), c)
+            ),
+            None,
+        )
+        if found is None:
+            return False
+        left.remove(found)
+        if candidate is one[0] and found["status"] != "selected" and not none_kept:
+            return False
+    kept = Counter(c["status"] for c in two)["selected"]
+    ruled = [c for c in two if c.get("slot") and c.get("rule") == KEPT_RULE]
+    return not left and kept == len(ruled) and (kept > 0 or none_kept)
+
+
+def _without_rule(entry: Any) -> Any:
+    """*entry* (a statement's record or a comment's text) with no rule."""
+    if isinstance(entry, dict) and entry.get("rule") == KEPT_RULE:
+        return {key: value for key, value in entry.items() if key != "rule"}
+    if isinstance(entry, str):
+        return entry.removesuffix(f" | Rule: {KEPT_RULE}")
+    if isinstance(entry, list):
+        return [_without_rule(item) for item in entry]
+    return entry
+
+
+def names_the_rule(one: Any, two: Any) -> bool:
+    """Whether the entry *two* is *one* that also names the rule its value
+    was kept by."""
+    return one != two and _without_rule(two) == one

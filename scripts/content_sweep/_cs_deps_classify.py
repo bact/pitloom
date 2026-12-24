@@ -22,10 +22,13 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from _cs_conflict_form import names_the_rule, same_conflict
 from _cs_deps_records import OUTCOME_MAP, PackageView, SbomView
 from _cs_deps_rules import (
     ADDED,
     CLAIM_FORM,
+    CONFLICT_RECORD,
+    CONFLICT_RULE,
     CONFLICT_SOURCE,
     DROPPED,
     DROPPED_FIELDS,
@@ -76,6 +79,15 @@ def _name(view: PackageView) -> str:
     return json.loads(view.props.get("name", '""'))
 
 
+def _ruled(one: str, two: str) -> bool:
+    """:func:`names_the_rule` of two entries, each as JSON text or as a
+    comment's."""
+    try:
+        return names_the_rule(json.loads(one), json.loads(two))
+    except ValueError:
+        return names_the_rule(one, two)
+
+
 def _base_entry(  # pylint: disable=too-many-arguments,too-many-positional-arguments
     add: Any,
     field: str,
@@ -87,6 +99,9 @@ def _base_entry(  # pylint: disable=too-many-arguments,too-many-positional-argum
     """Classify today's statement entry *value* of *field* against *head*
     (the head's statement or comment entries, ``(map, field)``-keyed)."""
     if (_LEGACY, field) in head and head[(_LEGACY, field)] == value:
+        return
+    if _ruled(value, head.get((_LEGACY, field), "-")):
+        add(CONFLICT_RULE, field, _LEGACY, value, head[(_LEGACY, field)])
         return
     if field in DROPPED_FIELDS:
         add(DROPPED, field, "no element holds the value", value)
@@ -189,8 +204,10 @@ def _entries(
     matched: set[tuple[str, str]] = set()
     for (mapping, field), value in sorted(base.items()):
         if mapping != _LEGACY:
-            if head.get((mapping, field)) != value:
-                later = head.get((mapping, field), "-")
+            later = head.get((mapping, field), "-")
+            if _ruled(value, later):
+                add(CONFLICT_RULE, field, mapping, value, later)
+            elif later != value:
                 add(UNEXPLAINED, field, f"{mapping} entry changed", value, later)
             matched.add((mapping, field))
             continue
@@ -222,9 +239,13 @@ def _conflicts(add: Any, base: PackageView, head: PackageView) -> None:
         one, two = base.conflicts.get(field), head.conflicts.get(field)
         if one == two:
             continue
-        if one is not None and two is not None and source_only(one, two):
-            add(CONFLICT_SOURCE, field, "", one, two)
-            continue
+        if one is not None and two is not None:
+            if source_only(one, two):
+                add(CONFLICT_SOURCE, field, "", one, two)
+                continue
+            if same_conflict(json.loads(one), json.loads(two), field=field):
+                add(CONFLICT_RECORD, field, "", one, two)
+                continue
         add(UNEXPLAINED, field, "conflict record changed", one or "-", two or "-")
 
 

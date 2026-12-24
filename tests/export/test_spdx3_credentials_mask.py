@@ -102,7 +102,7 @@ def _statements(text: str, spdx_id: str) -> dict[str, dict[str, Any]]:
         "enrichment/2": {
             "field": {f"dataset.{text}": {"value": text, "source": "README.md"}}
         },
-        "artifact-metadata/2": {
+        "artifact-metadata/3": {
             "metadata": {
                 "general.name": text,
                 "general.description": text,
@@ -256,7 +256,7 @@ def test_3_each_value_is_stated_masked_and_alike(text: str) -> None:
     assert said["enrichment/1"]["changes"][1]["after"][0] == value
     ((key, added),) = said["enrichment/2"]["field"].items()
     assert (key, added["value"]) == (f"dataset.{value}", value)
-    metadata = said["artifact-metadata/2"]["metadata"]
+    metadata = said["artifact-metadata/3"]["metadata"]
     assert metadata["general.name"] == metadata["general.license.link"] == value
 
 
@@ -300,7 +300,7 @@ def test_4_a_statement_s_free_text_is_as_stated(text: str) -> None:
     assert graph[0]["description"] == graph[1]["name"] == text
     assert graph[2] == _graph(text)[2]
     own = [json.loads(e["statement"]) for e in graph if "statement" in e]
-    kept = next(s for s in own if s["schema"].endswith("artifact-metadata/2"))
+    kept = next(s for s in own if s["schema"].endswith("artifact-metadata/3"))
     one_url = re.fullmatch(r"https?:/\S+", text)
     stated = mask_value(text) if one_url else text
     assert kept["metadata"]["general.license"] == stated

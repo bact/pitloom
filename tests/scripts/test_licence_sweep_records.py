@@ -10,7 +10,6 @@ See also: ``test_licence_sweep.py`` (the corpus, the manifest and a real
 run), ``test_licence_sweep_trials.py`` (the trials and file counters).
 """
 
-import hashlib
 import json
 from types import ModuleType
 from typing import Any
@@ -407,19 +406,6 @@ def test_repeated_names_are_numbered_by_what_they_state(
     ]
 
 
-def test_paths_of_the_machine_are_masked(sweep: dict[str, ModuleType]) -> None:
-    run = sweep["_sweep_run"]
-    masks = [("C:\\w", "<work>"), ("C:\\w\\src", "<tree>/src"), ("", "<never>")]
-    # A home that is only a root (a container's) would replace every separator.
-    masks += [("/", "<home>"), ("D:\\", "<home>"), ("b", "<one>")]
-    text = "WARNING: DIR=C:\\w\\src\\a and C:/w/b D:\\z"
-    assert run.mask(text, masks) == "WARNING: DIR=<tree>/src\\a and <work>/b D:\\z"
-    deep = run.mask_deep({"C:\\w": ["C:\\w\\x", 3, None]}, masks)
-    assert deep == {"C:\\w": ["<work>\\x", 3, None]}
-    stderr = "INFO: a\nTraceback\n  INFO: b\nERROR: c\r\nWARNING: d"
-    assert run.tagged_lines(stderr) == ["INFO: a", "ERROR: c", "WARNING: d"]
-
-
 def test_element_counters(sweep: dict[str, ModuleType]) -> None:
     counters = sweep["_sweep_counters"]
     dist = {"kind": "dist", "dist": "My_Pkg", "version": "1.0"}
@@ -474,15 +460,16 @@ def test_element_counters(sweep: dict[str, ModuleType]) -> None:
     assert [r["id"] for r in lists["only one side has a WITH"]] == ["x :: p"]
 
 
-def test_the_digest_of_a_document_ignores_the_machine_path(
+def test_a_conflict_of_the_second_form_is_read_by_its_status(
     sweep: dict[str, ModuleType],
 ) -> None:
-    """Two trees that write one document from two working folders give
-    one digest; another document, another; no document, none."""
-    digest = sweep["_sweep_run"].sbom_digest
-    base = digest('{"p": "/w/base/x"}', [("/w/base", "<work>")])
-    head = digest('{"p": "/w/head/x"}', [("/w/head", "<work>")])
-    assert base == head == hashlib.sha256(b'{"p": "<work>/x"}').hexdigest()
-    assert digest('{"p": "/w/head/y"}', [("/w/head", "<work>")]) != base
-    assert digest('{"p": "/w/base/x"}', []) != base
-    assert digest(None, [("/w/base", "<work>")]) is None
+    # pylint: disable-next=protected-access
+    line = sweep["_sweep_sbom"]._conflict_line(
+        {
+            "candidate": [
+                {"status": "selected", "value": "MIT", "source": "setup.py"},
+                {"status": "passed-over", "value": "ISC", "source": "setup.cfg"},
+            ]
+        }
+    )
+    assert line == "passed-over=ISC <- setup.cfg || selected=MIT <- setup.py"

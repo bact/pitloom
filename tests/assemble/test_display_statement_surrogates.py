@@ -26,12 +26,12 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3.provenance import (
-    CONFLICT_SCHEMA_URL,
     ENRICHMENT_SCHEMA_URL,
     PitloomV2Encoder,
     build_enrichment_annotation,
     emit_provenance,
 )
+from pitloom.core.claim import CONFLICT_SCHEMA
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._enrichment import card_field
@@ -65,7 +65,7 @@ def _conflict(tmp_path: Path) -> str:
     (text,) = (
         e["statement"]
         for e in graph
-        if e.get("type") == "Annotation" and CONFLICT_SCHEMA_URL in e["statement"]
+        if e.get("type") == "Annotation" and CONFLICT_SCHEMA in e["statement"]
     )
     return str(text)
 
@@ -99,13 +99,18 @@ def _enrichment(_: Path) -> str:
     [
         (
             _conflict,
-            '{"candidates":[{"role":"declared","source":"Source: setup.py | '
-            'Field: setup(license=...)","value":"Custom'
+            '{"candidate":[{"asserter":"originator","basis":"declared",'
+            '"kind":"manifest","location":"license","method":"parsed",'
+            '"rule":"source-order","slot":"declared_license",'
+            '"source":"setup.py","status":"selected",'
+            '"technique":"call-keyword","value":"Custom'
             + _SHOWN_JSON
-            + '"},{"role":"declared","source":"Source: setup.cfg | Field: '
-            'metadata.license","value":"MIT"}],'
-            '"field":"license","kind":"conflict","schema":"'
-            + CONFLICT_SCHEMA_URL
+            + '"},{"asserter":"originator","basis":"declared",'
+            '"kind":"manifest","location":"metadata.license",'
+            '"source":"setup.cfg","status":"passed-over","value":"MIT"}],'
+            '"field":"license","kind":"conflict",'
+            '"rule":{"declared_license":"source-order"},"schema":"'
+            + CONFLICT_SCHEMA
             + '"}',
         ),
         (

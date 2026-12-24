@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -87,7 +87,7 @@ whether it takes part in a comparison.
 | Status | Definition |
 | --- | --- |
 | `selected` | fills a slot that takes one value, or, by a rule, the declared one; when other candidates were passed over, the slot's rule says why |
-| `coexisting` | fills the declared licence slot together with other values; no rule chose between them |
+| `coexisting` | stands beside others in the declared licence slot, or in a list field ([as built](wiring-step-8/base-model-conflicts-as-built.md)); no rule chose between them |
 | `passed-over` | fills no slot; kept in the record only: another candidate stood, or the claim's asserter has no slot |
 
 `passed-over` does not say the value is wrong, only that another stood.
@@ -111,9 +111,8 @@ or `reason` (the no-claim reason of the source that named it,
 Since (owner, 2026-12-09, step 8 Q13-b: A): on a candidate `rule` and
 `reason` always mean the claim's own (the rule by which its value was
 arrived at, such as `variant-default`; the no-claim reason of its
-source). The "as `rule`" wording above is superseded: the shut-out
-rule (`not-comparable`) sits under its own candidate key
-`eligibility_rule` (one-line form `Eligibility-Rule`), never beside a
+source). So the shut-out rule
+(`not-comparable`) has its own key, `eligibility_rule` (one-line form `Eligibility-Rule`), never beside a
 `reason` (taken, owner to confirm). The candidate holds its `Claim` in the
 model (step 8 Q13, option b; the record stays flat). Built 2026-12-23
 ([as built](wiring-step-8/candidate-holds-claim-as-built.md)).
@@ -121,8 +120,8 @@ model (step 8 Q13, option b; the record stays flat). Built 2026-12-23
 **Ruled (owner, 2026-12-08): a value that names no licence**
 (`BSD License`) beside a licence file: the declared licence holds only
 the real licence from the file. The value is kept only in the conflict
-record, as written, `passed-over` with rule `not-comparable` (since
-2026-12-09 the key is `eligibility_rule`, above). No
+record, as written, `passed-over` with rule `not-comparable`
+(key `eligibility_rule`, above). No
 `LicenseRef-` is made for it.
 
 **Ruled (owner, 2026-12-08): why nothing is concluded** is one value on
@@ -267,7 +266,7 @@ originator writes apart both stand (`CITATION.cff` and
 | 7 | `running-environment` | of several files, the one compatible with the running interpreter and platform | `running-environment` |
 | 8 | `default-branch` | of several branches, the one the repository names as its default, when none was asked for (ruled 2026-11-23; [source.md](source.md), rule C) | (none: the Git and Hub routes read the default branch and record nothing) |
 | 9 | `tie-break` | nothing else tells them apart, and the tool's fixed order chose (the first met, then a sort by name), with no judgement of the values; the others are `passed-over` (ruled 2026-11-28) | see "Sites of rules 9 and 10", below |
-| 10 | `no-rule` | nothing tells them apart; the slot is left empty and every candidate is `passed-over` | see "Sites of rules 9 and 10", below |
+| 10 | `no-rule` | nothing tells them apart; the slot is empty, every candidate `passed-over`; in a list each stands | see "Sites of rules 9 and 10", below |
 
 `source-order` needs its order written down: one table per field and
 surface, tested against every reader (license-rules question 6). The rule

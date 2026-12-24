@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-23
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -409,8 +409,7 @@ An independent review of `086b180f` and a delta review of its fix:
   can hold, exactly as the old check decides (a scalar `()` is one element).
 - A partial read looked complete in the SBOM: the pairs not reached are
   `raw_metadata_unread`, counted in the artifact-metadata annotation's
-  `truncatedKeyCount` (`truncated`), with `maxEntries` only for the entry
-  cap. A project's own model files ship and keep no annotation, so there
+  `truncated_key_count` (`truncated`). A project's own model files ship and keep no annotation, so there
   the warning alone says it.
 - An array of an empty key cut by a bound warns `pair <N> length as
   declared`, matching the recorded `.length`.
