@@ -243,8 +243,9 @@ _FILE_ROWS: Final = (
         reading=UNSTATED,
         applied=ONE,
         ruling=_OPEN,
-        note="write an SPDX id, or an address, whose last part is taken as "
-        "the id: an expression, or licences with commas, are not read",
+        note="write an SPDX id, or an address: a licence's known address, or "
+        "one whose last part is the id. An expression, or licences with "
+        "commas, are not read",
         spec=Spec(
             title="Schema.org license, the term CodeMeta 3.0 uses",
             url="https://schema.org/license",
