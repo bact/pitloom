@@ -44,6 +44,7 @@ __all__ = [
     "names_licence_of",
     "operands_of",
     "respelled",
+    "same_name",
     "tells_another_licence",
 ]
 
@@ -61,6 +62,7 @@ _JOINED: Final = re.compile(r"(?i)\b(?:and|or)\b|/")
 _PART: Final = re.compile(r"(?i)[,;/|]|\b(?:and|or)\b")
 _ADDRESS: Final = re.compile(r"\w+://\S+")
 _WORD: Final = re.compile(r"[A-Za-z0-9]+")
+_WORD_OF_A_NAME: Final = re.compile(r"[\w+]+")
 #: The version a word ends with (``GPLv3``, ``Apache2``), or is.
 _VERSION: Final = re.compile(r"(?i:v?\d+)$")
 _LICENCE_WORDS: Final = frozenset({"licence", "licences", "licenses"})
@@ -93,6 +95,18 @@ def _words(text: str) -> list[str]:
     """The words of *text* in lower case, each spelling of "licence" one."""
     found = (word.casefold() for word in _WORD.findall(text))
     return ["license" if word in _LICENCE_WORDS else word for word in found]
+
+
+def _name_words(text: str) -> list[str]:
+    found = (word.casefold() for word in _WORD_OF_A_NAME.findall(text))
+    return [one for one in found if one not in _COMMON_WORDS | _LICENCE_WORDS]
+
+
+def same_name(first: str, second: str) -> bool:
+    """Whether two texts are one name but for its letter case, punctuation
+    and a word such as "License" (``GPL``, ``gpl``, ``GPL License``)."""
+    words = _name_words(first)
+    return bool(words) and words == _name_words(second)
 
 
 def _phrase(name: str) -> str | None:
