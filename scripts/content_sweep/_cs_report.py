@@ -161,6 +161,8 @@ class Summary(NamedTuple):
     shapes_lost: tuple[list[str], list[str]]
     #: What a run with ``--network`` fetched, one line each (none: no network).
     network: tuple[str, ...] = ()
+    #: The network runs that failed, by :func:`_cs_network.failed_runs`.
+    failed: tuple[list[str], list[str]] = ([], [])
 
 
 def _bytes_section(data: Summary) -> list[str]:
@@ -267,16 +269,35 @@ def _classes_section(data: Summary) -> list[str]:
     return lines
 
 
+def reachable(writer: str, records: int, network: bool) -> bool:
+    """Whether a run, with ``--network`` or not, that has *records* of
+    *writer* on its two sides can say something of it."""
+    return (
+        writer not in UNREACHABLE
+        or records > 0
+        or (network and writer in NETWORK_WRITERS)
+    )
+
+
+def _reached_text(name: str, cannot: Mapping[str, str]) -> str:
+    """What reaches the writer *name*, which no case is there for."""
+    if name in cannot:
+        return "not reached"
+    return "an older tree" if name in UNREACHABLE else ""
+
+
 def _writers_section(data: Summary, by_writer: Counter[tuple[str, str]]) -> list[str]:
     left, right = writer_counts(data.base_facts), writer_counts(data.head_facts)
     net = bool(data.network)
     reached_by = {**REACHED_BY, **(NETWORK_REACHED_BY if net else {})}
     cannot = {
-        w: why for w, why in UNREACHABLE.items() if not (net and w in NETWORK_WRITERS)
+        w: why
+        for w, why in UNREACHABLE.items()
+        if not reachable(w, left[w].records + right[w].records, net)
     }
     rows = []
     for name in left:
-        reached = reached_by.get(name) or ("not reached" if name in REACHED_BY else "")
+        reached = reached_by.get(name) or _reached_text(name, cannot)
         rows.append(
             [
                 name,
@@ -323,6 +344,8 @@ def _network_section(data: Summary) -> list[str]:
         "other run had it blocked). Fetched:",
         "",
         *[f"- {line}" for line in data.network],
+        *(["", "Failed:", ""] if any(data.failed) else []),
+        *[f"- {entry}" for entries in data.failed for entry in entries],
         "",
         "The result holds only while those objects exist and are unchanged.",
         "",
@@ -342,7 +365,7 @@ def summary_markdown(data: Summary, pitloom: Mapping[str, str]) -> str:
     """The Markdown summary of a sweep. *pitloom*: the label of each tree
     to the (masked) ``pitloom`` file it ran."""
     same = not data.changes and not data.byte_diffs
-    failed = any(not s.as_expected for s in data.statuses)
+    failed = any(not s.as_expected for s in data.statuses) or any(data.failed)
     lines = [
         "# Content-facts sweep",
         "",
