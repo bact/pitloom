@@ -42,7 +42,8 @@ from pitloom.core.provenance_keys import provenance_key_for
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.core.value_strength import is_real
 from pitloom.extract._core_metadata import first_license, license_from_classifiers
-from pitloom.extract._license_compare import is_of_the_list
+from pitloom.extract._license_compare import statements_differ
+from pitloom.extract._license_reading import is_classifier_list
 from pitloom.extract.authors import AuthorField, read_author_fields
 from pitloom.extract.project._field_agreement import (
     add_conflict,
@@ -185,9 +186,8 @@ def _record_licence(
         return
     if not disagree("license_name", py_licence, cfg_licence):
         return
-    if is_of_the_list(
-        _as_carried(py_licence, py_option), _as_carried(cfg_licence, cfg_option)
-    ):
+    carried = _as_carried(py_licence, py_option), _as_carried(cfg_licence, cfg_option)
+    if any(map(is_classifier_list, carried)) and not statements_differ(*carried):
         return
     licence_sides = (
         ConflictSide(py_licence, py_option.source),

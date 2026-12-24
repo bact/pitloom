@@ -72,13 +72,13 @@ def listed_classifiers(
     of the project's *metadata* (*main*, its settled one, and *beside*, the
     first other that names one; *recorded*, the values of a conflict between
     its sources), each read alone; empty when none does, or when *main* says
-    how its licences combine (``BSD or Apache License``). Said once per list,
+    how they all combine (``BSD or Apache License``). Said once per list,
     a ``WARNING:`` (``license-ambiguous``), but for names of one licence,
     which are that licence."""
     if main is None or main.source is None or not names_no_licence(main.statement):
         return ()
     held = _list_for(main, beside, metadata, recorded)
-    if held is None or joins_licences(main.statement):
+    if held is None:
         return ()
     listed = read_list(CLASSIFIERS_LIST, licence_classifier_names(held.text))
     alone = (
@@ -86,6 +86,8 @@ def listed_classifiers(
         for name in listed.statements
     )
     reads = tuple(r for r in alone if r is not None)
+    if joins_licences(main.statement, [r.statement for r in reads]):
+        return ()
     if held.source == main.source and DECLARED_KEY in metadata.provenance:
         entry = metadata.provenance[DECLARED_KEY]
         reads = tuple(

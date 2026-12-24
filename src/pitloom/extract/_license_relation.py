@@ -142,6 +142,14 @@ def _terms(statement: LicenseStatement) -> tuple[_Term, ...]:
     return tuple(_term(operand, open_ids) for operand in operands)
 
 
+def each_term(statement: LicenseStatement) -> list[LicenseStatement]:
+    """*statement*, or one for each term of an expression of several."""
+    terms = _terms(statement)
+    if len(terms) < 2:
+        return [statement]
+    return [replace(statement, expression=t.text, candidates=()) for t in terms]
+
+
 def _licences(left: _Term, right: _Term) -> Relation:
     """How the licences of two terms relate, their exceptions aside."""
     if left.ids == right.ids:
@@ -334,6 +342,7 @@ __all__ = [
     "Level",
     "Relation",
     "Side",
+    "each_term",
     "holds_licence",
     "relate",
     "statement_family",

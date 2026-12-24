@@ -81,7 +81,9 @@ classifiers do not say how they combine, so each is a declared licence of its
 own and none is concluded; a file's licence that is one of them, or of a
 family among them, is no conflict. Nor is a licence that another source of the
 metadata states (`pyproject.toml` beside an sdist's `PKG-INFO`); an expression
-there that joins them is declared too. A model card's `license` list is read the
+there that joins them is declared too. The two conflict when each names a
+licence that the other does not: `MIT OR GPL-3.0-only` beside the MIT and ISC
+classifiers. A model card's `license` list is read the
 same way, and the package's comment says that the card does not tell AND from
 OR.
 
@@ -135,7 +137,8 @@ what is stated elsewhere, and its entry has no `Rule`: the rule is that of the
    characters, such as `MIT`; or a line of up to 200 characters with `AND`,
    `OR` or `WITH`, in any case, between words), or a
    `CITATION.cff`/`codemeta.json` `license` field is one id, or ids with `/`
-   between them (a choice): taken as written, rule `stated-in-file`. A value that names no licence is
+   between them (a choice), or in `codemeta.json` the address of a licence:
+   taken as written, rule `stated-in-file`. A value that names no licence is
    recorded as licence text, still marked `stated-in-file`: `Proprietary`
    silently, a dual-licence sentence (`dual licensed under MIT or
    Apache-2.0`) with a `WARNING:`.
@@ -175,7 +178,7 @@ provenance
 
 | # | Rule | When | Gives |
 | --- | --- | --- | --- |
-| 1 | `stated-in-file` | A licence file is one line that looks like an SPDX id or expression, or a `CITATION.cff`/`codemeta.json` `license` field is one id. | That id or expression, as written; a value that names no licence is licence text (a `WARNING:` when it looks like an expression). |
+| 1 | `stated-in-file` | A licence file is one line that looks like an SPDX id or expression, or a `CITATION.cff`/`codemeta.json` `license` field is one id, or in `codemeta.json` an address of a licence. | That id or expression, as written; a value that names no licence is licence text (a `WARNING:` when it looks like an expression). |
 | 2 | `single-text` | One whole licence text ranked first, a text no other List id shares; or an `SPDX-License-Identifier:` tag in the file, whatever text is beside it. | That licence, stated or not: an `MIT` tag beside the Apache 2.0 notice gives `MIT`. |
 | 3 | `variant-default` | One whole text two ids share (`GPL-2.0-only`, `GPL-2.0-or-later`), nothing stated names either, and the text states no variant. | LicenseID's default, the one it ranks first (`GPL-2.0-only` for the GPL 2.0 text, with LicenseID's `variant not stated` note). |
 | 4 | `text-variant` | The text states its variant (an "or (at your option) any later version" notice): a whole text, or a notice when the stated licence names the other variant; or an `SPDX-License-Identifier:` tag names an `-only` or `-or-later` id. | That variant, whatever the stated licence says: an LGPL 2.1 "or later" notice gives `LGPL-2.1-or-later` beside a stated `LGPL-2.1-only`, so the two licences differ visibly. |

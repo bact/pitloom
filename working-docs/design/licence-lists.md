@@ -231,8 +231,8 @@ differs from the sketch above where the sketch could not say what is:
   its row (`tests/assemble/test_licence_list_readers.py`); a field that only
   holds one text is not run.
 - The lints find the ways a join or a reader is usually written, not every one.
-- Found on the way, not changed: `codemeta.json` `"license": "MIT/Apache-2.0"`
-  is taken for a URL and gives `Apache-2.0`, and `MIT` is dropped without a line.
+- Found on the way, fixed with questions 1 and 2: `codemeta.json`
+  `"license": "MIT/Apache-2.0"` was taken for a URL and gave `Apache-2.0`.
 
 ### As built: questions 1 and 2
 
