@@ -323,6 +323,8 @@ and this project adheres to
 - `loom merge` no longer fails with `[reference-not-found]`, depending on file
   order, when an input names an element another input holds under another id
   ([#000])
+- `loom merge` unifies a file with an earlier copy also by a digest that copy
+  got in the same merge ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

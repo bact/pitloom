@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-10
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -173,6 +173,22 @@ entries stay in the last section for history.
   shared argument helper. *Rechecked 2026-12-10 on `main`: still open, run
   (`IdRegistry.new(1)`: `TypeError normalize() argument 2 must be str`;
   `IdRegistry(1)`: `argument of type 'int' is not iterable`).*
+
+- [ ] **A merge keeps an annotation twice in one file order (S).** A
+  fragment `O` annotates `s#P`, `S` holds `s#P`, `R` restates the
+  annotation about `n#P`, and `N`, read last, holds `n#P`, the same file. In
+  the order `O`, `S`, `R`, `N` the merge learns only from `N` that the two
+  subjects are one element, after `R`'s annotation was given an id of its own.
+  Both are kept, each about the right element. Fix: look for equal
+  annotations and relationships once more in `_MergeIndex.finish`.
+  *Found 2026-12-24, second review of the dangling-reference fix; on `main`
+  before it, most such merges failed.*
+- [ ] **A stub with no hash hides that two packages are one (S).** `S` and
+  `N` hold one file as `s#P` and `n#P`; an overlay `O` restates `n#P` with
+  no hash. Read in the order `S`, `N`, `O` the result has both `s#P` and
+  `n#P`, in another order one package. Fix: let a hashless element of a
+  dropped id fold into the element kept.
+  *Found 2026-12-24, the same review; older than that fix.*
 
 ### Leads to verify
 

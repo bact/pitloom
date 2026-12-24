@@ -18,6 +18,7 @@ from typing import Any, NamedTuple, cast
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._fragments_props import _class_properties
+from pitloom.export._spdx3_credentials import REFERENCE_FIELDS
 
 __all__ = ["rewrite_references"]
 
@@ -97,13 +98,14 @@ def _to_id_refs(obj: spdx3.SHACLObject, how: _Rewrite) -> None:
     the id map of *how* (dropped id -> surviving id), nested objects with no id
     (``CreationInfo``, ``DictionaryEntry``) included: a reference to an
     element object of the fragment would otherwise be serialised as a second
-    copy of it. A string equal to a dropped id (a ``customIdToUri`` value)
-    is rewritten too."""
+    copy of it. A string is an id only in a field that names an element and
+    as a ``customIdToUri`` value: a comment or an external identifier that
+    equals a dropped id says what its author wrote, and stays."""
     if id(obj) in how.seen:
         return
     how.seen.add(id(obj))
     for pyname in _class_properties(obj):
-        if pyname == "_id":
+        if pyname.rstrip("_") not in REFERENCE_FIELDS:
             continue
         value = getattr(obj, pyname, None)
         if isinstance(value, spdx3.ListProxy):
@@ -112,3 +114,7 @@ def _to_id_refs(obj: spdx3.SHACLObject, how: _Rewrite) -> None:
         new = _as_id_ref(value, how)
         if new is not value:
             setattr(obj, pyname, new)
+    if isinstance(obj, spdx3.simplelicensing_LicenseExpression):
+        for entry in obj.simplelicensing_customIdToUri:
+            if isinstance(entry, spdx3.DictionaryEntry):
+                entry.value = how.id_map.get(entry.value or "", entry.value)

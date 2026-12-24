@@ -1,0 +1,169 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""What a merge reads as the id of an element another input holds under
+another id, and what it leaves as text.
+
+See also: test_fragments_unify_promoted_id.py (the references themselves;
+its helpers are used here).
+"""
+
+from __future__ import annotations
+
+import itertools
+import logging
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from tests.assemble.test_fragments_unify_promoted_id import (
+    _A,
+    _B,
+    _C,
+    _DOCS,
+    _edge,
+    _ends,
+    _merged,
+    _package,
+)
+
+pytestmark = pytest.mark.platform  # fragments on disk
+
+_N = ("n", [_package("n#P", sha256=_A)])
+_S = ("s", [_package("s#P", sha256=_A)])
+_X = _package("o#X", sha256=_C)
+_NAMED = f"{_DOCS}/n#P"
+_KEPT = f"{_DOCS}/s#P"
+
+_Fragment = tuple[str, list[dict[str, Any]]]
+
+
+def _note(subject: str) -> dict[str, Any]:
+    return {
+        "type": "Annotation",
+        "spdxId": f"{_DOCS}/o#Note",
+        "annotationType": "other",
+        "subject": f"{_DOCS}/{subject}",
+        "statement": "seen",
+    }
+
+
+@pytest.mark.parametrize("order", list(itertools.permutations("SNX")), ids="".join)
+def test_text_equal_to_a_dropped_id_stays(
+    order: tuple[str, ...], tmp_path: Path
+) -> None:
+    """A comment, an external identifier and the value of a hyperparameter
+    name no element of the document; the id a licence expression gives for
+    its ``LicenseRef-`` does."""
+    model = {
+        "type": "ai_AIPackage",
+        "spdxId": f"{_DOCS}/x#M",
+        "name": "m",
+        "comment": _NAMED,
+        "externalIdentifier": [
+            {
+                "type": "ExternalIdentifier",
+                "externalIdentifierType": "other",
+                "identifier": _NAMED,
+            }
+        ],
+        "ai_hyperparameter": [{"type": "DictionaryEntry", "key": "k", "value": _NAMED}],
+    }
+    licence = {
+        "type": "simplelicensing_LicenseExpression",
+        "spdxId": f"{_DOCS}/x#L",
+        "simplelicensing_licenseExpression": "LicenseRef-a",
+        "simplelicensing_customIdToUri": [
+            {"type": "DictionaryEntry", "key": "LicenseRef-a", "value": _NAMED}
+        ],
+    }
+    inputs: dict[str, _Fragment] = {"S": _S, "N": _N, "X": ("x", [model, licence])}
+    graph = _merged(tmp_path / "f", [inputs[name] for name in order])
+    found = {e["type"]: e for e in graph}
+    kept = found["software_Package"]["spdxId"]
+    assert kept == (_KEPT if order.index("S") < order.index("N") else _NAMED)
+    said = found["ai_AIPackage"]
+    assert said["comment"] == _NAMED
+    assert said["externalIdentifier"][0]["identifier"] == _NAMED
+    assert said["ai_hyperparameter"][0]["value"] == _NAMED
+    (entry,) = found["simplelicensing_LicenseExpression"][
+        "simplelicensing_customIdToUri"
+    ]
+    assert entry["value"] == kept
+
+
+@pytest.mark.parametrize("name", ["n#P", "s#P"])
+@pytest.mark.parametrize("first", [True, False])
+def test_an_annotation_restated_by_another_id_of_its_subject_is_one(
+    first: bool, name: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The overlay that names ``n#P`` comes before that id is dropped, or
+    after; it is restated as it is, or by the id kept."""
+    overlay = ("o", [_note("n#P")])
+    restated = ("s", [_package("s#P", sha256=_A), _note("s#P")])
+    again = overlay if name == "n#P" else restated
+    rest = [overlay, again] if not first else [again]
+    graph = _merged(tmp_path / "f", [*([overlay] if first else []), _S, _N, *rest])
+    notes = [e for e in graph if e["type"] == "Annotation" and "o#" in e["spdxId"]]
+    assert [(e["spdxId"], e["subject"]) for e in notes] == [(f"{_DOCS}/o#Note", _KEPT)]
+    assert "differs" not in caplog.text
+
+
+def test_a_relationship_restated_after_its_end_was_dropped_is_one(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The document still names ``n#P`` when the relationship comes again."""
+    caplog.set_level(logging.INFO, logger="pitloom")
+    restated = [_package("s#P", sha256=_A), _X, _edge("o#R", "s#P", "o#X")]
+    overlay = ("o", [_edge("o#R", "n#P", "o#X"), _X])
+    graph = _merged(tmp_path / "f", [overlay, _S, _N, ("s", restated)])
+    assert _ends(graph) == (_A, _C)
+    (edge,) = (e for e in graph if e["type"] == "Relationship")
+    assert edge["spdxId"] == f"{_DOCS}/o#R"
+    assert "relationship also stated" not in caplog.text
+    assert "differs" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("order", "end"),
+    [("SNOM", _A), ("SNMO", _B), ("OSNM", _B), ("NMOS", _A)],
+)
+def test_which_of_two_elements_of_one_id_an_input_names(
+    order: str, end: str, tmp_path: Path
+) -> None:
+    """``M`` holds other bytes as ``n#P``: the input ``O`` names the element
+    the document has under that id when it is merged, else the one that takes
+    the id later, else the one folded away."""
+    inputs = {
+        "S": [_S] * 3,
+        "N": [_N],
+        "M": [("m", [_package("n#P", sha256=_B)])],
+        "O": [("o", [_edge("o#R", "n#P", "o#X"), _X])],
+    }
+    graph = _merged(tmp_path / "f", [f for name in order for f in inputs[name]])
+    assert _ends(graph) == (end, _C)
+
+
+def test_a_licence_renamed_in_a_merge_is_the_one_its_copy_becomes(
+    tmp_path: Path,
+) -> None:
+    """``x#L`` is a package of the document: the fragment's licence of that
+    id gets a new one, and its copy ``y#L`` is folded into it."""
+    licences = [
+        {
+            "type": "simplelicensing_LicenseExpression",
+            "spdxId": f"{_DOCS}/{name}#L",
+            "simplelicensing_licenseExpression": "MIT",
+        }
+        for name in "xy"
+    ]
+    graph = _merged(
+        tmp_path / "f",
+        [("s", [_package("x#L", sha256=_A)]), ("n", [*licences, _note("y#L")])],
+    )
+    types = {e["spdxId"]: e["type"] for e in graph if "spdxId" in e}
+    (note,) = (e for e in graph if e.get("statement") == "seen")
+    assert types[note["subject"]] == "simplelicensing_LicenseExpression"

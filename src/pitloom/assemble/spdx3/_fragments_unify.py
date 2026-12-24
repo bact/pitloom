@@ -35,6 +35,7 @@ from pitloom.assemble.spdx3._fragments_hashes import (
 from pitloom.assemble.spdx3._fragments_ids import rename_id_clash
 from pitloom.assemble.spdx3._fragments_licenses import (
     LICENSE_TYPES,
+    LicenseObject,
     find_license_survivor,
     register_license,
 )
@@ -105,7 +106,7 @@ class _MergeIndex:
         self.exporter = exporter
         self.namespace = namespace
         #: The document's Annotations as the current fragment finds them.
-        self.annotations = AnnotationsAbout((), (), (), {})
+        self.annotations = AnnotationsAbout((), (), (), {}, self.held_id)
         self.own_objects = tuple(exporter.object_set.objects)
         self.by_hash: dict[tuple[str, str], spdx3.Element] = {}
         self.sources: dict[str, set[str]] = {}
@@ -172,6 +173,13 @@ class _MergeIndex:
         held = self.exporter.object_set.obj_by_id
         return {old: new for old, new in self.dropped.items() if old not in held}
 
+    def held_id(self, spdx_id: str) -> str:
+        """The id of the element the document names as *spdx_id*: a
+        reference to an id dropped since is settled only in :meth:`finish`."""
+        if spdx_id in self.exporter.object_set.obj_by_id:
+            return spdx_id
+        return self.dropped.get(spdx_id, spdx_id)
+
     def open_ids(self, objects: Iterable[spdx3.SHACLObject]) -> None:
         """Start the id map of a fragment of *objects*. It may name an
         element of another fragment by an id dropped before (an enrichment
@@ -187,16 +195,23 @@ class _MergeIndex:
 
     def note_dropped(self, dropped_id: str, survivor_id: str) -> None:
         """Map *dropped_id*, of the current fragment, to the element it is
-        folded into. The first fold of an id names it for other fragments,
-        as the first element of an id keeps it."""
+        folded into. Of two elements an id had, both folded, the first is
+        the one other fragments name; one kept under the id is, from then
+        on."""
         self.id_map[dropped_id] = survivor_id
         self.dropped.setdefault(dropped_id, survivor_id)
 
-    def _settle_dropped(self) -> None:
-        """Point what names an element by an id dropped in a later fragment
-        at the one kept."""
+    def settle(self, objects: Iterable[spdx3.SHACLObject]) -> dict[str, str]:
+        """Point what *objects* of the document name by an id dropped in a
+        later fragment at the element kept; return those ids, each with
+        the kept one's."""
         gone = self._dropped_for_good()
-        rewrite_references(self.exporter.object_set.objects, gone, mapped_only=True)
+        rewrite_references(objects, gone, mapped_only=True)
+        return gone
+
+    def _settle_all(self) -> None:
+        """:meth:`settle` the document, and its fragments' roots."""
+        gone = self.settle(self.exporter.object_set.objects)
         self.roots = [gone.get(root, root) for root in self.roots]
 
     def finish(self) -> None:
@@ -207,7 +222,7 @@ class _MergeIndex:
         elements a fragment folded into, and a licence Pitloom concluded
         that a fragment concludes otherwise
         (:class:`PitloomConclusions`)."""
-        self._settle_dropped()
+        self._settle_all()
         self.model_names.finish()
         drop_superseded_absences(self.exporter, self.folded.values())
         self.conclusions.drop_superseded()
@@ -350,7 +365,7 @@ def _envelope_roots(
 def _find_survivor(
     obj: spdx3.SHACLObject,
     index: _MergeIndex,
-    pending_licenses: dict[tuple[str, str], str],
+    pending_licenses: dict[tuple[str, str], LicenseObject],
     id_map: dict[str, str],
 ) -> tuple[spdx3.SHACLObject | str | None, str]:
     """What *obj* unifies with, and by which criterion: by id (same type
@@ -370,7 +385,9 @@ def _find_survivor(
         return index.annotations.find(obj), "id"
     id_conflict = False
     if by_id is not None and type(by_id) is type(obj):
-        if hash_conflict(by_id, obj) is None and same_lineage(by_id, obj, id_map):
+        if hash_conflict(by_id, obj) is None and same_lineage(
+            by_id, obj, id_map, index.held_id
+        ):
             return by_id, "id"
         id_conflict = True
     if isinstance(obj, LICENSE_TYPES):
@@ -430,14 +447,18 @@ def _merge_fragment_set(
     folds: list[tuple[spdx3.SHACLObject, spdx3.SHACLObject]] = []
     kept: list[spdx3.SHACLObject] = []
     envelopes: list[spdx3.SHACLObject] = []
-    pending_licenses: dict[tuple[str, str], str] = {}
+    pending_licenses: dict[tuple[str, str], LicenseObject] = {}
 
     objects = sorted(fragment_set.objects, key=_canonical_merge_key)
     objects.sort(key=lookup_rank)
     index.open_ids(objects)
     id_map = index.id_map
     index.annotations = AnnotationsAbout(
-        index.exporter.object_set.objects, objects, index.own_objects, id_map
+        index.exporter.object_set.objects,
+        objects,
+        index.own_objects,
+        id_map,
+        index.held_id,
     )
     for obj in objects:
         if isinstance(obj, _ENVELOPE_TYPES):
@@ -463,6 +484,7 @@ def _merge_fragment_set(
     rewrite_references(
         (obj for obj in objects if not isinstance(obj, _ENVELOPE_TYPES)), id_map
     )
+    index.settle(survivor for survivor, _ in folds)  # as *obj* is now
     for survivor, obj in folds:
         index.fold(survivor, obj)
     for obj in kept:

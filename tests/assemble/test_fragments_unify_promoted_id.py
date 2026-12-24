@@ -115,18 +115,20 @@ def test_a_root_is_not_taken_for_a_later_element_of_its_old_id(
     tmp_path: Path,
 ) -> None:
     """The first id is free once the package has the other: a fragment with
-    another package of that id keeps it, and both are roots."""
+    another package of that id, no root, keeps it, and the root of the first
+    fragment is still the first package."""
+    other = _package("z#P", sha256=_C)
     graph = _merged(
         tmp_path / "f",
         [
             ("n", [_package("n#Package-1", sha256=_A)]),
-            *[("s", [_package("s#Package-1", sha256=_A)])] * 3,
-            ("m", [_package("n#Package-1", sha256=_B)]),
+            *[("s", [other, _package("s#Package-1", sha256=_A)])] * 3,
+            ("m", [other, _package("n#Package-1", sha256=_B)]),
         ],
     )
-    both = [f"{_DOCS}/n#Package-1", f"{_DOCS}/s#Package-1"]
-    assert sorted(_ids(graph, "software_Package")) == both
-    assert _roots(graph) == both
+    found = ["n#Package-1", "s#Package-1", "z#P"]
+    assert sorted(_ids(graph, "software_Package")) == [f"{_DOCS}/{i}" for i in found]
+    assert _roots(graph) == [f"{_DOCS}/{i}" for i in found[1:]]
 
 
 def test_a_copy_folded_before_the_id_changed_follows_it(tmp_path: Path) -> None:
@@ -194,9 +196,8 @@ def test_an_id_dropped_by_a_digest_gained_is_followed(tmp_path: Path) -> None:
     assert _ends(graph) == (_A, _C)
 
 
-def test_an_id_two_elements_had_names_the_first(tmp_path: Path) -> None:
-    """``n#P`` is folded into ``s#P``, then, of other bytes, into ``s#Q``:
-    an input that names it means the first, as when both are kept."""
+def test_an_id_two_folded_elements_had_names_the_first(tmp_path: Path) -> None:
+    """``n#P`` is folded into ``s#P``, then, of other bytes, into ``s#Q``."""
     graph = _merged(
         tmp_path / "f",
         [
