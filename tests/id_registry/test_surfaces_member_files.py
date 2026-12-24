@@ -45,6 +45,7 @@ from tests._wheel_models import write_model_wheel
 pytestmark = [pytest.mark.platform, pytest.mark.usefixtures("fixed_epoch")]
 
 _REGISTRY = "reg.json"
+_FIXTURES = Path(__file__).parents[1] / "fixtures" / "aimodels"
 
 
 def _files(sbom: str) -> dict[str, str]:
@@ -66,7 +67,15 @@ def _directory(fmt: AiModelFormat) -> Callable[[Path], Path]:
     return lambda folder: copy_directory_fixture(fmt, folder)
 
 
+def _openvino_pair(folder: Path) -> Path:
+    for suffix in (".xml", ".bin"):
+        (source,) = (_FIXTURES / "openvino").glob(f"*{suffix}")
+        shutil.copyfile(source, folder / f"pair{suffix}")
+    return folder / "pair.xml"
+
+
 _MODELS: dict[str, Callable[[Path], Path]] = {
+    "openvino": _openvino_pair,
     "hugging-face": _hf_folder,
     **{str(fmt): _directory(fmt) for fmt in DIRECTORY_FORMATS},
 }
@@ -128,9 +137,10 @@ def test_a_file_not_held_is_numbered_as_without_a_registry(tmp_path: Path) -> No
     ("kind", "key"),
     [
         ("hugging-face", "demo/config.json"),
+        ("openvino", "demo/pair.bin"),
         (str(AiModelFormat.TF_SAVEDMODEL), "variables.data-00000-of-00001"),
     ],
-    ids=["beside", "in-directory"],
+    ids=["beside", "pair", "in-directory"],
 )
 def test_a_git_lfs_pointer_is_gated_by_its_oid(
     tmp_path: Path, kind: str, key: str, known: bool
@@ -156,6 +166,21 @@ def test_a_git_lfs_pointer_is_gated_by_its_oid(
 
     assert (found[name] == entry.spdx_id) is known
     assert (_project_ids(project)[name] == entry.spdx_id) is known
+
+
+def test_a_folder_typed_in_another_letter_case_is_the_one_on_disk(
+    tmp_path: Path,
+) -> None:
+    project = write_model_project(tmp_path / "proj", [])
+    model = _hf_folder(project / "demo")
+    typed = project / "DEMO" / model.name
+    if not typed.exists():
+        pytest.skip("a case-sensitive file system")
+    _registry(project)
+
+    found = _files(generate_model_sbom(typed, id_registry=project / _REGISTRY))
+
+    assert found.items() <= _project_ids(project).items()
 
 
 def test_files_outside_the_registry_root_are_not_looked_up(tmp_path: Path) -> None:
