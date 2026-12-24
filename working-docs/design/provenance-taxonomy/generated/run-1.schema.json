@@ -15,10 +15,7 @@
         },
         {
           "not": {
-            "properties": {
-              "asserter": {"const": "other-party"},
-              "basis": {"enum": ["measured", "lower-bound", "not-measured"]}
-            },
+            "properties": {"asserter": {"const": "other-party"}, "basis": {"enum": ["measured", "lower-bound", "not-measured"]}},
             "required": ["asserter", "basis"]
           }
         },
@@ -45,10 +42,7 @@
             "properties": {"asserter": {"const": "sbom-tool"}, "basis": {"const": "declared"}},
             "required": ["asserter", "basis"]
           },
-          "then": {
-            "properties": {"method": {"not": {"enum": ["parsed", "matched", "synthesized"]}}},
-            "required": ["method"]
-          }
+          "then": {"properties": {"method": {"not": {"enum": ["parsed", "matched", "synthesized"]}}}, "required": ["method"]}
         },
         {
           "not": {
@@ -81,10 +75,7 @@
           }
         },
         {
-          "if": {
-            "properties": {"asserter": {"enum": ["ai-agent", "sbom-author"]}},
-            "required": ["asserter"]
-          },
+          "if": {"properties": {"asserter": {"enum": ["ai-agent", "sbom-author"]}}, "required": ["asserter"]},
           "then": {"not": {"anyOf": [{"required": ["method"]}, {"required": ["technique"]}]}}
         },
         {
@@ -112,9 +103,7 @@
               "kind": {"not": {"const": "linked-document"}},
               "method": {"not": {"enum": ["derived", "synthesized"]}},
               "technique": {
-                "not": {
-                  "enum": ["content-type", "installed-requirement-match", "weight-comparison", "architecture-comparison"]
-                }
+                "not": {"enum": ["content-type", "installed-requirement-match", "weight-comparison", "architecture-comparison"]}
               }
             },
             "required": ["technique"]
@@ -185,10 +174,7 @@
             "required": ["technique", "method"]
           }
         },
-        {
-          "if": {"properties": {"method": {"const": "matched"}}, "required": ["method"]},
-          "then": {"required": ["tool"]}
-        },
+        {"if": {"properties": {"method": {"const": "matched"}}, "required": ["method"]}, "then": {"required": ["tool"]}},
         {
           "if": {
             "properties": {"method": {"const": "parsed"}, "technique": {"const": "license-name"}},
@@ -205,43 +191,26 @@
             "source": ["kind"]
           }
         },
+        {"if": {"properties": {"basis": {"const": "lower-bound"}}, "required": ["basis"]}, "then": {"required": ["budget"]}},
         {
-          "if": {"properties": {"basis": {"const": "lower-bound"}}, "required": ["basis"]},
-          "then": {"required": ["budget"]}
-        },
-        {
-          "if": {
-            "properties": {"basis": {"enum": ["lower-bound", "not-measured"]}},
-            "required": ["basis"]
-          },
+          "if": {"properties": {"basis": {"enum": ["lower-bound", "not-measured"]}}, "required": ["basis"]},
           "then": {"not": {"required": ["value"]}}
         },
-        {
-          "if": {"properties": {"basis": {"const": "not-measured"}}, "required": ["basis"]},
-          "then": {"required": ["reason"]}
-        },
+        {"if": {"properties": {"basis": {"const": "not-measured"}}, "required": ["basis"]}, "then": {"required": ["reason"]}},
         {
           "if": {
-            "properties": {
-              "basis": {"enum": ["declared", "measured", "detected", "inferred", "lower-bound"]}
-            },
+            "properties": {"basis": {"enum": ["declared", "measured", "detected", "inferred", "lower-bound"]}},
             "required": ["basis"]
           },
           "then": {"not": {"required": ["reason"]}}
         },
         {
-          "if": {
-            "properties": {"change": {"contains": {"enum": ["respelled", "expanded"]}}},
-            "required": ["change"]
-          },
+          "if": {"properties": {"change": {"contains": {"enum": ["respelled", "expanded"]}}}, "required": ["change"]},
           "then": {"required": ["tool"]}
         },
         {
           "if": {"required": ["written"]},
-          "then": {
-            "properties": {"change": {"contains": {"not": {"const": "form"}}}},
-            "required": ["change"]
-          }
+          "then": {"properties": {"change": {"contains": {"not": {"const": "form"}}}}, "required": ["change"]}
         },
         {
           "if": {"properties": {"method": {"const": "matched"}}, "required": ["method"]},
@@ -249,10 +218,7 @@
         },
         {
           "if": {"required": ["reference"]},
-          "then": {
-            "properties": {"method": {"not": {"enum": ["parsed", "derived", "synthesized"]}}},
-            "required": ["method"]
-          }
+          "then": {"properties": {"method": {"not": {"enum": ["parsed", "derived", "synthesized"]}}}, "required": ["method"]}
         }
       ],
       "properties": {
@@ -274,32 +240,17 @@
           "minItems": 1,
           "type": "array"
         },
-        "applies_to": {
-          "items": {"$ref": "#/$defs/word"},
-          "minItems": 1,
-          "type": "array",
-          "uniqueItems": true
-        },
+        "applies_to": {"items": {"$ref": "#/$defs/word"}, "minItems": 1, "type": "array", "uniqueItems": true},
         "asserter": {"$ref": "#/$defs/word"},
         "basis": {"$ref": "#/$defs/word"},
         "budget": {"type": "string"},
-        "change": {
-          "items": {"$ref": "#/$defs/word"},
-          "minItems": 1,
-          "type": "array",
-          "uniqueItems": true
-        },
+        "change": {"items": {"$ref": "#/$defs/word"}, "minItems": 1, "type": "array", "uniqueItems": true},
         "container": {"type": "string"},
         "count": {"type": "string"},
         "expansion": {"items": {"type": "string"}, "minItems": 1, "type": "array"},
         "kind": {"$ref": "#/$defs/word"},
         "listed": {"type": "string"},
-        "location": {
-          "anyOf": [
-            {"type": "string"},
-            {"items": {"type": "string"}, "minItems": 2, "type": "array"}
-          ]
-        },
+        "location": {"anyOf": [{"type": "string"}, {"items": {"type": "string"}, "minItems": 2, "type": "array"}]},
         "method": {"$ref": "#/$defs/word", "not": {"const": "read"}},
         "note": {"type": "string"},
         "package": {"type": "string"},
@@ -311,14 +262,12 @@
         },
         "reference": {"type": "string"},
         "resolution": {"items": {"type": "string"}, "minItems": 1, "type": "array"},
-        "rule": {"$ref": "#/$defs/word"},
+        "rule": {"$ref": "#/$defs/word", "not": {"const": "not-comparable"}},
         "source": {"type": "string"},
         "superseded": {"type": "string"},
         "technique": {
           "$ref": "#/$defs/word",
-          "not": {
-            "enum": ["stand-in-root", "stand-in-name", "stand-in-version", "stand-in-created"]
-          }
+          "not": {"enum": ["stand-in-root", "stand-in-name", "stand-in-version", "stand-in-created"]}
         },
         "tool": {"type": "string"},
         "value": {"type": "string"},
@@ -382,10 +331,7 @@
         "download_size": {"pattern": "^(?:[0-9]+ B)$", "type": "string"},
         "file_header_read": {"pattern": "^(?:on|off)$", "type": "string"},
         "hub_fetch_limit": {"pattern": "^(?:fixed)$", "type": "string"},
-        "hub_timeout": {
-          "pattern": "^(?:(0|[1-9][0-9]{0,19})(\\.[0-9]{0,19}[1-9])? s)$",
-          "type": "string"
-        },
+        "hub_timeout": {"pattern": "^(?:(0|[1-9][0-9]{0,19})(\\.[0-9]{0,19}[1-9])? s)$", "type": "string"},
         "id_registry": {"pattern": "^(?:on|off)$", "type": "string"},
         "local_enrichment": {"pattern": "^(?:on|off)$", "type": "string"},
         "lock_file_use": {"pattern": "^(?:on|off)$", "type": "string"},
@@ -397,10 +343,7 @@
         "provenance_detail": {"pattern": "^(?:minimal|full)$", "type": "string"},
         "provenance_format": {"pattern": "^(?:annotation|comment|both)$", "type": "string"},
         "provenance_scan": {"pattern": "^(?:on|off)$", "type": "string"},
-        "provenance_scan_timeout": {
-          "pattern": "^(?:(0|[1-9][0-9]{0,19})(\\.[0-9]{0,19}[1-9])? s)$",
-          "type": "string"
-        },
+        "provenance_scan_timeout": {"pattern": "^(?:(0|[1-9][0-9]{0,19})(\\.[0-9]{0,19}[1-9])? s)$", "type": "string"},
         "reader_field_limit": {"pattern": "^(?:fixed)$", "type": "string"},
         "reader_model_limit": {"pattern": "^(?:fixed)$", "type": "string"},
         "relationship_description": {"pattern": "^(?:on|off)$", "type": "string"},
@@ -408,11 +351,7 @@
         "source_metadata": {"pattern": "^(?:auto|always|never)$", "type": "string"},
         "source_metadata_size": {"pattern": "^(?:unbounded|[0-9]+ B)$", "type": "string"}
       },
-      "propertyNames": {
-        "maxLength": 64,
-        "not": {"pattern": "\\n"},
-        "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
-      },
+      "propertyNames": {"maxLength": 64, "not": {"pattern": "\\n"}, "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"},
       "type": "object"
     }
   },

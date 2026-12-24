@@ -31,7 +31,9 @@ The `WARNING:` of a model file's cap that records
 `over-reader-model-limit` ends `[over-cap/reader-model-limit]`, of one that
 records `over-reader-field-limit`, `[over-cap/reader-field-limit]`. The two
 rows for the files beside a model record the outcome of that file, not of
-the model file, and say the plain `[over-cap]`.
+the model file, and their `WARNING:` ends `[over-cap/reader-model-limit]`
+too. The grouping line, `not taken as evidence that the model files beside
+it are one model`, records no outcome and keeps the plain `[over-cap]`.
 
 | Cap | Value | Applies to | Configurable | When it is hit | Source outcome |
 | :-- | :---- | :--------- | :----------- | :------------- | :------------- |
