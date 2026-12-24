@@ -34,7 +34,9 @@ and the links it does not follow, are there).
 **Its entry** (:func:`read_directory_candidate`): the directory's name and
 format, its files as member files (role ``directory``) that the model
 package ``contains``, its source outcome (``failed``, reason ``no-reader``:
-the directory is the source) and one ``no-reader`` line. No fact is
+the directory is the source) and one ``no-reader`` line; one of a format
+with a reader, on disk, is read instead
+(:mod:`pitloom.extract._model_bundle_read`). Otherwise no fact is
 taken from a file in it, and the listing of its files is no judgement, so
 neither gets a claim. Beside a model file of a format Pitloom reads,
 in a directory whose ``config.json`` is a Hugging Face model config, it is
@@ -69,6 +71,7 @@ from pitloom.core.project_markers import PROJECT_MARKERS
 from pitloom.core.source_path import label_names
 from pitloom.extract._beside import shown_in
 from pitloom.extract._format_only import no_reader_outcome
+from pitloom.extract._model_bundle_read import read_bundle
 from pitloom.extract._model_directory_walk import ListedFile
 from pitloom.extract._model_sidecar_facts import (
     beside_directory,
@@ -78,6 +81,7 @@ from pitloom.extract._model_sidecars import SidecarCache
 from pitloom.extract.ai_model.directory_formats import (
     CONTAINER_FORMATS,
     MARKER_CAP,
+    READ_DIRECTORY_FORMATS,
     Marker,
     MarkerOverCap,
     bundle_format,
@@ -92,6 +96,7 @@ from pitloom.messages.files import warn_over_cap
 from pitloom.messages.model_formats import (
     NO_READER,
     NO_READER_DIRECTORY_LINE,
+    NO_READER_DIRECTORY_NOT_ON_DISK_LINE,
     NO_READER_DIRECTORY_UNLISTED_LINE,
     SERIALISATION_AMBIGUOUS_NESTED,
 )
@@ -391,8 +396,16 @@ def read_directory_candidate(
     one ``no-reader`` line. No fact is taken from a file in it. With
     ``listed=False`` (a caller that writes no file of the model) its files
     are not listed: none is walked or hashed, no file beside it is read,
-    and the line says so."""
+    and the line says so.
+
+    One of a format with a reader
+    (:data:`~pitloom.extract.ai_model.directory_formats.READ_DIRECTORY_FORMATS`)
+    is read instead where it is one directory on disk
+    (:func:`~pitloom.extract._model_bundle_read.read_bundle`); not in a
+    wheel, nor where a build assembles it from several directories."""
     fmt = candidate.model_format
+    if fmt in READ_DIRECTORY_FORMATS and candidate.read_path is not None:
+        return _read(candidate, candidate.read_path, listed, sidecars)
     label, listed_as = directory_source(candidate)
     name = _name_of(candidate)
     info = AiModelFormatInfo(model_format=fmt, file_name=name)
@@ -415,15 +428,32 @@ def read_directory_candidate(
     if listed:
         fill_unread_from_sidecars(meta, beside_directory(candidate), sidecars)
     cap_and_warn(meta, fmt, loggable(candidate.physical_path))
+    line = NO_READER_DIRECTORY_LINE if listed else NO_READER_DIRECTORY_UNLISTED_LINE
+    if fmt in READ_DIRECTORY_FORMATS:  # only a scan, which lists, meets one
+        line = NO_READER_DIRECTORY_NOT_ON_DISK_LINE
     emit(
         log,
         NO_READER,
         logging.INFO,
-        line=NO_READER_DIRECTORY_LINE if listed else NO_READER_DIRECTORY_UNLISTED_LINE,
+        line=line,
         format=fmt,
         file=candidate.physical_path,
     )
     return meta
+
+
+def _read(
+    candidate: DirectoryCandidate,
+    path: Path,
+    listed: bool,
+    sidecars: SidecarCache | None,
+) -> AiModelMetadata:
+    """The entry of *candidate*, the directory *path* on disk, read, its
+    files listed first when *listed*."""
+    files = listed_files(candidate) if listed else None
+    members = _members(files or (), _name_of(candidate), DIRECTORY_ROLE, None)
+    names = None if files is None else frozenset(file.name for file in files)
+    return read_bundle(candidate, path, members, names, sidecars)
 
 
 def _recognised(fmt: AiModelFormat, directory: str | None) -> Serialisation:

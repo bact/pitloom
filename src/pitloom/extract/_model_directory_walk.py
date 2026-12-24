@@ -60,7 +60,7 @@ from pitloom.extract._beside import (
 )
 from pitloom.extract._model_link_out import (
     first_link_out,
-    isjunction,
+    is_junction,
     say_out,
     say_outside,
 )
@@ -185,24 +185,12 @@ class _Walk:
         (at the root), a junction (listed, not entered) or too deep."""
         if "/" not in name and entry.name in VCS_DIR_NAMES:
             return  # a version control system's own data
-        if self.is_junction(entry, name):
+        if is_junction(entry.path, name, self.real_root):
             self.files.append(ListedFile(name, unmeasured=JUNCTION))
         elif depth + 1 > MAX_DIRECTORY_DEPTH:
             self.too_deep = self.too_deep or name
         else:
             self.walk(Path(entry.path), name, depth + 1)
-
-    def is_junction(self, entry: os.DirEntry[str], name: str) -> bool:
-        """Whether the directory *entry* (*name* from the root) is a Windows
-        junction, which ``is_symlink()`` does not report: by
-        ``os.path.isjunction`` (Python 3.12), else by its real path, which
-        for any directory the walk may enter is the root's real path joined
-        with *name*."""
-        # pylint: disable-next=not-callable
-        if isjunction is not None and isjunction(entry.path):
-            return True
-        expected = os.path.normcase(os.path.join(self.real_root, *name.split("/")))
-        return os.path.normcase(realpath(entry.path)) != expected
 
     def listed(self, entry: os.DirEntry[str], name: str) -> ListedFile:
         """The record of the entry *entry* (not a directory), named *name*."""

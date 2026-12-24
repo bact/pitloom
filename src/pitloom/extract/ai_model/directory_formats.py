@@ -3,9 +3,10 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Model formats that are a directory, which Pitloom recognises and has no
-reader for: a Core ML package (``.mlpackage``), a compiled Core ML model
-(``.mlmodelc``), a TensorFlow SavedModel and an Orbax checkpoint.
+"""Model formats that are a directory: a Core ML package (``.mlpackage``),
+a compiled Core ML model (``.mlmodelc``), a TensorFlow SavedModel and an
+Orbax checkpoint. Pitloom has a reader for the first
+(:data:`READ_DIRECTORY_FORMATS`) and only recognises the others.
 
 :func:`recognise_directory` is a pure function of a directory's name and of
 what one marker file in it holds, bounded: no weight is parsed, nothing is
@@ -41,7 +42,7 @@ marker that is not there as a regular file; a marker read whole is at most
 :data:`MAX_MARKER_BYTES` (over it, :class:`MarkerOverCap`: the directory is
 not recognised, and the caller says so).
 
-No fact is taken from a marker: it only shows the format. Which marker
+No fact is taken from a marker here: it only shows the format. Which marker
 showed it is the claim of the model's format
 (:mod:`pitloom.core.model_format_entry`): ``Location`` the marker.
 
@@ -69,6 +70,8 @@ __all__ = [
     "DIRECTORY_FORMATS",
     "MARKER_CAP",
     "MAX_MARKER_BYTES",
+    "PACKAGE_MANIFEST",
+    "READ_DIRECTORY_FORMATS",
     "Marker",
     "MarkerOverCap",
     "bundle_format",
@@ -76,10 +79,11 @@ __all__ = [
     "container_part",
     "is_marker_name",
     "markers_of",
+    "package_manifest",
     "recognise_directory",
 ]
 
-#: The formats recognised here: every one is a directory, with no reader.
+#: The formats recognised here: every one is a directory.
 DIRECTORY_FORMATS: Final = frozenset(
     {
         AiModelFormat.COREML_COMPILED,
@@ -88,6 +92,10 @@ DIRECTORY_FORMATS: Final = frozenset(
         AiModelFormat.TF_SAVEDMODEL,
     }
 )
+
+#: Those with a reader, which takes the directory on disk
+#: (:mod:`pitloom.extract.ai_model.coreml_package`).
+READ_DIRECTORY_FORMATS: Final = frozenset({AiModelFormat.COREML_PACKAGE})
 
 #: The formats a directory is recognised as by a marker file in it, whatever
 #: its name (a SavedModel, an Orbax checkpoint): unlike a bundle's suffix, the
@@ -105,7 +113,8 @@ MARKER_CAP: Final = Cap(MAX_MARKER_BYTES, "byte", "model-directory-marker")
 #: is the whole graph: megabytes).
 _PREFIX_BYTES: Final = 4096
 
-_MANIFEST: Final = "Manifest.json"
+#: The marker of a Core ML package, which names its model file.
+PACKAGE_MANIFEST: Final = "Manifest.json"
 _COMPILED_METADATA: Final = "metadata.json"
 _SAVED_MODEL_PB: Final = "saved_model.pb"
 _SAVED_MODEL_PBTXT: Final = "saved_model.pbtxt"
@@ -140,7 +149,7 @@ class Marker:
 
 _BUNDLE_MARKERS: Final = {
     AiModelFormat.COREML_COMPILED: Marker(_COMPILED_METADATA, True),
-    AiModelFormat.COREML_PACKAGE: Marker(_MANIFEST, True),
+    AiModelFormat.COREML_PACKAGE: Marker(PACKAGE_MANIFEST, True),
 }
 #: What a directory with no bundle suffix is asked, in this order.
 _CONTAINER_MARKERS: Final = (
@@ -243,15 +252,17 @@ def _json_of(data: bytes) -> Any:
         return None
 
 
-def _is_manifest(data: bytes) -> bool:
-    """Whether *data* is a Core ML package's ``Manifest.json``."""
+def package_manifest(data: bytes) -> dict[str, Any] | None:
+    """The ``Manifest.json`` of a Core ML package, when *data* is one; else
+    ``None``."""
     found = _json_of(data)
-    return (
+    whole = (
         isinstance(found, dict)
         and isinstance(found.get("fileFormatVersion"), str)
         and isinstance(found.get("itemInfoEntries"), dict)
         and isinstance(found.get("rootModelIdentifier"), str)
     )
+    return found if whole else None
 
 
 def _compiled_metadata(data: bytes) -> dict[str, Any] | None:
@@ -290,7 +301,7 @@ def _is_saved_model(marker: Marker, data: bytes) -> bool:
 def _shows(marker: Marker, fmt: AiModelFormat, data: bytes) -> bool:
     """Whether *data*, read of *marker*, shows *fmt*."""
     if fmt == AiModelFormat.COREML_PACKAGE:
-        return _is_manifest(data)
+        return package_manifest(data) is not None
     if fmt == AiModelFormat.COREML_COMPILED:
         return _compiled_metadata(data) is not None
     if fmt == AiModelFormat.ORBAX:

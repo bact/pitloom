@@ -75,7 +75,7 @@ Rules:
 | Safetensors | inputs | weights only |
 | Hugging Face Hub | labels | not read |
 | TensorFlow Lite | labels | the TFLite Model Metadata's associated files (label files) are not opened; quantisation parameters are not read (they do not change the count) |
-| Core ML | name; labels; parameter count of a neural network, a pipeline or a classical model, and of compressed ML Program weights | the format has no name field (the file stem is used); class labels live in a classifier's own message, not read; weights outside an ML Program's `const` tensors are not counted (`format-unsupported`, `weights-undecoded`); the `.mlpackage` weight file is never opened |
+| Core ML | name; labels; parameter count of a neural network, a pipeline or a classical model, and of compressed ML Program weights | the format has no name field (the file stem is used); class labels live in a classifier's own message, not read; weights outside an ML Program's `const` tensors are not counted (`format-unsupported`, `weights-undecoded`); the `.mlpackage` weight file is never opened; an `.mlpackage` gives the same fields and `package_format_version` |
 | Hugging Face Hub (model card) | `license_name` beside `license: other` | not read; the card path falls back to licence-file detection |
 | Hugging Face Hub (dataset card) | placeholder rule | its own (`other` only), not the shared `is_vague_license_value` |
 
