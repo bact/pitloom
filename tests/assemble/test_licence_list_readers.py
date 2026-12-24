@@ -1,0 +1,174 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""Each reader of a licence field reads a list of two as its row of
+:mod:`pitloom.core.licence_list` says: the table is what Pitloom does, not
+what somebody remembers of it.
+
+See also: tests/core/test_licence_list.py (the rows and the function).
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from collections.abc import Callable
+from pathlib import Path
+from unittest.mock import create_autospec
+
+import pytest
+
+from pitloom.core.dataset_metadata import DatasetMetadata
+from pitloom.core.licence_list import LIST_READINGS, ONE, READ, read_list
+from pitloom.extract._core_metadata import license_from_classifiers
+from pitloom.extract._file_headers import parse_file_header
+from pitloom.extract._license_detect import license_candidates_from_members
+from pitloom.extract._license_resolve import resolve_value
+from pitloom.extract.dataset.card import read_dataset_card
+from pitloom.extract.dataset.croissant import read_croissant
+from pitloom.extract.project import read_project
+from pitloom.extract.remote import huggingface_fetch
+from pitloom.extract.remote._hub_files import HubFiles
+from tests._root_licence import APACHE_TEXT, MIT_TEXT, ROUTES, Sources, said
+
+pytestmark = [pytest.mark.platform, pytest.mark.usefixtures("licenseid_db_path")]
+
+_TWO = ("Apache-2.0", "MIT")
+_FILES = {"LICENSE": APACHE_TEXT, "COPYING": MIT_TEXT}
+_BACKEND = '[build-system]\nrequires = ["{0}"]\nbuild-backend = "{1}"\n'
+
+
+def _project(tmp_path: Path, **files: str) -> list[str]:
+    """The licence a project directory of *files* states."""
+    for name, text in files.items():
+        (tmp_path / name.replace("_", ".")).write_bytes(text.encode())
+    try:
+        metadata, _config = read_project(tmp_path)
+    except ValueError:  # the project table is refused as a whole
+        return []
+    return [metadata.license_name] if metadata.license_name else []
+
+
+def _root_files(tmp_path: Path) -> list[str]:
+    graph = ROUTES["directory"](tmp_path, Sources(files=_FILES))
+    return said(graph).declared
+
+
+def _member(name: str, text: str) -> list[str]:
+    found = license_candidates_from_members({name: text.encode()})
+    return [candidate.value for candidate in found]
+
+
+def _dataset(meta: DatasetMetadata | None) -> list[str]:
+    assert meta is not None and meta.license is not None
+    further = meta.further_licenses
+    return [meta.license, *(further.texts if further else ())]
+
+
+def _croissant(tmp_path: Path) -> list[str]:
+    path = tmp_path / "croissant.json"
+    context = {"@vocab": "https://schema.org/", "cr": "http://mlcommons.org/croissant/"}
+    data = {"@context": context, "@type": "Dataset", "name": "d", "license": _TWO}
+    path.write_bytes(json.dumps(data).encode())
+    return _dataset(read_croissant(path))
+
+
+def _dataset_card(tmp_path: Path) -> list[str]:
+    (tmp_path / "README.md").write_bytes(
+        b"---\nlicense:\n- Apache-2.0\n- MIT\n---\n# d\n"
+    )
+    return _dataset(read_dataset_card(tmp_path))
+
+
+def _hub(tmp_path: Path, card: dict[str, object], files: list[str]) -> list[str]:
+    """The licence of a Hub model whose card and licence files are these."""
+    for name in files:
+        (tmp_path / name).write_bytes(_FILES[name])
+    hub = create_autospec(HubFiles, instance=True)
+    hub.asks_hub = True
+    hub.read.side_effect = lambda _model, name, **_kwargs: tmp_path / name
+    data = {"card_data": card, "hub_info": {"license_files": files}}
+    # pylint: disable-next=protected-access
+    licence, _vague = huggingface_fetch._resolve_license(hub, data, "a/b", {})
+    return [licence] if licence else []
+
+
+def _tags(_tmp: Path) -> list[str]:
+    head = b"".join(b"# SPDX-License-Identifier: %s\n" % x.encode() for x in _TWO)
+    header = parse_file_header(head)
+    assert header is not None and header.spdx_license_identifier is not None
+    return [header.spdx_license_identifier]
+
+
+def _classifiers(_tmp: Path) -> list[str]:
+    names = ("ISC License (ISCL)", "MIT License")
+    found = license_from_classifiers(f"License :: OSI Approved :: {n}" for n in names)
+    return [found] if found else []
+
+
+def _slash(_tmp: Path) -> list[str]:
+    found = resolve_value("/".join(_TWO))
+    return [found.expression] if found else []
+
+
+_POETRY = '[tool.poetry]\nname = "d"\nversion = "1"\nlicense = ["Apache-2.0", "MIT"]\n'
+_PEP621 = '[project]\nname = "d"\nversion = "1"\nlicense = ["Apache-2.0", "MIT"]\n'
+_SETUP = (
+    'from setuptools import setup\nsetup(name="d", license=["Apache-2.0", "MIT"])\n'
+)
+
+#: The row -> what its reader gives for a list of :data:`_TWO`.
+_READERS: dict[str, Callable[[Path], list[str]]] = {
+    "trove-classifiers": _classifiers,
+    "project-license": lambda tmp: _project(
+        tmp, pyproject_toml=_BACKEND.format("hatchling", "hatchling.build") + _PEP621
+    ),
+    "poetry-license": lambda tmp: _project(
+        tmp,
+        pyproject_toml=_BACKEND.format("poetry-core", "poetry.core.masonry.api")
+        + _POETRY,
+    ),
+    "setuptools-license": lambda tmp: _project(tmp, setup_py=_SETUP),
+    "licence-files": _root_files,
+    "huggingface-licence-files": lambda tmp: _hub(tmp, {}, list(_FILES)),
+    "citation-cff": lambda _: _member(
+        "CITATION.cff", "license:\n  - Apache-2.0\n  - MIT\n"
+    ),
+    "codemeta-json": lambda _: _member("codemeta.json", json.dumps({"license": _TWO})),
+    "spdx-license-identifier": _tags,
+    "huggingface-model-card": lambda tmp: _hub(tmp, {"license": list(_TWO)}, []),
+    "huggingface-dataset-card": _dataset_card,
+    "croissant": _croissant,
+    "slash-in-one-value": _slash,
+}
+#: Rows whose field cannot hold a list: a header or key of one text.
+_ONE_TEXT = {
+    "core-metadata-license-expression",
+    "core-metadata-license",
+    "gguf",
+    "huggingface-license-name",
+}
+#: Tested where its installed tree is built.
+_ELSEWHERE = {"dependency-licence-files"}
+
+
+def test_every_row_that_is_read_has_its_reader_here() -> None:
+    read = {kind for kind, row in LIST_READINGS.items() if row.status == READ}
+    assert read == {*_READERS} | _ONE_TEXT | _ELSEWHERE
+    assert all(LIST_READINGS[kind].applied == ONE for kind in _ONE_TEXT)
+
+
+@pytest.mark.parametrize("kind", _READERS)
+def test_a_reader_reads_a_list_as_its_row_says(
+    kind: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.ERROR):
+        found = _READERS[kind](tmp_path)
+    if LIST_READINGS[kind].applied == ONE:  # the list is not read as a list
+        assert not {*_TWO, " OR ".join(_TWO), " AND ".join(_TWO)} & {*found}
+        return
+    items = ("ISC", "MIT") if kind == "trove-classifiers" else _TWO
+    listed = read_list(kind, items)
+    assert found == ([listed.joined] if listed.joined else [*listed.statements])

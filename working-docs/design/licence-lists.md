@@ -13,7 +13,7 @@ See also: [license-rules.md](license-rules.md) (sources and cascade),
 (decision 11: a `CITATION.cff` list is `OR`),
 [output-plan.md](provenance-taxonomy/wiring-step-7/output-plan.md) (7.2c, 7.3b).
 
-**Status:** a design; nothing is built. Asked for by the owner on 2026-12-24:
+**Status:** slice A is built ([as built](#as-built-slice-a)); the rest is a design. Asked for by the owner on 2026-12-24:
 one place in the code that holds how each format's list of licences is read,
 the user's page generated from it, each row with a link to the format's own
 specification, and Hugging Face covered in full. Slices A and B change no SBOM
@@ -202,6 +202,27 @@ and the page still contains `spec.words`. It finds a moved page and a changed
 specification alike. It runs where `network` tests run, not on every pull
 request; a failure there is a row to read again, and the offline tests cannot
 fail from it.
+
+### As built: slice A
+
+`core/licence_list.py` (the names and `read_list`), `core/_licence_list_types.py`,
+`_licence_list_rows.py` and `_licence_list_planned.py`. No SBOM changes. It
+differs from the sketch above where the sketch could not say what is:
+
+- `applied` may be `first` (only the first item is read: two tags in a file, the
+  licence files of a dependency and of a Hub model) and `one` for a list that is
+  not read as a list. A row that differs from its format has a `ruling`, which
+  for a reading older than the table says so, until its ruling is built.
+- `basis` is not a field but `ListReading.by_specification`, so it cannot
+  disagree with the row. `reads` is `status`: `read`, `not read` (Hub tags,
+  `config.json`, REUSE, `license-files`: on the page) or `planned` (not on it).
+- `since` is left out: nothing reads it, and the CHANGELOG has it.
+- `read_list` drops an exact repeat only. A dataset card's rule that ignores
+  letter case stays with its reader, or two classifiers could change an SBOM.
+- `/` in one value has a row, `slash-in-one-value`, though LicenseID reads it.
+- Each reader is run on a list of two and compared with its row
+  (`tests/assemble/test_licence_list_readers.py`); a dependency's licence files,
+  which need an installed tree, are not.
 
 ## 4. The generated page
 
