@@ -280,9 +280,9 @@ of its folder (a trainer's `optimizer.pt` and the like do not):
     type, `optional`); a multi-function model's default function's when
     the top level lists none.
 36. Properties: `specification_version`, an `.mlpackage`'s
-    `package_format_version`, `states` and `training_inputs`
+    `package_format_version`, `state` and `training_input`
     (feature lists), `is_updatable`, the predicted feature names, the
-    function names and default function, each `userDefined` entry
+    function names (`function`) and default function, each `userDefined` entry
     (`user_defined.<key>`); the writing tool is `coremltools` with the
     version `userDefined` states (`com.github.apple.coremltools.version`).
 

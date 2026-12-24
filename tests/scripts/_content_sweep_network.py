@@ -66,7 +66,7 @@ def pypi_sbom(url: str = WHEEL, entry: bool = True) -> bytes:
             "type": "software_Package",
             "spdxId": pkg,
             "software_downloadLocation": url,
-            "comment": f"Metadata provenance/2: download_location: {LOCATED}",
+            "comment": f"Metadata provenance/2: download_url: {LOCATED}",
             "verifiedUsing": [
                 {"type": "Hash", "algorithm": "sha256", "hashValue": "c"}
             ],

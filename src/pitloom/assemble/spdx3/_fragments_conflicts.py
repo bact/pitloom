@@ -193,7 +193,7 @@ class MergeConflicts:
         )
         giver = self._giver(element, pyname, key)
         for stated, value in ((giver, kept), (fold.stated, dropped)):
-            text, name = value_of(value), field_of(element, pyname, key)
+            text, name = value_of(value), field_of(pyname, key)
             candidate = candidate_of(stated, name, text)
             if candidate is not None and is_claimed(element, text):
                 found.candidates.append(candidate)
@@ -239,7 +239,7 @@ class MergeConflicts:
         for one in self._differences.values():
             spdx_id = require_spdx_id(one.element)
             spdx_id = self.ids.relationships.get(spdx_id, spdx_id)
-            key = (spdx_id, field_of(one.element, one.pyname, one.key))
+            key = (spdx_id, field_of(one.pyname, one.key))
             found.setdefault(key, []).append(one)
         return found
 

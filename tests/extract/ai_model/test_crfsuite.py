@@ -72,15 +72,15 @@ def test_complete_fixture_is_read_through_read_ai_model(
     assert complete.properties == {
         "label": '["บุคคล","O","B-LOC","I PER/x","E-X:1"]',
         "model_type": "FOMC",
-        "num_attributes": "14",
-        "num_features": "24",
+        "attribute_count": "14",
+        "feature_count": "24",
         "num_labels": "5",
     }
     assert complete.raw_metadata == {
         "label": _COMPLETE_LABELS,
         "model_type": "FOMC",
-        "num_attributes": "14",
-        "num_features": "24",
+        "attribute_count": "14",
+        "feature_count": "24",
         "num_labels": "5",
     }
     assert complete.outputs == _OUTPUTS
@@ -96,7 +96,7 @@ def test_minimal_model_suffix_is_read_by_its_magic() -> None:
     meta = read_ai_model(_MINIMAL)
     assert meta.format_info.model_format is AiModelFormat.CRFSUITE
     assert meta.raw_metadata["label"] == ["I", "E"]
-    assert meta.properties["num_features"] == "4"
+    assert meta.properties["feature_count"] == "4"
     # one weight per feature (crf1d_model.c): the count of parameters
     assert meta.parameter_count == 4
     assert meta.description == "CRFsuite model with 2 labels: I, E"
@@ -125,9 +125,9 @@ def test_provenance_cites_where_each_value_came_from(
         "output": implied(name, "header/type[bytes 8-11]", "format-implied"),
         "property.label": stated(name, "labels"),
         "property.model_type": stated(name, "header/type[bytes 8-11]"),
-        "property.num_attributes": stated(name, "header/num_attrs[bytes 24-27]"),
+        "property.attribute_count": stated(name, "header/num_attrs[bytes 24-27]"),
         # the header's own num_features is always 0
-        "property.num_features": stated(name, "FEAT/num"),
+        "property.feature_count": stated(name, "FEAT/num"),
         "property.num_labels": stated(name, "header/num_labels[bytes 20-23]"),
         "parameter_count": stated_count(name, "FEAT.num"),
     }
@@ -284,8 +284,8 @@ def test_a_labels_bound_keeps_the_counts_and_records_no_label(
     ]
     assert meta.properties == {
         "model_type": "FOMC",
-        "num_attributes": "14",
-        "num_features": "24",
+        "attribute_count": "14",
+        "feature_count": "24",
         "num_labels": "5",
     }
     assert "label" not in meta.raw_metadata

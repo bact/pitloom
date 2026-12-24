@@ -103,7 +103,7 @@ then run it by hand.
 | Word of a setting's value | [settings.md](settings.md) | 18 | 5 | 0 | 0 | 13 |
 | Field of a default | [settings.md](settings.md) | 1 | 1 | 0 | 0 | 0 |
 | Word of `applies_to` | [settings.md](settings.md) | 4 | 4 | 0 | 0 | 0 |
-| Field name | [fields.md](fields.md) | 154 | 11 | 17 | 3 | 123 |
+| Field name | [fields.md](fields.md) | 152 | 25 | 1 | 3 | 123 |
 | Word of `asserter` | [words.md](words.md) | 5 | 5 | 0 | 0 | 0 |
 | Word of `basis` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
 | Word of `candidate-status` | [words.md](words.md) | 3 | 0 | 0 | 0 | 3 |
@@ -121,7 +121,7 @@ then run it by hand.
 | Word of `source-kind` | [words.md](words.md) | 19 | 1 | 0 | 0 | 18 |
 | Word of `stand-in-technique` | [words.md](words.md) | 4 | 3 | 1 | 0 | 0 |
 | Word of `technique` | [words.md](words.md) | 40 | 24 | 0 | 0 | 16 |
-| Every name |  | 477 | 151 | 28 | 7 | 291 |
+| Every name |  | 475 | 165 | 12 | 7 | 291 |
 
 ## Names that break the naming rule
 
@@ -141,7 +141,6 @@ Open: the owner has yet to rule on each.
 | `property.TFLITE_METADATA.<name>` | Field name | TFLITE_METADATA is not snake_case | keep: the file's own name |
 | `property.metadata_props.<name>` | Field name | props is a plural | keep: ONNX's own name |
 | `property.metrics` | Field name | metrics is a plural | keep: the key of Keras's own training configuration |
-| `property.type_members` | Field name | members is a plural | `property.type_member`: the owner was told of it on 2026-12-24 and had no objection |
 | `externalReported` | Word of `role` in `conflict/1` | externalReported is not kebab-case | goes with `conflict/1`: nothing to rule |
 | `sbomAuthorSupplied` | Word of `role` in `conflict/1` | sbomAuthorSupplied is not kebab-case | goes with `conflict/1`: nothing to rule |
 | `content-type` | Word of `technique` | it names the key content_type, so it is spelt as the key | keep: it names the match, though a field is `content_type` |

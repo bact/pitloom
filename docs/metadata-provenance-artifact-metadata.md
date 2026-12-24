@@ -81,7 +81,7 @@ A fastText classifier:
   "kind": "artifact-metadata",
   "metadata": {
     "label": ["__label__q", "__label__pos", "__label__neu", "__label__neg"],
-    "lossName": "softmax"
+    "loss_name": "softmax"
   },
   "schema": "https://bact.github.io/pitloom/provenance/artifact-metadata/3"
 }
@@ -94,16 +94,16 @@ A CRFsuite tagger:
   "format": "crfsuite",
   "kind": "artifact-metadata",
   "metadata": {
+    "attribute_count": "2",
+    "feature_count": "4",
     "label": ["I", "E"],
     "model_type": "FOMC",
-    "num_attributes": "2",
-    "num_features": "4",
     "num_labels": "2"
   },
   "schema": "https://bact.github.io/pitloom/provenance/artifact-metadata/3",
   "value_type": {
-    "num_attributes": "integer",
-    "num_features": "integer",
+    "attribute_count": "integer",
+    "feature_count": "integer",
     "num_labels": "integer"
   }
 }

@@ -70,7 +70,8 @@ document id that changed) or a changed relationship is unexplained.
 | `outcome-added` | a head `partial` source outcome, reason `entry-unsupported` (`entry-unusable` until 2026-12-16) |
 | `comment-short-form` | a base comment entry whose head claims (in the head's `annotation-full` run) are all transparent, so not on the comment line |
 | `conflict-source-claim-form` | conflict candidates that differ only in `source`, the head's a claim string |
-| `conflict-record-2`, `conflict-rule` | a main-package `conflict/1` record as `conflict/2`; its rule on the kept entry (as in [project-metadata-sweep.md](project-metadata-sweep.md)) |
+| `conflict-record-2`, `conflict-rule` | a `conflict/1` record of the main package (as in [project-metadata-sweep.md](project-metadata-sweep.md)) or of a dependency's version as `conflict/2`; the rule, and a lock that agrees with the pin, on the kept entry |
+| `locked-versions-record` | the new record of a package a lock pins at several versions |
 
 ## What the sweep proves, and what it does not
 

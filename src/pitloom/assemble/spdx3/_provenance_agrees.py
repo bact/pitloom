@@ -10,7 +10,9 @@ model card's ``base_model``); a claim the rule keeps may name that
 statement in ``Agrees`` (a weight comparison that agrees with the card).
 The names must not dangle, so the entry holding a named claim is kept
 too, whatever the rule says of it. So is a plain one of
-:data:`AGREED_FIELDS` that itself has ``Agrees``.
+:data:`AGREED_FIELDS` that itself has ``Agrees``. The ``version`` entry
+of a dependency names its lock, whose claim is the main package's
+``locked_dependency``: no entry of its own package holds it.
 
 See also: :func:`pitloom.assemble.spdx3._provenance_encoders.filter_high_signal`
 (its caller) and :mod:`pitloom.core.claim._agrees` (``Agrees`` itself).

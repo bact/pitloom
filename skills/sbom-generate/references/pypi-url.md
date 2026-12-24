@@ -106,7 +106,7 @@ provenance annotation on the main package (JSON, schema
 `field`; with the default format also the package's `comment`, on a line
 `Metadata provenance/2:`). It holds two claims, both from the PyPI JSON API:
 
-- `download_location` (`Location: #/urls/<n>/url`): PyPI lists the file's
+- `download_url` (`Location: #/urls/<n>/url`): PyPI lists the file's
   URL. `Rule: running-environment` means at least one other compatible wheel
   was passed over. A wheel is always picked for the Python and platform
   Pitloom ran on, so the SBOM of one URL can differ per platform and per

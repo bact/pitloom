@@ -87,8 +87,8 @@ ARTIFACT_METADATA_SCHEMA_URL = SCHEMA_BASE + "artifact-metadata/3"
 UNIFICATION_SCHEMA_URL = SCHEMA_BASE + "unification/2"
 
 #: Statement-schema URL for a multi-source field-value disagreement (G2) of a
-#: licence, a dependency's version or a base model; a project-metadata field's
-#: is :data:`pitloom.core.claim.CONFLICT_SCHEMA`.
+#: licence, or one whose sources have no typed claim; any other is
+#: :data:`pitloom.core.claim.CONFLICT_SCHEMA`.
 CONFLICT_SCHEMA_URL = SCHEMA_BASE + "conflict/1"
 #: What the id of a ``conflict/2`` record is made of
 #: (:func:`~pitloom.core.models.generate_spdx_id`): a count of its own.
