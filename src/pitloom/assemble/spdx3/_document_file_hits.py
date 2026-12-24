@@ -36,6 +36,7 @@ log = logging.getLogger("pitloom.id_registry")
 __all__ = [
     "FileHits",
     "file_keys",
+    "lookup_file",
     "pointer_registry_hashes",
     "resolve_file_hits",
 ]
@@ -125,7 +126,7 @@ def file_keys(doc: DocumentModel, registry: IdRegistry) -> dict[str, LookupKey]:
     return _file_keys(doc, _doc_prefix(doc, registry), registry)
 
 
-def _lookup_file(
+def lookup_file(
     session: IdRegistrySession, package_file: ProjectFile, lookup: LookupKey
 ) -> str | None:
     """*session*'s hit for *package_file* under *lookup*, gated by its
@@ -182,7 +183,7 @@ def _resolve_file_and_directory_hits(
         lookup = keys.get(package_file.distribution_path) or file_lookup_key(
             package_file, FilesOrigin(), None
         )
-        claimed_id = _lookup_file(session, package_file, lookup)
+        claimed_id = lookup_file(session, package_file, lookup)
         if claimed_id is not None:
             file_hits[package_file.distribution_path] = claimed_id
 

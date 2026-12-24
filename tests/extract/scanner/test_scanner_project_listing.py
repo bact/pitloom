@@ -132,7 +132,7 @@ def test_a_directory_member_gone_or_a_pointer_is_listed_as_such(
     assert rows[gone].size is None
     assert rows[gone].sha256 == "1" * 64  # the list's digests stand
     assert rows[pointer].unmeasured == LFS_POINTER
-    assert rows[pointer].sha256 is None
+    assert (rows[pointer].sha256, rows[pointer].lfs_oid) == (None, "3" * 64)
     assert rows[pointer].size == (tmp_path / "assets" / "m" / pointer).stat().st_size
     assert rows[plain].unmeasured is None
     assert rows[plain].size == (tmp_path / "assets" / "m" / plain).stat().st_size

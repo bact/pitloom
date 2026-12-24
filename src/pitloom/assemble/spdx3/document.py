@@ -35,7 +35,6 @@ from pitloom.assemble.spdx3._document_file_hits import resolve_file_hits
 from pitloom.assemble.spdx3._document_files import (
     _add_package_files,
     _emit_file_header_metadata,
-    _magika_version,
 )
 from pitloom.assemble.spdx3._document_finish import finish_built_document
 from pitloom.assemble.spdx3._document_lfs import report_lfs_pointers
@@ -95,7 +94,6 @@ __all__ = [
     "_extract_locked_version_map",
     "_locked_dependencies_completeness",
     "_locked_transitive_only_dependencies",
-    "_magika_version",
     "_prefetch_combined_release_info",
     "build",
     "build_deployed",
