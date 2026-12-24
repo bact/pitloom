@@ -54,7 +54,6 @@ _APPROVED = frozenset(
     {
         "provenance_source",
         "provenance_segment",
-        "provenance_note",
         "evidence_segment",
         "field_provenance",
         "directive_source",
@@ -70,11 +69,6 @@ _ALLOWED: dict[tuple[str, str], str] = {
     # its closed vocabulary before they are written.
     ("core/evidence.py", "level"): "a level of the closed vocabulary",
     ("core/evidence.py", "reason"): "a reason code of the closed vocabulary",
-    # lock_seed_text(): the seed text of the document id, no provenance
-    # string. It is frozen, so it must not follow the builders' wording.
-    ("core/lock_origin.py", "origin.source"): "seed text of the document id",
-    ("core/lock_origin.py", "origin.method"): "seed text of the document id",
-    ("core/lock_origin.py", "origin.supersedes"): "seed text of the document id",
 }
 
 
@@ -242,7 +236,7 @@ def test_the_guard_sees_a_raw_name() -> None:
         "a = 1 + label\n"
         "a = ' | '.join(sorted(constraints))\n"
         "a = ' | '.join(sanitize_provenance_text(c) for c in constraints)\n"
-        "a = ' | '.join(provenance_note(c) for c in constraints)\n"
+        "a = ' | '.join(provenance_source(c) for c in constraints)\n"
         "a = f'{base} | Deprecated-License-Id: {ids}'\n"
         "a = ', '.join(names)\n"
     )

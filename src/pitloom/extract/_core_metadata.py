@@ -25,7 +25,6 @@ from typing import TYPE_CHECKING, Final, NamedTuple
 from pitloom.core import claim as cm
 from pitloom.core.field_origin import located, split_claim, stated_claim, table_entry
 from pitloom.core.legacy_entry import claims_entry
-from pitloom.core.provenance import provenance_segment
 from pitloom.core.value_strength import overrides
 from pitloom.extract._license import classify_license
 from pitloom.extract._license_resolve import resolve_value, say_resolved
@@ -384,8 +383,3 @@ def core_metadata_urls_entry(
             for label, (_, header) in found.items()
         ),
     )
-
-
-def classifier_provenance(source: str) -> str:
-    """*source* with the note that the licence came from a classifier."""
-    return provenance_segment(source, "Field", "Classifier")

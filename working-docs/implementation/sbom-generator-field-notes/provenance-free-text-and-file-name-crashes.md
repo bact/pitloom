@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-30
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -60,11 +60,18 @@ what PR 402 found and decided; it repeats none of that.
   moved the helper into `pitloom.messages` as the code `text-malformed`
   (planned in the PR 2b plan, built in #444; see
   [raw-exception-text-leaks-paths.md](raw-exception-text-leaks-paths.md)).
-- **Lossy but unambiguous? Not checked.** `\udcff` in the SBOM stands for
-  the byte `0xFF`. A file literally named with a backslash and `udcff` is
-  a different file with the same output spelling. *Unverified*: whether
-  two such names can reach one SBOM, and whether the writer should add a
-  marker. (Open question below.)
+- **Lossy, and ambiguous by design.** `\udcff` in the SBOM stands for the
+  byte `0xFF`; a file literally named so is written the same. A source tree,
+  wheel or sdist rewrites a backslash to `/`, so only a single-file or SDK
+  route can hold both. The two stay separate elements, and the writer says
+  so (FG-48).
+- **Escaping early broke a join, silently.** The model readers escaped every
+  string of a model's metadata, its path included, while the file list kept
+  the raw name. A model so named lost its file, digests and PURL with no
+  error; one that could not be read stayed raw and crashed the PURL builder.
+  Do: escape text a reader reads, never a path used to match another
+  (`FILE_SYSTEM_PATH`), and compare the whole graph with an ASCII-named
+  twin (`tests/test_undecodable_name_routes.py`).
 
 ## 2. A reader that accepts any `Key:` makes every string a key
 
