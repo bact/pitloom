@@ -31,6 +31,7 @@ lists the calls that mint another form, and holds two strict `xfail` tests
 | `artifact-metadata` | `Annotation-<n>` | `Annotation-artifact-metadata-<n>` | `_provenance_artifact_metadata.py` |
 | `conflict/1`: dependency, base model, licence | `Annotation-<n>` | `Annotation-conflict-<n>` | with `conflict/2`: slices 7a, 3c, 10 |
 | any of these a merge gives a new id | `Annotation-<n>` | the kind's, by `statement_kind` | `_fragments_ids.py`, `rename_id_clash` |
+| `conflict/2` of a build or a merge | `Annotation-conflict-<n>` | the same | `_document_conflicts.py`, `_fragments_conflicts.py` |
 | `unification` | `Annotation-unification-<n>` | the same | `fragments.py` |
 | another tool's Annotation a merge gives a new id | `Annotation-<n>` | the same | `_fragments_ids.py` |
 
@@ -66,6 +67,13 @@ in the release notes.
   (`scripts/content_sweep/_cs_remote_records.py`, `_ANNOTATION_ID`), and
   `docs/metadata-provenance-project.md` and
   `docs/metadata-provenance-run-record.md` name ids.
+
+- Tests that name a moved id, from the whole suite on the trial copy (43,607
+  pass; 80 fail that pass on `main`): 25 in `test_fragments_annotations.py`,
+  15 in `test_lock_origin.py`, 13 in `test_fragments_outcomes.py`, 12 in
+  `test_fragments_annotations_subjects.py`, 12 more in eight files, and the
+  three `xfail` cases, which then pass. Most merge fixtures number their
+  Annotations by hand in the bare form: give them the kind's id.
 
 ## Taken, owner to confirm
 
