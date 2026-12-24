@@ -1,0 +1,77 @@
+---
+Created: 2026-12-24
+Last-Modified: 2026-12-24
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# 9.4a and 9.4b prepared: the ids that move, once (slice 13)
+
+See also: [questions-7-to-11.md](questions-7-to-11.md) (Q7, the document id),
+[questions-12-to-18.md](questions-12-to-18.md) (Q14, the record ids),
+[what is left](../steps-8-and-9-remaining.md) (row 13) and its
+[question 3](../steps-8-and-9-remaining/questions.md).
+
+No id has moved. Built and not called: `core/annotation_id.py` (the ids) and
+`lock_seed_facts` (`core/lock_origin.py`). `tests/test_annotation_id_sites.py`
+lists the calls that mint another form, and holds two strict `xfail` tests
+(three cases) that pass once the ids move. Slices 10 and 11 come first.
+
+## What moves
+
+| Record | Today | After | Where |
+| --- | --- | --- | --- |
+| `fields` | `Annotation-<n>` | `Annotation-fields-<n>` | `provenance.py` |
+| `fields` of the loom library (Q14 d: read, it is `fields`) | `Annotation-<n>` | `Annotation-fields-<n>` | `_loom_dataset.py` |
+| `fields` a merge writes out (question 3 A) | `VerifiedUsing-<16 hex>` | `Annotation-fields-<16 hex>` | `_run_record_write_out.py` |
+| `run` | `RunRecord-<n>` | `Annotation-run-<n>` | `_run_record.py` |
+| `run` a merge moves | `RunRecord-<16 hex>` | `Annotation-run-<16 hex>` | `_run_record_merge.py` |
+| `enrichment` | `Annotation-<n>` | `Annotation-enrichment-<n>` | `ai.py`, `_document_model.py`, `_document_enrichment.py` |
+| `artifact-metadata` | `Annotation-<n>` | `Annotation-artifact-metadata-<n>` | `_provenance_artifact_metadata.py` |
+| `conflict/1`: dependency, base model, licence | `Annotation-<n>` | `Annotation-conflict-<n>` | with `conflict/2`: slices 7a, 3c, 10 |
+| any of these a merge gives a new id | `Annotation-<n>` | the kind's, by `statement_kind` | `_fragments_ids.py`, `rename_id_clash` |
+| `unification` | `Annotation-unification-<n>` | the same | `fragments.py` |
+| another tool's Annotation a merge gives a new id | `Annotation-<n>` | the same | `_fragments_ids.py` |
+
+The document id moves only where there is a lock or pin file; every id under
+it moves with it. The seed takes `lock-source`, the kind and the label
+(`lock-file`, `uv.lock`), in place of the text `Source: uv.lock | Method:
+resolved_lockfile | Note: supersedes poetry.lock`.
+
+## Measured, with the switch made in a throwaway copy
+
+`loom project --offline` on the 24 projects of `tests/fixtures/projects` that
+give an SBOM: the document id moves in 2 (the two with a lock), the record
+ids in all, and with the ids taken out every element is equal in all 24.
+
+The ids a registry holds stay (Q7): `sampleproject-poetry` with a registry
+harvested before the switch keeps the ids of its 50 packages; only the
+creator, the agent and the tool, which no registry holds, move.
+
+An SBOM with the old ids merged with one of the same document with the new
+ids holds each `fields` record twice: the merge finds an equal record under
+another number only when the two number the same ids differently. Two SBOMs
+of one form merge as today. Fits Q1 (a merge reads no old form); it belongs
+in the release notes.
+
+## For the switch
+
+- `ProjectMetadata.locked_dependencies_seed` returns the facts of
+  `locked_dependencies_origin`, whatever the provenance text says
+  (`stated_lock_origin` stays, for the record itself).
+- `lock_seed_text` goes, with its three exceptions in
+  `tests/test_provenance_builders_lint.py`.
+- The content sweep reads the bare form
+  (`scripts/content_sweep/_cs_remote_records.py`, `_ANNOTATION_ID`), and
+  `docs/metadata-provenance-project.md` and
+  `docs/metadata-provenance-run-record.md` name ids.
+
+## Taken, owner to confirm
+
+1. The file a lock replaced (`supersedes`) is no longer part of the document
+   id: Q7 b names the kind and the label only. A stale `poetry.lock` beside a
+   `uv.lock` then moves no id. The other choice keeps it as a third fact.
+2. A document whose locked dependencies a library caller sets with no origin
+   is seeded by those dependencies alone (Q7 c).
+3. A record renamed in a merge keeps its kind in the new id; no page says so.
