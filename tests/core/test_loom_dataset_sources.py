@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Tests for what a loom dataset's own sources state
-(:mod:`pitloom._loom_dataset_meta`): ``declared_license=``, a local
+(:mod:`pitloom._loom_dataset_meta`): ``license_declared=``, a local
 Croissant file (``croissant=``) and a directory dataset's card, written as
 the dataset's ``hasDeclaredLicense`` and fields, with provenance.
 
@@ -125,7 +125,7 @@ _SEVERAL = "lists several licences; it does not say whether they combine as AND 
 
 
 @pytest.mark.parametrize(
-    ("declared_license", "expected", "comment"),
+    ("license_declared", "expected", "comment"),
     [
         (None, [(TEXT, "Foo"), (EXPRESSION, "MIT")], "The Croissant file " + _SEVERAL),
         ("GPL-2.0-only", [(EXPRESSION, "GPL-2.0-only")], None),
@@ -135,12 +135,12 @@ _SEVERAL = "lists several licences; it does not say whether they combine as AND 
 def test_licence_list_is_taken_whole_from_one_source(
     project: Path,
     caplog: pytest.LogCaptureFixture,
-    declared_license: str | None,
+    license_declared: str | None,
     expected: list[tuple[str, str]],
     comment: str | None,
 ) -> None:
     """A source's list is the dataset's licences, with one comment, all
-    from that source (Croissant before the card); ``declared_license=``
+    from that source (Croissant before the card); ``license_declared=``
     beats it whole."""
     dir_dataset(project / "corpus", "license: [cc-by-sa-3.0, gfdl]\n")
     croissant_file(project / "c.json", license=["Foo", "MIT", "foo"])
@@ -148,7 +148,7 @@ def test_licence_list_is_taken_whole_from_one_source(
         graph = run_graph(
             project / "out.json",
             lambda: loom.add_dataset(
-                "corpus", croissant="c.json", declared_license=declared_license
+                "corpus", croissant="c.json", license_declared=license_declared
             ),
         )
     assert sorted(declared(graph, "corpus")) == sorted(expected)
@@ -161,7 +161,7 @@ def test_licence_list_is_taken_whole_from_one_source(
 
 
 def test_declared_beats_croissant_beats_card(project: Path) -> None:
-    """Field by field: ``declared_license=``, then Croissant, then the
+    """Field by field: ``license_declared=``, then Croissant, then the
     card; a field only a later source states is still taken from it."""
     corpus = dir_dataset(project / "corpus", "license: mit\nversion: '3'\n")
     croissant_file(
@@ -172,7 +172,7 @@ def test_declared_beats_croissant_beats_card(project: Path) -> None:
     )
 
     def body() -> None:
-        loom.add_dataset("corpus", croissant="c.json", declared_license="GPL-2.0-only")
+        loom.add_dataset("corpus", croissant="c.json", license_declared="GPL-2.0-only")
         loom.add_validation_dataset("t.txt", croissant="c.json")
 
     graph = run_graph(project / "out.json", body)
@@ -185,7 +185,7 @@ def test_declared_beats_croissant_beats_card(project: Path) -> None:
         "described",
     )
     comment = package["comment"]
-    assert "Field: declared_license" in comment
+    assert "Field: license_declared" in comment
     said = " | Asserter: originator | Basis: declared"
     for field, source in (
         ("version", "corpus/README.md | Kind: card | Location: #/version"),
@@ -203,7 +203,7 @@ def test_declared_placeholder_is_recorded(project: Path, value: str) -> None:
     croissant_file(project / "c.json", license="MIT")
     graph = run_graph(
         project / "out.json",
-        lambda: loom.add_dataset("t.txt", croissant="c.json", declared_license=value),
+        lambda: loom.add_dataset("t.txt", croissant="c.json", license_declared=value),
     )
     assert declared(graph, "t.txt") == [("individual", "NOASSERTION")]
 

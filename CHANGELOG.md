@@ -196,7 +196,7 @@ and this project adheres to
 - `loom merge` keeps a run record setting it does not know, with one `INFO:`
   `[fragment-unsupported/setting]`, instead of dropping the record ([#825])
 - A `loom` run's caller and `hyperparameter.<key>` provenance is written as
-  claims, none when no caller is found, but for `declared_license=` ([#836])
+  claims, none when no caller is found, but for `license_declared=` ([#836])
 - The run record lists the settings that shape the SBOM (`provenance_detail`,
   `network_access` and 15 more); a merge's own record, its limits only ([#837])
 - The record of what an enrichment run added is `enrichment/2`: a `field` map of
@@ -245,6 +245,8 @@ and this project adheres to
 - Provenance names: `file_contributor`, `dataset_type`, `download_url` (was
   `download_location`); CRFsuite `attribute_count`, `feature_count` and fastText
   `loss_name`, in the artifact metadata too ([#879])
+- The `loom` SDK's `declared_license=` argument is `license_declared=`; the old
+  one raises `TypeError` ([#882])
 - Dataset fields read from a Croissant file, a dataset card or a local model
   card's list are claims (`Kind: card`) but the licence; `keywords` has none ([#000])
 
@@ -332,6 +334,8 @@ and this project adheres to
   its prose or a key, or one that cannot be read, is warned about or refused
   ([#869])
 - A password hidden by escapes in a URL is masked in printed lines ([#869])
+- A merge of two fragments' comments no longer drops the prefix of a provenance
+  line whose first entry both have ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -421,6 +425,7 @@ and this project adheres to
 [#877]: https://github.com/bact/pitloom/pull/877
 [#878]: https://github.com/bact/pitloom/pull/878
 [#879]: https://github.com/bact/pitloom/pull/879
+[#882]: https://github.com/bact/pitloom/pull/882
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

@@ -51,7 +51,7 @@ _PY = (
 _WANT = [
     ("name", "name", "p-one", "p-two"),
     ("version", "version", "2.0.0", "1.0.0"),
-    ("license", "declared_license", "Apache-2.0", "MIT"),
+    ("license", "license_declared", "Apache-2.0", "MIT"),
     ("description", "description", "py text", "cfg text"),
     ("author", "author", "Ann", "Bob"),
     ("author", "author", "ann@x.example", "bob@x.example"),

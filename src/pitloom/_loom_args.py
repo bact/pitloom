@@ -116,7 +116,7 @@ _RULES: Final[Mapping[str, _Rule]] = {
     "path": _Rule("path", _is_path),
     "dataset_type": _Rule("one-of-dataset-type", _is_str, lambda v: v in DATASET_TYPES),
     "croissant": _Rule("path", _is_path),
-    "declared_license": _Rule("string", _is_str),
+    "license_declared": _Rule("string", _is_str),
     "data_preprocessing": _Rule("list-of-strings", _is_strings),
     "input_datasets": _Rule("list-of-strings", _is_strings),
 }

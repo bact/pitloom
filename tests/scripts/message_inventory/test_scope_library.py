@@ -29,7 +29,7 @@ import pytest
 SOURCE = """\
 def call(value):
     raise _no_active_run("set_model")  # out: no-active-run
-    raise TypeError(f"loom SDK: declared_license is not a str: {value}")  # in: type
+    raise TypeError(f"loom SDK: license_declared is not a str: {value}")  # in: type
     raise TypeError("x")  # in: bare-type
     raise _no_model_set("x")  # in: other-helper
     raise RuntimeError("No active loom.run() found")  # in: library-text
