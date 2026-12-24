@@ -23,6 +23,7 @@ from dataclasses import replace
 from itertools import combinations, product
 from typing import Final, NamedTuple
 
+from pitloom.core.claim import SourceRef
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license_classify import is_broken_expression, is_weak_licence
 from pitloom.extract._license_reading import is_expression_field, statement_of
@@ -161,20 +162,26 @@ def _as_noticed(statement: LicenseStatement) -> LicenseStatement:
     return replace(statement, expression=statement.candidates[0])
 
 
-def _item(licence: StatedLicence, whole: StatedLicence) -> Item | None:
-    read = statement_of(licence, beside_stated=True)
+def _item(
+    licence: StatedLicence, whole: StatedLicence, settled: SourceRef | None = None
+) -> Item | None:
+    read = statement_of(licence, beside_stated=licence.source != settled)
     if read is None or is_weak_licence((read.written or "").strip()):
         return None
     return Item(licence, _as_noticed(read), whole)
 
 
-def source_licences(stated: Iterable[StatedLicence]) -> SourceLicences:
-    """*stated*, the licence fields and the classifiers of one source."""
+def source_licences(
+    stated: Iterable[StatedLicence], settled: SourceRef | None = None
+) -> SourceLicences:
+    """*stated*, the licence fields and the classifiers of one source. The
+    one from *settled* is the licence the reader chose, already read once: a
+    missing database is said of it in the same words, and so not again."""
     fields: list[Item | None] = []
     classifiers: list[Item | None] = []
     for one in stated:
         if isinstance(one.text, str):
-            fields.append(_item(one, one))
+            fields.append(_item(one, one, settled))
         else:
             each = (one._replace(text=(text,)) for text in one.text)
             classifiers += [_item(alone, one) for alone in each]

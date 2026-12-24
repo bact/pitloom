@@ -61,7 +61,7 @@ def metadata_sources(main: RootRead, metadata: ProjectMetadata) -> list[SourceLi
         group = groups.setdefault((one.source.label, one.source.container), [])
         if one not in group:
             group.append(one)
-    return [source_licences(group) for group in groups.values()]
+    return [source_licences(group, main.source) for group in groups.values()]
 
 
 def _two_that_differ(sources: Iterable[SourceLicences]) -> Pair | None:
