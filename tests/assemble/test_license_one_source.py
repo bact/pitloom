@@ -31,7 +31,7 @@ from pitloom.extract import _license_text_match
 from pitloom.extract.project import read_project
 from tests._code_records import coded
 from tests._license_graph import dependency_graph, hook_metadata, project_graph
-from tests._root_licence import Said, said
+from tests._root_licence import ROUTES, Said, Sources, said
 from tests.assemble._license_readers import (
     EXPRESSION_READERS,
     READERS,
@@ -44,6 +44,8 @@ _MIT = f"{_OSI}MIT License"
 _ISC = f"{_OSI}ISC License (ISCL)"
 _APACHE = f"{_OSI}Apache Software License"
 _BSD = f"{_OSI}BSD License"
+_ZLIB = f"{_OSI}zlib/libpng License"
+_LGPL2_PLUS = f"{_OSI}GNU Lesser General Public License v2 or later (LGPLv2+)"
 _GPL3_PLUS = f"{_OSI}GNU General Public License v3 or later (GPLv3+)"
 _VAGUE = "License :: Other/Proprietary License"
 
@@ -156,6 +158,17 @@ _WITH_FREE: dict[str, tuple[str, list[str], Answer]] = {
         [f"{_OSI}GNU General Public License v2 (GPLv2)", _BSD, _GPL3_PLUS],
         Answer(["GPL-2.0 or BSD", "GPL-3.0-or-later"], [], [_AMBIGUOUS]),
     ),
+    # an id whose name has no words of a licence, and the trove's LGPL 2
+    "broken-with-a-plain-id": (
+        "BSD or Zlib",
+        [_BSD, _ZLIB],
+        Answer(["BSD or Zlib"], [], []),
+    ),
+    "broken-with-lgpl-2.1": (
+        "LGPL-2.1 or BSD",
+        [_BSD, _LGPL2_PLUS],
+        Answer(["LGPL-2.1 or BSD"], [], []),
+    ),
     "broken-of-another": (
         "MIT or BSD",
         [_GPL3_PLUS],
@@ -267,6 +280,7 @@ def test_a_free_text_field_beside_classifiers(
     [
         "broken-and-more-than-it",
         "broken-and-another-version",
+        "broken-with-a-plain-id",
         "broken-of-another",
         "unfinished-and-one",
         "unfinished-in-brackets",
@@ -287,6 +301,21 @@ def test_a_broken_field_loses_no_classifier_with_no_database(
         found = _FREE["sdist"](field, listed, tmp_path)
     assert _license_text_match.ask_detector(lambda one: one, declared=True) is None
     assert Answer(found.declared, found.concluded, _codes(caplog)) == answer
+
+
+@pytest.mark.parametrize("broken", ["MIT or BSD", "MIT or Apache License"])
+@pytest.mark.parametrize("turned", [False, True], ids=["as-given", "turned"])
+def test_a_broken_field_is_a_conflict_with_no_database(
+    broken: str, turned: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The licence that only the broken one of two sources names."""
+    real = partial(LicenseDetector, db_path=str(tmp_path / "none.db"))
+    monkeypatch.setattr(_license_text_match, "LicenseDetector", real)
+    first, second = ("MIT", broken) if turned else (broken, "MIT")
+    table = f'license = {{text = "{second}"}}\n'
+    found = said(ROUTES["sdist"](tmp_path, Sources(table, f"License: {first}\n", {})))
+    assert (found.declared, found.concluded) == ([first], [])
+    assert found.conflicts == [sorted(("MIT", broken))]
 
 
 @pytest.mark.parametrize("surface", _SPDX)

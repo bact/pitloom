@@ -22,7 +22,12 @@ from collections import Counter
 from collections.abc import Iterable
 from typing import TYPE_CHECKING, Final, NamedTuple
 
-from pitloom.extract._license_relation import DIFFERS, names_no_licence, relate
+from pitloom.extract._license_relation import (
+    DIFFERS,
+    UNKNOWN,
+    names_no_licence,
+    relate,
+)
 from pitloom.extract._license_statement import (
     LicenseStatement,
     StatementSource,
@@ -34,7 +39,6 @@ if TYPE_CHECKING:
     from licenseid import LicenseDetector
 
 __all__ = [
-    "has_unknown_operand",
     "joins_licences",
     "names_another_licence",
     "names_licence_of",
@@ -284,18 +288,13 @@ def names_licence_of(text: str, statement: LicenseStatement) -> bool:
     return bool(told & _held_by(statement, names))
 
 
-def has_unknown_operand(statement: LicenseStatement) -> bool:
-    """Whether *statement*, a broken expression, has an operand whose words
-    name no licence (``Foo-1.0`` of ``MIT OR Foo-1.0``, ``Public domain`` of
-    ``Public domain and MIT``), or none at all (``MIT OR``).
-    With no LicenseID database, only one that is missing is told."""
-    operands = operands_of(statement.written or "")
-    if len(operands) < 2:
-        return False
-    if not all(map(_WORD.search, operands)):
-        return True
-    names = ask_detector(_names, declared=True)
-    return names is not None and not all(_own_words(one, names) for one in operands)
+def _may_be(statement: LicenseStatement, licence: LicenseStatement) -> bool:
+    """Whether *statement* names *licence*, or that cannot be told; the words
+    of a name that is not read tell."""
+    kind = relate(licence, statement).kind
+    if kind == UNKNOWN and statement.expression is None:
+        return names_licence_of(statement.written or "", licence)
+    return kind != DIFFERS
 
 
 def names_another_licence(
@@ -309,5 +308,5 @@ def names_another_licence(
         return False
     again = respelled(statement)
     if again is not None:
-        return all(relate(again, one).kind == DIFFERS for one in held)
+        return not any(_may_be(one, again) for one in held)
     return tells_another_licence(statement, held)

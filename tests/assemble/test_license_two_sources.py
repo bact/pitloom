@@ -159,6 +159,19 @@ _CASES = {
         Source("Dual license: MIT or BSD", "MIT BSD"),
         Answer(["BSD-3-Clause OR MIT"], "BSD-3-Clause OR MIT", []),
     ),
+    # a licence that only its respelt name tells is one the other lacks
+    "field-respelt-and-a-broken-one": Case(
+        Source("GNU Lesser GPL v3"),
+        Source("MIT or BSD"),
+        _kept("GNU Lesser GPL v3"),
+        _kept("MIT or BSD"),
+    ),
+    "field-and-a-broken-one-that-names-more": Case(
+        Source("MIT"),
+        Source("MIT or Apache License"),
+        _kept("MIT"),
+        _kept("MIT or Apache License"),
+    ),
     # names too long together to be a name are no licence text
     "field-and-three-long-names": Case(
         Source("MIT/X11"),

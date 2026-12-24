@@ -52,20 +52,6 @@ def test_what_a_broken_expression_joins(text: str, operands: list[str]) -> None:
     assert _license_words.operands_of(text) == operands
 
 
-@pytest.mark.parametrize(
-    ("text", "known", "unknown"),
-    [("(MIT AND (", True, True), ("MIT OR Foo", False, True), ("MIT", False, False)],
-)
-def test_an_operand_that_is_missing_needs_no_database(
-    text: str, known: bool, unknown: bool, request: pytest.FixtureRequest
-) -> None:
-    """*known*: told with no database; *unknown*: with one."""
-    assert _license_words.has_unknown_operand(_read(text)) is unknown
-    request.getfixturevalue("no_database")
-    _license_text_match._get_detector.cache_clear()
-    assert _license_words.has_unknown_operand(_read(text)) is known
-
-
 @pytest.mark.usefixtures("no_database")
 @pytest.mark.parametrize(
     ("text", "licence", "named"),

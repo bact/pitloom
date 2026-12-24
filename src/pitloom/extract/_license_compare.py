@@ -48,7 +48,6 @@ from pitloom.extract._license_statement import (
     read_statement,
 )
 from pitloom.extract._license_words import (
-    has_unknown_operand,
     names_another_licence,
     names_licence_of,
     operands_of,
@@ -283,19 +282,25 @@ def unnamed_of(
     ]
 
 
-def _operands(broken: Item) -> tuple[Item, ...]:
+def _operands(broken: Item) -> list[Item | None]:
     """What *broken*, an expression LicenseID cannot read, joins, each read
-    alone."""
+    alone: ``None`` where a licence is missing or a placeholder."""
     texts = operands_of(broken.read.written or "")
-    return source_licences(broken.licence._replace(text=t) for t in texts).fields
+    each = (broken.licence._replace(text=text) for text in texts)
+    return [_item(one, one) for one in each]
+
+
+def _is_told(item: Item) -> bool:
+    """Whether *item* names a licence or a family that is read."""
+    return any(term.is_told for term in _terms_of([item]))
 
 
 def unnamed_by_broken(items: Iterable[Item], broken: Item) -> list[Item]:
     """Those of *items* that name a licence *broken*, an expression LicenseID
     cannot read, does not: none of its operands is read as that licence, nor
     do the words of one that is not read name it."""
-    operands = _operands(broken)
-    read = [one for one in operands if any(t.is_told for t in _terms_of([one]))]
+    operands = [one for one in _operands(broken) if one is not None]
+    read = [one for one in operands if _is_told(one)]
     words = [one.read.written or "" for one in operands if one not in read]
     return [
         one
@@ -312,16 +317,26 @@ def adds_variant(one: LicenseStatement, statements: Iterable[LicenseStatement]) 
     return any((r.kind, r.specific) == (SILENT, RIGHT) for r in found)
 
 
+def _operand_apart(operand: Item | None, others: Sequence[Item]) -> bool:
+    """Whether *operand*, one licence of a broken expression, is one that
+    none of *others* names, or is missing. The words of a name that is not
+    read are compared, on either side."""
+    if operand is None:
+        return True
+    text, told = operand.read.written or "", _is_told(operand)
+    if told and not unnamed_of([operand], others):
+        return False
+    reads = [one.read for one in others if not (told and _is_told(one))]
+    named = any(names_licence_of(text, read) for read in reads)
+    return not named or (not told and tells_another_licence(operand.read, reads))
+
+
 def _broken_apart(broken: Item, others: Sequence[Item]) -> bool:
     """Whether *broken*, an expression LicenseID cannot read, names a licence
-    that none of *others* does, or one it does not know."""
+    that none of *others* does, or one that is missing or not known."""
     if any(one.is_broken for one in others):
         return all(broken.words != one.words for one in others)
-    reads = [one.read for one in others]
-    if has_unknown_operand(broken.read) or tells_another_licence(broken.read, reads):
-        return True
-    ids = [one for one in _operands(broken) if one.read.expression is not None]
-    return bool(unnamed_of(ids, others))
+    return any(_operand_apart(one, others) for one in _operands(broken))
 
 
 def _fields_differ(first: Item, second: Item) -> bool:
@@ -358,7 +373,8 @@ def _sets_differ(ours: Sequence[Item], theirs: Sequence[Item]) -> Pair | None:
 def _nameless_apart(silent: SourceLicences, other: SourceLicences) -> Item | None:
     """The field of *silent*, which names no licence, whose words tell of one
     (``GPL``) that *other* does not name."""
-    reads = [one.read for one in other.naming]
+    held = [p for o in other.naming for p in (_operands(o) if o.is_broken else [o])]
+    reads = [one.read for one in held if one is not None]
     told = (one for one in silent.fields if names_another_licence(one.read, reads))
     return next(told, None)
 
