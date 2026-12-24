@@ -26,6 +26,7 @@ from _cs_conflict_form import (
     VERSION_RULES,
     locked_versions_record,
     names_the_rule,
+    of_package,
     same_conflict,
 )
 from _cs_deps_records import OUTCOME_MAP, PackageView, SbomView
@@ -71,15 +72,19 @@ _PACKAGE_FIELDS = ("name", "version", "dependency", "primary_purpose")
 
 class _Recorder:  # pylint: disable=too-few-public-methods
     """Adds the findings of one run to a list. A rule on an entry of a
-    package that is not *disputed* (has no conflict record) is unexplained."""
+    package with no conflict record (*disputed*, the fields of those it has;
+    of its version, for the rule of a pin) is unexplained."""
 
     def __init__(self, run: str, found: list[Finding]) -> None:
-        self.run, self.found, self.disputed = run, found, False
+        self.run, self.found = run, found
+        self.disputed: set[str] = set()
 
     def __call__(
         self, cls: str, field: str, detail: str, base: Any = "", head: Any = ""
     ) -> None:
-        if cls == CONFLICT_RULE and not self.disputed:
+        of_pin = VERSION_RULES[1] in str(head)
+        ruled = self.disputed & {"dependency_version"} if of_pin else self.disputed
+        if cls == CONFLICT_RULE and not ruled:
             cls = UNEXPLAINED
         self.found.append(Finding(cls, self.run, field, detail, str(base), str(head)))
 
@@ -252,7 +257,10 @@ def _conflicts(add: Any, base: PackageView, head: PackageView) -> None:
             if source_only(one, two):
                 add(CONFLICT_SOURCE, field, "", one, two)
                 continue
-            if same_conflict(json.loads(one), json.loads(two), field=field):
+            said = json.loads(two)
+            if of_package(said, _name(head)) and same_conflict(
+                json.loads(one), said, field=field
+            ):
                 add(CONFLICT_RECORD, field, "", one, two)
                 continue
         if locked_versions_record(
@@ -279,7 +287,7 @@ def classify_run(
             continue
         one, two = base.packages[ident], head.packages[ident]
         ref = None if reference is None else reference.packages.get(ident)
-        add.disputed = bool(two.conflicts)
+        add.disputed = set(two.conflicts)
         _props(add, one, two)
         _conflicts(add, one, two)
         _entries(add, (one.statement, two.statement), _name(one), None)

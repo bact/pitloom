@@ -115,7 +115,8 @@ It is read as [any `conflict/2` record](metadata-provenance-project.md#conflicts
 - The `selected` candidate is the claim of the package's `version` entry, with
   the value as its source spells it. The package's version can be another
   spelling of the same release (`3.6` for `3.6.0`), of another requirement of
-  the package.
+  the package. A lock's candidate also has the `note` of the lock it
+  supersedes, which the entry leaves to `locked_dependency`.
 - `explicit-pin`: one exact version stands over what was passed over: the
   project's own pin over the lock's version, or the version the lock pins over
   a range. It does not say that the version meets the range.
@@ -125,7 +126,8 @@ It is read as [any `conflict/2` record](metadata-provenance-project.md#conflicts
   `selected` and names the lock in `agrees`.
 - A dependency list read from two files (`setup.py` and `setup.cfg`), or
   set by a library caller with no claim, does not say which file holds the
-  requirement: that conflict is a `conflict/1` record of `dependency_version`,
+  requirement, and a lock set by one with no claim cannot be named in
+  `agrees`: that conflict is a `conflict/1` record of `dependency_version`,
   each candidate with a
   [`role`](metadata-provenance.md#conflict-candidate-roles).
 
@@ -135,7 +137,8 @@ versions, with a `WARNING:` (`lock-entry-conflict`). The main package has a
 `passed-over` candidate with `value_type: version` and the package's name in
 `package`, no candidate is `selected`, and the `rule` is `no-rule`. A
 `requirements.txt` with such a package is not used at all, so it has no
-record.
+record. Two versions that differ only in a credential, which the SBOM masks,
+are one; a package left with one version has no record.
 
 ## A package's hash
 

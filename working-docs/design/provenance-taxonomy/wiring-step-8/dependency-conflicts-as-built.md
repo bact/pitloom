@@ -81,9 +81,11 @@ The three points slices 1 and 2 left:
    would change a property and is left.
 2. **`===3.6.0` against the lock's `3.6` stays a conflict** with the lock
    passed over, as does a requirement that contradicts itself
-   (`==3.6,>=4`): the `WARNING:` says so already, and `===` compares text. A
-   record can then have `3.6` both `selected` (a pin's) and `passed-over` (the
-   lock's).
+   (`==3.6,>=4`): the `WARNING:` says so already, and `===` compares text.
+   The pin that disagrees is the one `selected`, whatever the order of the
+   strings (`idna==3.6`, `idna[z]===3.6.0`: `3.6.0`). Only the
+   self-contradicting one can have `3.6` both `selected` (the pin's) and
+   `passed-over` (the lock's).
 3. **The lock's own spelling is lost in `agrees`** (`3.6` beside a pin of
    `3.6.0`): an entry of `agrees` has no place for a value.
 4. **A list read from two files, or a caller's entry with no claim, keeps
@@ -91,8 +93,16 @@ The three points slices 1 and 2 left:
    file holds the requirement is not known, and a candidate must not guess.
    The same case has no `version` entry for a pin. For a lock whose entry has
    no claim there is no `locked_dependency` record; its `WARNING:` is said.
+   A pin such a lock agrees with, over a range, is `conflict/1` too: `agrees`
+   could not name the lock.
 5. **A range candidate is `method: parsed`**, as a pin's claim is: both are
    parsed out of an item of the declared list.
+6. **A lock's candidate keeps `note: supersedes <lock>`**, as `conflict/1`
+   had it; the package's `version` entry does not, as before (the main
+   package's `locked_dependency` entry says it), so a `selected` candidate of
+   a lock can have a note its entry has not. In `agrees` a note has no place.
+7. **Two locked versions a masked credential apart are one candidate** of
+   `locked_dependency`.
 
 ## Proof
 

@@ -130,11 +130,19 @@ def test_only_a_licence_conflict_may_keep_neither(
     assert form.same_conflict(_ONE, two, field=field) is same
 
 
-_LOCK = _CLAIM.format("pylock.toml").replace("manifest", "lock-file")
+_LOCK = (
+    _CLAIM.format("pylock.toml")
+    .replace("manifest", "lock-file")
+    .replace(" | Location: version", "")
+)
 _FACETS = {
-    "pyproject.toml": {"kind": "manifest"},
-    "pylock.toml": {"kind": "lock-file"},
+    "pyproject.toml": {"kind": "manifest", "location": "version"},
+    "pylock.toml": {"kind": "lock-file", "location": "version"},
 }
+
+
+def _without(candidate: dict[str, Any], key: str) -> dict[str, Any]:
+    return {name: value for name, value in candidate.items() if name != key}
 
 
 def _version(source: str, value: str, status: str, **extra: Any) -> dict[str, Any]:
@@ -157,6 +165,7 @@ def _held(value: str, source: str) -> dict[str, Any]:
 _LIST = _CLAIM.format("pyproject.toml")
 _PIN = [_held("1", _LIST), _held("2", _LOCK)]
 _RANGE = [_held(">=4", _LIST), _held("3", _LOCK)]
+_NOTED = [_RANGE[0], _held("3", f"{_LOCK} | Note: supersedes a.lock")]
 _KEPT = _version("pylock.toml", "3", "selected")
 _OVER = _version("pyproject.toml", ">=4", "passed-over", value_type="specifier")
 _NAMED = {
@@ -190,6 +199,11 @@ _AGREED = _version("pyproject.toml", "3", "selected", agrees=[_NAMED])
         (_RANGE, [_KEPT, _OVER | {"basis": "measured"}], False),
         (_RANGE, [_KEPT, _OVER | {"kind": "lock-file"}], False),
         (_RANGE, [_KEPT, _OVER | {"status": "coexisting"}], False),
+        (_RANGE, [_KEPT, _without(_OVER, "location")], False),
+        (_RANGE, [_KEPT, _OVER | {"location": "tool.other"}], False),
+        (_RANGE, [_KEPT, _OVER | {"technique": "x"}], False),
+        (_NOTED, [_KEPT | {"note": "supersedes a.lock"}, _OVER], True),
+        (_NOTED, [_KEPT, _OVER], False),
         (_RANGE, [_KEPT | {"rule": "source-order"}, _OVER], False),
         (_RANGE, [_KEPT | {"slot": None}, _OVER], False),
         (_RANGE, [_KEPT | {"status": "passed-over"}, _OVER], False),
@@ -207,6 +221,11 @@ _AGREED = _version("pyproject.toml", "3", "selected", agrees=[_NAMED])
         "other-basis",
         "other-kind",
         "other-status",
+        "location-lost",
+        "other-location",
+        "facet-added",
+        "note",
+        "note-lost",
         "other-rule",
         "no-slot",
         "none-kept",
@@ -250,6 +269,7 @@ def test_a_dependencys_conflict_is_one_element_in_both_forms(
 
 def _locked(package: str | None, value: str, **extra: Any) -> dict[str, Any]:
     found = {"status": "passed-over", "value_type": "version", "value": value}
+    found["source"] = "pylock.toml"
     return found | ({} if package is None else {"package": package}) | extra
 
 
@@ -264,6 +284,7 @@ def _locked(package: str | None, value: str, **extra: Any) -> dict[str, Any]:
         ([_locked("a", "1"), _locked("a", "2", status="selected")], False),
         ([_locked("a", "1"), _locked("a", "2", value_type=None)], False),
         ([_locked(None, "1"), _locked(None, "2")], False),
+        ([_locked("a", "1"), _locked("a", "2", source=None)], False),
         ([_locked("a", "1")], False),
         ([], False),
         (None, False),
@@ -277,6 +298,7 @@ def _locked(package: str | None, value: str, **extra: Any) -> dict[str, Any]:
         "one-kept",
         "no-version",
         "no-package",
+        "no-source",
         "one",
         "empty",
         "none",
@@ -291,16 +313,26 @@ def test_a_package_locked_at_several_versions_is_a_new_record(
 
 
 @pytest.mark.parametrize(
-    ("disputed", "cls"), [(1, "conflict-rule"), (0, "UNEXPLAINED")]
+    ("package", "same"), [("foo-bar", True), (None, True), ("six", False)]
 )
-def test_a_rule_with_no_conflict_is_unexplained(
-    content_sweep: dict[str, ModuleType], disputed: int, cls: str
+def test_a_candidate_names_its_own_package(
+    form: ModuleType, package: str | None, same: bool
+) -> None:
+    assert form.of_package([{"package": package}, {}], "Foo._Bar") is same
+
+
+@pytest.mark.parametrize(
+    ("disputed", "cls"),
+    [("dependency_version", "conflict-rule"), ("license", "UNEXPLAINED")],
+)
+def test_a_rule_with_no_version_conflict_is_unexplained(
+    content_sweep: dict[str, ModuleType], disputed: str, cls: str
 ) -> None:
     assert content_sweep
     records = importlib.import_module("_cs_deps_records")
     classify = importlib.import_module("_cs_deps_classify").classify_run
-    said = {"kind": "conflict", "field": "author", "candidate": _TWO}
-    held = [_annotation("Annotation-9", said)] * disputed
+    said = {"kind": "conflict", "field": disputed, "candidates": _ONE}
+    held = [_annotation("Annotation-9", said)]
     base = _document(_annotation("Annotation-1", _fields()), *held)
     head = _document(_annotation("Annotation-1", _fields(rule="explicit-pin")), *held)
     views = tuple(records.read_sbom_view(found) for found in (base, head))
@@ -316,6 +348,8 @@ def test_a_rule_with_no_conflict_is_unexplained(
         (["Source: a"], ["Source: a | Rule: source-order"], True),
         ({"a": 1}, {"a": 1, "rule": "explicit-pin", "agrees": []}, True),
         ({"a": 1}, {"a": 1, "rule": "source-order", "agrees": []}, False),
+        ({"a": 1}, {"a": 1, "rule": "explicit-pin", "agrees": [_NAMED]}, True),
+        ({"a": 1}, {"a": 1, "rule": "explicit-pin", "agrees": [{}]}, False),
         ("Source: a", "Source: a | Rule: explicit-pin", True),
         ("Source: a", "Source: a | Agrees: b | Rule: explicit-pin", True),
         ("Source: a", "Source: a | Agrees: b | Rule: source-order", False),

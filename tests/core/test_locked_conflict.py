@@ -64,6 +64,16 @@ def test_a_package_has_the_name_of_its_other_claims() -> None:
     assert {c.claim.package for r in records for c in r.candidates} == {"foo-bar"}
 
 
+def test_versions_a_masked_credential_apart_are_one() -> None:
+    urls = ("===https://b:pw2@h/x", "===https://a:pw1@h/x")
+    records = several_versions_conflicts(
+        _CLAIM, [SeveralVersions("x", ("===1.0", *urls))]
+    )
+    assert [[c.claim.value for c in r.candidates] for r in records] == [
+        ["===1.0", urls[1]]
+    ]
+
+
 def test_one_order_whatever_order_the_versions_were_met_in() -> None:
     versions = ("3.5.0", "3.4.0", "10.0")
     records = {
@@ -111,7 +121,8 @@ def test_a_record_that_breaks_a_rule_is_not_held(
         )
     (record,) = caplog.records
     assert record.levelno == logging.DEBUG
-    code = "candidates-too-few" if len(versions) == 1 else "candidate-repeated"
+    alike = chr(0x202E) in "".join(versions)
+    code = "candidate-repeated" if alike else "candidates-too-few"
     # The package's line feed is escaped: one line.
     assert record.getMessage() == (
         f"locked_dependency record of 'cf\\ngv' not held: it breaks {code}"

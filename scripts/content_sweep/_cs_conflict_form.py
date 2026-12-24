@@ -32,6 +32,7 @@ __all__ = [
     "conflict_field",
     "locked_versions_record",
     "names_the_rule",
+    "of_package",
     "same_conflict",
     "same_conflict_element",
 ]
@@ -46,6 +47,8 @@ VERSION_RULES = (KEPT_RULE, _PIN_RULE)
 _DEPENDENCY_VERSION = "dependency_version"
 #: A ``conflict/2`` field -> the name ``conflict/1`` gives it.
 _FIELDS = {"author": "authors"}
+#: The kinds of source that lock a version.
+_LOCK_KINDS = ("lock-file", "pin-file")
 #: The sources that agree, at the end of an entry's comment text.
 _AGREES_TEXT = re.compile(r" \| Agrees: .*$")
 #: An asserter -> the ``role`` a ``conflict/1`` candidate has for it.
@@ -118,10 +121,21 @@ _PASSED = ("passed-over", None, None)
 _COMPARISONS = ("<", ">", "!", "~", "=")
 
 
-def _side(value: Any, role: Any, of: Mapping[str, Any]) -> tuple[Any, ...]:
-    """A *value*, its *role* and the facets of its source *of* that both
-    forms have (a candidate says more of the place in it)."""
-    return (value, role, *(of.get(key) for key in ("source", "kind", "basis")))
+#: What a candidate of a version may say that its old claim string did not.
+_SAID_NOW = {"method", "location", "package"}
+
+
+def _same_side(one: Mapping[str, Any], two: Mapping[str, Any], value: Any) -> bool:
+    """Whether *two*, a candidate (or a source that agrees with one) of
+    *value*, says all the ``conflict/1`` candidate *one* does and adds no
+    more than :data:`_SAID_NOW`."""
+    before = _facets(str(one["source"]))
+    after = {key: two[key] for key in two if key not in {*_OWN, "agrees"}}
+    return (
+        (one["value"], one["role"]) == (value, _ROLES.get(two.get("asserter")))
+        and before == {key: after.get(key) for key in before}
+        and set(after) - set(before) <= _SAID_NOW
+    )
 
 
 def _same_version_conflict(one: list[Any], two: list[Any]) -> bool:
@@ -131,14 +145,24 @@ def _same_version_conflict(one: list[Any], two: list[Any]) -> bool:
     names the lock among the sources that agree."""
     if [_standing(c) for c in two] != [_KEPT_PIN] + [_PASSED] * (len(two) - 1):
         return False
-    before = [_side(c["value"], c["role"], _facets(str(c["source"]))) for c in one]
-    after = [_side(c["value"], _ROLES.get(c.get("asserter")), c) for c in two]
-    for lock in two[0].get("agrees", ()):
-        after[0] = _side(two[0]["value"], _ROLES.get(lock.get("asserter")), lock)
+    kept, *passed = two
+    sides = [(side, kept["value"]) for side in kept.get("agrees") or [kept]]
+    left = list(one)
+    for side, value in [*sides, *((c, c["value"]) for c in passed)]:
+        found = next((c for c in left if _same_side(c, side, value)), None)
+        if found is None:
+            return False
+        left.remove(found)
     ranges = [c.get("value_type") == "specifier" for c in two]
-    return Counter(before) == Counter(after) and ranges == [
+    return not left and ranges == [
         str(c["value"]).startswith(_COMPARISONS) for c in two
     ]
+
+
+def of_package(candidates: Any, name: str) -> bool:
+    """Whether each of *candidates* that names a package names *name*."""
+    named = {c.get("package") for c in candidates if isinstance(c, dict)} - {None}
+    return named <= {re.sub(r"[-_.]+", "-", name).lower()}
 
 
 def locked_versions_record(one: Any, two: Any, *, field: str) -> bool:
@@ -156,6 +180,7 @@ def locked_versions_record(one: Any, two: Any, *, field: str) -> bool:
         )
         and max(found.values()) == 1
         and None not in packages
+        and all(c.get("source") for c in two)
         and min(packages.values()) > 1
     )
 
@@ -217,7 +242,8 @@ def _without_rule(entry: Any, rule: str) -> Any:
     a pin's (``explicit-pin``) without those that agree: it names the lock."""
     pinned = rule == _PIN_RULE
     if isinstance(entry, dict) and entry.get("rule") == rule:
-        said = ("rule", "agrees") if pinned else ("rule",)
+        locks = all(a.get("kind") in _LOCK_KINDS for a in entry.get("agrees", ()))
+        said = ("rule", "agrees") if pinned and locks else ("rule",)
         return {key: value for key, value in entry.items() if key not in said}
     if isinstance(entry, str):
         text = entry.removesuffix(f" | Rule: {rule}")

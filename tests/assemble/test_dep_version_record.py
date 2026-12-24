@@ -103,7 +103,7 @@ def _summary(record: cm.ConflictRecord) -> list[tuple[str | None, str, str]]:
         # ``===`` compares the text, so the lock's spelling gave way.
         (
             ["idna==3.6", "idna[x]>=4", "idna[z]===3.6.0", "idna[y]<3"],
-            [("3.6", *_PIN), ("3.6", *_LOCK_OVER), ("<3", *_OVER), (">=4", *_OVER)],
+            [("3.6.0", *_PIN), ("3.6", *_LOCK_OVER), ("<3", *_OVER), (">=4", *_OVER)],
         ),
         (
             ["idna[x]>=5", "idna==3.6,>=4"],
@@ -164,8 +164,17 @@ def test_a_pin_file_names_no_key() -> None:
     assert source == cm.SourceRef(label="requirements.txt", kind=cm.KIND_PIN_FILE)
 
 
-def test_one_record_whatever_order_the_strings_were_met_in() -> None:
-    deps = ["idna==3.6", "idna[x]>=4", "idna[y]>=5"]
+@pytest.mark.parametrize(
+    "deps",
+    [
+        ["idna==3.6", "idna[x]>=4", "idna[y]>=5"],
+        # The pin that disagrees with the lock is the one that stands.
+        ["idna==3.6", "idna[z]===3.6.0", "idna[y]>=5"],
+        ["idna==3.6", "idna[z]==3.6.0,>=4", "idna[y]>=5"],
+    ],
+    ids=["agreeing-pin", "other-text", "self-contradicting"],
+)
+def test_one_record_whatever_order_the_strings_were_met_in(deps: list[str]) -> None:
     records = [_record(list(order)) for order in itertools.permutations(deps)]
     assert len(records) == 6 and all(found == records[0] for found in records)
 
@@ -217,6 +226,30 @@ def test_only_a_string_that_disagrees_is_a_side_of_conflict_1() -> None:
     held = version_conflict(_group(["idna", "idna[x]>=4"]), _DECLARED, _OLD_LOCK)
     assert isinstance(held, UntypedConflict)
     assert [side["value"] for side in held.candidates] == [">=4", "3.6"]
+
+
+def test_a_lock_with_no_claim_that_agrees_with_a_pin_is_a_side() -> None:
+    """No claim, so the pin's cannot name it in ``agrees``."""
+    held = version_conflict(_group(["idna==3.6", "idna[x]>=4"]), _DECLARED, _OLD_LOCK)
+    assert isinstance(held, UntypedConflict)
+    assert [(side["value"], side["source"]) for side in held.candidates] == [
+        (">=4", _DECLARED),
+        ("3.6", _OLD_LOCK),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("dep", "place"), [("idna>=4", 0), ("idna==3.5", 1)], ids=["kept", "passed-over"]
+)
+def test_a_locks_candidate_says_which_lock_it_supersedes(dep: str, place: int) -> None:
+    origin = LockOrigin("pylock.toml", "resolved_lockfile", "poetry.lock")
+    group, lock = _group([dep]), lock_provenance(origin)
+    held = version_conflict(group, _DECLARED, lock)
+    assert isinstance(held, cm.ConflictRecord)
+    notes = [found.claim.note for found in held.candidates]
+    assert notes[place] == "supersedes poetry.lock" and notes[1 - place] is None
+    entry = version_entry(group, _DECLARED, lock)
+    assert isinstance(entry, ClaimEntry) and entry.claims[0].note is None
 
 
 def test_a_record_that_would_lose_one_side_is_held_as_conflict_1() -> None:

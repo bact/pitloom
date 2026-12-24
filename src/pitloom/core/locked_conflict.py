@@ -65,17 +65,19 @@ def _record(claim: cm.Claim, several: SeveralVersions) -> cm.ConflictRecord:
             claim_candidate(
                 LOCKED_DEPENDENCY_FIELD, own, version, cm.PASSED_OVER, _VERSION
             )
-            for version in sorted(several.versions)
+            for version in _told_apart(several.versions)
         ),
         rules=((LOCKED_DEPENDENCY_FIELD, cm.RULE_NO_RULE),),
     )
 
 
-def _alike_once_masked(several: SeveralVersions) -> bool:
-    """Whether two of the versions differ only in a credential (a
+def _told_apart(versions: Iterable[str]) -> tuple[str, ...]:
+    """*versions*, sorted, one of those that differ only in a credential (a
     ``Pipfile.lock`` can hold a URL as one), which the SBOM masks."""
-    shown = {masked_given_path(version, line=False) for version in several.versions}
-    return len(shown) < len(several.versions)
+    shown: dict[str, str] = {}
+    for version in sorted(versions):
+        shown.setdefault(masked_given_path(version, line=False), version)
+    return tuple(shown.values())
 
 
 def several_versions_conflicts(
@@ -83,16 +85,13 @@ def several_versions_conflicts(
 ) -> tuple[cm.ConflictRecord, ...]:
     """One record per package of *several*, its candidates made from
     *claim*, the lock's claim of its list; a record that breaks a rule of
-    :func:`~pitloom.core.claim.conflict_problems` (fewer than two versions,
-    two that print alike, a credential masked) is not held: the ``WARNING:``
+    :func:`~pitloom.core.claim.conflict_problems` (fewer than two versions
+    once a credential is masked, two that print alike) is not held: the ``WARNING:``
     alone says it."""
     held: list[cm.ConflictRecord] = []
     for found in several:
         record = _record(claim, found)
-        codes = {problem.code for problem in cm.conflict_problems(record)}
-        if _alike_once_masked(found):
-            codes.add("candidate-repeated")
-        if codes:
+        if codes := {problem.code for problem in cm.conflict_problems(record)}:
             log.debug(
                 "%s record of %s not held: it breaks %s",
                 LOCKED_DEPENDENCY_FIELD,

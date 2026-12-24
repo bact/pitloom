@@ -6,8 +6,8 @@
 """Which lock/pin source gave a project's locked dependencies, as typed
 facts, the claim made from them (:func:`lock_claim`), the outcomes of its
 entries Pitloom does not support (:func:`lock_outcomes`), the conflict
-records of its packages pinned at several versions (:func:`lock_conflicts`,
-held, not written) and the two texts:
+records of its packages pinned at several versions (:func:`lock_conflicts`)
+and the two texts:
 the provenance entry (:func:`lock_provenance`, the claim form) and the
 seed text of the document id.
 

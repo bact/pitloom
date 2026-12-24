@@ -18,6 +18,10 @@ reader of either sees one claim. Where the lock gives the version of a pin
 that stood over a range, the claim names the lock in ``agrees`` (ruled
 2026-12-21, step 8 Q18 B).
 
+The value that stands is the pin's that gave no way to the lock, where one
+did, else the standing string's; a lock's claim in the record has the
+``Note`` of its own entry too (the lock it supersedes).
+
 The candidates passed over: the lock's version, and each range
 (``value_type`` ``specifier``; ruled: step 8, Q2 e), each with the spelling
 of its own source. Strings that pin one release in two spellings are one
@@ -96,7 +100,7 @@ def claim_source(claim: cm.Claim) -> cm.SourceRef:
 def _lock_claims(entry: str, package: str) -> tuple[cm.Claim, ...]:
     """The claims of *package*'s version in the lock whose entry is *entry*:
     each at its record's version (a lock file's ``version`` key; a pin file
-    names none); none for an entry of today's form."""
+    names none), its note kept; none for an entry of today's form."""
     found = []
     for claim in entry_claims_of(entry) or ():
         source = claim_source(claim)
@@ -104,7 +108,7 @@ def _lock_claims(entry: str, package: str) -> tuple[cm.Claim, ...]:
             source = dataclasses.replace(source, location=_LOCK_VERSION_KEY)
         found.append(
             dataclasses.replace(
-                claim, field=VERSION_FIELD, source=source, package=package, note=None
+                claim, field=VERSION_FIELD, source=source, package=package
             )
         )
     return tuple(found)
@@ -124,18 +128,40 @@ def _declared_claim(listing: str) -> cm.Claim | None:
 
 def lock_version_entry(entry: str, package: str, rule: str | None = None) -> str:
     """The ``version`` entry of *package* from the lock whose entry is
-    *entry*, with *rule*; today's note for an entry with no claims."""
+    *entry*, with *rule*; today's note for an entry with no claims. The note
+    of the lock's own entry is left to that entry."""
     claims = _lock_claims(entry, package)
     if not claims:
         return _LOCK_NOTE
-    return claims_entry(*(dataclasses.replace(claim, rule=rule) for claim in claims))
+    return claims_entry(
+        *(dataclasses.replace(claim, rule=rule, note=None) for claim in claims)
+    )
+
+
+def _overriding_pin(group: DependencyGroup) -> str | None:
+    """The version of the first pin of *group* the lock's gave way to."""
+    for declared in group.declared:
+        if declared.conflict is not None and declared.conflict.constraint is None:
+            return declared.version
+    return None
+
+
+def _lock_agrees(group: DependencyGroup) -> bool:
+    """Whether the lock agrees with a pin of *group* that stands: its version
+    stood over a range and gave way to no pin."""
+    standing = group.standing
+    return (
+        standing is not None
+        and standing.version_from == VERSION_FROM_PIN
+        and any(d.conflict is not None for d in group.declared)
+        and _overriding_pin(group) is None
+    )
 
 
 def _agreeing_lock(group: DependencyGroup, lock_entry: str) -> tuple[cm.Agreeing, ...]:
-    """The lock, as a source that agrees with the pin that stands: where its
-    version stood over a range of *group* and gave way to no pin."""
-    conflicts = [d.conflict for d in group.declared if d.conflict is not None]
-    if not conflicts or any(found.constraint is None for found in conflicts):
+    """The lock, as a source that agrees with the pin that stands
+    (:func:`_lock_agrees`)."""
+    if not _lock_agrees(group):
         return ()
     return tuple(
         agreeing
@@ -224,7 +250,8 @@ def version_conflict(
     """The one conflict of *group*'s version, ``None`` when nothing
     disagrees: a typed record, its ``selected`` candidate the claim of
     :func:`version_entry` with the version as its source spells it (the
-    package has the spelling of its first string). Where an entry keeps no
+    package has the spelling of its first string), and a lock's with its
+    note. Where an entry keeps no
     one claim (a library caller's of today's form; a list read from two
     files), or the record breaks a rule of
     :func:`~pitloom.core.claim.conflict_problems`, the candidates as
@@ -235,9 +262,15 @@ def version_conflict(
         return None
     claims = entry_claims_of(version_entry(group, listing, lock_entry) or "") or ()
     typed = [found for found in passed if found is not None]
-    if len(claims) != 1 or len(typed) != len(passed):
+    locks = _lock_claims(lock_entry, group.name)
+    unnamed = _lock_agrees(group) and not locks
+    if len(claims) != 1 or len(typed) != len(passed) or unnamed:
         return _as_conflict_1(group, listing, lock_entry)
-    stands = claim_candidate(VERSION_FIELD, claims[0], standing.version, cm.SELECTED)
+    claim = claims[0]
+    if standing.version_from == VERSION_FROM_LOCK:
+        claim = dataclasses.replace(claim, note=locks[0].note)
+    value = _overriding_pin(group) or standing.version
+    stands = claim_candidate(VERSION_FIELD, claim, value, cm.SELECTED)
     record = cm.ConflictRecord(
         field=VERSION_FIELD,
         candidates=(stands, *dict.fromkeys(typed)),
