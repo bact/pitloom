@@ -164,10 +164,12 @@ def _masked_in_records(stated: Stated, written: set[str]) -> list[GraphFinding]:
 
 def _say_records(stated: Stated, said: set[str]) -> None:
     """The line of each value of a conflict record masked, once per mask, but
-    for one a line of its own names (*said*)."""
+    for one a line of its own names (*said*); of one an earlier release's
+    statement still holds, that it does."""
     masks = stated.records.masks
+    staying = stated.records.staying(stated.kept) if stated.kept else set()
     for shown in dict.fromkeys(masks[raw] for raw in masks if raw not in said):
-        say_conflict_masked(shown)
+        say_conflict_masked(shown, kept=shown in staying)
 
 
 def _masked(item: GraphFinding) -> bool:

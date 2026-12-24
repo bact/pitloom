@@ -17,7 +17,7 @@ file's path and free text are never changed: a URL in one that holds such a
 value is only told of.
 
 A conflict record's strings are masked of every credential, and every copy of
-one of them in the graph, an id apart
+one of them in the graph, an id and a statement of an earlier release apart
 (:mod:`~pitloom.export._spdx3_credentials._conflicts`).
 
 See also: :mod:`pitloom.core.unkept_params` (the reading) and
@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from typing import Any, Final
 
@@ -72,6 +73,7 @@ from pitloom.export._spdx3_credentials._fields import (
     VALUE_FIELDS,
     is_value_key,
 )
+from pitloom.export._spdx3_credentials._statements import read_statement
 
 __all__ = ["Stated", "mask_graph_values", "mask_object_values"]
 
@@ -82,6 +84,8 @@ _ID_FIELDS: Final = frozenset(
 #: A URL in free text: to white space, or a character that ends one where it
 #: is quoted or stands in markup or JSON.
 _URL_RE: Final = re.compile(rf"{URL_AS_PATH_RE.pattern}[^\s\"'<>\\`]*")
+#: The ``schema`` member of an earlier release's statement.
+_EARLIER_RE: Final = re.compile(rf'"schema"\s*:\s*"{re.escape(EARLIER_SCHEMA_PREFIX)}')
 #: A text that is one URL.
 _ONE_URL_RE: Final = re.compile(rf"{URL_AS_PATH_RE.pattern}\S*")
 
@@ -91,11 +95,13 @@ class Stated:
     """What :func:`mask_graph_values` left in a graph, each distinct text
     once, in graph order: the values stated *masked*, and the values and the
     URLs of free text stated *as_written*; *records*, what the conflict
-    records held."""
+    records held; *kept*, the strings of an earlier release's statements
+    that still hold one of those credentials."""
 
     masked: dict[str, None] = field(default_factory=dict)
     as_written: dict[str, None] = field(default_factory=dict)
     records: Records = field(default_factory=Records, compare=False)
+    kept: dict[str, None] = field(default_factory=dict)
 
     def value(self, text: str) -> str:
         """The value *text* as the SBOM states it."""
@@ -206,21 +212,88 @@ def _statement(node: Any, key: str, of: str | None, stated: Stated) -> Any:
     return _leaf(node, key, of or "", stated)
 
 
+def _strings_of(node: Any) -> Iterator[tuple[str, str]]:
+    """Each ``(key, string)`` of *node*, a decoded statement, a key as its
+    own string too; *key*: the nearest one above, ``""`` for none. Iterative:
+    no nesting exhausts the stack."""
+    stack: list[tuple[str, Any]] = [("", node)]
+    while stack:
+        key, item = stack.pop()
+        if isinstance(item, dict):
+            for name in sorted(item, reverse=True):
+                stack.append((name, item[name]))
+                yield name, name
+        elif isinstance(item, list):
+            stack += [(key, one) for one in reversed(item)]
+        elif isinstance(item, str):
+            yield key, item
+
+
+def _note_copies(texts: Iterable[str], stated: Stated) -> None:
+    """Note each of *texts*, left as written, that holds a credential of a
+    conflict record."""
+    for text in texts if stated.records.masks else ():
+        if stated.records.pieces.freed(stated.records.copied(text)) != text:
+            stated.kept[text] = None
+
+
+def _keep(data: dict[str, Any], hidden: list[object], stated: Stated) -> None:
+    """Note what an earlier release's statement *data*, left as written,
+    holds; *hidden*, the values its repeated keys hide."""
+    kept = _Kept(stated.masked, stated.as_written)
+    try:
+        _statement(data, "", None, kept)
+    except RecursionError as exc:  # too deep to read by its records
+        reraise_internal(exc)
+        for key, text in _strings_of(data):
+            _leaf(text, key, "", kept)
+    for _, text in _strings_of(hidden):
+        kept.value(text)
+    _note_copies((text for _, text in _strings_of([data, hidden])), stated)
+
+
+def _parses(text: str) -> bool:
+    """Whether *text* is JSON that can be read."""
+    try:
+        json.loads(text)
+    except (ValueError, RecursionError) as exc:
+        reraise_internal(exc)
+        return False
+    return True
+
+
+def _is_kept(text: str, stated: Stated) -> bool:
+    """Whether the statement *text* is one of an earlier release's schema, in
+    any JSON form, noting what it holds: it is never rewritten. One that
+    cannot be read is told by its text."""
+    own = read_statement(text)
+    if own is None:
+        if not _EARLIER_RE.search(text) or _parses(text):
+            return False
+        _note_copies([text], stated)
+        return True
+    data, hidden = own
+    if not data["schema"].startswith(EARLIER_SCHEMA_PREFIX):
+        return False
+    _keep(data, hidden, stated)
+    return True
+
+
 def _own_statement(text: str, stated: Stated) -> str:
     """The JSON statement *text*, masked when Pitloom writes its schema and
     its form (:func:`~pitloom.core.canonical_json.canonical_value`); one of
     an earlier release's schema is left as stated, its values noted; any
     other came from elsewhere, and is passed on."""
-    if "=" not in text and "%" not in text and not stated.records.masks:
+    plain = "=" not in text and "%" not in text and "\\u" not in text
+    if plain and not stated.records.masks:
         return text  # no parameter, no value of a conflict record to copy
+    if _is_kept(text, stated):
+        return text
     try:
         data = canonical_value(text)
         schema = data.get("schema") if isinstance(data, dict) else None
         if isinstance(schema, str) and schema.startswith(PITLOOM_SCHEMA_PREFIX):
             return canonical_json(_statement(data, "", None, stated))
-        if isinstance(schema, str) and schema.startswith(EARLIER_SCHEMA_PREFIX):
-            _statement(data, "", None, _Kept(stated.masked, stated.as_written))
-            return text
     except RecursionError as exc:
         reraise_internal(exc)
     return stated.passed(_foreign_statement(text, stated))

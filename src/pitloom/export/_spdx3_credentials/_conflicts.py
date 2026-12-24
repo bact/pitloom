@@ -22,9 +22,10 @@ from __future__ import annotations
 
 import json
 from bisect import bisect_left
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from typing import Any
+from urllib.parse import unquote
 
 from pitloom.core.canonical_json import canonical_json, json_int
 from pitloom.core.internal_error import reraise_internal
@@ -110,6 +111,24 @@ class Records:
         if masked != text:
             self.produced.add(masked)
         return masked
+
+    def staying(self, copies: Iterable[str]) -> set[str]:
+        """The masks of the records whose credential stands in one of
+        *copies*, strings left as written; every mask when one of *copies*
+        is matched to none."""
+        texts = {unquote(copy) for copy in copies}
+        unmatched = set(texts)
+        found: set[str] = set()
+        for raw, masked in self.masks.items():
+            one = Pieces()
+            one.learn(raw)
+            keys = {raw, *one.userinfo, *one.params, *one.tokens}
+            keys |= one.headers | one.bare
+            hits = {text for text in texts if any(key in text for key in keys)}
+            if hits:
+                found.add(masked)
+                unmatched -= hits
+        return set(self.masks.values()) if unmatched else found
 
     def cut(self, name: str) -> str:
         """*name*, the first words of a text cut with ``...``, masked when it

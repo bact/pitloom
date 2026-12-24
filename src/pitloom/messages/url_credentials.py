@@ -47,6 +47,7 @@ from pitloom.messages._url_credentials import (
     ACCEPT_OPTION,
     ACCEPT_SETTING,
     ACCEPTED_LINE,
+    CONFLICT_KEPT_LINE,
     CONFLICT_MASKED_LINE,
     CREDENTIALS_UNSAFE,
     CREDENTIALS_UNSAFE_ACCEPTED,
@@ -337,16 +338,17 @@ def say_weak_masked(url: str, *, cut: bool = False) -> None:
     )
 
 
-def say_conflict_masked(url: str) -> None:
+def say_conflict_masked(url: str, *, kept: bool = False) -> None:
     """The ``WARNING:``, ``credentials-unsafe/conflict-masked``, that a
     conflict record of the SBOM states *url* (shown masked, a long one cut)
-    with its credential masked. Said every time; its caller says it once per
+    with its credential masked, or, with *kept*, that a statement of an
+    earlier release still states it. Said every time; its caller says it once per
     mask of one SBOM."""
     emit(
         _log,
         CREDENTIALS_UNSAFE_CONFLICT_MASKED,
         logging.WARNING,
-        line=CONFLICT_MASKED_LINE,
+        line=CONFLICT_KEPT_LINE if kept else CONFLICT_MASKED_LINE,
         url=cut_name(shown_masked(url)),
     )
 

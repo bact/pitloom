@@ -167,7 +167,10 @@ URL and a parameter that may be a credential only (`session`) are kept.
 Each is one `WARNING: ... the SBOM states it masked
 [credentials-unsafe/conflict-masked]`, and the fingerprint of an accepted
 value does not bring the credential back. The `refuse` mode still refuses a
-URL value that holds one, unless it is accepted. A file given to `embed-wheel
+URL value that holds one, unless it is accepted. A statement Pitloom 0.25.2 or
+earlier wrote is not rewritten: where one holds the credential, the line says
+`a statement of an earlier release still states it` instead, and the SBOM
+carries it (the `refuse` mode refuses only what it refuses above). A file given to `embed-wheel
 --sbom` is embedded unchanged.
 
 ## Fields read

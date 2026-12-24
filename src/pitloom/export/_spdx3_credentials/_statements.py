@@ -48,6 +48,7 @@ __all__ = [
     "keyed",
     "outcome_values",
     "pointer_text",
+    "read_statement",
     "statement_values",
 ]
 
@@ -173,7 +174,7 @@ def _segment_values(text: str) -> list[tuple[str, str]]:
     return pairs
 
 
-def _own_statement(statement: str) -> tuple[dict[str, Any], list[object]] | None:
+def read_statement(statement: str) -> tuple[dict[str, Any], list[object]] | None:
     """The JSON object *statement*, when Pitloom writes or wrote its
     ``schema`` (:data:`CHECKED_SCHEMA_PREFIXES`), and
     each value in it that a later one of the same key hides: a JSON reader
@@ -209,7 +210,7 @@ def statement_values(
     as one value would find. What a repeated key hides (Pitloom writes none)
     is read so in any SBOM, at the statement: no pointer names it. Any other
     statement has none."""
-    own = _own_statement(statement)
+    own = read_statement(statement)
     if own is None:
         return
     data, hidden = own
