@@ -33,10 +33,10 @@ from pitloom.core.base_models import (
     CARD_STATES_NO_BASE_NOTE,
     CARD_UNAPPLIED_RELATION_NOTE,
 )
-from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.model_name_cap import cap_model_name
 from pitloom.enrich.readme import ReadmeEnricher
+from tests._conflicts import base_candidates
 from tests._enrichment import found_fields
 from tests.core._dataset_roles_support import (
     CARD_FT,
@@ -247,8 +247,7 @@ def test_a_caller_after_the_card_differs_from_both(tmp_path: Path) -> None:
     assert model.base_model_conflicts
     model.base_models = ["o/mine", "o/file"]
     settle_caller_bases(model)
-    assert len(model.base_model_conflicts) == 1
-    values = [c["value"] for c in conflict_candidates(model.base_model_conflicts)]
+    values = [c["value"] for c in base_candidates(model)]
     assert values == ["o/mine", "o/file", "o/card"]
     assert "base_model_relation" not in model.provenance
 

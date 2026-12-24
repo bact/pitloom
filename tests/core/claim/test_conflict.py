@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The public module of the conflict statement names what the code
-module of the statement defines, and nothing of its own."""
+modules of the record define, and nothing of its own."""
 
 # pylint: disable=missing-function-docstring
 
@@ -17,9 +17,11 @@ from pitloom.core.claim import conflict
 def test_each_name_is_the_code_modules_own() -> None:
     code = importlib.import_module("pitloom.core.claim._conflict_json")
     assert list(conflict.__all__) == sorted(conflict.__all__)
-    assert len(conflict.__all__) == 6
+    checks = importlib.import_module("pitloom.core.claim._check_conflict")
+    assert len(conflict.__all__) == 8
     for name in conflict.__all__:
-        assert getattr(conflict, name) is getattr(code, name), name
+        home = checks if name == "LIST_FIELDS" else code
+        assert getattr(conflict, name) is getattr(home, name), name
     keys = conflict.CONFLICT_STATEMENT_KEYS
     assert {"schema", "candidate"} <= set(keys)
     assert {"status", "eligibility_rule"} <= set(conflict.CANDIDATE_OWN_KEYS)
