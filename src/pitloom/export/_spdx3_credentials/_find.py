@@ -24,7 +24,6 @@ from pitloom.core.claim import (
     claim_record,
     parse_claim_string,
 )
-from pitloom.core.claim.memory import forget_claim_strings
 from pitloom.core.credential_policy import fingerprint
 from pitloom.core.provenance import (
     parse_provenance_value,
@@ -284,8 +283,8 @@ def _value_hit(
     value: str, reading: Reading, others: tuple[str, ...], reader: _ReadHit
 ) -> tuple[str, str, Finding] | None:
     """The text a credential is found in, the text read and the hit:
-    *reader* (:func:`read_hit`) of *value*, and when it finds none, of each of its
-    *others* (:data:`~pitloom.export._spdx3_credentials._statements.Value`)."""
+    *reader* (:func:`read_hit`) of *value*, and when it finds none, of each of
+    its *others* (:data:`~pitloom.export._spdx3_credentials._statements.Value`)."""
     for text in dict.fromkeys((value, *others)):
         hit = reader(text, reading)
         if hit is not None:
@@ -304,21 +303,11 @@ def find_graph_credentials(
     graph order: a value stated in two fields is one finding. With
     *every_string*, every string is read (:func:`check_graph_credentials`).
     A finding is of the text the credential is in, as read back or as
-    written: its fingerprint is what an acceptance names. No text of *graph* is
-    held after it."""
-    try:
-        return _graph_findings(graph, every_string)
-    finally:
-        forget_claim_strings()
-
-
-def _graph_findings(
-    graph: list[dict[str, Any]], every_string: bool
-) -> list[GraphFinding]:
-    """:func:`find_graph_credentials`, its claim strings still remembered."""
+    written: its fingerprint is what an acceptance names."""
     found: dict[str, GraphFinding] = {}
     shown: dict[str, str] = {}  # each key a pointer names, masked once
-    # The words of a claim stand in thousands of entries.
+    # The words of a claim stand in thousands of entries. Of this call alone:
+    # a value may hold a credential.
     read_once = lru_cache(maxsize=_REMEMBERED_VALUES)(read_hit)
     for element in graph:
         for at, value, reading, others in _values(element, every_string):

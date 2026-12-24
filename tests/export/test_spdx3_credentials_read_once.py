@@ -19,7 +19,9 @@ import pytest
 
 from pitloom.core.claim import _string, parse_claim_string
 from pitloom.core.claim._string import SegmentReader
-from pitloom.export._spdx3_credentials import _find
+from pitloom.core.claim.memory import forget_claim_strings
+from pitloom.core.credential_policy import CredentialPolicy
+from pitloom.export._spdx3_credentials import _find, check_graph_credentials
 from pitloom.export._spdx3_credentials._find import find_graph_credentials
 from pitloom.export._spdx3_credentials._hit import read_hit
 
@@ -51,21 +53,19 @@ def test_nothing_is_remembered_after_the_check() -> None:
     assert [_reads(graph, _URL), _reads(graph, _URL)] == [1, 1]
 
 
-@pytest.mark.parametrize("fails", [False, True])
-def test_no_claim_string_is_remembered_after_the_check(fails: bool) -> None:
+@pytest.mark.parametrize("refuse", [False, True], ids=["warned", "refused"])
+def test_no_claim_string_is_remembered_after_the_check(refuse: bool) -> None:
+    """A masked weak value has every string of the graph read once more."""
     claim = f"Source: {_URL} | Basis: declared"
-    comment = f"Metadata provenance/2: name: {claim}"
-    graph = [{"type": "software_File", "spdxId": "urn:f", "comment": comment}]
-    with patch.object(
-        _find, "_value_hit", side_effect=ValueError if fails else None
-    ) as asked:
-        asked.return_value = None
-        with pytest.raises(ValueError) if fails else nullcontext():
-            find_graph_credentials(graph)
-    assert asked.called
+    graph = _files(_URL, "https://h.example/a?code=***")
+    graph[0]["comment"] = f"Metadata provenance/2: name: {claim}"
+    forget_claim_strings()
     with patch.object(_string, "SegmentReader", side_effect=SegmentReader) as reader:
+        with pytest.raises(ValueError) if refuse else nullcontext():
+            check_graph_credentials(graph, CredentialPolicy(refuse=refuse))
+        reads = reader.call_count
         parse_claim_string(claim, field="name")
-    assert reader.called  # parsed anew
+    assert reader.call_count > reads > 0  # parsed anew
 
 
 def test_only_the_last_values_are_remembered() -> None:
