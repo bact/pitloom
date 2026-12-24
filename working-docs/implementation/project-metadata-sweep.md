@@ -48,7 +48,8 @@ field, stand-in values per side, every unexplained item),
 saved run files per tree. Stdout: `CLASS=<c> COUNT=<n>`, then
 `UNEXPLAINED=<run> FIELD=<f> DETAIL=<text>`. Exit 0: nothing
 unexplained; 1: something is; 2: a run did not end as expected, or (with
-no `--only`) no base run has an entry of a covered field.
+no `--only`) no base run has an entry of a project field an element holds,
+under its old name or its new one (`authors`, `author`).
 
 ## What is read and compared
 
