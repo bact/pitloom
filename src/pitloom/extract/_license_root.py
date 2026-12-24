@@ -47,7 +47,7 @@ from pitloom.extract._license_relation import (
     names_no_licence,
     states_proprietary,
 )
-from pitloom.extract._license_root_conflict import metadata_conflict
+from pitloom.extract._license_root_conflict import metadata_conflicts
 from pitloom.extract._license_root_list import (
     Standing,
     noted,
@@ -97,24 +97,24 @@ _NAMING: Final = frozenset({NOTICE, TIE, NEAR_MISS})
 class RootLicences(NamedTuple):
     """The licences of the main package: each one *declared*, the metadata's
     first, then the files' in their order; the one *concluded*, or ``None``;
-    *conflict*, whether they are several and disagree; *metadata_conflict*,
-    two statements of the metadata that differ and no reader compared."""
+    *conflict*, whether they are several and disagree; *metadata_conflicts*,
+    statements of the metadata that differ and no reader compared."""
 
     declared: tuple[RootLicence, ...] = ()
     concluded: RootLicence | None = None
     conflict: bool = False
-    metadata_conflict: FieldConflict | None = None
+    metadata_conflicts: tuple[FieldConflict, ...] = ()
 
     def conflicts_in(self, metadata: ProjectMetadata) -> ProjectMetadata:
-        """*metadata* with :attr:`metadata_conflict`, if there is one; a
+        """*metadata* with :attr:`metadata_conflicts`, if any; a
         conflict whose kept value is none of :attr:`declared` (``Dual``,
         passed over beside a licence file) keeps neither."""
-        found = self.metadata_conflict
-        if found is None and not metadata.field_conflicts.get(DECLARED_KEY):
+        found = self.metadata_conflicts
+        if not found and not metadata.field_conflicts.get(DECLARED_KEY):
             return metadata
         held = metadata.replace_with_fresh_containers()
-        if found is not None:
-            add_conflict(held, DECLARED_KEY, found)
+        for one in found:
+            add_conflict(held, DECLARED_KEY, one)
         declared = {_licence_of(licence.value) for licence in self.declared}
         held.field_conflicts[DECLARED_KEY] = tuple(
             one if _keeps_one_of(one, declared) else none_selected(one)
@@ -208,16 +208,20 @@ def _keeps_one_of(conflict: FieldConflict, licences: set[str]) -> bool:
     return kept is not None and _licence_of(kept) in licences
 
 
+def _values(conflicts: Iterable[FieldConflict]) -> list[str]:
+    """Each value *conflicts* list, as written, the one kept first."""
+    return [str(one["value"]) for one in conflict_candidates(conflicts)]
+
+
 def _recorded(conflicts: Iterable[FieldConflict]) -> set[str]:
     """The licences *conflicts*, between two sources of the project's
     metadata, list."""
-    return {_licence_of(str(c["value"])) for c in conflict_candidates(conflicts)}
+    return {_licence_of(value) for value in _values(conflicts)}
 
 
 def _kept_by(conflicts: Iterable[FieldConflict]) -> str | None:
     """The value the first of *conflicts* keeps; ``None`` with none."""
-    first = next(iter(conflict_candidates(conflicts)), None)
-    return None if first is None else str(first["value"])
+    return next(iter(_values(conflicts)), None)
 
 
 def _names_no_one(statement: LicenseStatement) -> bool:
@@ -369,7 +373,7 @@ def _declared_of(
         and not _is_unsettled(r, declared)
     ]
     if named is None:
-        if main is not None and (main.is_broken or main.declares):
+        if main is not None and (main.is_broken or main.declares or recorded):
             _say_passed_over(unheard, main.licence.value, project)
         return kept
     passed = [
@@ -402,10 +406,10 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
     main = metadata_read(metadata)
     files, apart = _files_of(metadata, main)
     conflicts = metadata.field_conflicts.get(DECLARED_KEY, ())
-    found = None
-    if main is not None and not conflicts:
-        found = metadata_conflict(main, metadata)
-    conflicts = conflicts if found is None else (found,)
+    found: tuple[FieldConflict, ...] = ()
+    if main is not None:
+        found = metadata_conflicts(main, metadata, _values(conflicts))
+    conflicts = (*conflicts, *found)
     recorded, kept = _recorded(conflicts), _kept_by(conflicts)
     heard = _heard(main, apart, metadata, kept)
     concluded = None

@@ -51,7 +51,7 @@ def test_a_conflict_on_a_huge_value_warns_on_one_short_line(
     caplog.set_level(logging.WARNING)
     read_root_licences(read_setuptools(tmp_path)[0])
     (message,) = _messages(caplog)
-    assert "two that differ" in message
+    assert "licences that differ" in message
     assert len(message) < 600
 
 
