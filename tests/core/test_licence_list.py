@@ -33,6 +33,7 @@ from pitloom.core.licence_list import (
     Reading,
     read_list,
 )
+from pitloom.extract.remote import huggingface_fetch
 
 _ROW = LIST_READINGS["citation-cff"]
 _ROWS = pytest.mark.parametrize("row", LIST_READINGS.values(), ids=LIST_READINGS)
@@ -66,12 +67,14 @@ _HOSTS = frozenset(
 def test_a_row_is_complete(row: ListReading) -> None:
     """A reading other than the format's own is somebody's decision, a link
     is to a known publisher, and a format with none says so in words."""
-    assert (row.applied == row.reading) == (row.ruling is None)
-    assert row.by_specification == (row.ruling is None)
+    assert (row.applied is None) == (row.status != READ)
+    if row.status == READ:
+        assert row.by_specification == (row.ruling is None)
     assert row.kind and row.source and row.field and row.spec.title
     date.fromisoformat(row.spec.read)
     if row.spec.url is None:
         assert row.spec.words.startswith("There is no official specification")
+        assert row.reading in (UNSTATED, ONE)  # it cannot say more
         assert row.spec.version is None
     else:
         url = urlsplit(row.spec.url)
@@ -112,13 +115,13 @@ def test_reading_a_list(
 
 
 def test_an_item_that_is_an_expression_keeps_its_own_terms() -> None:
-    items = ["MIT OR ISC", "MIT", "GPL-2.0-only WITH Classpath-exception-2.0"]
+    items = ["MIT or ISC", "MIT", "GPL-2.0-only WITH Classpath-exception-2.0"]
     row = replace(_ROW, applied=AND, item_expression=True)
-    assert row.read(items).joined == f"(MIT OR ISC) AND MIT AND {items[2]}"
+    assert row.read(items).joined == f"(MIT or ISC) AND MIT AND {items[2]}"
     # one item is that item
-    assert row.read(items[:1]).joined == "MIT OR ISC"
+    assert row.read(items[:1]).joined == "MIT or ISC"
     plain = replace(row, item_expression=False)
-    assert plain.read(items[:2]).joined == "MIT OR ISC AND MIT"
+    assert plain.read(items[:2]).joined == "MIT or ISC AND MIT"
 
 
 @pytest.mark.parametrize(
@@ -141,3 +144,20 @@ def test_a_join_no_format_asks_for_is_assumed(
 def test_an_unknown_kind_is_refused() -> None:
     with pytest.raises(KeyError):
         read_list("no-such-kind", ["MIT"])
+
+
+def test_the_formats_that_say_how_a_list_combines() -> None:
+    """The rows whose word an SBOM or a user would rely on, planned ones too:
+    a changed one is a changed licence."""
+    said = {k: r.reading for k, r in LIST_READINGS.items() if r.reading in (AND, OR)}
+    assert said == dict.fromkeys(("citation-cff", "maven-licenses", "composer"), OR)
+    separators = {k: r.separators for k, r in LIST_READINGS.items() if r.separators}
+    assert separators == {"cargo": {"/": OR}, "r-description": {"|": OR}}
+
+
+def test_the_files_of_a_hub_model_are_the_ones_read() -> None:
+    row = LIST_READINGS["huggingface-licence-files"]
+    # pylint: disable-next=protected-access
+    names = huggingface_fetch._HF_LICENSE_FILENAMES
+    stems = dict.fromkeys(name.partition(".")[0] for name in names)
+    assert row.field == ", ".join(stems)

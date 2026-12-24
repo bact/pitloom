@@ -17,6 +17,7 @@ import logging
 import pytest
 
 from pitloom.core.dataset_metadata import FurtherLicences
+from pitloom.core.internal_error import InternalError
 from pitloom.extract.dataset.licence import LOCAL_CARD, dataset_licence
 from tests._code_records import coded
 
@@ -189,7 +190,9 @@ def test_dataset_licence_list_non_text_kept_rest(
 ) -> None:
     """A list mixing texts and non-texts keeps the texts and warns once."""
     with caplog.at_level(logging.WARNING, logger="pitloom"):
-        found = dataset_licence(["mit", 42, {"a": 1}, "gfdl"], source=_SRC)
+        found = dataset_licence(
+            ["mit", 42, {"a": 1}, "gfdl"], source=_SRC, lister=LOCAL_CARD
+        )
     assert found is not None
     assert (found.text, found.further) == (
         "mit",
@@ -269,3 +272,9 @@ def test_other_link_alone_still_used() -> None:
     assert found is not None
     assert found.text == _APACHE
     assert found.provenance == f"Source: {_SRC} | Field: license, license_link"
+
+
+def test_a_list_needs_a_lister() -> None:
+    """How several combine is the format's to say, so no format is assumed."""
+    with pytest.raises(InternalError):
+        dataset_licence(["mit", "gfdl"], source=_SRC)

@@ -83,6 +83,7 @@ __all__ = [
     "LOAD_SOURCES",
     "OverCap",
     "Unread",
+    "cause_note",
     "expected_load",
     "index_shards",
     "json_within",
@@ -151,7 +152,8 @@ _SPELLED: Final = (
 )
 _NOT_LOADED: Final = "the kit is given the directory and loads {loaded}, not this file"
 _SHARDED: Final = "the kit loads it with the other shards {index} lists, as one model"
-_UNREAD: Final = "{name} of its directory cannot be read ({why})"
+_UNREAD_NOTE: Final = "{name} of its directory cannot be read"
+_UNREAD: Final = _UNREAD_NOTE + " ({why})"
 _LARGE: Final = "larger than {cap} bytes"
 _NOT_UTF8: Final = "not UTF-8 without a byte order mark, as the kit reads it"
 _INDEX_SHAPE: Final = "no weight_map object of file names"
@@ -179,6 +181,30 @@ _ADAPTER: Final = (
     "its directory holds adapter_config.json, whose adapter weights the "
     "kit may load beside the model's"
 )
+
+
+class _Noted(str):
+    """A line's words of why a model is not scanned, with the fixed words
+    a source outcome's ``Note`` says instead (:func:`cause_note`): the
+    line quotes the system's own words, which differ between platforms."""
+
+    note: str
+
+    def __new__(cls, line: str, note: str) -> _Noted:
+        noted = super().__new__(cls, line)
+        noted.note = note
+        return noted
+
+
+def cause_note(why: str) -> str:
+    """*why* a model is not scanned (:func:`kit_folder`), as a source
+    outcome's ``Note`` says it: in words Pitloom fixes."""
+    return why.note if isinstance(why, _Noted) else why
+
+
+def _unread(name: str, why: str) -> str:
+    """That *name* of a model's directory cannot be read, and *why*."""
+    return _Noted(_UNREAD.format(name=name, why=why), _UNREAD_NOTE.format(name=name))
 
 
 class Unread(str):
@@ -261,7 +287,7 @@ def _loaded(folder: str, name: str) -> tuple[str, frozenset[str]] | str:
         return f"{name} of it", frozenset({name})
     files = index_shards(os.path.join(folder, name))
     if isinstance(files, Unread):
-        return _UNREAD.format(name=name, why=files)
+        return _unread(name, files)
     return f"the files {name} lists", files
 
 
@@ -329,9 +355,9 @@ def _other_weights(folder: str, file_name: str) -> str | None:
         return _ADAPTER
     data = json_within(os.path.join(folder, _CONFIG_NAME), MODEL_CONFIG_MAX_BYTES)
     if isinstance(data, Unread):
-        return _UNREAD.format(name=_CONFIG_NAME, why=data)
+        return _unread(_CONFIG_NAME, data)
     if not isinstance(data, dict):
-        return _UNREAD.format(name=_CONFIG_NAME, why=_CONFIG_SHAPE)
+        return _unread(_CONFIG_NAME, _CONFIG_SHAPE)
     if _REDIRECT_KEY in data:
         return _REDIRECT
     named = data.get(_WEIGHTS_KEY)
