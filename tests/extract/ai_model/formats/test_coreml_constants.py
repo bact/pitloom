@@ -313,6 +313,19 @@ def test_comparing_values_is_charged_to_the_work_budget() -> None:
     assert _outcome(_count(_functions(big, big), max_coreml_work=3000)) == 2
 
 
+def test_comparing_a_small_value_costs_a_unit() -> None:
+    small, longer = const(tensor_type(2)), const(tensor_type(2), data=b"\0")
+
+    def cost(program_of: bytes) -> int:
+        return next(
+            units
+            for units in range(20, 1000)  # fewer end the read before it
+            if _count(program_of, max_coreml_work=units).unread is None
+        )
+
+    assert cost(_functions(small, small)) == cost(_functions(small, longer)) + 2
+
+
 def test_an_unknown_size_in_two_functions_leaves_no_count() -> None:
     unknown = const(tensor_type(None))
     found = _count(_functions(unknown + _BIAS, unknown))
