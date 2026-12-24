@@ -249,23 +249,24 @@ def _is_licence_key(node: ast.AST | None) -> bool:
     return isinstance(node, ast.Constant) and bool(_KEY.fullmatch(str(node.value)))
 
 
+def _name_of(node: ast.expr) -> str:
+    return str(getattr(node, "attr", getattr(node, "id", "")))
+
+
+def _asks_for_a_licence(node: ast.AST) -> bool:
+    if isinstance(node, ast.Call):
+        name = _name_of(node.func)
+        asks = name in _ASKERS or name.startswith("get_")
+        return name in _RECORDERS or (asks and any(map(_is_licence_key, node.args)))
+    if isinstance(node, ast.Subscript) and isinstance(node.ctx, ast.Load):
+        return _is_licence_key(node.slice) and "prov" not in _name_of(node.value)
+    return False
+
+
 def _reads_a_licence(tree: ast.AST) -> bool:
     """Whether a function of *tree* records a licence's source, or asks a
     mapping for its ``license``."""
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Call):
-            func = node.func
-            name = getattr(func, "attr", getattr(func, "id", ""))
-            if name in _RECORDERS:
-                return True
-            if name in _ASKERS or name.startswith("get_"):
-                if any(_is_licence_key(arg) for arg in node.args):
-                    return True
-        if isinstance(node, ast.Subscript) and isinstance(node.ctx, ast.Load):
-            base = getattr(node.value, "attr", getattr(node.value, "id", ""))
-            if _is_licence_key(node.slice) and "prov" not in base:
-                return True
-    return False
+    return any(map(_asks_for_a_licence, ast.walk(tree)))
 
 
 @pytest.mark.parametrize(
