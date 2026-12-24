@@ -51,6 +51,7 @@ from typing import NamedTuple
 
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_caller import mark_read, settle_caller_bases
+from pitloom.core.base_model_caller_relations import settle_relations
 from pitloom.core.base_model_card import (
     CARD_BASE_MODEL_POINTER,
     CARD_BASE_MODEL_RELATION_POINTER,
@@ -59,7 +60,7 @@ from pitloom.core.base_model_card import (
     say_unread_card_bases,
 )
 from pitloom.core.base_model_key import own_name_key
-from pitloom.core.base_model_statements import RelationStatements, base_statement
+from pitloom.core.base_model_statements import BaseStatement, RelationStatements
 from pitloom.core.base_model_words import StatedBase
 from pitloom.core.base_models import (
     BASE_MODEL_FIELD,
@@ -135,7 +136,7 @@ def _add_claims(model: AiModelMetadata, claims: Sequence[Claim]) -> None:
     :func:`~pitloom.core.base_model_caller.settle_caller_bases`)."""
     entry = model.provenance.get(BASE_MODEL_FIELD)
     held = entry_claims(entry) if isinstance(entry, ClaimText) else None
-    model.provenance[BASE_MODEL_FIELD] = claims_entry(*(held or ()), *claims)
+    model.provenance[BASE_MODEL_FIELD] = claims_entry(*claims, held=held or ())
 
 
 def _states_none(model: AiModelMetadata, claim: Claim) -> list[EnrichedField]:
@@ -174,6 +175,8 @@ def add_card_base_models(
     (:func:`~pitloom.core.base_model_caller.settle_caller_bases`)."""
     settle_caller_bases(model)
     found = _add_card_bases(model, value, card_path, relation)
+    # One the caller stated before the model had a base model.
+    settle_relations(model)
     mark_read(model)
     return found
 
@@ -370,10 +373,13 @@ def _add_relation(
             model.base_model_relations_at[index] = (*held, relation.word)
             at[index] = relation.word
     fields = _record_relation(model, relation, card_path, note)
-    statements = (base_statement(relation.word, fields[0].claim),)
-    texts = model.base_models or []
-    model.base_model_card_relations += tuple(
-        RelationStatements(texts[index], statements) for index in named
+    texts, details = model.base_models or [], model.base_model_details
+    claim = fields[0].claim
+    model.base_model_relation_statements += tuple(
+        RelationStatements(
+            texts[index], (BaseStatement(relation.word, claim, details.get(index)),)
+        )
+        for index in named
     )
     return _Related(fields, at, None)
 
@@ -401,7 +407,7 @@ def _record_relation(
     before = model.provenance.get(BASE_MODEL_RELATION_FIELD)
     held_claims = entry_claims(before) if isinstance(before, ClaimText) else ()
     model.provenance[BASE_MODEL_RELATION_FIELD] = claims_entry(
-        *(held_claims or ()), claim
+        claim, held=held_claims or ()
     )
     return [EnrichedField.of(BASE_MODEL_RELATION_FIELD, claim, relation.word)]
 

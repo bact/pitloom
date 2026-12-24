@@ -30,37 +30,23 @@
         },
         {
           "not": {
-            "properties": {
-              "asserter": {"const": "sbom-author"},
-              "basis": {"enum": ["measured", "detected", "lower-bound", "not-measured"]}
-            },
+            "properties": {"asserter": {"const": "sbom-author"}, "basis": {"enum": ["measured", "detected", "lower-bound", "not-measured"]}},
             "required": ["asserter", "basis"]
           }
         },
         {
-          "if": {
-            "properties": {"asserter": {"const": "sbom-tool"}, "basis": {"const": "declared"}},
-            "required": ["asserter", "basis"]
-          },
+          "if": {"properties": {"asserter": {"const": "sbom-tool"}, "basis": {"const": "declared"}}, "required": ["asserter", "basis"]},
           "then": {"properties": {"method": {"not": {"enum": ["parsed", "matched", "synthesized"]}}}, "required": ["method"]}
         },
         {
           "not": {
-            "properties": {
-              "asserter": {"const": "sbom-tool"},
-              "basis": {"enum": ["measured", "inferred"]},
-              "method": {"const": "matched"}
-            },
+            "properties": {"asserter": {"const": "sbom-tool"}, "basis": {"enum": ["measured", "inferred"]}, "method": {"const": "matched"}},
             "required": ["asserter", "method", "basis"]
           }
         },
         {
           "not": {
-            "properties": {
-              "asserter": {"const": "sbom-tool"},
-              "basis": {"enum": ["detected", "inferred"]},
-              "method": {"const": "derived"}
-            },
+            "properties": {"asserter": {"const": "sbom-tool"}, "basis": {"enum": ["detected", "inferred"]}, "method": {"const": "derived"}},
             "required": ["asserter", "method", "basis"]
           }
         },
@@ -176,10 +162,7 @@
         },
         {"if": {"properties": {"method": {"const": "matched"}}, "required": ["method"]}, "then": {"required": ["tool"]}},
         {
-          "if": {
-            "properties": {"method": {"const": "parsed"}, "technique": {"const": "license-name"}},
-            "required": ["method", "technique"]
-          },
+          "if": {"properties": {"method": {"const": "parsed"}, "technique": {"const": "license-name"}}, "required": ["method", "technique"]},
           "then": {"required": ["tool"]}
         },
         {
@@ -207,7 +190,8 @@
               "technique": {
                 "enum": ["file-directive", "pointer-oid", "stated-count", "module-attribute", "module-docstring", "call-keyword", "list-split", "copyright-lines", "url-path", "tag-prefix", "first-paragraph", "license-name", "license-text", "content-type", "content-hash", "merkle-root", "file-stat", "byte-count", "tensor-element-sum", "element-count", "packed-version", "code-lookup", "format-signature", "caller-frame", "environment-inspection", "installed-requirement-match", "bundled-library", "library-file-suffix", "template-composition", "vcs-tag", "file-name-stem", "file-extension", "conventional-file-name", "format-implied", "label-summary", "identifier-composition", "relation-implied", "same-folder-grouping", "weight-comparison", "architecture-comparison", "stand-in-root", "stand-in-name", "stand-in-version", "stand-in-created"]
               }
-            }
+            },
+            "required": ["asserter"]
           },
           "then": {"required": ["source"]}
         },
@@ -218,10 +202,7 @@
         },
         {"if": {"properties": {"basis": {"const": "not-measured"}}, "required": ["basis"]}, "then": {"required": ["reason"]}},
         {
-          "if": {
-            "properties": {"basis": {"enum": ["declared", "measured", "detected", "inferred", "lower-bound"]}},
-            "required": ["basis"]
-          },
+          "if": {"properties": {"basis": {"enum": ["declared", "measured", "detected", "inferred", "lower-bound"]}}, "required": ["basis"]},
           "then": {"not": {"required": ["reason"]}}
         },
         {
@@ -232,10 +213,7 @@
           "if": {"required": ["written"]},
           "then": {"properties": {"change": {"contains": {"not": {"const": "form"}}}}, "required": ["change"]}
         },
-        {
-          "if": {"properties": {"method": {"const": "matched"}}, "required": ["method"]},
-          "then": {"not": {"required": ["written"]}}
-        },
+        {"if": {"properties": {"method": {"const": "matched"}}, "required": ["method"]}, "then": {"not": {"required": ["written"]}}},
         {
           "if": {"required": ["reference"]},
           "then": {"properties": {"method": {"not": {"enum": ["parsed", "derived", "synthesized"]}}}, "required": ["method"]}
@@ -284,10 +262,7 @@
         "rule": {"$ref": "#/$defs/word", "not": {"const": "not-comparable"}},
         "source": {"type": "string"},
         "superseded": {"type": "string"},
-        "technique": {
-          "$ref": "#/$defs/word",
-          "not": {"enum": ["stand-in-root", "stand-in-name", "stand-in-version", "stand-in-created"]}
-        },
+        "technique": {"$ref": "#/$defs/word", "not": {"enum": ["stand-in-root", "stand-in-name", "stand-in-version", "stand-in-created"]}},
         "tool": {"type": "string"},
         "value": {"type": "string"},
         "written": {"type": "string"}
@@ -329,18 +304,13 @@
   "additionalProperties": false,
   "properties": {
     "field": {
-      "additionalProperties": {
-        "anyOf": [{"$ref": "#/$defs/claim"}, {"items": {"$ref": "#/$defs/claim"}, "minItems": 2, "type": "array"}]
-      },
+      "additionalProperties": {"anyOf": [{"$ref": "#/$defs/claim"}, {"items": {"$ref": "#/$defs/claim"}, "minItems": 2, "type": "array"}]},
       "minProperties": 1,
       "type": "object"
     },
     "kind": {"const": "fields"},
     "legacy": {
-      "additionalProperties": {
-        "properties": {"note": {"items": {"type": "string"}, "minItems": 1, "type": "array"}},
-        "type": "object"
-      },
+      "additionalProperties": {"properties": {"note": {"items": {"type": "string"}, "minItems": 1, "type": "array"}}, "type": "object"},
       "minProperties": 1,
       "type": "object"
     },

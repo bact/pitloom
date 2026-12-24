@@ -18,9 +18,8 @@ Built 2026-12-24 (PR 8.2a). A conflict between two statements of a project's
 metadata (`setup.py`, `setup.cfg`, an installed or archived `PKG-INFO` or
 `METADATA`; a licence field and a classifier) is written as `conflict/2` from
 the typed record held. The areas not in it write `conflict/1` as before, with
-ids `Annotation-<n>`: see "Licence conflicts" and, for base models,
-`_ai_weight_match.py` (slice 3a's records are derived and checked, not
-written).
+ids `Annotation-<n>`: see "Licence conflicts". Base models have
+[a page of their own](base-model-conflicts-as-built.md).
 
 ## What an SBOM says
 
@@ -78,9 +77,9 @@ concluded. It is one now, with its `WARNING:`, and nothing is concluded.
 | the metadata and a project file, two project files, a caller's conclusion | `RootLicences.conflict`, a flag with no record | `conflict/1`, by `_license_conclusion.py`; slice 10 |
 | a dependency's own | none | `conflict/1`, by `deps_license.py`; slice 10 |
 
-A merge makes no conflict record yet (slice 7b), so ruling Q9 b has only its
-printer here: a candidate with a `fragment` is written with the key. A
-fragment's record of any version passes a merge unchanged, with no line.
+The records a merge makes itself, whose candidates name their `fragment`, are
+in [fragment-conflict-as-built.md](fragment-conflict-as-built.md). Any other
+record of a fragment passes a merge unchanged, with no line.
 
 The Hatchling hook and a wheel read one metadata source, so they have only the
 conflict of a licence field and a classifier; `embed-wheel --project-dir`
@@ -121,7 +120,7 @@ copies the author records of the project.
    readers only such a full licence text, item 4, against a classifier) is
    written as `conflict/1`, under the new id prefix, rather than dropped.
 7. **The plan's "Risks" line** ("licences ... keep `conflict/1` until ... 10")
-   is read as the records `_license_second.py` writes: step 7's reading (a
+   is read as the records `_license_conclusion.py` writes: step 7's reading (a
    statement against a project file or a caller) and a dependency's. A licence
    that two statements of the metadata give differently is project metadata,
    and the slice's own test list names it: `conflict/2` here, also the one

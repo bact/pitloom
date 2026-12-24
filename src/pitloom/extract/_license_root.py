@@ -22,7 +22,7 @@ holds of it), :mod:`pitloom.extract._license_root_read` (one statement),
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from typing import Final, NamedTuple
 
 from pitloom.core.field_conflict import (
@@ -46,7 +46,11 @@ from pitloom.extract._license_relation import (
     names_no_licence,
     states_proprietary,
 )
-from pitloom.extract._license_root_conflict import metadata_conflict, say_file_conflict
+from pitloom.extract._license_root_conflict import (
+    is_said,
+    metadata_conflicts,
+    say_file_conflict,
+)
 from pitloom.extract._license_root_files import custom_texts, say_files
 from pitloom.extract._license_root_list import (
     Standing,
@@ -92,24 +96,24 @@ _NAMING: Final = frozenset({NOTICE, TIE, NEAR_MISS})
 class RootLicences(NamedTuple):
     """The licences of the main package: each one *declared*, the metadata's
     first, then the files' in their order; the one *concluded*, or ``None``;
-    *conflict*, whether they are several and disagree; *metadata_conflict*,
-    two statements of the metadata that differ and no reader compared."""
+    *conflict*, whether they are several and disagree; *metadata_conflicts*,
+    statements of the metadata that differ and no reader compared."""
 
     declared: tuple[RootLicence, ...] = ()
     concluded: RootLicence | None = None
     conflict: bool = False
-    metadata_conflict: FieldConflict | None = None
+    metadata_conflicts: tuple[FieldConflict, ...] = ()
 
     def conflicts_in(self, metadata: ProjectMetadata) -> ProjectMetadata:
-        """*metadata* with :attr:`metadata_conflict`, if there is one; a
+        """*metadata* with :attr:`metadata_conflicts`, if any; a
         conflict whose kept value is none of :attr:`declared` (``Dual``,
         passed over beside a licence file) keeps neither."""
-        found = self.metadata_conflict
-        if found is None and not metadata.field_conflicts.get(DECLARED_KEY):
+        found = self.metadata_conflicts
+        if not found and not metadata.field_conflicts.get(DECLARED_KEY):
             return metadata
         held = metadata.replace_with_fresh_containers()
-        if found is not None:
-            add_conflict(held, DECLARED_KEY, found)
+        for one in found:
+            add_conflict(held, DECLARED_KEY, one)
         declared = {_licence_of(licence.value) for licence in self.declared}
         held.field_conflicts[DECLARED_KEY] = tuple(
             one if _keeps_one_of(one, declared) else none_selected(one)
@@ -185,16 +189,20 @@ def _keeps_one_of(conflict: FieldConflict, licences: set[str]) -> bool:
     return kept is not None and _licence_of(kept) in licences
 
 
+def _values(conflicts: Iterable[FieldConflict]) -> list[str]:
+    """Each value *conflicts* list, as written, the one kept first."""
+    return [str(one["value"]) for one in conflict_candidates(conflicts)]
+
+
 def _recorded(conflicts: Iterable[FieldConflict]) -> set[str]:
     """The licences *conflicts*, between two sources of the project's
     metadata, list."""
-    return {_licence_of(str(c["value"])) for c in conflict_candidates(conflicts)}
+    return {_licence_of(value) for value in _values(conflicts)}
 
 
 def _kept_by(conflicts: Iterable[FieldConflict]) -> str | None:
     """The value the first of *conflicts* keeps; ``None`` with none."""
-    first = next(iter(conflict_candidates(conflicts)), None)
-    return None if first is None else str(first["value"])
+    return next(iter(_values(conflicts)), None)
 
 
 def _names_no_one(statement: LicenseStatement) -> bool:
@@ -232,13 +240,20 @@ def _disagree_beside(
 
 
 def _say_differing_file(
-    listed: Sequence[RootRead], declared: Sequence[RootRead], project: str
+    listed: Sequence[RootRead],
+    declared: Sequence[RootRead],
+    project: str,
+    recorded: Collection[str],
 ) -> None:
     """Say that the first file of *declared* whose licence differs from the
-    metadata's does; nothing when only files differ from each other."""
+    metadata's does; nothing when only files differ from each other, nor of a
+    licence that a conflict within the metadata names (*recorded*), in a more
+    or a less precise form."""
     stated = [r for r in declared if not r.is_of_file]
-    for read in declared if stated else ():
-        if read.is_of_file and _disagree_beside(listed, [*stated, read], None):
+    for read in declared:
+        if not (stated and read.is_of_file) or is_said(read, recorded):
+            continue
+        if _disagree_beside(listed, [*stated, read], None):
             say_file_conflict(stated, read, project)
             return
 
@@ -360,7 +375,7 @@ def _declared_of(
         and not _is_unsettled(r, declared)
     ]
     if named is None:
-        if main is not None and (main.is_broken or main.declares):
+        if main is not None and (main.is_broken or main.declares or recorded):
             _say_passed_over(unheard, main.licence.value, project)
         return kept
     passed = [
@@ -426,10 +441,10 @@ custom_texts`).
     main = metadata_read(metadata)
     files, apart = _files_of(metadata, main)
     conflicts = metadata.field_conflicts.get(DECLARED_KEY, ())
-    found = None
-    if main is not None and not conflicts:
-        found = metadata_conflict(main, metadata)
-    conflicts = conflicts if found is None else (found,)
+    found: tuple[FieldConflict, ...] = ()
+    if main is not None:
+        found = metadata_conflicts(main, metadata, _values(conflicts))
+    conflicts = (*conflicts, *found)
     recorded, kept = _recorded(conflicts), _kept_by(conflicts)
     heard = _heard(main, apart, metadata, kept)
     concluded = None
@@ -457,5 +472,5 @@ custom_texts`).
         heard.listed, declared, caller
     )
     if conflict:
-        _say_differing_file(heard.listed, declared, metadata.name)
+        _say_differing_file(heard.listed, declared, metadata.name, _values(conflicts))
     return RootLicences(tuple(licences), caller or concluded, conflict, found)

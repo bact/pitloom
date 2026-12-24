@@ -11,7 +11,8 @@ kept, its ``slot`` and ``rule``. The two author options are one record in
 the first form and two in the second.
 
 See also: ``_cs_project_classify.py`` and ``_cs_deps_classify.py`` (the
-compares), ``_cs_segments.py`` (a provenance string read back).
+compares), ``_cs_remote_conflict.py`` (a base model's record, which says
+more), ``_cs_segments.py`` (a provenance string read back).
 """
 
 from __future__ import annotations
@@ -126,18 +127,18 @@ def same_conflict(one: Any, two: Any, *, field: str) -> bool:
     return not left and kept == len(ruled) and (kept > 0 or none_kept)
 
 
-def _without_rule(entry: Any) -> Any:
-    """*entry* (a statement's record or a comment's text) with no rule."""
-    if isinstance(entry, dict) and entry.get("rule") == KEPT_RULE:
+def _without_rule(entry: Any, rule: str) -> Any:
+    """*entry* (a statement's record or a comment's text) without *rule*."""
+    if isinstance(entry, dict) and entry.get("rule") == rule:
         return {key: value for key, value in entry.items() if key != "rule"}
     if isinstance(entry, str):
-        return entry.removesuffix(f" | Rule: {KEPT_RULE}")
+        return entry.removesuffix(f" | Rule: {rule}")
     if isinstance(entry, list):
-        return [_without_rule(item) for item in entry]
+        return [_without_rule(item, rule) for item in entry]
     return entry
 
 
-def names_the_rule(one: Any, two: Any) -> bool:
-    """Whether the entry *two* is *one* that also names the rule its value
-    was kept by."""
-    return one != two and _without_rule(two) == one
+def names_the_rule(one: Any, two: Any, rules: tuple[str, ...] = (KEPT_RULE,)) -> bool:
+    """Whether the entry *two* is *one* that also names the rule, one of
+    *rules*, its value was kept by."""
+    return one != two and any(_without_rule(two, rule) == one for rule in rules)

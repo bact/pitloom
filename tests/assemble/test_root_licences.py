@@ -492,6 +492,6 @@ def test_a_classifier_that_differs_is_said_once(
         for name in ("a", "b"):
             ROUTES["directory"](tmp_path / name, sources)
     assert [m for c, m in coded(caplog) if c == "metadata-conflict"] == [
-        "FILE=pyproject.toml: license: the metadata states two that differ; "
+        "FILE=pyproject.toml: license: the metadata states licences that differ; "
         "kept 'MIT', dropped 'Apache Software License'"
     ]

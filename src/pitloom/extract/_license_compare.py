@@ -18,9 +18,10 @@ of those that agree).
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Sequence
 from dataclasses import replace
-from itertools import combinations, product
+from itertools import accumulate, combinations, product
 from typing import Final, NamedTuple
 
 from pitloom.core.claim import SourceRef
@@ -72,6 +73,7 @@ _LGPL_21: Final = "LGPL-2.1"
 
 #: Two statements that differ.
 Pair = tuple[StatedLicence, StatedLicence]
+_WORD_OR_BRACKET: Final = re.compile(r"[()]|[^\s()]+")
 
 
 def as_classified(
@@ -331,11 +333,25 @@ def _operand_apart(operand: Item | None, others: Sequence[Item]) -> bool:
     return not named or (not told and tells_another_licence(operand.read, reads))
 
 
+def _plain_words(one: Item) -> list[str]:
+    """The words and brackets of *one* in lower case, with no bracket round
+    the whole."""
+    words = _WORD_OR_BRACKET.findall(" ".join(one.words).casefold())
+    while words[:1] == ["("] and words[-1] == ")":
+        depths = accumulate({"(": 1, ")": -1}.get(word, 0) for word in words[:-1])
+        if 0 in depths:
+            break
+        words = words[1:-1]
+    return words
+
+
 def _broken_apart(broken: Item, others: Sequence[Item]) -> bool:
     """Whether *broken*, an expression LicenseID cannot read, names a licence
-    that none of *others* does, or one that is missing or not known."""
+    that none of *others* does, or one that is missing or not known. Two
+    that cannot be read are compared by their words, in any case and with no
+    bracket round the whole."""
     if any(one.is_broken for one in others):
-        return all(broken.words != one.words for one in others)
+        return all(_plain_words(broken) != _plain_words(one) for one in others)
     return any(_operand_apart(one, others) for one in _operands(broken))
 
 
@@ -413,6 +429,17 @@ def _nameless_differ(ours: SourceLicences, theirs: SourceLicences) -> Pair | Non
         return (first.whole, told.whole) if ours.naming else (told.whole, second.whole)
     apart = first.classified == second.classified and first.words != second.words
     return (first.whole, second.whole) if apart else None
+
+
+def both_told_apart(ours: SourceLicences, theirs: SourceLicences) -> bool:
+    """Whether the words of two sources that name no SPDX licence each tell
+    of one that the other's do not (``BSD`` and ``GPL``)."""
+    first, second = ours.lead, theirs.lead
+    if first is None or second is None:
+        return False
+    return names_another_licence(first.read, [second.read]) and names_another_licence(
+        second.read, [first.read]
+    )
 
 
 def differing_within(source: SourceLicences) -> Pair | None:

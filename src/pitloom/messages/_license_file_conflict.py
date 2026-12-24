@@ -19,15 +19,14 @@ from pitloom.messages._types import Line, Message
 #: The project: *file* is the licence file, *source* the metadata.
 FILE_DIFFERS_LINE: Final = Line(
     level="WARNING",
-    template="FILE=%(file)s: %(field)s: the file states %(expression)s, "
-    "%(source)s states %(license)s; each declared, none concluded",
+    template="FILE=%(file)s: %(field)s: the file states "
+    "%(file_license)s, %(source)s states %(license)s; each is declared",
 )
-#: The same for a dependency, *package*; *source* is the file.
+#: The same for a dependency, *package*; *path* is the file.
 PACKAGE_FILE_DIFFERS_LINE: Final = Line(
     level="WARNING",
-    template="PACKAGE=%(package)s: %(field)s: %(source)s states "
-    "%(expression)s, the metadata states %(license)s; each declared, none "
-    "concluded",
+    template="PACKAGE=%(package)s: %(field)s: %(path)s states "
+    "%(file_license)s, the metadata states %(license)s; each is declared",
 )
 
 LICENSE_FILE_CONFLICT: Final = Message(
@@ -37,15 +36,21 @@ LICENSE_FILE_CONFLICT: Final = Message(
     summary="The metadata of a project, or of a dependency (the PACKAGE= "
     "line), states one licence and a file of the package (LICENSE, COPYING, "
     "CITATION.cff, codemeta.json) another, neither a more precise form of the "
-    "other: Apache-2.0 beside the MIT text, or Proprietary beside it. The line "
-    "names the first such file.",
-    did="Declared each licence, concluded none and recorded a conflict in "
-    "the provenance. Two sources of the metadata that differ have a line of "
-    "their own (metadata-conflict). Said once per package.",
+    "other: Proprietary beside the MIT text; for a project also Apache-2.0 "
+    "beside it. The line names the first such file. The files of a "
+    "dependency are read only when its "
+    "metadata names no SPDX licence, or a list of which one name is only a "
+    "family's.",
+    did="Declared each licence and recorded a conflict in the provenance; "
+    "concluded none, unless a library caller concludes one. Two sources of "
+    "the metadata that differ have a line of their own (metadata-conflict). "
+    "Said once per package.",
     effect="weaker",
     actor="user",
     advice="Tell the user which licence the metadata states and which the "
-    "file: one is out of date, or the package has parts under each. They make "
+    "file: one is out of date, the package has parts under each, or the file holds "
+    "the text the licence builds on (the GPL's beside the LGPL, the plain text "
+    "beside an exception), which needs no change. In the other cases they make "
     "the two agree, with an SPDX license expression of all the licences if "
     "several apply, and generate again. Do not choose one or edit the SBOM. "
     "For a dependency they can only check its licence and tell its "

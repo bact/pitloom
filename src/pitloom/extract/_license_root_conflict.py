@@ -15,23 +15,25 @@ sources a reader compares).
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from typing import Any
 
 from pitloom.core.field_conflict import (
     ConflictSide,
     FieldConflict,
     source_order_conflict,
+    with_conflict,
 )
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license_compare import (
-    Pair,
     SourceLicences,
+    both_told_apart,
     differing,
     differing_within,
     source_licences,
 )
+from pitloom.extract._license_relation import SAME, SILENT, relate
 from pitloom.extract._license_root_read import (
     DECLARED_KEY,
     RootRead,
@@ -39,6 +41,7 @@ from pitloom.extract._license_root_read import (
     read_alone,
     subject_of,
 )
+from pitloom.extract._license_statement import StatementSource, read_statement
 from pitloom.messages import emit
 from pitloom.messages.licences import (
     FILE_DIFFERS_LINE,
@@ -51,7 +54,12 @@ from pitloom.messages.metadata import (
     TWO_STATEMENTS_LINE,
 )
 
-__all__ = ["metadata_conflict", "metadata_sources", "say_file_conflict"]
+__all__ = [
+    "is_said",
+    "metadata_conflicts",
+    "metadata_sources",
+    "say_file_conflict",
+]
 
 log = logging.getLogger(__name__)
 
@@ -70,38 +78,77 @@ def metadata_sources(main: RootRead, metadata: ProjectMetadata) -> list[SourceLi
     return [source_licences(group, main.source) for group in groups.values()]
 
 
-def _two_that_differ(sources: Iterable[SourceLicences]) -> Pair | None:
-    """The first two statements that differ, source by source: those of one,
-    then one of it and one of a later source; ``None`` when all agree."""
+def _those_that_differ(sources: Iterable[SourceLicences]) -> list[StatedLicence]:
+    """The statements that another of the *sources* differs from, in order,
+    the first of a pair before the second; none when all agree. A source
+    that names no licence (``Dual``) gives way to one that does: two such are
+    compared only when no source names one, or when the words of both tell of
+    a licence (``BSD`` and ``GPL``)."""
     held = list(sources)
+    named = any(source.naming for source in held)
+    found: list[StatedLicence] = []
     for place, source in enumerate(held):
-        found = differing_within(source)
-        if found is not None:
-            return found
-        pairs = (differing(source, other) for other in held[place + 1 :])
-        if (found := next(filter(None, pairs), None)) is not None:
-            return found
-    return None
+        pairs = [differing_within(source)]
+        pairs += [
+            differing(source, other)
+            for other in held[place + 1 :]
+            if source.naming
+            or other.naming
+            or not named
+            or both_told_apart(source, other)
+        ]
+        found += [one for pair in pairs if pair is not None for one in pair]
+    return list(dict.fromkeys(found))
 
 
-def metadata_conflict(
-    main: RootRead, metadata: ProjectMetadata
-) -> FieldConflict | None:
-    """The conflict of the first two statements of the project's *metadata*
-    that differ (:func:`_two_that_differ`), the source of *main*, its settled
-    licence, first, with one ``WARNING:``
-    (``metadata-conflict``); ``None`` when there is none. For a licence of a
-    reader only: a library caller's has no source."""
+def is_said(read: RootRead, recorded: Collection[str]) -> bool:
+    """Whether the licence of *read* is one of those *recorded*, the values
+    of a conflict, in a more or a less precise form."""
+    if read.licence.value in recorded:
+        return True
+    source = StatementSource(DECLARED_KEY)
+    held = (read_statement(value, source) for value in recorded)
+    found = (relate(read.statement, one) for one in held if one is not None)
+    return any(one.kind in (SAME, SILENT) and one.term is None for one in found)
+
+
+def _sides(
+    main: RootRead, metadata: ProjectMetadata, recorded: Sequence[str]
+) -> list[RootRead]:
+    """The statement kept, then those dropped, one of each value (a build
+    writes the manifest's into its own headers); of *main*, the settled
+    licence, or the one a reader's conflict keeps, the first *recorded*."""
+    found = _those_that_differ(metadata_sources(main, metadata))
+    reads = [read for one in found if (read := _read_of(one, main)) is not None]
+    if not reads:
+        return []
+    kept = main if main in reads else reads[0]
+    if recorded:
+        kept = next((r for r in reads if r.licence.value == recorded[0]), main)
+    said = [kept.licence.value, *recorded]
+    dropped: dict[str, RootRead] = {}
+    for read in reads:
+        if not is_said(read, said):
+            dropped.setdefault(read.licence.value, read)
+    return [kept, *dropped.values()]
+
+
+def metadata_conflicts(
+    main: RootRead, metadata: ProjectMetadata, recorded: Sequence[str] = ()
+) -> tuple[FieldConflict, ...]:
+    """The conflict of the statements of the project's *metadata* that
+    differ (:func:`_those_that_differ`), the source of *main*, its settled
+    licence, first, with one ``WARNING:`` (``metadata-conflict``): one
+    record, or one for each it has no claim to join; empty when all agree.
+    Beside a conflict of a reader, whose values are *recorded*, the one it
+    keeps against those it does not hold. For a licence of a reader only: a
+    library caller's has no source."""
     if main.source is None:
-        return None
-    pair = _two_that_differ(metadata_sources(main, metadata))
-    if pair is not None and pair[1].source == main.source:
-        # a field too long to be declared: the settled classifier is kept
-        pair = (pair[1], pair[0])
-    sides = [s for s in (_side(one, main) for one in pair or ()) if s is not None]
-    if not sides:
-        return None
-    kept, dropped = sides
+        return ()
+    sides = _sides(main, metadata, recorded)
+    if len(sides) < 2:
+        return ()
+    kept, *dropped = (ConflictSide(*read.licence) for read in sides)
     emit(
         log,
         METADATA_CONFLICT,
@@ -110,24 +157,29 @@ def metadata_conflict(
         if main.package is None
         else PACKAGE_TWO_STATEMENTS_LINE,
         once=f"two-licences|{metadata.name}|{kept}|{dropped}",
-        **subject_of(main),
+        **subject_of(sides[0]),
         field=DECLARED_KEY,
         kept=kept.value,
-        dropped=dropped.value,
+        dropped=[side.value for side in dropped],
     )
-    return source_order_conflict(DECLARED_KEY, kept, dropped)
+    held: tuple[FieldConflict, ...] = ()
+    for side in dropped:
+        held = with_conflict(held, source_order_conflict(DECLARED_KEY, kept, side))
+    return held
 
 
 def say_file_conflict(stated: Sequence[RootRead], file: RootRead, project: str) -> None:
     """One ``WARNING:`` (``license-conflict/license-file``) for the *file* of
-    *project* that differs from *stated*, what its metadata states."""
+    *project* that differs from *stated*, what its metadata states: the line
+    names the first source of these, and what that one states."""
     first = stated[0]
     line = FILE_DIFFERS_LINE
     subject: dict[str, Any] = {"file": file.shown, "source": first.shown}
     if first.package is not None:
         line = PACKAGE_FILE_DIFFERS_LINE
-        subject = {"package": first.package, "source": file.shown}
-    names = ", ".join(dict.fromkeys(r.licence.value for r in stated))
+        subject = {"package": first.package, "path": file.shown}
+    own = [r.licence.value for r in stated if r.shown == first.shown]
+    names = ", ".join(dict.fromkeys(own))
     key = "|".join((project, names, file.shown, file.licence.value))
     emit(
         log,
@@ -138,13 +190,12 @@ def say_file_conflict(stated: Sequence[RootRead], file: RootRead, project: str) 
         **subject,
         field=DECLARED_KEY,
         license=names,
-        expression=file.licence.value,
+        file_license=file.licence.value,
     )
 
 
-def _side(licence: StatedLicence, main: RootRead) -> ConflictSide | None:
-    """*licence* as one side of the record, *main* as it is declared."""
+def _read_of(licence: StatedLicence, main: RootRead) -> RootRead | None:
+    """*licence* read alone, *main* as it is declared."""
     if licence.source == main.source:
-        return ConflictSide(*main.licence)
-    read = read_alone(licence, beside_stated=True)
-    return None if read is None else ConflictSide(*read.licence)
+        return main
+    return read_alone(licence, beside_stated=True)

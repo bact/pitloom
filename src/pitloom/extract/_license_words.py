@@ -66,6 +66,8 @@ _VERSION: Final = re.compile(r"(?i:v?\d+)$")
 _LICENCE_WORDS: Final = frozenset({"licence", "licences", "licenses"})
 #: Words of a licence's name that tell none (:func:`_words`).
 _COMMON_WORDS: Final = frozenset({"license", "the", "version"})
+#: Words before the first of several licences (``either MIT or BSD``).
+_JOINING_WORDS: Final = frozenset({"dual", "either", "licensed", "under"})
 #: The shortest abbreviation told by its capitals alone (``SSPL``).
 _CAPITALS: Final = 3
 #: The GNU names LicenseID does not read, in the order to replace them.
@@ -279,11 +281,14 @@ def operands_of(text: str) -> list[str]:
 def names_licence_of(text: str, statement: LicenseStatement) -> bool:
     """Whether the words of *text* name the licence *statement* does, its
     version aside; with no LicenseID database, whether each is a word of
-    *statement* as written (``BSD`` of ``BSD License``)."""
+    *statement* as written, or one before its version (``GPL`` of
+    ``GPLv3``), the X11 of ``MIT/X11`` and :data:`_JOINING_WORDS` aside."""
     names = ask_detector(_names, declared=True)
     if names is None:
         own = {one for one in _words(text) if not one.isdigit()} - _COMMON_WORDS
-        return bool(own) and own <= set(_words(statement.written or ""))
+        own -= _JOINING_WORDS | ({"x11"} if "mit" in own else set())
+        written = set(_words(statement.written or ""))
+        return bool(own) and own <= written | {_VERSION.sub("", w) for w in written}
     told: set[str] = set().union(*_less_old_name(_own_words(text, names)))
     return bool(told & _held_by(statement, names))
 

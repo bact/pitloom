@@ -64,6 +64,7 @@ the table of prefixes.
   `model-field-conflict/card-base-models`,
   `model-field-conflict/card-dataset-role`, `model-field-invalid`,
   `model-field-invalid/base-dot-segment`,
+  `model-field-invalid/base-model-record`,
   `model-field-invalid/base-placeholder`, `model-field-invalid/own-base`,
   `model-field-unreadable`, `parameter-count-invalid`
 - [Fields not recordable](messages-model-fields-unrecordable.md):
@@ -166,7 +167,8 @@ the table of prefixes.
   `license-expression-invalid/resolved`, `license-expression-malformed`,
   `license-lfs-pointer`, `license-relationship-invalid`
 - [SBOM fragments](messages-fragments.md): `datetime-missing`,
-  `fragment-digest-invalid`, `fragment-invalid`, `fragment-invalid/provenance`,
+  `fragment-digest-invalid`, `fragment-invalid`,
+  `fragment-invalid/claim-string`, `fragment-invalid/provenance`,
   `fragment-missing`, `fragment-unreadable`, `fragment-unsupported/setting`,
   `fragment-unusable`, `reference-not-found`, `reference-not-found/dataset`,
   `sbom-invalid`, `sbom-wrong-format`

@@ -17,6 +17,7 @@ from pathlib import Path
 
 import pytest
 
+from pitloom.extract._license_root import read_root_licences
 from pitloom.extract.project.setuptools import read_setuptools
 from tests.extract.project.test_setuptools_merge import write_project
 
@@ -48,9 +49,9 @@ def test_a_conflict_on_a_huge_value_warns_on_one_short_line(
         "license='" + "A" * 100_000 + "'",
     )
     caplog.set_level(logging.WARNING)
-    read_setuptools(tmp_path)
+    read_root_licences(read_setuptools(tmp_path)[0])
     (message,) = _messages(caplog)
-    assert "disagree" in message
+    assert "licences that differ" in message
     assert len(message) < 600
 
 

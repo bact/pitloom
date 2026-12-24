@@ -8,7 +8,8 @@
 comes first. Only a conflict's kept side is the order's.
 
 See also: :mod:`tests.assemble.test_license_one_source` (every surface that
-reads one source) and :mod:`tests.assemble.test_license_classifiers_sources`.
+reads one source), :mod:`tests.assemble.test_license_classifiers_sources` and
+:mod:`tests.assemble.test_license_three_sources`.
 """
 
 from __future__ import annotations
@@ -153,6 +154,9 @@ _CASES = {
     "field-and-unfinished-in-brackets": Case(
         _MIT, Source("(MIT OR)"), _kept("MIT"), _kept("(MIT OR)")
     ),
+    "field-and-one-with-a-placeholder": Case(
+        _MIT, Source("MIT OR UNKNOWN"), _kept("MIT"), _kept("MIT OR UNKNOWN")
+    ),
     # the field that can be read is declared
     "field-and-a-broken-one-that-agrees": Case(
         Source("MIT OR BSD-3-Clause", "MIT BSD"),
@@ -176,7 +180,7 @@ _CASES = {
     "field-and-three-long-names": Case(
         Source("MIT/X11"),
         Source("Dual", "MIT-0 GPLv3 LGPLv3"),
-        _kept("MIT/X11"),
+        Answer(["MIT/X11"], None, [_CONFLICT, _PASSED]),
         Answer(
             ["GPL-3.0", "LGPL-3.0", "MIT-0"], None, [_AMBIGUOUS, _CONFLICT, _PASSED]
         ),
@@ -189,6 +193,9 @@ _CASES = {
     ),
     "second-differs-in-itself": Case(
         Source("", "BSD"), Source("BSD-3-Clause", "GPLv3+"), _kept("BSD-3-Clause")
+    ),
+    "second-names-two": Case(
+        Source("Dual"), Source("MIT", "ISC"), _kept("MIT", _PASSED)
     ),
     # a name of no licence gives way unless each source lists it
     "one-of-a-vague-list": Case(
