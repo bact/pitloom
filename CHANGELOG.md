@@ -218,6 +218,10 @@ and this project adheres to
   files, read when its metadata names none, each declare one ([#000])
 - A dependency's `Expat license` or `Public domain` beside a licence is passed
   over with an `INFO:`, no longer a licence text with a conflict ([#000])
+- Several `License ::` classifiers are each declared, none concluded, no longer
+  joined by `AND`; `[license-ambiguous]` reworded ([#000])
+- A model card's `license` list declares each licence, concludes none, with a
+  comment, as a dataset card's ([#000])
 
 ### Fixed
 
@@ -292,8 +296,8 @@ and this project adheres to
   project, has an equal annotation of the same id, in any fragment order ([#835])
 - A fragment with a NaN or infinite decimal property is refused
   (`fragment-invalid`); a finite one is written with no exponent ([#852])
-- Floats in Hugging Face card values are spelt as elsewhere; a card `license`
-  that is no text is refused (`card-malformed`) ([#852])
+- Floats in Hugging Face card values are spelt as elsewhere; a card `license` with
+  no text or list of texts is refused (`card-malformed`) ([#852])
 - An HDF5 float or complex array attribute is its JSON text, not its bytes read
   as text; over 65536 numbers it is left out (`over-cap`) ([#852])
 

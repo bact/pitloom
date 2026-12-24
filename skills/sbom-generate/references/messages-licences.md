@@ -53,6 +53,8 @@ values pages.
   WARNING: CLASSIFIERS=<classifiers>: several licence classifiers, which do not say whether all apply or one may be chosen; each declared, none concluded [license-ambiguous]
   ```
 
+- **Since**: 0.25.0; line 1: 0.26.0
+
 ### `license-ambiguous/family`
 
 - **Level**: INFO.

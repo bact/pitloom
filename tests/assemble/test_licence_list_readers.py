@@ -22,7 +22,6 @@ import pytest
 
 from pitloom.core.dataset_metadata import DatasetMetadata
 from pitloom.core.licence_list import LIST_READINGS, ONE, READ, read_list
-from pitloom.extract._core_metadata import license_from_classifiers
 from pitloom.extract._file_headers import parse_file_header
 from pitloom.extract._license_detect import license_candidates_from_members
 from pitloom.extract._license_resolve import resolve_value
@@ -111,10 +110,11 @@ def _tags(_tmp: Path) -> list[str]:
     return [header.spdx_license_identifier]
 
 
-def _classifiers(_tmp: Path) -> list[str]:
+def _classifiers(tmp_path: Path) -> list[str]:
     names = ("ISC License (ISCL)", "MIT License")
-    found = license_from_classifiers(f"License :: OSI Approved :: {n}" for n in names)
-    return [found] if found else []
+    listed = json.dumps([f"License :: OSI Approved :: {name}" for name in names])
+    sources = Sources(f"classifiers = {listed}\n")
+    return said(ROUTES["directory"](tmp_path, sources)).declared
 
 
 def _slash(_tmp: Path) -> list[str]:

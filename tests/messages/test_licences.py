@@ -26,6 +26,7 @@ from pitloom.extract._core_metadata import license_cascade, license_from_classif
 from pitloom.extract._license import classify_license, warn_unless_expression
 from pitloom.logging_config import CODE_ATTR
 from tests._code_records import coded
+from tests._license_graph import dependency_graph
 
 _MALFORMED = "license-expression-malformed"
 _INVALID = "license-expression-invalid"
@@ -165,21 +166,17 @@ def test_a_reading_is_said_once_through_both_helpers(
 def test_several_classifiers_are_ambiguous_once_per_set(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    classifiers = [
-        "License :: OSI Approved :: MIT License",
-        "License :: OSI Approved :: BSD License",
-    ]
-    with caplog.at_level(logging.WARNING, logger="pitloom.extract._core_metadata"):
-        _, licence = license_cascade([None], classifiers)
-        license_cascade([None], classifiers)
-        license_cascade([None], classifiers[:1])  # one licence: no choice
+    mit = "License :: OSI Approved :: MIT License"
+    bsd = "License :: OSI Approved :: BSD License"
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        for classifiers in ([mit, bsd], [bsd, mit], [mit]):
+            dependency_graph({}, classifiers=classifiers, offline=True)
     ((code, message),) = coded(caplog)
     assert code == "license-ambiguous"
-    assert message.startswith(
-        "CLASSIFIERS='License :: OSI Approved :: BSD License', "
-        "'License :: OSI Approved :: MIT License': several licence classifiers"
+    assert message == (
+        f"CLASSIFIERS={bsd!r}, {mit!r}: several licence classifiers, which do not "
+        "say whether all apply or one may be chosen; each declared, none concluded"
     )
-    assert f"recorded as {licence}, assuming AND" in message
 
 
 @pytest.mark.parametrize("warn", [True, False], ids=["warn", "quiet"])
@@ -210,7 +207,7 @@ def test_each_value_with_a_lone_surrogate_is_said(
 def test_two_classifiers_naming_one_licence_are_not_ambiguous(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Two classifiers, one licence name: no choice to assume AND over."""
+    """Two classifiers, one licence name: not a list of licences."""
     classifiers = ["License :: OSI Approved :: MIT License", "License :: MIT License"]
     with caplog.at_level(logging.WARNING, logger="pitloom.extract._core_metadata"):
         license_cascade([None], classifiers)

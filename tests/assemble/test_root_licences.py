@@ -212,7 +212,12 @@ _STATED: dict[str, tuple[Sources, Said]] = {
             *_classifiers("ISC License (ISCL)", "Zope Public License"),
             _FILE,
         ),
-        Said(["ISC", "MIT", "Zope Public License"], [], None, [["ISC", "MIT", "Zope Public License"]]),
+        Said(
+            ["ISC", "MIT", "Zope Public License"],
+            [],
+            None,
+            [["ISC", "MIT", "Zope Public License"]],
+        ),
     ),
     "several-classifiers-beside-a-name": (
         Sources(

@@ -152,6 +152,7 @@ AMBIGUOUS_LINE: Final = Line(
     level="WARNING",
     template="CLASSIFIERS=%(classifiers)s: several licence classifiers, which do "
     "not say whether all apply or one may be chosen; each declared, none concluded",
+    since="0.26.0",
 )
 
 LICENSE_AMBIGUOUS: Final = Message(

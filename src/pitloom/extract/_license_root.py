@@ -362,6 +362,44 @@ def _declared_of(
     return [r for r in kept if r not in passed]
 
 
+class _Heard(NamedTuple):
+    """The statements that stand for a package's licence."""
+
+    #: The metadata's statement; ``None`` when it is silent, or a list of
+    #: classifiers.
+    main: RootRead | None
+    #: The one of the metadata's sources that settles the licence.
+    settled: RootRead | None
+    #: The licences of several classifiers, each on its own.
+    listed: tuple[RootRead, ...]
+    #: All of them, the files' last, each read beside the others.
+    stated: list[RootRead]
+
+
+def _heard(
+    main: RootRead | None,
+    beside: RootRead | None,
+    apart: Sequence[RootRead],
+    metadata: ProjectMetadata,
+) -> _Heard:
+    """The statements of the *metadata*'s licence *main*, of the source
+    *beside* it that names one, and of the files *apart* from it."""
+    listed = listed_classifiers(main, metadata) if beside is None else ()
+    if listed and main is not None and main.source == listed[0].source:
+        main = None
+    if beside is not None and main is not None and main.declares:
+        # a family beside one of its licences, or one it is not told of
+        main, beside = beside, None
+    stated = [r for r in (main, beside, *listed, *apart) if r is not None]
+    others = [] if main is None else other_metadata(main, metadata)
+    stated = [r.beside([*stated, *others]) for r in stated]
+    if main is not None:
+        main = stated[0]
+    end = len(stated) - len(apart)
+    listed = tuple(stated[end - len(listed) : end])
+    return _Heard(main, beside or main, listed, stated)
+
+
 def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
     """The licences of the main package of *metadata*
     (:class:`RootLicences`), each statement read alone. A file whose text
@@ -385,22 +423,11 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
     recorded = _recorded(conflicts if found is None else (found,))
     if main is not None and _licence_of(main.licence.value) in recorded:
         beside = None
-    listed = listed_classifiers(main, metadata) if beside is None else ()
-    if listed and main is not None and main.source == listed[0].source:
-        main = None
-    if beside is not None and main is not None and main.declares:
-        # a family beside one of its licences, or one it is not told of
-        main = beside
-        beside = None
-    listed = tuple(r.beside(apart) for r in listed)
-    stated = [r for r in (main, beside, *listed, *apart) if r is not None]
-    if main is not None:
-        others = [*stated, *other_metadata(main, metadata)]
-        stated = [r.beside(others) for r in stated]
-        main = stated[0]
+    heard = _heard(main, beside, apart, metadata)
+    main, listed, stated = heard.main, heard.listed, heard.stated
     concluded = None
     if not recorded and not listed:
-        concluded = _conclude_from(stated, beside or main, metadata)
+        concluded = _conclude_from(stated, heard.settled, metadata)
     declared = _declared_of(
         stated,
         main,

@@ -50,8 +50,8 @@ _BSD = "License :: OSI Approved :: BSD License"
 _MIT = "License :: OSI Approved :: MIT License"
 _CATEGORY = "License :: OSI Approved"
 _PUBLIC_DOMAIN = "License :: Public Domain"
-#: Several classifiers, in any order: the AND of their names, sorted.
-_BOTH = "LicenseRef-loom-classifier-BSD-License AND MIT"
+#: Several classifiers, in any order: each a licence of its own.
+_BOTH = ("BSD License", "MIT")
 _HEAD = "Metadata-Version: 2.4\nName: demo\nVersion: 1.0.0\n"
 
 
@@ -191,7 +191,7 @@ def test_main_package_classifier_is_the_same_on_every_surface(
     surface: str,
     license_name: str | None,
     classifiers: list[str],
-    expected: str | None,
+    expected: str | tuple[str, ...] | None,
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -210,19 +210,24 @@ def test_main_package_classifier_is_the_same_on_every_surface(
         and license_name in ("MIT", "NONE")
         and classifiers != [_CATEGORY]
     )
-    # Several licence classifiers: one WARNING that AND was assumed.
-    assert len(caplog.records) == int(transitional) + int(expected == _BOTH)
+    assert len(caplog.records) == int(transitional)
     caplog.clear()
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         graph = project_graph(metadata)
     # A licence and a classifier that differ: one WARNING, none concluded.
     differ = license_name in ("MIT", "NONE") and classifiers == [_BSD]
     differ = differ and not transitional
-    assert [code for code, _ in coded(caplog)] == ["metadata-conflict"] * differ
+    several = expected == _BOTH
+    assert [code for code, _ in coded(caplog)] == (
+        ["license-ambiguous"] * several + ["metadata-conflict"] * differ
+    )
     declared, concluded, rule = root_licences(graph)
-    assert declared == ([] if expected is None else [expected])
-    # A sole statement naming a licence is concluded; an AND holding a
-    # classifier that names no SPDX id, and a name or NOASSERTION, are not.
+    if isinstance(expected, tuple):
+        assert declared == [*expected]
+    else:
+        assert declared == ([] if expected is None else [expected])
+    # A sole statement naming a licence is concluded; several classifiers,
+    # and a name or NOASSERTION, are not.
     named = expected in ("MIT", "NONE") and not differ
     assert concluded == ([expected] if named else [])
     assert rule == ("sole-statement" if named else None)

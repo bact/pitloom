@@ -125,8 +125,9 @@ def license_key(
     """The ``(kind, value)`` a build indexes *element* under (see
     :meth:`~pitloom.export.spdx3_json.Spdx3JsonExporter.find_license`), for
     an element a build did not make: an expression in its canonical form
-    (``mit`` -> ``MIT``; one that is not an expression as written, stripped), a text stripped with its lines of
-    blank space emptied, as a build records it. A fragment merge
+    (``mit`` -> ``MIT``; one that is not an expression as written, stripped),
+    a text stripped with its lines of blank space emptied, as a build records
+    it. A fragment merge
     unifies licences by it. Either is keyed as read, its display escapes
     written back (:func:`~pitloom.core.untrusted_text.unescape_display_controls`):
     a text that ends in a form feed is the same licence escaped or raw,
@@ -167,12 +168,10 @@ def _get_or_create_expression(
     exporter: Spdx3JsonExporter,
     provenance_config: ProvenanceConfig | None,
     encoder: ProvenanceEncoder | None,
-    custom_ids: list[tuple[str, str]] | None = None,
     *,
     escapes: StatementEscapes | None = None,
 ) -> LicenseElement:
-    """The ``LicenseExpression`` of *value*, made unless one exists;
-    *custom_ids* maps each ``LicenseRef-`` it names to an element id."""
+    """The ``LicenseExpression`` of *value*, made unless one exists."""
     existing = exporter.find_license("expression", value)
     if existing:
         return LicenseElement(existing, value, provenance, False, noted)
@@ -181,9 +180,6 @@ def _get_or_create_expression(
         creationInfo=creation_info,
     )
     element.simplelicensing_licenseExpression = value
-    element.simplelicensing_customIdToUri = [
-        spdx3.DictionaryEntry(key=ref, value=iri) for ref, iri in custom_ids or []
-    ]
     element.name = _element_name(value)
     exporter.add_license(element)
     emit_provenance(

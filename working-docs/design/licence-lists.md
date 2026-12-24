@@ -13,7 +13,8 @@ See also: [license-rules.md](license-rules.md) (sources and cascade),
 (decision 11: a `CITATION.cff` list is `OR`),
 [output-plan.md](provenance-taxonomy/wiring-step-7/output-plan.md) (7.2c, 7.3b).
 
-**Status:** slice A is built ([as built](#as-built-slice-a)); the rest is a design. Asked for by the owner on 2026-12-24:
+**Status:** slice A and the rulings on questions 1 and 2 are built
+([as built](#as-built-slice-a)); the rest is a design. Asked for by the owner on 2026-12-24:
 one place in the code that holds how each format's list of licences is read,
 the user's page generated from it, each row with a link to the format's own
 specification, and Hugging Face covered in full. Slices A and B change no SBOM
@@ -175,15 +176,14 @@ question 4.
 | Two statements that differ: both declared, nothing concluded, conflict recorded | owner, 2026-12-24 | every `separate` and `unstated` row |
 | Every declaring file is declared (decision 7) | root-licence-conclusion.md | `licence-files` |
 | A value that names no licence stays licence text, nothing concluded | owner, 2026-12-24 | an item `read_list` cannot read |
-| Several classifiers: AND, with `license-ambiguous` | AND in 0.25.2 (`license_refs.py`); never ruled | `trove-classifiers`: `reading` `unstated`, `applied` open (question 1) |
+| Several classifiers: AND, with `license-ambiguous` | AND in 0.25.2; ruled 2026-12-24: each declared | `trove-classifiers`: `reading` and `applied` `unstated` |
 
 **Checks.**
 
 - `tests/test_licence_list_lint.py`, an AST scan of `src/pitloom` in the
   manner of `tests/test_provenance_builders_lint.py`: a string constant that
   is ` AND ` or ` OR ` (any spacing) used in `.join`, `+`, `%` or an f-string
-  fails outside `core/licence_list.py`. Allowed by name:
-  `license_refs.classifier_terms` (it splits, to read back) and message text.
+  fails outside `core/licence_list.py`. Allowed by name: message text.
 - Completeness, both ways. Each row with `reads` names its reader (a dotted
   path); a parametrised test gives that reader a two-item fixture and
   compares with `read_list`. And every licence source label
@@ -232,6 +232,22 @@ differs from the sketch above where the sketch could not say what is:
 - The lints find the ways a join or a reader is usually written, not every one.
 - Found on the way, not changed: `codemeta.json` `"license": "MIT/Apache-2.0"`
   is taken for a URL and gives `Apache-2.0`, and `MIT` is dropped without a line.
+
+### As built: questions 1 and 2
+
+- `extract/_license_root_list.py`: the classifiers of the first source that
+  lists several, each read alone and declared, when no other statement of the
+  metadata names a licence. `license_name` holds the names joined by `, ` as a
+  place holder; the root rule reads the classifiers. A dependency goes through
+  the same rule, so its licence files are now read beside them. The conflict is
+  judged against whichever of them agrees best: an MIT `LICENSE` beside `MIT`
+  and `ISC` classifiers is no conflict.
+- `extract/card_licence.py`: one reading of a model card's `license`, for a Hub
+  card and a local one. A list is each of its texts, repeats dropped whatever
+  their letter case; a vague item (`other`) beside a named one is left out
+  (`hf.license_raw` keeps it for a Hub card). An item that is no text, and a
+  value that is neither text nor list, are `card-malformed`, on a local card
+  too.
 
 ## 4. The generated page
 

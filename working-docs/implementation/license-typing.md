@@ -98,7 +98,7 @@ Details that were decided, not obvious:
 - **Unknown id alone** (`Acme-Terms`) is text: silent in a free-text field, one
   `WARNING:` in a field that holds an SPDX expression only (next section). A
   value LicenseID reads as one licence (`Apache2`, `MIT License`) is its id
-  (#359), among several classifiers too (`license_from_classifiers`).
+  (#359), among several classifiers too.
 
 ## Unknown id in an SPDX-only field
 
@@ -186,25 +186,15 @@ In `pyproject.toml`, classifiers that state no licence lose to any
 `license`, a placeholder too, and are dropped without the PEP 639
 transitional `WARNING:`.
 
-Several licence classifiers are one `LicenseExpression`: the AND of terms,
-sorted by classifier and without repeats, so Hatchling sorting them and the
-source not doing so give one value. A name LicenseID reads as one id
-(`MIT License`, #359) is that id; any other is a
-`LicenseRef-loom-classifier-<name>` term (no `Resolution-1` note: the
-`INFO:` line and the `WARNING:` name them). `customIdToUri` maps each such
-term to the `SimpleLicensingText` of its name as written (the element any other use of that text shares). The
-name is encoded reversibly as an idstring (letters and digits kept, a space
-`-`, any other byte `.XX`), so the builder recovers the names from the
-expression alone, identically for a dependency's installed copy and its
-PyPI record; it builds the expression directly, without the parser or the
-200-character limit. AND is assumed, as for a dataset list, with one
-`WARNING:` naming the classifiers: they may offer a choice. Rejected: the
-first classifier in source order (Hatchling's sort made the directory and
+Several licence classifiers are each a declared licence, sorted by
+classifier and without repeats, so Hatchling sorting them and the source not
+doing so give one value; none is concluded, with one `WARNING:` naming them
+(owner, 2026-12-24). A name LicenseID reads as one id (`MIT License`, #359)
+is that id; any other is its text. Rejected: one expression, the AND of
+`LicenseRef-loom-classifier-` terms (0.25.2; the format does not say AND),
+the first classifier in source order (Hatchling's sort made the directory and
 its wheel differ) and the sorted-first one alone (drops a stated licence).
-A user's own expression spelled exactly like this form is read as one; any
-other `LicenseRef-loom-classifier-` spelling is left alone. Against a
-detected id an AND is a conflict unless equal: the name match below is
-for one name. A `customIdToUri` target in the document's own namespace
+A `customIdToUri` target in the document's own namespace
 that names no element is a dangling reference at fragment merge.
 A Poetry project's classifiers are not read: `poetry-core` writes the
 licence classifier from `license` itself.
@@ -398,7 +388,7 @@ Cross-surface table (`tests/assemble/test_license_elements_surfaces.py`:
 (`test_license_individuals.py`), classifier table, table-vs-bindings
 (`tests/core/test_license_individuals.py`), classifier parity across eight
 surfaces (`test_license_elements_classifier.py`), several classifiers
-(`test_license_classifiers_and.py`), a text's blank ends on nine surfaces
+(`test_license_classifiers_several.py`), a text's blank ends on nine surfaces
 (`test_license_text_line_breaks.py`), declared vs concluded on the real
 surfaces, the hook included (`test_license_declared_sources.py`) and the
 four core-metadata readers end to end

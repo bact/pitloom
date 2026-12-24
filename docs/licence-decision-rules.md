@@ -62,7 +62,7 @@ LGPL 2 beside LGPL 2.1, which has none of its own. Each of its own files
 | `Proprietary` alone | it, as licence text | none | |
 | `see LICENSE`, and the `MIT License` classifier | `MIT` | `MIT`; the same `INFO:` | `sole-statement` |
 | `MIT OR Foo-1.0`, a broken expression, and an MIT `LICENSE` | both, the first as licence text with a `WARNING:` | none, with a `conflict` | |
-| Several `License ::` classifiers of which one names no SPDX licence | their AND | none | |
+| The `MIT License` and `BSD License` classifiers, with or without a `LICENSE` | each, and the file's licence | none, with a `WARNING:` ([`license-ambiguous`](message-codes-licences.md#license-ambiguous)) | |
 
 A library caller's `license_concluded=` stands, and Pitloom concludes none.
 So does a fragment's `hasConcludedLicense` for the project's package, or for
@@ -73,7 +73,12 @@ A licence that an SBOM of Pitloom 0.25.2 or earlier concludes has no such
 mark: it stays beside the others, so generate that SBOM again first.
 
 A `license` list in `CITATION.cff` is a choice, as its format says: `MIT` and
-`Apache-2.0` are declared as `Apache-2.0 OR MIT`.
+`Apache-2.0` are declared as `Apache-2.0 OR MIT`. Several `License ::`
+classifiers do not say how they combine, so each is a declared licence of its
+own and none is concluded; a file's licence that is one of them, or of a
+family among them, is no conflict. A model card's `license` list is read the
+same way, and the package's comment says that the card does not tell AND from
+OR.
 
 ## What Pitloom concludes for a dependency
 
@@ -84,8 +89,8 @@ from what its installed copy states:
   classifiers) are one statement. Two of them that name licences that differ
   are a `conflict` with a `WARNING:`, and none is concluded.
 - Its installed licence files are each another, but are read only when the
-  first of those headers names no SPDX licence and the classifiers name at
-  most one licence ([Sources per subject](#sources-per-subject)). So most conclusions rest on
+  first of those headers names no SPDX licence
+  ([Sources per subject](#sources-per-subject)). So most conclusions rest on
   the headers alone (`sole-statement`).
 - Of the files it lists, those at the top count. With none there, or when each
   of them only points elsewhere (a line or two that name no other licence),
@@ -199,8 +204,8 @@ second value to compare.
 | sdist | `License-Expression`/`License` of its `PKG-INFO`, the `License ::` classifiers; its `pyproject.toml` when these state none or a placeholder. Two that differ are a conflict, with one `WARNING:` ([`metadata-conflict`](message-codes-metadata.md#metadata-conflict)): `PKG-INFO`'s stands | the same files at the root of the directory holding `PKG-INFO` | As for a project directory. |
 | Wheel, `loom wheel` | `License-Expression`/`License` of its `METADATA`, the `License ::` classifiers | none | Nothing: the declared licence is the one statement. |
 | Wheel, `loom embed-wheel` with `--project-dir` | the wheel's `METADATA`, as above | the project directory's, as for a project | As for a project directory. |
-| Dependency (installed, in a project SBOM or `loom env`) | installed `License-Expression`/`License`, then `License ::` classifiers, then the PyPI record | its `License-File` entries (under `.dist-info/licenses/`, else at the `.dist-info` root; with none, the licence files at that root by name), only when the first of these that is stated names no SPDX licence and the classifiers name at most one licence | A **declared** licence each, as for a project directory. |
-| Hugging Face Hub model | the model card's `license` | `LICENSE`, `LICENCE`, `COPYING` (bare, `.txt` or `.md`) and `NOTICE` that the repository lists, only when the card states no licence or a vague one (`other`, `custom`, `proprietary`, `unknown`, `unlicensed`, `n/a`) | The **declared** licence. Each file is read as text (rule 1 does not apply), and nothing counts as stated, so a notice alone gives none. |
+| Dependency (installed, in a project SBOM or `loom env`) | installed `License-Expression`/`License`, then `License ::` classifiers, then the PyPI record | its `License-File` entries (under `.dist-info/licenses/`, else at the `.dist-info` root; with none, the licence files at that root by name), only when the first of these that is stated names no SPDX licence, or is several classifiers | A **declared** licence each, as for a project directory. |
+| Hugging Face Hub model | the model card's `license`, each of a list | `LICENSE`, `LICENCE`, `COPYING` (bare, `.txt` or `.md`) and `NOTICE` that the repository lists, only when the card states no licence or a vague one (`other`, `custom`, `proprietary`, `unknown`, `unlicensed`, `n/a`) | The **declared** licence. Each file is read as text (rule 1 does not apply), and nothing counts as stated, so a notice alone gives none. |
 
 A dependency stating `License: GNU LGPL` (no SPDX licence) and the `LGPLv3+`
 classifier has its files read; beside the verbatim LGPL 3.0 text the
@@ -279,7 +284,9 @@ BSD-3-Clause text:
 - as an installed dependency, python-dateutil 4.0.0 states
   `License-Expression: BSD-3-Clause`, so its licence files are not read.
   A release that states only the `BSD License` and `Apache Software
-  License` classifiers gets no file read either: they name two licences.
+  License` classifiers declares each of the two, and its files are read: a
+  file of several texts adds nothing, with the line above, and none is
+  concluded.
 
 numpy's `LICENSE.txt` holds the BSD-3-Clause text, then the texts of
 bundled libraries (BSD-3-Clause-Open-MPI, GPL-3.0):

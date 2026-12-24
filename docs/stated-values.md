@@ -185,9 +185,8 @@ gives way. Two cases say one `INFO:`:
   licence.
 
 A dependency's installed licence files are read only when its stated licence
-is absent, a placeholder, or free text that LicenseID does not read as an
-SPDX id or expression. They are not read when its classifiers name several
-licences. Where LicenseID identifies a licence there, an absent or
+is absent, a placeholder, free text that LicenseID does not read as an
+SPDX id or expression, or several classifiers. Where LicenseID identifies a licence there, an absent or
 placeholder licence gives way to it, and free text that names a different
 licence is a conflict. A stated SPDX id is never compared with the files.
 

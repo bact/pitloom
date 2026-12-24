@@ -266,10 +266,9 @@ When the installed metadata names no SPDX licence (absent,
 Software License`, which names no version), the dependency's installed
 licence files are read: those its `License-File` headers list, each under
 `.dist-info/licenses/` or else at the `.dist-info` root, or, with no
-header, the licence files at the `.dist-info` root by name. They are not
-read when its `License ::` classifiers name several licences (a dual
-licence such as `BSD License` and `Apache Software License`, which one
-file would narrow). The rule that reads them is the one for a project's
+header, the licence files at the `.dist-info` root by name. They are
+read beside several `License ::` classifiers too, which name no one licence:
+a file's licence is then declared beside each of them. The rule that reads them is the one for a project's
 own licence files: each file LicenseID identifies declares its licence
 (provenance `File: <RECORD entry>`, `Method: licenseid_detection`), and one
 licence is concluded unless they, or the metadata, disagree
@@ -294,12 +293,11 @@ and `setup.cfg` both state a licence, see
 [setuptools projects](cli.md#setuptools-projects-setuppy-and-setupcfg).
 A multi-line licence text in a wheel, an sdist or installed metadata is read
 without the indent the build tool folded it with. Several licence classifiers
-are one `LicenseExpression`, the AND of terms sorted by classifier: the id for
-a name LicenseID reads as one licence (`MIT License` is `MIT`), else a
-`LicenseRef-loom-classifier-<name>` whose `customIdToUri` target is a
-`SimpleLicensingText` of the name as written; AND is assumed, with one
-`WARNING:` (`several licence classifiers; recorded as ... assuming AND`,
-`license-ambiguous`), as they may offer a choice. A `pyproject.toml` whose
+are each a declared licence of their own, sorted by classifier: the id for a
+name LicenseID reads as one licence (`MIT License` is `MIT`), else the name as
+written. None is concluded, with one `WARNING:` (`several licence
+classifiers, which do not say whether all apply or one may be chosen`,
+`license-ambiguous`), as classifiers do not say how they combine. A `pyproject.toml` whose
 SPDX `project.license` sits beside `License ::` classifiers (PEP 639
 deprecates the classifiers, and a build tool may raise an error on both)
 keeps the expression and drops the classifiers, with one `WARNING:`
