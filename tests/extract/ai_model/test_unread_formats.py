@@ -220,7 +220,7 @@ def test_the_no_reader_pair_is_failed_never_refused_or_tool_missing() -> None:
     made = no_reader_outcome("d/rust_model.ot", "pkg-1.0-py3-none-any.whl")
     assert (made.outcome, made.reason) == NO_READER
     assert made.source.container == "pkg-1.0-py3-none-any.whl"
-    assert reason_class(REASON_NO_READER) == "not-able"
+    assert reason_class(REASON_NO_READER) == "unable"
 
 
 @pytest.mark.parametrize(

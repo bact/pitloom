@@ -33,6 +33,7 @@ from pitloom.assemble.spdx3._conflict_written import with_rule, written_record
 from pitloom.assemble.spdx3._document_main_package import used_url_labels
 from pitloom.assemble.spdx3._main_authors import holds_originator
 from pitloom.core import claim as cm
+from pitloom.core.agrees_left_out import kept_agrees
 from pitloom.core.claim import entry as ce
 from pitloom.core.claim.technique_names import TECHNIQUE_MERKLE_ROOT
 from pitloom.core.dependency_claims import DEPENDENCY
@@ -94,7 +95,9 @@ def _url_entries(entry: str, labels: frozenset[str]) -> dict[str, str]:
     if not isinstance(entry, ce.ClaimEntry):
         raise InternalError("a urls entry with no claims")
     used = {project_url_field(label) for label in labels}
-    return {c.field: claims_entry(c) for c in entry.claims if c.field in used}
+    return {
+        c.field: claims_entry(kept_agrees(c)) for c in entry.claims if c.field in used
+    }
 
 
 def _merkle_root_entry() -> str:

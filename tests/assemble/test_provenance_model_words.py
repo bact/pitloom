@@ -162,7 +162,7 @@ def test_every_word_with_a_case_is_registered() -> None:
     assert not _WORDS & cm.PROVISIONAL
     assert outcome_names.REASON_NO_READER == "no-reader"
     for word in ("no-reader", "weights-undecoded"):
-        assert word in cm.REASONS and cm.reason_class(word) == "not-able"
+        assert word in cm.REASONS and cm.reason_class(word) == "unable"
     assert kind_names.KIND_COMPANION_FILE in cm.SOURCE_KINDS
     for name in _WORDS - {"no-reader", "weights-undecoded", "companion-file"}:
         assert cm.TECHNIQUES_BY_NAME[name].name == name
@@ -325,15 +325,15 @@ def test_each_reason_stands_on_its_own_outcome(
         assert (back.outcome, back.problems) == (said, ())
 
 
-def test_the_two_reasons_are_not_able_and_partial_widens_by_two() -> None:
-    assert cm.reason_class(outcome_names.REASON_WEIGHTS_UNDECODED) == "not-able"
-    assert cm.reason_class(outcome_names.REASON_NO_READER) == "not-able"
+def test_the_two_reasons_are_unable_and_partial_widens_by_two() -> None:
+    assert cm.reason_class(outcome_names.REASON_WEIGHTS_UNDECODED) == "unable"
+    assert cm.reason_class(outcome_names.REASON_NO_READER) == "unable"
     assert cm.reason_class("reader-not-run") == "policy"  # a gate, not a lack
     # ``partial`` takes two reasons of the class's list (and an entry's,
     # which is of no list a claim may carry); ``no-reader`` is held to
     # ``failed`` and ``weights-undecoded`` to ``partial`` (owner, 2026-12-21)
-    not_able = set(cm.reasons_of_class("not-able"))
-    assert not_able & set(cm.reasons_of_outcome("partial")) == {
+    unable = set(cm.reasons_of_class("unable"))
+    assert unable & set(cm.reasons_of_outcome("partial")) == {
         "weights-undecoded",
         "format-unsupported",
     }

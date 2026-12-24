@@ -116,12 +116,12 @@ then run it by hand.
 | Word of `no-conclusion-reason` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
 | Word of `outcome` | [words.md](words.md) | 6 | 2 | 0 | 0 | 4 |
 | Word of `reason` | [words.md](words.md) | 25 | 23 | 1 | 0 | 1 |
-| Word of `reason-class` | [words.md](words.md) | 6 | 5 | 1 | 0 | 0 |
+| Word of `reason-class` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
 | Word of `selection-rule` | [words.md](words.md) | 10 | 3 | 0 | 0 | 7 |
 | Word of `source-kind` | [words.md](words.md) | 19 | 1 | 0 | 0 | 18 |
 | Word of `stand-in-technique` | [words.md](words.md) | 4 | 3 | 1 | 0 | 0 |
 | Word of `technique` | [words.md](words.md) | 40 | 24 | 0 | 0 | 16 |
-| Every name |  | 475 | 166 | 11 | 7 | 291 |
+| Every name |  | 475 | 167 | 10 | 7 | 291 |
 
 ## Names that break the naming rule
 
