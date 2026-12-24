@@ -68,7 +68,7 @@ Does a restatement under the base's own `spdxId` not amend completeness or times
   values; the `WARNING:` says the conflict, and the docs and the skill tell a
   fragment to use an id of its own. Confidence: medium.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-24).
 
 ### R-85 SPDX home of the format
 
@@ -157,4 +157,5 @@ disagreement?
   conflicts. Confidence: medium.
 
 Ruling: keep as built (owner, 2026-12-24). A list of model families is studied in
-[model-family-list.md](../../../design/model-family-list.md).
+[model-family-list.md](../../../design/model-family-list.md). The property
+`model_family` is renamed to `loader_model_type` (owner, 2026-12-24).

@@ -126,7 +126,7 @@ def test_detect_independent_license_bare_id_no_detection_method() -> None:
         (p / "codemeta.json").write_text('{"license": "MIT"}')
         result_id, prov = detect_independent_license(p)
     assert result_id == "MIT"
-    assert prov == "Source: codemeta.json | Field: license | Rule: stated-in-file"
+    assert prov == "Source: codemeta.json | Field: license"
     assert "Tool:" not in prov
 
 

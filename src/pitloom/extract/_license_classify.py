@@ -24,6 +24,7 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
+from pitloom.core.claim import ClaimText
 from pitloom.core.value_strength import (
     LICENCE_NOASSERTION,
     LICENCE_NONE,
@@ -160,6 +161,21 @@ def classify_license(raw: str | None, *, warn: bool = True) -> ClassifiedLicense
     return _classify(raw, warn)[0]
 
 
+def is_broken_expression(value: str) -> bool:
+    """Whether *value* is text that names a licence as an expression does and
+    is none (``MIT OR Foo``, ``dual licensed under MIT or Apache-2.0``):
+    recorded, it gets the ``WARNING:`` of :func:`classify_license`. Not a
+    remark in parentheses (``MIT (see LICENSE)``), which gets it too."""
+    read = classify_license(value, warn=False)
+    if read is None or read.kind != "text" or "\n" in read.value:
+        return False
+    return (
+        len(read.value) <= _MAX_EXPRESSION_LENGTH
+        and _SPDX_OPERATOR_CASING_RE.search(read.value) is not None
+        and _looks_like_expression(read.value)
+    )
+
+
 def _classify(
     raw: str | None, warn: bool, field: str | None = None
 ) -> tuple[ClassifiedLicense | None, Refusal]:
@@ -293,7 +309,10 @@ def tag_license_normalization(
     ``Normalized-From``, and the resolver's keys from *resolved*, its
     reading of *raw* (:func:`~pitloom.extract._license_change.\
 normalization_notes`; ``None``, which the caller says, when no reading
-    was involved, as for ``UNKNOWN`` -> ``NOASSERTION``)."""
+    was involved, as for ``UNKNOWN`` -> ``NOASSERTION``). A claim string
+    takes no note: its claim holds the change."""
+    if isinstance(provenance, ClaimText):
+        return provenance
     return provenance + normalization_notes(raw, normalized, resolved)
 
 
@@ -302,5 +321,7 @@ def tag_deprecated_license_ids(provenance: str, expression: str) -> str:
     whose successors are ambiguous (``GPL-2.0 (GPL-2.0-only or
     GPL-2.0-or-later)``, as LicenseID names them), in the order of
     *expression*, the recorded value: read from it, not from the value as
-    written. The id itself is kept as written."""
+    written. The id itself is kept as written. A claim string takes none."""
+    if isinstance(provenance, ClaimText):
+        return provenance
     return provenance + deprecated_notes(resolve_value(expression))

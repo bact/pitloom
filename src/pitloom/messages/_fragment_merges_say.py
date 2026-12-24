@@ -24,6 +24,7 @@ from pitloom.core.internal_error import InternalError
 from pitloom.messages._emit import emit
 from pitloom.messages._field_writers import DescribedValue
 from pitloom.messages._fragments_merge import (
+    CONCLUSION_REPLACED_LINE,
     ENTRY_CONFLICT_LINE,
     FRAGMENT_CONFLICT,
     FRAGMENT_HASH_CONFLICT,
@@ -206,6 +207,23 @@ def say_model_name_replaced(
         spdx_id=spdx_id,
         kept=_value(kept),
         dropped=_value(dropped),
+    )
+
+
+def say_conclusion_replaced(
+    log: logging.Logger, *, spdx_id: str, kept: str, dropped: str
+) -> None:
+    """The one ``INFO:`` on *log* for the package *spdx_id*, for which
+    Pitloom concluded the licence *dropped* and a fragment concludes *kept*
+    (``generated-value-conflict``)."""
+    emit(
+        log,
+        GENERATED_VALUE_CONFLICT,
+        logging.INFO,
+        line=CONCLUSION_REPLACED_LINE,
+        spdx_id=spdx_id,
+        kept=kept,
+        dropped=dropped,
     )
 
 

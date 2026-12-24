@@ -45,6 +45,7 @@ from pitloom.messages._file_unreadable_warning import (
 )
 from pitloom.messages._over_cap import (
     CLONE_LINE,
+    COMPANION_NOT_READ,
     DOWNLOAD_LINE,
     GIT_OUTPUT_LINE,
     METADATA_NOT_READ,
@@ -68,6 +69,7 @@ from pitloom.messages._over_cap_warning import (
 
 __all__ = [
     "CLONE_LINE",
+    "COMPANION_NOT_READ",
     "Cap",
     "DIR_READ_LINE",
     "DIR_UNLISTABLE",

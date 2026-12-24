@@ -20,7 +20,7 @@ from unittest.mock import create_autospec
 
 import pytest
 
-from pitloom._embed_overlay import add_concluded_license
+from pitloom._embed_overlay import add_project_licences
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract._license import (
     apply_in_package_license_files,
@@ -29,6 +29,7 @@ from pitloom.extract._license import (
 )
 from pitloom.extract._license_detect import LicenseCandidate
 from pitloom.extract._license_entries import file_origin
+from pitloom.extract._license_root import read_root_licences
 from pitloom.extract._license_rules import SINGLE_TEXT, STATED_AGREES, TEXT_VARIANT
 from pitloom.extract._license_text_match import (
     LicenseTextReading,
@@ -100,7 +101,10 @@ def test_an_sdist_concludes_its_own_licence(fixture: str) -> None:
     project = REAL_WORLD_ROOT / fixture
     expected = load_expected(project)
     metadata = read_sdist(project / expected["sdist_filename"], read_config=False)
-    assert metadata.metadata.license_concluded == expected["license"]
+    found = read_root_licences(metadata.metadata)
+    assert found.concluded is not None
+    assert found.concluded.value == expected["license"]
+    assert metadata.metadata.license_concluded is None
 
 
 @pytest.mark.parametrize(
@@ -278,8 +282,11 @@ def test_embed_wheel_concludes_the_stated_licence(tmp_path: Path) -> None:
     (tmp_path / "LICENSE").write_bytes(requests_license_bytes())
     metadata = ProjectMetadata(name="requests", version="2.34.2")
     metadata.license_name = "Apache-2.0"
-    add_concluded_license(metadata, tmp_path)
-    assert metadata.license_concluded == "Apache-2.0"
+    add_project_licences(metadata, tmp_path)
+    found = read_root_licences(metadata)
+    assert [licence.value for licence in found.declared] == ["Apache-2.0"] * 2
+    assert found.concluded is not None and found.concluded.value == "Apache-2.0"
+    assert metadata.license_concluded is None
 
 
 _TWO = ("Apache-2.0", "MIT")
@@ -369,20 +376,26 @@ def _several_then_mit(several: str) -> dict[str, str]:
 
 
 @pytest.mark.parametrize("several", _SEVERAL_FILES, ids=_SEVERAL_IDS)
-@pytest.mark.parametrize("stated", ["Apache-2.0", None])
-def test_a_project_concludes_no_licence_from_a_file_after_several_texts(
-    several: str, stated: str | None
+@pytest.mark.parametrize(
+    ("stated", "name", "declared"),
+    [("Apache-2.0", "Apache-2.0", ["Apache-2.0", "MIT"]), (None, "MIT", ["MIT"])],
+    ids=["stated", "silent"],
+)
+def test_a_project_concludes_no_licence_beside_a_file_of_several_texts(
+    several: str, stated: str | None, name: str, declared: list[str]
 ) -> None:
-    """``COPYING`` alone would give ``MIT``: concluded beside a stated
-    licence, else declared."""
+    """``COPYING``'s ``MIT`` is declared, but with ``LICENSE`` holding several
+    licences none is concluded."""
     metadata = ProjectMetadata(name="p", version="1")
     metadata.license_name = stated
     members = {
         k: (_CORPUS / v).read_bytes() for k, v in _several_then_mit(several).items()
     }
     apply_in_package_license_files(metadata, members, project="p")
-    assert (metadata.license_name, metadata.license_concluded) == (stated, None)
-    assert not {"license", "license_concluded"} & set(metadata.provenance)
+    assert (metadata.license_name, metadata.license_concluded) == (name, None)
+    found = read_root_licences(metadata)
+    assert [licence.value for licence in found.declared] == declared
+    assert (found.concluded, found.conflict) == (None, stated is not None)
 
 
 @pytest.mark.platform  # licence files written and read back
@@ -405,26 +418,34 @@ _TEXT_FIELD = "Source: pyproject.toml | Field: project.license.text"
 
 
 @pytest.mark.parametrize(
-    "stated",
-    [_NOTICES["apache"], "Apache License 2.0", _NOTICES["mpl"]],
+    ("stated", "declared", "concluded"),
+    [
+        (_NOTICES["apache"], ["Apache-2.0", "Apache-2.0"], "Apache-2.0"),
+        ("Apache License 2.0", ["Apache License 2.0", "Apache-2.0"], "Apache-2.0"),
+        (_NOTICES["mpl"], ["MPL-2.0", "Apache-2.0"], None),
+    ],
     ids=["notice", "name", "other-notice"],
 )
-def test_a_stated_licence_stays_declared_as_written(stated: str) -> None:
-    """The declared licence is what the source says: a notice of the
-    licence the project's own ``LICENSE`` holds whole keeps its text and
-    copyright line; the file concludes its licence, by its own rule."""
+def test_a_stated_licence_is_declared_beside_the_files(
+    stated: str, declared: list[str], concluded: str | None
+) -> None:
+    """A stated notice declares its licence beside the one the project's own
+    ``LICENSE`` holds whole; they are concluded only when they agree. The
+    metadata keeps the stated text."""
     metadata = ProjectMetadata(name="p", version="1")
     metadata.license_name = stated
     metadata.provenance["license"] = _TEXT_FIELD
     apply_in_package_license_files(
         metadata, {"LICENSE": requests_license_bytes()}, project="p"
     )
-    assert (metadata.license_name, metadata.license_concluded) == (
-        stated,
-        "Apache-2.0",
-    )
+    assert (metadata.license_name, metadata.license_concluded) == (stated, None)
     assert metadata.provenance["license"] == _TEXT_FIELD
-    assert "Rule: single-text" in metadata.provenance["license_concluded"]
+    found = read_root_licences(metadata)
+    assert [licence.value for licence in found.declared] == declared
+    assert (found.concluded and found.concluded.value) == concluded
+    assert found.conflict is (concluded is None)
+    if found.concluded is not None:
+        assert "Rule: statements-agree" in found.concluded.entry
 
 
 _MIT = (_CORPUS / "attrs-26.1.0-LICENSE").read_text(encoding="utf-8")
