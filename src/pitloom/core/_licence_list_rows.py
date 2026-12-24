@@ -116,7 +116,7 @@ _PYTHON_ROWS: Final = (
     ),
     ListReading(
         kind="project-license-files",
-        source="pyproject.toml, Core Metadata",
+        source="pyproject.toml, Core Metadata of the project itself",
         field="project.license-files, License-File",
         reading=UNSTATED,
         spec=Spec(
@@ -155,6 +155,7 @@ _PYTHON_ROWS: Final = (
             title="Setuptools: declarative configuration",
             url=_SETUPTOOLS + "#metadata",
             read=_READ_ON,
+            words="license str",
         ),
         reader="pitloom.extract.project.setuptools_py.read_setup_py",
     ),
@@ -279,7 +280,8 @@ _FILE_ROWS: Final = (
 
 _SLASH_ROW: Final = ListReading(
     kind="slash-in-one-value",
-    source="One value with a slash, in project metadata, a model or a card",
+    source="One value with a slash, in any field above that holds one text but "
+    "those of CITATION.cff and codemeta.json",
     field="MIT/Apache-2.0",
     reading=UNSTATED,
     applied=OR,

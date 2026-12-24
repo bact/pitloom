@@ -29,11 +29,13 @@ import pytest
 from pitloom.core.licence_list import LIST_READINGS
 
 _SRC = Path(__file__).parent.parent / "src" / "pitloom"
-_MODULE = "pitloom.core.licence_list"
-_TABLE = "core/"
+_MODULES = ("pitloom.core.licence_list", "pitloom.core._licence_list_types")
+_TABLE = ("core/licence_list", "core/_licence_list_")
 
 #: The operator and nothing else, or at an end of a text to add to.
-_OPERATOR = re.compile(r"\s*(?:AND|OR)\s+|\s+(?:AND|OR)\s*|.*\s(?:AND|OR)\s+")
+_OPERATOR = re.compile(
+    r"\)?\s*(?:AND|OR)\s*\(?|.*\s(?:AND|OR)\s+|\s(?:AND|OR)\s.*", re.DOTALL
+)
 #: The same in lower case, which LicenseID reads too.
 _LOWER = re.compile(r"\s+(?:and|or)\s+")
 #: Where lower case is looked for; elsewhere it is prose.
@@ -59,7 +61,9 @@ _ALLOWED = {
 }
 
 #: A key that holds a licence.
-_KEY = re.compile(r"licen[cs]es?")
+_KEY = re.compile(r"licen[cs]es?([-_](expression|name))?", re.IGNORECASE)
+#: Calls that ask an object or a mapping for a key.
+_ASKERS = ("get", "getattr", "pop", "find", "findall")
 #: Functions that record where a licence was read (L2).
 _RECORDERS = frozenset(
     {
@@ -100,7 +104,7 @@ _FIELDS_OF: dict[str, tuple[str, ...]] = {
     "extract/ai_model/coreml.py": ("coreml",),
     "extract/ai_model/formats/coreml.py": ("coreml",),
     "extract/ai_model/pytorch_pt2.py": ("pytorch-pt2",),
-    "extract/ai_model/safetensors.py": ("safetensors",),
+    "extract/ai_model/safetensors.py": ("safetensors", "safetensors-modelspec"),
     "extract/ai_model/tflite.py": ("tflite",),
     "extract/dataset/card.py": _DATASET_CARD,
     "extract/dataset/croissant.py": ("croissant",),
@@ -154,20 +158,27 @@ def _joins(node: ast.AST) -> bool:
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         text = node.value
         return bool(_OPERATOR.fullmatch(text) or _BESIDE_A_FIELD.search(text))
+    if isinstance(node, ast.Attribute):
+        return (
+            node.attr in ("AND", "OR")
+            and getattr(node.value, "id", "") == "licence_list"
+        )
     if isinstance(node, ast.ImportFrom):  # a name for the operator
         names = {n.name for n in node.names}
-        return node.module == _MODULE and not names.isdisjoint(("AND", "OR"))
+        return node.module in _MODULES and not names.isdisjoint(("AND", "OR"))
     return False
 
 
 def _joins_in_words(tree: ast.AST) -> Iterator[tuple[str, int]]:
     """(function, line) of each `` and ``/`` or `` alone in a string."""
-    for function in ast.walk(tree):
-        if isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            for node in ast.walk(function):
-                if isinstance(node, ast.Constant) and isinstance(node.value, str):
-                    if _LOWER.fullmatch(node.value):
-                        yield function.name, node.lineno
+    found: dict[int, str] = {}
+    scopes = [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)]
+    for scope in (tree, *scopes):  # the innermost is the last to name a string
+        for node in ast.walk(scope):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                if _LOWER.fullmatch(node.value):
+                    found[node.lineno] = getattr(scope, "name", "")
+    yield from ((function, line) for line, function in found.items())
 
 
 def _found(tree: ast.AST, function: str = "") -> Iterator[tuple[str, int]]:
@@ -219,9 +230,12 @@ def test_only_the_table_joins_licences() -> None:
         ('"{a.id} OR {b.id}".format(a=a, b=b)', True),
         ('"%r OR %r" % (a, b)', True),
         ("from pitloom.core.licence_list import AND", True),
+        ('") OR (".join(names)', True),
+        ('" ".join([first, "OR", second])', True),
+        ('first + " OR MIT"', True),
+        ("licence_list.OR.join(names)", True),
         ('"MIT OR Apache-2.0"', False),
         ('f"{licence} is AND or OR"', False),
-        ('"AND"', False),
     ],
 )
 def test_the_scan_finds_a_join(code: str, breaks: bool) -> None:
@@ -229,6 +243,9 @@ def test_the_scan_finds_a_join(code: str, breaks: bool) -> None:
 
 
 def _is_licence_key(node: ast.AST | None) -> bool:
+    """A licence's key, or a constant named after one (``LICENSE_FIELD``)."""
+    if isinstance(node, ast.Name):
+        return node.id.isupper() and "LICENSE" in node.id
     return isinstance(node, ast.Constant) and bool(_KEY.fullmatch(str(node.value)))
 
 
@@ -241,7 +258,7 @@ def _reads_a_licence(tree: ast.AST) -> bool:
             name = getattr(func, "attr", getattr(func, "id", ""))
             if name in _RECORDERS:
                 return True
-            if name in ("get", "pop") or name.startswith("get_"):
+            if name in _ASKERS or name.startswith("get_"):
                 if any(_is_licence_key(arg) for arg in node.args):
                     return True
         if isinstance(node, ast.Subscript) and isinstance(node.ctx, ast.Load):
@@ -256,6 +273,10 @@ def _reads_a_licence(tree: ast.AST) -> bool:
     [
         ('data.get("license")', True),
         ('data["licenses"]', True),
+        ('headers.get_all("License-Expression")', True),
+        ('element.find("licenses")', True),
+        ("card.get(LICENSE_FIELD)", True),
+        ('getattr(found, "license")', True),
         ('data.pop("licence", None)', True),
         ('get_first(data, "license")', True),
         ("LicenseCandidate(a, b, c)", True),
