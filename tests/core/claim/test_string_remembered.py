@@ -12,6 +12,7 @@ See also: ``test_string_parse.py`` (the reading itself).
 from __future__ import annotations
 
 from collections.abc import Iterator
+from enum import Enum
 from unittest.mock import patch
 
 import pytest
@@ -60,6 +61,17 @@ def test_a_string_read_again_is_parsed_once() -> None:
     ]
     assert read[0] == read[3]
     assert {one.claim.asserter for one in read} == {"originator"}
+
+
+def test_the_characters_of_a_str_subclass_are_read() -> None:
+    """Not what its ``__str__`` gives."""
+
+    class Named(str, Enum):
+        TEXT = _TEXT
+
+    assert parse_claim_string(Named.TEXT, field="") == parse_claim_string(
+        _TEXT, field=""
+    )
 
 
 def test_an_element_alone_is_the_claim_s() -> None:

@@ -134,8 +134,10 @@ _SEPARATOR: Final = " | "
 #: What :func:`parse_claim_string` remembers: the claims of this many strings,
 #: the last read, none longer than this many characters. The writers of an
 #: element read each of its strings several times, one element after another.
+#: The length bounds memory: a hostile string has a problem for each segment,
+#: some 50 bytes held for each character.
 _REMEMBERED_STRINGS: Final = 256
-_REMEMBERED_CHARACTERS: Final = 4096
+_REMEMBERED_CHARACTERS: Final = 1024
 _CHANGE_SEPARATOR: Final = ", "
 #: The longest ``n`` of a numbered key the parser reads, in digits.
 _MAX_NUMBER_DIGITS: Final = 6
@@ -451,9 +453,10 @@ def parse_claim_string(
     (:class:`~pitloom.core.claim._problems.ClaimProblem`); an unknown key
     is not a note. Linear in the
     length of *text*, and quicker for one of the last strings read
-    (:data:`_REMEMBERED_STRINGS`): what is read depends on *text* alone."""
+    (:data:`_REMEMBERED_STRINGS`): all but *field* and *element* depends on
+    *text* alone."""
     read = _parsed if len(text) > _REMEMBERED_CHARACTERS else _remembered
-    parsed = read(str(text))
+    parsed = read(str.__str__(text))
     if field == "" and element is None:
         return parsed
     return replace(parsed, claim=replace(parsed.claim, field=field, element=element))
