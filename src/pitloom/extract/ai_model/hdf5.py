@@ -155,6 +155,16 @@ def _array_json(value: Any) -> str:
     return "[" + ",".join(parts) + "]"
 
 
+def _decode_h5_value(value: Any) -> str:
+    """A value that is no string and no array of a dtype read above: its
+    bytes as text, else (a number, a complex one too) its
+    :func:`~pitloom.core.source_metadata.value_text`."""
+    is_complex = getattr(getattr(value, "dtype", None), "kind", None) == "c"
+    if hasattr(value, "tobytes") and scalar_type(value) is None and not is_complex:
+        return str(value.tobytes().decode("utf-8", errors="replace"))
+    return value_text(value)
+
+
 def _decode_h5_attr(value: Any) -> str | None:
     """Decode an h5py attribute value to a Python string.
 
@@ -192,10 +202,7 @@ def _decode_h5_attr(value: Any) -> str | None:
         return "\n".join(str(_decode_h5_attr(leaf)) for leaf in leaves)
     if getattr(dtype, "kind", None) in ("S", "U"):
         return _decode_text_array(value)
-    is_complex = getattr(dtype, "kind", None) == "c"
-    if hasattr(value, "tobytes") and scalar_type(value) is None and not is_complex:
-        return str(value.tobytes().decode("utf-8", errors="replace"))
-    return value_text(value)
+    return _decode_h5_value(value)
 
 
 class _Attribute(NamedTuple):

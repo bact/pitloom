@@ -19,6 +19,7 @@ from pathlib import Path
 
 from pitloom._sbom_io import refuse_empty_output, write_sbom_output
 from pitloom.assemble._model_local import (
+    asks_for_scan,
     model_file_sha256,
     model_folder,
     model_registry_id,
@@ -180,7 +181,7 @@ def enrich_model(
     settle_inert(
         ENRICH_STANDALONE,
         source_str,
-        {"offline": offline if scan_given is None else None},
+        {"offline": None if asks_for_scan(scan_given, pitloom_config) else offline},
     )
     if project_target is None:
         settle_inert(ENRICH_STANDALONE, source_str, {"use_lockfile": use_lockfile})

@@ -29,13 +29,13 @@ from pitloom.assemble.spdx3._license_elements import (
     text_ref,
 )
 from pitloom.assemble.spdx3.deps_license import _apply_license
-from pitloom.assemble.spdx3.document import build
 from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core.config import FragmentConfig
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.license_refs import classifier_expression
+from tests._assembling import build
 from tests._license_graph import (
     _new_document,
     fragment_graph,

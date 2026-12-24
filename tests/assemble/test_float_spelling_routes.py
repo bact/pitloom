@@ -130,7 +130,9 @@ def _hyperparameter(value: Any) -> str:
     model = AiModelMetadata(hyperparameters={"x": value})
     # pylint: disable-next=protected-access
     _ai_package._populate_ai_pkg_hyperparameters(package, model)
-    return str(package.ai_hyperparameter[0].value)
+    entry = package.ai_hyperparameter[0]
+    assert isinstance(entry, spdx3.DictionaryEntry)
+    return str(entry.value)
 
 
 @pytest.mark.parametrize("route, shape", _ROUTES)

@@ -39,7 +39,6 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom import __main__, loom
 from pitloom.assemble import generate_model_sbom, generate_project_sbom
-from pitloom.assemble.spdx3._document_model import build_model
 from pitloom.assemble.spdx3.dataset_roles import (
     DATASET_ROLE_COMMENT_PREFIX,
     DATASET_ROLE_EDGES,
@@ -65,6 +64,7 @@ from pitloom.assemble.spdx3.relationship_edges import (
 )
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
+from tests._assembling import build_model
 from tests._author_routes import CREATED, isolate
 from tests._model_fixtures import write_model_project
 from tests._spdx3_validate import assert_spdx3_valid

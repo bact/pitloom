@@ -248,7 +248,7 @@ def _hyperparameter_text(value: Any) -> str:
     """*value* as an ``ai_hyperparameter`` value: a list, a mapping or a
     NumPy array as its canonical JSON text, as in ``properties``, so a number
     inside it is spelt as one alone; anything else its :func:`value_text`."""
-    if type(value).__module__ == "numpy" and getattr(value, "ndim", 0):
+    if type(value).__module__ == "numpy" and getattr(value, "ndim", 0) > 0:
         value = value.tolist()
     if isinstance(value, (list, tuple, Mapping, set, frozenset)):
         return canonical_json_of_read(value)
