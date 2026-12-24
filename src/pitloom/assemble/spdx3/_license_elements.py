@@ -21,7 +21,6 @@ See also: :mod:`pitloom.assemble.spdx3.deps_license` (relationships).
 
 from __future__ import annotations
 
-import hashlib
 from typing import NamedTuple
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -29,6 +28,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3._display_text import StatementEscapes
 from pitloom.assemble.spdx3.provenance import ProvenanceEncoder, emit_provenance
 from pitloom.core.license_individuals import INDIVIDUAL_BY_KIND
+from pitloom.core.license_text_ref import TEXT_REF_PREFIX, text_ref
 from pitloom.core.models import generate_spdx_id
 from pitloom.core.provenance import ProvenanceConfig, parse_provenance_value
 from pitloom.core.untrusted_text import unescape_display_controls
@@ -66,18 +66,6 @@ TEXT_BODY_KIND = "text-body"
 #: Index kind of the ``LicenseExpression`` wrapping a text (see
 #: :func:`pitloom.export.spdx3_json.is_text_wrapper`).
 TEXT_WRAPPER_KIND = "text-ref"
-
-#: Prefix of the ``LicenseRef-`` a text's wrapping expression is named by.
-TEXT_REF_PREFIX = "LicenseRef-loom-text-"
-
-
-def text_ref(text: str) -> str:
-    """The ``LicenseRef-`` naming *text* (stripped): the first 16 hex digits
-    (64 bits) of its SHA-256, unique within one document in practice (about
-    3 in 10^14 that two of 1,000 different texts share one)."""
-    digest = hashlib.sha256(text.strip().encode("utf-8")).hexdigest()
-    return TEXT_REF_PREFIX + digest[:16]
-
 
 #: Longest ``name`` kept as is; longer is cut to fit with ``...``.
 _MAX_NAME_LENGTH = 60

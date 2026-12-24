@@ -46,8 +46,8 @@ from pitloom.extract._core_metadata_license import (
 from pitloom.extract._license_detect import (
     LICENSE_FILE_CAP,
     LICENSE_FILE_MAX_BYTES,
-    pick_license_names,
 )
+from pitloom.extract._license_file_name import pick_license_names
 from pitloom.extract._wheel_container import say_name, wheel_container
 from pitloom.extract.authors import AuthorSplit
 from pitloom.extract.copyright_notices import apply_in_package_copyright
@@ -96,7 +96,7 @@ def _license_members(
 ) -> dict[str, bytes]:
     """The licence files of the own ``.dist-info`` *prefix*, basename to
     bytes: the names
-    :func:`~pitloom.extract._license_detect.pick_license_names` picks among the
+    :func:`~pitloom.extract._license_file_name.pick_license_names` picks among the
     files right in its ``licenses/`` (PEP 639), then right in it (an older
     wheel), a name in ``licenses/`` winning. One over the size cap is warned
     about, as *wheel*'s file name:name, and left out."""

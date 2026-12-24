@@ -218,6 +218,7 @@ MARKERS: dict[str, tuple[str, ...]] = {
     "license-ambiguous": ("several licence classifiers",),
     "license-conflict": ("both state a licence",),
     "license-db-missing": ("licenseid database not found",),
+    "license-lfs-pointer": ("Git LFS pointer, not the licence text",),
     "license-db-unusable": ("licenseid database cannot be used",),
     "license-expression-invalid": (
         "not a valid SPDX license expression",

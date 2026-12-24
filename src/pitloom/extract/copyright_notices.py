@@ -28,9 +28,9 @@ from pitloom.core.legacy_entry import LegacyForm, legacy_claim_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract._license_detect import (
     decode_text,
-    pick_license_names,
     read_license_file,
 )
+from pitloom.extract._license_file_name import pick_license_names
 
 __all__ = [
     "COPYRIGHT_FIELD",
@@ -201,7 +201,7 @@ def copyright_from_members(
     *members* (basename to bytes, as
     :func:`~pitloom.extract._license_detect.license_candidates_from_members`
     takes them), read in the order
-    :func:`~pitloom.extract._license_detect.pick_license_names` gives;
+    :func:`~pitloom.extract._license_file_name.pick_license_names` gives;
     *archive* names the archive they come from. ``None`` when no file
     holds a notice."""
     found = join_copyright_notices(

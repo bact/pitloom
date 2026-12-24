@@ -205,7 +205,7 @@ what is stated elsewhere, and its entry has no `Rule`: the rule is that of the
    silently, a dual-licence sentence (`dual licensed under MIT or
    Apache-2.0`) with a `WARNING:`.
 2. **The text is too short to be a licence** (under 100 characters): no
-   licence, nothing said, and the next file is read.
+   licence, and the next file is read.
 3. **LicenseID ranks the licences the text matches.** A file with an
    `SPDX-License-Identifier:` tag gets the tag's match only: the tag's id
    decides, and the text beside it is not read (an `MIT` tag beside the
@@ -258,13 +258,35 @@ every licence file of a project or a dependency is read.
 | The file holds the whole texts of several licences (numpy's `LICENSE.txt`: BSD-3-Clause, BSD-3-Clause-Open-MPI and GPL-3.0), stated or not | [`license-ambiguous/several-texts`](message-codes-licences.md#license-ambiguousseveral-texts) | no: a later file would name one licence of several |
 | A notice of the licence ranked first beside the whole text of another licence (python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text), stated or not; when the other text ranks first, the rules above decide as for that text (BSD-3-Clause: `single-text`; GPL 2.0: `variant-default`), and its score can fall under the gate (the notice before the MIT text: 0.845, no licence) | [`license-ambiguous/several-texts`](message-codes-licences.md#license-ambiguousseveral-texts) | no |
 | A notice or fragment, and nothing stated agrees with it (none stated, another stated, or a name read as no id) | [`license-ambiguous/notice`](message-codes-licences.md#license-ambiguousnotice) | yes |
-| Two texts ranked first alike (a tie), and nothing stated picks one, or the file is only a fragment of the one stated (the two-sentence Apache 2.0 grant ties `Apache-2.0` and `FSL-1.1-ALv2`) | nothing | yes |
-| The score ranked first is below 0.85 | nothing | yes |
-| The text is under 100 characters | nothing | yes |
+| Two texts ranked first alike (a tie), and nothing stated picks one, or the file is only a fragment of the one stated (the two-sentence Apache 2.0 grant ties `Apache-2.0` and `FSL-1.1-ALv2`) | as below | yes |
+| The score ranked first is below 0.85 | as below | yes |
+| The text is under 100 characters | as below | yes |
 
 Each `INFO:` line is said once per file and text per process. A file that
 gives no licence reports no conflict with the stated licence: there is no
 second value to compare.
+
+### What is said of each file
+
+Each licence file read for a project has one `INFO:` line with what it gave.
+A dependency's files have these lines with `-v` only.
+
+| The file | Line | Declared from it |
+| --- | --- | --- |
+| states a licence | `FILE=LICENSE: licence file read as MIT` | that licence |
+| is a notice, or a text several licences share, of the licence concluded | `FILE=NOTICE.txt: licence file names Apache-2.0, as stated` | nothing |
+| is such a notice, and nothing agrees with it | [`license-ambiguous/notice`](message-codes-licences.md#license-ambiguousnotice) | nothing |
+| holds several licences | [`license-ambiguous/several-texts`](message-codes-licences.md#license-ambiguousseveral-texts) | nothing |
+| matches several licences alike | [`license-ambiguous/tie`](message-codes-licences.md#license-ambiguoustie) | nothing |
+| is close to a licence, but not its text | [`license-ambiguous/near-miss`](message-codes-licences.md#license-ambiguousnear-miss) | nothing |
+| holds a text no known licence has (a company's own terms), and nothing else names a licence | [`license-ambiguous/custom-text`](message-codes-licences.md#license-ambiguouscustom-text) | the text, as a custom licence `LicenseRef-loom-text-...`; none is concluded |
+| holds such a text beside a stated licence, is under 100 characters, or holds copyright lines only | `FILE=LICENSE: licence file names no licence; none read from it` | nothing |
+| is a Git LFS pointer | [`license-lfs-pointer`](message-codes-licences.md#license-lfs-pointer) | nothing |
+
+A file is the project's own terms only when its name is a licence file's
+(`LICENSE`, `COPYING`, `LICENSE-MIT`), never `NOTICE` or `AUTHORS`.
+A stated value that names no licence (`Dual`) gives way to such a text, with
+an `INFO:`.
 
 ## Sources per subject
 

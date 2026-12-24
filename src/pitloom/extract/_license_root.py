@@ -21,7 +21,6 @@ holds of it), :mod:`pitloom.extract._license_root_read` (one statement),
 
 from __future__ import annotations
 
-import hashlib
 import logging
 from collections.abc import Collection, Iterable, Sequence
 from typing import Final, NamedTuple
@@ -33,6 +32,7 @@ from pitloom.core.field_conflict import (
 )
 from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.license_text_ref import text_ref
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract._license_claims_conflict import conclusion_claims
 from pitloom.extract._license_classify import classify_license, is_broken_expression
@@ -43,7 +43,6 @@ from pitloom.extract._license_conclude import (
     conclude,
 )
 from pitloom.extract._license_relation import (
-    holds_licence,
     names_no_licence,
     states_proprietary,
 )
@@ -52,6 +51,7 @@ from pitloom.extract._license_root_conflict import (
     metadata_conflicts,
     say_file_conflict,
 )
+from pitloom.extract._license_root_files import custom_texts, say_files
 from pitloom.extract._license_root_list import (
     Standing,
     noted,
@@ -73,7 +73,6 @@ from pitloom.extract._license_statement import (
     NEAR_MISS,
     NO_MATCH,
     NOTICE,
-    SEVERAL_TEXTS,
     TIE,
     LicenseStatement,
     StatementSource,
@@ -82,10 +81,6 @@ from pitloom.extract._license_statement import (
 from pitloom.extract._license_words import names_another_licence, respelled
 from pitloom.extract.project._field_agreement import add_conflict
 from pitloom.messages import emit
-from pitloom.messages.licences import (
-    say_license_notice,
-    say_license_several_texts,
-)
 from pitloom.messages.metadata import METADATA_NO_EFFECT_NO_LICENSE_NAMED
 
 log = logging.getLogger(__name__)
@@ -158,24 +153,6 @@ def _passed_over(read: RootRead, *, concluded: bool) -> bool:
         return False
     outcome = read.statement.outcome
     return outcome == NO_MATCH or read.is_value or (concluded and outcome in _NAMING)
-
-
-def _say_files(files: Iterable[RootRead], concluded: str | None) -> None:
-    """One ``INFO:`` for each of *files* that holds several licences, or
-    only a notice of one that *concluded* does not hold, once per file and
-    text per process."""
-    for read in files:
-        found = read.statement
-        digest = hashlib.sha256(read.text.encode("utf-8", "replace")).hexdigest()
-        once = f"licence reading {read.shown}\x00{digest}"
-        if found.outcome == SEVERAL_TEXTS:
-            say_license_several_texts(
-                log, once=once, file=read.shown, licences=", ".join(found.candidates)
-            )
-        elif found.outcome == NOTICE and found.expression is None:
-            named = found.candidates[0]
-            if concluded is None or not holds_licence(concluded, named):
-                say_license_notice(log, once=once, file=read.shown, expression=named)
 
 
 def _concluded_licence(
@@ -283,8 +260,10 @@ def _say_differing_file(
 
 def _say_passed_over(passed: Iterable[RootRead], instead: str, project: str) -> None:
     """One ``INFO:`` for each value *passed* over for the licence *instead*
-    of *project*."""
+    of *project*; a licence file has a line of its own (``say_files``)."""
     for read in passed:
+        if read.statement.path is not None:
+            continue
         key = f"licence-passed-over|{project}|{read.shown}|{read.licence.value}"
         emit(
             log,
@@ -413,6 +392,27 @@ def _declared_of(
     return [r for r in kept if r not in passed]
 
 
+def _beside_custom(
+    declared: Iterable[RootRead], custom: Sequence[RootRead], project: str
+) -> list[RootRead]:
+    """What *project* declares when *custom*, its files' own texts, are its
+    licence: the ones of *declared* that hold one of these texts (a ``file``
+    table's), then the other texts. The rest give way to the first text."""
+    refs = {text_ref(read.licence.value) for read in custom}
+    same: dict[str, RootRead] = {}
+    other: list[RootRead] = []
+    for read in declared:
+        ref = text_ref(read.licence.value)
+        if ref in refs:
+            same.setdefault(ref, read)
+        else:
+            other.append(read)
+    _say_passed_over(other, text_ref(custom[0].licence.value), project)
+    for read in custom:
+        same.setdefault(text_ref(read.licence.value), read)
+    return list(same.values())
+
+
 def _alone(metadata: ProjectMetadata) -> tuple[RootLicence, ...]:
     """The licence of *metadata* that no statement gives: a file's own text
     or placeholder, with nothing beside it."""
@@ -428,9 +428,13 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
     licence and not which, nor when two statements of the metadata differ:
     that conflict is recorded, and only the settled one is declared.
 
+    With no licence named by any statement, a licence file's own words are
+    the licence declared (:func:`~pitloom.extract._license_root_files.\
+custom_texts`).
+
     Says one ``INFO:`` for each stated value passed over
-    (``metadata-no-effect/no-license-named``) and for each file of several
-    licences or of a notice nothing agrees with (``license-ambiguous``), and
+    (``metadata-no-effect/no-license-named``) and for each licence file read
+    (:func:`~pitloom.extract._license_root_files.say_files`), and
     one ``WARNING:`` for a licence and a classifier that differ
     (``metadata-conflict``), and for the metadata and a file that do
     (``license-conflict/license-file``)."""
@@ -449,8 +453,13 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
     declared = _declared_of(
         heard, metadata.name, concluded=concluded is not None, recorded=recorded
     )
-    _say_files(files, None if concluded is None else concluded.value)
     caller = _caller_concluded(metadata)
+    custom: list[RootRead] = []
+    if caller is None and not heard.listed and not recorded:
+        custom = custom_texts(apart, declared)
+    if custom:
+        declared = _beside_custom(declared, custom, metadata.name)
+    say_files(files, None if concluded is None else concluded.value, custom)
     if not declared and metadata.license_name:
         return RootLicences(_alone(metadata), caller)
     values = {_licence_of(r.licence.value) for r in declared}

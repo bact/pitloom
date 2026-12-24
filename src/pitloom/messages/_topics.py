@@ -246,6 +246,7 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "license-db-unusable",
             "license-expression-invalid",
             "license-expression-malformed",
+            "license-lfs-pointer",
             "license-relationship-invalid",
         ),
         "fragments": (
