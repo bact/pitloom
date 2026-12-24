@@ -203,7 +203,7 @@ Every JSON text Pitloom writes -- each `Annotation.statement`,
 `ai_informationAboutApplication`, a list-valued `ai_hyperparameter`, and
 the text of a model property holding a list or an object (fastText and
 CRFsuite `label`, HDF5 `loss`/`metrics`, an HDF5 attribute holding an array
-of numbers) -- is serialised via RFC 8785 (JSON Canonicalization
+of floating-point or complex numbers, up to 65536 of them) -- is serialised via RFC 8785 (JSON Canonicalization
 Scheme, JCS), the same canonicalisation the whole SBOM document uses: no
 insignificant whitespace and a deterministic key order, so byte-for-byte
 comparing or hashing it across runs with unchanged input is safe. A value

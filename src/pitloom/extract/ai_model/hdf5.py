@@ -97,6 +97,10 @@ log = logging.getLogger(__name__)
 
 # Elements of a string array decoded at a time.
 _DECODE_BLOCK = 1 << 16
+# Most numbers of a float or complex array attribute written as JSON text:
+# each costs a Python object and its text, and variable-length entries may
+# all point at one stored block, so a small file can hold any number of them.
+_MAX_ARRAY_NUMBERS = 1 << 16
 
 # What reading one attribute raises: h5py's TypeError for a type with no NumPy
 # equivalent, OSError for a damaged one, or _UnsupportedAttribute.
@@ -106,7 +110,8 @@ _KERAS_VERSION_AT = "/@keras_version"
 
 
 class _UnsupportedAttribute(ValueError):
-    """An attribute value whose bytes are not stable text."""
+    """An attribute value that is not written as text: its bytes are not stable
+    text, or it is an array over :data:`_MAX_ARRAY_NUMBERS`."""
 
 
 def _decode_text_array(value: Any) -> str:
@@ -126,33 +131,54 @@ def _decode_text_array(value: Any) -> str:
     return "\n".join(parts)
 
 
-def _is_numeric_array(value: Any) -> bool:
-    """Whether *value* is an array of numbers or booleans, or a
-    variable-length one: an object array of such arrays."""
+def _is_float_array(value: Any) -> bool:
+    """Whether *value* is an array of floating-point or complex numbers, or a
+    variable-length one: an object array of such arrays. Integers and
+    booleans are not: a string may be stored as a byte array."""
     dtype = getattr(value, "dtype", None)
     if dtype is None or not getattr(value, "ndim", 0):
         return False
-    if dtype.kind in "biufc":
+    if dtype.kind in "fc":
         return True
     if dtype.kind != "O" or not value.size:
         return False
-    return _is_numeric_array(value.reshape(-1)[0])
+    return _is_float_array(value.reshape(-1)[0])
+
+
+def _count_numbers(value: Any, left: int) -> int:
+    """*left* less the numbers of the array *value*, an empty row of a
+    variable-length one counting as one; stops once below zero."""
+    if value.dtype.kind != "O":
+        return left - max(value.size, 1)
+    if value.size > left:
+        return -1
+    for row in value.reshape(-1):
+        left = _count_numbers(row, left)
+        if left < 0:
+            break
+    return left
+
+
+def _rows(value: Any) -> Any:
+    """The array *value* as nested lists, variable-length rows too."""
+    if value.dtype.kind == "O":
+        return [_rows(row) for row in value]
+    return value.tolist()
 
 
 def _array_json(value: Any) -> str:
-    """The canonical JSON text of a numeric array (a complex number as its
-    ``str()``), in blocks, for the reason :func:`_decode_text_array` gives.
-    An array of no elements is ``[]``: a shape such as ``(10**9, 0)`` stores
-    nothing, yet would list as that many empty lists."""
+    """The canonical JSON text of a float or complex array (a complex number
+    as its ``str()``). An array of no elements is ``[]``: a shape such as
+    ``(10**9, 0)`` stores nothing, yet would list as that many empty lists.
+
+    Raises:
+        _UnsupportedAttribute: Over :data:`_MAX_ARRAY_NUMBERS` numbers.
+    """
     if not value.size:
         return "[]"
-    if value.ndim > 1 or value.dtype.kind == "O":
-        return "[" + ",".join(_array_json(row) for row in value) + "]"
-    parts = (
-        canonical_json(value[start : start + _DECODE_BLOCK].tolist())[1:-1]
-        for start in range(0, value.size, _DECODE_BLOCK)
-    )
-    return "[" + ",".join(parts) + "]"
+    if _count_numbers(value, _MAX_ARRAY_NUMBERS) < 0:
+        raise _UnsupportedAttribute(f"an array of over {_MAX_ARRAY_NUMBERS} numbers")
+    return canonical_json(_rows(value))
 
 
 def _decode_h5_value(value: Any) -> str:
@@ -178,20 +204,22 @@ def _decode_h5_attr(value: Any) -> str | None:
 
     A numeric or boolean attribute is its
     :func:`~pitloom.core.source_metadata.value_text` (a complex number its
-    ``str()``); an array of them (a
-    variable-length one too) its canonical JSON text. An attribute with an
+    ``str()``); an array of floating-point or complex numbers (a
+    variable-length one too) its canonical JSON text; an array of integers
+    or booleans its bytes as text. An attribute with an
     empty dataspace (``h5py.Empty``) has a dtype but no data, and decodes to
     ``None``.
 
     Raises:
-        _UnsupportedAttribute: A compound dtype with an object field.
+        _UnsupportedAttribute: A compound dtype with an object field, or a
+            float or complex array over :data:`_MAX_ARRAY_NUMBERS`.
     """
     if value is None or getattr(value, "shape", ()) is None:
         return None  # absent, or an empty dataspace (h5py.Empty): no data
     if isinstance(value, bytes):
         return value.decode("utf-8", errors="replace")
     dtype = getattr(value, "dtype", None)
-    if _is_numeric_array(value):
+    if _is_float_array(value):
         return _array_json(value)
     if dtype is not None and dtype.hasobject:
         if dtype.kind != "O":

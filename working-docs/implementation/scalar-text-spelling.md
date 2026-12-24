@@ -151,7 +151,7 @@ and no surface changes:
 ## Lists, decimals and other routes (2026-12-24)
 
 - A list, mapping or NumPy array `ai_hyperparameter` is its canonical JSON
-  text (`[true,1e-7]`), not Python's. Inside it, and in an HDF5 numeric
+  text (`[true,1e-7]`), not Python's. Inside it, and in an HDF5 float or complex
   array attribute's text, NaN and the infinities are quoted strings. A lone
   surrogate is escaped first (`canonical_json_of_read`).
 - Hugging Face card values go through `value_text()`; a `license` that is no
