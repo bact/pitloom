@@ -147,7 +147,7 @@ class SourceLicences(NamedTuple):
         if not reads:
             return self
         kept = (o for o in self.classifiers if adds_variant(o.read, reads))
-        return self._replace(classifiers=tuple(kept))
+        return SourceLicences(self.fields, tuple(kept))
 
     @property
     def lead(self) -> Item | None:
