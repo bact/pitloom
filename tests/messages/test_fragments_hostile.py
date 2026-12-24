@@ -32,6 +32,7 @@ from pitloom.logging_config import EXCERPT_CHARS, configure_logging
 from pitloom.messages import MESSAGES, code_of, trusted_message
 from pitloom.messages.fragment_merges import (
     FRAGMENT_CONFLICT,
+    warn_ambiguous_reference,
     warn_id_conflict,
     warn_property_conflict,
 )
@@ -304,6 +305,25 @@ def test_a_new_id_is_masked_and_escaped_in_the_id_conflict_line(
     )
     (line,) = capsys.readouterr().err.splitlines()
     assert "s3cret" not in line and _TOKEN not in line and "\x1b" not in line
+
+
+@pytest.mark.parametrize("both", [False, True])
+def test_the_ids_of_an_ambiguous_reference_are_masked_and_escaped(
+    capsys: pytest.CaptureFixture[str], both: bool
+) -> None:
+    configure_logging()
+    hostile = f"{_NS}#{_HOSTILE}"
+    warn_ambiguous_reference(
+        logging.getLogger("pitloom.assemble.x"),
+        spdx_id=hostile,
+        taken=hostile,
+        other=hostile,
+        number=2,
+        both=both,
+    )
+    (line,) = capsys.readouterr().err.splitlines()
+    assert "s3cret" not in line and _TOKEN not in line and "\x1b" not in line
+    assert line.endswith("[fragment-id-conflict/reference]")
 
 
 def test_a_read_errors_text_is_masked_and_on_one_line() -> None:

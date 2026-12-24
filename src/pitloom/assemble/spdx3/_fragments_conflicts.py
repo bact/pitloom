@@ -59,6 +59,7 @@ from pitloom.core import claim as cm
 from pitloom.core.agrees_left_out import kept_record
 from pitloom.core.annotation_id import annotation_id_prefix
 from pitloom.core.claim.conflict import ordered_conflict
+from pitloom.export._spdx3_credentials import REFERENCE_FIELDS
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 
 __all__ = ["MergeConflicts", "PropertyFold"]
@@ -228,6 +229,7 @@ class MergeConflicts:
                 if old.annotation is not stays:
                     gone.add(old.annotation)
                     replaced[require_spdx_id(old.annotation)] = require_spdx_id(stays)
+        self.ids.replaced = replaced
         remove_annotations(exporter, gone)
         rewrite_references(exporter.object_set.objects, replaced, mapped_only=True)
         return [replaced.get(root, root) for root in roots]
@@ -268,8 +270,9 @@ class MergeConflicts:
         nothing (one record of an element no fragment folded into, or values
         that are no two claims)."""
         named = [self._named(held) for held in records]
+        of = property_of(element, name)
         now = [
-            self._ids_now(one, self._origins.get(id(held.annotation)))
+            self._ids_now(of, one, self._origins.get(id(held.annotation)))
             for held, one in zip(records, named, strict=True)
         ]
         untouched = not differences and id(element) not in self._comments
@@ -277,7 +280,8 @@ class MergeConflicts:
             return None
         candidates = Candidates(name, self._masks)
         selected = [candidates.add_record(one) for one in now]
-        for new in self._ids_now([o for one in differences for o in one.candidates]):
+        met = [found for one in differences for found in one.candidates]
+        for new in self._ids_now(of, met):
             candidates.add(new)
         standing = self._standing(element, name, candidates, [*selected, None][0])
         own = list(zip(records, named, selected, strict=True))
@@ -285,16 +289,7 @@ class MergeConflicts:
         if kept is not None:
             return kept
         record = kept_record(candidates.record(standing, ties=self._ties))
-        problems = cm.conflict_problems(record)
-        if problems:
-            log.debug(
-                "Merge: no conflict record of %s on %s: it breaks %s",
-                loggable(name),
-                loggable(require_spdx_id(element)),
-                ", ".join(sorted({found.code for found in problems})),
-            )
-            return None
-        return ordered_conflict(record)
+        return _valid(record, element)
 
     def _named(self, held: _Held) -> list[cm.Candidate]:
         """The candidates of *held*, each naming its fragment."""
@@ -302,10 +297,16 @@ class MergeConflicts:
         return [named_fragment(one, fragment) for one in held.record.candidates]
 
     def _ids_now(
-        self, candidates: list[cm.Candidate], fragment: str | None = None
+        self,
+        of: tuple[str, str | None] | None,
+        candidates: list[cm.Candidate],
+        fragment: str | None = None,
     ) -> list[cm.Candidate]:
         """*candidates*, *fragment*'s when given, with the id an element now
-        has as the value that names it."""
+        has as the value that names it; as they are when the property *of*
+        them holds text, which may equal an id and names nothing."""
+        if of is None or of[0].rstrip("_") not in REFERENCE_FIELDS:
+            return candidates
         found = []
         for one in candidates:
             value = self.ids.now(one.claim.value or "", fragment)
@@ -363,6 +364,23 @@ def _annotations_by_element(
         else:
             found.setdefault(id(by_id.get(str(subject))), []).append(note)
     return found
+
+
+def _valid(
+    record: cm.ConflictRecord, element: spdx3.Element
+) -> cm.ConflictRecord | None:
+    """*record*, of *element*, in its written order; ``None`` when it breaks a
+    rule of a conflict record."""
+    problems = cm.conflict_problems(record)
+    if problems:
+        log.debug(
+            "Merge: no conflict record of %s on %s: it breaks %s",
+            loggable(record.field),
+            loggable(require_spdx_id(element)),
+            ", ".join(sorted({found.code for found in problems})),
+        )
+        return None
+    return ordered_conflict(record)
 
 
 def _as_said(

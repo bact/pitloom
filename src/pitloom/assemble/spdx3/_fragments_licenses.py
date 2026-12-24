@@ -40,7 +40,7 @@ __all__ = [
 def find_license_survivor(
     obj: LicenseObject,
     exporter: Spdx3JsonExporter,
-    pending: dict[tuple[str, str], str],
+    pending: dict[tuple[str, str], LicenseObject],
 ) -> str | None:
     """The id of the licence *obj* unifies with: one already in *exporter*,
     else an earlier one of the same fragment (*pending*). ``None`` keeps
@@ -49,9 +49,12 @@ def find_license_survivor(
     key = license_key(obj)
     if not key[1]:
         return None
-    found = exporter.find_license(*key) or pending.get(key)
+    found = exporter.find_license(*key)
+    if found is None and key in pending:
+        # Read now: the merge may have given it a new id since.
+        return require_spdx_id(pending[key])
     if found is None:
-        pending[key] = require_spdx_id(obj)
+        pending[key] = obj
     return found
 
 

@@ -88,9 +88,10 @@ def _annotations(objects: Iterable[spdx3.SHACLObject]) -> list[spdx3.Annotation]
 class AnnotationsAbout:
     """The Annotations of the merged document as a fragment finds them
     (*held*), and that fragment's own (*fragment*). *own*: the elements
-    of the document before any fragment. *id_map*, the surviving id of each folded
-    element, is read when an Annotation is looked up, after every other
-    element of the fragment (:func:`lookup_rank`)."""
+    of the document before any fragment. *id_map*, the surviving id of each
+    folded element, and *held_id*, that of an id the document names, are
+    read when an Annotation is looked up, after every other element of the
+    fragment (:func:`lookup_rank`)."""
 
     def __init__(
         self,
@@ -98,9 +99,11 @@ class AnnotationsAbout:
         fragment: Iterable[spdx3.SHACLObject],
         own: Iterable[spdx3.SHACLObject],
         id_map: Mapping[str, str],
+        held_id: Callable[[str], str],
     ) -> None:
         self._own_models = [o for o in own if isinstance(o, spdx3.ai_AIPackage)]
         self._id_map = id_map
+        self._held_id = held_id
         self._held = {str(a.spdxId): a for a in _annotations(held)}
         self._fragment = _annotations(fragment)
 
@@ -108,12 +111,16 @@ class AnnotationsAbout:
         """The surviving id of the fragment's element *spdx_id*."""
         return self._id_map.get(spdx_id or "", spdx_id)
 
+    def _kept_id(self, end: str | spdx3.Element | None) -> str | None:
+        """The id of the element a held Annotation names as *end*."""
+        return self._held_id(_endpoint_id(end) or "") or None
+
     def _of_its_id(self, obj: spdx3.Annotation) -> spdx3.Annotation | None:
         """The held Annotation of *obj*'s id, when the two are one."""
         held = self._held.get(str(obj.spdxId))
         if held is None or hash_conflict(held, obj) is not None:
             return None
-        if _endpoint_id(held.subject) != self._surviving(_endpoint_id(obj.subject)):
+        if self._kept_id(held.subject) != self._surviving(_endpoint_id(obj.subject)):
             return None
         return held if _says_the_same(held, obj) else None
 
@@ -135,9 +142,8 @@ class AnnotationsAbout:
         own_models = {str(model.spdxId) for model in self._own_models}
         found: dict[tuple[Any, ...], spdx3.Annotation] = {}
         for held in self._held.values():
-            if _endpoint_id(held.subject) not in own_models:
-                # Its references name surviving ids already.
-                found.setdefault(_key(held, lambda spdx_id: spdx_id), held)
+            if self._kept_id(held.subject) not in own_models:
+                found.setdefault(_key(held, self._kept_id), held)
         return found
 
     def find(self, obj: spdx3.Annotation) -> spdx3.Annotation | None:
