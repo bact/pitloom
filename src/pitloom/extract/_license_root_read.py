@@ -247,8 +247,8 @@ def as_classified(
 
 def other_metadata(main: RootRead, metadata: ProjectMetadata) -> Iterator[RootRead]:
     """The other statements of the project's metadata, each read alone, in
-    the order of the sources. Several classifiers are not one: that all of
-    them apply is assumed."""
+    the order of the sources. A list of classifiers is not one: it names
+    several (:mod:`pitloom.extract._license_root_list`)."""
     for carried in metadata.stated_licences:
         several = not isinstance(carried.text, str) and len(carried.text) > 1
         if carried.source == main.source or several or is_project_file(carried):

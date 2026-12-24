@@ -18,6 +18,7 @@ from typing import Final
 
 from pitloom.core.licence_list import read_list
 from pitloom.core.project import ProjectMetadata
+from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._core_metadata import CLASSIFIERS_LIST, licence_classifier_names
 from pitloom.extract._license_reading import is_classifier_list
 from pitloom.extract._license_relation import names_no_licence
@@ -35,22 +36,42 @@ __all__ = ["listed_classifiers"]
 log: Final = logging.getLogger(__name__)
 
 
+def _list_for(
+    main: RootRead, beside: RootRead | None, metadata: ProjectMetadata, *, kept: bool
+) -> StatedLicence | None:
+    """The list of classifiers that stands for the licence of *metadata*:
+    *main*, its settled one; else, when *main* names none (``Dual License``),
+    the first list, unless a source before it names a licence, *beside*, or a
+    conflict *kept* *main*."""
+    for stated in metadata.stated_licences:
+        if is_classifier_list(stated) and stated.source == main.source:
+            return stated
+    before = None if beside is None else beside.source
+    for stated in () if kept else metadata.stated_licences:
+        if before is not None and stated.source == before:
+            break
+        if is_classifier_list(stated):
+            return stated
+    return None
+
+
 def listed_classifiers(
-    main: RootRead | None, metadata: ProjectMetadata
+    main: RootRead | None,
+    beside: RootRead | None,
+    metadata: ProjectMetadata,
+    *,
+    kept: bool,
 ) -> tuple[RootRead, ...]:
-    """The licences of the first list of classifiers of the project's
-    *metadata*, each read alone, when they stand for its licence: they are
-    *main*, its settled one, or *main* names none (``Dual License``). Empty
-    otherwise. Said once per list, a ``WARNING:`` (``license-ambiguous``)."""
-    if main is None or main.source is None:
+    """The licences of the list of classifiers that stands for the licence
+    of the project's *metadata* (*main*, its settled one, and *beside*, the
+    first other that names one; *kept*, whether a recorded conflict kept
+    *main*), each read alone; empty when none does. Said once per list, a
+    ``WARNING:`` (``license-ambiguous``)."""
+    if main is None or main.source is None or not names_no_licence(main.statement):
         return ()
-    if not names_no_licence(main.statement):
+    held = _list_for(main, beside, metadata, kept=kept)
+    if held is None:
         return ()
-    lists = [s for s in metadata.stated_licences if is_classifier_list(s)]
-    lists.sort(key=lambda s: s.source != main.source)
-    if not lists:
-        return ()
-    held = lists[0]
     listed = read_list(CLASSIFIERS_LIST, licence_classifier_names(held.text))
     alone = (
         read_alone(held._replace(text=(f"License :: {name}",)), beside_stated=True)

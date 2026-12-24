@@ -28,6 +28,7 @@ from __future__ import annotations
 import logging
 from typing import NamedTuple
 
+from pitloom.core.claim import SourceRef
 from pitloom.core.field_conflict import ConflictSide, source_order_conflict
 from pitloom.core.field_origin import (
     DOWNLOAD_LOCATION_LABELS,
@@ -38,8 +39,12 @@ from pitloom.core.field_origin import (
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance_keys import provenance_key_for
+from pitloom.core.stated_licence import StatedLicence
 from pitloom.core.value_strength import is_real
 from pitloom.extract._core_metadata import first_license, license_from_classifiers
+from pitloom.extract._license_reading import is_classifier_list, statement_of
+from pitloom.extract._license_relation import names_no_licence
+from pitloom.extract._license_root_conflict import statements_differ
 from pitloom.extract.authors import AuthorField, read_author_fields
 from pitloom.extract.project._field_agreement import (
     add_conflict,
@@ -161,6 +166,23 @@ def _record_overrides(
         _record(metadata, field_name, sides, True, report)
 
 
+def _as_carried(licence: str, option: SetupOption) -> StatedLicence:
+    """The *licence* of *option*; of classifiers, the list."""
+    text = licence if isinstance(option.value, str) else tuple(option.value)
+    return StatedLicence(text, SourceRef(label=option.source))
+
+
+def _is_of_the_list(first: StatedLicence, second: StatedLicence) -> bool:
+    """Whether one is a list of classifiers and the other a licence that
+    agrees with one of them: the list does not say which apply."""
+    lists = [is_classifier_list(licence) for licence in (first, second)]
+    if lists.count(True) != 1:
+        return False
+    read = statement_of(second if lists[0] else first, beside_stated=True)
+    named = read is not None and not names_no_licence(read)
+    return named and not statements_differ(first, second)
+
+
 def _record_licence(
     metadata: ProjectMetadata,
     cfg: SetupOptions,
@@ -174,6 +196,12 @@ def _record_licence(
     # A placeholder never conflicts (disagree): it gave way to the other.
     if not (
         py_option and cfg_option and disagree("license_name", py_licence, cfg_licence)
+    ):
+        return
+    if py_licence is None or cfg_licence is None:
+        return
+    if _is_of_the_list(
+        _as_carried(py_licence, py_option), _as_carried(cfg_licence, cfg_option)
     ):
         return
     licence_sides = (

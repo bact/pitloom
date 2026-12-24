@@ -69,7 +69,8 @@ class ListedLicences:
     @property
     def text(self) -> str:
         """The list as one text, for a value that holds one: the expression,
-        or the licences as they are named, which no reader takes for one."""
+        or the licences as they are named: a place holder, and what a
+        conflict or a message shows of the list."""
         return ", ".join(self.statements) if self.joined is None else self.joined
 
     @property

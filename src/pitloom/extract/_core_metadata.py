@@ -16,7 +16,6 @@ Core-Metadata file states, and its entry).
 from __future__ import annotations
 
 import email.message
-import logging
 from collections.abc import Iterable, Sequence
 from importlib.metadata import PackageMetadata
 from types import MappingProxyType
@@ -156,8 +155,6 @@ def parse_project_urls(
     )
     return {label: url for label, (url, _) in found.items()}
 
-
-_logger = logging.getLogger(__name__)
 
 #: The one ``License ::`` classifier that is a category in the trove list,
 #: not a licence: left out even alone, as if absent.

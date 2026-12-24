@@ -111,8 +111,7 @@ A single-line value LicenseID (`resolve`) reads as one licence (`Apache2`,
 `MIT License`, `GPLv2+`, a `License ::` classifier's name), or as several
 joined by `AND`, `OR` or `WITH` (`Apache2 OR MIT`), is recorded as that id
 (`Apache-2.0`, `MIT`, `GPL-2.0-or-later`, `Apache-2.0 OR MIT`), with one
-`INFO:` line per value (`license-expression-invalid/resolved`; a lone
-classifier's name has no `FIELD=`, one of several `FIELD=classifiers`) and
+`INFO:` line per value (`license-expression-invalid/resolved`) and
 the reading in the
 licence element's provenance `comment`: `Normalized-From: <value as written>`,
 `Method: licenseid_resolution`, `Resolution-1: <value> -> <id> (<steps>)`,

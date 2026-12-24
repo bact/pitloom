@@ -22,11 +22,11 @@ import logging
 
 import pytest
 
-from pitloom.extract._core_metadata import license_cascade, license_from_classifiers
+from pitloom.extract._core_metadata import license_from_classifiers
 from pitloom.extract._license import classify_license, warn_unless_expression
 from pitloom.logging_config import CODE_ATTR
 from tests._code_records import coded
-from tests._license_graph import dependency_graph
+from tests._license_graph import dependency_graph, license_targets
 
 _MALFORMED = "license-expression-malformed"
 _INVALID = "license-expression-invalid"
@@ -209,6 +209,7 @@ def test_two_classifiers_naming_one_licence_are_not_ambiguous(
 ) -> None:
     """Two classifiers, one licence name: not a list of licences."""
     classifiers = ["License :: OSI Approved :: MIT License", "License :: MIT License"]
-    with caplog.at_level(logging.WARNING, logger="pitloom.extract._core_metadata"):
-        license_cascade([None], classifiers)
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        graph = dependency_graph({}, classifiers=classifiers, offline=True)
+    assert license_targets(graph, ("hasConcludedLicense",)) == ["MIT"]
     assert not coded(caplog)

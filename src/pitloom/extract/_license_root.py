@@ -318,19 +318,60 @@ def _conclude_from(
     return _concluded_licence(statements, conclude(statements))
 
 
-def _declared_of(
-    stated: Sequence[RootRead],
+class _Heard(NamedTuple):
+    """The statements that stand for a package's licence."""
+
+    #: The metadata's statement; ``None`` when it is silent, or a list of
+    #: classifiers.
+    main: RootRead | None
+    #: The one of the metadata's sources that settles the licence.
+    settled: RootRead | None
+    #: The licences of several classifiers, each on its own.
+    listed: tuple[RootRead, ...]
+    #: What the metadata's sources but the first state.
+    others: list[RootRead]
+    #: All of them, the files' last, each read beside the others.
+    stated: list[RootRead]
+
+
+def _heard(
     main: RootRead | None,
+    beside: RootRead | None,
+    apart: Sequence[RootRead],
     metadata: ProjectMetadata,
     *,
-    concluded: bool,
-    recorded: set[str],
-    listed: Sequence[RootRead] = (),
+    kept: bool,
+) -> _Heard:
+    """The statements of the *metadata*'s licence *main*, which a recorded
+    conflict *kept* or not, of the source *beside* it that names one, and of
+    the files *apart* from it."""
+    others = [] if main is None else [*other_metadata(main, metadata)]
+    listed = listed_classifiers(main, beside, metadata, kept=kept)
+    if listed and main is not None and main.source == listed[0].source:
+        main = None
+    named = {r.licence.value for r in listed}
+    if beside is not None and beside.licence.value in named:
+        beside = None
+    if beside is not None and main is not None and main.declares:
+        # a family beside one of its licences, or one it is not told of
+        main, beside = beside, None
+    stated = [r for r in (main, beside, *listed, *apart) if r is not None]
+    stated = [r.beside([*stated, *others]) for r in stated]
+    if main is not None:
+        main = stated[0]
+    end = len(stated) - len(apart)
+    listed = tuple(stated[end - len(listed) : end])
+    return _Heard(main, beside or main, listed, others, stated)
+
+
+def _declared_of(
+    heard: _Heard, project: str, *, concluded: bool, recorded: set[str]
 ) -> list[RootRead]:
-    """Those of *stated* that are declared, the values passed over left out
-    and said, with those of the *metadata*'s other statements that are in no
-    conflict (*recorded*). Each of *listed*, the classifiers among them, is
-    declared, whatever it names."""
+    """Those *heard* that are declared, the values passed over left out
+    and said, with those of the *project*'s other statements that are in no
+    conflict (*recorded*). Each of several classifiers is declared, whatever
+    it names."""
+    main, listed, stated = heard.main, heard.listed, heard.stated
     # a licence before a family (``BSD License``), which is none
     names = [r.statement.expression for r in stated if r.statement.expression]
     names += [r.licence.value for r in stated if r.declares]
@@ -349,55 +390,16 @@ def _declared_of(
         and not _is_unsettled(r, stated)
         and _passed_over(r, concluded=concluded)
     ]
-    others = [] if main is None else other_metadata(main, metadata)
     unheard = [
         r
-        for r in others
+        for r in heard.others
         if r.is_value
         and r.text != main_text
         and _licence_of(r.licence.value) not in recorded
         and not _is_unsettled(r, declared)
     ]
-    _say_passed_over([*passed, *unheard], named, metadata.name)
+    _say_passed_over([*passed, *unheard], named, project)
     return [r for r in kept if r not in passed]
-
-
-class _Heard(NamedTuple):
-    """The statements that stand for a package's licence."""
-
-    #: The metadata's statement; ``None`` when it is silent, or a list of
-    #: classifiers.
-    main: RootRead | None
-    #: The one of the metadata's sources that settles the licence.
-    settled: RootRead | None
-    #: The licences of several classifiers, each on its own.
-    listed: tuple[RootRead, ...]
-    #: All of them, the files' last, each read beside the others.
-    stated: list[RootRead]
-
-
-def _heard(
-    main: RootRead | None,
-    beside: RootRead | None,
-    apart: Sequence[RootRead],
-    metadata: ProjectMetadata,
-) -> _Heard:
-    """The statements of the *metadata*'s licence *main*, of the source
-    *beside* it that names one, and of the files *apart* from it."""
-    listed = listed_classifiers(main, metadata) if beside is None else ()
-    if listed and main is not None and main.source == listed[0].source:
-        main = None
-    if beside is not None and main is not None and main.declares:
-        # a family beside one of its licences, or one it is not told of
-        main, beside = beside, None
-    stated = [r for r in (main, beside, *listed, *apart) if r is not None]
-    others = [] if main is None else other_metadata(main, metadata)
-    stated = [r.beside([*stated, *others]) for r in stated]
-    if main is not None:
-        main = stated[0]
-    end = len(stated) - len(apart)
-    listed = tuple(stated[end - len(listed) : end])
-    return _Heard(main, beside or main, listed, stated)
 
 
 def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
@@ -421,20 +423,14 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
     if main is not None and not conflicts:
         found = metadata_conflict(main, beside, metadata)
     recorded = _recorded(conflicts if found is None else (found,))
-    if main is not None and _licence_of(main.licence.value) in recorded:
-        beside = None
-    heard = _heard(main, beside, apart, metadata)
-    main, listed, stated = heard.main, heard.listed, heard.stated
+    kept = main is not None and _licence_of(main.licence.value) in recorded
+    beside = None if kept else beside
+    heard = _heard(main, beside, apart, metadata, kept=kept)
     concluded = None
-    if not recorded and not listed:
-        concluded = _conclude_from(stated, heard.settled, metadata)
+    if not recorded and not heard.listed:
+        concluded = _conclude_from(heard.stated, heard.settled, metadata)
     declared = _declared_of(
-        stated,
-        main,
-        metadata,
-        concluded=concluded is not None,
-        recorded=recorded,
-        listed=listed,
+        heard, metadata.name, concluded=concluded is not None, recorded=recorded
     )
     _say_files(files, None if concluded is None else concluded.value)
     caller = _caller_concluded(metadata)
@@ -448,6 +444,6 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
         tuple(r.licence for r in declared),
         caller or concluded,
         not (recorded and values <= recorded)
-        and _disagree_beside(listed, declared, caller),
+        and _disagree_beside(heard.listed, declared, caller),
         found,
     )

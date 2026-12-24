@@ -76,7 +76,9 @@ A `license` list in `CITATION.cff` is a choice, as its format says: `MIT` and
 `Apache-2.0` are declared as `Apache-2.0 OR MIT`. Several `License ::`
 classifiers do not say how they combine, so each is a declared licence of its
 own and none is concluded; a file's licence that is one of them, or of a
-family among them, is no conflict. A model card's `license` list is read the
+family among them, is no conflict. Nor is a licence that another source of the
+metadata states (`pyproject.toml` beside an sdist's `PKG-INFO`); an expression
+there that joins them is declared too. A model card's `license` list is read the
 same way, and the package's comment says that the card does not tell AND from
 OR.
 
