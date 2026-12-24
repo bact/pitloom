@@ -11,11 +11,13 @@ kept, its ``slot`` and ``rule``. The two author options are one record in
 the first form and two in the second.
 
 See also: ``_cs_project_classify.py`` and ``_cs_deps_classify.py`` (the
-compares), ``_cs_segments.py`` (a provenance string read back).
+compares), ``_cs_remote_conflict.py`` (a base model's record, which says
+more), ``_cs_segments.py`` (a provenance string read back).
 """
 
 from __future__ import annotations
 
+import json
 import re
 from collections import Counter
 from collections.abc import Mapping
@@ -25,25 +27,27 @@ from _cs_segments import segments
 
 __all__ = [
     "KEPT_RULE",
+    "VERSION_RULES",
     "candidates_of",
     "conflict_field",
     "locked_versions_record",
     "names_the_rule",
     "same_conflict",
+    "same_conflict_element",
 ]
 
 #: The rule a project field's kept value names.
 KEPT_RULE = "source-order"
 #: The rule a dependency's version names.
 _PIN_RULE = "explicit-pin"
+#: Every rule an entry of a dependency or of the project names.
+VERSION_RULES = (KEPT_RULE, _PIN_RULE)
 #: What ``conflict/1`` calls a dependency's version.
 _DEPENDENCY_VERSION = "dependency_version"
 #: A ``conflict/2`` field -> the name ``conflict/1`` gives it.
 _FIELDS = {"author": "authors"}
-#: The rule, and the sources that agree, of an entry's comment text.
-_RULE_TEXT = re.compile(
-    rf" \| Rule: {KEPT_RULE}$|(?: \| Agrees: .*)? \| Rule: {_PIN_RULE}$"
-)
+#: The sources that agree, at the end of an entry's comment text.
+_AGREES_TEXT = re.compile(r" \| Agrees: .*$")
 #: An asserter -> the ``role`` a ``conflict/1`` candidate has for it.
 _ROLES = {
     None: "declared",
@@ -194,20 +198,36 @@ def same_conflict(one: Any, two: Any, *, field: str) -> bool:
     return not left and kept == len(ruled) and (kept > 0 or none_kept)
 
 
-def _without_rule(entry: Any) -> Any:
-    """*entry* (a statement's record or a comment's text) with no rule."""
-    if isinstance(entry, dict) and entry.get("rule") in (KEPT_RULE, _PIN_RULE):
-        # A pin the lock agrees with names the lock beside the rule.
-        said = ("rule", "agrees") if entry["rule"] == _PIN_RULE else ("rule",)
+def same_conflict_element(one: str | None, two: str | None) -> bool:
+    """Whether the elements *one* and *two*, each as JSON text, are one
+    conflict Annotation in the two forms: :func:`same_conflict` of their
+    statements, and nothing else of them differs."""
+    nodes = [json.loads(text or "{}") for text in (one, two)]
+    said = [json.loads(node.pop("statement", "{}")) for node in nodes]
+    if nodes[0] != nodes[1] or any(s.get("kind") != "conflict" for s in said):
+        return False
+    field = conflict_field(said[0])
+    return field == conflict_field(said[1]) and same_conflict(
+        candidates_of(said[0]), candidates_of(said[1]), field=field
+    )
+
+
+def _without_rule(entry: Any, rule: str) -> Any:
+    """*entry* (a statement's record or a comment's text) without *rule*, and
+    a pin's (``explicit-pin``) without those that agree: it names the lock."""
+    pinned = rule == _PIN_RULE
+    if isinstance(entry, dict) and entry.get("rule") == rule:
+        said = ("rule", "agrees") if pinned else ("rule",)
         return {key: value for key, value in entry.items() if key not in said}
     if isinstance(entry, str):
-        return _RULE_TEXT.sub("", entry)
+        text = entry.removesuffix(f" | Rule: {rule}")
+        return _AGREES_TEXT.sub("", text) if pinned and text != entry else text
     if isinstance(entry, list):
-        return [_without_rule(item) for item in entry]
+        return [_without_rule(item, rule) for item in entry]
     return entry
 
 
-def names_the_rule(one: Any, two: Any) -> bool:
-    """Whether the entry *two* is *one* that also names the rule its value
-    was kept by."""
-    return one != two and _without_rule(two) == one
+def names_the_rule(one: Any, two: Any, rules: tuple[str, ...] = (KEPT_RULE,)) -> bool:
+    """Whether the entry *two* is *one* that also names the rule, one of
+    *rules*, its value was kept by."""
+    return one != two and any(_without_rule(two, rule) == one for rule in rules)

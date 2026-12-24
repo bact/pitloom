@@ -84,7 +84,8 @@ def several_versions_conflicts(
     """One record per package of *several*, its candidates made from
     *claim*, the lock's claim of its list; a record that breaks a rule of
     :func:`~pitloom.core.claim.conflict_problems` (fewer than two versions,
-    two that print alike, a credential masked) is not held: the ``WARNING:`` alone says it."""
+    two that print alike, a credential masked) is not held: the ``WARNING:``
+    alone says it."""
     held: list[cm.ConflictRecord] = []
     for found in several:
         record = _record(claim, found)

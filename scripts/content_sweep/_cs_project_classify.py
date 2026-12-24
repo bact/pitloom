@@ -24,6 +24,7 @@ from _cs_conflict_form import (
     locked_versions_record,
     names_the_rule,
     same_conflict,
+    same_conflict_element,
 )
 from _cs_project_records import CLAIMS_MAP, CONFLICT_KIND, LEGACY_MAP, View
 from _cs_project_rules import (
@@ -331,8 +332,11 @@ class _Compare(_Run):
             )
         for key in sorted(set(base.elements) | set(head.elements)):
             left, right = base.elements.get(key), head.elements.get(key)
-            if left != right:
-                self.add(self.renamed(left, right), "element", key, left, right)
+            if left == right:
+                continue
+            changed = same_conflict_element(left, right)
+            cls = CONFLICT_RECORD if changed else self.renamed(left, right)
+            self.add(cls, "element", key, left, right)
         self._renumbered()
 
     def _renumbered(self) -> None:

@@ -304,7 +304,8 @@ too, so `Agrees` names a claim in the statement (the card's
 dependency's version: the lock it names is the main package's
 `locked_dependency` claim. A claim is
 named when its source label and each facet the `Agrees` entry records (kind,
-asserter, basis) are its own. `detail = "full"` keeps every entry.
+asserter, basis) are its own. A `base_model` or `version` entry whose own
+claim has `Agrees` is kept too. `detail = "full"` keeps every entry.
 
 ## Paths in `Source`
 
@@ -425,9 +426,7 @@ determination it is, from the asserter of the candidate's own claim.
 The asserter alone decides the role; the claim's basis and method do
 not. A claim with no asserter is `declared`, and an `originator` claim is
 `declared` even where its field's provenance basis reads `detected` (a
-value read as stated). So a declared base model
-against the model a weight match of the Provenance Kit names is a
-`declared`/`detected` pair.
+value read as stated).
 
 A candidate whose source is no single claim (an entry string not in the
 claim form, or one that keeps several claims) takes the role of the slot

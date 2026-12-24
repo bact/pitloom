@@ -23,6 +23,7 @@ import json
 from typing import Any
 
 from _cs_conflict_form import (
+    VERSION_RULES,
     locked_versions_record,
     names_the_rule,
     same_conflict,
@@ -91,9 +92,9 @@ def _ruled(one: str, two: str) -> bool:
     """:func:`names_the_rule` of two entries, each as JSON text or as a
     comment's."""
     try:
-        return names_the_rule(json.loads(one), json.loads(two))
+        return names_the_rule(json.loads(one), json.loads(two), VERSION_RULES)
     except ValueError:
-        return names_the_rule(one, two)
+        return names_the_rule(one, two, VERSION_RULES)
 
 
 def _base_entry(  # pylint: disable=too-many-arguments,too-many-positional-arguments

@@ -10,17 +10,16 @@ typed record of what became of the statements held
 met, from what the SBOM links by: the fold of the model's base models
 (:func:`~pitloom.core.base_models.model_bases`) and the relations of each
 (:func:`~pitloom.core.base_models.base_relations`). So a record never says
-of a base model what its relationship does not. An SBOM has the
-``conflict/1`` candidates of the statements.
+of a base model what its relationship does not.
 
-See also: :mod:`pitloom.assemble.spdx3._ai_weight_match` (which writes them)
+See also: :mod:`pitloom.assemble.spdx3._ai_conflicts` (which writes them)
 and :mod:`pitloom.core.claim.conflict` (the record).
 """
 
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from dataclasses import replace
 from typing import TYPE_CHECKING, Final, NamedTuple
 
@@ -31,40 +30,42 @@ from pitloom.core.base_model_display import (
     same_base,
     statement_is_own,
 )
+from pitloom.core.base_model_key import base_model_identity
 from pitloom.core.base_model_statements import (
     BaseStatement,
     RelationStatements,
-    claims_of_bases,
+    settled_claims,
 )
 from pitloom.core.base_model_words import base_strength
 from pitloom.core.base_models import (
     BASE_MODEL_FIELD,
     BASE_MODEL_RELATION_FIELD,
+    RELATION_CONVERTED,
     ModelBases,
     base_relations,
     model_bases,
     stated_base_models,
 )
 from pitloom.core.claim.conflict import candidate_text
-from pitloom.core.field_conflict import (
-    ConflictCandidate,
-    UntypedConflict,
-    agreeing_of,
-    claim_candidate,
-    conflict_candidates,
-)
+from pitloom.core.claim.entry import entry_claims
+from pitloom.core.field_conflict import agreeing_of, broken_rules, claim_candidate
+from pitloom.core.invocation import caller_claim
+from pitloom.core.model_name_cap import cap_model_name
 from pitloom.core.value_strength import Strength
+from pitloom.log_masking import masked_text
+from pitloom.messages import emit
+from pitloom.messages.model_fields import MODEL_FIELD_INVALID_BASE_MODEL_RECORD
 
 if TYPE_CHECKING:
     from pitloom.core.ai_metadata import AiModelMetadata
 
-__all__ = ["BaseConflict", "base_model_conflicts"]
+__all__ = ["BaseConflicts", "base_model_conflicts"]
 
 log = logging.getLogger(__name__)
 
 #: The value and the ``value_type`` of the candidate whose source states
-#: that there is no base model (``""`` in ``conflict/1``): an empty list,
-#: which no base model's text is taken for.
+#: that there is no base model: an empty list, which no base model's text
+#: is taken for.
 EMPTY_LIST: Final = "[]"
 EMPTY_LIST_TYPE: Final = "empty-list"
 #: The rule by which a statement that there is no base model gave way to a
@@ -73,36 +74,30 @@ RULE_NONE_GAVE_WAY: Final = cm.RULE_STRENGTH
 #: The ``Note`` of such a statement, and of one naming the model itself.
 NONE_NOTE: Final = "states that there is no base model, beside a linked one"
 OWN_BASE_NOTE: Final = "names the model itself, never its own base model"
-
-#: The ``DEBUG`` line that says a conflict has no record, and why.
-_NO_RECORD: Final = "conflict of %s has no record: %s"
-
-
-class BaseConflict(NamedTuple):
-    """One conflict of *field* as the SBOM has it: its ``conflict/1``
-    candidates (*written*) and its typed *record* (``None``: none can be
-    made, or it is another one's)."""
-
-    field: str
-    written: list[ConflictCandidate]
-    record: cm.ConflictRecord | None
-
-
-class _NoRecord(Exception):
-    """No record can be made: a statement it needs has no claim."""
-
-
-def _claim_of(one: BaseStatement) -> cm.Claim:
-    """The claim of the statement *one*; one that states another value is
-    never made to say this one."""
-    if one.claim is None or one.claim.value not in (None, one.text):
-        raise _NoRecord
-    return one.claim
+#: What the ``Note`` of a candidate says that another *rule* passed over
+#: than the one the record names for its field.
+PASSED_NOTE: Final = "passed over by {rule}"
+#: The ``Note`` of a source's base model that a library caller's list leaves
+#: out, where each base model that stands has the source's own claim: nothing
+#: else of the record says who passed it over.
+LEFT_OUT_NOTE: Final = "left out by the library caller"
+#: What the ``Note`` of the ``base_model_relation`` entry says of the
+#: relations tags state of a base model the model does not link to: no
+#: relationship has them, so they are in no record.
+UNLINKED_NOTE: Final = "{words} of the base model {base}, which is not linked"
 
 
 def _noted(claim: cm.Claim, note: str) -> cm.Claim:
     """*claim* with *note* after the ``Note`` it has."""
     return replace(claim, note=f"{claim.note}, {note}" if claim.note else note)
+
+
+def _named(base: str) -> str:
+    """The base model *base* as a ``Note`` names it: the credential of a URL
+    masked, as the check of an SBOM's values reads none in the words of a
+    note, and cut as a model's name is
+    (:func:`~pitloom.core.model_name_cap.cap_model_name`)."""
+    return cap_model_name(masked_text(base))
 
 
 def _bare(claim: cm.Claim) -> cm.Claim:
@@ -120,7 +115,8 @@ class _Standing:
         self.text = text
         self._claim = claim
         self._compared: str | None = None
-        self._agrees = list(claim.agrees)
+        self._agrees: list[cm.Agreeing] = []
+        self.agree(claim.agrees)
 
     def add(self, text: str, claim: cm.Claim) -> None:
         """Add the statement *text* by *claim*: itself, with the ``Note`` a
@@ -132,8 +128,11 @@ class _Standing:
         self.agree(claim.agrees)
 
     def agree(self, others: Iterable[cm.Agreeing]) -> None:
-        """Add *others* to those that agree, each listed once."""
-        self._agrees += [one for one in others if one not in self._agrees]
+        """Add *others* to those that agree, each listed once; not one whose
+        source has no name, which would cost the record what is sound."""
+        self._agrees += [
+            one for one in others if one.source.strip() and one not in self._agrees
+        ]
 
     @property
     def claim(self) -> cm.Claim:
@@ -163,12 +162,13 @@ def _key(candidate: cm.Candidate) -> str:
 
 def _record(
     field: str, standing: Iterable[_Standing], passed: Iterable[tuple[str, cm.Claim]]
-) -> cm.ConflictRecord | None:
+) -> cm.ConflictRecord:
     """The record of *field* in which each of *standing* stands, ``selected``
     when alone, else ``coexisting``, and each of *passed* was passed over,
     each statement once: of two that stand and are written alike, the first,
-    with those that agree with either. ``None``, with a ``DEBUG`` line, when
-    it breaks a rule of a record."""
+    with those that agree with either. One passed over for another reason
+    than the rule of the field says so (:data:`PASSED_NOTE`), unless it
+    names the model itself (:data:`OWN_BASE_NOTE`)."""
     stand: dict[str, _Standing] = {}
     for one in standing:
         key = _key(_candidate(field, one.text, one.claim, cm.COEXISTING))
@@ -179,16 +179,17 @@ def _record(
         gone.setdefault(_key(found), found)
     status: cm.CandidateStatus = cm.COEXISTING if len(stand) > 1 else cm.SELECTED
     kept = [_candidate(field, one.text, one.claim, status) for one in stand.values()]
-    record = cm.ConflictRecord(
-        field=field,
-        candidates=(*kept, *gone.values()),
-        rules=((field, _rule(kept, list(gone.values()))),),
+    reasons = [_reason(kept, one) for one in gone.values()]
+    rule = _rule(reasons)
+    left = [
+        one
+        if reason == rule or OWN_BASE_NOTE in (one.claim.note or "")
+        else replace(one, claim=_noted(one.claim, PASSED_NOTE.format(rule=reason)))
+        for one, reason in zip(gone.values(), reasons, strict=True)
+    ]
+    return cm.ConflictRecord(
+        field=field, candidates=(*kept, *left), rules=((field, rule),)
     )
-    if problems := cm.conflict_problems(record):
-        codes = sorted({found.code for found in problems})
-        log.debug(_NO_RECORD, field, f"it breaks {', '.join(codes)}")
-        return None
-    return record
 
 
 def _states_no_base(candidate: cm.Candidate) -> bool:
@@ -199,21 +200,28 @@ def _states_no_base(candidate: cm.Candidate) -> bool:
     return base_strength(candidate.claim.value or "", None) is Strength.PLACEHOLDER
 
 
-def _rule(kept: list[cm.Candidate], gone: list[cm.Candidate]) -> str:
-    """The rule by which the candidates *kept* stand over those of *gone*:
-    ``no-rule`` when there are none of either (the slot is empty, or each
-    stands); ``basis-order`` when a detected one gave way to a declared one;
-    :data:`RULE_NONE_GAVE_WAY` when only statements of no base model (or a
-    placeholder) did; else ``source-order``."""
-    if not kept or not gone:
+def _reason(kept: list[cm.Candidate], gone: cm.Candidate) -> str:
+    """The rule by which *gone* gave way to the candidates *kept*:
+    ``no-rule`` when none stands; ``basis-order`` for a detected one beside
+    a declared one; :data:`RULE_NONE_GAVE_WAY` for a statement of no base
+    model (or a placeholder); else ``source-order``."""
+    if not kept:
         return cm.RULE_NO_RULE
-    if any(c.claim.basis == cm.DETECTED for c in gone) and any(
-        c.claim.basis == cm.DECLARED for c in kept
+    if gone.claim.basis == cm.DETECTED and any(
+        one.claim.basis == cm.DECLARED for one in kept
     ):
         return cm.RULE_BASIS_ORDER
-    if all(_states_no_base(c) for c in gone):
-        return RULE_NONE_GAVE_WAY
-    return cm.RULE_SOURCE_ORDER
+    return RULE_NONE_GAVE_WAY if _states_no_base(gone) else cm.RULE_SOURCE_ORDER
+
+
+def _rule(reasons: list[str]) -> str:
+    """The one rule a record names for its field, of the *reasons* its
+    candidates were passed over for (none: ``no-rule``, as each stands):
+    ``basis-order``, else ``source-order``, else the reason they share."""
+    for rule in (cm.RULE_BASIS_ORDER, cm.RULE_SOURCE_ORDER):
+        if rule in reasons:
+            return rule
+    return reasons[0] if reasons else cm.RULE_NO_RULE
 
 
 class _Bases:
@@ -236,6 +244,13 @@ class _Bases:
         """Whether the statement *text* names the model itself."""
         return statement_is_own(self.own_key, text.strip(), detail)
 
+    def tagged(self, base: str) -> tuple[int, ...]:
+        """The position of each base model a Hub tag's id *base* names, as
+        :func:`~pitloom.core.base_models.base_relations` reads one."""
+        keys = base_model_identity(base)
+        groups = enumerate(self.bases.fold.groups)
+        return tuple(at for at, one in groups if keys & one.identity.keys)
+
     def named_by(self, text: str, detail: BaseDetail | None) -> tuple[int, ...]:
         """The position of each base model the statement *text* names, as
         the fold has it, else by the identity of each
@@ -247,6 +262,11 @@ class _Bases:
         groups = enumerate(self.bases.fold.groups)
         return tuple(at for at, one in groups if same_base(identity, one.identity))
 
+    def text(self, at: int) -> str:
+        """The base model at position *at*, as first stated."""
+        first = self.bases.fold.groups[at].members[0]
+        return self.bases.stated[first][1][0]
+
     def standing(self) -> list[_Standing]:
         """The first statement of each base model linked to, with its claim
         of the model's entry."""
@@ -255,23 +275,21 @@ class _Bases:
             return []
         texts = stated_base_models(self.model)
         entry = self.model.provenance.get(BASE_MODEL_FIELD, "")
-        claims = claims_of_bases(entry, len(texts))
-        if claims is None:
-            raise _NoRecord
+        claims = settled_claims(entry, len(texts))
         first = [self.bases.stated[group.members[0]][0] for group in groups]
         return [_Standing(texts[index], claims[index]) for index in first]
 
 
-def _bases_record(linked: _Bases) -> cm.ConflictRecord | None:
+def _bases_record(linked: _Bases) -> cm.ConflictRecord:
     """The record of ``base_model`` of the statements held: each base model
     *linked* stands, with the source of each other statement that names it;
-    every other statement was passed over. One that there is none stands
-    when the model links to none."""
+    every other statement was passed over (:func:`_left_out`). One that
+    there is none stands when the model links to none."""
     standing = linked.standing()
     passed: list[tuple[str, cm.Claim]] = []
     none: list[_Standing] = []
     for one in linked.model.base_model_conflicts:
-        claim = _claim_of(one)
+        claim = one.claim
         strength = base_strength(one.text, one.detail)
         if strength in (None, Strength.NONE):  # "" or "none"
             if standing:
@@ -288,80 +306,153 @@ def _bases_record(linked: _Bases) -> cm.ConflictRecord | None:
                 standing[at].add(one.text, claim)
         else:
             passed.append((one.text, claim))
-    return _record(BASE_MODEL_FIELD, standing or none, passed)
+    return _record(BASE_MODEL_FIELD, standing or none, _left_out(standing, passed))
+
+
+def _left_out(
+    standing: list[_Standing], passed: list[tuple[str, cm.Claim]]
+) -> list[tuple[str, cm.Claim]]:
+    """The statements *passed* over, one that a library caller's list alone
+    leaves out with :data:`LEFT_OUT_NOTE`: the caller only agrees with what
+    is *standing* and states nothing else. Not one that another rule than
+    ``source-order`` passed over."""
+    claims = [one.claim for one in standing]
+    agrees = any(one.kind == cm.KIND_CALLER for c in claims for one in c.agrees)
+    if not agrees or any(claim.kind == cm.KIND_CALLER for claim in claims):
+        return passed
+    return [
+        (text, _noted(claim, LEFT_OUT_NOTE))
+        if base_strength(text, None) is Strength.REAL
+        and claim.basis != cm.DETECTED
+        and OWN_BASE_NOTE not in (claim.note or "")
+        else (text, claim)
+        for text, claim in passed
+    ]
+
+
+def _relation_claim(model: AiModelMetadata, word: str) -> cm.Claim:
+    """The claim of the relation *word* that no statement held is of: of
+    the model's entry, the model file's for ``converted``, else a card's;
+    of an entry a library caller replaced, the caller's, with its words."""
+    entry = model.provenance.get(BASE_MODEL_RELATION_FIELD, "")
+    if not isinstance(entry, cm.ClaimText):
+        return caller_claim(BASE_MODEL_RELATION_FIELD, entry.strip() or None)
+    of_file = word == RELATION_CONVERTED
+    kind = cm.KIND_ARTIFACT_CONTENT if of_file else cm.KIND_CARD
+    found = (claim for claim in entry_claims(entry) or () if claim.kind == kind)
+    return next(found, None) or caller_claim(BASE_MODEL_RELATION_FIELD)
+
+
+def _relations_held(linked: _Bases) -> dict[int, list[BaseStatement]]:
+    """Each statement held of the relation to a base model linked to, by its
+    position, a Hub tag's after every other's."""
+    held: dict[int, list[BaseStatement]] = {}
+    for others in linked.model.base_model_relation_statements:
+        for one in others.statements:
+            for at in linked.named_by(others.base, one.detail):
+                held.setdefault(at, []).append(one)
+    for tagged in linked.model.base_model_tag_relations:
+        for at in linked.tagged(tagged.base):
+            held.setdefault(at, []).extend(tagged.statements)
+    return dict(sorted(held.items()))
 
 
 def _relation_record(
-    linked: _Bases, held: RelationStatements, at: int
-) -> cm.ConflictRecord | None:
-    """The record of ``base_model_relation`` of the Hub tags *held* of the
-    base model at position *at*: each relation its relationship has stands,
-    by the first statement of it, a card's before a tag's; every other
-    statement agrees with one or was passed over. None when a relation is
-    of another (a library caller, a model file)."""
-    stated = [
-        one
-        for card in linked.model.base_model_card_relations
-        if at in linked.named_by(card.base, None)
-        for one in card.statements
-    ]
-    stated += held.statements
+    linked: _Bases, held: Iterable[BaseStatement], relations: Iterable[str], at: int
+) -> cm.ConflictRecord:
+    """The record of ``base_model_relation`` of the statements *held*
+    (:func:`_relations_held`) of the base model at position *at*: each of
+    the *relations* its relationship has stands, by the first statement of
+    it, else by the claim the model's entry has; every other statement
+    agrees with one or was passed over. Each claim's ``Note`` says
+    of which base model it is, as nothing else of the record does."""
+    model = linked.model
+    of = f"of the base model {_named(linked.text(at))}"
+    stated = [(one.text, _noted(one.claim, of)) for one in held]
     standing: dict[str, _Standing] = {}
-    for word in base_relations(linked.model, linked.bases).per_base[at].relations:
-        first = next((one for one in stated if one.text == word), None)
+    for word in relations:
+        first = next((claim for text, claim in stated if text == word), None)
         if first is None:
-            raise _NoRecord
-        standing[word] = _Standing(word, _claim_of(first))
+            first = _noted(_relation_claim(model, word), of)
+        standing[word] = _Standing(word, first)
     passed: list[tuple[str, cm.Claim]] = []
-    for one in stated:
-        if one.text in standing:
-            standing[one.text].add(one.text, _claim_of(one))
+    for text, claim in stated:
+        if text in standing:
+            standing[text].add(text, claim)
         else:
-            passed.append((one.text, _claim_of(one)))
+            passed.append((text, claim))
     return _record(BASE_MODEL_RELATION_FIELD, standing.values(), passed)
 
 
-def _conflict(
-    field: str,
-    held: Iterable[BaseStatement],
-    make: Callable[..., cm.ConflictRecord | None],
-    *args: object,
-) -> BaseConflict:
-    """The conflict of *field* of the statements *held*, with the record
-    *make* makes of *args*; with none, and a ``DEBUG`` line, when a statement
-    has no claim."""
-    try:
-        record = make(*args)
-    except _NoRecord:
-        log.debug(_NO_RECORD, field, "a statement has no claim")
-        record = None
-    return BaseConflict(field, _all_written(held), record)
+class BaseConflicts(NamedTuple):
+    """What became of the statements a model holds for a conflict: the
+    *records*, the claim of each value that stands with no record, as
+    every source names it, with those that agree (*agreed*), and one for each
+    base model not linked to whose relations differ (*unlinked*), its
+    ``Note`` naming both (:data:`UNLINKED_NOTE`)."""
+
+    records: list[cm.ConflictRecord]
+    agreed: list[cm.Claim]
+    unlinked: list[cm.Claim]
 
 
-def base_model_conflicts(model: AiModelMetadata, own_key: str) -> list[BaseConflict]:
-    """The conflicts of the statements *model* (settled, its name comparing
-    as *own_key*) holds, each with its record: one of its base models, and
-    one of its relation to each base model it links to. A relation held of
-    a base model it does not link to has no record, and one held twice (of
-    two spellings of a base model) has one."""
-    if not (model.base_model_conflicts or model.base_model_relation_conflicts):
-        return []
-    found: list[BaseConflict] = []
-    linked = _Bases(model, own_key)
-    if held := model.base_model_conflicts:
-        found.append(_conflict(BASE_MODEL_FIELD, held, _bases_record, linked))
-    recorded: set[int | None] = {None}
-    for tags in model.base_model_relation_conflicts:
-        field, statements = BASE_MODEL_RELATION_FIELD, tags.statements
-        at = next(iter(linked.named_by(tags.base, None)), None)
-        if at in recorded:
-            found.append(BaseConflict(field, _all_written(statements), None))
+def _unlinked(linked: _Bases) -> list[cm.Claim]:
+    """The claim of each base model that Hub tags disagree of and the model
+    does not link to (:func:`_unlinked_claim`), whichever spellings of it are
+    stated: tags are held of every one of them."""
+    found: list[tuple[frozenset[str], cm.Claim]] = []
+    for held in linked.model.base_model_relation_conflicts:
+        keys = base_model_identity(held.base)
+        if linked.tagged(held.base) or any(keys & named for named, _ in found):
             continue
-        recorded.add(at)
-        found.append(_conflict(field, statements, _relation_record, linked, tags, at))
+        found.append((keys, _unlinked_claim(held)))
+    return [claim for _, claim in found]
+
+
+def _unlinked_claim(held: RelationStatements) -> cm.Claim:
+    """The claim of the first statement of *held*, the relations to a base
+    model the model does not link to, with a ``Note`` of each relation, once,
+    and of that base model."""
+    words = ", ".join(dict.fromkeys(one.text for one in held.statements))
+    note = UNLINKED_NOTE.format(words=words, base=_named(held.base))
+    return _noted(held.statements[0].claim, note)
+
+
+def base_model_conflicts(model: AiModelMetadata, own_key: str) -> BaseConflicts:
+    """What became of the statements *model* (settled, its name comparing as
+    *own_key*) holds for a conflict: one record of its base models, and one
+    of its relation to each base model it links to that sources state two
+    relations of, whichever spellings of it they name; the relations to one
+    it does not link to are in no record (*unlinked*). One base model left
+    is no conflict (*agreed*); a record that breaks a rule of one is left
+    out, with a ``WARNING:``."""
+    found = BaseConflicts([], [], [])
+    if not (
+        model.base_model_conflicts
+        or model.base_model_relation_statements
+        or model.base_model_tag_relations
+    ):
+        return found
+    linked = _Bases(model, own_key)
+    records = [_bases_record(linked)] if model.base_model_conflicts else []
+    found.unlinked.extend(_unlinked(linked))
+    per_base = base_relations(model, linked.bases).per_base
+    for at, held in _relations_held(linked).items():
+        relations = per_base[at].relations
+        if len({*relations, *(one.text for one in held)}) > 1:
+            records.append(_relation_record(linked, held, relations, at))
+    for record in records:
+        if len(record.candidates) == 1:
+            found.agreed.extend(one.claim for one in record.candidates if one.slot)
+        elif problems := broken_rules(record):
+            emit(
+                log,
+                MODEL_FIELD_INVALID_BASE_MODEL_RECORD,
+                logging.WARNING,
+                file=model.shown_source,
+                provenance_field=record.field,
+                broken_rules=problems,
+            )
+        else:
+            found.records.append(record)
     return found
-
-
-def _all_written(held: Iterable[BaseStatement]) -> list[ConflictCandidate]:
-    """The ``conflict/1`` candidates of the statements *held*, each once."""
-    return conflict_candidates([UntypedConflict(tuple(one.written for one in held))])

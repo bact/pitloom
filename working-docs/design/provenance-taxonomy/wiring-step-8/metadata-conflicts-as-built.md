@@ -18,9 +18,8 @@ Built 2026-12-24 (PR 8.2a). A conflict between two statements of a project's
 metadata (`setup.py`, `setup.cfg`, an installed or archived `PKG-INFO` or
 `METADATA`; a licence field and a classifier) is written as `conflict/2` from
 the typed record held. The areas not in it write `conflict/1` as before, with
-ids `Annotation-<n>`: see "Licence conflicts" and, for base models,
-`_ai_weight_match.py` (slice 3a's records are derived and checked, not
-written).
+ids `Annotation-<n>`: see "Licence conflicts". Base models have
+[a page of their own](base-model-conflicts-as-built.md).
 
 ## What an SBOM says
 
@@ -121,7 +120,7 @@ copies the author records of the project.
    readers only such a full licence text, item 4, against a classifier) is
    written as `conflict/1`, under the new id prefix, rather than dropped.
 7. **The plan's "Risks" line** ("licences ... keep `conflict/1` until ... 10")
-   is read as the records `_license_second.py` writes: step 7's reading (a
+   is read as the records `_license_conclusion.py` writes: step 7's reading (a
    statement against a project file or a caller) and a dependency's. A licence
    that two statements of the metadata give differently is project metadata,
    and the slice's own test list names it: `conflict/2` here, also the one

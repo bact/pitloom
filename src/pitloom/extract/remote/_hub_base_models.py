@@ -32,7 +32,6 @@ from pitloom.core.base_model_key import base_model_identity
 from pitloom.core.base_model_statements import (
     BaseStatement,
     RelationStatements,
-    base_statement,
 )
 from pitloom.core.base_model_words import base_strength
 from pitloom.core.base_models import (
@@ -48,7 +47,6 @@ from pitloom.core.base_models import (
     hub_relation,
     leaves_no_tag,
 )
-from pitloom.core.field_conflict import ConflictCandidate
 from pitloom.core.source_metadata import model_cap
 from pitloom.core.value_strength import Strength
 from pitloom.extract.remote._hub_claims import HubRepo, card_claim, tag_claim
@@ -64,6 +62,7 @@ __all__ = [
     "relation_claims",
     "tag_relation_conflicts",
     "tag_relations",
+    "tag_statements",
     "unapplied_relation",
 ]
 
@@ -259,13 +258,8 @@ def _naming(tags: tuple[RelationTag, ...], base: str) -> list[RelationTag]:
 
 
 def _tag_statement(tag: RelationTag) -> BaseStatement:
-    """The statement of the relation of *tag*, which ``conflict/1`` writes as
-    declared, whoever its claim's asserter is."""
-    claim = _tag_relation_claim(tag.at)
-    written = ConflictCandidate(
-        value=tag.relation, role="declared", source=cm.claim_string(claim)
-    )
-    return BaseStatement(tag.relation, claim, written)
+    """The statement of the relation of *tag*."""
+    return BaseStatement(tag.relation, _tag_relation_claim(tag.at))
 
 
 def card_relation_statements(
@@ -275,8 +269,15 @@ def card_relation_statements(
     with its claim; none when it states none."""
     if stated is None:
         return ()
-    one = base_statement(stated.word, _card_relation_claim(stated, repo))
+    one = BaseStatement(stated.word, _card_relation_claim(stated, repo))
     return tuple(RelationStatements(base, (one,)) for base in base_models or ())
+
+
+def tag_statements(tags: tuple[RelationTag, ...]) -> tuple[RelationStatements, ...]:
+    """The statement of each of the relation *tags*, of the id it names, in
+    tag order, whatever base models the card states: a library caller or a
+    local card may state one of them later."""
+    return tuple(RelationStatements(tag.of, (_tag_statement(tag),)) for tag in tags)
 
 
 def tag_relation_conflicts(

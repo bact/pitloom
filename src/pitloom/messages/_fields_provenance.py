@@ -84,6 +84,13 @@ PROVENANCE_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             "the file that states the earlier spelling, as `<base-source>` names one",
             free=True,
         ),
+        "broken_rules": Field(
+            r"[a-z][a-z-]*(?:, [a-z][a-z-]*)*",
+            plain_text,
+            "<broken-rules>",
+            "each rule of a conflict record that one breaks, by its code "
+            "(`source-missing`), sorted, comma-separated",
+        ),
         "report_key": Field(
             rf"top level|{_STEP}(?:\.{_STEP})*",
             plain_text,

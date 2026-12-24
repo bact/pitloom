@@ -213,9 +213,13 @@ def stated_base_models(model: AiModelMetadata) -> list[str]:
     :attr:`~pitloom.core.ai_metadata.AiModelMetadata.base_models`, else the
     ones its Hub part ``hf.base_model`` names, one text or a list of them
     (a model built with that part alone; an item that is no text left
-    out)."""
+    out). None of a model Pitloom read base models of
+    (``base_models_read``) that has no list now: a caller unset it, the
+    part with it."""
     if model.base_models is not None:
         return list(model.base_models)
+    if model.base_models_read is not None:
+        return []
     part = model.extra_data.get("hf.base_model")
     if isinstance(part, list):
         return [item for item in part if isinstance(item, str)]

@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """A local model card beside a model file that names other base models:
-the union is the model's, the difference a ``conflict/1`` record and one
+the union is the model's, the difference a conflict record and one
 ``WARNING:`` when both state something (a count of 0 and an empty list
 are statements, an absent one is none); the card's relation on the card's
 base models only, with its claim.
@@ -330,7 +330,7 @@ def test_each_release_of_one_name_is_held_with_its_detail(tmp_path: Path) -> Non
     held = model.base_model_conflicts
     assert [one.detail for one in held] == [releases[0], releases[1], None]
     records = records_of(model)
-    assert len(records) == 1 and records[0] is not None
+    assert len(records) == 1
     _, rule, rows = records[0]
     assert rule == "no-rule"
     assert [row[1:] for row in rows] == [
@@ -340,13 +340,27 @@ def test_each_release_of_one_name_is_held_with_its_detail(tmp_path: Path) -> Non
     ]
 
 
-def test_an_entry_with_no_claim_of_each_is_one_source(tmp_path: Path) -> None:
-    """Base models held as read under an entry that is no claim are
-    candidates of that entry."""
-    model = AiModelMetadata(name="m", base_models=["o/a"])
-    model.provenance["base_model"] = "by hand"
-    mark_read(model)
-    (tmp_path / "README.md").write_bytes(b"---\nbase_model: o/b\n---\n")
-    ReadmeEnricher().enrich(model, model_dir=tmp_path)
-    first, *_ = base_candidates(model)
-    assert (first["value"], first["source"]) == ("o/a", "by hand")
+def test_two_cards_that_differ_are_said_as_two_cards(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A repository's card, then a local one: neither is a model file, so no
+    base model is labelled as named by the file only."""
+    model = AiModelMetadata(name="m")
+    _enrich(tmp_path, "base_model: o/b\n", model)
+    _enrich(tmp_path, "base_model: c/d\n", model)
+    assert "Note:" not in str(_candidates(model))
+    assert [value for value, _ in _candidates(model)] == ["o/b", "c/d"]
+    (line,) = _warned(caplog)
+    assert "model card and the card read before it differ on 2 base" in line
+
+
+def test_a_card_beside_a_file_and_a_card_differs_from_the_model_file(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Two cards are said only where no model file states one."""
+    model = _gguf(["o/a"])
+    _enrich(tmp_path, "base_model: o/b\n", model)
+    _enrich(tmp_path, "base_model: c/d\n", model)
+    assert len(_warned(caplog)) == 2
+    for line in _warned(caplog):
+        assert "model card and model file differ" in line

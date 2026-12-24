@@ -33,16 +33,15 @@ from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_statements import (
     BaseStatement,
-    base_statement,
-    claims_of_bases,
-    entry_statement,
     one_sided,
+    settled_claims,
 )
 from pitloom.core.base_models import RELATION_CONVERTED
 from pitloom.messages import emit
 from pitloom.messages.model_fields import (
     CARD_BASES_DIFFER_LINE,
     CARD_CALLER_BASES_DIFFER_LINE,
+    CARDS_BASES_DIFFER_LINE,
     MODEL_FIELD_CONFLICT_CARD_BASE_MODELS,
 )
 
@@ -73,23 +72,20 @@ def _held_statements(
     model: AiModelMetadata, held: Sequence[str], entry: str, held_only: set[int]
 ) -> list[BaseStatement]:
     """The statements the model held: each base model with its claim of
-    *entry* (*entry* whole when it is in another form), one only the model
-    file names labelled (:data:`FILE_ONLY_NOTE`) unless it is the model the
-    file was converted from; ``""`` for the statement that there is
-    none."""
-    claims = claims_of_bases(entry, len(held))
+    *entry*, one of the model file's that nothing else names labelled
+    (:data:`FILE_ONLY_NOTE`) unless it is the model the file was converted
+    from; ``""`` for the statement that there is none."""
+    claims = settled_claims(entry, len(held))
     details = model.base_model_details
     found: list[BaseStatement] = []
     for index, text in enumerate(held or [""]):
         detail = details.get(index) if held else None
-        if claims is None:
-            found.append(entry_statement(text, None, entry, detail))
-            continue
         claim = claims[index]
         converted = RELATION_CONVERTED in model.base_model_relations_at.get(index, ())
-        if index in held_only and not converted and claim.asserter != cm.SBOM_AUTHOR:
+        of_file = claim.kind == cm.KIND_ARTIFACT_CONTENT
+        if index in held_only and of_file and not converted:
             claim = dataclasses.replace(claim, note=FILE_ONLY_NOTE)
-        found.append(base_statement(text, claim, detail))
+        found.append(BaseStatement(text, claim, detail))
     return found
 
 
@@ -114,15 +110,19 @@ def record_difference(
     of_card += card.stated
     model.base_model_conflicts += (
         *_held_statements(model, held, entry, held_only),
-        *(base_statement(*one) for one in of_card),
+        *(BaseStatement(*one) for one in of_card),
     )
-    claims = claims_of_bases(entry, len(held)) or ()
-    callers = any(claim.asserter == cm.SBOM_AUTHOR for claim in claims)
+    claims = settled_claims(entry, len(held))
+    line = CARD_BASES_DIFFER_LINE
+    if any(claim.asserter == cm.SBOM_AUTHOR for claim in claims):
+        line = CARD_CALLER_BASES_DIFFER_LINE
+    elif all(claim.kind == cm.KIND_CARD for claim in claims):
+        line = CARDS_BASES_DIFFER_LINE
     emit(
         log,
         MODEL_FIELD_CONFLICT_CARD_BASE_MODELS,
         logging.WARNING,
-        line=CARD_CALLER_BASES_DIFFER_LINE if callers else CARD_BASES_DIFFER_LINE,
+        line=line,
         file=str(card_path),
         number=number,
     )

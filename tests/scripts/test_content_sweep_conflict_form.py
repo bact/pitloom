@@ -221,6 +221,33 @@ def test_a_dependencys_version_is_compared_by_its_own_rule(
     assert form.same_conflict(one, two, field=field) is same
 
 
+@pytest.mark.parametrize(
+    ("change", "same"),
+    [
+        ({}, True),
+        ({"subject": "x"}, False),
+        ({"statement": json.dumps({"kind": "note"})}, False),
+        ({"statement": json.dumps({"kind": "conflict", "candidate": _TWO})}, False),
+    ],
+    ids=["same", "other-subject", "no-conflict", "other-conflict"],
+)
+def test_a_dependencys_conflict_is_one_element_in_both_forms(
+    form: ModuleType, change: dict[str, Any], same: bool
+) -> None:
+    field, rule = "version", {"version": "explicit-pin"}
+    one = {"kind": "conflict", "field": "dependency_version", "candidates": _RANGE}
+    two = {
+        "kind": "conflict",
+        "field": field,
+        "rule": rule,
+        "candidate": [_KEPT, _OVER],
+    }
+    before, after = (_annotation("A", said) for said in (one, two))
+    texts = json.dumps(before), json.dumps(after | change)
+    assert form.same_conflict_element(*texts) is same
+    assert not form.same_conflict_element(None, texts[1])
+
+
 def _locked(package: str | None, value: str, **extra: Any) -> dict[str, Any]:
     found = {"status": "passed-over", "value_type": "version", "value": value}
     return found | ({} if package is None else {"package": package}) | extra
@@ -299,7 +326,7 @@ def test_a_rule_with_no_conflict_is_unexplained(
 def test_an_entry_that_also_names_the_rule(
     form: ModuleType, one: Any, two: Any, ruled: bool
 ) -> None:
-    assert form.names_the_rule(one, two) is ruled
+    assert form.names_the_rule(one, two, form.VERSION_RULES) is ruled
 
 
 @pytest.mark.parametrize("mode", ["project", "deps"])
