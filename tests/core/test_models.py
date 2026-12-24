@@ -324,47 +324,47 @@ def _facts(source: str, method: str = "resolved_lockfile") -> str:
 # literals only as a deliberate id break.
 _PINNED_DOC_UUIDS = [
     pytest.param(None, None, "941f9857-d3b0-59e6-ac6f-4682c38fee73", id="no-lock"),
-    pytest.param(_LOCKED, None, "7bbd3b4a-5cda-5459-ad80-485c4f7d7a39", id="no-origin"),
+    pytest.param(_LOCKED, None, "ed557bdb-e22e-5927-be16-75095d0ef188", id="no-origin"),
     pytest.param(
         _LOCKED,
         _facts("pylock.toml"),
-        "08f0c081-4f4a-59d1-a433-ca01bf4b7ba3",
+        "3025a387-2e12-5e56-991d-85c94b4ef9c4",
         id="pylock",
     ),
     pytest.param(
         _LOCKED,
         _facts("uv.lock"),
-        "2903a43c-08d4-5040-9155-cea512f453f5",
+        "cb07684b-8d56-54dd-9e24-1473c6dfdac3",
         id="uv",
     ),
     pytest.param(
         _LOCKED,
         _facts("poetry.lock"),
-        "37e4d147-4ee0-5f66-aa3c-c6444180f22b",
+        "9659ef69-2d2a-5a3d-ba1f-60578e706838",
         id="poetry",
     ),
     pytest.param(
         _LOCKED,
         _facts("pdm.lock"),
-        "352783b6-118c-5b72-99c2-f95d6b727f33",
+        "582ce4e0-cf79-5b09-84c1-67a5ea9f2770",
         id="pdm",
     ),
     pytest.param(
         _LOCKED,
         _facts("Pipfile.lock"),
-        "4854dae5-3416-52e3-99a6-03a8bdad5749",
+        "dacb22ec-59f2-57d9-bf44-d2c587e8f2f6",
         id="pipfile",
     ),
     pytest.param(
         _LOCKED,
         _facts("requirements.txt", "pinned_requirements"),
-        "a995be3b-851a-5f44-bb35-b1f54fc1e921",
+        "975e1d47-9470-5fee-8033-686334840d59",
         id="requirements",
     ),
     pytest.param(
         [],
         _facts("pylock.toml"),
-        "bef0cf6d-9650-5cb4-8e87-55e629d48839",
+        "a64c8292-dd23-53d9-9e15-14e84c760a0e",
         id="empty-lock",
     ),
 ]
@@ -387,10 +387,24 @@ def test_compute_doc_uuid_pinned_per_lock_source(
     )
 
 
-def test_each_lock_source_is_an_id_input() -> None:
-    """No lock, an empty lock and each source of one resolved set differ."""
-    ids = [param.values[2] for param in _PINNED_DOC_UUIDS]
-    assert len(set(ids)) == len(ids)
+def test_each_pair_of_locked_graphs_has_two_ids() -> None:
+    """No lock, an empty one, each source of one resolved set, another set, a
+    set with no origin, and the same names split otherwise between the
+    dependencies and the locked ones."""
+    uv = _facts("uv.lock")
+    pins = _facts("requirements.txt", "pinned_requirements")
+    cases: list[tuple[list[str], list[str], str | None]] = [
+        (["a", "b"], [], None),
+        (["a", "b"], [], uv),
+        (["a", "b"], ["c"], None),
+        *((["a", "b"], ["c"], facts) for facts in (uv, pins, _facts("poetry.lock"))),
+        (["a", "b"], ["d"], uv),
+        (["a"], ["b"], None),
+        (["a"], ["b", "c"], None),
+        (["a"], ["b", "c"], uv),
+    ]
+    ids = {compute_doc_uuid("demo", "1.0", d, None, k, s) for d, k, s in cases}
+    assert len(ids) == len(cases)
 
 
 @pytest.mark.platform
@@ -406,7 +420,7 @@ def test_project_document_id_pinned_through_real_lock_reader(
     ):
         (root / name).write_bytes(text.encode())
     assert project_document_id(root) == (
-        "https://spdx.org/spdxdocs/locked-app-530acd66-0e19-577e-b501-fd72e722c5a8"
+        "https://spdx.org/spdxdocs/locked-app-074597cf-a3fe-5277-8e65-bdfbf04dd807"
     )
 
 
@@ -456,5 +470,5 @@ def test_project_document_id_pinned_through_poetry_lock_route(
     (root / "pyproject.toml").write_bytes(_POETRY_PYPROJECT.encode())
     (root / "poetry.lock").write_bytes(_POETRY_LOCK.encode())
     assert project_document_id(root) == (
-        "https://spdx.org/spdxdocs/poetry-app-0a67fe9a-b3c6-53e2-abf1-c46b7d866028"
+        "https://spdx.org/spdxdocs/poetry-app-3bd1ef90-b517-53ba-b6a7-12877a0fc8c7"
     )

@@ -5,7 +5,7 @@
 
 """Every id of a Pitloom Annotation is ``Annotation-<kind>-<n>``
 (:mod:`pitloom.core.annotation_id`): the places and the output that are not
-so yet; and the document id is made of typed facts.
+so yet.
 
 :data:`_BARE` only shrinks. The ``xfail`` test is strict: the change that
 moves the ids makes it pass, and takes the mark off.
@@ -26,9 +26,6 @@ import pytest
 
 from pitloom.assemble import generate_project_sbom
 from pitloom.core.annotation_id import RECORD_KINDS, statement_kind
-from pitloom.core.lock_origin import LockOrigin, lock_seed_facts
-from pitloom.core.models import compute_doc_uuid
-from pitloom.core.project import ProjectMetadata
 
 pytestmark = pytest.mark.platform  # reads a project on disk
 
@@ -106,11 +103,11 @@ def _names_a_bare_text(
     """Whether *node* reads one of *constants*, calls one of *calls*, or takes
     the name of the Annotation class."""
     if isinstance(node, ast.Call):
-        return _name(node.func) in calls
+        return (_name(node.func) or "") in calls
     if isinstance(node, ast.Attribute) and node.attr == "__name__":
         return _name(node.value) == "Annotation"
     loaded = isinstance(getattr(node, "ctx", None), ast.Load)
-    return loaded and _name(node) in constants
+    return loaded and (_name(node) or "") in constants
 
 
 def _bare_lines(sources: Mapping[str, str | bytes]) -> dict[str, list[int]]:
@@ -126,8 +123,9 @@ def _bare_lines(sources: Mapping[str, str | bytes]) -> dict[str, list[int]]:
         ]
         own = {*_bare_constants([tree])}
         own |= {a.asname or a.name for a in imported if a.name in constants}
-        calls = {a.asname for a in imported if a.name == "type_id_prefix"}
-        calls = {name for name in calls if name} | {"type_id_prefix"}
+        calls = {"type_id_prefix"} | {
+            a.asname or a.name for a in imported if a.name == "type_id_prefix"
+        }
         skipped = _skipped(tree) | texts
         for node in ast.walk(tree):
             names = own if isinstance(node, ast.Name) else constants
@@ -225,55 +223,3 @@ def test_the_id_of_every_record_says_its_kind(tmp_path: Path) -> None:
     assert {"fields", "run"} <= set(kinds.values())
     for spdx_id, kind in kinds.items():
         assert re.fullmatch(rf"Annotation-{kind}-\d+", spdx_id)
-
-
-# -- the document id ----------------------------------------------------------
-
-
-def _uuid(metadata: ProjectMetadata) -> str:
-    return compute_doc_uuid(
-        "demo",
-        "1.0",
-        ["requests"],
-        locked_dependencies=metadata.locked_dependencies,
-        locked_dependencies_seed=metadata.locked_dependencies_seed(),
-    )
-
-
-@pytest.mark.parametrize("origin", [None, LockOrigin("uv.lock", "resolved_lockfile")])
-def test_a_provenance_text_set_by_hand_does_not_move_the_document_id(
-    origin: LockOrigin | None,
-) -> None:
-    metadata = ProjectMetadata(name="demo", locked_dependencies=["idna==3.7"])
-    if origin is not None:
-        metadata.record_lock_origin(origin)
-    before = _uuid(metadata)
-    metadata.provenance["locked_dependencies"] = "Source: my lock"
-    assert _uuid(metadata) == before
-
-
-def _with(seed: str | None, *locked: str) -> str:
-    return compute_doc_uuid(
-        "demo",
-        "1.0",
-        ["requests"],
-        locked_dependencies=list(locked),
-        locked_dependencies_seed=seed,
-    )
-
-
-def test_every_pair_of_lock_sources_has_two_document_ids() -> None:
-    """Every pair of (no lock, an empty lock, another lock file, a pin file,
-    another resolved set) has two ids."""
-    pylock, poetry, uv = (
-        LockOrigin(name, "resolved_lockfile")
-        for name in ("pylock.toml", "poetry.lock", "uv.lock")
-    )
-    pins = LockOrigin("requirements.txt", "pinned_requirements")
-    ids = [
-        _with(None),
-        _with(lock_seed_facts(pylock)),
-        *(_with(lock_seed_facts(o), "idna==3.7") for o in (pylock, poetry, uv, pins)),
-        _with(lock_seed_facts(uv), "idna==3.8"),
-    ]
-    assert len(set(ids)) == len(ids)

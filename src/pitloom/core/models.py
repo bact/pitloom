@@ -184,13 +184,12 @@ def compute_doc_uuid(
     dependencies) and *locked_dependencies_seed* (the facts of their lock
     source, from
     :meth:`pitloom.core.project.ProjectMetadata.locked_dependencies_seed`)
-    are folded in
-    when either is given, so documents with equal direct dependencies but
-    different lock-resolved graphs, or different lock sources, get different
-    UUIDs. The gate is "either given", not "*locked_dependencies* non-empty":
-    a real lock that resolves to zero dependencies still differs, by its
-    source, from no lock. With both omitted the seed is that of a document
-    without locked dependencies.
+    are folded in, after a mark, when either is given, so documents with
+    equal direct dependencies but different lock-resolved graphs, or
+    different lock sources, get different UUIDs. The gate is "either given",
+    not "*locked_dependencies* non-empty": a real lock that resolves to zero
+    dependencies still differs, by its source, from no lock. With both
+    omitted the seed is that of a document without locked dependencies.
     """
     normalized_deps = sorted(_normalize_dep(dep) for dep in dependencies)
     seed = "\x00".join([name, version, "\x00".join(normalized_deps)])
@@ -199,7 +198,8 @@ def compute_doc_uuid(
         normalized_locked = sorted(
             _normalize_dep(dep) for dep in (locked_dependencies or [])
         )
-        seed += "\x00" + "\x00".join(normalized_locked)
+        # The mark is no dependency's name: ["a", "b"] is not ["a"] with "b" locked.
+        seed += "\x00".join(["\x00locked-dependencies:", *normalized_locked])
         if locked_dependencies_seed:
             seed += "\x00" + locked_dependencies_seed
     if merkle_root is not None:

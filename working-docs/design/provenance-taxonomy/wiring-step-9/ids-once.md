@@ -44,9 +44,11 @@ resolved_lockfile | Note: supersedes poetry.lock`.
 
 ## 9.4a: the seed, and the ids before and after (Q7 b)
 
-The seed of a document with a lock is name, version, dependencies, locked
-dependencies, then these facts, then the package's Merkle root (and, for an
-archive of unknown identity, its file name), joined by NUL:
+The seed of a document with a lock is name, version, dependencies, the mark
+`locked-dependencies:`, the locked dependencies, then these facts, then the
+package's Merkle root (and, for an archive of unknown identity, its file
+name), joined by NUL. The mark is new: without it, `a` and `b` declared gave
+the id of `a` declared with `b` locked.
 
 | Fact | Values |
 | --- | --- |
@@ -59,13 +61,13 @@ reader:
 
 | Lock | Before | After |
 | --- | --- | --- |
-| `uv.lock` | `demo-3ed4d0cf-033c-5718-a6ac-0a53528fe7ee` | `demo-c562d575-e9b8-5baa-ba62-2d1cc7669194` |
-| `uv.lock`, a `poetry.lock` beside it | `demo-32d2192f-7005-5339-8565-243b894357bc` | the same as without it |
-| `pdm.lock` | `demo-588c2071-b5a0-5883-8de3-52c57bb46b22` | `demo-df9264b1-23c9-5ce5-adca-414d0ef77d32` |
-| `Pipfile.lock` | `demo-50cac38e-f151-5cb3-a617-6e4cc775d2d4` | `demo-11d549d6-5828-5543-a710-ea20d8014a1f` |
-| `requirements.txt` | `demo-f154939d-ad63-5c6c-b3a5-1ee96752cde5` | `demo-0fdf3a46-447a-5dd2-9612-7b1dc0d7ebcc` |
-| `pylock.toml` | `locked-app-e3a81b9b-c82a-5658-ad0a-9f82a2758350` | `locked-app-530acd66-0e19-577e-b501-fd72e722c5a8` |
-| `poetry.lock` | `poetry-app-19c9284a-4a45-5dc9-a4d7-507d9655d956` | `poetry-app-0a67fe9a-b3c6-53e2-abf1-c46b7d866028` |
+| `uv.lock` | `demo-3ed4d0cf-033c-5718-a6ac-0a53528fe7ee` | `demo-df323451-f536-5e9b-b787-b60c39c3f3e0` |
+| `uv.lock` that replaced a `poetry.lock` (`[tool.poetry]` only) | `demo-32d2192f-7005-5339-8565-243b894357bc` | the same as without it |
+| `pdm.lock` | `demo-588c2071-b5a0-5883-8de3-52c57bb46b22` | `demo-9185a341-462f-5a84-b3b8-1b4991d0685c` |
+| `Pipfile.lock` | `demo-50cac38e-f151-5cb3-a617-6e4cc775d2d4` | `demo-5a47d771-3130-5774-8624-cdf2c21fc846` |
+| `requirements.txt` | `demo-f154939d-ad63-5c6c-b3a5-1ee96752cde5` | `demo-65387ff0-791b-58c5-b900-811127fbec46` |
+| `pylock.toml` | `locked-app-e3a81b9b-c82a-5658-ad0a-9f82a2758350` | `locked-app-074597cf-a3fe-5277-8e65-bdfbf04dd807` |
+| `poetry.lock` | `poetry-app-19c9284a-4a45-5dc9-a4d7-507d9655d956` | `poetry-app-3bd1ef90-b517-53ba-b6a7-12877a0fc8c7` |
 
 A document with no lock and no pin file keeps its id.
 
@@ -89,7 +91,10 @@ in the release notes.
 ## For 9.4b
 
 - Two PRs, merged back to back: 9.4a, then 9.4b, the record ids (Q14 a), with
-  one joint report of the ids that move.
+  one joint report of the ids that move. So 9.4a waits for slice 10, or 9.4b
+  goes first for the licence records: asked, not ruled.
+- A fragment's statement whose `schema` and `kind` do not fit together takes
+  the id of its `kind` (`statement_kind`): settle it there.
 - The content sweep reads the bare form
   (`_ANNOTATION_ID` in `scripts/content_sweep/_cs_remote_records.py` and
   `_cs_project_records.py`; the renumbering rule of
@@ -110,8 +115,15 @@ in the release notes.
 ## Taken, owner to confirm
 
 1. The file a lock replaced (`supersedes`) is no longer part of the document
-   id: Q7 b names the kind and the label only. A stale `poetry.lock` beside a
-   `uv.lock` then moves no id. The other choice keeps it as a third fact.
+   id: Q7 b names the kind and the label only. A stale `poetry.lock` beside
+   a `uv.lock` then moves no id (it did in a `[tool.poetry]` project), and two
+   SBOMs that differ only in `Note: supersedes poetry.lock` share an id. The
+   other choice keeps it as a third fact.
 2. A document whose locked dependencies a library caller sets with no origin
-   is seeded by those dependencies alone (Q7 c).
+   is seeded by those dependencies alone (Q7 c). A recorded origin seeds
+   whatever becomes of the text; a caller who drops the lock sets
+   `locked_dependencies_origin` to `None` too.
 3. A record renamed in a merge keeps its kind in the new id; no page says so.
+4. The mark before the locked dependencies: Q7 names the lock facts only. It
+   moves no id that does not move anyway, but for a library caller's locked
+   dependencies with no source.

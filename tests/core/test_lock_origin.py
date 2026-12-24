@@ -61,25 +61,25 @@ _ROUTES = [
         "uv",
         {"pyproject.toml": _PROJECT, "uv.lock": _UV_LOCK},
         LockOrigin("uv.lock", "resolved_lockfile"),
-        "https://spdx.org/spdxdocs/demo-c562d575-e9b8-5baa-ba62-2d1cc7669194",
+        "https://spdx.org/spdxdocs/demo-df323451-f536-5e9b-b787-b60c39c3f3e0",
     ),
     (
         "pdm",
         {"pyproject.toml": _PROJECT, "pdm.lock": _PDM_LOCK},
         LockOrigin("pdm.lock", "resolved_lockfile"),
-        "https://spdx.org/spdxdocs/demo-df9264b1-23c9-5ce5-adca-414d0ef77d32",
+        "https://spdx.org/spdxdocs/demo-9185a341-462f-5a84-b3b8-1b4991d0685c",
     ),
     (
         "pipfile",
         {"pyproject.toml": _PROJECT, "Pipfile.lock": _PIPFILE_LOCK},
         LockOrigin("Pipfile.lock", "resolved_lockfile"),
-        "https://spdx.org/spdxdocs/demo-11d549d6-5828-5543-a710-ea20d8014a1f",
+        "https://spdx.org/spdxdocs/demo-5a47d771-3130-5774-8624-cdf2c21fc846",
     ),
     (
         "requirements",
         {"pyproject.toml": _PROJECT, "requirements.txt": "requests==2.31.0\n"},
         LockOrigin("requirements.txt", "pinned_requirements"),
-        "https://spdx.org/spdxdocs/demo-0fdf3a46-447a-5dd2-9612-7b1dc0d7ebcc",
+        "https://spdx.org/spdxdocs/demo-65387ff0-791b-58c5-b900-811127fbec46",
     ),
     (
         "supersedes",
@@ -89,7 +89,7 @@ _ROUTES = [
             "uv.lock": _UV_LOCK,
         },
         LockOrigin("uv.lock", "resolved_lockfile", "poetry.lock"),
-        "https://spdx.org/spdxdocs/demo-c562d575-e9b8-5baa-ba62-2d1cc7669194",
+        "https://spdx.org/spdxdocs/demo-df323451-f536-5e9b-b787-b60c39c3f3e0",
     ),
 ]
 _ROUTE_PARAMS = [pytest.param(*route[1:], id=route[0]) for route in _ROUTES]

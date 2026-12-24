@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-04
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -135,7 +135,8 @@ two runs each, the commit before #871 against `main` of 2026-12-24 (003ba2a9c):
 | differing records | 16.7, 16.3 | 19.0, 19.1 | 7.45 MB | 12.06 MB |
 | differing records, one document id | 10.4, 10.6 | 13.0, 13.2 | 3.45 MB | 8.38 MB |
 
-The time is the writing of the entries; nothing in the merge itself is slow.
+Two runs differ by up to 0.5 s, and the equal case by 1 s between the trees, so
+the times are rough: 2 to 3 s for 4,000 files. The sizes are exact.
 Not done: one record for many elements (an Annotation has one `subject`, so its
 statement would list the elements, or a file set would hold them). It would
 take the output back to nearly its former size, but it changes the format of

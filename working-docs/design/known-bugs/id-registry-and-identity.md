@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-10
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -173,6 +173,14 @@ entries stay in the last section for history.
   shared argument helper. *Rechecked 2026-12-10 on `main`: still open, run
   (`IdRegistry.new(1)`: `TypeError normalize() argument 2 must be str`;
   `IdRegistry(1)`: `argument of type 'int' is not iterable`).*
+
+- [ ] **A merge of project metadata can give a caller's locked dependencies
+  another source's origin (S).** `merge_project_metadata` fills field by field:
+  a primary with `locked_dependencies` and no origin, a secondary read from
+  `uv.lock`: the result holds the primary's list with the origin and the
+  provenance entry of `uv.lock`, which also seed the document id. Library
+  callers only; the two readers that merge give both or neither. Plan: the
+  list, its hashes, origin and entry move as one.
 
 ### Leads to verify
 

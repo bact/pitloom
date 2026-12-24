@@ -245,9 +245,8 @@ and this project adheres to
 - Provenance names: `file_contributor`, `dataset_type`, `download_url` (was
   `download_location`); CRFsuite `attribute_count`, `feature_count` and fastText
   `loss_name`, in the artifact metadata too ([#879])
-- The document id of a project with a lock or pin file is made from that file's
-  name, not its provenance text or the lock it replaced; its ids change once
-  ([#000])
+- The document id of a project with a lock or pin file takes that file's name and
+  kind, not a provenance text; the ids of such an SBOM change once ([#000])
 
 ### Fixed
 
