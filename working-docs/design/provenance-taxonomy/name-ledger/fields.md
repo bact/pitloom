@@ -31,7 +31,7 @@ Spelt: snake_case, singular, each part between dots.
 | `dataset` | `extract.ai_model._gguf_datasets`, `extract.ai_model.gguf` and 1 more | taken, not ruled | - |  |
 | `dataset.<name>` | `enrich._readme_datasets` | taken, not ruled | [steps-8-and-9-remaining/questions.md](../steps-8-and-9-remaining/questions.md) | the field of a dataset a card names |
 | `dataset_type` | `_loom_dataset_meta`, `core.dataset_merge` and 2 more | ruled, 2026-12-24 | [name-ledger/README.md](../name-ledger/README.md) |  |
-| `dependency` | `assemble.spdx3._dep_claims`, `assemble.spdx3._document_conflicts` and 16 more | taken, not ruled | - |  |
+| `dependency` | `assemble.spdx3._dep_claims`, `assemble.spdx3._document_conflicts` and 17 more | taken, not ruled | - |  |
 | `dependency_version` | `assemble.spdx3._dep_conflicts` | ruled, to change, 2026-12-09 | [wiring-step-8/questions.md](../wiring-step-8/questions.md) | in `conflict/1` only; `version` in `conflict/2` |
 | `description` | `extract.ai_model._gguf_datasets`, `extract.ai_model.coreml` and 19 more | taken, not ruled | - |  |
 | `doi` | `extract.remote.huggingface_field` | taken, not ruled | - |  |
@@ -89,7 +89,7 @@ Spelt: snake_case, singular, each part between dots.
 | `known_bias` | `extract.dataset.croissant` | taken, not ruled | - |  |
 | `license` | `_loom_dataset_meta`, `assemble.spdx3._document_conflicts` and 31 more | taken, not ruled | - |  |
 | `license_concluded` | `assemble.spdx3.deps_license`, `extract._license_root` | ruled, 2026-12-24 | [name-ledger/README.md](../name-ledger/README.md) |  |
-| `locked_dependency` | `assemble.spdx3._document_conflicts`, `assemble.spdx3._main_package_provenance` and 8 more | taken, not ruled | - |  |
+| `locked_dependency` | `assemble.spdx3._dep_groups`, `assemble.spdx3._document_conflicts` and 9 more | taken, not ruled | - |  |
 | `model_format` | `core.model_format_entry`, `extract.ai_model.hdf5` | taken, not ruled | [model-claims-replay/format-fact.md](../../../implementation/model-claims-replay/format-fact.md) |  |
 | `name` | `assemble.spdx3._main_package_provenance`, `assemble.spdx3.deps_phantom` and 24 more | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) |  |
 | `other_serialization` | `extract._model_grouping_attach` | taken, not ruled | - |  |
