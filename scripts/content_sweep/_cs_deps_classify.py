@@ -28,6 +28,7 @@ from _cs_conflict_form import (
     names_the_rule,
     of_package,
     same_conflict,
+    states_the_version,
 )
 from _cs_deps_records import OUTCOME_MAP, PackageView, SbomView
 from _cs_deps_rules import (
@@ -248,6 +249,13 @@ def _props(add: Any, base: PackageView, head: PackageView) -> None:
         add(UNEXPLAINED, key, "property changed", one or "-", two or "-")
 
 
+def _version_stands(said: Any, head: PackageView) -> bool:
+    """:func:`states_the_version` of the package *head*."""
+    version = json.loads(head.props.get("software_packageVersion", '""'))
+    entry = head.statement.get((_CLAIMS, "version"))
+    return states_the_version(said, version, entry and json.loads(entry))
+
+
 def _conflicts(add: Any, base: PackageView, head: PackageView) -> None:
     for field in sorted(set(base.conflicts) | set(head.conflicts)):
         one, two = base.conflicts.get(field), head.conflicts.get(field)
@@ -258,8 +266,10 @@ def _conflicts(add: Any, base: PackageView, head: PackageView) -> None:
                 add(CONFLICT_SOURCE, field, "", one, two)
                 continue
             said = json.loads(two)
-            if of_package(said, _name(head)) and same_conflict(
-                json.loads(one), said, field=field
+            if (
+                of_package(said, _name(head))
+                and same_conflict(json.loads(one), said, field=field)
+                and (field != "dependency_version" or _version_stands(said, head))
             ):
                 add(CONFLICT_RECORD, field, "", one, two)
                 continue

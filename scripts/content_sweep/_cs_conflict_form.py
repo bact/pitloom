@@ -24,6 +24,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from _cs_segments import segments
+from packaging.version import InvalidVersion, Version
 
 __all__ = [
     "KEPT_RULE",
@@ -35,6 +36,8 @@ __all__ = [
     "of_package",
     "same_conflict",
     "same_conflict_element",
+    "same_version_element",
+    "states_the_version",
 ]
 
 #: The rule a project field's kept value names.
@@ -49,8 +52,12 @@ _DEPENDENCY_VERSION = "dependency_version"
 _FIELDS = {"author": "authors"}
 #: The kinds of source that lock a version.
 _LOCK_KINDS = ("lock-file", "pin-file")
-#: The sources that agree, at the end of an entry's comment text.
-_AGREES_TEXT = re.compile(r" \| Agrees: .*$")
+#: The locks that agree, at the end of an entry's comment text.
+_AGREES_TEXT = re.compile(
+    r" \| Agrees: (?:pylock(?:\.[^|.]+)?\.toml|[\w.]+\.lock|requirements\.txt)$"
+)
+#: What the rule of a pin adds to a comment, wherever its entry stands in it.
+_PIN_TEXT = re.compile(rf"(?:{_AGREES_TEXT.pattern[:-1]})? \| Rule: {_PIN_RULE}")
 #: An asserter -> the ``role`` a ``conflict/1`` candidate has for it.
 _ROLES = {
     None: "declared",
@@ -135,6 +142,7 @@ def _same_side(one: Mapping[str, Any], two: Mapping[str, Any], value: Any) -> bo
         (one["value"], one["role"]) == (value, _ROLES.get(two.get("asserter")))
         and before == {key: after.get(key) for key in before}
         and set(after) - set(before) <= _SAID_NOW
+        and after.get("method", "parsed") == "parsed"
     )
 
 
@@ -157,6 +165,27 @@ def _same_version_conflict(one: list[Any], two: list[Any]) -> bool:
     return not left and ranges == [
         str(c["value"]).startswith(_COMPARISONS) for c in two
     ]
+
+
+def _release(version: str) -> Any:
+    """*version* as PEP 440 compares it, itself when it is none."""
+    try:
+        return Version(version)
+    except InvalidVersion:
+        return version
+
+
+def states_the_version(said: Any, version: str, entry: Any) -> bool:
+    """Whether the version kept among *said*, ``conflict/2`` candidates, is
+    the *version* the package has, from the source its *entry* of the
+    version (``None``: none written) names, in every facet but the note."""
+    kept = [c for c in said if c.get("status") == "selected"]
+    if len(kept) != 1 or _release(str(kept[0]["value"])) != _release(version):
+        return False
+    plain = {k: v for k, v in kept[0].items() if k not in {*_OWN, "note"}}
+    return entry is None or plain == {
+        k: v for k, v in entry.items() if k not in ("note", "rule")
+    }
 
 
 def of_package(candidates: Any, name: str) -> bool:
@@ -234,6 +263,25 @@ def same_conflict_element(one: str | None, two: str | None) -> bool:
     field = conflict_field(said[0])
     return field == conflict_field(said[1]) and same_conflict(
         candidates_of(said[0]), candidates_of(said[1]), field=field
+    )
+
+
+def same_version_element(one: str | None, two: str | None) -> bool:
+    """Whether the element *two* is *one*, each as JSON text, but for the
+    entry of its version, which also names the rule of a pin (and the lock
+    that agrees): a package's comment, or its ``fields`` Annotation."""
+    if one is None or two is None:
+        return False
+    nodes = [json.loads(text) for text in (one, two)]
+    comments = [node.pop("comment", "") for node in nodes]
+    if nodes[0] == nodes[1]:
+        return comments[0] == _PIN_TEXT.sub("", comments[1])
+    said = [json.loads(node.pop("statement", "{}")) for node in nodes]
+    if any(s.get("kind") != "fields" for s in said):
+        return False
+    entries = [s["field"].pop("version", None) for s in said]
+    return (nodes[0], said[0], comments[0]) == (nodes[1], said[1], comments[1]) and (
+        names_the_rule(*entries, (_PIN_RULE,))
     )
 
 

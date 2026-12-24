@@ -38,7 +38,7 @@ ruling pages: corrections are made in place; what it added is marked
 | 8.0a the sweep reads the four other record kinds | partly | `scripts/content_sweep` compares conflict records in the dependency and project sweeps, artifact metadata in the model facts; nothing reads `enrichment` or `unification` (read) |
 | 8.0b display escape of `conflict/1` | done, #702 | |
 | 8.1a project metadata, typed | partly, #725 | name and version typed; a licence is an `UntypedConflict` on `main` (measured on `setuptools-installed-conflict`); typed by slice 1 |
-| 8.1b dependency version, typed | done, #731 | the several-versions record is held, not written (`core/locked_conflict.py`) |
+| 8.1b dependency version, typed | done, #731 | the several-versions record (`core/locked_conflict.py`) is written since 7a |
 | 8.1c licences, typed | left | waits for 7.2; `conclusion_claims` (`extract/_license_claims_conflict.py:273`) has no caller in `src` |
 | 8.2a, 8.2b, 8.2c write `conflict/2` | 8.2a (slice 3b) and 8.2b (7a) built, 8.2c left | as built: [8.2a](wiring-step-8/metadata-conflicts-as-built.md), [8.2b](wiring-step-8/dependency-conflicts-as-built.md); the other areas write `conflict/1` |
 | 8.3a `unification/2` | done, #703 | `provenance.py:66` |
@@ -49,7 +49,7 @@ ruling pages: corrections are made in place; what it added is marked
 | Q13 b, key `eligibility_rule` | built (slice 2), held, not written | [as built](wiring-step-8/candidate-holds-claim-as-built.md) |
 | Q14 B, Q18 B | built, branch `conflict-record-rulings` (slice 1) | on `main` `selected-in-declared-slot` is unconditional (`core/claim/_check_conflict.py:60`); the branch allows it where the record names a rule for the slot; output-neutral; three points left (slices 7a, 10) |
 | Q15; Q16; "UNKNOWN never conflicts" | done, #732; #795; #796, #797, #800 | Q15 c (a file name) open |
-| Q17 B | built with it (slice 2), held, not written | the same page |
+| Q17 B | built with it (slice 2), written since 7a | the same page |
 | the role of a candidate from its claim | done, #775 | goes with `conflict/1`: `conflict/2` has no `role` |
 | a conflict of `base_model`, `base_model_relation` | built: typed (slice 3a), written as `conflict/2` (3c) | [as built](wiring-step-8/base-model-conflicts-as-built.md): four producers; on no plan row |
 | noted with Q13: a conflict statement with an unknown `status` or `grade` word gives no record; no cap on its lists | left (**review**: forgotten) | step 9 Q5 C wants the word skipped: slice 12b; the cap: question 10 |

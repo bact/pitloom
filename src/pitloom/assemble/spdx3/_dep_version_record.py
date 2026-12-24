@@ -251,11 +251,11 @@ def version_conflict(
     disagrees: a typed record, its ``selected`` candidate the claim of
     :func:`version_entry` with the version as its source spells it (the
     package has the spelling of its first string), and a lock's with its
-    note. Where an entry keeps no
-    one claim (a library caller's of today's form; a list read from two
-    files), or the record breaks a rule of
-    :func:`~pitloom.core.claim.conflict_problems`, the candidates as
-    ``conflict/1`` states them, so none is lost."""
+    note. A list a library caller claims from a lock is no pin's own entry:
+    that alone names no rule. Where an entry keeps no one claim (a library
+    caller's of today's form; a list read from two files), or the record
+    breaks a rule of :func:`~pitloom.core.claim.conflict_problems`, the
+    candidates as ``conflict/1`` states them, so none is lost."""
     standing = group.standing
     passed = list(_passed_over(group, listing, lock_entry))
     if standing is None or not passed:

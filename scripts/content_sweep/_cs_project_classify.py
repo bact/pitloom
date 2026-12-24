@@ -25,6 +25,7 @@ from _cs_conflict_form import (
     names_the_rule,
     same_conflict,
     same_conflict_element,
+    same_version_element,
 )
 from _cs_project_records import CLAIMS_MAP, CONFLICT_KIND, LEGACY_MAP, View
 from _cs_project_rules import (
@@ -334,10 +335,21 @@ class _Compare(_Run):
             left, right = base.elements.get(key), head.elements.get(key)
             if left == right:
                 continue
-            changed = same_conflict_element(left, right)
-            cls = CONFLICT_RECORD if changed else self.renamed(left, right)
+            if same_conflict_element(left, right):
+                cls = CONFLICT_RECORD
+            elif self._disputed(key) and same_version_element(left, right):
+                cls = CONFLICT_RULE
+            else:
+                cls = self.renamed(left, right)
             self.add(cls, "element", key, left, right)
         self._renumbered()
+
+    def _disputed(self, key: str) -> bool:
+        """Whether the package the element *key* is, or is the ``fields``
+        Annotation of, has a conflict record of its version."""
+        package = key.removeprefix("Annotation[").partition("|")[0]
+        record = f"Annotation[{package}|other|{CONFLICT_KIND}|dependency_version]"
+        return record in self.head.elements
 
     def _renumbered(self) -> None:
         base, head = self.base.annotations, self.head.annotations
