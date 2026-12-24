@@ -26,10 +26,12 @@ Owner ruling R-85 (2026-12-24): the format stays a line of the
   override, the registered type, the detector's.
 - **Claim**: `content_type` on the file, `artifact-content`, `sbom-tool`,
   `derived`, `format-signature`, `measured`.
-- **Routes**: every document built with file elements (project, wheel, sdist,
-  Git URL, build hook, library). `loom model FILE` has no `software_File` for
-  the model, and `loom model DIR` has them for its member files only, not for
-  the model file read: neither gets the type, and no element is added for it.
+- **Routes**: every document built with file elements whose models are scanned
+  (project, wheel, Git URL of a project, build hook, `embed-wheel`, library).
+  An sdist archive is not scanned for models, so its files get none.
+  `loom model FILE` has no `software_File` for the model, and `loom model DIR`
+  has them for its member files only, not for the model file read: neither gets
+  the type, and no element is added for it.
 - A file with the type and no other file fact gains a provenance `Annotation`
   and comment, as one with a detected type does.
 
@@ -46,3 +48,10 @@ Owner ruling R-85 (2026-12-24): the format stays a line of the
 3. **An override does not apply while `[tool.pitloom.content-type]` is
    disabled**, as documented, so the registered type is written then too.
    There is no switch that leaves it out.
+
+## Known limit
+
+When a fragment gives the same file another `contentType` and comes first in a
+merge, its value is kept (`fragment-conflict`) and the losing side's
+`content_type` claim stays on the element. A detected type has the same limit:
+it is how a merge treats any scalar conflict.

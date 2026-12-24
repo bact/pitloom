@@ -64,8 +64,8 @@ EMBED_SBOM = "embed_sbom"
 HOOK = "hook"
 
 _NO_FILE_SCAN = (
-    "for this target (file headers and content types are read from a "
-    "project directory only)"
+    "for this target (file headers are read, and content types detected, in "
+    "a project directory only)"
 )
 _SDIST_FILE_SCAN = (
     "for an sdist archive target (files come from the archive's own listing)"

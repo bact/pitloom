@@ -91,7 +91,7 @@ Available on `project`/`generate`/`model`/`enrich`/`wheel`/`embed-wheel`/`env`
   `SPDX-License-Identifier` (on by default).
 - `--content-type` / `--no-content-type` -- detect each file's real content
   type via magika/mimetypes (off by default: real per-file cost; an HDF5
-  model file has its registered type either way).
+  model file found by a model scan has its registered type either way).
   `--content-type-detector {auto,magika,extension}` picks the detector: `auto`
   tries magika, then an extension guess; `magika` errors at once if magika is
   not installed; `extension` skips magika (stdlib-only).

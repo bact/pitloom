@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -139,9 +140,11 @@ def test_detection_gives_a_type_only_where_the_format_gives_none(
     read model keeps the registered one. The same twice."""
     monkeypatch.setenv("SOURCE_DATE_EPOCH", "1767225600")
     monkeypatch.setattr(
-        "mimetypes.guess_type",
-        lambda name, *_, **__: (
-            ("application/x-hdf5", None) if name.endswith(".h5") else (None, None)
+        "pitloom.extract._file_headers.mimetypes",
+        SimpleNamespace(
+            guess_type=lambda name: (
+                ("application/x-hdf5", None) if name.endswith(".h5") else (None, None)
+            )
         ),
     )
     project = _project(tmp_path / "p")

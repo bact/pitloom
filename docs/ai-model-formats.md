@@ -116,8 +116,9 @@ neither.
 
 In a project, wheel or build, the model's own `software_File` also gets a
 `contentType` when IANA has registered a media type for what its bytes are:
-today HDF5 only, `application/vnd.hdfgroup.hdf5`, for `.h5` and `.hdf5`
-files (Keras v1-v2 ones too) that open with the HDF5 signature or that the
+today HDF5 only, `application/vnd.hdfgroup.hdf5` (Keras v1-v2 files too),
+for a model file that opens with the HDF5 signature, whatever its suffix, or
+a `.h5` or `.hdf5` file whose userblock moves the signature and that the
 reader opened. No other format above has a registered type, and Pitloom never
 writes that of a generic container (`application/zip`). It does not need
 `--content-type`; its provenance is a `content_type` claim (`Technique:
