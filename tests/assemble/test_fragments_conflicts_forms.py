@@ -91,8 +91,8 @@ def test_a_record_of_a_field_with_other_slots_stays(tmp_path: Path, field: str) 
     if first:
         first |= {"asserter": "originator", "basis": "declared"}
     files = []
-    for name, other in (("m", "BSD-3-Clause"), ("n", "0BSD")):
-        held = _statement(field, ("MIT", "a.json"), (other, "b.json"), **first)
+    held = _statement(field, ("MIT", "a.json"), ("0BSD", "b.json"), **first)
+    for name in ("m", "n"):
         files.append((f"{name}.json", [*_file("1"), annotation(held, name)]))
     merged = merge(tmp_path, document("s"), files, directory=True)
     assert merged.text.count(cm.CONFLICT_SCHEMA) == 2

@@ -58,7 +58,8 @@ class Candidates:
         self._masks = masks
         #: A run of parts, and the part above it -> the longer run's number.
         self._steps: dict[tuple[int, str], int] = {}
-        #: Likeness -> the places in :attr:`found`, in order, as a set.
+        #: Likeness -> the places in :attr:`found`, as an ordered set, one
+        #: whose value or file changed last.
         self._places: dict[_Likeness, dict[int, None]] = {}
 
     def _shown(self, text: str) -> str:
@@ -108,7 +109,7 @@ class Candidates:
             self._places.setdefault((kind, (alike, now.fragment)), {})[at] = None
 
     def _first(self, likeness: _Likeness, used: _Used) -> int | None:
-        """The first place of *likeness* not in *used*."""
+        """The first held place of *likeness* not in *used*."""
         rest = used.rest.get(likeness)
         if rest is None:
             rest = used.rest[likeness] = iter(self._places.get(likeness, ()))
