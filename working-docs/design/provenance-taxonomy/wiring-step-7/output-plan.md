@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-23
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -220,14 +220,14 @@ No page read for this plan answers these. Each has a
 recommendation the slices follow until answered. "Reversible" means before the
 release that step 9 opens.
 
-**Answered.** Owner, relayed 2026-12-23: 9 is B, 10 is A. Not answered: 1 (the
-slices take A) and the others (each its recommendation), all "taken, owner to
-confirm".
+**Answered.** Owner, relayed 2026-12-23: 9 is B, 10 is A; ruled (owner,
+2026-12-24): 1 is A. Not answered: the others (each its recommendation), all
+"taken, owner to confirm".
 
 1. **A stated value that names no licence, with nothing beside it**
    (`Proprietary`, `License: BSD` and no file). A: keep today's declared custom
    text, conclude nothing. B: no licence relationship, only the outcome.
-   *Recommended: A.* The value is the originator's own statement and an SBOM
+   *Ruled: A (owner, 2026-12-24).* The value is the originator's own statement and an SBOM
    that drops it says less than the metadata; the ruling of 2026-12-08 covers a
    value beside a licence file and stays. Needed by 7.2b. Reversible: one
    branch.

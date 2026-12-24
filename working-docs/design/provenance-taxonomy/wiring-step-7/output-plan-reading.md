@@ -170,7 +170,7 @@ one source; where the path is lost, equal text).
 | `Apache-2.0` stated, the MIT text | declared `Apache-2.0`, concluded `MIT`, `conflict/1` | two declared, none concluded, `conflict/1` with both roles `declared` |
 | classifier `BSD License`, the BSD-3-Clause text | declared a custom text, concluded `BSD-3-Clause`, `conflict/1` | both declared, concluded `BSD-3-Clause`, `narrowed`, no conflict (question 4; the branch gives this without the declared member) |
 | `MIT` stated, a file of the MIT and BSD texts | declared `MIT`, one `INFO:` | the same: a file of several texts ends the conclusion (`several-texts`) |
-| `license = {text = "Proprietary"}`, no file | declared a custom text | the same (question 1) |
+| `license = {text = "Proprietary"}`, no file | declared a custom text | the same (question 1, ruled A) |
 | `GPLv2` stated, no file | declared `GPL-2.0` | declared `GPL-2.0`; concluded `GPL-2.0-only`, `variant-default` |
 
 The fifth case in full. **Run**, the conflict record as written today:

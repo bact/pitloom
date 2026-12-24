@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-23
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -31,7 +31,7 @@ See also: the plan,
 `ProjectMetadata.license_concluded` is a library caller's only: no reader
 sets it.
 
-## Decisions (owner to confirm)
+## Decisions (owner to confirm, but where ruled)
 
 1. The metadata is one statement, its files the others. A variant that another
    key, header or manifest of the metadata states (the `GPLv3+` classifier
@@ -67,7 +67,8 @@ sets it.
    and `GPL compatible` name no licence.
 4. A value that names no licence (`Proprietary`) beside any declared licence
    is passed over, with `metadata-no-effect/no-license-named`; alone it stays
-   declared as licence text, and two that differ are a conflict.
+   declared as licence text and nothing is concluded (ruled, owner,
+   2026-12-24), and two that differ are a conflict.
 5. An AND of classifiers in which one names no SPDX licence is declared and
    never concluded: the AND itself is an assumption.
 6. `embed-wheel` reads the project directory's licence files also when the
