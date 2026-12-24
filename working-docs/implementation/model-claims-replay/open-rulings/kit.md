@@ -50,8 +50,8 @@ WARNING only, no outcome?
   `WARNING:` says the deviation. Confidence: medium.
 
 Ruling: alternative: record it in the SBOM too (owner, 2026-12-24): a source
-outcome `refused`, as for `not-cached`, with a new reason word. Proposed:
-`tool-not-applicable`; the word is to be confirmed.
+outcome `refused`, as for `not-cached`, with the new reason
+`tool-not-applicable`.
 
 ### R-57 The conflict record's role
 
@@ -303,6 +303,10 @@ no range enforced; `pipeline_score` can be a metadata score on a
 Ruling: third option, `pipeline_score` on the claim of the technique its tier
 says; caps and no range as built; read the kit's report format first (owner,
 2026-12-23). Not built.
+
+Ruled again (owner, 2026-12-24): keep as built. The score stays on the
+`weight-comparison` claim, credited to the kit by its `Tool`; the docs say the
+score is the kit's own. The reason:
 
 Read of kit 1.2.0 (2026-12-23): the tier does not say what `pipeline_score` is,
 so the ruling cannot be built as worded; owner to rule again. `decide()`
