@@ -262,6 +262,38 @@ RELATIONSHIP_CONFLICT: Final = Message(
     since="0.26.0",
 )
 
+#: Elements in the scopes of run records that differ. Said once per merge,
+#: naming the first element (by id) and how many there are.
+RUN_RECORDS_DIFFER_LINE: Final = Line(
+    level="INFO",
+    template=f"{_ELEMENT}one of %(number)s element(s) in the scopes of run "
+    "records that differ, or taken out of a scope by an earlier merge; now in "
+    "no scope, any hash has an entry of its own",
+    since="0.26.0",
+)
+
+FRAGMENT_CONFLICT_RUN_RECORD: Final = Message(
+    code="fragment-conflict/run-record",
+    condition="conflict",
+    lines=(RUN_RECORDS_DIFFER_LINE,),
+    summary="Two runs of Pitloom with different settings, defaults or requests "
+    "wrote one element of the merged document (one file in two fragments, or in "
+    "a project and a fragment), so the run record of neither says how the "
+    "element was made. Or an earlier merge found that, or found other "
+    "hashes for it, or none, in another fragment, and a run record of this "
+    "merge reaches the element again.",
+    did="Took the element out of the scope of each record. The provenance entry "
+    "of its hashes, which the records' defaults stood for, is written on it "
+    "unless it had one. Every run record is kept.",
+    effect="none",
+    actor="none",
+    advice="Nothing to fix. Where settings differ, one run record reaches the "
+    "element once the SBOMs are generated with the same settings and merged "
+    "again.",
+    subject_key="ELEMENT",
+    since="0.26.0",
+)
+
 #: ``loom merge``: the number of fragments merged.
 MERGE_MERGED: Final = Summary(
     template="merge: merged %(number)s fragment(s)",
@@ -301,6 +333,7 @@ ENTRIES: Final = (
     FRAGMENT_HASH_CONFLICT,
     GENERATED_VALUE_CONFLICT,
     RELATIONSHIP_CONFLICT,
+    FRAGMENT_CONFLICT_RUN_RECORD,
 )
 
 SUMMARIES: Final = (

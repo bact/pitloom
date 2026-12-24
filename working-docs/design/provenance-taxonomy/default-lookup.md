@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -217,7 +217,8 @@ item 6.
    [wiring-step-8/questions.md](wiring-step-8/questions.md), Q6): an
    element lies in at most one run-record scope; in two scopes that
    differ it leaves both, and its entries are written out on the
-   element, with an `INFO:` line. Not built (planned as PR 8.5).
+   element, with an `INFO:` line. Built (8.5,
+   [as built](wiring-step-8/one-run-record-scope-as-built.md)).
 7. The comment form: the run record is only an Annotation, and the
    comment line holds what `minimal` keeps at every level (R-2s), so a
    read value's own entry can be missing from the line at `full` too,
