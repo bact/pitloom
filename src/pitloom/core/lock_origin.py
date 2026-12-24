@@ -36,6 +36,7 @@ __all__ = [
     "lock_conflicts",
     "lock_outcomes",
     "lock_provenance",
+    "lock_seed_facts",
     "lock_seed_text",
 ]
 
@@ -140,6 +141,21 @@ def lock_conflicts(origin: LockOrigin) -> tuple[cm.ConflictRecord, ...]:
     if not origin.several_versions:
         return ()
     return several_versions_conflicts(lock_claim(origin), origin.several_versions)
+
+
+def lock_seed_facts(origin: LockOrigin) -> str:
+    """What *origin* is to add to the seed of the document id in place of
+    :func:`lock_seed_text`: the kind and the label of its source, and no
+    other. What it replaced, and the entries it could not use, are not in
+    it: the locked dependencies are in the seed beside it.
+
+    Not used yet: the ids of every document with a lock change with it.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: As :func:`_lock_source`.
+    """
+    source = _lock_source(origin)
+    return "\x00".join(("lock-source", str(source.kind), source.label))
 
 
 def lock_seed_text(origin: LockOrigin) -> str:
