@@ -212,8 +212,7 @@ def test_a_blank_metadata_field_is_absent(
 ) -> None:
     data = with_metadata().replace(blank, b" " * len(blank))
     meta = read_tflite(_write(tmp_path, data))
-    key = "originator" if field == "author" else field
-    assert key not in meta.provenance
+    assert field not in meta.provenance
     assert (meta.name, meta.originators)[field == "author"] in (None, [])
     assert f"TFLITE_METADATA.{field}" in meta.properties  # kept as written
 

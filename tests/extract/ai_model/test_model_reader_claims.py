@@ -174,7 +174,7 @@ def test_the_gguf_model_facets(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
         "quantization": [("quantization", _F, _AC, "general.file_type", *looked_up)],
         "author": [
             (
-                "originator",
+                "author",
                 _F,
                 _AC,
                 ("general.author", "general.organization"),
@@ -244,7 +244,7 @@ def test_the_gguf_dataset_facets(
             "license",
             "general.license.name",
         ),
-        ((_text("general.author", "A"),), "originator", "general.author"),
+        ((_text("general.author", "A"),), "author", "general.author"),
         ((_number("general.file_type", 9999),), "quantization", "general.file_type"),
         ((_listed("only"),), "dataset", "general.datasets"),
     ],

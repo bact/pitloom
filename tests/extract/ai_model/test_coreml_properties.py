@@ -35,7 +35,7 @@ pytestmark = pytest.mark.platform  # runs the command on a file
 
 
 @pytest.mark.parametrize(
-    ("feature", "expected"),
+    ("stated", "expected"),
     [
         (CoremlFeature(), {}),
         (CoremlFeature(short_description="d"), {"description": "d"}),
@@ -51,9 +51,9 @@ pytestmark = pytest.mark.platform  # runs the command on a file
     ids=["nothing", "no-name", "undeclared-member", "declared-member"],
 )
 def test_a_feature_spec_holds_only_what_the_file_states(
-    feature: CoremlFeature, expected: dict[str, object]
+    stated: CoremlFeature, expected: dict[str, object]
 ) -> None:
-    assert feature_spec(feature) == expected
+    assert feature_spec(stated) == expected
 
 
 def test_an_sbom_names_each_property_in_the_singular(
