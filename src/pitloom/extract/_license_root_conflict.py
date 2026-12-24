@@ -107,14 +107,17 @@ def _those_that_differ(sources: Iterable[SourceLicences]) -> list[StatedLicence]
 def is_said(read: RootRead, recorded: Collection[str]) -> bool:
     """Whether the licence of *read* is one of those *recorded*, the values
     of a conflict, in a more or a less precise form."""
-    if any(same_name(read.licence.value, value) for value in recorded):
+    if read.licence.value in recorded:
         return True
     source = StatementSource(DECLARED_KEY)
-    held = [read_statement(value, source) for value in recorded]
-    found = (relate(read.statement, one) for one in held if one is not None)
+    each = (read_statement(value, source) for value in recorded)
+    held = [one for one in each if one is not None]
+    found = [relate(read.statement, one) for one in held]
     if any(one.kind in (SAME, SILENT) and one.term is None for one in found):
         return True
-    pairs = [(one, read.statement) for one in held if one is not None]
+    if any(same_name(read.statement, one) for one in held):
+        return True
+    pairs = [(one, read.statement) for one in held]
     pairs += [(other, one) for one, other in pairs]
     return any(_is_name_of(text, one) for text, one in pairs)
 

@@ -373,12 +373,14 @@ def _declared_of(
     main_text = None if main is None else main.text
     declared = [r for r in stated if r.declares]
     kept = [r for r in stated if r.declares or r is main or r.is_value or r in listed]
+    # each value of a conflict, and each classifier of one that is a list
+    held = recorded.union(*(value.split(", ") for value in recorded))
     unheard = [
         r
         for r in heard.others
         if r.is_value
         and r.text != main_text
-        and _licence_of(r.licence.value) not in recorded
+        and _licence_of(r.licence.value) not in held
         and not _is_unsettled(r, declared)
     ]
     if named is None:
