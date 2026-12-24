@@ -51,7 +51,7 @@ ruling pages: corrections are made in place; what it added is marked
 | Q15; Q16; "UNKNOWN never conflicts" | done, #732; #795; #796, #797, #800 | Q15 c (a file name) open |
 | Q17 B | built with it (slice 2), held, not written | the same page |
 | the role of a candidate from its claim | done, #775 | goes with `conflict/1`: `conflict/2` has no `role` |
-| a conflict of `base_model`, `base_model_relation` | typed (slice 3a), held, not written | [as built](wiring-step-8/base-model-conflicts-as-built.md): four producers; on no plan row; a fourth writer of `conflict/1`, `assemble/spdx3/_ai_weight_match.py`: slice 3c |
+| a conflict of `base_model`, `base_model_relation` | typed (slice 3a), derived, not written | [as built](wiring-step-8/base-model-conflicts-as-built.md): four producers; on no plan row; a fourth writer of `conflict/1`, `assemble/spdx3/_ai_weight_match.py`: slice 3c |
 | noted with Q13: a conflict statement with an unknown `status` or `grade` word gives no record; no cap on its lists | left (**review**: forgotten) | step 9 Q5 C wants the word skipped: slice 12b; the cap: question 10 |
 | 8.2a's check of `sbom-format-gaps.md` (SPDX 3 has no property for a rival value) | left (**review**: forgotten) | slice 3b |
 
@@ -178,8 +178,8 @@ case and the group's version spelling (7a); one licence record (10).
 ### Slice 3a: base-model conflicts typed (review)
 
 Built, output-neutral ([as built](wiring-step-8/base-model-conflicts-as-built.md)):
-each producer holds a `ConflictRecord`, the file-against-card union too, as
-question 11 is ruled (owner, 2026-12-24): A.
+each producer holds its statements; one function derives each `ConflictRecord`
+from the model as the SBOM links it (question 11 is ruled A, 2026-12-24).
 
 ### Slice 3b: conflict/2 for project metadata
 
@@ -240,8 +240,9 @@ After (by hand, question 11 A): the card's and the file's base models `coexistin
 `rule: {"base_model": "no-rule"}`. **Must fail without it:** the marker for
 `base_model` and `base_model_relation`; a `Not Matched` compare still
 writes no record (question 6); no writer of `conflict/1` is left but licences and
-dependencies. **Two records of one field** can be held (a union and a kit
-match): one or two is written, see "Open for slice 3c" of the
+dependencies. One record of `base_model` and one of the relation to each base
+model are derived and checked already, at the place that writes: this slice
+switches what is written, and settles "Open for slice 3c" of the
 [as-built note](wiring-step-8/base-model-conflicts-as-built.md).
 
 ### Slice 4: output-shaping settings in the run record (C7)

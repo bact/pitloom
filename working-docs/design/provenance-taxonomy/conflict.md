@@ -87,7 +87,7 @@ whether it takes part in a comparison.
 | Status | Definition |
 | --- | --- |
 | `selected` | fills a slot that takes one value, or, by a rule, the declared one; when other candidates were passed over, the slot's rule says why |
-| `coexisting` | stands beside others in the declared licence slot, or in a list field (`base_model`; [ruled, as built](wiring-step-8/base-model-conflicts-as-built.md)); no rule chose between them |
+| `coexisting` | stands beside others in the declared licence slot, or in a list field ([as built](wiring-step-8/base-model-conflicts-as-built.md)); no rule chose between them |
 | `passed-over` | fills no slot; kept in the record only: another candidate stood, or the claim's asserter has no slot |
 
 `passed-over` does not say the value is wrong, only that another stood.

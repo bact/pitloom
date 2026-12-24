@@ -28,17 +28,12 @@ from pitloom.core.base_model_caller import (
     settle_caller_bases,
     with_caller_bases,
 )
-from pitloom.core.base_model_conflict import base_candidate, match_conflict
 from pitloom.core.base_model_display import BaseDetail
+from pitloom.core.base_model_statements import base_statement, entry_statement
 from pitloom.core.base_models import CARD_NO_BASE_DRAWN_NOTE
 from pitloom.core.claim.entry import entry_claims
-from pitloom.core.field_conflict import (
-    ConflictCandidate,
-    UntypedConflict,
-    conflict_candidates,
-)
-from pitloom.core.legacy_entry import claim_entry, claims_entry
-from tests._conflicts import held_as
+from pitloom.core.legacy_entry import claims_entry
+from tests._conflicts import base_candidates
 
 _CONFLICT = "model-field-conflict/card-base-models"
 _PLACEHOLDER = "model-field-invalid/base-placeholder"
@@ -187,16 +182,12 @@ def test_a_caller_s_against_the_source_s(
         settle_caller_bases(model)
     assert model.base_models == [text for text in caller if text != "none"]
     assert _stated(model)[: len(stated)] == stated
-    found = conflict_candidates(model.base_model_conflicts)
+    found = base_candidates(model)
     if conflict is not None:
         assert [c["value"] for c in found] == conflict
     differs = conflict is None or bool(conflict)
     assert _codes(caplog) == [_CONFLICT] * differs
     assert bool(found) == differs
-    if differs:
-        (held,) = model.base_model_conflicts
-        first, *_ = held_as(held)[0]
-        assert first[0] in (cm.SELECTED, cm.COEXISTING)
     if stated == [_CALLER] and differs:
         roles = [c["role"] for c in found]
         assert roles == ["sbomAuthorSupplied"] + ["declared"] * (len(roles) - 1)
@@ -316,61 +307,25 @@ def test_a_caller_after_a_recorded_conflict_repeats_no_candidate() -> None:
     """One candidate per value and source, whatever its Note, with the
     record already there; its Note is kept."""
     model = _read("org/a", "org/b")
-    noted = [
-        base_candidate("org/a", dataclasses.replace(_claim("k0"), note="file only")),
-        base_candidate("org/b", _claim("k1")),
-    ]
-    model.base_model_conflicts = (UntypedConflict(tuple(noted)),)
+    note = dataclasses.replace(_claim("k0"), note="file only")
+    noted = base_statement("org/a", note)
+    model.base_model_conflicts = (noted, base_statement("org/b", _claim("k1")))
     model.base_models = ["org/z", "org/b"]
     settle_caller_bases(model)
-    (record,) = model.base_model_conflicts
-    values = [c["value"] for c in conflict_candidates((record,))]
-    assert values == ["org/z", "org/b", "org/a"]
-    assert conflict_candidates((record,))[2] == noted[0]
-
-
-def test_a_caller_s_is_first_and_stands_over_a_conflict_held_typed() -> None:
-    """A conflict held typed (the weights') is no candidate before the
-    caller's: one record, the caller's ``selected``."""
-    model = _read("org/a")
-    match = dataclasses.replace(
-        _claim("w", cm.SBOM_TOOL),
-        method=cm.MATCHED,
-        tool="kit 1.2.0",
-        basis=cm.DETECTED,
-        value="gpt2",
-    )
-    entry = claim_entry(_claim("k0"))
-    typed = match_conflict("org/a", _claim("k0"), entry, match)
-    model.base_model_conflicts = (typed,)
-    assert held_as(typed)[0][0] == (cm.SELECTED, "org/a")
-    model.base_models = ["org/z"]
-    settle_caller_bases(model)
-    (held,) = model.base_model_conflicts
-    assert [c["value"] for c in conflict_candidates([held])] == [
-        "org/z",
-        "org/a",
-        "gpt2",
-    ]
-    assert held_as(held) == (
-        [
-            (cm.SELECTED, "org/z"),
-            (cm.PASSED_OVER, "org/a"),
-            (cm.PASSED_OVER, "gpt2"),
-        ],
-        cm.RULE_SOURCE_ORDER,
-    )
+    found = base_candidates(model)
+    assert [c["value"] for c in found] == ["org/z", "org/b", "org/a"]
+    assert found[2] == noted.written
 
 
 def test_a_source_that_is_no_claim_keys_as_it_is() -> None:
-    """A held candidate of another writer is kept, never joined."""
+    """A held statement of an entry that is no claim is kept, never
+    joined."""
     model = _read("org/a")
-    foreign: ConflictCandidate = {"value": "org/a", "role": "declared", "source": "x|"}
-    model.base_model_conflicts = (UntypedConflict((foreign,)),)
+    model.base_model_conflicts = (entry_statement("org/a", None, "x|"),)
     model.base_models = ["org/z"]
     settle_caller_bases(model)
-    found = conflict_candidates(model.base_model_conflicts)
-    assert [c["value"] for c in found] == ["org/z", "org/a", "org/a"]
+    values = [c["value"] for c in base_candidates(model)]
+    assert values == ["org/z", "org/a", "org/a"]
 
 
 def test_a_difference_of_a_file_entry_s_detail_is_one() -> None:

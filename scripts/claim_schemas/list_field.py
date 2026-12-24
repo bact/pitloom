@@ -15,6 +15,7 @@ from __future__ import annotations
 from typing import Final
 
 from pitloom.core import claim as cm
+from pitloom.core.claim.conflict import LIST_FIELDS
 from scripts.claim_schemas.parts import (
     Rule,
     Schema,
@@ -63,34 +64,35 @@ def every_candidate(candidate: Schema) -> Schema:
     return {"properties": {"candidate": {"items": candidate}}}
 
 
-def list_field_rule(field: str) -> Rule:
-    """The rule of a conflict statement of *field* where a candidate is
-    ``coexisting``: none is ``selected`` beside it, and the slot has a
-    rule, one that chose with a ``passed-over`` candidate, ``no-rule`` when
-    every candidate is ``coexisting``. Of a candidate whose status is
-    registered later, nothing more is said."""
+def list_field_rule() -> Rule:
+    """The rule of a conflict statement of a field that holds a list where a
+    candidate is ``coexisting``: none is ``selected`` beside it, and the
+    field's slot has a rule, one that chose with a ``passed-over``
+    candidate, ``no-rule`` when every candidate is ``coexisting``. Of a
+    candidate whose status is registered later, nothing more is said."""
 
-    def rule_is(value: Schema) -> Schema:
-        return {"properties": {"rule": {"properties": {field: value}}}}
+    def rules_are(value: Schema) -> Schema:
+        return {"properties": {"rule": {"additionalProperties": value}}}
 
     stands = has_status(cm.COEXISTING)
     beside = with_candidate(stands)
-    beside["properties"]["field"] = {"const": field}
+    beside["properties"]["field"] = holds(field=LIST_FIELDS)["properties"]["field"]
     beside["required"] = ["field", "candidate"]
     then: Schema = {
-        "properties": {
-            "candidate": {"items": {"not": has_status(cm.SELECTED)}},
-            "rule": has(field),
-        },
+        "properties": {"candidate": {"items": {"not": has_status(cm.SELECTED)}}},
         **has("rule"),
         "allOf": [
             when(
                 with_candidate(has_status(cm.PASSED_OVER)),
-                rule_is(none_of([cm.RULE_NO_RULE])),
+                rules_are(none_of([cm.RULE_NO_RULE])),
             ),
             when(
                 every_candidate(stands),
-                rule_is({"not": {"$ref": f"#/$defs/{_CHOSE}"}}),
+                rules_are({"not": {"$ref": f"#/$defs/{_CHOSE}"}}),
+            ),
+            *(
+                when(holds(field=field), {"properties": {"rule": has(field)}})
+                for field in LIST_FIELDS
             ),
         ],
     }

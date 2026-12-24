@@ -15,99 +15,130 @@ See also: [questions.md](../steps-8-and-9-remaining/questions.md)
 (what a candidate holds), [conflict.md](../conflict.md) ("Candidate
 status").
 
-Built 2026-12-24, output-neutral: each conflict of `base_model` and
-`base_model_relation` is held as a `ConflictRecord`; an SBOM still has
-`conflict/1`, byte for byte. Slice 3c writes `conflict/2` from what is held.
+Built 2026-12-24, output-neutral. An SBOM still has `conflict/1`, byte for
+byte; the typed record of each conflict of `base_model` and
+`base_model_relation` is made and checked where that is written. Slice 3c
+writes it as `conflict/2`.
 
-## The producers
+## Statements held, one record derived
 
-Each held `conflict/1` candidates only (`UntypedConflict`) before.
+A producer holds statements only: text, claim and `conflict/1` candidate
+(`core/base_model_statements.py`), in the order met. It cannot say what
+becomes of one: a caller or a card met later changes that.
 
-| Producer | Statuses | Rule |
-| --- | --- | --- |
-| Two Hub tags with two relations of one base model (`extract/remote/_hub_base_models.py`), one record for each base model | the first tag `selected`, each other `passed-over` | `source-order` |
-| The model file, or a caller, against the local card (`enrich/_readme_base_conflict.py`) | every statement `coexisting` | `no-rule` |
-| The declared base model against a kit match (`enrich/provenance_kit/_enricher.py`) | the declared one `selected`, the match `passed-over` | `basis-order` |
-| A library caller against the model source (`core/base_model_caller.py`); on no page before | the caller's `selected`, `coexisting` when several; what the caller does not state `passed-over` | `source-order`; `no-rule` when nothing gave way |
+| Producer | Holds |
+| --- | --- |
+| Hub tags with two relations of one base model (`extract/remote/_hub_base_models.py`) | the tags, for each base model |
+| The model file, or a caller, against the local card (`enrich/_readme_base_conflict.py`) | both sides' |
+| The declared base model against a kit match (`enrich/provenance_kit/_enricher.py`) | the two |
+| A library caller against the model source (`core/base_model_caller.py`) | the caller's first, what was held, the source's |
 
-`assemble/spdx3/_ai_weight_match.py` only prints what is held. A
-`Not Matched` compare makes no record (question 6).
+`base_model_conflicts` (`core/base_model_conflict.py`), called by
+`assemble/spdx3/_ai_weight_match.py` alone, derives the records from what the
+links are drawn by: `model_bases` (the fold) and `base_relations`. There is
+one record of `base_model` for a model, and one of `base_model_relation` for
+a base model it links to.
 
-The records are built in `core/base_model_conflict.py` (`union_conflict`,
-`match_conflict`, `caller_conflict`) and `_relation_conflict` of the Hub's
-module; `held_conflict` (`core/field_conflict.py`) checks each. The union,
-as `conflict/2` will write it (shortened):
+| Statement | In the record |
+| --- | --- |
+| The first of each base model linked to | `selected` when alone, else `coexisting` |
+| Another of the same base model: a repeat, another spelling, a match | an `agrees` entry of the first |
+| Of a base model not linked to | `passed-over` |
+| The model's own name | `passed-over`, with a `Note` |
+| That there is none, beside a linked base model | `passed-over`, with a `Note` |
+| That there is none, when none is linked to | `selected` |
+
+The rule is `basis-order` when a detected match gave way to a declared
+statement, `strength` when only a "none" or a placeholder did, else
+`source-order`;
+`no-rule` when nothing gave way, or nothing stands. Example: the file states
+`org/a`, the card `org/b`, the weights match `gpt2` (shortened):
 
 ```json
 {"field": "base_model",
  "candidate": [
-  {"value": "org/a", "status": "coexisting", "slot": "base_model",
-   "source": "m.gguf", "kind": "artifact-content", "...": ""},
-  {"value": "org/b", "status": "coexisting", "slot": "base_model",
-   "source": "README.md", "kind": "card", "...": ""}],
- "rule": {"base_model": "no-rule"}}
+  {"value": "org/a", "status": "coexisting", "source": "m.gguf", "...": ""},
+  {"value": "org/b", "status": "coexisting", "source": "README.md", "...": ""},
+  {"value": "gpt2", "status": "passed-over", "source": "m.safetensors",
+   "...": ""}],
+ "rule": {"base_model": "basis-order"}}
 ```
+
+`tests/core/test_base_model_conflict_links.py` holds each record to the
+links of its SBOM, over a grid of file, tags, caller, card and weights.
 
 ## A field that holds a list
 
-`LIST_FIELDS` (`core/claim/_check_conflict.py`) names it: `base_model`
-alone. `coexisting` is allowed in its one slot, and two checks follow:
+`LIST_FIELDS` (`core/claim/_check_conflict.py`): `base_model` and
+`base_model_relation`. `coexisting` is allowed in its one slot, and two
+checks follow:
 
 - `coexisting-with-selected`: no candidate is `selected` beside a
   `coexisting` one.
 - `coexisting-rule-wrong`: the slot has a rule: `no-rule` when every
   candidate stands, another one when any was `passed-over`.
 
-Every other field but the licence still refuses `coexisting`
+Every other field but the licence refuses `coexisting`
 (`coexisting-wrong-slot`). The schema says the same
-(`scripts/claim_schemas/list_field.py`); a test puts every two and three
-statuses with four rules to both.
+(`scripts/claim_schemas/list_field.py`).
 
-## Held untyped still
+## No record is made
 
-- The `base_model` entry keeps no claim for each base model (an entry that
-  is no claim; met only by a model built by hand).
+With a `DEBUG` line, `conflict/1` as before:
+
+- The entry keeps no claim for each base model: one that is no claim, or one
+  whose base models a caller unset before a card was read (the entry then
+  keeps the old claims too, a fault of its own, see below).
 - A claim that states another value than its base model's text.
-- A caller's conflict joined with one held untyped.
-- A record that `conflict_problems` refuses, with its `DEBUG` line. None
-  was met in the comparison of the two trees.
+- Two cards (the Hub's and a local one) state relations beside two tags: a
+  claim in the entry does not say which word it states.
+- One candidate is left, the others all agreeing: `conflict/2` needs two.
+
+With none, silently:
+
+- The relation to a base model that is linked to no more.
+- The tags of a second spelling of one base model: the first has the record.
 
 ## Taken, owner to confirm
 
 1. **The empty list** is the value `[]` with `value_type: empty-list`. The
    ruling says `value_type` says it, and a candidate must have a value.
-2. **A statement that there is no base model is `coexisting` in the union**
-   too, beside the base models it denies: the ruling makes no exception.
-3. **A Hub tag that repeats a relation** is a `passed-over` candidate of its
-   own, also when it repeats the first's. Reason: it has its own location,
-   which an `agrees` entry has no place for, and `conflict/1` lists it.
-4. **The caller's statuses and rule**, which no ruling names. Nearest:
-   question 13 (what stands `coexisting`, what gave way `passed-over`, by
-   `source-order`). A base model the source spells in another way is
-   `passed-over`.
-5. **A kit match beside a base model whose claim is not `declared`** has
-   `source-order`: `basis-order` tells `declared` from `detected` only.
-6. **The two checks above.** Reversal: one function in `_check_conflict.py`,
-   two lines of the schema.
-7. **`base_model_relation` is no list**: a record is of the relation of one
-   base model, which takes one value.
-8. **The caller's record takes in every conflict held before it**, so the
-   caller's base model is always the first candidate. Before, a typed one
-   would have been written first; none was typed.
-9. **The `Note` of a base model only the file states** stays in its claim;
-   two statements that differ only by it are one.
+2. **"None" beside a linked base model is `passed-over` by `strength`.**
+   Rule 1 is worded for a placeholder that gives way; here a real value
+   overrides a "none". The word is one constant, `RULE_NONE_GAVE_WAY`.
+3. **The model's own name is `passed-over` with a `Note`**, with no
+   eligibility rule. `not-comparable` is the other choice.
+4. **A relation can be `coexisting`** (`base_model_relation` in
+   `LIST_FIELDS`). A card's word that the Hub does not define stands beside
+   the first tag's: measured, one `descendantOf` with the comment
+   `derivation: finetune, distill`.
+5. **`no-rule` when nothing stands** (a caller names only the model itself,
+   or unsets the list): row 10 of the rules, "the slot is empty".
+6. **A relation to a base model linked to no more has no record**: nothing in
+   the SBOM is of it.
+7. **What agrees keeps no location**, as `agrees` has none: two Hub tags of
+   one relation are the first, and one `agrees` entry of the same source.
+8. **The two checks above.** Reversal: one function in `_check_conflict.py`,
+   one rule of the schema.
+9. **The `Note` that the file alone names a base model** is dropped where
+   another source agrees with it; two statements that differ only by a
+   `Note` are one.
+10. **Base models written alike are one candidate**: two releases a caller
+    names with one text, say. It is `selected`, though two are linked to:
+    the claim has nothing that tells them apart, and
+    `candidate-repeated` refuses two.
 
 ## Open for slice 3c
 
-- **Two records of one field.** A union and a kit match, or a caller's
-  record and then a card's, are two held records: their rules differ. One
-  base model is then `coexisting` in one and `selected` in the other.
-  `conflict/1` joins both in one list. Recommended, as question 13: one
-  record, the values that stand `coexisting`, the match `passed-over` by
-  `basis-order`.
+- **What to write for a conflict with no record** (the list above):
+  `conflict/1` has it today.
 - **A relation's record does not say which base model it is of**, as
   `conflict/1` does not.
 - **The role in `conflict/1`** is `declared` for a Hub tag, whose asserter
   is `other-party`, and for a caller's base model beside a kit match, which
-  is `sbomAuthorSupplied` elsewhere. Kept as it was; `conflict/2` has the
-  asserter and no role.
+  is `sbomAuthorSupplied` elsewhere. Kept; `conflict/2` has the asserter.
+- **Two faults met, not mended here** (each changes output). A caller sets
+  `base_models` to `None`, then a card is read: the entry of `base_model`
+  keeps the file's claims beside the card's. A second card that does not
+  name the first card's base model: that one gets the `Note` "named by the
+  model file only", though a card named it.

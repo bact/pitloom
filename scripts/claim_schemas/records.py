@@ -345,7 +345,7 @@ def _conflict_rules() -> list[Rule]:
                 "else": _selected(None),
             },
         ),
-        *(list_field_rule(field) for field in LIST_FIELDS),
+        list_field_rule(),
         Rule(
             ("coexisting-wrong-slot",),
             {
