@@ -31,6 +31,7 @@ from pitloom.core.claim.entry import entry_claims
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.enrich._readme_base_conflict import FILE_ONLY_NOTE
 from pitloom.enrich.readme import ReadmeEnricher
+from tests._base_model_steps import records_of
 from tests._conflicts import base_candidates
 from tests._enrichment import found_fields
 
@@ -311,6 +312,30 @@ def test_a_local_path_and_the_entry_written_from_it_do_not_differ(
     codes = [getattr(r, "pitloom_code", None) for r in caplog.records]
     assert (_CODE in codes) is differ
     assert bool(model.base_model_conflicts) is differ
+
+
+def test_each_release_of_one_name_is_held_with_its_detail(tmp_path: Path) -> None:
+    """Two GGUF entries of ``M`` are two base models: neither agrees with
+    the other, though both have one text."""
+    releases = {at: BaseDetail(True, version=str(at)) for at in (0, 1)}
+    names = [f"general.base_model.{at}.name" for at in releases]
+    model = AiModelMetadata(
+        name="acme/model",
+        base_models=["M", "M"],
+        base_model_details=dict(releases),
+        provenance={"base_model": _header(*names)},
+    )
+    mark_read(model)
+    _enrich(tmp_path, "base_model: o/b\n", model)
+    held = model.base_model_conflicts
+    assert [one.detail for one in held] == [releases[0], releases[1], None]
+    (found,) = records_of(model)
+    assert found is not None and found[1] == "no-rule"
+    assert [row[1:] for row in found[2]] == [
+        ("M", "m.gguf", []),
+        ("M", "m.gguf", []),
+        ("o/b", "README.md", []),
+    ]
 
 
 def test_an_entry_with_no_claim_of_each_is_one_source(tmp_path: Path) -> None:

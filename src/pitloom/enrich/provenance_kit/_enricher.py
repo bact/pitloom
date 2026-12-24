@@ -73,6 +73,7 @@ from pitloom.core.claim.technique_names import (
     TECHNIQUE_ARCHITECTURE_COMPARISON,
     TECHNIQUE_WEIGHT_COMPARISON,
 )
+from pitloom.core.field_conflict import agreeing_of
 from pitloom.core.hub_repo_id import hub_repo_key, is_hub_repo_id
 from pitloom.core.installed_tool import versioned_tool
 from pitloom.core.kit_report import (
@@ -396,16 +397,7 @@ def _card_agreeing(model: AiModelMetadata, base: str) -> tuple[cm.Agreeing, ...]
     """The card's claim of the base model *base*, as what a match agrees
     with; none when the model's entry keeps no claim of it."""
     claim = _card_claim(model, base)
-    if claim is None or claim.source is None:
-        return ()
-    return (
-        cm.Agreeing(
-            source=claim.source.label,
-            kind=claim.source.kind,
-            asserter=claim.asserter,
-            basis=claim.basis,
-        ),
-    )
+    return () if claim is None else agreeing_of(claim)
 
 
 def _record_conflict(model: AiModelMetadata, differing: cm.Claim) -> None:

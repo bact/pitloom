@@ -34,16 +34,19 @@ from pitloom.core.base_model_conflict import (
 )
 from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.base_model_statements import base_statement, entry_statement
-from pitloom.core.base_models import CARD_UNAPPLIED_RELATION_NOTE
+from pitloom.core.base_models import CARD_BASE_MODELS_CAP
+from pitloom.core.field_conflict import agreeing_of
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.enrich._readme_base_conflict import FILE_ONLY_NOTE
 from tests._base_model_steps import (
+    Row,
     Step,
     Steps,
     claims_in,
     conflicts_of,
     met,
     read_model,
+    records_of,
 )
 
 _ALL, _ONE, _GONE = cm.COEXISTING, cm.SELECTED, cm.PASSED_OVER
@@ -51,30 +54,8 @@ _FILE, _CARD, _CALLER = "m.gguf", "README.md", "tests/_base_model_steps.py"
 _HUB, _KIT = "Hugging Face Hub API", "m.safetensors"
 _URL_A = "https://huggingface.co/org/a"
 _WORDS = "from our training log"
-#: A candidate: its status, value, source and those that agree with it.
-_Row = tuple[str, str, str, list[str]]
 
-caller, card, tags, weights = Steps.caller, Steps.card, Steps.tags, Steps.weights
-
-
-def _records(model: AiModelMetadata) -> list[tuple[str, str, list[_Row]] | None]:
-    """The field, the rule and the candidates of each record of *model*."""
-    found: list[tuple[str, str, list[_Row]] | None] = []
-    for conflict in conflicts_of(model):
-        record = conflict.record
-        if record is None:
-            found.append(None)
-            continue
-        assert not cm.conflict_problems(record)
-        ((slot, rule),) = record.rules
-        assert slot == record.field == conflict.field
-        rows: list[_Row] = []
-        for one in record.candidates:
-            assert one.claim.source is not None and one.claim.value is not None
-            agrees = [other.source for other in one.claim.agrees]
-            rows.append((one.status, one.claim.value, one.claim.source.label, agrees))
-        found.append((record.field, rule, rows))
-    return found
+caller, card, weights = Steps.caller, Steps.card, Steps.weights
 
 
 @pytest.mark.parametrize(
@@ -281,100 +262,10 @@ def _records(model: AiModelMetadata) -> list[tuple[str, str, list[_Row]] | None]
     ],
 )
 def test_the_record_of_the_base_models(
-    tmp_path: Path, bases: list[str], steps: list[Step], rule: str, rows: list[_Row]
+    tmp_path: Path, bases: list[str], steps: list[Step], rule: str, rows: list[Row]
 ) -> None:
     model = met(tmp_path, read_model(*bases), *steps)
-    assert _records(model) == [("base_model", rule, rows)]
-
-
-@pytest.mark.parametrize(
-    ("steps", "rule", "rows"),
-    [
-        pytest.param(
-            [tags("org/a", "finetune", "quantized", "finetune", "finetune")],
-            "source-order",
-            [(_ONE, "finetune", _HUB, [_HUB]), (_GONE, "quantized", _HUB, [])],
-            id="first-tag",
-        ),
-        pytest.param(
-            [
-                tags("org/a", "finetune", "quantized"),
-                card("base_model: org/a\nbase_model_relation: quantized"),
-            ],
-            "source-order",
-            [(_ONE, "quantized", _CARD, [_HUB]), (_GONE, "finetune", _HUB, [])],
-            id="card-states-the-second",
-        ),
-        pytest.param(
-            [
-                tags("org/a", "finetune", "quantized"),
-                card("base_model: org/a\nbase_model_relation: distill"),
-            ],
-            "source-order",
-            [
-                (_ALL, "distill", _CARD, []),
-                (_ALL, "finetune", _HUB, []),
-                (_GONE, "quantized", _HUB, []),
-            ],
-            id="a-word-the-hub-lacks-stands-beside",
-        ),
-    ],
-)
-def test_the_record_of_the_relation(
-    tmp_path: Path, steps: list[Step], rule: str, rows: list[_Row]
-) -> None:
-    model = met(tmp_path, read_model("org/a"), *steps)
-    assert _records(model) == [("base_model_relation", rule, rows)]
-
-
-def test_a_relation_of_a_base_no_more_linked_has_no_record(tmp_path: Path) -> None:
-    """``conflict/1`` has its candidates still."""
-    steps = [tags("org/a", "finetune", "quantized"), caller(["org/z"])]
-    bases, relation = conflicts_of(met(tmp_path, read_model("org/a"), *steps))
-    assert bases.record is not None and relation.record is None
-    assert [c["value"] for c in relation.written] == ["finetune", "quantized"]
-
-
-def test_two_spellings_of_one_base_have_one_record_of_its_relation(
-    tmp_path: Path,
-) -> None:
-    model = read_model("org/a", _URL_A)
-    found = conflicts_of(met(tmp_path, model, tags("org/a", "finetune", "quantized")))
-    assert [one.record is None for one in found] == [False, True]
-    assert found[0].written == found[1].written
-
-
-@pytest.mark.parametrize("cards", [0, 2])
-def test_a_relation_whose_claim_cannot_be_told_has_no_record(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture, cards: int
-) -> None:
-    """A word no card claims, and one of two cards' claims, which do not
-    say which word is whose."""
-    steps = [
-        tags("org/a", "finetune", "quantized"),
-        card("base_model: org/a\nbase_model_relation: distill"),
-    ]
-    model = met(tmp_path, read_model("org/a"), *steps)
-    tag, claim = claims_in(model, "base_model_relation")
-    of_hub = replace(claim, source=cm.SourceRef(label="hub.md", kind=cm.KIND_CARD))
-    model.provenance["base_model_relation"] = (
-        claims_entry(tag, of_hub, claim) if cards else "by hand"
-    )
-    with caplog.at_level(logging.DEBUG, logger="pitloom"):
-        assert _records(model) == [None]
-    assert "a statement has no claim" in caplog.text
-    # A card's relation that is on no link is no claim of this one.
-    unapplied = replace(of_hub, note=CARD_UNAPPLIED_RELATION_NOTE)
-    model.provenance["base_model_relation"] = claims_entry(tag, unapplied, claim)
-    assert _records(model) != [None]
-
-
-def test_a_relation_stands_by_the_first_tag_that_states_it(tmp_path: Path) -> None:
-    steps = tags("org/a", "finetune", "quantized", "finetune")
-    (found,) = conflicts_of(met(tmp_path, read_model("org/a"), steps))
-    assert found.record is not None
-    source = found.record.candidates[0].claim.source
-    assert source is not None and source.location == "#/tags/3"
+    assert records_of(model) == [("base_model", rule, rows)]
 
 
 def test_a_note_says_why_a_statement_was_passed_over(tmp_path: Path) -> None:
@@ -420,14 +311,14 @@ def test_a_statement_is_of_the_base_models_the_fold_says() -> None:
         ("org/M", BaseDetail(False, version="2")),
         ("Org/m", BaseDetail(False, organization="Org")),
     )
-    ((_, _, rows),) = [found for found in _records(releases) if found]
+    ((_, _, rows),) = [found for found in records_of(releases) if found]
     assert rows[:2] == [(_ALL, "org/M", _FILE, []), (_ALL, "Org/m", _FILE, [])]
     path = _read(
         ("./m", None),
         ("M", BaseDetail(True, version="2")),
         ("./m", BaseDetail(False, organization="Org")),
     )
-    ((_, _, rows),) = [found for found in _records(path) if found]
+    ((_, _, rows),) = [found for found in records_of(path) if found]
     assert [agrees for _, _, _, agrees in rows] == [[_FILE], [_FILE], []]
 
 
@@ -438,9 +329,78 @@ def test_two_releases_written_alike_are_one_candidate(tmp_path: Path) -> None:
         0: BaseDetail(True, version="1"),
         1: BaseDetail(True, version="2"),
     }
-    found = _records(met(tmp_path, model, caller(["M", "M"])))
-    rows: list[_Row] = [(_ONE, "M", _CALLER, []), (_GONE, "org/a", _FILE, [])]
+    found = records_of(met(tmp_path, model, caller(["M", "M"])))
+    rows: list[Row] = [(_ONE, "M", _CALLER, []), (_GONE, "org/a", _FILE, [])]
     assert found == [("base_model", "source-order", rows)]
+
+
+@pytest.mark.parametrize("release", ["1", "2"])
+def test_those_that_agree_with_either_of_two_written_alike_are_listed(
+    tmp_path: Path, release: str
+) -> None:
+    """The model file's ``M`` is one *release* of the caller's two, which
+    are one candidate."""
+    model = read_model("M", "org/a")
+    model.base_model_details = {0: BaseDetail(True, version=release)}
+    mark_read(model)
+    model.base_models = ["M", "M"]
+    model.base_model_details = {
+        at: BaseDetail(True, version=str(at + 1)) for at in (0, 1)
+    }
+    model.provenance["base_model"] = _WORDS
+    found = records_of(met(tmp_path, model))
+    rows: list[Row] = [(_ONE, "M", _CALLER, [_FILE]), (_GONE, "org/a", _FILE, [])]
+    assert found == [("base_model", "source-order", rows)]
+
+
+def test_those_a_claim_lists_already_stay_listed(tmp_path: Path) -> None:
+    """Of the claim that stands, and of one that agrees with it."""
+    model = read_model("org/a")
+    (claim,) = claims_in(model, "base_model")
+    kit = agreeing_of(
+        replace(claim, source=cm.SourceRef(label="k", kind=cm.KIND_REGISTRY))
+    )
+    other = agreeing_of(
+        replace(claim, source=cm.SourceRef(label="o", kind=cm.KIND_REGISTRY))
+    )
+    model.provenance["base_model"] = claims_entry(replace(claim, agrees=kit))
+    held = replace(
+        claim, agrees=other, source=cm.SourceRef(label="c.md", kind=cm.KIND_CARD)
+    )
+    model.base_model_conflicts = (base_statement("org/A", held),)
+    ((_, _, rows),) = [
+        found
+        for found in records_of(met(tmp_path, model, card("base_model: org/b")))
+        if found
+    ]
+    assert rows[0] == (_ALL, "org/a", _FILE, ["k", "c.md", "o"])
+
+
+def test_a_statement_cut_at_the_cap_is_the_one_of_the_entry(tmp_path: Path) -> None:
+    """The entry's last claim says that the card's list was cut there, and
+    the statement held does not: one source, which agrees with no other."""
+    texts = [f"org/b{at}" for at in range(CARD_BASE_MODELS_CAP.limit + 1)]
+    model = met(tmp_path, read_model("org/a"), card(f"base_model: {texts}"))
+    assert claims_in(model, "base_model")[-1].change is not None
+    ((_, _, rows),) = [found for found in records_of(model) if found]
+    assert len(rows) == CARD_BASE_MODELS_CAP.limit + 1
+    assert not [row for row in rows if row[3]]
+
+
+@pytest.mark.parametrize("dropped", [False, True])
+def test_a_note_of_the_first_comparison_stays(tmp_path: Path, dropped: bool) -> None:
+    """A statement held again with another ``Note`` keeps the first, whether
+    it stands or was *dropped*."""
+    model = read_model("org/a")
+    (claim,) = claims_in(model, "base_model")
+    met(tmp_path, model, card("base_model: org/b"))
+    if dropped:
+        model = met(tmp_path, model, caller(["org/b"]))
+    model.base_model_conflicts += (base_statement("org/a", claim),)
+    (found,) = conflicts_of(model)
+    assert found.record is not None
+    of_file = [c.claim for c in found.record.candidates if c.claim.value == "org/a"]
+    assert [one.note for one in of_file] == [FILE_ONLY_NOTE]
 
 
 def test_a_match_over_no_declared_statement_is_by_source_order(tmp_path: Path) -> None:
@@ -450,7 +410,7 @@ def test_a_match_over_no_declared_statement_is_by_source_order(tmp_path: Path) -
     of_hub = replace(claim, basis=cm.INFERRED, asserter=cm.OTHER_PARTY)
     model.provenance["base_model"] = claims_entry(of_hub)
     mark_read(model)
-    found = _records(met(tmp_path, model, weights("gpt2")))
+    found = records_of(met(tmp_path, model, weights("gpt2")))
     assert [one[1] for one in found if one] == ["source-order"]
 
 
@@ -486,11 +446,15 @@ def test_statements_with_no_claim_of_their_own_have_no_record(case: str) -> None
     assert [c["value"] for c in found.written] == ["org/a", "org/b"]
 
 
-def test_a_source_with_no_name_agrees_with_no_entry() -> None:
+def test_a_source_with_no_name_agrees_with_no_entry(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     """An ``agrees`` entry names its source; with one candidate left there
     is no record."""
     model = read_model("org/a")
     claim = claims_in(model, "base_model")[0]
     held = base_statement("org/A", replace(claim, source=None))
     model.base_model_conflicts = (base_statement("org/a", claim), held)
-    assert _records(model) == [None]
+    with caplog.at_level(logging.DEBUG, logger="pitloom"):
+        assert records_of(model) == [None]
+    assert "no record: it breaks candidates-too-few" in caplog.text

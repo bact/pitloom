@@ -29,6 +29,7 @@ becomes of one: a caller or a card met later changes that.
 | Producer | Holds |
 | --- | --- |
 | Hub tags with two relations of one base model (`extract/remote/_hub_base_models.py`) | the tags, for each base model |
+| A card that states a relation, the Hub's or a local one (there, and `enrich/_readme_base_models.py`) | its word with its claim, for each base model; never in `conflict/1` |
 | The model file, or a caller, against the local card (`enrich/_readme_base_conflict.py`) | both sides' |
 | The declared base model against a kit match (`enrich/provenance_kit/_enricher.py`) | the two |
 | A library caller against the model source (`core/base_model_caller.py`) | the caller's first, what was held, the source's |
@@ -84,19 +85,22 @@ Every other field but the licence refuses `coexisting`
 
 ## No record is made
 
-With a `DEBUG` line, `conflict/1` as before:
+`conflict/1` is written as before. With a `DEBUG` line:
 
 - The entry keeps no claim for each base model: one that is no claim, or one
   whose base models a caller unset before a card was read (the entry then
-  keeps the old claims too, a fault of its own, see below).
+  keeps the old claims too, a fault of its own: slice 3c mends it).
 - A claim that states another value than its base model's text.
-- Two cards (the Hub's and a local one) state relations beside two tags: a
-  claim in the entry does not say which word it states.
+- A relation that no card and no tag states of that base model: a library
+  caller's, or a model file's `converted`. No other claim is made to say it.
 - One candidate is left, the others all agreeing: `conflict/2` needs two.
+- The record breaks any other rule of `conflict_problems`. Met once, in a
+  test harness: `source-missing`, a kit match of a model with no file name.
 
 With none, silently:
 
-- The relation to a base model that is linked to no more.
+- The relation to a base model that is not linked to: a caller dropped it,
+  or it never was (a card that names the model itself, with two tags).
 - The tags of a second spelling of one base model: the first has the record.
 
 ## Taken, owner to confirm
@@ -128,6 +132,13 @@ With none, silently:
     the claim has nothing that tells them apart, and
     `candidate-repeated` refuses two.
 
+11. **One rule for a slot is not true of every candidate passed over.** A
+    record has one rule for the field. A card that names the model itself
+    gives `source-order`, though no order of sources decided: the
+    candidate's `Note` says why. A kit match beside a caller's choice gives
+    `basis-order`, though two declared values gave way by `source-order`:
+    nothing says so.
+
 ## Open for slice 3c
 
 - **What to write for a conflict with no record** (the list above):
@@ -137,8 +148,5 @@ With none, silently:
 - **The role in `conflict/1`** is `declared` for a Hub tag, whose asserter
   is `other-party`, and for a caller's base model beside a kit match, which
   is `sbomAuthorSupplied` elsewhere. Kept; `conflict/2` has the asserter.
-- **Two faults met, not mended here** (each changes output). A caller sets
-  `base_models` to `None`, then a card is read: the entry of `base_model`
-  keeps the file's claims beside the card's. A second card that does not
-  name the first card's base model: that one gets the `Note` "named by the
-  model file only", though a card named it.
+- **Two older faults** that change output when mended:
+  [slice 3c](../steps-8-and-9-remaining.md).

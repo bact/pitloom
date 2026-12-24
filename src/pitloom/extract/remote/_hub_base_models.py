@@ -29,7 +29,11 @@ from pitloom.core.base_model_card import (
     say_unread_card_relation,
 )
 from pitloom.core.base_model_key import base_model_identity
-from pitloom.core.base_model_statements import BaseStatement, RelationStatements
+from pitloom.core.base_model_statements import (
+    BaseStatement,
+    RelationStatements,
+    base_statement,
+)
 from pitloom.core.base_model_words import base_strength
 from pitloom.core.base_models import (
     BASE_MODEL_FIELD,
@@ -54,6 +58,7 @@ from pitloom.messages.model_fields import MODEL_FIELD_CONFLICT_BASE_RELATION_TAG
 
 __all__ = [
     "card_relation",
+    "card_relation_statements",
     "card_relations_at",
     "extract_base_models",
     "relation_claims",
@@ -222,16 +227,21 @@ def relation_claims(
     if not base_models:
         states_none = base_models is not None
         note = CARD_STATES_NO_BASE_NOTE if states_none else CARD_NO_BASE_DRAWN_NOTE
-    claim = card_claim(
-        BASE_MODEL_RELATION_FIELD, CARD_BASE_MODEL_RELATION_POINTER, repo
-    )
-    claims = [dataclasses.replace(claim, change=stated.change, note=note)]
+    claims = [dataclasses.replace(_card_relation_claim(stated, repo), note=note)]
     if leaves_no_tag(stated.word):
         return claims
     if not base_models:
         return claims + first
     named = {naming[0].at for base in base_models if (naming := _naming(tags, base))}
     return claims + [_tag_relation_claim(at) for at in sorted(named)]
+
+
+def _card_relation_claim(stated: CardRelation, repo: HubRepo) -> cm.Claim:
+    """The claim of the relation the card of *repo* states (*stated*)."""
+    claim = card_claim(
+        BASE_MODEL_RELATION_FIELD, CARD_BASE_MODEL_RELATION_POINTER, repo
+    )
+    return dataclasses.replace(claim, change=stated.change)
 
 
 def _tag_relation_claim(at: int) -> cm.Claim:
@@ -256,6 +266,17 @@ def _tag_statement(tag: RelationTag) -> BaseStatement:
         value=tag.relation, role="declared", source=cm.claim_string(claim)
     )
     return BaseStatement(tag.relation, claim, written)
+
+
+def card_relation_statements(
+    stated: CardRelation | None, base_models: list[str] | None, repo: HubRepo
+) -> tuple[RelationStatements, ...]:
+    """The relation the card states (*stated*) of each of its *base_models*,
+    with its claim; none when it states none."""
+    if stated is None:
+        return ()
+    one = base_statement(stated.word, _card_relation_claim(stated, repo))
+    return tuple(RelationStatements(base, (one,)) for base in base_models or ())
 
 
 def tag_relation_conflicts(
