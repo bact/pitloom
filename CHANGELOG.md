@@ -247,6 +247,8 @@ and this project adheres to
   is a conflict, none concluded; on a model card it is declared ([#867])
 - An installed dependency's licence files are not read beside several
   classifiers that each name an SPDX licence ([#867])
+- Metadata and a licence file that state licences that differ: one `WARNING:` per
+  package, `[license-conflict/license-file]`, for dependencies too ([#000])
 - `[tool.poetry]` classifiers give the licence when `license` is absent
   ([#867])
 

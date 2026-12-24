@@ -47,7 +47,7 @@ from pitloom.extract._license_relation import (
     names_no_licence,
     states_proprietary,
 )
-from pitloom.extract._license_root_conflict import metadata_conflict
+from pitloom.extract._license_root_conflict import metadata_conflict, say_file_conflict
 from pitloom.extract._license_root_list import (
     Standing,
     noted,
@@ -254,6 +254,18 @@ def _disagree_beside(
     return all(_disagree([r, *others], caller) for r in listed)
 
 
+def _say_differing_file(
+    listed: Sequence[RootRead], declared: Sequence[RootRead], project: str
+) -> None:
+    """Say that the first file of *declared* whose licence differs from the
+    metadata's does; nothing when only files differ from each other."""
+    stated = [r for r in declared if not r.is_of_file]
+    for read in declared if stated else ():
+        if read.is_of_file and _disagree_beside(listed, [*stated, read], None):
+            say_file_conflict(stated, read, project)
+            return
+
+
 def _say_passed_over(passed: Iterable[RootRead], instead: str, project: str) -> None:
     """One ``INFO:`` for each value *passed* over for the licence *instead*
     of *project*."""
@@ -397,8 +409,9 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
     Says one ``INFO:`` for each stated value passed over
     (``metadata-no-effect/no-license-named``) and for each file of several
     licences or of a notice nothing agrees with (``license-ambiguous``), and
-    one ``WARNING:`` (``metadata-conflict``) for a licence and a classifier
-    that differ."""
+    one ``WARNING:`` for a licence and a classifier that differ
+    (``metadata-conflict``), and for the metadata and a file that do
+    (``license-conflict/license-file``)."""
     main = metadata_read(metadata)
     files, apart = _files_of(metadata, main)
     conflicts = metadata.field_conflicts.get(DECLARED_KEY, ())
@@ -427,10 +440,9 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
         concluded = noted(concluded, heard.left_out)
     elif heard.left_out:
         licences[0] = noted(licences[0], heard.left_out)
-    return RootLicences(
-        tuple(licences),
-        caller or concluded,
-        not (recorded and values <= recorded)
-        and _disagree_beside(heard.listed, declared, caller),
-        found,
+    conflict = not (recorded and values <= recorded) and _disagree_beside(
+        heard.listed, declared, caller
     )
+    if conflict:
+        _say_differing_file(heard.listed, declared, metadata.name)
+    return RootLicences(tuple(licences), caller or concluded, conflict, found)

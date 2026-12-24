@@ -45,7 +45,11 @@ difference](#a-licence-field-and-classifiers) is below. Each of the project's
 own files (`CITATION.cff`, `codemeta.json`, a licence file) is another
 statement, read alone; a licence file that a manifest's `file` table or a
 `License` header already holds word for word is not counted twice. The
-`license_concluded` provenance entry names the rule in `Rule`:
+`license_concluded` provenance entry names the rule in `Rule`. Metadata and one
+of those files that state licences that differ are a `conflict` too, with a
+`WARNING:` that names the first such file
+([`license-conflict/license-file`](message-codes-licences.md#license-conflictlicense-file));
+a dependency's line names the package:
 
 | What is stated | Declared | Concluded | `Rule` |
 | --- | --- | --- | --- |

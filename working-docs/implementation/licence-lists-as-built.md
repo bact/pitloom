@@ -81,7 +81,11 @@ differs from the sketch of the design where the sketch could not say what is:
 5. A dependency's licence files are not read beside a list whose every item
    names an SPDX licence; they are when an item is only a family's name.
 6. Every conflict between metadata and a licence file is a `WARNING:`, for the
-   main package and a dependency (branch `licence-file-conflict-warning`).
+   main package and a dependency. Built: `license-conflict/license-file`, once
+   per package, not where `metadata-conflict` was said of the same licences.
+   Taken, owner to confirm: `CITATION.cff` and `codemeta.json` count as such
+   files, and files that differ only from each other have no line (their record
+   stays silent, as before).
 
 Built, in `extract/_license_compare.py` (`SourceLicences`: a source is compared
 whole, by the licences it names), `_license_root_conflict.py` (what differs)

@@ -15,7 +15,8 @@ sources a reader compares).
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
+from typing import Any
 
 from pitloom.core.field_conflict import (
     ConflictSide,
@@ -39,13 +40,18 @@ from pitloom.extract._license_root_read import (
     subject_of,
 )
 from pitloom.messages import emit
+from pitloom.messages.licences import (
+    FILE_DIFFERS_LINE,
+    LICENSE_FILE_CONFLICT,
+    PACKAGE_FILE_DIFFERS_LINE,
+)
 from pitloom.messages.metadata import (
     METADATA_CONFLICT,
     PACKAGE_TWO_STATEMENTS_LINE,
     TWO_STATEMENTS_LINE,
 )
 
-__all__ = ["metadata_conflict", "metadata_sources"]
+__all__ = ["metadata_conflict", "metadata_sources", "say_file_conflict"]
 
 log = logging.getLogger(__name__)
 
@@ -107,6 +113,29 @@ def metadata_conflict(
         dropped=dropped.value,
     )
     return source_order_conflict(DECLARED_KEY, kept, dropped)
+
+
+def say_file_conflict(stated: Sequence[RootRead], file: RootRead, project: str) -> None:
+    """One ``WARNING:`` (``license-conflict/license-file``) for the *file* of
+    *project* that differs from *stated*, what its metadata states."""
+    first = stated[0]
+    line = FILE_DIFFERS_LINE
+    subject: dict[str, Any] = {"file": file.shown, "source": first.shown}
+    if first.package is not None:
+        line = PACKAGE_FILE_DIFFERS_LINE
+        subject = {"package": first.package, "source": file.shown}
+    names = ", ".join(dict.fromkeys(r.licence.value for r in stated))
+    emit(
+        log,
+        LICENSE_FILE_CONFLICT,
+        logging.WARNING,
+        line=line,
+        once=f"licence-file-differs|{project}|{names}|{file.shown}|{file.licence.value}",
+        **subject,
+        field=DECLARED_KEY,
+        license=names,
+        expression=file.licence.value,
+    )
 
 
 def _side(licence: StatedLicence, main: RootRead) -> ConflictSide | None:
