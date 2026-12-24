@@ -52,6 +52,7 @@ __all__ = [
     "differing",
     "each_statement",
     "named_by",
+    "one_names_none",
     "statements_differ",
     "two_licences",
     "unnamed_of",
@@ -165,6 +166,12 @@ def unnamed_of(listed: StatedLicence, statement: LicenseStatement) -> list[str]:
 def _names_licence(read: LicenseStatement) -> bool:
     """Whether *read* names a licence, a family or a broken expression."""
     return not names_no_licence(read) or is_broken_expression(read.written or "")
+
+
+def one_names_none(first: StatedLicence, second: StatedLicence) -> bool:
+    """Whether just one of *first* and *second* names a licence."""
+    read = [statement_of(one, beside_stated=True) for one in (first, second)]
+    return [r is not None and _names_licence(r) for r in read].count(True) == 1
 
 
 def _variant_of(

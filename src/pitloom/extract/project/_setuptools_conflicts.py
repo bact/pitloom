@@ -41,7 +41,7 @@ from pitloom.core.provenance_keys import provenance_key_for
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.core.value_strength import is_real
 from pitloom.extract._core_metadata import first_license, license_from_classifiers
-from pitloom.extract._license_compare import differing
+from pitloom.extract._license_compare import differing, one_names_none
 from pitloom.extract._license_reading import licence_text
 from pitloom.extract.authors import AuthorField, read_author_fields
 from pitloom.extract.project._field_agreement import (
@@ -176,6 +176,17 @@ def _licence_side(options: SetupOptions, licence: StatedLicence) -> ConflictSide
     return ConflictSide(value, option.source)
 
 
+def _fields_of_one_licence(py: SetupOptions, cfg: SetupOptions) -> bool:
+    """Whether both files state a ``license`` and only one names a licence."""
+    fields = [
+        one
+        for options in (py, cfg)
+        for one in licences_of_file(options)
+        if isinstance(one.text, str)
+    ]
+    return len(fields) == 2 and one_names_none(*fields)
+
+
 def _record_licence(
     metadata: ProjectMetadata,
     cfg: SetupOptions,
@@ -184,26 +195,28 @@ def _record_licence(
     licence_from: FieldOrigin | None,
 ) -> None:
     """The licence each file states on its own (:func:`own_licence`); two
-    that differ, of its field and its classifiers."""
+    that differ, of its field and its classifiers. Two fields differ also when
+    only one names a licence (``Proprietary`` beside ``MIT``)."""
     py_licence, py_option = own_licence(py)
     cfg_licence, cfg_option = own_licence(cfg)
     # A placeholder never conflicts (disagree): it gave way to the other.
     if py_licence is None or cfg_licence is None or not (py_option and cfg_option):
         return
-    if disagree("license_name", py_licence, cfg_licence):
-        own = (
-            ConflictSide(py_licence, py_option.source),
-            ConflictSide(cfg_licence, cfg_option.source),
-        )
-        if settle_family(metadata, own, report.subject, quiet=report.quiet):
-            return
-    pair = differing(licences_of_file(py), licences_of_file(cfg))
-    if pair is None:
+    own = (
+        ConflictSide(py_licence, py_option.source),
+        ConflictSide(cfg_licence, cfg_option.source),
+    )
+    is_apart = disagree("license_name", py_licence, cfg_licence)
+    if is_apart and settle_family(metadata, own, report.subject, quiet=report.quiet):
         return
-    py_side, cfg_side = _licence_side(py, pair[0]), _licence_side(cfg, pair[1])
+    pair = differing(licences_of_file(py), licences_of_file(cfg))
+    if pair is not None:
+        own = _licence_side(py, pair[0]), _licence_side(cfg, pair[1])
+    elif not (is_apart and _fields_of_one_licence(py, cfg)):
+        return
     options = (cfg.get("license"), cfg.get("classifiers"))
     py_wins = licence_from not in [one.origin for one in options if one is not None]
-    _record(metadata, "license_name", (py_side, cfg_side), py_wins, report)
+    _record(metadata, "license_name", own, py_wins, report)
 
 
 def _record_description(

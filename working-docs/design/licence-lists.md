@@ -258,6 +258,9 @@ differs from the sketch above where the sketch could not say what is:
 
 Known, not changed:
 
+- A field that names no licence beside one that does (`Proprietary` and
+  `Zlib`): a conflict between `setup.py` and `setup.cfg`, an `INFO:` elsewhere.
+  Whether `Proprietary` is a claim waits for the owner.
 - Two *fields* of which one says more (`MIT` and `MIT OR Zlib`): the source read
   first is used, and the other's further licence is not said.
 - `mit/apache-2.0` in lower case is licence text, not a choice as

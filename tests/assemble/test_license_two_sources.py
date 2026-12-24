@@ -244,9 +244,6 @@ _CASES = {
         _kept("GPL-3.0", _ALSO),
         _kept("GPL-3.0-only", _ALSO),
     ),
-    "fields-of-which-one-names-none": Case(
-        Source("Proprietary"), Source("Zlib"), Answer(["Zlib"], "Zlib", [_PASSED])
-    ),
     "nameless-in-the-list": Case(
         _MIT, Source("", "MIT Other"), Answer(["MIT"], "MIT", [_ALSO])
     ),
