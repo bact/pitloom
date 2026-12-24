@@ -77,9 +77,15 @@ def _openvino_pair(folder: Path) -> Path:
     return folder / "pair.xml"
 
 
+def _package_and_files_beside(folder: Path) -> Path:
+    _hf_folder(folder).unlink()
+    return copy_directory_fixture(AiModelFormat.COREML_PACKAGE, folder)
+
+
 _MODELS: dict[str, Callable[[Path], Path]] = {
     "openvino": _openvino_pair,
     "hugging-face": _hf_folder,
+    "directory-and-files-beside": _package_and_files_beside,
     **{str(fmt): _directory(fmt) for fmt in DIRECTORY_FORMATS},
 }
 

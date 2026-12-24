@@ -24,7 +24,6 @@ from pitloom.assemble.spdx3.ai import lookup_model_id
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.config import PitloomConfig
 from pitloom.core.file_hash import HexDigests, file_digests, sha256_digest
-from pitloom.core.model_member import LINK_OUT_OF_FOLDER
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.project import FilesOrigin, ProjectFile
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
@@ -213,10 +212,9 @@ def model_registry_hits(
     session. A member file is looked up as a project at the registry's root
     looks up its own file of that path: by its path from the root, gated by
     its SHA-256 (a Git LFS pointer's ``oid``). Not one with neither (a
-    dangling link, a link to a directory, an unreadable file), whose path
-    alone does not say it is the file the registry holds; nor one outside
-    the root; nor a link out of the model's folder (a project's file of that
-    path is the content its build ships, no file of the model)."""
+    dangling link, a link to a directory or out of the model's folder, an
+    unreadable file), whose path alone does not say it is the file the
+    registry holds; nor one outside the root."""
     if registry is None:
         return ModelRegistryHits()
     session = IdRegistrySession(registry)
@@ -225,7 +223,7 @@ def model_registry_hits(
     key_of = _member_keys(registry, model_path)
     for member in sorted(model.member_files, key=lambda file: file.name):
         sha256 = member.sha256 or member.lfs_oid
-        if sha256 is None or member.unmeasured == LINK_OUT_OF_FOLDER:
+        if sha256 is None:
             continue
         key = key_of(member.name)
         if key is None:
