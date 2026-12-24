@@ -15,7 +15,7 @@ import json
 import logging
 import re
 from collections.abc import Iterable
-from typing import Any, Final
+from typing import TYPE_CHECKING, Any, Final
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -41,6 +41,9 @@ from pitloom.messages.fragment_merges import (
     DescribedValue,
     warn_property_conflict,
 )
+
+if TYPE_CHECKING:
+    from pitloom.assemble.spdx3._fragments_conflicts import PropertyFold
 
 log = logging.getLogger(__name__)
 
@@ -155,19 +158,28 @@ def _differs(canonical_val: Any, dup_val: Any) -> bool:
     )
 
 
+def _same_json_text(first: Any, second: Any) -> bool:
+    """True for two texts that are one JSON value in two spellings."""
+    return (
+        isinstance(first, str) and isinstance(second, str) and same_json(first, second)
+    )
+
+
 def _merge_scalar(
-    canonical: spdx3.Element, pyname: str, canonical_val: Any, dup_val: Any
+    canonical: spdx3.Element,
+    pyname: str,
+    canonical_val: Any,
+    dup_val: Any,
+    fold: PropertyFold | None = None,
 ) -> None:
     if _is_empty(canonical_val):
         if not _is_empty(dup_val):
             setattr(canonical, pyname, dup_val)
+            if fold is not None:
+                fold.filled(pyname)
         return
     if _differs(canonical_val, dup_val):
-        if (
-            isinstance(canonical_val, str)
-            and isinstance(dup_val, str)
-            and same_json(canonical_val, dup_val)
-        ):
+        if _same_json_text(canonical_val, dup_val):
             log.debug(
                 "Merge: %r on %s holds the same JSON in another spelling; keeping %s.",
                 pyname,
@@ -206,6 +218,8 @@ def _merge_scalar(
             kept=merge_value(canonical_val),
             dropped=merge_value(dup_val),
         )
+        if fold is not None:
+            fold.differs(pyname, canonical_val, dup_val)
 
 
 def _comment_separator(first: str, second: str) -> str:
@@ -298,7 +312,11 @@ def _merge_list(
 
 
 def _merge_colliding_entry(
-    canonical: spdx3.Element, pyname: str, kept: Any, dropped: Any
+    canonical: spdx3.Element,
+    pyname: str,
+    kept: Any,
+    dropped: Any,
+    fold: PropertyFold | None = None,
 ) -> None:
     """Fold the *dropped* entry into the *kept* one of the same key: a value
     the kept entry lacks is filled in, a different one is dropped with a
@@ -308,14 +326,12 @@ def _merge_colliding_entry(
     if _is_empty(kept_val):
         if not _is_empty(dropped_val):
             kept.value = dropped_val
+            if fold is not None:
+                fold.filled(pyname, str(kept.key))
         return
     if not _differs(kept_val, dropped_val):
         return
-    if (
-        isinstance(kept_val, str)
-        and isinstance(dropped_val, str)
-        and same_json(kept_val, dropped_val)
-    ):
+    if _same_json_text(kept_val, dropped_val):
         return
     warn_property_conflict(
         log,
@@ -325,10 +341,16 @@ def _merge_colliding_entry(
         kept=merge_value(kept_val),
         dropped=merge_value(dropped_val),
     )
+    if fold is not None:
+        fold.differs(pyname, kept_val, dropped_val, str(kept.key))
 
 
 def _merge_dictionary_entries(
-    canonical: spdx3.Element, pyname: str, canonical_val: Any, dup_val: Any
+    canonical: spdx3.Element,
+    pyname: str,
+    canonical_val: Any,
+    dup_val: Any,
+    fold: PropertyFold | None = None,
 ) -> None:
     """Union two ``DictionaryEntry`` lists by key; canonical wins on a key
     collision (:func:`_merge_colliding_entry`)."""
@@ -346,11 +368,13 @@ def _merge_dictionary_entries(
     for entry in dup_entries:
         key = getattr(entry, "key", None)
         if key is not None and key in by_key:
-            _merge_colliding_entry(canonical, pyname, by_key[key], entry)
+            _merge_colliding_entry(canonical, pyname, by_key[key], entry, fold)
             continue
         merged.append(entry)
         if key is not None:
             by_key[key] = entry
+            if fold is not None:
+                fold.filled(pyname, str(key))
 
     if len(merged) != len(canonical_entries):
         setattr(canonical, pyname, merged)
@@ -360,8 +384,10 @@ def _merge_properties(
     canonical: spdx3.Element,
     duplicate: spdx3.Element,
     skip: frozenset[str] = frozenset(),
+    fold: PropertyFold | None = None,
 ) -> None:
-    """Fold *duplicate*'s fields, less *skip*, into *canonical* in place."""
+    """Fold *duplicate*'s fields, less *skip*, into *canonical* in place;
+    *fold* is told of each value taken and each one dropped."""
     for pyname in _class_properties(canonical):
         if pyname in _SKIP_MERGE_PROPS or pyname in skip:
             continue
@@ -369,7 +395,7 @@ def _merge_properties(
         dup_val = getattr(duplicate, pyname, None)
 
         if pyname in _KEYED_DICT_PROPS:
-            _merge_dictionary_entries(canonical, pyname, canonical_val, dup_val)
+            _merge_dictionary_entries(canonical, pyname, canonical_val, dup_val, fold)
         elif pyname == "comment":
             if isinstance(canonical, spdx3.ai_AIPackage):  # note derived below
                 canonical_val = with_parameter_count_note(canonical_val, False)
@@ -377,14 +403,14 @@ def _merge_properties(
             _merge_comment(canonical, canonical_val, dup_val)
         elif pyname == COMPLETENESS:
             _merge_scalar(
-                canonical, pyname, *_without_placeholder(canonical_val, dup_val)
+                canonical, pyname, *_without_placeholder(canonical_val, dup_val), fold
             )
         elif isinstance(canonical_val, spdx3.ListProxy) or isinstance(
             dup_val, spdx3.ListProxy
         ):
             _merge_list(canonical, pyname, canonical_val, dup_val)
         else:
-            _merge_scalar(canonical, pyname, canonical_val, dup_val)
+            _merge_scalar(canonical, pyname, canonical_val, dup_val, fold)
     if isinstance(canonical, spdx3.ai_AIPackage):
         _finish_parameter_count_note(canonical)
 

@@ -235,6 +235,8 @@ and this project adheres to
 - In a merge, a file or model that two runs of different settings wrote is in
   neither run record's scope; its hashes get an entry of their own, with an
   `INFO:` `[fragment-conflict/run-record]` ([#871])
+- A merge records each field two files state differently as a `conflict/2`
+  Annotation, whose candidates name their `fragment` ([#873])
 - The `sbom-enrich` skill writes claim strings, not `Role:` lines; `loom fragment
   validate` warns of a claim string it cannot read ([#000])
 - A library caller's dependency list with no recorded source gets no `dependency`
@@ -408,6 +410,7 @@ and this project adheres to
 [#866]: https://github.com/bact/pitloom/pull/866
 [#869]: https://github.com/bact/pitloom/pull/869
 [#871]: https://github.com/bact/pitloom/pull/871
+[#873]: https://github.com/bact/pitloom/pull/873
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

@@ -65,7 +65,11 @@ from scripts.claim_schemas.list_field import (
     list_field_rule,
     with_candidate,
 )
-from scripts.claim_schemas.no_claim import artifact_metadata, unification
+from scripts.claim_schemas.no_claim import (
+    artifact_metadata,
+    unclaimed_candidate,
+    unification,
+)
 from scripts.claim_schemas.outcome import source_outcome
 from scripts.claim_schemas.parts import (
     DRAFT,
@@ -263,6 +267,7 @@ def _candidate_rules() -> list[Rule]:
     not_passed: Final = without(cm.CANDIDATE_STATUSES, [cm.PASSED_OVER])
     return [
         *(rule for rule in claim_rules() if "reason-not-allowed" not in rule.codes),
+        Rule(("facet-missing",), unclaimed_candidate()),
         Rule(
             ("passed-over-with-slot",),
             when(holds(status=cm.PASSED_OVER), lacks("slot")),
@@ -297,7 +302,7 @@ def _candidate() -> Schema:
         "eligibility_rule": word(rule_words()),
     }
     same_keys("candidate", own, CANDIDATE_OWN_KEYS)
-    required = ["asserter", "basis", "status", "value"]
+    required = ["status", "value"]
     return closed({**properties, **own}, required, _candidate_rules())
 
 
@@ -346,6 +351,15 @@ def _conflict_rules() -> list[Rule]:
             },
         ),
         list_field_rule(),
+        Rule(
+            ("facet-missing",),
+            {
+                "anyOf": [
+                    with_candidate(has("fragment")),
+                    every_candidate(has("asserter", "basis")),
+                ]
+            },
+        ),
         Rule(
             ("coexisting-wrong-slot",),
             {
