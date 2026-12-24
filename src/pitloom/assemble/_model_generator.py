@@ -20,6 +20,7 @@ from pitloom._sbom_io import refuse_empty_output, write_sbom_output
 from pitloom.assemble._model_enrich import enrich_model, project_document_id
 from pitloom.assemble._model_local import (
     ModelRegistryHits,
+    asks_for_scan,
     model_file_digests,
     model_folder,
     model_registry_hits,
@@ -30,6 +31,7 @@ from pitloom.core.bool_arguments import checked_bools
 from pitloom.core.config import PitloomConfig
 from pitloom.core.config_cascade import (
     ConfigOverrides,
+    overrides_without,
     require_download_override,
     resolve_fetch_policy,
     resolve_standalone_config,
@@ -48,6 +50,7 @@ from pitloom.core.provenance_scan_options import (
     ScanArgument,
     provenance_scan_argument,
 )
+from pitloom.core.run_route import run_settings_of
 from pitloom.enrich import kit_runner, run_model_enrichers
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.extract.model_target import model_path_of
@@ -193,32 +196,38 @@ def generate_model_sbom(
         source_str = source_str.strip()
         require_hf_model_id(source_str)  # refused before any option settles
     scan_given = provenance_scan_argument(provenance_scan)
-    settle_inert(
-        HF if is_hf else MODEL_FILE,
+    kind = HF if is_hf else MODEL_FILE
+    inert = settle_inert(
+        kind,
         source_str,
         {
             # With a scan, a local model's run may use the network too.
-            "offline": None if scan_given is not None and not is_hf else offline,
+            "offline": (
+                None
+                if not is_hf and asks_for_scan(scan_given, pitloom_config)
+                else offline
+            ),
             "enrich": enrich,
             "id_registry": id_registry,
             "max_download_bytes": max_download_bytes,
             "provenance_scan": scan_given,
         },
     )
-    if is_hf:
-        scan_given = None
+    overrides = ConfigOverrides(
+        provenance=provenance,
+        enrich=enrich,
+        offline=offline,
+        pretty=pretty,
+        describe_relationship=describe_relationship,
+        max_source_metadata_bytes=max_source_metadata_bytes,
+        max_download_bytes=max_download_bytes,
+        credentials=credentials,
+        provenance_scan=scan_given,
+    )
+    # offline is kept: nothing used the network, as the run record then says.
+    dropped = [name for name in inert if name != "offline"]
     cfg = resolve_standalone_config(
-        pitloom_config,
-        ConfigOverrides(
-            provenance=provenance,
-            enrich=enrich,
-            offline=offline,
-            pretty=pretty,
-            describe_relationship=describe_relationship,
-            max_source_metadata_bytes=max_source_metadata_bytes,
-            credentials=credentials,
-            provenance_scan=scan_given,
-        ),
+        pitloom_config, overrides_without(overrides, dropped)
     )
     # Made before the model is read: a kit that is not there fails fast. It
     # is never run on a Hub model, also when a caller's own config asks.
@@ -269,7 +278,12 @@ def generate_model_sbom(
         provenance=cfg.provenance,
         enrichment_results=enrichment_results,
         digest=digest,
-        run_settings=cfg.run_settings.asking_hub(is_hf),  # the one place
+        run_settings=run_settings_of(
+            cfg,
+            kind,
+            has_registry=resolved_registry is not None,
+            build_options=None,
+        ),
         git_state=git_state,
         asked=asked,
     )

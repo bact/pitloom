@@ -26,12 +26,12 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import generate_model_sbom, generate_project_sbom
-from pitloom.assemble.spdx3.document import build_model
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.creation import CreationMetadata
 from pitloom.extract.ai_model import read_ai_model
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages import MESSAGES, code_of
+from tests._assembling import build_model
 from tests._loom_child import coded_lines, run_loom
 from tests._message_drift import raised_as
 from tests._wheel_models import write_model_wheel

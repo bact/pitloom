@@ -22,15 +22,13 @@ import json
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3.deps import add_dependencies
-from pitloom.assemble.spdx3.document import (
-    _locked_dependencies_completeness,
-    build,
-)
+from pitloom.assemble.spdx3.document import _locked_dependencies_completeness
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid
 from pitloom.core.project import ProjectMetadata
 from pitloom.export.spdx3_json import Spdx3JsonExporter
+from tests._assembling import build
 
 from .conftest import _make_ci
 

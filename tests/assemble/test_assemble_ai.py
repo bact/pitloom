@@ -21,7 +21,6 @@ from pitloom.assemble.spdx3.ai import (
     _build_ai_package,
     add_ai_models,
 )
-from pitloom.assemble.spdx3.document import build_model
 from pitloom.core.ai_metadata import (
     AiModelFormat,
     AiModelFormatInfo,
@@ -31,6 +30,7 @@ from pitloom.core.creation import CreationMetadata
 from pitloom.core.iri import doc_namespace
 from pitloom.core.models import generate_spdx_id
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
+from tests._assembling import build_model
 
 from .conftest import _DOC_NAME, _DOC_UUID, _make_ci
 

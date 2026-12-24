@@ -174,12 +174,12 @@ def test_two_runs_of_one_document_keep_both_records(
 ) -> None:
     """S1: ``safe-only`` and ``all`` share a document id: the differing
     record stays, under an id from its statement, the same in either
-    order; ``all`` folds into the merge's own record."""
+    order; the merge's own record is a third, of the limits alone."""
     one = _merge(tmp_path / "ab", a=runs["safe"], b=runs["all"])
     two = _merge(tmp_path / "ba", a=runs["all"], b=runs["safe"])
     for graph in (one, two):
         readers = sorted(r["setting"]["model_reader"] for r in _records(graph))
-        assert readers == ["all", "safe-only"]  # all folded into the merge's own
+        assert readers == ["all", "all", "safe-only"]  # one is the merge's own
     safe = [
         next(r for r in _records(g) if r["setting"]["model_reader"] == "safe-only")
         for g in (one, two)
