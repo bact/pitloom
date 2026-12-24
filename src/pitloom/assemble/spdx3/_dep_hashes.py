@@ -18,11 +18,8 @@ import dataclasses
 from packaging.utils import canonicalize_name
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._dep_claims import (
-    claim_source,
-    entry_claims_of,
-    is_lock_listing,
-)
+from pitloom.assemble.spdx3._dep_claims import is_lock_listing
+from pitloom.assemble.spdx3._dep_version_record import claim_source, entry_claims_of
 from pitloom.core import claim as cm
 from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.field_origin import json_pointer

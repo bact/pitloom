@@ -61,8 +61,7 @@ def _properties(
 def _claims(element: str = PACKAGE, **claim: str) -> Records:
     said = json.dumps({**CLAIM, **claim})
     return {
-        (element, "statement.field", key): said
-        for key in ("download_location", "swhid")
+        (element, "statement.field", key): said for key in ("download_url", "swhid")
     }
 
 
@@ -86,7 +85,7 @@ def test_the_commit_the_location_and_the_claim_replaced(
     assert sorted(classes(remote_sweep, _base(), head, RUN)) == [
         ("git-commit", "externalIdentifier"),
         ("git-commit", "swhid"),
-        ("git-download-location", "download_location"),
+        ("git-download-location", "download_url"),
         ("git-download-location", "software_downloadLocation"),
         ("git-url-claim-replaced", "project_url.Source"),
     ]
@@ -149,7 +148,7 @@ def test_a_claim_the_case_does_not_give(
 ) -> None:
     found = classes(remote_sweep, {}, {**_properties(), **_claims(**claim)}, run)
     assert ("UNEXPLAINED", "swhid") in found
-    assert ("UNEXPLAINED", "download_location") in found
+    assert ("UNEXPLAINED", "download_url") in found
 
 
 def test_the_url_claim_lost_alone_or_of_another_url(

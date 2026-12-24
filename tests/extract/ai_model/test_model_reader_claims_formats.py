@@ -205,7 +205,7 @@ _PT2_FIELDS = {
     "version": "rich_model/extra/model_version",
     "property.author": "rich_model/extra/author",
     "property.tags": "rich_model/extra/tags",
-    "originator": "rich_model/extra/author",
+    "author": "rich_model/extra/author",
     "input": "rich_model/models/model.json#/graph_module/signature/input_specs",
     "output": "rich_model/models/model.json#/graph_module/signature/output_specs",
 }
@@ -318,7 +318,7 @@ _FASTTEXT_FIELDS: dict[str, tuple[str, tuple[object, ...]]] = {
     "quantization": ("quant_input", LOOKED_UP),
     "type_of_model": ("args/model", LOOKED_UP),
     "domain": ("args/model", IMPLIED),
-    "property.lossName": ("args/loss", LOOKED_UP),
+    "property.loss_name": ("args/loss", LOOKED_UP),
     "property.label": ("dictionary", ()),
     "output": ("dictionary", IMPLIED),
 }
@@ -358,8 +358,8 @@ _CRFSUITE_FIELDS: dict[str, tuple[str, tuple[object, ...]]] = {
     "type_of_model": ("header/type[bytes 8-11]", LOOKED_UP),
     "property.label": ("labels", ()),
     "property.model_type": ("header/type[bytes 8-11]", ()),
-    "property.num_attributes": ("header/num_attrs[bytes 24-27]", ()),
-    "property.num_features": ("FEAT/num", ()),
+    "property.attribute_count": ("header/num_attrs[bytes 24-27]", ()),
+    "property.feature_count": ("FEAT/num", ()),
     "property.num_labels": ("header/num_labels[bytes 20-23]", ()),
     "description": ("labels", _SUMMARY),
     "output": ("header/type[bytes 8-11]", IMPLIED),

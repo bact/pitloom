@@ -32,6 +32,7 @@ from pitloom.assemble.spdx3._dep_declared_pin import (
 )
 from pitloom.assemble.spdx3._dep_scope import DependencyScopes
 from pitloom.assemble.spdx3._dep_version_conflict import (
+    VersionConflict,
     resolve_dependency_with_conflict,
 )
 from pitloom.assemble.spdx3._deps_pin_checks import is_placeholder_pin
@@ -44,7 +45,6 @@ from pitloom.assemble.spdx3.deps_installed import (
 )
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry
-from pitloom.core.field_conflict import ConflictSide, FieldConflict
 from pitloom.core.lock_origin import lock_conflicts
 from pitloom.core.locked_conflict import SeveralVersions, several_versions_conflicts
 from pitloom.core.marker_here import is_true_here
@@ -85,7 +85,7 @@ class Declared:
     name: str
     version: str
     version_from: VersionFrom | None
-    conflict: FieldConflict | None
+    conflict: VersionConflict | None
 
 
 @dataclass(frozen=True)
@@ -115,15 +115,6 @@ class DependencyGroup:
                 ):
                     return declared
         return None
-
-    def pin_side(self, listing: str) -> ConflictSide | None:
-        """The version the package shows, as the exact pin that stands for
-        it (:attr:`standing`) states it in the declared list whose entry is
-        *listing*; ``None`` when no pin stands."""
-        standing = self.standing
-        if standing is None or standing.version_from != VERSION_FROM_PIN:
-            return None
-        return ConflictSide(self.version, listing)
 
     @property
     def on_pypi(self) -> bool:
@@ -233,8 +224,6 @@ def group_dependencies(
     project_name: str,
     *,
     locked_versions: dict[str, str] | None = None,
-    dep_provenance: str = "",
-    locked_provenance: str | None = None,
 ) -> DependencyGroups:
     """Resolve *dependencies* once (``resolve_dependency_with_conflict``,
     :mod:`pitloom.assemble.spdx3._dep_version_conflict`, which logs its
@@ -250,11 +239,7 @@ def group_dependencies(
     scopes = DependencyScopes(dependencies, project_name)
     said: set[str] = set()  # a pin that gives way is said once per package
     resolved = tuple(
-        Declared(
-            *resolve_dependency_with_conflict(
-                dep, locked_versions, dep_provenance, locked_provenance, said=said
-            )
-        )
+        Declared(*resolve_dependency_with_conflict(dep, locked_versions, said=said))
         for dep in dependencies
         if not scopes.is_self_reference(dep)
     )
@@ -284,7 +269,7 @@ class ProjectDependencies(NamedTuple):
     (*direct*), the lock-resolved ones no declared string names
     (*transitive*), the provenance of the lock file's versions, and
     *locked_conflicts*, the conflict record of each package its lock pins
-    at several versions (field ``locked_dependency``; held, not written)."""
+    at several versions (field ``locked_dependency``)."""
 
     direct: DependencyGroups
     transitive: DependencyGroups
@@ -330,12 +315,8 @@ def project_dependencies(
         metadata.dependencies,
         metadata.name,
         locked_versions=locked_versions,
-        dep_provenance=metadata.provenance.get("dependencies", ""),
-        locked_provenance=locked_provenance,
     )
-    transitive = group_dependencies(
-        transitive_only, metadata.name, dep_provenance=locked_provenance
-    )
+    transitive = group_dependencies(transitive_only, metadata.name)
     return ProjectDependencies(
         direct,
         transitive,

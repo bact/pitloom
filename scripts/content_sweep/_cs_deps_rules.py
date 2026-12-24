@@ -51,6 +51,8 @@ CONFLICT_SOURCE = "conflict-source-claim-form"
 #: A ``conflict/1`` record as ``conflict/2``; its rule on the kept entry.
 CONFLICT_RECORD = "conflict-record-2"
 CONFLICT_RULE = "conflict-rule"
+#: The record of a package a lock pins at several versions.
+LOCKED_VERSIONS = "locked-versions-record"
 UNEXPLAINED = "UNEXPLAINED"
 CLASSES = (
     UNEXPLAINED,
@@ -68,6 +70,7 @@ CLASSES = (
     CONFLICT_SOURCE,
     CONFLICT_RECORD,
     CONFLICT_RULE,
+    LOCKED_VERSIONS,
 )
 #: Today's entries no element holds the value of (ruled 2026-12-08: an
 #: entry is about a value the SBOM holds).

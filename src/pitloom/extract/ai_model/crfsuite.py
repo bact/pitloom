@@ -76,8 +76,8 @@ _VERSION_AT = "header/version[bytes 12-15]"
 _PROPERTY_FIELDS = {
     LABEL_PROPERTY: "labels",
     "model_type": _TYPE_AT,
-    "num_attributes": "header/num_attrs[bytes 24-27]",
-    "num_features": "FEAT/num",
+    "attribute_count": "header/num_attrs[bytes 24-27]",
+    "feature_count": "FEAT/num",
     "num_labels": "header/num_labels[bytes 20-23]",
 }
 
@@ -155,8 +155,8 @@ def read_crfsuite(model_path: Path) -> AiModelMetadata:
         natives[LABEL_PROPERTY] = labels
     properties["model_type"] = model.model_type
     for key, value in (
-        ("num_attributes", model.num_attributes),
-        ("num_features", model.num_features),
+        ("attribute_count", model.num_attributes),
+        ("feature_count", model.num_features),
         ("num_labels", count),
     ):
         record_scalar_property(properties, natives, key, value)

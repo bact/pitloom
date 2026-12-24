@@ -26,7 +26,6 @@ from typing import NamedTuple
 
 from pitloom.core.field_conflict import (
     FieldConflict,
-    conflict_candidates,
     none_selected,
 )
 from pitloom.core.invocation import caller_claim
@@ -75,6 +74,14 @@ from pitloom.extract._license_root_read import (
     read_alone,
     same_words,
 )
+from pitloom.extract._license_root_values import (
+    is_recorded,
+    keeps_one_of,
+    kept_by,
+    licence_of,
+    licences_recorded,
+    values_of,
+)
 from pitloom.extract._license_root_variant import variant_beside
 from pitloom.extract._license_statement import (
     NO_MATCH,
@@ -113,9 +120,9 @@ class RootLicences(NamedTuple):
         held = metadata.replace_with_fresh_containers()
         for one in found:
             add_conflict(held, DECLARED_KEY, one)
-        declared = {_licence_of(licence.value) for licence in self.declared}
+        declared = {licence_of(licence.value) for licence in self.declared}
         held.field_conflicts[DECLARED_KEY] = tuple(
-            one if _keeps_one_of(one, declared) else none_selected(one)
+            one if keeps_one_of(one, declared) else none_selected(one)
             for one in held.field_conflicts[DECLARED_KEY]
         )
         return held
@@ -172,36 +179,6 @@ def _caller_concluded(metadata: ProjectMetadata) -> RootLicence | None:
         return None
     entry = metadata.provenance.get(CONCLUDED_KEY)
     return RootLicence(value, entry or claims_entry(caller_claim(CONCLUDED_KEY)))
-
-
-def _licence_of(value: str) -> str:
-    """The licence *value* reads as, else *value*: two spellings of one
-    licence are one side of a conflict."""
-    read = read_statement(value, StatementSource(DECLARED_KEY))
-    return value.strip() if read is None or read.expression is None else read.expression
-
-
-def _keeps_one_of(conflict: FieldConflict, licences: set[str]) -> bool:
-    """Whether the licence *conflict* keeps, its first candidate as it is
-    written, is one of *licences*."""
-    kept = _kept_by([conflict])
-    return kept is not None and _licence_of(kept) in licences
-
-
-def _values(conflicts: Iterable[FieldConflict]) -> list[str]:
-    """Each value *conflicts* list, as written, the one kept first."""
-    return [str(one["value"]) for one in conflict_candidates(conflicts)]
-
-
-def _recorded(conflicts: Iterable[FieldConflict]) -> set[str]:
-    """The licences *conflicts*, between two sources of the project's
-    metadata, list."""
-    return {_licence_of(value) for value in _values(conflicts)}
-
-
-def _kept_by(conflicts: Iterable[FieldConflict]) -> str | None:
-    """The value the first of *conflicts* keeps; ``None`` with none."""
-    return next(iter(_values(conflicts)), None)
 
 
 def _names_no_one(statement: LicenseStatement) -> bool:
@@ -329,7 +306,7 @@ def _heard(
 
 
 def _declared_of(
-    heard: _Heard, project: str, *, concluded: bool, recorded: set[str]
+    heard: _Heard, project: str, *, concluded: bool, recorded: Sequence[str]
 ) -> list[RootRead]:
     """Those *heard* that are declared, the values passed over left out
     and said, with those of the *project*'s other statements that are in no
@@ -354,7 +331,7 @@ def _declared_of(
         for r in heard.others
         if r.is_value
         and r.text != main_text
-        and _licence_of(r.licence.value) not in recorded
+        and not is_recorded(r.licence.value, recorded)
         and not _is_unsettled(r, declared)
     ]
     if named is None:
@@ -461,15 +438,18 @@ custom_texts`). *hold_own_text*: another source is to be asked first, so
     conflicts = metadata.field_conflicts.get(DECLARED_KEY, ())
     found: tuple[FieldConflict, ...] = ()
     if main is not None:
-        found = metadata_conflicts(main, metadata, _values(conflicts))
+        found = metadata_conflicts(main, metadata, values_of(conflicts))
     conflicts = (*conflicts, *found)
-    recorded, kept = _recorded(conflicts), _kept_by(conflicts)
+    recorded, kept = licences_recorded(conflicts), kept_by(conflicts)
     heard = _heard(main, apart, metadata, kept)
     concluded = None
     if not recorded and not heard.listed:
         concluded = _conclude_from(heard.stated, heard.main, metadata)
     declared = _declared_of(
-        heard, metadata.name, concluded=concluded is not None, recorded=recorded
+        heard,
+        metadata.name,
+        concluded=concluded is not None,
+        recorded=values_of(conflicts),
     )
     caller = _caller_concluded(metadata)
     custom: list[RootRead] = []
@@ -483,7 +463,7 @@ custom_texts`). *hold_own_text*: another source is to be asked first, so
     say_files(files, _outcome(declared, caller or concluded, heard, metadata))
     if not declared and metadata.license_name:
         return RootLicences(_alone(metadata), caller)
-    values = {_licence_of(r.licence.value) for r in declared}
+    values = {licence_of(r.licence.value) for r in declared}
     licences = [r.licence for r in declared]
     if heard.left_out and concluded is not None and caller is None:
         concluded = noted(concluded, heard.left_out)
@@ -493,5 +473,5 @@ custom_texts`). *hold_own_text*: another source is to be asked first, so
         heard.listed, declared, caller
     )
     if conflict:
-        _say_differing_file(heard.listed, declared, metadata.name, _values(conflicts))
+        _say_differing_file(heard.listed, declared, metadata.name, values_of(conflicts))
     return RootLicences(tuple(licences), caller or concluded, conflict, found)

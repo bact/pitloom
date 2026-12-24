@@ -89,7 +89,7 @@ _CRF_HEADER = struct.pack("<4sI4sIIII", b"lCRF", 999, b"FOMC", 100, 11, 22, 33)
     [
         ("property.model_type", "type", 8, 11, b"FOMC"),
         ("property.num_labels", "num_labels", 20, 23, struct.pack("<I", 22)),
-        ("property.num_attributes", "num_attrs", 24, 27, struct.pack("<I", 33)),
+        ("property.attribute_count", "num_attrs", 24, 27, struct.pack("<I", 33)),
     ],
 )
 def test_a_crfsuite_header_field_is_at_its_bytes(
@@ -111,7 +111,7 @@ def test_a_crfsuite_header_field_is_at_its_bytes(
         assert raw.decode("ascii") == reported
     else:
         assert struct.unpack("<I", raw) == (int(reported),)
-    assert _location(meta.provenance["property.num_features"]) == "FEAT/num"
+    assert _location(meta.provenance["property.feature_count"]) == "FEAT/num"
 
 
 def test_the_npy_version_is_at_its_bytes(tmp_path: Path) -> None:

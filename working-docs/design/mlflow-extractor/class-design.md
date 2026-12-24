@@ -38,7 +38,7 @@ class MlflowRunMetadata:
     type_of_model: str | None = None
     information_about_training: str | None = None
     supplied_by: str | None = None
-    download_location: str | None = None
+    download_url: str | None = None
     hyperparameters: list[dict[str, str]] = field(default_factory=list)
     energy_consumption: float | None = None
     sensitive_personal_information: str | None = None
@@ -146,7 +146,7 @@ class MlflowExtractor:
             type_of_model=spdx_fields.get("type_of_model"),
             information_about_training=spdx_fields.get("information_about_training"),
             supplied_by=spdx_fields.get("supplied_by"),
-            download_location=tags.get("mlflow.source.git.repoURL"),
+            download_url=tags.get("mlflow.source.git.repoURL"),
             hyperparameters=hyperparameters,
             energy_consumption=spdx_fields.get("energy_consumption"),
             sensitive_personal_information=spdx_fields.get(
@@ -289,8 +289,8 @@ def _build_spdx_fragment(metadata: MlflowRunMetadata) -> str:
         ai_pkg.ai_informationAboutTraining = metadata.information_about_training
     if metadata.hyperparameters:
         ai_pkg.ai_hyperparameter = metadata.hyperparameters
-    if metadata.download_location:
-        ai_pkg.software_downloadLocation = metadata.download_location
+    if metadata.download_url:
+        ai_pkg.software_downloadLocation = metadata.download_url
 
     exporter.add_package(ai_pkg)
 
