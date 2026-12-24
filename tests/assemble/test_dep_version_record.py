@@ -232,7 +232,7 @@ def test_a_lock_with_no_claim_that_agrees_with_a_pin_is_a_side() -> None:
     """No claim, so the pin's cannot name it in ``agrees``."""
     held = version_conflict(_group(["idna==3.6", "idna[x]>=4"]), _DECLARED, _OLD_LOCK)
     assert isinstance(held, UntypedConflict)
-    assert [(side["value"], side["source"]) for side in held.candidates] == [
+    assert [(side["value"], side.get("source")) for side in held.candidates] == [
         (">=4", _DECLARED),
         ("3.6", _OLD_LOCK),
     ]
