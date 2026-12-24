@@ -19,6 +19,7 @@ and their claims), :mod:`pitloom.extract.project._setuptools_conflicts`
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import replace
 from typing import NamedTuple
 
@@ -76,6 +77,13 @@ __all__ = [
 ]
 
 
+def _stating(merged: SetupOptions, keys: Iterable[str]) -> list[SetupOption]:
+    """The options *keys* of *merged* that state something: one with a
+    value (inherited from ``[DEFAULT]`` too), or declared empty."""
+    options = [merged[key] for key in keys if key in merged]
+    return [option for option in options if option.value or option.declared]
+
+
 def _dependencies(
     merged: SetupOptions, quiet: bool
 ) -> tuple[list[str], dict[str, tuple[cm.Claim, ...]]]:
@@ -93,8 +101,8 @@ def _dependencies(
         source="extras_require",
         quiet=quiet,
     )
-    options = [merged.get("install_requires"), merged.get("extras_require")]
-    stated = [option_located(o) for o in options if o is not None and o.declared]
+    keys = ("install_requires", "extras_require")
+    stated = [option_located(option) for option in _stating(merged, keys)]
     if len({option.file for option in stated}) < 2:
         return flat, {}
     lists = (flat[: len(base)], flat[len(base) :])
@@ -236,8 +244,10 @@ def _provenance(
             if field_name in _CLAIM_FORM:
                 prov[field_name] = option_claim_entry(option, field_name)
     for prov_key, keys in PRESENCE_GATED.items():
-        declared = [merged[k] for k in keys if k in merged and merged[k].declared]
         # the files the values came from, else the one declaring it empty
+        declared = _stating(merged, keys)
+        if prov_key != "dependencies":  # an inherited value has no entry there
+            declared = [option for option in declared if option.declared]
         stating = [o for o in declared if o.value] or declared[:1]
         if not stating:
             continue

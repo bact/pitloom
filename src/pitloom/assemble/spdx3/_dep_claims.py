@@ -50,6 +50,7 @@ from pitloom.assemble.spdx3._dep_version_record import (
     lock_version_entry,
     version_entry,
 )
+from pitloom.assemble.spdx3.deps_installed import VERSION_FROM_PIN
 from pitloom.core import claim as cm
 from pitloom.core.dependency_claims import DEPENDENCY
 from pitloom.core.legacy_entry import claims_entry
@@ -128,7 +129,9 @@ def dependency_entries(
             the claim model (a writer's constant).
     """
     entries = {DEPENDENCY: _edge(listing, group.name)}
-    if _is_locked_list(listing):
+    standing = group.standing
+    pinned = standing is not None and standing.version_from == VERSION_FROM_PIN
+    if pinned and _is_locked_list(listing):
         version: str | None = lock_version_entry(listing, group.name)
     else:
         version = version_entry(group, listing, lock_entry)

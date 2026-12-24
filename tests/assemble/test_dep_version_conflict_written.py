@@ -216,6 +216,74 @@ def test_a_version_names_the_one_of_two_files_that_states_it(
         assert (entry["source"] == file) is (name != "idna")  # a range gives way
 
 
+_STATIC_BASE = _DYNAMIC.replace(
+    'dynamic = ["dependencies", ', 'dependencies = ["six==1.15.0"]\ndynamic = ['
+)
+
+
+@pytest.mark.parametrize(
+    ("files", "pyproject", "stated"),
+    [
+        (
+            (_PY_EXTRAS[0], ""),
+            _STATIC_BASE,
+            {"six": "pyproject.toml", "idna": "setup.py", "certifi": "setup.py"},
+        ),
+        (
+            (_PY_EXTRAS[0], "[DEFAULT]\ninstall_requires = Six==1.15.0\n[options]\n"),
+            "",
+            {"six": "setup.cfg", "idna": "setup.py", "certifi": "setup.py"},
+        ),
+        (
+            ("", "[DEFAULT]\ninstall_requires = Six==1.15.0\n[options]\n"),
+            "",
+            {"six": "setup.cfg"},
+        ),
+    ],
+    ids=["static-base", "inherited-base", "inherited-only"],
+)
+def test_a_base_list_that_its_extras_are_not_beside_keeps_its_file(
+    tmp_path: Path, files: tuple[str, str], pyproject: str, stated: dict[str, str]
+) -> None:
+    """``[project]`` states the list and ``setup.py`` adds to it, or
+    ``setup.cfg`` has it by its ``[DEFAULT]`` section."""
+    _two_files(tmp_path, files, pyproject)
+    conflicts = _statements(_graph(tmp_path), "conflict/2")
+    found = {
+        name: {side["source"] for side in json.loads(text)["candidate"]}
+        for name, text in conflicts.items()
+    }
+    assert found == {name: {file, "pylock.toml"} for name, file in stated.items()}
+
+
+@pytest.mark.parametrize(
+    ("base", "extra", "expected"),
+    [
+        # The later string stands: its file, not the first string's.
+        ("idna>=4", "idna==3.7", [("setup.cfg", "3.7"), ("setup.py", ">=4")]),
+        # Each range that gives way names its own file.
+        (
+            "idna>=4",
+            "idna>=5",
+            [("pylock.toml", "3.7"), ("setup.py", ">=4"), ("setup.cfg", ">=5")],
+        ),
+    ],
+    ids=["later-stands", "each-gives-way"],
+)
+def test_the_strings_of_one_package_each_name_their_file(
+    tmp_path: Path, base: str, extra: str, expected: list[tuple[str, str]]
+) -> None:
+    files = (
+        f"install_requires=['{base}']",
+        f"[options.extras_require]\nx = {extra}\n",
+    )
+    _two_files(tmp_path, files, "")
+    record = json.loads(_statements(_graph(tmp_path), "conflict/2")["idna"])
+    sides = [(side["source"], side["value"]) for side in record["candidate"]]
+    assert sides[0] == expected[0]
+    assert set(expected) <= set(sides)
+
+
 def test_a_requirement_both_files_state_names_the_second_in_agrees(
     tmp_path: Path,
 ) -> None:

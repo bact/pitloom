@@ -124,7 +124,8 @@ It is read as [any `conflict/2` record](metadata-provenance-project.md#conflicts
 - Where a pin and the lock agree, and another requirement of the package is a
   range that version does not meet (`idna==3.6` and `idna[x]>=4`), the pin is
   `selected` and names the lock in `agrees`.
-- For a dependency list read from two files (`setup.py` and `setup.cfg`),
+- For a dependency list read from two files (`setup.py` and `setup.cfg`, or
+  `pyproject.toml` and either, where the list or the extras are dynamic),
   the entry and the candidate name the file that states the requirement;
   one that both state names the other file in `agrees`.
 - A dependency list, or a locked one, that a library caller gives with no

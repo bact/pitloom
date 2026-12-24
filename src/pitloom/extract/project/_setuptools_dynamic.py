@@ -113,13 +113,17 @@ class SetuptoolsDynamic:
 
     def add_dependencies(self, metadata: ProjectMetadata) -> None:
         """Append the base requirements to *metadata*, crediting their
-        source, and record the files read as its ``dependency_files``."""
+        source (not over that of a list ``[project]`` states), and record
+        the files read as its ``dependency_files``."""
         metadata.dependency_files = list(self.files)
         if self.dependencies is None:
             return
         metadata.dependencies += [
             normalize_dependency_specifier(d) for d in self.dependencies
         ]
+        static = metadata.dependencies_claims
+        if static and self.moved == len(self.dependencies) > 0:
+            return  # a static list, that `add_extras` credits beside the extras
         claims: tuple[cm.Claim, ...] = ()
         if self.dependencies_claim is not None:
             claims = (self.dependencies_claim,)

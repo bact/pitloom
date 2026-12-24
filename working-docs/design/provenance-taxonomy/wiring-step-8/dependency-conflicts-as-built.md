@@ -100,6 +100,11 @@ The three points slices 1 and 2 left:
    A caller's list, declared or locked, with no provenance at all is a claim
    of the calling script since PR 14.1b (`caller`, `originator`; taken, owner
    to confirm).
+   Left as it was, for such a caller: a hash of its lock has no
+   `verified_using` entry, a package its lock pins at several versions has the
+   `WARNING:` only, and a caller on a `ThreadPoolExecutor` is named by the
+   standard library's `thread.py` (`caller_file` takes the nearest frame
+   outside Pitloom).
    A pin such a lock agrees with, over a range, is `conflict/1` too: `agrees`
    could not name the lock.
 5. **A range candidate is `method: parsed`**, as a pin's claim is: both are

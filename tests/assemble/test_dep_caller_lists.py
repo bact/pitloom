@@ -78,6 +78,20 @@ def test_a_callers_lock_with_no_provenance_names_the_caller() -> None:
         assert Path(record["candidate"][1]["source"]).name == over
 
 
+def test_a_locked_package_with_no_version_has_no_version_of_the_lock() -> None:
+    """A caller's entry with no pin: its version is the environment's, or
+    none, and its ``dependency`` entry still names the caller."""
+    found = _statements(["packaging", "nowhere>=1", "z @ https://example.org/z.zip"])
+    versions = {
+        name: found[name, "fields"]["field"].get("version", {}).get("source")
+        for name in ("packaging", "nowhere", "z")
+    }
+    assert versions == {"packaging": "installed metadata", "nowhere": None, "z": None}
+    for name in versions:
+        entry = found[name, "fields"]["field"]["dependency"]
+        assert Path(entry["source"]).name == Path(__file__).name
+
+
 def test_a_callers_declared_list_with_no_provenance_names_the_caller() -> None:
     """Never a default label, and no side of a conflict without a source."""
     found = _statements(["idna==3.6", "six==1.16.0"])

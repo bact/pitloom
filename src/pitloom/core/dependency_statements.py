@@ -5,7 +5,8 @@
 
 """Which file states each requirement of a project whose dependency list
 is read from two files (``setup.py``'s ``install_requires`` and
-``setup.cfg``'s ``extras_require``). The entry of such a list has a claim
+``setup.cfg``'s ``extras_require``; ``pyproject.toml`` beside either, for
+a list that is dynamic in part). The entry of such a list has a claim
 per file and names no requirement, so a reader records the claims of each
 one before it joins the lists (:func:`requirement_claims`).
 
