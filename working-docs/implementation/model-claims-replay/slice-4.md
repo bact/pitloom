@@ -40,7 +40,7 @@ Hugging Face files beside a local model (old pull requests 589 and 620:
 | a fact with no SPDX property (model family, tokenizer class, vocabulary size) | a property of the model (`meta.properties` and `raw_metadata`), claim key `property.<name>`; in the `artifact-metadata` annotation |
 | each of the nine file names that is there | a `software_File` the package `contains` (`Relationship-member-N`, comment `Configuration and tokenizer files of the model`), role `companion`; in a project the project's own file element |
 | a file that is no JSON object, or cannot be read | `Outcome: failed \| Reason: source-malformed` (`file-unreadable`), source the file; `WARNING: ... [json-malformed]` (`[file-unreadable]`) |
-| a file over a limit | `Outcome: refused \| Reason: over-reader-model-limit \| Note: <limit>`; `WARNING: ... [over-cap]` |
+| a file over a limit | `Outcome: refused \| Reason: over-reader-model-limit \| Note: <limit>`; `WARNING: ... [over-cap/reader-model-limit]` |
 | the same files in a Git URL's clone | the same facts, `Kind: repository`, `Source` the file's path in the repository, `Container` its URL |
 | a field the model file states, a file that is absent | nothing: no claim, no outcome |
 
@@ -161,11 +161,14 @@ again under [Awaiting the owner](#awaiting-the-owner).
   file is parsed (not `partial`). The outcome is the file's own, on the
   model's record beside the model file's. A value of the wrong type is no
   failure of the source (`DEBUG`).
-- **The `over-cap` line is the family's plain one**, `FILE=<path>:
-  larger than the N-byte model-config cap; no fact read from it
-  [over-cap]`. The variant `over-cap/reader-model-limit` names a model by
-  its format and says "metadata not read", which is not true of a model
-  whose config was too large.
+- **The `over-cap` line is the variant's**, `FILE=<path>: larger than
+  the N-byte model-config cap; no fact read from it
+  [over-cap/reader-model-limit]`: a second line of
+  `over-cap/reader-model-limit`, so the code agrees with the outcome's
+  reason. The first line names a model by its format and says "metadata
+  not read", which is not true of a model whose config was too large. A
+  `config.json` over a limit that is only asked whether model files are
+  one model records no outcome and keeps the plain `[over-cap]`.
 - **Limits.** The three config files: slice 3's 4 MiB and 100,000 arrays
   and objects (the old stack: 16 MiB, no count), sized on `config.json`
   and binding the other two as well; a `tokenizer_config.json` built at a
@@ -348,11 +351,6 @@ model](open-rulings/formats-and-readers-companion-files.md)); R-86, R-88 to R-89
 - **Properties are visible in an annotation only.** *Alternative*:
   `ai_hyperparameter` keys, as the old stack, visible on the element and
   to a G7 reader of `ai_hyperparameter`.
-- **`over-reader-model-limit` with the plain `[over-cap]`.** `main` says a
-  reason over a setting's limit as that setting's variant. *Alternatives*:
-  a second line in the variant for a file beside a model (the generated
-  `message-codes-files.md` is at 29,972 of 30,000 bytes, so its topic
-  must be split first), or a reason of its own.
 - **`refused` for a file over a limit.** The ruling allows `partial` or
   `refused`; nothing of the file is parsed, so `refused` was taken.
 - **A model's own type against the folder's.** When both state one,

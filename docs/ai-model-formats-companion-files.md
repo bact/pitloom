@@ -162,7 +162,7 @@ recorded in the model's provenance as a
 | The file | On stderr | Source outcome |
 | :--- | :--- | :--- |
 | does not parse as JSON (an empty file too), or its top level is no object; for `tokenizer.json`, is not UTF-8 or is broken (see below) | `WARNING:` [`json-malformed`](message-codes-text.md#json-malformed) | `failed`, reason `source-malformed` |
-| is over a limit of the table above (for `tokenizer.json`, its bytes or the tokens walked) | `WARNING:` [`over-cap`](message-codes-files.md#over-cap) | `refused`, reason `over-reader-model-limit`; `Note` names the limit |
+| is over a limit of the table above (for `tokenizer.json`, its bytes or the tokens walked) | `WARNING:` [`over-cap/reader-model-limit`](message-codes-files.md#over-capreader-model-limit) | `refused`, reason `over-reader-model-limit`; `Note` names the limit |
 | cannot be read | `WARNING:` [`file-unreadable`](message-codes-files.md#file-unreadable) | `failed`, reason `file-unreadable` |
 | is a link out of a repository read from a Git URL | `WARNING:` [`file-unreadable/outside-repository`](message-codes-files.md#file-unreadableoutside-repository) | none; the file is not listed |
 | is a Git LFS pointer | nothing | none |
@@ -170,7 +170,7 @@ recorded in the model's provenance as a
 
 ```text
 WARNING: FILE=hf/config.json: not valid JSON for the model config; Expecting property name enclosed in double quotes: line 1 column 2 (char 1) [json-malformed]
-WARNING: FILE=hf/config.json: larger than the 4194304-byte model-config cap; no fact read from it [over-cap]
+WARNING: FILE=hf/config.json: larger than the 4194304-byte model-config cap; no fact read from it [over-cap/reader-model-limit]
 ```
 
 ```text

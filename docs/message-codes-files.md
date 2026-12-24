@@ -32,7 +32,7 @@ values pages.
 | [`over-cap/dataset-hash-size`](#over-capdataset-hash-size) | WARNING | A dataset is larger than the max-dataset-hash-bytes cap (the setting dataset_hash_size of the run record). | 0.26.0 |
 | [`over-cap/model-extract-size`](#over-capmodel-extract-size) | WARNING | A model file in a wheel is larger than the max-model-extract-bytes cap (the setting model_extract_size of the run record). | 0.26.0 |
 | [`over-cap/reader-field-limit`](#over-capreader-field-limit) | WARNING | One field or part of a model file is over a fixed limit of its reader. | 0.26.0 |
-| [`over-cap/reader-model-limit`](#over-capreader-model-limit) | WARNING | A model file is over a fixed limit of its reader on the whole of it. | 0.26.0 |
+| [`over-cap/reader-model-limit`](#over-capreader-model-limit) | WARNING | A model file, or a file beside one, is over a fixed limit of its reader on the whole of it. | 0.26.0 |
 | [`over-cap/size-number-limit`](#over-capsize-number-limit) | WARNING | A size or count is larger than the largest integer canonical JSON writes, 2**53-1 (the fixed setting size_number_limit of the run record). | 0.26.0 |
 
 ### `dir-unlistable`
@@ -388,18 +388,21 @@ values pages.
 ### `over-cap/reader-model-limit`
 
 - **Level**: WARNING.
-- **Means**: A model file is over a fixed limit of its reader on the whole of
-  it.
+- **Means**: A model file, or a file beside one, is over a fixed limit of its
+  reader on the whole of it.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
-- **Pitloom did**: Kept the model with what its name gives. The SBOM records it:
-  Outcome refused, Reason over-reader-model-limit.
-- **Tell the user**: which model has no metadata. The limit is fixed. Do not
-  look for a flag or generate again for it; ask first, and with nobody to ask,
-  report it only.
+- **Pitloom did**: For a model file, kept the model with what its name gives;
+  for a file beside one (config.json, tokenizer.json), read no fact from that
+  file and still read the model. The SBOM records the file: Outcome refused,
+  Reason over-reader-model-limit.
+- **Tell the user**: which model has no metadata, or which file beside a model
+  gave no fact. The limit is fixed. Do not look for a flag or generate again for
+  it; ask first, and with nobody to ask, report it only.
 - **Lines**:
 
   ```text
   WARNING: FORMAT=<format> FILE=<file>: larger than the <limit>-<unit> <cap> cap; metadata not read [over-cap/reader-model-limit]
+  WARNING: FILE=<file>: larger than the <limit>-<unit> <cap> cap; no fact read from it [over-cap/reader-model-limit]
   ```
 
 ### `over-cap/size-number-limit`
