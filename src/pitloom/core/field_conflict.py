@@ -319,9 +319,10 @@ def ruled_conflict(
 
 
 def none_selected(conflict: FieldConflict) -> FieldConflict:
-    """*conflict* where neither value stands: another source's does, so
-    every candidate is ``passed-over`` and no slot has a rule. ``conflict/1``
-    is written as before. An untyped *conflict* is itself."""
+    """*conflict* where neither value is, on its own, what the element
+    states: every candidate is ``passed-over`` and no slot has a rule. What
+    the element states can still equal one of them, from another source.
+    ``conflict/1`` is written as before. An untyped *conflict* is itself."""
     record = record_of(conflict)
     if record is None:
         return conflict

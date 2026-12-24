@@ -124,8 +124,8 @@ and this project adheres to
   ([#721])
 - A credential in a dependency's direct URL is no longer written to the SBOM,
   so no `credentials-unsafe` line fires for it ([#721])
-- A conflict within a project's metadata is a `conflict/2` record, id
-  `Annotation-conflict-<n>`: each value's `status`, and the `rule` that kept
+- A conflict within a project's metadata is a `conflict/2` record (find it by
+  `schema`, not id): each value's `status`, and the `rule` that kept
   one, also on the kept entry ([#725], [#000])
 - A model's `ai_typeOfModel` is written only when observed: none for NumPy;
   for ONNX only a graph that is one ONNX-ML linear, SVM or tree model ([#726])

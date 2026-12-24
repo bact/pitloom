@@ -107,8 +107,8 @@ class RootLicences(NamedTuple):
 
     def conflicts_in(self, metadata: ProjectMetadata) -> ProjectMetadata:
         """*metadata* with :attr:`metadata_conflict`, if there is one; a
-        conflict whose kept value is none of :attr:`declared` (``Proprietary``
-        beside a licence file, which is passed over) keeps neither."""
+        conflict whose kept value is none of :attr:`declared` (``Proprietary``,
+        passed over beside a licence file) keeps neither."""
         found = self.metadata_conflict
         if found is None and not metadata.field_conflicts.get(DECLARED_KEY):
             return metadata

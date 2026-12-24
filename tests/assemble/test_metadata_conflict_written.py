@@ -122,6 +122,13 @@ def test_what_breaks_a_rule_has_no_record(conflict: FieldConflict) -> None:
     assert written_record(conflict, "version") is None
 
 
+def _of(source: str, **facets: Any) -> cm.Claim:
+    """A claim of *source* that differs in a facet of its source."""
+    claim = _claim(source)
+    assert claim.source is not None
+    return replace(claim, source=replace(claim.source, **facets))
+
+
 def _entry(claim: cm.Claim) -> str:
     return claims_entry(claim)
 
@@ -133,6 +140,8 @@ def _entry(claim: cm.Claim) -> str:
         (_entry(_claim("setup.py", ("version", "other"))), True),
         (_entry(_claim("setup.cfg")), False),
         (_entry(_claim("setup.py", "other")), False),
+        (_entry(_of("setup.py", container="q.zip")), False),
+        (_entry(_of("setup.py", kind=cm.KIND_CORE_METADATA)), False),
         (_entry(_claim("setup.py", rule="variant-default")), False),
         (LegacyEntry.of("Note: n", replace(_claim("setup.py"), source=None)), False),
         (LegacyEntry.of("Source: setup.py | Field: x", _claim("setup.py")), True),
@@ -140,7 +149,8 @@ def _entry(claim: cm.Claim) -> str:
         ("Source: setup.py | Field: version", False),
     ],
     ids=[
-        "claim", "several-locations", "other-source", "other-location", "own-rule",
+        "claim", "several-locations", "other-source",
+        "other-location", "other-container", "other-kind", "own-rule",
         "no-source", "legacy", "legacy-other-source", "text",
     ],
 )  # fmt: skip

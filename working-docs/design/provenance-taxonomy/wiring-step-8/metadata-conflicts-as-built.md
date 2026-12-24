@@ -59,7 +59,6 @@ The package's own entry of `version` is the selected candidate's claim, with
 | `assemble/spdx3/_main_package_provenance.py` | `with_conflict_rules` calls `with_rule` on the main package's entries, by the conflicts that are written |
 | `assemble/spdx3/_provenance_encoders.py` | an entry with the rule `source-order` is kept at `minimal` and on the comment line |
 | `extract/_license_family.py` | an entry tagged `Narrowed-From` keeps its claim |
-
 | `extract/_license_root.py` | `conflicts_in`: a licence conflict whose kept value is not declared has no `selected` (`field_conflict.none_selected`) |
 
 The entry tagged `Narrowed-From` had lost its claim. Step 7.2b does not mend
@@ -84,12 +83,14 @@ printer here: a candidate with a `fragment` is written with the key. A
 fragment's record of any version passes a merge unchanged, with no line.
 
 The Hatchling hook and a wheel read one metadata source, so they have only the
-conflict of a licence field and a classifier; `embed-wheel --project-dir` copies the author records of the
-project.
+conflict of a licence field and a classifier; `embed-wheel --project-dir`
+copies the author records of the project.
 
 ## Ids that move
 
 - A project-metadata conflict: `Annotation-<n>` to `Annotation-conflict-<n>`.
+  A merge mints a colliding one again as `Annotation-<n>`, so a reader finds a
+  record by its `kind` and `schema`.
 - Every `Annotation-<n>` after one: down by the conflicts before it.
 - Where `minimal` gave the main package no `fields` Annotation and it has a
   conflict: it now has one, so those after it go up by one.
@@ -123,10 +124,18 @@ project.
    that two statements of the metadata give differently is project metadata,
    and the slice's own test list names it: `conflict/2` here, also the one
    7.2b finds between a field and a classifier.
-8. **No `selected` licence.** `Proprietary` against `Internal` beside a
-   licence file: the file's licence is declared and both values are passed
-   over (7.2b). The record then has neither `selected` nor `rule`; it does
-   not name the file, which is slice 10's fold.
+8. **No `selected` licence.** Where the kept value is, on its own, not what
+   the package declares, the record has neither `selected` nor `rule`:
+   `Proprietary` against `Internal` beside a licence file, or with no file
+   the Apache classifier beside `BSD-3-Clause OR MIT` (`setup.py`) against
+   `MIT License` (`PKG-INFO`). The record does not name what is declared:
+   `hasDeclaredLicense` does, and the `license` entry, which `minimal` drops
+   when nothing marks it. Slice 10 settles it.
+9. **A declared licence that is `passed-over`.** `Proprietary` (`setup.py`)
+   against `Apache-2.0` (`setup.cfg`) beside an Apache 2.0 `LICENSE`: declared
+   is `Apache-2.0`, from `LICENSE`, and the record has that value as
+   `passed-over`, since `setup.cfg`'s statement was not the one taken. Slice 10,
+   with the file as a candidate, is the place to settle it.
 
 ## Proof
 

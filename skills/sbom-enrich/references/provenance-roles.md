@@ -81,15 +81,18 @@ override example is in `examples.md`.
 
 A `conflict/2` Annotation (its `statement` is JSON: `"kind": "conflict"`, a
 `schema` ending in `conflict/2`) on an element says two of its sources state
-the field `field` differently. Read it before you propose a value for that
-field:
+the field `field` differently. Find it by `kind` and `schema`, never by its id
+(a merge can change that). Read it before you propose a value for that field:
 
-- `status`: `selected` is the value the element has, `passed-over` one stated
-  and not kept; `rule` says why (`source-order`: the source Pitloom reads
-  first stands, not that it is right). A `license` record may have no
-  `selected` one: a licence file's is declared in place of them.
+- `status`: `selected` is the value the build that wrote the record kept,
+  `passed-over` one stated and not kept; `rule` says why (`source-order`: the
+  source Pitloom reads first stands, not that it is right). In a merged SBOM
+  compare with the element: two builds may have kept different values.
+- A `license` record may have no `selected` one: neither value is, on its own,
+  what the element declares. Read its `hasDeclaredLicense`, and its `license`
+  entry if it has one; that licence can equal a `passed-over` value.
 - A value you found that is one of its candidates is not a new finding: do not
-  propose it as one. The selected value stands by default, as above.
+  propose it as one. The element's value stands by default, as above.
 - Override only as above, with every candidate's value under `Overrides:`.
 
 In the final report name the field, the value kept, each value passed over and

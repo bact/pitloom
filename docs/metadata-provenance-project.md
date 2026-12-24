@@ -185,31 +185,39 @@ value stated, in every format and at every
 
 To read one:
 
-- `status` says what became of a value: `selected`, the one the package has;
-  `passed-over`, one stated and not kept. The selected one comes first.
+- Find it by its `kind` (`conflict`) and `schema`, not by its id.
+- `status` says what became of a value: `selected`, the one the build that
+  wrote the record kept; `passed-over`, one stated and not kept. The selected
+  one comes first. A merged SBOM holds the records of every build merged, and
+  two may have kept different values: compare with the element.
 - `slot` says where the selected value stands: the field itself, or
   `declared_license` for a licence. A value passed over has none.
 - `rule` says why, by slot: `source-order`, the source Pitloom reads first
   stands ([which one that is](stated-values.md#when-two-values-conflict)). It
   does not say that the value is right, or newer.
 - A licence conflict may have no `selected` value and no `rule`: neither value
-  names a licence Pitloom reads (`Proprietary` against `Internal`), and a
-  licence file's is declared instead.
+  is, on its own, what the package declares. Read `hasDeclaredLicense` for
+  that, and the package's `license` entry for its source (`detail =
+  "minimal"` can leave that entry out). The declared licence can equal a value passed over: with
+  `Proprietary` in `setup.py`, `Apache-2.0` in `setup.cfg` and an Apache 2.0
+  `LICENSE`, it is `Apache-2.0`, from `LICENSE`.
 - The other keys of a candidate are those of a claim: who states the value,
   and where.
 
 The package's own entry of the field is the selected candidate's claim, with
 the same `rule` (`Rule: source-order` on a comment line), except where the
 licence kept was matched from a full licence text: that entry says how it was
-matched, and no rule. `author` and
-`author_email` are kept each by itself, so an author can have two records,
-both of the field `author`. The Annotations are numbered apart from the
-others: their ids end in `Annotation-conflict-<n>`.
+matched, and no rule. `author` and `author_email` are kept each by itself, so
+an author can have two records, both of the field `author`.
+
+The Annotations are numbered apart from the others: as built, their ids end in
+`Annotation-conflict-<n>`. A merge gives one whose id is taken a new id,
+`Annotation-<n>`.
 
 A licence conflict that a licence file, a library caller or a dependency is a
 side of, one of a dependency's version, and one of a base model is
-`conflict/1`, as is a licence matched from a full text against a classifier, with a
-[`role`](metadata-provenance.md#conflict-candidate-roles) for each candidate
+`conflict/1`, as is a licence matched from a full text against a classifier,
+with a [`role`](metadata-provenance.md#conflict-candidate-roles) for each candidate
 and no `status` or `rule`.
 
 A version stated as `UNKNOWN` (exactly, in upper case; surrounding white

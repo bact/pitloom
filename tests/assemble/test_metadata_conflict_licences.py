@@ -59,7 +59,9 @@ def _read(source: Path) -> tuple[dict[str, dict[str, Any]], dict[str, Any], set[
 
 def _written(root: Path, files: dict[str, str]) -> Path:
     for name, text in files.items():
-        (root / name).write_bytes(text.encode())
+        path = root / name
+        path.parent.mkdir(exist_ok=True)
+        path.write_bytes(text.encode())
     return root
 
 
@@ -148,3 +150,59 @@ def test_a_licence_file_that_differs_is_the_other_form(tmp_path: Path) -> None:
     assert forms.pop(other) == ("license", CONFLICT_SCHEMA_URL)
     assert forms == {"Annotation-conflict-1": ("version", cm.CONFLICT_SCHEMA)}
     assert "rule" not in entry
+
+
+@pytest.mark.parametrize("stated", ["GPLv3", "New BSD"])
+def test_a_licence_kept_as_spelt_is_selected(stated: str, tmp_path: Path) -> None:
+    """The value kept is compared with the licence declared by what each
+    reads as, not by its spelling."""
+    files = {
+        "setup.py": f"{_SETUP}license='{stated}')\n",
+        "setup.cfg": "[metadata]\nlicense = MIT\n",
+    }
+    conflicts, entry, _ = _read(_written(tmp_path, files))
+    (record,) = conflicts.values()
+    assert _statuses(record) == [(stated, "selected"), ("MIT", "passed-over")]
+    assert entry["rule"] == "source-order"
+
+
+_OR = "BSD-3-Clause OR MIT"
+
+
+@pytest.mark.parametrize(
+    ("files", "declared"),
+    [
+        (
+            {
+                "setup.py": f"{_SETUP}license='Proprietary')\n",
+                "setup.cfg": "[metadata]\nlicense = Apache-2.0\n",
+                "LICENSE": "SPDX-License-Identifier: Apache-2.0\n",
+            },
+            "Apache-2.0",
+        ),
+        (
+            {
+                "setup.py": f"{_SETUP}license='{_OR}', classifiers=['{_APACHE}'])\n",
+                "p.egg-info/PKG-INFO": "Name: p\nVersion: 1\nLicense: MIT License\n",
+            },
+            _OR,
+        ),
+    ],
+    ids=["equals-the-declared", "no-licence-file"],
+)
+def test_values_passed_over_may_be_licences(
+    files: dict[str, str], declared: str, tmp_path: Path
+) -> None:
+    """Neither is, on its own, what the package declares, though each names
+    a licence and one can equal it."""
+    source = _written(tmp_path, files)
+    conflicts, _, _ = _read(source)
+    (record,) = conflicts.values()
+    assert {status for _, status in _statuses(record)} == {"passed-over"}
+    assert "rule" not in record
+    graph = json.loads(generate_project_sbom(source, offline=True))["@graph"]
+    assert [
+        e["simplelicensing_licenseExpression"]
+        for e in graph
+        if e["type"] == "simplelicensing_LicenseExpression"
+    ] == [declared]
