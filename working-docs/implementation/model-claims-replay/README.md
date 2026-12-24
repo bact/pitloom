@@ -72,7 +72,7 @@ reader: [slice-10.md](slice-10.md); a model's format as a fact:
    (`config.json`, `tokenizer.json`, `tokenizer_config.json`, ...). The
    same file fetched from the Hub stays `Kind: repository`.
 4. **A recognised format with no reader gets a new reason** (class
-   `not-able`): Pitloom recognises the format of a model file or
+   `unable`): Pitloom recognises the format of a model file or
    directory and has no reader for it (Flax, OpenVINO IR,
    `rust_model.ot`, Core ML bundles, SavedModel, Orbax), so the file is
    listed with its digests and no fact is taken from its content. Named
@@ -89,7 +89,7 @@ Made after an independent design review of the taxonomy. Each was read
 against the code before it was applied; "held" says what was found.
 
 - **R1. No reader for a recognised format: reason `no-reader`** (class
-  `not-able`), on the outcome `failed`, not `refused`. It replaces
+  `unable`), on the outcome `failed`, not `refused`. It replaces
   `reader-absent`, which is removed everywhere (constant, registries,
   tests, pages, generated artefacts), and the entry `absent` this branch
   had added to `SHARED_WORDS` (`core/claim/_check.py`) is removed:
@@ -103,7 +103,7 @@ against the code before it was applied; "held" says what was found.
   writer must give, and that is documented (reason.md, the user docs),
   not checked.
 - **R2. Weights not counted: reason `weights-undecoded`** (class
-  `not-able`), on the outcome `partial` and on a `not-measured` claim.
+  `unable`), on the outcome `partial` and on a `not-measured` claim.
   Refined the same day (R2b, below): `partial` accepted only the
   `limit` reasons and `entry-unsupported`; it is widened by two reasons,
   `weights-undecoded` and the existing `format-unsupported`, recorded

@@ -26,6 +26,7 @@ from pitloom.messages._text_malformed import (
     REGISTRY_FILE_NAME_LINE,
     REGISTRY_NAME_LINE,
     REGISTRY_NAME_SKIPPED_LINE,
+    SAME_SPELLING_LINE,
     TEXT_MALFORMED,
     TEXT_MALFORMED_REGISTRY,
 )
@@ -59,6 +60,20 @@ def warn_element_surrogates(log: logging.Logger, *, spdx_id: str) -> None:
     *spdx_id* (as held, raw: the line escapes it), held lone surrogates, now
     written as text, ``[text-malformed]``; said once per SBOM."""
     emit(log, TEXT_MALFORMED, logging.WARNING, line=ELEMENT_LINE, spdx_id=spdx_id)
+
+
+def warn_same_spelling(log: logging.Logger, *, file: str, spdx_id: str) -> None:
+    """The one ``WARNING:`` on *log* that *file*, a name written as text for
+    its lone surrogates, is also the name of another element of the SBOM,
+    *spdx_id* one of the two, ``[text-malformed]``; said once per SBOM."""
+    emit(
+        log,
+        TEXT_MALFORMED,
+        logging.WARNING,
+        line=SAME_SPELLING_LINE,
+        file=file,
+        spdx_id=spdx_id,
+    )
 
 
 def warn_license_surrogates(log: logging.Logger, *, value: str, once: str) -> None:

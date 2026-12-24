@@ -33,6 +33,7 @@ from pitloom.core.creation import CreationMetadata, resolve_source_date_epoch
 from pitloom.core.file_hash import sha256_digest
 from pitloom.core.models import PITLOOM_NS, _clear_doc_counters, generate_spdx_id
 from pitloom.core.run_settings import RunSettings
+from pitloom.core.untrusted_text import escape_lone_surrogates
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.messages import emit
 from pitloom.messages.fragments import DATETIME_MISSING
@@ -51,13 +52,17 @@ def _merged_doc_uuid(fragments_dir: Path, names: list[str]) -> str:
     """UUIDv5 of each fragment's name (relative, POSIX) with the SHA-256 of
     its bytes (raw, whatever they are), sorted by name: the names decide
     which equal element survives. An unreadable fragment counts by nothing
-    (the merge reports it)."""
+    (the merge reports it). A name that is not UTF-8 counts as its escaped
+    text after a NUL, which no file name holds, so it never counts as the
+    file literally named so."""
     entries: list[str] = []
     for name in sorted(names):
         try:
-            entries.append(f"{name}\x00{sha256_digest(fragments_dir / name).hex()}")
+            digest = sha256_digest(fragments_dir / name).hex()
         except OSError:
             continue
+        shown = escape_lone_surrogates(name)
+        entries.append(f"{shown if shown == name else chr(0) + shown}\x00{digest}")
     return str(uuid5(PITLOOM_NS, "\x01".join(entries)))
 
 

@@ -120,14 +120,33 @@ def test_a_record_of_another_author_stays_as_written(tmp_path: Path) -> None:
     assert sum("no_conclusion" in one for one in found) == 1
 
 
+def _split(sbom: Path) -> list[Path]:
+    """*sbom* without its licences, then its licences alone."""
+    data = json.loads(sbom.read_text(encoding="utf-8"))
+    kind = "simplelicensing_LicenseExpression"
+    files = []
+    for place, licences in enumerate((False, True)):
+        graph = [
+            one
+            for one in data["@graph"]
+            if one["type"] == "CreationInfo" or (one["type"] == kind) is licences
+        ]
+        files.append(sbom.with_name(f"{sbom.name}-{place}.json"))
+        files[-1].write_text(json.dumps({**data, "@graph": graph}), encoding="utf-8")
+    return files
+
+
+@pytest.mark.parametrize("split", [False, True], ids=["whole", "licences-last"])
 @pytest.mark.parametrize("first", ["demo", "other"])
 def test_each_ref_names_the_licence_that_stands_for_it(
-    first: str, tmp_path: Path
+    first: str, split: bool, tmp_path: Path
 ) -> None:
     """The licences of two projects are one element of each once merged; the
-    records of both name it."""
+    records of both name it, also where a later file brings the licences."""
     names = [first, "other" if first == "demo" else "demo"]
-    graph = _merge(tmp_path, [_built(tmp_path, name) for name in names])
+    built = [_built(tmp_path, name) for name in names]
+    files = [built[0], *_split(built[1])] if split else built
+    graph = _merge(tmp_path, files)
     ids: dict[Any, Any] = {
         e["spdxId"]: e.get("simplelicensing_licenseExpression")
         for e in graph

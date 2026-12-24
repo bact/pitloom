@@ -116,12 +116,12 @@ then run it by hand.
 | Word of `no-conclusion-reason` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
 | Word of `outcome` | [words.md](words.md) | 6 | 2 | 0 | 0 | 4 |
 | Word of `reason` | [words.md](words.md) | 25 | 23 | 1 | 0 | 1 |
-| Word of `reason-class` | [words.md](words.md) | 6 | 5 | 1 | 0 | 0 |
+| Word of `reason-class` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
 | Word of `selection-rule` | [words.md](words.md) | 10 | 3 | 0 | 0 | 7 |
 | Word of `source-kind` | [words.md](words.md) | 19 | 1 | 0 | 0 | 18 |
 | Word of `stand-in-technique` | [words.md](words.md) | 4 | 3 | 1 | 0 | 0 |
 | Word of `technique` | [words.md](words.md) | 40 | 24 | 0 | 0 | 16 |
-| Every name |  | 476 | 166 | 11 | 7 | 292 |
+| Every name |  | 476 | 167 | 10 | 7 | 292 |
 
 ## Names that break the naming rule
 
@@ -212,7 +212,6 @@ could give would be missing above.
 | `core.claim._fields` | `_claims` | `name` |
 | `core.dataset_merge` | `merge_dataset_into` | `item.name` |
 | `core.evidence` | `record_stated` | `field` |
-| `extract._extract_utils` | `record_dict_field_provenance` | `<name>.<name>` |
 | `extract._model_file_read` | `_restore_source_name` | `key` |
 | `extract._model_sidecar_facts` | `_fill` | `hyperparameter.key` |
 | `extract.ai_model._tflite_properties` | `tflite_properties` | `property.key` |

@@ -80,9 +80,11 @@ parameter count, an array length, an archive's member count, a hash or
 size of a dataset), of [a file's header and content
 type](metadata-provenance-project.md#files), of the main package's
 [project metadata](metadata-provenance-project.md) (name, version,
-description, authors, URLs) and of the Hub and PyPI URL routes' entries; a
-field two files state has a list of two records. `legacy` holds every
-other entry (a licence, the dependencies and so on) in the form above.
+description, authors, URLs), of the dependencies and of the Hub and PyPI
+URL routes' entries; a field two files state has a list of two records.
+`legacy` holds the entries that have no claim record yet (a licence, a
+copyright text, a dataset's fields from a Croissant file or a local card)
+in the form above.
 `stand_in` marks a value Pitloom made up where the format wants one
 ([stand-ins](metadata-provenance-project.md#stand-ins)). A source that
 gave nothing adds a list, `source_outcome`

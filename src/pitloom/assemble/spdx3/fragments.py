@@ -26,6 +26,7 @@ from __future__ import annotations
 import logging
 import os
 from collections.abc import Iterable
+from itertools import count
 from pathlib import Path
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -65,7 +66,6 @@ from pitloom.assemble.spdx3._fragments_refs import (
 )
 from pitloom.assemble.spdx3._fragments_relationships import amend_relationships
 from pitloom.assemble.spdx3._fragments_unify import (
-    _ENVELOPE_TYPES,
     _HASHABLE_TYPES,
     _STRUCTURAL_TYPES,
     _as_element,
@@ -109,7 +109,6 @@ from pitloom.messages.targets import warn_fragment_not_found
 log = logging.getLogger(__name__)
 
 __all__ = [
-    "_ENVELOPE_TYPES",
     "_HASHABLE_TYPES",
     "_KEYED_DICT_PROPS",
     "_SKIP_MERGE_PROPS",
@@ -178,15 +177,13 @@ def _fragment_is_missing(fragment_path: Path) -> bool:
     return False
 
 
-def _amend_relationships(
-    exporter: Spdx3JsonExporter, index: _MergeIndex, roots: list[str]
-) -> list[str]:
+def _amend_relationships(exporter: Spdx3JsonExporter, index: _MergeIndex) -> list[str]:
     """Finish *index*, then fold each relationship stated twice, the document's
-    own first; return *roots* with a folded id as the one kept."""
+    own first; return the roots of *index* with a folded id as the one kept."""
     index.finish()
     folded = amend_relationships(exporter, merge=True, own_ids=index.own_relationships)
     index.conflicts.ids.relationships = folded
-    return [folded.get(root, root) for root in roots]
+    return [folded.get(root, root) for root in index.roots]
 
 
 def _raise_on_dangling_references(exporter: Spdx3JsonExporter) -> None:
@@ -298,11 +295,10 @@ def _emit_unification_annotations(
     if namespace is None or not isinstance(creation_info, spdx3.CreationInfo):
         return
     existing_ids = set(exporter.object_set.obj_by_id.keys())
+    prefix, numbers = "Annotation-unification", count(1)
     for survivor_id in sorted(events):
         for criterion in sorted(events[survivor_id]):
             rec = events[survivor_id][criterion]
-            ann_id = mint_extra_id(namespace, "Annotation-unification", existing_ids)
-            existing_ids.add(ann_id)
             exporter.add_annotation(
                 build_unification_annotation(
                     subject_spdx_id=survivor_id,
@@ -310,7 +306,9 @@ def _emit_unification_annotations(
                     unified_ids=list(rec["unified"]),
                     fragments=list(rec["fragments"]),
                     creation_info=creation_info,
-                    annotation_spdx_id=ann_id,
+                    annotation_spdx_id=mint_extra_id(
+                        namespace, prefix, existing_ids, numbers=numbers
+                    ),
                 )
             )
 
@@ -437,7 +435,6 @@ def merge_fragments(
     events: _UnificationEvents = {}
     fragment_imports: list[spdx3.ExternalMap] = []
     unmet_required: list[str] = []
-    roots: list[str] = []
     profiles: set[str] = set()
 
     loaded_fragments: list[tuple[FragmentConfig, spdx3.SHACLObjectSet, str | None]] = []
@@ -467,9 +464,9 @@ def merge_fragments(
                 spdx3.ExternalMap(externalSpdxId=frag_doc_id, locationHint=frag.path)
             )
         profiles |= declared_profiles(fragment_set)
-        roots.extend(_merge_fragment_set(fragment_set, index, frag.path, events))
+        _merge_fragment_set(fragment_set, index, frag.path, events)
 
-    roots = _amend_relationships(exporter, index, roots)
+    roots = _amend_relationships(exporter, index)
 
     if main_doc is not None:
         _update_profile_conformance(main_doc, exporter, profiles)
@@ -480,6 +477,7 @@ def merge_fragments(
         roots = index.conflicts.finish(exporter, main_doc, roots)
         if adopt_fragment_roots:
             main_doc.rootElement = sorted({*roots, *(main_doc.rootElement or [])})
+    index.owners.say(exporter.object_set.objects, index.conflicts.ids, roots)
 
     # Checked even when no fragment loaded (a missing required fragment may
     # be the only one), and before the dangling-references raise below: a

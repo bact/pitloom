@@ -86,6 +86,33 @@ def test_a_record_that_breaks_a_rule_is_said_and_left_out(
     ]
 
 
+@pytest.mark.handed_in_bad_data
+def test_a_bad_entry_of_agrees_alone_is_left_out(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A library caller's claim with an ``agrees`` entry that breaks a rule:
+    the record is written, less the entry."""
+    model = ProjectMetadata(name="demo", version="1", license_name="Apache-2.0")
+    model.license_concluded = "MIT"
+    bad = cm.Agreeing(source="z", asserter=cm.AI_AGENT, basis=cm.MEASURED)
+    good = cm.Agreeing(source="y")
+    source = cm.SourceRef(label="setup.cfg", kind=cm.KIND_MANIFEST)
+    claim = cm.Claim(
+        field=cm.LICENSE_FIELD,
+        source=source,
+        asserter=cm.ORIGINATOR,
+        basis=cm.DECLARED,
+        agrees=(bad, good),
+    )
+    model.provenance["license"] = claims_entry(held=[claim])
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        graph = project_graph(model)
+    ((_, record),) = licence_records(graph, main_package(graph))
+    declared = next(c for c in record["candidate"] if c["value"] == "Apache-2.0")
+    assert [one["source"] for one in declared["agrees"]] == ["y"]
+    assert "claim-invalid/agreeing-source" in [code for code, _ in coded(caplog)]
+
+
 def test_a_hostile_value_is_escaped_and_its_credential_masked(tmp_path: Path) -> None:
     root = tmp_path / "demo"
     root.mkdir()

@@ -31,6 +31,7 @@ from pitloom.assemble.spdx3.provenance import (
     build_conflict_record_annotation,
 )
 from pitloom.core import claim as cm
+from pitloom.core.agrees_left_out import kept_record
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim.conflict import parse_conflict_statement
 from pitloom.core.field_conflict import broken_rules
@@ -71,9 +72,11 @@ def add_licence_record(
     ``None``. *refs* is the element id of each licence of the package, by its
     slot and its value as given. *doc* is the creation info, document name and
     uuid. A record that breaks a rule (a library caller's claim on the licence
-    it gives) is left out, with one ``WARNING:``."""
+    it gives) is left out, with one ``WARNING:``; a bad entry of a claim's
+    ``agrees`` alone (:func:`~pitloom.core.agrees_left_out.kept_record`)."""
     if record is None:
         return
+    record = kept_record(record)
     creation_info, doc_name, doc_uuid = doc
     if problems := broken_rules(record):
         emit(
