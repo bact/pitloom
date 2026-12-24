@@ -356,7 +356,7 @@ def test_the_note_that_names_a_base_model_masks_and_cuts_it(
     (record,) = conflicts_of(found)
     notes = [str(one.claim.note) for one in record.candidates]
     gone = met(tmp_path, read_model(base), *steps, caller(None))
-    ((claim),) = base_model_conflicts(gone, own_name_key(gone)).unlinked
+    ((claim, note),) = base_model_conflicts(gone, own_name_key(gone)).unlinked
     assert claim.source == record.candidates[0].claim.source
     if len(base) > 1024:
         assert notes[0].startswith("of the base model org/zz")
@@ -364,7 +364,7 @@ def test_the_note_that_names_a_base_model_masks_and_cuts_it(
         named = notes[0].removeprefix("of the base model ")
     assert notes == [f"of the base model {named}"] * 2
     want = f"finetune, quantized of the base model {named}, which is not linked"
-    assert claim.note == want
+    assert note == want
 
 
 def test_every_relation_to_a_base_not_linked_is_noted_by_its_source(
@@ -385,7 +385,7 @@ def test_every_relation_to_a_base_not_linked_is_noted_by_its_source(
     ]
     found = with_caller_bases(met(tmp_path, model, *steps))
     gone = base_model_conflicts(found, own_name_key(found)).unlinked
-    assert [(one.kind, one.note) for one in gone] == [
+    assert [(one.kind, note) for one, note in gone] == [
         (kind, f"{word} of the base model org/a, which is not linked")
         for kind, word in (
             (cm.KIND_ARTIFACT_CONTENT, "converted"),
@@ -404,7 +404,7 @@ def test_two_base_models_not_linked_have_a_note_each(tmp_path: Path) -> None:
         held += model.base_model_tag_relations
     model.base_model_tag_relations = held
     gone = base_model_conflicts(model, own_name_key(model)).unlinked
-    assert [one.note for one in gone] == [
+    assert [note for _, note in gone] == [
         f"finetune of the base model {base}, which is not linked"
         for base in ("org/x", "org/y")
     ]

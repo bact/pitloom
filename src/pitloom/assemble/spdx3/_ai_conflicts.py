@@ -56,8 +56,8 @@ def add_base_model_conflicts(
     for claim in found.agreed:
         if claim.field in ruled:
             ruled[claim.field] = with_agrees(ruled[claim.field], claim)
-    for claim in found.unlinked:
-        ruled[claim.field] = with_note(ruled.get(claim.field, ""), claim)
+    for claim, note in found.unlinked:
+        ruled[claim.field] = with_note(ruled.get(claim.field, ""), claim, note)
     for held in found.records:
         record = as_written(held)
         ctx.exporter.add_annotation(

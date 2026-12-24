@@ -403,19 +403,19 @@ class BaseConflicts(NamedTuple):
     """What became of the statements a model holds for a conflict: the
     *records*, the claim of each value that stands with no record, as
     every source names it, with those that agree (*agreed*), and one for each
-    source of a relation to a base model not linked to (*unlinked*), its
-    ``Note`` naming both (:data:`UNLINKED_NOTE`)."""
+    source of a relation to a base model not linked to (*unlinked*), with
+    the note that names both (:data:`UNLINKED_NOTE`)."""
 
     records: list[cm.ConflictRecord]
     agreed: list[cm.Claim]
-    unlinked: list[cm.Claim]
+    unlinked: list[tuple[cm.Claim, str]]
 
 
-def _unlinked(linked: _Bases) -> list[cm.Claim]:
+def _unlinked(linked: _Bases) -> list[tuple[cm.Claim, str]]:
     """The claim of each source that states a relation to a base model the
     model does not link to, its first of that base model, whichever
-    spellings of it are stated, with a ``Note`` of each relation it states,
-    once, and of the base model."""
+    spellings of it are stated, as stated, and the note to add to it: each
+    relation it states, once, and the base model."""
     found: list[tuple[frozenset[str], str, cm.Claim, dict[str, None]]] = []
     for base, one, named in _relations_stated(linked):
         if named:
@@ -432,7 +432,7 @@ def _unlinked(linked: _Bases) -> list[cm.Claim]:
             found.append((keys, base, one.claim, words))
         words[_named(one.text)] = None
     return [
-        _noted(claim, UNLINKED_NOTE.format(words=", ".join(words), base=_named(base)))
+        (claim, UNLINKED_NOTE.format(words=", ".join(words), base=_named(base)))
         for _, base, claim, words in found
     ]
 

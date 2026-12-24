@@ -141,10 +141,10 @@ def with_agrees(entry: str, claim: cm.Claim) -> str:
     return entry
 
 
-def with_note(entry: str, claim: cm.Claim) -> str:
-    """*entry*, the element's own (``""``: none), with the ``Note`` of
-    *claim* on the first of its claims read from where *claim* was, else
-    with *claim* after them. An entry of a library caller that is no claim
+def with_note(entry: str, claim: cm.Claim, note: str) -> str:
+    """*entry*, the element's own (``""``: none), with *note* after the
+    ``Note`` of the first of its claims read from where *claim* was, else
+    of *claim*, put after them. An entry of a library caller that is no claim
     becomes the caller's, with its words as the ``Note``."""
     if isinstance(entry, ClaimEntry):
         claims = list(entry.claims)
@@ -153,7 +153,11 @@ def with_note(entry: str, claim: cm.Claim) -> str:
         claims = [caller_claim(claim.field, words)] if words else []
     for at, held in enumerate(claims):
         if _same_source(held, claim):
-            notes = (held.note, claim.note)
-            claims[at] = replace(held, note=", ".join(filter(None, notes)))
+            claims[at] = _noted(held, note)
             return claims_entry(held=claims)
-    return claims_entry(claim, held=claims)
+    return claims_entry(_noted(claim, note), held=claims)
+
+
+def _noted(claim: cm.Claim, note: str) -> cm.Claim:
+    """*claim* with *note* after the ``Note`` it has."""
+    return replace(claim, note=", ".join(filter(None, (claim.note, note))))

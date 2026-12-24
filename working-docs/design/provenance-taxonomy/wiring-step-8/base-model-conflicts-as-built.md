@@ -239,3 +239,8 @@ to put the entry right. Not done.
     it. Of a list the caller gave, it is dropped, as before. Settled relations
     go with a list unset later: a card read after that has none of them (its
     first base model had the old one's).
+16. **The `Note` of an unlinked base model does not keep a claim at
+    `minimal`.** A tag's claim is always kept; a card's plain one is left out
+    there with its `Note`, as before.
+17. **A caller's relation to the model itself is not noted**, where the caller
+    names the model as its own base model: not said before either.

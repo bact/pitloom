@@ -95,8 +95,8 @@ technique, and carries `Agrees`, the claim of that base model.
 
 A model card's relation to its base models (`base_model_relation`, one
 for the model) is a claim under that field key; a Hub model's relation
-tags state one per base model. Two that tags state of a base model that is
-[not linked](ai-model-formats-base-models.md#conflict-records) are in the
+tags state one per base model. One of a base model that is
+[not linked](ai-model-formats-base-models.md#conflict-records) is in the
 claim's `Note`. When the relation of a base model the SBOM
 draws is `finetune` or `adapter` (the first such base model's, in stated
 order), each dataset the card lists is the data the model was fine-tuned

@@ -231,6 +231,24 @@ def test_two_releases_written_alike_leave_one_value_the_file_agrees_with() -> No
     assert len(links) == 2
 
 
+def test_the_words_a_claim_has_are_in_its_note_once(tmp_path: Path) -> None:
+    """A caller's own, of two base models it takes out later."""
+    model = read_model("org/a", "org/b", "org/c")
+    model.base_model_relations_at = {0: ("merge",), 1: ("finetune",), 2: ("merge",)}
+    model.provenance["base_model_relation"] = "from our log"
+    steps = Steps.card("base_model: org/a"), Steps.caller(["org/a"])
+    text = build_model(met(tmp_path, model, *steps), CREATED).to_json()
+    (entry,) = [
+        one["field"]["base_model_relation"]
+        for one in _statements(_graph(text), "fields")
+    ]
+    (claim,) = entry if isinstance(entry, list) else [entry]
+    assert claim["note"] == (
+        "from our log, finetune of the base model org/b, which is not linked, "
+        "merge of the base model org/c, which is not linked"
+    )
+
+
 def test_a_note_goes_on_the_claim_read_from_its_place_else_on_its_own() -> None:
     """After the ``Note`` it has; a caller's words that are no claim stay."""
     source = cm.SourceRef(label="hub", kind=cm.KIND_REGISTRY, location="#/tags/0")
@@ -242,10 +260,9 @@ def test_a_note_goes_on_the_claim_read_from_its_place_else_on_its_own() -> None:
         note="cut",
     )
     other = replace(held, source=replace(source, location="#/tags/1"))
-    noted = replace(held, note="words")
 
     def notes(entry: str) -> list[tuple[str | None, str | None]]:
-        found = with_note(entry, noted)
+        found = with_note(entry, held, "words")
         assert isinstance(found, cm.ClaimText)
         return [
             (claim.source.kind if claim.source else None, claim.note)
@@ -253,18 +270,18 @@ def test_a_note_goes_on_the_claim_read_from_its_place_else_on_its_own() -> None:
         ]
 
     registry = cm.KIND_REGISTRY
-    assert notes("") == notes(" ") == [(registry, "words")]
-    assert notes("mine") == [(cm.KIND_CALLER, "mine"), (registry, "words")]
+    assert notes("") == notes(" ") == [(registry, "cut, words")]
+    assert notes("mine") == [(cm.KIND_CALLER, "mine"), (registry, "cut, words")]
     both = [(registry, "cut"), (registry, "cut, words")]
     assert notes(claims_entry(other, held)) == both
-    assert notes(claims_entry(other)) == [(registry, "cut"), (registry, "words")]
+    assert notes(claims_entry(other)) == both
     # A caller's hand-written claim that breaks a rule is as it was.
     bare = cm.Claim(field=held.field, source=cm.SourceRef(label="my notes"))
     assert notes(claims_entry(held, held=[bare])) == [
         (None, None),
         (registry, "cut, words"),
     ]
-    assert notes(claims_entry(held=[bare])) == [(None, None), (registry, "words")]
+    assert notes(claims_entry(held=[bare])) == [(None, None), (registry, "cut, words")]
     agreeing = replace(held, agrees=(cm.Agreeing(source="k"),))
     found = with_agrees(claims_entry(held, held=[bare]), agreeing)
     assert isinstance(found, cm.ClaimText)

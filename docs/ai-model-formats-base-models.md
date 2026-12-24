@@ -155,8 +155,9 @@ words, as a model can have several base models. A GGUF file that states
   (the model itself, one only a Hub tag names, or one a library caller took
   out) is in no record: the `Note` of the model's `base_model_relation` entry
   says `finetune, quantized of the base model acme/model, which is not
-  linked`, on the claim of each source that states one. A URL's credential in
-  such a note is masked.
+  linked`, on the claim of each source that states one. At the default
+  `detail = "minimal"` a model card's plain claim is left out, and its note
+  with it. A URL's credential in such a note is masked.
 
 The claim that stands names the `rule` too, in the record and in the model's
 provenance entry, but for `no-rule`. Four claims do not:
