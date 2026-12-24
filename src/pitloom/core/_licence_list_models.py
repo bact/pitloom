@@ -47,7 +47,8 @@ MODEL_ROWS: Final = (
         reading=UNSTATED,
         applied=UNSTATED,
         note="read on the Hub, and with `--enrich` in a local folder, when "
-        "the model file states no licence",
+        "the model file states no licence; an item that names none (`other`, "
+        "`unknown`) is left out beside one that does",
         spec=Spec(
             title="Model cards",
             url="https://huggingface.co/docs/hub/model-cards#specifying-a-license",

@@ -53,8 +53,9 @@ _PYTHON_ROWS: Final = (
         field="License ::",
         reading=UNSTATED,
         applied=UNSTATED,
-        note="declared when no licence field beside them names a licence; "
-        "else only compared with it",
+        note="beside a licence field, [one rule]"
+        "(licence-decision-rules.md#a-licence-field-and-classifiers) says which "
+        "are declared; Poetry's `tool.poetry.classifiers` too",
         spec=Spec(
             title="Core metadata specifications",
             url=_CORE_METADATA + "#classifier-multiple-use",
@@ -186,7 +187,8 @@ _FILE_ROWS: Final = (
         reading=UNSTATED,
         applied=SEPARATE,
         ruling="as the licence files of the project",
-        note="read when its metadata gives no SPDX licence or expression; "
+        note="read when its metadata gives no SPDX licence or expression, or "
+        "one of several classifiers names only a family (`BSD License`); "
         "without the header, files named as those of a project; a "
         "`NOTICE` and the licences of bundled code are left out",
         spec=Spec(
