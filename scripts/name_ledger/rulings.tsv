@@ -40,7 +40,7 @@ field	base_model_match	taken	method-model-techniques.md
 field	dataset.<name>	taken	steps-8-and-9-remaining/questions.md				the field of a dataset a card names
 field	dataset_type	ruled	name-ledger/README.md	2026-12-24	`dataset_types` becomes `dataset_type`		
 field	dependency_version	to-change	wiring-step-8/questions.md	2026-12-09	the field is `version`, not `dependency_version`		in `conflict/1` only; `version` in `conflict/2`
-field	download_url	ruled	name-ledger/README.md	2026-12-24	`download_url`, not `download_location`		replaces the ruling of earlier that day
+field	download_url	ruled	name-ledger/README.md	2026-12-24	`download_location` becomes `download_url`		
 field	extra_list.hf.tags	taken				open	keep: the Hub's own key
 field	file_contributor	ruled	name-ledger/README.md	2026-12-24	`file_contributors` becomes `file_contributor`		
 field	format_version	taken	../../implementation/model-claims-replay/format-fact.md				
@@ -54,7 +54,7 @@ field	hyperparameter.num_key_value_heads	taken				open	keep: the file's own key 
 field	hyperparameter.wordNgrams	taken				open	keep: fastText's own name
 field	hyperparameter.ws	taken				open	keep: fastText's own name
 field	input	taken	wiring-step-2/flip-rulings.md				ruled as the keys inside the value the field is of
-field	license_concluded	ruled	name-ledger/README.md	2026-12-24	`license_concluded` and `license_declared`, not `concluded_license`		replaces the ruling of earlier that day
+field	license_concluded	ruled	name-ledger/README.md	2026-12-24	the field `license_concluded` stays		
 field	model_format	taken	../../implementation/model-claims-replay/format-fact.md				
 field	name	ruled	wiring-step-5/questions.md	2026-12-09	The renamed fields are `author`, `attribution_text`, and `package` split into `name` and `version`		
 field	output	taken	wiring-step-2/flip-rulings.md				ruled as the keys inside the value the field is of
@@ -80,7 +80,7 @@ field	property.state	ruled	name-ledger/README.md	2026-12-24	`property.states` be
 field	property.tags	ruled	wiring-step-2/flip-rulings.md	2026-12-09	`num_labels` and the PT2 `tags` stay as the file's own names	kept	the file's own name; the quote names the property, `property.` is before each
 field	property.tensor_type	ruled	name-ledger/README.md	2026-12-24	`property.tensor_types` becomes `property.tensor_type`		
 field	property.training_input	ruled	name-ledger/README.md	2026-12-24	`property.training_inputs` becomes `property.training_input`		
-field	property.type_member	ruled	name-ledger/README.md	2026-12-24	To the singular:		the owner did not name it: the quote is the rule the names listed there were ruled by
+field	property.type_member	proposed	name-ledger/README.md				the owner was told of it on 2026-12-24 and had no objection
 field	property.undeclared_field	ruled	name-ledger/README.md	2026-12-24	`property.undeclared_fields` becomes `property.undeclared_field`		
 field	relationship_type	ruled	wiring-step-9/questions-7-to-11.md	2026-11-23	`DatasetReference.role` becomes `relationship_type`		
 field	swhid	taken	wiring-step-6/git-and-pypi.md				
@@ -204,8 +204,8 @@ setting-value	off	ruled	wiring-steps-3-to-6-measured.md	2026-12-08	the run recor
 setting-value	on	ruled	wiring-steps-3-to-6-measured.md	2026-12-08	the run record lists the setting `network_access` (`on` or `off`)		
 setting-value	safe-only	ruled	wiring-step-2/flip-rulings.md	2026-12-08	`model_readers` is `safe-only` or `all`		
 setting-value	unbounded	taken	steps-8-and-9-remaining/run-record-settings.md				"taken, owner to confirm"
-slot	concluded_license	to-change	name-ledger/README.md	2026-12-24	`license_concluded` and `license_declared`, not `concluded_license` and `declared_license`		becomes `license_concluded`
-slot	declared_license	to-change	name-ledger/README.md	2026-12-24	`license_concluded` and `license_declared`, not `concluded_license` and `declared_license`		becomes `license_declared`
+slot	concluded_license	to-change	name-ledger/README.md	2026-12-24	the slot `concluded_license` becomes `license_concluded`		becomes `license_concluded`
+slot	declared_license	to-change	name-ledger/README.md	2026-12-24	the slot `declared_license` becomes `license_declared`		becomes `license_declared`
 value-type	specifier	ruled	wiring-step-8/questions.md	2026-12-09	a range candidate carries `value_type: specifier`		
 value-type	version	taken	wiring-step-8/questions-17-to-18.md				in an example of what a candidate holds
 word-asserter	ai-agent	ruled	README.md	2026-11-23	names stand. They are the facet `Asserter` and its five values		one of the five values the quote counts; [asserter.md](../asserter.md) lists them

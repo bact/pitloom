@@ -36,7 +36,14 @@ def _body(*lines: str) -> str:
         (_body('p = {"a": 1}', "M(provenance={**p, **(y or {})})"), ["a"]),
         (_body('p = {"a": 1}', "M(provenance={k: v for k, v in p.items()})"), ["a"]),
         (_body('x.provenance = {k: 1 for k in ("a", "b")}'), ["a", "b"]),
-        (_body("p = x.provenance", "q = p", 'q["a"] = 1'), []),
+        # Another name of one, in the function or in one it is handed to.
+        (_body("p = x.provenance", 'p["a"] = 1'), ["a"]),
+        (_body("p = x.provenance", "q = p", 'q["a"] = 1'), ["a"]),
+        (_body("p = x.properties or {}", "p.update(a=1)"), ["property.a"]),
+        (_body("p, n = x.provenance, 1", 'p["a"] = n["b"] = 1'), ["a"]),
+        (_body("n, p = read(x)", 'p["a"] = 1'), []),
+        ("def f(provenance):\n    p = provenance\n    p['a'] = 1", ["a"]),
+        ("def g(e, n):\n    e['a'] = n['b'] = 1\ng(x.provenance, y)", ["a"]),
         # One that is no map of entries, and a text of that name.
         (_body("p = {}", 'p["a"] = 1', "return Meta(other=p)"), []),
         ("def f(provenance: str):\n    pass\nf(name)", []),
@@ -151,3 +158,77 @@ def test_a_name_reaches_a_map_through_a_table_or_an_argument(
 ) -> None:
     names, _ = _read(tmp_path, text)
     assert names == ["property.a", "property.b"]
+
+
+#: A module whose function passes over the key ``b`` of its table, and one
+#: whose function has a claim only for the keys of its other tables.
+_SKIPS = """
+T = {"a": 1, "b": 2}
+def read(done):
+    for key in T:
+        if key == "b":
+            %s
+        done.properties[key] = 1
+"""
+_CLAIMS = """
+PARTS: dict[str, int] = {"a": 1%s}
+def claims(keys):
+    for key in keys:
+        if key in PARTS:
+            Claim(field=f"extra_data.{key}")
+        %s
+"""
+
+
+def _excluded(
+    root: Path, monkeypatch: pytest.MonkeyPatch, text: str, other: str = ""
+) -> frozenset[str]:
+    part = nl.part("exclusions")
+    nl.tree(root, {"p/__init__.py": "", "p/m.py": text, "p/o.py": other})
+    skipped = part.Excluded("property.b", "b", ("p.m",), "read")
+    if "claims" in text:
+        skipped = part.Excluded(
+            *("extra_data.b", "b", ("p.m", "p.o"), "claims"),
+            *(("key in PARTS",), ("PARTS",)),
+        )
+    monkeypatch.setattr(part, "EXCLUDED", (skipped,))
+    modules = nl.part("modules").Modules(root)
+    result = part.excluded_names(modules, nl.part("fields").read_fields(modules).names)
+    assert isinstance(result, frozenset)
+    return result
+
+
+#: What gives the claims' function its keys.
+_KEYS = 'import p.m\nfrom p.m import claims\nclaims(("a", "b"))\n'
+
+
+def test_a_name_no_code_writes_is_left_out(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    skipped = _excluded(tmp_path / "a", monkeypatch, _SKIPS % "continue")
+    assert skipped == {"property.b"}
+    unclaimed = _CLAIMS % ("", "pass")
+    assert _excluded(tmp_path / "b", monkeypatch, unclaimed, _KEYS) == {"extra_data.b"}
+    # Another module that gives the name puts it back.
+    other = 'Claim(field="property.b")'
+    assert not _excluded(tmp_path / "c", monkeypatch, _SKIPS % "continue", other)
+
+
+@pytest.mark.parametrize(
+    ("text", "other", "said"),
+    [
+        (_SKIPS % "pass", "", "no longer leaves it out"),
+        ((_SKIPS % "continue").replace('== "b"', '== "c"'), "", "no longer leaves"),
+        ((_SKIPS % "continue").replace("def read", "def other"), "", "no longer"),
+        ((_SKIPS % "continue").replace(', "b": 2', ""), "", "and not found"),
+        (_CLAIMS % (', "b": 2', "pass"), _KEYS, "no longer leaves it out"),
+        (_CLAIMS % ("", "if key in MORE: use(key)"), _KEYS, "no longer leaves it out"),
+        (_CLAIMS % ("", "pass"), _KEYS + 'PARTS["b"] = 1', "no longer leaves it out"),
+        (_CLAIMS % ("", "pass"), _KEYS + 'PARTS.update({"b": 1})', "no longer leaves"),
+    ],
+)
+def test_an_exclusion_whose_reason_is_gone_stops_the_script(
+    text: str, other: str, said: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with pytest.raises(ValueError, match=said):
+        _excluded(tmp_path, monkeypatch, text, other)

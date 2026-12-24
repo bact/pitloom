@@ -33,14 +33,6 @@ Ruled by the owner on 2026-12-24. To the singular:
 - `property.training_inputs` becomes `property.training_input`;
 - `property.undeclared_fields` becomes `property.undeclared_field`.
 
-To the singular, the TensorFlow Lite names, the same day:
-
-- `property.custom_operators` becomes `property.custom_operator`;
-- `property.metadata_names` becomes `property.metadata_name`;
-- `property.operators` becomes `property.operator`;
-- `property.signature_defs` becomes `property.signature_def`;
-- `property.tensor_types` becomes `property.tensor_type`.
-
 To another word or spelling, the same day:
 
 - `property.lossName` becomes `property.loss_name`;
@@ -49,16 +41,30 @@ To another word or spelling, the same day:
 
 Where two names are of one thing, the same day:
 
-- `author`, not `originator`;
-- `download_url`, not `download_location`: a name whose value is a URL ends in
-  `_url`, never in `_location`;
-- `license_concluded` and `license_declared`, not `concluded_license` and
-  `declared_license`.
+- `author`, not `originator`.
 
-The last two replace a ruling made earlier that day, which had chosen:
+Later the same day, some in place of an earlier ruling:
 
-- `download_location` over `download_url`;
-- `concluded_license` over `license_concluded`.
+- `download_location` becomes `download_url`, the one word for the two. It
+  replaces the ruling of the same day the other way round, which is withdrawn. A
+  name whose value is a URL ends in `_url`; `Location` and `location` are a
+  place inside a file, and stay;
+- the slot `concluded_license` becomes `license_concluded`, the slot
+  `declared_license` becomes `license_declared`, and the field
+  `license_concluded` stays. It replaces the ruling of the same day the other
+  way round, which is withdrawn, and the two slot words of 2026-12-09 ([step
+  8](../wiring-step-8/questions.md));
+- `property.operators` becomes `property.operator`;
+- `property.custom_operators` becomes `property.custom_operator`;
+- `property.metadata_names` becomes `property.metadata_name`;
+- `property.signature_defs` becomes `property.signature_def`;
+- `property.tensor_types` becomes `property.tensor_type`;
+- a seventh class of reason, `inconclusive`, is for the seven reasons of no
+  claim, and the class `not-able` becomes `unable`.
+
+Not ruled: the owner was told of it that day and had no objection.
+
+- `property.type_members` to `property.type_member`.
 
 ## The check
 
@@ -97,7 +103,7 @@ then run it by hand.
 | Word of a setting's value | [settings.md](settings.md) | 18 | 5 | 0 | 0 | 13 |
 | Field of a default | [settings.md](settings.md) | 1 | 1 | 0 | 0 | 0 |
 | Word of `applies_to` | [settings.md](settings.md) | 4 | 4 | 0 | 0 | 0 |
-| Field name | [fields.md](fields.md) | 156 | 26 | 1 | 2 | 127 |
+| Field name | [fields.md](fields.md) | 152 | 25 | 1 | 3 | 123 |
 | Word of `asserter` | [words.md](words.md) | 5 | 5 | 0 | 0 | 0 |
 | Word of `basis` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
 | Word of `candidate-status` | [words.md](words.md) | 3 | 0 | 0 | 0 | 3 |
@@ -115,7 +121,7 @@ then run it by hand.
 | Word of `source-kind` | [words.md](words.md) | 19 | 1 | 0 | 0 | 18 |
 | Word of `stand-in-technique` | [words.md](words.md) | 4 | 3 | 1 | 0 | 0 |
 | Word of `technique` | [words.md](words.md) | 40 | 24 | 0 | 0 | 16 |
-| Every name |  | 479 | 165 | 13 | 6 | 295 |
+| Every name |  | 475 | 164 | 13 | 7 | 291 |
 
 ## Names that break the naming rule
 
@@ -159,6 +165,12 @@ Open: the owner has yet to rule on each.
 - The keys inside a value are not listed: those under `metadata` of an artifact
   metadata record, and those of a value that is JSON. Some are the file's own,
   some Pitloom's (`subgraph_index`), and no list of the code holds them.
+- Left out, as the reading finds it and no code writes it: `extra_data.hf.url`,
+  `extra_data.hf.license_name`, `extra_data.hf.license_raw`,
+  `property.keras_version`. The check fails when the code no longer leaves one
+  out.
+- Known limit: a map of entries written through a function held as a value or
+  through `__setitem__` is neither read nor said under the places not read.
 - Not listed, as no name of a record: the words of a value's strength (never
   written), the identifiers of the Annotations, and the comments of
   relationships and hashes (free text).

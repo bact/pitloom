@@ -181,6 +181,7 @@ def test_a_statement_that_moved_stops_the_script(
 ) -> None:
     nl.tree(tmp_path, {"p/m.py": 'A = {"schema": 1}\n'})
     monkeypatch.setattr(names, "_CONFLICT_1", "p.m")
+    monkeypatch.setattr(nl.part("exclusions"), "EXCLUDED", ())
     with pytest.raises(ValueError, match="conflict/1 is not found"):
         names.collect(tmp_path)
 

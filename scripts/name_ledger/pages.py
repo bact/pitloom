@@ -22,6 +22,7 @@ from collections.abc import Iterable, Mapping
 from typing import Final
 
 from scripts.name_ledger import kinds
+from scripts.name_ledger.exclusions import EXCLUDED
 from scripts.name_ledger.kinds import KINDS, PAGES, kind_of
 from scripts.name_ledger.names import Ledger, Name
 from scripts.name_ledger.rulings import OPEN, STANDINGS, Row, standing_of
@@ -179,16 +180,6 @@ _RULED: Final = (
         ),
     ),
     (
-        "To the singular, the TensorFlow Lite names, the same day:",
-        (
-            "`property.custom_operators` becomes `property.custom_operator`;",
-            "`property.metadata_names` becomes `property.metadata_name`;",
-            "`property.operators` becomes `property.operator`;",
-            "`property.signature_defs` becomes `property.signature_def`;",
-            "`property.tensor_types` becomes `property.tensor_type`.",
-        ),
-    ),
-    (
         "To another word or spelling, the same day:",
         (
             "`property.lossName` becomes `property.loss_name`;",
@@ -198,20 +189,32 @@ _RULED: Final = (
     ),
     (
         "Where two names are of one thing, the same day:",
+        ("`author`, not `originator`.",),
+    ),
+    (
+        "Later the same day, some in place of an earlier ruling:",
         (
-            "`author`, not `originator`;",
-            "`download_url`, not `download_location`: a name whose value is a URL "
-            "ends in `_url`, never in `_location`;",
-            "`license_concluded` and `license_declared`, not `concluded_license` "
-            "and `declared_license`.",
+            "`download_location` becomes `download_url`, the one word for the two. "
+            "It replaces the ruling of the same day the other way round, which is "
+            "withdrawn. A name whose value is a URL ends in `_url`; `Location` and "
+            "`location` are a place inside a file, and stay;",
+            "the slot `concluded_license` becomes `license_concluded`, the slot "
+            "`declared_license` becomes `license_declared`, and the field "
+            "`license_concluded` stays. It replaces the ruling of the same day the "
+            "other way round, which is withdrawn, and the two slot words of "
+            "2026-12-09 ([step 8](../wiring-step-8/questions.md));",
+            "`property.operators` becomes `property.operator`;",
+            "`property.custom_operators` becomes `property.custom_operator`;",
+            "`property.metadata_names` becomes `property.metadata_name`;",
+            "`property.signature_defs` becomes `property.signature_def`;",
+            "`property.tensor_types` becomes `property.tensor_type`;",
+            "a seventh class of reason, `inconclusive`, is for the seven reasons "
+            "of no claim, and the class `not-able` becomes `unable`.",
         ),
     ),
     (
-        "The last two replace a ruling made earlier that day, which had chosen:",
-        (
-            "`download_location` over `download_url`;",
-            "`concluded_license` over `license_concluded`.",
-        ),
+        "Not ruled: the owner was told of it that day and had no objection.",
+        ("`property.type_members` to `property.type_member`.",),
     ),
 )
 _CHECK: Final = (
@@ -252,6 +255,12 @@ _LIMITS: Final = (
     "artifact metadata record, and those of a value that is JSON. Some are the "
     "file's own, some Pitloom's (`subgraph_index`), and no list of the code "
     "holds them.",
+    "Left out, as the reading finds it and no code writes it: "
+    + ", ".join(f"`{one.name}`" for one in EXCLUDED)
+    + ". The check fails when the code no longer leaves one out.",
+    "Known limit: a map of entries written through a function held as a value "
+    "or through `__setitem__` is neither read nor said under the places not "
+    "read.",
     "Not listed, as no name of a record: the words of a value's strength "
     "(never written), the identifiers of the Annotations, and the comments of "
     "relationships and hashes (free text).",

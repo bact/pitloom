@@ -167,10 +167,7 @@ class Maps:
                 if _is_map(_annotation(node, name)):
                     self._track(_Variable(id(node), name, PREFIXES[name]))
         elif isinstance(node, ast.Call):
-            called = self._code.called(place, node)
-            for name, value in arguments(called, node).items():
-                if name in PREFIXES and _is_map(_annotation(called, name)):
-                    self._expression(place, value, PREFIXES[name])
+            self._start_call(place, node)
         self._start_given(item)
         base = _written(node)
         if isinstance(base, ast.Attribute) and base.attr in PREFIXES:
@@ -180,11 +177,28 @@ class Maps:
             if self._is_bound(place, base.id):
                 self._name(place, base, PREFIXES[base.id])
 
+    def _start_call(self, place: Place, call: ast.Call) -> None:
+        """Take each map *call* hands on, by its name there or by the name
+        of the parameter it is given to."""
+        called = self._code.called(place, call)
+        for name, value in arguments(called, call).items():
+            if not _is_map(_annotation(called, name)):
+                continue
+            prefix = _aliased(value)
+            if prefix is not None and isinstance(called, FUNCTIONS):
+                self._track(_Variable(id(called), name, prefix, handed=True))
+            if name in PREFIXES:
+                self._expression(place, value, PREFIXES[name])
+
     def _start_given(self, item: Node) -> None:
         """Take each map *item* gives an attribute or a variable named as
-        one; a variable only with a map stated in place, as a text can
-        have that name too."""
+        one, and each other variable it gives such a map (an alias); a
+        variable named as one only with a map stated in place, as a text
+        can have that name too."""
         for target, value, index in _targets(item.node):
+            prefix = _aliased(value, index)
+            if prefix is not None and isinstance(target, ast.Name):
+                self._name(item.place, target, prefix, handed=True)
             if isinstance(target, ast.Attribute) and target.attr in PREFIXES:
                 self._expression(item.place, value, PREFIXES[target.attr], index)
             elif isinstance(target, ast.Name) and target.id in PREFIXES:
@@ -400,6 +414,19 @@ def _known(node: ast.expr) -> bool:
     if isinstance(node, ast.Attribute):
         return node.attr in PREFIXES
     return isinstance(node, ast.Constant) and node.value is None
+
+
+def _aliased(node: ast.expr, index: int | None = None) -> str | None:
+    """What comes before a key of the map *node*, or the item *index* of
+    it, names or falls back from; ``None`` when it names none."""
+    if index is not None:
+        node = node.elts[index] if isinstance(node, ast.Tuple) else ast.Constant(None)
+    if isinstance(node, ast.Attribute):
+        return PREFIXES.get(node.attr)
+    if isinstance(node, ast.Name):
+        return PREFIXES.get(node.id)
+    found = [_aliased(part) for part in _parts(node)]
+    return next((prefix for prefix in found if prefix is not None), None)
 
 
 def _filtered(node: ast.DictComp) -> ast.expr | None:
