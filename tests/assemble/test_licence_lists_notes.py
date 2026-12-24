@@ -5,7 +5,8 @@
 
 """The notes of ``docs/licence-lists.md`` are what the readers do.
 
-See also: tests/scripts/test_generate_licence_lists.py (the page is what the table says).
+See also: tests/scripts/test_generate_licence_lists.py (the page is what the
+table says).
 """
 
 from __future__ import annotations
