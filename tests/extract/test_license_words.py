@@ -65,6 +65,12 @@ def test_what_a_broken_expression_joins(text: str, operands: list[str]) -> None:
         ("Apache License, Version 2.0", "Apache Software License", True),
         ("The License", "BSD License", False),
         ("GPL", "BSD License", False),
+        ("GPL", "GNU General Public License v3 (GPLv3)", True),
+        ("GPL v2", "GNU General Public License v3 (GPLv3)", False),
+        ("MIT/X11", "MIT License", True),
+        ("X11", "MIT License", False),
+        ("either MIT", "MIT License", True),
+        ("Dual", "MIT License", False),
     ],
 )
 def test_the_words_of_a_name_with_no_database(

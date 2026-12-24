@@ -206,6 +206,8 @@ def _record_licence(
     py_wins = licence_from not in [one.origin for one in options if one is not None]
     if differing_within(files[0 if py_wins else 1]) is not None:
         return  # said when the licence is read
+    if not (files[0].naming or files[1].naming):
+        return  # and compared then with what another source names
     pair = differing(*files)
     if pair is None:
         return

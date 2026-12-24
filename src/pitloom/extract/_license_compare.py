@@ -18,6 +18,7 @@ of those that agree).
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Sequence
 from dataclasses import replace
 from itertools import combinations, product
@@ -331,11 +332,18 @@ def _operand_apart(operand: Item | None, others: Sequence[Item]) -> bool:
     return not named or (not told and tells_another_licence(operand.read, reads))
 
 
+def _plain_words(one: Item) -> list[str]:
+    """The words of *one* in lower case, with no brackets."""
+    return re.sub(r"[()]", " ", " ".join(one.words)).casefold().split()
+
+
 def _broken_apart(broken: Item, others: Sequence[Item]) -> bool:
     """Whether *broken*, an expression LicenseID cannot read, names a licence
-    that none of *others* does, or one that is missing or not known."""
+    that none of *others* does, or one that is missing or not known. Two
+    that cannot be read are compared by their words, in any case and with no
+    brackets."""
     if any(one.is_broken for one in others):
-        return all(broken.words != one.words for one in others)
+        return all(_plain_words(broken) != _plain_words(one) for one in others)
     return any(_operand_apart(one, others) for one in _operands(broken))
 
 

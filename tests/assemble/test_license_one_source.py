@@ -201,7 +201,7 @@ _WITH_FREE: dict[str, tuple[str, list[str], Answer]] = {
     "an-own-licence-and-a-family": (
         "LicenseRef-Foo",
         [_APACHE],
-        Answer(["LicenseRef-Foo"], ["LicenseRef-Foo"], []),
+        Answer(["LicenseRef-Foo"], ["LicenseRef-Foo"], [_REPLACED]),
     ),
     "unfinished-and-one": (
         "MIT OR",
