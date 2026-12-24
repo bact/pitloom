@@ -33,6 +33,7 @@ from pitloom.core.licence_list import (
     SEPARATE,
     UNSTATED,
     ListReading,
+    Reading,
     Spec,
 )
 from scripts import generate_licence_lists as gen
@@ -141,7 +142,7 @@ def test_the_default_is_to_write(
     ],
 )
 def test_a_row_says_what_is_done_and_by_whose_rule(
-    reading: str, applied: str, does: str
+    reading: Reading, applied: Reading, does: str
 ) -> None:
     row = replace(_ROW, reading=reading, applied=applied)
     unsaid = " It does not say how several combine." if reading == UNSTATED else ""
