@@ -203,6 +203,11 @@ _DIVERGING_ROWS: list[tuple[str, str | None, str]] = [
     ("flit_dynamic_metadata", None, "old-kept-new-dropped"),
     ("hub_dataset_id", "GGUF location", "old-kept-new-dropped"),
     ("hub_dataset_id", "location", "old-kept-new-dropped"),
+    (
+        "inspect_caller",
+        "a value the caller gave (a hyperparameter)",
+        "old-kept-new-dropped",
+    ),
     ("pdm_dynamic_version", None, "old-kept-new-dropped"),
     ("pinned_requirements", None, "old-kept-new-dropped"),
     ("resolved_lockfile", None, "old-kept-new-dropped"),
