@@ -20,7 +20,8 @@ from typing import Final, Literal
 #: How the licences of one list relate: all apply (``AND``); one may be
 #: chosen (``OR``); each is a statement of its own (``separate``); the
 #: format does not say (``unstated``, read as ``separate``); only the first
-#: is read (``first``); the field holds one value, no list (``one``).
+#: counts, of files the first LicenseID identifies (``first``); the field
+#: holds one value, no list (``one``).
 Reading = Literal["AND", "OR", "separate", "unstated", "first", "one"]
 #: Whether Pitloom reads the field.
 Status = Literal["read", "not read", "planned"]
@@ -85,9 +86,10 @@ class ListReading:
     field: str
     #: What the format says.
     reading: Reading
-    #: What Pitloom does; another value than *reading* needs a *ruling*.
-    applied: Reading
     spec: Spec
+    #: What Pitloom does; another value than *reading* needs a *ruling*;
+    #: ``None`` when it does not read the field.
+    applied: Reading | None = None
     #: The dotted path of the function that reads the field; ``None`` when
     #: the field is not read.
     reader: str | None = None

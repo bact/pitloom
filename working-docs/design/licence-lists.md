@@ -219,10 +219,20 @@ differs from the sketch above where the sketch could not say what is:
 - `since` is left out: nothing reads it, and the CHANGELOG has it.
 - `read_list` drops an exact repeat only. A dataset card's rule that ignores
   letter case stays with its reader, or two classifiers could change an SBOM.
+- `applied` is empty for a field that is not read. A format without a
+  specification has the reading `unstated` or `one`.
+- The model and dataset rows are in `_licence_list_models.py`, with a row for
+  each model format that holds one licence text (Safetensors, ONNX, Core ML,
+  TensorFlow Lite, PT2). `license_name` has a row for a dataset card (read) and
+  one for a model card (not read as a licence).
 - `/` in one value has a row, `slash-in-one-value`, though LicenseID reads it.
-- Each reader is run on a list of two and compared with its row
-  (`tests/assemble/test_licence_list_readers.py`); a dependency's licence files,
-  which need an installed tree, are not.
+- Each reader that can meet a list is run on a list of two and compared with
+  its row (`tests/assemble/test_licence_list_readers.py`). Not run: a field
+  that only holds one text, and a dependency's licence files, which need an
+  installed tree.
+- The lints find the ways a join or a reader is usually written, not every one.
+- Found on the way, not changed: `codemeta.json` `"license": "MIT/Apache-2.0"`
+  is taken for a URL and gives `Apache-2.0`, and `MIT` is dropped without a line.
 
 ## 4. The generated page
 

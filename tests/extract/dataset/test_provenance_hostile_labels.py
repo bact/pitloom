@@ -22,7 +22,7 @@ import pytest
 
 from pitloom.core.provenance import parse_provenance_value
 from pitloom.extract.dataset import read_croissant, read_dataset_card
-from pitloom.extract.dataset.licence import dataset_licence
+from pitloom.extract.dataset.licence import HUB_CARD, dataset_licence
 
 FIXTURES = Path(__file__).parent.parent.parent / "fixtures" / "croissant"
 BENIGN = "lab"
@@ -58,7 +58,10 @@ def _card(tmp: Path, label: str) -> dict[str, str]:
 
 def _licence_list(_tmp: Path, label: str) -> dict[str, str]:
     found = dataset_licence(
-        ["mit", "apache-2.0"], source=label, field_prefix="cardData."
+        ["mit", "apache-2.0"],
+        source=label,
+        field_prefix="cardData.",
+        lister=HUB_CARD,
     )
     assert found is not None
     return {"license": found.provenance}

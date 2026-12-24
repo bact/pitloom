@@ -38,6 +38,7 @@ from dataclasses import dataclass
 from typing import Final, NamedTuple
 
 from pitloom.core.dataset_metadata import DatasetMetadata, FurtherLicences
+from pitloom.core.internal_error import InternalError
 from pitloom.core.licence_list import read_list
 from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.extract._license_classify import classify_license, is_weak_licence
@@ -160,7 +161,7 @@ def field_provenance(source: str, field: str) -> str:
 
 
 def _listed_licences(
-    value: list[object], where: str, by: Lister, provenance: str
+    value: list[object], where: str, by: Lister | None, provenance: str
 ) -> DatasetLicence | None:
     """The licences a list of several *value* states (see the module
     rules), as :mod:`pitloom.core.licence_list` reads the lists of *by*."""
@@ -168,11 +169,13 @@ def _listed_licences(
     for text in stated_texts(value, where, LICENSE_FIELD, split=False):
         if not _is_weak(text) and text.lower() != _OTHER:
             unique.setdefault(text.lower(), text)
+    if len(unique) < 2:
+        return next((DatasetLicence(t, provenance) for t in unique.values()), None)
+    if by is None:
+        raise InternalError(f"no lister for the licences of {where!r}")
     listed = read_list(by.kind, unique.values())
     if listed.joined is not None:
         return DatasetLicence(listed.joined, provenance)
-    if not listed.statements:
-        return None
     first, *others = listed.statements
     return DatasetLicence(first, provenance, FurtherLicences(tuple(others), by.name))
 
@@ -186,14 +189,18 @@ def dataset_licence(
     link: object = None,
     field_prefix: str = "",
     where: str | None = None,
-    lister: Lister = LOCAL_CARD,
+    lister: Lister | None = None,
 ) -> DatasetLicence | None:
     """The licence a dataset source states in its ``license`` *value*, with
     ``license_name`` *name* and ``license_link`` *link* where the source has
     them; *source* names it in the provenance (``Source: <source> | Field:
     <field_prefix>license``), *where* (default *source*) in a warning,
-    *lister* says how several are read and named. ``None`` when it states
-    none (see the module rules)."""
+    *lister* says how several are read and named, for a source that can
+    list them. ``None`` when it states none (see the module rules).
+
+    Raises:
+        InternalError: a list of several licences, and no *lister*.
+    """
     shown = source if where is None else where
     if isinstance(value, list) and len(value) > 1:
         return _listed_licences(
