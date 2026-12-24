@@ -21,6 +21,7 @@ from pitloom._loom_caller import hash_provenance
 from pitloom._loom_dataset_keys import DigestEvidence, digest_evidence, record_size
 from pitloom.core.dataset_hash import DatasetDigest
 from pitloom.core.evidence import Fact
+from pitloom.core.file_hash import HexDigests
 from pitloom.core.internal_error import InternalError
 from pitloom.core.lfs_pointer import LfsPointer
 
@@ -42,8 +43,8 @@ _OVER = "over-dataset-hash-size"
 _FROM = "Kind: artifact-content | Asserter: sbom-tool | Method: derived | "
 _STAT = _FROM + "Technique: file-stat | Basis: measured"
 _COUNT = _FROM + "Technique: byte-count | Basis: measured"
-_HASH = _FROM + "Technique: content-hash | Basis: measured"
-_ROOT = _FROM + "Technique: merkle-root | Basis: measured"
+_HASH = f"{_FROM}Technique: content-hash | Basis: measured | Value: sha256:{_HEX}"
+_ROOT = f"{_FROM}Technique: merkle-root | Basis: measured | Value: sha256:{_HEX}"
 _POINTER = (
     "Kind: pointer | Location: oid | Asserter: originator | "
     "Technique: pointer-oid | Basis: declared"
@@ -66,8 +67,10 @@ def test_a_pointers_hash_entry(label: str, written: str) -> None:
     declared, from the helper and from the evidence of a dataset file."""
     expected = f"Source: {written} | {_POINTER}"
     pointer = LfsPointer("c" * 64, 9)
-    assert hash_provenance(label, pointer) == expected
-    assert hash_provenance(label, None) == f"Source: {written} | {_HASH}"
+    assert hash_provenance(label, HexDigests(_HEX), pointer) == expected
+    assert (
+        hash_provenance(label, HexDigests(_HEX), None) == f"Source: {written} | {_HASH}"
+    )
     found = DatasetDigest("file", _HEX, 1, lfs_pointers=((label, pointer),))
     evidence = digest_evidence(found, label)
     assert evidence.hash_provenance == expected
@@ -103,6 +106,18 @@ def test_a_pointers_hash_entry(label: str, written: str) -> None:
         (DatasetDigest("file", _HEX, 1), _HASH, None),
         (DatasetDigest("dir", _HEX, 2), _ROOT, None),
         (
+            DatasetDigest(
+                "dir", _HEX, 2, lfs_pointers=(("p.bin", LfsPointer("c" * 64, 9)),)
+            ),
+            _ROOT.replace("measured", "declared"),
+            None,
+        ),
+        (
+            DatasetDigest("file", _HEX, 1, hex_sha512="cd" * 64),
+            f"{_HASH}, sha512:{'cd' * 64}",
+            None,
+        ),
+        (
             DatasetDigest("dir", omitted="dir-unlistable"),
             _hash_nm("dir-unlistable"),
             None,
@@ -127,6 +142,8 @@ def test_a_pointers_hash_entry(label: str, written: str) -> None:
         "read",
         "read-no-size",
         "dir-read",
+        "dir-with-pointer",
+        "both-hashes",
         "dir-unlistable",
         "dir-member",
         "gone",

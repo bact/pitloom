@@ -229,7 +229,7 @@ Both say the same things, in this order of segments:
 | `Agrees` | Another source that states the same value: the label of its claim (a match the weights confirm, pointing at the card's base model; a pin the lock agrees with, pointing at the lock). |
 | `Reason` | Only with `Basis: not-measured`: why. |
 | `Rule` | The rule that chose the value: `latest` (the URL named no version), `running-environment` (a wheel picked for the running environment), `default-branch` (the Hub repository's default branch: its commit, or a file read there when no commit is known), `source-order` ([project metadata](metadata-provenance-project.md#conflicts)), `explicit-pin` ([a dependency's version](metadata-provenance-dependencies.md#version-conflicts)). |
-| `Value` | A fact no SPDX property holds, such as the hashes a merge writes out. |
+| `Value` | A fact no SPDX property holds, such as the hashes a merge writes out, or those the `loom` library measured. |
 
 `Technique` values of the content facts:
 
@@ -276,12 +276,16 @@ fragment of a run has no run record, so each hash has an entry:
   measured`.
 - A dataset file hashed in full: its `verified_using` entry reads `Source:
   data.csv | Kind: artifact-content | Asserter: sbom-tool | Method: derived |
-  Technique: content-hash | Basis: measured`, and so do those of its
-  `software_File`, the run's script and a model's `path=`. Its size is
+  Technique: content-hash | Basis: measured | Value: sha256:<hex>,
+  sha512:<hex>` (a hash another tool adds in a merge is not among them),
+  and so do those of its `software_File`, the run's script and a model's
+  `path=`. Its size is
   counted from the bytes read, with `Technique: byte-count`.
 - A directory hashed in full: the same with `Technique: merkle-root`, and
-  no size.
-- A directory over the cap: the same `verified_using` entry, and no size.
+  no size. With a Git LFS pointer among its files the root rests on a hash
+  Pitloom did not check: `Basis: declared`.
+- A directory over the cap has no hash and no size, and the
+  `verified_using` entry of a file over the cap (`Technique: content-hash`).
 - An over-cap file under 1,024 bytes (it might be a Git LFS pointer, and
   Pitloom never reads past the cap to tell) gets no size, and `byte_size`
   reads `Technique: file-stat | Basis: not-measured | Reason:

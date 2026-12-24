@@ -197,8 +197,9 @@ def test_within_the_cap_only_a_file_read_states_its_size(
     if name == "t.txt":
         assert package["verifiedUsing"] == file_hashes_json(_SMALL)
         assert set(fields) == {"package", "verified_using", "byte_size"}
-        measured = _record("content-hash", "measured")
-        assert fields["verified_using"] == {"source": name, **measured}
+        entry = fields["verified_using"]
+        assert entry.pop("value").startswith("sha256:")
+        assert entry == {"source": name, **_record("content-hash", "measured")}
         assert fields["byte_size"] == {
             "source": name,
             **_record("byte-count", "measured"),
@@ -215,8 +216,10 @@ def test_within_the_cap_only_a_file_read_states_its_size(
             "basis": "declared",
         }
     else:
-        measured = _record("merkle-root", "measured")
-        assert fields["verified_using"] == {"source": name, **measured}
+        entry = fields["verified_using"]
+        root = package["verifiedUsing"][0]["hashValue"]
+        assert entry.pop("value") == f"sha256:{root}"
+        assert entry == {"source": name, **_record("merkle-root", "measured")}
 
 
 def test_a_directory_over_the_cap_says_why_and_states_no_size(
@@ -409,7 +412,8 @@ def test_a_size_read_past_canonical_json_is_not_measured() -> None:
     assert evidence.size_provenance == "Source: x | " + _unread_claim(
         "file-stat", "over-size-number-limit"
     )
-    assert evidence.hash_provenance == claim_entry(derived_claim("verified_using", "x"))
+    read = derived_claim("verified_using", "x", value=f"sha256:{'ab' * 32}")
+    assert evidence.hash_provenance == claim_entry(read)
 
 
 @pytest.mark.parametrize("name", ["big.bin", "p.bin"], ids=["over-size", "pointer"])

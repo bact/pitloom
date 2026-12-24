@@ -139,25 +139,31 @@ def written_provenance(meta: DatasetMetadata) -> dict[str, str]:
     return written
 
 
-def _unwritten_size(stated: str) -> str:
+def _unwritten_size(stated: object) -> str:
     """The entry of a size whose source states a number too large to write,
     *stated* that size's own entry: ``not-measured``,
     ``over-size-number-limit``, as a measured size of that kind has. Its
-    source is the one of each claim of *stated*, else the library caller
-    (no reader gives a size), whose own words are the ``Note``."""
+    source is that of each claim of *stated*, once. For an entry that is no
+    claim, or whose claims name no source, it is the library caller (no
+    reader gives a size), whose own words are the ``Note``."""
     claims = entry_claims(stated) if isinstance(stated, cm.ClaimText) else None
-    return claims_entry(
-        *(
-            cm.Claim(
-                field=BYTE_SIZE_FIELD,
-                source=claim.source,
-                asserter=cm.SBOM_TOOL,
-                basis=cm.NOT_MEASURED,
-                reason=cm.REASON_OVER_SIZE_NUMBER_LIMIT,
-                note=claim.note,
-            )
-            for claim in claims or (caller_claim(BYTE_SIZE_FIELD, stated or None),)
-        )
+    found = [_not_written(c) for c in claims or ()]
+    sound = [c for c in dict.fromkeys(found) if not cm.claim_problems(c)]
+    if not sound:
+        own_words = str(stated) if isinstance(stated, str) and stated else None
+        sound = [_not_written(caller_claim(BYTE_SIZE_FIELD, own_words))]
+    return claims_entry(*sound)
+
+
+def _not_written(claim: cm.Claim) -> cm.Claim:
+    """What is left of *claim*, of a size, when its number is not written."""
+    return cm.Claim(
+        field=BYTE_SIZE_FIELD,
+        source=claim.source,
+        asserter=cm.SBOM_TOOL,
+        basis=cm.NOT_MEASURED,
+        reason=cm.REASON_OVER_SIZE_NUMBER_LIMIT,
+        note=claim.note,
     )
 
 

@@ -358,7 +358,9 @@ def test_script_is_keyed_from_the_root_when_run_from_a_subdirectory(
         for e in graph
         if e["type"] == "Annotation" and e["subject"] == script_file["spdxId"]
     ]
-    assert statement_entries(statement)["verified_using"] == {
+    entry = statement_entries(statement)["verified_using"]
+    assert entry.pop("value").startswith(f"sha256:{_SHA}, sha512:")
+    assert entry == {
         "source": "train.py",
         "kind": "artifact-content",
         "asserter": "sbom-tool",

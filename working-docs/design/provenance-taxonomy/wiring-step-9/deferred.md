@@ -147,14 +147,22 @@ Taken, owner to confirm:
 1. P1 speaks of the dataset's hash. The files and the model of the same
    fragment are in no scope either, so each hash the loom library measures
    has its entry: a dataset, its `software_File`, the script, a model's
-   `path=`. After a merge into a document that also hashed the file, the
-   entry stays and says the same as the default.
+   `path=`. Its `Value` names the hashes, as in the entry a merge writes
+   out: a hash another tool adds in a merge is not claimed as measured. A
+   merge that meets such an entry in a merged SBOM cannot tell it from one
+   an earlier merge wrote out; it then says nothing of a run record there
+   that reaches no file.
 2. A dataset directory's root is `merkle-root` with the directory as its
    source. A main package's has none (step 5, Q5 B), as its files are in
-   the SBOM; those of the directory are not.
+   the SBOM; those of the directory are not. With a Git LFS pointer among
+   the files the root is `declared` (basis.md, rule 3: by its inputs); it
+   was credited to the pointer's `oid`, which no such value is.
 3. P4: no reader gives a dataset's size, so only a library caller states
    one. The entry names the caller (`Kind: caller`), its free text as the
-   `Note`; the source of a typed claim is kept as it is.
+   `Note`; the source of a typed claim is kept as it is, and a claim with
+   no source is taken as free text.
+4. The label of a path that is `..` alone is `..`, not the name of the
+   directory it leads to, which only says where the project lies.
 
 ## Proposed names still not ruled, as found
 

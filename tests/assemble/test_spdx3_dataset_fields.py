@@ -14,9 +14,11 @@ relationship types and dataset-profile conformance.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import logging
 from pathlib import Path
+from typing import Any
 
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -28,6 +30,7 @@ from pitloom.assemble.spdx3.dataset import (
 )
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.models import _clear_doc_counters, generate_spdx_id
@@ -154,6 +157,10 @@ def test_byte_size_reaches_dataset_size_when_it_is_a_count(
     assert len(caplog.records) == (value is not None and expected is None)
 
 
+def _card(label: str) -> cm.SourceRef:
+    return cm.SourceRef(label=label, kind=cm.KIND_CARD)
+
+
 def _size_entry_of(provenance: dict[str, str], value: object) -> str | None:
     meta = _make_meta(byte_size=value, provenance=provenance)
     return written_provenance(meta).get("byte_size")
@@ -169,7 +176,7 @@ def test_a_size_too_large_to_write_is_not_measured() -> None:
     written)."""
     claim = cm.Claim(
         field="byte_size",
-        source=cm.SourceRef(label="d.json", kind=cm.KIND_CARD),
+        source=_card("d.json"),
         asserter=cm.ORIGINATOR,
         basis=cm.DECLARED,
     )
@@ -181,11 +188,43 @@ def test_a_size_too_large_to_write_is_not_measured() -> None:
     assert _CAP in own_words
     assert "Kind: caller" in own_words
     assert "Note: " in own_words
+    twice = dataclasses.replace(claim, value="9", technique=cm.TECHNIQUE_FILE_STAT)
+    other = dataclasses.replace(claim, source=_card("e.json"))
+    several = ClaimEntry.of((claim, twice, other))
+    several_size = _size_entry_of({"byte_size": several}, over)
+    assert isinstance(several_size, ClaimEntry)
+    labels = [found.source.label for found in several_size.claims if found.source]
+    assert labels == ["d.json", "e.json"]
+
     unsaid = _size_entry_of({}, over)
     assert unsaid is not None
     assert _CAP in unsaid
     assert "Kind: caller" in unsaid
     assert "Note: " not in unsaid
+
+
+@pytest.mark.parametrize(
+    "stated",
+    [
+        cm.ClaimText("Asserter: originator | Basis: declared"),
+        cm.ClaimText("Source: d.json | Asserter: originator | Basis: declared"),
+        cm.ClaimText("no claim at all"),
+        5,
+    ],
+    ids=["no-source", "no-kind", "unreadable", "not-text"],
+)
+@pytest.mark.parametrize(
+    "size", [_MAX_SIZE + 1, str(_MAX_SIZE + 1), 1e300], ids=["int", "text", "float"]
+)
+def test_a_statement_that_is_no_sound_claim_never_stops_the_sbom(
+    stated: Any, size: object
+) -> None:
+    """The caller is the source, its text the ``Note``."""
+    entry = _size_entry_of({"byte_size": stated}, size)
+    assert entry is not None
+    assert _CAP in entry
+    assert "Kind: caller" in entry
+    assert ("Note: " in entry) is isinstance(stated, str)
 
 
 @pytest.mark.parametrize("value", [-1, None, "many"], ids=["negative", "none", "text"])

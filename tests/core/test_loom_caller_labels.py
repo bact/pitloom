@@ -83,6 +83,19 @@ def test_a_dotted_name_is_no_parent_reference(
     assert _loom_caller.cwd_relative_label(text) == text
 
 
+def test_a_path_with_no_name_of_its_own_names_no_machine_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``..`` leads to a directory whose name says only where the project
+    lies; a root has no name."""
+    (tmp_path / "clone" / "sub" / "x").mkdir(parents=True)
+    monkeypatch.chdir(tmp_path / "clone" / "sub")
+    label = _loom_caller.cwd_relative_label
+    assert [label(".."), label("../.."), label("x/../..")] == ["..", "..", ".."]
+    assert label("../../clone") == "clone"
+    assert label(tmp_path.anchor) == "/"
+
+
 @_needs_symlinks
 def test_a_lexical_path_is_read_as_written_below_a_linked_cwd(linked: Path) -> None:
     """A path through the link is not below the real current directory as

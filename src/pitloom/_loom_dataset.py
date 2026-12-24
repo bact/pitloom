@@ -433,7 +433,7 @@ class LoomElements:
             file_element.verifiedUsing = stated_hashes(digests, pointer)
         self._exporter.add_file(file_element)
         if digests is not None:
-            stated = hash_provenance(label, pointer)
+            stated = hash_provenance(label, digests, pointer)
             emit_provenance(
                 subject=file_element,
                 provenance={HASH_PROVENANCE_FIELD: stated},

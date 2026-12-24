@@ -278,8 +278,11 @@ class LoomModels:
         """*declared*'s ``verifiedUsing`` from *digest*, and its
         provenance."""
         pointer = digest.lfs_pointer
-        declared.element.verifiedUsing = stated_hashes(digest.stated(), pointer)
-        provenance = {HASH_PROVENANCE_FIELD: hash_provenance(declared.label, pointer)}
+        stated = digest.stated()
+        declared.element.verifiedUsing = stated_hashes(stated, pointer)
+        provenance = {
+            HASH_PROVENANCE_FIELD: hash_provenance(declared.label, stated, pointer)
+        }
         self._annotate(declared, provenance, declared.name)
 
     def persist(self) -> None:

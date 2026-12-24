@@ -28,7 +28,7 @@ from pitloom.__about__ import __version__
 from pitloom._loom_claims import LoomCaller
 from pitloom.core import claim as cm
 from pitloom.core.evidence import VERIFIED_USING_FIELD
-from pitloom.core.file_hash import HexDigests
+from pitloom.core.file_hash import HexDigests, hashes_text
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.lfs_pointer import LfsPointer, pointer_entry
@@ -131,7 +131,10 @@ def cwd_relative_label(location: str | os.PathLike[str]) -> str:
         return Path(absolute).relative_to(base).as_posix()
     except ValueError as exc:
         reraise_internal(exc)
-        return Path(absolute).name
+        # `..` alone names no file, only where the project lies; a root has
+        # no name.
+        named = Path(text).name != ".."
+        return (Path(absolute).name or "/") if named else ".."
 
 
 def _get_caller() -> LoomCaller | None:
@@ -372,15 +375,18 @@ def stated_hashes(digests: HexDigests, pointer: LfsPointer | None) -> list[spdx3
     return file_hashes(digests)
 
 
-def hash_provenance(label: str, pointer: LfsPointer | None) -> str:
-    """The provenance of the hash of the file *label* names
+def hash_provenance(label: str, digests: HexDigests, pointer: LfsPointer | None) -> str:
+    """The provenance of *digests*, the hashes of the file *label* names
     (:func:`cwd_relative_label`, taken when the path was given), for
-    :data:`HASH_PROVENANCE_FIELD`: measured, or copied from *pointer* when
-    the file is a Git LFS pointer. A loom fragment has no run record, whose
-    default would say the hash is measured, so each hash has its entry."""
+    :data:`HASH_PROVENANCE_FIELD`: measured, each named in the ``Value``, or
+    copied from *pointer* when the file is a Git LFS pointer. A loom
+    fragment has no run record, whose default would say the hash is
+    measured, so each hash has its entry."""
     if pointer is not None:
         return pointer_entry(label)
-    return claim_entry(derived_claim(HASH_PROVENANCE_FIELD, label))
+    return claim_entry(
+        derived_claim(HASH_PROVENANCE_FIELD, label, value=hashes_text(digests.named()))
+    )
 
 
 def derived_claim(
@@ -388,7 +394,9 @@ def derived_claim(
     label: str,
     technique: str = cm.TECHNIQUE_CONTENT_HASH,
     basis: cm.Basis = cm.MEASURED,
+    *,
     reason: str | None = None,
+    value: str | None = None,
 ) -> cm.Claim:
     """The claim of a fact loom took from the file system or a read of
     the file *label* names (as read, not cleaned)."""
@@ -400,4 +408,5 @@ def derived_claim(
         technique=technique,
         basis=basis,
         reason=reason,
+        value=value,
     )

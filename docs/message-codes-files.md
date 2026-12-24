@@ -411,8 +411,9 @@ values pages.
 - **Means**: A size or count is larger than the largest integer canonical JSON
   writes, 2**53-1 (the fixed setting size_number_limit of the run record).
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
-- **Pitloom did**: Did not write it; a size loom measured is recorded as not
-  measured, reason over-size-number-limit.
+- **Pitloom did**: Did not write it; the size of a dataset, measured by loom or
+  stated by a library caller, is recorded as not measured, reason
+  over-size-number-limit.
 - **Tell the user**: which value was too large to write; the limit is fixed. Do
   not raise a cap or generate again for them; ask first, and with nobody to ask,
   report it only.
