@@ -3,10 +3,10 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""A conflict record (``conflict/1``) is display-escaped as a ``fields`` or
-enrichment statement is: on every route that builds one, noted where the
-route has a collector, once only, and through a fragment merge as its
-sibling statements are.
+"""A conflict record (``conflict/1``, or a project field's ``conflict/2``)
+is display-escaped as a ``fields`` or enrichment statement is: on every route
+that builds one, noted where the route has a collector, once only, and
+through a fragment merge as its sibling statements are.
 
 See also: test_annotation_provenance_annotations.py (the record's shape),
 test_fragments_display_text.py (a fragment's display text).
@@ -36,6 +36,7 @@ from pitloom.assemble.spdx3.provenance import (
     build_conflict_annotation,
     build_enrichment_annotation,
 )
+from pitloom.core.claim import CONFLICT_SCHEMA
 from pitloom.core.config import FragmentConfig
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ConflictCandidate
@@ -159,15 +160,18 @@ def test_each_route_writes_its_conflict_record_escaped(
     (text,) = (
         e["statement"]
         for e in graph
-        if e.get("type") == "Annotation" and CONFLICT_SCHEMA_URL in e["statement"]
+        if e.get("type") == "Annotation" and '"kind":"conflict"' in e["statement"]
     )
     record = json.loads(text)
     assert record["field"] == field
-    assert shown in [c["value"] for c in record["candidates"]]
+    typed = project is _setuptools
+    assert record["schema"] == (CONFLICT_SCHEMA if typed else CONFLICT_SCHEMA_URL)
+    candidates = record["candidate" if typed else "candidates"]
+    assert shown in [c["value"] for c in candidates]
     assert not any(char in text for char in _HOSTILE)
     # The ids it names are byte-exact: each names an element of the graph.
     ids = {e.get("spdxId") for e in graph}
-    assert {c["ref"] for c in record["candidates"] if "ref" in c} <= ids
+    assert {c["ref"] for c in candidates if "ref" in c} <= ids
 
 
 def test_a_dependency_pin_from_a_file_is_escaped_in_the_record(

@@ -7,7 +7,9 @@
 :attr:`~pitloom.core.project.ProjectMetadata.field_conflicts` holds for a
 project-metadata field, and a dependency's version
 (:mod:`pitloom.assemble.spdx3._dep_version_conflict`), and the
-``conflict/1`` candidates written from that.
+``conflict/1`` candidates written from that. A project-metadata field's typed
+record is written as ``conflict/2`` instead
+(:mod:`pitloom.assemble.spdx3._document_conflicts`).
 
 A conflict is held as a typed
 :class:`~pitloom.core.claim.ConflictRecord` (the candidates with the

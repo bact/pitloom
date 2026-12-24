@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -71,7 +71,9 @@ value) -- so none of these are misreported as a conflict.
   when its provenance is a claim. A dependency's
   licence conflict (its stated licence text against the licence its
   installed licence files name; see below) has two `declared`
-  candidates: both are the dependency's own statements.
+  candidates: both are the dependency's own statements. Two metadata files
+  of one project that state different licences are recorded another way
+  ([conflicts of project metadata](metadata-provenance-project.md#conflicts)).
 
 - A `NOASSERTION` (or `UNKNOWN`) candidate is not a disagreement: it only
   says "not known". Both relationships are still recorded and no `conflict`

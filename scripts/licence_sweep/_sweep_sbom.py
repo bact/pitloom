@@ -101,9 +101,13 @@ def _unique_names(nodes: Iterable[Node], content: Mapping[str, str]) -> dict[str
 
 
 def _conflict_line(statement: Mapping[str, Any]) -> str:
+    """The candidates of a conflict *statement*, each with its ``role``
+    (``conflict/1``) or its ``status`` (``conflict/2``)."""
+    listed = statement.get("candidate", statement.get("candidates", []))
     parts = sorted(
-        f"{c.get('role')}={short(c.get('value'))} <- {short(c.get('source'))}"
-        for c in statement.get("candidates", [])
+        f"{c.get('status', c.get('role'))}={short(c.get('value'))}"
+        f" <- {short(c.get('source'))}"
+        for c in listed
         if isinstance(c, dict)
     )
     return " || ".join(parts)

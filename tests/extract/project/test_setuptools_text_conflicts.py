@@ -327,10 +327,11 @@ def _conflict_values(
             continue
         assert element["subject"] == package_id
         if statement["field"] == "project_url.Source":
-            sources = [c["source"] for c in statement["candidates"]]
-            assert "Location: project_urls.Source |" in sources[0]
-            assert "Location: metadata.project_urls.Source |" in sources[1]
-        values = [c["value"] for c in statement["candidates"]]
+            assert [c["location"] for c in statement["candidate"]] == [
+                "project_urls.Source",
+                "metadata.project_urls.Source",
+            ]
+        values = [c["value"] for c in statement["candidate"]]
         found.append((statement["field"], values))
     return found
 
@@ -350,8 +351,8 @@ def _build(
 def test_the_sbom_states_each_conflict(
     surface: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """One annotation per field on the main package, the new fields after
-    the name, version and licence; the same bytes in a second run."""
+    """One annotation per value kept on the main package, each author option
+    its own; the same bytes in a second run."""
     project = tmp_path / "proj"
     (project / "p").mkdir(parents=True)
     (project / "p" / "__init__.py").write_bytes(b"x = 1\n")
@@ -369,7 +370,9 @@ def test_the_sbom_states_each_conflict(
     assert package["software_homePage"] == "https://p"
     assert package["software_downloadLocation"] == "https://p/src"
     found = _conflict_values(graph, package["spdxId"])
-    assert sorted(found) == sorted(_FIELDS)
+    want = [row for row in _FIELDS if row[0] != "authors"]
+    want += [("author", ["Py", "Cfg"]), ("author", ["p@x.org", "c@x.org"])]
+    assert sorted(found) == sorted(want)
 
 
 def test_the_statements_keep_the_order_of_the_records(tmp_path: Path) -> None:

@@ -212,7 +212,7 @@ def test_resolve_project_with_lockfile_peek_reread_single_warning(
 def test_generate_project_sbom_field_conflict_byte_identical_across_runs() -> None:
     """Case 16: determinism -- two independent full-document generations
     from the same conflicting input produce byte-identical output,
-    including the G2 conflict Annotation's fixed [static, installed]
+    including the G2 conflict Annotation's fixed [kept, passed over]
     candidate order."""
     fixture = _FIXTURES / "installed-metadata-conflict"
     creation_metadata = CreationMetadata(creation_datetime="2026-01-01T00:00:00Z")
@@ -239,7 +239,7 @@ def test_generate_project_sbom_field_conflict_byte_identical_across_runs() -> No
     ]
     assert len(conflict_anns) == 1
     statement = json.loads(conflict_anns[0]["statement"])
-    assert [c["value"] for c in statement["candidates"]] == ["1.0.0", "1.0.1"]
+    assert [c["value"] for c in statement["candidate"]] == ["1.0.0", "1.0.1"]
 
 
 def test_generate_project_sbom_no_conflict_no_annotation() -> None:

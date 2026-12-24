@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-22
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -235,7 +235,7 @@ warnings for the project's other fields are printed too.
 
 | Comparison | Kept | Said |
 | --- | --- | --- |
-| `setup.py`, `setup.cfg` | `setup.py`'s; for a licence, a `license` field beats a classifier; for a URL label, the one the merged table holds | a conflict annotation and one `WARNING:` (`metadata-conflict`) |
+| `setup.py`, `setup.cfg` | `setup.py`'s; for a licence, a `license` field beats a classifier; for a URL label, the one the merged table holds | a [conflict annotation](metadata-provenance-project.md#conflicts) and one `WARNING:` (`metadata-conflict`) |
 | declared, installed | the declared value | the same |
 | a family of licences (`BSD License`), a licence of it, from two sources of a project or a dataset | the licence of the family | one `INFO:` (`license-ambiguous/family`) |
 | stated licence, detected licence | both: `hasDeclaredLicense` and `hasConcludedLicense` | a conflict annotation; none when the stated one names only the family of the other |

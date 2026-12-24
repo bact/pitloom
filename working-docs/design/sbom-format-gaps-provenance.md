@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -299,3 +299,23 @@ ledger's.
   [licence-families-built.md](../implementation/licenseid/licence-families-built.md)
 - Status: noted
 - Date: 2026-12-23
+
+### FG-47 No property holds a value another source states
+
+- Format and version: SPDX 3.0.1
+- Element or property: every property with one value (`name`,
+  `software_packageVersion`, `description`, `software_homePage`); a list
+  such as `originatedBy`, where a second entry says "also", not "or"
+- Fact to record: two of a project's metadata files state the field
+  differently; one value is kept, by a rule, and the other is known
+- Pitloom today: the property has the value kept; every value, with its
+  source, its `status` and the `rule`, is in an `Annotation` whose
+  `statement` is Pitloom's JSON (`conflict/2`)
+- Why imprecise: a consumer that does not read that schema sees one value
+  and no sign that it was disputed
+- Proposal: a way to state a property's rejected value and why it was
+  rejected, to SPDX [maintainer to add link and wording]
+- Evidence:
+  [metadata-conflicts-as-built.md](provenance-taxonomy/wiring-step-8/metadata-conflicts-as-built.md)
+- Status: noted
+- Date: 2026-12-24

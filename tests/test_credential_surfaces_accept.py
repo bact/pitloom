@@ -127,7 +127,7 @@ def test_every_provenance_statement_stays_json(
     ]
     held = [n for n in notes if "py.example" in json.dumps(n)]
     assert held, "no statement holds the planted host"
-    values = [c["value"] for n in held for c in n.get("candidates", [])]
+    values = [c["value"] for n in held for c in n.get("candidate", [])]
     assert url in values
 
 

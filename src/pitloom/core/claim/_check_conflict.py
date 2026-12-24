@@ -12,8 +12,6 @@ over, then the record's own keys. Problems are
 :class:`~pitloom.core.claim._problems.ClaimProblem` values in a fixed
 order, as in :mod:`pitloom.core.claim._check`; nothing is raised.
 
-Nothing Pitloom writes reads this module yet.
-
 See also: :mod:`pitloom.core.claim._check` (the rules of one claim, which
 this module applies to each candidate) and
 :mod:`pitloom.core.claim._conflict_json` (the record's JSON statement).

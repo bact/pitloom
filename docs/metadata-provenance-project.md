@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -153,16 +153,57 @@ or `build-backend`, `Asserter: originator`, `Basis: declared`, no method or
 technique) is left out at `detail = "minimal"`, and from the comment line
 at every level. A claim from Core Metadata (`PKG-INFO`, `METADATA`) is kept
 at `minimal`; an earlier release dropped the sdist's and the wheel's. A
-stand-in mark is always kept.
+stand-in mark is always kept, and so is the entry of a field with a
+conflict record.
 
 ## Conflicts
 
-A conflict record on a project field names each candidate's source by its
-claim string (`Source: setup.py | Kind: manifest | Location: version | ...`).
-Where `setup.py` and `setup.cfg` differ, the field is `name`, `version`,
-`license`, `description`, `authors`, `project_url.Homepage` or
-`project_url.Source`. The kept candidate comes first; `authors`, when both
-`author` and `author_email` differ, lists the two of each in turn.
+Where two metadata files of the project (`setup.py`, `setup.cfg`, an
+installed `PKG-INFO` or `METADATA` beside it) state a field differently, the
+package has the value Pitloom keeps, and a `conflict` Annotation
+(`conflict/2`) lists every value stated, in every format and at every
+`detail`. Its field is `name`, `version`, `license`, `description`, `author`,
+`project_url.Homepage` or `project_url.Source`:
+
+```json
+{
+  "candidate": [
+    {"asserter": "originator", "basis": "declared", "kind": "manifest", "location": "version",
+     "method": "parsed", "rule": "source-order", "slot": "version", "source": "setup.py",
+     "status": "selected", "technique": "call-keyword", "value": "2.0.0"},
+    {"asserter": "originator", "basis": "declared", "kind": "manifest",
+     "location": "metadata.version", "source": "setup.cfg", "status": "passed-over",
+     "value": "1.0.0"}
+  ],
+  "field": "version",
+  "kind": "conflict",
+  "rule": {"version": "source-order"},
+  "schema": "https://bact.github.io/pitloom/provenance/conflict/2"
+}
+```
+
+To read one:
+
+- `status` says what became of a value: `selected`, the one the package has;
+  `passed-over`, one stated and not kept. The selected one comes first.
+- `slot` says where the selected value stands: the field itself, or
+  `declared_license` for a licence. A value passed over has none.
+- `rule` says why, by slot: `source-order`, the source Pitloom reads first
+  stands ([which one that is](stated-values.md#when-two-values-conflict)). It
+  does not say that the value is right, or newer.
+- The other keys of a candidate are those of a claim: who states the value,
+  and where.
+
+The package's own entry of the field is the selected candidate's claim, with
+the same `rule` (`Rule: source-order` on a comment line). `author` and
+`author_email` are kept each by itself, so an author can have two records,
+both of the field `author`. The Annotations are numbered apart from the
+others: their ids end in `Annotation-conflict-<n>`.
+
+A conflict of a declared licence with the one Pitloom detects, of a
+dependency's version, and of a base model is `conflict/1`, with a
+[`role`](metadata-provenance.md#conflict-candidate-roles) for each candidate
+and no `status` or `rule`.
 
 A version stated as `UNKNOWN` (exactly, in upper case; surrounding white
 space is stripped) states none, in

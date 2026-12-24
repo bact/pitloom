@@ -20,11 +20,14 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from _cs_project_records import CLAIMS_MAP, LEGACY_MAP, View
+from _cs_conflict_form import names_the_rule, same_conflict
+from _cs_project_records import CLAIMS_MAP, CONFLICT_KIND, LEGACY_MAP, View
 from _cs_project_rules import (
     ADDED,
     CLAIM_FORM,
     CLAIM_KEYS,
+    CONFLICT_RECORD,
+    CONFLICT_RULE,
     CONFLICT_SOURCE,
     CONTAINER,
     DROPPED,
@@ -81,8 +84,11 @@ class _Run:
 
     def renamed(self, base: Any, head: Any) -> str:
         """The class of a changed entry: :data:`CONTAINER` for an archive's
-        input whose only change is the container's name, else
+        input whose only change is the container's name,
+        :data:`CONFLICT_RULE` for one that also names its rule, else
         :data:`UNEXPLAINED`."""
+        if names_the_rule(base, head):
+            return CONFLICT_RULE
         return CONTAINER if self.archive and container_only(base, head) else UNEXPLAINED
 
     def holds(self, fld: str) -> bool:
@@ -300,6 +306,8 @@ class _Compare(_Run):
                 self.add(DROPPED, fld, "conflict record", left, None)
             elif source_only(left, right):
                 self.add(CONFLICT_SOURCE, fld, "conflict candidates", left, right)
+            elif same_conflict(left, right):
+                self.add(CONFLICT_RECORD, fld, "conflict record", left, right)
             else:
                 self.add(UNEXPLAINED, fld, "conflict record changed", left, right)
 
@@ -326,7 +334,16 @@ class _Compare(_Run):
         changed = sorted(set(base) ^ set(head))
         prefix = f"Annotation[{self.head.root or self.base.root}|"
         causes = [cause(key) for key in changed if key.startswith(prefix)]
-        explained = bool(changed) and len(changed) == len([c for c in causes if c])
+        # A conflict record that got an id of its own count moves those after it.
+        own = any(
+            f"|{CONFLICT_KIND}|" in key
+            and "#Annotation-conflict-" in head[key]
+            and "#Annotation-conflict-" not in base[key]
+            for key in moved
+        )
+        explained = (own or bool(changed)) and len(changed) == len(
+            [c for c in causes if c]
+        )
         said = "; ".join(f"{key} ({cause(key) or '?'})" for key in changed)
         for key in moved:
             self.add(

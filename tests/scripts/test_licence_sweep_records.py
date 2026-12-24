@@ -461,3 +461,17 @@ def test_the_digest_of_a_document_ignores_the_machine_path(
     assert digest('{"p": "/w/head/y"}', [("/w/head", "<work>")]) != base
     assert digest('{"p": "/w/base/x"}', []) != base
     assert digest(None, [("/w/base", "<work>")]) is None
+
+
+def test_a_conflict_of_the_second_form_is_read_by_its_status(
+    sweep: dict[str, ModuleType],
+) -> None:
+    line = sweep["_sweep_sbom"]._conflict_line(
+        {
+            "candidate": [
+                {"status": "selected", "value": "MIT", "source": "setup.py"},
+                {"status": "passed-over", "value": "ISC", "source": "setup.cfg"},
+            ]
+        }
+    )
+    assert line == "passed-over=ISC <- setup.cfg || selected=MIT <- setup.py"

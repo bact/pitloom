@@ -40,7 +40,7 @@ ruling pages: corrections are made in place; what it added is marked
 | 8.1a project metadata, typed | partly, #725 | name and version typed; a licence is an `UntypedConflict` on `main` (measured on `setuptools-installed-conflict`); typed by slice 1 |
 | 8.1b dependency version, typed | done, #731 | the several-versions record is held, not written (`core/locked_conflict.py`) |
 | 8.1c licences, typed | left | waits for 7.2; `conclusion_claims` (`extract/_license_claims_conflict.py:273`) has no caller in `src` |
-| 8.2a, 8.2b, 8.2c write `conflict/2` | left | every conflict record is `conflict/1` (`assemble/spdx3/provenance.py:69`; measured) |
+| 8.2a, 8.2b, 8.2c write `conflict/2` | 8.2a built (slice 3b), 8.2b and 8.2c left | [as built](wiring-step-8/metadata-conflicts-as-built.md); the other areas write `conflict/1` |
 | 8.3a `unification/2` | done, #703 | `provenance.py:66` |
 | 8.3b `artifact-metadata/3` | left, unblocked | still `/2`, camelCase keys (`_provenance_artifact_metadata.py:60`; measured); 3.4 merged (#728) |
 | 8.3c `enrichment/2` | built | [as built](wiring-step-8/enrichment-record-as-built.md); the card's licence and dataset keep their old entries on the element (7.3) |
@@ -53,7 +53,7 @@ ruling pages: corrections are made in place; what it added is marked
 | the role of a candidate from its claim | done, #775 | goes with `conflict/1`: `conflict/2` has no `role` |
 | a conflict of `base_model`, `base_model_relation` | typed (slice 3a), held, not written | [as built](wiring-step-8/base-model-conflicts-as-built.md): four producers; on no plan row; a fourth writer of `conflict/1`, `assemble/spdx3/_ai_weight_match.py`: slice 3c |
 | noted with Q13: a conflict statement with an unknown `status` or `grade` word gives no record; no cap on its lists | left (**review**: forgotten) | step 9 Q5 C wants the word skipped: slice 12b; the cap: question 10 |
-| 8.2a's check of `sbom-format-gaps.md` (SPDX 3 has no property for a rival value) | left (**review**: forgotten) | slice 3b |
+| 8.2a's check of `sbom-format-gaps.md` (SPDX 3 has no property for a rival value) | built (slice 3b) | no entry was there: [FG-47](../sbom-format-gaps-provenance.md) |
 
 ### Step 9: pull requests
 
@@ -94,7 +94,7 @@ letter marks a slice the review cut in two, each its own pull request.
 | 1 | typed records: Q14 B, Q18 B | 8.1a | built on the branch `conflict-record-rulings` |
 | 2 | a candidate holds its claim: Q13 b, `eligibility_rule`, Q17 B | 8.2's groundwork | built, branch `conflict-candidate-claim` ([as built](wiring-step-8/candidate-holds-claim-as-built.md)); question 5 taken |
 | 3a | base-model conflicts typed, output-neutral | none (**review**) | built, branch `base-model-conflict-typed` ([as built](wiring-step-8/base-model-conflicts-as-built.md)); question 11 ruled A |
-| 3b | `conflict/2` for project metadata | 8.2a | 1, 2; question 1 ruled A |
+| 3b | `conflict/2` for project metadata | 8.2a | built, branch `conflict-record-2-metadata` ([as built](wiring-step-8/metadata-conflicts-as-built.md)); question 1 ruled A |
 | 3c | `conflict/2` for base models | none (**review**) | 3a, 3b; question 6 taken, 11 ruled A |
 | 4a | a merge skips a setting it does not know | step 9 Q5 C, RG-S3 | built |
 | 4b | output-shaping settings in the run record | C7 | built, branch `run-record-output-settings` (on 4a's); question 2 taken |
@@ -182,6 +182,8 @@ each producer holds a `ConflictRecord`, the file-against-card union too, as
 question 11 is ruled (owner, 2026-12-24): A.
 
 ### Slice 3b: conflict/2 for project metadata
+
+Built: [as built](wiring-step-8/metadata-conflicts-as-built.md), with what is to confirm.
 
 - **Goal:** an SBOM says which value was kept and by which rule.
 - **Files:** `core/field_conflict.py`, `assemble/spdx3/provenance.py`,
