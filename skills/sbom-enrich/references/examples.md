@@ -156,6 +156,13 @@ name and version in `Tool`:
 The base's `hasDeclaredLicense` to `apache-2.0` stays: it is what the model's
 own card states.
 
+On the project's main package or a dependency, Pitloom may already have a
+`hasConcludedLicense` of its own. A confirmed fragment that concludes another
+licence replaces it, with `INFO: Merge: ELEMENT=<spdx-id>: licence concluded
+by Pitloom replaced by a fragment's; kept <kept>, dropped <dropped>
+[generated-value-conflict]`. Report that line: which licence was kept and which
+was dropped.
+
 **Not confirmed, or no one to ask.** Write no licence element and no
 relationship. Restate the model with its base `spdxId` and `name`, copied
 exactly (here `probe-net`), and put the claim on a
@@ -164,7 +171,7 @@ exactly (here `probe-net`), and put the claim on a
 ```json
 {
   "creationInfo": "_:creationinfo-agent",
-  "comment": "Metadata provenance/2: license: Source: README.md | Kind: card | Asserter: ai-agent | Basis: inferred | Value: MIT | Note: not confirmed, contradicts apache-2.0 (frontmatter): the README body says MIT as of v2 and the header is stale",
+  "comment": "Metadata provenance/2: license: Source: README.md | Kind: card | Asserter: ai-agent | Tool: <agent> <version> | Basis: inferred | Value: MIT | Note: not confirmed, contradicts apache-2.0 (frontmatter): the README body says MIT as of v2 and the header is stale",
   "name": "probe-net",
   "spdxId": "<AIPackage-spdxId>",
   "type": "ai_AIPackage"

@@ -29,7 +29,9 @@ Source: README.md | Kind: card | Asserter: ai-agent | Tool: <agent> <version> | 
   `other-party` line: without it the line reads as Pitloom's own extraction.
 - No date: the fragment's `creationInfo.created` holds it.
 - Anything else to say goes in `Note:`, the last segment, never after the
-  string as free text. A value holds no `|` and no line break.
+  string as free text. A value holds no `|` and no line break. On a
+  `Metadata provenance/2:` comment line it also holds no `;`, which separates
+  the entries: validation does not catch one, so check the `Note:` yourself.
 - `loom fragment validate` on the merged SBOM warns of a claim string it
   cannot read.
 
@@ -51,7 +53,8 @@ service that relays a field unchanged does not change it. `Basis` is
 value out by its own procedure.
 
 - `ai-agent`, `Basis: inferred` -- your own reasoning, and any value you take
-  from prose, even one the prose states outright.
+  from prose, even one the prose states outright. So is a licence you
+  identify by reading a licence text, such as a `LICENSE` beside a model.
 - `originator`, `Basis: declared` -- the subject's own statement in a
   structured field: a file's own licence
   field, a card's front matter (also as the Hugging Face Hub API's
@@ -81,6 +84,10 @@ Source: SBOM author | Kind: session | Asserter: sbom-author | Basis: declared
 | `originator` | `hasDeclaredLicense` |
 | `sbom-author` | `hasConcludedLicense` |
 | `ai-agent`, `other-party` | none: record the claim only |
+
+A licence is `originator`'s for you only when a structured field names it. A
+licence text you read and name yourself is your judgement: `ai-agent`. (A
+licence file Pitloom matches is already in the SBOM, as the originator's.)
 
 So a licence you take from prose, or infer, is not written as a licence until
 the SBOM author confirms it. Show them the licence and what you read it from
