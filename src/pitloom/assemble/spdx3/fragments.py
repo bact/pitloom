@@ -26,12 +26,13 @@ from __future__ import annotations
 import logging
 import os
 from collections.abc import Iterable
+from itertools import count
 from pathlib import Path
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._fragments_base_stubs import join_base_stubs
-from pitloom.assemble.spdx3._fragments_ids import extra_ids, mint_extra_id
+from pitloom.assemble.spdx3._fragments_ids import mint_extra_id
 from pitloom.assemble.spdx3._fragments_license_ranges import (
     find_license_range_violations,
 )
@@ -179,10 +180,11 @@ def _fragment_is_missing(fragment_path: Path) -> bool:
 
 
 def _amend_relationships(exporter: Spdx3JsonExporter, index: _MergeIndex) -> list[str]:
-    """Fold each relationship stated twice (:func:`amend_relationships`),
-    the document's own kept first; return the roots of *index* with a folded
-    id as the one kept."""
+    """Finish *index*, then fold each relationship stated twice, the document's
+    own first; return the roots of *index* with a folded id as the one kept."""
+    index.finish()
     folded = amend_relationships(exporter, merge=True, own_ids=index.own_relationships)
+    index.conflicts.ids.relationships = folded
     return [folded.get(root, root) for root in index.roots]
 
 
@@ -295,7 +297,7 @@ def _emit_unification_annotations(
     if namespace is None or not isinstance(creation_info, spdx3.CreationInfo):
         return
     existing_ids = set(exporter.object_set.obj_by_id.keys())
-    fresh_ids = extra_ids(namespace, "Annotation-unification", existing_ids)
+    prefix, numbers = "Annotation-unification", count(1)
     for survivor_id in sorted(events):
         for criterion in sorted(events[survivor_id]):
             rec = events[survivor_id][criterion]
@@ -306,7 +308,9 @@ def _emit_unification_annotations(
                     unified_ids=list(rec["unified"]),
                     fragments=list(rec["fragments"]),
                     creation_info=creation_info,
-                    annotation_spdx_id=next(fresh_ids),
+                    annotation_spdx_id=mint_extra_id(
+                        namespace, prefix, existing_ids, numbers=numbers
+                    ),
                 )
             )
 
@@ -429,7 +433,7 @@ def merge_fragments(
     main_doc_id = str(main_doc.spdxId) if main_doc and main_doc.spdxId else None
     if fragments:
         mask_object_values(exporter.object_set)
-    index = _MergeIndex(exporter, main_doc_id)
+    index = _MergeIndex(exporter, main_doc_id, ties=adopt_fragment_roots)
     events: _UnificationEvents = {}
     fragment_imports: list[spdx3.ExternalMap] = []
     unmet_required: list[str] = []
@@ -464,7 +468,6 @@ def merge_fragments(
         profiles |= declared_profiles(fragment_set)
         _merge_fragment_set(fragment_set, index, frag.path, events)
 
-    index.finish()
     roots = _amend_relationships(exporter, index)
 
     if main_doc is not None:
@@ -473,6 +476,7 @@ def merge_fragments(
         _emit_unification_annotations(events, main_doc, exporter)
         _add_model_sbom(main_doc, exporter)
         fold_run_records(exporter, index.run_reach)
+        roots = index.conflicts.finish(exporter, main_doc, roots)
         if adopt_fragment_roots:
             main_doc.rootElement = sorted({*roots, *(main_doc.rootElement or [])})
 

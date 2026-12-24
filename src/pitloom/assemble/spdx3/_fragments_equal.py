@@ -34,7 +34,7 @@ class _Float(str):
 
 class _NotComparableJson(ValueError):
     """Fragment text that is no JSON to compare (a repeated key, ``NaN``):
-    :func:`same_json` catches it and says ``False``, so its text reaches no
+    :func:`json_key` catches it and gives ``None``, so its text reaches no
     one."""
 
 
@@ -45,18 +45,18 @@ def _no_duplicate_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
     return dict(pairs)
 
 
-def _same(old: object, new: object) -> bool:
-    """Whether two parsed JSON values are the same, a number and a boolean
-    never (``1`` and ``true``) and a float only as the same text."""
-    if type(old) is not type(new):
-        return False
-    if isinstance(old, dict) and isinstance(new, dict):
-        return old.keys() == new.keys() and all(_same(old[k], new[k]) for k in old)
-    if isinstance(old, list) and isinstance(new, list):
-        return len(old) == len(new) and all(
-            _same(o, n) for o, n in zip(old, new, strict=True)
-        )
-    return bool(old == new)
+def _key(value: object) -> tuple[type, object]:
+    """What two parsed JSON values have alike when they are the same, a number
+    and a boolean never (``1`` and ``true``) and a float only as the same
+    text."""
+    held: object
+    if isinstance(value, dict):
+        held = frozenset((name, _key(item)) for name, item in value.items())
+    elif isinstance(value, list):
+        held = tuple(_key(item) for item in value)
+    else:
+        held = value
+    return type(value), held
 
 
 #: The deepest nesting of fragment JSON text that is compared. Reading deeper
@@ -69,32 +69,33 @@ def _no_constant(name: str) -> object:
     raise _NotComparableJson(f"not JSON: {name}")
 
 
-def same_json(old: str, new: str) -> bool:
-    """Whether the texts *old* and *new* are the same JSON object or array, in
-    any spelling of the whitespace and the order of an object's keys. Text
+def json_key(text: str) -> tuple[type, object] | None:
+    """What the texts of one JSON object or array have alike, in any spelling
+    of the whitespace and the order of an object's keys. ``None`` for text
     that is not an object or array (a name, a version, ``"1"``, ``"true"``),
     is no JSON (``NaN`` and ``Infinity`` included), has a repeated key or
-    nests too deeply to read (a fragment is untrusted) is never the same: it
-    is compared as text, by the caller."""
-    if not all(text.lstrip()[:1] in {"{", "["} for text in (old, new)):
-        return False
-    if any(
-        json_nests_over(text.encode("utf-8", "surrogatepass"), MAX_JSON_DEPTH)
-        for text in (old, new)
-    ):
-        return False
+    nests too deeply to read (a fragment is untrusted): it is compared as
+    text, by the caller."""
+    if text.lstrip()[:1] not in {"{", "["}:
+        return None
+    if json_nests_over(text.encode("utf-8", "surrogatepass"), MAX_JSON_DEPTH):
+        return None
     try:
-        return _same(
-            *(
-                json.loads(
-                    text,
-                    parse_float=_Float,
-                    parse_constant=_no_constant,
-                    object_pairs_hook=_no_duplicate_keys,
-                )
-                for text in (old, new)
+        return _key(
+            json.loads(
+                text,
+                parse_float=_Float,
+                parse_constant=_no_constant,
+                object_pairs_hook=_no_duplicate_keys,
             )
         )
     except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
-        return False
+        return None
+
+
+def same_json(old: str, new: str) -> bool:
+    """Whether the texts *old* and *new* are the same JSON object or array
+    (:func:`json_key`)."""
+    first = json_key(old)
+    return first is not None and first == json_key(new)

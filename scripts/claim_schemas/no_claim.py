@@ -4,7 +4,8 @@
 
 """The schema of each record that holds no claim: the unification record
 and the artefact metadata. Neither has a key set in the code: their keys
-are listed here, and a test holds them to their writers.
+are listed here, and a test holds them to their writers. Also the rule of a
+candidate of a conflict record that nobody is known to state.
 
 See also: :mod:`scripts.claim_schemas.records` (the other records).
 """
@@ -17,9 +18,22 @@ from pitloom.assemble.spdx3.provenance import (
     ARTIFACT_METADATA_SCHEMA_URL,
     UNIFICATION_SCHEMA_URL,
 )
-from scripts.claim_schemas.parts import TEXT, WORD, Schema, closed, texts, word
+from pitloom.core import claim as cm
+from scripts.claim_schemas.claim import claim_properties
+from scripts.claim_schemas.parts import (
+    TEXT,
+    WORD,
+    Schema,
+    closed,
+    has,
+    lacks,
+    none_of,
+    texts,
+    without,
+    word,
+)
 
-__all__ = ["artifact_metadata", "unification"]
+__all__ = ["artifact_metadata", "unclaimed_candidate", "unification"]
 
 #: The ``kind`` of each record, as its writer spells it.
 _UNIFICATION_KIND: Final = "unification"
@@ -72,4 +86,25 @@ def artifact_metadata() -> Schema:
             "value": {"anyOf": [TEXT, {"type": "array", "items": value}, collection]},
             **WORD,
         },
+    }
+
+
+def unclaimed_candidate() -> Schema:
+    """A candidate with no asserter and basis is a value nobody is known to
+    state: it has no other key of a claim but, of a fragment, the fragment
+    as its source
+    (``pitloom.core.claim._check_conflict._is_unclaimed``)."""
+    others: Final = without(claim_properties(), ["value", "source", "kind"])
+    of_fragment: Final = {
+        "properties": {"kind": none_of(without(cm.SOURCE_KINDS, [cm.KIND_FRAGMENT]))},
+        **has("fragment", "source", "kind"),
+    }
+    return {
+        "anyOf": [
+            has("asserter", "basis"),
+            {
+                "propertyNames": none_of(others),
+                "anyOf": [of_fragment, lacks("fragment", "source")],
+            },
+        ]
     }
