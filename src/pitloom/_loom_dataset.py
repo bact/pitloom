@@ -49,6 +49,7 @@ from pitloom._loom_caller import (
     registry_miss_callback,
     stated_hashes,
 )
+from pitloom._loom_claims import LoomCaller, caller_entries
 from pitloom._loom_dataset_keys import (
     DigestEvidence,
     dataset_digest,
@@ -121,13 +122,13 @@ def _dataset_kind(dataset_type: str) -> str:
 @dataclass
 class _Detail:
     """What :meth:`LoomElements.finish` writes of one package: it, its
-    caller provenance, the id of its provenance Annotation (minted with the
+    caller, the id of its provenance Annotation (minted with the
     package, so the ids do not depend on what the run declares later), what
     its sources state, and what it records of its digest beside the hash
     (its first declaration's)."""
 
     package: spdx3.dataset_DatasetPackage
-    caller_info: str
+    caller: LoomCaller | None
     annotation_id: str
     sources: DatasetSources
     evidence: DigestEvidence
@@ -178,7 +179,7 @@ class LoomElements:
         self,
         name: str,
         dataset_type: str,
-        caller_info: str,
+        caller: LoomCaller | None,
         sources: DatasetSources | None = None,
     ) -> spdx3.dataset_DatasetPackage:
         """The ``dataset_DatasetPackage`` for *name*, with what it holds.
@@ -215,7 +216,7 @@ class LoomElements:
         package = self._package(shown, lookup, found.hex_digest)
         self._details[id(package)] = _Detail(
             package,
-            caller_info,
+            caller,
             generate_spdx_id("Annotation", shown, self._doc_uuid),
             sources or DatasetSources(),
             digest_evidence(found, cwd_relative_label(name)),
@@ -270,7 +271,7 @@ class LoomElements:
         for detail in self._details.values():
             package = detail.package
             evidence = detail.evidence
-            provenance = {"package": detail.caller_info}
+            provenance = caller_entries(detail.caller)
             record_fact(
                 provenance,
                 HASH_PROVENANCE_FIELD,

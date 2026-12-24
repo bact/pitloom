@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -84,7 +84,8 @@ records, not the claims or the outcome?
   and the enrichment record carries role and source; the claim form of that
   record is step 9's (mapping, ruled on main, not built). Confidence: medium.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-24). For later, once the format and the
+practices have settled: add the claims to the fragment.
 
 ### R-59 Where the scan has no effect
 
@@ -216,7 +217,8 @@ dropped trigger words for the new formats?
   so a flag named only in the body is not found; trim the format list or split a
   model skill off, and re-run the trigger audit. Confidence: medium.
 
-Ruling:
+Ruling: alternative: make room in the description for the kit; split a model skill off
+only if it does not fit (owner, 2026-12-24).
 
 ### R-67 compare is Method matched with no technique
 
@@ -257,7 +259,7 @@ conflict record?
   word for none. If a side "not this model" is wanted, say so before the
   `conflict/2` form is published with 0.26.0.)
 
-Ruling:
+Ruling: keep as built, also in `conflict/2`: no record (owner, 2026-12-24).
 
 ### R-69 A scan of a folder
 

@@ -23,7 +23,6 @@ from typing import Any
 
 import pytest
 
-from pitloom.assemble.spdx3.document import build, build_model
 from pitloom.core.ai_metadata import (
     AiModelFormat,
     AiModelFormatInfo,
@@ -38,6 +37,7 @@ from pitloom.core.model_name_cap import (
 )
 from pitloom.core.project import ProjectMetadata
 from pitloom.enrich.base import EnrichedField, EnrichmentResult
+from tests._assembling import build, build_model
 from tests.warning_helpers import logged_warnings
 
 _FIXED = "2026-01-01T00:00:00Z"

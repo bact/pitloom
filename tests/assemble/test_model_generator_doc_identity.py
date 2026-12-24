@@ -19,11 +19,11 @@ from pathlib import Path
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3.document import build
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.models import get_wheel_files
 from pitloom.extract.project import read_project
+from tests._assembling import build
 from tests.assemble.enrich_identity_shared import enrich_base_namespace
 from tests.fixtures.locked_deps import write_locked_deps_project
 

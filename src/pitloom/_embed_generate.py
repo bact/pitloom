@@ -16,7 +16,6 @@ and :mod:`pitloom._embed_build_sbom` (the project-backed Build SBOM and
 from __future__ import annotations
 
 import dataclasses
-import functools
 import logging
 from collections.abc import Callable
 from pathlib import Path
@@ -39,6 +38,8 @@ from pitloom.core.config import PitloomConfig
 from pitloom.core.config_cascade import (
     ConfigOverrides,
     apply_overrides,
+    overrides_without,
+    require_download_override,
     require_model_extract_override,
     resolve_standalone_config,
 )
@@ -57,6 +58,7 @@ from pitloom.core.inert_options import (
 from pitloom.core.models import merkle_root_of_files
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import require_max_source_metadata_bytes
+from pitloom.core.run_route import run_settings_of
 from pitloom.core.run_settings import model_readers_in_force
 from pitloom.core.walk_rules import without_registry_copies
 from pitloom.export._spdx3_credentials import check_graph_credentials
@@ -187,6 +189,7 @@ def _settle_build_options(
 _BYTE_CAPS: tuple[tuple[str, Callable[[object], int]], ...] = (
     ("max_source_metadata_bytes", require_max_source_metadata_bytes),
     ("max_model_extract_bytes", require_model_extract_override),
+    ("max_download_bytes", require_download_override),
 )
 
 
@@ -197,12 +200,13 @@ def _settle_embed_options(
     overrides: ConfigOverrides,
     file_cache: EmbedFileCache | None,
 ) -> ConfigOverrides:
-    """Warn about every option in *given* that *kind* cannot use, and
-    validate the byte caps (:data:`_BYTE_CAPS`) -- once per batch through
-    *file_cache* when given, so a batch warns once, as
-    :meth:`EmbedFileCache.settle` does for the build flags. Returns
-    *overrides* with the caps validated and an inert one cleared, so the
-    per-wheel :func:`apply_overrides` finds nothing left to warn about."""
+    """Warn about every option in *given* that *kind* cannot use,
+    once per batch through *file_cache* when given, as
+    :meth:`EmbedFileCache.settle` does for the build flags; before that,
+    validate the byte caps (:data:`_BYTE_CAPS`). Returns
+    *overrides* with the caps validated and every option *kind* cannot use
+    cleared, so the per-wheel :func:`apply_overrides` finds nothing left to
+    warn about and none is taken for a setting in force."""
     given_names = frozenset(name for name, value in given.items() if value is not None)
 
     def settle() -> None:
@@ -212,30 +216,23 @@ def _settle_embed_options(
         value = getattr(overrides, name)
         if value is None:
             return None
-        valid = check(value)  # even if inert
-        if name in INERT[kind]:
-            return None  # an inert cap is warned about by settle()
-        return valid
+        return check(value)  # even if inert
 
     # The caps are checked first: an invalid one is an error, not an inert
-    # warning.
-    caps: dict[str, int | None] = {}
-    for name, check in _BYTE_CAPS:
-        if file_cache is None:
-            caps[name] = normalise(name, check)
-        else:
-            caps[name] = file_cache.once(
-                (name, getattr(overrides, name)),
-                functools.partial(normalise, name, check),
-            )
+    # warning. For each wheel, as the check says no line, and never keyed on
+    # in *file_cache*: a value not checked yet may have no hash.
+    caps = {name: normalise(name, check) for name, check in _BYTE_CAPS}
     if file_cache is None:
         settle()
     else:
         file_cache.once(("inert", kind, given_names), settle)
-    return dataclasses.replace(
-        overrides,
-        max_source_metadata_bytes=caps["max_source_metadata_bytes"],
-        max_model_extract_bytes=caps["max_model_extract_bytes"],
+    return overrides_without(
+        dataclasses.replace(
+            overrides,
+            max_source_metadata_bytes=caps["max_source_metadata_bytes"],
+            max_model_extract_bytes=caps["max_model_extract_bytes"],
+        ),
+        INERT[kind],
     )
 
 
@@ -468,6 +465,13 @@ def _build_sbom_standalone_wheel(
         identity_info_due=(
             file_cache.identity_info_due if file_cache is not None else None
         ),
-        **cfg.wheel_assemble_options(model_readers_in_force(trust)),
+        **cfg.assemble_options,
+        run_settings=run_settings_of(
+            cfg,
+            EMBED_STANDALONE,
+            has_registry=registry is not None,
+            build_options=None,
+            model_readers=model_readers_in_force(trust),
+        ),
     )
     return exporter.to_json(pretty=False, credentials=cfg.credential_policy)

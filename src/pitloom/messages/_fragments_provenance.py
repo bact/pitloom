@@ -46,7 +46,8 @@ RUN_RECORD_OUTSIDE_LINE: Final = Line(
     since="0.26.0",
 )
 #: A run record whose scope reaches none of its fragment's hashed files
-#: or models, while the fragment has some.
+#: or models, while the fragment has some and no other record of it reaches
+#: one either (a merged SBOM's own record reaches none, by design).
 RUN_RECORD_EMPTY_LINE: Final = Line(
     level="WARNING",
     template=f"{_ELEMENT}run record reaches none of its fragment's "
@@ -84,8 +85,8 @@ FRAGMENT_INVALID_PROVENANCE: Final = Message(
     summary="A provenance record of an SBOM fragment breaks the rules of "
     "its schema: a run record with an unknown key, a setting's value or a "
     "default Pitloom does not write, or a scope naming elements of another "
-    "fragment, or a scope reaching none of the fragment's hashed files and "
-    "models; a fields statement with a key its schema has not; or a list of "
+    "fragment, or scopes none of which reaches a hashed file or model of the "
+    "fragment; a fields statement with a key its schema has not; or a list of "
     "source outcomes that is not a list of distinct, valid outcome strings.",
     did="Did not take the record as it is: a malformed run record is left "
     "out, so no default reaches the elements of its run; a scope reaches "

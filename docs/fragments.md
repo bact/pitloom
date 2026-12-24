@@ -52,7 +52,8 @@ not know is kept as written when its name is snake_case (at most 64
 characters) and its value printable text (at most 2048), with
 `INFO: Merge: FILE=<file> ELEMENT=<spdx-id>: run record adopted; kept as written <number> setting(s) this version does not know: <entries> [fragment-unsupported/setting]`. A valid record whose scope
 reaches none of its fragment's hashed files or models (an empty scope, or one
-naming only packages) is adopted but warned the same way. Every such line
+naming only packages) is adopted, but warned the same way when no record of
+the fragment reaches one. Every such line
 names the fragment's file (`FILE=`) before `ELEMENT=`. A kept licence keeps its own `name`
 and `comment`. Fields merge into the kept element: lists as a union,
 `ai_hyperparameter` and `ai_metric` entries by key (a missing value is
@@ -75,7 +76,9 @@ outputs a format fixes (their claim's technique is `label-summary`
 or `format-implied`). A fragment's different value for that property
 replaces it, with one `INFO: Merge: ELEMENT=<spdx-id>: <property> generated from the model file replaced by a fragment's; kept <kept>, dropped <dropped> [generated-value-conflict]`,
 and the property's provenance is dropped, with what a fragment that restated
-the generated value says of it. A property whose provenance says it
+the generated value says of it; a claim of the property in an
+`Annotation` shared with a fragment that states it there too, and did not
+restate that value, stays as that fragment's. A property whose provenance says it
 was not measured, and that a fragment now gives a value, drops that entry with
 one `INFO: Merge: ELEMENT=<spdx-id>: <property> now holds a value; dropped its not-measured provenance of <provenance-field> [generated-value-conflict]`. The first fragment that gives one wins; a later fragment's value
 conflicts with it as above. Either provenance form (`annotation`, `comment`,

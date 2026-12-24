@@ -22,7 +22,6 @@ from typing import Any
 
 import pytest
 
-from pitloom.assemble.spdx3.document import build_model
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_display import id_to_title
@@ -31,6 +30,7 @@ from pitloom.core.creation import CreationMetadata
 from pitloom.extract.ai_model import _gguf_datasets
 from pitloom.extract.ai_model.gguf import read_gguf
 from pitloom.messages.files import Cap
+from tests._assembling import build_model
 from tests.extract.ai_model.entry_text import implied, of_facets, stated
 from tests.extract.ai_model.gguf_builders import (
     BOOL,

@@ -21,7 +21,12 @@ from __future__ import annotations
 
 import operator
 
-from pitloom.messages.config import ConfigPlace, Parameter, invalid_value
+from pitloom.messages.config import (
+    SIZE_MAXIMUM,
+    ConfigPlace,
+    Parameter,
+    invalid_value,
+)
 
 __all__ = [
     "DEFAULT_MAX_DATASET_HASH_BYTES",
@@ -59,8 +64,9 @@ DEFAULT_MAX_DATASET_HASH_BYTES = 4 * 1024 * 1024 * 1024
 def positive_problem(value: object) -> str | None:
     """Why *value* is no ceiling: the ``expected`` id (see
     :data:`~pitloom.messages.config.EXPECTED`) ``"integer"`` (not an integer;
-    a ``bool`` or a ``float`` is none) or ``"positive"`` (an integer below 1),
-    else ``None``. The pure check of :func:`require_positive_ceiling`, which
+    a ``bool`` or a ``float`` is none), ``"positive"`` (an integer below 1) or
+    ``"size"`` (one over :data:`~pitloom.messages.config.SIZE_MAXIMUM`), else
+    ``None``. The pure check of :func:`require_positive_ceiling`, which
     the command-line flag route calls instead of its raise."""
     if isinstance(value, bool):
         return "integer"
@@ -68,11 +74,14 @@ def positive_problem(value: object) -> str | None:
         number = operator.index(value)  # type: ignore[arg-type]
     except TypeError:
         return "integer"
+    if number > SIZE_MAXIMUM:
+        return "size"
     return "positive" if number <= 0 else None
 
 
 def require_positive_ceiling(value: object, where: ConfigPlace | Parameter) -> int:
-    """*value* as an ``int`` when it is an integer of at least 1.
+    """*value* as an ``int`` when it is an integer of 1 to
+    :data:`~pitloom.messages.config.SIZE_MAXIMUM`.
 
     The one validator for every surface that takes a ceiling but the
     command-line flag (:func:`positive_problem`): the config key, the library
@@ -89,8 +98,8 @@ def require_positive_ceiling(value: object, where: ConfigPlace | Parameter) -> i
     Raises:
         TypeError: at a ``Parameter`` stage, *value* is not an integer
             (a :class:`~pitloom.messages.CodedTypeError`).
-        ValueError: *value* is an integer that is not positive, or any
-            invalid value from a file (``config-invalid``); a
+        ValueError: *value* is an integer that is not positive or is over
+            the maximum, or any invalid value from a file (``config-invalid``); a
             :class:`~pitloom.messages.CodedValueError`.
     """
     problem = positive_problem(value)

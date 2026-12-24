@@ -24,6 +24,7 @@ from pathlib import Path
 import pytest
 
 from pitloom import _loom_caller, loom
+from pitloom._loom_claims import LoomCaller
 
 pytestmark = pytest.mark.platform
 
@@ -136,18 +137,16 @@ def test_caller_provenance_names_the_script_below_the_cwd(
     frames = [_FRAME(str(tmp_path / "sub" / "train.py"), "fit")]
     monkeypatch.setattr(inspect, "stack", lambda: frames)
     # pylint: disable-next=protected-access
-    info = _loom_caller._get_caller_info()
-    assert info.startswith("Source: sub/train.py | ")
-    assert str(tmp_path) not in info
-    assert info.endswith("function: fit)")
+    assert _loom_caller._get_caller() == LoomCaller("sub/train.py", "fit")
 
 
-def test_caller_info_names_the_calling_function_not_a_loom_module() -> None:
-    """The frame of ``_get_caller_info`` itself is in a skipped module."""
+def test_the_caller_is_the_calling_function_not_a_loom_module() -> None:
+    """The frame of ``_get_caller`` itself is in a skipped module."""
     # pylint: disable-next=protected-access
-    info = _loom_caller._get_caller_info()
-    assert "function: test_caller_info_names_the_calling_function" in info
-    assert "_loom_caller.py" not in info
+    found = _loom_caller._get_caller()
+    assert found is not None
+    assert found.function == "test_the_caller_is_the_calling_function_not_a_loom_module"
+    assert found.label.endswith("test_loom_caller_labels.py")
 
 
 @pytest.mark.parametrize("module", _LOOM_MODULES)
@@ -164,9 +163,7 @@ def test_a_loom_module_frame_is_never_the_caller(
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(inspect, "stack", lambda: frames)
     # pylint: disable=protected-access
-    info = _loom_caller._get_caller_info()
-    assert info.startswith("Source: user_script.py | ")
-    assert info.endswith("function: outer)")
+    assert _loom_caller._get_caller() == LoomCaller("user_script.py", "outer")
     assert _loom_caller._get_caller_script_path() == str(script)
 
 

@@ -51,13 +51,17 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom._loom_caller import (
     HASH_PROVENANCE_FIELD,
     LOOM_PROVENANCE_CONFIG,
-    _record_hyperparameter_provenance,
     cwd_relative_label,
     pointer_provenance,
     registry_miss_callback,
     stated_hashes,
     warn_registry_miss,
     warned_key_case,
+)
+from pitloom._loom_claims import (
+    LoomCaller,
+    caller_entries,
+    hyperparameter_entries,
 )
 from pitloom._loom_dataset import name_key_reason
 from pitloom.assemble.spdx3.provenance import emit_provenance
@@ -192,7 +196,7 @@ class LoomModels:
         hyperparameters: dict[str, str] | None,
         generated: bool | None,
         path: str | os.PathLike[str] | None,
-        caller_info: str,
+        caller: LoomCaller | None,
     ) -> None:
         """Record a model declaration and write its provenance now."""
         element = spdx3.ai_AIPackage(
@@ -202,10 +206,10 @@ class LoomModels:
         )
         if model_type is not None:
             element.ai_typeOfModel = [model_type]
-        provenance: dict[str, str] = {"package": caller_info}
+        provenance = caller_entries(caller)
         if hyperparameters is not None:
             element.ai_hyperparameter = _dictionary(hyperparameters)
-            _record_hyperparameter_provenance(provenance, hyperparameters, caller_info)
+            provenance.update(hyperparameter_entries(hyperparameters, caller))
         declared = _Declaration(
             name=name,
             element=element,
@@ -218,7 +222,7 @@ class LoomModels:
         self._annotate(declared, provenance, name)
 
     def set_hyperparameters(
-        self, hyperparameters: dict[str, str], caller_info: str
+        self, hyperparameters: dict[str, str], caller: LoomCaller | None
     ) -> None:
         """Replace the last declared model's hyperparameters, with their
         provenance."""
@@ -226,8 +230,7 @@ class LoomModels:
             raise CodedRuntimeError(OPTION_MISSING, line=NO_MODEL_LINE)
         declared = self._declared[-1]
         declared.element.ai_hyperparameter = _dictionary(hyperparameters)
-        provenance: dict[str, str] = {}
-        _record_hyperparameter_provenance(provenance, hyperparameters, caller_info)
+        provenance = hyperparameter_entries(hyperparameters, caller)
         self._annotate(declared, provenance, declared.name or "model")
 
     def _annotate(

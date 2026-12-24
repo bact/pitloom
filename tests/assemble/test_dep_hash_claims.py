@@ -21,12 +21,12 @@ import pytest
 from pitloom.assemble import generate_project_sbom, generate_wheel_sbom
 from pitloom.assemble.spdx3 import deps_pypi
 from pitloom.assemble.spdx3._dep_hashes import locked_hash_entry
-from pitloom.assemble.spdx3._document_deployed import build_deployed
 from pitloom.assemble.spdx3.deps_phantom import bundled_library_entries
 from pitloom.core import claim as cm
 from pitloom.core.locked_hash import LockedHash
 from pitloom.core.phantom_dependency import PhantomDependency
 from pitloom.core.provenance import ProvenanceConfig
+from tests._assembling import build_deployed
 from tests._author_routes import CREATED
 from tests._lfs import lfs_pointer_bytes, write_project
 from tests._spdx3_validate import assert_spdx3_valid

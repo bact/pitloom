@@ -29,7 +29,6 @@ from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3 import _fragments_refs
 from pitloom.assemble.spdx3._fragments_refs import _find_dangling_references
 from pitloom.assemble.spdx3._license_elements import TEXT_REF_PREFIX
-from pitloom.assemble.spdx3.document import build
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.project import ProjectFile, ProjectMetadata
@@ -37,6 +36,7 @@ from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract._core_metadata import license_from_classifiers
 from pitloom.extract._license_resolve import DeclaredResolution
 from pitloom.extract.license_refs import classifier_expression, classifier_terms
+from tests._assembling import build
 from tests._license_graph import (
     dependency_graph,
     graph_of,

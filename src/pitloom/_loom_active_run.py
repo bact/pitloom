@@ -24,11 +24,11 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom._loom_args import check_sdk_arguments, loom_config
 from pitloom._loom_caller import (
     _default_run_comment,
-    _get_caller_info,
+    _get_caller,
     _get_caller_script_path,
-    _record_hyperparameter_provenance,
     cwd_relative_label,
 )
+from pitloom._loom_claims import licence_caller_text
 from pitloom._loom_dataset import LoomElements
 from pitloom._loom_dataset_meta import read_sources
 from pitloom._loom_model import LoomModels
@@ -57,9 +57,8 @@ log = logging.getLogger("pitloom.loom")
 __all__ = [
     "_ActiveRun",
     "_default_run_comment",
-    "_get_caller_info",
+    "_get_caller",
     "_get_caller_script_path",
-    "_record_hyperparameter_provenance",
     "loom_config",
 ]
 
@@ -198,7 +197,7 @@ class _ActiveRun:
             hyperparameters=hyperparameters,
             generated=generated,
             path=path,
-            caller_info=_get_caller_info(),
+            caller=_get_caller(),
         )
 
     def use_model(
@@ -223,7 +222,7 @@ class _ActiveRun:
         """Update the last declared model with hyperparameters captured after
         training."""
         check_sdk_arguments(("hyperparameters",), hyperparameters=hyperparameters)
-        self.models.set_hyperparameters(hyperparameters, _get_caller_info())
+        self.models.set_hyperparameters(hyperparameters, _get_caller())
 
     def _build_dataset_package(
         self,
@@ -243,14 +242,14 @@ class _ActiveRun:
             croissant=croissant,
             declared_license=declared_license,
         )
-        caller_info = _get_caller_info()
+        caller = _get_caller()
         sources = read_sources(
             name,
             croissant=croissant,
             declared_license=declared_license,
-            caller_info=caller_info,
+            caller_info=licence_caller_text(caller),
         )
-        return self.elements.dataset(name, dataset_type, caller_info, sources)
+        return self.elements.dataset(name, dataset_type, caller, sources)
 
     def add_dataset(
         self,

@@ -1,6 +1,6 @@
 ---
 Created: 2026-02-07
-Last-Modified: 2026-08-08
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -179,7 +179,7 @@ Dependencies were extracted from the `project.dependencies` field in `pyproject.
 tracking SDK when generating fragments:
 
 ```text
-comment: Metadata provenance: package: Source: src/eval.py | Method: inspect_caller (tool: pitloom.loom, function: evaluate)
+comment: Metadata provenance/2: package: Source: src/eval.py | Kind: caller | Location: evaluate | Asserter: sbom-tool | Method: derived | Technique: caller-frame | Tool: pitloom.loom | Basis: measured
 ```
 
 Pitloom inherently uses Python's `inspect` module at runtime to identify
@@ -209,7 +209,8 @@ Source: [location] | Method: [method_name]
 - **Dynamic extraction**: `Source: src/pkg/__about__.py | Method:...`
 - **Inferred data**: `Source: Pitloom generator | Method: inferred_from_authors`
 - **Tracking SDK**:
-  `Source: src/eval.py | Method: inspect_caller (tool: pitloom.loom, function: eval)`
+  `Source: src/eval.py | Kind: caller | Location: evaluate | Asserter: sbom-tool |
+  Method: derived | Technique: caller-frame | Tool: pitloom.loom | Basis: measured`
 - **External tool**: `Source: licensee tool | Method: license_detection`
 
 ## Advanced: Custom provenance parser

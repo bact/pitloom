@@ -13,7 +13,6 @@ from pathlib import Path
 import pytest
 
 from pitloom import loom
-from pitloom.assemble.spdx3.document import build
 from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.config import FragmentConfig
@@ -22,6 +21,7 @@ from pitloom.core.document import DocumentModel
 from pitloom.core.model_parameters import PARAMETER_COUNT_KEY, PARAMETER_COUNT_NOTE
 from pitloom.core.project import ProjectMetadata
 from pitloom.id_registry import IdRegistry
+from tests._assembling import build
 from tests._license_graph import fragment_graph, write_fragment
 from tests.warning_helpers import logged_warnings
 
@@ -277,7 +277,7 @@ def test_a_scanned_model_merges_with_a_loom_fragment_of_the_same_model(
         f"{PARAMETER_COUNT_NOTE}\nModel file format: gguf\n"
     )
     assert "model_format: Source: " in package["comment"]
-    assert "\nMetadata provenance: package: Source: " in package["comment"]
+    assert "\nMetadata provenance/2: package: Source: " in package["comment"]
     assert package["comment"].count(PARAMETER_COUNT_NOTE) == 1
     # "7B" is dropped with one WARNING: naming the key, the kept and dropped value
     (warning,) = logged_warnings(caplog)
