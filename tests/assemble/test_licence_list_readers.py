@@ -46,7 +46,7 @@ def _project(tmp_path: Path, **files: str) -> list[str]:
     for name, text in files.items():
         (tmp_path / name.replace("_", ".")).write_bytes(text.encode())
     try:
-        metadata, _config = read_project(tmp_path)
+        metadata = read_project(tmp_path)[0]
     except ValueError:  # the project table is refused as a whole
         return []
     return [metadata.license_name] if metadata.license_name else []
