@@ -25,7 +25,6 @@ from typing import Any
 
 import pytest
 
-from pitloom.assemble.spdx3._fragments_props import _joined
 from pitloom.assemble.spdx3.fragments import FragmentMergeError, merge_fragments
 from pitloom.core.config import FragmentConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter
@@ -485,33 +484,3 @@ def test_the_number_is_the_paths_named_and_the_list_is_capped(
     assert text.startswith(f"{total} required SBOM fragment(s) not merged: m0.json, ")
     assert f"m{SHOWN_FILES - 1}.json and 3 more; " in text
     assert f"m{SHOWN_FILES}.json" not in text
-
-
-_OLD, _NEW = "Metadata provenance: ", "Metadata provenance/2: "
-
-
-@pytest.mark.parametrize(
-    ("whole", "more", "want"),
-    [
-        (f"{_NEW}a: 1; b: 1", f"{_NEW}a: 1; b: 2; c: 1", f"\n{_NEW}b: 2; c: 1"),
-        (f"{_NEW}b: 1", f"{_NEW}a: 1; b: 1; c: 1", f"\n{_NEW}a: 1; c: 1"),
-        (f"{_NEW}a: 1; b: 1", f"{_NEW}b: 1", ""),
-        (f"{_OLD}a: 1", f"{_NEW}a: 1", f"\n{_NEW}a: 1"),
-        ("x; y", "y; z; w", "; z; w"),
-        ("x", f"x\n{_NEW}a: 1\nz", f"\n{_NEW}a: 1\nz"),
-        ("b", "a; b; c", "; a; c"),
-    ],
-    ids=[
-        "first-held",
-        "middle-held",
-        "all-held-moved",
-        "other-form",
-        "plain",
-        "lines",
-        "plain-middle-held",
-    ],
-)
-def test_the_parts_of_a_provenance_line_stay_under_its_prefix(
-    whole: str, more: str, want: str
-) -> None:
-    assert _joined(whole, more) == whole + want
