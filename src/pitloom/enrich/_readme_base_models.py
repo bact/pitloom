@@ -63,7 +63,6 @@ from pitloom.core.base_model_words import StatedBase
 from pitloom.core.base_models import (
     BASE_MODEL_FIELD,
     BASE_MODEL_RELATION_FIELD,
-    BASE_MODELS_ENRICHED,
     CARD_BASE_MODELS_CAP,
     CARD_NO_BASE_DRAWN_NOTE,
     CARD_NO_BASE_RELATION_NOTE,
@@ -76,18 +75,12 @@ from pitloom.core.base_models import (
     model_bases,
     stated_bases,
 )
-from pitloom.core.claim import (
-    DECLARED,
-    KIND_CARD,
-    ORIGINATOR,
-    Claim,
-    ClaimText,
-    SourceRef,
-)
+from pitloom.core.claim import Claim, ClaimText
 from pitloom.core.claim.entry import entry_claims
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.repeated_objects import each_once
 from pitloom.enrich._readme_base_conflict import CardSide, record_difference
+from pitloom.enrich._readme_claims import card_claim
 from pitloom.enrich.base import EnrichedField
 
 log = logging.getLogger(__name__)
@@ -135,20 +128,6 @@ def base_model_texts(value: object, card_path: Path) -> str | list[str | None] |
     return None
 
 
-def _claim(
-    card_name: str, pointer: str | tuple[str, ...], field: str = BASE_MODEL_FIELD
-) -> Claim:
-    """The claim that the card *card_name* beside the model states its base
-    models (or another *field*) at *pointer* of its front matter: the
-    originator's, ``declared``, read."""
-    return Claim(
-        field=field,
-        source=SourceRef(label=card_name, kind=KIND_CARD, location=pointer),
-        asserter=ORIGINATOR,
-        basis=DECLARED,
-    )
-
-
 def _add_claims(model: AiModelMetadata, claims: Sequence[Claim]) -> None:
     """Put *claims* after the claims *model*'s base-model entry holds, one
     of each base model it states (a library caller's settled:
@@ -156,20 +135,6 @@ def _add_claims(model: AiModelMetadata, claims: Sequence[Claim]) -> None:
     entry = model.provenance.get(BASE_MODEL_FIELD)
     held = entry_claims(entry) if isinstance(entry, ClaimText) else None
     model.provenance[BASE_MODEL_FIELD] = claims_entry(*(held or ()), *claims)
-
-
-def _field(index: int, text: str, claim: Claim) -> EnrichedField:
-    """The enrichment field of the base model *text* added at *index* of
-    the model's list: keyed by the index (a URL's credential is never part
-    of a field's name), the text as its value."""
-    return EnrichedField(
-        field=f"{BASE_MODELS_ENRICHED}:{index}",
-        before=None,
-        after=text,
-        # The card is the model's own statement of its base.
-        role="declared",
-        source=claims_entry(claim),
-    )
 
 
 def _states_none(model: AiModelMetadata, claim: Claim) -> list[EnrichedField]:
@@ -180,15 +145,7 @@ def _states_none(model: AiModelMetadata, claim: Claim) -> list[EnrichedField]:
         return []
     _add_claims(model, (claim,))
     model.base_models = []
-    return [
-        EnrichedField(
-            field=BASE_MODELS_ENRICHED,
-            before=None,
-            after=[],
-            role="declared",
-            source=claims_entry(claim),
-        )
-    ]
+    return [EnrichedField.of(BASE_MODEL_FIELD, claim, "")]
 
 
 def add_card_base_models(
@@ -251,7 +208,8 @@ def _add_card_bases(
     bases = held
     if kept:
         claims = base_models_entry(
-            [_claim(card_path.name, base.location) for base in kept], cut=cut
+            [card_claim(card_path.name, b.location, BASE_MODEL_FIELD) for b in kept],
+            cut=cut,
         ).claims
         _add_claims(model, claims)
         bases = [*held, *(base.text for base in kept)]
@@ -269,7 +227,7 @@ def _add_card_bases(
     if not kept:
         return CardBases(related.fields, None, related_held, related.unapplied)
     added = [
-        _field(index, bases[index], claims[index - len(held)])
+        EnrichedField.of(BASE_MODEL_FIELD, claims[index - len(held)], bases[index])
         for index in _added(model, len(held))
     ]
     return CardBases(added + related.fields, len(held), related_held, related.unapplied)
@@ -292,7 +250,7 @@ def _names_none(
         related = _relate_unnamed(model, relation, card_path)
         return CardBases(related.fields, None, related.at, related.unapplied)
     fields = _record_relation(model, relation, card_path, CARD_STATES_NO_BASE_NOTE)
-    claim = _claim(card_path.name, CARD_BASE_MODEL_POINTER)
+    claim = card_claim(card_path.name, CARD_BASE_MODEL_POINTER, BASE_MODEL_FIELD)
     if model.base_models is not None:
         held = list(model.base_models)
         entry = model.provenance.get(BASE_MODEL_FIELD, "")
@@ -367,7 +325,10 @@ def _card_statements(
     """Each base model the card states, once, at most the cap, with its
     claim: the card's side of a difference."""
     bases, _ = distinct_bases(stated, CARD_BASE_MODELS_CAP, str(card_path))
-    return [(base.text, _claim(card_path.name, base.location)) for base in bases]
+    return [
+        (base.text, card_claim(card_path.name, base.location, BASE_MODEL_FIELD))
+        for base in bases
+    ]
 
 
 def _unrelated_bases(model: AiModelMetadata) -> list[int]:
@@ -422,7 +383,7 @@ def _record_relation(
     if relation is None:
         return []
     claim = dataclasses.replace(
-        _claim(
+        card_claim(
             card_path.name,
             CARD_BASE_MODEL_RELATION_POINTER,
             BASE_MODEL_RELATION_FIELD,
@@ -435,15 +396,7 @@ def _record_relation(
     model.provenance[BASE_MODEL_RELATION_FIELD] = claims_entry(
         *(held_claims or ()), claim
     )
-    return [
-        EnrichedField(
-            field=BASE_MODEL_RELATION_FIELD,
-            before=None,
-            after=relation.word,
-            role="declared",
-            source=claims_entry(claim),
-        )
-    ]
+    return [EnrichedField.of(BASE_MODEL_RELATION_FIELD, claim, relation.word)]
 
 
 def _added(model: AiModelMetadata, held: int) -> list[int]:

@@ -33,7 +33,12 @@ from pitloom.core.base_models import BASE_MODEL_FIELD, BASE_MODEL_RELATION_FIELD
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.dataset_names import CARD_DATASETS_CAP
 from pitloom.core.dataset_roles import CARD_DATASET_ROLE
-from pitloom.core.hub_dataset_id import CardDatasetSource, hub_card_datasets
+from pitloom.core.hub_dataset_id import (
+    CARD_DATASETS_POINTER,
+    CardDatasetSource,
+    card_dataset_pointers,
+    hub_card_datasets,
+)
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.model_keys import DATASET_KEY
 from pitloom.core.repeated_objects import each_once
@@ -199,19 +204,16 @@ def _card_dataset_entries(
     item's place in the list (the list itself for a text that is no item
     as spelt: one bare string, a node), the name ``parsed`` by ``url-path``
     when it is the id a page URL names."""
-    where: dict[str, str] = {}
     items: list[object] = []
     if isinstance(stated, list):
         items = stated
-    for index, item in enumerate(items):
-        if isinstance(item, str):
-            where.setdefault(item.strip(), f"#/datasets/{index}")
+    where = card_dataset_pointers(items)
 
     def entry(field: str, text: str, page_id: bool) -> str:
         parsed: str | None = None
         if page_id:
             parsed = cm.TECHNIQUE_URL_PATH
-        pointer = where.get(text, "#/datasets")
+        pointer = where.get(text, CARD_DATASETS_POINTER)
         return hub_entry(card_claim(field, pointer, repo, parsed=parsed))
 
     return entry
@@ -247,7 +249,7 @@ def _extract_datasets(
     )
     if card_dataset_ids:
         names = card_dataset_ids
-        source = hub_entry(card_claim(DATASET_KEY, "#/datasets", repo))
+        source = hub_entry(card_claim(DATASET_KEY, CARD_DATASETS_POINTER, repo))
         entries = _card_dataset_entries(stated, repo)
     elif tag_data.info_dataset_ids:
         names = tag_data.info_dataset_ids

@@ -35,6 +35,7 @@ from pitloom.enrich.readme import (
 )
 from pitloom.extract._beside import open_regular
 from pitloom.logging_config import CODE_ATTR
+from tests._enrichment import found_fields
 
 # ---------------------------------------------------------------------------
 # _parse_frontmatter
@@ -167,11 +168,7 @@ def test_enrich_fills_license_gap() -> None:
         result = ReadmeEnricher().enrich(model, model_dir=p)
     assert model.license == "mit"
     assert model.provenance["license"] == "Source: README.md | Method: yaml_frontmatter"
-    assert len(result.fields) == 1
-    assert result.fields[0].field == "license"
-    assert result.fields[0].before is None
-    assert result.fields[0].after == "mit"
-    assert result.fields[0].role == "declared"
+    assert found_fields(result) == [("license", "mit")]
 
 
 def test_enrich_reads_a_card_with_a_bom(tmp_path: Path) -> None:
@@ -208,11 +205,10 @@ def test_enrich_adds_dataset_references() -> None:
         "imagenet-val",
     ]
     assert all(ref.relationship_type == "trainedOn" for ref in model.datasets)
-    assert len(result.fields) == 2
-    assert {f.field for f in result.fields} == {
-        "datasets:tiny-imagenet",
-        "datasets:imagenet-val",
-    }
+    assert found_fields(result) == [
+        ("dataset.tiny-imagenet", "tiny-imagenet"),
+        ("dataset.imagenet-val", "imagenet-val"),
+    ]
 
 
 def test_enrich_dedupes_datasets_by_name() -> None:
@@ -231,8 +227,7 @@ def test_enrich_dedupes_datasets_by_name() -> None:
         result = ReadmeEnricher().enrich(model, model_dir=p)
     names = [ref.metadata.name for ref in model.datasets]
     assert names == ["already-there", "new-one"]
-    assert len(result.fields) == 1
-    assert result.fields[0].field == "datasets:new-one"
+    assert found_fields(result) == [("dataset.new-one", "new-one")]
 
 
 def test_enrich_ignores_non_string_dataset_entries() -> None:
