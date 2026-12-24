@@ -59,6 +59,7 @@ from pitloom.core.scalar_text import key_text
 
 __all__ = [
     "DISPLAY_CONTROLS",
+    "FILE_SYSTEM_PATH",
     "ChangedElement",
     "canonical_json_of_read",
     "escape_display_controls",
@@ -279,12 +280,20 @@ def escape_lone_surrogates(text: str) -> str:
     return _LONE_SURROGATE.sub(lambda match: _escape(ord(match.group())), text)
 
 
+#: A dataclass field's ``metadata`` key: the field holds the path of a file
+#: as the file system (or an archive) spells it, which is matched against
+#: other such paths, so :func:`escape_lone_surrogates_in` leaves it as read.
+#: The export escapes what it writes of it.
+FILE_SYSTEM_PATH = "pitloom.file_system_path"
+
+
 def escape_lone_surrogates_in(value: Any) -> tuple[Any, bool]:
     """*value* with :func:`escape_lone_surrogates` applied to every string
     it holds: inside a list, a tuple, a dict (keys too) or a dataclass,
     whose fields are set in place. Returns the value, the same object when
     nothing changed (a ``str`` subclass, such as a claim string's marker,
-    kept), and whether anything did."""
+    kept), and whether anything did. A :data:`FILE_SYSTEM_PATH` field is not
+    touched."""
     if isinstance(value, str):
         shown = escape_lone_surrogates(value)
         if shown == value:
@@ -295,7 +304,9 @@ def escape_lone_surrogates_in(value: Any) -> tuple[Any, bool]:
     if isinstance(value, dict):
         return _escape_lone_surrogates_in_dict(value)
     changed_any = False
-    for name in getattr(value, "__dataclass_fields__", ()):
+    for name, spec in getattr(value, "__dataclass_fields__", {}).items():
+        if spec.metadata.get(FILE_SYSTEM_PATH):
+            continue
         shown, changed = escape_lone_surrogates_in(getattr(value, name))
         if changed:
             object.__setattr__(value, name, shown)
