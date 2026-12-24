@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 Created: 2026-11-15
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-24
 -->
 
 # Credentials: detect, warn or refuse, never rewrite
@@ -87,8 +87,8 @@ says "refused", read "refused in the `refuse` mode, warned of in `warn`".
   `element`, ...) read as ids when they hold one; a drift test keeps the
   list complete), each as a whole value; an id is also read percent-decoded.
   Pitloom's own provenance is read too, as whole values: every string of a
-  JSON statement whose `schema` starts `https://pitloom.dev/` (a field
-  provenance note split into its notes) and each segment (`Note`, `Value`)
+  JSON statement whose `schema` starts `SCHEMA_BASE`, or `https://pitloom.dev/`
+  as 0.25.2 and earlier wrote (a field provenance note split into its notes) and each segment (`Note`, `Value`)
   of each entry of a `Metadata provenance:` comment line (the same value, so
   the same fingerprint). Any other comment, a name, a description or other
   prose is not.

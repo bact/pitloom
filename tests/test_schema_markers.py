@@ -4,15 +4,15 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Drift guard: every provenance schema marker Pitloom writes is built on
-:data:`pitloom.core.claim.SCHEMA_BASE`, and no source file holds the host
-of an earlier release's markers.
+:data:`pitloom.core.claim.SCHEMA_BASE`, and only the credential check, which
+reads an earlier release's statements, holds the host of their markers.
 
 It reads the source of ``src/pitloom``: every module- or class-level name
 holding ``SCHEMA`` (or a class's ``schema_url``) whose value is a URL.
 
 See also: tests/core/claim/test_vocab.py (the base itself),
 tests/export/test_spdx3_credentials_statements.py (the credential scan reads
-the markers under the base only).
+the markers under the base and an earlier release's).
 """
 
 from __future__ import annotations
@@ -28,6 +28,9 @@ _SRC = Path(__file__).parent.parent / "src"
 _PACKAGE = _SRC / "pitloom"
 #: The host of the markers of Pitloom 0.25.x and earlier.
 _OLD_HOST = b"pitloom.dev/"
+#: The one file that names it, and the name it holds there: read, never written.
+_OLD_HOST_FILE = _PACKAGE / "export" / "_spdx3_credentials" / "_fields.py"
+_READ_ONLY = "pitloom.export._spdx3_credentials._fields.EARLIER_SCHEMA_PREFIX"
 #: The markers written today, by the name that holds each.
 _WRITTEN = frozenset(
     {
@@ -88,18 +91,19 @@ def _marker_values() -> dict[str, object]:
     return values
 
 
-def test_no_source_file_holds_the_old_host() -> None:
+def test_only_the_credential_check_holds_the_old_host() -> None:
     sources = _sources()
     assert len(sources) > 300  # the walk finds the tree
     holding = [str(p) for p in sources if _OLD_HOST in p.read_bytes()]
-    assert not holding
+    assert holding == [str(_OLD_HOST_FILE)]
+    assert _OLD_HOST_FILE.read_bytes().count(_OLD_HOST) == 1
 
 
 def test_every_schema_marker_starts_with_the_base() -> None:
     urls = {
         name: value
         for name, value in _marker_values().items()
-        if isinstance(value, str) and "://" in value
+        if isinstance(value, str) and "://" in value and name != _READ_ONLY
     }
     assert _WRITTEN <= set(urls)  # the scan finds every marker written
     assert {n: u for n, u in urls.items() if not u.startswith(SCHEMA_BASE)} == {}
