@@ -33,7 +33,7 @@ and this project adheres to
 - `--provenance-scan` runs Cisco's Model Provenance Kit on a local model folder;
   a weight match is a claim and an `other` edge, `weight match:
   sharesWeightsWith` ([#758], [#776]); a run it cannot make is recorded
-  `refused`, `tool-not-applicable` ([#000])
+  `refused`, `tool-not-applicable` ([#850])
 - Every base model a GGUF header, a Hub card or (`--enrich`) a local card
   states gets its own `descendantOf`; spellings fold ([#758], [#761])
 - A model on disk takes `loader_model_type` and the type, architecture and
@@ -352,7 +352,7 @@ and this project adheres to
 [#842]: https://github.com/bact/pitloom/pull/842
 [#845]: https://github.com/bact/pitloom/pull/845
 [#846]: https://github.com/bact/pitloom/pull/846
-[#000]: https://github.com/bact/pitloom/pull/000
+[#850]: https://github.com/bact/pitloom/pull/850
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
