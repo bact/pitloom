@@ -190,6 +190,19 @@ entries stay in the last section for history.
   `s#P` and `n#P`, in others one package. The same fix.
   *Found 2026-12-24, the same reviews; older than that fix.*
 
+- [ ] **The line `fragment-id-conflict/reference` can be missing, or said for
+  nothing, through the library (S).** `merge_fragments()` with a base that has
+  two elements with no `spdxId`: only the references of one of them are read
+  (`IdOwners.say`). With `adopt_fragment_roots=True` and a base with no
+  `SpdxDocument`, a root is said though none is written. The merged elements
+  are right in both. `loom merge` and `loom project` always write a document
+  and refuse an element with no id.
+  *Found 2026-12-24, review of #876.*
+- [ ] **A reference that two inputs give one element in one field is not told
+  apart (S).** When the kept element itself names the id in doubt in the field
+  in which a folded copy names it too, `fragment-id-conflict/reference` speaks
+  of the kept one's. *Found 2026-12-24, review of #876.*
+
 ### Leads to verify
 
 Seen in a review, not reproduced on current `main`:

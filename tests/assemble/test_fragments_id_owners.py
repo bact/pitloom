@@ -21,7 +21,6 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._fragments_id_owners import IdOwners
 from pitloom.assemble.spdx3._fragments_renamed import RenamedIds
-from pitloom.assemble.spdx3._fragments_rewrite import references_of
 from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core.config import FragmentConfig
 from pitloom.logging_config import CODE_ATTR
@@ -458,17 +457,10 @@ def test_what_is_folded_is_followed_by_its_last_id(
     kept.subject = str(written.spdxId)
     ids = RenamedIds()
     ids.replaced = {str(one.spdxId): str(written.spdxId)}
+    owners.say([kept, two], ids, ())  # not in the document: imported, say
+    assert not caplog.messages
     owners.say([kept, two, written], ids, ())
     assert caplog.messages == [_line(str(written.spdxId), str(two.spdxId))]
-
-
-def test_the_references_of_objects_that_hold_each_other_are_read_once() -> None:
-    """An agent with no id, made by itself."""
-    note, made, agent = spdx3.Annotation(), spdx3.CreationInfo(), spdx3.Person()
-    note.subject = _ONE
-    note.creationInfo = agent.creationInfo = made
-    made.createdBy = [agent, _TWO]
-    assert references_of(note) == {("subject", _ONE), ("createdBy", _TWO)}
 
 
 def _project(folder: Path, names: list[str]) -> list[str]:

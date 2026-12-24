@@ -18,7 +18,12 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._fragments_rewrite import (
+    references_of,
+    rewrite_references,
+)
 from tests.assemble.test_fragments_unify_promoted_id import (
     _A,
     _B,
@@ -99,6 +104,24 @@ def test_text_equal_to_a_dropped_id_stays(
         "simplelicensing_customIdToUri"
     ]
     assert entry["value"] == kept
+
+
+def test_the_references_of_objects_that_hold_each_other_are_read_once() -> None:
+    """An agent with no id, made by itself."""
+    note, made, agent = spdx3.Annotation(), spdx3.CreationInfo(), spdx3.Person()
+    note.subject = _KEPT
+    note.creationInfo = agent.creationInfo = made
+    made.createdBy = [agent, _NAMED]
+    assert references_of(note) == {("subject", _KEPT), ("createdBy", _NAMED)}
+
+
+def test_an_entry_given_by_its_iri_does_not_stop_the_next_one() -> None:
+    entry = spdx3.DictionaryEntry(key="LicenseRef-a", value=_NAMED)
+    licence = spdx3.simplelicensing_LicenseExpression()
+    licence.simplelicensing_customIdToUri = ["urn:x", entry]
+    rewrite_references([licence], {_NAMED: _KEPT})
+    assert list(licence.simplelicensing_customIdToUri) == ["urn:x", entry]
+    assert entry.value == _KEPT
 
 
 @pytest.mark.parametrize("name", ["n#P", "s#P"])
