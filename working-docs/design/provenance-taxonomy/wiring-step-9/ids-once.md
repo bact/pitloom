@@ -15,7 +15,8 @@ See also: [questions-7-to-11.md](questions-7-to-11.md) (Q7, the document id),
 
 No id has moved. Built and not called: `core/annotation_id.py` (the ids) and
 `lock_seed_facts` (`core/lock_origin.py`). `tests/test_annotation_id_sites.py`
-lists the places that mint another form, and holds two strict `xfail` tests
+lists the places that mint another form (one stays: `_fragments_ids.py`, for
+another tool's Annotation), and holds two strict `xfail` tests
 (three cases) that pass once the ids move. Slices 10 and 11 come first.
 
 ## What moves
@@ -42,9 +43,9 @@ resolved_lockfile | Note: supersedes poetry.lock`.
 
 ## Measured, with the switch made in a throwaway copy
 
-`loom project --offline` on the 24 projects of `tests/fixtures/projects` that
+`loom project --offline` on the 23 projects of `tests/fixtures/projects` that
 give an SBOM: the document id moves in 2 (the two with a lock), the record
-ids in all, and with the ids taken out every element is equal in all 24.
+ids in all, and with the ids taken out every element is equal in all 23.
 
 The ids a registry holds stay (Q7): `sampleproject-poetry` with a registry
 harvested before the switch keeps the ids of its 50 packages; what no
@@ -52,12 +53,16 @@ registry holds moves with the document id: the creator, the agent, the
 tool, the SBOM, the relationships and the Annotations.
 
 An SBOM with the old ids merged with one of the same document with the new
-ids holds each `fields` record twice: the merge finds an equal record under
+ids holds each record but the run's twice: the merge finds an equal record under
 another number only when the two number the same ids differently. Two SBOMs
 of one form merge as today. Fits Q1 (a merge reads no old form); it belongs
 in the release notes.
 
 ## For the switch
+
+- Two PRs, merged back to back: 9.4a, the document id's seed, then 9.4b, the
+  record ids (Q14 a), with one joint report of the ids that move. 9.4a's PR
+  shows the exact facts of the seed and the ids before and after (Q7 b).
 
 - `ProjectMetadata.locked_dependencies_seed` returns the facts of
   `locked_dependencies_origin`, whatever the provenance text says
@@ -66,9 +71,11 @@ in the release notes.
   `tests/test_provenance_builders_lint.py`.
 - The content sweep reads the bare form
   (`_ANNOTATION_ID` in `scripts/content_sweep/_cs_remote_records.py` and
-  `_cs_project_records.py`), and
-  `docs/metadata-provenance-project.md` and
-  `docs/metadata-provenance-run-record.md` name ids.
+  `_cs_project_records.py`; the renumbering rule of
+  `_cs_project_classify.py`). `docs/metadata-provenance-project.md`,
+  `docs/metadata-provenance-run-record.md`,
+  `docs/metadata-provenance-changes.md` and the docstrings of
+  `_run_record.py`, `_run_record_merge.py` and `compute_doc_uuid` name ids.
 
 - Tests that name a moved id, from the whole suite on the trial copy (43,607
   pass; 80 fail that pass on `main`): 25 in `test_fragments_annotations.py`,
