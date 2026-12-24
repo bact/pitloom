@@ -334,7 +334,7 @@ The state of each id of step 9's [inventory](../wiring-step-9/inventory.md),
 | G1, G3 to G8 | left: 9.4a, 9.3a, 9.2a, 9.5a, 9.5a, 9.2d, 9.6; G2 superseded by step 9 Q1 |
 | P1, P4, P9 | left, 9.5b; P2, P3, P10 need no code; P11, P12 are docs (RG-D2) |
 | P5 to P8 | bite with the second default; only `verified_using` exists today, so for step 5's builder |
-| P13 | open, question 7; the fault is there today (measured) |
+| P13 | done, question 7 (pick A), slice 12b part A |
 
 ## Release gates left
 
