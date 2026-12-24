@@ -24,12 +24,18 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.file_hash import sha256_digest
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_media_type import registered_media_type
-from pitloom.core.project import ProjectFile, ProjectMetadata
+from pitloom.core.path_probe import is_missing_errno
+from pitloom.core.project import (
+    ProjectFile,
+    ProjectMetadata,
+    project_relative_or_fallback,
+)
 from pitloom.extract._license import add_file_licences, resolve_license_concluded
 from pitloom.extract._license_detect import collect_license_candidates
 from pitloom.extract.authors import warn_project_authors_unread
 from pitloom.extract.project import read_project
 from pitloom.messages import emit
+from pitloom.messages.files import warn_file_unreadable
 from pitloom.messages.metadata import METADATA_CONFLICT
 
 __all__ = [
@@ -89,7 +95,7 @@ def mark_other_bytes(
     (:attr:`~pitloom.core.ai_metadata.AiModelFormatInfo.other_bytes`): a
     build that replaced it, or a Git LFS pointer it shipped. Only a model
     with a registered media type, which alone asks, is hashed; one that
-    cannot be read counts as other."""
+    cannot be read counts as other, with one ``WARNING:`` unless it is gone."""
     sources = {f.distribution_path: f.physical_path for f in project_files}
     shipped = {f.distribution_path: f.digest_sha256 for f in wheel_files}
     for model in ai_models:
@@ -99,7 +105,10 @@ def mark_other_bytes(
             continue
         try:
             digest = sha256_digest(project_dir / sources[path]).hex()
-        except OSError:
+        except OSError as exc:
+            if not is_missing_errno(exc):
+                shown = project_relative_or_fallback(sources[path], path)
+                warn_file_unreadable(log, exc, file=shown, use="for the model hash")
             digest = ""
         info.other_bytes = shipped.get(path) != digest
 

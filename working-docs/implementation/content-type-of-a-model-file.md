@@ -48,8 +48,8 @@ Owner ruling R-85 (2026-12-24): the format stays a line of the
 2. **Only when the bytes were seen**: the signature at offset 0, or h5py opened
    the file (`AiModelFormatInfo.opened_as`; a userblock moves the signature).
    A `.h5` file told by its suffix alone and not readable gets none, nor does
-   one with a userblock in a wheel or a Git URL's clone without
-   `--trust-model-files`, whose reader is not run.
+   one with a userblock that a scan of a wheel or a Git URL's clone lists
+   without `--trust-model-files`: its reader is not run.
 3. **An override does not apply while `[tool.pitloom.content-type]` is
    disabled**, as documented, so the registered type is written then too.
    There is no switch that leaves it out.

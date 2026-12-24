@@ -119,8 +119,8 @@ In a project, wheel or build, the model's own `software_File` also gets a
 today HDF5 only, `application/vnd.hdfgroup.hdf5` (Keras v1-v2 files too),
 for a model file that opens with the HDF5 signature, whatever its suffix, or
 a `.h5` or `.hdf5` file whose userblock moves the signature and that the
-reader opened (in a wheel or a Git URL's repository, only with
-`--trust-model-files`). No other format above has a registered type, and
+reader opened (which a scan of a wheel or a Git URL's repository does only
+with `--trust-model-files`). No other format above has a registered type, and
 Pitloom never writes that of a generic container (`application/zip`). It does
 not need `--content-type`, and [a configured override comes
 first](configuration-subtables.md#toolpitloomcontent-type). `embed-wheel`

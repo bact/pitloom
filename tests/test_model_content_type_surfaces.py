@@ -166,17 +166,23 @@ def test_an_embed_says_it_of_the_wheels_own_bytes_only(
     assert _types(out) == (kept if shipped == "same" else {})
 
 
+@pytest.mark.parametrize("gone", [True, False])
 def test_an_embed_source_that_cannot_be_hashed_is_not_the_wheels(
-    tmp_path: Path,
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, gone: bool
 ) -> None:
+    """One ``WARNING:`` for a file that cannot be read, none for one gone."""
+    if not gone:
+        (tmp_path / "m.h5").mkdir()
     info = AiModelFormatInfo(
         model_format=AiModelFormat.HDF5,
         opened_as=AiModelFormat.HDF5,
-        file_path_relative="demo/gone.h5",
+        file_path_relative="m.h5",
     )
-    files = [ProjectFile("demo/gone.h5", "demo/gone.h5", digest_sha256="0" * 64)]
+    files = [ProjectFile("m.h5", "m.h5", digest_sha256="0" * 64)]
     mark_other_bytes([AiModelMetadata(format_info=info)], files, files, tmp_path)
     assert info.other_bytes
+    codes = [getattr(record, "pitloom_code", None) for record in caplog.records]
+    assert codes == ([] if gone else ["file-unreadable"])
 
 
 def test_a_file_on_disk_is_named_in_nfc_with_its_listed_name(tmp_path: Path) -> None:
