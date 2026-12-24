@@ -84,6 +84,9 @@ class AiModelFormatInfo:
     # the recognition may not see (an HDF5 file with a userblock, a Keras
     # model in one): a fact of the bytes, set by the reader alone.
     opened_as: AiModelFormat | None = None
+    # Whether the document's file of this path holds other bytes than the file
+    # read (an embed reads the models of the project, the files of the wheel).
+    other_bytes: bool = False
 
     # Version of the model file format (e.g. "v2" for Keras v2, "1.0" for NumPy 1.0)
     format_version: str | None = None

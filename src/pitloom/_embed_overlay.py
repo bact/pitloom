@@ -15,11 +15,15 @@ from __future__ import annotations
 
 import dataclasses
 import logging
+from collections.abc import Iterable
 from pathlib import Path
 
 from packaging.utils import canonicalize_name
 
+from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.file_hash import sha256_digest
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.model_media_type import registered_media_type
 from pitloom.core.project import ProjectFile, ProjectMetadata
 from pitloom.extract._license import add_file_licences, resolve_license_concluded
 from pitloom.extract._license_detect import collect_license_candidates
@@ -28,7 +32,12 @@ from pitloom.extract.project import read_project
 from pitloom.messages import emit
 from pitloom.messages.metadata import METADATA_CONFLICT
 
-__all__ = ["add_concluded_license", "adopt_project_authors", "merge_file_extras"]
+__all__ = [
+    "add_concluded_license",
+    "adopt_project_authors",
+    "mark_other_bytes",
+    "merge_file_extras",
+]
 
 log = logging.getLogger(__name__)
 
@@ -67,6 +76,32 @@ def merge_file_extras(
             )
         )
     return merged
+
+
+def mark_other_bytes(
+    ai_models: Iterable[AiModelMetadata],
+    project_files: Iterable[ProjectFile],
+    wheel_files: Iterable[ProjectFile],
+    project_dir: Path,
+) -> None:
+    """Mark each of *ai_models*, read from *project_dir*, whose own file in
+    the wheel holds other bytes
+    (:attr:`~pitloom.core.ai_metadata.AiModelFormatInfo.other_bytes`): a
+    build that replaced it, or a Git LFS pointer it shipped. Only a model
+    with a registered media type, which alone asks, is hashed; one that
+    cannot be read counts as other."""
+    sources = {f.distribution_path: f.physical_path for f in project_files}
+    shipped = {f.distribution_path: f.digest_sha256 for f in wheel_files}
+    for model in ai_models:
+        info = model.format_info
+        path = info.file_path_relative
+        if registered_media_type(info) is None or path not in sources:
+            continue
+        try:
+            digest = sha256_digest(project_dir / sources[path]).hex()
+        except OSError:
+            digest = ""
+        info.other_bytes = shipped.get(path) != digest
 
 
 def add_concluded_license(metadata: ProjectMetadata, project_dir: Path) -> None:

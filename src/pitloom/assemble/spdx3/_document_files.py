@@ -22,6 +22,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._document_file_hits import FileHits
 from pitloom.assemble.spdx3._file_content_type import (
+    ModelMediaType,
     file_content_type,
     model_media_types,
 )
@@ -94,7 +95,7 @@ def _emit_file_header_metadata(
     *,
     provenance_config: ProvenanceConfig | None,
     encoder: ProvenanceEncoder | None,
-    media_type: str | None = None,
+    media_type: ModelMediaType | None = None,
 ) -> None:
     """Wire one file's SPDX-header-derived metadata onto *package_entry*.
 

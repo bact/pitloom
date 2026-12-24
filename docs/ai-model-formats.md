@@ -119,13 +119,14 @@ In a project, wheel or build, the model's own `software_File` also gets a
 today HDF5 only, `application/vnd.hdfgroup.hdf5` (Keras v1-v2 files too),
 for a model file that opens with the HDF5 signature, whatever its suffix, or
 a `.h5` or `.hdf5` file whose userblock moves the signature and that the
-reader opened. No other format above has a registered type, and Pitloom never
-writes that of a generic container (`application/zip`). It does not need
-`--content-type`; its provenance is a `content_type` claim (`Technique:
-format-signature`), and
-[a configured override comes first](configuration-subtables.md#toolpitloomcontent-type).
-A model read on its own (`loom model`) has no `software_File` of its own to
-hold it.
+reader opened (in a wheel or a Git URL's repository, only with
+`--trust-model-files`). No other format above has a registered type, and
+Pitloom never writes that of a generic container (`application/zip`). It does
+not need `--content-type`, and [a configured override comes
+first](configuration-subtables.md#toolpitloomcontent-type). `embed-wheel`
+writes it only when the wheel's file has the bytes of the project's. Its
+provenance is a `content_type` claim (`Technique: format-signature`). A model
+read on its own (`loom model`) has no `software_File` of its own to hold it.
 
 ## What each format holds
 

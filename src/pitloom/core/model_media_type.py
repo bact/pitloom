@@ -25,6 +25,7 @@ from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo
 from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.model_format_entry import format_restated
 from pitloom.core.model_format_recognition import BY_SIGNATURE
+from pitloom.core.path_below import nfc
 
 __all__ = [
     "CONTENT_TYPE_KEY",
@@ -46,29 +47,43 @@ REGISTERED_MEDIA_TYPES: Final[dict[AiModelFormat, str]] = {
 
 def registered_media_type(info: AiModelFormatInfo) -> str | None:
     """The registered media type of the file *info* is of, by the format its
-    bytes were seen to be in; ``None`` when they were not seen, the format
-    has no such type, or a library caller gave *info* another format."""
-    if format_restated(info):
-        return None
+    bytes were seen to be in; ``None`` when they were not seen or are not
+    those of the document's file, the format has no such type, or a library
+    caller gave *info* a format that is not the one seen."""
     seen = info.opened_as
     found = info.recognition
     if seen is None and found is not None and found.rule == BY_SIGNATURE:
         seen = found.model_format
-    return None if seen is None else REGISTERED_MEDIA_TYPES.get(seen)
+    if seen is None or info.other_bytes:
+        return None
+    if format_restated(info) and info.model_format != seen:
+        return None
+    return REGISTERED_MEDIA_TYPES.get(seen)
 
 
-def media_type_entry(label: str) -> cm.ClaimText:
+def media_type_entry(
+    label: str, container: str | None = None, *, on_disk: bool = False
+) -> cm.ClaimText:
     """The provenance entry of a :func:`registered_media_type` of the file
-    *label*: told by its bytes, as its format is.
+    *label* (in *container*, a wheel or a repository, as the model's own
+    claims name it): told by its bytes, as its format is. A file *on_disk*
+    is named in NFC, with its name as listed when that differs; an archive
+    member as its archive states it.
 
     Raises:
         pitloom.core.internal_error.InternalError: As
             :func:`~pitloom.core.legacy_entry.claim_entry`.
     """
+    named = nfc(label) if on_disk else label
     return claim_entry(
         cm.Claim(
             field=CONTENT_TYPE_KEY,
-            source=cm.SourceRef(label=label, kind=cm.KIND_ARTIFACT_CONTENT),
+            source=cm.SourceRef(
+                label=named,
+                kind=cm.KIND_ARTIFACT_CONTENT,
+                container=container,
+                listed=None if named == label else label,
+            ),
             asserter=cm.SBOM_TOOL,
             method=cm.DERIVED,
             technique=cm.TECHNIQUE_FORMAT_SIGNATURE,

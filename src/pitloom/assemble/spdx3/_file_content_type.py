@@ -22,13 +22,14 @@ from collections.abc import Iterable
 from functools import lru_cache
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as _pkg_version
+from typing import NamedTuple
 
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.model_media_type import media_type_entry, registered_media_type
 from pitloom.core.project import ProjectFile
 from pitloom.core.provenance import provenance_segment, provenance_source
 
-__all__ = ["file_content_type", "model_media_types"]
+__all__ = ["ModelMediaType", "file_content_type", "model_media_types"]
 
 #: The ``content_type_method`` of a configured override.
 _OVERRIDE = "config_override"
@@ -53,27 +54,39 @@ def _magika_version() -> str:
         return "unknown"
 
 
-def model_media_types(ai_models: Iterable[AiModelMetadata]) -> dict[str, str]:
+class ModelMediaType(NamedTuple):
+    """The registered media type of a model's own file, and the wheel or
+    repository its claims say holds it."""
+
+    media_type: str
+    container: str | None = None
+
+
+def model_media_types(
+    ai_models: Iterable[AiModelMetadata],
+) -> dict[str, ModelMediaType]:
     """The registered media type of the own file of each of *ai_models* that
     has one, by its distribution path."""
-    found: dict[str, str] = {}
+    found: dict[str, ModelMediaType] = {}
     for model in ai_models:
         path = model.format_info.file_path_relative
         media_type = registered_media_type(model.format_info)
         if path and media_type is not None:
-            found[path] = media_type
+            found[path] = ModelMediaType(media_type, model.format_info.container)
     return found
 
 
 def file_content_type(
-    package_file: ProjectFile, label: str, registered: str | None
+    package_file: ProjectFile, label: str, registered: ModelMediaType | None
 ) -> tuple[str, str] | None:
     """The ``contentType`` of *package_file*, named *label* in provenance,
     and that value's entry; *registered* is the media type of the model it
     is the file of. ``None`` when nothing gives one."""
     method = package_file.content_type_method
     if registered is not None and method != _OVERRIDE:
-        return registered, media_type_entry(label)
+        return registered.media_type, media_type_entry(
+            label, registered.container, on_disk=package_file.on_disk
+        )
     if not package_file.content_type:
         return None
     source = provenance_source(label)

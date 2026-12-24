@@ -73,10 +73,24 @@ def test_the_type_rests_on_the_bytes_seen(
     assert registered_media_type(info) == expected
 
 
-def test_a_format_restated_by_a_caller_has_no_type() -> None:
+def test_a_format_restated_as_another_has_no_type() -> None:
     info = _info(_F.HDF5, BY_SIGNATURE, _F.HDF5)
     assert registered_media_type(info) == _HDF5
     info.model_format = _F.ONNX
+    assert registered_media_type(info) is None
+
+
+def test_a_caller_naming_the_format_seen_keeps_the_type() -> None:
+    """A Keras model in an HDF5 file, which the caller calls HDF5."""
+    info = _info(_F.KERAS, None, _F.HDF5)
+    info.model_format = _F.HDF5
+    assert info.read_format == _F.KERAS
+    assert registered_media_type(info) == _HDF5
+
+
+def test_a_type_is_not_that_of_a_file_with_other_bytes() -> None:
+    info = _info(_F.HDF5, BY_SIGNATURE)
+    info.other_bytes = True
     assert registered_media_type(info) is None
 
 

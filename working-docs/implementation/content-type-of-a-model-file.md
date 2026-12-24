@@ -32,6 +32,9 @@ Owner ruling R-85 (2026-12-24): the format stays a line of the
   `loom model FILE` has no `software_File` for the model, and `loom model DIR`
   has them for its member files only, not for the model file read: neither gets
   the type, and no element is added for it.
+- `embed-wheel --project-dir` reads the models of the project and the files of
+  the wheel: a model file the wheel holds with other bytes (a Git LFS pointer,
+  a file its build changed) gets none (`_embed_overlay.mark_other_bytes`).
 - A file with the type and no other file fact gains a provenance `Annotation`
   and comment, as one with a detected type does.
 
@@ -44,7 +47,9 @@ Owner ruling R-85 (2026-12-24): the format stays a line of the
    models.
 2. **Only when the bytes were seen**: the signature at offset 0, or h5py opened
    the file (`AiModelFormatInfo.opened_as`; a userblock moves the signature).
-   A `.h5` file told by its suffix alone and not readable gets none.
+   A `.h5` file told by its suffix alone and not readable gets none, nor does
+   one with a userblock in a wheel or a Git URL's clone without
+   `--trust-model-files`, whose reader is not run.
 3. **An override does not apply while `[tool.pitloom.content-type]` is
    disabled**, as documented, so the registered type is written then too.
    There is no switch that leaves it out.
