@@ -89,7 +89,8 @@ _PYTHON_ROWS: Final = (
         reading=ONE,
         applied=ONE,
         item_expression=True,
-        note="read when there is no `License-Expression`",
+        note="read beside a `License-Expression` too: two that differ are a "
+        "conflict, and none is concluded",
         spec=Spec(
             title="Core metadata specifications",
             url=_CORE_METADATA + "#license",
@@ -171,7 +172,8 @@ _FILE_ROWS: Final = (
         applied=SEPARATE,
         ruling="decision 7 of the main package's licence reading",
         note="read in a project directory and an sdist, not in a wheel; also "
-        "with `.txt`, `.rst` or `.md`, but no other name (`LICENSE-MIT`)",
+        "with `.txt`, `.rst` or `.md`, but no other name (`LICENSE-MIT`). A file "
+        "that holds the texts of several licences gives none",
         spec=Spec(
             title="Licence files",
             url=None,
@@ -204,13 +206,15 @@ _FILE_ROWS: Final = (
     ListReading(
         kind="huggingface-licence-files",
         source="Licence files of a Hugging Face model",
-        field="LICENSE, LICENCE, COPYING, NOTICE",
+        field="LICENSE, LICENCE, COPYING, NOTICE, LICENSE.txt, LICENSE.md, "
+        "LICENCE.txt, LICENCE.md, COPYING.txt, COPYING.md",
         reading=UNSTATED,
         applied=FIRST,
         ruling=_OPEN,
         note="read on the Hub, not in a local folder, when the model card "
-        "names no licence; the first file, in this order, whose licence"
-        " is recognised, also with `.txt` or `.md`",
+        "names no licence; the first file, in this order, whose licence "
+        "is recognised. A file that holds the texts of several licences ends the "
+        "search with none",
         spec=Spec(
             title="Licence files",
             url=None,
@@ -225,8 +229,8 @@ _FILE_ROWS: Final = (
         field="license",
         reading=OR,
         applied=OR,
-        note="write each as an SPDX id: an expression, or licences with "
-        "commas outside a list, are not read",
+        note="write each as an SPDX id: an expression is read only as an item "
+        "of a list, and licences with commas outside a list are not read",
         spec=Spec(
             title="Citation File Format",
             url="https://github.com/citation-file-format/citation-file-format/"
@@ -301,7 +305,9 @@ _SLASH_ROW: Final = ListReading(
     reading=UNSTATED,
     applied=OR,
     ruling="owner, 2026-12-24",
-    note="when each part is an SPDX id; else the value stays one licence text",
+    note="when each part is an SPDX id, in the spelling of the SPDX License "
+    "List (`mit/apache-2.0` is not); else the value stays one licence text, and "
+    "in `CITATION.cff` is not read",
     spec=Spec(
         title="A slash between licences",
         url=None,

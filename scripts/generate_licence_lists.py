@@ -62,17 +62,27 @@ is declared, and which is concluded).
 
 A licence is *declared* when a source states it, and *concluded* when it is the
 one that Pitloom settles on ([more](licence-decision-rules.md#declared-and-concluded)).
+In the SBOM the first is a `hasDeclaredLicense` relationship, the second a
+`hasConcludedLicense`. Pitloom concludes one for a project and its dependencies
+only: for a model, a dataset or a source file the licence is declared.
 
 Some files can name several licences in one field. Whether all of them apply
 (`AND`) or one may be chosen (`OR`) is for the file's format to say, and
 Pitloom does what the format's own specification says. Where it says nothing,
 Pitloom does not guess: each licence is declared on its own and none is
-concluded. A row that follows a rule of Pitloom's own says so.
+concluded. The classifiers `MIT License` and `ISC License (ISCL)` give a package
+two `hasDeclaredLicense` relationships, to `MIT` and to `ISC`, and one `WARNING:`
+([`license-ambiguous`](message-codes-licences.md#license-ambiguous)). A row that
+follows a rule of Pitloom's own says so.
 
 A field of *one value* holds one text. An SPDX expression in it says itself how
 its licences combine, and is recorded in one canonical form: `MIT OR Apache-2.0`
 is `Apache-2.0 OR MIT`. Licences with commas between them stay one licence text.
 `CITATION.cff` and `codemeta.json` differ: see their rows.
+
+The text of a licence file is matched with LicenseID's database. Without it such
+a file gives no licence, with one line
+([`license-db-missing`](message-codes-licences.md#license-db-missing)).
 
 ## Fields that Pitloom reads
 

@@ -46,8 +46,8 @@ MODEL_ROWS: Final = (
         field="license",
         reading=UNSTATED,
         applied=UNSTATED,
-        note="read on the Hub, and with `--enrich` in a local folder, when "
-        "the model file states no licence; an item that names none (`other`, "
+        note="read on the Hub; in a local folder with `--enrich`, when the "
+        "model file states no licence. An item that names none (`other`, "
         "`unknown`) is left out beside one that does",
         spec=Spec(
             title="Model cards",
@@ -77,7 +77,7 @@ MODEL_ROWS: Final = (
         field="license_name, license_link",
         reading=ONE,
         applied=ONE,
-        note="read when the licence is `other`",
+        note="read when the licence is `other` alone",
         spec=Spec(
             title="Dataset card metadata",
             url=_DATASET_CARD_FIELDS,
