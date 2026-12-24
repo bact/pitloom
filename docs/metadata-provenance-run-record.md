@@ -135,7 +135,8 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   the scope of one record at most: one that differing records reach (a file or
   model that two runs with different settings wrote) leaves the scope of each,
   its hashes get their entry written out as below, and one `INFO:` per merge
-  with `[fragment-conflict/run-record]` says how many. A record reaches
+  with `[fragment-conflict/run-record]` says how many. It stays out in a later
+  merge of the merged SBOM, unless it has no hash. A record reaches
   only the elements that came in with it: a scope naming an element outside
   its own fragment reaches none of it. A record that is not well formed (an
   unknown key, a setting's value of the wrong shape, a forged default, an
@@ -154,8 +155,9 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   characters, and its value printable text of 1 to 2048; anything else is
   malformed. A new or changed key is a new version of the schema.
   A valid record whose scope reaches none of its fragment's hashed files or
-  models that have no entry of their hashes (an empty scope, or one naming only packages) is adopted; when no
-  record of the fragment reaches one, each gets a `WARNING:` of the same
+  models (an empty scope, or one naming only packages) is adopted; when no
+  record of the fragment reaches one, those files have no entry of their
+  hashes and no earlier merge took one out of a scope, each gets a `WARNING:` of the same
   code (a merged SBOM's own record reaches nothing by design, beside those
   that do). Each such line names the fragment's file
   (`FILE=`) before `ELEMENT=`.

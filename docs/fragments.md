@@ -51,7 +51,7 @@ its schema lacks is unreadable (no entry is read from it); each gives a
 not know is kept as written when its name is snake_case (at most 64
 characters) and its value printable text (at most 2048), with
 `INFO: Merge: FILE=<file> ELEMENT=<spdx-id>: run record adopted; kept as written <number> setting(s) this version does not know: <entries> [fragment-unsupported/setting]`. A valid record whose scope
-reaches none of its fragment's hashed files or models that have no entry of their hashes (an empty scope, or one
+reaches none of its fragment's hashed files or models, those with no entry of their hashes (an empty scope, or one
 naming only packages) is adopted, but warned the same way when no record of
 the fragment reaches one. Every such line
 names the fragment's file (`FILE=`) before `ELEMENT=`. A kept licence keeps its own `name`

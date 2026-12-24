@@ -18,7 +18,9 @@ SBOMs (a merge has no setting of its own).
 
 The Annotation and the line hold this entry alone, and what the element had
 stays as it was: a merge of the merged SBOM with one of its fragments folds
-the two again.
+the two again. Such an entry on an element no run record of its fragment
+reaches says that an earlier merge took it out of its scopes
+(:func:`own_entries`).
 
 See also: :mod:`pitloom.assemble.spdx3._run_record_merge` (the caller).
 """
@@ -46,7 +48,7 @@ from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.provenance import escape_provenance_comment_part
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 
-__all__ = ["elements_with_own_entry", "write_out_hashes"]
+__all__ = ["fold_written_out", "own_entries", "write_out_hashes"]
 
 _DIGEST_CHARS: Final = 16
 _WRITTEN_OUT: Final = "VerifiedUsing"
@@ -122,17 +124,101 @@ def _first_outcome(lines: list[str]) -> int:
     return len(lines)
 
 
-def elements_with_own_entry(objects: Iterable[spdx3.SHACLObject]) -> set[int]:
-    """The object id of each of *objects* that holds a ``verified_using``
-    entry, in either form: no default is consulted for its hashes."""
+def own_entries(objects: Iterable[spdx3.SHACLObject]) -> tuple[set[int], set[int]]:
+    """The object ids of those of *objects* that hold a ``verified_using``
+    entry, in either form (no default is consulted for their hashes), and of
+    those whose entry is one a merge writes out."""
     objects = list(objects)
     annotations = _fields_annotations(objects)
-    return {
-        id(obj)
-        for obj in objects
-        if isinstance(obj, spdx3.Element)
-        and VERIFIED_USING_FIELD in _own_fields(obj, annotations.get(str(obj.spdxId)))
-    }
+    stated, written = set(), set()
+    for obj in objects:
+        if not isinstance(obj, spdx3.Element):
+            continue
+        annotation = annotations.get(str(obj.spdxId))
+        if VERIFIED_USING_FIELD not in _own_fields(obj, annotation):
+            continue
+        stated.add(id(obj))
+        lines = (obj.comment or "").split("\n")
+        if _annotated_hashes(annotation) or any(_commented_hashes(x) for x in lines):
+            written.add(id(obj))
+    return stated, written
+
+
+def _hashes_written_out(claim: cm.Claim) -> str | None:
+    """The ``Value`` of *claim* when it is one :func:`_claim` makes."""
+    words = (claim.asserter, claim.method, claim.technique, claim.basis)
+    made = (cm.SBOM_TOOL, cm.DERIVED, cm.TECHNIQUE_CONTENT_HASH, cm.MEASURED)
+    return claim.value if words == made else None
+
+
+def _annotated_hashes(annotation: spdx3.Annotation | None) -> str | None:
+    """The hashes the written-out entry of *annotation* names, if it holds
+    one and nothing else."""
+    text = "" if annotation is None else str(annotation.statement or "")
+    if VERIFIED_USING_FIELD not in text:
+        return None
+    try:
+        found = fields_annotation(json.loads(text))
+    except (ValueError, RecursionError) as exc:
+        reraise_internal(exc)
+        return None
+    entries = found.entries() if found is not None else {}
+    entry = entries.get(VERIFIED_USING_FIELD)
+    if len(entries) != 1 or not isinstance(entry, cm.ParsedClaim):
+        return None
+    return _hashes_written_out(entry.claim)
+
+
+def _commented_hashes(line: str) -> str | None:
+    """The hashes the written-out entry on the comment line *line* names, if
+    it holds one and nothing else."""
+    read = read_provenance_comment_line(line)
+    if read is None or len(read.parts) != 1:
+        return None
+    name, _, text = read.parts[0].partition(": ")
+    if name != VERIFIED_USING_FIELD:
+        return None
+    return _hashes_written_out(cm.parse_claim_string(text, field=name).claim)
+
+
+def fold_written_out(
+    exporter: Spdx3JsonExporter, elements: Iterable[spdx3.Element]
+) -> set[spdx3.Annotation]:
+    """Keep one written-out entry of the same hashes on each of *elements*,
+    where merged SBOMs each brought theirs: the first line of its comment
+    (the others are taken out), the first Annotation by id. Return the other
+    Annotations, for the caller to remove."""
+    subjects = set()
+    for element in elements:
+        subjects.add(str(element.spdxId))
+        if element.comment:
+            element.comment = _one_line_each(element.comment)
+    seen: set[tuple[str, str]] = set()
+    gone: set[spdx3.Annotation] = set()
+    annotations = (
+        o for o in exporter.object_set.objects if type(o) is spdx3.Annotation
+    )
+    for annotation in sorted(annotations, key=lambda a: str(a.spdxId)):
+        subject = str(getattr(annotation.subject, "spdxId", None) or annotation.subject)
+        hashes = _annotated_hashes(annotation) if subject in subjects else None
+        if hashes is None:
+            continue
+        if (subject, hashes) in seen:
+            gone.add(annotation)
+        seen.add((subject, hashes))
+    return gone
+
+
+def _one_line_each(comment: str) -> str:
+    """*comment* less each written-out entry's line that names the hashes an
+    earlier one names."""
+    kept, seen = [], set()
+    for line in comment.split("\n"):
+        hashes = _commented_hashes(line)
+        if hashes is None or hashes not in seen:
+            kept.append(line)
+        seen.add(hashes)
+    return "\n".join(kept)
 
 
 def _own_fields(

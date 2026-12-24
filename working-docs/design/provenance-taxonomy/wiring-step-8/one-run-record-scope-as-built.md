@@ -38,9 +38,17 @@ hashes.
   that starts with `verified_using:` and no prefix, which no reader reads. It
   is now an Annotation and a comment line of its own, so the rest folds again.
   A `fields/1` Annotation is no longer rewritten as `fields/2` for it.
+- **Merging in two steps.** `merge(merge(A, B), C)` put what A and B share in
+  C's scope alone. An entry a merge wrote out, on an element no record of its
+  fragment reaches, now marks that an earlier merge took it out: it stays out
+  (`RunReach.out`), with the `INFO:` line when a record reaches it again.
+- **Two merged SBOMs merged** each brought their entry of one hash. The first
+  Annotation by id and the first comment line of equal hashes stay
+  (`fold_written_out`).
 - **A merged SBOM merged again** drew "run record reaches none of its
   fragment's hashed element(s)" for each record once every hashed element had
-  left. An element with its own entry needs no default, so it no longer counts.
+  left. An element with its own entry needs no default, so it no longer counts,
+  and nothing is said of a fragment that holds an element marked as above.
 - **An order.** A file from a fragment with no record, then the same file from
   a run, then a foreign hash on it: the hashes the run measured got no entry.
   In the other order they did. Now they do in both.
@@ -49,9 +57,10 @@ hashes.
 
 - Only hashes are compared: a fold that changes another field leaves the
   element in scope ([default-lookup.md](../default-lookup.md), Open 8).
-- A merged SBOM merged again with one of its fragments puts the element in
-  that run's scope again. Its own entry still answers for its hashes, but the
-  settings read as that one run's.
+- An element with no hash gets no entry, so nothing marks it: a later merge
+  can put it in one run's scope again.
+- The place of the written-out comment line beside the source outcomes' lines
+  can depend on the order of the merges.
 
 ## Taken, owner to confirm
 

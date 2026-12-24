@@ -23,6 +23,7 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import generate_project_sbom
+from pitloom.core.claim import FIELDS_SCHEMA_V2
 from pitloom.logging_config import CODE_ATTR
 from tests._author_routes import CREATED, isolate
 from tests.assemble.test_run_record_remerge import (
@@ -42,6 +43,7 @@ runs = _runs
 _Graph = list[Any]
 _CODE = "fragment-conflict/run-record"
 _KINDS = ("software_File", "ai_AIPackage")
+_VU = "Metadata provenance/2: verified_using: "
 
 
 def _hashed(graph: _Graph) -> dict[str, str]:
@@ -93,8 +95,8 @@ def test_two_runs_that_differ_reach_no_element_both_wrote(
         assert {i: e and e["value"] for i, e in entries.items()} == hashed
         assert _lines(caplog) == [
             f"Merge: ELEMENT={min(both)}: one of {len(both)} element(s) in the "
-            "scopes of run records that differ; now in no scope, any hash given "
-            "an entry of its own"
+            "scopes of run records that differ, or taken out of a scope by an "
+            "earlier merge; now in no scope, any hash has an entry of its own"
         ]
         says.append(
             (
@@ -225,7 +227,166 @@ def test_a_merge_with_one_of_its_fragments_restates_nothing(
             for graph in (merged, again)
         ]
         assert comments[0] and comments[0] == comments[1]
-    assert "run record" not in caplog.text
+    assert "reaches none" not in caplog.text
+
+
+def _entries(graph: _Graph, spdx_id: str) -> tuple[list[str], list[str]]:
+    """The hashes named by each entry of the hashes of *spdx_id*: in its
+    Annotations, and on its comment lines."""
+    element = next(e for e in graph if e.get("spdxId") == spdx_id)
+    lines = [x for x in element.get("comment", "").split("\n") if _VU in x]
+    return (
+        [
+            json.loads(e["statement"])["field"]["verified_using"]["value"]
+            for e in graph
+            if e.get("subject") == spdx_id and '"verified_using":{' in e["statement"]
+        ],
+        [line.partition("| Value: ")[2] for line in lines],
+    )
+
+
+#: Merges of merges, as nested lists of the runs' names: ``full`` is
+#: ``safe`` with another setting, ``other`` another tool's file.
+_STEPS: dict[str, list[Any]] = {
+    "later-run": [["safe", "all"], "full"],
+    "earlier-run": ["full", ["safe", "all"]],
+    "same-run-again": [["safe", "all"], "safe"],
+    "alone-again": [[["safe", "all"]]],
+    "with-another-tool-again": [[["safe", "all", "other"]]],
+    "two-merges": [["safe", "all"], ["safe", "full"]],
+    "two-merges-names-swapped": [["safe", "all"], ["all", "safe"], "all"],
+}
+
+
+@pytest.mark.parametrize("form", ["both", "annotation", "comment"])
+@pytest.mark.parametrize("steps", _STEPS.values(), ids=_STEPS)
+def test_merging_in_steps_ends_as_merging_at_once(
+    steps: list[Any],
+    form: str,
+    runs: dict[str, _Graph],
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """An element an earlier merge took out of every scope stays out, with
+    one entry of its hashes in each form, and no record is said to miss it."""
+    full = _edit_record(
+        runs["safe"], lambda s: s["setting"].update(provenance_detail="full")
+    )
+    target = min(i for i in _hashed(runs["safe"]) if "#File-" in i)
+    inputs = {**runs, "full": full, "other": _other(target)}
+    if form != "both":
+        inputs = {name: _in_form(graph, form) for name, graph in inputs.items()}
+    folder = iter(range(99))
+
+    def merged(step: str | list[Any]) -> _Graph:
+        if isinstance(step, str):
+            return inputs[step]
+        parts = {f"f{n}": merged(s) for n, s in enumerate(step)}
+        return _merge(tmp_path / f"m{next(folder)}", **parts)
+
+    graph = merged(steps)
+    hashed = {i: v for i, v in _hashed(graph).items() if i in _hashed(runs["safe"])}
+    hashed.update({i: v for i, v in _hashed(graph).items() if "#AIPackage-" in i})
+    assert len(hashed) > 2
+    assert not set(hashed) & _reached(graph)
+    for spdx_id in hashed:
+        annotated, commented = _entries(graph, spdx_id)
+        want = _hashed(runs["safe"]).get(spdx_id, hashed[spdx_id])
+        assert annotated == ([want] if form != "comment" else [])
+        assert commented == ([want] if form != "annotation" else [])
+    assert "reaches none" not in caplog.text
+
+
+def _in_form(graph: _Graph, form: str) -> _Graph:
+    """*graph* as ``format = *form*`` writes it."""
+    out: _Graph = json.loads(json.dumps(graph))
+    if form == "comment":
+        return [e for e in out if '"kind":"fields"' not in e.get("statement", "")]
+    for element in out:
+        if "Metadata provenance" in element.get("comment", ""):
+            del element["comment"]
+    return out
+
+
+def test_an_element_taken_out_before_is_said_when_a_record_reaches_it_again(
+    runs: dict[str, _Graph], tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    merged = _merge(tmp_path / "m", a=runs["safe"], b=runs["all"])
+    caplog.clear()
+    caplog.set_level(logging.INFO)
+    again = _merge(tmp_path / "again", a=merged, b=runs["safe"])
+    (line,) = _lines(caplog)
+    assert f"ELEMENT={min(_hashed(again))}: one of {len(_hashed(again))} " in line
+
+
+def _stated(graph: _Graph, asserter: str = "sbom-tool") -> _Graph:
+    """*graph* with an entry of its hashes, as a merge writes it out, on
+    each hashed file and model."""
+    claim = {"asserter": asserter, "basis": "measured", "method": "derived"}
+    claim |= {"technique": "content-hash", "value": "sha256:ab"}
+    like = next(e for e in graph if e.get("statement"))
+    return [
+        *graph,
+        *(
+            {
+                **like,
+                "spdxId": f"{spdx_id}-entry",
+                "subject": spdx_id,
+                "statement": json.dumps(
+                    {
+                        "schema": FIELDS_SCHEMA_V2,
+                        "kind": "fields",
+                        "field": {"verified_using": claim},
+                    }
+                ),
+            }
+            for spdx_id in _hashed(graph)
+        ),
+    ]
+
+
+def _without_record(graph: _Graph) -> _Graph:
+    return [e for e in graph if '"kind":"run"' not in e.get("statement", "")]
+
+
+@pytest.mark.parametrize("case", ["reached", "no-record", "another-asserter"])
+def test_an_entry_alone_does_not_say_an_earlier_merge_took_it_out(
+    case: str,
+    runs: dict[str, _Graph],
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Not on an element a record of its fragment reaches, nor in a fragment
+    with no run record, nor when another than Pitloom states the hashes."""
+    caplog.set_level(logging.INFO)
+    safe = runs["safe"]
+    unscoped = _edit_record(safe, lambda s: s["scope"].clear())
+    fragment = {
+        "reached": lambda: _stated(safe),
+        "no-record": lambda: _stated(_without_record(safe)),
+        "another-asserter": lambda: _stated(unscoped, "user"),
+    }[case]()
+    merged = _merge(tmp_path / "m", a=fragment, b=safe)
+    assert set(_hashed(merged)) <= _reached(merged)
+    assert not _lines(caplog)
+
+
+def test_a_record_that_reaches_files_with_their_own_entry_only_reaches_some(
+    runs: dict[str, _Graph], tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Beside another tool's file, which it does not reach."""
+    others = [e for e in _other() if e["type"] != "SpdxDocument"]
+    _merge(tmp_path / "m", a=[*_stated(runs["safe"]), *others])
+    assert "reaches none" not in caplog.text
+
+
+def test_a_record_that_misses_the_files_is_still_said_after_a_merge(
+    runs: dict[str, _Graph], tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Of elements with an entry of their own that no merge wrote out."""
+    empty = _edit_record(runs["safe"], lambda s: s["scope"].clear())
+    _merge(tmp_path / "m", a=empty)
+    assert caplog.text.count("reaches none") == 1
 
 
 @pytest.mark.parametrize("order", ["none-run-sha1", "run-none-sha1", "sha1-none-run"])

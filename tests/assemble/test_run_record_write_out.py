@@ -20,10 +20,13 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble import generate_wheel_sbom
+from pitloom.assemble.spdx3._run_record_write_out import fold_written_out
 from pitloom.core.claim import FIELDS_SCHEMA_V1, FIELDS_SCHEMA_V2
 from pitloom.core.provenance import ProvenanceConfig
+from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests.assemble.test_run_record_remerge import _merge, _other, _vu_entry, _wheel
 
 pytestmark = pytest.mark.platform  # wheels and fragments on disk
@@ -160,6 +163,13 @@ def test_an_entry_in_the_second_of_two_annotations_is_not_restated(
     for annotation in held:
         kept = _element(merged, annotation["spdxId"])["statement"]
         assert json.loads(kept) == json.loads(annotation["statement"])
+    entries = [
+        e
+        for e in merged
+        if e.get("subject") == target and "verified_using" in e["statement"]
+    ]
+    assert len(entries) == 1
+    assert "verified_using" not in _element(merged, target).get("comment", "")
 
 
 def test_a_foreign_sha1_on_a_hashed_file_gets_the_entry_for_the_measured_ones(
@@ -180,3 +190,46 @@ def test_a_foreign_sha1_on_a_hashed_file_gets_the_entry_for_the_measured_ones(
     assert (
         entry["value"].startswith("sha256:") and sha1["hashValue"] not in entry["value"]
     )
+
+
+def _alone(value: str, **more: Any) -> str:
+    claim = {"asserter": "sbom-tool", "basis": "measured", "method": "derived"}
+    claim |= {"technique": "content-hash", "value": value}
+    field = {"verified_using": claim, **more}
+    return json.dumps({"schema": FIELDS_SCHEMA_V2, "kind": "fields", "field": field})
+
+
+def test_only_entries_that_stand_alone_and_name_the_same_hashes_fold() -> None:
+    """In the Annotations and on the comment lines of one element."""
+    name = {"name": {"asserter": "user", "basis": "declared"}}
+    entry = "Asserter: sbom-tool | Method: derived | Technique: content-hash"
+    lines = [
+        f"{_NEW}verified_using: Source: {source} | {entry} | Basis: measured | Value: "
+        f"sha256:{value}{more}"
+        for source, value, more in [
+            ("x", "a", ""),
+            ("y", "a", ""),
+            ("x", "b", ""),
+            ("x", "a", "; name: Source: z"),
+        ]
+    ]
+    element = spdx3.software_File(spdxId="urn:x#File-1", comment="\n".join(lines))
+    statements = {
+        "1": _alone("sha256:a"),
+        "2": _alone("sha256:a"),
+        "3": _alone("sha256:b"),
+        "4": _alone("sha256:a", **name),
+        "5": "verified_using, not JSON",
+    }
+    exporter = Spdx3JsonExporter()
+    exporter.object_set.add(element)
+    for subject in ("urn:x#File-1", "urn:x#File-2"):
+        for key, statement in statements.items():
+            exporter.object_set.add(
+                spdx3.Annotation(
+                    spdxId=f"{subject}-{key}", subject=subject, statement=statement
+                )
+            )
+    gone = fold_written_out(exporter, [element])
+    assert {str(a.spdxId) for a in gone} == {"urn:x#File-1-2"}
+    assert element.comment == "\n".join([lines[0], *lines[2:]])
