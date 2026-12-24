@@ -23,6 +23,11 @@ from tests._assembling import build, build_model
 from tests._root_licence import said
 
 _AT = CreationMetadata(creation_datetime="2026-01-01T00:00:00Z")
+#: What the graph holds for a value that has an element of its own.
+_ELEMENT = {
+    "NOASSERTION": "expandedlicensing_NoAssertionLicense",
+    "NONE": "expandedlicensing_NoneLicense",
+}
 _RECORDED = "Source: README.md | Field: license"
 
 
@@ -55,7 +60,7 @@ def _entries(graph: list[Any]) -> list[dict[str, Any]]:
 
 
 @pytest.mark.parametrize("route", ["model", "project", "dataset"])
-@pytest.mark.parametrize("licence", ["MIT", "Acme Terms"])
+@pytest.mark.parametrize("licence", ["MIT", "Acme Terms", "NOASSERTION", "NONE"])
 def test_a_licence_of_no_recorded_origin_is_declared_with_no_source(
     route: str, licence: str
 ) -> None:
@@ -67,7 +72,10 @@ def test_a_licence_of_no_recorded_origin_is_declared_with_no_source(
             if e.get("name") == "thing" and e["type"].endswith("Package")
         )
         found = said(graph, package)
-        assert (found.declared, found.concluded) == ([licence], [])
+        assert (found.declared, found.concluded) == (
+            [_ELEMENT.get(licence, licence)],
+            [],
+        )
         sources = {entry.get("source") for entry in _entries(graph)}
         assert sources == ({"README.md"} if provenance else set())
 
