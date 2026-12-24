@@ -77,8 +77,9 @@ and this project adheres to
   only the entries `minimal` keeps ([#694])
 - An `[over-cap]` line takes its run-record setting as a variant
   (`dataset-hash-size`, `model-extract-size`, `size-number-limit`); reader
-  limits are `reader-model-limit`, `reader-field-limit`; one note form,
-  `<what>, <unit> limit <n>` ([#694], [#728])
+  limits are `reader-model-limit` (also a file beside a model),
+  `reader-field-limit`; one note form, `<what>, <unit> limit <n>` ([#694],
+  [#728], [#845])
 - A merge's unification record is `unification/2`: its key `fragments` is now
   `fragment` ([#703])
 - A model file not read, over `max-model-extract-bytes` or a reader's limit,
@@ -333,6 +334,7 @@ and this project adheres to
 [#837]: https://github.com/bact/pitloom/pull/837
 [#840]: https://github.com/bact/pitloom/pull/840
 [#842]: https://github.com/bact/pitloom/pull/842
+[#845]: https://github.com/bact/pitloom/pull/845
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

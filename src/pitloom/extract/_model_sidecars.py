@@ -57,6 +57,7 @@ import json
 import logging
 import os
 from collections.abc import Callable, Mapping
+from dataclasses import replace
 from os import fstat
 from pathlib import Path
 from typing import Any, BinaryIO, Final, NamedTuple
@@ -104,6 +105,7 @@ from pitloom.extract.ai_model.hf_tokenizer import (
 )
 from pitloom.messages import emit
 from pitloom.messages.files import (
+    COMPANION_NOT_READ,
     FILE_UNREADABLE_OUTSIDE_MODEL,
     FILE_UNREADABLE_OUTSIDE_REPOSITORY,
     OUTSIDE_MODEL_LINE,
@@ -134,8 +136,6 @@ log = logging.getLogger(__name__)
 CONFIG_USE: Final = "for the model config"
 #: What ``tokenizer.json`` is read for.
 TOKENIZER_USE: Final = "for the tokenizer"
-#: What a file over a limit is said to leave out.
-_NOT_READ: Final = "no fact read from it"
 
 
 class JsonObject(NamedTuple):
@@ -307,12 +307,11 @@ def _counted(raw: bytes, shown: str, use: str) -> SidecarRead:
     whose bytes are *raw*, counted by a walk of them: never parsed. A
     :class:`Problem` with one ``WARNING:`` when the walk cannot follow it
     or its top level is no object (``json-malformed``), or it holds more
-    tokens than the walk takes (``over-cap``)."""
+    tokens than the walk takes (``over-cap/reader-model-limit``)."""
     try:
         return SidecarRead(count_vocabulary(raw))
     except TokensOverCap:
-        warn_over_cap(log, TOKENIZER_JSON_TOKENS_CAP, shown, _NOT_READ)
-        return SidecarRead(problem=_over(TOKENIZER_JSON_TOKENS_CAP.note))
+        return SidecarRead(problem=_over(TOKENIZER_JSON_TOKENS_CAP, shown))
     except NotAnObject:
         emit(log, JSON_MALFORMED, logging.WARNING, file=shown, use=use)
     except TokenizerMalformed as exc:
@@ -325,7 +324,7 @@ def _parsed(raw: bytes, name: str, shown: str) -> SidecarRead:
     JSON object *raw*, its bytes, holds: the object itself is dropped
     here (``tokenizer.json`` is walked instead: :func:`_counted`). A
     :class:`Problem` with one ``WARNING:`` when the file is over its limit
-    of arrays and objects (``over-cap``), does not parse
+    of arrays and objects (``over-cap/reader-model-limit``), does not parse
     (``json-malformed``; a UTF-8 byte order mark is allowed, as the
     parsers of the format accept it) or holds no object."""
     _, use, parse = LIMITS[name]
@@ -333,8 +332,7 @@ def _parsed(raw: bytes, name: str, shown: str) -> SidecarRead:
         return _counted(raw, shown, use)
     containers, keep = parse
     if over_containers(raw, containers.limit):
-        warn_over_cap(log, containers, shown, _NOT_READ)
-        return SidecarRead(problem=_over(containers.note))
+        return SidecarRead(problem=_over(containers, shown))
     try:
         # Bytes, not text: a UTF-8 BOM is accepted, as the Hub route does.
         data = json.loads(raw)
@@ -357,10 +355,14 @@ def _parsed(raw: bytes, name: str, shown: str) -> SidecarRead:
     return SidecarRead(keep(data))
 
 
-def _over(note: str) -> Problem:
-    """The :class:`Problem` of a sidecar over a fixed limit on the whole of
-    it, the limit in its ``Note``: nothing of it is parsed."""
-    return Problem(cm.OUTCOME_REFUSED, setting_reason(SETTING_READER_MODEL_LIMIT), note)
+def _over(cap: Cap, shown: str) -> Problem:
+    """The :class:`Problem` of a sidecar (named *shown*) over *cap*, a fixed
+    limit on the whole of it, with one ``WARNING:``
+    (``over-cap/reader-model-limit``) and the limit in its ``Note``: nothing
+    of it is parsed."""
+    setting = SETTING_READER_MODEL_LIMIT
+    warn_over_cap(log, replace(cap, setting=setting), shown, COMPANION_NOT_READ)
+    return Problem(cm.OUTCOME_REFUSED, setting_reason(setting), cap.note)
 
 
 def read_sidecar(
@@ -400,8 +402,7 @@ def _read_inside(
         log.debug("%s is a Git LFS pointer; nothing parsed", name)
         return SidecarRead(listed=record)
     if len(got.head) > byte_cap.limit:
-        warn_over_cap(log, byte_cap, shown, _NOT_READ)
-        return SidecarRead(listed=record, problem=_over(byte_cap.note))
+        return SidecarRead(listed=record, problem=_over(byte_cap, shown))
     return _parsed(got.head, name, shown)._replace(listed=record)
 
 

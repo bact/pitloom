@@ -32,6 +32,7 @@ from pitloom.logging_config import CODE_ATTR
 from pitloom.messages._catalogue import MESSAGES
 from pitloom.messages._over_cap import SETTING_VARIANTS
 from pitloom.messages.files import (
+    COMPANION_NOT_READ,
     METADATA_NOT_READ,
     Cap,
     over_cap_of,
@@ -152,6 +153,45 @@ def test_a_reader_s_cap_keeps_its_own_name_and_unit_in_the_family_s_words(
     assert over_cap_of(variant) == (cap, outcome)
 
 
+def test_a_file_beside_a_model_has_the_variant_s_second_line(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """As the whole model's, it reads as the bare line of the same cap."""
+    cap = replace(_CAPS["reader_model_limit"], model_format=None)
+    with caplog.at_level(logging.WARNING, logger=_LOG.name):
+        warn_over_cap(_LOG, cap, "x", COMPANION_NOT_READ)
+        warn_over_cap(_LOG, replace(cap, setting=None), "x", COMPANION_NOT_READ)
+    variant, bare = caplog.records
+    assert (
+        variant.getMessage()
+        == bare.getMessage()
+        == ("FILE=x: larger than the 5-entry ZIP-archive cap; no fact read from it")
+    )
+    assert getattr(variant, CODE_ATTR) == "over-cap/reader-model-limit"
+    assert over_cap_of(variant) == (cap, COMPANION_NOT_READ)
+
+
+@pytest.mark.parametrize(
+    ("cap", "outcome", "package"),
+    [
+        (Cap(5, "byte", "x", setting="reader_model_limit"), "skipped", None),
+        (
+            Cap(5, "byte", "x", subject="DIR", setting="reader_model_limit"),
+            COMPANION_NOT_READ,
+            None,
+        ),
+        (Cap(5, "byte", "x", setting="reader_model_limit"), COMPANION_NOT_READ, "p"),
+    ],
+    ids=["outcome", "subject", "package"],
+)
+def test_a_companion_line_takes_a_file_and_its_one_outcome(
+    caplog: pytest.LogCaptureFixture, cap: Cap, outcome: str, package: str | None
+) -> None:
+    with pytest.raises(InternalError, match="another line"):
+        warn_over_cap(_LOG, cap, "x", outcome, package=package)
+    assert not caplog.records
+
+
 def test_a_cap_without_a_setting_warns_by_the_bare_code(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -193,8 +233,9 @@ def test_a_variant_cap_said_in_another_line_is_a_programming_error(
 
 def test_the_words_of_a_whole_model_limit_are_the_scanner_s() -> None:
     assert METADATA_NOT_READ == _NOT_READ
-    (line,) = MESSAGES["over-cap/reader-model-limit"].lines
-    assert line.template.endswith(" cap; " + _NOT_READ)
+    of_model, of_companion = MESSAGES["over-cap/reader-model-limit"].lines
+    assert of_model.template.endswith(" cap; " + _NOT_READ)
+    assert of_companion.template.endswith(" cap; " + COMPANION_NOT_READ)
 
 
 def test_a_line_of_another_family_can_carry_the_cap_it_cut_at() -> None:
