@@ -84,12 +84,13 @@ DROPPED_RULED = DROPPED
 #: Not a class of a move: a key written in its singular spelling, counted
 #: apart (each such key's moves are classed under its older spelling).
 RENAMED_SINGULAR = "renamed-singular"
-#: The model readers' keys renamed singular, and their older spelling.
+#: The keys renamed singular, and their older spelling.
 OLDER_KEYS = {
     "author": "originators",
     "input": "inputs",
     "output": "outputs",
     "dataset": "datasets",
+    "file_contributor": "file_contributors",
 }
 #: The prefixes renamed singular, and their older spelling.
 OLDER_PREFIXES = {"property.": "properties.", "hyperparameter.": "hyperparameters."}

@@ -226,6 +226,7 @@ def test_the_line_of_a_class(classes: ModuleType, tmp_path: Path) -> None:
         ("hyperparameter.label", "hyperparameters.label"),
         ("hyperparameter.k", "hyperparameters.k"),
         ("author", "originators"),
+        ("file_contributor", "file_contributors"),
         ("property.loss_name", "properties.lossName"),
         ("property.feature_count", "properties.num_features"),
         ("input", "inputs"),
