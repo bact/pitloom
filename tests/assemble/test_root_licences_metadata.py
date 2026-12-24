@@ -82,7 +82,7 @@ def test_one_conflict_in_two_spellings_is_recorded_once(tmp_path: Path) -> None:
     ("manifest", "installed", "concluded", "conflicts"),
     [
         ("GPL-3.0", "GPL-3.0-or-later", ["GPL-3.0-or-later"], 0),
-        ("MIT", "Commercial", ["MIT"], 1),
+        ("MIT", "Commercial", ["MIT"], 0),
         ("MIT", "Proprietary", [], 1),
         ("MIT", "ISC", [], 1),
     ],

@@ -19,6 +19,7 @@ generated for it) and :mod:`pitloom.assemble.spdx3._fragments_evidence` (a
 from __future__ import annotations
 
 import logging
+from collections import ChainMap
 from collections.abc import Iterable
 from typing import Any, cast
 
@@ -34,6 +35,7 @@ from pitloom.assemble.spdx3._fragments_hashes import (
     warn_if_same_name_different_hash,
 )
 from pitloom.assemble.spdx3._fragments_ids import rename_id_clash
+from pitloom.assemble.spdx3._fragments_licence_records import follow_licences
 from pitloom.assemble.spdx3._fragments_licenses import (
     LICENSE_TYPES,
     find_license_survivor,
@@ -383,6 +385,9 @@ def _merge_fragment_set(
     index.run_reach.open_fragment(fragment_set, fragment_file)
     index.conclusions.open_document(fragment_set.objects)
     id_map: dict[str, str] = {}
+    #: The id each element kept has now, for a record that names it as text.
+    renamed: dict[str, str] = {}
+    now = ChainMap(id_map, renamed)
     folds: list[tuple[spdx3.SHACLObject, spdx3.SHACLObject]] = []
     kept: list[spdx3.SHACLObject] = []
     envelopes: list[spdx3.SHACLObject] = []
@@ -400,9 +405,14 @@ def _merge_fragment_set(
         if isinstance(obj, _ENVELOPE_TYPES):
             envelopes.append(obj)
             continue
+        if isinstance(obj, spdx3.Annotation) and index.conclusions.records.is_ours(obj):
+            # after every licence, and before it is compared with those held
+            follow_licences([obj], now)
         survivor, criterion = _find_survivor(obj, index, pending_licenses, id_map)
         if survivor is None:
+            own_id = str(getattr(obj, "spdxId", None))
             index.keep_apart(obj, fragment_ids)
+            renamed[own_id] = str(getattr(obj, "spdxId", None))
             kept.append(obj)
             continue
         survivor_id, dropped_id = _resolve_ids(obj, survivor, criterion, index, events)

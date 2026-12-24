@@ -94,6 +94,7 @@ def test_a_hostile_value_is_escaped_and_its_credential_masked(tmp_path: Path) ->
         b"license='see https://user:s3cret@h.example/x\\n\\x1b[31m\\u202e')\n"
     )
     (root / "setup.cfg").write_bytes(b"[metadata]\nlicense = MIT\n")
+    (root / "LICENSE").write_bytes(b"ISC\n")
     graph = project_graph(read_project(root)[0])
     assert "s3cret" not in json.dumps(graph)
     ((_, record),) = licence_records(graph, main_package(graph))
@@ -176,13 +177,23 @@ def _edited(edit: Callable[[dict[str, Any]], Any]) -> str:
     return json.dumps(record)
 
 
+def _by_a_caller() -> str:
+    """A record that breaks no rule, its MIT concluded by a library caller."""
+    record = _statement(_OURS, _DECLARED, None)
+    facets = {"asserter": cm.SBOM_AUTHOR, "basis": cm.DECLARED, "value": "MIT"}
+    facets |= {"kind": cm.KIND_CALLER, "source": "app.py"}
+    record["candidate"][0] = {**facets, "status": cm.SELECTED, "slot": _OURS}
+    assert parse_conflict_statement(record).usable_record is not None
+    return json.dumps(record)
+
+
 @pytest.mark.parametrize(
     ("text", "value"),
     [
         (_edited(lambda r: None), "ISC"),
         (_edited(lambda r: r.update(field="version")), "MIT"),
         (_edited(lambda r: r.pop("candidate")), "MIT"),
-        (_edited(lambda r: r["candidate"][0].update(asserter=cm.SBOM_AUTHOR)), "MIT"),
+        (_by_a_caller(), "MIT"),
         ("Checked by hand.", "MIT"),
         ("[" * 100_000, "MIT"),
         ("[]", "MIT"),

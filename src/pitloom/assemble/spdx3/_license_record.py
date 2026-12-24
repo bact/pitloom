@@ -41,7 +41,7 @@ from pitloom.extract._license_root_record import licence_key
 from pitloom.messages import emit
 from pitloom.messages.licences import LICENSE_RECORD_INVALID
 
-__all__ = ["add_licence_record", "without_conclusion"]
+__all__ = ["add_licence_record", "licence_statement", "without_conclusion"]
 
 log = logging.getLogger(__name__)
 
@@ -94,7 +94,7 @@ def add_licence_record(
     )
 
 
-def _licence_statement(text: object) -> dict[str, Any] | None:
+def licence_statement(text: object) -> dict[str, Any] | None:
     """*text*, the statement of an Annotation, as the ``conflict/2`` statement
     of a licence that breaks no rule; ``None`` for any other text."""
     try:
@@ -113,7 +113,7 @@ def without_conclusion(text: object, values: Collection[str]) -> str | None:
     candidate that says Pitloom concluded one of *values*, and without its
     rule: ``""`` when fewer than two candidates are left, so that nothing
     differs; ``None`` when *text* is no such record, or says no such thing."""
-    said = _licence_statement(text)
+    said = licence_statement(text)
     if said is None:
         return None
     slot = cm.LICENSE_CONCLUDED_SLOT

@@ -37,7 +37,7 @@ and [license-rules.md](../license-rules.md) question 5.
   field name for a field with one slot (`version`), `license_declared`
   and `license_concluded` for a licence. The two SPDX relationships
   above are what these map to; the mapping belongs to the mapping
-  pages. Built (word order: 2026-12-24): the slot constants hold these
+  pages. Built: the slot constants hold these
   words (`LICENSE_DECLARED_SLOT`, `LICENSE_CONCLUDED_SLOT`,
   `core/claim/_vocab.py`), and the check of a record holds a slot to
   its field (`core/claim/_check_conflict.py`).

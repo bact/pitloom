@@ -187,9 +187,8 @@ def test_an_in_package_source_is_declared_when_the_manifest_states_nothing(
     graph = _read(surface, tmp_path)
     assert root_licences(graph) == expected
     conflicts = [e for e in graph if '"kind":"conflict"' in e.get("statement", "")]
-    # A record exactly when two licences differ, or a text names none.
-    differ = len(expected[0]) > 1 or "Custom terms" in stated
-    assert len(conflicts) == int(differ)
+    # A record exactly when several declared licences conclude none.
+    assert len(conflicts) == int(len(expected[0]) > 1 and not expected[1])
 
 
 def _read(surface: str, root: Path) -> list[dict[str, Any]]:

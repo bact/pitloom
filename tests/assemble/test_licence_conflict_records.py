@@ -33,7 +33,6 @@ from tests._root_licence import (
 from tests.assemble._licence_conflict_cases import (
     APACHE,
     LABELS,
-    SOLE,
     TROVE,
     Build,
     Case,
@@ -52,7 +51,6 @@ from tests.assemble._licence_conflict_records import (
     DECLARED,
     Side,
     Wanted,
-    concluded,
     differ,
     graded,
     kept,
@@ -170,21 +168,6 @@ CASES: dict[str, Case] = {
             stands("MIT", "LICENSE"),
             stands("Apache-2.0", "COPYING"),
             grades=_MIT_APACHE,
-        ),
-    ),
-    "a-value-that-names-none": Case(
-        on_route("directory", licence_text("Dual"), LICENSE=b"MIT\n"),
-        ["MIT"],
-        ["MIT"],
-        Wanted(
-            (
-                concluded("MIT", SOLE),
-                stands("MIT", "LICENSE"),
-                passed("Dual", "pyproject.toml", why=cm.ELIGIBILITY_NOT_COMPARABLE),
-            ),
-            {CONCLUDED: SOLE},
-            {},
-            None,
         ),
     ),
     "a-broken-expression": Case(
@@ -422,8 +405,16 @@ def test_one_record_says_it(name: str, tmp_path: Path) -> None:
             LICENSE=b"BSD-3-Clause\n",
         ),
         on_route("directory", expression("GPL-3.0-or-later"), LICENSE=b"GPL-3.0\n"),
+        on_route("directory", licence_text("Dual"), LICENSE=b"MIT\n"),
+        with_setup_py("license='Dual'", "license = Apache-2.0", LICENSE="Apache-2.0\n"),
     ],
-    ids=["one-licence", "a-family-and-its-member", "a-variant-not-stated"],
+    ids=[
+        "one-licence",
+        "a-family-and-its-member",
+        "a-variant-not-stated",
+        "a-value-that-names-none",
+        "a-value-that-names-none-over-a-licence",
+    ],
 )
 def test_no_record_where_nothing_differs(build: Build, tmp_path: Path) -> None:
     graph = build(tmp_path)

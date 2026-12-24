@@ -26,6 +26,7 @@ from collections.abc import Iterable, Iterator, Mapping, Sequence
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._fragments_licence_records import LicenceRecords
 from pitloom.assemble.spdx3._fragments_refs import _endpoint_id
 from pitloom.assemble.spdx3._license_record import without_conclusion
 from pitloom.assemble.spdx3._provenance_comment import read_provenance_comment_line
@@ -244,11 +245,14 @@ class PitloomConclusions:
         # Pitloom's too, but of an entry that does not say so: these
         # neither go nor replace one.
         self._detected: list[spdx3.Relationship] = []
+        #: Pitloom's conflict records of a licence.
+        self.records = LicenceRecords()
         self.open_document(exporter.object_set.objects)
 
     def open_document(self, objects: Iterable[spdx3.SHACLObject]) -> None:
         """Note the relationships of *objects*, one document's as read,
         that are to a licence its provenance says Pitloom concluded."""
+        self.records.open_document(objects)
         found = _conclusions_of(objects)
         if not found:
             return
@@ -266,7 +270,7 @@ class PitloomConclusions:
     def drop_superseded(self) -> None:
         """Drop from the merged graph each licence Pitloom concluded for an
         element that a conclusion not Pitloom's, of another licence, is
-        stated for."""
+        stated for; and settle the conflict records of each that has one."""
         objects = self._exporter.object_set.objects
         by_id = self._exporter.object_set.obj_by_id
         ours = {id(rel) for rel in self._ours}
@@ -274,7 +278,8 @@ class PitloomConclusions:
         annotations = _annotations_of(objects) if ours else {}
         removed: set[spdx3.SHACLObject] = set()
         dropped: list[spdx3.Relationship] = []
-        for subject, rels in _conclusions_of(objects).items():
+        concluded = _conclusions_of(objects)
+        for subject, rels in concluded.items():
             values = {
                 id(r): tuple(sorted(_value_of(by_id, t) for t in r.to)) for r in rels
             }
@@ -294,5 +299,7 @@ class PitloomConclusions:
             dropped += mine
         if dropped:
             removed |= _without_orphans(objects, dropped)
+        removed |= self.records.settle(objects - removed, concluded)
+        if removed:
             objects.difference_update(removed)
             self._exporter.object_set.create_index()

@@ -165,21 +165,6 @@ CASES: dict[str, Case] = {
             grades=graded("Proprietary", "Apache-2.0"),
         ),
     ),
-    "a-value-that-names-none-over-a-licence": Case(
-        with_setup_py("license='Dual'", "license = Apache-2.0", LICENSE="Apache-2.0\n"),
-        ["Apache-2.0"],
-        ["Apache-2.0"],
-        Wanted(
-            (
-                concluded("Apache-2.0", _AGREE),
-                stands("Apache-2.0", "setup.cfg", agrees=("LICENSE",)),
-                passed("Dual", "setup.py", why=_NOT_COMPARABLE),
-            ),
-            {CONCLUDED: _AGREE},
-            {},
-            None,
-        ),
-    ),
 }
 
 

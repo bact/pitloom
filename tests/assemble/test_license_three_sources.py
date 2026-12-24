@@ -42,14 +42,13 @@ class Three(NamedTuple):
 
 
 _CASES = {
-    # a source that names no licence gives way, and the record holds it
+    # a source that names no licence gives way
     "nameless-last": Three(
         "BSD-3-Clause",
         "BSD",
         "Dual",
         "BSD-3-Clause",
         "BSD-3-Clause",
-        recorded=("BSD-3-Clause", "Dual"),
     ),
     "nameless-between": Three(
         "BSD-3-Clause",
@@ -57,7 +56,6 @@ _CASES = {
         "BSD",
         "BSD-3-Clause",
         "BSD-3-Clause",
-        recorded=("BSD-3-Clause", "Dual"),
     ),
     "nameless-first": Three(
         "See LICENSE",
@@ -65,7 +63,6 @@ _CASES = {
         "MIT",
         "MIT",
         "MIT",
-        recorded=("Dual", "MIT", "See LICENSE"),
     ),
     "nameless-first-and-a-family": Three(
         "BSD",
@@ -73,7 +70,6 @@ _CASES = {
         "BSD-3-Clause",
         "BSD-3-Clause",
         "BSD-3-Clause",
-        recorded=("BSD-3-Clause", "See LICENSE"),
     ),
     "nameless-first-and-two": Three(
         "See LICENSE",
@@ -90,7 +86,6 @@ _CASES = {
         "MIT or GPL",
         "MIT or GPL",
         None,
-        recorded=("Dual", "MIT or GPL", "See LICENSE"),
     ),
     # a source that differs in itself hides no licence of another
     "one-differs-in-itself": Three(

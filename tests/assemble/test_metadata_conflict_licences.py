@@ -125,16 +125,20 @@ def test_neither_stands_when_a_file_is_declared_instead(
     if licence_file:
         files["LICENSE"] = "SPDX-License-Identifier: BSD-3-Clause\n"
     conflicts, entry, _ = _read(_written(tmp_path, files))
-    (record,) = conflicts.values()
-    kept = "passed-over" if licence_file else "selected"
-    declared = {("BSD-3-Clause", "coexisting")} if licence_file else set()
-    metadata = {("Commercial", kept), ("Internal", "passed-over")}
-    found = [c for c in record["candidate"] if c["asserter"] != "sbom-tool"]
-    assert set(_statuses({"candidate": found})) == metadata | declared
-    order = record.get("rule", {}).get("license_declared")
-    assert order == entry.get("rule") == (None if licence_file else "source-order")
     assert entry["source"] == ("LICENSE" if licence_file else "setup.py")
-    assert record["schema"] == cm.CONFLICT_SCHEMA
+    if licence_file:  # neither names a licence: nothing differs from the file's
+        assert not conflicts and "rule" not in entry
+        return
+    (record,) = conflicts.values()
+    assert _statuses(record) == [
+        ("Commercial", "selected"),
+        ("Internal", "passed-over"),
+    ]
+    assert record["candidate"][1]["eligibility_rule"] == "not-comparable"
+    assert record["rule"] == {"license_declared": entry["rule"]}
+    assert (entry["rule"], record["no_conclusion"]) == (
+        *("source-order", cm.NO_CONCLUSION_RELATION_UNKNOWN),
+    )
 
 
 def test_a_licence_file_that_differs_has_the_same_form(tmp_path: Path) -> None:

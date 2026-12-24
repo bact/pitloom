@@ -388,10 +388,7 @@ def test_a_value_several_classifiers_cover_gives_way(tmp_path: Path) -> None:
     found = read_root_licences(_metadata(tmp_path, table))
     declared = [licence.value for licence in found.declared]
     assert declared == ["MIT License", "Mozilla Public License 2.0 (MPL 2.0)"]
-    assert found.concluded is None and found.record is not None
-    assert found.record.no_conclusion == cm.NO_CONCLUSION_NOT_COMBINED
-    passed = [c.claim.value for c in found.record.candidates if c.slot is None]
-    assert passed == [text]
+    assert found.concluded is None and found.record is None
 
 
 def test_a_value_of_another_source_that_names_none_is_said(

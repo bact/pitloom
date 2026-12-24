@@ -99,7 +99,7 @@ _CASES: dict[str, tuple[str, Mapping[str, bytes], Said]] = {
     "name-beside-classifier-and-file": (  # mccabe
         f"License: Expat license\n{MIT}",
         {"LICENSE": MIT_TEXT},
-        Said(["MIT"], ["MIT"], "statements-agree", [["Expat license", "MIT"]]),
+        Said(["MIT"], ["MIT"], "statements-agree", []),
     ),
     "family-and-member": (  # colorama
         BSD,
@@ -287,12 +287,7 @@ _CASES: dict[str, tuple[str, Mapping[str, bytes], Said]] = {
     "dual-by-name": (  # python-dateutil: classifiers do not say how they combine
         f"License: Dual License\n{BSD}{OSI}Apache Software License\n",
         {LICENSE: APACHE_TEXT},
-        Said(
-            ["Apache Software License", "Apache-2.0", "BSD License"],
-            [],
-            None,
-            [["Apache Software License", "Apache-2.0", "BSD License", "Dual License"]],
-        ),
+        Said(["Apache Software License", "Apache-2.0", "BSD License"], [], None, []),
     ),
     "placeholder": (
         "License: UNKNOWN\n",

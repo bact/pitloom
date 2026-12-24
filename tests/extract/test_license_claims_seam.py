@@ -27,6 +27,7 @@ import pytest
 from pitloom.core.claim import (
     CONCLUSION_RULES,
     KIND_MANIFEST,
+    SBOM_TOOL,
     ClaimProblem,
     claim_problems,
     claim_string,
@@ -102,11 +103,18 @@ def _source(statement: LicenseStatement) -> Any:
 def _records(
     statements: Sequence[LicenseStatement], conclusion: Conclusion | None = None
 ) -> ClaimRecords:
-    found = conclusion_claims(
-        statements,
-        conclude(statements) if conclusion is None else conclusion,
-        sources=[_source(s) for s in statements],
-        tool=TOOL,
+    """The records of each of *statements*, then of their *conclusion*."""
+    given = conclude(statements) if conclusion is None else conclusion
+    parts = [statement_claims(s, source=_source(s), tool=TOOL) for s in statements]
+    concluded = [
+        claim
+        for claim in conclusion_claims(statements, given).claims
+        if claim.asserter == SBOM_TOOL
+    ]
+    found = ClaimRecords(
+        claims=(*(c for part in parts for c in part.claims), *concluded),
+        outcomes=tuple(o for part in parts for o in part.outcomes),
+        unmapped=tuple(u for part in parts for u in part.unmapped),
     )
     assert found.unmapped == ()
     assert found.claims or found.outcomes
@@ -157,9 +165,9 @@ def _record_problems(
 
 @pytest.mark.parametrize("rule", conclude_module.CONCLUSION_RULES, ids=str)
 def test_each_conclusion_rule_on_a_record_breaks_no_rule(rule: str) -> None:
-    """A conclusion beside a value left out: the record holds the selected
+    """A conclusion beside a near miss: the record holds the selected
     candidate with its rule."""
-    statements = [UNREAD_NAME, stated("MIT")]
+    statements = [NEAR, stated("MIT")]
     conclusion = Conclusion("MIT", rule, left_out=("License",))
     record = record_of(*statements, conclusion=conclusion)
     assert record is not None

@@ -280,9 +280,7 @@ def test_a_free_text_field_beside_classifiers(
     with caplog.at_level(logging.INFO, logger="pitloom"):
         found = _FREE[surface](field, listed, tmp_path)
     assert Answer(found.declared, found.concluded, _codes(caplog)) == answer
-    assert bool(found.conflicts) == bool(
-        {_CONFLICT, _PASSED, _REPLACED} & set(answer.codes)
-    )
+    assert bool(found.conflicts) == bool({_CONFLICT, _REPLACED} & set(answer.codes))
 
 
 @pytest.mark.parametrize(
@@ -355,7 +353,7 @@ def test_the_provenance_names_the_classifiers_left_out(
     field, listed, _, left_out = _WITH_SPDX[case]
     graph = project_graph(EXPRESSION_READERS[surface](field, listed, tmp_path))
     statements = [json.loads(e["statement"]) for e in graph if "statement" in e]
-    entries = [one["field"] for one in statements if one["kind"] == "fields"]
+    entries = [one.get("field", {}) for one in statements if one["kind"] == "fields"]
     noted = [
         one["license_concluded"].get("note")
         for one in entries

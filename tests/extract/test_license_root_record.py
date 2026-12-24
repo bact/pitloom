@@ -31,6 +31,7 @@ _DECLARED = cm.LICENSE_DECLARED_SLOT
 _CONCLUDED = cm.LICENSE_CONCLUDED_SLOT
 _FILE = cm.SourceRef(label="LICENSE", kind=cm.KIND_PACKAGE_FILE)
 _SETUP = cm.SourceRef(label="setup.py", kind=cm.KIND_MANIFEST, location="license")
+_THIRD = cm.SourceRef(label="more.cfg", kind=cm.KIND_MANIFEST)
 
 
 def _made(
@@ -121,17 +122,53 @@ def test_a_variant_one_side_does_not_spell_out_is_compatible(side: int) -> None:
 
 
 def test_a_value_that_names_no_licence_is_passed_over_as_not_comparable() -> None:
-    record = record_of(_NAMELESS, stated("BSD-3-Clause"))
+    """In a record there is for another reason; alone it makes none."""
+    assert record_of(_NAMELESS, stated("MIT")) is None
+    record = record_of(_NAMELESS, stated("MIT"), stated("ISC"))
     assert _facets(record, "value status slot eligibility_rule reason note") == [
-        ("BSD-3-Clause", cm.SELECTED, _CONCLUDED, None, None, None),
-        ("BSD-3-Clause", cm.COEXISTING, _DECLARED, None, None, None),
+        ("ISC", cm.COEXISTING, _DECLARED, None, None, None),
+        ("MIT", cm.COEXISTING, _DECLARED, None, None, None),
         ("Public Domain", cm.PASSED_OVER, None)
         + (cm.ELIGIBILITY_NOT_COMPARABLE, None, None),
     ]
     # The rule is the candidate's, not a slot's.
+    assert record is not None and record.rules == ()
+
+
+def test_another_spelling_of_a_value_that_stands_is_not_listed() -> None:
+    shut = [root_read(_value(text)) for text in ("dual", "Internal")]
+    record = record_of(
+        _value("Dual"),
+        declared=[root_read(_value("Dual"))],
+        gave_way=[shut],
+        nameless=(),
+    )
+    assert _facets(record, "value") == [("Dual",), ("Internal",)]
+
+
+def test_a_source_that_repeats_one_passed_over_agrees_with_it() -> None:
+    kept, other = root_read(stated("MIT"), _SETUP), root_read(stated("ISC"))
+    record = record_of(
+        stated("MIT"),
+        conclusion=conclude.Conclusion(None, reason=conclude.STATEMENTS_DIFFER),
+        declared=[kept],
+        kept=kept,
+        gave_way=[[other]],
+        others=[other, root_read(stated("ISC"), _THIRD)],
+    )
     assert record is not None
-    assert record.rules == ((_CONCLUDED, cm.CONCLUSION_SOLE_STATEMENT),)
-    assert (record.grades, record.no_conclusion) == ((), None)
+    (side,) = (c.claim for c in record.candidates if c.status == cm.PASSED_OVER)
+    assert [one.source for one in side.agrees] == [_THIRD.label]
+
+
+def test_a_value_spelt_twice_is_one_candidate_as_first_written() -> None:
+    texts = ("Public Domain", "public  domain", "PUBLIC DOMAIN", "Dual")
+    nameless = [root_read(_value(text)) for text in texts]
+    record = record_of(stated("MIT"), stated("ISC"), nameless=nameless)
+    assert _facets(record, "value status")[2:] == [
+        ("Dual", cm.PASSED_OVER),
+        ("Public Domain", cm.PASSED_OVER),
+    ]
 
 
 @pytest.mark.parametrize(
@@ -150,8 +187,10 @@ def test_a_value_that_names_no_licence_is_passed_over_as_not_comparable() -> Non
 def test_a_name_less_exact_of_the_licence_does_not_differ(
     text: str, beside: str, recorded: bool
 ) -> None:
-    record = record_of(_value(beside), nameless=[root_read(_value(text))])
-    assert (record is not None) == recorded
+    record = record_of(
+        _value(beside), stated("Zlib"), nameless=[root_read(_value(text))]
+    )
+    assert ((text,) in _facets(record, "value")) == recorded
 
 
 @pytest.mark.parametrize(
@@ -186,7 +225,8 @@ def test_with_no_licence_names_to_read_a_name_is_one_of_the_licence(
     """No LicenseID database: ``BSD`` is told by its word alone."""
     beside, name = _value("BSD-3-Clause"), root_read(_value("BSD"))
     monkeypatch.setattr(_license_words, "ask_detector", lambda *_, **__: None)
-    assert record_of(beside, nameless=[name]) is None
+    record = record_of(beside, stated("MIT"), nameless=[name])
+    assert ("BSD",) not in _facets(record, "value")
 
 
 def test_a_text_read_twice_is_one_candidate() -> None:
@@ -325,16 +365,43 @@ _WHY = {
 def test_why_nothing_is_concluded(
     reason: str | None, declared: str, why: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    given = conclude.Conclusion(None, reason=reason)
+    given = conclude.Conclusion(None, reason=reason, blocked_by=(_NEAR.path or "",))
     monkeypatch.setattr(conclude, "conclude", lambda _statements: given)
     record = record_of(
         _value(declared),
+        _NEAR,
         conclusion=given,
         declared=[root_read(_value(declared))],
-        nameless=[root_read(_NAMELESS)],
     )
     assert record is not None and record.no_conclusion == why
     assert not cm.conflict_problems(record)
+
+
+@pytest.mark.parametrize(
+    ("names", "disagree", "why"),
+    [
+        (["BSD License"], False, cm.NO_CONCLUSION_NO_STATEMENT),
+        (
+            ["BSD License", "Apache Software License"],
+            False,
+            cm.NO_CONCLUSION_NOT_COMBINED,
+        ),
+        (
+            ["BSD License", "Apache Software License"],
+            True,
+            cm.NO_CONCLUSION_RELATION_UNKNOWN,
+        ),
+    ],
+    ids=["one", "a-list", "two-sources"],
+)
+def test_a_family_is_a_statement_that_gives_no_conclusion(
+    names: list[str], disagree: bool, why: str
+) -> None:
+    """``no-statement``: none that a licence can be concluded from."""
+    said = [_value(name) for name in names]
+    declared = [root_read(one) for one in said]
+    record = record_of(*said, _NEAR, declared=declared, disagree=disagree)
+    assert record is not None and record.no_conclusion == why
 
 
 def test_every_reason_of_no_conclusion_has_its_word() -> None:
@@ -397,9 +464,9 @@ def test_a_source_that_agrees_is_named_once_and_not_its_own_file() -> None:
     assert record is None  # nothing differs
     record = record_of(
         stated("MIT"),
+        _NEAR,
         declared=[first, first, again, again],
         others=[again, first],
-        nameless=[root_read(_NAMELESS)],
     )
     assert record is not None
     (side,) = (c.claim for c in record.candidates if c.slot == _DECLARED)

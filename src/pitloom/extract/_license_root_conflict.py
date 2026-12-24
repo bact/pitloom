@@ -16,16 +16,15 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Collection, Iterable, Sequence
-from dataclasses import replace
 
 from pitloom.core.claim import SourceRef
+from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.field_conflict import (
     ConflictCandidate,
     FieldConflict,
     conflict_candidates,
     record_of,
 )
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license_classify import is_broken_expression
@@ -287,7 +286,7 @@ def _held_side(
     for one in () if record is None else record.candidates:
         if one.claim.value == value:
             source = one.claim.source
-            entry = claims_entry(replace(one.claim, value=None))
+            entry = ClaimEntry.of((one.claim,))
     for carried in metadata.stated_licences:
         if _is_side(carried, side, source):
             alone = read_alone(carried, beside_stated=True)

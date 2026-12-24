@@ -47,7 +47,6 @@ from pitloom.core.claim import (
     SourceOutcome,
     SourceRef,
 )
-from pitloom.core.internal_error import InternalError
 from pitloom.core.project import project_relative_or_fallback
 from pitloom.extract import _license_conclude as conclude
 from pitloom.extract import _license_rules as rules
@@ -225,7 +224,7 @@ def statement_claims(
 
 
 def _concluded_claim(
-    conclusion: conclude.Conclusion, element: str | None
+    conclusion: conclude.Conclusion,
 ) -> tuple[Claim | None, tuple[Unmapped, ...]]:
     """The ``sbom-tool`` claim of the licence concluded, composed from the
     originator's statements, with its rule; ``None`` when none is."""
@@ -235,7 +234,6 @@ def _concluded_claim(
     unmapped = () if rule is not None else (Unmapped("rule", str(conclusion.rule)),)
     claim = Claim(
         field=vocab.LICENSE_FIELD,
-        element=element,
         asserter=vocab.SBOM_TOOL,
         method=vocab.SYNTHESIZED,
         basis=vocab.INFERRED,
@@ -246,31 +244,14 @@ def _concluded_claim(
 
 
 def conclusion_claims(
-    statements: Sequence[typed.LicenseStatement],
-    conclusion: conclude.Conclusion,
-    *,
-    sources: Sequence[SourceRef] | None = None,
-    tool: str | None = None,
-    element: str | None = None,
+    statements: Sequence[typed.LicenseStatement], conclusion: conclude.Conclusion
 ) -> ClaimRecords:
-    """The records of the *statements* of one *element* and of their
+    """The records of the *statements* of one element and of their
     *conclusion* (:func:`~pitloom.extract._license_conclude.conclude` of
     them): each statement's (:func:`statement_claims`), the concluded claim
-    last. *sources*, one per statement, and *tool* as for
-    :func:`statement_claims`.
-
-    Raises:
-        pitloom.core.internal_error.InternalError: *sources* is not one
-            per statement.
-    """
-    if sources is not None and len(sources) != len(statements):
-        raise InternalError("licence claims: one source per statement expected")
-    refs: Sequence[SourceRef | None] = sources or [None] * len(statements)
-    parts = [
-        statement_claims(s, source=r, tool=tool, element=element)
-        for s, r in zip(statements, refs, strict=True)
-    ]
-    concluded, unmapped = _concluded_claim(conclusion, element)
+    last."""
+    parts = [statement_claims(one) for one in statements]
+    concluded, unmapped = _concluded_claim(conclusion)
     claims = tuple(c for p in parts for c in p.claims)
     return ClaimRecords(
         claims=claims + ((concluded,) if concluded is not None else ()),

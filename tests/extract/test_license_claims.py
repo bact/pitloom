@@ -45,7 +45,6 @@ from pitloom.core.claim import (
     SourceOutcome,
     SourceRef,
 )
-from pitloom.core.internal_error import InternalError
 from pitloom.extract import _license_conclude as conclude_module
 from pitloom.extract import _license_statement as typed
 from pitloom.extract._license_claims import (
@@ -300,13 +299,11 @@ def test_every_conclusion_rule_maps_to_its_constant_in_order() -> None:
 
 
 def test_the_concluded_claim_is_pitlooms_after_each_statements() -> None:
-    """In the order of the statements, whose sources are one each."""
+    """In the order of the statements."""
     family = typed.read_statement("BSD License", StatementSource("License"))
     assert family is not None
     given = [family, stated("BSD-3-Clause")]
-    sources = (MANIFEST_SOURCE, MANIFEST_SOURCE)
-    conclusion = conclude_module.conclude(given)
-    found = conclusion_claims(given, conclusion, sources=sources, element="e")
+    found = conclusion_claims(given, conclude_module.conclude(given))
     assert [(c.value, c.asserter, c.rule) for c in found.claims] == [
         ("BSD License", ORIGINATOR, None),
         ("BSD-3-Clause", ORIGINATOR, None),
@@ -314,10 +311,7 @@ def test_the_concluded_claim_is_pitlooms_after_each_statements() -> None:
     ]
     concluded = found.claims[-1]
     assert (concluded.basis, concluded.method) == (INFERRED, SYNTHESIZED)
-    assert (concluded.source, concluded.element) == (None, "e")
-    assert found.unmapped == ()
-    with pytest.raises(InternalError, match="one source per statement"):
-        conclusion_claims(given, conclusion, sources=())
+    assert (concluded.source, concluded.element) == (None, None)
 
 
 def test_nothing_concluded_makes_no_claim_and_an_unknown_rule_is_reported() -> None:
@@ -348,8 +342,8 @@ def test_a_change_step_needs_a_read_value_and_its_written_form(
     assert found.unmapped == ()
 
 
-def test_a_value_of_unknown_source_kind_is_reported_when_no_sources() -> None:
-    """With no *sources* a value's kind is unknown: reported, not guessed."""
+def test_a_value_of_unknown_source_kind_is_reported_in_a_conclusion() -> None:
+    """The kind of a value's source is unknown: reported, not guessed."""
     statements = [stated("MIT"), stated("BSD-3-Clause")]
     found = conclusion_claims(statements, conclude_module.conclude(statements))
     assert [u.what for u in found.unmapped] == ["source-kind", "source-kind"]

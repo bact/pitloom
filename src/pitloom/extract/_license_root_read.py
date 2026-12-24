@@ -195,20 +195,37 @@ def settled_licence(metadata: ProjectMetadata) -> StatedLicence | None:
     return next((s for s in metadata.stated_licences if s.source == source), None)
 
 
+def _is_changed(name: str, carried: StatedLicence, entry: str | None) -> bool:
+    """Whether *name*, the licence of a project's metadata, is not the one
+    its reader took from *carried*, the statement *entry* is of: a library
+    caller set another since."""
+    text = (licence_text(carried) or "").strip()
+    if text == name.strip():
+        return False
+    if not isinstance(entry, LegacyEntry) or entry.claim.method != cm.MATCHED:
+        return True
+    read = read_statement(text, StatementSource("license"))
+    told = () if read is None else (read.expression, *read.candidates, *read.open_ids)
+    return name not in told
+
+
 def metadata_read(metadata: ProjectMetadata) -> RootRead | None:
     """The settled licence of the project's metadata, ``license_name``;
     ``None`` when the metadata is silent (a licence one of the project's
     files gave is that file's). A text a reader had LicenseID match is read
     again from what was stated, which tells the ids sharing it. A licence
-    with no provenance is a library caller's own."""
+    with no provenance, or that no reader took from the source it names, is a
+    library caller's own."""
     name = metadata.license_name
     place = StatementSource("license")
     statement = read_statement(name, place)
     if name is None or statement is None or classify_license(name, warn=False) is None:
         return None
     entry = metadata.provenance.get(DECLARED_KEY)
-    source = _claim_source(entry)
     carried = settled_licence(metadata)
+    if carried is not None and _is_changed(name, carried, entry):
+        carried = entry = None
+    source = _claim_source(entry)
     if carried is not None and is_project_file(carried):
         return None
     if carried is not None and is_classifier_list(carried):

@@ -371,7 +371,7 @@ def _declared_of(
     values = {r.licence.value.casefold() for r in listed}
     said = [r for r in [*passed, *unheard] if r.licence.value.casefold() not in values]
     _say_passed_over(said, named, project)
-    return [r for r in kept if r not in passed], [r for r in said if r.is_value]
+    return [r for r in kept if r not in passed], said
 
 
 def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
@@ -406,11 +406,15 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
         only = (RootLicence(name, entry),) if entry and name.strip() else ()
         return RootLicences(only, caller)
     licences = [r.licence for r in declared]
+    # a library caller's licence stands over all that the readers compared
+    given = None if main is None or main.source is not None else main.licence.value
+    kept_too = given is None or not sides or given == sides[0].licence.value
+    dropped = sides[1:] if kept_too else sides
     said = Statements(
         declared,
         heard.stated,
         kept=sides[0] if sides else heard.main,
-        gave_way=[*(each_alone(r, metadata) for r in sides[1:]), heard.left_out],
+        gave_way=[*(each_alone(r, metadata) for r in dropped), heard.left_out],
         others=heard.others,
         nameless=nameless,
         concluded=caller or concluded,

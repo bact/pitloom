@@ -110,7 +110,7 @@ _STATED: dict[str, tuple[Sources, Said]] = {
     ),
     "names-none-beside-a-file": (
         Sources(*_text("Commercial"), _FILE),
-        Said(["MIT"], ["MIT"], "sole-statement", [["Commercial", "MIT"]]),
+        Said(["MIT"], ["MIT"], "sole-statement", []),
     ),
     # A bare "Proprietary" is a claim: it is beside no open licence.
     "proprietary-beside-a-file": (
@@ -154,7 +154,7 @@ _STATED: dict[str, tuple[Sources, Said]] = {
     # The next source of the metadata speaks when the first names none.
     "names-none-beside-a-classifier": (
         Sources(*_both(_text("see LICENSE"), _classifiers("MIT License"))),
-        Said(["MIT"], ["MIT"], "sole-statement", [["MIT", "see LICENSE"]]),
+        Said(["MIT"], ["MIT"], "sole-statement", []),
     ),
     "names-none-classifier-differs": (
         Sources(
@@ -234,7 +234,7 @@ _STATED: dict[str, tuple[Sources, Said]] = {
                 _text("Dual License"), _classifiers("MIT License", "ISC License (ISCL)")
             )
         ),
-        Said(["ISC", "MIT"], [], None, [["Dual License", "ISC", "MIT"]]),
+        Said(["ISC", "MIT"], [], None, []),
     ),
     "citation-list": (
         Sources(files={"CITATION.cff": b"license:\n  - MIT\n  - Apache-2.0\n"}),
@@ -259,7 +259,7 @@ _STATED: dict[str, tuple[Sources, Said]] = {
     ),
     "file-names-none": (
         Sources(*_expression("MIT"), {"LICENSE": b"Commercial\n"}),
-        Said(["MIT"], ["MIT"], "sole-statement", [["Commercial", "MIT"]]),
+        Said(["MIT"], ["MIT"], "sole-statement", []),
     ),
     "two-name-none": (
         Sources(
@@ -323,7 +323,7 @@ _TEXTS: dict[str, tuple[Sources, Said]] = {
     ),
     "mit-beside-its-text": (
         Sources(*_text("the MIT one"), {"LICENSE": MIT_TEXT}),
-        Said(["MIT"], ["MIT"], "sole-statement", [["MIT", "the MIT one"]]),
+        Said(["MIT"], ["MIT"], "sole-statement", []),
     ),
     "several-texts": (
         Sources(*_expression("MIT"), {"LICENSE": _SEVERAL}),
