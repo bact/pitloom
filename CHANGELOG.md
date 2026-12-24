@@ -238,9 +238,9 @@ and this project adheres to
 - A merge records each field two files state differently as a `conflict/2`
   Annotation, whose candidates name their `fragment` ([#873])
 - The `sbom-enrich` skill writes claim strings, not `Role:` lines; `loom fragment
-  validate` warns of a claim string it cannot read ([#000])
+  validate` warns of a claim string it cannot read ([#875])
 - A library caller's dependency list with no recorded source gets no `dependency`
-  entry or conflict `source`, no longer `Unknown source` or an empty one ([#000])
+  entry or conflict `source`, no longer `Unknown source` or an empty one ([#875])
 
 ### Fixed
 
@@ -411,7 +411,7 @@ and this project adheres to
 [#869]: https://github.com/bact/pitloom/pull/869
 [#871]: https://github.com/bact/pitloom/pull/871
 [#873]: https://github.com/bact/pitloom/pull/873
-[#000]: https://github.com/bact/pitloom/pull/000
+[#875]: https://github.com/bact/pitloom/pull/875
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
