@@ -28,7 +28,7 @@ from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.base_model_key import own_name_key
 from pitloom.core.base_models import BASE_MODEL_FIELD, model_bases
 from pitloom.core.claim.entry import entry_claims
-from pitloom.core.field_conflict import ConflictCandidate, candidate_role, entry_role
+from pitloom.core.invocation import caller_claim
 
 if TYPE_CHECKING:
     from pitloom.core.ai_metadata import AiModelMetadata
@@ -36,24 +36,20 @@ if TYPE_CHECKING:
 __all__ = [
     "BaseStatement",
     "RelationStatements",
-    "base_statement",
     "claims_of_bases",
-    "entry_statement",
     "one_sided",
+    "settled_claims",
     "with_caller_statements",
 ]
 
 
 class BaseStatement(NamedTuple):
     """One statement of a source held for a conflict: its *text* (a base
-    model, ``""`` that there is none, or a word of relation), its *claim*
-    (``None``: its entry keeps no claim of each), its ``conflict/1``
-    candidate (*written*), and what a GGUF entry states beside the text
-    (*detail*)."""
+    model, ``""`` that there is none, or a word of relation), its *claim*,
+    and what a GGUF entry states beside the text (*detail*)."""
 
     text: str
-    claim: cm.Claim | None
-    written: ConflictCandidate
+    claim: cm.Claim
     detail: BaseDetail | None = None
 
 
@@ -74,24 +70,17 @@ def claims_of_bases(entry: str, count: int) -> tuple[cm.Claim, ...] | None:
     return claims if claims is not None and len(claims) == max(count, 1) else None
 
 
-def base_statement(
-    text: str, claim: cm.Claim, detail: BaseDetail | None = None
-) -> BaseStatement:
-    """The statement of the base model *text* (``""``: that there is none)
-    by *claim*, its ``role`` in ``conflict/1`` that of the claim's
-    asserter."""
-    role = candidate_role(claim.asserter)
-    written = ConflictCandidate(value=text, role=role, source=cm.claim_string(claim))
-    return BaseStatement(text, claim, written, detail)
-
-
-def entry_statement(
-    text: str, claim: cm.Claim | None, entry: str, detail: BaseDetail | None = None
-) -> BaseStatement:
-    """The statement of the base model *text* by *claim*, whose
-    ``conflict/1`` source is the provenance *entry*."""
-    written = ConflictCandidate(value=text, role=entry_role(entry), source=entry)
-    return BaseStatement(text, claim, written, detail)
+def settled_claims(entry: str, count: int) -> tuple[cm.Claim, ...]:
+    """The claims of a settled ``base_model`` provenance *entry*
+    (:func:`~pitloom.core.base_model_caller.settle_caller_bases` leaves one
+    of each of *count* base models); any other is a library caller's words,
+    and each claim the caller's
+    (:func:`~pitloom.core.invocation.caller_claim`)."""
+    claims = claims_of_bases(entry, count)
+    if claims is not None:
+        return claims
+    words = None if isinstance(entry, cm.ClaimText) else entry.strip() or None
+    return (caller_claim(BASE_MODEL_FIELD, words),) * max(count, 1)
 
 
 def _sides(
@@ -130,16 +119,6 @@ def one_sided(
     return sum(len(sides) == 1 for sides in named), first_only
 
 
-def _written_key(candidate: ConflictCandidate) -> tuple[str, str]:
-    """What tells the ``conflict/1`` *candidate* apart: its value and its
-    source without the ``Note``, which says how one comparison counted it."""
-    source = candidate["source"]
-    parsed = cm.parse_claim_string(source, field=BASE_MODEL_FIELD)
-    if not parsed.problems:
-        source = cm.claim_string(replace(parsed.claim, note=None))
-    return candidate["value"], source
-
-
 def with_caller_statements(
     held: Iterable[BaseStatement],
     callers: Iterable[BaseStatement],
@@ -147,8 +126,9 @@ def with_caller_statements(
 ) -> tuple[BaseStatement, ...]:
     """The statements *held* with a library caller's (*callers*) before
     them and its source's (*sources*) after: each once, one held already
-    with the ``Note`` it has there."""
-    listed: dict[tuple[str, str], BaseStatement] = {}
+    with the ``Note`` it has there, which says how one comparison counted
+    it."""
+    listed: dict[tuple[str, cm.Claim], BaseStatement] = {}
     for one in (*callers, *held, *sources):
-        listed.setdefault(_written_key(one.written), one)
+        listed.setdefault((one.text, replace(one.claim, note=None)), one)
     return tuple(listed.values())

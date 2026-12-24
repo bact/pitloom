@@ -18,7 +18,7 @@ from typing import Any, NamedTuple, Protocol, runtime_checkable
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._display_text import COMMENT, StatementEscapes
-from pitloom.assemble.spdx3._provenance_agrees import with_agreed_claims
+from pitloom.assemble.spdx3._provenance_agrees import with_agreement
 from pitloom.assemble.spdx3._provenance_comment import build_provenance_comment
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import (
@@ -30,7 +30,9 @@ from pitloom.core.claim import (
     KIND_MANIFEST,
     KIND_REPOSITORY,
     ORIGINATOR,
+    RULE_BASIS_ORDER,
     RULE_SOURCE_ORDER,
+    RULE_STRENGTH,
     SOURCE_OUTCOME_KEY,
     STAND_IN_MAP,
     Claim,
@@ -159,14 +161,15 @@ def comment_provenance(provenance: dict[str, str]) -> dict[str, str]:
     those the ``minimal`` rule keeps (:func:`_claim_is_high_signal`), at
     every detail level: the
     ``Metadata provenance/2:`` line is the short form, the Annotation holds
-    the full record. A claim a kept claim names in ``Agrees`` is kept too
-    (:func:`~pitloom.assemble.spdx3._provenance_agrees.with_agreed_claims`)."""
+    the full record. A claim a kept claim names in ``Agrees`` is kept too,
+    and one that names who agrees
+    (:func:`~pitloom.assemble.spdx3._provenance_agrees.with_agreement`)."""
     kept = {
         field: src
         for field, src in provenance.items()
         if not isinstance(src, ClaimText) or _claim_is_high_signal(src)
     }
-    return with_agreed_claims(provenance, kept)
+    return with_agreement(provenance, kept)
 
 
 def write_provenance_comment(
@@ -235,10 +238,10 @@ def _one_claim_is_high_signal(found: Claim) -> bool:
     ``declared``, with no method, technique, change or superseded value, a
     source of a kind of :data:`TRANSPARENT_KINDS` (or a label of
     :data:`TRANSPARENT_SOURCES`) and not read from the ``classifiers``.
-    One kept over another source's (``source-order``) carries it: a field
-    with a conflict record keeps its entry."""
+    One kept over another source's (:data:`_KEPT_RULES`) carries it: a field
+    with a conflict record that chose keeps its entry."""
     source = found.source
-    if source is None or _says_how(found) or found.rule == RULE_SOURCE_ORDER:
+    if source is None or _says_how(found) or found.rule in _KEPT_RULES:
         return True
     if found.asserter != ORIGINATOR or found.basis != DECLARED:
         return True
@@ -257,6 +260,9 @@ def _says_how(found: Claim) -> bool:
     )
 
 
+#: The rules an entry names only when its value was kept over another
+#: source's, which a conflict record holds.
+_KEPT_RULES = (RULE_SOURCE_ORDER, RULE_BASIS_ORDER, RULE_STRENGTH)
 #: The parsed keys that say how a value was got or changed.
 _HIGH_SIGNAL_KEYS = (
     "method",
@@ -271,7 +277,7 @@ def _is_high_signal(entry: dict[str, str]) -> bool:
     method, a normalisation, a family narrowed to a licence, a non-manifest
     source, or a value read from a field other than its own (a licence from
     the ``classifiers``), a value kept over another source's
-    (``source-order``), or an
+    (:data:`_KEPT_RULES`), or an
     ``Evidence:`` segment (a fact that was not measured or only declared, which
     must survive even from a transparent source). A source naming several
     manifests (``setup.py, setup.cfg``) is a manifest read."""
@@ -279,7 +285,7 @@ def _is_high_signal(entry: dict[str, str]) -> bool:
         any(entry.get(key) for key in _HIGH_SIGNAL_KEYS)
         or EVIDENCE_KEY in entry
         or _is_classifier(entry.get("location", ""))
-        or entry.get("rule") == RULE_SOURCE_ORDER
+        or entry.get("rule") in _KEPT_RULES
     ):
         return True
     return not _names_transparent(_source_name(entry))
@@ -304,7 +310,8 @@ def filter_high_signal(provenance: dict[str, str]) -> dict[str, str]:
     by :func:`_claim_is_high_signal`, a stand-in mark always (Pitloom made
     the value), any other string by :func:`_is_high_signal`; and an entry
     holding a claim a kept claim names in ``Agrees``, so that no name
-    dangles (:func:`~pitloom.assemble.spdx3._provenance_agrees.with_agreed_claims`)."""
+    dangles, or one that names who agrees
+    (:func:`~pitloom.assemble.spdx3._provenance_agrees.with_agreement`)."""
     kept = {
         field: src
         for field, src in provenance.items()
@@ -315,7 +322,7 @@ def filter_high_signal(provenance: dict[str, str]) -> dict[str, str]:
             else _is_high_signal(parse_provenance_value(src))
         )
     }
-    return with_agreed_claims(provenance, kept)
+    return with_agreement(provenance, kept)
 
 
 # pylint: disable-next=too-few-public-methods

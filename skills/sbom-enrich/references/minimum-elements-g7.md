@@ -123,7 +123,7 @@ property of its own.
   file with no such source you may read its operators (`onnx.load(path,
   load_external_data=False)`, then the `op_type` values of `graph.node`;
   loading runs none of the model) and propose an architecture to the user
-  as your own inference: mark it `Role: inferred` in the provenance
+  as your own inference: mark it `Asserter: ai-agent` in the provenance
   `comment`, name the operators it rests on, and never present it as the
   file's statement. Pitloom itself guesses no architecture from operators.
   A training technique for `MDL-011` still needs the card or the user.

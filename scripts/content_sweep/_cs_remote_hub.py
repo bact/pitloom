@@ -151,6 +151,12 @@ MODELS: dict[str, dict[str, Any]] = {
         safetensors=None,
         gguf={"total": 1024, "architecture": "llama", "context_length": 64},
     ),
+    # Two tags give one base model two relations.
+    "sweep/relation-tags": _model(
+        "sweep/relation-tags",
+        _card(),
+        tags=[*_TAGS, "base_model:quantized:sweep/base-one"],
+    ),
     "sweep/over-limit": _model("sweep/over-limit", b"x" * _CARD_OVER_CAP),
     "sweep/old-name": _model("sweep/new-name", _card()),
     "sweep/secret-401": {

@@ -32,7 +32,7 @@ def test_every_class_but_unexplained_cites_a_ruling(
     assert len(set(rules.CLASSES)) == len(rules.CLASSES)
     for cited in rules.RULINGS.values():
         assert cited.startswith(
-            ("step 3", "step 4", "step 5", "step 6", "owner", "follows")
+            ("step 3", "step 4", "step 5", "step 6", "step 8", "owner", "follows")
         )
 
 
