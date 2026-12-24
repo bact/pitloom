@@ -37,7 +37,7 @@ but does not write, marked so:
 | `file-unreadable`, `dir-unlistable` | -- | The system refused to read the file, or to list the directory. |
 | `download-network-failed` | -- | A request that failed: a Hugging Face Hub file or API request (the code of the `WARNING:` that said why), or a dependency's authors file (an HTTP status other than 401, 403, 404 or 410, a connection that failed, an answer shorter than the length it declared, or an HTML page in place of the file; the `WARNING:` that said why): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. |
 | `download-timeout` | -- | A dependency's authors file not read whole within 10 seconds (the code of its `WARNING:`): a [source outcome](metadata-provenance-source-outcomes.md) `failed`. |
-| `lfs-pointer` | -- | The code of the `WARNING:` that would say why. Registered; not written by this version. |
+| `lfs-pointer` | -- | The model file of a [Core ML package](ai-model-formats-unread.md#a-core-ml-package-is-read) is a Git LFS pointer, its content not fetched: a [source outcome](metadata-provenance-source-outcomes.md) `failed`. |
 
 A reason over a setting's limit is `over-` and the setting's name, and the
 `WARNING:` says it as a variant of `[over-cap]`: `[over-cap/dataset-hash-size]`

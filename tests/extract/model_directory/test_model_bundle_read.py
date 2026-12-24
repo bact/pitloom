@@ -35,6 +35,7 @@ from pitloom.extract._model_directory_disk import local_directory_candidate
 from pitloom.extract._model_directory_walk import ListedFile
 from pitloom.extract._model_named import read_model_file
 from pitloom.extract.ai_model import coreml, coreml_package, read_ai_model
+from pitloom.extract.ai_model.directory_formats import package_manifest
 from pitloom.extract.ai_model.formats import Limits
 from pitloom.logging_config import CODE_ATTR
 from tests._model_fixtures import (
@@ -243,7 +244,7 @@ def test_a_manifest_changed_during_the_read_opens_no_unlisted_file(
     shutil.copy(bundle / _SPEC, other)
     whole = local_directory_candidate(bundle, bundle.name, marked(_F)).files()
     listed = [file for file in whole if "other" not in file.name]
-    real = coreml_package.package_manifest
+    real = package_manifest
 
     def renamed(data: bytes) -> dict[str, Any] | None:
         manifest = real(data)

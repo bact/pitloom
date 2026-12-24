@@ -28,6 +28,7 @@ from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.core.path_confine import NotRegularFileError, OutsideRootError
 from pitloom.extract import _model_link_out
+from pitloom.extract._beside import open_regular
 from pitloom.extract.ai_model import coreml, coreml_package, read_ai_model
 from pitloom.extract.ai_model.coreml_package import (
     read_coreml_package,
@@ -224,7 +225,7 @@ def test_a_path_is_never_opened_as_the_manifest_writes_it(
     """What is opened is the listing's entry; nothing is when none is."""
     (tmp_path / "secret.mlmodel").write_bytes(rich())
     opened: list[Path] = []
-    real = coreml_package.open_regular
+    real = open_regular
 
     def spy(path: Path, *, folder: Path | None = None) -> BinaryIO:
         opened.append(path)
@@ -296,7 +297,7 @@ def test_a_directory_swapped_for_a_link_before_the_open(
 ) -> None:
     """The open itself is confined to the package."""
     items, elsewhere = bundle / "Data" / "com.apple.CoreML", tmp_path / "elsewhere"
-    real = coreml_package.open_regular
+    real = open_regular
 
     def swapped(path: Path, *, folder: Path | None = None) -> BinaryIO:
         shutil.move(items, elsewhere)
