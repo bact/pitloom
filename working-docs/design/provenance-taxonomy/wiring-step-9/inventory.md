@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -170,7 +170,8 @@ that page lists beside them, read again at 75c83e99:
 Read: every `SCHEMA_BASE + "..."` in `src/pitloom` (`grep -rn
 SCHEMA_BASE`). The host is `https://bact.github.io/pitloom/provenance/`
 (`core/claim/_vocab.py:396`); no `pitloom.dev` is left in `src`,
-`docs/`, `skills/` or `scripts/` (measured: 0 lines).
+`docs/`, `skills/` or `scripts/` (measured: 0 lines). Since 2026-12-24 the
+credential check names the old host again, to read 0.25.2 statements (O-8).
 
 | Id | Marker | Where | Planned change |
 | --- | --- | --- | --- |

@@ -47,6 +47,7 @@ from pitloom.core.untrusted_text import unescape_display_controls
 from pitloom.core.url_masking import URL_AS_PATH_RE
 from pitloom.export._spdx3_credentials._fields import (
     CLAIM_COMMENT_PREFIX,
+    EARLIER_SCHEMA_PREFIX,
     ENTRY_SEPARATOR,
     FIELD_SEPARATOR,
     JSON_CONTENT_TYPE,
@@ -100,6 +101,17 @@ class Stated:
         for found in _URL_RE.finditer(text) if "://" in text else ():
             if mask_unkept(found[0]) != found[0]:
                 self.as_written[found[0]] = None
+        return text
+
+
+class _Kept(Stated):
+    """What is stated of a statement not rewritten: each value masking would
+    change is left, and noted as written."""
+
+    def value(self, text: str) -> str:
+        if mask_value(text) == text:
+            return super().value(text)
+        self.as_written[text] = None
         return text
 
 
@@ -176,8 +188,9 @@ def _statement(node: Any, key: str, of: str | None, stated: Stated) -> Any:
 
 def _own_statement(text: str, stated: Stated) -> str:
     """The JSON statement *text*, masked when Pitloom writes its schema and
-    its form (:func:`~pitloom.core.canonical_json.canonical_value`); any
-    other came from elsewhere, and is passed on as stated."""
+    its form (:func:`~pitloom.core.canonical_json.canonical_value`); one of
+    an earlier release's schema is left, its values noted; any other came
+    from elsewhere, and is passed on as stated."""
     if "=" not in text and "%" not in text:
         return text  # no parameter
     try:
@@ -185,6 +198,9 @@ def _own_statement(text: str, stated: Stated) -> str:
         schema = data.get("schema") if isinstance(data, dict) else None
         if isinstance(schema, str) and schema.startswith(PITLOOM_SCHEMA_PREFIX):
             return canonical_json(_statement(data, "", None, stated))
+        if isinstance(schema, str) and schema.startswith(EARLIER_SCHEMA_PREFIX):
+            _statement(data, "", None, _Kept(stated.masked, stated.as_written))
+            return text
     except RecursionError as exc:
         reraise_internal(exc)
     return stated.passed(text)

@@ -30,6 +30,7 @@ from pitloom.assemble.spdx3._provenance_artifact_metadata import (
     ARTIFACT_METADATA_SCHEMA_URL,
 )
 from pitloom.assemble.spdx3._provenance_encoders import PitloomV2Encoder
+from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import SCHEMA_BASE
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.export._spdx3_credentials import (
@@ -37,6 +38,7 @@ from pitloom.export._spdx3_credentials import (
     GraphFinding,
     check_graph_credentials,
     find_graph_credentials,
+    mask_graph_values,
 )
 from pitloom.logging_config import _WARNED_ONCE
 from pitloom.messages import code_of
@@ -142,8 +144,17 @@ def test_each_string_of_a_pitloom_statement_is_refused_with_its_place(
         {"schema": f"x{PITLOOM_SCHEMA_PREFIX}", "metadata": {"u": _URL}},
         {"schema": 1, "metadata": {"u": _URL}},
         {"metadata": {"u": _URL}},
+        {"schema": "https://pitloom.dev.example/x/1", "metadata": {"u": _URL}},
     ],
-    ids=["prose", "key", "other-schema", "prefix-mid", "schema-not-text", "none"],
+    ids=[
+        "prose",
+        "key",
+        "other-schema",
+        "prefix-mid",
+        "schema-not-text",
+        "none",
+        "look-alike-host",
+    ],
 )
 def test_prose_a_key_or_another_schema_is_never_read(
     statement: dict[str, Any],
@@ -214,6 +225,54 @@ def test_an_earlier_statement_is_told_of_as_todays_is(
         said.append([(r.levelno, r.getMessage()) for r in caplog.records])
         _WARNED_ONCE.clear()
     assert said[0] == said[1]
+
+
+@pytest.mark.parametrize("refuse", [False, True], ids=["warn", "refuse"])
+@pytest.mark.parametrize(
+    "value",
+    [f"org/m?code={_SECRET}", f"org/m?model_key={_SECRET}"],
+    ids=["code", "model-key"],
+)
+def test_an_earlier_statements_value_with_no_url_is_warned_as_written(
+    value: str, refuse: bool, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A weak value, so warned of in the ``refuse`` mode too, never refused."""
+    statement = _old(
+        {
+            "schema": ARTIFACT_METADATA_SCHEMA_URL,
+            "metadata": {"general.name": value},
+        }
+    )
+    element = _element(statement)
+    element["statement"] = canonical_json(statement)
+    written = element["statement"]
+    stated = mask_graph_values([element])
+    with caplog.at_level(logging.DEBUG):
+        check_graph_credentials(
+            [element], CredentialPolicy(refuse=refuse), stated=stated
+        )
+    assert element["statement"] == written and _SECRET in written
+    assert [(r.levelno, getattr(r, "pitloom_code", None)) for r in caplog.records] == [
+        (logging.WARNING, "credentials-unsafe")
+    ]
+    assert "states it as written" in caplog.text
+    assert _SECRET not in caplog.text
+
+
+def test_masking_leaves_an_earlier_statement_as_written() -> None:
+    url = f"https://h.example/x?code={_SECRET}"
+    statement = {
+        "schema": ARTIFACT_METADATA_SCHEMA_URL,
+        "metadata": {"source_url": url},
+    }
+    new, old = _element(statement), _element(_old(statement))
+    for element, one in ((new, statement), (old, _old(statement))):
+        element["statement"] = canonical_json(one)
+    written = old["statement"]
+    stated = mask_graph_values([new, old])
+    assert _SECRET not in new["statement"]  # today's is masked
+    assert old["statement"] == written
+    assert url in stated.as_written
 
 
 def test_a_json_text_statement_that_is_not_an_object_is_not_read() -> None:

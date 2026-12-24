@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -17,8 +17,11 @@ those of Pitloom 0.25.2. No backward compatibility is kept: Pitloom writes
 only the new form, and a consumer that reads the 0.25.2 form must change.
 `loom merge` keeps a statement of the old form from an older fragment as it
 is: it is carried into the merged SBOM, neither read nor converted, and no
-line says so. The credential check does read an old comment line, each
-value both as read back and as written, so neither spelling hides a URL.
+line says so. The [credential check](url-credentials.md#fields-read) does
+read an old statement and an old comment line, a comment line's value both as
+read back and as written, so neither spelling hides a URL. It changes
+neither statement; a `code` or `model_key` value in one is warned of as
+written.
 
 The rows were checked by running 0.25.2 and this version on the same
 inputs, except these, read from the code only: `dataset`, `originator`,
