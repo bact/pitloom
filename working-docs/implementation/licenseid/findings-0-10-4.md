@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-23
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -79,3 +79,17 @@ Both were probed with constructed input through `licenseid.detect()`.
 Windows and macOS; a Linux kernel dual header; dulwich's file named in the
 handover (1.2.22's `COPYING` answers `Apache-2.0 OR GPL-2.0-or-later` in
 both releases).
+
+## The maintainer's answer: 0.10.5, not released yet
+
+Told on 2026-12-24 by the maintainer's side; not measured here.
+
+- Report 1 (a "greater" grant) is fixed, for the variants listed above
+  (LicenseID PR 369).
+- Report 2 (python-dateutil) is fixed: a text of several licences that names
+  none gives no answer, with the reason `several texts` (LicenseID PR 376).
+  Of their 1,013 test answers, 25 change to none.
+- dulwich's header is left for after 0.10.5.
+
+When Pitloom moves to 0.10.5, run the licence sweep before and after: an
+answer that becomes none can take a concluded licence out of an SBOM.

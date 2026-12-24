@@ -15,7 +15,7 @@ one the source states too, and leaves out a placeholder
 (:mod:`pitloom.core.base_model_words`). The caller's base models are the
 ones drawn; what the source states instead is in the ``conflict/1`` record.
 
-See also: :mod:`pitloom.core.base_model_conflict` (the comparison) and
+See also: :mod:`pitloom.core.base_model_statements` (the comparison) and
 :mod:`pitloom.enrich._readme_base_models` (a model card's, added after a
 caller's).
 """
@@ -27,13 +27,14 @@ import logging
 from typing import TYPE_CHECKING, TypeVar
 
 from pitloom.core import claim as cm
-from pitloom.core.base_model_conflict import (
-    base_candidate,
-    claims_of_bases,
-    one_sided,
-)
 from pitloom.core.base_model_display import ReadBases
 from pitloom.core.base_model_key import own_name_key
+from pitloom.core.base_model_statements import (
+    base_statement,
+    claims_of_bases,
+    one_sided,
+    with_caller_statements,
+)
 from pitloom.core.base_model_words import StatedBase, say_no_base, settle_bases
 from pitloom.core.base_models import (
     BASE_MODEL_FIELD,
@@ -46,11 +47,6 @@ from pitloom.core.base_models import (
     stated_base_models,
 )
 from pitloom.core.claim.entry import entry_claims
-from pitloom.core.field_conflict import (
-    ConflictCandidate,
-    FieldConflict,
-    UntypedConflict,
-)
 from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.messages import emit
@@ -170,39 +166,14 @@ def _claims(
     return claims or [caller], sources
 
 
-def _candidate_key(candidate: ConflictCandidate) -> tuple[str, str]:
-    """What tells *candidate* apart: its value and its source without the
-    ``Note``, which says how one comparison counted it."""
-    source = candidate["source"]
-    parsed = cm.parse_claim_string(source, field=BASE_MODEL_FIELD)
-    if not parsed.problems:
-        source = cm.claim_string(dataclasses.replace(parsed.claim, note=None))
-    return str(candidate["value"]), source
-
-
-def _joined_conflicts(
-    held: tuple[FieldConflict, ...],
-    callers: list[ConflictCandidate],
-    sources: list[ConflictCandidate],
-) -> tuple[FieldConflict, ...]:
-    """*held*, the conflicts of the base models, as one record with the
-    difference of the *callers* candidates, which stand first, from the
-    *sources*': each candidate once (:func:`_candidate_key`), one held
-    already with the ``Note`` it has there."""
-    listed: dict[tuple[str, str], ConflictCandidate] = {}
-    earlier = [c for h in held if isinstance(h, UntypedConflict) for c in h.candidates]
-    for candidate in [*callers, *earlier, *sources]:
-        listed.setdefault(_candidate_key(candidate), candidate)
-    typed = (h for h in held if not isinstance(h, UntypedConflict))
-    return (*typed, UntypedConflict(tuple(listed.values())))
-
-
 def _record_conflict(
     model: AiModelMetadata, claims: list[cm.Claim], sources: tuple[cm.Claim, ...]
 ) -> None:
     """Record, when they differ, the base models *model* states (one of
-    *claims* each) against those its source states (*sources* each): one
-    ``conflict/1`` record, the caller's first, and one ``WARNING:``."""
+    *claims* each) against those its source states (*sources* each): both
+    held with the statements held before
+    (:func:`~pitloom.core.base_model_statements.with_caller_statements`), the
+    caller's first, and one ``WARNING:``."""
     read = model.base_models_read
     if read is None or not sources:
         return
@@ -219,12 +190,17 @@ def _record_conflict(
     number, _ = one_sided(both, range(count), range(count, count + len(read.texts)))
     if not number:
         return
-    model.base_model_conflicts = _joined_conflicts(
+    model.base_model_conflicts = with_caller_statements(
         model.base_model_conflicts,
-        [base_candidate(*pair) for pair in zip(held or [""], claims, strict=True)],
         [
-            base_candidate(*pair)
-            for pair in zip(read.texts or [""], sources, strict=True)
+            base_statement(text, claim, model.base_model_details.get(at))
+            for at, (text, claim) in enumerate(zip(held or [""], claims, strict=True))
+        ],
+        [
+            base_statement(text, claim, read.details.get(at))
+            for at, (text, claim) in enumerate(
+                zip(read.texts or [""], sources, strict=True)
+            )
         ],
     )
     emit(

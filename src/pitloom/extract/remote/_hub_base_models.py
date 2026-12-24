@@ -29,6 +29,11 @@ from pitloom.core.base_model_card import (
     say_unread_card_relation,
 )
 from pitloom.core.base_model_key import base_model_identity
+from pitloom.core.base_model_statements import (
+    BaseStatement,
+    RelationStatements,
+    base_statement,
+)
 from pitloom.core.base_model_words import base_strength
 from pitloom.core.base_models import (
     BASE_MODEL_FIELD,
@@ -43,11 +48,7 @@ from pitloom.core.base_models import (
     hub_relation,
     leaves_no_tag,
 )
-from pitloom.core.field_conflict import (
-    ConflictCandidate,
-    FieldConflict,
-    UntypedConflict,
-)
+from pitloom.core.field_conflict import ConflictCandidate
 from pitloom.core.source_metadata import model_cap
 from pitloom.core.value_strength import Strength
 from pitloom.extract.remote._hub_claims import HubRepo, card_claim, tag_claim
@@ -57,6 +58,7 @@ from pitloom.messages.model_fields import MODEL_FIELD_CONFLICT_BASE_RELATION_TAG
 
 __all__ = [
     "card_relation",
+    "card_relation_statements",
     "card_relations_at",
     "extract_base_models",
     "relation_claims",
@@ -225,16 +227,21 @@ def relation_claims(
     if not base_models:
         states_none = base_models is not None
         note = CARD_STATES_NO_BASE_NOTE if states_none else CARD_NO_BASE_DRAWN_NOTE
-    claim = card_claim(
-        BASE_MODEL_RELATION_FIELD, CARD_BASE_MODEL_RELATION_POINTER, repo
-    )
-    claims = [dataclasses.replace(claim, change=stated.change, note=note)]
+    claims = [dataclasses.replace(_card_relation_claim(stated, repo), note=note)]
     if leaves_no_tag(stated.word):
         return claims
     if not base_models:
         return claims + first
     named = {naming[0].at for base in base_models if (naming := _naming(tags, base))}
     return claims + [_tag_relation_claim(at) for at in sorted(named)]
+
+
+def _card_relation_claim(stated: CardRelation, repo: HubRepo) -> cm.Claim:
+    """The claim of the relation the card of *repo* states (*stated*)."""
+    claim = card_claim(
+        BASE_MODEL_RELATION_FIELD, CARD_BASE_MODEL_RELATION_POINTER, repo
+    )
+    return dataclasses.replace(claim, change=stated.change)
 
 
 def _tag_relation_claim(at: int) -> cm.Claim:
@@ -251,36 +258,49 @@ def _naming(tags: tuple[RelationTag, ...], base: str) -> list[RelationTag]:
     return [tag for tag in tags if base_model_identity(tag.of) & keys]
 
 
+def _tag_statement(tag: RelationTag) -> BaseStatement:
+    """The statement of the relation of *tag*, which ``conflict/1`` writes as
+    declared, whoever its claim's asserter is."""
+    claim = _tag_relation_claim(tag.at)
+    written = ConflictCandidate(
+        value=tag.relation, role="declared", source=cm.claim_string(claim)
+    )
+    return BaseStatement(tag.relation, claim, written)
+
+
+def card_relation_statements(
+    stated: CardRelation | None, base_models: list[str] | None, repo: HubRepo
+) -> tuple[RelationStatements, ...]:
+    """The relation the card states (*stated*) of each of its *base_models*,
+    with its claim; none when it states none."""
+    if stated is None:
+        return ()
+    one = base_statement(stated.word, _card_relation_claim(stated, repo))
+    return tuple(RelationStatements(base, (one,)) for base in base_models or ())
+
+
 def tag_relation_conflicts(
     tags: tuple[RelationTag, ...],
     base_models: list[str] | None,
     card_states_relation: bool,
     where: str,
-) -> tuple[FieldConflict, ...]:
+) -> tuple[RelationStatements, ...]:
     """The disagreements of the relation *tags* naming one of the
     *base_models* (each in any spelling) with two relations, when the card
-    states none that leaves no tag's (*card_states_relation* false): one
-    ``conflict/1`` record per such base model, its tags in tag order, the
-    first (whose relation the lineage keeps) first; one ``INFO:`` naming
-    the model *where*, how many base models and the first."""
+    states none that leaves no tag's (*card_states_relation* false): the
+    statements of each such base model, in tag order; one ``INFO:``
+    naming the model *where*, how many base models and the first."""
     if card_states_relation or not tags:
         return ()
-    conflicts: list[FieldConflict] = []
+    conflicts: list[RelationStatements] = []
     first: tuple[str, str] | None = None
     for base in dict.fromkeys(b.strip() for b in base_models or () if b.strip()):
         naming = _naming(tags, base)
         if len({tag.relation for tag in naming}) < 2:
             continue
         first = first or (base, naming[0].relation)
-        candidates = tuple(
-            ConflictCandidate(
-                value=tag.relation,
-                role="declared",
-                source=cm.claim_string(_tag_relation_claim(tag.at)),
-            )
-            for tag in naming
-        )
-        conflicts.append(UntypedConflict(candidates))
+        statements = tuple(_tag_statement(tag) for tag in naming)
+        conflicts.append(RelationStatements(base, statements))
     if first is not None:
         emit(
             log,

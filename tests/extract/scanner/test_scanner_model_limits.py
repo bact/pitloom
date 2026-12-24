@@ -33,7 +33,7 @@ import pytest
 from pitloom.assemble import generate_project_sbom
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.core.project import ProjectFile
-from pitloom.extract import scanner
+from pitloom.extract import _model_file_read
 from pitloom.extract._scanner_messages import detail
 from pitloom.extract.ai_model import _pickle_bounds
 from pitloom.extract.ai_model.limits import MAX_MODEL_ENTRIES
@@ -203,7 +203,9 @@ def test_the_entry_cap_is_inclusive_and_keeps_the_first_in_source_order(
     (tmp_path / "m.safetensors").write_bytes(safetensors_bytes())
     results = []
     for _ in range(2):  # deterministic
-        with mock.patch.object(scanner, "read_ai_model", return_value=_model(n)):
+        with mock.patch.object(
+            _model_file_read, "read_ai_model", return_value=_model(n)
+        ):
             caplog.clear()
             (meta,) = _scan_project(tmp_path, "m.safetensors")
         results.append(meta)
@@ -337,7 +339,7 @@ def test_a_log_relayed_reader_record_is_on_one_line(
         return AiModelMetadata()
 
     (tmp_path / "m.safetensors").write_bytes(safetensors_bytes())
-    with mock.patch.object(scanner, "read_ai_model", side_effect=reader):
+    with mock.patch.object(_model_file_read, "read_ai_model", side_effect=reader):
         _scan_project(tmp_path, "m.safetensors")
     (message,) = logged_warnings(caplog)
     assert message.endswith(": a b ::c")
