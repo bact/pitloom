@@ -56,6 +56,7 @@ from pitloom.core.claim._vocab_outcome import (
     REASON_TOOL_FAILED,
     REASON_TOOL_INCOMPATIBLE,
     REASON_TOOL_MISSING,
+    REASON_TOOL_NOT_APPLICABLE,
     REASON_WEIGHTS_UNDECODED,
     REASONS,
 )
@@ -112,6 +113,7 @@ REASON_TO_CLASS: Final[Mapping[str, ReasonClass]] = MappingProxyType(
         REASON_NO_READER: "not-able",
         REASON_NOT_CACHED: "policy",
         REASON_TOOL_FAILED: "fault",
+        REASON_TOOL_NOT_APPLICABLE: "not-able",
         REASON_ENTRY_UNSUPPORTED: "not-able",
     }
 )

@@ -3,7 +3,7 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The element count of a Core ML ``ValueType``'s tensor.
+"""The element count and data type of a Core ML ``ValueType``'s tensor.
 
 A ``TensorType`` lists its dimensions, each a constant size or unknown, and
 may state its ``rank``; an unknown dimension, or a rank other than the
@@ -16,7 +16,7 @@ caller).
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from . import coreml_tables as t
 from ._errors import LimitExceeded
@@ -28,7 +28,19 @@ if TYPE_CHECKING:
     from .coreml_features import Reader
     from .protobuf_wire import Field, Message
 
-__all__ = ["tensor_elements"]
+__all__ = ["Tensor", "tensor_of"]
+
+
+class Tensor(NamedTuple):
+    """A tensor type.
+
+    Attributes:
+        elements: Its element count; ``None`` for no known size.
+        data_type: Its MIL ``DataType``; 0 (``UNUSED_TYPE``) for none.
+    """
+
+    elements: int | None
+    data_type: int
 
 
 def _delimited(reader: Reader, message: Message) -> Iterator[Field]:
@@ -49,23 +61,22 @@ def _product(dims: list[int | None]) -> int | None:
     return total
 
 
-def tensor_elements(reader: Reader, message: Message) -> tuple[bool, int | None] | None:
-    """Whether the ``ValueType`` *message* is a tensor type and, if so,
-    its element count (``None``: of no known size); ``None`` for an
-    empty type."""
+def tensor_of(reader: Reader, message: Message) -> Tensor | None:
+    """The tensor type the ``ValueType`` *message* holds; ``None`` for
+    another type or none."""
     member = reader.oneof()
     for field in _delimited(reader, message):
         if field.number in t.VALUE_TYPE_MEMBERS:
             member.add(field)
-    if member.number is None:
-        return None
     if member.number != t.VALUE_TYPE_TENSOR or member.message is None:
-        return False, None
+        return None
     dims: list[int | None] = []
-    rank = 0
+    rank = data_type = 0
     for field in reader.fields(member.message):
         if field.number == t.TENSOR_RANK and field.wire_type == VARINT:
             rank = as_signed(field.value, 64)
+        elif field.number == t.TENSOR_DATA_TYPE and field.wire_type == VARINT:
+            data_type = field.value
         elif (
             field.number == t.TENSOR_DIMENSIONS and field.wire_type == LENGTH_DELIMITED
         ):
@@ -77,8 +88,8 @@ def tensor_elements(reader: Reader, message: Message) -> tuple[bool, int | None]
                 )
             dims.append(_dimension(reader, field.message))
     if rank and rank != len(dims):
-        return True, None
-    return True, _product(dims)
+        return Tensor(None, data_type)
+    return Tensor(_product(dims), data_type)
 
 
 def _dimension(reader: Reader, message: Message) -> int | None:

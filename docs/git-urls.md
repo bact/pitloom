@@ -276,7 +276,7 @@ PyTorch, PT2, Safetensors, TensorFlow Lite, Core ML `.mlmodel`). Which command r
   and one `INFO:` per SBOM says so. Keras, Safetensors
   (with its Rust library, read in full on purpose), NumPy, CRFsuite and PT2
   files are read in full; TensorFlow Lite and Core ML `.mlmodel` files are
-  memory-mapped and no weight byte of them is read. To read the others from a repository you trust, pass
+  memory-mapped and their weights are not parsed. To read the others from a repository you trust, pass
   `--trust-model-files` (library `trust_model_files=True`, Action input
   `trust-model-files`): it lifts only this gate, and the repository's own
   `[tool.pitloom]` is still ignored. Cloning the repository (with Git LFS,
