@@ -105,6 +105,11 @@ in the release notes.
 - The content sweep (`scripts/content_sweep/`) reads both forms, and calls a
   move to a kind's count a renumbering.
 
+Measured before and after this part: the SBOMs of the 23 fixture projects and
+22 merges of two of them are equal with the Annotation ids taken out. A merged
+SBOM's own document id is made from its input files, so it moves when they are
+generated again.
+
 ## Taken, owner to confirm
 
 1. The file a lock replaced (`supersedes`) is no longer part of the document

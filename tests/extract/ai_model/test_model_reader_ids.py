@@ -3,17 +3,11 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The element ids and ``Annotation-n`` counters of a model's SBOM are the
-ones ``main`` wrote before the model readers wrote claims: the output
-change moves no id.
+"""The element ids of a model's SBOM, as literals: an id is an output, and a
+change of what a reader writes moves none.
 
-How the pinned ids were produced (and are redone): ``git archive
-origin/main src`` of ``main`` 3fcefee9 (also a4b5c845, the same ids)
-extracted to a scratch folder, then, with ``PYTHONPATH`` that folder's
-``src``, ``generate_model_sbom(<fixture>, creation_metadata=
-CreationMetadata(creation_datetime="2026-01-01T00:00:00Z"))`` for each
-fixture below, and the ``spdxId`` (else ``@id``) of each graph item in
-order.
+The namespaces are those ``main`` wrote before the readers wrote claims
+(3fcefee9); the ids of the Annotations say their kind.
 
 See also: working-docs/design/provenance-taxonomy/wiring-step-3/output-change.md
 (the sweep, which compares every fixture's ids).
@@ -37,8 +31,8 @@ _IDS = (
     "",
     "#Sbom-1",
     "#AIPackage-{name}-1",
-    "#Annotation-1",
-    "#Annotation-2",
+    "#Annotation-artifact-metadata-1",
+    "#Annotation-fields-1",
     "#Annotation-run-1",
     "#SoftwareAgent-1",
     "#Tool-1",
@@ -60,7 +54,7 @@ _IDS = (
         ),
     ],
 )
-def test_the_ids_are_main_s(fixture: str, namespace: str, name: str) -> None:
+def test_the_ids_are_these(fixture: str, namespace: str, name: str) -> None:
     path = _MODELS / fixture
     if not path.is_file():
         pytest.skip(f"{fixture} is not on disk")
