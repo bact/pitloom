@@ -153,9 +153,10 @@ def _own_licences(
     listed at the top; when each of those says nothing, the ones in a
     ``LICENSES`` folder (REUSE); with none at the top, all."""
     top = [f for f in files if "/" not in _listed_as(f.source.label)]
-    if top and all(_says_nothing(file, beside_stated) for file in top):
-        reuse = [f for f in files if _listed_as(f.source.label).startswith(_REUSE)]
-        return tuple(reuse or top)
+    reuse = [f for f in files if _listed_as(f.source.label).startswith(_REUSE)]
+    # read only where it decides: a reading is said once
+    if top and reuse and all(_says_nothing(file, beside_stated) for file in top):
+        return tuple(reuse)
     return tuple(top or files)
 
 
