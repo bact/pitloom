@@ -61,7 +61,7 @@ file only); see
 | PyTorch classic | `.pt`, `.pth` | ZIP, or pickle protocol 2-5 (a text `.pth` path file is not a model) | archive listing, top of `data.pkl` | `fickling` (`pytorch`), optional: without it, no type of model |
 | PT2 (`torch.export`) | `.pt2` | ZIP | archive listing, small text and JSON members | none |
 | Safetensors | `.safetensors` | 8-byte little-endian header size, then `{` | JSON header | `safetensors` (`safetensors`) |
-| Core ML | `.mlmodel` | the extension and the bytes `0x08`, a byte under `0x80`, `0x12` (a protobuf with no magic) | `Model` message by Pitloom's own bounded protobuf reader (memory-mapped; weights not parsed): specification version, model type, description, version, licence, author, inputs and outputs, states and training inputs, `coremltools` version, `userDefined` entries; an ML Program's constant tensor shapes for the parameter count | none |
+| Core ML | `.mlmodel`; an `.mlpackage` directory by [the one in it](ai-model-formats-unread.md#a-core-ml-package-is-read) | the extension and the bytes `0x08`, a byte under `0x80`, `0x12` (a protobuf with no magic) | `Model` message by Pitloom's own bounded protobuf reader (memory-mapped; weights not parsed): specification version, model type, description, version, licence, author, inputs and outputs, states and training inputs, `coremltools` version, `userDefined` entries; an ML Program's constant tensor shapes for the parameter count | none |
 | TensorFlow Lite | `.tflite` | bytes `TFL3` at offset 4, under any name | FlatBuffer tables (subgraphs, tensors, operator codes, signatures, metadata) and the TFLite Model Metadata, by Pitloom's own bounded walk (memory-mapped; weight bytes not read) | none |
 | Hugging Face Hub | model ID or URL, not a file | -- | Hub API, model card, config files | `huggingface_hub` (`huggingface_hub`) |
 
@@ -87,9 +87,11 @@ source outcome `failed`.
 
 A file no row above claims can still be a model of a format Pitloom
 recognises and has no reader for (Flax, OpenVINO IR, `rust_model.ot`),
-and so can a directory (a Core ML `.mlpackage` or
-`.mlmodelc`, a TensorFlow SavedModel, an Orbax checkpoint step): see
+and so can a directory (a Core ML `.mlmodelc`, a TensorFlow SavedModel, an
+Orbax checkpoint step): see
 [AI model formats, recognised with no reader](ai-model-formats-unread.md).
+A Core ML `.mlpackage` directory on disk is read, by the specification in
+it ([how](ai-model-formats-unread.md#a-core-ml-package-is-read)).
 
 Every model's `comment` says its format (`Model file format: <format>`,
 then its format version when the reader has one), and, when Pitloom
@@ -375,10 +377,10 @@ Moved to [AI model formats, Hugging Face Hub](ai-model-formats-hugging-face.md#h
 
 ## Not yet supported
 
-A reader for JAX (Orbax), TensorFlow SavedModel, Core ML packages and
+A reader for JAX (Orbax), TensorFlow SavedModel, compiled Core ML models and
 scikit-learn (pickle/joblib) is on the roadmap but not implemented yet.
-Flax, OpenVINO IR and `rust_model.ot` files, and
-Core ML, SavedModel and Orbax directories, are recognised and listed as a
+Flax, OpenVINO IR and `rust_model.ot` files, and `.mlmodelc`, SavedModel
+and Orbax directories, are recognised and listed as a
 model with their files and hashes only: see
 [AI model formats, recognised with no reader](ai-model-formats-unread.md).
 

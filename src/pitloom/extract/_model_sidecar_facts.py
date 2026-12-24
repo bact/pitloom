@@ -39,7 +39,8 @@ either.
 A model none of whose own content was read takes the folder's facts, and
 lists its files, only when its source outcome leaves the model file sound
 (:func:`unread_file_is_sound`, the one rule): no reader for its format, a
-reader not run (a Git URL's clone), a library not installed. One whose read
+reader not run (a Git URL's clone), a library not installed, a model
+directory whose model file is a Git LFS pointer. One whose read
 failed, or was refused over a limit, takes nothing: it may be no model.
 
 What raises unexpectedly while a file is read (no failure the read
@@ -120,7 +121,9 @@ VOCABULARY_SIZE_PROPERTY: Final = "tokenizer_vocabulary_size"
 
 #: The source outcomes, each with its reason, of a model file Pitloom took
 #: nothing from through no fault of the file: its header confirmed the
-#: format, and no reader for it exists, ran or could run. Every other
+#: format, and no reader for it exists, ran or could run; or it is a model
+#: directory whose model file is a Git LFS pointer (a pointer on its own is
+#: no model). Every other
 #: outcome of a file that gave nothing says the file is broken or over a
 #: limit, or leaves open whether it is.
 SOUND_UNREAD: Final[frozenset[tuple[cm.Outcome, str]]] = frozenset(
@@ -128,6 +131,7 @@ SOUND_UNREAD: Final[frozenset[tuple[cm.Outcome, str]]] = frozenset(
         NO_READER,
         (cm.OUTCOME_REFUSED, cm.REASON_READER_NOT_RUN),
         (cm.OUTCOME_FAILED, cm.REASON_TOOL_MISSING),
+        (cm.OUTCOME_FAILED, cm.REASON_LFS_POINTER),
     }
 )
 

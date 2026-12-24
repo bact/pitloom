@@ -70,8 +70,8 @@ ONE_DIRECTORY_LINE: Final = Line(
 OTHER_MODELS_UNLISTED_LINE: Final = Line(
     level="INFO",
     template="FILE=%(file)s: the one AI model file of a format Pitloom reads in "
-    "its directory; %(number)s other model(s) there, of formats with no reader "
-    "(%(files)s), are no part of its model and not listed",
+    "its directory; %(number)s other model(s) there, model directories or of "
+    "formats with no reader (%(files)s), are no part of its model and not listed",
     since=_DIRECTORY_SINCE,
 )
 TARGET_AMBIGUOUS: Final = Message(
@@ -92,7 +92,8 @@ TARGET_AMBIGUOUS: Final = Message(
     "makes it a project's, else the directory's one AI model file is read.",
     did="Read what the line names: the directory, or its one model file or "
     "model directory. A directory whose one model file of a format Pitloom "
-    "reads sits beside models of formats it has no reader for "
+    "reads sits beside model directories, or models of formats it has no "
+    "reader for "
     "(nothing making them one model: no Hugging Face config.json, or a GGUF "
     "file, which describes itself) is read for that "
     "file, and the line names the others, which are not listed. "

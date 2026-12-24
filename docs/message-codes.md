@@ -48,8 +48,8 @@ the table of prefixes.
   `field-not-recordable/fragment-base-model`,
   `field-not-recordable/fragment-merge`
 - [Model formats not read](message-codes-model-formats.md): `no-reader`,
-  `serialization-ambiguous`, `serialization-ambiguous/marker`,
-  `serialization-ambiguous/nested`
+  `serialization-ambiguous`, `serialization-ambiguous/in-directory`,
+  `serialization-ambiguous/marker`, `serialization-ambiguous/nested`
 - [Model Provenance Kit](message-codes-provenance-kit.md):
   `provenance-kit-missing`, `provenance-kit-unsupported`,
   `provenance-scan-no-effect`, `provenance-scan-no-effect/offline`,
@@ -120,10 +120,11 @@ the table of prefixes.
   `git-repository-unusable`, `git-repository-unusable/empty`,
   `git-swhid-unusable`, `git-url-invalid`
 - [URL credentials](message-codes-url-credentials.md): `credentials-unsafe`,
-  `credentials-unsafe/accepted`, `credentials-unsafe/git-line-break`,
-  `credentials-unsafe/git-userinfo`, `credentials-unsafe/http-clear`,
-  `credentials-unsafe/masked`, `credentials-unsafe/refused`,
-  `credentials-unsafe/registry`, `credentials-unsafe/written`
+  `credentials-unsafe/accepted`, `credentials-unsafe/conflict-masked`,
+  `credentials-unsafe/git-line-break`, `credentials-unsafe/git-userinfo`,
+  `credentials-unsafe/http-clear`, `credentials-unsafe/masked`,
+  `credentials-unsafe/refused`, `credentials-unsafe/registry`,
+  `credentials-unsafe/written`
 - [ID registry](message-codes-id-registry.md): `registry-file-missing`,
   `registry-malformed`, `registry-unknown-key`, `registry-unusable`,
   `registry-wrong-format`

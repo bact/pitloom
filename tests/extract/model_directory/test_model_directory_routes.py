@@ -140,7 +140,7 @@ def test_enrich_measures_no_file_of_the_model_and_says_what_it_did(
     hashed, and the line does not say files were listed. ``loom model`` on
     the same target measures them (the control)."""
     if kind == "directory":
-        target = copy_directory_fixture(_F.COREML_PACKAGE, tmp_path)
+        target = copy_directory_fixture(_F.COREML_COMPILED, tmp_path)
         tail = ", a directory; no fact taken from its content, the files in it not read"
     else:
         for name, path in unread_files(_F.OPENVINO).items():
@@ -203,7 +203,7 @@ def test_enrich_names_a_registered_model_directory_by_its_registry_id(
     """A model directory has no digest to gate the registry lookup with:
     its id is the registry's all the same, and nothing is said unreadable."""
     project = write_model_project(tmp_path / "proj", [])
-    directory = copy_directory_fixture(_F.COREML_PACKAGE, project / "demo")
+    directory = copy_directory_fixture(_F.COREML_COMPILED, project / "demo")
     (project / "demo" / "README.md").write_bytes(b"---\nlicense: mit\n---\n")
     registry = make_registry(project_root=project)
     registry.generate([project / "demo"], project)

@@ -25,7 +25,6 @@ from pitloom.assemble.spdx3._display_text import (
     escaped_properties,
 )
 from pitloom.assemble.spdx3._provenance_artifact_metadata import (
-    KeysLeftOut,
     build_source_metadata_annotation,
 )
 from pitloom.assemble.spdx3.creation_info import to_spdx3_datetime
@@ -96,7 +95,7 @@ def _source_metadata_blob(ai_model: AiModelMetadata) -> tuple[str, SourceMetadat
     model) falls back to ``properties`` and the ``extra_data``/
     ``extra_lists`` slots, through the same
     :func:`~pitloom.core.source_metadata.source_metadata` as a reader: scalars
-    as text, typed in ``valueTypes``.
+    as text, typed in ``value_type``.
     """
     fmt = str(ai_model.format_info.model_format)
     if ai_model.raw_metadata or fmt != str(AiModelFormat.UNKNOWN):
@@ -138,9 +137,7 @@ def _emit_source_metadata(
         doc_uuid=doc_uuid,
         max_metadata_bytes=max_source_metadata_bytes,
         value_types=source["raw_metadata_types"],
-        left_out=KeysLeftOut(
-            ai_model.raw_metadata_dropped, ai_model.raw_metadata_unread
-        ),
+        left_out=ai_model.raw_metadata_dropped + ai_model.raw_metadata_unread,
         where=_model_where(ai_model)[1],
     )
     if annotation is not None:

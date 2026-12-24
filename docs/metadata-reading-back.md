@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-08
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -35,9 +35,9 @@ Pitloom applies them, and the order a program reading the SBOM undoes them.
    is cut to its first 1012, `...`, `~` and 8 hex digits of the SHA-256 of
    the whole name, so two long names stay apart; a label over 4096 bytes
    means no label is recorded; a list or map keeps its first 1000 entries;
-   `max-source-metadata-bytes` drops whole annotation entries. Each is
-   announced by a `WARNING:` and, in the annotation, by `truncated`,
-   `truncatedKeyCount`, `truncatedKeys`, `maxEntries` or `maxMetadataBytes`
+   `max-source-metadata-bytes` drops whole annotation entries. All but the
+   last are announced by a `WARNING:`. An annotation with keys left out says
+   so by `truncated`, `truncated_key_count` and `truncated_key`
    ([size-bounded preservation](metadata-provenance-artifact-metadata.md#size-bounded-preservation)).
    Caps come before the escape, so an escaped value can be longer than
    its cap: each escaped code point adds five characters.
@@ -49,7 +49,7 @@ Pitloom applies them, and the order a program reading the SBOM undoes them.
    length, also inside an embedded JSON text. Inside an embedded JSON text,
    NaN, the infinities and an integer beyond +-(2^53 - 1) are quoted
    strings (`["NaN","INF"]`). In the annotation,
-   `valueTypes` names each top-level key whose value was an `integer`,
+   `value_type` names each top-level key whose value was an `integer`,
    `float` or `boolean`, but not such an over-long integer
    ([preserved artefact metadata](metadata-provenance-artifact-metadata.md#preserved-artefact-metadata)).
    A GGUF `FLOAT32` is spelt as the float32's own shortest decimal
@@ -106,8 +106,8 @@ Pitloom applies them, and the order a program reading the SBOM undoes them.
    - **Provenance and enrichment statements.** Provenance text quoting a
      file or key name (`Source:`, `Field:`) is escaped the same way, and
      so is every string, key or value, of a provenance annotation's
-     `fields` statement, of a conflict annotation's `candidates` (`value`,
-     `source`; a `ref` is an id Pitloom minted, which holds none) and of
+     `fields` statement, of a conflict annotation's `candidate` or
+     `candidates` (a `ref` is an id Pitloom minted, which holds none) and of
      an enrichment annotation's `field`, where a new
      dataset is named as its package is, cut to the name cap. The warning
      names such a statement of the model's elements `statement`, after the
@@ -163,7 +163,7 @@ Pitloom applies them, and the order a program reading the SBOM undoes them.
 | Layer | Where | Reversible? | How to undo |
 | :---- | :---- | :---------- | :---------- |
 | Caps | Name, labels, lists, annotation | No | Read the file |
-| Scalar text | Properties, `ai_hyperparameter`, annotation | Yes, by type | `valueTypes` |
+| Scalar text | Properties, `ai_hyperparameter`, annotation | Yes, by type | `value_type` |
 | Display escape | Display properties, URLs, `fields`, conflict and enrichment statements | No (see below) | Read the annotation `metadata` |
 | JSON (RFC 8785) | Embedded JSON texts, the SBOM | Yes | Any JSON parser |
 
@@ -178,7 +178,7 @@ Pitloom applies them, and the order a program reading the SBOM undoes them.
    `ai_hyperparameter` the display escape (step 4 above) is written into the
    JSON text, so JSON-decoding it restores the escaped bidi or invisible
    character: treat the result as untrusted text.
-3. Type the annotation's scalar texts with its `valueTypes`: a key not in
+3. Type the annotation's scalar texts with its `value_type`: a key not in
    it is a string, a collection or a GGUF array summary. Elements inside a
    collection are text too, and not typed. An `ai_hyperparameter` value is
    always a string: the `parameters` entry, a model's parameter count, is a
@@ -215,7 +215,7 @@ shown with JSON's own escape, the SBOM holds U+202E itself):
 ```json
 {
   "metadata": {"general.name": "evil\u202etxt.exe", "llama.context_length": "4096"},
-  "valueTypes": {"llama.context_length": "integer"}
+  "value_type": {"llama.context_length": "integer"}
 }
 ```
 

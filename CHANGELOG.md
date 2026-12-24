@@ -67,6 +67,8 @@ and this project adheres to
   settings (strides, axes, shapes), and counts a repeated constant once ([#851])
 - An HDF5 model's own file (Keras v1-v2 too) has its registered `contentType`,
   `application/vnd.hdfgroup.hdf5`, `--content-type` given or not ([#856])
+- A Core ML `.mlpackage` on disk is read by its model specification: the fields
+  of a `.mlmodel`, in the package that lists its files ([#857])
 
 ### Changed
 
@@ -126,10 +128,12 @@ and this project adheres to
   ([#721])
 - A credential in a dependency's direct URL is no longer written to the SBOM,
   so no `credentials-unsafe` line fires for it ([#721])
-- A name, version or dependency-version conflict candidate's `source` is a
-  claim string, under `conflict/1` still ([#725], [#731])
+- A conflict within a project's metadata is a `conflict/2` record (find it by
+  `schema`, not id) with a `status` and `rule` ([#725], [#863])
 - A model's `ai_typeOfModel` is written only when observed: none for NumPy;
   for ONNX only a graph that is one ONNX-ML linear, SVM or tree model ([#726])
+- A dependency-version conflict candidate's `source` is a claim string, under
+  `conflict/1` still ([#731])
 - A project version stated as `UNKNOWN` (setup files, sdist, wheel, installed
   metadata) is not one: another source's is used with no conflict; else the
   SBOM has none, with one `INFO:` `[project-version-missing]` naming the file
@@ -181,8 +185,7 @@ and this project adheres to
   version, with an `INFO:` `[dependency-pin-conflict/marker]`, or to the exact
   pin that applies here ([#817])
 - A stated family (`BSD License`) is no conflict with a file's licence of it,
-  which is concluded; LicenseID 0.10.4 required
-  ([#819])
+  which is concluded; LicenseID 0.10.5 required ([#819], [#858])
 - A dataset reference whose further licences are dropped in a merge is now said
   (`dataset-conflict`) ([#819])
 - A package's SHA-256 has a `verified_using` claim naming the lock's (or PyPI's)
@@ -219,10 +222,13 @@ and this project adheres to
 - `loom model` with an ID registry gives a model's other files (a model
   directory's, `config.json`, tokenizer files) the registry's ids, as `project`
   does ([#855])
+- Preserved model metadata is `artifact-metadata/3`: keys `value_type`,
+  `truncated_key`, `truncated_key_count`; the limits are in the run record and
+  the source outcome only ([#862])
 - Each dependency gets a concluded licence by the same rules; its licence
-  files, read when its metadata names none, each declare one ([#000])
+  files, read when its metadata names none, each declare one ([#864])
 - A dependency's `Expat license` or `Public domain` beside a licence is passed
-  over with an `INFO:`, no longer a licence text with a conflict ([#000])
+  over with an `INFO:`, no longer a licence text with a conflict ([#864])
 
 ### Fixed
 
@@ -301,6 +307,9 @@ and this project adheres to
   that is no text is refused (`card-malformed`) ([#852])
 - An HDF5 float or complex array attribute is its JSON text, not its bytes read
   as text; over 65536 numbers it is left out (`over-cap`) ([#852])
+- A credential in a value a conflict record holds is written masked
+  (`https://***:***@host/`), and so is that credential elsewhere, ids apart
+  ([#861])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -376,6 +385,12 @@ and this project adheres to
 [#852]: https://github.com/bact/pitloom/pull/852
 [#855]: https://github.com/bact/pitloom/pull/855
 [#856]: https://github.com/bact/pitloom/pull/856
+[#857]: https://github.com/bact/pitloom/pull/857
+[#858]: https://github.com/bact/pitloom/pull/858
+[#861]: https://github.com/bact/pitloom/pull/861
+[#862]: https://github.com/bact/pitloom/pull/862
+[#863]: https://github.com/bact/pitloom/pull/863
+[#864]: https://github.com/bact/pitloom/pull/864
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

@@ -17,6 +17,7 @@ import json
 import re
 from typing import Any, NamedTuple
 
+from _cs_conflict_form import KEPT_RULE
 from _cs_project_records import CLAIMS_MAP, CONFLICT_KIND, FIELDS_KIND
 from _cs_segments import segments
 
@@ -36,6 +37,9 @@ STAND_IN = "stand-in-mark"
 VERSION_GONE = "version-unknown-gone"
 SHORT_FORM = "comment-short-form"
 CONFLICT_SOURCE = "conflict-source-claim-form"
+#: A ``conflict/1`` record as ``conflict/2``; its rule on the kept entry.
+CONFLICT_RECORD = "conflict-record-2"
+CONFLICT_RULE = "conflict-rule"
 ADDED = "entry-added"
 RENUMBERED = "annotation-renumbered"
 FILLED = "filled-from-manifest"
@@ -49,6 +53,8 @@ CLASSES = (
     VERSION_GONE,
     SHORT_FORM,
     CONFLICT_SOURCE,
+    CONFLICT_RECORD,
+    CONFLICT_RULE,
     ADDED,
     FILLED,
     CONTAINER,
@@ -145,7 +151,8 @@ def transparent(claim: Any, kinds: tuple[str, ...] = _TRANSPARENT_KINDS) -> bool
     build-backend file (a source of one of *kinds*) the originator
     declares, read with no method or technique, change or superseded
     value, not from the ``classifiers`` (the claims the ``minimal`` rule
-    drops; a field stays while one of its claims is not transparent)."""
+    drops; a field stays while one of its claims is not transparent), and
+    not one kept by a rule over another source's."""
     if not isinstance(claim, dict):
         return False
     return (
@@ -153,6 +160,7 @@ def transparent(claim: Any, kinds: tuple[str, ...] = _TRANSPARENT_KINDS) -> bool
         and claim.get("asserter") == "originator"
         and claim.get("basis") == "declared"
         and not any(key in claim for key in _HOW)
+        and claim.get("rule") != KEPT_RULE
         and "classifiers" not in json.dumps(claim.get("location", ""))
     )
 

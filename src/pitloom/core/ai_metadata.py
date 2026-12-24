@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 # Re-exported (``as``): callers import the format and its suffixes from here.
 # pylint: disable-next=useless-import-alias,unused-import
@@ -37,12 +37,14 @@ from pitloom.core._ai_model_format import (  # noqa: F401
 from pitloom.core.base_model_display import BaseDetail, ReadBases
 from pitloom.core.claim import SourceOutcome
 from pitloom.core.dataset_metadata import DatasetReference
-from pitloom.core.field_conflict import FieldConflict
 from pitloom.core.model_format_recognition import FormatRecognition
 from pitloom.core.model_member import MemberFile
 from pitloom.core.model_name_cap import MAX_MODEL_NAME_CHARS, cap_model_name
 from pitloom.core.model_name_entry import cut_name_entry, file_name_entry
 from pitloom.core.model_usage import ModelUsage
+
+if TYPE_CHECKING:
+    from pitloom.core.base_model_statements import BaseStatement, RelationStatements
 
 
 @dataclass
@@ -256,15 +258,15 @@ class AiModelMetadata:
 
     # The type of each raw_metadata key whose value was a non-string scalar
     # in the file ("boolean", "integer" or "float"), from the native value
-    # the reader handed to source_metadata; the annotation's valueTypes.
+    # the reader handed to source_metadata; the annotation's value_type.
     raw_metadata_types: dict[str, str] = field(default_factory=dict)
 
     # How many of the file's metadata keys the MAX_MODEL_ENTRIES cap left
-    # out of raw_metadata; the annotation's truncatedKeyCount. 0: none.
+    # out of raw_metadata; the annotation's truncated_key_count. 0: none.
     raw_metadata_dropped: int = 0
 
     # How many of the file's metadata keys a read in part (a GGUF header
-    # past a bound) did not reach; also in truncatedKeyCount. 0: none.
+    # past a bound) did not reach; also in truncated_key_count. 0: none.
     raw_metadata_unread: int = 0
 
     # Input and output tensor specifications
@@ -295,12 +297,17 @@ class AiModelMetadata:
     # pitloom.enrich.provenance_kit.
     weight_matches: list[str] = field(default_factory=list)
 
-    # The conflicts of the field base_model: the base model the card
-    # declares, which stands, and a model the weights match that differs.
-    base_model_conflicts: tuple[FieldConflict, ...] = ()
-    # The conflicts of the field base_model_relation: Hub relation tags
-    # naming one base model with two relations, the first tag's kept.
-    base_model_relation_conflicts: tuple[FieldConflict, ...] = ()
+    # The statements of the conflicts of the field base_model, in the order
+    # met: of a model card and the model file, of a library caller and the
+    # source, of the declared one and a model the weights match. What became
+    # of each: pitloom.core.base_model_conflict.base_model_conflicts().
+    base_model_conflicts: tuple[BaseStatement, ...] = ()
+    # Those of the field base_model_relation: Hub relation tags naming one
+    # base model with two relations, one item per base model.
+    base_model_relation_conflicts: tuple[RelationStatements, ...] = ()
+    # The relation a card states of a base model, with its claim (a claim of
+    # the provenance entry does not say its word), one item per statement.
+    base_model_card_relations: tuple[RelationStatements, ...] = ()
 
     # The files that are part of the model and are not its model file (the
     # weights of an OpenVINO IR pair, a model directory's files, another

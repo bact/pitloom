@@ -3,16 +3,18 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The schema of each record kind: the ``fields`` statement, the run
-record, the conflict record, the unification record and the enrichment
-record, and every schema by its file.
+record, the conflict record and the enrichment record, and every schema
+by its file.
 
 The keys of each statement are written here beside their types and held
 to the code's own key set (:func:`scripts.claim_schemas.parts.same_keys`),
 so a key the code adds or renames stops the generator until it is given
-a type. The unification and the enrichment record have no key set in the
-code: their keys are listed here, and a test holds them to their writers.
+a type. The enrichment record has no key set in the code: its keys are
+listed here, and a test holds them to its writer.
 
 See also: :mod:`scripts.claim_schemas.claim` (a claim record),
+:mod:`scripts.claim_schemas.list_field` (a field that holds a list),
+:mod:`scripts.claim_schemas.no_claim` (the records that hold no claim),
 :mod:`scripts.claim_schemas.outcome` (a source outcome) and
 ``tests/scripts/test_claim_schemas_records.py``.
 """
@@ -23,6 +25,7 @@ from collections.abc import Sequence
 from typing import Final
 
 from pitloom.assemble.spdx3.provenance import (
+    ARTIFACT_METADATA_SCHEMA_URL,
     ENRICHMENT_SCHEMA_URL,
     UNIFICATION_SCHEMA_URL,
 )
@@ -40,6 +43,7 @@ from pitloom.core import claim as cm
 from pitloom.core.claim.conflict import (
     CANDIDATE_OWN_KEYS,
     CONFLICT_STATEMENT_KEYS,
+    LIST_FIELDS,
 )
 from pitloom.core.run_settings import (
     RUN_RECORD_ID_PATTERN,
@@ -54,6 +58,14 @@ from scripts.claim_schemas.claim import (
     rule_words,
     techniques,
 )
+from scripts.claim_schemas.list_field import (
+    CONFLICT_DEFS,
+    every_candidate,
+    has_status,
+    list_field_rule,
+    with_candidate,
+)
+from scripts.claim_schemas.no_claim import artifact_metadata, unification
 from scripts.claim_schemas.outcome import source_outcome
 from scripts.claim_schemas.parts import (
     DRAFT,
@@ -70,7 +82,6 @@ from scripts.claim_schemas.parts import (
     none_of,
     same_keys,
     spelt,
-    texts,
     when,
     without,
     word,
@@ -80,8 +91,6 @@ __all__ = ["SOURCE_OUTCOME_FILE", "record_rules", "schemas"]
 
 #: The file of the schema of a source outcome, which has no marker.
 SOURCE_OUTCOME_FILE: Final = "source-outcome.schema.json"
-#: The ``kind`` of a unification record, as its writer spells it.
-_UNIFICATION_KIND: Final = "unification"
 #: The ``kind`` of an enrichment record, as its writer spells it.
 _ENRICHMENT_KIND: Final = "enrichment"
 #: The slots of a licence this version knows.
@@ -292,27 +301,19 @@ def _candidate() -> Schema:
     return closed({**properties, **own}, required, _candidate_rules())
 
 
-def _with_candidate(candidate: Schema) -> Schema:
-    """The conflict statement has a candidate that *candidate* holds of."""
-    return {
-        "properties": {"candidate": {"contains": candidate}},
-        "required": ["candidate"],
-    }
-
-
 def _selected(slots: Sequence[str] | None) -> Schema:
     """One ``selected`` candidate at most in each of *slots*, and none in
     the last of them beside ``no_conclusion``; ``None``: one in all, a
     field with one slot."""
     each: Final = (
-        [holds(status=cm.SELECTED)]
+        [has_status(cm.SELECTED)]
         if slots is None
         else [holds(status=cm.SELECTED, slot=slot) for slot in slots]
     )
     counts: Final[list[Schema]] = [
         {"contains": one, "minContains": 0, "maxContains": 1} for one in each
     ]
-    concluded: Final = _with_candidate(each[-1])
+    concluded: Final = with_candidate(each[-1])
     return {
         "properties": {"candidate": {"allOf": counts}},
         "not": {**concluded, **has("candidate", "no_conclusion")},
@@ -323,35 +324,39 @@ def _conflict_rules() -> list[Rule]:
     """The rules of a conflict statement that reach over its keys. A
     licence has several slots, and may have one registered later, so a
     rule that counts or weighs a ``selected`` licence names the slot; for
-    another field every ``selected`` candidate is in its one slot, where
-    nothing is ``coexisting``."""
+    another field every ``selected`` candidate is in its one slot."""
     declared: Final = cm.DECLARED_LICENSE_SLOT
     of_licence: Final = _selected([declared, cm.CONCLUDED_LICENSE_SLOT])
     of_licence["properties"]["candidate"]["items"] = {
         "$ref": "#/$defs/licence_candidate"
     }
     of_licence["properties"]["rule"] = {"propertyNames": _SLOT_NAME}
-    of_other: Final = _selected(None)
-    of_other["properties"]["candidate"]["items"] = never(status=cm.COEXISTING)
     return [
         Rule(
             (
                 "selected-repeated",
                 "no-conclusion-with-selected",
                 "licence-slot-wrong",
-                "coexisting-wrong-slot",
                 "rule-slot-not-of-field",
             ),
             {
                 "if": holds(field=cm.LICENSE_FIELD),
                 "then": of_licence,
-                "else": of_other,
+                "else": _selected(None),
+            },
+        ),
+        list_field_rule(),
+        Rule(
+            ("coexisting-wrong-slot",),
+            {
+                "if": {"not": holds(field=[cm.LICENSE_FIELD, *LIST_FIELDS])},
+                "then": every_candidate({"not": has_status(cm.COEXISTING)}),
             },
         ),
         Rule(
             ("selected-in-declared-slot",),
             when(
-                _with_candidate(holds(status=cm.SELECTED, slot=declared)),
+                with_candidate(holds(status=cm.SELECTED, slot=declared)),
                 {
                     "properties": {
                         "rule": {
@@ -406,20 +411,10 @@ def _conflict() -> Schema:
                 "properties": {"slot": _SLOT_NAME},
                 "allOf": [rule.schema for rule in _licence_slot_rules()],
             },
+            **CONFLICT_DEFS,
             **WORD,
         },
     }
-
-
-def _unification() -> Schema:
-    properties: Schema = {
-        "schema": {"const": UNIFICATION_SCHEMA_URL},
-        "kind": {"const": _UNIFICATION_KIND},
-        "criterion": TEXT,
-        "unified": texts(0),
-        "fragment": texts(0),
-    }
-    return closed(properties, properties)
 
 
 def _enrichment() -> Schema:
@@ -458,7 +453,12 @@ def schemas() -> dict[str, Schema]:
         _file(UNIFICATION_SCHEMA_URL): _document(
             "Pitloom provenance: unification record",
             UNIFICATION_SCHEMA_URL,
-            _unification(),
+            unification(),
+        ),
+        _file(ARTIFACT_METADATA_SCHEMA_URL): _document(
+            "Pitloom provenance: artefact metadata",
+            ARTIFACT_METADATA_SCHEMA_URL,
+            artifact_metadata(),
         ),
         _file(ENRICHMENT_SCHEMA_URL): _document(
             "Pitloom provenance: enrichment record",

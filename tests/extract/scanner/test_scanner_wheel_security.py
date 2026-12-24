@@ -279,7 +279,7 @@ def test_each_copy_is_deleted_before_the_next_member(
             format_info=AiModelFormatInfo(model_format=AiModelFormat.SAFETENSORS)
         )
 
-    monkeypatch.setattr("pitloom.extract.scanner.read_ai_model", read)
+    monkeypatch.setattr("pitloom.extract._model_file_read.read_ai_model", read)
     assert len(_scan(wheel)) == 2
     assert listings == [["0.safetensors"], ["1.safetensors"]]
 
@@ -345,7 +345,7 @@ def fixture_sigterm_in_read(
         deliver_sigterm()
         pytest.fail("the signal did not end the scan")
 
-    monkeypatch.setattr("pitloom.extract.scanner.read_ai_model", read)
+    monkeypatch.setattr("pitloom.extract._model_file_read.read_ai_model", read)
     with spied_raise_signal(monkeypatch) as spy:
         spy.side_effect = lambda signum: left.append(_scan_dirs(sys_tmp))
         yield seen

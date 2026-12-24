@@ -49,7 +49,7 @@ from tests.extract.ai_model.gguf_builders import (
 )
 from tests.warning_helpers import logged_warnings
 
-_READ = "pitloom.extract.scanner.read_ai_model"
+_READ = "pitloom.extract._model_file_read.read_ai_model"
 _RELAY = "pitloom.extract._scanner_messages.relay"
 _PT = b"\x80\x02N."  # a raw-pickle body: the extension alone decides the format
 _TMP_WIN = PureWindowsPath("C:/Users/x/AppData/Local/Temp/pitloom-model-scan-ab/0.pt")
@@ -297,7 +297,7 @@ def test_an_import_error_is_a_missing_library_only_for_a_format_needing_one(
     )
     with (
         patch(_READ, side_effect=error),
-        patch("pitloom.extract.scanner.require_library"),
+        patch("pitloom.extract._model_file_read.require_library"),
     ):
         models = discover_ai_models([candidate])
     assert len(models) == 1 and not models[0].provenance  # one stub

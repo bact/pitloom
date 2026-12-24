@@ -27,7 +27,11 @@ import pytest
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.optional_libraries import missing
 from pitloom.core.project import ProjectFile
-from pitloom.extract import _model_sidecar_facts, _model_sidecars, scanner
+from pitloom.extract import (
+    _model_file_read,
+    _model_sidecar_facts,
+    _model_sidecars,
+)
 from pitloom.extract._beside import open_regular
 from pitloom.extract._model_named import read_model_directory, read_model_file
 from pitloom.extract.ai_model.reader_requirements import REQUIREMENTS
@@ -93,7 +97,7 @@ def test_models_not_read_share_the_scan_s_memory_too(
     def refuse(_: AiModelFormat) -> None:
         raise missing(REQUIREMENTS[AiModelFormat.SAFETENSORS])
 
-    monkeypatch.setattr(scanner, "require_library", refuse)
+    monkeypatch.setattr(_model_file_read, "require_library", refuse)
     folder = make_hf_model_folder(tmp_path / "hf")
     shutil.copyfile(folder / "model.safetensors", folder / "other.safetensors")
     (folder / "config.json").write_bytes(b"{")

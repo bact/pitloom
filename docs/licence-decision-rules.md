@@ -40,7 +40,10 @@ sdist or wheel, an installed copy): the first by order of the sources that
 names a licence. When two of these sources, or a `license` field and a
 classifier, state licences that differ, that one is declared, a `WARNING:`
 ([`metadata-conflict`](message-codes-metadata.md#metadata-conflict)) and a
-`conflict` record name both, and none is concluded. A variant or a family's
+`conflict` record name both, and none is concluded. Classifiers beside a
+`license` string in a directory's `pyproject.toml` are dropped, with a
+`WARNING:` ([`license-conflict`](message-codes-licences.md#license-conflict))
+and no record; the string can be concluded. A variant or a family's
 member that only one of them states is no difference, nor is a classifier of
 LGPL 2 beside LGPL 2.1, which has none of its own. Each of its own files
 (`CITATION.cff`, `codemeta.json`, a licence file) is another, read alone; a licence file that a manifest's `file` table or a
@@ -58,7 +61,7 @@ LGPL 2 beside LGPL 2.1, which has none of its own. Each of its own files
 | `MIT`, and a `LICENSE` of several licences' texts | `MIT` | none, with one `INFO:` | |
 | `Proprietary`, which names no SPDX licence, and an MIT `LICENSE` | `MIT` | `MIT`; one `INFO:` ([`metadata-no-effect/no-license-named`](message-codes-metadata.md#metadata-no-effectno-license-named)) names the value passed over | `sole-statement` |
 | `GPL`, which names licences but no one SPDX licence, and an MIT `LICENSE` | both, the first as licence text | none, with a `conflict` | |
-| `MIT`, and the `Apache Software License` classifier | `MIT` | none, with a `conflict` and a `WARNING:` | |
+| `MIT` (no `license` string of `pyproject.toml`), and the `Apache Software License` classifier | `MIT` | none, with a `conflict` and a `WARNING:` | |
 | `Proprietary` alone | it, as licence text | none | |
 | `see LICENSE`, and the `MIT License` classifier | `MIT` | `MIT`; the same `INFO:` | `sole-statement` |
 | `MIT OR Foo-1.0`, a broken expression, and an MIT `LICENSE` | both, the first as licence text with a `WARNING:` | none, with a `conflict` | |

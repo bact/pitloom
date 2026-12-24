@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-11
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -136,8 +136,8 @@ is read non-recursively, by suffix, and holds one model file: several are an
 error (`several AI model files`; name one file) and none is a path that is
 not a model. A folder that is itself a model directory (a Core ML
 `.mlpackage`, a TensorFlow SavedModel) is that model, listed by its files
-and hashes; so is a file of a format Pitloom recognises and has no reader
-for. See [AI model formats](ai-model-formats.md#how-a-file-is-recognised)
+and hashes (and an `.mlpackage` read); so is a file of a format Pitloom
+recognises and has no reader for. See [AI model formats](ai-model-formats.md#how-a-file-is-recognised)
 and [formats recognised with no reader](ai-model-formats-unread.md).
 
 A model file, or a folder holding one, in a **Git repository** is read the same
@@ -250,8 +250,8 @@ from setuptools:
   [How Pitloom reads a stated value](stated-values.md).
 - When `setup.py` overrides a different real name, version, licence,
   description, author, or `Homepage` or `Source` URL of `setup.cfg`, Pitloom
-  keeps `setup.py`'s, records the other as a conflict annotation and gives one
-  `WARNING:` per difference
+  keeps `setup.py`'s, records [the conflict](metadata-provenance-project.md#conflicts)
+  and gives one `WARNING:` per difference
   ([how values are compared](stated-values.md#how-real-values-are-compared)).
   A licence or `Homepage` can keep `setup.cfg`'s: a `license` field beats a
   classifier, and a `project_urls` label beats `url`. A different

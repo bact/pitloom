@@ -75,7 +75,7 @@ def _package_and_conflicts(sbom: str) -> tuple[list[object], dict[str, list[str]
     for element in graph:
         statement = json.loads(element.get("statement", "{}"))
         if statement.get("kind") == "conflict":
-            values = [candidate["value"] for candidate in statement["candidates"]]
+            values = [candidate["value"] for candidate in statement["candidate"]]
             conflicts[statement["field"]] = values
     return versions, conflicts
 
