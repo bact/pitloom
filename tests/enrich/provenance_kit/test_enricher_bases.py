@@ -27,6 +27,7 @@ from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.legacy_entry import claim_entry, claims_entry
 from pitloom.enrich.provenance_kit import BASE_FIELD
 from pitloom.enrich.provenance_kit._kit_bases import compared_base, declared_bases
+from pitloom.enrich.provenance_kit._runner import RunResult
 from tests._kit_enrich import compare_result as _compare
 from tests._kit_enrich import enrich_with as _enrich
 from tests._kit_enrich import kit_claims as _claims
@@ -299,3 +300,46 @@ def test_a_compare_agrees_with_a_base_stated_with_white_space() -> None:
     _enrich(model, _compare("compare-finetune-confirmed.json", "distilbert/distilgpt2"))
     (only,) = _claims(model)
     assert only.agrees and only.value == "distilbert/distilgpt2"
+
+
+def test_the_note_keeps_the_kits_name_beside_the_hub_id() -> None:
+    """Of several base models, the claim's value is the Hub id of the one
+    the match is; the kit's own name is not lost."""
+    model = _two_bases("acme/other", "openai-community/gpt2")
+    _enrich(model, _scan())
+    claims = _claims(model)
+    assert [c.value for c in claims] == ["openai-community/gpt2"] * 2
+    assert all(str(c.note).endswith("; the kit names it gpt2") for c in claims)
+
+
+def test_the_note_repeats_no_name_the_value_already_is() -> None:
+    model = _two_bases("acme/one", "acme/two")
+    _enrich(model, _scan())
+    assert not any("the kit names it" in str(c.note) for c in _claims(model))
+
+
+@pytest.mark.parametrize(
+    ("model", "result"),
+    [
+        # A compare's candidate is the base as the run was given it.
+        (
+            _model("https://huggingface.co/distilbert/distilgpt2"),
+            _compare(
+                "compare-finetune-confirmed.json",
+                "https://huggingface.co/distilbert/distilgpt2",
+            ),
+        ),
+        # A padded id is the value itself.
+        (
+            _two_bases("acme/other", "openai-community/gpt2"),
+            _scan(model_id=" openai-community/gpt2 "),
+        ),
+    ],
+    ids=["compare-of-a-url", "padded-scan-id"],
+)
+def test_the_note_adds_no_name_that_says_the_value_again(
+    model: AiModelMetadata, result: RunResult
+) -> None:
+    _enrich(model, result)
+    claims = _claims(model)
+    assert claims and not any("the kit names it" in str(c.note) for c in claims)

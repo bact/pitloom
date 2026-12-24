@@ -29,9 +29,10 @@ a scratch project, or the reader function called directly); **read**: the code
 only. Specifications were fetched on 2026-12-24 from the publisher's site or
 its source repository's default branch; a quotation is verbatim.
 
-## 1. Inventory: what Pitloom does today
+## 1. Inventory: what Pitloom did before the table
 
-"Stated" is whether a user can learn the reading from a message or a `docs/`
+Rows 1 and 13 and the model card rows have changed since ([as
+built](#as-built-slice-a)). "Stated" is whether a user can learn the reading from a message or a `docs/`
 page. Paths are under `src/pitloom/`.
 
 | # | Source | Decided at | What happens | Stated to the user |

@@ -33,8 +33,14 @@ from pitloom.extract._license_text_match import ask_detector
 if TYPE_CHECKING:
     from licenseid import LicenseDetector
 
-__all__ = ["names_another_licence", "respelled", "tells_another_licence"]
+__all__ = [
+    "has_unknown_operand",
+    "names_another_licence",
+    "respelled",
+    "tells_another_licence",
+]
 
+_OPERATOR: Final = re.compile(r"\s(?:AND|OR|WITH)\s")
 _WORD: Final = re.compile(r"[A-Za-z0-9]+")
 #: The version a word ends with (``GPLv3``, ``Apache2``), or is.
 _VERSION: Final = re.compile(r"(?i:v?\d+)$")
@@ -185,6 +191,17 @@ def tells_another_licence(
     if any(not parts & known for parts in told):
         return True
     return bool(told) and _states_more(text, held)
+
+
+def has_unknown_operand(statement: LicenseStatement) -> bool:
+    """Whether *statement*, a broken expression with SPDX operators, has an
+    operand whose words name no licence (``Foo-1.0`` of ``MIT OR Foo-1.0``).
+    ``False`` with no LicenseID database."""
+    names = ask_detector(_names, declared=True)
+    operands = _OPERATOR.split(statement.written or "")
+    if names is None or len(operands) < 2:
+        return False
+    return any(_WORD.search(one) and not _own_words(one, names) for one in operands)
 
 
 def names_another_licence(

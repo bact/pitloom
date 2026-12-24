@@ -76,8 +76,9 @@ def statement_of(
     :func:`~pitloom.extract._license_statement.read_statement`)."""
     text, source = licence_text(licence), _statement_source(licence)
     if text is not None and is_classifier_list(licence):
-        # a list of names is no text to match, and no one licence
-        return LicenseStatement(source.label, READ, NO_MATCH, written=text)
+        # No one licence, and no text to read: "or later" of one name beside
+        # another licence is no operator between them.
+        return LicenseStatement(source.label, READ, NO_MATCH)
     return read_statement(text, source, beside_stated=beside_stated)
 
 

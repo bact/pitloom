@@ -23,7 +23,11 @@ from typing import Final, NamedTuple
 from pitloom.core.dataset_metadata import FurtherLicences
 from pitloom.core.licence_list import read_list
 from pitloom.core.repeated_objects import each_once
-from pitloom.extract._license_classify import is_vague_license_value, is_weak_licence
+from pitloom.extract._license_classify import (
+    classify_license,
+    is_vague_license_value,
+    is_weak_licence,
+)
 from pitloom.extract.dataset.values import text_of
 from pitloom.messages import emit
 from pitloom.messages.text import (
@@ -87,6 +91,13 @@ def _texts(value: object, card: str) -> list[str]:
     return [text for text, _ in read if text is not None]
 
 
+def _licence_of(text: str) -> str:
+    """The licence *text* is read as, else *text*, whatever its letter case:
+    two spellings of one licence are one."""
+    read = classify_license(text, warn=False)
+    return (text if read is None else read.value).lower()
+
+
 def card_licences(value: object, card: str) -> CardLicences:
     """What *value*, the ``license`` of the model card *card* (its path or
     address, for a warning), states."""
@@ -98,7 +109,7 @@ def card_licences(value: object, card: str) -> CardLicences:
         elif is_weak_licence(text):
             weak = weak or text
         else:
-            named.setdefault(text.lower(), text)
+            named.setdefault(_licence_of(text), text)
     if not named and weak is not None:
         return CardLicences((weak,), vague)
     return CardLicences(read_list(_KIND, named.values()).statements, vague)

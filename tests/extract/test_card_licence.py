@@ -32,6 +32,7 @@ def _left_out(number: int) -> str:
         (["mit"], CardLicences(("mit",)), None),
         (["mit", "apache-2.0"], CardLicences(("mit", "apache-2.0")), None),
         (["mit", "MIT", "mit"], CardLicences(("mit",)), None),
+        (["mit", "MIT License"], CardLicences(("mit",)), None),
         ("other", CardLicences((), "other"), None),
         (["Other", "unknown"], CardLicences((), "Other"), None),
         (["other", "mit"], CardLicences(("mit",), "other"), None),

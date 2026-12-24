@@ -54,7 +54,7 @@ def test_each_licence_is_read_alone_with_its_source() -> None:
         (
             ["MIT License", "ISC License (ISCL)"],
             None,
-            "ISC License (ISCL), MIT License",
+            None,
         ),
         (["BSD License"], None, "BSD License"),
     ],

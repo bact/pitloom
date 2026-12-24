@@ -101,8 +101,8 @@ Deferred until upstream (no Pitloom feature meanwhile):
   text, silent).
 - Classifier or licence name to SPDX id: `resolve()` reads a name that names
   one licence (`MIT License`); a family name (`BSD License`, `Apache Software
-  License`) stays `SimpleLicensingText`, and several such classifiers are an
-  AND of `LicenseRef-loom-classifier-` terms (layer 3).
+  License`) stays `SimpleLicensingText`; several classifiers are each declared on
+  their own.
 - An unknown-id `WARNING:` in a field that must hold an SPDX expression.
 - Names differing only in case give two `LicenseRef-` terms (SPDX matches
   them case-insensitively): needs classifier-to-id knowledge (LicenseID).
