@@ -22,6 +22,7 @@ from pathlib import Path
 
 import pytest
 
+from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract._license_root import read_root_licences
 from pitloom.extract.project import read_project
@@ -158,6 +159,73 @@ def test_a_list_says_what_it_says_alone(
         beside = _said(surface, [first, *rest], tmp_path / name)
         assert beside[0] == alone[0], name
         assert beside[1] in (None, alone[1]), name
+
+
+@pytest.mark.parametrize("surface", ["inst", "sdist"])
+@pytest.mark.parametrize(
+    ("first", "second", "said"),
+    [
+        (["MIT"], ["", _ISC, _MIT], [("INFO", "MIT")]),
+        (["X:MIT"], ["", _ISC, _MIT], [("INFO", "MIT")]),
+        (["MIT"], ["MIT", _ISC, _MIT], [("INFO", "MIT")]),
+        # nothing is lost: the same licences, or a conflict that names them
+        (["MIT"], ["", _MIT, "MIT"], []),
+        (["MIT", _MIT, "Public Domain"], ["", _ISC, _MIT], [("INFO", "MIT")]),
+        (["ISC AND MIT"], ["", _ISC, _MIT], []),
+        (["MIT"], ["", _ISC, "zlib/libpng License"], []),
+        (["", _ISC, _MIT], ["", _MIT, _ISC], [("WARNING", None)]),
+        (["", "Other/Proprietary License"], ["", _ISC, _MIT], [("WARNING", None)]),
+    ],
+)
+def test_a_list_passed_over_is_named(
+    surface: str,
+    first: Source,
+    second: Source,
+    said: list[tuple[str, str | None]],
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with caplog.at_level("INFO", logger="pitloom"):
+        _said(surface, [first, second], tmp_path)
+        _said(surface, [first, second], tmp_path / "again")
+    lines = [
+        r for r in caplog.records if vars(r).get("pitloom_code") == "license-ambiguous"
+    ]
+    assert [r.levelname for r in lines] == [level for level, _ in said]
+    for record, (_, declared) in zip(lines, said, strict=True):
+        assert _ISC in record.getMessage()
+        assert declared is None or f"declared {declared}," in record.getMessage()
+
+
+@pytest.mark.parametrize("surface", ["inst", "sdist"])
+@pytest.mark.parametrize(
+    ("listed", "second", "dropped"),
+    [
+        ([_ISC, "Public Domain"], ["MIT"], "MIT"),
+        ([_ISC, "Public Domain"], ["X:MIT OR ISC"], "MIT OR ISC"),
+        ([_ISC, "Apache Software License"], ["LicenseRef-Acme"], "LicenseRef-Acme"),
+        ([_ISC, _MIT], ["MIT"], None),
+        ([_ISC, "BSD License"], ["BSD-3-Clause"], None),
+    ],
+)
+def test_a_licence_beside_the_list_declared_is_named(
+    surface: str, listed: list[str], second: Source, dropped: str | None, tmp_path: Path
+) -> None:
+    """``Dual`` gives way to its own list, which another source's licence
+    then differs from, whatever else the list holds."""
+    metadata = _read(surface, [["Dual", *listed], second], tmp_path)
+    found = read_root_licences(metadata)
+    assert {one.value for one in found.declared} == set(listed)
+    assert found.concluded is None
+    held = found.conflicts_in(metadata).field_conflicts.get("license", ())
+    values = [str(one["value"]) for one in conflict_candidates(held)]
+    expected = [] if dropped is None else [", ".join(sorted(listed)), dropped]
+    assert values == expected
+
+
+def test_a_list_that_names_none_gives_way(tmp_path: Path) -> None:
+    vague = ["Dual", "Public Domain", "Other/Proprietary License"]
+    assert _said("inst", [vague, ["MIT"]], tmp_path) == (["MIT"], "MIT")
 
 
 def test_a_placeholder_joins_no_list_into_one_licence(tmp_path: Path) -> None:

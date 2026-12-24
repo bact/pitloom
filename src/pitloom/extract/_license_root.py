@@ -54,6 +54,7 @@ from pitloom.extract._license_root_list import (
     noted,
     other_list,
     own_standing,
+    say_passed_lists,
     without_replaced,
 )
 from pitloom.extract._license_root_read import (
@@ -462,11 +463,9 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
     licence and not which, nor when two statements of the metadata differ:
     that conflict is recorded, and only the settled one is declared.
 
-    Says one ``INFO:`` for each stated value passed over
-    (``metadata-no-effect/no-license-named``) and for each file of several
-    licences or of a notice nothing agrees with (``license-ambiguous``), and
-    one ``WARNING:`` (``metadata-conflict``) for a licence and a classifier
-    that differ."""
+    Says one ``INFO:`` for each stated value or list passed over and for each
+    file of several licences or of a notice nothing agrees with, and one
+    ``WARNING:`` for a licence and a classifier that differ."""
     main = metadata_read(metadata)
     files, apart = _files_of(metadata, main)
     conflicts = metadata.field_conflicts.get(DECLARED_KEY, ())
@@ -479,6 +478,7 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
         heard, metadata.name, concluded=concluded is not None, recorded=recorded
     )
     _say_files(files, None if concluded is None else concluded.value)
+    say_passed_lists(main, metadata, declared, recorded)
     caller = _caller_concluded(metadata)
     if not declared and metadata.license_name:
         # A file's own text or placeholder, with nothing beside it.

@@ -20,7 +20,7 @@ values pages.
 
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
-| [`license-ambiguous`](#license-ambiguous) | WARNING | A package's licence comes from its License :: trove classifiers (no licence field states one), and they name several licences, or its free-text licence field (License: in core metadata, project.license.text) names only part of what they do: MIT beside the MIT and ISC classifiers. Classifiers cannot say whether every licence applies (AND) or the licences offer a choice (OR). | 0.25.0 |
+| [`license-ambiguous`](#license-ambiguous) | WARNING, INFO | A package's licence comes from its License :: trove classifiers (no licence field states one), and they name several licences, or its free-text licence field (License: in core metadata, project.license.text) names only part of what they do: MIT beside the MIT and ISC classifiers. Classifiers cannot say whether every licence applies (AND) or the licences offer a choice (OR). | 0.25.0 |
 | [`license-ambiguous/family`](#license-ambiguousfamily) | INFO | One source of a project's or a dataset's licence names only a family of licences (BSD License, the trove classifier's name) and another names a licence of it (BSD-3-Clause), by LicenseID's families: setup.py and setup.cfg, the declared metadata and an installed .dist-info or .egg-info, or two references of a model to one dataset. | 0.26.0 |
 | [`license-ambiguous/notice`](#license-ambiguousnotice) | INFO | A licence file holds only a notice or a fragment of the licence LicenseID ranks first (under 0.8 of that licence's text): a header that points to the licence (the Apache 2.0 notice) or a sentence of it. Such a file names that licence only when the package states it or a licence with the same text; here it states none, or another. | 0.25.2 |
 | [`license-ambiguous/several-texts`](#license-ambiguousseveral-texts) | INFO | A licence file holds the whole texts of several licences (the project's own, then a bundled library's), or a notice of the licence LicenseID ranks first beside the whole text of another (python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text). Its closest match is only one of them, and the texts do not say whether they combine with AND or OR. | 0.25.2 |
@@ -34,7 +34,7 @@ values pages.
 
 ### `license-ambiguous`
 
-- **Level**: WARNING.
+- **Level**: WARNING, INFO.
 - **Means**: A package's licence comes from its License :: trove classifiers (no
   licence field states one), and they name several licences, or its free-text
   licence field (License: in core metadata, project.license.text) names only
@@ -44,7 +44,8 @@ values pages.
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Declared each licence on its own, a name LicenseID reads as
   one id as that id, and concluded none; said once per set of classifiers per
-  process.
+  process. The INFO line: a source read before these classifiers states the
+  licence, which stays declared and can be concluded.
 - **Tell the user**: that the SBOM lists each licence and does not say how they
   combine. The project states its licence as an SPDX license expression in
   project.license (PEP 639) and generates again; for a dependency, its
@@ -55,9 +56,10 @@ values pages.
   ```text
   WARNING: CLASSIFIERS=<classifiers>: several licence classifiers, which do not say whether all apply or one may be chosen; each declared, none concluded [license-ambiguous]
   WARNING: CLASSIFIERS=<classifiers>: several licence classifiers, of which the licence field names only <expression>; each declared, none concluded [license-ambiguous]
+  INFO: CLASSIFIERS=<classifiers>: several licence classifiers of a source read after another; declared <expression>, which does not name all of them [license-ambiguous]
   ```
 
-- **Since**: 0.25.0; lines 1-2: 0.26.0
+- **Since**: 0.25.0; lines 1-3: 0.26.0
 
 ### `license-ambiguous/family`
 

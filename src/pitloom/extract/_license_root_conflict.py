@@ -15,11 +15,11 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Sequence
 from dataclasses import replace
 from itertools import combinations, product
 from typing import Final
 
-from pitloom.core.claim import SourceRef
 from pitloom.core.field_conflict import (
     ConflictSide,
     FieldConflict,
@@ -34,6 +34,7 @@ from pitloom.extract._license_compare import (
     each_statement,
     same_place,
     source_licences,
+    unnamed_of,
 )
 from pitloom.extract._license_reading import is_classifier_list, statement_of
 from pitloom.extract._license_relation import (
@@ -177,13 +178,26 @@ def _two_licences(first: StatedLicence, second: StatedLicence) -> bool:
     )
 
 
-def _are_apart(first: StatedLicence, second: StatedLicence, settled: SourceRef) -> bool:
-    """:func:`_two_licences`, but for a field and a list of classifiers of the
-    source of the *settled* licence, which are compared by the licences each
-    names."""
-    own = all(same_place(s.source, settled) for s in (first, second))
-    if own and any(is_classifier_list(one) for one in (first, second)):
+def _are_apart(
+    first: StatedLicence, second: StatedLicence, own: Sequence[StatedLicence]
+) -> bool:
+    """:func:`_two_licences`, but for a list of classifiers of the source of
+    the settled licence, which states *own*: beside a field of that source
+    the licences each names are compared; and when no field of it names a
+    licence, so that the list stands, a statement of another source differs
+    also when it names one that the list does not."""
+    lists = [s for s in (first, second) if s in own and is_classifier_list(s)]
+    if not lists:
+        return _two_licences(first, second)
+    if first in own and second in own:
         return differing_within(source_licences([first, second])) is not None
+    held = source_licences(own)
+    listed = [one for one in held.classifiers if one.names]
+    if listed and not any(one.names for one in held.fields):
+        other = source_licences([second if first in own else first])
+        named = [one for one in (*other.fields, *other.classifiers) if one.names]
+        if unnamed_of(named, listed, certain=True):
+            return True
     return _two_licences(first, second)
 
 
@@ -198,10 +212,14 @@ def metadata_conflict(
     if main.source is None:
         return None
     stated = [s for s in metadata.stated_licences if not is_project_file(s)]
-    first = [main.source, None if beside is None else beside.source]
-    stated.sort(key=lambda s: first.index(s.source) if s.source in first else 2)
+    own = [s for s in stated if same_place(s.source, main.source)]
+    lists = [s.source for s in own if is_classifier_list(s)]
+    first = [main.source, *lists, None if beside is None else beside.source]
+    stated.sort(
+        key=lambda s: first.index(s.source) if s.source in first else len(first)
+    )
     pairs = combinations(stated, 2)
-    pair = next((p for p in pairs if _are_apart(*p, main.source)), ())
+    pair = next((p for p in pairs if _are_apart(*p, own)), ())
     sides = [s for s in (_side(one, main) for one in pair) if s is not None]
     if not sides:
         return None

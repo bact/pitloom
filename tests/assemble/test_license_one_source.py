@@ -403,7 +403,7 @@ def test_a_poetry_classifier_beside_an_expression_is_another_source(
 @pytest.mark.parametrize(
     ("field", "listed", "codes"),
     [
-        ("MIT OR", [_MIT, _ISC], []),
+        ("MIT OR", [_MIT, _ISC], [_AMBIGUOUS]),
         ("MIT OR", [_BSD, _ISC], [_CONFLICT]),
         ("UNKNOWN", [_MIT, _ISC], [_AMBIGUOUS]),
     ],

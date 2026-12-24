@@ -134,7 +134,9 @@ variant of that licence or the member of its family. When it states another
 licence, or more or fewer, that is a `conflict` with a `WARNING:`, and nothing
 is concluded; its classifiers are not declared, and an expression in it does
 not replace the first source's. One licence agrees with a list that names it;
-two lists agree when they name the same licences.
+two lists agree when they name the same licences. A list that agrees and names
+more is named in an `INFO:`
+([`license-ambiguous`](message-codes-licences.md#license-ambiguous)).
 
 ### A model card
 
