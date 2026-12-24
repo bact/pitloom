@@ -237,8 +237,8 @@ and this project adheres to
   joined by `AND`; `[license-ambiguous]` reworded ([#867])
 - A model card's `license` list declares each licence, concludes none, with a
   comment, as a dataset card's ([#867])
-- A licence field and classifiers are compared by one rule on every surface, in
-  any order: [rule](docs/licence-decision-rules.md#a-licence-field-and-classifiers)
+- A licence field and the classifiers beside it are read by one rule on every
+  surface: [rule](docs/licence-decision-rules.md#a-licence-field-and-classifiers)
   ([#867])
 - Free text that names only one of several classifiers (`MIT` beside MIT and
   ISC): each is declared, none concluded, `[license-ambiguous]` ([#867])

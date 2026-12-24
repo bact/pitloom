@@ -56,12 +56,9 @@ differs from the sketch of the design where the sketch could not say what is:
   kept as `hf.license_raw`. An item that is no text, and a
   value that is neither text nor list, are `card-malformed`, on a local card
   too.
-- `extract/_license_compare.py`: the one comparison of two sources
-  (`differing`), each its field and its classifiers; the readers call it through
-  `extract/project/_licence_sides.py`, the root rule directly. Before, each
-  reader picked one statement of its own to compare, and the answers differed by
-  surface. `tests/assemble/test_license_two_sources.py` holds each pair on every
-  surface in both orders: add a pair there first.
+- `extract/_license_compare.py`: the field and the classifiers of one source
+  (`differing_within`, `unnamed_of`). What two sources say is compared as
+  before lists were read (`_license_root_conflict.py`, and each reader).
 
 ## Rulings on a field beside a list (owner, 2026-12-24)
 
@@ -70,8 +67,8 @@ differs from the sketch of the design where the sketch could not say what is:
    declared, none concluded, a `WARNING:`).
 2. The kind of field decides, not the file: legacy `License` text follows 1; a
    PEP 639 expression stays concluded with `license-conflict`, the dropped names
-   in the provenance. It wins over classifiers also when they conflict, on every
-   surface and across two sources. Against a licence file or another source's
+   in the provenance. It wins over the classifiers of its own source also when
+   they conflict, on every surface. Against a licence file or another source's
    licence field it is a conflict as any other.
 3. `Dual` and `See LICENSE` give way with an `INFO:`. A bare `Proprietary` is a
    claim (conflict beside an open licence); `Other/Proprietary License` is vague.
@@ -83,14 +80,18 @@ differs from the sketch of the design where the sketch could not say what is:
 6. Every conflict between metadata and a licence file is a `WARNING:`, for the
    main package and a dependency (branch `licence-file-conflict-warning`).
 
-Built, in `extract/_license_compare.py` (`SourceLicences`: a source is compared
-whole, by the licences it names), `_license_root_conflict.py` (what differs)
-and `_license_root_list.py` (what stands). The tables:
+Built, in `extract/_license_compare.py` (`SourceLicences`: the licences one
+source names), `_license_root_conflict.py` (what differs) and
+`_license_root_list.py` (what stands). Rulings 1 to 3 hold within one source.
+Between sources the first that names a licence stands, read as if alone; a lower
+one adds a variant or a family's member, else a record. A rule that compared
+every source with every other let a lower one replace or join the first, so it
+is kept apart (branch `licence-source-comparison`). The tables:
 `tests/assemble/test_license_one_source.py` (wheel, sdist, installed copy,
 `pyproject.toml`, hook, Poetry, `setup.cfg`, `setup.py`, a dependency installed
-and on PyPI) and `test_license_two_sources.py` (sdist, installed copy beside a
-manifest, `setup.py` beside `setup.cfg`; the only surfaces that read two sources
-of metadata). `loom env` and `embed-wheel` read the same metadata by the same
+and on PyPI) and `test_license_between_sources.py` (sdist, installed copy beside
+a manifest, `setup.py` beside `setup.cfg`; the only surfaces that read two
+sources of metadata), against answers drawn before lists were read. `loom env` and `embed-wheel` read the same metadata by the same
 readers. Not in the tables: a model or dataset card (a list, never a field
 beside it), `CITATION.cff` and `codemeta.json` (a licence file's own list).
 
@@ -100,8 +101,6 @@ Taken, owner to confirm:
   statements that differ do.
 - A bare `Proprietary` in a PEP 639 field is no expression, so the exception of
   ruling 2 does not hold for it: it conflicts with the classifiers.
-- Free text that names no licence (`Custom terms`) in `setup.py` gives way to a
-  licence in `setup.cfg`, as between any two sources; it was a conflict.
 - A variant that a classifier adds is declared beside a legacy field that names
   part of the list: `GPL-3.0` beside MIT and GPLv3+ gives three licences.
 

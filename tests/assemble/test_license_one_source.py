@@ -382,7 +382,7 @@ def test_a_string_says_that_the_classifiers_are_dropped_only_when_they_are(
 
 
 @pytest.mark.parametrize("name", ["read_project", "hook_metadata"])
-def test_a_poetry_classifier_beside_an_expression_is_said(
+def test_a_poetry_classifier_beside_an_expression_is_another_source(
     name: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     (tmp_path / "pyproject.toml").write_text(
@@ -396,8 +396,34 @@ def test_a_poetry_classifier_beside_an_expression_is_said(
     }
     with caplog.at_level(logging.INFO, logger="pitloom"):
         found = said(project_graph(read[name]()))
-    assert (found.declared, found.concluded) == (["MIT"], ["MIT"])
-    assert _codes(caplog) == [_REPLACED]
+    assert (found.declared, found.concluded) == (["MIT"], [])
+    assert _codes(caplog) == [_CONFLICT]
+
+
+@pytest.mark.parametrize(
+    ("field", "listed", "codes"),
+    [
+        ("MIT OR", [_MIT, _ISC], []),
+        ("MIT OR", [_BSD, _ISC], [_CONFLICT]),
+        ("UNKNOWN", [_MIT, _ISC], [_AMBIGUOUS]),
+    ],
+)
+def test_poetry_classifiers_beside_free_text(
+    field: str,
+    listed: list[str],
+    codes: list[str],
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    (tmp_path / "pyproject.toml").write_text(
+        f'[project]\nname = "demo"\nversion = "1.0"\nlicense.text = "{field}"\n'
+        f"[tool.poetry]\nclassifiers = {json.dumps(listed)}\n",
+        encoding="utf-8",
+    )
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        found = said(project_graph(read_project(tmp_path)[0]))
+    assert found.concluded == []
+    assert _codes(caplog) == codes
 
 
 def test_each_project_of_a_process_is_said(

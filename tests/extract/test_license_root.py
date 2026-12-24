@@ -375,7 +375,7 @@ def test_what_a_classifier_can_say(
     table = f'license = {{text = "{licence}"}}\nclassifiers = ["{classifier}"]\n'
     found = read_root_licences(_metadata(tmp_path, table))
     assert (found.concluded and found.concluded.value) == concluded
-    assert (not found.metadata_conflicts) == (concluded is not None)
+    assert (not found.metadata_conflict) == (concluded is not None)
 
 
 def test_a_value_several_classifiers_cover_gives_way(tmp_path: Path) -> None:
@@ -386,7 +386,7 @@ def test_a_value_several_classifiers_cover_gives_way(tmp_path: Path) -> None:
     found = read_root_licences(_metadata(tmp_path, table))
     declared = [licence.value for licence in found.declared]
     assert declared == ["MIT License", "Mozilla Public License 2.0 (MPL 2.0)"]
-    assert found.concluded is None and not found.metadata_conflicts
+    assert found.concluded is None and not found.metadata_conflict
     assert not found.conflict
 
 

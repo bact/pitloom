@@ -69,7 +69,6 @@ __all__ = [
     "UrlPart",
     "build_setuptools_metadata",
     "build_setuptools_project",
-    "licences_of_file",
     "option_urls",
     "url_parts",
 ]
@@ -244,7 +243,7 @@ class SetuptoolsProject(NamedTuple):
     licence_from: FieldOrigin | None
 
 
-def licences_of_file(options: SetupOptions) -> tuple[StatedLicence, ...]:
+def _stated_by_file(options: SetupOptions) -> tuple[StatedLicence, ...]:
     """What the ``license`` and the ``License ::`` classifiers of one file
     each say of the licence, whether or not the other file's or the other
     option's is kept."""
@@ -300,7 +299,7 @@ def build_setuptools_project(
         for file, options in ((SETUP_PY, py), (SETUP_CFG, cfg))
         if (option := options.get("version")) is not None and option.placeholder
     )
-    metadata.stated_licences = licences_of_file(py) + licences_of_file(cfg)
+    metadata.stated_licences = _stated_by_file(py) + _stated_by_file(cfg)
     licence, option = resolve_setuptools_licence(merged, cfg)
     metadata.license_name = licence
     if not (licence and option and option.source):

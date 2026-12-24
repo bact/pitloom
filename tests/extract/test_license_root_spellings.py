@@ -17,7 +17,6 @@ from pathlib import Path
 
 import pytest
 
-from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._core_metadata import folder_metadata_source
@@ -87,7 +86,7 @@ def test_a_spelling_beside_classifiers(
     text = f'license = {{text = "{licence}"}}\n'
     found = _root(tmp_path, text, classifiers, files)
     assert (found.concluded and found.concluded.value) == concluded
-    assert bool(found.metadata_conflicts) == conflict
+    assert bool(found.metadata_conflict) == conflict
 
 
 @pytest.mark.parametrize(
@@ -127,7 +126,7 @@ def test_a_source_that_says_nothing_is_no_side() -> None:
     metadata.provenance["license"] = stated_licence_entry(LicenceOrigin(first.source))
     found = read_root_licences(metadata)
     assert [licence.value for licence in found.declared] == ["MIT"]
-    assert found.concluded is not None and not found.metadata_conflicts
+    assert found.concluded is not None and not found.metadata_conflict
 
 
 def test_a_placeholder_file_answers_only_when_no_other_file_does() -> None:
@@ -138,23 +137,3 @@ def test_a_placeholder_file_answers_only_when_no_other_file_does() -> None:
         for members in (weak, weak | other)
     ]
     assert [answer and answer[0] for answer in answers] == ["NOASSERTION", "MIT"]
-
-
-def test_a_conflict_that_cannot_be_joined_is_kept_apart(tmp_path: Path) -> None:
-    """A value too long for a claim has a record without one: a second
-    licence that differs from it has its own."""
-    long = "ISC OR " * 70 + "ISC"
-    (tmp_path / "setup.cfg").write_text(
-        f"[metadata]\nname = demo\nversion = 1.0\nlicense = {long}\nclassifiers =\n"
-        "    License :: OSI Approved :: MIT License\n",
-        encoding="utf-8",
-    )
-    (tmp_path / "demo.egg-info").mkdir()
-    (tmp_path / "demo.egg-info" / "PKG-INFO").write_text(
-        "Metadata-Version: 2.1\nName: demo\nVersion: 1.0\nLicense: Zlib\n",
-        encoding="utf-8",
-    )
-    metadata = read_project(tmp_path)[0]
-    held = read_root_licences(metadata).conflicts_in(metadata)
-    values = {c["value"] for c in conflict_candidates(held.field_conflicts["license"])}
-    assert values == {"ISC", "MIT License", "Zlib"}

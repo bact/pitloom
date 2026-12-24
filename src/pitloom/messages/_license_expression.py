@@ -277,7 +277,7 @@ LICENSE_CONFLICT: Final = Message(
     "a licence, which PEP 639 forbids and pyproject-metadata refuses. A "
     "project moving to PEP 639 often declares both. Or classifiers "
     "beside such an expression (License-Expression in core metadata too), of "
-    "the same or another source, name a licence that it does not, or that may "
+    "the same source, name a licence that it does not, or that may "
     "be another (LicenseRef-Acme beside BSD); PACKAGE= for "
     "a dependency.",
     did="Left the License :: classifiers out; the SBOM states the "

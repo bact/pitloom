@@ -3,11 +3,11 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Which statements of a project's metadata stand for its licence, once they
-are compared: one licence, or several each on its own.
+"""What the source of a project's settled licence says of it: one licence, or
+several each on its own. Another source changes nothing of it.
 
-A licence field that names a licence speaks, whichever source holds it. When
-the classifiers name more, a field of free text (``License``) gives each,
+A licence field that names a licence speaks. When
+the classifiers beside it name more, a field of free text (``License``) gives each,
 none concluded; an SPDX license expression (PEP 639) stands alone, and the
 classifiers left out are named in its provenance. With no such field, the
 classifiers speak. What names no licence gives way.
@@ -23,21 +23,24 @@ from collections.abc import Sequence
 from dataclasses import replace
 from typing import Final, NamedTuple
 
+from pitloom.core.claim import SourceRef
 from pitloom.core.claim.entry import ClaimEntry, LegacyEntry
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import provenance_segment
+from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license_compare import (
     Item,
-    Pair,
     SourceLicences,
     adds_variant,
     differing_within,
+    same_place,
+    source_licences,
     unnamed_by_broken,
     unnamed_of,
 )
+from pitloom.extract._license_reading import is_classifier_list
 from pitloom.extract._license_relation import statement_family
-from pitloom.extract._license_root_conflict import kept_source, metadata_sources
 from pitloom.extract._license_root_read import (
     RootLicence,
     RootRead,
@@ -55,21 +58,22 @@ from pitloom.messages.licences import (
 )
 from pitloom.messages.licences import CONFLICT_LINE as LICENSE_CONFLICT_LINE
 
-__all__ = ["Standing", "noted", "standing_licences"]
+__all__ = ["Standing", "noted", "other_list", "own_standing", "without_replaced"]
 
 log: Final = logging.getLogger(__name__)
 
 
 class Standing(NamedTuple):
     """The statements that stand for the licence of a project's metadata:
-    *one*, or *listed*, several each on its own; *others*, those that do
-    not; *left_out*, the names of the classifiers that *one*, an SPDX
-    license expression, replaces though it does not name their licence."""
+    *one*, or *listed*, several each on its own; *left_out*, the names of the
+    classifiers that *one*, an SPDX license expression, replaces though it
+    does not name their licence; *vague*, the classifiers that name none
+    beside a field that does."""
 
     one: RootRead | None = None
     listed: tuple[RootRead, ...] = ()
-    others: tuple[RootRead, ...] = ()
     left_out: tuple[str, ...] = ()
+    vague: tuple[RootRead, ...] = ()
 
 
 def _read(item: Item, main: RootRead) -> RootRead:
@@ -165,46 +169,16 @@ def _beside_field(
     return Standing(None, (read, *(_read(one, main) for one in kept)))
 
 
-def _widest(sources: Sequence[SourceLicences]) -> list[Item]:
-    """The classifiers of the one of *sources* that names every licence the
-    others do, one that another source says more of (its variant) as that
-    source has it. A name of no licence (``Other/Proprietary License``) gives
-    way to a licence, unless every source lists it."""
-    sources = [source for source in sources if source.classifiers]
-    every = [one for source in sources for one in source.classifiers]
-    named = [one for one in every if one.names]
-    widest = min(
-        sources,
-        key=lambda s: (
-            len(unnamed_of(named, s.classifiers)),
-            -len(s.naming),
-            -len(s.classifiers),
-        ),
-    )
-    texts = [{o.licence.text for o in source.classifiers} for source in sources]
-    shared = set.intersection(*texts) if named else {o.licence.text for o in every}
-    found = [o for o in widest.classifiers if o.names or o.licence.text in shared]
-    for source in sources:
-        for one in source.classifiers:
-            if one.names and one.licence.text not in [o.licence.text for o in found]:
-                found = [
-                    one if adds_variant(one.read, [held.read]) else held
-                    for held in found
-                ]
-    return found
-
-
-def _listed(sources: Sequence[SourceLicences], main: RootRead) -> tuple[RootRead, ...]:
-    """The licences of the classifiers of *sources*, which have no field that
+def _listed(source: SourceLicences, main: RootRead) -> tuple[RootRead, ...]:
+    """The licences of the classifiers of *source*, which has no field that
     names one: each on its own, said once per list, a ``WARNING:``
     (``license-ambiguous``), but for names of one licence, which are that
     licence, and for a field that says how all of them combine (``BSD or
     Apache License``)."""
-    items = _widest(sources)
+    items = source.classifiers
     reads = tuple(_read(one, main) for one in items)
-    fields = [one for source in sources for one in source.fields]
     said = [r.statement for r in reads]
-    joining = (one for one in fields if joins_licences(one.read, said))
+    joining = (one for one in source.fields if joins_licences(one.read, said))
     if (whole := next(joining, None)) is not None:
         return (_read(whole, main),)
     one_licence = {r.statement.expression for r in reads}
@@ -222,50 +196,66 @@ def _listed(sources: Sequence[SourceLicences], main: RootRead) -> tuple[RootRead
     return reads
 
 
-def _standing_in(
-    scope: Sequence[SourceLicences],
-    main: RootRead,
-    metadata: ProjectMetadata,
-    inner: Pair | None,
-) -> Standing:
-    """The statements of *scope*, sources that agree, that stand for the
-    licence; of one source that differs in itself, *inner*, its field."""
-    fields = [one for source in scope for one in source.fields]
-    listed = [one for source in scope for one in source.classifiers]
-    if inner is not None:
-        field = next(one for one in fields if one.whole == inner[0])
-        return Standing(_read(field, main))
-    named = [one for one in listed if one.names]
-    naming = [one for one in fields if one.names]
-    if naming:
-        return _beside_field(naming, named, main, metadata.name)
-    if named or not fields:
-        return Standing(None, _listed(scope, main))
-    return Standing(_read(fields[0], main))
+def _of_one_source(
+    source: SourceLicences, main: RootRead, project: str
+) -> Standing | None:
+    """What one *source* of *project* says of its licence alone, when it has
+    several classifiers, or one that an expression replaces; ``None`` when
+    the statement read from it is all it says, or its field conflicts with
+    its classifiers."""
+    naming = [one for one in source.fields if one.names]
+    several = len(source.classifiers) > 1
+    if not source.classifiers or not (naming or several):
+        return None
+    # a list that a reader took before a field (beside a placeholder) stands
+    whole = [one.whole.source for one in source.classifiers]
+    listed = several and main.source in whole
+    if differing_within(source) is not None and not listed:
+        return None
+    if not naming or listed:
+        reads = _listed(source, main)
+        return Standing(*reads) if len(reads) == 1 else Standing(None, reads)
+    named = [one for one in source.classifiers if one.names]
+    vague = tuple(_read(o, main) for o in source.classifiers if not o.names)
+    return _beside_field(naming, named, main, project)._replace(vague=vague)
 
 
-def standing_licences(
-    main: RootRead, metadata: ProjectMetadata, kept: str | None
-) -> Standing:
-    """The statements that stand for the licence of the project's
-    *metadata* (*main*, its settled one): of the source a conflict *kept*,
-    the value of its first side; of all when they agree (``None``)."""
-    if main.source is None:
-        return Standing(main)
-    sources = metadata_sources(main, metadata)
-    items = [one for s in sources for one in (*s.fields, *s.classifiers)]
-    if not items:
-        return Standing(main)
-    scope = sources if kept is None else [kept_source(sources, main, kept)]
-    inner = None if kept is None else differing_within(scope[0])
-    if inner is not None and kept == main.licence.value:
-        held = Standing(main)
-    else:
-        held = _standing_in(scope, main, metadata, inner)
-    reads = held.listed if held.one is None else (held.one,)
-    chosen = {(r.source, r.text) for r in reads}
-    rest = [_read(one, main) for one in items]
-    others = tuple(r for r in rest if (r.source, r.text) not in chosen)
-    if len(reads) == 1:
-        return Standing(reads[0], (), others, held.left_out)
-    return Standing(None, reads, others)
+def _statements_at(
+    source: SourceRef | None, metadata: ProjectMetadata
+) -> list[StatedLicence]:
+    """What the *metadata* carries of the file or record of *source*."""
+    if source is None:
+        return []
+    return [s for s in metadata.stated_licences if same_place(s.source, source)]
+
+
+def own_standing(main: RootRead, metadata: ProjectMetadata) -> Standing | None:
+    """What the source of *main*, the settled licence of the project's
+    *metadata*, says of it alone (:func:`_of_one_source`)."""
+    own = source_licences(_statements_at(main.source, metadata), main.source)
+    return _of_one_source(own, main, metadata.name)
+
+
+def other_list(main: RootRead, metadata: ProjectMetadata) -> Standing | None:
+    """The classifiers that stand for *main*, the settled licence of the
+    project's *metadata*, which names none (``Dual``): those of the first
+    source that lists several."""
+    lists = (s.source for s in metadata.stated_licences if is_classifier_list(s))
+    held = _statements_at(next(lists, None), metadata)
+    return _of_one_source(source_licences(held), main, metadata.name)
+
+
+def without_replaced(main: RootRead, metadata: ProjectMetadata) -> ProjectMetadata:
+    """*metadata* without the classifiers that an SPDX license expression of
+    the source of *main*, its settled licence, replaces (PEP 639), but for a
+    variant that it leaves open."""
+    own = _statements_at(main.source, metadata)
+    kept = source_licences(own, main.source).beside().classifiers
+    texts = [text for one in kept for text in one.licence.text]
+    stated = (
+        s._replace(text=tuple(t for t in s.text if t in texts))
+        if s in own and not isinstance(s.text, str)
+        else s
+        for s in metadata.stated_licences
+    )
+    return replace(metadata, stated_licences=tuple(s for s in stated if s.text))
