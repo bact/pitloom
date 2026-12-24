@@ -210,6 +210,25 @@ CASES = [
     _fragment_case("read_fragment_bytes", None, "fragment-unreadable"),
     _fragment_case("_json_of", b"{not json", "fragment-invalid"),
     _fragment_case("parse_fragment", b"3", "fragment-invalid"),
+    _fragment_case(
+        "_check_decimals",
+        json.dumps(
+            fragment_graph(
+                [
+                    {
+                        "type": "security_EpssVulnAssessmentRelationship",
+                        "spdxId": f"{_NS}#R",
+                        "from": f"{_NS}#P",
+                        "to": [f"{_NS}#P"],
+                        "relationshipType": "hasAssessmentFor",
+                        "security_percentile": "INF",
+                        "security_probability": "0.5",
+                    }
+                ]
+            )
+        ).encode(),
+        "fragment-invalid",
+    ),
     Case(
         "_DuplicateKeyError",
         ("pitloom.id_registry._format", "_DuplicateKeyError"),
