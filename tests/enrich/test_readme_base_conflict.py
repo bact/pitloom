@@ -79,7 +79,7 @@ def _enrich(
 
 
 def _candidates(model: AiModelMetadata) -> list[tuple[str, str]]:
-    return [(c["value"], c["source"]) for c in base_candidates(model)]
+    return [(c["value"], c.get("source", "")) for c in base_candidates(model)]
 
 
 def _warned(caplog: pytest.LogCaptureFixture) -> list[str]:
@@ -282,7 +282,7 @@ def test_a_held_entry_in_another_form_is_its_own_candidate(
     first, second = candidates[0], candidates[-1]
     assert len(candidates) == 2
     assert (first["value"], first["role"]) == ("org/x", "sbomAuthorSupplied")
-    assert first["source"].endswith(
+    assert first.get("source", "").endswith(
         "Kind: caller | Asserter: sbom-author | Basis: declared | Note: my notes"
     )
     assert (second["value"], second["role"]) == ("org/a", "declared")

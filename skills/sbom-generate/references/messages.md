@@ -165,7 +165,8 @@ the table of prefixes.
   `license-expression-invalid/resolved`, `license-expression-malformed`,
   `license-relationship-invalid`
 - [SBOM fragments](messages-fragments.md): `datetime-missing`,
-  `fragment-digest-invalid`, `fragment-invalid`, `fragment-invalid/provenance`,
+  `fragment-digest-invalid`, `fragment-invalid`,
+  `fragment-invalid/claim-string`, `fragment-invalid/provenance`,
   `fragment-missing`, `fragment-unreadable`, `fragment-unsupported/setting`,
   `fragment-unusable`, `reference-not-found`, `reference-not-found/dataset`,
   `sbom-invalid`, `sbom-wrong-format`

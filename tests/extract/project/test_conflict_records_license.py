@@ -141,8 +141,8 @@ def test_a_licence_stated_over_another_is_a_typed_record(
     # conflict/1 as before: today's entry of the licence kept, first.
     written = conflict_candidates(held)
     assert [c["value"] for c in written] == [value for value, *_ in expected]
-    assert written[0]["source"] == metadata.provenance["license"]
-    assert "Asserter" not in written[0]["source"] + written[1]["source"]
+    assert written[0].get("source", "") == metadata.provenance["license"]
+    assert "Asserter" not in written[0].get("source", "") + written[1].get("source", "")
     assert {c["role"] for c in written} == {"declared"}
 
 
