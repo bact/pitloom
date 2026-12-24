@@ -305,7 +305,8 @@ def test_a_credential_in_a_value_passed_over(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Refused when asked, else said once with its place in the record."""
+    """Refused when asked, with its place in the record; else written masked,
+    said once."""
     root = _project(
         tmp_path / "p",
         cfg="[metadata]\nname = p-one\nurl = https://u:S3CRET@h.example/x\n",
@@ -318,7 +319,12 @@ def test_a_credential_in_a_value_passed_over(
     assert out.exists() is not refuse
     said = capsys.readouterr().err
     assert "S3CRET" not in said
-    assert said.count("#Annotation-conflict-1 /statement/candidate/1/value") == 1
+    if refuse:
+        assert said.count("#Annotation-conflict-1 /statement/candidate/1/value") == 1
+    else:
+        assert said.count("[credentials-unsafe/conflict-masked]") == 1
+        written = out.read_text("utf-8")
+        assert "S3CRET" not in written and "***:***@h.example/x" in written
 
 
 @pytest.mark.parametrize("schema", ["conflict/1", "conflict/2", "conflict/9"])
