@@ -24,6 +24,7 @@ import pytest
 from pitloom.core.field_conflict import conflict_candidates
 from pitloom.extract._license_root import read_root_licences
 from pitloom.extract.project import read_project
+from pitloom.logging_config import _WARNED_ONCE
 
 pytestmark = [pytest.mark.platform, pytest.mark.usefixtures("licenseid_db_path")]
 
@@ -32,10 +33,14 @@ _FIELDS = (
     *("BSD", "GPL", "gpl", "GPL License", "MIT/X11", "Dual", "See LICENSE"),
     *("MIT OR ISC", "MIT AND Apache-2.0", "MIT or GPL"),
     *("Zlib AND BSD AND GPL", "MIT AND (BSD OR GPL)"),
+    # an expression that cannot be read, a reference, a word for no licence
+    *("MIT OR", "ISC OR Foo-1.0", "(MIT OR ISC) AND Zlib", "MIT OR (ISC AND Zlib)"),
+    *("LicenseRef-Acme-1", "LicenseRef-Acme.1", "Proprietary", "Public Domain"),
 )
 _TROVES = (
     *("MIT License", "ISC License (ISCL)", "Apache Software License"),
     *("BSD License", "GNU General Public License v3 (GPLv3)"),
+    *("Other/Proprietary License", "Public Domain"),
 )
 _LICENCES = {
     "MIT": r"\bMIT\b",
@@ -44,6 +49,11 @@ _LICENCES = {
     "Zlib": r"\bZlib\b",
     "BSD": r"\bBSD\b",
     "GPL": r"(?i)\bGPL",
+    "Foo": r"\bFoo\b",
+    "Acme-1": r"\bAcme-1\b",
+    "Acme.1": r"\bAcme\.1\b",
+    "Proprietary": r"\bProprietary\b",
+    "Public Domain": r"\bPublic Domain\b",
 }
 
 
@@ -87,6 +97,8 @@ class _Read(NamedTuple):
     recorded: list[str]
     declared: list[str]
     provenance: str
+    kept: set[str]
+    dropped: set[str]
 
 
 def _read(root: Path) -> _Read:
@@ -94,12 +106,18 @@ def _read(root: Path) -> _Read:
     found = read_root_licences(metadata)
     held = found.conflicts_in(metadata).field_conflicts.get("license", ())
     concluded = found.concluded
+    sides = [
+        [str(one["value"]) for one in conflict_candidates([conflict])]
+        for conflict in held
+    ]
     entries = [str(one.entry) for one in (*found.declared, concluded) if one]
     return _Read(
         None if concluded is None else concluded.value,
         [str(one["value"]) for one in conflict_candidates(held)],
         [one.value for one in found.declared],
         " ".join(entries),
+        {values[0] for values in sides[:1]},
+        {value for values in sides for value in values[1:]},
     )
 
 
@@ -111,6 +129,7 @@ def _check(
 ) -> _Read:
     _write(root, sources, header)
     caplog.clear()
+    _WARNED_ONCE.clear()  # each is a project of its own
     with caplog.at_level(logging.INFO, logger="pitloom"):
         read = _read(root)
     messages = [record.getMessage() for record in caplog.records]
@@ -118,6 +137,7 @@ def _check(
     kept = _named(*read.declared, *read.recorded, read.provenance, *messages)
     assert stated <= kept, (sources, read)
     assert not (read.concluded and read.recorded), (sources, read)
+    assert not read.kept & read.dropped, (sources, read)
     return read
 
 
@@ -187,6 +207,48 @@ _ISC_APACHE = _Source("ISC", ("ISC License (ISCL)", "Apache Software License"))
         ((_Source("BSD"), _Source("MIT"), _Source("BSD-2-Clause")), ["BSD", "MIT"]),
         ((_Source("GPL"), _Source("gpl"), _Source("GPL License")), []),
         ((_Source("GPL"), _Source("GPL+"), _Source("")), ["GPL", "GPL+"]),
+        # a bracket or a character of an identifier is no spelling
+        (
+            (
+                _Source("Dual"),
+                _Source("(MIT OR ISC) AND Zlib"),
+                _Source("MIT OR (ISC AND Zlib)"),
+            ),
+            ["(MIT OR ISC) AND Zlib", "MIT OR (ISC AND Zlib)"],
+        ),
+        (
+            (_Source("Dual"), *map(_Source, ("LicenseRef-A-1", "LicenseRef-A.1"))),
+            ["LicenseRef-A-1", "LicenseRef-A.1"],
+        ),
+        # an expression that cannot be read is said once
+        (
+            (_Source("MIT OR", ("ISC License (ISCL)",)), _Source(""), _Source("")),
+            ["MIT OR", "ISC License (ISCL)"],
+        ),
+        ((_Source("ISC"), _Source("MIT OR"), _Source("")), ["ISC", "MIT OR"]),
+        # a field and the classifier of one name are said once
+        (
+            (
+                _Source("LicenseRef-A"),
+                _Source("BSD License", ("BSD License", "Other/Proprietary License")),
+                _Source("GPL"),
+            ),
+            ["LicenseRef-A", "BSD License", "GPL"],
+        ),
+        # of a field and a classifier that says more, the classifier
+        (
+            (
+                _Source("LicenseRef-A"),
+                _Source("gpl", ("GNU General Public License v3 (GPLv3)",)),
+                _Source("MIT"),
+            ),
+            ["LicenseRef-A", "GNU General Public License v3 (GPLv3)", "MIT"],
+        ),
+        # whether a reference is the BSD licence cannot be told
+        (
+            (_Source("LicenseRef-A"), _Source("MIT", ("BSD License",)), _Source("")),
+            ["LicenseRef-A", "MIT", "BSD License"],
+        ),
     ],
 )
 def test_what_the_record_holds(
@@ -210,3 +272,37 @@ def test_classifiers_beside_the_expression_of_a_source_dropped(
     assert set(read.recorded) == {"Apache-2.0", "MIT", "BSD License"}
     messages = " ".join(record.getMessage() for record in caplog.records)
     assert "BSD License" in messages
+
+
+def test_a_vague_classifier_of_a_list_dropped_is_passed_over(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    listed = _Source("MIT", ("MIT License", "Other/Proprietary License"))
+    read = _check(tmp_path / "d", (_Source("ISC"), listed, _Source("")), caplog)
+    assert read.recorded == ["ISC", "MIT"]
+    messages = [record.getMessage() for record in caplog.records]
+    assert [one for one in messages if "Proprietary" in one and "passed over" in one]
+
+
+@pytest.mark.parametrize(
+    "names",
+    [
+        ("ISC License (ISCL)", "Other/Proprietary License"),
+        # joined, LicenseID reads these as the one licence MPL-2.0
+        (
+            "GNU General Public License v3 or later (GPLv3+)",
+            "Mozilla Public License 2.0 (MPL 2.0)",
+            "Other/Proprietary License",
+        ),
+    ],
+    ids=["two", "read-as-one"],
+)
+@pytest.mark.parametrize("place", [0, 1])
+def test_a_classifier_of_a_list_recorded_is_not_passed_over(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, names: tuple[str, ...], place: int
+) -> None:
+    sources = [_Source("Apache-2.0"), _Source("")]
+    sources.insert(place, _Source("", names))
+    read = _check(tmp_path / "d", tuple(sources), caplog)
+    assert ", ".join(names) in read.recorded
+    assert "passed over" not in caplog.text

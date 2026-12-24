@@ -20,8 +20,10 @@ from __future__ import annotations
 import re
 from collections import Counter
 from collections.abc import Iterable
+from itertools import accumulate
 from typing import TYPE_CHECKING, Final, NamedTuple
 
+from pitloom.extract._license_classify import is_broken_expression
 from pitloom.extract._license_relation import (
     DIFFERS,
     UNKNOWN,
@@ -43,6 +45,7 @@ __all__ = [
     "names_another_licence",
     "names_licence_of",
     "operands_of",
+    "plain_words",
     "respelled",
     "same_name",
     "tells_another_licence",
@@ -62,6 +65,7 @@ _JOINED: Final = re.compile(r"(?i)\b(?:and|or)\b|/")
 _PART: Final = re.compile(r"(?i)[,;/|]|\b(?:and|or)\b")
 _ADDRESS: Final = re.compile(r"\w+://\S+")
 _WORD: Final = re.compile(r"[A-Za-z0-9]+")
+_WORD_OR_BRACKET: Final = re.compile(r"[()]|[^\s()]+")
 _WORD_OF_A_NAME: Final = re.compile(r"[\w+]+")
 #: The version a word ends with (``GPLv3``, ``Apache2``), or is.
 _VERSION: Final = re.compile(r"(?i:v?\d+)$")
@@ -102,11 +106,30 @@ def _name_words(text: str) -> list[str]:
     return [one for one in found if one not in _COMMON_WORDS | _LICENCE_WORDS]
 
 
-def same_name(first: str, second: str) -> bool:
-    """Whether two texts are one name but for its letter case, punctuation
-    and a word such as "License" (``GPL``, ``gpl``, ``GPL License``)."""
-    words = _name_words(first)
-    return bool(words) and words == _name_words(second)
+def same_name(first: LicenseStatement, second: LicenseStatement) -> bool:
+    """Whether two that are read as no licence are one name but for its
+    letter case, punctuation and a word such as "License" (``GPL``, ``gpl``,
+    ``GPL License``). Never of a license expression, broken or not: there a
+    bracket or a hyphen makes another."""
+    texts = [first.written or "", second.written or ""]
+    if first.expression is not None or second.expression is not None:
+        return False
+    if any(is_broken_expression(text) for text in texts):
+        return False
+    words, others = map(_name_words, texts)
+    return bool(words) and words == others
+
+
+def plain_words(words: Iterable[str]) -> list[str]:
+    """The words and brackets of a text's *words* in lower case, with no
+    bracket round the whole."""
+    found = _WORD_OR_BRACKET.findall(" ".join(words).casefold())
+    while found[:1] == ["("] and found[-1] == ")":
+        depths = accumulate({"(": 1, ")": -1}.get(word, 0) for word in found[:-1])
+        if 0 in depths:
+            break
+        found = found[1:-1]
+    return found
 
 
 def _phrase(name: str) -> str | None:

@@ -18,10 +18,9 @@ of those that agree).
 
 from __future__ import annotations
 
-import re
 from collections.abc import Iterable, Sequence
 from dataclasses import replace
-from itertools import accumulate, combinations, product
+from itertools import combinations, product
 from typing import Final, NamedTuple
 
 from pitloom.core.claim import SourceRef
@@ -52,6 +51,7 @@ from pitloom.extract._license_words import (
     names_another_licence,
     names_licence_of,
     operands_of,
+    plain_words,
     same_name,
     tells_another_licence,
 )
@@ -76,7 +76,6 @@ _LGPL_21: Final = "LGPL-2.1"
 
 #: Two statements that differ.
 Pair = tuple[StatedLicence, StatedLicence]
-_WORD_OR_BRACKET: Final = re.compile(r"[()]|[^\s()]+")
 
 
 def as_classified(
@@ -323,30 +322,20 @@ def adds_variant(one: LicenseStatement, statements: Iterable[LicenseStatement]) 
     return any((r.kind, r.specific) == (SILENT, RIGHT) for r in found)
 
 
-def _operand_apart(operand: Item | None, others: Sequence[Item]) -> bool:
+def _operand_apart(
+    operand: Item | None, others: Sequence[Item], *, certain: bool = False
+) -> bool:
     """Whether *operand*, one licence of a broken expression, is one that
-    none of *others* names, or is missing. The words of a name that is not
-    read are compared, on either side."""
+    none of *others* names (:func:`unnamed_of`), or is missing. The words of
+    a name that is not read are compared, on either side."""
     if operand is None:
         return True
     text, told = operand.read.written or "", _is_told(operand)
-    if told and not unnamed_of([operand], others):
+    if told and not unnamed_of([operand], others, certain=certain):
         return False
     reads = [one.read for one in others if not (told and _is_told(one))]
     named = any(names_licence_of(text, read) for read in reads)
     return not named or (not told and tells_another_licence(operand.read, reads))
-
-
-def _plain_words(one: Item) -> list[str]:
-    """The words and brackets of *one* in lower case, with no bracket round
-    the whole."""
-    words = _WORD_OR_BRACKET.findall(" ".join(one.words).casefold())
-    while words[:1] == ["("] and words[-1] == ")":
-        depths = accumulate({"(": 1, ")": -1}.get(word, 0) for word in words[:-1])
-        if 0 in depths:
-            break
-        words = words[1:-1]
-    return words
 
 
 def _broken_apart(broken: Item, others: Sequence[Item]) -> bool:
@@ -355,7 +344,9 @@ def _broken_apart(broken: Item, others: Sequence[Item]) -> bool:
     that cannot be read are compared by their words, in any case and with no
     bracket round the whole."""
     if any(one.is_broken for one in others):
-        return all(_plain_words(broken) != _plain_words(one) for one in others)
+        return all(
+            plain_words(broken.words) != plain_words(one.words) for one in others
+        )
     return any(_operand_apart(one, others) for one in _operands(broken))
 
 
@@ -391,25 +382,23 @@ def _sets_differ(ours: Sequence[Item], theirs: Sequence[Item]) -> Pair | None:
 
 
 def _one_name(first: Item, second: Item) -> bool:
-    """Whether two that name no licence are the same words, or one name."""
-    texts = (" ".join(one.words) for one in (first, second))
-    return first.words == second.words or same_name(*texts)
+    """Whether two are the same words, or one name of no licence."""
+    return first.words == second.words or same_name(first.read, second.read)
 
 
 def _is_covered(one: Item, held: Sequence[Item]) -> bool:
     """Whether each licence *one* names is named by one of *held*, single
     licences and texts, in a more or a less precise form."""
-    if any(_one_name(one, other) for other in held):
-        return True
     if not one.names:
         reads = [other.read for other in held]
         return not names_another_licence(one.read, reads)
     if one.is_broken:
-        return not any(_operand_apart(part, held) for part in _operands(one))
+        parts = _operands(one)
+        return not any(_operand_apart(part, held, certain=True) for part in parts)
     texts = [o.read.written or "" for o in held if not _is_told(o)]
     apart = (one._replace(read=part) for part in each_term(one.read))
     return all(
-        not unnamed_of([part], held)
+        not unnamed_of([part], held, certain=True)
         or any(names_licence_of(text, part.read) for text in texts)
         for part in apart
     )
@@ -417,15 +406,18 @@ def _is_covered(one: Item, held: Sequence[Item]) -> bool:
 
 def unheld(source: SourceLicences, held: Sequence[Item]) -> list[StatedLicence]:
     """The statements of *source* that name a licence none of *held* does:
-    each field, and those of its classifiers as one."""
+    each field, and those of its classifiers as one, without a name that such
+    a field is."""
     single = [p for o in held for p in (_operands(o) if o.is_broken else [o])]
     parts = [one for one in single if one is not None]
-    fields = [o.whole for o in source.fields if not _is_covered(o, parts)]
-    rest = [o for o in source.classifiers if not _is_covered(o, parts)]
-    if not rest:
-        return fields
-    names = tuple(text for one in rest for text in one.licence.text)
-    return [*fields, rest[0].whole._replace(text=names)]
+    found: list[Item] = []
+    for one in (*source.fields, *source.classifiers):
+        same = any(_one_name(one, other) for other in (*held, *found))
+        if not same and not _is_covered(one, parts):
+            found.append(one)
+    names = tuple(text for o in found if o.classified for text in o.licence.text)
+    listed = [o.whole._replace(text=names) for o in found if o.classified]
+    return [*(o.whole for o in found if not o.classified), *listed[:1]]
 
 
 def _nameless_apart(silent: SourceLicences, other: SourceLicences) -> Item | None:
