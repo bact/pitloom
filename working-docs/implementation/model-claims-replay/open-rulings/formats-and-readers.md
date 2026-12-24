@@ -223,8 +223,10 @@ Should `.mlpackage` and `.mlmodelc` bundles be read now?
   evidence too: a follow-up with its own reader and review, not a change to this
   slice. The bundle is listed by its files meanwhile. Confidence: medium.
 
-Ruling: open. A design and plan for `.mlmodel` and `.mlpackage` with an estimate
-is being written first (owner, 2026-12-24).
+Ruling: alternative for `.mlpackage`: its specification is read before 0.26.0, the
+rest after (owner, 2026-12-24). The weight file is not needed for it, unlike what
+the recommendation says: [coreml-mlpackage-reader.md](../../../design/coreml-mlpackage-reader.md).
+`.mlmodelc` stays unread.
 
 ### R-35 Type of model for a neural network
 
