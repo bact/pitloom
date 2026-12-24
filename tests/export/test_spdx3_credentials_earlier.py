@@ -189,7 +189,7 @@ def test_a_conflict_credential_an_earlier_statement_keeps_is_said(
     graph = [_conflict(value, "x"), _statement(text)]
     said = _run(graph, caplog)
     assert graph[1]["statement"] == text
-    assert [_STILL in line for line in said] == [True]
+    assert [_STILL in line for line in said if "conflict" in line] == [True]
     assert not any(_GONE in line for line in said)
 
 
@@ -206,7 +206,8 @@ def test_a_credential_held_as_a_key_is_said(
 ) -> None:
     text = json.dumps({"schema": _SCHEMA, "metadata": {_TOKEN: 1}})
     graph = [_conflict(_TOKEN, "x"), _statement(text)]
-    assert [_STILL in line for line in _run(graph, caplog)] == [True]
+    (line,) = _run(graph, caplog)  # the key's own line says it
+    assert "/statement/metadata/" in line and "as written" in line
     assert graph[1]["statement"] == text
 
 
@@ -215,7 +216,7 @@ def test_only_the_credential_kept_is_said_to_stay(
 ) -> None:
     text = json.dumps({"schema": _SCHEMA, "metadata": {"d": f"key {_TOKEN}"}})
     graph = [_conflict(_URL, _TOKEN), _statement(text)]
-    said = _run(graph, caplog)
+    said = [line for line in _run(graph, caplog) if "conflict" in line]
     assert [(_STILL in line, "ghp_" in line) for line in said] == [
         (False, False),
         (True, True),
@@ -223,23 +224,13 @@ def test_only_the_credential_kept_is_said_to_stay(
     assert _GONE in said[0]
 
 
-@pytest.mark.parametrize(
-    "value, refused",
-    [(_URL, True), (_TOKEN, False)],
-    ids=["url-value", "token-in-no-url-field"],
-)
-def test_in_refuse_mode(
-    value: str, refused: bool, caplog: pytest.LogCaptureFixture
-) -> None:
-    """The conflict's URL value refuses as it does with no earlier statement;
-    a copy in prose adds no refusal of its own."""
+@pytest.mark.parametrize("value", [_URL, _TOKEN], ids=["url", "token"])
+def test_in_refuse_mode(value: str, caplog: pytest.LogCaptureFixture) -> None:
+    """A credential in the prose of an old statement refuses, readable or not."""
     text = json.dumps({"schema": _SCHEMA, "metadata": {"d": f"key {value}"}})
     graph = [_conflict(value, "x"), _statement(text)]
-    if refused:
-        with pytest.raises(ValueError):
-            _run(graph, caplog, refuse=True)
-    else:
-        assert any(_STILL in line for line in _run(graph, caplog, refuse=True))
+    with pytest.raises(ValueError):
+        _run(graph, caplog, refuse=True)
     assert graph[1]["statement"] == text
 
 

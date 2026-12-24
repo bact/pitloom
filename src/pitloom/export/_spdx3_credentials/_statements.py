@@ -233,9 +233,10 @@ def statement_values(
     """Each value of *statement*, a JSON statement Pitloom writes or wrote
     (its ``schema`` under :data:`CHECKED_SCHEMA_PREFIXES`), at *at*
     (:func:`_read_values`). Of one that cannot be read,
-    :func:`_unread_values`. Any other statement has none. With
-    *every_string* (a given SBOM), an earlier release's is read as one value
-    too, where that shows a stronger credential than its strings do."""
+    :func:`_unread_values`. Any other statement has none. An earlier
+    release's is read in each string and key, as text, as one that cannot be
+    read is; with *every_string* (a given SBOM), as one value too, where
+    that shows a stronger credential than its strings do."""
     own = read_statement(statement)
     if own is None:
         return
@@ -243,15 +244,16 @@ def statement_values(
         yield from _unread_values(own, at)
         return
     data, hidden = own
-    values = _read_values(data, hidden, at, every_string)
-    if not (every_string and data["schema"].startswith(EARLIER_SCHEMA_PREFIX)):
+    earlier = data["schema"].startswith(EARLIER_SCHEMA_PREFIX)
+    values = _read_values(data, hidden, at, every_string or earlier)
+    if not earlier:
         yield from values
         return
     best = 0
-    for value in values:
-        best = max(best, _strength(value[1], value[2]))
-        yield value
-    if _strength(statement, STATEMENT_TEXT_READING) > best:
+    for place, text, _, others in values:
+        best = max(best, _strength(text, STATEMENT_TEXT_READING))
+        yield place, text, STATEMENT_TEXT_READING, others
+    if every_string and _strength(statement, STATEMENT_TEXT_READING) > best:
         yield at, statement, STATEMENT_TEXT_READING, ()
 
 

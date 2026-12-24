@@ -34,6 +34,38 @@ _LINK = f"https://h.example/?code={_S}"
 
 @pytest.mark.parametrize(
     "metadata",
+    [{_URL: 1}, {"d": f"see {_URL} here"}, {"d": [f'{{"pin":"Kw9","u":"{_URL}"}}']}],
+    ids=["key", "prose", "json-in-a-string"],
+)
+def test_a_readable_old_statement_is_read_as_text(
+    metadata: dict[str, object], caplog: pytest.LogCaptureFixture
+) -> None:
+    text = json.dumps({"schema": _SCHEMA, "metadata": metadata})
+    (line,) = _run([_statement(text)], caplog)
+    assert line.startswith("URL=https://***:***@h.example/x: ")
+    assert "Kw9" not in line
+    with pytest.raises(ValueError):
+        _run([_statement(text)], caplog, refuse=True)
+
+
+@pytest.mark.parametrize(
+    "prose",
+    [
+        "write to me@h.example, or clone git@h.example:o/r",
+        "see https://h.example/x?q=1 (token: none) at 10:30@lab",
+        "pkg:pypi/x@1.0 ssh://h.example/o/r user@h.example:8080",
+    ],
+    ids=["addresses", "query", "purl"],
+)
+def test_ordinary_text_of_an_old_statement_is_no_credential(
+    prose: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    text = json.dumps({"schema": _SCHEMA, "metadata": {"d": prose, prose: [prose]}})
+    assert not _run([_statement(text)], caplog, refuse=True)
+
+
+@pytest.mark.parametrize(
+    "metadata",
     [
         {"metadata": {_LINK: 1}},
         {"field": f"see {_LINK}", "value": "x"},

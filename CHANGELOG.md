@@ -313,8 +313,9 @@ and this project adheres to
 - A credential in a value a conflict record holds is written masked
   (`https://***:***@host/`), and so is that credential elsewhere, ids apart
   ([#861])
-- A credential in a URL of a statement written by 0.25.2 or older is warned about
-  or refused, also in one that cannot be read ([#869])
+- A URL or token credential in a statement written by 0.25.2 or older, also in
+  its prose or a key, or one that cannot be read, is warned about or refused
+  ([#869])
 - A password hidden by escapes in a URL is masked in printed lines ([#869])
 
 [#683]: https://github.com/bact/pitloom/pull/683
