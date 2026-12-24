@@ -58,16 +58,16 @@ a dependency's line names the package:
 | `BSD License`, a [family](metadata-provenance-licences.md#families-of-licences), and a BSD-3-Clause `LICENSE` | both | `BSD-3-Clause` | `narrowed` |
 | `GPL-3.0-or-later`, and the GPL 3.0 text, which states no variant | `GPL-3.0-or-later`, `GPL-3.0` | `GPL-3.0-or-later` | `stated-twin` |
 | `GPLv2`, no variant stated anywhere | `GPL-2.0` | `GPL-2.0-only` | `variant-default` |
-| `Apache-2.0`, and an MIT `LICENSE` | both | none, with a `conflict` | |
+| `Apache-2.0`, and an MIT `LICENSE` | both | none, with a `conflict` and a `WARNING:` | |
 | `MIT`, and a `LICENSE` of several licences' texts | `MIT` | none, with one `INFO:` | |
 | `Commercial`, which names no licence, and an MIT `LICENSE` | `MIT` | `MIT`; one `INFO:` ([`metadata-no-effect/no-license-named`](message-codes-metadata.md#metadata-no-effectno-license-named)) names the value passed over | `sole-statement` |
-| `Proprietary`, alone in its field, and an MIT `LICENSE` | both, the first as licence text | none, with a `conflict` | |
-| `GPL`, which names licences but no one SPDX licence, and an MIT `LICENSE` | both, the first as licence text | none, with a `conflict` | |
+| `Proprietary`, alone in its field, and an MIT `LICENSE` | both, the first as licence text | none, with a `conflict` and a `WARNING:` | |
+| `GPL`, which names licences but no one SPDX licence, and an MIT `LICENSE` | both, the first as licence text | none, with a `conflict` and a `WARNING:` | |
 | `MIT` as free text, and the `Apache Software License` classifier | `MIT` | none, with a `conflict` and a `WARNING:` | |
 | `MIT` as an SPDX license expression, and that classifier | `MIT` | `MIT`, with a `WARNING:` ([`license-conflict`](message-codes-licences.md#license-conflict)) | `sole-statement` |
 | `Proprietary` alone | it, as licence text | none | |
 | `see LICENSE`, and the `MIT License` classifier | `MIT` | `MIT`; the same `INFO:` | `sole-statement` |
-| `MIT OR Foo-1.0`, a broken expression, and an MIT `LICENSE` | both, the first as licence text with a `WARNING:` | none, with a `conflict` | |
+| `MIT OR Foo-1.0`, a broken expression, and an MIT `LICENSE` | both, the first as licence text with a `WARNING:` | none, with a `conflict` and a `WARNING:` | |
 | The `MIT License` and `BSD License` classifiers, with or without a `LICENSE` | each, and the file's licence | none, with a `WARNING:` ([`license-ambiguous`](message-codes-licences.md#license-ambiguous)) | |
 
 A library caller's `license_concluded=` stands, and Pitloom concludes none.

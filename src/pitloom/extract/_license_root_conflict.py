@@ -138,7 +138,7 @@ def say_file_conflict(stated: Sequence[RootRead], file: RootRead, project: str) 
         **subject,
         field=DECLARED_KEY,
         license=names,
-        expression=file.licence.value,
+        file_license=file.licence.value,
     )
 
 

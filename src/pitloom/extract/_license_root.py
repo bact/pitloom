@@ -255,13 +255,22 @@ def _disagree_beside(
 
 
 def _say_differing_file(
-    listed: Sequence[RootRead], declared: Sequence[RootRead], project: str
+    listed: Sequence[RootRead],
+    declared: Sequence[RootRead],
+    project: str,
+    recorded: set[str],
 ) -> None:
     """Say that the first file of *declared* whose licence differs from the
-    metadata's does; nothing when only files differ from each other."""
+    metadata's does; nothing when only files differ from each other, nor of a
+    licence that a conflict within the metadata names (*recorded*)."""
     stated = [r for r in declared if not r.is_of_file]
-    for read in declared if stated else ():
-        if read.is_of_file and _disagree_beside(listed, [*stated, read], None):
+    files = [
+        r
+        for r in declared
+        if r.is_of_file and _licence_of(r.licence.value) not in recorded
+    ]
+    for read in files if stated else ():
+        if _disagree_beside(listed, [*stated, read], None):
             say_file_conflict(stated, read, project)
             return
 
@@ -448,5 +457,5 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
         heard.listed, declared, caller
     )
     if conflict:
-        _say_differing_file(heard.listed, declared, metadata.name)
+        _say_differing_file(heard.listed, declared, metadata.name, recorded)
     return RootLicences(tuple(licences), caller or concluded, conflict, found)

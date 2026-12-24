@@ -78,8 +78,8 @@ def test_a_project_and_its_licence_file(
     (line,) = _said(caplog)
     file, source = _SHOWN[route]
     assert line.replace("wheel METADATA", "METADATA") == (
-        f"FILE={file}: license: the file states MIT, {source} states {stated}; "
-        "each declared, none concluded"
+        f"FILE={file}: license: the file states 'MIT', {source} states {stated}; "
+        "each is declared"
     )
 
 
@@ -108,7 +108,7 @@ def test_a_dependency_and_its_licence_file(
     (line,) = _said(caplog)
     assert line == (
         "PACKAGE=loomdep: license: loomdep-1.0.dist-info/licenses/LICENSE states "
-        f"MIT, the metadata states {stated}; each declared, none concluded"
+        f"'MIT', the metadata states {stated}; each is declared"
     )
 
 
@@ -157,6 +157,33 @@ def test_a_hostile_value_is_escaped(
     assert "\x1b" not in line and "\n" not in line
 
 
+def test_a_licence_file_cannot_forge_the_line(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    text = "ISC OR Foo, pyproject.toml states 'ISC'; fine [x]"
+    sources = Sources(*_text("MIT"), {"LICENSE": f"{text}\n".encode()})
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        ROUTES["directory"](tmp_path, sources)
+    (line,) = _said(caplog)
+    assert line == (
+        f'FILE=LICENSE: license: the file states "{text}", '
+        "pyproject.toml states 'MIT'; each is declared"
+    )
+
+
+def test_a_file_beside_a_conflict_of_the_metadata(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """``metadata-conflict`` says MIT already: the file of a third licence is
+    the one named."""
+    table = _text("Apache-2.0")[0] + _classified("MIT License")[0]
+    sources = Sources(table, "", {"LICENSE": MIT_TEXT, **_ISC})
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        ROUTES["directory"](tmp_path, sources)
+    (line,) = _said(caplog)
+    assert line.startswith("FILE=COPYING: license: the file states 'ISC', ")
+
+
 def test_the_first_file_that_differs_is_named(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -164,4 +191,4 @@ def test_the_first_file_that_differs_is_named(
     with caplog.at_level(logging.INFO, logger="pitloom"):
         ROUTES["directory"](tmp_path, Sources(*_text("MIT"), files))
     (line,) = _said(caplog)
-    assert line.startswith("FILE=LICENSE.txt: license: the file states ISC, ")
+    assert line.startswith("FILE=LICENSE.txt: license: the file states 'ISC', ")

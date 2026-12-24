@@ -186,7 +186,7 @@ def _check_settled(
         # with a file that differs, the conflict is said, and nothing else
         assert [
             line.startswith("WARNING: FILE=LICENSE: license: the file states ")
-            and line.endswith("none concluded [license-conflict/license-file]")
+            and line.endswith("; each is declared [license-conflict/license-file]")
             for line in lines
         ] == [True] * differs
     elif file is not None and real_file:  # two placeholders: the file's
@@ -321,9 +321,9 @@ _CLASSIFIER = "License :: OSI Approved :: Apache Software License"
             ["Apache-2.0", "MIT"],
             [],
             [
-                "WARNING: FILE=LICENSE: license: the file states MIT, "
-                "demo.egg-info/PKG-INFO states 'Apache-2.0'; each declared, "
-                "none concluded [license-conflict/license-file]"
+                "WARNING: FILE=LICENSE: license: the file states 'MIT', "
+                "demo.egg-info/PKG-INFO states 'Apache-2.0'; each is declared "
+                "[license-conflict/license-file]"
             ],
             id="pyproject-egg-licence",
         ),
