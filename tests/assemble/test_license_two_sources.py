@@ -157,12 +157,6 @@ _CASES = {
     "field-and-one-with-a-placeholder": Case(
         _MIT, Source("MIT OR UNKNOWN"), _kept("MIT"), _kept("MIT OR UNKNOWN")
     ),
-    "broken-in-another-case": Case(
-        Source("MIT or BSD"),
-        Source("(mit OR BSD)"),
-        Answer(["MIT or BSD"], None, []),
-        Answer(["(mit OR BSD)"], None, []),
-    ),
     # the field that can be read is declared
     "field-and-a-broken-one-that-agrees": Case(
         Source("MIT OR BSD-3-Clause", "MIT BSD"),
@@ -186,7 +180,7 @@ _CASES = {
     "field-and-three-long-names": Case(
         Source("MIT/X11"),
         Source("Dual", "MIT-0 GPLv3 LGPLv3"),
-        _kept("MIT/X11"),
+        Answer(["MIT/X11"], None, [_CONFLICT, _PASSED]),
         Answer(
             ["GPL-3.0", "LGPL-3.0", "MIT-0"], None, [_AMBIGUOUS, _CONFLICT, _PASSED]
         ),

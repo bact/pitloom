@@ -184,13 +184,11 @@ def _licence_of(value: str) -> str:
     return value.strip() if read is None or read.expression is None else read.expression
 
 
-def _kept_value(metadata: ProjectMetadata, sides: Sequence[RootRead]) -> str | None:
-    """The value the first of *sides*, the statements in conflict, has: as the
-    conflict of *metadata* that a reader recorded writes it, if one did."""
-    if not sides:
-        return None
-    recorded = conflict_candidates(metadata.field_conflicts.get(DECLARED_KEY, ()))
-    return recorded[0]["value"] if recorded else sides[0].licence.value
+def _values(metadata: ProjectMetadata) -> list[str]:
+    """Each value of the conflicts of licence that a reader recorded in
+    *metadata*, as written, the one kept first."""
+    conflicts = metadata.field_conflicts.get(DECLARED_KEY, ())
+    return [str(one["value"]) for one in conflict_candidates(conflicts)]
 
 
 def _names_no_one(statement: LicenseStatement) -> bool:
@@ -342,7 +340,7 @@ def _declared_of(
         and not _is_unsettled(r, declared)
     ]
     if named is None:
-        if main is not None and (main.is_broken or main.declares):
+        if main is not None and (main.is_broken or main.declares or recorded):
             _say_passed_over(unheard, main.licence.value, project)
             return kept, unheard
         return kept, []
@@ -375,11 +373,14 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
     that differ."""
     main = metadata_read(metadata)
     files, apart = _files_of(metadata, main)
-    sides = recorded_sides(metadata)
-    if main is not None and not sides:
-        sides = metadata_conflict(main, metadata)
+    values, sides = _values(metadata), recorded_sides(metadata)
+    if main is not None:
+        found = metadata_conflict(main, metadata, values)
+        # a reader's conflict has the statement kept already
+        sides += found[1:] if sides else found
     recorded = {_licence_of(side.licence.value) for side in sides}
-    kept = _kept_value(metadata, sides)
+    # as the reader wrote it, if one did
+    kept = next(iter([*values, *(side.licence.value for side in sides)]), None)
     heard = _heard(main, apart, metadata, kept)
     concluded = None
     if not recorded and not heard.listed:

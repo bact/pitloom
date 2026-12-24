@@ -140,3 +140,22 @@ def test_a_placeholder_file_answers_only_when_no_other_file_does() -> None:
         for members in (weak, weak | other)
     ]
     assert [answer and answer[0] for answer in answers] == ["NOASSERTION", "MIT"]
+
+
+def test_a_value_too_long_for_a_claim_is_in_the_one_record(tmp_path: Path) -> None:
+    """Beside a conflict that a reader found, with a third licence that
+    differs from it."""
+    long = "ISC OR " * 70 + "ISC"
+    (tmp_path / "setup.cfg").write_text(
+        f"[metadata]\nname = demo\nversion = 1.0\nlicense = {long}\nclassifiers =\n"
+        "    License :: OSI Approved :: MIT License\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "demo.egg-info").mkdir()
+    (tmp_path / "demo.egg-info" / "PKG-INFO").write_text(
+        "Metadata-Version: 2.1\nName: demo\nVersion: 1.0\nLicense: Zlib\n",
+        encoding="utf-8",
+    )
+    record = read_root_licences(read_project(tmp_path)[0]).record
+    assert record is not None
+    assert [c.claim.value for c in record.candidates] == ["ISC", "MIT", "Zlib"]

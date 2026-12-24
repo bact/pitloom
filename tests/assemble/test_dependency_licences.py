@@ -383,7 +383,7 @@ def _lines(caplog: pytest.LogCaptureFixture) -> list[str]:
             f"License: Apache-2.0\n{MIT}",
             _NO_FILES,
             [
-                "WARNING PACKAGE=loomdep: license: the metadata states two that "
+                "WARNING PACKAGE=loomdep: license: the metadata states licences that "
                 "differ; kept 'Apache-2.0', dropped 'MIT License'"
             ],
         ),

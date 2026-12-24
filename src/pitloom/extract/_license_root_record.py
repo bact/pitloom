@@ -200,6 +200,8 @@ def _gave_way(found: Statements, standing: _Licences) -> list[_Side]:
         apart = [r for r in left if _differs(r, standing.sides.values())]
         for read in apart or left:
             passed.add(read)
+    for read in found.others:
+        passed.agree(read)
     return list(passed.sides.values())
 
 
