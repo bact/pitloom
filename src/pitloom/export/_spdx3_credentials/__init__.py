@@ -23,7 +23,8 @@ must not block a build; finding secrets in prose is a secret scanner's
 job). An earlier release's statement is the exception: each string and key
 of it is read as text, for a URL or a token anywhere in it.
 
-Split into :mod:`._fields` (what is read), :mod:`._mask` (the masking),
+Split into :mod:`._fields` (what is read), :mod:`._mask` (the masking;
+:mod:`._conflicts` of a conflict record),
 :mod:`._find` (the walk) and :mod:`._check` (the check); this package
 re-exports their public names.
 
@@ -36,6 +37,7 @@ accepts) and :mod:`pitloom.messages.url_credentials` (the lines said).
 from __future__ import annotations
 
 from pitloom.export._spdx3_credentials._check import check_graph_credentials
+from pitloom.export._spdx3_credentials._conflicts import masked_record_value
 from pitloom.export._spdx3_credentials._fields import (
     NOT_READ,
     PITLOOM_SCHEMA_PREFIX,
@@ -65,4 +67,5 @@ __all__ = [
     "find_graph_credentials",
     "mask_graph_values",
     "mask_object_values",
+    "masked_record_value",
 ]
