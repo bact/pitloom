@@ -127,9 +127,11 @@ It is read as [any `conflict/2` record](metadata-provenance-project.md#conflicts
 - For a dependency list read from two files (`setup.py` and `setup.cfg`),
   the entry and the candidate name the file that states the requirement;
   one that both state names the other file in `agrees`.
-- A dependency list a library caller sets with no claim does not say where
-  the requirement is stated, and a lock set by one with no claim cannot be
-  named in `agrees`: that conflict is a `conflict/1` record of
+- A dependency list, or a locked one, that a library caller gives with no
+  provenance is a claim of the caller: `kind: caller`, the calling script as
+  `source`. One given with a text of the caller's own that is no claim does
+  not say where the requirement is stated, and cannot be named in `agrees`:
+  that conflict is a `conflict/1` record of
   `dependency_version`, each candidate with a
   [`role`](metadata-provenance.md#conflict-candidate-roles).
 

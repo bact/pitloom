@@ -97,7 +97,9 @@ The three points slices 1 and 2 left:
    the candidate name that file, and the second in `agrees` when both state it
    (taken, owner to confirm). For a lock whose entry has
    no claim there is no `locked_dependency` record; its `WARNING:` is said.
-   A caller's list with no source is a candidate with no `source` (#875).
+   A caller's list, declared or locked, with no provenance at all is a claim
+   of the calling script since PR 14.1b (`caller`, `originator`; taken, owner
+   to confirm).
    A pin such a lock agrees with, over a range, is `conflict/1` too: `agrees`
    could not name the lock.
 5. **A range candidate is `method: parsed`**, as a pin's claim is: both are

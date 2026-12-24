@@ -240,8 +240,9 @@ and this project adheres to
   Annotation, whose candidates name their `fragment` ([#873])
 - The `sbom-enrich` skill writes claim strings, not `Role:` lines; `loom fragment
   validate` warns of a claim string it cannot read ([#875])
-- A library caller's dependency list with no recorded source gets no `dependency`
-  entry or conflict `source`, no longer `Unknown source` or an empty one ([#875])
+- A library caller's dependency or locked list with no provenance names the
+  calling script (`Kind: caller`), not `Unknown source` or `lock file` ([#875],
+  [#000])
 - Provenance names: `file_contributor`, `dataset_type`, `download_url` (was
   `download_location`); CRFsuite `attribute_count`, `feature_count` and fastText
   `loss_name`, in the artifact metadata too ([#879])
@@ -349,8 +350,6 @@ and this project adheres to
   line whose first entry both have ([#000])
 - A version pinned in a dependency list split between `setup.py` and `setup.cfg`
   has a `version` entry, and a conflict with a lock names its file ([#000])
-- A version from a locked list that a library caller gives with no provenance
-  names the calling script, not `lock file` ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

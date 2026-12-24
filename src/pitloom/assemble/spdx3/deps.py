@@ -42,7 +42,7 @@ from pitloom.assemble.spdx3.deps_installed import (
     _enrich_from_installed,
     _parse_dep_name,
     _resolve_version,
-    caller_lock_entry,
+    caller_list_entry,
 )
 from pitloom.assemble.spdx3.deps_license import (
     WeakLicense,
@@ -66,6 +66,7 @@ from pitloom.assemble.spdx3.provenance import (
     ProvenanceEncoder,
     emit_provenance,
 )
+from pitloom.core.lock_origin import LOCKED_DEPENDENCIES
 from pitloom.core.locked_hash import LockedHash
 from pitloom.core.models import build_pypi_purl, build_relationship, generate_spdx_id
 from pitloom.core.provenance import ProvenanceConfig
@@ -349,6 +350,9 @@ def add_dependencies(
     (:func:`~pitloom.assemble.spdx3._dep_claims.dependency_entries`); a
     version no source gave is not written.
 
+    *dep_provenance* is the entry of the list, ``""`` for one with none: a
+    library caller's, claimed as the caller's own.
+
     *completeness*, when given (e.g. ``spdx3.RelationshipCompleteness.complete``
     for a lock-resolved transitive-dependency call), is set on every
     relationship this call creates. Omitted (the default) leaves it unset.
@@ -374,7 +378,7 @@ def add_dependencies(
     :mod:`pitloom.assemble.spdx3._dep_version_record`).
     Only meaningful when *locked_versions* is also given -- the
     transitive-only call passes neither. Defaults to
-    :func:`~pitloom.assemble.spdx3.deps_installed.caller_lock_entry` when
+    :func:`~pitloom.assemble.spdx3.deps_installed.caller_list_entry` when
     *locked_versions* has a version but no provenance was supplied.
 
     *locked_hashes*, when given, maps PEP 503-canonicalized package names
@@ -409,7 +413,9 @@ def add_dependencies(
     scopes = groups.scopes
     lock_entry = locked_provenance or ""
     if locked_versions and not lock_entry:
-        lock_entry = caller_lock_entry()
+        lock_entry = caller_list_entry(LOCKED_DEPENDENCIES)
+    if groups.groups and not dep_provenance:
+        dep_provenance = caller_list_entry("dependencies")
     said = _memo_of(direct_references_said)
     if release_info_cache is None and not offline:
         release_info_cache = _prefetch_pypi_release_infos(groups.release_pairs())

@@ -3,8 +3,9 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Tests for the entry of a locked list a library caller gave with no
-provenance (:func:`pitloom.assemble.spdx3.deps_installed.caller_lock_entry`).
+"""Tests for the entry of a declared or locked list a library caller gave
+with no provenance
+(:func:`pitloom.assemble.spdx3.deps_installed.caller_list_entry`).
 
 See also: test_dep_claims.py (the entries of a package),
 test_dep_version_record.py (the record of a version).
@@ -77,20 +78,38 @@ def test_a_callers_lock_with_no_provenance_names_the_caller() -> None:
         assert Path(record["candidate"][1]["source"]).name == over
 
 
+def test_a_callers_declared_list_with_no_provenance_names_the_caller() -> None:
+    """Never a default label, and no side of a conflict without a source."""
+    found = _statements(["idna==3.6", "six==1.16.0"])
+    for name in ("idna", "six"):
+        entry = found[name, "fields"]["field"]["dependency"]
+        assert Path(entry.pop("source")).name == Path(__file__).name
+        assert entry == {
+            "asserter": cm.ORIGINATOR,
+            "basis": cm.DECLARED,
+            "kind": cm.KIND_CALLER,
+        }
+        assert found[name, "conflict"]["schema"].endswith("conflict/2")
+    six = found["six", "fields"]["field"]["version"]
+    assert (six["method"], six["rule"]) == (cm.PARSED, cm.RULE_EXPLICIT_PIN)
+
+
 @pytest.mark.parametrize(
     ("locked", "provenance"),
     [([], {}), (["idna==3.6"], {"locked_dependencies": "Source: my.lock"})],
     ids=["no-lock", "its-own-entry"],
 )
-def test_the_caller_is_looked_up_only_for_a_lock_with_no_entry(
+def test_the_caller_is_looked_up_only_for_a_list_with_no_entry(
     locked: list[str], provenance: dict[str, str]
 ) -> None:
     """The look-up walks the stack, which is no use to such a document."""
     with mock.patch.object(
         invocation, "caller_file", autospec=True, side_effect=AssertionError
     ) as looked_up:
-        _statements(locked, **provenance)
+        _statements(locked, dependencies=_LISTED, **provenance)
         looked_up.assert_not_called()
+        with pytest.raises(AssertionError):
+            _statements(locked, **provenance)
         if locked:
             with pytest.raises(AssertionError):
-                _statements(locked)
+                _statements(locked, dependencies=_LISTED)

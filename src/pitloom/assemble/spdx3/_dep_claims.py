@@ -84,7 +84,7 @@ def _is_locked_list(entry: str) -> bool:
     """Whether *entry* is the entry of a list of locked packages: a lock or
     pin file's (:func:`is_lock_listing`), or that of a library caller that
     gave the list
-    (:func:`~pitloom.assemble.spdx3.deps_installed.caller_lock_entry`)."""
+    (:func:`~pitloom.assemble.spdx3.deps_installed.caller_list_entry`)."""
     claims = entry_claims_of(entry) or ()
     return is_lock_listing(entry) or LOCKED_DEPENDENCIES in {c.field for c in claims}
 
@@ -120,15 +120,14 @@ def dependency_entries(
     """The provenance entries of the package of *group*: ``dependency``
     and, when a source gave its version, ``version``. *listing* is the
     entry of the list that names it (the main package's ``dependencies``,
-    or its lock's), ``""`` for a list a library caller gave no source for
-    (no ``dependency`` entry); *lock_entry* the entry of the lock of a
-    declared list.
+    or its lock's), *lock_entry* the entry of the lock of a declared
+    list.
 
     Raises:
         pitloom.core.internal_error.InternalError: A claim breaks a rule of
             the claim model (a writer's constant).
     """
-    entries = {DEPENDENCY: _edge(listing, group.name)} if listing else {}
+    entries = {DEPENDENCY: _edge(listing, group.name)}
     if _is_locked_list(listing):
         version: str | None = lock_version_entry(listing, group.name)
     else:

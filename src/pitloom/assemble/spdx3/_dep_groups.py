@@ -42,7 +42,7 @@ from pitloom.assemble.spdx3.deps_installed import (
     VERSION_FROM_LOCK,
     VERSION_FROM_PIN,
     VersionFrom,
-    caller_lock_entry,
+    caller_list_entry,
 )
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry
@@ -320,7 +320,7 @@ def project_dependencies(
     *several_versions* are those left out of its list."""
     locked_provenance = metadata.provenance.get(LOCKED_DEPENDENCIES, "")
     if not locked_provenance and (locked_versions or transitive_only):
-        locked_provenance = caller_lock_entry()
+        locked_provenance = caller_list_entry(LOCKED_DEPENDENCIES)
     direct = group_dependencies(
         metadata.dependencies,
         metadata.name,
