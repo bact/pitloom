@@ -36,9 +36,12 @@ _KEY = provenance_key_for("license_name")
 
 def licence_side(licence: StatedLicence) -> ConflictSide | None:
     """The licence *licence* states and its entry, as a directory's reader
-    gives them; ``None`` when it states none."""
+    gives them; ``None`` when it states none. The names of classifiers are
+    no licence text, however long, so they are not matched as one."""
     origin = LicenceOrigin(licence.source)
-    value, entry = stated_license_entry(licence_text(licence) or "", origin)
+    value, entry = licence_text(licence), None
+    if isinstance(licence.text, str):
+        value, entry = stated_license_entry(licence.text, origin)
     return ConflictSide(value, entry or stated_licence_entry(origin)) if value else None
 
 

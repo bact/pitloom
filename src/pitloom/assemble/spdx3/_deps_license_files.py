@@ -34,7 +34,6 @@ from pitloom.extract._core_metadata import (
     stated_licence_classifiers,
 )
 from pitloom.extract._license import classify_license
-from pitloom.extract._license_classify import is_weak_licence
 from pitloom.extract._license_compare import source_licences, unnamed_of
 from pitloom.extract._license_detect import pick_license_names
 from pitloom.extract._license_relation import statement_family
@@ -221,7 +220,8 @@ def dist_licences(
     listed_licences = pkg_meta.get_all("Classifier") or []
     if classified is not None and classified.kind not in _UNNAMED_KINDS:
         header = pkg_meta.get_all("License-Expression") or []
-        is_expression = any(not is_weak_licence(one.strip()) for one in header)
+        reads = (classify_license(one, warn=False) for one in header)
+        is_expression = any(r and r.kind not in _UNNAMED_KINDS for r in reads)
         if is_expression or not _adds_family(str(stated), listed_licences):
             return ()
     if _each_named(listed_licences):

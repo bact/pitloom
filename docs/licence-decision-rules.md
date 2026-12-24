@@ -119,7 +119,8 @@ they differ. This holds for `project.license` as a string, `License-Expression`
 and PyPI's `license_expression`, when the value reads as an expression (a
 licence name read as its id, `MIT License`, too). The
 expression is declared and concluded. When classifiers name a licence that it
-does not, a `WARNING:`
+does not, or that Pitloom cannot tell is the same (`LicenseRef-Acme` beside
+`Apache Software License`), a `WARNING:`
 ([`license-conflict`](message-codes-licences.md#license-conflict)) says so and
 the `license_concluded` provenance entry names them in `Note`. An expression
 that differs from a licence file, or from another source's licence field, is a
