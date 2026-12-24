@@ -31,6 +31,7 @@ from pitloom.core.dataset_metadata import (
     FOLLOWER_FIELDS,
     DatasetMetadata,
     DatasetReference,
+    provenance_key,
 )
 from pitloom.core.dataset_names import dataset_key, log_one_dataset
 from pitloom.core.hub_dataset_id import hub_dataset_page
@@ -80,10 +81,11 @@ def _fill(target: DatasetMetadata, other: DatasetMetadata, field_name: str) -> N
     for name in (field_name, FOLLOWER_FIELDS.get(field_name)):
         if name is not None:
             setattr(target, name, copy.deepcopy(getattr(other, name)))
-    if field_name in other.provenance:
-        target.provenance[field_name] = other.provenance[field_name]
+    key = provenance_key(field_name)
+    if key in other.provenance:
+        target.provenance[key] = other.provenance[key]
     else:
-        target.provenance.pop(field_name, None)
+        target.provenance.pop(key, None)
 
 
 def _differ(field_name: str, mine: Any, theirs: Any) -> bool:

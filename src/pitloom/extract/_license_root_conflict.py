@@ -26,14 +26,19 @@ from pitloom.core.field_conflict import (
 )
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
+from pitloom.extract._license_classify import is_broken_expression
 from pitloom.extract._license_compare import (
+    Item,
     SourceLicences,
     both_told_apart,
     differing,
     differing_within,
+    each_item,
     source_licences,
+    unheld,
 )
-from pitloom.extract._license_relation import SAME, SILENT, relate
+from pitloom.extract._license_reading import licence_text
+from pitloom.extract._license_relation import SAME, SILENT, each_term, relate
 from pitloom.extract._license_root_read import (
     DECLARED_KEY,
     RootRead,
@@ -41,7 +46,16 @@ from pitloom.extract._license_root_read import (
     read_alone,
     subject_of,
 )
-from pitloom.extract._license_statement import StatementSource, read_statement
+from pitloom.extract._license_statement import (
+    LicenseStatement,
+    StatementSource,
+    read_statement,
+)
+from pitloom.extract._license_words import (
+    names_another_licence,
+    names_licence_of,
+    same_name,
+)
 from pitloom.messages import emit
 from pitloom.messages.licences import (
     FILE_DIFFERS_LINE,
@@ -56,6 +70,7 @@ from pitloom.messages.metadata import (
 
 __all__ = [
     "is_said",
+    "kept_source",
     "metadata_conflicts",
     "metadata_sources",
     "say_file_conflict",
@@ -107,9 +122,65 @@ def is_said(read: RootRead, recorded: Collection[str]) -> bool:
     if read.licence.value in recorded:
         return True
     source = StatementSource(DECLARED_KEY)
-    held = (read_statement(value, source) for value in recorded)
-    found = (relate(read.statement, one) for one in held if one is not None)
-    return any(one.kind in (SAME, SILENT) and one.term is None for one in found)
+    each = (read_statement(value, source) for value in recorded)
+    held = [one for one in each if one is not None]
+    found = [relate(read.statement, one) for one in held]
+    if any(one.kind in (SAME, SILENT) and one.term is None for one in found):
+        return True
+    if any(same_name(read.statement, one) for one in held):
+        return True
+    pairs = [(one, read.statement) for one in held]
+    pairs += [(other, one) for one, other in pairs]
+    return any(_is_name_of(text, one) for text, one in pairs)
+
+
+def _is_name_of(text: LicenseStatement, licence: LicenseStatement) -> bool:
+    """Whether *text*, read as no licence (``BSD``), names the one *licence*
+    (``BSD-2-Clause``), and states no more."""
+    written = text.written or ""
+    if text.expression is not None or licence.expression is None:
+        return False
+    if len(each_term(licence)) > 1 or is_broken_expression(written):
+        return False
+    more = names_another_licence(text, [licence])
+    return not more and names_licence_of(written, licence)
+
+
+def kept_source(
+    sources: Sequence[SourceLicences], main: RootRead, kept: str
+) -> SourceLicences:
+    """The one of *sources* whose statement a conflict *kept*, by its value;
+    the first, that of *main*, when none is told."""
+    if kept == main.licence.value:
+        return sources[0]
+    texts = (
+        (source, (licence_text(item.whole) or "").strip())
+        for source in sources
+        for item in (*source.fields, *source.classifiers)
+    )
+    return next((source for source, text in texts if text == kept), sources[0])
+
+
+def _left_unsaid(
+    main: RootRead, sources: Sequence[SourceLicences], said: Sequence[str]
+) -> list[StatedLicence]:
+    """What the *sources* state of a licence that no value of a conflict,
+    those *said*, names. All that the source of the first, the value kept,
+    states is declared or said beside it, unless it differs in itself."""
+    kept = kept_source(sources, main, said[0])
+    whole = kept if differing_within(kept) is None else None
+    held: list[Item] = []
+    for source in sources:
+        for item in (*source.fields, *source.classifiers):
+            read = _read_of(item.whole, main)
+            if source is whole or (read is not None and read.licence.value in said):
+                held.append(item)
+    found: list[StatedLicence] = []
+    for source in sources:
+        for one in unheld(source, held):
+            found.append(one)
+            held += each_item(one)
+    return found
 
 
 def _sides(
@@ -117,20 +188,34 @@ def _sides(
 ) -> list[RootRead]:
     """The statement kept, then those dropped, one of each value (a build
     writes the manifest's into its own headers); of *main*, the settled
-    licence, or the one a reader's conflict keeps, the first *recorded*."""
-    found = _those_that_differ(metadata_sources(main, metadata))
+    licence, or the one a reader's conflict keeps, the first *recorded*.
+    Every licence a source states is named by one of them or *recorded*."""
+    sources = metadata_sources(main, metadata)
+    found = _those_that_differ(sources)
     reads = [read for one in found if (read := _read_of(one, main)) is not None]
-    if not reads:
+    if not reads and not recorded:
         return []
-    kept = main if main in reads else reads[0]
+    kept = main if main in reads or not reads else reads[0]
     if recorded:
         kept = next((r for r in reads if r.licence.value == recorded[0]), main)
-    said = [kept.licence.value, *recorded]
+    said = [*recorded, kept.licence.value]
+    # one that agrees with the source kept is dropped only where all do
+    source = kept_source(sources, main, said[0])
+    own = [one.whole for one in (*source.fields, *source.classifiers)]
+    apart = [
+        one
+        for one in found
+        if one in own or differing(source, source_licences([one])) is not None
+    ]
+    if recorded or any(one not in own for one in apart):
+        reads = [read for one in apart if (read := _read_of(one, main)) is not None]
     dropped: dict[str, RootRead] = {}
     for read in reads:
         if not is_said(read, said):
             dropped.setdefault(read.licence.value, read)
-    return [kept, *dropped.values()]
+    rest = _left_unsaid(main, sources, [*said, *dropped])
+    more = [r for one in rest if (r := read_alone(one, beside_stated=True))]
+    return [kept, *dropped.values(), *more]
 
 
 def metadata_conflicts(

@@ -36,6 +36,7 @@ from pitloom.assemble.spdx3._provenance_comment import (
 )
 from pitloom.assemble.spdx3.creation_info import to_spdx3_datetime
 from pitloom.assemble.spdx3.provenance import annotation_fields_statement
+from pitloom.assemble.spdx3.provenance_acquisition import DOWNLOAD_URL_FIELD
 from pitloom.core import claim as cm
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim.conflict import LIST_FIELDS, parse_conflict_statement
@@ -63,10 +64,9 @@ __all__ = [
 #: own name in snake_case, less its profile.
 _FIELDS: Final[dict[str, str]] = {
     "software_packageVersion": "version",
+    "software_downloadLocation": DOWNLOAD_URL_FIELD,
     "dataset_datasetSize": BYTE_SIZE_FIELD,
 }
-#: The same of a dataset alone.
-_DATASET_FIELDS: Final[dict[str, str]] = {"software_downloadLocation": "download_url"}
 #: A property of ``key``/``value`` entries -> the stem of the field of one.
 _KEYED_FIELDS: Final[dict[str, str]] = {
     "ai_hyperparameter": HYPERPARAMETER_PREFIX,
@@ -164,13 +164,11 @@ def merge_made(annotation: spdx3.Annotation) -> cm.ConflictRecord | None:
     )
 
 
-def field_of(element: spdx3.Element, pyname: str, key: str | None) -> str:
-    """The field of a conflict record of the property *pyname* of *element*,
-    or of its entry *key*: the one a provenance entry of it has."""
+def field_of(pyname: str, key: str | None) -> str:
+    """The field of a conflict record of the property *pyname*, or
+    of its entry *key*: the one a provenance entry of it has."""
     if key is not None:
         return f"{_KEYED_FIELDS[pyname]}.{key}"
-    if isinstance(element, spdx3.dataset_DatasetPackage) and pyname in _DATASET_FIELDS:
-        return _DATASET_FIELDS[pyname]
     if pyname in _FIELDS:
         return _FIELDS[pyname]
     return _CAPITAL.sub(r"_\1", _PROFILE.sub("", pyname)).lower().rstrip("_")
@@ -194,7 +192,7 @@ def property_of(element: spdx3.Element, name: str) -> tuple[str, str | None] | N
             continue
         stem = _KEYED_FIELDS.get(pyname)
         if stem is None:
-            if field_of(element, pyname, None) == name:
+            if field_of(pyname, None) == name:
                 return pyname, None
         elif name.startswith(f"{stem}."):
             return pyname, name[len(stem) + 1 :]

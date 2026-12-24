@@ -55,7 +55,7 @@ TAGS = [Tag("cp313", "cp313", "linux_x86_64"), Tag("py3", "none", "any")]
 #: A creation time, so two runs (and two surfaces) give the same bytes.
 CREATION = CreationMetadata(creation_datetime="2026-11-10T00:00:00Z")
 #: A field only the acquisition record writes.
-RECORD_FIELD = "download_location"
+RECORD_FIELD = "download_url"
 #: ``pypi.org`` spelled with a trailing dot: read as ``pypi.org``.
 DOTTED = f"https://pypi.org./project/{NAME}/{VERSION}/"
 #: Each refused spelling of a PyPI-family host and the line refusing it.
