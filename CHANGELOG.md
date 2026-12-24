@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -281,6 +281,9 @@ and this project adheres to
   as SBOMs from before and after `git lfs pull` may hold; one was dropped ([#834])
 - A claim a fragment gives for its own value stays when another fragment, or the
   project, has an equal annotation of the same id, in any fragment order ([#835])
+- A credential in a value a conflict record holds is written masked
+  (`https://***:***@host/`), and so is each copy of that value, ids apart
+  ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -351,6 +354,7 @@ and this project adheres to
 [#842]: https://github.com/bact/pitloom/pull/842
 [#845]: https://github.com/bact/pitloom/pull/845
 [#846]: https://github.com/bact/pitloom/pull/846
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

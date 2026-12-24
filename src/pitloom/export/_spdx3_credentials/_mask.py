@@ -16,6 +16,10 @@ string that is one URL, or whose key names a name, a version or a link
 file's path and free text are never changed: a URL in one that holds such a
 value is only told of.
 
+A conflict record's strings are masked of every credential, and every copy of
+one of them in the graph, an id apart
+(:mod:`~pitloom.export._spdx3_credentials._conflicts`).
+
 See also: :mod:`pitloom.core.unkept_params` (the reading) and
 :mod:`pitloom.export._spdx3_credentials._check` (the lines said).
 """
@@ -45,10 +49,15 @@ from pitloom.core.unkept_params import (
 )
 from pitloom.core.untrusted_text import unescape_display_controls
 from pitloom.core.url_masking import URL_AS_PATH_RE
+from pitloom.export._spdx3_credentials._conflicts import (
+    Records,
+    mask_conflict_records,
+)
 from pitloom.export._spdx3_credentials._fields import (
     CLAIM_COMMENT_PREFIX,
     ENTRY_SEPARATOR,
     FIELD_SEPARATOR,
+    IDENTIFIER_READING,
     JSON_CONTENT_TYPE,
     NOTE_SEPARATOR,
     OF_FIELD_KEYS,
@@ -56,12 +65,17 @@ from pitloom.export._spdx3_credentials._fields import (
     PROVENANCE_COMMENT_PREFIX,
     SOURCE_OUTCOME_COMMENT_PREFIX,
     STATEMENT_ID_KEYS,
+    URL_FIELDS,
     VALUE_FIELDS,
     is_value_key,
 )
 
 __all__ = ["Stated", "mask_graph_values", "mask_object_values"]
 
+#: Each field that holds an id, never changed.
+_ID_FIELDS: Final = frozenset(
+    key for key, reading in URL_FIELDS.items() if reading is IDENTIFIER_READING
+)
 #: A URL in free text: to white space, or a character that ends one where it
 #: is quoted or stands in markup or JSON.
 _URL_RE: Final = re.compile(rf"{URL_AS_PATH_RE.pattern}[^\s\"'<>\\`]*")
@@ -73,10 +87,12 @@ _ONE_URL_RE: Final = re.compile(rf"{URL_AS_PATH_RE.pattern}\S*")
 class Stated:
     """What :func:`mask_graph_values` left in a graph, each distinct text
     once, in graph order: the values stated *masked*, and the values and the
-    URLs of free text stated *as_written*."""
+    URLs of free text stated *as_written*; *records*, what the conflict
+    records held."""
 
     masked: dict[str, None] = field(default_factory=dict)
     as_written: dict[str, None] = field(default_factory=dict)
+    records: Records = field(default_factory=Records)
 
     def value(self, text: str) -> str:
         """The value *text* as the SBOM states it."""
@@ -108,6 +124,7 @@ def _leaf(text: str, key: str, of: str, stated: Stated) -> str:
     *of*, as the SBOM states it."""
     if key in STATEMENT_ID_KEYS:
         return stated.passed(text)
+    text = stated.records.copied(text)
     named = of if key.lower() in OF_FIELD_KEYS else key
     if is_value_key(named) or _ONE_URL_RE.fullmatch(text):
         return stated.value(text)
@@ -178,8 +195,8 @@ def _own_statement(text: str, stated: Stated) -> str:
     """The JSON statement *text*, masked when Pitloom writes its schema and
     its form (:func:`~pitloom.core.canonical_json.canonical_value`); any
     other came from elsewhere, and is passed on as stated."""
-    if "=" not in text and "%" not in text:
-        return text  # no parameter
+    if "=" not in text and "%" not in text and not stated.records.masks:
+        return text  # no parameter, no value of a conflict record to copy
     try:
         data = canonical_value(text)
         schema = data.get("schema") if isinstance(data, dict) else None
@@ -187,7 +204,7 @@ def _own_statement(text: str, stated: Stated) -> str:
             return canonical_json(_statement(data, "", None, stated))
     except RecursionError as exc:
         reraise_internal(exc)
-    return stated.passed(text)
+    return stated.passed(stated.records.copied(text))
 
 
 def _entry(entry: str, stated: Stated) -> str:
@@ -240,23 +257,30 @@ def _is_no_value_name(element: dict[str, Any], name: str) -> bool:
 def _string(text: str, key: str, parent: dict[str, Any], stated: Stated) -> str:
     """The string *text* of *key* in *parent*, an element or an object in
     one, as the SBOM states it."""
+    statement = key == "statement" and parent.get("contentType") == JSON_CONTENT_TYPE
+    if not (statement or key in _ID_FIELDS):
+        text = stated.records.copied(text)
+        if key == "name":
+            text = stated.records.cut(text)
     if key == "locationHint":
         return stated.located(text)
     if key in VALUE_FIELDS and not (key == "name" and _is_no_value_name(parent, text)):
         return stated.value(text)
     if key == "comment":
         return _comment(text, stated)
-    if key == "statement" and parent.get("contentType") == JSON_CONTENT_TYPE:
+    if statement:
         return _own_statement(text, stated)
     return stated.passed(text)
 
 
 def mask_graph_values(graph: list[dict[str, Any]]) -> Stated:
-    """Mask, in place, each ``code`` and ``model_key`` value of the values
+    """Mask, in place, each credential of the conflict records of *graph*
+    (:func:`~pitloom.export._spdx3_credentials._conflicts.mask_conflict_records`),
+    then each ``code`` and ``model_key`` value of the values
     of *graph* (:func:`~pitloom.core.unkept_params.mask_value`: a value that
     holds another credential stays as written), and return what is stated.
     Masking a masked graph changes nothing, and no id is ever changed."""
-    stated = Stated()
+    stated = Stated(records=mask_conflict_records(graph))
     stack: list[tuple[Any, Any, str, dict[str, Any]]] = [
         (graph, at, "", {}) for at in reversed(range(len(graph)))
     ]

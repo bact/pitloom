@@ -1,0 +1,181 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""The exporter's masking of the credentials of a conflict record
+(:mod:`pitloom.export._spdx3_credentials._conflicts`).
+
+See also: tests/test_credential_surfaces_conflicts.py (the routes).
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from typing import Any
+
+import pytest
+
+from pitloom.core.credential_policy import CredentialPolicy, full_fingerprint
+from pitloom.export._spdx3_credentials import (
+    check_graph_credentials,
+    mask_graph_values,
+)
+
+_S = "Zq7SECRET"
+_URL = f"https://u:{_S}@h.example/x"
+_MASKED = "https://***:***@h.example/x"
+_SCHEMA = "https://bact.github.io/pitloom/provenance/"
+_TOKEN = "ghp_" + "a" * 36
+
+
+def _annotation(statement: object, **more: Any) -> dict[str, Any]:
+    if not isinstance(statement, str):
+        statement = json.dumps(statement, separators=(",", ":"), sort_keys=True)
+    return {
+        "type": "Annotation",
+        "spdxId": "https://e.example/d#Annotation-1",
+        "contentType": "application/json",
+        "statement": statement,
+        **more,
+    }
+
+
+def _conflict(*values: str, schema: str = "conflict/1") -> dict[str, Any]:
+    candidates = [{"source": "Source: a", "value": value} for value in values]
+    return _annotation(
+        {
+            "candidates": candidates,
+            "field": "f",
+            "kind": "conflict",
+            "schema": _SCHEMA + schema,
+        }
+    )
+
+
+def _values(element: dict[str, Any]) -> list[str]:
+    return [c["value"] for c in json.loads(element["statement"])["candidates"]]
+
+
+@pytest.mark.parametrize(
+    "value, written",
+    [
+        (_URL, _MASKED),
+        (f"see {_URL} now", f"see {_MASKED} now"),
+        (f"line\nsee {_URL}", f"line\nsee {_MASKED}"),
+        (f"foo @ {_URL}", f"foo @ {_MASKED}"),
+        (f"https://u:{_S} x@h.example/x", _MASKED),
+        (f"https\\u200b://u:{_S}@h.example/x", _MASKED),
+        (f"https://u:{_S}@h.example\\u200b/x", _MASKED),
+        (f"{_URL}?code={_S}", f"{_MASKED}?code=***"),
+        (f"key {_TOKEN}", "key ghp_***"),
+        ("ssh://git@github.com/o/m", "ssh://git@github.com/o/m"),
+        ("https://h.example/x?session=abc", "https://h.example/x?session=abc"),
+        ("A B <a@b.example>, C <c@d.example>", "A B <a@b.example>, C <c@d.example>"),
+        ("GPL-2.0-only", "GPL-2.0-only"),
+        (">=1.2,<2", ">=1.2,<2"),
+    ],
+    ids=[
+        "url",
+        "prose",
+        "lines",
+        "direct-reference",
+        "space-in-password",
+        "escape-in-scheme",
+        "escape-in-host",
+        "with-code",
+        "token",
+        "ssh-account",
+        "weak-name",
+        "emails",
+        "licence",
+        "specifier",
+    ],
+)
+def test_a_candidate_s_value_is_masked_once(value: str, written: str) -> None:
+    graph = [_conflict(value)]
+    mask_graph_values(graph)
+    assert _values(graph[0]) == [written]
+    before = graph[0]["statement"]
+    mask_graph_values(graph)
+    assert graph[0]["statement"] == before
+
+
+def test_values_that_differ_in_the_credential_stay_two_and_ids_stay() -> None:
+    graph = [_conflict(_URL, _URL.replace(_S, _S + "2"), schema="conflict/2")]
+    graph[0]["spdxId"] = _URL
+    mask_graph_values(graph)
+    assert _values(graph[0]) == [_MASKED, _MASKED]
+    assert graph[0]["spdxId"] == _URL
+
+
+def test_every_copy_of_a_value_is_masked_but_for_an_id() -> None:
+    text = f"see {_URL} " + "x" * 90
+    fields = {"field": {"a": {"note": _URL}}, "kind": "fields"}
+    fields["schema"] = _SCHEMA + "fields/2"
+    foreign = json.dumps({"kind": "other", "url": _URL})
+    graph: list[dict[str, Any]] = [
+        _annotation(fields, spdxId="https://e.example/d#a"),
+        _annotation(foreign, spdxId="https://e.example/d#b"),
+        {
+            "type": "software_Package",
+            "spdxId": _URL,
+            "software_homePage": _URL,
+            "software_downloadLocation": _URL + "/y",
+            "name": f"see {_URL}...",
+            "comment": f"Metadata provenance: url: Source: a | Value: {_URL}",
+            "description": f"about {_URL}.",
+        },
+        {"type": "simplelicensing_SimpleLicensingText", "name": text[:30] + "..."},
+        {"type": "software_Package", "name": f"see https://u:{_S[:4]}..."},
+        _conflict(_URL, text),
+    ]
+    mask_graph_values(graph)
+    assert graph[2]["spdxId"] == _URL
+    rest = json.dumps([*graph[:2], graph[2] | {"spdxId": ""}, *graph[3:]])
+    assert _S[:4] not in rest
+    assert graph[2]["software_downloadLocation"] == _MASKED + "/y"
+
+
+@pytest.mark.parametrize(
+    "element",
+    [
+        _annotation({"kind": "conflict", "schema": "urn:other", "value": _URL}),
+        _annotation({"kind": "unification", "schema": _SCHEMA + "x", "value": _URL}),
+        _annotation(f"conflict {_URL}"),
+        _annotation([_URL]),
+        _conflict(_URL) | {"contentType": "text/plain"},
+    ],
+    ids=["schema", "kind", "not-json", "not-object", "content-type"],
+)
+def test_what_is_no_conflict_record_of_pitloom_is_passed_on(
+    element: dict[str, Any],
+) -> None:
+    before = dict(element)
+    mask_graph_values([element])
+    assert element == before
+
+
+@pytest.mark.parametrize(
+    "refuse, accept", [(False, False), (True, False), (True, True)]
+)
+def test_the_lines_of_a_masked_value(
+    refuse: bool, accept: bool, caplog: pytest.LogCaptureFixture
+) -> None:
+    accepted = frozenset({full_fingerprint(_URL)} if accept else ())
+    policy = CredentialPolicy(accepted=accepted, refuse=refuse)
+    graph = [_conflict(_URL, f"see {_URL}")]
+    stated = mask_graph_values(graph)
+    caplog.set_level(logging.WARNING)
+    if refuse and not accept:
+        with pytest.raises(ValueError):
+            check_graph_credentials(graph, policy, stated=stated)
+    else:
+        check_graph_credentials(graph, policy, stated=stated)
+    said = "\n".join(caplog.messages)
+    assert _S not in said
+    masked = [m for m in caplog.messages if "the SBOM states it masked" in m]
+    assert len(masked) == (1 if refuse and not accept else 2)
+    assert "as written" not in said
+    assert "matches no" not in said
