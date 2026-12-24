@@ -146,11 +146,9 @@ def _leads_to(
     a line or two (``See the LICENSES folder.``, a copyright line) that names
     no licence but theirs, or a placeholder. A longer text LicenseID cannot
     name, and a file that could not be read (``None``), may be the licence."""
-    if file is None:
-        return False
-    read = read_alone(file, beside_stated=beside_stated)
+    read = None if file is None else read_alone(file, beside_stated=beside_stated)
     if read is None:
-        return True
+        return False
     statement = read.statement
     unread = statement.method == READ and statement.outcome == NOT_READ
     if not unread or read.is_value:

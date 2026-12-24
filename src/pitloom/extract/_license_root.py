@@ -400,7 +400,10 @@ def _declared_of(
         and _licence_of(r.licence.value) not in recorded
         and not _is_unsettled(r, declared)
     ]
-    _say_passed_over([*passed, *unheard], named, project)
+    # a value one of the classifiers states too is declared by it
+    values = {r.licence.value.casefold() for r in listed}
+    said = (r for r in [*passed, *unheard] if r.licence.value.casefold() not in values)
+    _say_passed_over(said, named, project)
     return [r for r in kept if r not in passed]
 
 

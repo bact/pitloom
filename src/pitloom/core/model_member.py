@@ -103,6 +103,11 @@ class MemberFile:
             serialisation in; ``None`` otherwise.
         unmeasured: Why its digests are ``None`` when that is known and not
             a missing file (``dangling symbolic link``); ``None`` otherwise.
+        lfs_oid: For a Git LFS pointer, the SHA-256 it states of the content
+            it stands for, never a measured digest: only an ID registry
+            lookup reads it, as a project file's
+            (:meth:`~pitloom.core.project.ProjectFile.registry_sha256`);
+            ``None`` otherwise.
     """
 
     name: str
@@ -112,3 +117,4 @@ class MemberFile:
     size: int | None = None
     serialisation: Serialisation | None = None
     unmeasured: str | None = None
+    lfs_oid: str | None = None

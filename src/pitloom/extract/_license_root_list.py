@@ -29,6 +29,7 @@ from pitloom.extract._license_root_read import (
     RootRead,
     read_alone,
 )
+from pitloom.extract._license_words import joins_licences
 from pitloom.messages import emit
 from pitloom.messages.licences import LICENSE_AMBIGUOUS
 
@@ -70,13 +71,14 @@ def listed_classifiers(
     """The licences of the list of classifiers that stands for the licence
     of the project's *metadata* (*main*, its settled one, and *beside*, the
     first other that names one; *recorded*, the values of a conflict between
-    its sources), each read alone; empty when none does. Said once per list,
+    its sources), each read alone; empty when none does, or when *main* says
+    how its licences combine (``BSD or Apache License``). Said once per list,
     a ``WARNING:`` (``license-ambiguous``), but for names of one licence,
     which are that licence."""
     if main is None or main.source is None or not names_no_licence(main.statement):
         return ()
     held = _list_for(main, beside, metadata, recorded)
-    if held is None:
+    if held is None or joins_licences(main.statement):
         return ()
     listed = read_list(CLASSIFIERS_LIST, licence_classifier_names(held.text))
     alone = (

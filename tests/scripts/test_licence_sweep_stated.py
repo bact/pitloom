@@ -385,7 +385,7 @@ def test_what_the_metadata_states_is_what_pitloom_reads_no_file_for(
         if kind is not None and kind.kind == "text":
             texts.add(key)
     assert len(ours) > 20 and False in ours.values() and True in ours.values()
-    moved = {key for key in ours if ours[key] != theirs[key]}
+    moved = {key for key, mine in ours.items() if mine != theirs[key]}
     assert moved <= texts and all(ours[key] for key in moved)
 
 
