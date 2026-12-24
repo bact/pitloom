@@ -17,7 +17,7 @@ import logging
 import pytest
 
 from pitloom.core.dataset_metadata import FurtherLicences
-from pitloom.extract.dataset.licence import dataset_licence
+from pitloom.extract.dataset.licence import LOCAL_CARD, dataset_licence
 from tests._code_records import coded
 
 _SRC = "card.md"
@@ -169,7 +169,7 @@ def test_dataset_licence_list(
     entry, the list after the first is :class:`FurtherLicences`."""
     with caplog.at_level(logging.DEBUG, logger="pitloom"):
         found = dataset_licence(
-            value, source=_SRC, name="Foo", link=_LINK, lister="dataset card"
+            value, source=_SRC, name="Foo", link=_LINK, lister=LOCAL_CARD
         )
     assert not caplog.records
     if not expected:
@@ -191,7 +191,10 @@ def test_dataset_licence_list_non_text_kept_rest(
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         found = dataset_licence(["mit", 42, {"a": 1}, "gfdl"], source=_SRC)
     assert found is not None
-    assert (found.text, found.further) == ("mit", FurtherLicences(("gfdl",), "source"))
+    assert (found.text, found.further) == (
+        "mit",
+        FurtherLicences(("gfdl",), "dataset card"),
+    )
     assert [r.getMessage() for r in caplog.records] == [
         f"dataset metadata: SOURCE='{_SRC}' FIELD=license: a value of type int, "
         "not text; skipped"
@@ -199,7 +202,7 @@ def test_dataset_licence_list_non_text_kept_rest(
     assert [code for code, _ in coded(caplog)] == ["dataset-field-invalid"]
     assert found.further is not None
     assert found.further.comment == (
-        "The source lists several licences; it does not say whether they "
+        "The dataset card lists several licences; it does not say whether they "
         "combine as AND or OR."
     )
 
