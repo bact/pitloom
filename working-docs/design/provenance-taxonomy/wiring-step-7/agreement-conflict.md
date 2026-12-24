@@ -163,7 +163,7 @@ For `conflict/2`:
 | `ref` | the element's `spdxId` | unset: the adapter runs before the elements exist |
 | the element the record is about | the Annotation's subject | `element`, when the caller passes it |
 | the order of candidates | declared, then the second | the order of the statements; the hand-over asks for a stable order by value |
-| the warning (item 6) | site 3 warns (`metadata-conflict`); sites 1, 2 and 6 do not; site 4 not read for it | no line. No catalogue code fits: `license-conflict` is another condition (classifiers beside an SPDX expression in one manifest) |
+| the warning (item 6) | site 3 warns (`metadata-conflict`); sites 1, 2 and 6 do not; site 4 not read for it | no line. Built 2026-12-24 for sites 1, 2 and 6: `license-conflict/license-file`; when this was read no code fitted: `license-conflict` is another condition (classifiers beside an SPDX expression in one manifest) |
 
 Data that no side holds, by site:
 

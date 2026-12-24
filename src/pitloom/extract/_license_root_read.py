@@ -104,6 +104,11 @@ class RootRead:
         return replace(self, statement=statement)
 
     @property
+    def is_of_file(self) -> bool:
+        """Whether one of the package's own files says it, not its metadata."""
+        return self.source is not None and self.source.kind == cm.KIND_PACKAGE_FILE
+
+    @property
     def declares(self) -> bool:
         """Whether it declares a licence, names a family of licences or is a
         bare ``Proprietary``."""

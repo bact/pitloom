@@ -183,7 +183,12 @@ def _check_settled(
         assert declared == [stated] + ([file] if differs else [])
         assert concluded == ([] if differs else [stated])
         assert claim in read_project(root)[0].provenance["license"]
-        assert not lines
+        # with a file that differs, the conflict is said, and nothing else
+        assert [
+            line.startswith("WARNING: FILE=LICENSE: license: the file states ")
+            and line.endswith("; each is declared [license-conflict/license-file]")
+            for line in lines
+        ] == [True] * differs
     elif file is not None and real_file:  # two placeholders: the file's
         assert (declared, concluded) == ([file], [file])
         assert lines == [_placeholder_line(root, stated_in, file)]
@@ -315,7 +320,11 @@ _CLASSIFIER = "License :: OSI Approved :: Apache Software License"
             },
             ["Apache-2.0", "MIT"],
             [],
-            [],
+            [
+                "WARNING: FILE=LICENSE: license: the file states 'MIT', "
+                "demo.egg-info/PKG-INFO states 'Apache-2.0'; each is declared "
+                "[license-conflict/license-file]"
+            ],
             id="pyproject-egg-licence",
         ),
         pytest.param(
