@@ -28,12 +28,13 @@ from pitloom.assemble.spdx3.provenance import (
     ENRICHMENT_SCHEMA_URL,
     UNIFICATION_SCHEMA_URL,
     ConflictCandidate,
-    EnrichedFieldEntry,
     build_conflict_annotation,
     build_enrichment_annotation,
     build_unification_annotation,
 )
+from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.models import _clear_doc_counters
+from tests._enrichment import card_field
 
 from .conftest import _DOC_NAME, _DOC_UUID, _make_ci
 
@@ -149,71 +150,46 @@ def test_build_conflict_annotation_generic_field_not_license_specific() -> None:
 
 
 def test_build_enrichment_annotation_shape_and_determinism() -> None:
-    ci = _make_ci()
-    changes: list[EnrichedFieldEntry] = [
-        {
-            "field": "license",
-            "before": None,
-            "after": "MIT",
-            "role": "detected",
-            "source": "Source: README.md | Method: yaml_frontmatter",
-        },
-        {
-            "field": "datasets:tiny-imagenet",
-            "before": None,
-            "after": "tiny-imagenet",
-            "role": "detected",
-            "source": "Source: README.md | Method: yaml_frontmatter",
-        },
-    ]
-    ann = build_enrichment_annotation(
-        subject_spdx_id="urn:doc#AIPackage-1",
-        changes=changes,
-        creation_info=ci,
-        annotation_spdx_id="urn:doc#Annotation-enrichment-1",
+    """A field of one value is its claim's record, one of several a list;
+    each has its value, and no key of the old shape is written."""
+    added = {
+        "license": claims_entry(card_field("license", "MIT", "#/license").claim),
+        "base_model": claims_entry(
+            card_field("base_model", "o/a", "#/base_model/0").claim,
+            card_field("base_model", "o/b", "#/base_model/1").claim,
+        ),
+    }
+    ann, again = (
+        build_enrichment_annotation(
+            subject_spdx_id="urn:doc#AIPackage-1",
+            added=added,
+            creation_info=_make_ci(),
+            annotation_spdx_id="urn:doc#Annotation-enrichment-1",
+        )
+        for _ in range(2)
     )
     assert ann.spdxId == "urn:doc#Annotation-enrichment-1"
     assert ann.contentType == "application/json"
     assert ann.annotationType == spdx3.AnnotationType.other
     assert ann.subject == "urn:doc#AIPackage-1"
-    assert ann.statement is not None
-    statement = json.loads(ann.statement)
-    assert statement["schema"] == ENRICHMENT_SCHEMA_URL
-    assert statement["kind"] == "enrichment"
-    assert statement["changes"] == changes
-
-    # Byte-stable across two builds with the same input.
-    ann2 = build_enrichment_annotation(
-        subject_spdx_id="urn:doc#AIPackage-1",
-        changes=changes,
-        creation_info=ci,
-        annotation_spdx_id="urn:doc#Annotation-enrichment-1",
-    )
-    assert ann.statement == ann2.statement
-
-
-def test_build_enrichment_annotation_reuses_g2_role_vocabulary() -> None:
-    """E2 deliberately reuses G2's exact role vocabulary rather than
-    inventing a separate one -- see provenance/annotation-provenance.md."""
-    ci = _make_ci()
-    changes: list[EnrichedFieldEntry] = [
-        {
-            "field": "description",
-            "before": "old",
-            "after": "new",
-            "role": "inferred",
-            "source": "Source: Claude Code (Anthropic) | Role: inferred",
-        }
-    ]
-    ann = build_enrichment_annotation(
-        subject_spdx_id="urn:doc#AIPackage-1",
-        changes=changes,
-        creation_info=ci,
-        annotation_spdx_id="urn:doc#Annotation-enrichment-2",
-    )
-    assert ann.statement is not None
-    statement = json.loads(ann.statement)
-    assert statement["changes"][0]["role"] == "inferred"
+    assert ann.statement is not None and ann.statement == again.statement
+    card = {
+        "asserter": "originator",
+        "basis": "declared",
+        "kind": "card",
+        "source": "README.md",
+    }
+    assert json.loads(ann.statement) == {
+        "schema": ENRICHMENT_SCHEMA_URL,
+        "kind": "enrichment",
+        "field": {
+            "license": {**card, "location": "#/license", "value": "MIT"},
+            "base_model": [
+                {**card, "location": "#/base_model/0", "value": "o/a"},
+                {**card, "location": "#/base_model/1", "value": "o/b"},
+            ],
+        },
+    }
 
 
 # ---------------------------------------------------------------------------

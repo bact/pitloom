@@ -164,7 +164,10 @@ def test_two_weak_values_shown_alike_are_said_once(
 
 def _stated(value: str) -> dict[str, Any]:
     """An annotation whose enrichment statement states *value*."""
-    statement = {"schema": ENRICHMENT_SCHEMA_URL, "changes": [{"after": value}]}
+    statement = {
+        "schema": ENRICHMENT_SCHEMA_URL,
+        "field": {"license": {"value": value}},
+    }
     return {
         "spdxId": "urn:s",
         "type": "Annotation",

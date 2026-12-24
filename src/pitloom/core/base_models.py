@@ -50,7 +50,6 @@ __all__ = [
     "BASE_MODEL_FIELD",
     "BASE_MODEL_RELATIONS",
     "BASE_MODEL_RELATION_FIELD",
-    "BASE_MODELS_ENRICHED",
     "BASE_MODEL_RELATION_TAGS_CAP",
     "CARD_NO_BASE_DRAWN_NOTE",
     "CARD_NO_BASE_RELATION_NOTE",
@@ -102,10 +101,6 @@ RELATION_CONVERTED: Final = "converted"
 BASE_MODEL_RELATIONS: Final = frozenset(
     {RELATION_FINETUNE, RELATION_QUANTIZED, RELATION_MERGE, RELATION_ADAPTER}
 )
-
-#: The list field an enrichment record names a base model it adds by,
-#: ``base_models:<text>`` (:class:`~pitloom.enrich.base.EnrichedField`).
-BASE_MODELS_ENRICHED: Final = "base_models"
 
 #: The most base models read from one source: each is a package and a
 #: relationship in the SBOM; a real merge names a few dozen at most.
