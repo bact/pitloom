@@ -41,7 +41,7 @@ from pitloom.extract._license_classify import (
     same_value,
 )
 from pitloom.extract._license_family import in_named_family, named_family
-from pitloom.extract._license_resolve import shared_resolution
+from pitloom.extract._license_resolve import forget_with_resolutions, shared_resolution
 from pitloom.extract._license_statement import ID, NO_MATCH, READ, LicenseStatement
 from pitloom.extract._license_variant import variant_twins
 
@@ -153,6 +153,9 @@ def _terms_read(expression: str, open_ids: tuple[str, ...]) -> tuple[_Term, ...]
     operands = found["operands"] if found is not None else []
     shared = open_ids if len(operands) == 1 else ()
     return tuple(_term(operand, shared) for operand in operands)
+
+
+forget_with_resolutions(_terms_read.cache_clear)
 
 
 def each_term(statement: LicenseStatement) -> list[LicenseStatement]:

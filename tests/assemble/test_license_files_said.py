@@ -176,6 +176,7 @@ def test_what_each_file_gave(
     ],
     ids=["read", "own-text"],
 )
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def test_a_dependency_file_is_said_with_details_only(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

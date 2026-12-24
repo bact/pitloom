@@ -17,13 +17,17 @@ read) and :mod:`pitloom.extract._license_family` (``BSD License``).
 
 from __future__ import annotations
 
-import functools
 import re
 from collections import Counter
 from collections.abc import Iterable
 from typing import TYPE_CHECKING, Final, NamedTuple
 
-from pitloom.extract._license_relation import DIFFERS, names_no_licence, relate
+from pitloom.extract._license_relation import (
+    DIFFERS,
+    UNKNOWN,
+    names_no_licence,
+    relate,
+)
 from pitloom.extract._license_statement import (
     LicenseStatement,
     StatementSource,
@@ -35,16 +39,19 @@ if TYPE_CHECKING:
     from licenseid import LicenseDetector
 
 __all__ = [
-    "has_unknown_operand",
     "joins_licences",
     "names_another_licence",
+    "names_licence_of",
+    "operands_of",
     "respelled",
     "tells_another_licence",
 ]
 
 _OPERATOR: Final = re.compile(r"\s(?:AND|OR|WITH)\s")
 #: What joins the licences of a broken expression, in any letter case.
-_JOINER: Final = re.compile(r"\s(?:AND|OR|WITH|[Aa]nd|[Oo]r)\s")
+_JOINER: Final = re.compile(r"\s(?:AND|OR|WITH|[Aa]nd|[Oo]r)(?=\s)")
+#: What is no licence in an expression: a bracket, the ``AND/`` of ``AND/OR``.
+_BETWEEN: Final = re.compile(r"[()]|(?i:(?<=\s)and/(?=or\s))")
 #: ``GPLv3 or any later version``: no operand of its own.
 _LATER: Final = re.compile(
     r"(?i)\W*(?:at your option\W+)?(?:any )?(?:later|newer|higher)\b"
@@ -57,6 +64,8 @@ _WORD: Final = re.compile(r"[A-Za-z0-9]+")
 #: The version a word ends with (``GPLv3``, ``Apache2``), or is.
 _VERSION: Final = re.compile(r"(?i:v?\d+)$")
 _LICENCE_WORDS: Final = frozenset({"licence", "licences", "licenses"})
+#: Words of a licence's name that tell none (:func:`_words`).
+_COMMON_WORDS: Final = frozenset({"license", "the", "version"})
 #: The shortest abbreviation told by its capitals alone (``SSPL``).
 _CAPITALS: Final = 3
 #: The GNU names LicenseID does not read, in the order to replace them.
@@ -119,13 +128,26 @@ class _Names(NamedTuple):
         return found
 
 
-@functools.lru_cache(maxsize=1)
+#: The rows :func:`_names` read last, and what it made of them.
+_last_names: list[tuple[object, _Names]] = []
+
+
 def _names(detector: LicenseDetector) -> _Names:
-    """The :class:`_Names` of the SPDX licence list. An id that starts in
-    lower case starts with a word (``any-OSI``), and so may one no other id
-    shares its first part with (``Community-Spec-1.0``)."""
+    """The :class:`_Names` of the SPDX licence list, asked for each time: a
+    database gone since is told, and one rebuilt gives new rows."""
     rows = detector.db.get_all_names_and_ids()
-    listed = {row["license_id"]: row["name"] for row in rows}
+    for known, names in tuple(_last_names):
+        if known is rows:
+            return names
+    names = _names_in({row["license_id"]: row["name"] for row in rows})
+    _last_names[:] = [(rows, names)]
+    return names
+
+
+def _names_in(listed: dict[str, str]) -> _Names:
+    """The :class:`_Names` of *listed*, the name of each id. An id that starts
+    in lower case starts with a word (``any-OSI``), and so may one no other id
+    shares its first part with (``Community-Spec-1.0``)."""
     found = _Names({}, {}, {}, listed)
     for part, number in Counter(map(_first_part, listed)).items():
         if number > 1 and part[0].isupper():
@@ -231,11 +253,15 @@ def joins_licences(
 ) -> bool:
     """Whether *statement*, a value read as no licence, says how several
     licences combine (``BSD or Apache License, Version 2.0``), all those
-    *listed* among them. ``False`` with no LicenseID database."""
+    *listed* among them (with no LicenseID database, by
+    :func:`names_licence_of`)."""
     names = ask_detector(_names, declared=True)
     text = _ADDRESS.sub(" ", statement.written or "")
-    if names is None or _JOINED.search(text) is None:
+    if _JOINED.search(text) is None:
         return False
+    if names is None:
+        texts = operands_of(text)
+        return all(any(names_licence_of(t, one) for t in texts) for one in listed)
     told = _less_old_name(_own_words(text, names))
     if len({frozenset(parts) for parts in told}) < 2:
         return False
@@ -243,22 +269,32 @@ def joins_licences(
     return all(_held_by(one, names) & parts for one in listed)
 
 
-def _is_unknown(operand: str, names: _Names) -> bool:
-    """Whether *operand* has words, and they name no licence."""
-    return bool(_WORD.search(operand)) and not _own_words(operand, names)
+def operands_of(text: str) -> list[str]:
+    """What *text*, a broken expression, joins, its brackets left out: an
+    empty one where a licence is missing (``MIT OR``)."""
+    parts = _JOINER.split(f" {_BETWEEN.sub(' ', f' {text} ')} ")
+    return [one.strip() for one in parts if not _LATER.match(one)]
 
 
-def has_unknown_operand(statement: LicenseStatement) -> bool:
-    """Whether *statement*, a broken expression, has an operand whose words
-    name no licence (``Foo-1.0`` of ``MIT OR Foo-1.0``, ``Public domain`` of
-    ``Public domain and MIT``), or none at all (``MIT OR``).
-    ``False`` with no LicenseID database."""
+def names_licence_of(text: str, statement: LicenseStatement) -> bool:
+    """Whether the words of *text* name the licence *statement* does, its
+    version aside; with no LicenseID database, whether each is a word of
+    *statement* as written (``BSD`` of ``BSD License``)."""
     names = ask_detector(_names, declared=True)
-    operands = _JOINER.split(f" {statement.written or ''} ")
-    operands = [one for one in operands if not _LATER.match(one)]
-    if names is None or len(operands) < 2:
-        return False
-    return any(not one.strip() or _is_unknown(one, names) for one in operands)
+    if names is None:
+        own = {one for one in _words(text) if not one.isdigit()} - _COMMON_WORDS
+        return bool(own) and own <= set(_words(statement.written or ""))
+    told: set[str] = set().union(*_less_old_name(_own_words(text, names)))
+    return bool(told & _held_by(statement, names))
+
+
+def _may_be(statement: LicenseStatement, licence: LicenseStatement) -> bool:
+    """Whether *statement* names *licence*, or that cannot be told; the words
+    of a name that is not read tell."""
+    kind = relate(licence, statement).kind
+    if kind == UNKNOWN and statement.expression is None:
+        return names_licence_of(statement.written or "", licence)
+    return kind != DIFFERS
 
 
 def names_another_licence(
@@ -272,5 +308,5 @@ def names_another_licence(
         return False
     again = respelled(statement)
     if again is not None:
-        return all(relate(again, one).kind == DIFFERS for one in held)
+        return not any(_may_be(one, again) for one in held)
     return tells_another_licence(statement, held)

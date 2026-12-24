@@ -33,6 +33,7 @@ from pitloom.extract._license_compare import (
     SourceLicences,
     adds_variant,
     differing_within,
+    unnamed_by_broken,
     unnamed_of,
 )
 from pitloom.extract._license_reading import licence_text
@@ -44,7 +45,7 @@ from pitloom.extract._license_root_read import (
     read_alone,
     subject_of,
 )
-from pitloom.extract._license_words import joins_licences, tells_another_licence
+from pitloom.extract._license_words import joins_licences
 from pitloom.messages import emit
 from pitloom.messages.licences import (
     AMBIGUOUS_FIELD_LINE,
@@ -152,11 +153,11 @@ def _beside_field(
     )
     read = _read(field, main)
     # an expression replaces what it cannot be told to name, and says so
-    more = unnamed_of(listed, [field], certain=field.is_expression)
     if field.is_broken:
-        more = [o for o in listed if tells_another_licence(o.read, [field.read])]
-    joins = field.is_broken and joins_licences(field.read, [o.read for o in listed])
-    if not more or joins:
+        more = unnamed_by_broken(listed, field)
+    else:
+        more = unnamed_of(listed, [field], certain=field.is_expression)
+    if not more:
         return Standing(read)
     if field.is_expression:
         _say_left_out(read, more, project)

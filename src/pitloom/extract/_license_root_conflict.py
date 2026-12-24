@@ -128,12 +128,13 @@ def say_file_conflict(stated: Sequence[RootRead], file: RootRead, project: str) 
         line = PACKAGE_FILE_DIFFERS_LINE
         subject = {"package": first.package, "source": file.shown}
     names = ", ".join(dict.fromkeys(r.licence.value for r in stated))
+    key = "|".join((project, names, file.shown, file.licence.value))
     emit(
         log,
         LICENSE_FILE_CONFLICT,
         logging.WARNING,
         line=line,
-        once=f"licence-file-differs|{project}|{names}|{file.shown}|{file.licence.value}",
+        once=f"licence-file-differs|{key}",
         **subject,
         field=DECLARED_KEY,
         license=names,

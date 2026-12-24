@@ -50,7 +50,8 @@ def _left_out(number: int) -> str:
             _passed("unknown", "mit, isc"),
         ),
         (
-            ["other", "mit", "unknown", "other"],
+            # the last is another object, as a card's reader makes it
+            ["other", "mit", "unknown", "".join(("oth", "er"))],
             CardLicences(("mit",), "other, unknown"),
             _passed("other, unknown", "mit"),
         ),
