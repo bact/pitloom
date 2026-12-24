@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Collection, Iterable, Sequence
+from typing import Any
 
 from pitloom.core.field_conflict import (
     ConflictSide,
@@ -42,13 +43,23 @@ from pitloom.extract._license_root_read import (
 )
 from pitloom.extract._license_statement import StatementSource, read_statement
 from pitloom.messages import emit
+from pitloom.messages.licences import (
+    FILE_DIFFERS_LINE,
+    LICENSE_FILE_CONFLICT,
+    PACKAGE_FILE_DIFFERS_LINE,
+)
 from pitloom.messages.metadata import (
     METADATA_CONFLICT,
     PACKAGE_TWO_STATEMENTS_LINE,
     TWO_STATEMENTS_LINE,
 )
 
-__all__ = ["is_said", "metadata_conflicts", "metadata_sources"]
+__all__ = [
+    "is_said",
+    "metadata_conflicts",
+    "metadata_sources",
+    "say_file_conflict",
+]
 
 log = logging.getLogger(__name__)
 
@@ -155,6 +166,32 @@ def metadata_conflicts(
     for side in dropped:
         held = with_conflict(held, source_order_conflict(DECLARED_KEY, kept, side))
     return held
+
+
+def say_file_conflict(stated: Sequence[RootRead], file: RootRead, project: str) -> None:
+    """One ``WARNING:`` (``license-conflict/license-file``) for the *file* of
+    *project* that differs from *stated*, what its metadata states: the line
+    names the first source of these, and what that one states."""
+    first = stated[0]
+    line = FILE_DIFFERS_LINE
+    subject: dict[str, Any] = {"file": file.shown, "source": first.shown}
+    if first.package is not None:
+        line = PACKAGE_FILE_DIFFERS_LINE
+        subject = {"package": first.package, "path": file.shown}
+    own = [r.licence.value for r in stated if r.shown == first.shown]
+    names = ", ".join(dict.fromkeys(own))
+    key = "|".join((project, names, file.shown, file.licence.value))
+    emit(
+        log,
+        LICENSE_FILE_CONFLICT,
+        logging.WARNING,
+        line=line,
+        once=f"licence-file-differs|{key}",
+        **subject,
+        field=DECLARED_KEY,
+        license=names,
+        file_license=file.licence.value,
+    )
 
 
 def _read_of(licence: StatedLicence, main: RootRead) -> RootRead | None:

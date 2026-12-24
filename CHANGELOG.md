@@ -259,6 +259,8 @@ and this project adheres to
   validate` warns of a claim string it cannot read ([#875])
 - A library caller's dependency list with no recorded source gets no `dependency`
   entry or conflict `source`, no longer `Unknown source` or an empty one ([#875])
+- Metadata and a licence file that state licences that differ: one `WARNING:` per
+  package, `[license-conflict/license-file]`, for dependencies too ([#000])
 
 ### Fixed
 
