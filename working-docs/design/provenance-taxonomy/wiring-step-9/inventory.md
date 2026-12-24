@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-23
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -92,7 +92,7 @@ so the `legacy` map cannot go before they move.
 | U1 | `assemble/spdx3/_document_files.py:155-166` (a file's header tags); step 7's field, PR 7.1, the writer not inventoried there | `copyright_text` | `Source: <path> \| Field: SPDX-FileCopyrightText`, or `Field: bare Copyright line` when the notice is no SPDX tag (`:161-165`) | 1 entry in the run of final-switch.md (with `--extract-file-header`), the SPDX tag form |
 | U2 | the same file, `:174-193` | `file_type`, `content_type` | `Field: SPDX-FileType`; `Role: sbomAuthorSupplied` (a `[tool.pitloom]` override); `Method: magika_content_detection \| Tool: magika==<version>` (`:187-190`); `Method: extension_guess` | not run |
 | U3 | the same file, `:203` | `file_contributors` | `Field: SPDX-FileContributor` | not run |
-| U4 | `_loom_caller.py:125-147` (the loom library's caller), `:190` | the caller entry; `hyperparameters.<key>` | `Source: <script> \| Method: inspect_caller (tool: pitloom.loom, function: ...)`; `Source: unknown \| Method: inspect_caller (tool: pitloom.loom)` (`:147`); `<caller entry> \| Field: <key>` (`:190`) | not run |
+| U4 | **built** ([loom-entries-as-built.md](loom-entries-as-built.md)): was `_loom_caller.py:125-147` (the loom library's caller), `:190` | the caller entry; `hyperparameters.<key>` | `Source: <script> \| Method: inspect_caller (tool: pitloom.loom, function: ...)`; `Source: unknown \| Method: inspect_caller (tool: pitloom.loom)` (`:147`); `<caller entry> \| Field: <key>` (`:190`) | not run |
 
 Read: the techniques these need are registered
 (`core/claim/_techniques.py:181` `content-type`, `:239`
@@ -156,7 +156,7 @@ that page lists beside them, read again at 75c83e99:
 
 | Id | Label | Writer (read) | Which page takes it |
 | --- | --- | --- | --- |
-| N1 | `unknown` (`Source: unknown \| Method: inspect_caller ...`) | `_loom_caller.py:147` | none; with U4 |
+| N1 | `unknown` (`Source: unknown \| Method: inspect_caller ...`) | **gone** ([loom-entries-as-built.md](loom-entries-as-built.md)); W19 still writes it for a dataset's `declared_license=` | none; with U4 |
 | N2 | `Unknown source` | `assemble/spdx3/_dep_groups.py:110`, `:176`; `document.py:297` | step 4, claims.md:139: "a fault to fix at the reader"; no PR named |
 | N3 | `Version resolved: Project lock file`, `... Build-time environment (importlib.metadata)` | `assemble/spdx3/deps_installed.py:367`, `:371` | step 5 (versions.md:42-44), PR 5.2 |
 | N4 | `Phantom dependency bundled in distribution artifact` | `assemble/spdx3/deps_phantom.py:92` | step 5 (stand-ins-and-silent-fields.md:42); the PR not read |
@@ -203,7 +203,7 @@ the CLI, not in the SBOM's provenance; X4 to X6 are in the SBOM.
 | Id | Where (measured or read) | Old term | Planned to go with |
 | --- | --- | --- | --- |
 | T1 | `messages/_file_unreadable.py:102`, `:305-306` | "Evidence: not_measured \| Reason: ..." in two `did` texts | hazard 17 names it; no step page gives a PR; step 9 if still there |
-| T2 | `messages/_loom_sdk.py:38`, `:57-58` | "Source 'unknown'; Method: inspect_caller" | with U4 and N1 |
+| T2 | `messages/_loom_sdk.py:38`, `:57-58` | "Source 'unknown'; Method: inspect_caller" | **done** with U4 and N1 ([loom-entries-as-built.md](loom-entries-as-built.md)) |
 | T3 | `messages/_license_expression.py:139` | "Method: licenseid_resolution, Resolution-1" | step 7 (7.3; licences.md, "Docs and skills") |
 | T4 | `core/evidence.py:76`; `download-timeout` on 19 lines in 15 files of `src`, 17 lines in 10 pages of `docs/`, 19 lines in 9 files of `skills/` | the reason `download-timeout`, "to be retired" (ruled 2026-12-09, O-17) | step 6 (failures-and-limits.md:29); whether the message code of the same spelling stays is not said there |
 | T5 | `docs/`: `metadata-provenance.md:34`, `:66-72`, `:102`, `:406`, `:438-443`; `cli.md:241`; `ai-model-scan-limits.md:53`; `python-api-tracking.md:174`; `fragments.md:64`; `ai-model-formats-fields.md:282`; `metadata-provenance-licences.md:56-75`; `agent-skills.md:187-188`; `licence-decision-rules.md:136` and `pypi-urls.md:227` (`Normalized-From`; 8 lines in 4 pages in all) | old strings, `legacy`, `fields/1`, `"role"`, `Role: inferred`, `Normalized-From` | each area's output PR (`Normalized-From`: 7.2 and 7.3 by step 7's licences.md, "Docs and skills"; `pypi-urls.md:227` is the PyPI route's, step 6); the two paragraphs on `legacy` and on two forms in a merge, and `agent-skills.md`: step 9 |

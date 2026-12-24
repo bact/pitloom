@@ -185,6 +185,8 @@ and this project adheres to
   among its files: that pointer's hash was not measured ([#823])
 - `loom merge` keeps a run record setting it does not know, with one `INFO:`
   `[fragment-unsupported/setting]`, instead of dropping the record ([#825])
+- A `loom` run's caller and `hyperparameter.<key>` provenance is written as
+  claims, none when no caller is found, but for `declared_license=` ([#836])
 
 ### Fixed
 
@@ -321,6 +323,7 @@ and this project adheres to
 [#833]: https://github.com/bact/pitloom/pull/833
 [#834]: https://github.com/bact/pitloom/pull/834
 [#835]: https://github.com/bact/pitloom/pull/835
+[#836]: https://github.com/bact/pitloom/pull/836
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
