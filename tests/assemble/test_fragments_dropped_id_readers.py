@@ -41,14 +41,20 @@ _KEPT = f"{_DOCS}/s#P"
 _Fragment = tuple[str, list[dict[str, Any]]]
 
 
-def _note(subject: str) -> dict[str, Any]:
+def _note(subject: str, name: str = "Note", said: str = "seen") -> dict[str, Any]:
     return {
         "type": "Annotation",
-        "spdxId": f"{_DOCS}/o#Note",
+        "spdxId": f"{_DOCS}/o#{name}",
         "annotationType": "other",
         "subject": f"{_DOCS}/{subject}",
-        "statement": "seen",
+        "statement": said,
     }
+
+
+def _notes(graph: list[dict[str, Any]]) -> list[tuple[str, str]]:
+    """What the annotations of the document ``o`` say, each with the subject."""
+    own = [e for e in graph if e["type"] == "Annotation" and "/o#" in e["spdxId"]]
+    return sorted((e["statement"], e["subject"]) for e in own)
 
 
 @pytest.mark.parametrize("order", list(itertools.permutations("SNX")), ids="".join)
@@ -110,6 +116,38 @@ def test_an_annotation_restated_by_another_id_of_its_subject_is_one(
     notes = [e for e in graph if e["type"] == "Annotation" and "o#" in e["spdxId"]]
     assert [(e["spdxId"], e["subject"]) for e in notes] == [(f"{_DOCS}/o#Note", _KEPT)]
     assert "differs" not in caplog.text
+
+
+@pytest.mark.parametrize("order", ["OSNO", "SNMOO"])
+def test_an_annotation_restated_unchanged_is_one(order: str, tmp_path: Path) -> None:
+    """Also where ``n#P`` is the id of an element the document holds, as
+    well as one that was folded away."""
+    inputs = {
+        "S": [_S] * 3,
+        "N": [_N],
+        "M": [("m", [_package("n#P", sha256=_B)])],
+        "O": [("o", [_note("n#P")])],
+    }
+    graph = _merged(tmp_path / "f", [f for name in order for f in inputs[name]])
+    assert _notes(graph) == [("seen", _NAMED if "M" in order else _KEPT)]
+
+
+@pytest.mark.parametrize("own", [False, True])
+def test_a_renumbered_annotation_of_a_dropped_id(own: bool, tmp_path: Path) -> None:
+    """A later file of the same document gives the note another number. It
+    is the same note; of a model of the document itself, whose notes may
+    differ by run, only one of the same number is."""
+    kind = {"type": "ai_AIPackage"} if own else {}
+    model = _package("s#P", sha256=_A) | kind
+    source = _package("n#P", sha256=_A) | kind
+    later = [_note("n#P", said="more"), _note("n#P", "Note2")]
+    rest = [("n", [source]), ("o", later)]
+    first = [("o", [_note("n#P")]), *([] if own else [_S])]
+    graph = _merged(tmp_path / "f", [*first, *rest], [model] if own else [])
+    seen = [("more", _KEPT), ("seen", _KEPT)]
+    assert _notes(graph) == (seen + seen[1:] if own else seen)
+    again = [("o", [_note("n#P")]), *rest[:1], ("o", [_note("n#P")])]
+    assert not own or _notes(_merged(tmp_path / "g", again, [model])) == seen[1:]
 
 
 def test_a_relationship_restated_after_its_end_was_dropped_is_one(

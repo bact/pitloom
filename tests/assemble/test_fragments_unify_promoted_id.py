@@ -66,10 +66,13 @@ def _ends(graph: list[dict[str, Any]]) -> tuple[str, str]:
 
 
 def _merged(
-    tmp_path: Path, fragments: Sequence[tuple[str, list[dict[str, Any]]]]
+    tmp_path: Path,
+    fragments: Sequence[tuple[str, list[dict[str, Any]]]],
+    own: Sequence[dict[str, Any]] = (),
 ) -> list[dict[str, Any]]:
     """The graph of *fragments* (a document name and its elements, the first
-    one its root, or what that names) merged as ``loom merge`` does."""
+    one its root, or what that names) merged as ``loom merge`` does, into a
+    document of the elements *own*."""
     tmp_path.mkdir(exist_ok=True)
     configs = []
     for number, (name, elements) in enumerate(fragments):
@@ -81,7 +84,7 @@ def _merged(
             tmp_path / path, fragment_graph([*envelope, *elements], ns=f"{document}-c")
         )
         configs.append(FragmentConfig(path=path))
-    base = _base([])
+    base = _base(list(own))
     assert merge_fragments(tmp_path, configs, base, adopt_fragment_roots=True)
     return list(json.loads(base.to_json(pretty=True))["@graph"])
 
