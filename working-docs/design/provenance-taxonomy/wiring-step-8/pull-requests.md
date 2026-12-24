@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -80,7 +80,7 @@ output change can follow 4.2.
 | 8.3b | (two property names in the record, `label` and `archive_content`, are singular already: step 3's output change, 717, owner 2026-12-09) `artifact-metadata/3`: the keys `value_type`, `truncated`, `truncated_key_count`, `truncated_key`; `maxEntries` goes (the run record's `reader_field_limit`, ruled for step 3); `maxMetadataBytes` becomes a run-record setting `<what>_<dimension>` (name proposed: `source_metadata_size`); the builder checks whether `truncated` and `truncated_key_count` are derivable from `truncated_key` and drops them if that list is never cut (the check agreed, its outcome not ruled) | changes (model SBOMs) | Q8 (ruled: B); PR 3.4 merged (it writes `reader_field_limit`) | **partly**: `assemble/spdx3/_provenance_artifact_metadata.py` and its docs and tests are free; the setting touches `_run_record.py` (PR 2.4, 3.4) |
 | 8.3c | `enrichment/2` in the shape of a `fields` statement: `field`, a map from field name to claim record; no `before`, `role` or `change` list (ruled: Q7) | changes | PR 3.3 merged (the claim form of W17's entries); Q7 (ruled) | **built** (2026-12-23), with its schema: [enrichment-record-as-built.md](enrichment-record-as-built.md) |
 | 8.4 | a record at the selections with none (conflict.md's 7, the measured page's 6, the measured value against a stated one) | changes; at the 7 rows no value written today is lost (ruled: Q5, A: `tie-break`, and `source-order` for ONNX's repeated key and configured fragments) | Q5, Q9 (ruled); 8.2a; each site's area merged (3.3 for ONNX, 4.2, 5.2, 7.3, 6.2 for a Hub card against its files) | **no**, but `fragment-conflict` (`assemble/spdx3/_fragments_props.py`) touches no area's files and can go first after 8.2a |
-| 8.5 | the run-record points (ruled: Q6, A): an element in at most one scope; in two that differ it leaves both, its entries are written out, with an `INFO:` line | changes (merges only) | Q6 (ruled); PR 2.4 and 3.4 merged | **no**: `assemble/spdx3/_run_record_merge.py`, `_run_record_check.py`, `_run_record_write_out.py` |
+| 8.5 | the run-record points (ruled: Q6, A): an element in at most one scope; in two that differ it leaves both, its entries are written out, with an `INFO:` line | changes (merges only) | Q6 (ruled); PR 2.4 and 3.4 merged | **built** (2026-12-24): [one-run-record-scope-as-built.md](one-run-record-scope-as-built.md) |
 
 Q1 is ruled B: 8.2a, 8.2b and 8.2c are three PRs, by area. Not a
 PR of this step (ruled: Q4): the ids of the other record kinds

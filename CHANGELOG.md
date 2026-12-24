@@ -221,6 +221,9 @@ and this project adheres to
 - `loom model` with an ID registry gives a model's other files (a model
   directory's, `config.json`, tokenizer files) the registry's ids, as `project`
   does ([#855])
+- In a merge, a file or model that two runs of different settings wrote is in
+  neither run record's scope; its hashes get an entry of their own, with an
+  `INFO:` `[fragment-conflict/run-record]` ([#000])
 
 ### Fixed
 

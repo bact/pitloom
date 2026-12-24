@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-08
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -291,8 +291,8 @@ claim per element (`sbom-tool`, `derived`, `content-hash`, `measured`)
 whose `Value` names each hash (`sha256:<hex>, sha512:<hex>`); a hash from a
 fragment with no record gets none. Limits: an element that already has a
 `verified_using` entry keeps it, now beside a foreign hash; the entry is
-written in the element's Annotation, its `Metadata provenance/2:` comment
-line, or both (the forms its provenance takes; with none, the document's;
+written in an Annotation, on a `Metadata provenance/2:` comment line, or
+both, each its own since 8.5 (the forms its provenance takes; with none, the document's;
 with none there, both); a field other than the hash has no default, so
 nothing else is written out; a fragment element renamed apart from a holder
 of its id (kept apart) stays reached by its own record, as the reach set

@@ -28,7 +28,11 @@ the merge (:class:`RunReach`):
   default stood for get their entry written out
   (:mod:`~pitloom.assemble.spdx3._run_record_write_out`); a hash from a
   fragment with no record gets none.
-- At the end, records equal scope aside fold into one (the merged
+- At the end, an element that records not equal (their scopes aside) reach
+  leaves the scope of each, and the entry of its hashes is written out in
+  the same way: an element lies in at most one scope. One
+  ``fragment-conflict/run-record`` line says so.
+- Then records equal scope aside fold into one (the merged
   document's own when it is among them, else the first by id) reaching
   each one's elements, and each scope is written from its set: its
   namespace when every element of its kinds under it is in the set, and
@@ -64,11 +68,15 @@ from pitloom.assemble.spdx3._run_record_check import (
     run_record_is_valid,
     unknown_settings,
 )
-from pitloom.assemble.spdx3._run_record_write_out import write_out_hashes
+from pitloom.assemble.spdx3._run_record_write_out import (
+    elements_with_own_entry,
+    write_out_hashes,
+)
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import FIELDS_SCHEMA_V2
 from pitloom.core.internal_error import reraise_internal
 from pitloom.export.spdx3_json import Spdx3JsonExporter
+from pitloom.messages.fragment_merges import say_run_records_differ
 from pitloom.messages.fragments import (
     say_settings_unknown,
     warn_run_record,
@@ -190,13 +198,15 @@ class RunReach:
     def open_fragment(self, fragment_set: spdx3.SHACLObjectSet, file: str) -> None:
         """Check, resolve and adopt the run records of the fragment *file*
         about to merge (see the module); warn when it has records and none of
-        them reaches a hashed element of a kind their defaults hold for (a
+        them reaches a hashed element of a kind their defaults hold for that
+        has no entry of its hashes of its own (a
         merged SBOM's own record reaches nothing, by design: its fragments'
         records do); drop a malformed list of source
         outcomes (:mod:`pitloom.assemble.spdx3._fragments_outcomes`); warn
         of a statement this schema cannot read."""
         objects = list(fragment_set.objects)
         self.scoped = {}
+        stated = elements_with_own_entry(objects)
         dropped = []
         unreached: list[tuple[str, int]] = []
         reached_any = False
@@ -206,7 +216,7 @@ class RunReach:
                 dropped.append(annotation)
                 continue
             record_id = str(annotation.spdxId)
-            hashed, reached = self._adopt(annotation, statement, objects, file)
+            hashed, reached = self._adopt(annotation, statement, objects, file, stated)
             reached_any = reached_any or bool(reached)
             if hashed and not reached:
                 unreached.append((record_id, hashed))
@@ -226,12 +236,14 @@ class RunReach:
         statement: dict[str, Any],
         objects: list[spdx3.SHACLObject],
         file: str,
+        stated: set[int],
     ) -> tuple[int, int]:
         """Resolve a valid record to its fragment's elements, say what it
         names outside them and the settings it holds that this version does
         not know (kept as written), and put it on the merged document (see
         the module). Return how many hashed elements of its kinds the
-        fragment has, and how many of them it reaches."""
+        fragment has, those with an entry of their own (*stated*) aside, and
+        how many of them it reaches."""
         record_id = str(annotation.spdxId)
         unknown = unknown_settings(statement)
         if unknown:
@@ -243,7 +255,9 @@ class RunReach:
         hashed = {
             id(o)
             for o in objects
-            if type(o).__name__ in kinds and getattr(o, "verifiedUsing", None)
+            if type(o).__name__ in kinds
+            and getattr(o, "verifiedUsing", None)
+            and id(o) not in stated
         }
         if self.root_id is not None:
             digest = hashlib.sha256(canonical_json(statement).encode("utf-8"))
@@ -275,6 +289,7 @@ class RunReach:
         if after in (before, incoming) and before == incoming:
             for record in self.scoped.get(id(obj), ()):
                 self.members[record][id(survivor)] = survivor
+                self.covered.add(id(survivor))
             return
         found = self.touched.setdefault(
             id(survivor),
@@ -284,10 +299,17 @@ class RunReach:
             found.covered |= incoming
 
     def finish(self, exporter: Spdx3JsonExporter) -> None:
-        """Write out the touched elements' hashes, fold the records, and
-        write each scope from its set (see the module)."""
+        """Take the elements of differing records out of every scope, write
+        out the hashes of those and of the touched elements, fold the
+        records, and write each scope from its set (see the module)."""
         present = {id(o) for o in exporter.object_set.objects}
         root = str(self.root_id)
+        records = [
+            (annotation, statement, _unscoped(statement))
+            for annotation, statement in _records(exporter.object_set.objects)
+        ]
+        apart = self._reached_by_differing(records, present)
+        left = {*self.touched, *(id(e) for e in apart)}
         write_out_hashes(
             exporter,
             root,
@@ -295,11 +317,11 @@ class RunReach:
                 (t.element, set(t.covered) | t.before)
                 for key, t in self.touched.items()
                 if key in present
-            ],
+            ]
+            + [(e, set(element_hashes(e))) for e in apart],
         )
-        records = _records(exporter.object_set.objects)
         groups: dict[str, list[tuple[spdx3.Annotation, dict[str, Any]]]] = {}
-        for annotation, statement in sorted(
+        for annotation, statement, unscoped in sorted(
             records,
             key=lambda r: (
                 str(r[0].spdxId) not in self.own,
@@ -307,7 +329,7 @@ class RunReach:
                 str(r[0].spdxId),
             ),
         ):
-            groups.setdefault(_unscoped(statement), []).append((annotation, statement))
+            groups.setdefault(unscoped, []).append((annotation, statement))
         gone: set[spdx3.Annotation] = set()
         for key, group in groups.items():
             ids: set[str] = set()
@@ -316,11 +338,33 @@ class RunReach:
                 ids |= {
                     str(e.spdxId)
                     for k, e in members.items()
-                    if k in present and k not in self.touched
+                    if k in present and k not in left
                 }
             self._write_scope(exporter, key, group, ids)
             gone.update(annotation for annotation, _ in group[1:])
         remove_annotations(exporter, gone)
+
+    def _reached_by_differing(
+        self,
+        records: Iterable[tuple[spdx3.Annotation, dict[str, Any], str]],
+        present: set[int],
+    ) -> list[spdx3.Element]:
+        """The elements that records not equal (their scopes aside) reach,
+        by id, less the touched ones; say so once when there are any."""
+        reaching: dict[int, set[str]] = {}
+        elements: dict[int, spdx3.Element] = {}
+        for annotation, _statement, unscoped in records:
+            for key, element in self.members.get(str(annotation.spdxId), {}).items():
+                if key in present and key not in self.touched:
+                    elements[key] = element
+                    reaching.setdefault(key, set()).add(unscoped)
+        apart = sorted(
+            (elements[key] for key, found in reaching.items() if len(found) > 1),
+            key=lambda e: str(e.spdxId),
+        )
+        if apart:
+            say_run_records_differ(log, str(apart[0].spdxId), len(apart))
+        return apart
 
     def _write_scope(
         self,

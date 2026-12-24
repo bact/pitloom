@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -377,8 +377,8 @@ values are equal.
 **Ruled (owner, 2026-12-09): A.** An element lies in at most one
 run-record scope; in two scopes that differ it leaves both, and its
 entries are written out on the element, with an `INFO:` line. Not
-chosen: B, C, D. Ruled, not built (`RunReach.fold` compares hashes
-only).
+chosen: B, C, D. Built:
+[one-run-record-scope-as-built.md](one-run-record-scope-as-built.md).
 
 Q7 to Q12: [questions-7-to-12.md](questions-7-to-12.md).
 
