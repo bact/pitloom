@@ -115,7 +115,7 @@ def test_the_slot_of_a_list_is_its_own_field_only() -> None:
     good = _record(*_BOTH, rule="no-rule")
     assert not _found(good)
     for slot, codes in (
-        (cm.DECLARED_LICENSE_SLOT, {"slot-not-of-field"}),
+        (cm.LICENSE_DECLARED_SLOT, {"slot-not-of-field"}),
         ("version", {"slot-not-of-field", "coexisting-wrong-slot"}),
         (None, {"slot-missing", "coexisting-wrong-slot"}),
     ):

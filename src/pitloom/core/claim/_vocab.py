@@ -309,10 +309,10 @@ LICENSE_FIELD: Final = "license"
 #: Pitloom's own, never a name of one SBOM format, and is spelt as a key
 #: (snake_case): it is a key of a conflict record's ``rule`` map. SPDX's
 #: ``hasDeclaredLicense``.
-DECLARED_LICENSE_SLOT: Final = "declared_license"
+LICENSE_DECLARED_SLOT: Final = "license_declared"
 #: The slot of the concluded licence, which takes one value. SPDX's
 #: ``hasConcludedLicense``.
-CONCLUDED_LICENSE_SLOT: Final = "concluded_license"
+LICENSE_CONCLUDED_SLOT: Final = "license_concluded"
 
 #: The address every schema marker Pitloom writes starts with; a marker
 #: is this, the kind of the statement and its version.
