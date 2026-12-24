@@ -213,7 +213,7 @@ and this project adheres to
   `[metadata-conflict]` `WARNING:`, and no licence is concluded ([#846])
 - A `license` list in `CITATION.cff` is read whole, as a choice (`OR`), not
   as its first item ([#846])
-- A stated value that names no licence (`Proprietary`) gives way to another
+- A stated value that names no licence (`Dual`) gives way to another
   source's, with an `INFO:` `[metadata-no-effect/no-license-named]` ([#846])
 - `embed-wheel --project-dir` also reads the project's licence files when the
   wheel states no licence ([#846])
@@ -236,11 +236,19 @@ and this project adheres to
   joined by `AND`; `[license-ambiguous]` reworded ([#867])
 - A model card's `license` list declares each licence, concludes none, with a
   comment, as a dataset card's ([#867])
-- A `license` field is used before several classifiers that hold its licence, in
-  any file order; an `INFO:` `[metadata-no-effect/classifiers]` names the rest
+- A licence field and classifiers are compared by one rule on every surface, in
+  any order: [rule](docs/licence-decision-rules.md#a-licence-field-and-classifiers)
   ([#867])
-- `GPL-3.0` beside the MIT and GPLv3+ classifiers concludes `GPL-3.0-or-later`,
-  not `GPL-3.0-only` ([#867])
+- Free text that names only one of several classifiers (`MIT` beside MIT and
+  ISC): each is declared, none concluded, `[license-ambiguous]` ([#867])
+- An SPDX license expression replaces the classifiers in core metadata too, with
+  `[license-conflict]`; the provenance names those left out ([#867])
+- `Proprietary` alone in a licence field is a claim: beside another licence it
+  is a conflict, none concluded; on a model card it is declared ([#867])
+- An installed dependency's licence files are not read beside several
+  classifiers that each name an SPDX licence ([#867])
+- `[tool.poetry]` classifiers give the licence when `license` is absent
+  ([#867])
 
 ### Fixed
 

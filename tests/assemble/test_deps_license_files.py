@@ -62,6 +62,7 @@ _APACHE_NOTICE = (
 )  # the Apache 2.0 notice behind its copyright
 _DI = "dep-1.0.dist-info"
 _APACHE_CLASSIFIER = "License :: OSI Approved :: Apache Software License"
+_MIT_CLASSIFIER = "License :: OSI Approved :: MIT License"
 _BSD_CLASSIFIER = "License :: OSI Approved :: BSD License"
 _LGPL3_PLUS = (
     "License :: OSI Approved :: GNU Lesser General Public License v3 or later (LGPLv3+)"
@@ -196,8 +197,13 @@ _LICENSE = f"{_DI}/licenses/LICENSE"
         (_LGPL3, [_LGPL3_PLUS], True),
         # Several licences (python-dateutil): the files are statements too.
         ("Dual License", [_BSD_CLASSIFIER, _APACHE_CLASSIFIER], True),
+        (None, [_MIT_CLASSIFIER, _BSD_CLASSIFIER], True),
+        # Each names an SPDX licence: nothing is left for a file to tell.
+        (None, [_MIT_CLASSIFIER, _LGPL3_PLUS], False),
+        ("Dual License", [_MIT_CLASSIFIER, _LGPL3_PLUS], False),
     ],
-    ids=["name", "absent", "empty", "blank", "unknown", "noassertion", "body", "dual"],
+    ids=["name", "absent", "empty", "blank", "unknown", "noassertion", "body", "dual"]
+    + ["one-a-family", "each-named", "dual-each-named"],
 )
 def test_the_files_are_read_when_the_metadata_names_no_licence(
     tmp_path: Path,

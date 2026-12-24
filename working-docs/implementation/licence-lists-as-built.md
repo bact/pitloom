@@ -1,0 +1,115 @@
+---
+Created: 2026-12-24
+Last-Modified: 2026-12-24
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# Lists of licences: what was built, and the owner's rulings
+
+See also: [licence-lists.md](../design/licence-lists.md) (the design, the
+inventory of the sources and their specifications),
+[root-licence-conclusion.md](root-licence-conclusion.md) (what is concluded).
+
+## As built: slice A
+
+`core/licence_list.py` (the names and `read_list`), `core/_licence_list_types.py`,
+`_licence_list_rows.py` and `_licence_list_planned.py`. No SBOM changes. It
+differs from the sketch of the design where the sketch could not say what is:
+
+- `applied` may be `first` (only the first item is read: two tags in a file, the
+  licence files of a Hub model) and `one` for a list that is
+  not read as a list. A row that differs from its format has a `ruling`, which
+  for a reading older than the table says so, until its ruling is built.
+- `basis` is not a field but `ListReading.by_specification`, so it cannot
+  disagree with the row. `reads` is `status`: `read`, `not read` (Hub tags,
+  `config.json`, REUSE, `license-files`: on the page) or `planned` (not on it).
+- `since` is left out: nothing reads it, and the CHANGELOG has it.
+- `read_list` drops an exact repeat only. A dataset card's rule that ignores
+  letter case stays with its reader, or two classifiers could change an SBOM.
+- `applied` is empty for a field that is not read. A format without a
+  specification has the reading `unstated` or `one`.
+- The model and dataset rows are in `_licence_list_models.py`, with a row for
+  each model format that holds one licence text (Safetensors, ONNX, Core ML,
+  TensorFlow Lite, PT2). `license_name` has a row for a dataset card (read) and
+  one for a model card (not read as a licence).
+- `/` in one value has a row, `slash-in-one-value`, though LicenseID reads it.
+- Each reader that can meet a list is run on a list of two and compared with
+  its row (`tests/assemble/test_licence_list_readers.py`); a field that only
+  holds one text is not run.
+- The lints find the ways a join or a reader is usually written, not every one.
+- Found on the way, fixed with questions 1 and 2: `codemeta.json`
+  `"license": "MIT/Apache-2.0"` was taken for a URL and gave `Apache-2.0`.
+
+## As built: questions 1 and 2
+
+- `extract/_license_root_list.py`: the classifiers of the first source that
+  lists several, each read alone and declared, when no other statement of the
+  metadata names a licence. `license_name` holds the names joined by `, ` as a
+  place holder; the root rule reads the classifiers. A dependency goes through
+  the same rule. The conflict is judged against whichever of them agrees best:
+  an MIT `LICENSE` beside `MIT` and `ISC` classifiers is no conflict.
+- `extract/card_licence.py`: one reading of a model card's `license`, for a Hub
+  card and a local one. A list is each of its texts, repeats dropped whatever
+  their letter case; a vague item (`other`) beside a named one is left out and
+  kept as `hf.license_raw`. An item that is no text, and a
+  value that is neither text nor list, are `card-malformed`, on a local card
+  too.
+- `extract/_license_compare.py`: the one comparison of two sources
+  (`differing`), each its field and its classifiers; the readers call it through
+  `extract/project/_licence_sides.py`, the root rule directly. Before, each
+  reader picked one statement of its own to compare, and the answers differed by
+  surface. `tests/assemble/test_license_two_sources.py` holds each pair on every
+  surface in both orders: add a pair there first.
+
+## Rulings on a field beside a list (owner, 2026-12-24)
+
+1. A field beside a list has three outcomes: conflict (each names a licence the
+   other lacks), covers the list (concluded), names only part of it (each
+   declared, none concluded, a `WARNING:`).
+2. The kind of field decides, not the file: legacy `License` text follows 1; a
+   PEP 639 expression stays concluded with `license-conflict`, the dropped names
+   in the provenance. It wins over classifiers also when they conflict, on every
+   surface and across two sources. Against a licence file or another source's
+   licence field it is a conflict as any other.
+3. `Dual` and `See LICENSE` give way with an `INFO:`. A bare `Proprietary` is a
+   claim (conflict beside an open licence); `Other/Proprietary License` is vague.
+4. A model card's `other`/`unknown` left out of a list is said with an `INFO:`,
+   and a local card keeps it as a Hub card does. After 0.26.0, with 7.3b:
+   `other` is declared under its `license_name`; a lone `other` stays as it is.
+5. A dependency's licence files are not read beside a list whose every item
+   names an SPDX licence; they are when an item is only a family's name.
+6. Every conflict between metadata and a licence file is a `WARNING:`, for the
+   main package and a dependency (branch `licence-file-conflict-warning`).
+
+Built, in `extract/_license_compare.py` (`SourceLicences`: a source is compared
+whole, by the licences it names), `_license_root_conflict.py` (what differs)
+and `_license_root_list.py` (what stands). The tables:
+`tests/assemble/test_license_one_source.py` (wheel, sdist, installed copy,
+`pyproject.toml`, hook, Poetry, `setup.cfg`, `setup.py`, a dependency installed
+and on PyPI) and `test_license_two_sources.py` (sdist, installed copy beside a
+manifest, `setup.py` beside `setup.cfg`; the only surfaces that read two sources
+of metadata). `loom env` and `embed-wheel` read the same metadata by the same
+readers. Not in the tables: a model or dataset card (a list, never a field
+beside it), `CITATION.cff` and `codemeta.json` (a licence file's own list).
+
+Taken, owner to confirm:
+
+- Two *fields* of which one says more (`MIT` and `MIT OR Zlib`) conflict, as two
+  statements that differ do.
+- A bare `Proprietary` in a PEP 639 field is no expression, so the exception of
+  ruling 2 does not hold for it: it conflicts with the classifiers.
+- Free text that names no licence (`Custom terms`) in `setup.py` gives way to a
+  licence in `setup.cfg`, as between any two sources; it was a conflict.
+- A variant that a classifier adds is declared beside a legacy field that names
+  part of the list: `GPL-3.0` beside MIT and GPLv3+ gives three licences.
+
+Known, not changed:
+
+- `mit/apache-2.0` in lower case is licence text, not a choice as
+  `MIT/Apache-2.0` is; a model card's ids are lower case.
+- `NOASSERTION` in `setup.py` over a nameless `setup.cfg` field with a
+  classifier: the classifier is declared, elsewhere the field.
+- `setup.py` with only `License :: OSI Approved` hides the classifiers of
+  `setup.cfg`, as setuptools itself does.

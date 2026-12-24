@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import logging
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -331,6 +331,7 @@ class ReadmeEnricher:
             "base_model": base_model_texts(frontmatter.get("base_model"), card_path),
             "base_model_relation": None if relation is None else relation.word,
             "license": licences.texts or ((licences.vague,) if licences.vague else ()),
+            "license_raw": licences.vague,
             "datasets": (
                 [e if isinstance(e, str) else None for e in each_once(datasets_value)]
                 if isinstance(datasets_value, list)
@@ -350,8 +351,14 @@ class ReadmeEnricher:
         if stated.texts:
             model.license, model.further_licenses = stated.texts[0], stated.further
             claim = card_claim(card_path.name, CARD_LICENSE_POINTER, "license")
+            if licences.vague and licences.texts:
+                note = f"names no licence, left out: {read['license_raw']}"
+                claim = replace(claim, note=note)
             record_legacy_claim(model.provenance, claim, CARD_ENTRY)
             changed += [EnrichedField.of(claim.field, claim, t) for t in stated.texts]
+        if licences.vague:
+            # as a Hub card's: the value that names no licence, as written
+            model.extra_data.setdefault("hf.license_raw", read["license_raw"])
 
         bases = add_card_base_models(model, read["base_model"], card_path, relation)
         changed += bases.fields

@@ -8,13 +8,15 @@ SPDX-License-Identifier: CC0-1.0
 
 # How a list of licences is read: one table, and the page generated from it
 
-See also: [license-rules.md](license-rules.md) (sources and cascade),
+See also: [licence-lists-as-built.md](../implementation/licence-lists-as-built.md)
+(what was built, and the rulings on a field beside a list),
+[license-rules.md](license-rules.md) (sources and cascade),
 [root-licence-conclusion.md](../implementation/root-licence-conclusion.md)
 (decision 11: a `CITATION.cff` list is `OR`),
 [output-plan.md](provenance-taxonomy/wiring-step-7/output-plan.md) (7.2c, 7.3b).
 
 **Status:** slice A and the rulings on questions 1 and 2 are built
-([as built](#as-built-slice-a)); the rest is a design. Asked for by the owner on 2026-12-24:
+([as built](../implementation/licence-lists-as-built.md)); the rest is a design. Asked for by the owner on 2026-12-24:
 one place in the code that holds how each format's list of licences is read,
 the user's page generated from it, each row with a link to the format's own
 specification, and Hugging Face covered in full. Slices A and B change no SBOM
@@ -32,7 +34,7 @@ its source repository's default branch; a quotation is verbatim.
 ## 1. Inventory: what Pitloom did before the table
 
 Rows 1 and 13 and the model card rows have changed since ([as
-built](#as-built-slice-a)). "Stated" is whether a user can learn the reading from a message or a `docs/`
+built](../implementation/licence-lists-as-built.md)). "Stated" is whether a user can learn the reading from a message or a `docs/`
 page. Paths are under `src/pitloom/`.
 
 | # | Source | Decided at | What happens | Stated to the user |
@@ -203,68 +205,6 @@ and the page still contains `spec.words`. It finds a moved page and a changed
 specification alike. It runs where `network` tests run, not on every pull
 request; a failure there is a row to read again, and the offline tests cannot
 fail from it.
-
-### As built: slice A
-
-`core/licence_list.py` (the names and `read_list`), `core/_licence_list_types.py`,
-`_licence_list_rows.py` and `_licence_list_planned.py`. No SBOM changes. It
-differs from the sketch above where the sketch could not say what is:
-
-- `applied` may be `first` (only the first item is read: two tags in a file, the
-  licence files of a Hub model) and `one` for a list that is
-  not read as a list. A row that differs from its format has a `ruling`, which
-  for a reading older than the table says so, until its ruling is built.
-- `basis` is not a field but `ListReading.by_specification`, so it cannot
-  disagree with the row. `reads` is `status`: `read`, `not read` (Hub tags,
-  `config.json`, REUSE, `license-files`: on the page) or `planned` (not on it).
-- `since` is left out: nothing reads it, and the CHANGELOG has it.
-- `read_list` drops an exact repeat only. A dataset card's rule that ignores
-  letter case stays with its reader, or two classifiers could change an SBOM.
-- `applied` is empty for a field that is not read. A format without a
-  specification has the reading `unstated` or `one`.
-- The model and dataset rows are in `_licence_list_models.py`, with a row for
-  each model format that holds one licence text (Safetensors, ONNX, Core ML,
-  TensorFlow Lite, PT2). `license_name` has a row for a dataset card (read) and
-  one for a model card (not read as a licence).
-- `/` in one value has a row, `slash-in-one-value`, though LicenseID reads it.
-- Each reader that can meet a list is run on a list of two and compared with
-  its row (`tests/assemble/test_licence_list_readers.py`); a field that only
-  holds one text is not run.
-- The lints find the ways a join or a reader is usually written, not every one.
-- Found on the way, fixed with questions 1 and 2: `codemeta.json`
-  `"license": "MIT/Apache-2.0"` was taken for a URL and gave `Apache-2.0`.
-
-### As built: questions 1 and 2
-
-- `extract/_license_root_list.py`: the classifiers of the first source that
-  lists several, each read alone and declared, when no other statement of the
-  metadata names a licence. `license_name` holds the names joined by `, ` as a
-  place holder; the root rule reads the classifiers. A dependency goes through
-  the same rule, so its licence files are now read beside them. The conflict is
-  judged against whichever of them agrees best: an MIT `LICENSE` beside `MIT`
-  and `ISC` classifiers is no conflict.
-- `extract/card_licence.py`: one reading of a model card's `license`, for a Hub
-  card and a local one. A list is each of its texts, repeats dropped whatever
-  their letter case; a vague item (`other`) beside a named one is left out
-  (`hf.license_raw` keeps it for a Hub card). An item that is no text, and a
-  value that is neither text nor list, are `card-malformed`, on a local card
-  too.
-- `extract/_license_compare.py`: the one comparison of two sources
-  (`differing`), each its field and its classifiers; the readers call it through
-  `extract/project/_licence_sides.py`, the root rule directly. Before, each
-  reader picked one statement of its own to compare, and the answers differed by
-  surface. `tests/assemble/test_license_two_sources.py` holds each pair on every
-  surface in both orders: add a pair there first.
-
-Known, not changed:
-
-- A field that names no licence beside one that does (`Proprietary` and
-  `Zlib`): a conflict between `setup.py` and `setup.cfg`, an `INFO:` elsewhere.
-  Whether `Proprietary` is a claim waits for the owner.
-- Two *fields* of which one says more (`MIT` and `MIT OR Zlib`): the source read
-  first is used, and the other's further licence is not said.
-- `mit/apache-2.0` in lower case is licence text, not a choice as
-  `MIT/Apache-2.0` is; a model card's ids are lower case.
 
 ## 4. The generated page
 

@@ -44,7 +44,7 @@ def test_a_conflict_on_a_huge_value_warns_on_one_short_line(
 ) -> None:
     write_project(
         tmp_path,
-        "[metadata]\nname = c\nlicense = MIT\n",
+        "[metadata]\nname = c\nlicense = Own terms\n",
         "license='" + "A" * 100_000 + "'",
     )
     caplog.set_level(logging.WARNING)

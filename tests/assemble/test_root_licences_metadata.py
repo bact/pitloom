@@ -80,10 +80,11 @@ def test_one_conflict_in_two_spellings_is_recorded_once(tmp_path: Path) -> None:
     ("manifest", "installed", "concluded", "conflicts"),
     [
         ("GPL-3.0", "GPL-3.0-or-later", ["GPL-3.0-or-later"], 0),
-        ("MIT", "Proprietary", ["MIT"], 0),
+        ("MIT", "Commercial", ["MIT"], 0),
+        ("MIT", "Proprietary", [], 1),
         ("MIT", "ISC", [], 1),
     ],
-    ids=["variant", "names-none", "differs"],
+    ids=["variant", "names-none", "proprietary", "differs"],
 )
 def test_installed_metadata_is_compared_as_an_sdists_is(
     tmp_path: Path, manifest: str, installed: str, concluded: list[str], conflicts: int
@@ -125,4 +126,4 @@ def test_a_poetry_classifier_states_the_variant(tmp_path: Path, licence: str) ->
         encoding="utf-8",
     )
     found = said(graph_of_sbom(generate_project_sbom(root, offline=True)))
-    assert found.concluded == (["GPL-3.0-or-later"] if licence else [])
+    assert found.concluded == ["GPL-3.0-or-later"]

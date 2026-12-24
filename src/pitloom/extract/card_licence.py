@@ -9,8 +9,9 @@ Hugging Face Hub and one beside a local model alike.
 A text, or a list of one, is one licence. Each text of a longer list is a
 licence of its own (:mod:`pitloom.core.licence_list`), once whatever its
 letter case; a value that names none (``other``, ``unknown``) is left out
-beside one that does. A number, true/false or a mapping is no licence, and is
-said (``card-malformed``).
+beside one that does, with an ``INFO:``
+(``metadata-no-effect/no-license-named``). A number, true/false or a mapping
+is no licence, and is said (``card-malformed``).
 
 See also: :mod:`pitloom.extract.dataset.licence` (a dataset card).
 """
@@ -30,6 +31,7 @@ from pitloom.extract._license_classify import (
 )
 from pitloom.extract.dataset.values import text_of
 from pitloom.messages import emit
+from pitloom.messages.metadata import METADATA_NO_EFFECT_NO_LICENSE_NAMED
 from pitloom.messages.text import (
     CARD_LICENSE_ITEMS_LINE,
     CARD_LICENSE_SHAPE_LINE,
@@ -114,4 +116,17 @@ def card_licences(value: object, card: str) -> CardLicences:
             named.setdefault(_licence_of(text), text)
     if not named and weak is not None:
         return CardLicences((weak,), vague)
-    return CardLicences(read_list(_KIND, named.values()).statements, vague)
+    texts = read_list(_KIND, named.values()).statements
+    left_out = vague or weak
+    if texts and left_out is not None:
+        emit(
+            log,
+            METADATA_NO_EFFECT_NO_LICENSE_NAMED,
+            logging.INFO,
+            once=f"card-license-left-out:{card}:{left_out}",
+            file=card,
+            field="license",
+            license=left_out,
+            expression=", ".join(texts),
+        )
+    return CardLicences(texts, vague)

@@ -1,0 +1,214 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""What one source states of a licence, a field beside several
+``License ::`` classifiers: one answer on every surface that can hold both,
+for a project and for a dependency.
+
+``loom env`` and a wheel to embed read the metadata of an installed copy and
+of an archive, as here. A model or dataset card has a list and no field, and a
+``CITATION.cff`` or ``codemeta.json`` list is a licence file's: neither can
+hold these cases.
+
+See also: :mod:`tests.assemble.test_license_two_sources`.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from collections.abc import Callable
+from functools import partial
+from pathlib import Path
+from typing import Any, NamedTuple
+
+import pytest
+
+from tests._code_records import coded
+from tests._license_graph import dependency_graph, project_graph
+from tests._root_licence import Said, said
+from tests.assemble._license_readers import (
+    EXPRESSION_READERS,
+    READERS,
+    Reader,
+    from_poetry,
+)
+
+_OSI = "License :: OSI Approved :: "
+_MIT = f"{_OSI}MIT License"
+_ISC = f"{_OSI}ISC License (ISCL)"
+_APACHE = f"{_OSI}Apache Software License"
+_VAGUE = "License :: Other/Proprietary License"
+
+#: The licence of a graph read from a field and classifiers.
+Surface = Callable[[str, list[str], Path], Said]
+
+
+def _project(reader: Reader, field: str, listed: list[str], tmp: Path) -> Said:
+    return said(project_graph(reader(field or None, listed, tmp)))
+
+
+def _dependency(graph: list[dict[str, Any]]) -> Said:
+    (found,) = (e["spdxId"] for e in graph if e.get("name") == "dep")
+    return said(graph, found)
+
+
+def _installed(key: str, field: str, listed: list[str], _: Path) -> Said:
+    fields = {key: field} if field else {}
+    return _dependency(dependency_graph(fields, classifiers=listed, offline=True))
+
+
+def _pypi(key: str, field: str, listed: list[str], _: Path) -> Said:
+    return _dependency(dependency_graph(None, {key: field, "classifiers": listed}))
+
+
+#: With a field of free text, whose name is no promise of an expression.
+_FREE: dict[str, Surface] = {
+    **{
+        name: partial(_project, reader)
+        for name, reader in {**READERS, "poetry": from_poetry}.items()
+        if name != "pyproject-string"
+    },
+    "dependency-installed": partial(_installed, "License"),
+    "dependency-pypi": partial(_pypi, "license"),
+}
+#: With a field of SPDX license expressions (PEP 639).
+_SPDX: dict[str, Surface] = {
+    **{name: partial(_project, read) for name, read in EXPRESSION_READERS.items()},
+    "dependency-installed": partial(_installed, "License-Expression"),
+    "dependency-pypi": partial(_pypi, "license_expression"),
+}
+
+_AMBIGUOUS = "license-ambiguous"
+_CONFLICT = "metadata-conflict"
+_PASSED = "metadata-no-effect/no-license-named"
+_REPLACED = "license-conflict"
+_CODES = {_AMBIGUOUS, _CONFLICT, _PASSED, _REPLACED}
+
+
+class Answer(NamedTuple):
+    """What the SBOM declares and concludes, and the codes said."""
+
+    declared: list[str]
+    concluded: list[str]
+    codes: list[str]
+
+
+_EACH = Answer(["ISC", "MIT"], [], [_AMBIGUOUS])
+
+#: Id -> the field, the classifiers, the answer.
+_WITH_FREE: dict[str, tuple[str, list[str], Answer]] = {
+    "none": ("", [_MIT, _ISC], _EACH),
+    "one-of-them": ("MIT", [_MIT, _ISC], _EACH),
+    "some-of-them": (
+        "MIT OR ISC",
+        [_MIT, _ISC, _APACHE],
+        Answer(["Apache Software License", "ISC OR MIT"], [], [_AMBIGUOUS]),
+    ),
+    "all-of-them": (
+        "ISC AND MIT",
+        [_MIT, _ISC],
+        Answer(["ISC AND MIT"], ["ISC AND MIT"], []),
+    ),
+    "more-than-they": (
+        "ISC AND MIT AND Zlib",
+        [_MIT, _ISC],
+        Answer(["ISC AND MIT AND Zlib"], ["ISC AND MIT AND Zlib"], []),
+    ),
+    "none-of-them": ("Zlib", [_MIT, _ISC], Answer(["Zlib"], [], [_CONFLICT])),
+    "no-licence": (
+        "Dual",
+        [_MIT, _ISC],
+        Answer(["ISC", "MIT"], [], [_AMBIGUOUS, _PASSED]),
+    ),
+    "proprietary": (
+        "Proprietary",
+        [_MIT, _ISC],
+        Answer(["Proprietary"], [], [_CONFLICT]),
+    ),
+    "beside-a-vague-one": ("MIT", [_MIT, _VAGUE], Answer(["MIT"], ["MIT"], [_PASSED])),
+}
+#: The same, and the classifiers the provenance names as left out.
+_WITH_SPDX: dict[str, tuple[str, list[str], Answer, str | None]] = {
+    "one-of-them": (
+        "MIT",
+        [_MIT, _ISC],
+        Answer(["MIT"], ["MIT"], [_REPLACED]),
+        "ISC License (ISCL)",
+    ),
+    "some-of-them": (
+        "MIT OR ISC",
+        [_MIT, _ISC, _APACHE],
+        Answer(["ISC OR MIT"], ["ISC OR MIT"], [_REPLACED]),
+        "Apache Software License",
+    ),
+    "all-of-them": (
+        "MIT OR ISC",
+        [_MIT, _ISC],
+        Answer(["ISC OR MIT"], ["ISC OR MIT"], []),
+        None,
+    ),
+    "none-of-them": (
+        "MIT",
+        [_APACHE],
+        Answer(["MIT"], ["MIT"], [_REPLACED]),
+        "Apache Software License",
+    ),
+    "part-each": (
+        "MIT OR Zlib",
+        [_MIT, _ISC],
+        Answer(["MIT OR Zlib"], ["MIT OR Zlib"], [_REPLACED]),
+        "ISC License (ISCL)",
+    ),
+}
+
+
+def _codes(caplog: pytest.LogCaptureFixture) -> list[str]:
+    return sorted({str(code) for code, _ in coded(caplog)} & _CODES)
+
+
+@pytest.mark.parametrize("surface", _FREE)
+@pytest.mark.parametrize("case", _WITH_FREE)
+def test_a_free_text_field_beside_classifiers(
+    case: str, surface: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    field, listed, answer = _WITH_FREE[case]
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        found = _FREE[surface](field, listed, tmp_path)
+    assert Answer(found.declared, found.concluded, _codes(caplog)) == answer
+    assert bool(found.conflicts) == (_CONFLICT in answer.codes)
+
+
+@pytest.mark.parametrize("surface", _SPDX)
+@pytest.mark.parametrize("case", _WITH_SPDX)
+def test_an_expression_field_beside_classifiers(
+    case: str, surface: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The expression replaces the classifiers (PEP 639)."""
+    field, listed, answer, _ = _WITH_SPDX[case]
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        found = _SPDX[surface](field, listed, tmp_path)
+    # pyproject-metadata refuses the two keys whatever they say
+    codes = [_REPLACED] if surface == "pyproject-string" else answer.codes
+    assert found.conflicts == []
+    assert Answer(found.declared, found.concluded, _codes(caplog)) == answer._replace(
+        codes=codes
+    )
+    assert [c for c, _ in coded(caplog)].count(_REPLACED) == len(codes)
+
+
+@pytest.mark.parametrize("surface", EXPRESSION_READERS)
+@pytest.mark.parametrize("case", _WITH_SPDX)
+def test_the_provenance_names_the_classifiers_left_out(
+    case: str, surface: str, tmp_path: Path
+) -> None:
+    field, listed, _, left_out = _WITH_SPDX[case]
+    graph = project_graph(EXPRESSION_READERS[surface](field, listed, tmp_path))
+    noted = [
+        json.loads(e["statement"])["field"]["license_concluded"].get("note")
+        for e in graph
+        if '"license_concluded":' in e.get("statement", "")
+    ]
+    assert noted == [left_out and f"classifiers left out: {left_out}"]

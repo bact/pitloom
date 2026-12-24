@@ -29,6 +29,7 @@ from typing import TYPE_CHECKING, Any
 from pitloom.core._models_wheel_types import is_dist_info_path
 from pitloom.core.claim import KIND_PACKAGE_FILE, SourceRef
 from pitloom.core.stated_licence import StatedLicence
+from pitloom.extract._core_metadata import licence_classifier_names
 from pitloom.extract._license import classify_license
 from pitloom.extract._license_detect import pick_license_names
 from pitloom.extract._license_root_read import read_alone
@@ -151,7 +152,7 @@ def _leads_to(
         return False
     statement = read.statement
     unread = statement.method == READ and statement.outcome == NOT_READ
-    if not unread or read.is_value:
+    if not unread or read.is_value or read.declares:
         return False
     found = [read_alone(one, beside_stated=beside_stated) for one in folder]
     return not tells_another_licence(statement, [r.statement for r in found if r])
@@ -178,6 +179,13 @@ def _own_licences(
     return at_top
 
 
+def _each_named(classifiers: Sequence[str]) -> bool:
+    """Whether *classifiers* name several licences, each an SPDX one."""
+    names = licence_classifier_names(classifiers)
+    read = [classify_license(name, warn=False) for name in names]
+    return len(names) > 1 and all(r and r.kind not in _UNNAMED_KINDS for r in read)
+
+
 def dist_licences(
     dist_name: str, pkg_meta: CoreMetadata, stated: str | None, source: str
 ) -> tuple[StatedLicence, ...]:
@@ -190,9 +198,13 @@ def dist_licences(
     record, which the provenance of a file names before it.
 
     Not read: a file of code the package bundles (``_vendor/x/LICENSE``,
-    ``LICENSE-3RD-PARTY``) or one that speaks of others (``NOTICE``)."""
+    ``LICENSE-3RD-PARTY``) or one that speaks of others (``NOTICE``). Nor any,
+    beside several classifiers that each name an SPDX licence; one that names
+    a family (``BSD License``) needs them."""
     classified = classify_license(stated, warn=False)
     if classified is not None and classified.kind not in _UNNAMED_KINDS:
+        return ()
+    if _each_named(pkg_meta.get_all("Classifier") or []):
         return ()
     try:
         dist = get_pkg_distribution(dist_name)

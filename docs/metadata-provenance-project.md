@@ -224,7 +224,7 @@ To read one:
   is, on its own, what the package declares. Read `hasDeclaredLicense` for
   that, and the package's `license` entry for its source (`detail =
   "minimal"` can leave that entry out). The declared licence can equal a value
-  passed over: with `Proprietary` in `setup.py`, `Apache-2.0` in `setup.cfg`
+  passed over: with `Commercial` in `setup.py`, `Apache-2.0` in `setup.cfg`
   and an Apache 2.0 `LICENSE`, it is `Apache-2.0`, from `LICENSE`.
 - The other keys of a candidate are those of a claim: who states the value,
   and where.

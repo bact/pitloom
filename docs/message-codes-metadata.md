@@ -29,9 +29,8 @@ values pages.
 | [`metadata-invalid/kept`](#metadata-invalidkept) | WARNING | pyproject-metadata warns about a [project] value it still accepts (its words): any warning it gives while reading pyproject.toml, such as a description of several lines, an invalid extra name, or License :: classifiers beside license-files. | 0.26.0 |
 | [`metadata-malformed`](#metadata-malformed) | ERROR, WARNING | A setup.py is not Python the parser of the Python Pitloom runs on can read: a syntax error, a NUL byte, or an expression nested too deeply for it. The failure is the parser's. The nested line is the line of a module that a setup.cfg attr: directive names, too deeply nested to parse alone. | 0.25.0 |
 | [`metadata-no-effect`](#metadata-no-effect) | WARNING | A project declares something its build backend does not read: a [tool.poetry] table or keys Poetry ignores because [project] declares the same, [tool.poetry] keys under another build backend, or pip option lines (-r, --index-url) in a requirements file setuptools reads for tool.setuptools.dynamic. | 0.25.0 |
-| [`metadata-no-effect/classifiers`](#metadata-no-effectclassifiers) | INFO | The project, or a dependency's metadata, states one licence in a licence field, and several License :: classifiers of which that licence is one (MIT beside the MIT and ISC classifiers). The line names the file that holds the classifiers (PACKAGE= for a dependency), those the field does not name, and the licence the field states. | 0.26.0 |
 | [`metadata-no-effect/empty`](#metadata-no-effectempty) | INFO | pyproject.toml states project.license, or its project.license.text, as an empty or blank text, which states nothing, and an installed .dist-info or .egg-info beside the project states a licence. | 0.26.0 |
-| [`metadata-no-effect/no-license-named`](#metadata-no-effectno-license-named) | INFO | The project, or a dependency's metadata, states a licence that is no SPDX licence and no family of licences (Proprietary, see LICENSE), and another statement of it, such as its LICENSE file or its License :: classifiers, declares one or several. The line names the file that states the value (PACKAGE= for a dependency), the value, and what is declared. | 0.26.0 |
+| [`metadata-no-effect/no-license-named`](#metadata-no-effectno-license-named) | INFO | The project, or a dependency's metadata, states a licence that is no SPDX licence and no family of licences (Dual, see LICENSE), and another statement of it, such as its LICENSE file or its License :: classifiers, declares one or several. The line names the file that states the value (PACKAGE= for a dependency), the value, and what is declared. | 0.26.0 |
 | [`metadata-no-effect/placeholder`](#metadata-no-effectplaceholder) | INFO | The project states its licence only as a placeholder, UNKNOWN or NOASSERTION (any case), the words legacy setuptools and SPDX write for a licence not given, in setup.py, setup.cfg, pyproject.toml, [tool.poetry], an sdist's PKG-INFO or a .dist-info or .egg-info beside the project, no other source states one, and a licence file at the project root (COPYING, a CITATION.cff, a codemeta.json) or an sdist's pyproject.toml states a licence. The line names the file that states the placeholder and the one that states the licence. | 0.26.0 |
 | [`project-name-missing`](#project-name-missing) | ERROR, WARNING | No project name is found where the project's build backend reads it: a Poetry project names it in neither [tool.poetry] nor [project]; a [project] table without name, and no setup.cfg or setup.py to read instead; a setuptools project in neither setup.cfg [metadata] nor a setup(name=...) string literal (a name computed by code is not read). A setup.py that does not parse says metadata-malformed first. | 0.25.0 |
 | [`project-version-missing`](#project-version-missing) | INFO | The project states its version only as UNKNOWN, the word legacy setuptools writes for a missing one, in setup.py, setup.cfg, [tool.poetry], an sdist's PKG-INFO or pyproject.toml, a wheel's METADATA or a .dist-info or .egg-info beside the project, and no other source gives a version. The line names the first such file. | 0.26.0 |
@@ -273,32 +272,6 @@ values pages.
   WARNING: FILE=<file>: <field>: pip option lines <entries>, which setuptools does not accept; skipped [metadata-no-effect]
   ```
 
-### `metadata-no-effect/classifiers`
-
-- **Level**: INFO.
-- **Means**: The project, or a dependency's metadata, states one licence in a
-  licence field, and several License :: classifiers of which that licence is one
-  (MIT beside the MIT and ISC classifiers). The line names the file that holds
-  the classifiers (PACKAGE= for a dependency), those the field does not name,
-  and the licence the field states.
-- **SBOM effect**: thinner: the SBOM says less than reading the input would.
-- **Pitloom did**: Wrote the licence of the field, and none of the other
-  classifiers: the field states the licence, and classifiers do not say how they
-  combine. The answer is the same whichever file holds the field. Said once per
-  project, file and classifiers.
-- **Tell the user**: which licences only the classifiers name, and which one the
-  SBOM states: the project may hold parts under them. They state one SPDX
-  expression that holds all that apply (MIT AND ISC), or drop the classifier
-  that does not. Do not edit the project for them; ask first, and with nobody to
-  ask, report it only. For a dependency they can only check its licence and tell
-  its maintainers.
-- **Lines**:
-
-  ```text
-  INFO: FILE=<file>: <field>: classifiers also name <licences>; used the licence field, <expression> [metadata-no-effect/classifiers]
-  INFO: PACKAGE=<package>: <field>: classifiers also name <licences>; used the licence field, <expression> [metadata-no-effect/classifiers]
-  ```
-
 ### `metadata-no-effect/empty`
 
 - **Level**: INFO.
@@ -324,21 +297,21 @@ values pages.
 
 - **Level**: INFO.
 - **Means**: The project, or a dependency's metadata, states a licence that is
-  no SPDX licence and no family of licences (Proprietary, see LICENSE), and
-  another statement of it, such as its LICENSE file or its License ::
-  classifiers, declares one or several. The line names the file that states the
-  value (PACKAGE= for a dependency), the value, and what is declared.
+  no SPDX licence and no family of licences (Dual, see LICENSE), and another
+  statement of it, such as its LICENSE file or its License :: classifiers,
+  declares one or several. The line names the file that states the value
+  (PACKAGE= for a dependency), the value, and what is declared.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Left the value out of the declared licences; what is
   concluded, if anything, comes from the statements that name a licence. With
   nothing beside it, the value is the declared licence, as text, with no line.
   Said once per project, file and value.
 - **Tell the user**: which value was passed over and which licence the SBOM
-  states: when the value restricts the licence (Proprietary), the file or the
-  value is wrong. They state an SPDX expression, or a LicenseRef- of their own,
-  in the project metadata. Do not edit the project for them; ask first, and with
-  nobody to ask, report it only. For a dependency they can only check its
-  licence and tell its maintainers.
+  states: when the value restricts the licence, the file or the value is wrong.
+  They state an SPDX expression, or a LicenseRef- of their own, in the project
+  metadata. Do not edit the project for them; ask first, and with nobody to ask,
+  report it only. For a dependency they can only check its licence and tell its
+  maintainers.
 - **Lines**:
 
   ```text
