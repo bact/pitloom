@@ -65,6 +65,7 @@ def _where(claim: cm.Claim) -> object:
     [
         ({}, "name", "ds", "#/sc:name", _READ),
         ({"version": 2}, "version", "2", "#/version", _READ),
+        ({"sc:version": "2", "version": "1"}, "version", "1", "#/version", _READ),
         (
             {"schema:description": "d"},
             "description",
@@ -104,6 +105,7 @@ def _where(claim: cm.Claim) -> object:
     ids=[
         "name",
         "number-version",
+        "two-spellings",
         "description",
         "url",
         "creator-text",

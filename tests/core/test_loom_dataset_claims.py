@@ -21,6 +21,10 @@ from typing import Any
 import pytest
 
 from pitloom import loom
+from pitloom.assemble.spdx3._provenance_comment import read_provenance_comment_line
+from pitloom.assemble.spdx3.fragments import merge_fragments
+from pitloom.core.config import FragmentConfig
+from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests.core._loom_dataset_sources_shared import (
     Graph,
     croissant_file,
@@ -118,3 +122,33 @@ def test_the_type_is_the_caller_s_and_never_the_file_s(project: Path) -> None:
     )
     assert package_of(graph, "t.txt")["dataset_datasetType"] == ["text"]
     assert "dataset_type" not in _maps(graph, "t.txt")[0]
+
+
+def test_a_merge_of_two_runs_of_one_function_keeps_each_claim_readable(
+    project: Path,
+) -> None:
+    """The two comments share the caller's entry, the first of the line: the
+    second run's others stay on a provenance line."""
+
+    def declare(name: str) -> None:
+        croissant_file(project / f"{name}.json", description=name)
+        run_graph(
+            project / f"{name}.spdx3.json",
+            lambda: loom.add_dataset("t.txt", croissant=f"{name}.json"),
+        )
+
+    declare("a")
+    declare("b")
+    exporter = Spdx3JsonExporter()
+    files = [FragmentConfig(path=f"{name}.spdx3.json") for name in "ab"]
+    merge_fragments(project, files, exporter)
+    graph = json.loads(exporter.to_json())["@graph"]
+    lines = [
+        read_provenance_comment_line(line)
+        for line in package_of(graph, "t.txt")["comment"].split("\n")
+    ]
+    assert None not in lines
+    parts = [part for line in lines if line is not None for part in line.parts]
+    assert len(parts) == len(set(parts))
+    for name in "ab":
+        assert any(p.startswith(f"description: Source: {name}.json") for p in parts)

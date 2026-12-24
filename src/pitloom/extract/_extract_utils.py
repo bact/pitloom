@@ -111,10 +111,7 @@ def field_declared(container: Any, key: str) -> bool:
 
 def get_first(d: dict[str, Any], *keys: str) -> Any:
     """Return the value for the first matching key in *d*, or ``None``."""
-    for k in keys:
-        if k in d:
-            return d[k]
-    return None
+    return d.get(first_key(d, *keys))
 
 
 def first_key(d: dict[str, Any], *keys: str) -> str:
