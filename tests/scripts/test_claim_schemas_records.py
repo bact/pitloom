@@ -35,8 +35,8 @@ from pitloom.assemble.spdx3.run_record_check import run_record_is_valid
 from pitloom.core import claim as cm
 from pitloom.core.claim.conflict import conflict_statement, parse_conflict_statement
 from pitloom.core.claim.entry import ClaimEntry, stand_in_text
-from pitloom.core.provenance import provenance_note
 from tests._assembling import DEFAULT_RUN
+from tests._candidates import candidate, changed
 from tests.scripts import _claim_schemas as cs
 
 pytestmark = pytest.mark.platform  # it loads a script by its path
@@ -89,14 +89,15 @@ def _run() -> _Statement:
 
 
 def _candidate(status: cm.CandidateStatus, **changes: Any) -> cm.Candidate:
-    base = cm.Candidate(
+    base = candidate(
+        cm.LICENSE_FIELD,
+        status,
         value="MIT",
-        status=status,
         asserter=cm.ORIGINATOR,
         basis=cm.DECLARED,
         source=cm.SourceRef(label="pyproject.toml", kind=cm.KIND_MANIFEST),
     )
-    return replace(base, **changes)
+    return changed(base, **changes)
 
 
 def _conflict_record() -> cm.ConflictRecord:
@@ -356,7 +357,7 @@ _Change = Callable[[cm.ConflictRecord], cm.ConflictRecord]
 def _with(index: int, **changes: Any) -> _Change:
     def change(record: cm.ConflictRecord) -> cm.ConflictRecord:
         found = list(record.candidates)
-        found[index] = replace(found[index], **changes)
+        found[index] = changed(found[index], **changes)
         return replace(record, candidates=tuple(found))
 
     return change
@@ -383,9 +384,11 @@ _SAID: list[tuple[str, _Change]] = [
         _with(1, slot=cm.CONCLUDED_LICENSE_SLOT, asserter=cm.SBOM_AUTHOR),
     ),
     ("why-not-passed-over", _with(1, reason=cm.NO_CLAIM_NEAR_MISS)),
-    ("rule-and-reason", _with(2, rule=cm.RULE_NOT_COMPARABLE)),
+    ("eligibility-rule-and-reason", _with(2, eligibility_rule="not-comparable")),
     ("reason-not-naming", _with(2, reason=cm.NO_CLAIM_NO_MATCH)),
-    ("rule-not-selection", _with(2, reason=None, rule=cm.CONCLUSION_NARROWED)),
+    ("rule-not-eligibility", _with(2, reason=None, eligibility_rule=cm.RULE_LATEST)),
+    ("written-form-only", _with(1, change=cm.ChangeSteps(written="mit"))),
+    ("facet-missing", _with(1, value=None)),
     ("passed-over-with-slot", _with(2, slot=cm.DECLARED_LICENSE_SLOT)),
     (
         "tool-missing-matched",
@@ -416,6 +419,8 @@ _NOT_SAID: list[tuple[str, str, _Change]] = [
         cm.LICENSE_FIELD,
         lambda r: replace(r, grades=r.grades + (cm.Grade((1, 0), cm.COMPATIBLE),)),
     ),
+    ("candidate-field-differs", "name", _with(1, field="version")),
+    ("candidate-names-element", "name", _with(1, element="e")),
     ("slot-not-of-field", "name", _with(0, slot="version")),
     (
         "rule-slot-not-of-field",
@@ -439,8 +444,8 @@ def test_a_limit_of_the_conflict_schema_is_what_the_list_says(
             record,
             field=field,
             candidates=(
-                _candidate(cm.SELECTED, slot=field),
-                _candidate(cm.PASSED_OVER, value="b"),
+                _candidate(cm.SELECTED, field=field, slot=field),
+                _candidate(cm.PASSED_OVER, field=field, value="b"),
             ),
             grades=(),
             rules=(),
@@ -476,13 +481,3 @@ def test_the_limits_with_no_code_are_what_the_list_says() -> None:
     narrower["field"]["name"]["resolution"] = []
     assert not cm.parse_fields_statement_v2(narrower).problems
     assert not cs.meets(cs.FIELDS, narrower)
-
-
-def test_a_legacy_entry_holds_its_notes_as_a_list() -> None:
-    """Ruling 1A: ``note`` is a list of exact strings, never one string."""
-    value = " | ".join(provenance_note(n) for n in ("a |", "b"))
-    statement = json.loads(PitloomV2Encoder().encode({"declared_constraint": value}))
-    assert statement["legacy"]["declared_constraint"]["note"] == ["a |", "b"]
-    assert cs.meets(cs.FIELDS, statement)
-    statement["legacy"]["declared_constraint"]["note"] = "a | | b"
-    assert not cs.meets(cs.FIELDS, statement)

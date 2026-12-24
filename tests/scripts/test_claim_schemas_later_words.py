@@ -24,7 +24,6 @@ import copy
 import itertools
 import re
 from collections.abc import Iterator
-from dataclasses import replace
 from typing import Any, Final
 
 import pytest
@@ -35,6 +34,7 @@ from pitloom.core import claim as cm
 from pitloom.core.claim.conflict import conflict_statement, parse_conflict_statement
 from pitloom.core.claim.technique_names import TECHNIQUE_MERKLE_ROOT
 from pitloom.core.run_settings import APPLIES_TO_WORDS
+from tests._candidates import candidate, changed
 from tests.scripts import _claim_schemas as cs
 
 pytestmark = pytest.mark.platform  # it loads a script by its path
@@ -113,6 +113,7 @@ def _conflict() -> _Json:
         "status": cm.PASSED_OVER,
         "technique": cm.TECHNIQUE_VCS_TAG,
     }
+    steps = {key: copy.deepcopy(_CLAIM[key]) for key in ("agrees", "change", "rule")}
     coexisting = {
         "asserter": cm.ORIGINATOR,
         "basis": cm.DECLARED,
@@ -128,7 +129,7 @@ def _conflict() -> _Json:
         "field": cm.LICENSE_FIELD,
         "candidate": [
             coexisting,
-            {**tool, "rule": cm.RULE_STRENGTH, "value": "b"},
+            {**tool, **steps, "eligibility_rule": _SHUT_OUT, "value": "b"},
             {**tool, "reason": cm.NO_CLAIM_NEAR_MISS, "value": "c"},
         ],
         "grade": [{"grade": cm.INCOMPATIBLE, "pair": [0, 1]}],
@@ -158,10 +159,11 @@ def _sound(name: str, statement: _Json) -> bool:
 _DECLARED: Final = cm.DECLARED_LICENSE_SLOT
 _CONCLUDED: Final = cm.CONCLUDED_LICENSE_SLOT
 _REASONS: Final = (*cm.VOCABULARIES["reason"], *cm.NO_CONCLUSION_REASONS)
-_RULES: Final = (*cm.SELECTION_RULES, *cm.CONCLUSION_RULES)
+_SHUT_OUT: Final = cm.ELIGIBILITY_NOT_COMPARABLE
+_RULES: Final = (*cm.SELECTION_RULES, *cm.CONCLUSION_RULES, _SHUT_OUT)
 _TECHNIQUES: Final = tuple(cm.TECHNIQUES_BY_NAME)
 #: Each key of a claim record that holds a word, with the words of its
-#: name; a candidate has all but the first and the last five.
+#: name; a candidate has each of them too.
 _CLAIM_WORDS: Final[dict[_Path, tuple[str, ...]]] = {
     ("change", 0): cm.CHANGE_KINDS,
     ("asserter",): cm.ASSERTERS,
@@ -193,15 +195,14 @@ def _places() -> Iterator[tuple[str, str, _Json, _Path, tuple[str, ...]]]:
         default: _Path = ("default", "verified_using", *path)
         run = _run(_UNMEASURED if own else _CLAIM)
         yield cs.RUN, f"default {key}", run, default, words
-        if len(path) == 1:
-            at = 2 if own else 1
-            candidate: _Path = ("candidate", at, *path)
-            yield cs.CONFLICT, f"candidate {key}", _conflict(), candidate, words
+        in_record: _Path = ("candidate", 2 if own else 1, *path)
+        yield cs.CONFLICT, f"candidate {key}", _conflict(), in_record, words
     in_run: _Path = ("default", "verified_using", "applies_to", 0)
     yield cs.RUN, "default applies_to", _run(_CLAIM), in_run, APPLIES_TO_WORDS
     yield cs.FIELDS, "stand_in", _fields(), ("stand_in", "version"), _TECHNIQUES
     rest: list[tuple[str, _Path, tuple[str, ...]]] = [
         ("candidate status", ("candidate", 0, "status"), cm.CANDIDATE_STATUSES),
+        ("candidate eligibility_rule", ("candidate", 1, "eligibility_rule"), _RULES),
         ("grade grade", ("grade", 0, "grade"), cm.GRADES),
         ("rule", ("rule", cm.CONCLUDED_LICENSE_SLOT), _RULES),
         ("no_conclusion", ("no_conclusion",), _REASONS),
@@ -215,14 +216,14 @@ _IDS: Final = [f"{place[0].split('-')[0]}-{place[1]}" for place in _PLACES]
 
 
 def _with(statement: _Json, path: _Path, value: str) -> _Json:
-    changed = copy.deepcopy(statement)
-    holder: Any = changed
+    altered = copy.deepcopy(statement)
+    holder: Any = altered
     for key in path[:-1]:
         holder = holder[key]
     last: Any = path[-1]
     assert isinstance(holder, list) or last in holder
     holder[last] = value
-    return changed
+    return altered
 
 
 def _refs(schema: object, path: tuple[str, ...] = ()) -> Iterator[str]:
@@ -357,42 +358,44 @@ def test_no_rule_refuses_a_sound_claim_for_its_later_words() -> None:
         assert cs.meets(cs.FIELDS, record, "claim")
         for keys in _word_keys(record):
             cases += 1
-            changed = {**record, **dict.fromkeys(keys, cs.LATER)}
-            if not cs.meets(cs.FIELDS, changed, "claim"):
+            altered = {**record, **dict.fromkeys(keys, cs.LATER)}
+            if not cs.meets(cs.FIELDS, altered, "claim"):
                 refused.append((keys, record))
     assert not refused and cases > 500
 
 
 def _records() -> Iterator[cm.ConflictRecord]:
-    other = cm.Candidate(
+    other = candidate(
+        cm.LICENSE_FIELD,
+        cm.PASSED_OVER,
         value="other",
-        status=cm.PASSED_OVER,
         asserter=cm.OTHER_PARTY,
         basis=cm.DECLARED,
         source=cm.SourceRef(label="b", kind=cm.KIND_REGISTRY),
     )
     slots = (None, cm.DECLARED_LICENSE_SLOT, cm.CONCLUDED_LICENSE_SLOT, "name")
-    whys = ((None, None), (cm.RULE_STRENGTH, None), (None, cm.NO_CLAIM_NEAR_MISS))
+    whys = ((None, None), (_SHUT_OUT, None), (None, cm.NO_CLAIM_NEAR_MISS))
     for field in (cm.LICENSE_FIELD, "name"):
-        for asserter, status, slot, source, (rule, reason) in itertools.product(
+        for asserter, status, slot, source, (shut_out, reason) in itertools.product(
             cm.ASSERTERS, cm.CANDIDATE_STATUSES, slots, _SOURCES[1:], whys
         ):
-            candidate = replace(
+            one = changed(
                 other,
+                field=field,
                 value="v",
                 status=status,
                 slot=slot,
                 asserter=asserter,
                 basis=cm.INFERRED if asserter != cm.ORIGINATOR else cm.DECLARED,
                 source=source,
-                rule=rule,
+                rule=cm.RULE_STRENGTH,
                 reason=reason,
+                eligibility_rule=shut_out,
             )
             # A licence is selected as the declared one by a named rule.
             rules = ((slot, cm.RULE_LATEST),) if slot == _DECLARED else ()
-            record = cm.ConflictRecord(
-                field=field, candidates=(candidate, other), rules=rules
-            )
+            both = (one, other)
+            record = cm.ConflictRecord(field=field, candidates=both, rules=rules)
             if not cm.conflict_problems(record):
                 yield record
 
@@ -404,12 +407,12 @@ def test_no_rule_refuses_a_sound_candidate_for_its_later_words() -> None:
         statement = conflict_statement(record)
         assert cs.meets(cs.CONFLICT, statement)
         candidates: Any = statement["candidate"]
-        candidate = dict(candidates[0])
-        for keys in _word_keys(candidate, ("rule", "status")):
+        first = dict(candidates[0])
+        for keys in _word_keys(first, ("rule", "status", "eligibility_rule")):
             cases += 1
-            candidates[0] = {**candidate, **dict.fromkeys(keys, cs.LATER)}
+            candidates[0] = {**first, **dict.fromkeys(keys, cs.LATER)}
             if not cs.meets(cs.CONFLICT, statement):
-                refused.append((keys, candidate))
+                refused.append((keys, first))
     assert not refused and cases > 300
 
 

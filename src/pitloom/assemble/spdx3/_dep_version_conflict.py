@@ -43,6 +43,7 @@ from pitloom.core import claim as cm
 from pitloom.core.field_conflict import (
     ConflictSide,
     FieldConflict,
+    agreed_by,
     ruled_conflict,
     selected_from,
     with_conflict,
@@ -167,14 +168,21 @@ def group_version_conflicts(
     *pin* is the exact pin whose claim the package's ``version`` entry is
     of (:meth:`~pitloom.assemble.spdx3._dep_groups.DependencyGroup.pin_side`).
     Where the lock's version stood over a range, the pin gives that version
-    too, so its claim is the ``selected`` candidate (ruled 2026-12-21, step
-    8 Q18 B)."""
+    too, so its claim is the ``selected`` candidate and the lock a source
+    that agrees with it (ruled 2026-12-21, step 8 Q18 B), unless the lock's
+    own spelling was passed over in the same record."""
     held: tuple[FieldConflict, ...] = ()
+    # The lock's claim, which gave way to the pin: the same in each conflict.
+    given_way: FieldConflict | None = None
     for conflict in conflicts:
         if conflict is None:
             continue
         # Before the fold: a pin the lock's spelling breaks and a range the
         # lock breaks have one winner only once both name the pin.
         found = conflict if pin is None else selected_from(conflict, pin)
+        if found is not conflict:
+            given_way = conflict
         held = with_conflict(held, found)
-    return held
+    if given_way is None:
+        return held
+    return tuple(agreed_by(record, given_way) for record in held)
