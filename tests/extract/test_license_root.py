@@ -136,7 +136,7 @@ def _values(found: RootLicences) -> tuple[list[str], str | None]:
         # A family beside a value naming none: declared, nothing concluded.
         (
             'license = {text = "BSD License"}',
-            {"LICENSE": b"Proprietary\n"},
+            {"LICENSE": b"Commercial\n"},
             ["BSD License"],
             None,
         ),

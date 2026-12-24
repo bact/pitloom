@@ -30,13 +30,18 @@ See also: :mod:`pitloom.extract._license_statement` (a statement) and
 
 from __future__ import annotations
 
+import functools
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final, Literal, NamedTuple
 
-from pitloom.extract._license_classify import is_broken_expression, same_value
+from pitloom.extract._license_classify import (
+    is_broken_expression,
+    is_proprietary,
+    same_value,
+)
 from pitloom.extract._license_family import in_named_family, named_family
-from pitloom.extract._license_resolve import resolve_declared_value
+from pitloom.extract._license_resolve import shared_resolution
 from pitloom.extract._license_statement import ID, NO_MATCH, READ, LicenseStatement
 from pitloom.extract._license_variant import variant_twins
 
@@ -134,12 +139,20 @@ def _terms(statement: LicenseStatement) -> tuple[_Term, ...]:
     statement of one term."""
     if statement.expression is None:
         return ()
-    found = resolve_declared_value(statement.expression)
+    found = shared_resolution(statement.expression)
     if found is None or found["expression"] is None:
         return ()
-    operands = found["operands"]
-    open_ids = statement.open_ids if len(operands) == 1 else ()
-    return tuple(_term(operand, open_ids) for operand in operands)
+    return _terms_read(statement.expression, tuple(statement.open_ids))
+
+
+@functools.lru_cache(maxsize=4096)
+def _terms_read(expression: str, open_ids: tuple[str, ...]) -> tuple[_Term, ...]:
+    """The terms of *expression*, which LicenseID reads: two lists are
+    compared pair by pair."""
+    found = shared_resolution(expression)
+    operands = found["operands"] if found is not None else []
+    shared = open_ids if len(operands) == 1 else ()
+    return tuple(_term(operand, shared) for operand in operands)
 
 
 def each_term(statement: LicenseStatement) -> list[LicenseStatement]:
@@ -215,11 +228,19 @@ def statement_family(statement: LicenseStatement) -> str | None:
     return named_family(statement.written)
 
 
+def states_proprietary(statement: LicenseStatement) -> bool:
+    """Whether *statement* is a bare ``Proprietary``
+    (:func:`~pitloom.extract._license_classify.is_proprietary`)."""
+    return statement.expression is None and is_proprietary(statement.written)
+
+
 def names_no_licence(statement: LicenseStatement) -> bool:
     """Whether *statement*, read, names neither a licence nor a family of
-    licences (``Proprietary``). An expression that is broken (``MIT OR
-    Foo``) does name one."""
+    licences (``Dual``). An expression that is broken (``MIT OR Foo``) does
+    name one, and so does ``Proprietary``."""
     if statement.outcome != NO_MATCH or statement_family(statement) is not None:
+        return False
+    if states_proprietary(statement):
         return False
     return not is_broken_expression(statement.written or "")
 
@@ -302,7 +323,8 @@ def relate(left: LicenseStatement, right: LicenseStatement) -> Relation:
     A name of a family of licences relates by its members
     (:func:`_against_family`). Any other statement that declares no
     expression LicenseID reads (another name that is no SPDX id, ``NONE``)
-    is ``unknown``, unless both declare the same one. Two single terms are
+    is ``unknown``, unless both declare the same one; a bare ``Proprietary``
+    differs from every licence and family. Two single terms are
     compared level by level. A single term is compared with each term of
     an expression of several (``MIT OR Apache-2.0``) and relates as the
     nearest does: a file whose id is one term corroborates it. Two
@@ -315,13 +337,16 @@ def relate(left: LicenseStatement, right: LicenseStatement) -> Relation:
         and left.open_ids == right.open_ids
     ):
         return _between(Relation(SAME), left, right)
+    closed = [states_proprietary(one) for one in (left, right)]
+    if any(closed) and not any(map(names_no_licence, (left, right))):
+        found = Relation(SAME) if all(closed) else Relation(DIFFERS, (FAMILY, MEMBER))
+        return _between(found, left, right)
     if (family := statement_family(left)) is not None:
         return _between(_against_family(family, right, RIGHT), left, right)
     if (family := statement_family(right)) is not None:
         return _between(_against_family(family, left, LEFT), left, right)
-    found = _by_variants(left, right)
-    if found is None:
-        found = _relate_terms(_terms(left), _terms(right))
+    by_variants = _by_variants(left, right)
+    found = by_variants or _relate_terms(_terms(left), _terms(right))
     return _between(found, left, right)
 
 
@@ -379,4 +404,5 @@ __all__ = [
     "holds_licence",
     "relate",
     "statement_family",
+    "states_proprietary",
 ]

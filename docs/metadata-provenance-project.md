@@ -182,8 +182,8 @@ stand-in mark is always kept, and so is the entry of a field whose
 
 Where the project's metadata states a field in two ways (`setup.py` against
 `setup.cfg`, a manifest against the `PKG-INFO` or `METADATA` beside it; for a
-licence also a `license` field against a classifier, but for a [`license`
-string in `pyproject.toml`](stated-values.md#what-is-kept-and-said)), the
+licence also a `license` field against a classifier, but for [an SPDX license
+expression](licence-decision-rules.md#a-licence-field-and-classifiers)), the
 package has the value Pitloom keeps, and a `conflict` Annotation
 (`conflict/2`) lists every value stated, in every format and at every
 `detail`. Its field is `name`, `version`, `license`, `description`, `author`,
@@ -223,9 +223,9 @@ To read one:
 - A licence conflict may have no `selected` value and no `rule`: neither value
   is, on its own, what the package declares. Read `hasDeclaredLicense` for
   that, and the package's `license` entry for its source (`detail =
-  "minimal"` can leave that entry out). The declared licence can equal a value
-  passed over: with `Proprietary` in `setup.py`, `Apache-2.0` in `setup.cfg`
-  and an Apache 2.0 `LICENSE`, it is `Apache-2.0`, from `LICENSE`.
+  "minimal"` can leave that entry out): with `Commercial` in `setup.py`,
+  `Internal` in `setup.cfg` and an Apache 2.0 `LICENSE`, it is `Apache-2.0`,
+  from `LICENSE`.
 - The other keys of a candidate are those of a claim: who states the value,
   and where.
 

@@ -1,0 +1,57 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""The line for a package whose metadata and licence file state licences
+that differ (``license-conflict/license-file``).
+
+See also: :mod:`pitloom.messages.licences` (the public names) and
+:mod:`pitloom.extract._license_root_conflict` (what says it).
+"""
+
+from __future__ import annotations
+
+from typing import Final
+
+from pitloom.messages._types import Line, Message
+
+#: The project: *file* is the licence file, *source* the metadata.
+FILE_DIFFERS_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: %(field)s: the file states %(expression)s, "
+    "%(source)s states %(license)s; each declared, none concluded",
+)
+#: The same for a dependency, *package*; *source* is the file.
+PACKAGE_FILE_DIFFERS_LINE: Final = Line(
+    level="WARNING",
+    template="PACKAGE=%(package)s: %(field)s: %(source)s states "
+    "%(expression)s, the metadata states %(license)s; each declared, none "
+    "concluded",
+)
+
+LICENSE_FILE_CONFLICT: Final = Message(
+    code="license-conflict/license-file",
+    condition="conflict",
+    lines=(FILE_DIFFERS_LINE, PACKAGE_FILE_DIFFERS_LINE),
+    summary="The metadata of a project, or of a dependency (the PACKAGE= "
+    "line), states one licence and a file of the package (LICENSE, COPYING, "
+    "CITATION.cff, codemeta.json) another, neither a more precise form of the "
+    "other: Apache-2.0 beside the MIT text, or Proprietary beside it. The line "
+    "names the first such file.",
+    did="Declared each licence, concluded none and recorded a conflict in "
+    "the provenance. Two sources of the metadata that differ have a line of "
+    "their own (metadata-conflict). Said once per package.",
+    effect="weaker",
+    actor="user",
+    advice="Tell the user which licence the metadata states and which the "
+    "file: one is out of date, or the package has parts under each. They make "
+    "the two agree, with an SPDX license expression of all the licences if "
+    "several apply, and generate again. Do not choose one or edit the SBOM. "
+    "For a dependency they can only check its licence and tell its "
+    "maintainers.",
+    subject_key="FILE",
+    since="0.26.0",
+)
+
+ENTRIES: Final = (LICENSE_FILE_CONFLICT,)

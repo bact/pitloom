@@ -17,6 +17,7 @@ read) and :mod:`pitloom.extract._license_family` (``BSD License``).
 
 from __future__ import annotations
 
+import functools
 import re
 from collections import Counter
 from collections.abc import Iterable
@@ -42,6 +43,12 @@ __all__ = [
 ]
 
 _OPERATOR: Final = re.compile(r"\s(?:AND|OR|WITH)\s")
+#: What joins the licences of a broken expression, in any letter case.
+_JOINER: Final = re.compile(r"\s(?:AND|OR|WITH|[Aa]nd|[Oo]r)\s")
+#: ``GPLv3 or any later version``: no operand of its own.
+_LATER: Final = re.compile(
+    r"(?i)\W*(?:at your option\W+)?(?:any )?(?:later|newer|higher)\b"
+)
 _JOINED: Final = re.compile(r"(?i)\b(?:and|or)\b|/")
 #: What parts the licences of one text (``MIT, Zlib``).
 _PART: Final = re.compile(r"(?i)[,;/|]|\b(?:and|or)\b")
@@ -60,7 +67,7 @@ _GNU_SPELLINGS: Final = (
     (re.compile(r"(?i)(?<=gpl)[\s,]+version\s+(?=\d)"), " v"),
 )
 _COPYRIGHT: Final = re.compile(r"(?i)\bcopyright\b|\(c\)|\u00a9")
-_COMPATIBLE: Final = re.compile(r"(?i)[\w.+-]+[\s-]compatible\b")
+_COMPATIBLE: Final = re.compile(r"(?i)(?<![\w.+-])[\w.+-]+[\s-]compatible\b")
 _EXCEPTION: Final = re.compile(r"(?i)\bexceptions?\b")
 #: The version of an SPDX id, and one a text states as such.
 _ID_VERSION: Final = re.compile(r"-(\d+(?:\.\d+)*)")
@@ -112,6 +119,7 @@ class _Names(NamedTuple):
         return found
 
 
+@functools.lru_cache(maxsize=1)
 def _names(detector: LicenseDetector) -> _Names:
     """The :class:`_Names` of the SPDX licence list. An id that starts in
     lower case starts with a word (``any-OSI``), and so may one no other id
@@ -235,15 +243,22 @@ def joins_licences(
     return all(_held_by(one, names) & parts for one in listed)
 
 
+def _is_unknown(operand: str, names: _Names) -> bool:
+    """Whether *operand* has words, and they name no licence."""
+    return bool(_WORD.search(operand)) and not _own_words(operand, names)
+
+
 def has_unknown_operand(statement: LicenseStatement) -> bool:
-    """Whether *statement*, a broken expression with SPDX operators, has an
-    operand whose words name no licence (``Foo-1.0`` of ``MIT OR Foo-1.0``).
+    """Whether *statement*, a broken expression, has an operand whose words
+    name no licence (``Foo-1.0`` of ``MIT OR Foo-1.0``, ``Public domain`` of
+    ``Public domain and MIT``), or none at all (``MIT OR``).
     ``False`` with no LicenseID database."""
     names = ask_detector(_names, declared=True)
-    operands = _OPERATOR.split(statement.written or "")
+    operands = _JOINER.split(f" {statement.written or ''} ")
+    operands = [one for one in operands if not _LATER.match(one)]
     if names is None or len(operands) < 2:
         return False
-    return any(_WORD.search(one) and not _own_words(one, names) for one in operands)
+    return any(not one.strip() or _is_unknown(one, names) for one in operands)
 
 
 def names_another_licence(

@@ -68,9 +68,11 @@ _EACH = Said(["ISC", "MIT"], [], None, [])
 _OTHER = "MIT OR GPL-3.0-only"
 _EXPRESSION_KEPT = Said(["GPL-3.0-only OR MIT"], [], None, [[_LISTED, _OTHER]])
 _SOLE = "sole-statement"
+_EXPRESSION_WINS = Said(["GPL-3.0-only OR MIT"], ["GPL-3.0-only OR MIT"], _SOLE, [])
 _AMBIGUOUS = "license-ambiguous"
 _CONFLICT = "metadata-conflict"
 _PASSED = "metadata-no-effect/no-license-named"
+_REPLACED = "license-conflict"
 
 
 @pytest.mark.parametrize(
@@ -139,15 +141,15 @@ _PASSED = "metadata-no-effect/no-license-named"
             for read, first, second in (
                 (_setuptools, f"license={_OTHER!r}", _CFG_LIST),
                 (_setuptools, _PY_LIST, f"license = {_OTHER}\n"),
-                (_installed, f'license = "{_OTHER}"\n', _LIST_HEADERS),
             )
         ),
-        (
-            _sdist,
-            _LIST_HEADERS,
-            f'license = "{_OTHER}"\n',
-            Said(["ISC", "MIT"], [], None, [[_LISTED, _OTHER]]),
-            [_AMBIGUOUS, _CONFLICT],
+        # In a field for SPDX expressions it replaces them (PEP 639).
+        *(
+            (read, first, second, _EXPRESSION_WINS, [_REPLACED])
+            for read, first, second in (
+                (_installed, f'license = "{_OTHER}"\n', _LIST_HEADERS),
+                (_sdist, _LIST_HEADERS, f'license = "{_OTHER}"\n'),
+            )
         ),
         # One that names all of the list, and more, is no conflict.
         (
@@ -194,7 +196,7 @@ def test_a_list_beside_another_source(
     with caplog.at_level(logging.INFO, logger="pitloom"):
         found = said(project_graph(read(tmp_path, first, second)))
     assert found == expected
-    known = {_AMBIGUOUS, _CONFLICT, _PASSED, "license-expression-invalid"}
+    known = {_AMBIGUOUS, _CONFLICT, _PASSED, _REPLACED, "license-expression-invalid"}
     assert sorted({str(c) for c, _ in coded(caplog)} & known) == codes
 
 

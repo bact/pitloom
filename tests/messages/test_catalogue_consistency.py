@@ -161,8 +161,6 @@ R1_OUTLIERS: Final[Mapping[str, str]] = MappingProxyType(
         "installed licence replaces an empty one",
         "metadata-no-effect/no-license-named": "ruled 2026-12-08: a value "
         "that names no licence is passed over",
-        "metadata-no-effect/classifiers": "PR 867 review: no licence only "
-        "the classifiers name goes unsaid",
     }
 )
 
@@ -208,10 +206,11 @@ _QUOTED: Final = (
 _KEPT: Final[Mapping[str, frozenset[str]]] = MappingProxyType(
     {
         "card-malformed": frozenset({"license"}),
-        "license-ambiguous": frozenset({"license"}),
+        "license-ambiguous": frozenset({"license", "License"}),
         "license-ambiguous/family": frozenset({"License"}),
         "license-ambiguous/notice": frozenset({"license"}),
         "license-ambiguous/several-texts": frozenset({"license"}),
+        "license-conflict/license-file": frozenset({"LICENSE", "license"}),
         "license-expression-invalid/resolved": frozenset({"License"}),
         "metadata-no-effect/no-license-named": frozenset({"LICENSE"}),
     }

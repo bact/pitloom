@@ -97,9 +97,9 @@ the table of prefixes.
   `dynamic-field-unusable`, `installed-metadata-ambiguous`,
   `installed-metadata-unusable`, `metadata-conflict`, `metadata-invalid`,
   `metadata-invalid/kept`, `metadata-malformed`, `metadata-no-effect`,
-  `metadata-no-effect/classifiers`, `metadata-no-effect/empty`,
-  `metadata-no-effect/no-license-named`, `metadata-no-effect/placeholder`,
-  `project-name-missing`, `project-version-missing`
+  `metadata-no-effect/empty`, `metadata-no-effect/no-license-named`,
+  `metadata-no-effect/placeholder`, `project-name-missing`,
+  `project-version-missing`
 - [Authors](messages-authors.md): `author-ambiguous`, `author-invalid`,
   `project-unreadable`
 - [File discovery](messages-file-discovery.md): `file-discovery-conflict`,
@@ -159,18 +159,18 @@ the table of prefixes.
   `registry-key-ambiguous`, `registry-key-moved`, `registry-path-key-unusable`
 - [Licences](messages-licences.md): `license-ambiguous`,
   `license-ambiguous/family`, `license-ambiguous/notice`,
-  `license-ambiguous/several-texts`, `license-conflict`, `license-db-missing`,
-  `license-db-unusable`, `license-expression-invalid`,
-  `license-expression-invalid/resolved`, `license-expression-malformed`,
-  `license-relationship-invalid`
+  `license-ambiguous/several-texts`, `license-conflict`,
+  `license-conflict/license-file`, `license-db-missing`, `license-db-unusable`,
+  `license-expression-invalid`, `license-expression-invalid/resolved`,
+  `license-expression-malformed`, `license-relationship-invalid`
 - [SBOM fragments](messages-fragments.md): `datetime-missing`,
   `fragment-digest-invalid`, `fragment-invalid`, `fragment-invalid/provenance`,
   `fragment-missing`, `fragment-unreadable`, `fragment-unsupported/setting`,
   `fragment-unusable`, `reference-not-found`, `reference-not-found/dataset`,
   `sbom-invalid`, `sbom-wrong-format`
 - [SBOM fragment merges](messages-fragment-merges.md): `fragment-conflict`,
-  `fragment-hash-conflict`, `fragment-id-conflict`, `generated-value-conflict`,
-  `relationship-conflict`
+  `fragment-conflict/run-record`, `fragment-hash-conflict`,
+  `fragment-id-conflict`, `generated-value-conflict`, `relationship-conflict`
 - [Wheels](messages-wheels.md): `archive-member-conflict`,
   `archive-member-invalid`, `archive-member-unsafe`, `dist-info-ambiguous`,
   `dist-info-conflict`, `dist-info-missing`, `wheel-invalid`,

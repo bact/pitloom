@@ -20,7 +20,11 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance_keys import provenance_key_for
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license import stated_license_entry
-from pitloom.extract._license_compare import differing
+from pitloom.extract._license_compare import (
+    differing,
+    differing_within,
+    source_licences,
+)
 from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
 from pitloom.extract._license_reading import licence_text
 from pitloom.extract._license_root_read import is_project_file, settled_licence
@@ -67,8 +71,13 @@ def differing_sides(
 ) -> tuple[ConflictSide, ConflictSide] | None:
     """The two sides of the first difference between *ours*, what
     *metadata*'s source states, and *theirs*, of *other* when it is read
-    already; ``None`` when they agree."""
-    pair = differing(ours, theirs)
+    already; ``None`` when they agree, and when *ours*, of which the settled
+    licence is, differs in itself, which the project's licence rules say
+    (:mod:`pitloom.extract._license_root_conflict`)."""
+    sources = source_licences(ours), source_licences(theirs)
+    if differing_within(sources[0]) is not None:
+        return None
+    pair = differing(*sources)
     if pair is None:
         return None
     first = _side_in(metadata, pair[0])

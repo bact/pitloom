@@ -5,10 +5,10 @@
 
 """What two sources of a project's metadata state of its licence, a field and
 ``License ::`` classifiers each: one answer on every surface, whichever source
-comes first. Only a conflict's kept side is the order's. (The hook reads one
-source, and an embedded wheel is its own ``METADATA``.)
+comes first. Only a conflict's kept side is the order's.
 
-See also: :mod:`tests.assemble.test_license_classifiers_sources`.
+See also: :mod:`tests.assemble.test_license_one_source` (every surface that
+reads one source) and :mod:`tests.assemble.test_license_classifiers_sources`.
 """
 
 from __future__ import annotations
@@ -36,18 +36,22 @@ _TROVE = {
     "Apache": f"{_OSI}Apache Software License",
     "BSD": f"{_OSI}BSD License",
     "GPLv3+": f"{_OSI}GNU General Public License v3 or later (GPLv3+)",
+    "GPLv3": f"{_OSI}GNU General Public License v3 (GPLv3)",
     "LGPLv2+": f"{_OSI}GNU Lesser General Public License v2 or later (LGPLv2+)",
     "Other": "License :: Other/Proprietary License",
+    "Domain": "License :: Public Domain",
 }
 _HEAD = "Metadata-Version: 2.4\nName: demo\nVersion: 1.0\n"
 _TABLE = '[project]\nname = "demo"\nversion = "1.0"\n'
 
 
 class Source(NamedTuple):
-    """The licence field of one source, and its classifiers by short name."""
+    """The licence field of one source, and its classifiers by short name;
+    *spdx*, whether the field is one of SPDX license expressions (PEP 639)."""
 
     field: str = ""
     listed: str = ""
+    spdx: bool = False
 
     @property
     def classifiers(self) -> list[str]:
@@ -55,12 +59,14 @@ class Source(NamedTuple):
 
 
 def _headers(source: Source) -> str:
-    field = f"License: {source.field}\n" if source.field else ""
+    name = "License-Expression" if source.spdx else "License"
+    field = f"{name}: {source.field}\n" if source.field else ""
     return field + "".join(f"Classifier: {one}\n" for one in source.classifiers)
 
 
 def _table(source: Source) -> str:
-    field = f'license = {{text = "{source.field}"}}\n' if source.field else ""
+    value = f'"{source.field}"' if source.spdx else f'{{text = "{source.field}"}}'
+    field = f"license = {value}\n" if source.field else ""
     return f"{field}classifiers = {json.dumps(source.classifiers)}\n"
 
 
@@ -108,8 +114,8 @@ _SURFACES: dict[str, Callable[[Path, Source, Source], list[dict[str, Any]]]] = {
 _AMBIGUOUS = "license-ambiguous"
 _CONFLICT = "metadata-conflict"
 _PASSED = "metadata-no-effect/no-license-named"
-_ALSO = "metadata-no-effect/classifiers"
-_CODES = {_AMBIGUOUS, _CONFLICT, _PASSED, _ALSO}
+_REPLACED = "license-conflict"
+_CODES = {_AMBIGUOUS, _CONFLICT, _PASSED, _REPLACED}
 
 
 class Answer(NamedTuple):
@@ -142,10 +148,32 @@ def _kept(licence: str, *codes: str) -> Answer:
 
 
 _CASES = {
-    "field-of-the-list": Case(_MIT, _MIT_ISC, Answer(["MIT"], "MIT", [_ALSO])),
-    "field-with-its-list": Case(
-        Source("MIT", "MIT ISC"), _MIT, Answer(["MIT"], "MIT", [_ALSO])
+    "field-and-unfinished": Case(_MIT, Source("MIT OR"), _kept("MIT"), _kept("MIT OR")),
+    "unfinished-with-its-classifier": Case(
+        Source("MIT", "MIT"),
+        Source("MIT and", "MIT"),
+        _kept("MIT"),
+        _kept("MIT and"),
     ),
+    "second-differs-in-itself": Case(
+        Source("", "BSD"), Source("BSD-3-Clause", "GPLv3+"), _kept("BSD-3-Clause")
+    ),
+    # a name of no licence gives way unless each source lists it
+    "one-of-a-vague-list": Case(
+        Source("", "MIT"), Source("", "MIT Other"), Answer(["MIT"], "MIT", [_PASSED])
+    ),
+    "vague-lists": Case(
+        Source("", "MIT Other"),
+        Source("", "MIT Domain"),
+        Answer(["MIT"], "MIT", [_PASSED]),
+    ),
+    "same-vague-list": Case(
+        Source("", "MIT Other"),
+        Source("", "MIT Other"),
+        Answer(["MIT", "Other/Proprietary License"], None, [_AMBIGUOUS]),
+    ),
+    "field-of-the-list": Case(_MIT, _MIT_ISC, _EACH),
+    "field-with-its-list": Case(Source("MIT", "MIT ISC"), _MIT, _EACH),
     "same-list": Case(_MIT_ISC, _MIT_ISC, _EACH),
     "wider-list": Case(
         _MIT_ISC,
@@ -215,7 +243,7 @@ _CASES = {
     "variant-in-a-list": Case(
         Source("GPL-3.0"),
         Source("", "MIT GPLv3+"),
-        Answer(["GPL-3.0"], "GPL-3.0-or-later", [_ALSO]),
+        Answer(["GPL-3.0", "GPL-3.0-or-later", "MIT"], None, [_AMBIGUOUS]),
     ),
     "variant-of-one": Case(
         Source("GPL-3.0"),
@@ -224,8 +252,8 @@ _CASES = {
     ),
     "variant-lgpl": Case(
         Source("LGPL-2.1"),
-        Source("", "MIT LGPLv2+"),
-        Answer(["LGPL-2.1"], "LGPL-2.1-or-later", [_ALSO]),
+        Source("", "LGPLv2+"),
+        Answer(["LGPL-2.1"], "LGPL-2.1-or-later", []),
     ),
     "variant-of-a-term": Case(
         Source("MIT OR GPL-3.0"),
@@ -239,16 +267,154 @@ _CASES = {
         Answer(["GPL-3.0 OR MIT"], "GPL-3.0-or-later OR MIT", []),
     ),
     "variants-that-differ": Case(
-        Source("GPL-3.0", "MIT GPLv3+"),
+        Source("GPL-3.0", "GPLv3+"),
         Source("GPL-3.0-only"),
-        _kept("GPL-3.0", _ALSO),
-        _kept("GPL-3.0-only", _ALSO),
+        _kept("GPL-3.0"),
+        _kept("GPL-3.0-only"),
     ),
-    "fields-of-which-one-names-none": Case(
-        Source("Proprietary"), Source("Zlib"), Answer(["Zlib"], "Zlib", [_PASSED])
+    "part-kept": Case(
+        Source("MIT", "MIT ISC"), Source("Zlib"), _EACH_KEPT, _kept("Zlib")
+    ),
+    "part-of-lists-apart": Case(
+        Source("MIT", "MIT ISC"),
+        Source("", "MIT Apache"),
+        _EACH_KEPT,
+        Answer(["Apache Software License", "MIT"], None, [_AMBIGUOUS, _CONFLICT]),
+    ),
+    "part-and-another-of-it": Case(Source("MIT", "MIT ISC"), Source("", "ISC"), _EACH),
+    "part-of-three": Case(
+        Source("MIT OR ISC"),
+        Source("", "MIT ISC Apache"),
+        Answer(["Apache Software License", "ISC OR MIT"], None, [_AMBIGUOUS]),
+    ),
+    "expression-of-more": Case(
+        Source("ISC AND MIT AND Zlib"),
+        _MIT_ISC,
+        Answer(["ISC AND MIT AND Zlib"], "ISC AND MIT AND Zlib", []),
+    ),
+    "spdx-part": Case(
+        Source("MIT", spdx=True), _MIT_ISC, Answer(["MIT"], "MIT", [_REPLACED])
+    ),
+    "spdx-part-of-three": Case(
+        Source("MIT OR ISC", spdx=True),
+        Source("MIT OR ISC", "MIT ISC Apache"),
+        Answer(["ISC OR MIT"], "ISC OR MIT", [_REPLACED]),
+    ),
+    "spdx-all": Case(
+        Source("ISC OR MIT", spdx=True),
+        _MIT_ISC,
+        Answer(["ISC OR MIT"], "ISC OR MIT", []),
+    ),
+    "spdx-and-another": Case(
+        Source("MIT", spdx=True),
+        Source("", "Apache"),
+        Answer(["MIT"], "MIT", [_REPLACED]),
+    ),
+    "spdx-and-another-nameless": Case(
+        Source("MIT OR Zlib", spdx=True),
+        Source("Dual", "MIT ISC"),
+        Answer(["MIT OR Zlib"], "MIT OR Zlib", [_REPLACED, _PASSED]),
+    ),
+    # the exception is for classifiers alone
+    "spdx-and-another-field": Case(
+        Source("MIT", spdx=True),
+        Source("Apache-2.0", "Apache"),
+        _kept("MIT"),
+        _kept("Apache-2.0"),
+    ),
+    "spdx-field-that-is-none": Case(
+        Source("Proprietary", spdx=True),
+        _MIT_ISC,
+        _kept("Proprietary"),
+        _EACH_KEPT,
+    ),
+    "spdx-open-variant": Case(
+        Source("GPL-3.0", spdx=True),
+        Source("", "GPLv3+"),
+        Answer(["GPL-3.0"], "GPL-3.0-or-later", []),
+    ),
+    "proprietary-and-list": Case(
+        Source("Proprietary"), _MIT_ISC, _kept("Proprietary"), _EACH_KEPT
+    ),
+    "proprietary-and-licence": Case(
+        Source("Proprietary"), _MIT, _kept("Proprietary"), _kept("MIT")
+    ),
+    "proprietary-and-family": Case(
+        Source("Proprietary"),
+        Source("", "BSD"),
+        _kept("Proprietary"),
+        _kept("BSD License"),
+    ),
+    "proprietary-twice": Case(
+        Source("Proprietary", "Other"),
+        Source("Proprietary", "Other"),
+        Answer(["Proprietary"], None, [_PASSED]),
+    ),
+    "one-field-says-more": Case(
+        _MIT, Source("MIT OR Zlib"), _kept("MIT"), _kept("MIT OR Zlib")
+    ),
+    "no-licence-and-one": Case(
+        Source("Dual"), Source("MIT", "Other"), Answer(["MIT"], "MIT", [_PASSED])
+    ),
+    "no-licence-twice": Case(
+        Source("Dual", "Other"), Source("Dual", "Other"), Answer(["Dual"], None, [])
+    ),
+    "own-conflict-first": Case(
+        Source("ISC OR MIT", "GPLv3+"),
+        _MIT,
+        _kept("ISC OR MIT"),
+        _kept("MIT"),
+    ),
+    "family-of-no-term": Case(
+        Source("MIT OR Zlib"),
+        Source("", "BSD"),
+        _kept("MIT OR Zlib"),
+        _kept("BSD License"),
+    ),
+    "lists-of-a-variant": Case(
+        Source("", "MIT GPLv3"),
+        Source("", "MIT GPLv3+"),
+        Answer(["GPL-3.0-or-later", "MIT"], None, [_AMBIGUOUS]),
+    ),
+    "classifiers-of-a-variant": Case(
+        Source("", "GPLv3"),
+        Source("", "GPLv3+"),
+        Answer(["GPL-3.0-or-later"], "GPL-3.0-or-later", []),
+    ),
+    # the list of more names says less: every licence is declared
+    "variants-hide-no-licence": Case(
+        Source("", "GPLv3 GPLv3+"),
+        Source("", "MIT GPLv3+"),
+        Answer(["GPL-3.0-or-later", "MIT"], None, [_AMBIGUOUS]),
+    ),
+    "longer-list-hides-no-licence": Case(
+        Source("", "MIT GPLv3 GPLv3+"),
+        Source("", "MIT ISC GPLv3+"),
+        Answer(["GPL-3.0-or-later", "ISC", "MIT"], None, [_AMBIGUOUS]),
+    ),
+    "variants-in-one-list": Case(
+        Source("", "GPLv3 GPLv3+"),
+        Source("", "GPLv3+"),
+        Answer(["GPL-3.0", "GPL-3.0-or-later"], None, [_AMBIGUOUS]),
+    ),
+    "list-and-nameless-list": Case(
+        _MIT_ISC,
+        Source("", "Other"),
+        Answer(["ISC", "MIT"], None, [_AMBIGUOUS, _PASSED]),
+    ),
+    "no-licence-field-and-classifier": Case(
+        Source("BSD style"), Source("", "Other"), Answer(["BSD style"], None, [])
+    ),
+    "second-field-speaks": Case(
+        Source("Dual", "MIT"), _MIT, Answer(["MIT"], "MIT", [_PASSED])
+    ),
+    "broken-and-nameless": Case(
+        Source("MIT OR Foo"),
+        Source("", "Other"),
+        Answer(["MIT OR Foo"], None, [_PASSED]),
     ),
     "nameless-in-the-list": Case(
-        _MIT, Source("", "MIT Other"), Answer(["MIT"], "MIT", [_ALSO])
+        _MIT, Source("", "MIT Other"), Answer(["MIT"], "MIT", [_PASSED])
     ),
 }
 
@@ -270,6 +436,8 @@ def test_two_sources_have_one_answer(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     case = _CASES[name]
+    if surface == "setuptools" and (case.first.spdx or case.second.spdx):
+        pytest.skip("setup.cfg and setup.py have no field of SPDX expressions here")
     first, second = case.first, case.second
     if turned:
         first, second = second, first

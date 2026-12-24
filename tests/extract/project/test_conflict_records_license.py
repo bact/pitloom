@@ -92,11 +92,11 @@ _MANIFEST, _CORE = cm.KIND_MANIFEST, cm.KIND_CORE_METADATA
         ),
         (
             {
-                **_project('license = "Apache-2.0"'),
+                **_project('license = {text = "Apache-2.0"}'),
                 **_pkg_info(f"Classifier: {_CLASSIFIER}"),
             },
             [
-                ("Apache-2.0", "pyproject.toml", _MANIFEST, "project.license"),
+                ("Apache-2.0", "pyproject.toml", _MANIFEST, "project.license.text"),
                 ("MIT License", "PKG-INFO", _CORE, "Classifier"),
             ],
         ),

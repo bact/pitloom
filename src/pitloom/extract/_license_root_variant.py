@@ -41,7 +41,8 @@ def _adds_variant(open_one: LicenseStatement, other: LicenseStatement) -> bool:
     if other.expression is None:
         return False
     found = relate(open_one, other)
-    return found.levels == (VARIANT,) and found.specific == RIGHT
+    # a term of an expression says nothing of the others
+    return (found.levels, found.specific, found.term) == ((VARIANT,), RIGHT, None)
 
 
 def _beside(main: RootRead, metadata: ProjectMetadata) -> Iterator[LicenseStatement]:

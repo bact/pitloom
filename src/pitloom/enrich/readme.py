@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import logging
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -293,6 +293,22 @@ def read_card_frontmatter(
     return None if read is None else read[1]
 
 
+def _add_licences(
+    model: AiModelMetadata, texts: tuple[str, ...], left_out: str | None, card: str
+) -> list[EnrichedField]:
+    """Set the licences *texts* of the card named *card* on *model*, with the
+    values *left_out* of its list noted in the claim; return the fields set."""
+    if not texts:
+        return []
+    stated = CardLicences(texts)
+    model.license, model.further_licenses = stated.texts[0], stated.further
+    claim = card_claim(card, CARD_LICENSE_POINTER, "license")
+    if left_out:
+        claim = replace(claim, note=f"names no licence, left out: {left_out}")
+    record_legacy_claim(model.provenance, claim, CARD_ENTRY)
+    return [EnrichedField.of(claim.field, claim, text) for text in stated.texts]
+
+
 # pylint: disable-next=too-few-public-methods
 class ReadmeEnricher:
     """Fills license/dataset gaps from a local model card's YAML frontmatter,
@@ -331,6 +347,7 @@ class ReadmeEnricher:
             "base_model": base_model_texts(frontmatter.get("base_model"), card_path),
             "base_model_relation": None if relation is None else relation.word,
             "license": licences.texts or ((licences.vague,) if licences.vague else ()),
+            "license_raw": licences.vague,
             "datasets": (
                 [e if isinstance(e, str) else None for e in each_once(datasets_value)]
                 if isinstance(datasets_value, list)
@@ -344,14 +361,11 @@ class ReadmeEnricher:
         if relation is not None:
             relation = relation._replace(word=read["base_model_relation"])
 
-        changed: list[EnrichedField] = []
-
-        stated = CardLicences(tuple(read["license"]))
-        if stated.texts:
-            model.license, model.further_licenses = stated.texts[0], stated.further
-            claim = card_claim(card_path.name, CARD_LICENSE_POINTER, "license")
-            record_legacy_claim(model.provenance, claim, CARD_ENTRY)
-            changed += [EnrichedField.of(claim.field, claim, t) for t in stated.texts]
+        left_out = read["license_raw"] if licences.texts else None
+        changed = _add_licences(model, tuple(read["license"]), left_out, card_path.name)
+        if licences.vague:
+            # as a Hub card's: the value that names no licence, as written
+            model.extra_data.setdefault("hf.license_raw", read["license_raw"])
 
         bases = add_card_base_models(model, read["base_model"], card_path, relation)
         changed += bases.fields
