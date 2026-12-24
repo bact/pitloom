@@ -315,6 +315,7 @@ def _summary(
         uncovered_shapes(planned, skipped, expected_writers(args)),
         lost_shapes(base_facts, head_facts),
         tuple(fetched_objects(results)) if args.network else (),
+        failed_runs({c: SHOWN_BY[c] for c in planned if c in SHOWN_BY}, results),
     )
 
 
@@ -347,14 +348,10 @@ def _sweep(args: argparse.Namespace) -> int:
         sys.stdout.write(line + "\n")
     _info(data, args.network)
     unexpected = [s for s in data.statuses if not s.as_expected]
-    failed = failed_runs(
-        {c: SHOWN_BY[c] for c in planned if c in SHOWN_BY},
-        {"base": results["base"], "head": results["head"]},
-    )
-    if unexpected or failed[0] or failed[1]:
+    if unexpected or any(data.failed):
         for status in unexpected:
             sys.stderr.write(f"ERROR: {status_line(status)}\n")
-        _network_hint(runs, unexpected, failed)
+        _network_hint(runs, unexpected, data.failed)
         return k.EXIT_FAILED
     _guard(args, data.base_facts, planned)
     return _verdict(args, data)

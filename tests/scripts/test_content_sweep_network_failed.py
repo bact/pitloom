@@ -14,15 +14,24 @@ See also: ``test_content_sweep_network.py`` (the rest of ``--network``).
 from __future__ import annotations
 
 import importlib
+import logging
+from collections.abc import Callable
+from email.message import Message
 from pathlib import Path
 from types import ModuleType
 from typing import Any
+from urllib.error import HTTPError
 
 import pytest
+from huggingface_hub import hf_raise_for_status
+from huggingface_hub.errors import HfHubHTTPError
 
+from pitloom.extract.remote._hub_api import say_hub_failure
+from pitloom.logging_config import configure_logging
 from tests.scripts._content_sweep_network import (
     HUB,
     LOCATED,
+    PHI,
     PYPI,
     REPO,
     WHEEL,
@@ -33,6 +42,10 @@ from tests.scripts._content_sweep_network import (
 pytestmark = pytest.mark.platform
 
 
+#: Statuses that ask to come back later, and refusals.
+_BUSY = (408, 429, 503)
+_REFUSALS = (400, 403, 404, 410)
+_LIMITED = "WARNING: URL=x: HTTP Error 429: Too Many; y [download-network-failed]"
 _LACKS = {
     HUB: "has no entry for the Hub's parameter count",
     PYPI: "does not name the wheel with an entry saying PyPI gave its URL",
@@ -86,70 +99,136 @@ def test_every_run_of_a_network_case_must_show_what_it_is_run_for(
     )
 
 
-_SAID = "WARNING: URL=https://x: {}; config.json not read [{}]"
+_URL = "https://huggingface.co/api/models/o/m"
+
+
+def _served(status: int) -> Exception:
+    """The error ``urllib`` raises for *status*."""
+    return HTTPError(_URL, status, "Reason", Message(), None)
+
+
+def _hub(status: int) -> Exception:
+    """The error ``huggingface_hub`` raises for *status*, with a response of
+    the HTTP client it uses."""
+    client = importlib.import_module(
+        HfHubHTTPError.__mro__[1].__module__.split(".", 1)[0]
+    )
+    response = client.Response(status, request=client.Request("GET", _URL))
+    with pytest.raises(HfHubHTTPError) as raised:
+        hf_raise_for_status(response)
+    return raised.value
 
 
 @pytest.mark.parametrize(
-    ("line", "answered"),
+    ("error", "answered", "limited"),
     [
-        (_SAID.format("HTTP Error 429: Too Many", "download-network-failed"), False),
-        (_SAID.format("HTTP Error 408: Timeout", "download-network-failed"), False),
-        (_SAID.format("HTTP Error 503: Busy", "download-network-failed"), False),
-        (_SAID.format("connection reset", "download-network-failed"), False),
-        (_SAID.format("30 s", "download-timeout"), False),
-        (_SAID.format("HTTP Error 400: Bad", "download-network-failed"), True),
-        (_SAID.format("HTTP Error 401: Who", "download-network-failed"), True),
-        ("INFO: config.json read", True),
+        *[(make(s), False, s == 429) for make in (_served, _hub) for s in _BUSY],
+        *[(make(s), True, False) for make in (_served, _hub) for s in _REFUSALS],
+        (OSError("connection reset"), False, False),
+        (TimeoutError(), False, False),
     ],
-    ids=["429", "408", "503", "reset", "timeout", "400", "401", "other-line"],
+    ids=[
+        *[f"{of}-{s}" for of in ("urllib", "hub") for s in _BUSY],
+        *[f"{of}-{s}" for of in ("urllib", "hub") for s in _REFUSALS],
+        "reset",
+        "timeout",
+    ],
 )
 def test_a_request_not_answered_is_a_failed_fetch_and_a_refusal_is_not(
-    content_sweep: dict[str, ModuleType], line: str, answered: bool
+    content_sweep: dict[str, ModuleType],
+    capsys: pytest.CaptureFixture[str],
+    error: Exception,
+    answered: bool,
+    limited: bool,
 ) -> None:
-    """The run ends well either way; the line of the cause is shown."""
+    """By the line Pitloom writes for it; the run ends well either way."""
+    configure_logging()
+    log = logging.getLogger("pitloom.test_sweep")
+    say_hub_failure(log, error, url=_URL, outcome="not read", seconds=30)
+    (line,) = capsys.readouterr().err.splitlines()
     net, diff = content_sweep["_cs_network"], content_sweep["_cs_diff"]
-    refused = _SAID.format("HTTP Error 404: No", "download-network-failed")
-    said = f"INFO: x\n{refused}\n{line}\n".encode()
-    files = diff.RunFiles(0, b"", said, hub_sbom(entry=False))
+    files = diff.RunFiles(0, b"", f"INFO: x\n{line}\n".encode(), hub_sbom(entry=False))
     assert net.not_answered(files) == (None if answered else line)
+    assert net.rate_limited(files) == (line if limited else None)
+    assert net.rate_limited(files._replace(timed_out=True)) is None
     run = f"{HUB}/both-full"
     failed = net.failed_runs({HUB: "W5"}, {"head": {run: files}})
     fetch = [f"{run} head: the fetch failed ({line})"]
     assert failed == (([], [_ended_well(run, "head")]) if answered else (fetch, []))
 
 
-@pytest.mark.parametrize(
-    ("failing", "network", "tries"),
-    [(0, True, 1), (1, True, 2), (9, True, 3), (9, False, 1)],
-    ids=["answered", "second-try", "never", "not-a-network-sweep"],
-)
-def test_a_network_run_not_answered_is_tried_again(
+def test_the_error_that_ended_a_run_is_shown(
+    content_sweep: dict[str, ModuleType],
+) -> None:
+    net, diff = content_sweep["_cs_network"], content_sweep["_cs_diff"]
+    said = b"ERROR: first\nERROR: PYPI=six: HTTP Error 403 [x]\nINFO: end\n"
+    runs = {"base": {f"{PYPI}/a": diff.RunFiles(1, b"", said, None)}}
+    assert net.failed_runs({PYPI: net.FILE_URL}, runs) == (
+        [f"{PYPI}/a base: the fetch failed (ERROR: PYPI=six: HTTP Error 403 [x])"],
+        [],
+    )
+
+
+@pytest.fixture(name="limited_run")
+def _limited_run(
     content_sweep: dict[str, ModuleType],
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
-    failing: int,
-    network: bool,
-    tries: int,
-) -> None:
+) -> Callable[[int, str, bool], tuple[list[Path], list[float], Any]]:
+    """Run a case whose first tries are rate-limited: the folder of each
+    try, the waits, and the files kept."""
     run, corpus = content_sweep["_cs_run"], content_sweep["_cs_corpus"]
     cases = {c.id: c for c in corpus.build_corpus(REPO, tmp_path / "s", network=True)}
     waited: list[float] = []
     made: list[Path] = []
 
-    def execute(_command: Any, _env: Any, cwd: Path, _t: Any) -> Any:
-        assert not (cwd / "sbom.json").exists()
-        (cwd / "sbom.json").write_bytes(b"{}")
-        made.append(cwd)
-        line = _SAID.format("HTTP Error 429: Too Many", "download-network-failed")
-        return 0, b"", line.encode() if len(made) <= failing else b"", False
+    def drive(
+        failing: int, case_id: str, network: bool
+    ) -> tuple[list[Path], list[float], Any]:
+        def execute(_command: Any, _env: Any, cwd: Path, _t: Any) -> Any:
+            assert not (cwd / "sbom.json").exists()
+            (cwd / "sbom.json").write_bytes(b"{}")
+            made.append(cwd)
+            said = _LIMITED.encode() if len(made) <= failing else b""
+            return 0, b"", said, False
 
-    monkeypatch.setattr(run, "execute", execute)
-    monkeypatch.setattr(run, "sleep", waited.append)
-    tree = importlib.import_module("_sweep_run").Tree("head", REPO)
-    setting = run.Setting(tmp_path / "o", tmp_path / "s", REPO, network=network)
-    item = (cases[HUB], "both-minimal", f"{HUB}/both-minimal")
-    files = run.run_one(tree, item, setting)
-    assert len(made) == tries
-    assert waited == list(content_sweep["_cs_network"].RETRY_AFTER[: tries - 1])
+        monkeypatch.setattr(run, "execute", execute)
+        monkeypatch.setattr(run, "sleep", waited.append)
+        tree = importlib.import_module("_sweep_run").Tree("head", REPO)
+        setting = run.Setting(tmp_path / "o", tmp_path / "s", REPO, network=network)
+        item = (cases[case_id], "both-minimal", f"{case_id}/both-minimal")
+        return made, waited, run.run_one(tree, item, setting)
+
+    return drive
+
+
+@pytest.mark.parametrize(
+    ("failing", "case_id", "network", "tries"),
+    [
+        (0, HUB, True, 1),
+        (1, HUB, True, 2),
+        (9, HUB, True, 3),
+        (9, HUB, False, 1),
+        (9, PHI, True, 1),
+    ],
+    ids=["answered", "second-try", "never", "not-a-network-sweep", "local-case"],
+)
+def test_a_rate_limited_network_run_is_tried_again(
+    limited_run: Callable[[int, str, bool], tuple[list[Path], list[float], Any]],
+    capsys: pytest.CaptureFixture[str],
+    failing: int,
+    case_id: str,
+    network: bool,
+    tries: int,
+) -> None:
+    made, waited, files = limited_run(failing, case_id, network)
+    assert waited == [15.0, 45.0][: tries - 1]
     assert bool(files.stderr) is (failing >= tries)
-    assert not made[0].exists()
+    assert len(made) == len(set(made)) == tries
+    assert not any(folder.exists() for folder in made)
+    said = [
+        f"INFO: network run {case_id}/both-minimal head: try {n} after {w} s "
+        f"({_LIMITED})\n"
+        for n, w in ((2, 15), (3, 45))
+    ]
+    assert capsys.readouterr().err == "".join(said[: tries - 1])

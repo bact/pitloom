@@ -402,25 +402,26 @@ network case use the four provenance settings and the per-run timeout
 
 What changes with the flag, and what does not:
 
-- W5 joins the default `--expect-writers`, its shape
-  (`detected`) joins the guard, and the `INFO: writer=W5 not reached` lines are not printed. Without the
+- W5 joins the default `--expect-writers`, its shape (`detected`) joins the
+  guard, and the `INFO: writer=W5 not reached` line is not printed. Without the
   flag nothing changes: the same plan (147 runs), counts and bytes.
 - With a subset (`--only 'network-*'`), name what it shows:
   `--expect-kinds digest,count --expect-writers W5` (no size, no other
   writer).
 - A network run that exits non-zero, writes no usable SBOM, times out or
-  says `[download-network-failed]` or `[download-timeout]` (the Hub answers
-  429 to a busy address; a refusal, any other 4xx, is an answer) is a failed
-  fetch. One with such a line is first tried again, after 15 and 45 seconds
-  (`_cs_network.RETRY_AFTER`): `ERROR: network run <run> <side>: the fetch failed`,
-  exit 2, and `INFO: a network case failed: ... run the sweep again`. A
+  says `[download-network-failed]` or `[download-timeout]` is a failed fetch;
+  a refusal (a 4xx other than 408 and 429) is an answer. One the Hub turned
+  away for the rate of requests (429) is first tried again, after 15 and 45
+  seconds (`_cs_network.RETRY_AFTER`), each with an `INFO:` line. A failed
+  fetch is `ERROR: network run <run> <side>: the fetch failed (<line>)`,
+  exit 2, `Result: run failed` in the summary, and `INFO: a network case failed: ... run the sweep again`. A
   run that ended well with a usable SBOM but without what its case must show
   (`_cs_network.SHOWN_BY`: a W5 record with an entry for the Hub case, the
   wheel and its entry for the PyPI case) is `ERROR: network run <run> <side>:
   ended well, but its SBOM ...; the tree no longer writes it`,
   exit 2, and no hint to run again. The live test skips on the hint only, so
-  a tree that stopped writing either fails it; the cause of a failed fetch is
-  shown beside it, to tell one of Pitloom's own making.
+  a tree that stopped writing either fails it; the line is there to tell a
+  failure of Pitloom's own making.
 - The summary has a section "Network" and `INFO: network used; fetched ...`
   lines name the objects (the model id and the commit each tree got, the
   wheel URL each tree's SBOM names) and say that the result holds only while

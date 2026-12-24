@@ -38,7 +38,8 @@ def test_the_sweep_reaches_the_hub_and_pypi_over_the_real_network(
     # with both in one sweep the test fails.
     refetch = "run the sweep again" in shown.err and "ended well" not in shown.err
     if code == 2 and refetch:
-        network_unavailable("a fetch of the sweep failed:\n" + shown.err[-600:])
+        errors = [x for x in shown.err.splitlines() if x.startswith("ERROR: ")]
+        network_unavailable("a fetch of the sweep failed:\n" + "\n".join(errors))
     assert code == 0, shown.err
     assert shown.out == ""
     assert "INFO: writer=W5 base_records=4 base_with_entry=4\n" in shown.err

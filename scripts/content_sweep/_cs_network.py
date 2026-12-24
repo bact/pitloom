@@ -41,6 +41,7 @@ __all__ = [
     "failed_runs",
     "fetched_objects",
     "not_answered",
+    "rate_limited",
     "open_network",
 ]
 
@@ -83,10 +84,16 @@ _UNKNOWN = "not found in the SBOM"
 #: A line of a request the Hub or PyPI did not answer (a rate limit, a
 #: timeout). A run with one still ends well, on what was answered.
 _NOT_ANSWERED = re.compile(rb"^.*\[download-(?:network-failed|timeout)\]", re.M)
-#: The status of a request that was answered with a refusal, which another
-#: try does not change: a 4xx other than 408 and 429.
-_REFUSED = re.compile(rb"HTTP Error 4(?!08|29)\d\d\b")
-#: The seconds waited before each further try of a run not answered.
+#: A request that was answered with a refusal, which another try does not
+#: change: a 4xx other than 408 and 429, in the words of ``urllib`` and of
+#: ``huggingface_hub`` (whose text of a 400 has no status).
+_REFUSED = re.compile(
+    rb"(?:HTTP Error |Client error '|: )4(?!08|29)\d\d\b|: Bad request:"
+)
+#: A request turned away for the rate of requests, in the same words.
+_RATE_LIMITED = re.compile(rb"(?:HTTP Error |Client error '|: )429\b")
+#: The seconds waited before each further try of a rate-limited run. A
+#: timeout is not tried again: it has taken its time already.
 RETRY_AFTER = (15.0, 45.0)
 #: What is said of a run that ended well without what its case must show.
 _LACKS = {
@@ -117,6 +124,14 @@ def not_answered(files: RunFiles) -> str | None:
     return None
 
 
+def rate_limited(files: RunFiles) -> str | None:
+    """The line of *files*' stderr to try the run again for, if any: its
+    first request not answered, turned away for the rate of requests."""
+    line = not_answered(files)
+    limited = line is not None and _RATE_LIMITED.search(line.encode("utf-8"))
+    return line if limited and not files.timed_out else None
+
+
 def failed_runs(
     wanted: Mapping[str, str], results: Mapping[str, Mapping[str, RunFiles]]
 ) -> tuple[list[str], list[str]]:
@@ -145,13 +160,16 @@ def failed_runs(
 
 
 def _failed_fetch(files: RunFiles) -> str | None:
-    """That the fetch of a run failed, with the line of a request not
-    answered, if any; ``None`` for a run that ended well."""
+    """That the fetch of a run failed, with the line that says why, if any (a
+    request not answered, else the last ``ERROR:``); ``None`` for a run that
+    ended well."""
     line = not_answered(files)
-    if line is not None:
-        return f"the fetch failed ({line})"
-    ended_well = files.exit_code == 0 and usable_sbom(files.sbom) is not None
-    return None if ended_well else "the fetch failed"
+    if line is None:
+        if files.exit_code == 0 and usable_sbom(files.sbom) is not None:
+            return None
+        said = files.stderr.decode("utf-8", "replace").splitlines()
+        line = next((x for x in reversed(said) if x.startswith("ERROR: ")), None)
+    return "the fetch failed" + (f" ({line})" if line else "")
 
 
 def _shows(wants: str, run: str, document: dict[str, Any]) -> bool:

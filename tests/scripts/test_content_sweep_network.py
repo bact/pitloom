@@ -213,15 +213,19 @@ def _drive(
     out: Path,
     made: Mapping[str, tuple[int, bytes | None]],
     *flags: str,
+    said: bytes = b"",
+    head: Mapping[str, tuple[int, bytes | None]] | None = None,
 ) -> int:
     """The tool on a fake child that answers by case (the case id before
-    the ``/`` to its exit status and SBOM), the same for both trees."""
+    the ``/`` to its exit status and SBOM), the same for both trees but for
+    what *head* gives; the Hub case writes *said* on stderr."""
     main = cs["main"]
 
-    def run_tree(_tree: Any, runs: list[Any], _setting: Any) -> dict[str, Any]:
+    def run_tree(tree: Any, runs: list[Any], _setting: Any) -> dict[str, Any]:
+        of = {**made, **(head or {})} if tree.label == "head" else made
         return {
             r[2]: cs["_cs_diff"].RunFiles(
-                *made[r[0].id][:1], b"", b"", made[r[0].id][1]
+                of[r[0].id][0], b"", said if r[0].id == HUB else b"", of[r[0].id][1]
             )
             for r in runs
         }
@@ -315,19 +319,45 @@ def test_a_failed_fetch_is_exit_2_with_a_hint_to_run_again(
     assert error.rstrip("\n").splitlines()[-1].startswith("INFO: a network case failed")
 
 
-def test_the_digest_entries_of_an_older_base_are_counted(
+@pytest.mark.parametrize("side", ["base", "head"])
+def test_the_digest_entries_of_an_older_tree_are_counted(
+    content_sweep: dict[str, ModuleType],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    side: str,
+) -> None:
+    """On either side alone, as with an older base and a newer head."""
+    old = {PYPI: (0, pypi_sbom())}
+    made, head = ({**GOOD, **old}, GOOD) if side == "base" else (GOOD, old)
+    _drive(content_sweep, monkeypatch, tmp_path / "o", made, *NET, head=head)
+    error = capsys.readouterr().err
+    count = 8 if side == "base" else 0
+    assert f"INFO: writer=W9 base_records={count} base_with_entry={count}\n" in error
+    assert "not reached" not in error
+    summary = (tmp_path / "o" / "summary.md").read_text("utf-8")
+    assert "| W9 | an older tree | " in summary and "not reached" not in summary
+    assert "\nNone.\n" in summary.split("Writers the corpus cannot reach:")[1]
+
+
+def test_a_run_not_answered_is_no_result(
     content_sweep: dict[str, ModuleType],
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    made = {HUB: GOOD[HUB], PYPI: (0, pypi_sbom())}
-    assert _drive(content_sweep, monkeypatch, tmp_path / "o", made, *NET) == 0
+    """It ends well, on what was answered."""
+    made = {**GOOD, HUB: (0, hub_sbom(entry=False))}
+    line = "WARNING: URL=https://x: 429 Too Many; not read [download-network-failed]"
+    out = tmp_path / "o"
+    code = _drive(content_sweep, monkeypatch, out, made, *NET, said=line.encode())
     error = capsys.readouterr().err
-    assert "INFO: writer=W9 base_records=8 base_with_entry=8\n" in error
-    assert "not reached" not in error
-    summary = (tmp_path / "o" / "summary.md").read_text("utf-8")
-    assert "- W9: " not in summary and "not reached" not in summary
+    assert code == 2 and "ended well" not in error
+    entry = f"{HUB}/both-full head: the fetch failed ({line})"
+    assert f"ERROR: network run {entry}\n" in error
+    assert error.count("run the sweep again") == 1
+    summary = (out / "summary.md").read_text("utf-8")
+    assert "Result: run failed\n" in summary and f"\n- {entry}\n" in summary
 
 
 def test_a_run_that_ended_well_but_shows_too_little_is_exit_2_with_no_hint(
