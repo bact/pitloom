@@ -23,8 +23,10 @@ Source: README.md | Kind: card | Asserter: ai-agent | Tool: <agent> <version> | 
 - `Source` is what you read: a file's project-relative path with `/`, a URL,
   or a service's name. Add `Location:` after `Kind:` to name a key in it.
 - `Tool` is your own name and version, e.g. `Tool: Codex 1.2`. Never copy
-  another agent's. If you do not know them, leave `Tool` out:
-  `Source: README.md | Kind: card | Asserter: ai-agent | Basis: inferred`.
+  another agent's. If you know your name but not your version, write the name
+  alone (`Tool: Codex`). If you know neither, leave `Tool` out of an
+  `ai-agent` line, and write `Tool: AI agent` on an `originator` or
+  `other-party` line: without it the line reads as Pitloom's own extraction.
 - No date: the fragment's `creationInfo.created` holds it.
 - Anything else to say goes in `Note:`, the last segment, never after the
   string as free text. A value holds no `|` and no line break.
@@ -43,17 +45,28 @@ Source: README.md | Kind: card | Asserter: ai-agent | Tool: <agent> <version> | 
 
 ## `Asserter` and `Basis`: whose statement it is
 
+`Asserter` is whose determination the value is, not where you read it: a
+service that relays a field unchanged does not change it. `Basis` is
+`declared` when that party states the value, `detected` when it worked the
+value out by its own procedure.
+
 - `ai-agent`, `Basis: inferred` -- your own reasoning from prose.
-- `originator`, `Basis: declared` -- the subject's own statement, read where it
-  states it (a file's own licence field). You go in `Tool`.
-- `other-party`, `Basis: declared` -- another party's statement, relayed as
-  given (a paper's, a hub's). You go in `Tool`.
+- `originator`, `Basis: declared` -- the subject's own statement: a file's own
+  licence field, a card's front matter (also as the Hugging Face Hub API's
+  `cardData.*`, the licence included), PyPI's `info.*`.
+- `other-party`, `Basis: declared` -- another party's statement or record (a
+  paper's reading of a licence, the Hub's `lastModified`).
+- `other-party`, `Basis: detected` -- a value another party computed (the
+  tags the Hub adds, `safetensors.total`).
 - `sbom-author`, `Basis: declared` -- the SBOM author stated the fact. No
   `Tool`.
 
+On an `originator` or `other-party` line `Tool` is you, who read it: never
+leave it out.
+
 ```text
 Source: pyproject.toml | Kind: manifest | Location: project.license | Asserter: originator | Tool: <agent> <version> | Basis: declared
-Source: Hugging Face Hub API | Kind: registry | Asserter: other-party | Tool: <agent> <version> | Basis: declared
+Source: Hugging Face Hub API | Kind: registry | Location: #/safetensors/total | Asserter: other-party | Tool: <agent> <version> | Basis: detected
 Source: SBOM author | Kind: session | Asserter: sbom-author | Basis: declared
 ```
 

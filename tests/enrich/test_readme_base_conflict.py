@@ -79,7 +79,7 @@ def _enrich(
 
 
 def _candidates(model: AiModelMetadata) -> list[tuple[str, str]]:
-    return [(c["value"], c["source"]) for c in base_candidates(model)]
+    return [(c["value"], c.get("source", "")) for c in base_candidates(model)]
 
 
 def _warned(caplog: pytest.LogCaptureFixture) -> list[str]:
@@ -282,7 +282,7 @@ def test_a_held_entry_in_another_form_is_its_own_candidate(
     first, second = candidates[0], candidates[-1]
     assert len(candidates) == 2
     assert (first["value"], first["role"]) == ("org/x", "sbomAuthorSupplied")
-    assert first["source"].endswith(
+    assert first.get("source", "").endswith(
         "Kind: caller | Asserter: sbom-author | Basis: declared | Note: my notes"
     )
     assert (second["value"], second["role"]) == ("org/a", "declared")
@@ -349,4 +349,4 @@ def test_an_entry_with_no_claim_of_each_is_one_source(tmp_path: Path) -> None:
     (tmp_path / "README.md").write_bytes(b"---\nbase_model: o/b\n---\n")
     ReadmeEnricher().enrich(model, model_dir=tmp_path)
     first, *_ = base_candidates(model)
-    assert (first["value"], first["source"]) == ("o/a", "by hand")
+    assert (first["value"], first.get("source", "")) == ("o/a", "by hand")

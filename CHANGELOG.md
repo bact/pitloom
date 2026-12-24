@@ -237,6 +237,8 @@ and this project adheres to
   `INFO:` `[fragment-conflict/run-record]` ([#871])
 - The `sbom-enrich` skill writes claim strings, not `Role:` lines; `loom fragment
   validate` warns of a claim string it cannot read ([#000])
+- A library caller's dependency list with no recorded source gets no `dependency`
+  entry or conflict `source`, no longer `Unknown source` or an empty one ([#000])
 
 ### Fixed
 

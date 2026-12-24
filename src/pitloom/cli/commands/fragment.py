@@ -76,7 +76,7 @@ def _run_fragment_validate(args: argparse.Namespace) -> int:
     exit_code = _validate_spdx3_documents(
         [str(p) for p in paths], check_merged=not args.no_merge
     )
-    for p in paths:
+    for p in dict.fromkeys(paths):  # a path given twice is said once
         warn_unread_claims(p)
     if exit_code == 0:
         for p in paths:

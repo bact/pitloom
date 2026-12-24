@@ -82,9 +82,9 @@ agent's (no date: the fragment's `created` holds it):
 Source: README.md | Kind: card | Asserter: ai-agent | Tool: <agent> <version> | Basis: inferred
 ```
 
-Unknown name or version: leave `Tool` out, do not guess. Before writing a line,
-read `references/provenance-roles.md` for the other `Asserter` and `Kind`
-values and how to add a `Note`.
+Version unknown: write your name alone. Before writing a line, read
+`references/provenance-roles.md` for the other `Asserter` and `Kind` values,
+`Tool` when your name is unknown too, and how to add a `Note`.
 
 **Where a fragment can be merged.** Registered fragments are merged only into
 an SBOM that Pitloom generates from a project directory: `loom project <dir>`,

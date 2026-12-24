@@ -24,6 +24,8 @@ from pitloom.assemble.spdx3 import _fragments_props as props
 from pitloom.assemble.spdx3 import _fragments_unify as unify
 from pitloom.export.spdx3_json import Spdx3JsonExporter, sha256_hash
 
+_CLAIM = "Source: README.md | Kind: card"
+
 
 def test_merge_index_unifies_hashes_differing_only_in_case() -> None:
     upper, lower = "AB" * 32, "ab" * 32
@@ -95,6 +97,12 @@ def test_merge_comment_sets_when_canonical_empty() -> None:
         # A held part between two new ones: the later gets its own.
         ("a", "b; a\nc", "a; b; c"),
         ("a", "b; b", "a; b"),
+        # A claim string stays on a line of its own, from either side.
+        (_CLAIM, "plain", f"{_CLAIM}\nplain"),
+        ("plain", _CLAIM, f"plain\n{_CLAIM}"),
+        (f"a\n{_CLAIM}", "b", f"a\n{_CLAIM}\nb"),
+        # A third party's "Source: " text is no claim.
+        ("Source: x | mirror", "b", "Source: x | mirror; b"),
     ],
     ids=[
         "two",
@@ -107,6 +115,10 @@ def test_merge_comment_sets_when_canonical_empty() -> None:
         "adjacent-kept",
         "gap",
         "repeated",
+        "claim-first",
+        "claim-second",
+        "claim-last-line",
+        "not-a-claim",
     ],
 )
 def test_merge_comment_appends_only_the_parts_it_lacks(

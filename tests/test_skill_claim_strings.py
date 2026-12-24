@@ -27,7 +27,7 @@ _SKILL = REPO_ROOT / "skills" / "sbom-enrich"
 #: Each file that shows lines an agent writes, with how many it shows.
 _FILES = {
     _SKILL / "SKILL.md": 1,
-    _SKILL / "references" / "provenance-roles.md": 6,
+    _SKILL / "references" / "provenance-roles.md": 5,
     _SKILL / "references" / "examples.md": 8,
     REPO_ROOT / "docs" / "agent-skills.md": 1,
 }

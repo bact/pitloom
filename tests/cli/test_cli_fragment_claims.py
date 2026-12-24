@@ -35,11 +35,34 @@ _FIXTURE = (
 
 
 def _validate(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], path: Path
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    *paths: Path,
 ) -> tuple[int, list[str]]:
-    monkeypatch.setattr("sys.argv", ["loom", "fragment", "validate", str(path)])
+    argv = ["loom", "fragment", "validate", *map(str, paths)]
+    monkeypatch.setattr("sys.argv", argv)
     status = __main__.main()
     return status, stderr_warnings(capsys.readouterr().err)
+
+
+def _document(path: Path, comments: list[str]) -> list[str]:
+    """The fixture at *path* with *comments* on its first elements, whose
+    ids are returned."""
+    document = json.loads(_FIXTURE.read_bytes())
+    graph: list[dict[str, Any]] = document["@graph"]
+    elements = [e for e in graph if "spdxId" in e]
+    for element, comment in zip(elements, comments, strict=False):
+        element["comment"] = comment
+    path.write_text(json.dumps(document), encoding="utf-8")
+    return [e["spdxId"] for e in elements[: len(comments)]]
+
+
+def _line(path: Path, element: str, problem: str, number: int) -> str:
+    return (
+        f"WARNING: FILE={file_text(path)} ELEMENT={element}: a claim string in a "
+        f"comment cannot be read ({problem}), {number} such string(s) in the "
+        f"file; correct the comment {_CODE}"
+    )
 
 
 @pytest.mark.usefixtures("offline_spdx3_validate")
@@ -47,30 +70,44 @@ def _validate(
     ("comments", "expected"),
     [
         ([_GOOD, "Source: dataset website", "no claim | here"], None),
-        ([_GOOD, _OLD], ("unknown-key at segment[2]", 1)),
+        # A third party's text: no second key of a claim.
+        (["Source: https://x.org | mirror", f"see {_OLD}"], None),
+        ([f"{_GOOD} | Note: a; b; Source: c"], None),
+        ([_GOOD, _OLD], ("unknown-key at segment[2]", 1, 1)),
         # A merge joins comments with "; " or a new line.
-        ([f"{_GOOD} | Note: a; {_OLD}"], ("unknown-key at segment[2]", 1)),
+        ([f"{_GOOD} | Note: a; {_OLD}"], ("unknown-key at segment[2]", 1, 0)),
         (
-            [f"text\n{_GOOD} -- read it", _OLD],
-            ("value-not-in-list at segment[4].basis", 2),
+            [f"text\n  {_GOOD} -- read it", _OLD],
+            ("value-not-in-list at segment[4].basis", 2, 0),
+        ),
+        # CRLF: the CR is no part of the last value.
+        ([f"{_GOOD}\r\n{_OLD}\r\n"], ("unknown-key at segment[2]", 1, 0)),
+        # The first problem of the first string.
+        (
+            ["Source: a | Role: x | Kind: y\nSource: b | Basis: z"],
+            ("unknown-key at segment[2]", 2, 0),
         ),
     ],
-    ids=["readable", "old-marker", "joined", "several"],
+    ids=[
+        "readable",
+        "third-party",
+        "semicolons-in-note",
+        "old-marker",
+        "joined",
+        "several",
+        "crlf",
+        "two-in-one",
+    ],
 )
 def test_fragment_validate_claim_strings(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,
     comments: list[str],
-    expected: tuple[str, int] | None,
+    expected: tuple[str, int, int] | None,
 ) -> None:
-    document = json.loads(_FIXTURE.read_bytes())
-    graph: list[dict[str, Any]] = document["@graph"]
-    elements = [e for e in graph if "spdxId" in e]
-    for element, comment in zip(elements, comments, strict=False):
-        element["comment"] = comment
     path = tmp_path / "doc.spdx3.json"
-    path.write_text(json.dumps(document), encoding="utf-8")
+    ids = _document(path, comments)
 
     status, lines = _validate(monkeypatch, capsys, path)
 
@@ -78,19 +115,37 @@ def test_fragment_validate_claim_strings(
     if expected is None:
         assert not lines
         return
-    problem, number = expected
-    bad = next(e for e, c in zip(elements, comments, strict=False) if c != _GOOD)
-    assert lines == [
-        f"WARNING: FILE={file_text(path)} ELEMENT={bad['spdxId']}: a claim string in a "
-        f"comment cannot be read ({problem}), {number} such string(s) in the "
-        f"file; correct the comment {_CODE}"
+    problem, number, bad = expected
+    assert lines == [_line(path, ids[bad], problem, number)]
+
+
+@pytest.mark.usefixtures("offline_spdx3_validate")
+def test_fragment_validate_says_each_file_once(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    """Two files, one given twice: one line each. An invalid document is
+    said of too."""
+    first, second = tmp_path / "a.spdx3.json", tmp_path / "b.spdx3.json"
+    ids = _document(first, [_OLD])
+    second.write_text(
+        json.dumps({"@graph": [{"@id": "_:x", "comment": _OLD}]}), encoding="utf-8"
+    )
+
+    status, lines = _validate(monkeypatch, capsys, first, second, first)
+
+    assert status == 1
+    assert [line for line in lines if _CODE in line] == [
+        _line(first, ids[0], "unknown-key at segment[2]", 1),
+        _line(second, "_:x", "unknown-key at segment[2]", 1),
     ]
 
 
 @pytest.mark.parametrize(
     "raw",
-    [b"not json " + _OLD.encode(), None],
-    ids=["not-json", "absent"],
+    [b"not json " + _OLD.encode(), b"[" * 100_000, None],
+    ids=["not-json", "too-deep", "absent"],
 )
 def test_warn_unread_claims_says_nothing_for_what_cannot_be_read(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, raw: bytes | None
@@ -102,14 +157,26 @@ def test_warn_unread_claims_says_nothing_for_what_cannot_be_read(
     assert not caplog.records
 
 
-def test_warn_unread_claims_names_the_holder_of_a_nested_comment(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
+@pytest.mark.parametrize(
+    ("node", "element"),
+    [
+        # A nested object with no id of its own counts as the one above it.
+        ({"@id": "_:ci", "nested": [{"comment": _OLD}]}, "_:ci"),
+        ({"spdxId": 7, "comment": _OLD}, "-"),
+        ({"@id": "_:ci", "comment": [_OLD], "n": {"comment": _OLD}}, "_:ci"),
+    ],
+    ids=["nested", "id-not-text", "comment-not-text"],
+)
+def test_warn_unread_claims_names_the_holder_of_a_comment(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    node: dict[str, Any],
+    element: str,
 ) -> None:
-    """A nested object with no id of its own counts as the one above it."""
+    """With a byte order mark, which ``json.loads`` of bytes reads."""
     path = tmp_path / "doc.spdx3.json"
-    path.write_text(
-        json.dumps({"@graph": [{"@id": "_:ci", "nested": [{"comment": _OLD}]}]}),
-        encoding="utf-8",
-    )
+    text = json.dumps({"@graph": [node]})
+    path.write_bytes(b"\xef\xbb\xbf" + text.encode())
     warn_unread_claims(path)
-    assert "ELEMENT=_:ci:" in caplog.text
+    assert f"ELEMENT={element}:" in caplog.text
+    assert "1 such string(s)" in caplog.text
