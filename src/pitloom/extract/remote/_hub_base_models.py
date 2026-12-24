@@ -29,6 +29,7 @@ from pitloom.core.base_model_card import (
     say_unread_card_relation,
 )
 from pitloom.core.base_model_key import base_model_identity
+from pitloom.core.base_model_statements import BaseStatement, RelationStatements
 from pitloom.core.base_model_words import base_strength
 from pitloom.core.base_models import (
     BASE_MODEL_FIELD,
@@ -43,12 +44,7 @@ from pitloom.core.base_models import (
     hub_relation,
     leaves_no_tag,
 )
-from pitloom.core.field_conflict import (
-    ConflictCandidate,
-    FieldConflict,
-    claim_candidate,
-    held_conflict,
-)
+from pitloom.core.field_conflict import ConflictCandidate
 from pitloom.core.source_metadata import model_cap
 from pitloom.core.value_strength import Strength
 from pitloom.extract.remote._hub_claims import HubRepo, card_claim, tag_claim
@@ -252,33 +248,14 @@ def _naming(tags: tuple[RelationTag, ...], base: str) -> list[RelationTag]:
     return [tag for tag in tags if base_model_identity(tag.of) & keys]
 
 
-def _relation_conflict(naming: list[RelationTag]) -> FieldConflict:
-    """The conflict of the tags *naming* one base model, in tag order: the
-    first, whose relation the lineage keeps, ``selected`` by
-    ``source-order``, each other ``passed-over``, one that repeats the
-    first's relation too (its place is its own)."""
-    claims = [_tag_relation_claim(tag.at) for tag in naming]
-    record = cm.ConflictRecord(
-        field=BASE_MODEL_RELATION_FIELD,
-        candidates=tuple(
-            claim_candidate(
-                BASE_MODEL_RELATION_FIELD,
-                claim,
-                tag.relation,
-                cm.PASSED_OVER if index else cm.SELECTED,
-            )
-            for index, (claim, tag) in enumerate(zip(claims, naming, strict=True))
-        ),
-        rules=((BASE_MODEL_RELATION_FIELD, cm.RULE_SOURCE_ORDER),),
+def _tag_statement(tag: RelationTag) -> BaseStatement:
+    """The statement of the relation of *tag*, which ``conflict/1`` writes as
+    declared, whoever its claim's asserter is."""
+    claim = _tag_relation_claim(tag.at)
+    written = ConflictCandidate(
+        value=tag.relation, role="declared", source=cm.claim_string(claim)
     )
-    # conflict/1 writes each tag as declared, whoever its claim's asserter is.
-    written = tuple(
-        ConflictCandidate(
-            value=tag.relation, role="declared", source=cm.claim_string(claim)
-        )
-        for claim, tag in zip(claims, naming, strict=True)
-    )
-    return held_conflict(record, written)
+    return BaseStatement(tag.relation, claim, written)
 
 
 def tag_relation_conflicts(
@@ -286,23 +263,23 @@ def tag_relation_conflicts(
     base_models: list[str] | None,
     card_states_relation: bool,
     where: str,
-) -> tuple[FieldConflict, ...]:
+) -> tuple[RelationStatements, ...]:
     """The disagreements of the relation *tags* naming one of the
     *base_models* (each in any spelling) with two relations, when the card
-    states none that leaves no tag's (*card_states_relation* false): one
-    conflict per such base model (:func:`_relation_conflict`); one
-    ``INFO:`` naming the model *where*, how many base models and the
-    first."""
+    states none that leaves no tag's (*card_states_relation* false): the
+    statements of each such base model, in tag order; one ``INFO:``
+    naming the model *where*, how many base models and the first."""
     if card_states_relation or not tags:
         return ()
-    conflicts: list[FieldConflict] = []
+    conflicts: list[RelationStatements] = []
     first: tuple[str, str] | None = None
     for base in dict.fromkeys(b.strip() for b in base_models or () if b.strip()):
         naming = _naming(tags, base)
         if len({tag.relation for tag in naming}) < 2:
             continue
         first = first or (base, naming[0].relation)
-        conflicts.append(_relation_conflict(naming))
+        statements = tuple(_tag_statement(tag) for tag in naming)
+        conflicts.append(RelationStatements(base, statements))
     if first is not None:
         emit(
             log,

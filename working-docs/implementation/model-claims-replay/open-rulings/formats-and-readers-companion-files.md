@@ -74,7 +74,7 @@ names and `rng_state_<n>.pth`, case-folded)?
   renamed model file, and a rule shared with grouping changes `may_anchor`.
   Confidence: medium.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-24).
 
 ### R-40 A model whose own read gave nothing
 
@@ -110,7 +110,7 @@ Is the folder's on-disk name the `Container` for a model named on its own?
   temporary directory name leaks; always the caller's name loses the folder for
   a bare file name. Confidence: medium.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-24).
 
 ### R-42 NaN and Infinity in a config
 
@@ -207,7 +207,7 @@ outcome, a cut hyperparameter being said in the model's own `over-cap` line?
   entries are the model's fields; the key tables bound what a folder can add (17
   hyperparameters, three properties), so the case is rare. Confidence: medium.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-24).
 
 ### R-47 A blank hyperparameter string
 
@@ -248,7 +248,7 @@ did not either), so the precedence's `package-file` case has no writer?
   not; reading them is a feature with its own precedence case (`package-file`),
   to design when asked for. Confidence: medium.
 
-Ruling:
+Ruling: keep as built for now (owner, 2026-12-24).
 
 ### R-49 A link out of a clone
 
@@ -264,7 +264,7 @@ outcome (the reason `outside-project` has no writer on a model)?
   listed; an outcome would record a source the model does not have, under a word
   (`outside-project`) that names another boundary. Confidence: medium.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-24).
 
 ### R-50 A Git LFS pointer in a file's place
 
@@ -281,7 +281,7 @@ Is a Git LFS pointer in place of a companion file quiet?
   `unavailable` is never written by rule (`outcome-unavailable`,
   `core/claim/_check.py:428`). Confidence: medium.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-24).
 
 ### R-51 A link under a companion file's name
 
@@ -322,7 +322,7 @@ owner's alternative, provisional)?
   a parser's; a duplicate key counted as written is a true count of what the
   file holds. Confidence: medium.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-24).
 
 ### R-53 tokenizer.json limits
 
@@ -338,7 +338,7 @@ tokens walked.
   over-limit file is `refused` and said); 64 MiB is above real files and the
   token limit bounds time at about 30 s. Confidence: medium.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-24).
 
 ### R-54 Companion file over the reader limit
 

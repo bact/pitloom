@@ -14,11 +14,13 @@ See also: [steps-8-and-9-remaining.md](../steps-8-and-9-remaining.md)
 [candidate-holds-claim-as-built.md](candidate-holds-claim-as-built.md),
 [base-model-conflicts-as-built.md](base-model-conflicts-as-built.md).
 
-Built 2026-12-24 (PR 8.2a). A conflict between a project's metadata files
-(`setup.py`, `setup.cfg`, an installed `PKG-INFO` or `METADATA`) is written
-as `conflict/2` from the typed record the readers hold. The areas not in it
-(a declared against a detected licence, a dependency's licence and version, a
-base model) write `conflict/1`, byte for byte as before.
+Built 2026-12-24 (PR 8.2a). A conflict between two statements of a project's
+metadata (`setup.py`, `setup.cfg`, an installed or archived `PKG-INFO` or
+`METADATA`; a licence field and a classifier) is written as `conflict/2` from
+the typed record held. The areas not in it write `conflict/1` as before, with
+ids `Annotation-<n>`: see "Licence conflicts" and, for base models,
+`_ai_weight_match.py` (slice 3a's records are derived and checked, not
+written).
 
 ## What an SBOM says
 
@@ -54,20 +56,35 @@ The package's own entry of `version` is the selected candidate's claim, with
 | `assemble/spdx3/_conflict_written.py` | the record as written (`written_record`), the rule on the element's entry (`with_rule`) |
 | `assemble/spdx3/_document_conflicts.py` | one Annotation for each record, ids `Annotation-conflict-<n>` |
 | `assemble/spdx3/provenance.py` | `build_conflict_record_annotation`, for 3c and 7a too |
-| `assemble/spdx3/_main_package_provenance.py` | calls `with_rule` on the main package's entries |
+| `assemble/spdx3/_main_package_provenance.py` | `with_conflict_rules` calls `with_rule` on the main package's entries, by the conflicts that are written |
 | `assemble/spdx3/_provenance_encoders.py` | an entry with the rule `source-order` is kept at `minimal` and on the comment line |
 | `extract/_license_family.py` | an entry tagged `Narrowed-From` keeps its claim |
 
-The last one closed a gap: a licence settled within its family and then in
-conflict with a third source had lost its claim, so the conflict had no typed
-record.
+| `extract/_license_root.py` | `conflicts_in`: a licence conflict whose kept value is not declared has no `selected` (`field_conflict.none_selected`) |
+
+The entry tagged `Narrowed-From` had lost its claim. Step 7.2b does not mend
+it, and depends on it: `metadata_conflict` compares only a licence with a
+source, so `BSD-3-Clause` (`setup.py`, over `setup.cfg`'s `BSD License`)
+beside an `Apache Software License` classifier was no conflict and was
+concluded. It is one now, with its `WARNING:`, and nothing is concluded.
+
+## Licence conflicts
+
+| Differ | Held by | Written |
+| --- | --- | --- |
+| `setup.py` and `setup.cfg` | `ProjectMetadata.field_conflicts`, by `_setuptools_conflicts.py` | `conflict/2` |
+| a manifest and the installed copy | the same, by `_installed_reconcile.py` | `conflict/2` |
+| an sdist's `PKG-INFO` and `pyproject.toml` | the same, by `_sdist_licence.py` | `conflict/2` |
+| any two statements no reader compared (a field and a classifier) | `RootLicences.metadata_conflict`, by `_license_root_conflict.py` | `conflict/2` |
+| the metadata and a project file, two project files, a caller's conclusion | `RootLicences.conflict`, a flag with no record | `conflict/1`, by `_license_conclusion.py`; slice 10 |
+| a dependency's own | none | `conflict/1`, by `deps_license.py`; slice 10 |
 
 A merge makes no conflict record yet (slice 7b), so ruling Q9 b has only its
 printer here: a candidate with a `fragment` is written with the key. A
 fragment's record of any version passes a merge unchanged, with no line.
 
-The Hatchling hook, a wheel and an sdist read one metadata file, so they have
-no such conflict; `embed-wheel --project-dir` copies the author records of the
+The Hatchling hook and a wheel read one metadata source, so they have only the
+conflict of a licence field and a classifier; `embed-wheel --project-dir` copies the author records of the
 project.
 
 ## Ids that move
@@ -89,33 +106,46 @@ project.
    element's own claim, and the entry's `Rule` equal the record's: so the
    candidate has both its `rule` and the record's `rule` map.
 4. **The licence entry's `Rule`.** That entry is still today's string
-   (`legacy`); it gets `Rule: source-order` at its end. Its other keys are not
-   the claim's until step 7.
+   (`legacy`); it gets `Rule: source-order` at its end, also after 7.2b, whose
+   conclusion is an entry of its own (`license_concluded`) and is absent
+   beside such a conflict. An entry matched from a full licence text holds no
+   one claim, so it names no rule, though its record does.
 5. **Kept at `minimal` by the rule's word.** `source-order` makes an entry
    high signal; no other written entry has it. The plan asks for `minimal`;
    the comment line follows the same test, so it has the entry too.
-6. **A conflict with no typed record** (a library caller's only; none from
-   Pitloom's readers) is written as `conflict/1`, under the new id prefix,
+6. **A conflict with no typed record** (a library caller's; from Pitloom's own
+   readers only a licence matched from a full text against a classifier, since
+   its entry holds no one claim) is written as `conflict/1`, under the new id prefix,
    rather than dropped.
 7. **The plan's "Risks" line** ("licences ... keep `conflict/1` until ... 10")
-   is read as the licence records of step 7's reading and those
-   `_license_second.py` writes (declared against detected, a dependency's). A
-   licence two metadata files state differently is project metadata, and the
-   slice's own test list names it: `conflict/2` here.
+   is read as the records `_license_second.py` writes: step 7's reading (a
+   statement against a project file or a caller) and a dependency's. A licence
+   that two statements of the metadata give differently is project metadata,
+   and the slice's own test list names it: `conflict/2` here, also the one
+   7.2b finds between a field and a classifier.
+8. **No `selected` licence.** `Proprietary` against `Internal` beside a
+   licence file: the file's licence is declared and both values are passed
+   over (7.2b). The record then has neither `selected` nor `rule`; it does
+   not name the file, which is slice 10's fold.
 
 ## Proof
 
-Base: `base-model-conflict-typed` 3de70228f.
+Base: `base-model-conflict-typed` ef5d4794e.
 
 - 400 generated setuptools projects (`setup.py`, `setup.cfg`, installed
   `PKG-INFO`, licence file and lock file disagreeing at random; hostile text,
-  credentials, placeholders, families; every `format` and `detail`): each of
-  the 1023 disputed fields has every old candidate once in the new form, with
-  the same value, role and source, the first of the old list `selected`. It is
-  1034 records for them (eleven author pairs). Nothing else differs but the
-  ids, the `Rule` on an entry of a disputed field, and such entries kept at
-  `minimal`. All 1034 are valid under the generated `conflict-2` schema and
+  credentials, placeholders, families, classifiers; every `format` and
+  `detail`): each of the 1037 disputed fields has every old candidate once in
+  the new form, with the same value, role and source, the first of the old
+  list `selected`, but for 13 licences where a licence file's is declared
+  instead. One project has a conflict the base missed (`Narrowed-From`,
+  above). It is 1049 records (eleven author pairs). Nothing else differs but
+  the ids, the `Rule` on an entry of a disputed field, and such entries kept
+  at `minimal`. All 1049 are valid under the generated `conflict-2` schema and
   `conflict_problems`.
+- A matrix of 1,180 licence statements (directory, installed copy, sdist; with
+  and without a licence file): 16 conflicts stay `conflict/1` under the
+  `Annotation-conflict` ids, all of a licence matched from a full text.
 - `content_sweep --project` and `--dependencies` on the fixture corpus: no
   unexplained difference; the sweeps class the change as `conflict-record-2`
   and `conflict-rule`

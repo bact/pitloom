@@ -36,18 +36,18 @@ compatibility: >-
 # Enrich a Pitloom-generated SBOM
 
 Two enrichment sources feed the same SBOM. `loom enrich` is Pitloom's own
-**deterministic** pass (only YAML frontmatter in a README/model card; no
-network by default); with a local AI model file in scope, run it first. An agent goes further: it reads **prose**, infers a plausible licence,
+**deterministic** pass (only YAML frontmatter in a README/model card -- no
+reasoning, no network by default); with a local AI model file in scope, run it
+first. An agent goes further: it reads **prose**, infers a plausible licence,
 classifies a dependency's purpose, or works out `trainedOn`/`testedOn`
 relationships no structured field encodes. Do this only **after** a base SBOM
 exists (use `sbom-generate` first if not), and only when it adds
-information. If generating that base needs `--allow-build` and the user asked
-for it, always pass an explicit `--build-timeout` (`sbom-generate`'s "Choosing
-`--build-timeout`").
+information. If that base needs `--allow-build` and the user asked for it,
+always pass `--build-timeout` (`sbom-generate`'s "Choosing `--build-timeout`").
 
 **Limitation:** enrichment only adds evidence to elements the base SBOM
 already has. Non-Python dependencies of a mixed-ecosystem project get none
-(`sbom-generate`'s "Known limitations"): say so.
+(`sbom-generate`'s "Known limitations"): say so, don't imply it closes the gap.
 
 Part of a trio with `sbom-generate` and `sbom-validate` (install all three).
 Triggers on natural-language requests, or explicitly
@@ -179,13 +179,13 @@ Steps:
    never a bare `SimpleLicensingText`) and its `from` a package, file or
    snippet: read `references/examples.md` to write one or add to a base
    relationship. **The
-   deterministic result wins by default:** do not re-propose another value for a field step 2 set.
-   First read the element's `conflict/2` Annotations in the base SBOM
-   (`references/provenance-roles.md`) and report any on that field.
-   **Override** only when prose clearly contradicts it (e.g. a stale frontmatter `license:`): record
-   *both* values and your reason in that entry's provenance comment (the
-   `Overrides:`/`Reason:` form is in `references/provenance-roles.md`) and say
-   so in the final report (step 11), never silently.
+   deterministic result wins by default:** do not re-propose another value for
+   a field step 2 set. First read the element's `conflict/2` Annotations in the
+   base SBOM (`references/provenance-roles.md`) and report any on that field.
+   **Override** only when prose clearly contradicts it (e.g. a stale
+   frontmatter `license:`): record *both* values and your reason in that
+   entry's provenance comment (`Overrides:`/`Reason:`, form in the same file)
+   and say so in the final report (step 11), never silently.
 7. **Pre-merge check (mandatory):** read every drafted fragment (step 2's and
    step 6's) with the JSON-LD deserialiser `merge_fragments()` uses, run with
    the interpreter Pitloom is installed in, not whichever `python3` is on
@@ -276,8 +276,8 @@ d. **Interactive only, one field at a time.** When you ask, read
    in a non-interactive run.
 e. **Contradiction check** before drafting, against the base SBOM's value,
    its `conflict/2` records and earlier answers. Interactive: ask which stands.
-   Non-interactive: keep the base value, record the candidate in the provenance comment, list an open
-   conflict in step g. Never pick silently.
+   Non-interactive: keep the base value, record the candidate in the provenance
+   comment, list an open conflict in step g. Never pick silently.
 f. **Draft, validate, register, merge, validate:** reuse steps 6-10.
 g. **Final report:** elements now satisfied; those unknown by the user's choice
    (write `NOASSERTION`, don't omit the field); those with no automatable path.

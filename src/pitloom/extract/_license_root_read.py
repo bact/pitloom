@@ -1,0 +1,256 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""One source's licence of the main package, read alone: the settled one of
+the project's metadata, its other statements, a project file's.
+
+See also: :mod:`pitloom.extract._license_root` (what is declared and
+concluded of them) and :mod:`pitloom.extract._license_root_conflict` (two
+statements of the metadata that differ).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Iterator
+from dataclasses import dataclass, replace
+from typing import Final, NamedTuple
+
+from pitloom.core import claim as cm
+from pitloom.core.claim.entry import LegacyEntry
+from pitloom.core.invocation import caller_claim
+from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.project import ProjectMetadata
+from pitloom.core.stated_licence import StatedLicence
+from pitloom.extract._license import stating_file
+from pitloom.extract._license_claims import statement_claims
+from pitloom.extract._license_classify import (
+    classify_license,
+    is_broken_expression,
+    is_weak_licence,
+)
+from pitloom.extract._license_detect import _looks_like_spdx_license_id, member_file
+from pitloom.extract._license_entries import (
+    DETECTION_METHOD,
+    LicenceOrigin,
+    matched_licence_entry,
+    stated_licence_entry,
+)
+from pitloom.extract._license_reading import licence_text, statement_of
+from pitloom.extract._license_relation import statement_family
+from pitloom.extract._license_statement import (
+    LicenseStatement,
+    StatementSource,
+    read_statement,
+)
+from pitloom.extract._licenseid_tool import with_tool
+
+__all__ = [
+    "CONCLUDED_KEY",
+    "DECLARED_KEY",
+    "RootLicence",
+    "RootRead",
+    "as_classified",
+    "is_project_file",
+    "metadata_read",
+    "other_metadata",
+    "read_alone",
+    "same_words",
+    "settled_licence",
+]
+
+#: The provenance keys of the main package's two licences.
+DECLARED_KEY: Final = "license"
+CONCLUDED_KEY: Final = "license_concluded"
+
+_LGPL_21: Final = "LGPL-2.1"
+
+
+class RootLicence(NamedTuple):
+    """One licence of the main package: its *value*, as the element builder
+    takes it, and the provenance *entry* of its source."""
+
+    value: str
+    entry: str
+
+
+@dataclass(frozen=True)
+class RootRead:
+    """One statement read alone, and the licence it declares when it
+    declares one."""
+
+    statement: LicenseStatement
+    licence: RootLicence
+    #: What a message names as its source.
+    shown: str
+    #: The text as carried, for :func:`same_words`.
+    text: str
+    source: cm.SourceRef | None = None
+    #: Whether it is a classifier, for :func:`as_classified`.
+    classified: bool = False
+
+    def beside(self, others: Iterable[RootRead]) -> RootRead:
+        """It as it reads beside *others* (:func:`as_classified`)."""
+        statement = self.statement
+        if self.classified:
+            for other in others:
+                statement = as_classified(statement, other.statement)
+        return replace(self, statement=statement)
+
+    @property
+    def declares(self) -> bool:
+        """Whether it declares a licence or names a family of licences."""
+        found = self.statement
+        return found.expression is not None or statement_family(found) is not None
+
+    @property
+    def is_broken(self) -> bool:
+        """Whether it is an expression LicenseID cannot read (``MIT OR
+        Foo``): what it declares is not known, so it is no conclusion's."""
+        written = self.statement.written or ""
+        return self.statement.expression is None and is_broken_expression(written)
+
+    @property
+    def is_value(self) -> bool:
+        """Whether it is a value that names no licence (``Proprietary``),
+        not a file's text: a field's, or a file of one such line."""
+        written = self.statement.written or ""
+        if self.declares or is_weak_licence(written):
+            return False
+        if self.statement.path is None:
+            return bool(written)
+        return _looks_like_spdx_license_id(written) or self.is_broken
+
+
+def same_words(text: str) -> str:
+    """*text* without what a header fold or a line end changes: the text of
+    a licence file as a manifest's ``file`` table or a ``License`` header
+    holds it is the file's own, one source and not two."""
+    return " ".join(text.replace("\ufeff", "").split())
+
+
+def is_project_file(licence: StatedLicence) -> bool:
+    """Whether *licence* is what one of the project's own files says
+    (:func:`~pitloom.extract._license_detect.candidate_licence`), not its
+    metadata."""
+    return licence.source.kind == cm.KIND_PACKAGE_FILE
+
+
+def _matched(entry: str) -> str:
+    """*entry*, of a licence text in the metadata, with how it was read."""
+    method = f"Method: {DETECTION_METHOD}"
+    return with_tool(f"{entry} | {method}")
+
+
+def read_alone(licence: StatedLicence, *, beside_stated: bool) -> RootRead | None:
+    """What *licence*, one source's, says; ``None`` when nothing."""
+    statement = statement_of(licence, beside_stated=beside_stated)
+    text = licence_text(licence)
+    if statement is None or text is None:
+        return None
+    source = licence.source
+    origin = LicenceOrigin(source)
+    if statement.expression is None or statement.written is not None:
+        read = RootLicence(text.strip(), stated_licence_entry(origin))
+    elif is_project_file(licence):
+        read = RootLicence(statement.expression, matched_licence_entry(origin))
+    else:
+        read = RootLicence(statement.expression, _matched(stated_licence_entry(origin)))
+    if is_project_file(licence):
+        shown = member_file(source.label, source.container)
+    else:
+        shown = stating_file(read.entry)
+    classified = not isinstance(licence.text, str)
+    return RootRead(statement, read, shown, text, source, classified)
+
+
+def _claim_source(entry: str | None) -> cm.SourceRef | None:
+    """The source of the claim *entry* keeps, if it keeps one."""
+    return entry.claim.source if isinstance(entry, LegacyEntry) else None
+
+
+def settled_licence(metadata: ProjectMetadata) -> StatedLicence | None:
+    """The licence of *metadata* as its source states it, the one
+    ``license_name`` is from; ``None`` when no reader carried it."""
+    source = _claim_source(metadata.provenance.get(DECLARED_KEY))
+    return next((s for s in metadata.stated_licences if s.source == source), None)
+
+
+def metadata_read(metadata: ProjectMetadata) -> RootRead | None:
+    """The settled licence of the project's metadata, ``license_name``;
+    ``None`` when the metadata is silent (a licence one of the project's
+    files gave is that file's). A text a reader had LicenseID match is read
+    again from what was stated, which tells the ids sharing it. A licence
+    with no provenance is a library caller's own."""
+    name = metadata.license_name
+    place = StatementSource("license")
+    statement = read_statement(name, place)
+    if name is None or statement is None or classify_license(name, warn=False) is None:
+        return None
+    entry = metadata.provenance.get(DECLARED_KEY)
+    source = _claim_source(entry)
+    carried = settled_licence(metadata)
+    if carried is not None and is_project_file(carried):
+        return None
+    text = name
+    if carried is not None and isinstance(carried.text, str):
+        text = carried.text
+        if isinstance(entry, LegacyEntry) and entry.claim.method == cm.MATCHED:
+            statement = read_statement(text, place) or statement
+    value = name
+    # a licence text carried as written: its licence, as a file's
+    matched = statement.written is None and statement.expression and text == name
+    if matched:
+        value = str(statement.expression)
+    if entry is None:
+        entry = _caller_entry(statement)
+    elif matched:
+        entry = _matched(entry)
+    shown = stating_file(entry)
+    classified = carried is not None and not isinstance(carried.text, str)
+    licence = RootLicence(value, entry)
+    return RootRead(statement, licence, shown, text, source, classified)
+
+
+def as_classified(
+    classifier: LicenseStatement, other: LicenseStatement
+) -> LicenseStatement:
+    """What *classifier* says beside *other*. The trove list has no LGPL
+    2.1: a project of that version can only name version 2."""
+    expression = classifier.expression
+    if expression is None or _LGPL_21 not in (other.expression or ""):
+        return classifier
+    told = expression.replace("LGPL-2.0", _LGPL_21)
+    return read_statement(told, StatementSource(DECLARED_KEY)) or classifier
+
+
+def other_metadata(main: RootRead, metadata: ProjectMetadata) -> Iterator[RootRead]:
+    """The other statements of the project's metadata, each read alone, in
+    the order of the sources. Several classifiers are not one: that all of
+    them apply is assumed."""
+    for carried in metadata.stated_licences:
+        several = not isinstance(carried.text, str) and len(carried.text) > 1
+        if carried.source == main.source or several or is_project_file(carried):
+            continue
+        read = read_alone(carried, beside_stated=True)
+        if read is not None:
+            yield read.beside([main])
+
+
+def _caller_entry(statement: LicenseStatement) -> str:
+    """The entry of *statement*, a licence a library caller gave with no
+    provenance: the caller's claim, with how a value was read. A licence
+    text is the caller's statement as it is: a claim that something is
+    declared holds no match."""
+    claim = caller_claim(DECLARED_KEY)
+    if statement.written is not None:
+        for read in statement_claims(statement).claims:
+            claim = replace(
+                claim,
+                method=read.method,
+                technique=read.technique,
+                tool=read.tool,
+                change=read.change,
+            )
+    return claims_entry(claim)

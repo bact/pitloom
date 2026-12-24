@@ -86,7 +86,8 @@ field:
 
 - `status`: `selected` is the value the element has, `passed-over` one stated
   and not kept; `rule` says why (`source-order`: the source Pitloom reads
-  first stands, not that it is right).
+  first stands, not that it is right). A `license` record may have no
+  `selected` one: a licence file's is declared in place of them.
 - A value you found that is one of its candidates is not a new finding: do not
   propose it as one. The selected value stands by default, as above.
 - Override only as above, with every candidate's value under `Overrides:`.

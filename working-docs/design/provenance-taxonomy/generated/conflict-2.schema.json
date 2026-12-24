@@ -411,26 +411,37 @@
     },
     {
       "if": {
-        "properties": {"candidate": {"contains": {"$ref": "#/$defs/coexisting"}}, "field": {"const": "base_model"}},
+        "properties": {
+          "candidate": {"contains": {"$ref": "#/$defs/coexisting"}},
+          "field": {"enum": ["base_model", "base_model_relation"]}
+        },
         "required": ["field", "candidate"]
       },
       "then": {
         "allOf": [
           {
             "if": {"properties": {"candidate": {"contains": {"$ref": "#/$defs/passed-over"}}}, "required": ["candidate"]},
-            "then": {"properties": {"rule": {"properties": {"base_model": {"not": {"const": "no-rule"}}}}}}
+            "then": {"properties": {"rule": {"additionalProperties": {"not": {"const": "no-rule"}}}}}
           },
           {
             "if": {"properties": {"candidate": {"items": {"$ref": "#/$defs/coexisting"}}}},
-            "then": {"properties": {"rule": {"properties": {"base_model": {"not": {"$ref": "#/$defs/rule_that_chose"}}}}}}
+            "then": {"properties": {"rule": {"additionalProperties": {"not": {"$ref": "#/$defs/rule_that_chose"}}}}}
+          },
+          {
+            "if": {"properties": {"field": {"const": "base_model"}}, "required": ["field"]},
+            "then": {"properties": {"rule": {"required": ["base_model"]}}}
+          },
+          {
+            "if": {"properties": {"field": {"const": "base_model_relation"}}, "required": ["field"]},
+            "then": {"properties": {"rule": {"required": ["base_model_relation"]}}}
           }
         ],
-        "properties": {"candidate": {"items": {"not": {"$ref": "#/$defs/selected"}}}, "rule": {"required": ["base_model"]}},
+        "properties": {"candidate": {"items": {"not": {"$ref": "#/$defs/selected"}}}},
         "required": ["rule"]
       }
     },
     {
-      "if": {"not": {"properties": {"field": {"enum": ["license", "base_model"]}}, "required": ["field"]}},
+      "if": {"not": {"properties": {"field": {"enum": ["license", "base_model", "base_model_relation"]}}, "required": ["field"]}},
       "then": {"properties": {"candidate": {"items": {"not": {"$ref": "#/$defs/coexisting"}}}}}
     },
     {

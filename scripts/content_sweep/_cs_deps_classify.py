@@ -243,7 +243,7 @@ def _conflicts(add: Any, base: PackageView, head: PackageView) -> None:
             if source_only(one, two):
                 add(CONFLICT_SOURCE, field, "", one, two)
                 continue
-            if same_conflict(json.loads(one), json.loads(two)):
+            if same_conflict(json.loads(one), json.loads(two), field=field):
                 add(CONFLICT_RECORD, field, "", one, two)
                 continue
         add(UNEXPLAINED, field, "conflict record changed", one or "-", two or "-")

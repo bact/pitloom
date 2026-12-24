@@ -4,9 +4,10 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Tests for a field that holds a list (steps 8 and 9, question 11, ruled
-2026-12-24, A): its candidates may be ``coexisting``, with ``no-rule``
-where each stands, and a rule that chose where one was passed over. The
-check (:mod:`pitloom.core.claim._check_conflict`) and the generated schema
+2026-12-24, A), or the two relations of one base model: its candidates may
+be ``coexisting``, with ``no-rule`` where each stands, and a rule that chose
+where one was passed over. The check
+(:mod:`pitloom.core.claim._check_conflict`) and the generated schema
 (:mod:`scripts.claim_schemas.list_field`) are held to one answer.
 
 See also: test_check_conflict.py (every other rule of a record),
@@ -71,9 +72,8 @@ BAD_LIST_RECORDS: dict[str, tuple[cm.ConflictRecord, tuple[tuple[str, str], ...]
         _record(cm.COEXISTING, cm.SELECTED, cm.PASSED_OVER, rule="source-order"),
         (("coexisting-with-selected", "candidate"),),
     ),
-    # One relation of one base model: no list.
     "another-field": (
-        _record(*_BOTH, rule="no-rule", field=BASE_MODEL_RELATION_FIELD),
+        _record(*_BOTH, rule="no-rule", field="version"),
         (
             ("coexisting-wrong-slot", "candidate[0].slot"),
             ("coexisting-wrong-slot", "candidate[1].slot"),
@@ -105,8 +105,8 @@ def test_a_rule_of_another_slot_is_not_the_list_s() -> None:
     assert not cs.meets(cs.CONFLICT, conflict_statement(record))
 
 
-def test_base_model_is_the_one_field_that_holds_a_list() -> None:
-    assert LIST_FIELDS == (BASE_MODEL_FIELD,)
+def test_the_fields_that_hold_a_list() -> None:
+    assert LIST_FIELDS == (BASE_MODEL_FIELD, BASE_MODEL_RELATION_FIELD)
 
 
 def test_the_slot_of_a_list_is_its_own_field_only() -> None:
@@ -132,7 +132,7 @@ def test_the_slot_of_a_list_is_its_own_field_only() -> None:
 _RULES = (None, cm.RULE_NO_RULE, cm.RULE_SOURCE_ORDER, cm.RULE_BASIS_ORDER)
 
 
-@pytest.mark.parametrize("field", [_FIELD, "version"])
+@pytest.mark.parametrize("field", [*LIST_FIELDS, "version"])
 def test_the_schema_says_what_the_check_says(field: str) -> None:
     """Every two and three statuses with each rule: one answer, and which
     are good is what is ruled."""
@@ -158,7 +158,7 @@ def test_the_schema_says_what_the_check_says(field: str) -> None:
         )
         for rule in (cm.RULE_SOURCE_ORDER, cm.RULE_BASIS_ORDER)
     }
-    assert good == (all_stand | chosen if field == _FIELD else set())
+    assert good == (all_stand | chosen if field in LIST_FIELDS else set())
 
 
 def test_a_later_word_is_no_fault_of_the_schema() -> None:

@@ -15,7 +15,7 @@ one the source states too, and leaves out a placeholder
 (:mod:`pitloom.core.base_model_words`). The caller's base models are the
 ones drawn; what the source states instead is in the ``conflict/1`` record.
 
-See also: :mod:`pitloom.core.base_model_conflict` (the comparison) and
+See also: :mod:`pitloom.core.base_model_statements` (the comparison) and
 :mod:`pitloom.enrich._readme_base_models` (a model card's, added after a
 caller's).
 """
@@ -27,13 +27,14 @@ import logging
 from typing import TYPE_CHECKING, TypeVar
 
 from pitloom.core import claim as cm
-from pitloom.core.base_model_conflict import (
-    caller_conflict,
-    claims_of_bases,
-    one_sided,
-)
 from pitloom.core.base_model_display import ReadBases
 from pitloom.core.base_model_key import own_name_key
+from pitloom.core.base_model_statements import (
+    base_statement,
+    claims_of_bases,
+    one_sided,
+    with_caller_statements,
+)
 from pitloom.core.base_model_words import StatedBase, say_no_base, settle_bases
 from pitloom.core.base_models import (
     BASE_MODEL_FIELD,
@@ -169,9 +170,9 @@ def _record_conflict(
     model: AiModelMetadata, claims: list[cm.Claim], sources: tuple[cm.Claim, ...]
 ) -> None:
     """Record, when they differ, the base models *model* states (one of
-    *claims* each) against those its source states (*sources* each): one
-    conflict in place of those held
-    (:func:`~pitloom.core.base_model_conflict.caller_conflict`), the
+    *claims* each) against those its source states (*sources* each): both
+    held with the statements held before
+    (:func:`~pitloom.core.base_model_statements.with_caller_statements`), the
     caller's first, and one ``WARNING:``."""
     read = model.base_models_read
     if read is None or not sources:
@@ -189,12 +190,18 @@ def _record_conflict(
     number, _ = one_sided(both, range(count), range(count, count + len(read.texts)))
     if not number:
         return
-    model.base_model_conflicts = (
-        caller_conflict(
-            model.base_model_conflicts,
-            list(zip(held or [""], claims, strict=True)),
-            list(zip(read.texts or [""], sources, strict=True)),
-        ),
+    model.base_model_conflicts = with_caller_statements(
+        model.base_model_conflicts,
+        [
+            base_statement(text, claim, model.base_model_details.get(at))
+            for at, (text, claim) in enumerate(zip(held or [""], claims, strict=True))
+        ],
+        [
+            base_statement(text, claim, read.details.get(at))
+            for at, (text, claim) in enumerate(
+                zip(read.texts or [""], sources, strict=True)
+            )
+        ],
     )
     emit(
         log,

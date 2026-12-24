@@ -49,7 +49,9 @@ WARNING only, no outcome?
   records no outcome word): no run was made, and no existing word fits; the
   `WARNING:` says the deviation. Confidence: medium.
 
-Ruling:
+Ruling: alternative: record it in the SBOM too (owner, 2026-12-24): a source
+outcome `refused`, as for `not-cached`, with the new reason
+`tool-not-applicable`.
 
 ### R-57 The conflict record's role
 
@@ -117,7 +119,7 @@ new code `provenance-scan-unsafe`?
 - Recommended: keep as built -- a code is by cause: here a report may still be
   read, which `provenance-scan-unusable` denies. Confidence: medium.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-24).
 
 ### R-61 A folder path ending in white space
 
@@ -149,7 +151,7 @@ own file name (or no string) give no run?
   loading the file Pitloom read; refusing on the key alone skips sound models.
   Confidence: medium.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-24).
 
 ### R-63 A model Pitloom could not read is still scanned
 
@@ -165,7 +167,7 @@ outcomes?
   the file with its own loader; each outcome is of its own source (Pitloom's
   reader, the kit). Confidence: medium.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-24).
 
 ### R-64 configuration_files in config.json
 
@@ -182,7 +184,7 @@ reads the newest `config.<version>.json`, which may set `transformers_weights`)?
   third party's private algorithm, which a release can change with every test
   green; no run is the safe reading. Confidence: medium.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-24).
 
 ### R-65 adapter_config.json in the folder
 
@@ -198,7 +200,7 @@ kit's environment the kit adds the adapter's weights)?
   for `peft`, a second fragile check; an adapter folder is not the file the
   claim would name anyway (follows R-69). Confidence: medium.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-24).
 
 ### R-66 Skill discovery of the kit
 
@@ -301,6 +303,10 @@ no range enforced; `pipeline_score` can be a metadata score on a
 Ruling: third option, `pipeline_score` on the claim of the technique its tier
 says; caps and no range as built; read the kit's report format first (owner,
 2026-12-23). Not built.
+
+Ruled again (owner, 2026-12-24): keep as built. The score stays on the
+`weight-comparison` claim, credited to the kit by its `Tool`; the docs say the
+score is the kit's own. The reason:
 
 Read of kit 1.2.0 (2026-12-23): the tier does not say what `pipeline_score` is,
 so the ruling cannot be built as worded; owner to rule again. `decide()`

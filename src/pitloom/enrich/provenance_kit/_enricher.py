@@ -62,9 +62,9 @@ from typing import ClassVar, Final
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_caller import settle_caller_bases
-from pitloom.core.base_model_conflict import match_conflict
 from pitloom.core.base_model_display import statement_hub_id
 from pitloom.core.base_model_key import hub_model_of
+from pitloom.core.base_model_statements import base_statement, entry_statement
 from pitloom.core.base_models import stated_base_models
 from pitloom.core.claim import outcome_names as on
 from pitloom.core.claim.entry import ClaimEntry
@@ -73,7 +73,6 @@ from pitloom.core.claim.technique_names import (
     TECHNIQUE_ARCHITECTURE_COMPARISON,
     TECHNIQUE_WEIGHT_COMPARISON,
 )
-from pitloom.core.field_conflict import with_conflict
 from pitloom.core.hub_repo_id import hub_repo_key, is_hub_repo_id
 from pitloom.core.installed_tool import versioned_tool
 from pitloom.core.kit_report import (
@@ -410,19 +409,21 @@ def _card_agreeing(model: AiModelMetadata, base: str) -> tuple[cm.Agreeing, ...]
 
 
 def _record_conflict(model: AiModelMetadata, differing: cm.Claim) -> None:
-    """Hold the conflict of ``base_model`` between the declared value,
-    which stands, and the model *differing* names, which the weights match:
+    """Hold the statements of the conflict of ``base_model`` between the
+    declared value and the model *differing* names, which the weights match:
     the declared first, the base model a compare runs with
     (:func:`~pitloom.enrich.provenance_kit._kit_bases.compared_base`) with its
-    claim (the whole entry when it keeps no claim per base model:
-    :func:`~pitloom.core.base_model_conflict.match_conflict`)."""
+    claim (the whole entry when it keeps no claim per base model)."""
     base = compared_base(model)
     claim = _card_claim(model, base)
+    detail = next((d for text, d in declared_statements(model) if text == base), None)
     entry = (
         model.provenance.get(BASE_FIELD, "") if claim is None else claim_entry(claim)
     )
-    conflict = match_conflict(base, claim, entry, differing)
-    model.base_model_conflicts = with_conflict(model.base_model_conflicts, conflict)
+    model.base_model_conflicts += (
+        entry_statement(base, claim, entry, detail),
+        base_statement(differing.value or "", differing),
+    )
 
 
 def _not_run_outcome(model: AiModelMetadata, result: RunResult) -> cm.SourceOutcome:

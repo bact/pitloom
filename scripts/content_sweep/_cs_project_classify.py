@@ -306,7 +306,7 @@ class _Compare(_Run):
                 self.add(DROPPED, fld, "conflict record", left, None)
             elif source_only(left, right):
                 self.add(CONFLICT_SOURCE, fld, "conflict candidates", left, right)
-            elif same_conflict(left, right):
+            elif same_conflict(left, right, field=fld):
                 self.add(CONFLICT_RECORD, fld, "conflict record", left, right)
             else:
                 self.add(UNEXPLAINED, fld, "conflict record changed", left, right)

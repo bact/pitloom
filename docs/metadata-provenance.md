@@ -117,7 +117,7 @@ includes `"comment"`, the default `"both"` does):
   "type": "software_Package",
   "name": "mypackage",
   "software_packageVersion": "1.2.3",
-  "comment": "Metadata provenance: license_concluded: Source: LICENSE | Method: licenseid_detection | Tool: licenseid==0.10.4"
+  "comment": "Metadata provenance: license: Source: pyproject.toml | Field: project.license"
 }
 ```
 
@@ -456,7 +456,7 @@ against the model a weight match of the Provenance Kit names is a
 A candidate whose source is no single claim (an entry string not in the
 claim form, or one that keeps several claims) takes the role of the slot
 its value sits in: a licence's declared slot gives `declared`, its
-concluded slot `detected` (Pitloom's licence detection); a candidate of
+concluded slot `detected`; a candidate of
 any other field is `declared`. A licence whose provenance keeps one claim
 takes that claim's role, whatever its slot: a library caller's
 `license_concluded` (asserter `sbom-author`) is `sbomAuthorSupplied`.

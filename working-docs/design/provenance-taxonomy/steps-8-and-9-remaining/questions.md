@@ -240,8 +240,8 @@ remain at slice 14.
 
 **Ruled: A** (owner, 2026-12-24): `coexisting` is allowed for a field that
 holds a list (`base_model`), and the union is typed in slice 3a too: both
-`coexisting`, `rule: {"base_model": "no-rule"}`. Built, held, not written
-([as built](../wiring-step-8/base-model-conflicts-as-built.md), with what the
+`coexisting`, `rule: {"base_model": "no-rule"}`. Built, derived, not
+written ([as built](../wiring-step-8/base-model-conflicts-as-built.md), with what the
 ruling left to choose).
 
 ### 12. The element's entry in the Q18 case (slice 7a)

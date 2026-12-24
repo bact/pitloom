@@ -466,6 +466,7 @@ def test_the_digest_of_a_document_ignores_the_machine_path(
 def test_a_conflict_of_the_second_form_is_read_by_its_status(
     sweep: dict[str, ModuleType],
 ) -> None:
+    # pylint: disable-next=protected-access
     line = sweep["_sweep_sbom"]._conflict_line(
         {
             "candidate": [

@@ -18,8 +18,6 @@ statement that declares none and names only
 licences the others conflict with blocks. A guessed variant appears
 here only, by ``variant-default``, never in a declared licence.
 
-Nothing Pitloom writes reads this module yet.
-
 See also: :mod:`pitloom.extract._license_statement`,
 :mod:`pitloom.extract._license_relation` and
 :mod:`pitloom.extract._license_rules` (the rule ids of 0.25.2, five of

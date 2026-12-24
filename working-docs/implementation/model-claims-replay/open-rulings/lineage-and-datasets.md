@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -182,7 +182,7 @@ match a renamed stated base?
   not a claim. Revisit with the lineage fetch (R-15), which would own that
   reach. Confidence: medium.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-24).
 
 ### R-15 Lineage fetch: name and config
 
@@ -201,7 +201,8 @@ set it?
   decision, as `--provenance-scan` is. This is a ruled exception to the
   configuration cascade, so say it in the docs. Confidence: medium.
 
-Ruling:
+Ruling: `--base-model-depth`, a CLI flag and library keyword only, no `--config`
+key (owner, 2026-12-24).
 
 ### R-16 Lineage fetch: who downloads
 
@@ -218,7 +219,7 @@ the kit download with the Hub online (unbounded bytes, the old behaviour)?
   refusal; the kit online is the unbounded read kit-19 removed. Confidence:
   high.
 
-Ruling:
+Ruling: Pitloom downloads, with its own limits (owner, 2026-12-24).
 
 ### R-17 Lineage fetch: where downloads go
 
@@ -239,7 +240,7 @@ private temporary cache removed after the run?
   fetch records, takes the masking of the "mask every URL" ruling once its
   branch merges; fetch by the repository id, never by a stated URL's query.)
 
-Ruling:
+Ruling: the user's Hugging Face cache (owner, 2026-12-24).
 
 ### R-18 Lineage fetch: byte cap
 
@@ -315,4 +316,5 @@ Does a base model refused by depth keep the reason `not-cached` or get its own?
   (re-checked 2026-12-22: same option; the reason no longer rests on closed
   lists.)
 
-Ruling:
+Ruling: alternative: a reason of its own (owner, 2026-12-24). By the rule for
+`over-` reasons (the name of the setting) it is `over-base-model-depth`.

@@ -138,6 +138,9 @@ rest of item 3 with the sweep's reader; then the carrying.
 
 ## 7.2b: the root concludes (about 550)
 
+*Built 2026-12-23*: what was decided on the way, and what is left, is in
+[root-licence-conclusion.md](../../../implementation/root-licence-conclusion.md).
+
 **What.** `conclude()` decides for the main package on the directory, hook and
 sdist routes and in `embed-wheel --project-dir` (one consumer,
 `attach_main_package_license`). Each statement is declared; the conclusion is
@@ -167,7 +170,7 @@ one source; where the path is lost, equal text).
 | `Apache-2.0` stated, the MIT text | declared `Apache-2.0`, concluded `MIT`, `conflict/1` | two declared, none concluded, `conflict/1` with both roles `declared` |
 | classifier `BSD License`, the BSD-3-Clause text | declared a custom text, concluded `BSD-3-Clause`, `conflict/1` | both declared, concluded `BSD-3-Clause`, `narrowed`, no conflict (question 4; the branch gives this without the declared member) |
 | `MIT` stated, a file of the MIT and BSD texts | declared `MIT`, one `INFO:` | the same: a file of several texts ends the conclusion (`several-texts`) |
-| `license = {text = "Proprietary"}`, no file | declared a custom text | the same (question 1) |
+| `license = {text = "Proprietary"}`, no file | declared a custom text | the same (question 1, ruled A) |
 | `GPLv2` stated, no file | declared `GPL-2.0` | declared `GPL-2.0`; concluded `GPL-2.0-only`, `variant-default` |
 
 The fifth case in full. **Run**, the conflict record as written today:

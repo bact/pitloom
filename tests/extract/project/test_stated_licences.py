@@ -18,13 +18,11 @@ from typing import Any
 
 import pytest
 
-from pitloom._embed_overlay import add_concluded_license
+from pitloom._embed_overlay import add_project_licences
 from pitloom.core.project import ProjectMetadata
-from pitloom.extract import _license_reading, _license_statement
 from pitloom.extract._license_detect import license_candidates_from_members
 from pitloom.extract.project import read_project
 from tests._licence_route_readers import (
-    HATCH,
     META,
     MIT,
     POETRY,
@@ -34,8 +32,6 @@ from tests._licence_route_readers import (
     read_hook,
     read_pyproject,
 )
-from tests._wheel_models import safetensors_bytes
-from tests.assemble.embed_surfaces_shared import run_cli
 
 pytestmark = pytest.mark.platform
 
@@ -236,72 +232,57 @@ def test_a_read_that_fails_says_nothing_of_the_classifiers(
     assert not [r for r in caplog.records if "Boost" in r.getMessage()]
 
 
-def test_a_project_directory_is_carried_with_its_wheel(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("stated", "concluded"),
+    [("ISC", None), ("ISC", "0BSD")],
+    ids=["stated", "caller-concluded"],
+)
+def test_a_project_directory_is_carried_with_its_wheel(
+    tmp_path: Path, stated: str, concluded: str | None
+) -> None:
+    """The files are read beside the wheel's licence, which stays, and so
+    does a licence a caller concluded."""
     for name, data in _FILES.items():
         (tmp_path / name).write_bytes(data)
-    found = ProjectMetadata(name="demo", license_name="ISC")
-    add_concluded_license(found, tmp_path)
+    found = ProjectMetadata(name="demo", license_name=stated)
+    found.license_concluded = concluded
+    add_project_licences(found, tmp_path)
     assert _texts(found) == _FILE_TEXTS
-    assert found.license_concluded == "ISC"
+    assert (found.license_name, found.license_concluded) == (stated, concluded)
 
 
-@pytest.mark.parametrize("case", ["silent", "concluded", "no-directory"])
-def test_a_project_directory_is_not_read(
+@pytest.mark.parametrize("stated", [None, "UNKNOWN"], ids=["silent", "placeholder"])
+def test_a_project_file_fills_a_wheel_that_states_no_licence(
+    tmp_path: Path, stated: str | None
+) -> None:
+    (tmp_path / "LICENSE").write_bytes(MIT)
+    found = ProjectMetadata(name="demo", license_name=stated)
+    add_project_licences(found, tmp_path)
+    assert (found.license_name, found.license_concluded) == ("MIT", None)
+    assert found.provenance["license"].startswith("Source: LICENSE | ")
+    assert _texts(found) == [MIT.decode()]
+
+
+@pytest.mark.parametrize("case", ["missing", "a-file"])
+def test_what_is_no_project_directory_is_not_read(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, case: str
 ) -> None:
-    """With no licence to hold it against, or one concluded already."""
-    (tmp_path / "LICENSE").write_bytes(MIT)
-    found = ProjectMetadata(name="demo", license_name=None if case == "silent" else "x")
-    found.license_concluded = "ISC" if case == "concluded" else None
-    directory = tmp_path / "none" if case == "no-directory" else tmp_path
-    if case != "no-directory":
-        monkeypatch.setattr(
-            "pitloom._embed_overlay.collect_license_candidates",
-            lambda _dir: pytest.fail("the directory is read"),
-        )
-    add_concluded_license(found, directory)
-    assert found.stated_licences == ()
+    """An sdist given as the project is a file."""
+    directory = tmp_path / "demo-1.0.tar.gz"
+    if case == "a-file":
+        directory.write_bytes(b"")
+    monkeypatch.setattr(
+        "pitloom._embed_overlay.collect_license_candidates",
+        lambda _dir: pytest.fail("the directory is read"),
+    )
+    found = ProjectMetadata(name="demo")
+    add_project_licences(found, directory)
+    assert (found.license_name, found.stated_licences) == (None, ())
 
 
-def test_a_directory_with_no_licence_file_concludes_nothing(tmp_path: Path) -> None:
+def test_a_directory_with_no_licence_file_adds_nothing(tmp_path: Path) -> None:
     found = ProjectMetadata(name="demo", license_name="MIT")
-    add_concluded_license(found, tmp_path)
-    assert (found.license_concluded, found.stated_licences) == (None, ())
+    add_project_licences(found, tmp_path)
+    assert (found.license_name, found.license_concluded) == ("MIT", None)
+    assert found.stated_licences == ()
     assert not found.provenance
-
-
-@pytest.mark.parametrize(
-    "route", ["project", "sdist", "wheel", "embed-wheel", "env", "model"]
-)
-def test_no_route_reads_a_statement_yet(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, route: str
-) -> None:
-    """The SBOM is written from today's reading alone, so a carried licence
-    is read by nothing and says nothing."""
-
-    def spy(*_args: object, **_kwargs: object) -> None:
-        pytest.fail("a licence statement is read")
-
-    monkeypatch.setattr(_license_statement, "read_statement", spy)
-    monkeypatch.setattr(_license_reading, "read_statement", spy)
-    source = tmp_path / "source"
-    source.mkdir()
-    read_pyproject(source, HATCH + _BODY, _FILES)
-    read_archive(tmp_path, _INFO, _FILES)
-    read_built_wheel(tmp_path, _INFO, _FILES)
-    model = tmp_path / "m.safetensors"
-    model.write_bytes(safetensors_bytes())
-    output = ["-o", str(tmp_path / "out.json")]
-    wheel = str(tmp_path / "demo-1.0-py3-none-any.whl")
-    argv = {
-        "project": ["project", str(source), "--offline", *output],
-        "sdist": ["project", str(tmp_path / "demo-1.0.tar.gz"), "--offline", *output],
-        "wheel": ["wheel", wheel, "--offline", *output],
-        "embed-wheel": ["embed-wheel", wheel, "--project-dir", str(source)],
-        "env": ["env", "--offline", *output],
-        "model": ["model", str(model), "--offline", *output],
-    }[route]
-    before = Path(wheel).read_bytes()
-    run_cli(argv, monkeypatch)
-    written = Path(wheel).read_bytes() != before
-    assert written if route == "embed-wheel" else (tmp_path / "out.json").is_file()

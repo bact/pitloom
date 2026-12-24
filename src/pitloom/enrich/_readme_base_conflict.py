@@ -4,8 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """When a local model card and the model file name different base models:
-the conflict of ``base_model`` listing both sources' statements
-(:func:`~pitloom.core.base_model_conflict.union_conflict`), and the one
+both sources' statements, held for the conflict of ``base_model``
+(:func:`~pitloom.core.base_model_conflict.base_model_conflicts`), and the one
 ``WARNING:`` that says so.
 
 Both are written when each source states something (a GGUF count of 0
@@ -31,21 +31,14 @@ from typing import Final, NamedTuple
 
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.base_model_conflict import (
+from pitloom.core.base_model_statements import (
     BaseStatement,
-    base_candidate,
+    base_statement,
     claims_of_bases,
+    entry_statement,
     one_sided,
-    union_conflict,
 )
 from pitloom.core.base_models import RELATION_CONVERTED
-from pitloom.core.field_conflict import (
-    ConflictCandidate,
-    FieldConflict,
-    UntypedConflict,
-    entry_role,
-    with_conflict,
-)
 from pitloom.messages import emit
 from pitloom.messages.model_fields import (
     CARD_BASES_DIFFER_LINE,
@@ -77,23 +70,26 @@ class CardSide(NamedTuple):
 
 
 def _held_statements(
-    model: AiModelMetadata,
-    held: Sequence[str],
-    claims: tuple[cm.Claim, ...],
-    held_only: set[int],
+    model: AiModelMetadata, held: Sequence[str], entry: str, held_only: set[int]
 ) -> list[BaseStatement]:
-    """The statements the model held: each base model with its claim (of
-    *claims*), one only the model file names labelled
-    (:data:`FILE_ONLY_NOTE`) unless it is the model the file was converted
-    from; ``""`` for the statement that there is none."""
-    if not held:
-        return [("", claims[0])]
+    """The statements the model held: each base model with its claim of
+    *entry* (*entry* whole when it is in another form), one only the model
+    file names labelled (:data:`FILE_ONLY_NOTE`) unless it is the model the
+    file was converted from; ``""`` for the statement that there is
+    none."""
+    claims = claims_of_bases(entry, len(held))
+    details = model.base_model_details
     found: list[BaseStatement] = []
-    for index, (text, claim) in enumerate(zip(held, claims, strict=True)):
+    for index, text in enumerate(held or [""]):
+        detail = details.get(index) if held else None
+        if claims is None:
+            found.append(entry_statement(text, None, entry, detail))
+            continue
+        claim = claims[index]
         converted = RELATION_CONVERTED in model.base_model_relations_at.get(index, ())
         if index in held_only and not converted and claim.asserter != cm.SBOM_AUTHOR:
             claim = dataclasses.replace(claim, note=FILE_ONLY_NOTE)
-        found.append((text, claim))
+        found.append(base_statement(text, claim, detail))
     return found
 
 
@@ -107,35 +103,21 @@ def record_difference(
     """Record, when they differ, the base models the model file or a
     library caller states (*held*, their ``base_model`` *entry*) against
     those the card at *card_path* states (*card*), *model*'s list already
-    holding the union: one conflict of ``base_model``, the ones held
-    first, then the card's, and one ``WARNING:`` naming the card, the
-    other side and how many base models one of them names alone. No record
-    is typed when *entry* is in another form, with no claim of each base
-    model: it is then the source of each. Nothing when the fold of both
-    names the same base models."""
+    holding the union: the statements held first, then the card's, held for
+    the conflict of ``base_model``, and one ``WARNING:`` naming the card, the
+    other side and how many base models one of them names alone. Nothing
+    when the fold of both names the same base models."""
     number, held_only = one_sided(model, range(len(held)), card.indices)
     if not number:
         return
-    claims = claims_of_bases(entry, len(held))
     of_card = [] if card.empty is None else [("", card.empty)]
     of_card += card.stated
-    conflict: FieldConflict
-    if claims is None:
-        conflict = UntypedConflict(
-            (
-                *(
-                    ConflictCandidate(value=text, role=entry_role(entry), source=entry)
-                    for text in held or [""]
-                ),
-                *(base_candidate(*one) for one in of_card),
-            )
-        )
-    else:
-        conflict = union_conflict(
-            _held_statements(model, held, claims, held_only) + of_card
-        )
-    callers = any(claim.asserter == cm.SBOM_AUTHOR for claim in claims or ())
-    model.base_model_conflicts = with_conflict(model.base_model_conflicts, conflict)
+    model.base_model_conflicts += (
+        *_held_statements(model, held, entry, held_only),
+        *(base_statement(*one) for one in of_card),
+    )
+    claims = claims_of_bases(entry, len(held)) or ()
+    callers = any(claim.asserter == cm.SBOM_AUTHOR for claim in claims)
     emit(
         log,
         MODEL_FIELD_CONFLICT_CARD_BASE_MODELS,

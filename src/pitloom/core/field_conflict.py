@@ -52,6 +52,7 @@ __all__ = [
     "conflict_candidates",
     "entry_role",
     "held_conflict",
+    "none_selected",
     "record_of",
     "ruled_conflict",
     "selected_from",
@@ -314,6 +315,20 @@ def ruled_conflict(
     if not kept_first:
         record = replace(record, candidates=record.candidates[::-1])
     return held_conflict(record, written)
+
+
+def none_selected(conflict: FieldConflict) -> FieldConflict:
+    """*conflict* where neither value stands: another source's does, so
+    every candidate is ``passed-over`` and no slot has a rule. ``conflict/1``
+    is written as before. An untyped *conflict* is itself."""
+    record = record_of(conflict)
+    if record is None:
+        return conflict
+    passed = tuple(
+        replace(found, status=cm.PASSED_OVER, slot=None) for found in record.candidates
+    )
+    changed = replace(record, candidates=passed, rules=())
+    return _held(changed, tuple(conflict_candidates([conflict])))
 
 
 def selected_from(conflict: FieldConflict, standing: ConflictSide) -> FieldConflict:

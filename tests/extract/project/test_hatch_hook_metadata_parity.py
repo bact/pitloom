@@ -18,8 +18,8 @@ from __future__ import annotations
 
 import logging
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
-from unittest.mock import patch
 
 import hatchling.metadata.core as hatchling_metadata_core  # noqa: E402
 import pytest
@@ -28,7 +28,7 @@ from licenseid import get_default_db_path
 
 from pitloom.core.models import compute_doc_uuid  # noqa: E402
 from pitloom.core.project import ProjectMetadata
-from pitloom.extract._license_text_match import LicenseTextReading
+from pitloom.extract._license_root import read_root_licences
 from pitloom.extract.project import read_project  # noqa: E402
 from pitloom.extract.project.hatchling import metadata_from_hatchling  # noqa: E402
 from pitloom.extract.project.pyproject import read_pyproject  # noqa: E402
@@ -95,62 +95,45 @@ def test_metadata_from_hatchling_matches_read_pyproject_for_noncanonical_name() 
         )
 
 
-def test_metadata_from_hatchling_matches_read_pyproject_for_license_conflict() -> None:
-    """CLI and hook paths agree on G2 when the declared licence and an
-    independently-detected LICENSE file disagree.
+def _mit_license_bytes() -> bytes:
+    fixtures = Path(__file__).resolve().parents[2] / "fixtures" / "license-texts"
+    return (fixtures / "attrs-26.1.0-LICENSE").read_bytes()
 
-    Both paths resolve the same ``license_concluded`` value:
-    :func:`~pitloom.extract.project.hatchling.metadata_from_hatchling` runs the
-    independent directory scan that
+
+@pytest.mark.usefixtures("licenseid_db")
+@pytest.mark.parametrize(
+    ("licence", "declared", "concluded"),
+    [
+        (requests_license_bytes, ["MIT", "Apache-2.0"], None),
+        (_mit_license_bytes, ["MIT", "MIT"], "MIT"),
+    ],
+    ids=["conflict", "agreement"],
+)
+def test_metadata_from_hatchling_matches_read_pyproject_for_license(
+    tmp_path: Path,
+    licence: Callable[[], bytes],
+    declared: list[str],
+    concluded: str | None,
+) -> None:
+    """CLI and hook paths agree on what the metadata and the ``LICENSE``
+    file declare, and on what is concluded from them:
+    :func:`~pitloom.extract.project.hatchling.metadata_from_hatchling` runs
+    the independent directory scan that
     :func:`~pitloom.extract.project.read_project` runs.
     """
-    with tempfile.TemporaryDirectory() as tmp:
-        tmp_path = Path(tmp)
-        write_pyproject(tmp_path, CONFLICT_PYPROJECT)
-        (tmp_path / "LICENSE").write_text(
-            "Apache License\nVersion 2.0" + "x" * 200, encoding="utf-8"
-        )
+    write_pyproject(tmp_path, CONFLICT_PYPROJECT)
+    (tmp_path / "LICENSE").write_bytes(licence())
 
-        with patch(
-            "pitloom.extract._license.read_license_text",
-            return_value=LicenseTextReading("Apache-2.0"),
-        ):
-            cli_meta = read_project(tmp_path)[0]
-            hatch_pm = hatchling_metadata_core.ProjectMetadata(
-                str(tmp_path), PluginManager()
-            )
-            hook_meta = metadata_from_hatchling(hatch_pm, tmp_path)
+    cli_meta = read_project(tmp_path)[0]
+    hatch_pm = hatchling_metadata_core.ProjectMetadata(str(tmp_path), PluginManager())
+    hook_meta = metadata_from_hatchling(hatch_pm, tmp_path)
 
-        assert cli_meta.license_name == "MIT"
-        assert hook_meta.license_name == "MIT"
-        assert cli_meta.license_concluded == "Apache-2.0"
-        assert hook_meta.license_concluded == cli_meta.license_concluded
-
-
-def test_metadata_from_hatchling_matches_read_pyproject_for_license_agreement() -> None:
-    """Same as above, but declared and detected agree: both paths must
-    still populate ``license_concluded`` (equal to the declared value),
-    not just leave it unset -- G2 records both sides regardless of
-    agreement."""
-    with tempfile.TemporaryDirectory() as tmp:
-        tmp_path = Path(tmp)
-        write_pyproject(tmp_path, CONFLICT_PYPROJECT)
-        (tmp_path / "LICENSE").write_text(
-            "MIT License\n\nPermission" + "x" * 200, encoding="utf-8"
-        )
-
-        with patch(
-            "pitloom.extract._license.read_license_text",
-            return_value=LicenseTextReading("MIT"),
-        ):
-            cli_meta = read_project(tmp_path)[0]
-            hatch_pm = hatchling_metadata_core.ProjectMetadata(
-                str(tmp_path), PluginManager()
-            )
-            hook_meta = metadata_from_hatchling(hatch_pm, tmp_path)
-
-        assert cli_meta.license_concluded == "MIT"
-        assert hook_meta.license_concluded == "MIT"
+    for meta in (cli_meta, hook_meta):
+        root = read_root_licences(meta)
+        assert (meta.license_name, meta.license_concluded) == ("MIT", None)
+        assert [x.value for x in root.declared] == declared
+        assert (root.concluded and root.concluded.value) == concluded
+        assert root.conflict is (concluded is None)
 
 
 _NOTICE = (
@@ -198,36 +181,39 @@ def _read(
 
 @pytest.mark.usefixtures("licenseid_db")
 def test_a_stated_notice_reads_alike_on_the_cli_and_the_hook(tmp_path: Path) -> None:
-    """The notice stays the declared licence, from ``project.license.text``
-    on both; the whole Apache 2.0 ``LICENSE`` is the concluded one."""
+    """A notice that is the whole value declares its licence, from
+    ``project.license.text`` on both, and agrees with the Apache 2.0
+    ``LICENSE``."""
     licence = requests_license_bytes()
     cli = _read("cli", tmp_path, licence)
     hook = _read("hook", tmp_path, licence)
-    for meta in (cli, hook):
-        assert (meta.license_name, meta.license_concluded) == (_NOTICE, "Apache-2.0")
-    # each names its own source, and the same field
-    for meta in (cli, hook):
-        assert meta.provenance["license"].endswith("| Field: project.license.text")
-    assert cli.provenance["license_concluded"] == hook.provenance["license_concluded"]
-    assert "| Rule: single-text |" in cli.provenance["license_concluded"]
+    roots = [read_root_licences(meta) for meta in (cli, hook)]
+    for meta, root in zip((cli, hook), roots, strict=True):
+        assert meta.license_name == "Apache-2.0"
+        assert [x.value for x in root.declared] == ["Apache-2.0", "Apache-2.0"]
+        # each names its own source, and the same field
+        assert meta.provenance["license"].split(" | ")[1:3] == [
+            "Field: project.license.text",
+            "Method: licenseid_detection",
+        ]
+    assert roots[0].concluded == roots[1].concluded
+    assert roots[0].concluded is not None
+    assert roots[0].concluded.value == "Apache-2.0"
+    assert "| Rule: statements-agree |" in roots[0].concluded.entry
 
 
 @pytest.mark.usefixtures("licenseid_db")
-@pytest.mark.parametrize(
-    ("stated", "declared"),
-    [(_NOTICE, _NOTICE), (_APACHE, "Apache-2.0")],
-    ids=["notice", "identified"],
-)
+@pytest.mark.parametrize("stated", [_NOTICE, _APACHE], ids=["notice", "identified"])
 def test_a_license_file_table_is_named_alike_on_the_cli_and_the_hook(
-    tmp_path: Path, stated: str, declared: str
+    tmp_path: Path, stated: str
 ) -> None:
     """A ``license = {file = ...}`` table is ``project.license`` on both
-    surfaces, not ``project.license.text``, whether its text is kept as
-    written or LicenseID identifies it."""
+    surfaces, not ``project.license.text``, whether it holds a notice or
+    the licence's own text."""
     licence = requests_license_bytes()
     for surface in ("cli", "hook"):
         meta = _read(surface, tmp_path, licence, stated)
-        assert meta.license_name == declared
+        assert meta.license_name == "Apache-2.0"
         field = meta.provenance["license"].split(" | ")[1]
         assert field == "Field: project.license"
 
@@ -241,7 +227,8 @@ def test_a_file_of_several_licences_is_said_on_each_surface(
     licence = (_TEXTS / "python-dateutil-4.0.0-LICENSE").read_bytes()
     with caplog.at_level(logging.INFO, logger="pitloom"):
         meta = _read(surface, tmp_path, licence)
-    assert meta.license_concluded is None
+        root = read_root_licences(meta)
+    assert root.concluded is None
     said = [
         r.getMessage()
         for r in caplog.records

@@ -30,7 +30,7 @@ Of the 86 problem codes of `pitloom.core.claim.PROBLEM_CODES`, the schemas say
 | `change-repeated` | R1 | yes | `uniqueItems` of `change` |
 | `coexisting-rule-wrong` | R15 | in part | for a field that holds a list: with a `passed-over` candidate the rule is named and is not `no-rule`; with every candidate `coexisting` it is named and no other known rule; a kebab-case word outside the list passes, as a later release may register it (the term pages list the words of this one) |
 | `coexisting-with-selected` | R15 | yes | a rule: `if` |
-| `coexisting-wrong-slot` | R15 | in part | for a field that is neither `license` nor one that holds a list (`base_model`) every `coexisting` candidate is refused; a known slot of a licence that is wrong here is refused, and one that is not snake_case; another slot passes, as a later release may name it |
+| `coexisting-wrong-slot` | R15 | in part | for a field that is neither `license` nor one that holds a list (`base_model`, `base_model_relation`) every `coexisting` candidate is refused; a known slot of a licence that is wrong here is refused, and one that is not snake_case; another slot passes, as a later release may name it |
 | `eligibility-rule-and-reason` | R15 | yes | a rule: `not` |
 | `empty-string` | grammar | in part | the `pattern` of a source outcome refuses it; the one-line string of a claim has no schema |
 | `entry-not-object` | grammar | yes | `type` |

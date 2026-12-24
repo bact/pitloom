@@ -158,10 +158,11 @@ conflict record.
 
 ## Conflicts
 
-Where two metadata files of the project (`setup.py`, `setup.cfg`, an
-installed `PKG-INFO` or `METADATA` beside it) state a field differently, the
-package has the value Pitloom keeps, and a `conflict` Annotation
-(`conflict/2`) lists every value stated, in every format and at every
+Where the project's metadata states a field in two ways (`setup.py` against
+`setup.cfg`, a manifest against the `PKG-INFO` or `METADATA` beside it; for a
+licence also a `license` field against a classifier), the package has the
+value Pitloom keeps, and a `conflict` Annotation (`conflict/2`) lists every
+value stated, in every format and at every
 `detail`. Its field is `name`, `version`, `license`, `description`, `author`,
 `project_url.Homepage` or `project_url.Source`:
 
@@ -191,17 +192,23 @@ To read one:
 - `rule` says why, by slot: `source-order`, the source Pitloom reads first
   stands ([which one that is](stated-values.md#when-two-values-conflict)). It
   does not say that the value is right, or newer.
+- A licence conflict may have no `selected` value and no `rule`: neither value
+  names a licence Pitloom reads (`Proprietary` against `Internal`), and a
+  licence file's is declared instead.
 - The other keys of a candidate are those of a claim: who states the value,
   and where.
 
 The package's own entry of the field is the selected candidate's claim, with
-the same `rule` (`Rule: source-order` on a comment line). `author` and
+the same `rule` (`Rule: source-order` on a comment line), except where the
+licence kept was matched from a full licence text: that entry says how it was
+matched, and no rule. `author` and
 `author_email` are kept each by itself, so an author can have two records,
 both of the field `author`. The Annotations are numbered apart from the
 others: their ids end in `Annotation-conflict-<n>`.
 
-A conflict of a declared licence with the one Pitloom detects, of a
-dependency's version, and of a base model is `conflict/1`, with a
+A licence conflict that a licence file, a library caller or a dependency is a
+side of, one of a dependency's version, and one of a base model is
+`conflict/1`, as is a licence matched from a full text against a classifier, with a
 [`role`](metadata-provenance.md#conflict-candidate-roles) for each candidate
 and no `status` or `rule`.
 

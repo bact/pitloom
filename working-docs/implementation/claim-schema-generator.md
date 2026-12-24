@@ -194,7 +194,7 @@ In part:
 - `coexisting-wrong-slot`, `licence-slot-wrong`: of a licence, a known slot
   or one that is not snake_case; of a field that is no licence and holds no
   list (`LIST_FIELDS`) every `coexisting` candidate is refused; of
-  `base_model` the slot itself is not compared.
+  a list field the slot itself is not compared.
 - `coexisting-rule-wrong`: a rule registered later passes, and beside a
   candidate of a later status every rule does.
 - `rule-slot-not-of-field`: a licence slot that is not snake_case only;

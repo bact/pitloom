@@ -101,7 +101,7 @@ review before each release tag. See
   [model-claims-replay/README.md](../implementation/model-claims-replay/README.md).
   Every open owner ruling of this area is on one page:
   [open-rulings.md](../implementation/model-claims-replay/open-rulings.md).
-  A small list of model families is studied, not built: [model-family-list.md](model-family-list.md).
+  Before 0.26.0: Core ML bundles, [coreml-mlpackage-reader.md](coreml-mlpackage-reader.md) (slices 0 and 1). After 0.26.0: a check on model type words, [model-family-check.md](model-family-check.md) (study: [model-family-list.md](model-family-list.md)).
 - [ ] **A lock hash compared with the index's** (planned 2026-12-09): a wrong one passed silently in a network run; the index's answer is already fetched;
   needs a digest-against-set rule, online only, each side picks one file from another list. See [hashes.md](provenance-taxonomy/wiring-step-5/hashes.md).
 - [ ] **A download location that names a repository or home page** (planned 2026-12-09; ruled only for the PyPI address route, the file URL fetched):
@@ -117,6 +117,7 @@ review before each release tag. See
   its own dataset ids. So a README location that `--enrich` fills into a GGUF
   dataset cannot travel in a `loom enrich` fragment (#650). See
   [ai-model-formats-hugging-face.md](../../docs/ai-model-formats-hugging-face.md).
+- [ ] **One table for how a list of licences is read** (owner, 2026-12-24), the user's page generated from it. See [licence-lists.md](licence-lists.md).
 - [ ] **A concluded licence for dependencies** (BSI TR-03183-2 v2.1.0 asks
   one for every component; D5, ruled 2026-12-04: by default, by the main
   package's rules): absorbed by wiring step 7, PR 7.2, not built. See

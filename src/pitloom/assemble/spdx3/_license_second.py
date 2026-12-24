@@ -12,7 +12,7 @@ written) and :mod:`pitloom.extract._license_family` (the family rule).
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import NamedTuple
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -45,7 +45,7 @@ CONCLUDED_ROLE = candidate_role(cm.SBOM_TOOL)
 
 
 class LicenceSide(NamedTuple):
-    """One of the two licences compared."""
+    """One of the licences compared."""
 
     #: The element its value resolved to.
     element: LicenseElement
@@ -77,42 +77,31 @@ def differ(first: LicenseElement, second: LicenseElement) -> bool:
 
 def relate_pair(
     pair: tuple[LicenseElement | None, LicenseElement | None],
-    second_type: str,
     found: Narrowing | None,
     relate: Callable[..., spdx3.Relationship],
     exporter: Spdx3JsonExporter,
 ) -> tuple[spdx3.Relationship | None, spdx3.Relationship | None]:
-    """The relationships to the two licences of *pair*, the first declared,
-    the second of *second_type*. *found*, when one names the family of the
-    other, is noted on the relationship to the member, or, when both are
-    declared, on one more, its conclusion, added to *exporter*."""
+    """The relationships to the two licences of *pair*, both declared.
+    *found*, when one names the family of the other, is noted on one more,
+    the conclusion to the member, added to *exporter*."""
     declare = spdx3.RelationshipType.hasDeclaredLicense
-    conclude = spdx3.RelationshipType.hasConcludedLicense
-
-    def slot(element: LicenseElement | None, kind: str) -> spdx3.Relationship | None:
-        if element is None:
-            return None
-        noted = None
-        if found is not None and second_type != declare:
-            noted = found.family if element.value == found.member else None
-        return relate(element, kind, narrowed=noted)
-
-    related = slot(pair[0], declare), slot(pair[1], second_type)
-    if found is not None and second_type == declare:
+    first, second = (None if e is None else relate(e, declare) for e in pair)
+    if found is not None:
         member = pair[1] if found.family_first else pair[0]
+        conclude = spdx3.RelationshipType.hasConcludedLicense
         exporter.add_relationship(relate(member, conclude, narrowed=found.family))
-    return related
+    return first, second
 
 
 def emit_licence_conflict(
     package_spdx_id: str,
-    sides: tuple[LicenceSide, LicenceSide],
+    sides: Sequence[LicenceSide],
     doc: tuple[spdx3.CreationInfo, str, str],
     exporter: Spdx3JsonExporter,
     escapes: StatementEscapes | None,
 ) -> None:
     """Add to *exporter* the ``conflict/1`` Annotation on *package_spdx_id*
-    holding the *sides*, the declared one first. *doc* is the creation
+    holding the *sides*, the declared ones first. *doc* is the creation
     info, document name and uuid."""
     creation_info, doc_name, doc_uuid = doc
     exporter.add_annotation(

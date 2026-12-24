@@ -60,6 +60,12 @@ _PAIRS: list[Any] = [
         id="installed-file",
     ),
     pytest.param(
+        [_ONE[0], {**_ONE[1], "source": "Source: PKG-INFO | File: p.egg-info"}],
+        [_TWO[0], {**_new("PKG-INFO", "1"), "container": "p.egg-info"}],
+        True,
+        id="installed-file-first",
+    ),
+    pytest.param(
         [_ONE[0], {**_ONE[1], "source": "Source: p.egg-info | File: PKG-INFO"}],
         [_TWO[0], {**_new("PKG-INFO", "1"), "container": "q.egg-info"}],
         False,
@@ -105,7 +111,23 @@ def form_fixture(content_sweep: dict[str, ModuleType]) -> ModuleType:
 def test_two_forms_state_the_same(
     form: ModuleType, one: Any, two: Any, same: bool
 ) -> None:
-    assert form.same_conflict(one, two) is same
+    assert form.same_conflict(one, two, field="version") is same
+
+
+@pytest.mark.parametrize(
+    ("field", "extra", "same"),
+    [
+        ("license", {}, True),
+        ("version", {}, False),
+        ("license", {"rule": "source-order"}, False),
+        ("license", {"slot": "declared_license"}, False),
+    ],
+)
+def test_only_a_licence_conflict_may_keep_neither(
+    form: ModuleType, field: str, extra: dict[str, Any], same: bool
+) -> None:
+    two = [_new("setup.py", "2") | extra, _new("setup.cfg", "1")]
+    assert form.same_conflict(_ONE, two, field=field) is same
 
 
 @pytest.mark.parametrize(

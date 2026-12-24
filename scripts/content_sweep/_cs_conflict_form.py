@@ -72,13 +72,14 @@ def _facets(source: str) -> dict[str, str]:
 def _same_source(one: str, two: Mapping[str, Any]) -> bool:
     """Whether the string *one* and the candidate *two* name one source:
     every facet, when *one* is a claim string; else its label, or for an
-    installed file (``Source: x.egg-info | File: PKG-INFO``) both names."""
+    installed file (``Source: x.egg-info | File: PKG-INFO``, or the other
+    way round) both names."""
     said = _facets(one)
     if "file" in said:
-        return (said["source"], said["file"]) == (
+        return {said["source"], said["file"]} == {
             two.get("container"),
             two.get("source"),
-        )
+        }
     if "kind" not in said:
         return said.get("source", one) == two.get("source")
     held = {
@@ -89,17 +90,21 @@ def _same_source(one: str, two: Mapping[str, Any]) -> bool:
     return said == held
 
 
-def same_conflict(one: Any, two: Any) -> bool:
+def same_conflict(one: Any, two: Any, *, field: str) -> bool:
     """Whether *two*, ``conflict/2`` candidates, state what *one*, the
     ``conflict/1`` ones, do: the same values, roles and sources, none lost
     and none added, the first of *one* kept, and each kept value with its
-    slot and rule."""
+    slot and rule. Of the *field* ``license`` it may be that none is kept (a
+    licence file's stands): then none has a slot or a rule."""
     if not (isinstance(one, list) and isinstance(two, list) and one and two):
         return False
     if not all(isinstance(c, dict) and "role" in c for c in one):
         return False
     if not all(isinstance(c, dict) and "status" in c for c in two):
         return False
+    none_kept = field == "license" and not any(
+        c["status"] == "selected" or "slot" in c or "rule" in c for c in two
+    )
     left = list(two)
     for candidate in one:
         found = next(
@@ -114,11 +119,11 @@ def same_conflict(one: Any, two: Any) -> bool:
         if found is None:
             return False
         left.remove(found)
-        if candidate is one[0] and found["status"] != "selected":
+        if candidate is one[0] and found["status"] != "selected" and not none_kept:
             return False
     kept = Counter(c["status"] for c in two)["selected"]
     ruled = [c for c in two if c.get("slot") and c.get("rule") == KEPT_RULE]
-    return not left and kept == len(ruled) > 0
+    return not left and kept == len(ruled) and (kept > 0 or none_kept)
 
 
 def _without_rule(entry: Any) -> Any:

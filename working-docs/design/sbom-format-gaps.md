@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-21
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -92,7 +92,9 @@ declined or fixed entry with its outcome.
 - Element or property: `ai_typeOfModel`
 - Fact to record: the model type, and separately its architecture
 - Pitloom today: the architecture is appended to `ai_typeOfModel` after the
-  type, as the mapping names that property
+  type, as the mapping names that property. A model file with no type gets the
+  `config.json` `model_type`, a library's identifier (`loader_model_type`),
+  while SPDX's examples are learning types (supervised, reinforcement learning)
 - Why imprecise: one list holds two meanings that a reader cannot tell apart
 - Proposal: a separate architecture property, or a structured value
 - Evidence: [g7-honesty-and-non-recordable.md](g7-honesty-and-non-recordable.md)
@@ -475,11 +477,9 @@ declined or fixed entry with its outcome.
 
 ### FG-21 to FG-31
 
-New in this change, recorded in
-[sbom-format-gaps-provenance.md](sbom-format-gaps-provenance.md) (the run
-record's settings and defaults; a value's source outcomes), to keep this page
-within its size; the numbering goes on there.
-FG-23 (a download location that names a repository or a home page) and
+Recorded in [sbom-format-gaps-provenance.md](sbom-format-gaps-provenance.md)
+(the run record's settings and defaults; a value's source outcomes), where the
+numbering goes on. FG-23 (a download location that names a repository or a home page) and
 FG-24 (no syntax for a version control download location), FG-25 (a wheel's
 name has no one spelling), FG-26 (nothing says why a field is absent) and
 FG-27 to FG-29 (a package's Python requirement, keywords and readme, which

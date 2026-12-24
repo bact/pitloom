@@ -108,15 +108,14 @@ used; `authors = []` still states that there are none.
 2. An e-mail belongs to an author entry: `{name = "Ann", email = "UNKNOWN"}`
    is Ann with no address. Pitloom does not match another list's address to
    her by name.
-3. An sdist's `pyproject.toml` licence is not read beside `PKG-INFO`: a
-   `License: UNKNOWN` gives way only to the licence file in the archive.
+3. An sdist's `pyproject.toml` licence is read beside `PKG-INFO`: a
+   `License: UNKNOWN` gives way to it, then to a licence file in the archive.
 4. An installed `.egg-info` or `.dist-info` is not read for authors.
-5. The wheel's licence is not compared with the project's: the project's
-   licence file is the concluded licence (6).
+5. The wheel's licence is not compared with the project's manifest; the
+   project's licence files are declared beside it (6).
 6. The licence file is read after the sources above have settled the
    licence, so it replaces `UNKNOWN` only when no source states a licence.
-   A licence file that states only `UNKNOWN` is never the concluded
-   licence.
+   A licence file that states only `UNKNOWN` states nothing.
 
 A pinned version of `===UNKNOWN` names no release: it neither conflicts with
 the lock file nor is kept alone. In a dataset reference, a placeholder is
@@ -175,10 +174,10 @@ gives way. Two cases say one `INFO:`:
   [Dependency sources](dependency-sources.md) gives the other cases.
 - **A licence detected from the project's files.** A declared `NOASSERTION`
   or `UNKNOWN` beside a licence file stating `Apache-2.0` gives
-  `hasDeclaredLicense` to `Apache-2.0` alone, with one `INFO:`
+  `hasDeclaredLicense` and `hasConcludedLicense` to `Apache-2.0`, with one `INFO:`
   ([`metadata-no-effect/placeholder`](message-codes-metadata.md#metadata-no-effectplaceholder)),
   as a dependency's placeholder gives way to its own licence files. A
-  declared `NONE` stays, the file's licence then concluded. A licence file
+  declared `NONE` stays, in conflict with the file's licence. A licence file
   that states only `NOASSERTION` or `UNKNOWN` is passed over for a later
   file that states a licence, and a declared placeholder never gives way to
   it. The licence files are read only after every metadata source has been
@@ -238,7 +237,9 @@ warnings for the project's other fields are printed too.
 | `setup.py`, `setup.cfg` | `setup.py`'s; for a licence, a `license` field beats a classifier; for a URL label, the one the merged table holds | a [conflict annotation](metadata-provenance-project.md#conflicts) and one `WARNING:` (`metadata-conflict`) |
 | declared, installed | the declared value | the same |
 | a family of licences (`BSD License`), a licence of it, from two sources of a project or a dataset | the licence of the family | one `INFO:` (`license-ambiguous/family`) |
-| stated licence, detected licence | both: `hasDeclaredLicense` and `hasConcludedLicense` | a conflict annotation; none when the stated one names only the family of the other |
+| project's stated licence, different licence in its files | both, each `hasDeclaredLicense`; none concluded | a conflict annotation; with only the family stated, the files' is `hasConcludedLicense`, with no conflict |
+| `PKG-INFO`, `pyproject.toml` of an sdist (licence) | `PKG-INFO`'s | a conflict annotation and one `WARNING:` (`metadata-conflict`) |
+| the `license` field and a `License ::` classifier of one source | the field's | the same; with several classifiers, only when each differs |
 | dependency's free-text licence, different licence in its files | both, each `hasDeclaredLicense` | the same; with only the family stated, the files' is also `hasConcludedLicense` |
 | exact pin, lock | the declared pin | a conflict annotation and one `WARNING:` (`dependency-pin-conflict`) |
 | range, lock | the locked version | the same |

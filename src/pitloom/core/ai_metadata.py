@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 # Re-exported (``as``): callers import the format and its suffixes from here.
 # pylint: disable-next=useless-import-alias,unused-import
@@ -37,12 +37,14 @@ from pitloom.core._ai_model_format import (  # noqa: F401
 from pitloom.core.base_model_display import BaseDetail, ReadBases
 from pitloom.core.claim import SourceOutcome
 from pitloom.core.dataset_metadata import DatasetReference
-from pitloom.core.field_conflict import FieldConflict
 from pitloom.core.model_format_recognition import FormatRecognition
 from pitloom.core.model_member import MemberFile
 from pitloom.core.model_name_cap import MAX_MODEL_NAME_CHARS, cap_model_name
 from pitloom.core.model_name_entry import cut_name_entry, file_name_entry
 from pitloom.core.model_usage import ModelUsage
+
+if TYPE_CHECKING:
+    from pitloom.core.base_model_statements import BaseStatement, RelationStatements
 
 
 @dataclass
@@ -287,13 +289,14 @@ class AiModelMetadata:
     # pitloom.enrich.provenance_kit.
     weight_matches: list[str] = field(default_factory=list)
 
-    # The conflicts of the field base_model: a model card and the model
-    # file that name different ones (each stands), a library caller's over
-    # the source's, the declared one over a model the weights match.
-    base_model_conflicts: tuple[FieldConflict, ...] = ()
-    # The conflicts of the field base_model_relation: Hub relation tags
-    # naming one base model with two relations, the first tag's kept.
-    base_model_relation_conflicts: tuple[FieldConflict, ...] = ()
+    # The statements of the conflicts of the field base_model, in the order
+    # met: of a model card and the model file, of a library caller and the
+    # source, of the declared one and a model the weights match. What became
+    # of each: pitloom.core.base_model_conflict.base_model_conflicts().
+    base_model_conflicts: tuple[BaseStatement, ...] = ()
+    # Those of the field base_model_relation: Hub relation tags naming one
+    # base model with two relations, one item per base model.
+    base_model_relation_conflicts: tuple[RelationStatements, ...] = ()
 
     # The files that are part of the model and are not its model file (the
     # weights of an OpenVINO IR pair, a model directory's files, another

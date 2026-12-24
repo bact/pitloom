@@ -37,11 +37,12 @@ if TYPE_CHECKING:
 __all__ = ["LIST_FIELDS", "conflict_problems"]
 
 #: The fields that hold a list, whose one slot takes several values: each
-#: candidate that stands beside another is ``coexisting`` (ruled
-#: 2026-12-24, steps 8 and 9, question 11). A closed list: a field not
-#: named here takes one value, and no record says of itself that its field
-#: holds a list.
-LIST_FIELDS: Final[tuple[str, ...]] = ("base_model",)
+#: candidate that stands beside another is ``coexisting``. ``base_model`` is
+#: ruled (2026-12-24, steps 8 and 9, question 11); ``base_model_relation``
+#: holds two when a card's word stands beside a Hub tag's. A closed list: a
+#: field not named here takes one value, and no record says of itself that
+#: its field holds a list.
+LIST_FIELDS: Final[tuple[str, ...]] = ("base_model", "base_model_relation")
 
 
 def _slots_of(field: str) -> tuple[str, ...]:

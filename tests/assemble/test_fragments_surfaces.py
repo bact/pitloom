@@ -189,7 +189,8 @@ def test_fragment_licence_unifies_with_the_project_licence(
     values = license_values(graph)
     assert list(values.values()) == ["MIT"]
     assert not next(iter(values)).startswith(ns)
-    assert license_targets(graph) == ["MIT", "MIT"]
+    # The project's declared and concluded, and the fragment's declared.
+    assert license_targets(graph) == ["MIT", "MIT", "MIT"]
 
 
 @pytest.mark.parametrize(

@@ -55,15 +55,18 @@ from pitloom.assemble.spdx3._document_model import (
     _ai_model_identity,
     build_model,
 )
+from pitloom.assemble.spdx3._license_conclusion import attach_main_package_license
 from pitloom.assemble.spdx3._licensing_profiles import apply_licensing_profiles
 from pitloom.assemble.spdx3._main_authors import add_main_package_originators
-from pitloom.assemble.spdx3._main_package_provenance import held_project_provenance
+from pitloom.assemble.spdx3._main_package_provenance import (
+    held_project_provenance,
+    with_conflict_rules,
+)
 from pitloom.assemble.spdx3._package_ids import resolve_project_package_ids
 from pitloom.assemble.spdx3._reserved_ids import model_dataset_keys, reserve_held_ids
 from pitloom.assemble.spdx3._run_record import add_run_record
 from pitloom.assemble.spdx3.ai import add_ai_models, resolve_ai_model_entity_hits
 from pitloom.assemble.spdx3.deps import add_dependencies
-from pitloom.assemble.spdx3.deps_license import attach_main_package_license
 from pitloom.assemble.spdx3.deps_phantom import add_phantom_dependencies
 from pitloom.assemble.spdx3.provenance import (
     ProvenanceEncoder,
@@ -83,6 +86,7 @@ from pitloom.core.requirements import normalize_dependency_specifier
 from pitloom.core.run_settings import RunSettings
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
+from pitloom.extract._license_root import read_root_licences
 from pitloom.extract.authors import dependency_author_splits
 from pitloom.id_registry import IdRegistry, IdRegistrySession, info_identity_unknown
 
@@ -266,9 +270,14 @@ def build(
         exporter.registry_non_readers.add(require_spdx_id(main_package))
         if registry is not None and (identity_info_due is None or identity_info_due()):
             info_identity_unknown()
+    licences = read_root_licences(metadata)
+    disputed = licences.conflicts_in(metadata)
     emit_provenance(
         subject=main_package,
-        provenance=held_project_provenance(metadata, main_package),
+        provenance=with_conflict_rules(
+            licences.recorded_in(held_project_provenance(metadata, main_package)),
+            disputed,
+        ),
         creation_info=spdx_ci,
         doc_name=metadata.name,
         doc_uuid=doc_uuid,
@@ -280,19 +289,18 @@ def build(
 
     # --- License ---
     attach_main_package_license(
-        metadata=metadata,
-        main_package=main_package,
-        spdx_ci=spdx_ci,
-        doc_uuid=doc_uuid,
-        exporter=exporter,
+        licences,
+        main_package,
+        (spdx_ci, metadata.name, doc_uuid),
+        exporter,
         provenance_config=prov_cfg,
         encoder=encoder,
     )
 
-    # --- Metadata field conflicts (e.g. an in-tree .egg-info/.dist-info
-    # disagreeing with the static source) ---
+    # --- Metadata field conflicts (two of its files, or an in-tree
+    # .egg-info/.dist-info, disagree) ---
     attach_metadata_field_conflicts(
-        metadata=metadata,
+        metadata=disputed,
         main_package=main_package,
         creation_info=spdx_ci,
         doc_uuid=doc_uuid,
