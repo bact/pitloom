@@ -50,7 +50,11 @@ from pitloom.core import claim as cm
 from pitloom.core.base_model_display import id_to_title
 from pitloom.core.claim.technique_names import TECHNIQUE_IDENTIFIER_COMPOSITION
 from pitloom.core.dataset_merge import merge_dataset_into
-from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
+from pitloom.core.dataset_metadata import (
+    DatasetMetadata,
+    DatasetReference,
+    provenance_key,
+)
 from pitloom.core.dataset_names import (
     MAX_CARD_DATASETS,
     DatasetIdentity,
@@ -133,7 +137,7 @@ def _read(
 ) -> None:
     """Record on *meta* that *field* is read at *key* of the file *label*,
     and add *key* to the keys *read*."""
-    record_model_claim(meta.provenance, field, label, key)
+    record_model_claim(meta.provenance, provenance_key(field), label, key)
     read.append(key)
 
 

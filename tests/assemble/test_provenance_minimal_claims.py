@@ -9,7 +9,7 @@ a plain statement of a transparent manifest (the owner's ruling of
 2026-12-08), and its parity with today's rule over the legacy mapping and
 the golden file of the model readers.
 
-See also: :func:`pitloom.assemble.spdx3._provenance_encoders.filter_high_signal`,
+See also: :func:`pitloom.assemble.spdx3._provenance_minimal.filter_high_signal`,
 ``tests/assemble/test_annotation_provenance_core.py`` (today's form).
 """
 
@@ -22,11 +22,14 @@ import json
 from pathlib import Path
 
 import pytest
+from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._provenance_encoders import (
+from pitloom.assemble.spdx3._provenance_minimal import (
     TRANSPARENT_KINDS,
+    comment_provenance,
     filter_high_signal,
 )
+from pitloom.assemble.spdx3.provenance import emit_provenance
 from pitloom.core.claim import (
     DECLARED,
     LEGACY_MAPPINGS,
@@ -41,7 +44,10 @@ from pitloom.core.claim import (
     legacy_lookup,
 )
 from pitloom.core.claim._legacy_methods import LegacyMapping
-from pitloom.core.provenance import parse_provenance_value
+from pitloom.core.provenance import ProvenanceConfig, parse_provenance_value
+from pitloom.export.spdx3_json import Spdx3JsonExporter
+
+from .conftest import _DOC_NAME, _DOC_UUID, _make_ci
 
 pytestmark = pytest.mark.platform  # reads the golden file
 
@@ -141,6 +147,68 @@ def test_a_transparent_kind_is_dropped_whatever_the_label(name: str) -> None:
         **extra,  # type: ignore[arg-type]
     )
     assert _kept(_marked(claim)) is kept
+
+
+@pytest.mark.parametrize(
+    ("kind", "container", "kept"),
+    [
+        ("card", None, True),
+        ("card", "https://huggingface.co/datasets/o/d", False),
+        ("companion-file", None, False),
+    ],
+    ids=["local-card", "hub-card", "other-kind"],
+)
+def test_a_dataset_keeps_what_a_local_card_states(
+    kind: SourceKind, container: str | None, kept: bool
+) -> None:
+    """At ``minimal`` and on the comment line, and on a dataset only."""
+    source = SourceRef(label="c.json", kind=kind, location="#/k", container=container)
+    provenance: dict[str, str] = {
+        "f": _marked(dataclasses.replace(_PLAIN, source=source))
+    }
+    for keep in (filter_high_signal, comment_provenance):
+        assert bool(keep(provenance, of_dataset=True)) is kept
+        assert not keep(provenance)
+
+
+@pytest.mark.parametrize("detail", ["minimal", "full"])
+@pytest.mark.parametrize(
+    ("subject", "kept"),
+    [(spdx3.dataset_DatasetPackage, True), (spdx3.ai_AIPackage, False)],
+    ids=["dataset", "model"],
+)
+def test_only_a_dataset_s_element_is_written_with_a_local_card_s_claim(
+    subject: type[spdx3.software_Package], kept: bool, detail: str
+) -> None:
+    """In the comment at every detail, in the Annotation at ``minimal``."""
+    card = SourceRef(label="README.md", kind="card", location="#/base_model")
+    counted = dataclasses.replace(
+        _PLAIN, asserter="sbom-tool", method="derived", technique="byte-count"
+    )
+    exporter, ci = Spdx3JsonExporter(), _make_ci()
+    element = subject(
+        spdxId="https://example.org/doc#Subject", creationInfo=ci, name="s"
+    )
+    exporter.add_package(element)
+    annotation = emit_provenance(
+        element,
+        {
+            "base_model": _marked(dataclasses.replace(_PLAIN, source=card)),
+            "size": _marked(counted),
+        },
+        ci,
+        _DOC_NAME,
+        _DOC_UUID,
+        exporter,
+        provenance_config=ProvenanceConfig(format="both", detail=detail),
+    )
+    assert annotation is not None
+    for text, held in (
+        (annotation.statement, kept or detail == "full"),
+        (element.comment, kept),
+    ):
+        assert text is not None and "size" in text
+        assert ("base_model" in text) is held
 
 
 @pytest.mark.parametrize("name", sorted(_ONE_FAILS))

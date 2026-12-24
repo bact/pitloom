@@ -34,6 +34,9 @@ and docs are by `grep`, an upper bound.
 ## Writers still live
 
 They must be gone, or typed, before the `legacy` map can go.
+A data set's fields but its licence are claims since the pull request
+`dataset-field-claims`; the literal for a main package's `name` with no
+`[project]` table went with it (nothing reached it).
 
 | Writer | Where | Whose |
 | --- | --- | --- |
@@ -45,8 +48,6 @@ They must be gone, or typed, before the `legacy` map can go.
 | `Source: lock file \| Method: resolved_lockfile` | `_DEFAULT_LOCKED_PROVENANCE` in `A3/deps_installed.py`: a caller's locked dependencies with no provenance | no plan names it: typed in 14.1b |
 | the main package's copyright text; the loom data set's licence; `hf.license_name` and `hf.license_raw` of the Hub's `extra_data` | `extract/copyright_notices.py`, `_loom_claims.py`, `_loom_dataset_meta.py`, `extract/remote/_hub_claims.py` | step 7, 7.3b |
 | the rest of the Hub's `extra_data` entry | `extract/remote/_hub_part_claims.py`: kept for `hf.url`, whose run-record default is ruled and not built | no plan names it: 14.1b |
-| a data set's fields but its licence | `extract/dataset/croissant.py` (11 sites), `card.py`, `enrich/_readme_datasets.py` | no plan named them; now a pull request of its own, before 14.2 |
-| the main package's `name` with no `[project]` table | `extract/project/pyproject.py` (a literal) | none is written: the fallback runs only for an empty name. Deleted in the same pull request |
 | `dependencies`, replaced before it is written | `extract/project/poetry.py`, `_pyproject_fields.py`, by `field_origin.field_provenance` | no output; they call a printer 14.5 deletes: 14.1b |
 | a model's name cut from an entry that is no claim | `cut_name_entry` in `core/model_name_entry.py` | question 1: only a caller's string reaches it |
 | a library caller's own string | anything that is no typed claim falls into `legacy` (`A3/_provenance_encoders.py`, `fields_statement`) | open: question 1 below |
@@ -96,8 +97,6 @@ They must be gone, or typed, before the `legacy` map can go.
   (`export/_spdx3_credentials/_find.py`) calls `parse_provenance_value` and
   `provenance_notes`: both, with the key set they read by, move into the
   check's package in 14.4, and are not deleted.
-- `lock_seed_text` in `core/lock_origin.py`: it looks like the old form and
-  seeds the document id. Only 9.4a (slice 13) changes it.
 - The old-form corpus and the old-form readers of the sweep scripts.
 
 So the count does not end at 0. Left on purpose: `NOTE_MAPS` (V5), the
@@ -152,7 +151,7 @@ one element can hold both comment forms.
 | 14.0 | the count sees the hand-written strings and the `conflict/1` names; unused functions go | none | nothing |
 | 14.1 | each use of the parser that decides something gets a typed replacement (the table above) | none | 7.3; question 1 for two of them |
 | 14.1b | the writers no plan named get a claim, or go: the version conflict with no typed candidate, the default entry of a caller's locked dependencies, the `hf.url` entry, the two replaced `dependencies` entries | those records | question 1 for a caller's string |
-| 14.2 | the writer sinks: the `legacy` branch, the old comment line, the builder and model of `conflict/1` | none: byte-identical | slices 10 and 11, 7.3, 14.1b, the data set pull request, question 1 |
+| 14.2 | the writer sinks: the `legacy` branch, the old comment line, the builder and model of `conflict/1` | none: byte-identical | slices 10 and 11, 7.3, 14.1b, question 1 |
 | 14.3 | the entry module renamed (85 files of `src`, 141 with tests and scripts), alone | none | 14.2 |
 | 14.4 | the merge readers; the string parser moves into the credential check | for old input only | 14.3 |
 | 14.5 | the old printers, the mapping tables (with `technique_for_was`, and `legacy_counts`, which only a test uses) and the evidence words, with their tests | none | 14.4: the merge readers use the tables and the words |

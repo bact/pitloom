@@ -186,8 +186,12 @@ def test_declared_beats_croissant_beats_card(project: Path) -> None:
     )
     comment = package["comment"]
     assert "Field: license_declared" in comment
-    assert "version: Source: corpus/README.md | Field: version" in comment
-    assert "description: Source: c.json | Field: description" in comment
+    said = " | Asserter: originator | Basis: declared"
+    for field, source in (
+        ("version", "corpus/README.md | Kind: card | Location: #/version"),
+        ("description", "c.json | Kind: card | Location: #/description"),
+    ):
+        assert f"{field}: Source: {source}{said}" in comment
     agents = {e["name"] for e in graph if e["type"] == "Agent"}
     assert "ACME" in agents
 

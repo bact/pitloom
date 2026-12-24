@@ -84,7 +84,8 @@ def test_read_croissant_refuses_a_value_of_the_wrong_shape(
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         meta = read_croissant(path)
     assert getattr(meta, attribute) == expected
-    assert (provenance_key(attribute) in meta.provenance) is bool(expected)
+    recorded = bool(expected) and attribute != "keywords"  # no entry of its own
+    assert (provenance_key(attribute) in meta.provenance) is recorded
     assert len(caplog.records) == 1
 
 
