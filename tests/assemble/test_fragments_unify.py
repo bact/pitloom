@@ -24,6 +24,8 @@ from pitloom.assemble.spdx3 import _fragments_props as props
 from pitloom.assemble.spdx3 import _fragments_unify as unify
 from pitloom.export.spdx3_json import Spdx3JsonExporter, sha256_hash
 
+_CLAIM = "Source: README.md | Kind: card"
+
 
 def test_merge_index_unifies_hashes_differing_only_in_case() -> None:
     upper, lower = "AB" * 32, "ab" * 32
@@ -95,6 +97,12 @@ def test_merge_comment_sets_when_canonical_empty() -> None:
         # A held part between two new ones: the later gets its own.
         ("a", "b; a\nc", "a; b; c"),
         ("a", "b; b", "a; b"),
+        # A claim string stays on a line of its own, from either side.
+        (_CLAIM, "plain", f"{_CLAIM}\nplain"),
+        ("plain", _CLAIM, f"plain\n{_CLAIM}"),
+        (f"a\n{_CLAIM}", "b", f"a\n{_CLAIM}\nb"),
+        # A third party's "Source: " text is no claim.
+        ("Source: x | mirror", "b", "Source: x | mirror; b"),
     ],
     ids=[
         "two",
@@ -107,6 +115,10 @@ def test_merge_comment_sets_when_canonical_empty() -> None:
         "adjacent-kept",
         "gap",
         "repeated",
+        "claim-first",
+        "claim-second",
+        "claim-last-line",
+        "not-a-claim",
     ],
 )
 def test_merge_comment_appends_only_the_parts_it_lacks(
@@ -115,6 +127,35 @@ def test_merge_comment_appends_only_the_parts_it_lacks(
     canonical = spdx3.Agent(name="Pitloom")
     props._merge_comment(canonical, first, second)
     assert canonical.comment == merged
+
+
+_Q, _A = "derivation: quantized", "derivation: adapter"
+_BOTH = "derivation: adapter, quantized"
+# A claim whose note is no part of the relationship's words.
+_NOTED = f"{_CLAIM} | Note: seen; derivation: merge"
+
+
+@pytest.mark.parametrize(
+    ("comments", "merged"),
+    [
+        ((_NOTED, _Q, _A), f"{_NOTED}\n{_BOTH}"),
+        ((_Q, _NOTED, _A), f"{_BOTH}\n{_NOTED}"),
+        ((_Q, _A, _NOTED), f"{_BOTH}\n{_NOTED}"),
+        # The break after a claim outlives the part folded away behind it.
+        ((_Q, _NOTED, f"{_A}; plain"), f"{_BOTH}\n{_NOTED}\nplain"),
+    ],
+    ids=["claim-first", "claim-middle", "claim-last", "text-after"],
+)
+def test_derivations_fold_around_a_claim_string_and_stay_folded(
+    comments: tuple[str, str, str], merged: str
+) -> None:
+    relationship = spdx3.Relationship()
+    for comment in comments:
+        props._merge_comment(relationship, relationship.comment, comment)
+    assert relationship.comment == merged
+    for comment in (*comments, merged):
+        props._merge_comment(relationship, relationship.comment, comment)
+        assert relationship.comment == merged
 
 
 _NO_ASSERTION = str(spdx3.RelationshipCompleteness.noAssertion)

@@ -23,6 +23,7 @@ values pages.
 | [`datetime-missing`](#datetime-missing) | WARNING | 'loom merge' (pitloom.assemble.generate_merged_sbom) dates the merged SBOM by SOURCE_DATE_EPOCH, else by the latest created of the fragments' creation info, never by the clock. Neither was there: SOURCE_DATE_EPOCH is not set and every fragment merged states no creation info (an empty @graph, or a file holding []). | 0.25.0 |
 | [`fragment-digest-invalid`](#fragment-digest-invalid) | WARNING | The bytes of a configured SBOM fragment do not have the SHA-256 its sha256 setting in [tool.pitloom.fragment] states: the file changed after the digest was configured, or the digest is of another file. Only 'loom fragment list' checks it; the merge does not. | 0.25.0 |
 | [`fragment-invalid`](#fragment-invalid) | WARNING | An SBOM fragment was read but is not one Pitloom can merge. Not valid JSON: a syntax error, bytes that are not UTF-8, UTF-16 or UTF-32, or nesting too deep to parse. Not SPDX 3 JSON-LD Pitloom can merge: JSON the SPDX 3.0.1 bindings do not read (not an object, an unknown property or type, a value of the wrong type), or a number with no RFC 8785 spelling (an integer beyond +-(2**53 - 1), a number past a double), or a NaN or infinite value of a decimal property (ai_energyQuantity, security_percentile, security_probability, security_score), which the merged document could not be written with. | 0.25.0 |
+| [`fragment-invalid/claim-string`](#fragment-invalidclaim-string) | WARNING | 'loom fragment validate' found a comment line starting 'Source: ' that Pitloom cannot read as a claim string: a segment with an unknown key, a value outside its list, a '\|' not between two segments, or a repeated key. | 0.26.0 |
 | [`fragment-invalid/provenance`](#fragment-invalidprovenance) | WARNING | A provenance record of an SBOM fragment breaks the rules of its schema: a run record with an unknown key, a setting's value or a default Pitloom does not write, or a scope naming elements of another fragment, or scopes none of which reaches a hashed file or model of the fragment; a fields statement with a key its schema has not; or a list of source outcomes that is not a list of distinct, valid outcome strings. | 0.26.0 |
 | [`fragment-missing`](#fragment-missing) | ERROR | A merge went without a fragment it needed: configured fragments marked required = true were not merged (not found, not readable, not mergeable, or the project's own document), or 'loom merge' merged none of the *.json files of its directory. A WARNING line before it names each fragment and why. | 0.25.0 |
 | [`fragment-unreadable`](#fragment-unreadable) | WARNING | An SBOM fragment Pitloom was to merge (one configured under [tool.pitloom.fragment], or a *.json file of the directory 'loom merge' reads) is there but could not be read: the operating system refused it (no read permission, a directory where a file was expected, an I/O error). 'loom fragment list' says the same of a configured fragment. | 0.25.0 |
@@ -104,6 +105,25 @@ values pages.
   WARNING: FILE=<file>: SBOM fragment is not valid JSON (<failure>); required, so the merge will fail [fragment-invalid]
   WARNING: FILE=<file>: SBOM fragment is not SPDX 3 JSON-LD Pitloom can merge (<failure>); not merged [fragment-invalid]
   WARNING: FILE=<file>: SBOM fragment is not SPDX 3 JSON-LD Pitloom can merge (<failure>); required, so the merge will fail [fragment-invalid]
+  ```
+
+### `fragment-invalid/claim-string`
+
+- **Level**: WARNING.
+- **Means**: 'loom fragment validate' found a comment line starting 'Source: '
+  that Pitloom cannot read as a claim string: a segment with an unknown key, a
+  value outside its list, a '|' not between two segments, or a repeated key.
+- **SBOM effect**: none: the SBOM states what the input holds.
+- **Pitloom did**: Checked the document as usual: this line changes neither the
+  result nor the exit status. The comment is kept as written.
+- **Tell the user**: which comment does not read, as the line says. A claim
+  string is 'Key: value' segments joined by ' | ', such as 'Source: README.md |
+  Kind: card'; free text goes in a last 'Note: ' segment. Do not edit the file
+  for them; ask first, and with nobody to ask, report it only.
+- **Lines**:
+
+  ```text
+  WARNING: FILE=<file> ELEMENT=<spdx-id>: a claim string in a comment cannot be read (<error>), <number> such string(s) in the file; correct the comment [fragment-invalid/claim-string]
   ```
 
 ### `fragment-invalid/provenance`

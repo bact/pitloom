@@ -133,7 +133,7 @@ def one_sided(
 def _written_key(candidate: ConflictCandidate) -> tuple[str, str]:
     """What tells the ``conflict/1`` *candidate* apart: its value and its
     source without the ``Note``, which says how one comparison counted it."""
-    source = candidate["source"]
+    source = candidate.get("source", "")
     parsed = cm.parse_claim_string(source, field=BASE_MODEL_FIELD)
     if not parsed.problems:
         source = cm.claim_string(replace(parsed.claim, note=None))
