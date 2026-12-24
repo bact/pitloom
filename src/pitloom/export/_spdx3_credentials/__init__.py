@@ -13,13 +13,15 @@ refused unless the run accepts the value by its fingerprint.
 
 Only the fields of :data:`URL_FIELDS`, every string of a JSON statement
 Pitloom writes (an annotation whose ``schema`` is under
-:data:`PITLOOM_SCHEMA_PREFIX`: its field provenance, the artifact metadata
-it copies from a model, a conflict's candidates, an enrichment's changes)
+:data:`PITLOOM_SCHEMA_PREFIX`, or under the address Pitloom 0.25.2 and
+earlier wrote: its field provenance, the artifact metadata it copies from a
+model, a conflict's candidates, an enrichment's changes)
 and every segment of a ``Metadata provenance:`` comment line are read, each
 as a whole value (a string that is not a URL holds no finding); a name, a
 description, any other comment line or other prose is not (a README example
 must not block a build; finding secrets in prose is a secret scanner's
-job).
+job). An earlier release's statement is the exception: each string and key
+of it is read as text, for a URL or a token anywhere in it.
 
 Split into :mod:`._fields` (what is read), :mod:`._mask` (the masking;
 :mod:`._conflicts` of a conflict record),

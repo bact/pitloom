@@ -27,7 +27,8 @@ Not reached, for the removal of the old readers:
   ``fields/1`` under the present schema host only; v0.25.2 wrote the old
   host. Only ``main`` between two releases wrote that form (``step-2a`` is
   one such commit). So a v0.25.2
-  statement is read by none of them: it is kept as text.
+  statement is read by none of them: it is kept as text (the credential
+  check, which is no such reader, reads it).
 - **C3's reading of an old entry is gone already.** An entry of today's form
   says no value was generated. The replacement of a generated value is driven
   by the base's claims, which a project build writes anew.
@@ -75,11 +76,10 @@ _ADDED = {"new-host", "run/1"}
 
 #: What a merge of one file says. An old form draws no line today. The fake
 #: credential is found in a comment line and in a statement under the present
-#: schema host, not in a statement under the old host (step 2, ruling O-8;
-#: release gate RG-C4 asks for it too).
+#: schema host or the old one (release gate RG-C4).
 _CODES: dict[str, set[str]] = {
-    f"hand/{name}.spdx3.json": {"credentials-unsafe/written"}
-    for name in ("credential-line", "credential-note", "credential-statement-step-2a")
+    f"hand/credential-{name}.spdx3.json": {"credentials-unsafe/written"}
+    for name in ("line", "note", "statement", "statement-step-2a")
 }
 # A merge of loom fragments writes a run record scoped to nothing, which a
 # further merge says reaches none of its elements (today's merge output too).
@@ -243,7 +243,7 @@ def test_merge_drops_not_measured(
 #: Each finding's place, by what follows the element's id.
 _FOUND: dict[str, list[str]] = {
     "credential-line": ["/comment/download_location/source"],
-    "credential-statement": [],
+    "credential-statement": ["/statement/fields/download_location/source"],
     "credential-statement-step-2a": ["/statement/fields/download_location/source"],
     "credential-note": [
         "/statement/fields/declared_constraint/note",
