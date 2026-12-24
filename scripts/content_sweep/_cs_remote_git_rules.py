@@ -98,7 +98,7 @@ _IDENTIFIER = "externalIdentifier"
 _CLAIM_PART = "statement.field"
 _ASKED_PART = "run.asked"
 #: The claim of each value, by its key -> the class.
-_CLAIMS = {"download_location": GIT_LOCATION, "swhid": GIT_COMMIT}
+_CLAIMS = {"download_url": GIT_LOCATION, "swhid": GIT_COMMIT}
 _HUB_REVISION = re.compile(
     r"(https://huggingface\.co/[^/?#]+/[^/?#]+)/(?:tree|blob|resolve)/([^/?#]+)"
 )

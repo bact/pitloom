@@ -134,7 +134,7 @@ told, is a claim on that file's element:
 
 | Field | Claim |
 | --- | --- |
-| `copyright_text`, `file_type`, `file_contributors` | `Source: <the file> \| Kind: artifact-content \| Location: <the tag> \| Asserter: originator \| Basis: declared`, the tag `SPDX-FileCopyrightText`, `SPDX-FileType` or `SPDX-FileContributor` |
+| `copyright_text`, `file_type`, `file_contributor` | `Source: <the file> \| Kind: artifact-content \| Location: <the tag> \| Asserter: originator \| Basis: declared`, the tag `SPDX-FileCopyrightText`, `SPDX-FileType` or `SPDX-FileContributor` |
 | `copyright_text`, from a `Copyright (c) ...` line with no tag | no `Location`, and `Method: parsed \| Technique: copyright-lines` |
 | `content_type`, from the content | `Kind: artifact-content \| Asserter: sbom-tool \| Method: matched \| Technique: content-type \| Tool: magika <version> \| Basis: detected` |
 | `content_type`, from the file name's extension | `Kind: artifact-name \| Asserter: sbom-tool \| Method: synthesized \| Technique: file-extension \| Basis: inferred` |
@@ -243,9 +243,8 @@ The Annotations are numbered apart from the others: as built, their ids end in
 `Annotation-<n>`.
 
 The record of a model's [base models](ai-model-formats-base-models.md#conflict-records)
-is `conflict/2` too. That of a dependency's version is `conflict/1`, with a
-[`role`](metadata-provenance.md#conflict-candidate-roles) for each candidate
-and no `status` or `rule`.
+and [a dependency's version](metadata-provenance-dependencies.md#version-conflicts)
+are `conflict/2` too.
 
 A version stated as `UNKNOWN` (exactly, in upper case; surrounding white
 space is stripped) states none, in

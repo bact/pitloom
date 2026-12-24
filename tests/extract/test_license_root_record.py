@@ -21,7 +21,7 @@ import pytest
 
 from pitloom.core import claim as cm
 from pitloom.extract import _license_conclude as conclude
-from pitloom.extract import _license_root_record
+from pitloom.extract import _license_root_record, _license_words
 from pitloom.extract import _license_statement as typed
 from pitloom.extract._license_statement import LicenseStatement, StatementSource
 from tests.extract._license_records import MANIFEST, caller_read, record_of, root_read
@@ -172,6 +172,28 @@ def test_no_record_where_nothing_differs_or_nothing_is_declared(
     statements: tuple[LicenseStatement, ...],
 ) -> None:
     assert record_of(*statements) is None
+
+
+def test_no_record_of_one_candidate() -> None:
+    """Though the statements are said to disagree."""
+    found = conclude.Conclusion(None, reason=conclude.STATEMENTS_DIFFER)
+    assert record_of(stated("MIT"), conclusion=found, disagree=True) is None
+
+
+def test_with_no_licence_names_to_read_a_name_is_one_of_the_licence(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """No LicenseID database: ``BSD`` is told by its word alone."""
+    beside, name = _value("BSD-3-Clause"), root_read(_value("BSD"))
+    monkeypatch.setattr(_license_words, "ask_detector", lambda *_, **__: None)
+    assert record_of(beside, nameless=[name]) is None
+
+
+def test_a_text_read_twice_is_one_candidate() -> None:
+    names = "value reason"
+    assert _facets(record_of(stated("MIT"), _NEAR, _NEAR), names) == _facets(
+        record_of(stated("MIT"), _NEAR), names
+    )
 
 
 def test_a_licence_outside_the_family_is_a_conflict() -> None:

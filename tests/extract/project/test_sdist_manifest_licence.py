@@ -349,3 +349,15 @@ def test_every_two_statements_are_compared(
         kept = next(iter(conflict_candidates(conflicts)))
         # ``GPL-3.0`` is no side: the two others differ on its variant.
         assert declared in (kept["value"], "GPL-3.0")
+
+
+def test_a_licence_text_in_a_header_is_a_side(tmp_path: Path) -> None:
+    """The record has the licence the text is, not the text."""
+    text = MIT_TEXT.decode().strip().replace("\n", "\n        ")
+    metadata = _read(tmp_path, f"License: {text}\n", 'license = "Apache-2.0"\n')
+    record = read_root_licences(metadata).record
+    assert record is not None
+    assert [(c.claim.value, c.status) for c in record.candidates] == [
+        ("MIT", "selected"),
+        ("Apache-2.0", "passed-over"),
+    ]

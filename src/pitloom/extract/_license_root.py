@@ -191,6 +191,20 @@ def _values(metadata: ProjectMetadata) -> list[str]:
     return [str(one["value"]) for one in conflict_candidates(conflicts)]
 
 
+def _sides_of(
+    main: RootRead | None, metadata: ProjectMetadata
+) -> tuple[list[RootRead], str | None]:
+    """The statements of the project's *metadata* that differ, the one kept
+    first: those of the conflicts a reader recorded, then those no reader
+    compared; and the value kept, as the reader wrote it if one did."""
+    values, sides = _values(metadata), recorded_sides(metadata)
+    if main is not None:
+        found = metadata_conflict(main, metadata, values)
+        sides += found[1:] if sides else found
+    kept = [*values, *(side.licence.value for side in sides)]
+    return sides, next(iter(kept), None)
+
+
 def _names_no_one(statement: LicenseStatement) -> bool:
     """Whether *statement*, a value, is no one licence and no family."""
     unread = names_no_licence(statement) or is_broken_expression(
@@ -373,14 +387,8 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
     that differ."""
     main = metadata_read(metadata)
     files, apart = _files_of(metadata, main)
-    values, sides = _values(metadata), recorded_sides(metadata)
-    if main is not None:
-        found = metadata_conflict(main, metadata, values)
-        # a reader's conflict has the statement kept already
-        sides += found[1:] if sides else found
+    sides, kept = _sides_of(main, metadata)
     recorded = {_licence_of(side.licence.value) for side in sides}
-    # as the reader wrote it, if one did
-    kept = next(iter([*values, *(side.licence.value for side in sides)]), None)
     heard = _heard(main, apart, metadata, kept)
     concluded = None
     if not recorded and not heard.listed:

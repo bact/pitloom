@@ -82,12 +82,63 @@ The version claim follows the way the version was chosen
 | the environment Pitloom runs in | `Source: installed metadata`, `Kind: environment`, `Asserter: sbom-tool`, `Method: derived`, `Technique: environment-inspection`, `Basis: measured` |
 | none | no entry, and no `software_packageVersion` (an earlier release wrote `unknown`, also for a bundled library) |
 
-`Rule: explicit-pin` is on the version claim when the requirement that gave
-the version beat a value it disagreed with: an exact pin over the lock's
-version, or the lock's version over a declared range it does not meet. The
-`dependency_version` conflict record names both, as before. Another
-requirement of the same package that disagreed does not put the rule on a
-claim that did not.
+`Rule: explicit-pin` is on the version claim when the version stood over
+another one the project states: see the next section.
+
+## Version conflicts
+
+Where the declared list and the lock file disagree on a dependency's version
+([when](metadata-provenance.md#how-a-dependency-version-source-is-chosen)),
+its package has one `conflict` Annotation (`conflict/2`, field `version`), in
+every format and at every `detail`. For `idna>=4`, with `idna` 3.6 in
+`pylock.toml`:
+
+```json
+{
+  "candidate": [
+    {"asserter": "originator", "basis": "declared", "kind": "lock-file", "location": "version",
+     "package": "idna", "rule": "explicit-pin", "slot": "version", "source": "pylock.toml",
+     "status": "selected", "value": "3.6"},
+    {"asserter": "originator", "basis": "declared", "kind": "manifest",
+     "location": "project.dependencies", "method": "parsed", "source": "pyproject.toml",
+     "status": "passed-over", "value": ">=4", "value_type": "specifier"}
+  ],
+  "field": "version",
+  "kind": "conflict",
+  "rule": {"version": "explicit-pin"},
+  "schema": "https://bact.github.io/pitloom/provenance/conflict/2"
+}
+```
+
+It is read as [any `conflict/2` record](metadata-provenance-project.md#conflicts):
+
+- The `selected` candidate is the claim of the package's `version` entry, with
+  the value as its source spells it. The package's version can be another
+  spelling of the same release (`3.6` for `3.6.0`), of another requirement of
+  the package. A lock's candidate also has the `note` of the lock it
+  supersedes, which the entry leaves to `locked_dependency`.
+- `explicit-pin`: one exact version stands over what was passed over: the
+  project's own pin over the lock's version, or the version the lock pins over
+  a range. It does not say that the version meets the range.
+- `value_type: specifier` marks a range; a candidate with none is a version.
+- Where a pin and the lock agree, and another requirement of the package is a
+  range that version does not meet (`idna==3.6` and `idna[x]>=4`), the pin is
+  `selected` and names the lock in `agrees`.
+- A dependency list read from two files (`setup.py` and `setup.cfg`), or
+  set by a library caller with no claim, does not say which file holds the
+  requirement, and a lock set by one with no claim cannot be named in
+  `agrees`: that conflict is a `conflict/1` record of `dependency_version`,
+  each candidate with a
+  [`role`](metadata-provenance.md#conflict-candidate-roles).
+
+A package the lock pins at several versions is left out of the lock's
+versions, with a `WARNING:` (`lock-entry-conflict`). The main package has a
+`conflict/2` record of it, field `locked_dependency`: each version is a
+`passed-over` candidate with `value_type: version` and the package's name in
+`package`, no candidate is `selected`, and the `rule` is `no-rule`. A
+`requirements.txt` with such a package is not used at all, so it has no
+record. Two versions that differ only in a credential, which the SBOM masks,
+are one; a package left with one version has no record.
 
 ## A package's hash
 

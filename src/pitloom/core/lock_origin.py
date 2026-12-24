@@ -6,8 +6,8 @@
 """Which lock/pin source gave a project's locked dependencies, as typed
 facts, the claim made from them (:func:`lock_claim`), the outcomes of its
 entries Pitloom does not support (:func:`lock_outcomes`), the conflict
-records of its packages pinned at several versions (:func:`lock_conflicts`,
-held, not written) and the two texts:
+records of its packages pinned at several versions (:func:`lock_conflicts`)
+and the two texts:
 the provenance entry (:func:`lock_provenance`, the claim form) and the
 seed text of the document id.
 
@@ -132,7 +132,7 @@ def lock_conflicts(origin: LockOrigin) -> tuple[cm.ConflictRecord, ...]:
     """The conflict record of each package *origin*'s source pins at
     several versions, on the field ``locked_dependency``
     (:func:`~pitloom.core.locked_conflict.several_versions_conflicts`, from
-    :func:`lock_claim`); held, not written.
+    :func:`lock_claim`).
 
     Raises:
         pitloom.core.internal_error.InternalError: As :func:`lock_claim`.

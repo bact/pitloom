@@ -115,9 +115,9 @@ and this project adheres to
 - A PyPI, Git or Hugging Face URL over 2,048 characters or holding an invisible
   character is refused ([#715], [#826])
 - Provenance keys are singular: `dataset`, `hyperparameter.*`, `property.*`,
-  `originator`, `dependency`, `locked_dependency`; a dependency's `originatedBy`
+  `author`, `dependency`, `locked_dependency`; a dependency's `originatedBy`
   is `author`, `software_attributionText` is `attribution_text`; no model
-  `framework` ([#715], [#717], [#721])
+  `framework` ([#715], [#717], [#721], [#879])
 - AI model readers write provenance as claims with a location in the file, no
   format version entry; `ai_informationAboutApplication` JSON keys are `input`,
   `output`; properties `labels`, `archive_contents` are `label`,
@@ -134,8 +134,8 @@ and this project adheres to
   source, its files' too ([#725], [#863], [#877], [#000])
 - A model's `ai_typeOfModel` is written only when observed: none for NumPy;
   for ONNX only a graph that is one ONNX-ML linear, SVM or tree model ([#726])
-- A dependency-version conflict candidate's `source` is a claim string, under
-  `conflict/1` still ([#731])
+- A dependency-version conflict is a `conflict/2` record of `version`; a package
+  locked at several versions gets one of `locked_dependency` ([#731], [#878])
 - A project version stated as `UNKNOWN` (setup files, sdist, wheel, installed
   metadata) is not one: another source's is used with no conflict; else the
   SBOM has none, with one `INFO:` `[project-version-missing]` naming the file
@@ -260,6 +260,9 @@ and this project adheres to
   validate` warns of a claim string it cannot read ([#875])
 - A library caller's dependency list with no recorded source gets no `dependency`
   entry or conflict `source`, no longer `Unknown source` or an empty one ([#875])
+- Provenance names: `file_contributor`, `dataset_type`, `download_url` (was
+  `download_location`); CRFsuite `attribute_count`, `feature_count` and fastText
+  `loss_name`, in the artifact metadata too ([#879])
 
 ### Fixed
 
@@ -438,6 +441,8 @@ and this project adheres to
 [#873]: https://github.com/bact/pitloom/pull/873
 [#875]: https://github.com/bact/pitloom/pull/875
 [#877]: https://github.com/bact/pitloom/pull/877
+[#878]: https://github.com/bact/pitloom/pull/878
+[#879]: https://github.com/bact/pitloom/pull/879
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

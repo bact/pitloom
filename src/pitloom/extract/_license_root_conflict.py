@@ -18,6 +18,7 @@ import logging
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import replace
 
+from pitloom.core.claim import SourceRef
 from pitloom.core.field_conflict import (
     ConflictCandidate,
     FieldConflict,
@@ -34,6 +35,7 @@ from pitloom.extract._license_compare import (
     differing_within,
     source_licences,
 )
+from pitloom.extract._license_reading import licence_text
 from pitloom.extract._license_relation import SAME, SILENT, relate
 from pitloom.extract._license_root_read import (
     DECLARED_KEY,
@@ -44,7 +46,6 @@ from pitloom.extract._license_root_read import (
     subject_of,
 )
 from pitloom.extract._license_statement import StatementSource, read_statement
-from pitloom.extract.project._licence_sides import licence_side
 from pitloom.messages import emit
 from pitloom.messages.metadata import (
     METADATA_CONFLICT,
@@ -182,25 +183,38 @@ def each_alone(read: RootRead, metadata: ProjectMetadata) -> list[RootRead]:
     return [one for one in reads if one is not None]
 
 
+def _is_side(
+    carried: StatedLicence, side: ConflictCandidate, source: SourceRef | None
+) -> bool:
+    """Whether *carried* is the statement *side* of a conflict is of, whose
+    claim names *source* (``None``: no claim is held). A side of a list of
+    classifiers has the names of all."""
+    whole = isinstance(carried.text, str) or licence_text(carried) == side["value"]
+    return whole and carried.source == source
+
+
 def _held_side(
     side: ConflictCandidate, conflict: FieldConflict, metadata: ProjectMetadata
-) -> RootRead | None:
+) -> list[RootRead]:
     """*side* of *conflict*, which a reader or a library caller recorded: the
     statement of *metadata* it is, else what it says itself."""
     value, entry = str(side["value"]), side.get("source", "")
-    for carried in metadata.stated_licences:
-        own = None if is_project_file(carried) else licence_side(carried)
-        if own is not None and (own.value, own.entry) == (value, entry):
-            return read_alone(carried, beside_stated=True)
-    statement = read_statement(value, StatementSource(DECLARED_KEY))
-    if statement is None:
-        return None
     record, source = record_of(conflict), None
     for one in () if record is None else record.candidates:
         if one.claim.value == value:
             source = one.claim.source
             entry = claims_entry(replace(one.claim, value=None))
-    return RootRead(statement, RootLicence(value, entry), entry, value, source)
+    for carried in metadata.stated_licences:
+        if _is_side(carried, side, source):
+            alone = read_alone(carried, beside_stated=True)
+            return [one for one in (alone,) if one is not None]
+    statement = read_statement(value, StatementSource(DECLARED_KEY))
+    licence = RootLicence(value, entry)
+    return [
+        RootRead(one, licence, entry, value, source)
+        for one in (statement,)
+        if one is not None
+    ]
 
 
 def recorded_sides(metadata: ProjectMetadata) -> list[RootRead]:
@@ -210,8 +224,6 @@ def recorded_sides(metadata: ProjectMetadata) -> list[RootRead]:
     said: list[ConflictCandidate] = []
     for conflict in metadata.field_conflicts.get(DECLARED_KEY, ()):
         for side in conflict_candidates([conflict]):
-            read = None if side in said else _held_side(side, conflict, metadata)
+            found += [] if side in said else _held_side(side, conflict, metadata)
             said.append(side)
-            if read is not None:
-                found.append(read)
     return found

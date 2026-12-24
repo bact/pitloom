@@ -341,7 +341,7 @@ def test_only_dependencies_and_untyped_metadata_are_conflict_1() -> None:
                 name = getattr(node.func, "id", getattr(node.func, "attr", None))
                 if name == "build_conflict_annotation":
                     callers.add(path.name)
-    assert callers == {"_document_conflicts.py", "deps.py"}
+    assert callers == {"_dep_conflicts.py", "_document_conflicts.py"}
 
 
 def test_the_claims_of_a_list_a_caller_unset_are_in_no_record(tmp_path: Path) -> None:

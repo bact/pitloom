@@ -22,7 +22,6 @@ import pytest
 
 from pitloom import __main__
 from pitloom.assemble import generate_project_sbom
-from pitloom.assemble.spdx3.provenance import CONFLICT_SCHEMA_URL
 from pitloom.core import claim as cm
 from pitloom.core.claim.conflict import parse_conflict_statement
 from tests._license_graph import fragment_graph, write_fragment
@@ -244,9 +243,8 @@ def test_a_licence_narrowed_from_its_family_keeps_its_claim(tmp_path: Path) -> N
     assert (entry["narrowed-from"], entry["rule"]) == ("BSD License", "source-order")
 
 
-def test_a_dependencys_version_keeps_its_form(tmp_path: Path) -> None:
-    """A dependency's version is ``conflict/1``, numbered with the plain
-    Annotations; a licence is not."""
+def test_a_dependencys_version_is_a_record_too(tmp_path: Path) -> None:
+    """Beside the project's licence: no ``conflict/1`` is left."""
     root = _project(tmp_path / "p")
     (root / "LICENSE").write_bytes(b"SPDX-License-Identifier: BSD-3-Clause\n")
     (root / "setup.py").write_bytes(
@@ -259,24 +257,16 @@ def test_a_dependencys_version_keeps_its_form(tmp_path: Path) -> None:
         b'[[packages]]\nname = "requests"\nversion = "2.1"\n'
     )
     sbom = generate_project_sbom(root, offline=True, use_lockfile=True)
-    old = {}
+    versions = []
     for element in json.loads(sbom)["@graph"]:
         said = json.loads(element.get("statement", "{}"))
         if said.get("kind") != "conflict":
             continue
-        own = "#Annotation-conflict-" in element["spdxId"]
-        assert own is (said["schema"] == cm.CONFLICT_SCHEMA)
-        if not own:
-            assert said["schema"] == CONFLICT_SCHEMA_URL
-            assert all(
-                {"value", "role", "source"}
-                <= set(c)
-                <= {"value", "role", "source", "ref"}
-                for c in said["candidates"]
-            )
-            old[said["field"]] = [c["value"] for c in said["candidates"]]
-    assert old["dependency_version"] == ["2.0", "2.1"]
-    assert set(old) == {"dependency_version"}
+        assert "#Annotation-conflict-" in element["spdxId"]
+        assert said["schema"] == cm.CONFLICT_SCHEMA
+        if said["field"] == "version" and "package" in said["candidate"][1]:
+            versions += [c["value"] for c in said["candidate"]]
+    assert versions == ["2.0", "2.1"]
 
 
 def test_hostile_text_of_a_source_is_escaped_in_the_record(tmp_path: Path) -> None:

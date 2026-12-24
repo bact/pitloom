@@ -5,14 +5,12 @@
 
 """Write the conflicts of :attr:`ProjectMetadata.field_conflicts` as
 Annotations on the main project package: ``conflict/2``, with the value
-kept and the rule that kept it; a dependency's as ``conflict/1``
-(:func:`attach_field_conflicts`).
+kept and the rule that kept it.
 
 See also: :mod:`pitloom.assemble.spdx3._conflict_written` (the record as
-written), :mod:`pitloom.extract._license_root_conflict` (two licences of the
-metadata) and :mod:`pitloom.assemble.spdx3._license_conclusion` (a licence of
-the metadata against a file's or a caller's, a record of its own,
-``conflict/1``).
+written), :mod:`pitloom.assemble.spdx3._dep_conflicts` (a dependency's) and
+:mod:`pitloom.assemble.spdx3._license_record` (the licence's, of the project
+and of a dependency).
 """
 
 from __future__ import annotations

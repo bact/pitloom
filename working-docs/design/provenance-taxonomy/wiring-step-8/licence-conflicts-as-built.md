@@ -32,8 +32,8 @@ The declared and the concluded licences did not change.
 | `messages/_license_record_invalid.py` | `license-record-invalid`: a record that breaks a rule is said and not written |
 
 Gone: `extract/_license_claims_conflict.py`, the `conflict/1` emitter of
-licences, `RootLicences.conflict` and `metadata_conflict`,
-`field_conflict.none_selected`.
+licences, `RootLicences.conflict` and `metadata_conflicts`,
+`field_conflict.none_selected`, the slot's role in `entry_role`.
 
 ## Rules worth knowing
 
@@ -59,10 +59,14 @@ licences, `RootLicences.conflict` and `metadata_conflict`,
 ## Taken, owner to confirm
 
 1. **A value that names no licence has a record** beside a declared licence
-   (`Dual`, `see LICENSE`, `Commercial`), also where a licence is concluded:
-   it has its `INFO:` already, and conflict.md asks for `not-comparable`. More
-   projects have a record so. Not `BSD`, `LGPL` or `MIT/X11` beside the
-   licence it is a less exact name of.
+   (`Dual`, `see LICENSE`, `Commercial`), also where a licence is concluded.
+   conflict.md rules this very case (2026-12-08): the value "is kept only in
+   the conflict record"; that it "neither agrees nor conflicts" is about the
+   selection. No other part of the SBOM has the value, the `license` entry
+   neither. In a random sweep it is the only reason for 59 records of 597
+   projects read from a directory. To reverse: `licence_record` returns `None`
+   when nothing but `not-comparable` candidates is passed over. Not `BSD`,
+   `LGPL` or `MIT/X11` beside the licence it is a less exact name of.
 2. **A file that names a licence without declaring it has one too**: a part
    of a notice, a near miss, several texts. Its candidates are Pitloom's
    detection, `passed-over`, with a `reason`.

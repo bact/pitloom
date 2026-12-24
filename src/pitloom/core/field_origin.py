@@ -38,7 +38,7 @@ from pitloom.core.legacy_entry import (
 )
 
 __all__ = [
-    "DOWNLOAD_LOCATION_LABELS",
+    "DOWNLOAD_URL_LABELS",
     "HOME_PAGE_LABEL",
     "PROJECT_URL_FIELD",
     "FieldOrigin",
@@ -115,7 +115,7 @@ def backend_tool(distribution: str) -> str:
 HOME_PAGE_LABEL: Final = "Homepage"
 #: The URL labels its download location is taken from, the first stated one
 #: first. With :data:`HOME_PAGE_LABEL`, the only labels an element holds.
-DOWNLOAD_LOCATION_LABELS: Final = ("Source", HOME_PAGE_LABEL)
+DOWNLOAD_URL_LABELS: Final = ("Source", HOME_PAGE_LABEL)
 
 
 def project_url_field(label: str) -> str:

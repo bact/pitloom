@@ -22,7 +22,14 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from _cs_conflict_form import names_the_rule, same_conflict
+from _cs_conflict_form import (
+    VERSION_RULES,
+    locked_versions_record,
+    names_the_rule,
+    of_package,
+    same_conflict,
+    states_the_version,
+)
 from _cs_deps_records import OUTCOME_MAP, PackageView, SbomView
 from _cs_deps_rules import (
     ADDED,
@@ -33,6 +40,7 @@ from _cs_deps_rules import (
     DROPPED,
     DROPPED_FIELDS,
     LIBRARY_PURPOSE,
+    LOCKED_VERSIONS,
     OUTCOME,
     PACKAGE_SPLIT,
     PHANTOM_NOTE,
@@ -64,14 +72,21 @@ _PACKAGE_FIELDS = ("name", "version", "dependency", "primary_purpose")
 
 
 class _Recorder:  # pylint: disable=too-few-public-methods
-    """Adds the findings of one run to a list."""
+    """Adds the findings of one run to a list. A rule on an entry of a
+    package with no conflict record (*disputed*, the fields of those it has;
+    of its version, for the rule of a pin) is unexplained."""
 
     def __init__(self, run: str, found: list[Finding]) -> None:
         self.run, self.found = run, found
+        self.disputed: set[str] = set()
 
     def __call__(
         self, cls: str, field: str, detail: str, base: Any = "", head: Any = ""
     ) -> None:
+        of_pin = VERSION_RULES[1] in str(head)
+        ruled = self.disputed & {"dependency_version"} if of_pin else self.disputed
+        if cls == CONFLICT_RULE and not ruled:
+            cls = UNEXPLAINED
         self.found.append(Finding(cls, self.run, field, detail, str(base), str(head)))
 
 
@@ -83,9 +98,9 @@ def _ruled(one: str, two: str) -> bool:
     """:func:`names_the_rule` of two entries, each as JSON text or as a
     comment's."""
     try:
-        return names_the_rule(json.loads(one), json.loads(two))
+        return names_the_rule(json.loads(one), json.loads(two), VERSION_RULES)
     except ValueError:
-        return names_the_rule(one, two)
+        return names_the_rule(one, two, VERSION_RULES)
 
 
 def _base_entry(  # pylint: disable=too-many-arguments,too-many-positional-arguments
@@ -234,6 +249,13 @@ def _props(add: Any, base: PackageView, head: PackageView) -> None:
         add(UNEXPLAINED, key, "property changed", one or "-", two or "-")
 
 
+def _version_stands(said: Any, head: PackageView) -> bool:
+    """:func:`states_the_version` of the package *head*."""
+    version = json.loads(head.props.get("software_packageVersion", '""'))
+    entry = head.statement.get((_CLAIMS, "version"))
+    return states_the_version(said, version, entry and json.loads(entry))
+
+
 def _conflicts(add: Any, base: PackageView, head: PackageView) -> None:
     for field in sorted(set(base.conflicts) | set(head.conflicts)):
         one, two = base.conflicts.get(field), head.conflicts.get(field)
@@ -243,9 +265,19 @@ def _conflicts(add: Any, base: PackageView, head: PackageView) -> None:
             if source_only(one, two):
                 add(CONFLICT_SOURCE, field, "", one, two)
                 continue
-            if same_conflict(json.loads(one), json.loads(two), field=field):
+            said = json.loads(two)
+            if (
+                of_package(said, _name(head))
+                and same_conflict(json.loads(one), said, field=field)
+                and (field != "dependency_version" or _version_stands(said, head))
+            ):
                 add(CONFLICT_RECORD, field, "", one, two)
                 continue
+        if locked_versions_record(
+            one, None if two is None else json.loads(two), field=field
+        ):
+            add(LOCKED_VERSIONS, field, "", "-", two)
+            continue
         add(UNEXPLAINED, field, "conflict record changed", one or "-", two or "-")
 
 
@@ -265,6 +297,7 @@ def classify_run(
             continue
         one, two = base.packages[ident], head.packages[ident]
         ref = None if reference is None else reference.packages.get(ident)
+        add.disputed = set(two.conflicts)
         _props(add, one, two)
         _conflicts(add, one, two)
         _entries(add, (one.statement, two.statement), _name(one), None)

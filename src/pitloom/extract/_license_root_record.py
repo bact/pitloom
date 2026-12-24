@@ -215,14 +215,12 @@ def _nameless(
     found: dict[str, cm.Candidate] = {}
     for read in reads:
         value = (read.statement.written or "").strip()
-        if value in found or any(is_name_of(value, one) for one in said):
+        if value in ("", *found) or any(is_name_of(value, one) for one in said):
             continue
-        if value:
-            made = claim_candidate(
-                cm.LICENSE_FIELD, _side(read).claim, value, cm.PASSED_OVER
-            )
-            rule = cm.ELIGIBILITY_NOT_COMPARABLE
-            found[value] = replace(made, eligibility_rule=rule)
+        made = claim_candidate(
+            cm.LICENSE_FIELD, _side(read).claim, value, cm.PASSED_OVER
+        )
+        found[value] = replace(made, eligibility_rule=cm.ELIGIBILITY_NOT_COMPARABLE)
     return list(found.values())
 
 

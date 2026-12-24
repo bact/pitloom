@@ -8,7 +8,7 @@ makes of the values the main package holds because the archive was
 downloaded.
 
 Two values: the package's download location, the exact URL of the file
-fetched (``download_location``), and its version as the index lists the
+fetched (``download_url``), and its version as the index lists the
 release (``version``, beside the claim of the archive's own metadata).
 Each is a typed claim in the claim form
 (:func:`~pitloom.core.legacy_entry.claim_entry`), which
@@ -36,19 +36,19 @@ from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.run_settings import run_record_text
 
 __all__ = [
-    "DOWNLOAD_LOCATION_FIELD",
+    "DOWNLOAD_URL_FIELD",
     "VERSION_FIELD",
     "acquisition_provenance",
     "asked_of",
 ]
 
 #: The field of the main package's download location.
-DOWNLOAD_LOCATION_FIELD: Final = "download_location"
+DOWNLOAD_URL_FIELD: Final = "download_url"
 #: The field of the main package's version.
 VERSION_FIELD: Final = "version"
 
 
-def _download_location(acquisition: Acquisition) -> claim.Claim:
+def _download_url(acquisition: Acquisition) -> claim.Claim:
     """The URL the file was downloaded from, which the index's answer lists
     (its own record), at the file's place in the answer's ``urls`` when
     the record keeps it; with its pick rule (*chosen_by*, a rule of the
@@ -66,7 +66,7 @@ def _download_location(acquisition: Acquisition) -> claim.Claim:
     if acquisition.compatible_skipped:
         rule = acquisition.chosen_by
     return claim.Claim(
-        field=DOWNLOAD_LOCATION_FIELD,
+        field=DOWNLOAD_URL_FIELD,
         source=claim.SourceRef(
             label=acquisition.declared_by,
             kind=claim.KIND_REGISTRY,
@@ -101,7 +101,7 @@ def acquisition_provenance(acquisition: Acquisition) -> dict[str, str]:
     """The provenance record of *acquisition*, in a fixed order: the claim
     of the download location, then the index's claim of the version."""
     return {
-        DOWNLOAD_LOCATION_FIELD: claim_entry(_download_location(acquisition)),
+        DOWNLOAD_URL_FIELD: claim_entry(_download_url(acquisition)),
         VERSION_FIELD: claim_entry(_release_version(acquisition)),
     }
 

@@ -6,10 +6,10 @@
 """A field that two sources state differently: what
 :attr:`~pitloom.core.project.ProjectMetadata.field_conflicts` holds for a
 project-metadata field, and a dependency's version
-(:mod:`pitloom.assemble.spdx3._dep_version_conflict`), and the
-``conflict/1`` candidates written from that. A project-metadata field's typed
-record is written as ``conflict/2`` instead
-(:mod:`pitloom.assemble.spdx3._document_conflicts`).
+(:mod:`pitloom.assemble.spdx3._dep_version_record`), and the
+``conflict/1`` candidates written from that. A typed record is written as
+``conflict/2`` instead (:mod:`pitloom.assemble.spdx3._document_conflicts`,
+:mod:`pitloom.assemble.spdx3._dep_conflicts`).
 
 A conflict is held as a typed
 :class:`~pitloom.core.claim.ConflictRecord` (the candidates with the
@@ -46,7 +46,6 @@ __all__ = [
     "FieldConflict",
     "TypedConflict",
     "UntypedConflict",
-    "agreed_by",
     "agreeing_of",
     "broken_rules",
     "candidate_role",
@@ -56,7 +55,6 @@ __all__ = [
     "held_conflict",
     "record_of",
     "ruled_conflict",
-    "selected_from",
     "source_order_conflict",
     "with_conflict",
 ]
@@ -80,7 +78,6 @@ class ConflictCandidate(_ConflictCandidateRequired, total=False):
     """
 
     source: str
-    ref: str
 
 
 @dataclass(frozen=True)
@@ -105,14 +102,11 @@ FieldConflict: TypeAlias = "cm.ConflictRecord | TypedConflict | UntypedConflict"
 
 
 class ConflictSide(NamedTuple):
-    """One side of a difference: the *value* as its reader holds it,
-    *entry*, the provenance entry of the source that states it, and
-    *value_type*, its candidate's ``value_type`` (``specifier`` for a
-    range; ``None``: none written)."""
+    """One side of a difference: the *value* as its reader holds it, and
+    *entry*, the provenance entry of the source that states it."""
 
     value: Any
     entry: str
-    value_type: str | None = None
 
 
 def _slot_of(field: str) -> str:
@@ -158,17 +152,14 @@ def candidate_role(asserter: cm.Asserter | None) -> str:
     return role
 
 
-def entry_role(entry: object, slot_role: str | None = None) -> str:
+def entry_role(entry: object) -> str:
     """The ``role`` of a ``conflict/1`` candidate whose source is the
     provenance *entry*: that of the one claim it keeps
     (:func:`candidate_role`). An entry that keeps no claim (a string not
-    in the claim form) or several gives *slot_role*, the role of the slot
-    its value sits in, when given, else that of a claim with no asserter
+    in the claim form) or several gives that of a claim with no asserter
     (``declared``)."""
     claim = _one_claim_of(entry)
-    if claim is not None:
-        return candidate_role(claim.asserter)
-    return slot_role if slot_role is not None else candidate_role(None)
+    return candidate_role(None if claim is None else claim.asserter)
 
 
 def _without_value(candidate: cm.Candidate) -> cm.Claim:
@@ -251,12 +242,8 @@ def _ruled_record(
     return cm.ConflictRecord(
         field=field,
         candidates=(
-            claim_candidate(
-                field, kept_claim, kept.value, cm.SELECTED, kept.value_type
-            ),
-            claim_candidate(
-                field, dropped_claim, dropped.value, cm.PASSED_OVER, dropped.value_type
-            ),
+            claim_candidate(field, kept_claim, kept.value, cm.SELECTED),
+            claim_candidate(field, dropped_claim, dropped.value, cm.PASSED_OVER),
         ),
         rules=((_slot_of(field), rule),),
     )
@@ -300,13 +287,10 @@ def ruled_conflict(
     rule: str,
     kept: ConflictSide,
     dropped: ConflictSide,
-    *,
-    kept_first: bool = True,
 ) -> FieldConflict:
     """The conflict of *field* between two sources, settled by the
     selection *rule*: *kept* stands, *dropped* gave way. The candidates
-    are held in the order ``conflict/1`` writes them: *kept* first, or
-    *dropped* first when *kept_first* is false.
+    are held in the order ``conflict/1`` writes them: *kept* first.
 
     A typed record, *kept* ``selected`` in the slot of the field (its
     name; ``declared_license`` for a licence, ruled 2026-12-21, step 8 Q14)
@@ -317,51 +301,11 @@ def ruled_conflict(
     today's string (:class:`TypedConflict`). Otherwise an
     :class:`UntypedConflict`.
     """
-    sides = (kept, dropped) if kept_first else (dropped, kept)
-    written = tuple(_as_written(side) for side in sides)
+    written = (_as_written(kept), _as_written(dropped))
     record = _ruled_record(field, rule, kept, dropped)
     if record is None:
         return UntypedConflict(written)
-    if not kept_first:
-        record = replace(record, candidates=record.candidates[::-1])
     return held_conflict(record, written)
-
-
-def selected_from(conflict: FieldConflict, standing: ConflictSide) -> FieldConflict:
-    """*conflict* with its ``selected`` candidate made from *standing*, the
-    side the element's own entry is of, which gives the same value (ruled
-    2026-12-21, step 8 Q18: the record and the entry name one claim).
-    ``conflict/1`` is written as before. *conflict* itself when it is
-    untyped, when that candidate is of *standing*'s claim already, or when
-    *standing* is not one claim the record can hold.
-
-    The side the candidate was made from agrees with *standing*:
-    :func:`agreed_by` names it."""
-    record, claim = record_of(conflict), _one_claim(standing)
-    if record is None or claim is None:
-        return conflict
-    candidates = list(record.candidates)
-    for index, found in enumerate(candidates):
-        if found.status != cm.SELECTED:
-            continue
-        own = claim_candidate(
-            record.field, claim, standing.value, cm.SELECTED, found.value_type
-        )
-        if _without_value(own) == _without_value(found):
-            return conflict
-        candidates[index] = own
-    changed = replace(record, candidates=tuple(candidates))
-    if cm.conflict_problems(changed):
-        return conflict
-    return _held(changed, tuple(conflict_candidates([conflict])))
-
-
-def _selected(record: cm.ConflictRecord) -> cm.Candidate | None:
-    """The first candidate of *record* that is ``selected``."""
-    for candidate in record.candidates:
-        if candidate.status == cm.SELECTED:
-            return candidate
-    return None
 
 
 def agreeing_of(claim: cm.Claim) -> tuple[cm.Agreeing, ...]:
@@ -379,38 +323,6 @@ def agreeing_of(claim: cm.Claim) -> tuple[cm.Agreeing, ...]:
         tool=claim.tool,
     )
     return (entry,)
-
-
-def agreed_by(conflict: FieldConflict, other: FieldConflict) -> FieldConflict:
-    """*conflict* with the source of the candidate *other* has ``selected``,
-    which gave the same value, among those the claim of its own ``selected``
-    candidate lists (``agrees``; step 8 Q18). ``conflict/1`` is written as
-    before. *conflict* itself when either has no such candidate, when that
-    source is none, is listed already, or is of a claim *conflict* has a
-    candidate of (one that stands or was passed over does not also agree),
-    or when the record would break a rule with it."""
-    record, theirs = record_of(conflict), record_of(other)
-    if record is None or theirs is None:
-        return conflict
-    stands, agreeing = _selected(record), _selected(theirs)
-    if stands is None or agreeing is None or agreeing.claim.source is None:
-        return conflict
-    if _without_value(agreeing) in map(_without_value, record.candidates):
-        return conflict
-    (entry,) = agreeing_of(agreeing.claim)
-    if entry in stands.claim.agrees:
-        return conflict
-    named = replace(stands.claim, agrees=(*stands.claim.agrees, entry))
-    changed = replace(
-        record,
-        candidates=tuple(
-            replace(found, claim=named) if found is stands else found
-            for found in record.candidates
-        ),
-    )
-    if cm.conflict_problems(changed):
-        return conflict
-    return _held(changed, tuple(conflict_candidates([conflict])))
 
 
 def source_order_conflict(

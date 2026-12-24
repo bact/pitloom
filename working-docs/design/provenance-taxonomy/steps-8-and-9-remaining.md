@@ -38,9 +38,9 @@ ruling pages: corrections are made in place; what it added is marked
 | 8.0a the sweep reads the four other record kinds | partly | `scripts/content_sweep` compares conflict records in the dependency and project sweeps, artifact metadata in the model facts; nothing reads `enrichment` or `unification` (read) |
 | 8.0b display escape of `conflict/1` | done, #702 | |
 | 8.1a project metadata, typed | partly, #725 | name and version typed; a licence is an `UntypedConflict` on `main` (measured on `setuptools-installed-conflict`); typed by slice 1 |
-| 8.1b dependency version, typed | done, #731 | the several-versions record is held, not written (`core/locked_conflict.py`) |
+| 8.1b dependency version, typed | done, #731 | the several-versions record (`core/locked_conflict.py`) is written since 7a |
 | 8.1c licences, typed | done (slice 10) | `extract/_license_root_record.py` |
-| 8.2a, 8.2b, 8.2c write `conflict/2` | 8.2a (slice 3b) and 8.2c (slice 10) built, 8.2b left | [metadata](wiring-step-8/metadata-conflicts-as-built.md), [licences](wiring-step-8/licence-conflicts-as-built.md); a dependency's version is `conflict/1` |
+| 8.2a, 8.2b, 8.2c write `conflict/2` | built (slices 3b, 7a, 10) | as built: [8.2a](wiring-step-8/metadata-conflicts-as-built.md), [8.2b](wiring-step-8/dependency-conflicts-as-built.md), [8.2c](wiring-step-8/licence-conflicts-as-built.md) |
 | 8.3a `unification/2` | done, #703 | `provenance.py:66` |
 | 8.3b `artifact-metadata/3` | built | [as built](wiring-step-8/artifact-metadata-as-built.md) |
 | 8.3c `enrichment/2` | built | [as built](wiring-step-8/enrichment-record-as-built.md); the card's licence and dataset keep their old entries on the element (7.3) |
@@ -49,7 +49,7 @@ ruling pages: corrections are made in place; what it added is marked
 | Q13 b, key `eligibility_rule` | built (slice 2), held, not written | [as built](wiring-step-8/candidate-holds-claim-as-built.md) |
 | Q14 B, Q18 B | built, branch `conflict-record-rulings` (slice 1) | on `main` `selected-in-declared-slot` is unconditional (`core/claim/_check_conflict.py:60`); the branch allows it where the record names a rule for the slot; output-neutral; three points left (slices 7a, 10) |
 | Q15; Q16; "UNKNOWN never conflicts" | done, #732; #795; #796, #797, #800 | Q15 c (a file name) open |
-| Q17 B | built with it (slice 2), held, not written | the same page |
+| Q17 B | built with it (slice 2), written since 7a | the same page |
 | the role of a candidate from its claim | done, #775 | goes with `conflict/1`: `conflict/2` has no `role` |
 | a conflict of `base_model`, `base_model_relation` | built: typed (slice 3a), written as `conflict/2` (3c) | [as built](wiring-step-8/base-model-conflicts-as-built.md): four producers; on no plan row |
 | noted with Q13: a conflict statement with an unknown `status` or `grade` word gives no record; no cap on its lists | left (**review**: forgotten) | step 9 Q5 C wants the word skipped: slice 12b; the cap: question 10 |
@@ -101,7 +101,7 @@ letter marks a slice the review cut in two, each its own pull request.
 | 5 | `enrichment/2`, with its schema | 8.3c | built; question 4 taken |
 | 6a | `artifact-metadata/3`, with its schema | 8.3b | built |
 | 6b | one run-record scope per element | 8.5 | built |
-| 7a | `conflict/2` for dependencies | 8.2b | 2, 3b; the step 5 session; question 12 taken |
+| 7a | `conflict/2` for dependencies | 8.2b | built, branch `conflict-record-2-dependencies` ([as built](wiring-step-8/dependency-conflicts-as-built.md)); question 12 taken |
 | 7b | a record at each tie | 8.4 | 3b for `fragment-conflict`; else each site's area; question 14 |
 | 8 | probe corpus of old-form input | 9.0b | now |
 | 9 | file-header and loom entries | 9.1a, 9.1b | built |
@@ -318,6 +318,8 @@ offline, though the SBOMs differ.
   8): out of this slice, named in the docs.
 
 ### Slices 7a and 7b: conflict/2 for dependencies; a record at each tie
+
+7a is built: [as built](wiring-step-8/dependency-conflicts-as-built.md), with what is to confirm.
 
 - **7a, 8.2b.** `deps.py:474` writes the typed record; the several versions
   of a locked package get their record on the main package's

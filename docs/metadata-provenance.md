@@ -222,9 +222,9 @@ Both say the same things, in this order of segments:
 | `Tool` | The tool Pitloom got it with, and its version (`fickling <version>`, `cisco-ai-provenance-kit 1.2.0`). |
 | `Reference` | Only with `Method: matched`: what identifies the reference set the value was matched against, when the tool's version alone does not ([Model Provenance Kit](model-provenance-kit.md#the-reference-set)). |
 | `Basis` | What the value rests on: see below. |
-| `Agrees` | Another source that states the same value: the label of its claim (a match the weights confirm, pointing at the card's base model). |
+| `Agrees` | Another source that states the same value: the label of its claim (a match the weights confirm, pointing at the card's base model; a pin the lock agrees with, pointing at the lock). |
 | `Reason` | Only with `Basis: not-measured`: why. |
-| `Rule` | The rule that chose the value: `latest` (the URL named no version), `running-environment` (a wheel picked for the running environment), `default-branch` (the Hub repository's default branch: its commit, or a file read there when no commit is known). |
+| `Rule` | The rule that chose the value: `latest` (the URL named no version), `running-environment` (a wheel picked for the running environment), `default-branch` (the Hub repository's default branch: its commit, or a file read there when no commit is known), `source-order` ([project metadata](metadata-provenance-project.md#conflicts)), `explicit-pin` ([a dependency's version](metadata-provenance-dependencies.md#version-conflicts)). |
 | `Value` | A fact no SPDX property holds, such as the hashes a merge writes out. |
 
 `Technique` values of the content facts:
@@ -300,8 +300,10 @@ from the `classifiers`; in an old-form string, one with no `Method`,
 `classifiers` location. Anything else is kept, so a claim from a manifest that says how its
 value was got or changed stays, and so does a string that cannot be read
 whole. An entry holding a claim that a kept claim names in `Agrees` is kept
-too, so `Agrees` always names a claim in the statement (the card's
-`base_model` claim beside a weight match that agrees with it); a claim is
+too, so `Agrees` names a claim in the statement (the card's
+`base_model` claim beside a weight match that agrees with it), but for a
+dependency's version: the lock it names is the main package's
+`locked_dependency` claim. A claim is
 named when its source label and each facet the `Agrees` entry records (kind,
 asserter, basis) are its own. A `base_model` or `version` entry whose own
 claim has `Agrees` is kept too. `detail = "full"` keeps every entry.
@@ -383,47 +385,21 @@ failed Hub request. See [Source outcomes](metadata-provenance-source-outcomes.md
 
 ## How a dependency-version source is chosen
 
-The disagreement detection of [a licence
-source](metadata-provenance-licences.md#how-a-licence-source-is-chosen) also
-applies to a dependency's resolved version, once a project lock file is in play
-(see [Dependency sources and precedence](dependency-sources.md)). Unlike
-licence, there's no independent-detection procedure here -- both candidates are
-the project's own stated claims, just from two different files, so **both are
-`role: "declared"`** ([conflict candidate roles](#conflict-candidate-roles)),
-not one of the project's and one of Pitloom's:
+A project can state a dependency's version twice: in its declared list, and
+in its lock file (see [Dependency sources and
+precedence](dependency-sources.md)). The two disagree when
 
-- A direct dependency pinned exactly (e.g. `requests==2.31.0`) whose
-  pinned version doesn't match what the lock file separately resolved to.
-- A direct dependency declared as a range or left unpinned (e.g.
-  `requests>=2.0`) whose declared constraint the lock file's resolved
-  version doesn't satisfy.
+- an exact pin (`requests==2.31.0`) is not the version the lock has, or
+- the version the lock has does not meet a declared range (`requests>=2.0`).
 
-Either way, the resolved `software_packageVersion` still follows the
-same "explicit pin beats local environment" precedence described in
-[Dependency sources and precedence](dependency-sources.md#version-comparison-pep-440-not-semver)
-(a declared exact pin wins, unless its environment marker is false for the
-Python that runs Pitloom; otherwise the lock file's version wins), and Pitloom adds a `conflict` Annotation (`field:
-"dependency_version"`) on the dependency package recording both values:
+The precedence does not change: a declared exact pin wins, unless its
+environment marker is false for the Python that runs Pitloom; otherwise the
+lock file's version wins
+([how versions are compared](dependency-sources.md#version-comparison-pep-440-not-semver)).
+The dependency's package then has a `conflict` Annotation (`conflict/2`)
+listing the version kept and each version or range passed over: [how to read
+it](metadata-provenance-dependencies.md#version-conflicts).
 
-```json
-{
-  "candidates": [
-    {"role": "declared", "source": "Source: pyproject.toml | Kind: manifest | Location: project.dependencies | Asserter: originator | Basis: declared", "value": ">=2.0"},
-    {"role": "declared", "source": "Source: requirements.txt | Kind: pin-file | Asserter: originator | Basis: declared", "value": "1.5.0"}
-  ],
-  "field": "dependency_version",
-  "kind": "conflict",
-  "schema": "https://bact.github.io/pitloom/provenance/conflict/1"
-}
-```
-
-Note the declared candidate's `value` is a PEP 440 specifier expression
-(e.g. `">=2.0"`), not a version, when the dependency was declared as a
-range rather than pinned exactly -- the exact-pin case instead has a
-concrete version on both sides.
-
-The version claim of a dependency carries `Rule: explicit-pin` when its
-value stood over the other candidate ([dependencies](metadata-provenance-dependencies.md#fields)).
 The declared strings of a dependency get no entry (no element holds them).
 Every route spells a dependency alike: the package name is the PEP 503 name its `pkg:pypi` PURL uses
 (`Foo_Bar` is `foo-bar`), and each declared string is spelt as `packaging`
@@ -436,7 +412,8 @@ PURL is PEP 503.
 ## Conflict candidate roles
 
 Each candidate of a `conflict/1` Annotation (for `conflict/2`, see
-[Project metadata](metadata-provenance-project.md#conflicts)) has a `role`: whose
+[Project metadata](metadata-provenance-project.md#conflicts) and
+[Dependencies](metadata-provenance-dependencies.md#version-conflicts)) has a `role`: whose
 determination it is, from the asserter of the candidate's own claim.
 A dependency version candidate whose list has no recorded source (a library
 caller's) has no `source`.

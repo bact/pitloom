@@ -22,7 +22,7 @@ from pitloom.messages.files import Cap
 #: The provenance key of the originators, singular as every key Pitloom
 #: writes (the field of
 #: :class:`~pitloom.core.ai_metadata.AiModelMetadata` is ``originators``).
-ORIGINATORS_PROVENANCE_KEY = "originator"
+ORIGINATORS_PROVENANCE_KEY = "author"
 
 #: The provenance key of the supplier (SPDX ``suppliedBy``): the
 #: :class:`~pitloom.core.ai_metadata.AiModelMetadata` field name.

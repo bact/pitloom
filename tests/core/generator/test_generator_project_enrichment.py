@@ -361,9 +361,8 @@ license = "MIT"
 def test_generate_project_sbom_dependency_version_conflict_end_to_end() -> None:
     """Declared "requests>=3.0" + a requirements.txt lock pinning
     requests==2.31.0 (doesn't satisfy the declared range): the locked
-    version wins on the package, plus one G2 conflict Annotation on the
-    dependency package -- both candidates role="declared", unlike
-    license's declared/detected."""
+    version wins on the package, plus one conflict Annotation on the
+    dependency package, which passes the range over."""
     pyproject_content = """
 [project]
 name = "test-package"
@@ -394,12 +393,11 @@ dependencies = ["requests>=3.0"]
         ]
         assert len(conflict_anns) == 1
         statement = json.loads(conflict_anns[0]["statement"])
-        assert statement["field"] == "dependency_version"
-        roles = {c["role"] for c in statement["candidates"]}
-        assert roles == {"declared"}
-        values = {c["value"] for c in statement["candidates"]}
-        assert values == {">=3.0", "2.31.0"}
-        assert all("ref" not in c for c in statement["candidates"])
+        assert statement["field"] == "version"
+        assert [(c["value"], c["status"]) for c in statement["candidate"]] == [
+            ("2.31.0", "selected"),
+            (">=3.0", "passed-over"),
+        ]
 
 
 def test_generate_project_sbom_dependency_version_agrees_no_conflict_annotation() -> (

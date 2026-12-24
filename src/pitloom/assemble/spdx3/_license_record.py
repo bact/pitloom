@@ -34,6 +34,7 @@ from pitloom.core import claim as cm
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim.conflict import parse_conflict_statement
 from pitloom.core.field_conflict import broken_rules
+from pitloom.core.internal_error import reraise_internal
 from pitloom.core.models import generate_spdx_id
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract._license_root_record import licence_key
@@ -98,7 +99,8 @@ def _licence_statement(text: object) -> dict[str, Any] | None:
     of a licence that breaks no rule; ``None`` for any other text."""
     try:
         found = json.loads(str(text))
-    except (ValueError, RecursionError):
+    except (ValueError, RecursionError) as exc:
+        reraise_internal(exc)
         return None
     record = parse_conflict_statement(found).usable_record
     if record is None or record.field != cm.LICENSE_FIELD:
