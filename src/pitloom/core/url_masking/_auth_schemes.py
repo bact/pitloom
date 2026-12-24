@@ -224,6 +224,12 @@ def _is_credential(scheme: str, core: str) -> bool:
     )
 
 
+def is_credential_word(word: str) -> bool:
+    """Whether *word*, alone, is a credential by its shape: eight characters
+    or more that read as no word, name or version."""
+    return _is_credential("", word)
+
+
 def _unmasked_scheme_spans(
     header: re.Match[str], kind: str, run: str | None
 ) -> Iterator[tuple[int, int]]:
@@ -298,6 +304,12 @@ def _scheme_spans(text: str) -> Iterator[tuple[int, int]]:
             yield found.end(), found.end() + len(core)
 
 
+def auth_scheme_spans(text: str) -> Iterator[tuple[int, int]]:
+    """The ``(start, end)`` in *text* of each credential
+    :func:`mask_auth_schemes` masks, in order of start; two may overlap."""
+    return heapq.merge(_header_spans(text), _scheme_spans(text))
+
+
 def mask_auth_schemes(text: str) -> str:
     """*text* with the credential after each ``Authorization`` header's
     scheme, and each ``Bearer`` or ``Basic`` scheme word that a credential
@@ -308,7 +320,7 @@ def mask_auth_schemes(text: str) -> str:
     spans that overlap or touch are written as one ``***``."""
     out = io.StringIO()
     done = 0
-    for start, end in heapq.merge(_header_spans(text), _scheme_spans(text)):
+    for start, end in auth_scheme_spans(text):
         if start <= done and out.tell():
             done = max(done, end)
             continue

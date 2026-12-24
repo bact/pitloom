@@ -385,14 +385,14 @@ def test_the_statements_keep_the_order_of_the_records(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("refuse", [False, True], ids=["warn", "refuse"])
-def test_a_dropped_url_with_a_password_is_written_and_checked(
+def test_a_dropped_url_with_a_password_is_written_masked(
     refuse: bool,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """``setup.cfg``'s URL, overridden, is a candidate of the conflict: the
-    credential check reads it."""
+    """``setup.cfg``'s URL, overridden, is a candidate of the conflict: it
+    is written masked, and the line says so."""
     write_project(tmp_path, _NAMED + "url = https://u:pw@h/c\n", "url='https://h/c'")
     monkeypatch.chdir(tmp_path)
 
@@ -405,5 +405,11 @@ def test_a_dropped_url_with_a_password_is_written_and_checked(
         return
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         run_cli(argv, monkeypatch)
-    assert "https://u:pw@h/c" in out.read_text(encoding="utf-8")
-    assert any("credential" in line for line in caplog.messages)
+    text = out.read_text(encoding="utf-8")
+    assert "https://***:***@h/c" in text and "u:pw@" not in text
+    assert any(
+        "conflict-masked" in str(r.__dict__.get("pitloom_code", ""))
+        or "states it masked" in r.getMessage()
+        for r in caplog.records
+    )
+    assert "u:pw@" not in caplog.text

@@ -248,7 +248,7 @@ string (convention: `working-docs/implementation/provenance/annotation-mechanism
 | `"unification"` -- `https://pitloom.dev/provenance/unification/1` | `build_unification_annotation()` | Why fragment elements were unified (A1: SHA-256 content-equality merge) | `provenance.py:41`, `321-356` |
 | `"conflict"` -- `https://pitloom.dev/provenance/conflict/1` | `build_conflict_annotation()` | Multi-source field-value disagreement (G2), e.g. declared vs. detected licence | `provenance.py:47`, `403-440` |
 | `"enrichment"` -- `https://pitloom.dev/provenance/enrichment/1` | `build_enrichment_annotation()` | What an enrichment run changed (E1 override lineage / E2 inferred-vs-not marker); reuses the §2 role vocabulary (also `working-docs/implementation/provenance/role-vocabulary.md`) in each `changes[].role` | `provenance.py:51`, `461-491` |
-| `"artifact-metadata"` -- `https://bact.github.io/pitloom/provenance/artifact-metadata/3` | `build_source_metadata_annotation()` | Verbatim preserved original AI-model metadata (P1), config-gated by `preserve-source-metadata` | `provenance.py:44`, `494-531` |
+| `"artifact-metadata"` -- `https://pitloom.dev/provenance/artifact-metadata/2` | `build_source_metadata_annotation()` | Verbatim preserved original AI-model metadata (P1), config-gated by `preserve-source-metadata` | `provenance.py:44`, `494-531` |
 
 `docs/metadata-provenance.md:50`'s example `schema` URL
 (`.../provenance/1`, bare) doesn't match the shipped encoder

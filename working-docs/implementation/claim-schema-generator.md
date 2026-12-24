@@ -278,7 +278,7 @@ When the pages move under `docs/` (9.6):
 in `pyproject.toml`, so the tests do not import it (gate RG-S2: ask
 first). `tests/scripts/_json_schema_subset.py` reads the keywords the
 generator writes and raises on any other, with its own tests. Once, by
-hand, the five first schemas (and `artifact-metadata-3`, 2026-12-24) passed `jsonschema` 4.26.0's
+hand, the first five schemas (and `artifact-metadata-3`, 2026-12-24) passed `jsonschema` 4.26.0's
 `Draft202012Validator.check_schema`; that run is not repeated by a test.
 Declaring `jsonschema` in the `test` group would replace the subset
 validator: the owner's call.
