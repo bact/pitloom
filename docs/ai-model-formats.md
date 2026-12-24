@@ -114,6 +114,20 @@ model_format=...)`) or builds the model itself, the claim is the caller's
 (`Kind: caller`, `Asserter: sbom-author`, `Basis: declared`). A Hub model, read with no file, has
 neither.
 
+In a project, wheel or build, the model's own `software_File` also gets a
+`contentType` when IANA has registered a media type for what its bytes are:
+today HDF5 only, `application/vnd.hdfgroup.hdf5` (Keras v1-v2 files too),
+for a model file that opens with the HDF5 signature, whatever its suffix, or
+a `.h5` or `.hdf5` file whose userblock moves the signature and that the
+reader opened (which a scan of a wheel or a Git URL's repository does only
+with `--trust-model-files`). No other format above has a registered type, and
+Pitloom never writes that of a generic container (`application/zip`). It does
+not need `--content-type`, and [a configured override comes
+first](configuration-subtables.md#toolpitloomcontent-type). `embed-wheel`
+writes it only when the wheel's file has the bytes of the project's. Its
+provenance is a `content_type` claim (`Technique: format-signature`). A model
+read on its own (`loom model`) has no `software_File` of its own to hold it.
+
 ## What each format holds
 
 Moved to [AI model formats, fields read](ai-model-formats-fields.md#what-each-format-holds).

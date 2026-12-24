@@ -114,13 +114,15 @@ LFS_POINTER: Final = "Git LFS pointer, its content not fetched"
 class ListedFile(NamedTuple):
     """A file of a model directory: its POSIX path from the directory, its
     digests (lowercase hex) and size, ``None`` when not measured, and why
-    not (*unmeasured*) when that is known."""
+    not (*unmeasured*) when that is known; of a Git LFS pointer, the
+    content's SHA-256 it states (*lfs_oid*), which is no digest of the file."""
 
     name: str
     sha256: str | None = None
     sha512: str | None = None
     size: int | None = None
     unmeasured: str | None = None
+    lfs_oid: str | None = None
 
 
 class _Walk:
@@ -362,7 +364,12 @@ def _hashed(
         return ListedFile(name, unmeasured=UNREADABLE)
     read = hasher.digests()
     if read.lfs_pointer is not None:
-        return ListedFile(name, size=read.size, unmeasured=LFS_POINTER)
+        return ListedFile(
+            name,
+            size=read.size,
+            unmeasured=LFS_POINTER,
+            lfs_oid=read.lfs_pointer.oid,
+        )
     digests = read.hex()
     return ListedFile(name, digests.sha256, digests.sha512, read.size)
 

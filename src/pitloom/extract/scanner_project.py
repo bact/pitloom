@@ -284,7 +284,8 @@ def _listed_file(pf: ProjectFile, name: str, path: Path) -> ListedFile:
     except OSError:
         size = None
     if pf.lfs_pointer is not None:
-        return ListedFile(name, size=size, unmeasured=LFS_POINTER)
+        oid = pf.lfs_pointer.oid
+        return ListedFile(name, size=size, unmeasured=LFS_POINTER, lfs_oid=oid)
     return ListedFile(name, pf.digest_sha256, pf.digest_sha512, size)
 
 
