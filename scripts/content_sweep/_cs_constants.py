@@ -85,8 +85,8 @@ COUNT_FIELDS = (
     "properties.GGUF.kv_count",
     "properties.GGUF.tensor_count",
     "properties.layer_count",
-    "properties.num_attributes",
-    "properties.num_features",
+    "properties.attribute_count",
+    "properties.feature_count",
     "properties.num_labels",
 )
 _LENGTH_SUFFIX = ".length"

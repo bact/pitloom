@@ -6,7 +6,6 @@
 515 scripts/manual_cli_checks/_checks_core.py
 522 scripts/manual_cli_checks/_order_invariants.py
 509 src/pitloom/_loom_active_run.py
-517 src/pitloom/assemble/spdx3/deps.py
 516 src/pitloom/core/requirements.py
 525 src/pitloom/core/wheel_dist_info.py
 533 src/pitloom/extract/ai_model/pytorch_pt2.py

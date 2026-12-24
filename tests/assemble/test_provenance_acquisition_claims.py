@@ -96,7 +96,7 @@ def test_the_download_location_entry(changes: dict[str, Any], entry: str) -> Non
     answer when known; the rule only for a wheel picked for the running
     environment with another compatible wheel passed over."""
     record = acquisition_provenance(_acquisition(**changes))
-    assert record["download_location"] == entry
+    assert record["download_url"] == entry
 
 
 @pytest.mark.parametrize(
@@ -128,7 +128,7 @@ def test_the_record_is_two_claims_in_a_fixed_order() -> None:
             chosen_by="running-environment",
         )
     )
-    assert list(record) == ["download_location", "version"]
+    assert list(record) == ["download_url", "version"]
     for field, entry in record.items():
         assert isinstance(entry, cm.ClaimText), field
         parsed = cm.parse_claim_string(entry, field=field)

@@ -79,13 +79,9 @@ VERSION_FROM_ENVIRONMENT: Final = "environment"
 _HOMEPAGE_LABELS = ("homepage", "home page", "home")
 _DOWNLOAD_LABELS = ("download",)
 
-#: Shared fallback G2 ``source`` label for a dependency's locked-resolved
-#: version candidate, when no real per-document provenance string is
-#: available. Used by both :mod:`pitloom.assemble.spdx3._dep_version_conflict`
-#: (``resolve_dependency_with_conflict``'s *locked_provenance*) and
-#: :mod:`pitloom.assemble.spdx3.document` (as the default for
-#: ``metadata.provenance.get("locked_dependencies", ...)``) -- kept as one
-#: constant so the two never hand-type diverging wording.
+#: The entry of a project's lock when its metadata has none (a library
+#: caller's), in :mod:`pitloom.assemble.spdx3.deps` and
+#: :mod:`pitloom.assemble.spdx3._dep_groups` alike.
 _DEFAULT_LOCKED_PROVENANCE = "Source: lock file | Method: resolved_lockfile"
 
 log = logging.getLogger(__name__)

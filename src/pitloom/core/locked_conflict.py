@@ -5,7 +5,8 @@
 
 """A package that a project's lock pins at several versions: the typed
 conflict record of the main package's field ``locked_dependency`` (ruled
-2026-12-09: step 5, Q7 A), held and not written.
+2026-12-09: step 5, Q7 A), written on it by
+:mod:`pitloom.assemble.spdx3._dep_conflicts`.
 
 No pin is kept for such a package (the ``lock-entry-conflict``
 ``WARNING:``), so no rule chose: every version is a candidate
@@ -29,8 +30,11 @@ from collections.abc import Iterable
 from dataclasses import replace
 from typing import Final, NamedTuple
 
+from packaging.utils import canonicalize_name
+
 from pitloom.core import claim as cm
 from pitloom.core.field_conflict import claim_candidate
+from pitloom.core.url_masking import masked_given_path
 from pitloom.logging_config import loggable
 
 __all__ = ["LOCKED_DEPENDENCY_FIELD", "SeveralVersions", "several_versions_conflicts"]
@@ -53,17 +57,27 @@ class SeveralVersions(NamedTuple):
 
 
 def _record(claim: cm.Claim, several: SeveralVersions) -> cm.ConflictRecord:
-    own = replace(claim, package=several.package)
+    # The spelling of the package's own claims and PURL, whatever the lock's.
+    own = replace(claim, package=canonicalize_name(several.package))
     return cm.ConflictRecord(
         field=LOCKED_DEPENDENCY_FIELD,
         candidates=tuple(
             claim_candidate(
                 LOCKED_DEPENDENCY_FIELD, own, version, cm.PASSED_OVER, _VERSION
             )
-            for version in sorted(several.versions)
+            for version in _told_apart(several.versions)
         ),
         rules=((LOCKED_DEPENDENCY_FIELD, cm.RULE_NO_RULE),),
     )
+
+
+def _told_apart(versions: Iterable[str]) -> tuple[str, ...]:
+    """*versions*, sorted, one of those that differ only in a credential (a
+    ``Pipfile.lock`` can hold a URL as one), which the SBOM masks."""
+    shown: dict[str, str] = {}
+    for version in sorted(versions):
+        shown.setdefault(masked_given_path(version, line=False), version)
+    return tuple(shown.values())
 
 
 def several_versions_conflicts(
@@ -71,18 +85,18 @@ def several_versions_conflicts(
 ) -> tuple[cm.ConflictRecord, ...]:
     """One record per package of *several*, its candidates made from
     *claim*, the lock's claim of its list; a record that breaks a rule of
-    :func:`~pitloom.core.claim.conflict_problems` (fewer than two versions,
-    two that print alike) is not held, as nothing writes it."""
+    :func:`~pitloom.core.claim.conflict_problems` (fewer than two versions
+    once a credential is masked, two that print alike) is not held: the ``WARNING:``
+    alone says it."""
     held: list[cm.ConflictRecord] = []
     for found in several:
         record = _record(claim, found)
-        problems = cm.conflict_problems(record)
-        if problems:
+        if codes := {problem.code for problem in cm.conflict_problems(record)}:
             log.debug(
                 "%s record of %s not held: it breaks %s",
                 LOCKED_DEPENDENCY_FIELD,
                 loggable(found.package),
-                ", ".join(sorted({problem.code for problem in problems})),
+                ", ".join(sorted(codes)),
             )
             continue
         held.append(record)

@@ -37,7 +37,11 @@ from pitloom.assemble.spdx3.dataset import (
     set_dataset_fields,
     written_provenance,
 )
-from pitloom.core.dataset_metadata import FOLLOWER_FIELDS, DatasetMetadata
+from pitloom.core.dataset_metadata import (
+    FOLLOWER_FIELDS,
+    DatasetMetadata,
+    provenance_key,
+)
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_name_cap import (
     MODEL_NAME_CAP,
@@ -205,8 +209,9 @@ def merge_metadata(name: str, sources: list[DatasetMetadata]) -> DatasetMetadata
                 follower = FOLLOWER_FIELDS.get(field.name)
                 if follower:
                     setattr(merged, follower, getattr(source, follower))
-                if field.name in source.provenance:
-                    merged.provenance[field.name] = source.provenance[field.name]
+                key = provenance_key(field.name)
+                if key in source.provenance:
+                    merged.provenance[key] = source.provenance[key]
                 stated = True
                 break
     return merged if stated else None
