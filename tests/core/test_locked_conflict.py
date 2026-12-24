@@ -58,10 +58,10 @@ def test_every_version_is_passed_over_by_no_rule() -> None:
 
 
 def test_a_package_has_the_name_of_its_other_claims() -> None:
-    (record,) = several_versions_conflicts(
+    records = several_versions_conflicts(
         _CLAIM, [SeveralVersions("Foo_Bar", ("1", "2"))]
     )
-    assert {c.claim.package for c in record.candidates} == {"foo-bar"}
+    assert {c.claim.package for r in records for c in r.candidates} == {"foo-bar"}
 
 
 def test_one_order_whatever_order_the_versions_were_met_in() -> None:
