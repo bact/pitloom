@@ -24,6 +24,7 @@ import pytest
 
 from pitloom import __main__
 from tests._author_routes import isolate
+from tests._enrichment import enrichment_records
 from tests._spdx3_validate import assert_spdx3_valid
 from tests.assemble.test_enrich_base_relation import _model
 
@@ -208,11 +209,12 @@ def test_a_hostile_word_is_one_escaped_part(
     ((_, _, comment), _) = _edges(out)
     assert comment.startswith("derivation: ") and "; " not in comment
     assert "\n" not in comment
-    records = [json.loads(e.get("statement", "{}")) for e in _graph(out)]
-    changes = [c for r in records for c in r.get("changes", [])]
-    (change,) = (c for c in changes if c["field"] == "base_model_relation")
-    assert change["after"] == " ".join(word.split())
-    assert change["source"] == (
-        "Source: README.md | Kind: card | Location: #/base_model_relation"
-        " | Asserter: originator | Basis: declared"
-    )
+    (record,) = enrichment_records(_graph(out))
+    assert record["field"]["base_model_relation"] == {
+        "asserter": "originator",
+        "basis": "declared",
+        "kind": "card",
+        "location": "#/base_model_relation",
+        "source": "README.md",
+        "value": " ".join(word.split()),
+    }

@@ -25,6 +25,7 @@ __all__ = [
     "FIELD_SEPARATOR",
     "IDENTIFIER_READING",
     "JSON_CONTENT_TYPE",
+    "KEY_READING",
     "NOTE_READING",
     "NOTE_SEPARATOR",
     "NOT_READ",
@@ -179,18 +180,21 @@ NOT_READ: Final[dict[str, str]] = {}
 #: release among them, is not read.
 PITLOOM_SCHEMA_PREFIX: Final = SCHEMA_BASE
 JSON_CONTENT_TYPE: Final = "application/json"
-#: Pitloom's field provenance statements, each with the pointer of the map
+#: Pitloom's field provenance statements, each with the key of the map
 #: whose entries of today's form join their notes (:data:`NOTE_SEPARATOR`):
 #: version 1 ``fields`` (a statement of a fragment written before the claim
 #: form), version 2 ``legacy`` (a claim record's ``note`` is one value).
 NOTE_MAPS: Final[dict[str, str]] = {
-    FIELDS_SCHEMA_V1: "/fields/",
-    FIELDS_SCHEMA_V2: "/legacy/",
+    FIELDS_SCHEMA_V1: "fields",
+    FIELDS_SCHEMA_V2: "legacy",
 }
 #: A string of Pitloom's statement or provenance comment is read as a URL
 #: field: a dependency's direct reference (``foo @ https://h/x``) is stated
 #: whole in a note, a model's ``source_url`` in its artifact metadata.
 NOTE_READING: Final = Reading()
+#: A key of such a statement in a given SBOM: a file's name may look like an
+#: scp-style address.
+KEY_READING: Final = Reading(scp=False, embedded=True)
 #: How :func:`pitloom.core.provenance.parse_provenance_value` joins notes.
 NOTE_SEPARATOR: Final = " | "
 

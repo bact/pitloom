@@ -183,14 +183,34 @@ def test_a_base_model_another_relationship_names_stays(
         assert edges(merged) == want, merged.name
 
 
+def _enrichment_note(held: dict[str, Any]) -> dict[str, Any]:
+    graph: list[dict[str, Any]] = held["@graph"]
+    (note,) = (e for e in graph if "/enrichment/2" in e.get("statement", ""))
+    return note
+
+
+def test_an_enrichment_record_of_the_older_schema_is_one(
+    here: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    base, part = _parts(here, monkeypatch)
+    held = json.loads(part.read_text("utf-8"))
+    schema = "https://bact.github.io/pitloom/provenance/enrichment/1"
+    old = {"changes": [], "kind": "enrichment", "schema": schema}
+    _enrichment_note(held)["statement"] = json.dumps(old)
+    part.write_text(json.dumps(held), "utf-8")
+    merges = loom_merges(here, monkeypatch, [base, part])
+    for merged in merges:
+        assert edges(merged) == edges(base), merged.name
+    assert len(_warned(caplog)) == len(merges)
+
+
 def test_a_statement_that_is_no_enrichment_is_drawn(
     here: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Written by hand, of the id read in the SBOM."""
     base, part = _parts(here, monkeypatch)
     held = json.loads(part.read_text("utf-8"))
-    (note,) = (e for e in held["@graph"] if "enrichment/1" in e.get("statement", ""))
-    note["statement"] = "said by hand"
+    _enrichment_note(held)["statement"] = "said by hand"
     part.write_text(json.dumps(held), "utf-8")
     for merged in loom_merges(here, monkeypatch, [base, part]):
         assert ("m", "org/b", "", "derivation: adapter") in edges(merged)

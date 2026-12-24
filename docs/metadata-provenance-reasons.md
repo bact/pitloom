@@ -46,7 +46,7 @@ and `[over-cap/size-number-limit]` (a wheel's model over
 reader's built-in limit, `[over-cap/reader-model-limit]` or
 `[over-cap/reader-field-limit]`). A config or tokenizer file beside a
 model that is over its limit records `over-reader-model-limit` and says
-the plain `[over-cap]`, in a line that names the file.
+`[over-cap/reader-model-limit]`, in a line that names the file.
 
 Two reasons are of another kind, for a source that was read and gave no
 claim (a [source outcome](metadata-provenance-source-outcomes.md)
