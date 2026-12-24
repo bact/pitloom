@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import dataclasses
 from collections.abc import Iterable, Mapping
+from typing import NamedTuple
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import entry_claims
@@ -31,6 +32,16 @@ from pitloom.core.provenance import parse_provenance_value
 from pitloom.core.requirements import flatten_optional_dependencies
 
 OPTIONAL_DEPENDENCIES_FIELD = "project.optional-dependencies"
+
+
+class ExtrasClaim(NamedTuple):
+    """The claim of the extras, when it says more than that their table
+    states them (a ``setup.py`` keyword, ``parsed``), and *moved*, how many
+    of the last base requirements that table states too, with no extra
+    (setuptools' ``extras_require``)."""
+
+    claim: cm.Claim
+    moved: int = 0
 
 
 def extras_table(
@@ -49,8 +60,7 @@ def add_optional_dependencies(
     *,
     declared: bool,
     own: cm.SourceRef,
-    claim: cm.Claim | None = None,
-    moved: int = 0,
+    read: ExtrasClaim | None = None,
     quiet: bool = False,
 ) -> None:
     """Append *optional* to *metadata*'s dependencies, tagged as a built
@@ -59,15 +69,13 @@ def add_optional_dependencies(
     *own* is the extras' table (:func:`extras_table`). *declared*: it is in
     the raw data, even empty; the ``dependencies`` provenance then names
     its location and its source, next to the source and field the base
-    list came from, of *own*'s kind: *claim*, the claim of the extras when
-    it says more than that *own* states them (a ``setup.py`` keyword,
-    ``parsed``); ``None`` for that one. *moved*: how many of the last
-    requirements of *metadata* the extras' table states, with no extra. The
+    list came from, of *own*'s kind. *read*: their claim, ``None``
+    for the plain one, that *own* states them. The
     ``WARNING:`` for an entry that cannot be used names the location
     without its ``project.`` prefix; *quiet* silences it.
     """
     field = cm.location_text(own.location) or OPTIONAL_DEPENDENCIES_FIELD
-    stated_by_base = len(metadata.dependencies) - moved
+    stated_by_base = len(metadata.dependencies) - (read.moved if read else 0)
     metadata.dependencies = flatten_optional_dependencies(
         metadata.dependencies,
         optional,
@@ -77,8 +85,9 @@ def add_optional_dependencies(
     )
     if declared:
         kind = own.kind or cm.KIND_MANIFEST
-        mine = claim
-        if mine is None:
+        if read is not None:
+            mine = read.claim
+        else:
             source = dataclasses.replace(own, kind=kind, location=field)
             mine = stated_claim("dependencies", source)
         base = _base_claims(metadata)

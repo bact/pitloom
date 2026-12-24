@@ -39,6 +39,7 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.core.requirements import normalize_dependency_specifier
 from pitloom.extract.project._optional_dependencies import (
     OPTIONAL_DEPENDENCIES_FIELD,
+    ExtrasClaim,
     add_optional_dependencies,
     extras_table,
 )
@@ -135,9 +136,9 @@ class SetuptoolsDynamic:
         """:func:`add_optional_dependencies` with the extras read here, else
         with *static* (``[project.optional-dependencies]``, *declared*)."""
         dynamic = self.optional is not None
-        claim = None
-        if dynamic:
-            claim = self.optional_claim
+        read = None
+        if dynamic and self.optional_claim is not None:
+            read = ExtrasClaim(self.optional_claim, self.moved)
         own, field = (
             self.optional_source
             if dynamic
@@ -148,8 +149,7 @@ class SetuptoolsDynamic:
             self.optional if dynamic else static,
             declared=dynamic or declared,
             own=extras_table(own, field),
-            claim=claim,
-            moved=self.moved,
+            read=read,
             quiet=quiet,
         )
 
