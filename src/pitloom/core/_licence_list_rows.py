@@ -49,7 +49,7 @@ _SETUPTOOLS: Final = (
 _PYTHON_ROWS: Final = (
     ListReading(
         kind="trove-classifiers",
-        source="Trove classifiers",
+        source="Python classifiers (Trove)",
         field="License ::",
         reading=UNSTATED,
         applied=UNSTATED,
@@ -65,7 +65,7 @@ _PYTHON_ROWS: Final = (
     ),
     ListReading(
         kind="core-metadata-license-expression",
-        source="Core Metadata",
+        source="Core Metadata (PKG-INFO, METADATA)",
         field="License-Expression",
         reading=ONE,
         applied=ONE,
@@ -81,7 +81,7 @@ _PYTHON_ROWS: Final = (
     ),
     ListReading(
         kind="core-metadata-license",
-        source="Core Metadata",
+        source="Core Metadata (PKG-INFO, METADATA)",
         field="License",
         reading=ONE,
         applied=ONE,
@@ -165,6 +165,8 @@ _FILE_ROWS: Final = (
         reading=UNSTATED,
         applied=SEPARATE,
         ruling="decision 7 of the main package's licence reading",
+        note="read in a project directory and an sdist, not in a wheel; also "
+        "with `.txt`, `.rst` or `.md`, but no other name (`LICENSE-MIT`)",
         spec=Spec(
             title="Licence files",
             url=None,
@@ -179,6 +181,8 @@ _FILE_ROWS: Final = (
         field="License-File",
         reading=UNSTATED,
         applied=UNSTATED,
+        note="read when its other metadata names no one SPDX licence; a NOTICE "
+        "and the licences of bundled code are left out",
         spec=Spec(
             title="Core metadata specifications",
             url=_CORE_METADATA + "#license-file-multiple-use",
@@ -196,6 +200,8 @@ _FILE_ROWS: Final = (
         reading=UNSTATED,
         applied=FIRST,
         ruling=_OPEN,
+        note="read when the model card names no licence; the first file, in "
+        "this order, whose licence is recognised",
         spec=Spec(
             title="Licence files",
             url=None,
@@ -210,6 +216,7 @@ _FILE_ROWS: Final = (
         field="license",
         reading=OR,
         applied=OR,
+        note="each item an SPDX id; an expression alone in the field is not read",
         spec=Spec(
             title="Citation File Format",
             url="https://github.com/citation-file-format/citation-file-format/"
@@ -228,6 +235,7 @@ _FILE_ROWS: Final = (
         reading=UNSTATED,
         applied=ONE,
         ruling=_OPEN,
+        note="an SPDX id, or an address that ends in one; an expression is not read",
         spec=Spec(
             title="Schema.org license, the term CodeMeta 3.0 uses",
             url="https://schema.org/license",
@@ -245,6 +253,7 @@ _FILE_ROWS: Final = (
         applied=FIRST,
         ruling=_OPEN,
         item_expression=True,
+        note="the first tag of each file, for that file",
         spec=Spec(
             title="SPDX short identifiers in source files",
             url="https://spdx.github.io/spdx-spec/v2.3.1/"
@@ -275,16 +284,19 @@ _FILE_ROWS: Final = (
 
 _SLASH_ROW: Final = ListReading(
     kind="slash-in-one-value",
-    source="One value with a slash, in any field above that holds one text",
+    source="One value with a slash, in any field above",
     field="MIT/Apache-2.0",
     reading=UNSTATED,
     applied=OR,
     ruling="owner, 2026-12-24",
+    note="when each part is an SPDX id; else the value stays one licence text",
     spec=Spec(
         title="A slash between licences",
         url=None,
         read=_READ_ON,
-        words=f"{_NO_SPEC} that covers every format; Cargo once used it for OR.",
+        words=f"{_NO_SPEC} that covers every format; [Cargo once used it for OR]"
+        "(https://doc.rust-lang.org/cargo/reference/manifest.html"
+        "#the-license-and-license-file-fields).",
     ),
     reader="pitloom.extract._license_resolve.resolve_value",
 )

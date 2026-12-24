@@ -66,12 +66,14 @@ Pitloom does what the format's own specification says. Where it says nothing,
 Pitloom does not guess: each licence is declared on its own and none is
 concluded. A row that follows a rule of Pitloom's own says so.
 
-An SPDX expression in a field (`MIT OR Apache-2.0`) says itself how its
-licences combine, and is recorded as it is.
+A field of *one value* holds one text. An SPDX expression in it says itself how
+its licences combine, and is recorded in one canonical form: `MIT OR Apache-2.0`
+is `Apache-2.0 OR MIT`. Licences with commas between them stay one licence text.
 
 ## Fields that Pitloom reads
 
-The words in italics are the specification's, read on the day beside the link.
+Words in italics are quoted from the specification linked beside them; the date
+is the day they were read.
 
 """
 
@@ -83,8 +85,8 @@ A licence stated only here is not recorded as one.
 """
 
 _TAIL: Final = """
-A model's `config.json` states no licence: look at the model card and at the
-licence files of the repository.
+Pitloom reads no licence from a model's `config.json`: look at the model card
+and at the licence files of the repository.
 """
 
 #: What Pitloom does with several licences, by the reading it applies.
@@ -103,14 +105,18 @@ def _cell(text: str) -> str:
 
 
 def _does(row: ListReading) -> str:
-    """What Pitloom does with the field of *row*, and whose choice it is."""
+    """What Pitloom does with the field of *row*, whose choice it is, and
+    when the field is read."""
     if row.applied is None:
         raise ValueError(f"{row.kind}: read, but no reading is applied")
-    if row.by_specification:
-        return _DOES[row.applied]
-    if row.applied == ONE:
-        return "one value; a list is not read"
-    return f"{_DOES[row.applied]} (Pitloom's rule, not the format's)"
+    does = _DOES[row.applied]
+    if not row.by_specification:
+        if row.applied == ONE:
+            does += ", a list is not read"
+        does += " (Pitloom's rule, not the format's)"
+    if not row.note:
+        return does
+    return f"{does}. {row.note[0].upper()}{row.note[1:]}."
 
 
 def _says(row: ListReading) -> str:
@@ -120,14 +126,17 @@ def _says(row: ListReading) -> str:
     end = "" if row.spec.words.endswith((".", ";")) else "."
     quoted = f"*{row.spec.words}*{end}"
     if row.reading == UNSTATED:
-        return f"{quoted} It does not say how several combine."
+        several = "several tags" if row.item_expression else "several"
+        return f"{quoted} It does not say how {several} combine."
     return quoted
 
 
 def _fields(row: ListReading) -> str:
-    """The fields of *row*, each as code; ``none`` when there is none."""
+    """The fields of *row*, each as code."""
     names = row.field.split(", ")
-    return "none" if names == ["none"] else ", ".join(f"`{n}`" for n in names)
+    return (
+        "(no licence key)" if names == ["none"] else ", ".join(f"`{n}`" for n in names)
+    )
 
 
 def _link(row: ListReading) -> str:

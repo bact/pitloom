@@ -138,7 +138,11 @@ def test_the_default_is_to_write(
             "(Pitloom's rule, not the format's)",
         ),
         (ONE, ONE, "one value"),
-        (UNSTATED, ONE, "one value; a list is not read"),
+        (
+            UNSTATED,
+            ONE,
+            "one value, a list is not read (Pitloom's rule, not the format's)",
+        ),
     ],
 )
 def test_a_row_says_what_is_done_and_by_whose_rule(
@@ -155,8 +159,15 @@ def test_a_row_says_what_is_done_and_by_whose_rule(
 def test_a_row_with_no_specification_says_so_and_has_no_link() -> None:
     spec = Spec("t", None, "2026-01-02", "There is none.")
     assert _lines(replace(_ROW, spec=spec, field="none")) == [
-        "| Some file | none | each declared, none concluded | There is none. | none |"
+        "| Some file | (no licence key) | each declared, none concluded | "
+        "There is none. | none |"
     ]
+
+
+def test_a_row_says_when_its_field_is_read() -> None:
+    (line,) = _lines(replace(_ROW, note="read last", item_expression=True))
+    assert "none concluded. Read last. | " in line
+    assert "It does not say how several tags combine. |" in line
 
 
 def test_a_planned_row_is_left_out() -> None:

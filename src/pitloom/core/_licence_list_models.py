@@ -34,7 +34,10 @@ _CARD_DATA: Final = (
     "https://github.com/huggingface/huggingface_hub/blob/main/src/"
     "huggingface_hub/repocard_data.py"
 )
-_NAME_WORDS: Final = "If license = other"
+_NAME_WORDS: Final = (
+    "If license = other (license not in "
+    "https://hf.co/docs/hub/repositories-licenses), specify an id for it here"
+)
 
 MODEL_ROWS: Final = (
     ListReading(
@@ -71,6 +74,7 @@ MODEL_ROWS: Final = (
         field="license_name, license_link",
         reading=ONE,
         applied=ONE,
+        note="read when the licence is `other`",
         spec=Spec(
             title="Dataset card metadata",
             url=_DATASET_CARD_FIELDS,
@@ -125,6 +129,7 @@ MODEL_ROWS: Final = (
         reading=ONE,
         applied=ONE,
         item_expression=True,
+        note="the name when the first field is absent or a place holder (`other`)",
         spec=Spec(
             title="GGUF",
             url="https://github.com/ggml-org/ggml/blob/master/docs/gguf.md",
@@ -157,6 +162,7 @@ MODEL_ROWS: Final = (
         field="license",
         reading=ONE,
         applied=ONE,
+        note="read when there is no `modelspec.license`",
         spec=Spec(
             title="Safetensors metadata",
             url=None,
@@ -182,8 +188,8 @@ MODEL_ROWS: Final = (
     ),
     ListReading(
         kind="coreml",
-        source="Core ML",
-        field="metadata license",
+        source="Core ML, in the model's metadata",
+        field="license",
         reading=ONE,
         applied=ONE,
         spec=Spec(
@@ -197,8 +203,8 @@ MODEL_ROWS: Final = (
     ),
     ListReading(
         kind="tflite",
-        source="TensorFlow Lite",
-        field="metadata license",
+        source="TensorFlow Lite, in the model's metadata",
+        field="license",
         reading=ONE,
         applied=ONE,
         spec=Spec(
