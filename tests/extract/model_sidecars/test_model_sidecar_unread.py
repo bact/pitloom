@@ -169,7 +169,7 @@ def test_a_sound_model_file_not_read_takes_the_folder_s_facts(
     assert (meta.type_of_model, meta.architecture) == ("gpt2", "GPT2LMHeadModel")
     assert meta.hyperparameters["vocab_size"] == 50257
     assert meta.properties == {
-        "model_family": "gpt2",
+        "loader_model_type": "gpt2",
         "tokenizer_class": "GPT2Tokenizer",
         "tokenizer_max_length": "1024",
         "tokenizer_vocabulary_size": "14",

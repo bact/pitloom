@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -264,7 +264,7 @@ model, which `ai_AIPackage` has no property for.
 - **Fact**: a file beside the model is its configuration
   (`config.json`, `generation_config.json`) or its tokenizer
   (`tokenizer.json`, `tokenizer_config.json`); those files state the
-  model family, the tokenizer's class and maximum length, and the
+  loader's model type, the tokenizer's class and maximum length, and the
   vocabulary size.
 - **SPDX 3.0.1**: [`configures`][rel-301] ("The `from` Element is a
   configuration applied to each `to` Element, during a LifecycleScopeType
