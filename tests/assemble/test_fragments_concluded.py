@@ -15,10 +15,11 @@ from __future__ import annotations
 import itertools
 import json
 import logging
+import re
 import tempfile
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import pytest
 
@@ -372,3 +373,45 @@ def test_an_annotation_of_nothing_but_the_dropped_entry_goes(tmp_path: Path) -> 
     graph = _merge(tmp_path, [sbom, fragment])
     assert said(graph, package).concluded == ["Apache-2.0"]
     assert note["spdxId"] not in [e.get("spdxId") for e in graph]
+
+
+@pytest.mark.parametrize("written", ["annotation", "comment"])
+def test_an_older_sboms_conclusion_is_not_the_authors(
+    tmp_path: Path, written: Literal["annotation", "comment"]
+) -> None:
+    """An entry of LicenseID's detection names no asserter: that licence
+    neither goes nor replaces Pitloom's conclusion."""
+    older, ours = (
+        _build(
+            tmp_path / name,
+            licence,
+            f'dependencies = ["{name}"]\n',
+            provenance=ProvenanceConfig(format=written),
+        )
+        for name, licence in (("six", "MIT"), ("idna", "ISC"))
+    )
+    document = json.loads(older.read_text(encoding="utf-8"))
+    entry = "Source: LICENSE | Method: licenseid_detection | Rule: single-text"
+    for element in document["@graph"]:
+        if element["type"] == "Annotation" and "license_concluded" in element.get(
+            "statement", ""
+        ):
+            held = json.loads(element["statement"])
+            del held["field"]["license_concluded"]
+            held["legacy"] = {
+                "license_concluded": {
+                    "source": "LICENSE",
+                    "method": "licenseid_detection",
+                }
+            }
+            element["statement"] = json.dumps(held)
+        if "license_concluded: " in element.get("comment", ""):
+            element["comment"] = re.sub(
+                r"license_concluded: [^;\n]*",
+                f"license_concluded: {entry}",
+                element["comment"],
+            )
+    older.write_text(json.dumps(document), encoding="utf-8")
+    for files in itertools.permutations([older, ours]):
+        graph = _merge(tmp_path, files)
+        assert said(graph, _named(graph)).concluded == ["ISC", "MIT"]

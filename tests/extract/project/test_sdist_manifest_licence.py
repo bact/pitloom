@@ -132,7 +132,7 @@ def test_a_difference_keeps_pkg_info_and_is_recorded(
         # Several classifiers: PKG-INFO holds the same ones.
         (
             "License: ISC\n",
-            f'classifiers = ["{_TROVE}MIT License", "{_TROVE}BSD License"]\n',
+            f'classifiers = ["{_TROVE}MIT License", "{_TROVE}ISC License (ISCL)"]\n',
             "ISC",
         ),
         ("License: ISC\n", f'classifiers = ["{_TROVE[:-4]}"]\n', "ISC"),
@@ -231,3 +231,15 @@ def test_values_that_cannot_be_compared_are_a_difference(
     metadata = _read(tmp_path, f"License: {header}\n", table)
     assert list(metadata.field_conflicts) == ["license"]
     assert metadata.license_name == header
+
+
+def test_a_placeholder_of_pkg_info_is_said(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        _read(tmp_path, "License: UNKNOWN\n", 'license = "MIT"\n')
+    where = tmp_path / "demo-1.0.tar.gz"
+    assert [m for c, m in coded(caplog) if c == "metadata-no-effect/placeholder"] == [
+        f"DIR={where}: license: stated as the placeholder 'UNKNOWN' in "
+        "PKG-INFO, which states nothing; used MIT, read from pyproject.toml"
+    ]

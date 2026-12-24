@@ -41,10 +41,11 @@ Annotation lists them
 
 The project's metadata is one statement (its manifest, the headers of its
 sdist or wheel, an installed copy): the first by order of the sources that
-names a licence. When two of these sources state licences that differ, that
-one is declared, the conflict record of the metadata lists both, and none is
-concluded. Each
-of its own files (`CITATION.cff`, `codemeta.json`, a licence file) is
+names a licence. When two of these sources, or a `license` field and a
+classifier, state licences that differ, that one is declared, a `WARNING:`
+([`metadata-conflict`](message-codes-metadata.md#metadata-conflict)) and a
+`conflict` record name both, and none is concluded. A variant or a family's
+member that only one of them states is no difference. Each of its own files (`CITATION.cff`, `codemeta.json`, a licence file) is
 another, read alone; a licence file that a manifest's `file` table or a
 `License` header already holds word for word is not counted twice. The
 `license_concluded` provenance entry names the rule in `Rule`:
@@ -59,6 +60,8 @@ another, read alone; a licence file that a manifest's `file` table or a
 | `Apache-2.0`, and an MIT `LICENSE` | both | none, with a `conflict` | |
 | `MIT`, and a `LICENSE` of several licences' texts | `MIT` | none, with one `INFO:` | |
 | `Proprietary`, which names no SPDX licence, and an MIT `LICENSE` | `MIT` | `MIT`; one `INFO:` ([`metadata-no-effect/no-license-named`](message-codes-metadata.md#metadata-no-effectno-license-named)) names the value passed over | `sole-statement` |
+| `GPL`, which names licences but no one SPDX licence, and an MIT `LICENSE` | both, the first as licence text | none, with a `conflict` | |
+| `MIT`, and the `Apache Software License` classifier | `MIT` | none, with a `conflict` and a `WARNING:` | |
 | `Proprietary` alone | it, as licence text | none | |
 | `see LICENSE`, and the `MIT License` classifier | `MIT` | `MIT`; the same `INFO:` | `sole-statement` |
 | `MIT OR Foo-1.0`, a broken expression, and an MIT `LICENSE` | both, the first as licence text with a `WARNING:` | none, with a `conflict` | |
@@ -68,6 +71,11 @@ A library caller's `license_concluded=` stands, and Pitloom concludes none.
 So does a fragment's `hasConcludedLicense` for the project's package:
 merging it drops Pitloom's own conclusion, with one `INFO:`
 ([`generated-value-conflict`](message-codes-fragment-merges.md#generated-value-conflict)).
+A licence that an SBOM of Pitloom 0.25.2 or earlier concludes has no such
+mark: it stays beside the others, so generate that SBOM again first.
+
+A `license` list in `CITATION.cff` is a choice, as its format says: `MIT` and
+`Apache-2.0` are declared as `Apache-2.0 OR MIT`.
 
 ## How a licence file is read
 

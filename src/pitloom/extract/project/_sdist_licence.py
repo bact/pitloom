@@ -25,16 +25,22 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance_keys import provenance_key_for
 from pitloom.core.stated_licence import StatedLicence, joined_licences
 from pitloom.extract._core_metadata import license_from_classifiers
-from pitloom.extract._license import is_weak_licence, stated_license_entry
+from pitloom.extract._license import (
+    is_weak_licence,
+    stated_license_entry,
+    stating_file,
+)
 from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
-from pitloom.extract._license_reading import statement_of
-from pitloom.extract._license_relation import names_no_licence, relate
-from pitloom.extract._license_statement import NO_MATCH
+from pitloom.extract._license_root_conflict import statements_differ
 from pitloom.extract.project._field_agreement import add_conflict, disagree
 from pitloom.extract.project._licence_family import settle_family
 from pitloom.extract.project._pyproject_license import licences_from_project_table
 from pitloom.messages import emit
-from pitloom.messages.metadata import METADATA_CONFLICT, SDIST_MANIFEST_LINE
+from pitloom.messages.metadata import (
+    METADATA_CONFLICT,
+    METADATA_NO_EFFECT_PLACEHOLDER,
+    SDIST_MANIFEST_LINE,
+)
 
 __all__ = ["apply_manifest_licence"]
 
@@ -56,26 +62,6 @@ def _side(licence: StatedLicence) -> ConflictSide | None:
         text = license_from_classifiers(text) or ""
     value, entry = stated_license_entry(text, origin)
     return ConflictSide(value, entry or stated_licence_entry(origin)) if value else None
-
-
-def _differ(held: StatedLicence, other: StatedLicence) -> bool:
-    """Whether the two, each read alone, state two licences. The header a
-    build wrote from the manifest's text or ``file`` table is that text,
-    folded, and may say less or more of the variant; a text that could not
-    be read, or that names no one licence (several, a notice), tells
-    nothing."""
-    if isinstance(held.text, str) and isinstance(other.text, str):
-        if held.text.split() == other.text.split():
-            return False
-    first = statement_of(held, beside_stated=True)
-    second = statement_of(other, beside_stated=True)
-    if first is None or second is None:
-        return False
-    if names_no_licence(first) != names_no_licence(second):
-        return False  # one names none: the other is declared
-    if first.expression is not None and second.expression is not None:
-        return relate(first, second).conflict
-    return all(s.expression or s.outcome == NO_MATCH for s in (first, second))
 
 
 def apply_manifest_licence(
@@ -109,6 +95,19 @@ def apply_manifest_licence(
         return
     side = None if held and _weak(first) else _side(first)
     if side is not None:
+        if held:
+            emit(
+                log,
+                METADATA_NO_EFFECT_PLACEHOLDER,
+                logging.INFO,
+                once=f"licence-placeholder|{archive}|{held}",
+                dir=archive,
+                field=_KEY,
+                license=held,
+                source=stating_file(entry),
+                expression=side.value,
+                file=stating_file(side.entry),
+            )
         metadata.license_name = side.value
         metadata.provenance[_KEY] = side.entry
 
@@ -121,8 +120,6 @@ def _compare(
 ) -> None:
     """Record on *metadata* that *manifest* differs from *header*, the
     licence taken from ``PKG-INFO``, when it does."""
-    if not _differ(header, manifest):
-        return
     dropped = _side(manifest)
     kept = ConflictSide(str(metadata.license_name), metadata.provenance[_KEY])
     if dropped is None or settle_family(
@@ -130,6 +127,8 @@ def _compare(
     ):
         return
     if not disagree("license_name", kept.value, dropped.value):
+        return
+    if not statements_differ(header, manifest):
         return
     add_conflict(metadata, _KEY, source_order_conflict(_KEY, kept, dropped))
     emit(

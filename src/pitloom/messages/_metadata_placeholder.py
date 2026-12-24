@@ -69,9 +69,9 @@ METADATA_NO_EFFECT_PLACEHOLDER: Final = Message(
     "for a licence not given, in setup.py, setup.cfg, pyproject.toml, "
     "[tool.poetry], an sdist's PKG-INFO or a .dist-info or .egg-info beside "
     "the project, no other source states one, and a licence file at the "
-    "project root (COPYING, a CITATION.cff, a codemeta.json) states a "
-    "licence. The line names the file that states the placeholder and the "
-    "licence file.",
+    "project root (COPYING, a CITATION.cff, a codemeta.json) or an sdist's "
+    "pyproject.toml states a licence. The line names the file that states "
+    "the placeholder and the one that states the licence.",
     did="Wrote the file's licence as the declared licence, and no "
     "NOASSERTION: a placeholder is no claim, so it gives way, as a "
     "dependency's does to its own licence files. NONE is a statement and "

@@ -37,7 +37,6 @@ from tests._root_licence import (
     ROUTES,
     Said,
     Sources,
-    graph_of_sbom,
     main_package,
     said,
     write_project,
@@ -169,6 +168,40 @@ _STATED: dict[str, tuple[Sources, Said]] = {
             [["MIT", "dual licensed under MIT or Apache-2.0"]],
         ),
     ),
+    # One declared licence of the metadata, both on record.
+    "classifier-differs": (
+        Sources(*_both(_text("MIT"), _classifiers("Apache Software License"))),
+        Said(["MIT"], [], None, [["Apache Software License", "MIT"]]),
+    ),
+    "classifier-of-another-family": (
+        Sources(*_both(_text("MIT"), _classifiers("BSD License")), _FILE),
+        Said(["MIT"], [], None, [["BSD License", "MIT"]]),
+    ),
+    "classifier-of-its-family": (
+        Sources(*_both(_text("BSD-3-Clause"), _classifiers("BSD License"))),
+        Said(["BSD-3-Clause"], ["BSD-3-Clause"], "sole-statement", []),
+    ),
+    "one-of-the-classifiers": (
+        Sources(
+            *_both(_text("MIT"), _classifiers("MIT License", "Apache Software License"))
+        ),
+        Said(["MIT"], ["MIT"], "sole-statement", []),
+    ),
+    "none-of-the-classifiers": (
+        Sources(
+            *_both(_text("ISC"), _classifiers("MIT License", "Apache Software License"))
+        ),
+        Said(
+            ["ISC"],
+            [],
+            None,
+            [["ISC", "LicenseRef-loom-classifier-Apache-Software-License AND MIT"]],
+        ),
+    ),
+    "citation-list": (
+        Sources(files={"CITATION.cff": b"license:\n  - MIT\n  - Apache-2.0\n"}),
+        Said(["Apache-2.0 OR MIT"], ["Apache-2.0 OR MIT"], "sole-statement", []),
+    ),
     "file-names-none": (
         Sources(*_expression("MIT"), {"LICENSE": b"Proprietary\n"}),
         Said(["MIT"], ["MIT"], "sole-statement", []),
@@ -218,11 +251,24 @@ _TEXTS: dict[str, tuple[Sources, Said]] = {
     ),
     "names-none-classifier-states-the-variant": (
         Sources(
-            *_both(_text("GPL"), _classifiers(_LGPL3_LATER)), {"LICENSE": LGPL3_TEXT}
+            *_both(_text("LGPL"), _classifiers(_LGPL3_LATER)), {"LICENSE": LGPL3_TEXT}
         ),
         Said(
             ["LGPL-3.0", "LGPL-3.0-or-later"], ["LGPL-3.0-or-later"], "stated-twin", []
         ),
+    ),
+    # A word that names a licence, beside another one.
+    "gpl-beside-a-text": (
+        Sources(*_text("GPL"), {"LICENSE": MIT_TEXT}),
+        Said(["GPL", "MIT"], [], None, [["GPL", "MIT"]]),
+    ),
+    "two-named-beside-one": (
+        Sources(*_text("MIT, Apache-2.0"), {"LICENSE": MIT_TEXT}),
+        Said(["MIT", "MIT, Apache-2.0"], [], None, [["MIT", "MIT, Apache-2.0"]]),
+    ),
+    "mit-beside-its-text": (
+        Sources(*_text("the MIT one"), {"LICENSE": MIT_TEXT}),
+        Said(["MIT"], ["MIT"], "sole-statement", []),
     ),
     "several-texts": (
         Sources(*_expression("MIT"), {"LICENSE": _SEVERAL}),
@@ -386,30 +432,14 @@ def test_a_file_table_of_several_texts_is_said(
     assert [c for c, _ in coded(caplog)].count("license-ambiguous/several-texts") == 1
 
 
-@pytest.mark.parametrize(
-    ("file", "declared", "conflicts"),
-    [
-        (None, ["MIT"], [["ISC", "MIT"]]),
-        (b"MIT\n", ["MIT"], [["ISC", "MIT"]]),
-        (b"ISC\n", ["ISC", "MIT"], [["ISC", "MIT"]]),
-        (b"0BSD\n", ["0BSD", "MIT"], [["0BSD", "MIT"], ["ISC", "MIT"]]),
-    ],
-    ids=["no-file", "agrees", "agrees-with-the-other", "a-third"],
-)
-def test_sources_of_the_metadata_that_differ_conclude_nothing(
-    tmp_path: Path, file: bytes | None, declared: list[str], conflicts: list[list[str]]
+def test_a_classifier_that_differs_is_said_once(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """``setup.py`` and ``setup.cfg``: the first is declared, and one record
-    lists the two."""
-    root = tmp_path / "demo"
-    root.mkdir()
-    (root / "setup.py").write_bytes(
-        b"from setuptools import setup\nsetup(name='demo', license='MIT')\n"
-    )
-    (root / "setup.cfg").write_bytes(b"[metadata]\nname = demo\nlicense = ISC\n")
-    if file is not None:
-        (root / "LICENSE").write_bytes(file)
-    found = said(graph_of_sbom(generate_project_sbom(root, offline=True)))
-    assert found._replace(conflicts=sorted(found.conflicts)) == Said(
-        declared, [], None, conflicts
-    )
+    sources = _STATED["classifier-differs"][0]
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        for name in ("a", "b"):
+            ROUTES["directory"](tmp_path / name, sources)
+    assert [m for c, m in coded(caplog) if c == "metadata-conflict"] == [
+        "FILE=pyproject.toml: license: the metadata states two that differ; "
+        "kept 'MIT', dropped 'Apache Software License'"
+    ]

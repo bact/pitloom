@@ -192,6 +192,10 @@ and this project adheres to
   replaces Pitloom's own conclusion for the project's package ([#000])
 - An sdist's `pyproject.toml` fills in a licence `PKG-INFO` lacks; one that
   differs is a conflict, with a `[metadata-conflict]` `WARNING:` ([#000])
+- A `license` field and a classifier that differ are a conflict, with a
+  `[metadata-conflict]` `WARNING:`, and no licence is concluded ([#000])
+- A `license` list in `CITATION.cff` is read whole, as a choice (`OR`), not
+  as its first item ([#000])
 - A stated value that names no licence (`Proprietary`) gives way to another
   source's, with an `INFO:` `[metadata-no-effect/no-license-named]` ([#000])
 - `embed-wheel --project-dir` also reads the project's licence files when the

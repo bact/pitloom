@@ -39,6 +39,7 @@ from pitloom.messages._metadata_dynamic import (
     SDIST_MANIFEST_LINE,
     SETUP_CFG_KEPT_LINE,
     SETUP_PY_KEPT_LINE,
+    TWO_STATEMENTS_LINE,
 )
 from pitloom.messages._metadata_placeholder import (
     LICENCE_PASSED_OVER_LINE,
@@ -132,6 +133,7 @@ __all__ = [
     "SETUP_CFG_KEPT_LINE",
     "SETUP_CFG_NAME_LINE",
     "SETUP_PY_KEPT_LINE",
+    "TWO_STATEMENTS_LINE",
     "SETUP_PY_NAME_LINE",
     "TYPE_ERROR_LINE",
     "TYPE_LINE",

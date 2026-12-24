@@ -31,8 +31,10 @@ from pitloom.assemble.spdx3.provenance import annotation_fields_statement
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import SBOM_TOOL, ParsedClaim, parse_claim_string
 from pitloom.core.license_individuals import INDIVIDUAL_BY_REFERENCE
+from pitloom.core.provenance import parse_provenance_value
 from pitloom.export.spdx3_describe import property_names
 from pitloom.export.spdx3_json import Spdx3JsonExporter
+from pitloom.extract._license_entries import DETECTION_METHOD
 from pitloom.extract._license_root import CONCLUDED_KEY
 from pitloom.messages.fragment_merges import say_conclusion_replaced
 
@@ -107,6 +109,27 @@ def _concluded_by_pitloom(
     comment = str(getattr(element, "comment", None) or "")
     found |= {_part_value(p) for _, parts in _split_comment(comment) for p in parts}
     return {value for value in found if value is not None}
+
+
+def _is_detected(
+    element: spdx3.SHACLObject | None, annotations: Iterable[spdx3.Annotation]
+) -> bool:
+    """Whether an entry of *element* in the form before the claim says
+    LicenseID found the concluded licence in a file: Pitloom's own, with no
+    asserter."""
+    for annotation in annotations:
+        parsed = annotation_fields_statement(annotation)
+        entry = parsed.entries().get(CONCLUDED_KEY) if parsed is not None else None
+        if isinstance(entry, dict) and entry.get("method") == DETECTION_METHOD:
+            return True
+    comment = str(getattr(element, "comment", None) or "")
+    return any(
+        part.startswith(_ENTRY)
+        and parse_provenance_value(part[len(_ENTRY) :]).get("method")
+        == DETECTION_METHOD
+        for _, parts in _split_comment(comment)
+        for part in parts
+    )
 
 
 def _drop_entries(
@@ -189,12 +212,9 @@ def _without_orphans(
             for name in property_names(obj):
                 if name != "_id":  # its own
                     targets -= set(_ids_in(getattr(obj, name, None)))
-    removed: set[spdx3.SHACLObject] = {
-        obj for obj, subject in noted.items() if subject in targets | gone
-    }
-    return removed | {
-        obj for obj in objects if str(getattr(obj, "spdxId", None)) in targets | gone
-    }
+    gone |= targets
+    removed = {obj for obj, subject in noted.items() if subject in gone}
+    return removed | {o for o in objects if str(getattr(o, "spdxId", None)) in gone}
 
 
 def _shown(values: Iterable[tuple[str, ...]]) -> str:
@@ -209,6 +229,9 @@ class PitloomConclusions:
     def __init__(self, exporter: Spdx3JsonExporter) -> None:
         self._exporter = exporter
         self._ours: list[spdx3.Relationship] = []
+        # Pitloom's too, but of an entry that does not say so: these
+        # neither go nor replace one.
+        self._detected: list[spdx3.Relationship] = []
         self.open_document(exporter.object_set.objects)
 
     def open_document(self, objects: Iterable[spdx3.SHACLObject]) -> None:
@@ -220,9 +243,10 @@ class PitloomConclusions:
         by_id = {str(getattr(o, "spdxId", None)): o for o in objects}
         annotations = _annotations_of(objects)
         for subject, rels in found.items():
-            ours = _concluded_by_pitloom(
-                by_id.get(subject), annotations.get(subject, ())
-            )
+            noted = (by_id.get(subject), annotations.get(subject, ()))
+            ours = _concluded_by_pitloom(*noted)
+            if not ours and _is_detected(*noted):
+                self._detected += rels
             self._ours += [
                 r for r in rels if len(r.to) == 1 and _value_of(by_id, r.to[0]) in ours
             ]
@@ -234,6 +258,7 @@ class PitloomConclusions:
         objects = self._exporter.object_set.objects
         by_id = self._exporter.object_set.obj_by_id
         ours = {id(rel) for rel in self._ours}
+        detected = {id(rel) for rel in self._detected}
         annotations = _annotations_of(objects) if ours else {}
         removed: set[spdx3.SHACLObject] = set()
         dropped: list[spdx3.Relationship] = []
@@ -241,7 +266,7 @@ class PitloomConclusions:
             values = {
                 id(r): tuple(sorted(_value_of(by_id, t) for t in r.to)) for r in rels
             }
-            stated = {values[id(r)] for r in rels if id(r) not in ours}
+            stated = {values[id(r)] for r in rels if id(r) not in ours | detected}
             mine = [r for r in rels if id(r) in ours and values[id(r)] not in stated]
             if not stated or not mine:
                 continue

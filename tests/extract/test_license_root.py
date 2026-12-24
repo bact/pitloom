@@ -25,9 +25,11 @@ from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
-from pitloom.extract import _license_text_match
+from pitloom.extract import _license_text_match, _license_words
 from pitloom.extract._license_entries import file_origin
 from pitloom.extract._license_root import RootLicences, read_root_licences
+from pitloom.extract._license_statement import StatementSource, read_statement
+from pitloom.extract._license_words import names_another_licence
 from pitloom.extract.project import read_project
 from tests._code_records import coded
 from tests._root_licence import APACHE_TEXT, MIT_TEXT, Sources, write_project
@@ -64,21 +66,29 @@ def _values(found: RootLicences) -> tuple[list[str], str | None]:
             ["GPL-3.0"],
             "GPL-3.0-or-later",
         ),
-        # Another licence's classifier is no variant of it.
+        # "License :: Other/Proprietary License" names none.
+        (
+            'license = {text = "MIT"}\nclassifiers = '
+            '["License :: Other/Proprietary License"]',
+            {},
+            ["MIT"],
+            "MIT",
+        ),
+        # Another licence's classifier is a difference, not a variant.
         (
             'license = {text = "GPL-3.0"}\nclassifiers = '
             '["License :: OSI Approved :: MIT License"]',
             {},
             ["GPL-3.0"],
-            "GPL-3.0-only",
+            None,
         ),
-        # Nor is a family's.
+        # So is another family's.
         (
             'license = {text = "GPL-3.0"}\nclassifiers = '
             '["License :: OSI Approved :: BSD License"]',
             {},
             ["GPL-3.0"],
-            "GPL-3.0-only",
+            None,
         ),
         # Several classifiers are not read for the variant.
         (
@@ -128,6 +138,7 @@ def _values(found: RootLicences) -> tuple[list[str], str | None]:
     ],
     ids=[
         "classifier-variant",
+        "classifier-of-none",
         "classifier-of-another",
         "classifier-of-a-family",
         "several-classifiers",
@@ -267,3 +278,26 @@ def test_a_blank_statement_says_nothing() -> None:
     blank = StatedLicence(" ", file_origin("LICENSE").ref)
     metadata = ProjectMetadata(name="p", stated_licences=(blank,))
     assert read_root_licences(metadata) == RootLicences()
+
+
+def test_a_callers_licence_text_is_the_callers_statement() -> None:
+    """A claim that something is declared holds no match."""
+    text = MIT_TEXT.decode()
+    found = read_root_licences(ProjectMetadata(name="p", license_name=text))
+    assert [licence.value for licence in found.declared] == ["MIT"]
+    assert "Asserter: sbom-author" in found.declared[0].entry
+    assert "licenseid" not in found.declared[0].entry
+
+
+def test_with_no_database_a_word_is_not_told_from_a_licence(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The list of licences is LicenseID's: ``GPL`` is then passed over."""
+    first = read_statement("GPL", StatementSource("a"))
+    second = read_statement("MIT", StatementSource("b"))
+    assert first is not None and second is not None
+    assert names_another_licence(first, [second])
+    assert not names_another_licence(first, [])
+    assert not names_another_licence(second, [first])
+    monkeypatch.setattr(_license_words, "ask_detector", lambda *_, **__: None)
+    assert not names_another_licence(first, [second])

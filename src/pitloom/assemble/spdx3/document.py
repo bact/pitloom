@@ -295,7 +295,7 @@ def build(
     # --- Metadata field conflicts (e.g. an in-tree .egg-info/.dist-info
     # disagreeing with the static source) ---
     attach_metadata_field_conflicts(
-        metadata=metadata,
+        metadata=licences.conflicts_in(metadata),
         main_package=main_package,
         creation_info=spdx_ci,
         doc_uuid=doc_uuid,

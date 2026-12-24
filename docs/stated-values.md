@@ -239,6 +239,7 @@ warnings for the project's other fields are printed too.
 | a family of licences (`BSD License`), a licence of it, from two sources of a project or a dataset | the licence of the family | one `INFO:` (`license-ambiguous/family`) |
 | project's stated licence, different licence in its files | both, each `hasDeclaredLicense`; none concluded | a conflict annotation; with only the family stated, the files' is `hasConcludedLicense`, with no conflict |
 | `PKG-INFO`, `pyproject.toml` of an sdist (licence) | `PKG-INFO`'s | a conflict annotation and one `WARNING:` (`metadata-conflict`) |
+| the `license` field and a `License ::` classifier of one source | the field's | the same; with several classifiers, only when each differs |
 | dependency's free-text licence, different licence in its files | both, each `hasDeclaredLicense` | the same; with only the family stated, the files' is also `hasConcludedLicense` |
 | exact pin, lock | the declared pin | a conflict annotation and one `WARNING:` (`dependency-pin-conflict`) |
 | range, lock | the locked version | the same |

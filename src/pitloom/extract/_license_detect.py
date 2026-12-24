@@ -144,15 +144,13 @@ def _license_from_citation_cff(raw: bytes) -> str | None:
     if scalar_m:
         return scalar_m.group(1)
 
-    list_m = re.search(
-        r'^license:\s*\n\s*-\s*["\']?([A-Za-z0-9][A-Za-z0-9.\-+]*)["\']?',
-        text,
-        re.MULTILINE,
-    )
-    if list_m:
-        return list_m.group(1)
-
-    return None
+    listed = re.search(r"^license:[^\S\n]*\n((?:[^\S\n]*-.*(?:\n|\Z))+)", text, re.M)
+    if listed is None:
+        return None
+    items = (line.strip()[1:] for line in listed.group(1).splitlines())
+    named = [re.sub(r"\s#.*", "", item).strip().strip("\"'") for item in items]
+    # The format reads a list as a choice.
+    return " OR ".join(dict.fromkeys(name for name in named if name)) or None
 
 
 def _license_from_codemeta_json(raw: bytes) -> str | None:
