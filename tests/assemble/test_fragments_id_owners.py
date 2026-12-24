@@ -228,9 +228,11 @@ def test_the_line_follows_an_element_given_another_id_later(
     assert _target(graph) == _ONE and said == [_line(_ONE, _TWO)]
 
 
+@pytest.mark.parametrize("held_as", [_SHARED, _ONE], ids=["kept", "folded"])
 def test_a_licence_two_files_hold_is_one(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, held_as: str
 ) -> None:
+    """Under its own id, or both copies as a third file's."""
     licence = {
         "type": "simplelicensing_LicenseExpression",
         "spdxId": _SHARED,
@@ -238,8 +240,9 @@ def test_a_licence_two_files_hold_is_one(
     }
     link = _link()
     link[1]["relationshipType"] = "hasDeclaredLicense"
-    graph, said = _merge(tmp_path / "f", [[licence], [licence], link], caplog)
-    assert _target(graph) == _SHARED and not said
+    held = [{**licence, "spdxId": held_as}]
+    graph, said = _merge(tmp_path / "f", [held, [licence], [licence], link], caplog)
+    assert _target(graph) == held_as and not said
 
 
 def test_a_licence_names_an_id_by_its_uri(
