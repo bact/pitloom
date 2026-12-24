@@ -147,29 +147,40 @@ LICENSE_EXPRESSION_RESOLVED: Final = Message(
     since=_SINCE,
 )
 
-#: The classifiers, and the expression recorded for them.
+#: The classifiers.
 AMBIGUOUS_LINE: Final = Line(
     level="WARNING",
-    template="CLASSIFIERS=%(classifiers)s: several licence classifiers; recorded "
-    "as %(expression)s, assuming AND (they may offer a choice)",
+    template="CLASSIFIERS=%(classifiers)s: several licence classifiers, which do "
+    "not say whether all apply or one may be chosen; each declared, none concluded",
+    since="0.26.0",
+)
+
+#: The classifiers, and the licence *expression* a free-text licence field
+#: states, which is only part of them.
+AMBIGUOUS_FIELD_LINE: Final = Line(
+    level="WARNING",
+    template="CLASSIFIERS=%(classifiers)s: several licence classifiers, of which "
+    "the licence field names only %(expression)s; each declared, none concluded",
+    since="0.26.0",
 )
 
 LICENSE_AMBIGUOUS: Final = Message(
     code="license-ambiguous",
     condition="ambiguous",
-    lines=(AMBIGUOUS_LINE,),
+    lines=(AMBIGUOUS_LINE, AMBIGUOUS_FIELD_LINE),
     summary="A package's licence comes from its License :: trove classifiers "
-    "(no license or License-Expression field states one), and they name "
-    "several licences. Classifiers cannot say whether every licence applies "
-    "(AND) or the licences offer a choice (OR).",
-    did="Recorded the AND of the licences, a name LicenseID reads as one id "
-    "as that id, in sorted classifier order; said once per set of "
-    "classifiers per process.",
+    "(no licence field states one), and they name several licences, or its "
+    "free-text licence field (License: in core metadata, project.license.text) "
+    "names only part of what they do: MIT beside the MIT and ISC "
+    "classifiers. Classifiers cannot say whether every licence applies (AND) "
+    "or the licences offer a choice (OR).",
+    did="Declared each licence on its own, a name LicenseID reads as one id "
+    "as that id, and concluded none; said once per set of classifiers per "
+    "process.",
     effect="weaker",
     actor="user",
-    advice="Tell the user that the SBOM assumes every licence the classifiers "
-    "name applies (AND), which is wrong when they offer a choice. The "
-    "project states its licence as an SPDX license expression in "
+    advice="Tell the user that the SBOM lists each licence and does not say "
+    "how they combine. The project states its licence as an SPDX license expression in "
     "project.license (PEP 639) and generates again; for a dependency, its "
     f"maintainers do. {_NO_EDIT}",
     subject_key="CLASSIFIERS",
@@ -248,16 +259,30 @@ CONFLICT_LINE: Final = Line(
     "classifiers (PEP 639 transitional state)",
 )
 
+#: The same for a dependency, *package*, by its metadata.
+PACKAGE_CONFLICT_LINE: Final = Line(
+    level="WARNING",
+    template="PACKAGE=%(package)s: an SPDX license expression and License :: "
+    "classifiers both state a licence; kept the expression, dropped the "
+    "classifiers (PEP 639 transitional state)",
+    since="0.26.0",
+)
+
 LICENSE_CONFLICT: Final = Message(
     code="license-conflict",
     condition="conflict",
-    lines=(CONFLICT_LINE,),
+    lines=(CONFLICT_LINE, PACKAGE_CONFLICT_LINE),
     summary="A pyproject.toml declares project.license as an SPDX license "
     "expression (PEP 639) and also License :: trove classifiers that state "
     "a licence, which PEP 639 forbids and pyproject-metadata refuses. A "
-    "project moving to PEP 639 often declares both.",
-    did="Read the project metadata again without the License :: "
-    "classifiers; the SBOM states the expression.",
+    "project moving to PEP 639 often declares both. Or classifiers "
+    "beside such an expression (License-Expression in core metadata too), of "
+    "the same or another source, name a licence that it does not, or that may "
+    "be another (LicenseRef-Acme beside BSD); PACKAGE= for "
+    "a dependency.",
+    did="Left the License :: classifiers out; the SBOM states the "
+    "expression, and the provenance of the licence names the classifiers "
+    "of another licence (Note).",
     effect="none",
     actor="user",
     advice="Tell the user that the SBOM states project.license and leaves "

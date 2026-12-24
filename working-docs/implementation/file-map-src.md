@@ -231,7 +231,8 @@ pitloom/
 │       │   ├── dependency_authors.py  # A dependency's originators from its author/maintainer fields
 │       │   ├── binary.py  # Bundled third-party binary ("phantom dependency") detection
 │       │   ├── env.py  # Deployed SBOM: installed-environment dependency tree
-│       │   ├── license_refs.py  # Several License:: classifiers as one licence expression
+│       │   ├── _license_root_list.py  # Several License:: classifiers, each a declared licence
+│       │   ├── card_licence.py  # The license of a model card, one or a list
 │       │   ├── _beside.py, scan_candidates.py, _unread_entry.py  # Files beside a model; the scanner's candidate types; the entry of a format with no reader
 │       │   ├── _model_directory.py, _model_directory_disk.py, _model_directory_walk.py, _scanner_wheel_directories.py  # A model that is a directory: recognition, bounded listing, wheel members
 │       │   ├── _model_grouping.py, _model_grouping_attach.py, _model_scan_plan.py, _model_evidence.py, _model_folder.py  # Files of one folder judged to be one model, and the claim that says so

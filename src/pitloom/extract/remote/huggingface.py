@@ -243,7 +243,7 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
     # target as the user gave it (name_entry).
     provenance["name"] = name_entry(model_id, hub_info)
     description = _extract_description(hf_data, provenance, repo)
-    license_val, vague_raw_license = _resolve_license(hub, hf_data, repo_id, provenance)
+    licence = _resolve_license(hub, hf_data, repo_id, provenance)
     type_of_model, architecture, hyperparameters = parse_config_data(
         hf_data, provenance, repo
     )
@@ -257,7 +257,7 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
         repo,
         hf_data,
         tag_data,
-        vague_raw_license,
+        licence.vague,
         base_models,
         provenance,
     )
@@ -292,7 +292,8 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
         version=revision.version,
         release_time=revision.release_time,
         description=description,
-        license=license_val,
+        license=licence.text,
+        further_licenses=licence.further,
         originators=producer.originators,
         supplier=producer.supplier,
         parameter_count=producer.parameter_count,

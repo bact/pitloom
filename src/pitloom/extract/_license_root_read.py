@@ -30,6 +30,7 @@ from pitloom.extract._license_classify import (
     is_broken_expression,
     is_weak_licence,
 )
+from pitloom.extract._license_compare import as_classified
 from pitloom.extract._license_detect import _looks_like_spdx_license_id, member_file
 from pitloom.extract._license_entries import (
     DETECTION_METHOD,
@@ -37,8 +38,12 @@ from pitloom.extract._license_entries import (
     matched_licence_entry,
     stated_licence_entry,
 )
-from pitloom.extract._license_reading import licence_text, statement_of
-from pitloom.extract._license_relation import statement_family
+from pitloom.extract._license_reading import (
+    is_classifier_list,
+    licence_text,
+    statement_of,
+)
+from pitloom.extract._license_relation import statement_family, states_proprietary
 from pitloom.extract._license_statement import (
     LicenseStatement,
     StatementSource,
@@ -51,7 +56,6 @@ __all__ = [
     "DECLARED_KEY",
     "RootLicence",
     "RootRead",
-    "as_classified",
     "is_project_file",
     "metadata_read",
     "other_metadata",
@@ -64,8 +68,6 @@ __all__ = [
 #: The provenance keys of the main package's two licences.
 DECLARED_KEY: Final = "license"
 CONCLUDED_KEY: Final = "license_concluded"
-
-_LGPL_21: Final = "LGPL-2.1"
 
 
 class RootLicence(NamedTuple):
@@ -103,9 +105,12 @@ class RootRead:
 
     @property
     def declares(self) -> bool:
-        """Whether it declares a licence or names a family of licences."""
+        """Whether it declares a licence, names a family of licences or is a
+        bare ``Proprietary``."""
         found = self.statement
-        return found.expression is not None or statement_family(found) is not None
+        if found.expression is not None or states_proprietary(found):
+            return True
+        return statement_family(found) is not None
 
     @property
     def is_broken(self) -> bool:
@@ -116,7 +121,7 @@ class RootRead:
 
     @property
     def is_value(self) -> bool:
-        """Whether it is a value that names no licence (``Proprietary``),
+        """Whether it is a value that names no licence (``Dual``),
         not a file's text: a field's, or a file of one such line."""
         written = self.statement.written or ""
         if self.declares or is_weak_licence(written):
@@ -206,6 +211,8 @@ def metadata_read(metadata: ProjectMetadata) -> RootRead | None:
     carried = settled_licence(metadata)
     if carried is not None and is_project_file(carried):
         return None
+    if carried is not None and is_classifier_list(carried):
+        statement = statement_of(carried, beside_stated=False) or statement
     text = name
     if carried is not None and isinstance(carried.text, str):
         text = carried.text
@@ -227,22 +234,10 @@ def metadata_read(metadata: ProjectMetadata) -> RootRead | None:
     return RootRead(statement, licence, shown, text, source, classified, package)
 
 
-def as_classified(
-    classifier: LicenseStatement, other: LicenseStatement
-) -> LicenseStatement:
-    """What *classifier* says beside *other*. The trove list has no LGPL
-    2.1: a project of that version can only name version 2."""
-    expression = classifier.expression
-    if expression is None or _LGPL_21 not in (other.expression or ""):
-        return classifier
-    told = expression.replace("LGPL-2.0", _LGPL_21)
-    return read_statement(told, StatementSource(DECLARED_KEY)) or classifier
-
-
 def other_metadata(main: RootRead, metadata: ProjectMetadata) -> Iterator[RootRead]:
     """The other statements of the project's metadata, each read alone, in
-    the order of the sources. Several classifiers are not one: that all of
-    them apply is assumed."""
+    the order of the sources. A list of classifiers is not one: it names
+    several (:mod:`pitloom.extract._license_root_list`)."""
     for carried in metadata.stated_licences:
         several = not isinstance(carried.text, str) and len(carried.text) > 1
         if carried.source == main.source or several or is_project_file(carried):

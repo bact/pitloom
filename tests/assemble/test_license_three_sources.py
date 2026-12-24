@@ -1,0 +1,118 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""The licence of a project whose ``setup.py``, ``setup.cfg`` and installed
+``PKG-INFO`` each state one.
+
+See also: test_license_two_sources.py (the cases of two sources).
+"""
+
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+from typing import NamedTuple
+
+import pytest
+
+from pitloom.extract.project import read_project
+from tests._code_records import coded
+from tests._license_graph import project_graph
+from tests._root_licence import said
+
+pytestmark = [pytest.mark.platform, pytest.mark.usefixtures("licenseid_db_path")]
+
+
+class Three(NamedTuple):
+    """The licence each source states, and the answer: the one declared, the
+    one concluded, the file a ``metadata-conflict`` names, and the licences
+    its record holds."""
+
+    setup_py: str
+    setup_cfg: str
+    installed: str
+    declared: str
+    concluded: str | None
+    file: str | None = None
+    recorded: tuple[str, ...] = ()
+    classifiers: tuple[str, ...] = ()
+
+
+_CASES = {
+    # two later sources that name no licence give way to the first
+    "nameless-last": Three(
+        "BSD-3-Clause", "BSD", "Dual", "BSD-3-Clause", "BSD-3-Clause"
+    ),
+    "nameless-between": Three(
+        "BSD-3-Clause", "Dual", "BSD", "BSD-3-Clause", "BSD-3-Clause"
+    ),
+    "nameless-first": Three("See LICENSE", "Dual", "MIT", "MIT", "MIT"),
+    "nameless-first-and-a-family": Three(
+        "BSD", "See LICENSE", "BSD-3-Clause", "BSD-3-Clause", "BSD-3-Clause"
+    ),
+    "nameless-first-and-two": Three(
+        "See LICENSE", "MIT", "GPL", "MIT", None, "setup.cfg", ("GPL", "MIT")
+    ),
+    "installed-kept": Three(
+        "Dual",
+        "See LICENSE",
+        "MIT or GPL",
+        "MIT or GPL",
+        None,
+    ),
+    # a source that differs in itself hides no licence of another
+    "one-differs-in-itself": Three(
+        "MIT",
+        "GPL-3.0-only",
+        "Zlib",
+        "MIT",
+        None,
+        "setup.py",
+        ("GPL-3.0-only", "ISC License (ISCL)", "MIT", "Zlib"),
+        ("License :: OSI Approved :: ISC License (ISCL)",),
+    ),
+    # the first agrees with each of two that differ
+    "members-of-a-family": Three(
+        "BSD",
+        "BSD-3-Clause",
+        "BSD-2-Clause",
+        "BSD-3-Clause",
+        None,
+        "setup.cfg",
+        ("BSD-2-Clause", "BSD-3-Clause"),
+    ),
+}
+
+
+@pytest.mark.parametrize("name", _CASES)
+def test_three_sources(
+    name: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    case = _CASES[name]
+    (tmp_path / "setup.py").write_text(
+        "from setuptools import setup\n"
+        f"setup(name='demo', version='1.0', license={case.setup_py!r}, "
+        f"classifiers={list(case.classifiers)!r})\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "setup.cfg").write_text(
+        f"[metadata]\nlicense = {case.setup_cfg}\n", encoding="utf-8"
+    )
+    (tmp_path / "demo.egg-info").mkdir()
+    (tmp_path / "demo.egg-info" / "PKG-INFO").write_text(
+        f"Metadata-Version: 2.1\nName: demo\nVersion: 1.0\nLicense: {case.installed}\n",
+        encoding="utf-8",
+    )
+    metadata = read_project(tmp_path)[0]
+    assert len({s.source.label for s in metadata.stated_licences}) == 3
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        found = said(project_graph(metadata))
+    assert found.declared == [case.declared]
+    assert found.concluded == ([] if case.concluded is None else [case.concluded])
+    assert found.conflicts == ([list(case.recorded)] if case.recorded else [])
+    lines = [text for code, text in coded(caplog) if code == "metadata-conflict"]
+    assert [line.split(": ")[0] for line in lines] == (
+        [] if case.file is None else [f"FILE={case.file}"]
+    )

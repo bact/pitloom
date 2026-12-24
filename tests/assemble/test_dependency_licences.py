@@ -284,10 +284,10 @@ _CASES: dict[str, tuple[str, Mapping[str, bytes], Said]] = {
         Said(["Apache-2.0", "MIT"], [], None, [["Apache-2.0", "MIT"]]),
     ),
     "name-alone": ("License: BSD\n", _NO_FILES, Said(["BSD"], [], None, [])),  # ply
-    "dual-by-name": (  # python-dateutil: a file never narrows several classifiers
+    "dual-by-name": (  # python-dateutil: classifiers do not say how they combine
         f"License: Dual License\n{BSD}{OSI}Apache Software License\n",
         {LICENSE: APACHE_TEXT},
-        Said(["Dual License"], [], None, []),
+        Said(["Apache Software License", "Apache-2.0", "BSD License"], [], None, []),
     ),
     "placeholder": (
         "License: UNKNOWN\n",

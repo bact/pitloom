@@ -22,7 +22,6 @@ from typing import Final
 from pitloom.core._licence_list_models import MODEL_ROWS
 from pitloom.core._licence_list_planned import PLANNED_ROWS
 from pitloom.core._licence_list_types import (
-    AND,
     FIRST,
     NOT_READ,
     ONE,
@@ -34,8 +33,6 @@ from pitloom.core._licence_list_types import (
 )
 
 _READ_ON: Final = "2026-12-24"
-#: A reading older than the table, which a ruling replaces.
-_KEPT: Final = "as before the table; to change by the owner's ruling of 2026-12-24"
 _OPEN: Final = "as before the table; the owner has not ruled"
 _NO_SPEC: Final = "There is no official specification"
 
@@ -55,8 +52,7 @@ _PYTHON_ROWS: Final = (
         source="Trove classifiers",
         field="License ::",
         reading=UNSTATED,
-        applied=AND,
-        ruling=_KEPT,
+        applied=UNSTATED,
         spec=Spec(
             title="Core metadata specifications",
             url=_CORE_METADATA + "#classifier-multiple-use",
@@ -65,7 +61,7 @@ _PYTHON_ROWS: Final = (
             "the distribution.",
             version="2.6",
         ),
-        reader="pitloom.extract._core_metadata.license_from_classifiers",
+        reader="pitloom.extract._license_root.read_root_licences",
     ),
     ListReading(
         kind="core-metadata-license-expression",
@@ -182,7 +178,8 @@ _FILE_ROWS: Final = (
         source="Licence files of a dependency",
         field="License-File",
         reading=UNSTATED,
-        applied=UNSTATED,
+        applied=SEPARATE,
+        ruling="as the licence files of the project",
         spec=Spec(
             title="Core metadata specifications",
             url=_CORE_METADATA + "#license-file-multiple-use",
@@ -279,8 +276,7 @@ _FILE_ROWS: Final = (
 
 _SLASH_ROW: Final = ListReading(
     kind="slash-in-one-value",
-    source="One value with a slash, in any field above that holds one text but "
-    "those of CITATION.cff and codemeta.json",
+    source="One value with a slash, in any field above that holds one text",
     field="MIT/Apache-2.0",
     reading=UNSTATED,
     applied=OR,

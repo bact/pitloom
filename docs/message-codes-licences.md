@@ -20,11 +20,11 @@ values pages.
 
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
-| [`license-ambiguous`](#license-ambiguous) | WARNING | A package's licence comes from its License :: trove classifiers (no license or License-Expression field states one), and they name several licences. Classifiers cannot say whether every licence applies (AND) or the licences offer a choice (OR). | 0.25.0 |
+| [`license-ambiguous`](#license-ambiguous) | WARNING | A package's licence comes from its License :: trove classifiers (no licence field states one), and they name several licences, or its free-text licence field (License: in core metadata, project.license.text) names only part of what they do: MIT beside the MIT and ISC classifiers. Classifiers cannot say whether every licence applies (AND) or the licences offer a choice (OR). | 0.25.0 |
 | [`license-ambiguous/family`](#license-ambiguousfamily) | INFO | One source of a project's or a dataset's licence names only a family of licences (BSD License, the trove classifier's name) and another names a licence of it (BSD-3-Clause), by LicenseID's families: setup.py and setup.cfg, the declared metadata and an installed .dist-info or .egg-info, or two references of a model to one dataset. | 0.26.0 |
 | [`license-ambiguous/notice`](#license-ambiguousnotice) | INFO | A licence file holds only a notice or a fragment of the licence LicenseID ranks first (under 0.8 of that licence's text): a header that points to the licence (the Apache 2.0 notice) or a sentence of it. Such a file names that licence only when the package states it or a licence with the same text; here it states none, or another. | 0.25.2 |
 | [`license-ambiguous/several-texts`](#license-ambiguousseveral-texts) | INFO | A licence file holds the whole texts of several licences (the project's own, then a bundled library's), or a notice of the licence LicenseID ranks first beside the whole text of another (python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text). Its closest match is only one of them, and the texts do not say whether they combine with AND or OR. | 0.25.2 |
-| [`license-conflict`](#license-conflict) | WARNING | A pyproject.toml declares project.license as an SPDX license expression (PEP 639) and also License :: trove classifiers that state a licence, which PEP 639 forbids and pyproject-metadata refuses. A project moving to PEP 639 often declares both. | 0.25.0 |
+| [`license-conflict`](#license-conflict) | WARNING | A pyproject.toml declares project.license as an SPDX license expression (PEP 639) and also License :: trove classifiers that state a licence, which PEP 639 forbids and pyproject-metadata refuses. A project moving to PEP 639 often declares both. Or classifiers beside such an expression (License-Expression in core metadata too), of the same or another source, name a licence that it does not, or that may be another (LicenseRef-Acme beside BSD); PACKAGE= for a dependency. | 0.25.0 |
 | [`license-db-missing`](#license-db-missing) | WARNING, INFO | LicenseID's licence database is not built at the path it looks in (~/.local/share/licenseid/licenses.db). Matching a licence text to an SPDX id needs it; reading a declared expression does not. INFO when the package states a licence (only the licence-file second opinion is lost), WARNING when it states none or states a licence text, which only the database can read. | 0.25.0 |
 | [`license-db-unusable`](#license-db-unusable) | WARNING | LicenseID's licence database cannot be used: it is empty, invalid or unreadable, an older LicenseID built it (build vN outdated), a newer one built it and this one cannot read it (build vN newer), or LicenseID finds no home directory to look in (HOME, or USERPROFILE on Windows, set to nothing, or no home for the account). The detail is LicenseID's; its 'pass --db' is an option of the licenseid command, not of loom. | 0.25.0 |
 | [`license-expression-invalid`](#license-expression-invalid) | WARNING | A licence value that looks like an SPDX license expression (an operator or a parenthesis, and a word LicenseID reads as a licence id), or any value in a field that holds an expression only (PEP 639 project.license, Core Metadata License-Expression, a file's SPDX-License-Identifier tag, GGUF general.license, a PyPI record's license_expression), names no licence LicenseID knows: an operand not on the SPDX License List (Acme-Terms, MIT OR Foo, Apache-2.0 WITH Bar, a WITH with no exception after it, read as a name), or, in a field that holds an expression only, a value on more than one line or longer than 200 characters (a licence text). The reason in brackets says which. | 0.25.0 |
@@ -36,23 +36,28 @@ values pages.
 
 - **Level**: WARNING.
 - **Means**: A package's licence comes from its License :: trove classifiers (no
-  license or License-Expression field states one), and they name several
-  licences. Classifiers cannot say whether every licence applies (AND) or the
-  licences offer a choice (OR).
+  licence field states one), and they name several licences, or its free-text
+  licence field (License: in core metadata, project.license.text) names only
+  part of what they do: MIT beside the MIT and ISC classifiers. Classifiers
+  cannot say whether every licence applies (AND) or the licences offer a choice
+  (OR).
 - **SBOM effect**: weaker: what the SBOM says is less sure.
-- **Pitloom did**: Recorded the AND of the licences, a name LicenseID reads as
-  one id as that id, in sorted classifier order; said once per set of
-  classifiers per process.
-- **Tell the user**: that the SBOM assumes every licence the classifiers name
-  applies (AND), which is wrong when they offer a choice. The project states its
-  licence as an SPDX license expression in project.license (PEP 639) and
-  generates again; for a dependency, its maintainers do. Do not edit the project
-  for them; ask first, and with nobody to ask, report it only.
+- **Pitloom did**: Declared each licence on its own, a name LicenseID reads as
+  one id as that id, and concluded none; said once per set of classifiers per
+  process.
+- **Tell the user**: that the SBOM lists each licence and does not say how they
+  combine. The project states its licence as an SPDX license expression in
+  project.license (PEP 639) and generates again; for a dependency, its
+  maintainers do. Do not edit the project for them; ask first, and with nobody
+  to ask, report it only.
 - **Lines**:
 
   ```text
-  WARNING: CLASSIFIERS=<classifiers>: several licence classifiers; recorded as <expression>, assuming AND (they may offer a choice) [license-ambiguous]
+  WARNING: CLASSIFIERS=<classifiers>: several licence classifiers, which do not say whether all apply or one may be chosen; each declared, none concluded [license-ambiguous]
+  WARNING: CLASSIFIERS=<classifiers>: several licence classifiers, of which the licence field names only <expression>; each declared, none concluded [license-ambiguous]
   ```
+
+- **Since**: 0.25.0; lines 1-2: 0.26.0
 
 ### `license-ambiguous/family`
 
@@ -128,10 +133,14 @@ values pages.
 - **Means**: A pyproject.toml declares project.license as an SPDX license
   expression (PEP 639) and also License :: trove classifiers that state a
   licence, which PEP 639 forbids and pyproject-metadata refuses. A project
-  moving to PEP 639 often declares both.
+  moving to PEP 639 often declares both. Or classifiers beside such an
+  expression (License-Expression in core metadata too), of the same or another
+  source, name a licence that it does not, or that may be another
+  (LicenseRef-Acme beside BSD); PACKAGE= for a dependency.
 - **SBOM effect**: none: the SBOM states what the input holds.
-- **Pitloom did**: Read the project metadata again without the License ::
-  classifiers; the SBOM states the expression.
+- **Pitloom did**: Left the License :: classifiers out; the SBOM states the
+  expression, and the provenance of the licence names the classifiers of another
+  licence (Note).
 - **Tell the user**: that the SBOM states project.license and leaves out the
   License :: classifiers, as PEP 639 asks; the line goes once they remove the
   classifiers from pyproject.toml. Do not edit the project for them; ask first,
@@ -140,7 +149,10 @@ values pages.
 
   ```text
   WARNING: FILE=<file>: an SPDX license expression and License :: classifiers both state a licence; kept the expression, dropped the classifiers (PEP 639 transitional state) [license-conflict]
+  WARNING: PACKAGE=<package>: an SPDX license expression and License :: classifiers both state a licence; kept the expression, dropped the classifiers (PEP 639 transitional state) [license-conflict]
   ```
+
+- **Since**: 0.25.0; line 2: 0.26.0
 
 ### `license-db-missing`
 

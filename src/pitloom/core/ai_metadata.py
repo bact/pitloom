@@ -36,7 +36,7 @@ from pitloom.core._ai_model_format import (  # noqa: F401
 )
 from pitloom.core.base_model_display import BaseDetail, ReadBases
 from pitloom.core.claim import SourceOutcome
-from pitloom.core.dataset_metadata import DatasetReference
+from pitloom.core.dataset_metadata import DatasetReference, FurtherLicences
 from pitloom.core.model_format_recognition import FormatRecognition
 from pitloom.core.model_member import MemberFile
 from pitloom.core.model_name_cap import MAX_MODEL_NAME_CHARS, cap_model_name
@@ -184,6 +184,8 @@ class AiModelMetadata:
     description: str | None = None
     version: str | None = None
     license: str | None = None  # licence as read: SPDX expression, name or URL
+    # The licences the source of *license* lists after it, each declared
+    further_licenses: FurtherLicences | None = None
     # Producer names as read, source order; maps to SPDX 3: originatedBy
     originators: list[str] = field(default_factory=list)
     # Who ships the model as read (a hub repository owner); maps to SPDX 3:

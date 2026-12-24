@@ -62,6 +62,7 @@ _APACHE_NOTICE = (
 )  # the Apache 2.0 notice behind its copyright
 _DI = "dep-1.0.dist-info"
 _APACHE_CLASSIFIER = "License :: OSI Approved :: Apache Software License"
+_MIT_CLASSIFIER = "License :: OSI Approved :: MIT License"
 _BSD_CLASSIFIER = "License :: OSI Approved :: BSD License"
 _LGPL3_PLUS = (
     "License :: OSI Approved :: GNU Lesser General Public License v3 or later (LGPLv3+)"
@@ -194,10 +195,21 @@ _LICENSE = f"{_DI}/licenses/LICENSE"
         ("UNKNOWN", [], True),
         ("NOASSERTION", [], True),
         (_LGPL3, [_LGPL3_PLUS], True),
-        # Several licences (python-dateutil): no file narrows them to one.
-        ("Dual License", [_BSD_CLASSIFIER, _APACHE_CLASSIFIER], False),
+        # Several licences (python-dateutil): the files are statements too.
+        ("Dual License", [_BSD_CLASSIFIER, _APACHE_CLASSIFIER], True),
+        (None, [_MIT_CLASSIFIER, _BSD_CLASSIFIER], True),
+        # Each names an SPDX licence: nothing is left for a file to tell.
+        (None, [_MIT_CLASSIFIER, _LGPL3_PLUS], False),
+        ("Dual License", [_MIT_CLASSIFIER, _LGPL3_PLUS], False),
+        # A field that names part of the list, and a family beside it.
+        ("MIT", [_MIT_CLASSIFIER, _BSD_CLASSIFIER], True),
+        ("MIT", [_MIT_CLASSIFIER, _LGPL3_PLUS], False),
+        ("MIT OR Apache-2.0", [_MIT_CLASSIFIER, _APACHE_CLASSIFIER], False),
+        ("MIT", [_BSD_CLASSIFIER], False),
     ],
-    ids=["name", "absent", "empty", "blank", "unknown", "noassertion", "body", "dual"],
+    ids=["name", "absent", "empty", "blank", "unknown", "noassertion", "body", "dual"]
+    + ["one-a-family", "each-named", "dual-each-named"]
+    + ["part-and-family", "part-each-named", "whole-list", "one-classifier"],
 )
 def test_the_files_are_read_when_the_metadata_names_no_licence(
     tmp_path: Path,
@@ -227,6 +239,25 @@ def test_the_files_are_read_when_the_metadata_names_no_licence(
         if read
         else ()
     )
+
+
+@pytest.mark.parametrize(
+    ("header", "number"),
+    [("MIT", 0), ("UNKNOWN", 1), ("UNKNOWN ", 1), (" ", 1), ("Dual", 1), (None, 1)],
+    ids=repr,
+)
+def test_an_expression_header_needs_no_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, header: str | None, number: int
+) -> None:
+    """The expression replaces the classifiers, a family among them; what is
+    no expression in its place replaces nothing."""
+    _patch_dist(monkeypatch, _dist(tmp_path, {_LICENSE: _MIT}))
+    meta = _FakeMetadata(
+        {} if header is None else {"License-Expression": header},
+        license_files=["LICENSE"],
+        classifiers=[_MIT_CLASSIFIER, _BSD_CLASSIFIER],
+    )
+    assert len(dist_licences("dep", meta, "MIT", "s")) == number
 
 
 @pytest.mark.parametrize("stated", ["MIT", "Apache-2.0 OR MIT", "NONE"])

@@ -16,7 +16,6 @@ Core-Metadata file states, and its entry).
 from __future__ import annotations
 
 import email.message
-import logging
 from collections.abc import Iterable, Sequence
 from importlib.metadata import PackageMetadata
 from types import MappingProxyType
@@ -25,19 +24,16 @@ from typing import TYPE_CHECKING, Final, NamedTuple
 from pitloom.core import claim as cm
 from pitloom.core.field_origin import located, split_claim, stated_claim, table_entry
 from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.licence_list import read_list
 from pitloom.core.provenance import provenance_segment
 from pitloom.core.value_strength import overrides
 from pitloom.extract._license import classify_license
-from pitloom.extract._license_resolve import resolve_value, say_resolved
 from pitloom.extract.authors import (
     AuthorSplit,
     read_author_fields,
     split_into_several,
     warn_author_splits,
 )
-from pitloom.extract.license_refs import classifier_expression, is_plain_id
-from pitloom.messages import emit
-from pitloom.messages.licences import LICENSE_AMBIGUOUS
 
 if TYPE_CHECKING:
     #: The two RFC 822 Core-Metadata carriers callers pass to
@@ -46,6 +42,10 @@ if TYPE_CHECKING:
     #: ``get_all()``. ``TYPE_CHECKING``-only since
     #: ``email.message.Message[str, str]`` is not subscriptable at runtime.
     _MessageLike = email.message.Message[str, str] | PackageMetadata
+
+
+#: The row of :mod:`pitloom.core.licence_list` for ``License ::`` classifiers.
+CLASSIFIERS_LIST: Final = "trove-classifiers"
 
 
 def header_text(msg: _MessageLike, name: str) -> str | None:
@@ -156,8 +156,6 @@ def parse_project_urls(
     return {label: url for label, (url, _) in found.items()}
 
 
-_logger = logging.getLogger(__name__)
-
 #: The one ``License ::`` classifier that is a category in the trove list,
 #: not a licence: left out even alone, as if absent.
 _CATEGORY_CLASSIFIER = "License :: OSI Approved"
@@ -196,37 +194,15 @@ def licence_classifier_names(classifiers: Iterable[object]) -> list[str]:
 
 def license_from_classifiers(classifiers: Iterable[str]) -> str | None:
     """The licence the ``License ::`` trove classifiers state, or ``None``:
-    one licence name as written; several, their ``AND``
-    (:func:`~pitloom.extract.license_refs.classifier_expression`), in sorted
-    classifier order so a build tool's reordering changes nothing. A name
-    LicenseID reads as one id is that id, as a lone name is."""
+    one licence name as written; several, their names as one text
+    (:attr:`~pitloom.core.licence_list.ListedLicences.text`), in sorted
+    classifier order so a build tool's reordering changes nothing. That text
+    only holds the place of the list:
+    :func:`~pitloom.extract._license_root.read_root_licences` reads each."""
     names = licence_classifier_names(classifiers)
     if not names:
         return None
-    if len(names) == 1:
-        return names[0]
-    ids: dict[str, str] = {}
-    for name in names:
-        resolved = resolve_value(name)
-        if resolved is not None and is_plain_id(resolved.expression):
-            say_resolved(name, resolved, "classifiers")
-            ids[name] = resolved.expression
-    return classifier_expression(names, ids)
-
-
-def _warn_several_classifiers(classifiers: Iterable[str], recorded: str) -> None:
-    """One ``WARNING:`` per set when *recorded* is the ``AND`` of several
-    licence classifiers, ``license-ambiguous``."""
-    if len(licence_classifier_names(classifiers)) > 1:
-        found = stated_licence_classifiers(classifiers)
-        emit(
-            _logger,
-            LICENSE_AMBIGUOUS,
-            logging.WARNING,
-            once="license-classifiers:" + "\x00".join(found),
-            classifiers=found,
-            expression=recorded,
-        )
+    return read_list(CLASSIFIERS_LIST, names).text
 
 
 def first_license(candidates: Sequence[str | None]) -> int | None:
@@ -262,8 +238,6 @@ def license_cascade(
     if index is None:
         return None, None
     licence = candidates[index]
-    if index == len(fields) and licence is not None:
-        _warn_several_classifiers(classifiers, licence)
     return index, licence
 
 

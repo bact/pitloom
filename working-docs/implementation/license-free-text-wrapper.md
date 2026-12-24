@@ -30,10 +30,6 @@ expression spelled so does not. The merge unifies a wrapper by ref only when
 the ref carries the `LicenseRef-loom-text-` prefix; two fragments that each
 map a ref of another spelling to a different text stay apart.
 
-The `License ::` classifier AND maps each `LicenseRef-loom-classifier-` term to
-the text element directly, so a wrapper is made only for a text a relationship
-targets.
-
 **Provenance lives on the text only.** The wrapper is plumbing and has no
 `name` and no provenance `Annotation`: a second copy would state the same
 fact twice and could drift. A reader that starts from the relationship's

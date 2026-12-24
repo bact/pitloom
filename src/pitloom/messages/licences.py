@@ -21,6 +21,7 @@ from pitloom.messages._license_db import (
     LICENSE_DB_UNUSABLE,
 )
 from pitloom.messages._license_expression import (
+    AMBIGUOUS_FIELD_LINE,
     AMBIGUOUS_LINE,
     CONFLICT_LINE,
     INVALID_FIELD_LINE,
@@ -35,6 +36,7 @@ from pitloom.messages._license_expression import (
     MALFORMED_FIELD_LINE,
     MALFORMED_LINE,
     NOTICE_LINE,
+    PACKAGE_CONFLICT_LINE,
     RESOLVED_FIELD_LINE,
     RESOLVED_LINE,
     SEVERAL_TEXTS_LINE,
@@ -61,6 +63,7 @@ from pitloom.messages._license_say import (
 )
 
 __all__ = [
+    "AMBIGUOUS_FIELD_LINE",
     "AMBIGUOUS_LINE",
     "CONFLICT_LINE",
     "DATASET_FAMILY_LINE",
@@ -86,6 +89,7 @@ __all__ = [
     "MALFORMED_FIELD_LINE",
     "MALFORMED_LINE",
     "NOTICE_LINE",
+    "PACKAGE_CONFLICT_LINE",
     "PROJECT_FAMILY_LINE",
     "RESOLVED_FIELD_LINE",
     "RESOLVED_LINE",
