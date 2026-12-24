@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-11
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -183,10 +183,10 @@ merged. The merge works only for an SBOM Pitloom generates from a
 project directory; for any other base (a single model, a Hugging Face
 model, a wheel, an environment, an sdist or a third-party SBOM) the
 fragment is handed over unmerged, and the Skill says so. Every inferred
-field is marked in its `comment`, preferably `Source: <agent name>
-(<vendor>) | Role: inferred | Date: <date>` and otherwise the generic
-`Source: AI agent | Role: inferred`, so it is never mistaken for Pitloom's
-own extraction. See
+field carries a claim string in its `comment`, such as
+`Source: README.md | Kind: card | Asserter: ai-agent | Basis: inferred`
+(with `Tool: <agent> <version>` when the agent knows it), so it is never
+mistaken for Pitloom's own extraction. See
 [`skills/sbom-enrich/references/examples.md`][sbom-enrich-examples] for
 a full worked example, including the pre-merge and post-merge validation
 steps.

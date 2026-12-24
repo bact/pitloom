@@ -199,13 +199,15 @@ def dependency_entries(
     """The provenance entries of the package of *group*: ``dependency``
     and, when a source gave its version, ``version``. *listing* is the
     entry of the list that names it (the main package's ``dependencies``,
-    or its lock's); *lock_entry* the entry of the lock of a declared list.
+    or its lock's), ``""`` for a list a library caller gave no source for
+    (no ``dependency`` entry); *lock_entry* the entry of the lock of a
+    declared list.
 
     Raises:
         pitloom.core.internal_error.InternalError: A claim breaks a rule of
             the claim model (a writer's constant).
     """
-    entries = {DEPENDENCY: _edge(listing, group.name)}
+    entries = {DEPENDENCY: _edge(listing, group.name)} if listing else {}
     version = _version(group, listing, lock_entry)
     if version is not None:
         entries["version"] = version

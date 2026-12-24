@@ -29,6 +29,7 @@ from pitloom.assemble.spdx3._provenance_comment import (
     read_source_outcome_line,
 )
 from pitloom.assemble.spdx3.model_derivations import fold_derivations
+from pitloom.core.claim.line import is_claim_line
 from pitloom.core.model_parameters import (
     PARAMETER_COUNT_KEY,
     is_parameter_count_text,
@@ -222,13 +223,16 @@ def _merge_scalar(
 
 
 def _comment_separator(first: str, second: str) -> str:
-    """What joins two comments: a line break when a provenance line
+    """What joins two comments: a line break when a claim string
+    (:func:`~pitloom.core.claim.line.is_claim_line`), a provenance line
     of either form
     (:func:`~pitloom.assemble.spdx3._provenance_comment.read_provenance_comment_line`)
     or a source outcome's line
     (:func:`~pitloom.assemble.spdx3._provenance_comment.read_source_outcome_line`)
     would otherwise share a line with the other comment, ``"; "`` else."""
     for line in (first.rpartition("\n")[2], second):
+        if is_claim_line(line):
+            return "\n"
         if read_provenance_comment_line(line) is not None:
             return "\n"
         if read_source_outcome_line(line) is not None:
