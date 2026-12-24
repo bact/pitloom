@@ -340,8 +340,9 @@ copyright lines:
 A project's `LICENSE` holds only a sentence that offers two licences
 ("dual-licensed under the Apache License, Version 2.0 and the GNU General
 Public License ..."): `Apache-2.0 OR GPL-2.0-or-later` is declared and
-concluded, with LicenseID 0.10.6 or later. The same sentence in a README or in
-a source file's header gives the package no licence.
+concluded, when the installed LicenseID reads such a sentence (the lowest
+version Pitloom accepts does not). The same sentence in a README or in a source
+file's header gives the package no licence.
 
 python-dateutil's `LICENSE` is the Apache 2.0 notice, then the
 BSD-3-Clause text:
