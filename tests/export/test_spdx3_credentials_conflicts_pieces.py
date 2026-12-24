@@ -452,3 +452,13 @@ def test_a_random_token_is_masked_alone_in_free_text_only() -> None:
     assert graph[2]["statement"] == named_before
     assert graph[3]["name"] == graph[4]["description"] == shown
     assert graph[4]["name"] == _RANDOM
+
+
+def test_a_header_token_before_an_exclamation_mark_is_masked() -> None:
+    """``!`` ends a token in prose."""
+    graph: list[dict[str, Any]] = [
+        _conflict("Authorization: Bearer Zq7abcd1234"),
+        {"type": "software_Package", "description": "Use Zq7abcd1234!"},
+    ]
+    mask_graph_values(graph)
+    assert graph[1]["description"] == "Use ***!"

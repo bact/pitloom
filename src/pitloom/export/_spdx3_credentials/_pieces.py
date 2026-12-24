@@ -68,7 +68,7 @@ _BEFORE_USER_RE: Final = re.compile(
 #: Between a JSON key and its string value.
 _MEMBER_RE: Final = re.compile(r"[\"']:[\"']")
 #: A token as it stands in prose: ``=`` is part of it only at its end.
-_TOKEN_END: Final = r"\s\"'`,;:()\[\]{}<>&?#|=*"
+_TOKEN_END: Final = r"\s\"'`,;:!()\[\]{}<>&?#|=*"
 _BARE_RE: Final = re.compile(rf"(?:[^{_TOKEN_END}]|=+(?![^{_TOKEN_END}]))+")
 #: A URL in prose.
 _PROSE_URL_RE: Final = re.compile(rf"{URL_AS_PATH_RE.pattern}[^\s\"'<>`]*")
