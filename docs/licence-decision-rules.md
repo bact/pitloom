@@ -91,12 +91,22 @@ what is concluded, for the project and for each dependency:
 | --- | --- | --- | --- |
 | `only` (the default) | `GPL-2.0` | `GPL-2.0-only` | `variant-default` |
 | `or-later` | `GPL-2.0` | `GPL-2.0-or-later` | `variant-default` |
-| `none` | `GPL-2.0` | `GPL-2.0` | `sole-statement`, or `statements-agree` for two |
+| `none` | `GPL-2.0` | `GPL-2.0` | that of the statements, below |
+
+With `none` no variant is chosen, so the `Rule` is the one that the statements
+give: `sole-statement` for one, `statements-agree` for two that say the same,
+`stated-agrees` for a stated id and a notice of it, `narrowed` when one says
+more than another (`GPL-2.0` beside a value that names only its family), or
+`stated-twin` when an expression states the variant of one id and leaves
+another open.
 
 It never changes a declared licence, a variant that is stated, or a
 `license_concluded=` of a library caller. A licence text that leaves the
-variant open is said once, with the variant concluded, and without `; using
-...` when none is:
+variant open is said once for each licence and variant used, not for each
+package, with the variant concluded, and without `; using ...` when none is
+concluded or the bare id is. The line names no package, so an SBOM of several
+packages (`loom env`) can have more than one for `GPL-2.0`; each package's
+`hasConcludedLicense` says what was concluded for it:
 
 ```text
 INFO: licenseid: input: variant not stated: GPL-2.0; using GPL-2.0-or-later

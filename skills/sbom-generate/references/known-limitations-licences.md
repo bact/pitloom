@@ -60,8 +60,10 @@ read it; detection runs. Report the line. A database an older LicenseID
 built is refused instead (`build v7 outdated`, `[license-db-unusable]`):
 the preflight command rebuilds it. `INFO: licenseid: input: variant not stated: GPL-2.0; using
 GPL-2.0-only` says that a licence text (GPL, LGPL or AGPL) states no `-only` or
-`-or-later`, and which the SBOM concludes (`--license-variant` chooses; no
-`; using` when none is concluded): report it with the licence it concerns. LicenseID's `input: too few words for
+`-or-later`, and which variant is concluded (`--license-variant` chooses; no
+`; using` when none is). The line names no package, and is said once for each
+variant used: to say which packages it concerns, look in the SBOM for those
+that declare that id (`GPL-2.0`), and read what each concludes. LicenseID's `input: too few words for
 text` (a licence file too short to match) is not shown: nothing to report.
 A `LICENSE` file holding the texts of several licences (the project's, then
 a bundled library's; or a notice that LicenseID ranks first beside another

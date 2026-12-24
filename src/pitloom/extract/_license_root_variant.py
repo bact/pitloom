@@ -20,7 +20,7 @@ from dataclasses import replace
 
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract._license_compare import as_classified, each_statement
-from pitloom.extract._license_conclude import ONLY, with_variant
+from pitloom.extract._license_conclude import ONLY, Convention, with_variant
 from pitloom.extract._license_relation import RIGHT, VARIANT, each_term, relate
 from pitloom.extract._license_root_read import (
     RootRead,
@@ -97,12 +97,15 @@ def variant_beside(
 
 
 def say_open_variants(
-    statements: Iterable[LicenseStatement], concluded: str | None
+    statements: Iterable[LicenseStatement],
+    concluded: str | None,
+    convention: Convention,
 ) -> None:
     """One ``INFO:`` for each licence that a text of *statements* names
-    without its variant, with the variant the licence *concluded* holds;
-    none is named when nothing, another licence or the bare id is
-    concluded. A stated value (``GPL-2.0``), which is no text, is not said."""
+    without its variant, with the variant the licence *concluded* holds, of
+    two (``GPL-2.0-only OR GPL-2.0-or-later``) that of the *convention*; none
+    is named when nothing, another licence or the bare id is concluded. A
+    stated value (``GPL-2.0``), which is no text, is not said."""
     ids = set(_ID.findall(concluded or ""))
     for statement in statements:
         if statement.written is not None or statement.variant_stated is not False:
@@ -110,5 +113,7 @@ def say_open_variants(
         named = (statement.expression,) if statement.expression else ()
         for expression in named or statement.candidates[:1]:
             for bare, variants in variant_candidates(expression).items():
-                used = next((one for one in variants if one in ids), None)
+                chosen = f"{bare}-{convention}"
+                held = [one for one in variants if one in ids and bare not in ids]
+                used = chosen if chosen in held else next(iter(held), None)
                 say_open_variant(bare, used)

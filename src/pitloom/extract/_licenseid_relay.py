@@ -107,13 +107,23 @@ def say_open_variant(bare: str, used: str | None) -> None:
     say(text if used is None else f"{text}; using {used}", _LEVELS[_OPEN_VARIANT])
 
 
-def _relay(caught: list[warnings.WarningMessage], guesses: bool = True) -> None:
-    """Say each LicenseID warning of *caught*, a guessed variant only with
-    *guesses*."""
+def say_guesses(guesses: list[str]) -> None:
+    """Say each of *guesses*, the variants LicenseID guessed that
+    :func:`relay_licenseid_warnings` left to its caller."""
+    for text in guesses:
+        say(text, _LEVELS[_OPEN_VARIANT])
+
+
+def _relay(
+    caught: list[warnings.WarningMessage], left: list[str] | None = None
+) -> None:
+    """Say each LicenseID warning of *caught*; a guessed variant is added to
+    *left*, not said, when that is given."""
     for warning in caught:
         message = warning.message
         if isinstance(message, LicenseIdWarning):
-            if message.condition == _OPEN_VARIANT and not guesses:
+            if message.condition == _OPEN_VARIANT and left is not None:
+                left.append(str(message))
                 continue
             say(str(message), _LEVELS.get(message.condition, logging.WARNING))
 
@@ -127,16 +137,18 @@ def _keep_filter_first() -> None:
 
 
 @contextmanager
-def relay_licenseid_warnings(*, guesses: bool = True) -> Iterator[None]:
+def relay_licenseid_warnings(*, guesses: bool = True) -> Iterator[list[str]]:
     """Relay what LicenseID warns in the block (see the module
     docstring), also when the block raises. Without *guesses*, for a caller
-    that records no variant LicenseID guesses, that guess is not said."""
+    that may take no variant LicenseID guesses, a guess is not said: after the
+    block the list given holds it (:func:`say_guesses`)."""
+    left: list[str] = []
     caught: list[warnings.WarningMessage] = []
     with WARNINGS_LOCK:
         try:
             _keep_filter_first()
             with recorded_in_thread(_is_licenseid_warning) as recorded:
                 caught = recorded
-                yield
+                yield left
         finally:
-            _relay(caught, guesses)
+            _relay(caught, None if guesses else left)

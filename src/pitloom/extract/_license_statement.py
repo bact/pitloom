@@ -45,6 +45,7 @@ from pitloom.extract._license_text_match import (
 )
 from pitloom.extract._license_variant import (
     bare_id,
+    open_name,
     value_variant_stated,
     variant_candidates,
     variant_twins,
@@ -210,17 +211,20 @@ def _matched(
 
 def _declared_id(lead: Detection) -> str | None:
     """The id the match *lead* declares: its own, or, when LicenseID guessed
-    its variant (``variant_stated`` false), the bare id (:func:`bare_id`);
+    its variant (``variant_stated`` false), the bare id (:func:`open_name`);
     ``None`` when the variant is a guess and no bare id names the licence
-    (the GFDL families). An addition (``WITH``) is kept."""
+    (the GFDL families)."""
     own = str(lead["expression"])
     if lead.get("variant_stated") is not False:
         return own
-    licence, with_, addition = own.partition(" WITH ")
-    bare = bare_id(licence)
-    if bare is not None:
-        return bare + with_ + addition
-    return None if variant_twins(licence) or len(_same_text(lead)) > 1 else own
+    named = open_name(own)
+    if named != own:
+        return named
+    return (
+        None
+        if variant_twins(own.split(" WITH ", 1)[0]) or len(_same_text(lead)) > 1
+        else own
+    )
 
 
 def _tie(source: StatementSource, rows: Sequence[Detection]) -> LicenseStatement:
