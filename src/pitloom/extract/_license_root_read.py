@@ -138,7 +138,8 @@ def is_project_file(licence: StatedLicence) -> bool:
 
 def _matched(entry: str) -> str:
     """*entry*, of a licence text in the metadata, with how it was read."""
-    return with_tool(f"{entry} | Method: {DETECTION_METHOD}")
+    method = f"Method: {DETECTION_METHOD}"
+    return with_tool(f"{entry} | {method}")
 
 
 def read_alone(licence: StatedLicence, *, beside_stated: bool) -> RootRead | None:

@@ -17,7 +17,14 @@ from pathlib import Path
 
 import pytest
 
+from pitloom.core.project import ProjectMetadata
+from pitloom.core.stated_licence import StatedLicence
+from pitloom.extract._core_metadata import folder_metadata_source
+from pitloom.extract._license import license_from_candidates
+from pitloom.extract._license_detect import license_candidates_from_members
+from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
 from pitloom.extract._license_root import RootLicences, read_root_licences
+from pitloom.extract._license_root_conflict import statements_differ
 from pitloom.extract.project import read_project
 from tests._code_records import coded
 from tests._root_licence import LGPL3_TEXT, Sources, write_project
@@ -105,3 +112,28 @@ def test_a_conflicting_value_is_not_also_said_to_be_passed_over(
     with caplog.at_level(logging.INFO, logger="pitloom"):
         _root(tmp_path, 'license = {text = "GPL"}\n', [_MIT], {})
     assert [code for code, _ in coded(caplog)] == ["metadata-conflict"]
+
+
+def test_a_source_that_says_nothing_is_no_side() -> None:
+    """A category alone (``License :: OSI Approved``) states no licence."""
+    first, second = (
+        StatedLicence(text, folder_metadata_source("METADATA", folder).at("License"))
+        for text, folder in (("MIT", "a"), (("License :: OSI Approved",), "b"))
+    )
+    assert not statements_differ(first, second)
+    metadata = ProjectMetadata(name="p", stated_licences=(first, second))
+    metadata.license_name = "MIT"
+    metadata.provenance["license"] = stated_licence_entry(LicenceOrigin(first.source))
+    found = read_root_licences(metadata)
+    assert [licence.value for licence in found.declared] == ["MIT"]
+    assert found.concluded is not None and found.metadata_conflict is None
+
+
+def test_a_placeholder_file_answers_only_when_no_other_file_does() -> None:
+    weak = {"CITATION.cff": b"license: NOASSERTION\n"}
+    other = {"codemeta.json": b'{"license": "MIT"}'}
+    answers = [
+        license_from_candidates(license_candidates_from_members(members))
+        for members in (weak, weak | other)
+    ]
+    assert [answer and answer[0] for answer in answers] == ["NOASSERTION", "MIT"]

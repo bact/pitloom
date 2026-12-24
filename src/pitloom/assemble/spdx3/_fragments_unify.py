@@ -91,6 +91,7 @@ def _as_element(obj: spdx3.SHACLObject) -> spdx3.Element:
     return cast(spdx3.Element, obj)
 
 
+# pylint: disable-next=too-many-instance-attributes
 class _MergeIndex:
     """Cumulative unification state across fragments.
 

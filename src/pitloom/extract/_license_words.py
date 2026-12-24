@@ -92,7 +92,7 @@ class _Names(NamedTuple):
         it may be."""
         found: list[set[str]] = []
         for word in _WORD.findall(text):
-            for one in {word, _VERSION.sub("", word)}:
+            for one in dict.fromkeys((word, _VERSION.sub("", word))):
                 parts = self.words.get(one.casefold()) or self.capitals.get(one)
                 if parts:
                     found.append(parts)

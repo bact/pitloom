@@ -326,4 +326,4 @@ def test_every_two_statements_are_compared(
     if found.metadata_conflict is not None:
         kept = next(iter(conflict_candidates([found.metadata_conflict])))
         # ``GPL-3.0`` is no side: the two others differ on its variant.
-        assert kept["value"] == declared or declared == "GPL-3.0"
+        assert declared in (kept["value"], "GPL-3.0")

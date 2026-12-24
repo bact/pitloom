@@ -111,9 +111,12 @@ def _two_licences(first: StatedLicence, second: StatedLicence) -> bool:
         if len(side) == 1 and names_no_licence(side[0]):
             named = [s for s in facing if not names_no_licence(s)]
             return names_another_licence(side[0], named)
-        if len(side) == 1 < len(facing) and side[0].expression is None:
-            if is_broken_expression(side[0].written or ""):
-                return tells_another_licence(side[0], facing)
+        if (
+            len(side) == 1 < len(facing)
+            and side[0].expression is None
+            and is_broken_expression(side[0].written or "")
+        ):
+            return tells_another_licence(side[0], facing)
     if any(is_weak_licence(s.written or "") for s in ones + others):
         return False
     pairs = list(product(ones, others))
@@ -136,12 +139,11 @@ def metadata_conflict(
     stated = [s for s in metadata.stated_licences if not is_project_file(s)]
     first = [main.source, None if beside is None else beside.source]
     stated.sort(key=lambda s: first.index(s.source) if s.source in first else 2)
-    pair = next((p for p in combinations(stated, 2) if _two_licences(*p)), None)
-    if pair is None:
+    pair = next((p for p in combinations(stated, 2) if _two_licences(*p)), ())
+    sides = [s for s in (_side(one, main) for one in pair) if s is not None]
+    if not sides:
         return None
-    kept, dropped = (_side(one, main) for one in pair)
-    if kept is None or dropped is None:
-        return None
+    kept, dropped = sides
     emit(
         log,
         METADATA_CONFLICT,

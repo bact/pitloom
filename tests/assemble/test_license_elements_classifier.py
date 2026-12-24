@@ -33,6 +33,7 @@ from pitloom.extract.project import read_project
 from pitloom.extract.project.installed import _parse_installed_metadata
 from pitloom.extract.project.sdist import read_sdist
 from pitloom.extract.wheel import _populate_metadata_from_email
+from tests._code_records import coded
 from tests._license_graph import (
     hook_metadata,
     license_elements,
@@ -211,12 +212,18 @@ def test_main_package_classifier_is_the_same_on_every_surface(
     )
     # Several licence classifiers: one WARNING that AND was assumed.
     assert len(caplog.records) == int(transitional) + int(expected == _BOTH)
-    graph = project_graph(metadata)
+    caplog.clear()
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        graph = project_graph(metadata)
+    # A licence and a classifier that differ: one WARNING, none concluded.
+    differ = license_name in ("MIT", "NONE") and classifiers == [_BSD]
+    differ = differ and not transitional
+    assert [code for code, _ in coded(caplog)] == ["metadata-conflict"] * differ
     declared, concluded, rule = root_licences(graph)
     assert declared == ([] if expected is None else [expected])
     # A sole statement naming a licence is concluded; an AND holding a
     # classifier that names no SPDX id, and a name or NOASSERTION, are not.
-    named = expected in ("MIT", "NONE")
+    named = expected in ("MIT", "NONE") and not differ
     assert concluded == ([expected] if named else [])
     assert rule == ("sole-statement" if named else None)
     assert license_targets(graph) == declared + concluded

@@ -168,11 +168,14 @@ def test_find_license_files_empty_dir() -> None:
     [
         (b"cff-version: 1.2.0\nlicense: Apache-2.0\n", "Apache-2.0"),  # scalar
         (b'cff-version: 1.2.0\nlicense: "MIT"\n', "MIT"),  # quoted scalar
-        (b"cff-version: 1.2.0\nlicense:\n  - MIT\n  - Apache-2.0\n", "MIT"),  # list
+        (
+            b"cff-version: 1.2.0\nlicense:\n  - MIT\n  - Apache-2.0\n",
+            "MIT OR Apache-2.0",
+        ),
     ],
 )
 def test_citation_cff(raw: bytes, expected: str) -> None:
-    """The ``license`` scalar, or a list's first item, is extracted."""
+    """The ``license`` scalar, or a list as the choice it is, is extracted."""
     assert _license_from_citation_cff(raw) == expected
 
 
