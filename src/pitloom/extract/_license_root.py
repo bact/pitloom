@@ -377,6 +377,27 @@ def _declared_of(
     return [r for r in kept if r not in passed]
 
 
+def _beside_custom(
+    declared: Iterable[RootRead], custom: Sequence[RootRead], project: str
+) -> list[RootRead]:
+    """What *project* declares when *custom*, its files' own texts, are its
+    licence: the ones of *declared* that hold one of these texts (a ``file``
+    table's), then the other texts. The rest give way to the first text."""
+    refs = {text_ref(read.licence.value) for read in custom}
+    same: dict[str, RootRead] = {}
+    other: list[RootRead] = []
+    for read in declared:
+        ref = text_ref(read.licence.value)
+        if ref in refs:
+            same.setdefault(ref, read)
+        else:
+            other.append(read)
+    _say_passed_over(other, text_ref(custom[0].licence.value), project)
+    for read in custom:
+        same.setdefault(text_ref(read.licence.value), read)
+    return list(same.values())
+
+
 def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
     """The licences of the main package of *metadata*
     (:class:`RootLicences`), each statement read alone. A file whose text
@@ -415,9 +436,7 @@ custom_texts`).
     if caller is None and not heard.listed and not recorded:
         custom = custom_texts(apart, declared)
     if custom:
-        ref = text_ref(custom[0].licence.value)
-        _say_passed_over(declared, ref, metadata.name)
-        declared = custom
+        declared = _beside_custom(declared, custom, metadata.name)
     say_files(files, None if concluded is None else concluded.value, custom)
     if not declared and metadata.license_name:
         # A file's own text or placeholder, with nothing beside it.

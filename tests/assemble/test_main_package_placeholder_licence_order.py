@@ -165,6 +165,14 @@ def _placeholder_line(root: Path, stated_in: str, file: str) -> str:
     )
 
 
+def _less_files(lines: list[str]) -> list[str]:
+    """*lines* less the empty ones and what each licence file gave
+    (test_license_files_said.py)."""
+    return [
+        line for line in lines if line and not line.startswith("INFO: FILE=LICENSE: ")
+    ]
+
+
 def _check_settled(
     sbom: str,
     lines: list[str],
@@ -175,6 +183,7 @@ def _check_settled(
     for *case*: the other source's value, the licence file's, and the
     claim text and placeholder's file."""
     value, file, (claim, stated_in) = case
+    lines = _less_files(lines)
     declared, concluded = _licences(sbom)
     real_file = file not in (None, _U)
     if value != _U:  # the other source's claim, and a file that differs
@@ -368,7 +377,7 @@ def test_an_installed_licence_is_declared_beside_the_file(
         for x in found
     ] == declared
     assert conclusion == concluded
-    said = [line for line in capsys.readouterr().err.splitlines() if line]
+    said = _less_files(capsys.readouterr().err.splitlines())
     assert said == [line.format(setup_py=root / "setup.py") for line in lines]
 
 

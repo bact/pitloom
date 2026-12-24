@@ -36,6 +36,7 @@ from tests.messages._quote_markers_kit import ALL_MARKERS as _MARKERS
 _NOT_QUOTED: frozenset[str] = frozenset(
     {
         "archive-member-conflict",
+        "license-lfs-pointer",
         "caller-info-unreadable",
         "dataset-conflict",
         "dataset-field-invalid",

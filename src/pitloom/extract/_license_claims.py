@@ -96,7 +96,8 @@ NAMING_REASONS: Final[Mapping[str, str]] = MappingProxyType(
 
 #: Every typed value with no constant. A statement not read (blank, a
 #: placeholder, a database that cannot be used) and a licence file that
-#: matches nothing (a custom text, not built) give no record.
+#: matches nothing (declared as a custom text when nothing else names a
+#: licence) give no record.
 UNMAPPED: Final[tuple[Unmapped, ...]] = (
     Unmapped("outcome", typed.NOT_READ),
     Unmapped("licence-file-outcome", typed.NO_MATCH),

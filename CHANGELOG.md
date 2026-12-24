@@ -254,6 +254,12 @@ and this project adheres to
   `INFO:` `[fragment-conflict/run-record]` ([#871])
 - Metadata and a licence file that state licences that differ: one `WARNING:` per
   package, `[license-conflict/license-file]`, for dependencies too ([#000])
+- Each licence file read has an `INFO:` line with what it gave; a dependency's
+  with `-v` only ([#000])
+- A licence file in words of its own is declared as a custom licence when nothing
+  names one; none concluded, `[license-ambiguous/custom-text]` ([#000])
+- A licence file that is a Git LFS pointer is said, `[license-lfs-pointer]`
+  ([#000])
 
 ### Fixed
 
