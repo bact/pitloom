@@ -277,3 +277,22 @@ def test_the_sweep_classes_the_new_form(
     for finding in found:
         counts[finding.cls] = counts.get(finding.cls, 0) + 1
     assert counts == want
+
+
+def test_a_move_to_the_ids_of_each_kind_is_a_renumbering(
+    content_sweep: dict[str, ModuleType],
+) -> None:
+    """From one count (0.25.2) to one per kind, the content as it was."""
+    assert content_sweep
+    read = importlib.import_module("_cs_project_records").read_view
+    classify = importlib.import_module("_cs_project_classify").classify_run
+    said = [fields(), {"kind": "artifact-metadata"}, {"kind": "run", "setting": {}}]
+    old = ("Annotation-1", "Annotation-2", "RunRecord-1")
+    new = ("Annotation-fields-1", "Annotation-artifact-metadata-1", "Annotation-run-1")
+    base, head = (
+        read(document(*(annotation(i, one) for i, one in zip(ids, said, strict=True))))
+        for ids in (old, new)
+    )
+    found = classify("c/annotation-full", (base, head), None)
+    assert [f.cls for f in found] == ["annotation-renumbered"] * 3
+    assert classify("c/annotation-full", (head, head), None) == []

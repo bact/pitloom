@@ -16,7 +16,8 @@ See also: [questions-7-to-11.md](questions-7-to-11.md) (Q7, the document id),
 9.4a is built: the document id takes `lock_seed_facts` (`core/lock_origin.py`).
 9.4b is built: every record id comes from `core/annotation_id.py`.
 `tests/test_annotation_id_sites.py` holds that; one place mints the bare form,
-`_fragments_ids.py`, for another tool's Annotation.
+`_fragments_ids.py`, for an Annotation that is no such record: another
+tool's, or one of 0.25.x (its schema is under `https://pitloom.dev/`).
 
 ## What moves
 
@@ -33,7 +34,7 @@ See also: [questions-7-to-11.md](questions-7-to-11.md) (Q7, the document id),
 | any of these a merge gives a new id | `Annotation-<n>` | the kind's, by `statement_kind` | `_fragments_ids.py`, `rename_id_clash` |
 | `conflict/2` of a build or a merge | `Annotation-conflict-<n>` | the same | `_document_conflicts.py`, `_fragments_conflicts.py` |
 | `unification` | `Annotation-unification-<n>` | the same | `fragments.py` |
-| another tool's Annotation a merge gives a new id | `Annotation-<n>` | the same | `_fragments_ids.py` |
+| an Annotation of another tool, or of 0.25.x, that a merge gives a new id | `Annotation-<n>` | the same | `_fragments_ids.py` |
 
 The document id moves only where there is a lock or pin file; every id under
 it moves with it. The seed takes `lock-source`, the kind and the label
@@ -86,10 +87,12 @@ registry holds moves with the document id: the creator, the agent, the
 tool, the SBOM, the relationships and the Annotations.
 
 An SBOM with the old ids merged with one of the same document with the new
-ids holds each record but the run's twice: the merge finds an equal record under
-another number only when the two number the same ids differently. Two SBOMs
-of one form merge as today. Fits Q1 (a merge reads no old form); it belongs
-in the release notes.
+ids may hold each record but the run's twice: the merge finds an equal record
+under another number only when some id of the two says two different things. So
+a model's SBOM holds them twice; a project's with a licence and a version
+conflict holds each once, as `Annotation-conflict-1` is another record in each. Two SBOMs
+of one form merge as today. Fits Q1 (a merge reads no old form);
+`docs/fragments.md` says it.
 
 ## 9.4b, as built
 

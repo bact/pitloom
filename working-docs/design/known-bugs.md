@@ -64,10 +64,14 @@ lists its open entries first, ranked as described under
 | [ID registry and identity](known-bugs/id-registry-and-identity.md) | - | 1 | - | - | 22 | 1 | 24 | 15 |
 | [Messages, catalogue and provenance](known-bugs/messages-and-provenance.md) | - | - | - | 2 | 29 | - | 31 | 20 |
 | [Remote sources, Git LFS and datasets](known-bugs/remote-sources-lfs-and-datasets.md) | - | - | - | - | 25 | - | 25 | 12 |
-| [Extraction, fragments and merge](known-bugs/extraction-and-fragments.md) | - | - | 4 | 8 | 23 | - | 35 | 15 |
+| [Extraction, fragments and merge](known-bugs/extraction-and-fragments.md) | - | - | 4 | 8 | 24 | - | 36 | 15 |
 | [CLI, Action, hook and wheel](known-bugs/surfaces-hook-and-wheel.md) | - | - | - | 6 | 21 | 2 | 29 | 6 |
 | [Process, tooling and release checks](known-bugs/process-tooling-and-release-checks.md) | - | - | - | 2 | 10 | - | 12 | 12 |
+<<<<<<< Updated upstream
 | **Total** | **-** | **1** | **7** | **52** | **149** | **3** | **212** | **129** |
+=======
+| **Total** | **-** | **1** | **7** | **52** | **150** | **3** | **213** | **129** |
+>>>>>>> Stashed changes
 
 Open = the `- [ ]` entries plus the Leads, which are plain bullets with no box;
 Fixed = the `- [x]` entries. The P and Found columns count `- [ ]` entries only.

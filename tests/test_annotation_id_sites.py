@@ -29,7 +29,7 @@ pytestmark = pytest.mark.platform  # reads a project on disk
 _SRC = Path(__file__).parents[1] / "src" / "pitloom"
 
 #: The places that mint an id of another form, per file, with their number:
-#: the Annotation of another tool that a merge gives a new id.
+#: the Annotation of another tool, or of 0.25.x, that a merge gives a new id.
 _BARE = {"assemble/spdx3/_fragments_ids.py": 1}
 #: The builder, and the registry's ids of other elements.
 _EXEMPT = ("core/annotation_id.py", "id_registry/")

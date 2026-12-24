@@ -162,6 +162,11 @@ the one list.
   elements the digest shown is not chosen by a stable tie-break. The lines
   and SBOM are otherwise deterministic. Sort the candidates by id.
   *Found 2026-11-23, review of catalogue PR 15 (pre-existing).*
+- [ ] **A merge writes an agent that is no agent (S-M).** `suppliedBy`,
+  `originatedBy` or `createdBy` of one fragment naming a package of another
+  (or `createdUsing`, no tool) merges with no line, and the SPDX bindings
+  refuse the SBOM with a `TypeError`. In one file it is `[fragment-invalid]`.
+  *Found 2026-12-24, review of #876.*
 - [ ] **`loom fragment validate` has an uncoded `ERROR:` for bad JSON (low).**
   `ERROR: loom fragment validate: Invalid JSON in <file>: ...` carries no
   `[code]`; `fragment-invalid` (stage `json`) fits. Also the merge's count

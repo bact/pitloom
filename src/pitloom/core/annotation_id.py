@@ -13,8 +13,8 @@ of the fragments does not change it. :func:`statement_kind` reads the kind
 back, for a merge that gives a record a new id.
 
 Every writer mints its id here; ``tests/test_annotation_id_sites.py`` holds
-that, but for another tool's Annotation, which a merge names
-``Annotation-<n>``.
+that, but for an Annotation that is no such record (another tool's, or one of
+0.25.x), which a merge that renames it names ``Annotation-<n>``.
 
 See also: :func:`pitloom.core.models.generate_spdx_id` (the count).
 """

@@ -6,13 +6,13 @@
 """Which Annotations of a merge are one.
 
 A build numbers its Annotations, each kind by itself
-(``#Annotation-fields-1``), and two SBOMs of one document id (a project
-before and after ``git lfs pull``) may number them differently. So two Annotations of one id are one only when they are about
-the same element and their statements say the same: the same text or JSON,
-or a ``fields`` statement in both versions
-(:func:`~pitloom.assemble.spdx3._fragments_flip.newer_fields_statement`).
-Else they are two statements, and both stay, the later under a new id: two
-claims of one field too, as on a merged comment.
+(``#Annotation-fields-1``), and two SBOMs of one document id (a project before
+and after ``git lfs pull``) may number them differently. So two Annotations of
+one id are one only when they are about the same element and their statements
+say the same: the same text or JSON, or a ``fields`` statement in both versions
+(:func:`~pitloom.assemble.spdx3._fragments_flip.newer_fields_statement`). Else
+they are two statements, and both stay, the later under a new id: two claims of
+one field too, as on a merged comment.
 
 A fragment with such an id numbers that namespace differently, so an equal
 Annotation by the same agents about the same element is then one under any

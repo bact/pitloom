@@ -149,7 +149,7 @@ From prior work (SBOM unification): output must be byte-stable for
 reproducible builds.
 
 - Emit annotations in a **deterministic order** (sort subjects before
-  emitting, so the `Annotation-N` counter is stable).
+  emitting, so the `Annotation-<kind>-N` counters are stable).
 - JSON statement must use `sort_keys=True`.
 - Content signatures / unification must continue to exclude `_id`. Annotations
   are new leaf elements keyed by subject; they should not participate in
