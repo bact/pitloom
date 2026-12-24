@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Any, Final
 from pitloom.core.claim import (
     SOURCE_OUTCOME_KEY,
     claim_record,
+    forget_claim_strings,
     parse_claim_string,
 )
 from pitloom.core.credential_policy import fingerprint
@@ -298,11 +299,21 @@ def find_graph_credentials(
     graph order: a value stated in two fields is one finding. With
     *every_string*, every string is read (:func:`check_graph_credentials`).
     A finding is of the text the credential is in, as read back or as
-    written: its fingerprint is what an acceptance names."""
+    written: its fingerprint is what an acceptance names. No text of *graph* is
+    held after it."""
+    try:
+        return _graph_findings(graph, every_string)
+    finally:
+        forget_claim_strings()
+
+
+def _graph_findings(
+    graph: list[dict[str, Any]], every_string: bool
+) -> list[GraphFinding]:
+    """:func:`find_graph_credentials`, its claim strings still remembered."""
     found: dict[str, GraphFinding] = {}
     shown: dict[str, str] = {}  # each key a pointer names, masked once
-    # The words of a claim stand in thousands of entries. Of this call alone:
-    # no text with a credential is held after it.
+    # The words of a claim stand in thousands of entries.
     read_once = lru_cache(maxsize=_REMEMBERED_VALUES)(read_hit)
     for element in graph:
         for at, value, reading, others in _values(element, every_string):

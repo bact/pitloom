@@ -11,9 +11,14 @@ See also: ``test_spdx3_credentials.py`` (what is found).
 
 from __future__ import annotations
 
+from contextlib import nullcontext
 from typing import Any
 from unittest.mock import patch
 
+import pytest
+
+from pitloom.core.claim import _string, parse_claim_string
+from pitloom.core.claim._string import SegmentReader
 from pitloom.export._spdx3_credentials import _find
 from pitloom.export._spdx3_credentials._find import find_graph_credentials
 from pitloom.export._spdx3_credentials._hit import read_hit
@@ -46,6 +51,23 @@ def test_nothing_is_remembered_after_the_check() -> None:
     assert [_reads(graph, _URL), _reads(graph, _URL)] == [1, 1]
 
 
+@pytest.mark.parametrize("fails", [False, True])
+def test_no_claim_string_is_remembered_after_the_check(fails: bool) -> None:
+    claim = f"Source: {_URL} | Basis: declared"
+    comment = f"Metadata provenance/2: name: {claim}"
+    graph = [{"type": "software_File", "spdxId": "urn:f", "comment": comment}]
+    with patch.object(
+        _find, "_value_hit", side_effect=ValueError if fails else None
+    ) as asked:
+        asked.return_value = None
+        with pytest.raises(ValueError) if fails else nullcontext():
+            find_graph_credentials(graph)
+    assert asked.called
+    with patch.object(_string, "SegmentReader", side_effect=SegmentReader) as reader:
+        parse_claim_string(claim, field="name")
+    assert reader.called  # parsed anew
+
+
 def test_only_the_last_values_are_remembered() -> None:
     size = _find._REMEMBERED_VALUES  # pylint: disable=protected-access
     urls = [f"https://h.example/{n}" for n in range(2 * size)]
@@ -54,7 +76,7 @@ def test_only_the_last_values_are_remembered() -> None:
 
 def test_one_value_read_in_two_ways_is_read_twice() -> None:
     """The reading is part of what is remembered: the id finds a URL inside a
-    text, the download location does not."""
+    text, the home page does not."""
     text = "urn:x:y"
     graph = [{"type": "software_File", "spdxId": text, "software_homePage": text}]
     assert _reads(graph, text) == 2

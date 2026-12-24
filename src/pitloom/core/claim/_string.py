@@ -97,6 +97,7 @@ __all__ = [
     "claim_record",
     "claim_string",
     "keyed_string",
+    "forget_claim_strings",
     "parse_claim_string",
 ]
 
@@ -133,10 +134,9 @@ NUMBERED_KEYS: Final[frozenset[str]] = frozenset({"Resolution", "Expansion"})
 _SEPARATOR: Final = " | "
 #: What :func:`parse_claim_string` remembers: the claims of this many strings,
 #: the last read, none longer than this many characters. The writers of an
-#: element read each of its strings several times, one element after another
-#: (a pass over the whole document reads each once more). The length bounds
-#: memory: a hostile string has a problem for each segment, some 50 bytes held
-#: for each character, 15 MB in all.
+#: element read each of its strings several times, one element after another.
+#: The length bounds memory: a hostile string has a problem for each segment,
+#: some 50 bytes held for each character, 15 MB in all.
 _REMEMBERED_STRINGS: Final = 256
 _REMEMBERED_CHARACTERS: Final = 1024
 _CHANGE_SEPARATOR: Final = ", "
@@ -496,3 +496,5 @@ def _parsed(text: str) -> ParsedClaim:
 
 
 _remembered = lru_cache(maxsize=_REMEMBERED_STRINGS)(_parsed)
+#: Let go of the strings remembered: one may hold a credential.
+forget_claim_strings: Final = _remembered.cache_clear
