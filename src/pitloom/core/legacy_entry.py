@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import dataclasses
 import enum
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Final
 
@@ -288,20 +289,23 @@ def claim_entry(claim: cm.Claim) -> cm.ClaimText:
     return cm.claim_text(_checked(claim))
 
 
-def claims_entry(*claims: cm.Claim) -> ce.ClaimEntry:
+def claims_entry(*claims: cm.Claim, held: Iterable[cm.Claim] = ()) -> ce.ClaimEntry:
     """*claims*, one or more of one field (two files that each state a
     part of it, or the parts of a table), as one provenance entry in the
     claim form that keeps them (:class:`pitloom.core.claim.ClaimEntry`):
-    its JSON record is each claim's, a list for several.
+    its JSON record is each claim's, a list for several. *held*: the claims
+    the field's entry has already, before them and as they are: one a library
+    caller wrote by hand may break a rule, which is no fault of Pitloom's.
 
     Raises:
-        pitloom.core.internal_error.InternalError: There is none, or one
-            breaks a rule of :func:`pitloom.core.claim.claim_problems` or
-            has no source.
+        pitloom.core.internal_error.InternalError: There is none, or one of
+            *claims* breaks a rule of
+            :func:`pitloom.core.claim.claim_problems` or has no source.
     """
-    if not claims:
+    found = (*held, *(_checked(claim) for claim in claims))
+    if not found:
         raise InternalError("a claims entry needs a claim")
-    return ce.ClaimEntry.of(tuple(_checked(claim) for claim in claims))
+    return ce.ClaimEntry.of(found)
 
 
 def record_claim(provenance: dict[str, str], claim: cm.Claim) -> None:

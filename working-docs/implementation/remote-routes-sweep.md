@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -20,8 +20,7 @@ one follows),
 
 **Status:** built for the proof of the output change of wiring step 6
 (the Hugging Face Hub, PyPI address and Git URL routes in the claim
-form). It changes no behaviour of Pitloom; the other two modes are
-unchanged.
+form).
 
 ## Use
 
@@ -73,8 +72,6 @@ What Pitloom supports decides how the run is pointed at the servers:
 | PyPI address | none: the index address and the file hosts are constants | the same driver, which also names the index and its file host, as the tests' `point_at` does |
 | Hub time limit | none: a constant (30 s) | the driver sets 0.5 s for `hub-timeout`; the server holds the connection and the wait ends when the client gives up (no fixed sleep in the sweep) |
 
-No production code was changed for the sweep.
-
 ## The guard
 
 `scripts/licence_sweep/_netguard` (on every run's `PYTHONPATH`) gained
@@ -96,7 +93,7 @@ nothing else, and is not guarded.
 
 Each case runs under four settings (format `annotation` or `comment` x
 detail `full` or `minimal`, as the project-metadata sweep varies them),
-`SOURCE_DATE_EPOCH` pinned. 38 cases, 152 runs for each tree.
+`SOURCE_DATE_EPOCH` pinned. 39 cases, 156 runs for each tree.
 
 | Case | What the stand-in answers or the address is |
 | --- | --- |
@@ -109,6 +106,7 @@ detail `full` or `minimal`, as the project-metadata sweep varies them),
 | `hub-dataset-failure` | a dataset whose API answer is HTTP 500 |
 | `hub-no-sha` | an answer that states no `sha` |
 | `hub-gguf-total` | `gguf.total` in place of `safetensors.total` |
+| `hub-relation-tags` | two tags with two relations of the card's base model |
 | `hub-401`, `hub-403`, `hub-403-gated`, `hub-404` | the API answers that status (`hub-403-gated` with `X-Error-Code: GatedRepo`); an SBOM is still written |
 | `hub-404-repo-not-found` | 404 with `X-Error-Code: RepoNotFound`: Pitloom ends with exit 1 on both trees |
 | `hub-unreadable-answer` | HTTP 200 with a body that is not JSON |
@@ -161,9 +159,8 @@ servers' ports (`127.0.0.1:<port>`, `127.0.0.1:<git-port>`, plain and
 percent-encoded), beside the machine paths every mode of the tool
 already replaces (the tree, the checkout, the run's folder). `created`
 is not replaced: every run is given a fixed `SOURCE_DATE_EPOCH` and a run
-that writes another time fails the sweep. Temporary folder names were
-looked for in the saved files of 288 runs and none appears, so none is
-replaced. Two sweeps of the same trees save byte-identical files
+that writes another time fails the sweep. No saved file of 288 runs has a
+temporary folder's name. Two sweeps of the same trees save byte-identical files
 (checked, below).
 
 ## Classes
@@ -191,6 +188,8 @@ ruling of each class; "step 6" is `wiring-step-6/`
 | `kept-at-minimal` | step 6 Q7 A | at `minimal`: a head claim of a key the base has no entry of (for a part of `extra_lists`: no `extra_lists` entry), not transparent, stating an asserter and a basis, that the head's `annotation-full` run also holds (same source, kind and location) | its source: the `annotation-full` run classes it |
 | `download-location` | step 6 Q6 C, plan example (k) | a head `software_downloadLocation` equal to the URL the base's `download_location` entry names (the file fetched) | nothing more |
 | `git-commit`, `git-download-location`, `git-url-claim-replaced`, `address-asked` | step 6 Q8 C, Q9 | [git-state.md](../design/provenance-taxonomy/wiring-step-6/git-state.md#the-sweep) | |
+| `conflict-record-2`, `conflict-rule` | [step 8, base models](../design/provenance-taxonomy/wiring-step-8/base-model-conflicts-as-built.md) | each `conflict/1` statement of a base model is a `conflict/2` candidate, or agrees with one, and no candidate is new; the entry kept gains only that `rule` | which candidate should stand |
+| `unlinked-base-note` | the same (ruling 4) | the `base_model_relation` entry gains only a `Note`, `<words> of the base model <id>, which is not linked` | that the base model is not linked |
 | `statement-added` | follows from the classes above | the keys of a fields statement, and its Annotation's properties, that the base did not write, on an element with at least one explained entry | nothing more |
 
 `UNEXPLAINED`, besides anything no class takes: an entry of today's form
@@ -324,9 +323,7 @@ head the merge, d6accf728ca13b033d9aad206e618451aaea1ea7 (both commits of
 PR 701, the second f907c04a): 36 inputs, 144 runs for each tree,
 **0 differences**, exit 0. This covers, for this corpus, the check C3 of
 [pr-701-follow-ups.md](../design/provenance-taxonomy/wiring-step-6/pr-701-follow-ups.md)
-(the proof of PR 701 was run on its first commit only). It is not the
-1,152 records of that proof, whose harness is lost, and the per-file
-coverage of the second commit was not run again.
+(the proof of PR 701 was run on its first commit only).
 
 ### (d) `main` against `main`, after the fix round
 
@@ -340,10 +337,8 @@ Base `main` 9a8b4e9df50064c68d3d82b000ff680eec711a65, head
 `origin/remote-routes-claim-form` f1d33922e16c612948343dfee5ed36c13c547042
 (GitHub PR 715): 36 inputs, 144 runs for each tree, 2,306 differences,
 **0 unexplained**, exit 0. No run lost every provenance entry (`LOST=`:
-none). Run twice: the same data lines and byte-identical saved files.
-Run (d) and (e) again after the second review round (asserter and basis
-on parts and kept claims; the invocation claim on the case's model only):
-the same counts.
+none). Run twice, and with (d) again after the second review round: the
+same counts.
 
 | Class | Count |
 | --- | --- |
@@ -361,13 +356,10 @@ the same counts.
 | `download-location` | 32 |
 | `statement-added` | 50 |
 
-The counts are those of run (b), and the classifier before the fix round
-gives a byte-identical `findings.jsonl` on this head: no difference
-changed class under the stricter rules. A dataset's
-`keywords` entry is on neither side of any run (assembly on `main`
-already dropped it), so its new `dropped-by-ruling` row counts none here.
-Runs that end with a status other than 0, and the differences by input,
-are as in run (b).
+The counts, the exit statuses and the differences by input are those of
+run (b): no difference changed class under the stricter rules. A dataset's
+`keywords` entry is on neither side (assembly on `main` already dropped
+it), so its new `dropped-by-ruling` row counts none here.
 
 ### (f) `main` against GitHub PR 715, after the merge of PR 717 and PR 724
 

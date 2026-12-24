@@ -9,7 +9,8 @@ The ``minimal`` rule drops a plain statement of a transparent source (a
 model card's ``base_model``); a claim the rule keeps may name that
 statement in ``Agrees`` (a weight comparison that agrees with the card).
 The names must not dangle, so the entry holding a named claim is kept
-too, whatever the rule says of it.
+too, whatever the rule says of it. So is a plain one of
+:data:`AGREED_FIELDS` that itself has ``Agrees``.
 
 See also: :func:`pitloom.assemble.spdx3._provenance_encoders.filter_high_signal`
 (its caller) and :mod:`pitloom.core.claim._agrees` (``Agrees`` itself).
@@ -22,7 +23,11 @@ from collections.abc import Iterable
 from pitloom.core.claim import Agreeing, Claim, ClaimText
 from pitloom.core.claim.entry import entry_claims
 
-__all__ = ["with_agreed_claims"]
+__all__ = ["AGREED_FIELDS", "with_agreed_claims", "with_agreement"]
+
+#: The fields whose entry stays when one of its claims has ``Agrees``: it
+#: alone says that several sources state the one value.
+AGREED_FIELDS = frozenset({"base_model", "version"})
 
 
 def with_agreed_claims(
@@ -43,6 +48,21 @@ def with_agreed_claims(
         if not added:
             return {field: src for field, src in provenance.items() if field in held}
         held |= added
+
+
+def with_agreement(provenance: dict[str, str], kept: dict[str, str]) -> dict[str, str]:
+    """*kept*, the entries of *provenance* that carry high signal, with the
+    entry of each claim one of them names in ``Agrees``
+    (:func:`with_agreed_claims`), and each entry of :data:`AGREED_FIELDS`
+    one of whose claims names who agrees: sources that turned out to state
+    one value, which no conflict record says. Such an entry does not keep the
+    other entries of the source that agrees."""
+    kept = with_agreed_claims(provenance, kept)
+    return {
+        field: src
+        for field, src in provenance.items()
+        if field in kept or (field in AGREED_FIELDS and any(_agrees_of([src])))
+    }
 
 
 def _agrees_of(entries: Iterable[str]) -> Iterable[Agreeing]:

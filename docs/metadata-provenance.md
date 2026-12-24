@@ -303,7 +303,8 @@ whole. An entry holding a claim that a kept claim names in `Agrees` is kept
 too, so `Agrees` always names a claim in the statement (the card's
 `base_model` claim beside a weight match that agrees with it); a claim is
 named when its source label and each facet the `Agrees` entry records (kind,
-asserter, basis) are its own. `detail = "full"` keeps every entry.
+asserter, basis) are its own. A `base_model` or `version` entry whose own
+claim has `Agrees` is kept too. `detail = "full"` keeps every entry.
 
 ## Paths in `Source`
 
@@ -451,9 +452,7 @@ caller's) has no `source`.
 The asserter alone decides the role; the claim's basis and method do
 not. A claim with no asserter is `declared`, and an `originator` claim is
 `declared` even where its field's provenance basis reads `detected` (a
-value read as stated). So a declared base model
-against the model a weight match of the Provenance Kit names is a
-`declared`/`detected` pair.
+value read as stated).
 
 A candidate whose source is no single claim (an entry string not in the
 claim form, or one that keeps several claims) takes the role of the slot

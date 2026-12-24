@@ -129,6 +129,9 @@ the field `field` differently. Find it by `kind` and `schema`, never by its id
 - A `license` record may have no `selected` one: neither value is, on its own,
   what the element declares. Read its `hasDeclaredLicense`, and its `license`
   entry if it has one; that licence can equal a `passed-over` value.
+- A `base_model` or `base_model_relation` record may have `coexisting` ones:
+  the element has them all (`no-rule`: none was passed over). A value `[]`
+  states that there is no base model; a relation's `note` names its base model.
 - A value you found that is one of its candidates is not a new finding: do not
   propose it as one. The element's value stands by default, as above.
 - Override only as above, with every candidate's value in the `Note:`.
