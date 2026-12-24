@@ -16,7 +16,8 @@ or refuses).
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from functools import lru_cache
+from typing import TYPE_CHECKING, Any, Final
 
 from pitloom.core.claim import (
     SOURCE_OUTCOME_KEY,
@@ -55,9 +56,15 @@ from pitloom.export._spdx3_credentials._statements import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Callable, Iterator
 
     from pitloom.core.url_masking import Finding
+
+    #: :func:`read_hit`, or it with a memory.
+    _ReadHit = Callable[[str, Reading], tuple[str, Finding] | None]
+
+#: How many values :func:`find_graph_credentials` remembers, the last read.
+_REMEMBERED_VALUES: Final = 256
 
 __all__ = ["GraphFinding", "element_name", "find_graph_credentials", "graph_strings"]
 
@@ -271,13 +278,13 @@ def element_name(element: dict[str, Any]) -> str:
 
 
 def _value_hit(
-    value: str, reading: Reading, others: tuple[str, ...]
+    value: str, reading: Reading, others: tuple[str, ...], read: _ReadHit
 ) -> tuple[str, str, Finding] | None:
     """The text a credential is found in, the text read and the hit:
-    :func:`read_hit` of *value*, and when it finds none, of each of its *others*
-    (:data:`~pitloom.export._spdx3_credentials._statements.Value`)."""
+    *read* (:func:`read_hit`) of *value*, and when it finds none, of each of its
+    *others* (:data:`~pitloom.export._spdx3_credentials._statements.Value`)."""
     for text in dict.fromkeys((value, *others)):
-        hit = read_hit(text, reading)
+        hit = read(text, reading)
         if hit is not None:
             return text, *hit
     return None
@@ -294,11 +301,14 @@ def find_graph_credentials(
     written: its fingerprint is what an acceptance names."""
     found: dict[str, GraphFinding] = {}
     shown: dict[str, str] = {}  # each key a pointer names, masked once
+    # The words of a claim stand in thousands of entries. Of this call alone:
+    # no text with a credential is held after it.
+    read_once = lru_cache(maxsize=_REMEMBERED_VALUES)(read_hit)
     for element in graph:
         for at, value, reading, others in _values(element, every_string):
             if value in found and not found[value].finding.weak:
                 continue
-            hit = _value_hit(value, reading, others)
+            hit = _value_hit(value, reading, others, read_once)
             if hit is None:
                 continue
             text, read, first = hit
