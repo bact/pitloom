@@ -80,6 +80,20 @@ def test_a_licence_of_no_recorded_origin_is_declared_with_no_source(
         assert sources == ({"README.md"} if provenance else set())
 
 
+@pytest.mark.parametrize(
+    ("licence", "text"),
+    [
+        ("mit", "license: Normalized-From: mit | Tool: "),
+        ("GPL-2.0", "license: Deprecated-License-Id: GPL-2.0 ("),
+        ("none", "license: Normalized-From: none"),
+    ],
+)
+def test_the_comment_starts_with_what_was_done(licence: str, text: str) -> None:
+    graph = _graph("model", licence, {})
+    comments = [e["comment"] for e in graph if "license: " in e.get("comment", "")]
+    assert comments and all(f"Metadata provenance: {text}" in c for c in comments)
+
+
 def test_what_was_done_to_such_a_licence_is_still_said() -> None:
     (entry,) = _entries(_graph("model", "MIT License", {}))
     assert entry["normalized-from"] == "MIT License"

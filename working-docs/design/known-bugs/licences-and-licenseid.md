@@ -174,7 +174,9 @@ entries come first; fixed entries stay in the last section for history.
   decide between raising `InternalError` for a missing source and fixing
   each reader. Kept as is in #569 by the user's
   ruling (2026-11-28): a separate follow-up. Ended for the main package by
-  step 7.2b (a caller's licence is declared); left for models and datasets.
+  step 7.2b (a caller's licence is declared), and for a model or dataset
+  licence with no entry at all, which is declared; left for an entry that
+  names no source.
   *Found 2026-11-28, #569 dependency licences declared.*
 - [ ] **An `SPDX-License-Identifier` line in a licence file is read as
   text (S).** A licence file holding only `SPDX-License-Identifier: MIT OR

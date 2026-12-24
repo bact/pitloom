@@ -26,6 +26,7 @@ from typing import Final, NamedTuple
 from licenseid import in_family
 
 from pitloom.core.claim.entry import LegacyEntry
+from pitloom.core.legacy_licence_entry import with_segments
 from pitloom.core.provenance import (
     parse_provenance_value,
     provenance_segment,
@@ -104,7 +105,8 @@ def tag_narrowed_from(provenance: str, family: str) -> str:
     says what another source states, the claim is still of this one."""
     if NARROWED_FROM_KEY.lower() in parse_provenance_value(provenance):
         return provenance
-    tagged = provenance_segment(provenance, NARROWED_FROM_KEY, family)
+    segment = provenance_segment("", NARROWED_FROM_KEY, family)
+    tagged = with_segments(provenance, segment)
     if isinstance(provenance, LegacyEntry):
         return LegacyEntry.of(tagged, provenance.claim)
     return tagged
