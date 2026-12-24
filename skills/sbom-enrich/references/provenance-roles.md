@@ -114,7 +114,8 @@ the field `field` differently. Find it by `kind` and `schema`, never by its id
 - `status`: `selected` is the value the build that wrote the record kept,
   `passed-over` one stated and not kept; `rule` says why (`source-order`: the
   source, or the key, first in Pitloom's order for the field, not that it is
-  right). In a merged SBOM
+  right; `explicit-pin`: one exact version, declared or locked, stands over the
+  others). In a merged SBOM
   compare with the element: two builds may have kept different values.
 - `fragment` on a candidate: a merge made the record, and this is the file that
   states the value (one with none is of the document that merge merged into). Its `rule` is
@@ -126,6 +127,8 @@ the field `field` differently. Find it by `kind` and `schema`, never by its id
   one entry.
 - No `selected` value in a merge's record: the element keeps a placeholder
   (`UNKNOWN`, `NOASSERTION`), and each candidate is a value to report.
+- A `locked_dependency` record is of the package its candidates name in
+  `package`: the lock has it at several versions, and none is kept.
 - A `license` record may have no `selected` one: neither value is, on its own,
   what the element declares. Read its `hasDeclaredLicense`, and its `license`
   entry if it has one; that licence can equal a `passed-over` value.

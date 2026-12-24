@@ -84,18 +84,30 @@ DROPPED_RULED = DROPPED
 #: Not a class of a move: a key written in its singular spelling, counted
 #: apart (each such key's moves are classed under its older spelling).
 RENAMED_SINGULAR = "renamed-singular"
-#: The model readers' keys renamed singular, and their older spelling.
+#: The keys renamed singular, and their older spelling.
 OLDER_KEYS = {
-    "originator": "originators",
+    "author": "originators",
     "input": "inputs",
     "output": "outputs",
     "dataset": "datasets",
+    "file_contributor": "file_contributors",
 }
 #: The prefixes renamed singular, and their older spelling.
 OLDER_PREFIXES = {"property.": "properties.", "hyperparameter.": "hyperparameters."}
-#: Pitloom's own property names renamed singular (owner, 2026-12-09), the
-#: sub-key after ``property.``, and their older spelling.
-OLDER_PROPERTIES = {"label": "labels", "archive_content": "archive_contents"}
+#: Pitloom's own property names renamed (owner, 2026-12-09 and 2026-12-24),
+#: the sub-key after ``property.``, and their older spelling.
+OLDER_PROPERTIES = {
+    "label": "labels",
+    "archive_content": "archive_contents",
+    "attribute_count": "num_attributes",
+    "feature_count": "num_features",
+    "function": "functions",
+    "loss_name": "lossName",
+    "state": "states",
+    "training_input": "training_inputs",
+    "type_member": "type_members",
+    "undeclared_field": "undeclared_fields",
+}
 #: In report order.
 CLASSES = (
     CLAIM_FORM,

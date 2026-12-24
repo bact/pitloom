@@ -219,13 +219,13 @@ The fields of that record:
 
 | Field | Meaning |
 | :---- | :------ |
-| `download_location` | the PyPI JSON API lists the file's URL, at its place in `urls`; `\| Rule: running-environment` when the wheel was picked for this environment over another compatible wheel |
+| `download_url` | the PyPI JSON API lists the file's URL, at its place in `urls`; `\| Rule: running-environment` when the wheel was picked for this environment over another compatible wheel |
 | `version` | the PyPI JSON API lists the release's version (`info.version`); `\| Rule: latest` when the URL named no version |
 
 For example, for the latest release of a pure-Python project:
 
 ```text
-download_location: Source: PyPI JSON API | Kind: registry | Location: #/urls/0/url | Asserter: other-party | Basis: declared
+download_url: Source: PyPI JSON API | Kind: registry | Location: #/urls/0/url | Asserter: other-party | Basis: declared
 version: Source: PyPI JSON API | Kind: registry | Location: #/info/version | Asserter: originator | Basis: declared | Rule: latest
 ```
 

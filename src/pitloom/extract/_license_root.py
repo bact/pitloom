@@ -206,6 +206,13 @@ def _recorded(conflicts: Iterable[FieldConflict]) -> set[str]:
     return {_licence_of(value) for value in _values(conflicts)}
 
 
+def _is_recorded(value: str, recorded: Iterable[str]) -> bool:
+    """Whether *value* is one *recorded*, the values of a conflict, or one of
+    the names, some with a comma, that such a value joins."""
+    licence, name = _licence_of(value), f", {value}, "
+    return any(licence == _licence_of(one) or name in f", {one}, " for one in recorded)
+
+
 def _kept_by(conflicts: Iterable[FieldConflict]) -> str | None:
     """The value the first of *conflicts* keeps; ``None`` with none."""
     return next(iter(_values(conflicts)), None)
@@ -355,7 +362,7 @@ def _heard(
 
 
 def _declared_of(
-    heard: _Heard, project: str, *, concluded: bool, recorded: set[str]
+    heard: _Heard, project: str, *, concluded: bool, recorded: Sequence[str]
 ) -> list[RootRead]:
     """Those *heard* that are declared, the values passed over left out
     and said, with those of the *project*'s other statements that are in no
@@ -380,7 +387,7 @@ def _declared_of(
         for r in heard.others
         if r.is_value
         and r.text != main_text
-        and _licence_of(r.licence.value) not in recorded
+        and not _is_recorded(r.licence.value, recorded)
         and not _is_unsettled(r, declared)
     ]
     if named is None:
@@ -471,7 +478,10 @@ custom_texts`).
         _value_of(caller or concluded),
     )
     declared = _declared_of(
-        heard, metadata.name, concluded=concluded is not None, recorded=recorded
+        heard,
+        metadata.name,
+        concluded=concluded is not None,
+        recorded=_values(conflicts),
     )
     custom: list[RootRead] = []
     if caller is None and not heard.listed and not recorded:

@@ -77,7 +77,7 @@ def test_sentiment_demo_hyperparameters(
 
 
 def test_sentiment_demo_loss(sentiment_demo_metadata: AiModelMetadata) -> None:
-    assert sentiment_demo_metadata.properties["lossName"] == "softmax"
+    assert sentiment_demo_metadata.properties["loss_name"] == "softmax"
 
 
 def test_sentiment_demo_labels(sentiment_demo_metadata: AiModelMetadata) -> None:
@@ -150,7 +150,7 @@ def test_lid_176_hyperparameters(lid_176_metadata: AiModelMetadata) -> None:
 
 
 def test_lid_176_loss(lid_176_metadata: AiModelMetadata) -> None:
-    assert lid_176_metadata.properties["lossName"] == "hs"
+    assert lid_176_metadata.properties["loss_name"] == "hs"
 
 
 def test_lid_176_labels(lid_176_metadata: AiModelMetadata) -> None:

@@ -239,7 +239,7 @@ the main package holds because the file was downloaded: its
 version as PyPI lists the release. They read, for example:
 
 ```text
-download_location: Source: PyPI JSON API | Kind: registry | Location: #/urls/0/url | Asserter: other-party | Basis: declared
+download_url: Source: PyPI JSON API | Kind: registry | Location: #/urls/0/url | Asserter: other-party | Basis: declared
 version: Source: PyPI JSON API | Kind: registry | Location: #/info/version | Asserter: originator | Basis: declared | Rule: latest
 ```
 

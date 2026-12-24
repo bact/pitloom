@@ -151,7 +151,7 @@ prose) is left to [the `sbom-enrich` Skill](agent-skills.md).
 | TensorFlow Lite | `author` in the `TFLITE_METADATA` buffer (TFLite Model Metadata): one name | -- | Sum over the shapes of the tensors whose buffer holds data, each buffer once (a shared buffer counted once) |
 | Hugging Face Hub | The repository owner (`author`): one name | The same name | `safetensors.total`, else `gguf.total`, as the Hub states it |
 
-In the provenance the values are keyed `originator` (singular, as every
+In the provenance the values are keyed `author` (singular, as every
 key Pitloom writes), `supplier` and `parameter_count`.
 
 Every other format gives neither: PyTorch classic (no shapes without
@@ -181,7 +181,7 @@ know:
   `Change: split`) when it has one. A
   name that itself holds a comma (`Doe, Jane`, `Foo, Inc.`) is split wrongly.
 - The Hub's `author` is the account that owns the repository, recorded for
-  both `originator` and `supplier` as the Hub's own record
+  both `author` and `supplier` as the Hub's own record
   (`Location: #/author | Asserter: other-party`): the Hub does not say that
   account made the model. A
   re-upload, quantisation or fine-tune names the uploader, not the original
@@ -417,7 +417,7 @@ output format, so that either grows by one line or one column.
   and fixtures under `tests/fixtures/aimodels/`. A reader that knows the
   producer or the tensor shapes fills `originators` with `originator_names()`
   (`pitloom.core.model_originators`, which bounds the read; the reader
-  records the `originator` provenance) and `parameter_count` with
+  records the `author` provenance) and `parameter_count` with
   `derived_parameter_count()` (`pitloom.extract.ai_model.parameter_count`,
   which bounds the sum and records its provenance); it does not build an
   `Agent` or an entry itself.
