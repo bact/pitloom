@@ -46,7 +46,8 @@ from pitloom.core.base_models import (
 from pitloom.core.field_conflict import (
     ConflictCandidate,
     FieldConflict,
-    UntypedConflict,
+    claim_candidate,
+    held_conflict,
 )
 from pitloom.core.source_metadata import model_cap
 from pitloom.core.value_strength import Strength
@@ -251,6 +252,35 @@ def _naming(tags: tuple[RelationTag, ...], base: str) -> list[RelationTag]:
     return [tag for tag in tags if base_model_identity(tag.of) & keys]
 
 
+def _relation_conflict(naming: list[RelationTag]) -> FieldConflict:
+    """The conflict of the tags *naming* one base model, in tag order: the
+    first, whose relation the lineage keeps, ``selected`` by
+    ``source-order``, each other ``passed-over``, one that repeats the
+    first's relation too (its place is its own)."""
+    claims = [_tag_relation_claim(tag.at) for tag in naming]
+    record = cm.ConflictRecord(
+        field=BASE_MODEL_RELATION_FIELD,
+        candidates=tuple(
+            claim_candidate(
+                BASE_MODEL_RELATION_FIELD,
+                claim,
+                tag.relation,
+                cm.PASSED_OVER if index else cm.SELECTED,
+            )
+            for index, (claim, tag) in enumerate(zip(claims, naming, strict=True))
+        ),
+        rules=((BASE_MODEL_RELATION_FIELD, cm.RULE_SOURCE_ORDER),),
+    )
+    # conflict/1 writes each tag as declared, whoever its claim's asserter is.
+    written = tuple(
+        ConflictCandidate(
+            value=tag.relation, role="declared", source=cm.claim_string(claim)
+        )
+        for claim, tag in zip(claims, naming, strict=True)
+    )
+    return held_conflict(record, written)
+
+
 def tag_relation_conflicts(
     tags: tuple[RelationTag, ...],
     base_models: list[str] | None,
@@ -260,9 +290,9 @@ def tag_relation_conflicts(
     """The disagreements of the relation *tags* naming one of the
     *base_models* (each in any spelling) with two relations, when the card
     states none that leaves no tag's (*card_states_relation* false): one
-    ``conflict/1`` record per such base model, its tags in tag order, the
-    first (whose relation the lineage keeps) first; one ``INFO:`` naming
-    the model *where*, how many base models and the first."""
+    conflict per such base model (:func:`_relation_conflict`); one
+    ``INFO:`` naming the model *where*, how many base models and the
+    first."""
     if card_states_relation or not tags:
         return ()
     conflicts: list[FieldConflict] = []
@@ -272,15 +302,7 @@ def tag_relation_conflicts(
         if len({tag.relation for tag in naming}) < 2:
             continue
         first = first or (base, naming[0].relation)
-        candidates = tuple(
-            ConflictCandidate(
-                value=tag.relation,
-                role="declared",
-                source=cm.claim_string(_tag_relation_claim(tag.at)),
-            )
-            for tag in naming
-        )
-        conflicts.append(UntypedConflict(candidates))
+        conflicts.append(_relation_conflict(naming))
     if first is not None:
         emit(
             log,

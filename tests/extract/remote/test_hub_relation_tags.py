@@ -32,8 +32,10 @@ from pitloom.core.base_models import (
     CARD_STATES_NO_BASE_NOTE,
 )
 from pitloom.core.claim.entry import entry_claims
+from pitloom.core.field_conflict import conflict_candidates, record_of
 from pitloom.extract.remote.huggingface import read_huggingface
 from tests._author_routes import CREATED
+from tests._conflicts import held_as
 from tests.extract.remote.hf_patches._hf_patches_base import _patch_hf_calls
 
 _OWN = "acme/model"
@@ -135,6 +137,35 @@ def _hub_model(
     info = {"id": _OWN, "author": "acme", "tags": tags}
     with _patch_hf_calls(card_data=card, hub_info=info):
         return read_huggingface(_OWN)
+
+
+@pytest.mark.parametrize(
+    ("tags", "gone"),
+    [
+        (["quantized:o/b", "finetune:O/B"], ["finetune"]),
+        # A tag that repeats the first's relation, and one that repeats
+        # another's: each has a place of its own.
+        (["quantized:o/b", "finetune:o/b", "quantized:O/B"], ["finetune", "quantized"]),
+        (["quantized:o/b", "merge:o/b", "merge:o/b"], ["merge", "merge"]),
+    ],
+    ids=["two", "the-first-repeated", "another-repeated"],
+)
+def test_the_first_tag_is_the_one_selected(tags: list[str], gone: list[str]) -> None:
+    info = {"id": _OWN, "tags": [f"base_model:{tag}" for tag in tags]}
+    with _patch_hf_calls(card_data={"base_model": "o/b"}, hub_info=info):
+        model = read_huggingface(_OWN)
+    (held,) = model.base_model_relation_conflicts
+    assert held_as(held) == (
+        [(cm.SELECTED, "quantized"), *((cm.PASSED_OVER, word) for word in gone)],
+        cm.RULE_SOURCE_ORDER,
+    )
+    record = record_of(held)
+    assert record is not None and record.field == "base_model_relation"
+    for index, one in enumerate(record.candidates):
+        assert (one.claim.asserter, one.claim.basis) == (cm.OTHER_PARTY, cm.INFERRED)
+        assert one.claim.source is not None
+        assert one.claim.source.location == f"#/tags/{index}"
+    assert {c["role"] for c in conflict_candidates([held])} == {"declared"}
 
 
 def _relation_claims(model: AiModelMetadata) -> list[tuple[str, str]]:

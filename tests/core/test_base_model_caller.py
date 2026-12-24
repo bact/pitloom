@@ -28,7 +28,7 @@ from pitloom.core.base_model_caller import (
     settle_caller_bases,
     with_caller_bases,
 )
-from pitloom.core.base_model_conflict import base_candidate
+from pitloom.core.base_model_conflict import base_candidate, match_conflict
 from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.base_models import CARD_NO_BASE_DRAWN_NOTE
 from pitloom.core.claim.entry import entry_claims
@@ -37,7 +37,8 @@ from pitloom.core.field_conflict import (
     UntypedConflict,
     conflict_candidates,
 )
-from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.legacy_entry import claim_entry, claims_entry
+from tests._conflicts import held_as
 
 _CONFLICT = "model-field-conflict/card-base-models"
 _PLACEHOLDER = "model-field-invalid/base-placeholder"
@@ -192,6 +193,10 @@ def test_a_caller_s_against_the_source_s(
     differs = conflict is None or bool(conflict)
     assert _codes(caplog) == [_CONFLICT] * differs
     assert bool(found) == differs
+    if differs:
+        (held,) = model.base_model_conflicts
+        first, *_ = held_as(held)[0]
+        assert first[0] in (cm.SELECTED, cm.COEXISTING)
     if stated == [_CALLER] and differs:
         roles = [c["role"] for c in found]
         assert roles == ["sbomAuthorSupplied"] + ["declared"] * (len(roles) - 1)
@@ -324,14 +329,37 @@ def test_a_caller_after_a_recorded_conflict_repeats_no_candidate() -> None:
     assert conflict_candidates((record,))[2] == noted[0]
 
 
-def test_a_typed_conflict_stays_beside_the_caller_s() -> None:
+def test_a_caller_s_is_first_and_stands_over_a_conflict_held_typed() -> None:
+    """A conflict held typed (the weights') is no candidate before the
+    caller's: one record, the caller's ``selected``."""
     model = _read("org/a")
-    typed = cm.ConflictRecord(field="base_model", candidates=(), rules=())
+    match = dataclasses.replace(
+        _claim("w", cm.SBOM_TOOL),
+        method=cm.MATCHED,
+        tool="kit 1.2.0",
+        basis=cm.DETECTED,
+        value="gpt2",
+    )
+    entry = claim_entry(_claim("k0"))
+    typed = match_conflict("org/a", _claim("k0"), entry, match)
     model.base_model_conflicts = (typed,)
+    assert held_as(typed)[0][0] == (cm.SELECTED, "org/a")
     model.base_models = ["org/z"]
     settle_caller_bases(model)
-    assert model.base_model_conflicts[0] is typed
-    assert len(model.base_model_conflicts) == 2
+    (held,) = model.base_model_conflicts
+    assert [c["value"] for c in conflict_candidates([held])] == [
+        "org/z",
+        "org/a",
+        "gpt2",
+    ]
+    assert held_as(held) == (
+        [
+            (cm.SELECTED, "org/z"),
+            (cm.PASSED_OVER, "org/a"),
+            (cm.PASSED_OVER, "gpt2"),
+        ],
+        cm.RULE_SOURCE_ORDER,
+    )
 
 
 def test_a_source_that_is_no_claim_keys_as_it_is() -> None:

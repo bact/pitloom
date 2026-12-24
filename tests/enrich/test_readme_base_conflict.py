@@ -28,10 +28,11 @@ from pitloom.core.base_model_caller import mark_read
 from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.base_models import CARD_NO_BASE_DRAWN_NOTE, CARD_STATES_NO_BASE_NOTE
 from pitloom.core.claim.entry import entry_claims
-from pitloom.core.field_conflict import conflict_candidates
+from pitloom.core.field_conflict import UntypedConflict, conflict_candidates
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.enrich._readme_base_conflict import FILE_ONLY_NOTE
 from pitloom.enrich.readme import ReadmeEnricher
+from tests._conflicts import held_as
 from tests._enrichment import found_fields
 
 pytestmark = pytest.mark.platform  # a card written and read
@@ -111,6 +112,9 @@ def test_a_count_of_0_beside_a_card_takes_the_card_s_bases(
     found = _candidates(model)
     assert [value for value, _ in found] == ["", "org/a", "org/b"]
     assert "Location: general.base_model.count" in found[0][1]
+    (held,) = model.base_model_conflicts
+    stands = [(cm.COEXISTING, value) for value in ("[]", "org/a", "org/b")]
+    assert held_as(held) == (stands, cm.RULE_NO_RULE)
     assert _warned(caplog) == [
         f"FILE={tmp_path / 'README.md'}: model card and model file differ on 2 "
         "base model(s); each either names linked, the difference recorded"
@@ -137,6 +141,9 @@ def test_bases_the_two_name_apart_are_each_linked_and_recorded(
     assert f"Note: {FILE_ONLY_NOTE}" in found[0][1]
     assert "Note:" not in found[1][1] and "Note:" not in found[2][1]
     assert "Source: README.md" in found[2][1]
+    (held,) = model.base_model_conflicts
+    stands = [(cm.COEXISTING, value) for value in model.base_models or []]
+    assert held_as(held) == (stands, cm.RULE_NO_RULE)
     assert len(_warned(caplog)) == 1 and "differ on 3 base" in _warned(caplog)[0]
 
 
@@ -149,6 +156,9 @@ def test_a_card_s_empty_list_beside_a_file_s_bases_is_recorded(
     found = _candidates(model)
     assert [value for value, _ in found] == ["https://huggingface.co/org/a", ""]
     assert "#/base_model" in found[1][1]
+    (held,) = model.base_model_conflicts
+    stands = [(cm.COEXISTING, value) for value, _ in (found[0], ("[]", ""))]
+    assert held_as(held) == (stands, cm.RULE_NO_RULE)
     assert "differ on 1 base" in _warned(caplog)[0]
 
 
@@ -316,6 +326,34 @@ def test_a_local_path_and_the_entry_written_from_it_do_not_differ(
     assert bool(model.base_model_conflicts) is differ
 
 
+def test_a_card_read_again_is_one_record(tmp_path: Path) -> None:
+    """The card's second reading states nothing new: one record, each
+    statement once."""
+    model = _gguf(["https://huggingface.co/org/a"])
+    for _ in range(2):
+        _enrich(tmp_path, "base_model: org/b\n", model)
+    (held,) = model.base_model_conflicts
+    values = ["https://huggingface.co/org/a", "org/b"]
+    assert held_as(held)[0] == [(cm.COEXISTING, value) for value in values]
+    assert [value for value, _ in _candidates(model)] == values
+
+
+def test_a_card_beside_a_caller_over_a_file_is_two_records(tmp_path: Path) -> None:
+    """The caller's over the file's by ``source-order``, then the union of
+    the caller's and the card's: two rules, so two records."""
+    model = _gguf(["https://huggingface.co/org/a"])
+    mark_read(model)
+    model.base_models = ["org/z"]
+    _enrich(tmp_path, "base_model: org/b\n", model)
+    first, second = model.base_model_conflicts
+    assert held_as(first) == (
+        [(cm.SELECTED, "org/z"), (cm.PASSED_OVER, "https://huggingface.co/org/a")],
+        cm.RULE_SOURCE_ORDER,
+    )
+    stands = [(cm.COEXISTING, "org/z"), (cm.COEXISTING, "org/b")]
+    assert held_as(second) == (stands, cm.RULE_NO_RULE)
+
+
 def test_an_entry_with_no_claim_of_each_is_one_source(tmp_path: Path) -> None:
     """Base models held as read under an entry that is no claim are
     candidates of that entry."""
@@ -326,3 +364,15 @@ def test_an_entry_with_no_claim_of_each_is_one_source(tmp_path: Path) -> None:
     ReadmeEnricher().enrich(model, model_dir=tmp_path)
     first, *_ = conflict_candidates(model.base_model_conflicts)
     assert (first["value"], first["source"]) == ("o/a", "by hand")
+    assert isinstance(model.base_model_conflicts[0], UntypedConflict)
+
+
+def test_a_count_of_0_under_an_entry_that_is_no_claim(tmp_path: Path) -> None:
+    model = AiModelMetadata(name="m", base_models=[])
+    model.provenance["base_model"] = "by hand"
+    mark_read(model)
+    _enrich(tmp_path, "base_model: o/b\n", model)
+    found = conflict_candidates(model.base_model_conflicts)
+    assert [c["value"] for c in found] == ["", "o/b"]
+    assert [c["role"] for c in found] == ["declared", "declared"]
+    assert found[0]["source"] == "by hand"

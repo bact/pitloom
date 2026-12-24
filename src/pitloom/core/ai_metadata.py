@@ -287,8 +287,9 @@ class AiModelMetadata:
     # pitloom.enrich.provenance_kit.
     weight_matches: list[str] = field(default_factory=list)
 
-    # The conflicts of the field base_model: the base model the card
-    # declares, which stands, and a model the weights match that differs.
+    # The conflicts of the field base_model: a model card and the model
+    # file that name different ones (each stands), a library caller's over
+    # the source's, the declared one over a model the weights match.
     base_model_conflicts: tuple[FieldConflict, ...] = ()
     # The conflicts of the field base_model_relation: Hub relation tags
     # naming one base model with two relations, the first tag's kept.

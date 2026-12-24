@@ -314,6 +314,7 @@
       "required": ["asserter", "basis", "status", "value"],
       "type": "object"
     },
+    "coexisting": {"properties": {"status": {"const": "coexisting"}}, "required": ["status"]},
     "licence_candidate": {
       "allOf": [
         {
@@ -350,6 +351,11 @@
       ],
       "properties": {"slot": {"not": {"pattern": "\\n"}, "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"}}
     },
+    "passed-over": {"properties": {"status": {"const": "passed-over"}}, "required": ["status"]},
+    "rule_that_chose": {
+      "enum": ["strength", "synthesized-yields", "basis-order", "explicit-pin", "source-order", "latest", "running-environment", "default-branch", "tie-break", "variant-default", "narrowed", "text-variant", "stated-twin", "stated-tie", "stated-agrees", "statements-agree", "sole-statement"]
+    },
+    "selected": {"properties": {"status": {"const": "selected"}}, "required": ["status"]},
     "word": {"not": {"pattern": "\\n"}, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "type": "string"}
   },
   "$id": "https://bact.github.io/pitloom/provenance/conflict/2/schema.json",
@@ -359,21 +365,10 @@
     {
       "else": {
         "not": {
-          "properties": {"candidate": {"contains": {"properties": {"status": {"const": "selected"}}, "required": ["status"]}}},
+          "properties": {"candidate": {"contains": {"$ref": "#/$defs/selected"}}},
           "required": ["candidate", "no_conclusion"]
         },
-        "properties": {
-          "candidate": {
-            "allOf": [
-              {
-                "contains": {"properties": {"status": {"const": "selected"}}, "required": ["status"]},
-                "maxContains": 1,
-                "minContains": 0
-              }
-            ],
-            "items": {"not": {"properties": {"status": {"const": "coexisting"}}, "required": ["status"]}}
-          }
-        }
+        "properties": {"candidate": {"allOf": [{"contains": {"$ref": "#/$defs/selected"}, "maxContains": 1, "minContains": 0}]}}
       },
       "if": {"properties": {"field": {"const": "license"}}, "required": ["field"]},
       "then": {
@@ -413,6 +408,30 @@
           "rule": {"propertyNames": {"not": {"pattern": "\\n"}, "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"}}
         }
       }
+    },
+    {
+      "if": {
+        "properties": {"candidate": {"contains": {"$ref": "#/$defs/coexisting"}}, "field": {"const": "base_model"}},
+        "required": ["field", "candidate"]
+      },
+      "then": {
+        "allOf": [
+          {
+            "if": {"properties": {"candidate": {"contains": {"$ref": "#/$defs/passed-over"}}}, "required": ["candidate"]},
+            "then": {"properties": {"rule": {"properties": {"base_model": {"not": {"const": "no-rule"}}}}}}
+          },
+          {
+            "if": {"properties": {"candidate": {"items": {"$ref": "#/$defs/coexisting"}}}},
+            "then": {"properties": {"rule": {"properties": {"base_model": {"not": {"$ref": "#/$defs/rule_that_chose"}}}}}}
+          }
+        ],
+        "properties": {"candidate": {"items": {"not": {"$ref": "#/$defs/selected"}}}, "rule": {"required": ["base_model"]}},
+        "required": ["rule"]
+      }
+    },
+    {
+      "if": {"not": {"properties": {"field": {"enum": ["license", "base_model"]}}, "required": ["field"]}},
+      "then": {"properties": {"candidate": {"items": {"not": {"$ref": "#/$defs/coexisting"}}}}}
     },
     {
       "if": {

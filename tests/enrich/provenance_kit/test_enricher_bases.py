@@ -16,6 +16,8 @@ base model) and :mod:`tests._kit_enrich` (the stand-in runner).
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from pitloom.core import claim as cm
@@ -23,10 +25,12 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_caller import mark_read
 from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.base_model_key import hub_model_of
-from pitloom.core.field_conflict import conflict_candidates
+from pitloom.core.field_conflict import conflict_candidates, record_of
 from pitloom.core.legacy_entry import claim_entry, claims_entry
 from pitloom.enrich.provenance_kit import BASE_FIELD
 from pitloom.enrich.provenance_kit._kit_bases import compared_base, declared_bases
+from pitloom.enrich.readme import ReadmeEnricher
+from tests._conflicts import held_as
 from tests._kit_enrich import compare_result as _compare
 from tests._kit_enrich import enrich_with as _enrich
 from tests._kit_enrich import kit_claims as _claims
@@ -126,9 +130,45 @@ def test_a_match_that_is_none_of_them_is_a_conflict_with_the_compared_one(
         {"value": kept, "role": "declared", "source": claim_entry(claim)},
         {"value": "gpt2", "role": "detected", "source": claims_entry(weights)},
     ]
+    (held,) = model.base_model_conflicts
+    assert held_as(held) == (
+        [(cm.SELECTED, kept), (cm.PASSED_OVER, "gpt2")],
+        cm.RULE_BASIS_ORDER,
+    )
     ((_, code, line),) = _said(caplog)
     assert code == "base-model-conflict"
     assert f"declared base models; both kept, {kept} first" in line
+
+
+def test_a_caller_s_base_model_stands_over_a_match_as_it_did() -> None:
+    """The caller's claim is the ``selected`` one; ``conflict/1`` writes its
+    role as every declared base model's."""
+    model = AiModelMetadata(name="ft", base_models=["acme/one"])
+    model.format_info = _model().format_info
+    _enrich(model, _scan())
+    (held,) = model.base_model_conflicts
+    record = record_of(held)
+    assert record is not None
+    assert held_as(held)[1] == cm.RULE_BASIS_ORDER
+    assert record.candidates[0].claim.asserter == cm.SBOM_AUTHOR
+    assert [c["role"] for c in conflict_candidates([held])] == ["declared", "detected"]
+
+
+def test_a_card_s_union_and_a_match_are_two_records(tmp_path: Path) -> None:
+    """The record of the union takes no candidate that gave way by another
+    rule, and has no ``selected`` one."""
+    model = _model("acme/one")
+    model.provenance[BASE_FIELD] = claims_entry(_HEADER)
+    (tmp_path / "README.md").write_bytes(b"---\nbase_model: acme/two\n---\n")
+    ReadmeEnricher().enrich(model, model_dir=tmp_path)
+    _enrich(model, _scan())
+    union, match = model.base_model_conflicts
+    stands = [(cm.COEXISTING, "acme/one"), (cm.COEXISTING, "acme/two")]
+    assert held_as(union) == (stands, cm.RULE_NO_RULE)
+    assert held_as(match)[0] == [(cm.SELECTED, "acme/one"), (cm.PASSED_OVER, "gpt2")]
+    # conflict/1 is one record of both.
+    values = [c["value"] for c in conflict_candidates(model.base_model_conflicts)]
+    assert values == ["acme/one", "acme/two", "acme/one", "gpt2"]
 
 
 def test_a_base_it_may_be_is_named_and_no_conflict_is_held(
