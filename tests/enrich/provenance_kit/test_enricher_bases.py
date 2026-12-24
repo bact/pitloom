@@ -27,6 +27,7 @@ from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.legacy_entry import claim_entry, claims_entry
 from pitloom.enrich.provenance_kit import BASE_FIELD
 from pitloom.enrich.provenance_kit._kit_bases import compared_base, declared_bases
+from pitloom.enrich.provenance_kit._runner import RunResult
 from tests._kit_enrich import compare_result as _compare
 from tests._kit_enrich import enrich_with as _enrich
 from tests._kit_enrich import kit_claims as _claims
@@ -315,3 +316,30 @@ def test_the_note_repeats_no_name_the_value_already_is() -> None:
     model = _two_bases("acme/one", "acme/two")
     _enrich(model, _scan())
     assert not any("the kit names it" in str(c.note) for c in _claims(model))
+
+
+@pytest.mark.parametrize(
+    ("model", "result"),
+    [
+        # A compare's candidate is the base as the run was given it.
+        (
+            _model("https://huggingface.co/distilbert/distilgpt2"),
+            _compare(
+                "compare-finetune-confirmed.json",
+                "https://huggingface.co/distilbert/distilgpt2",
+            ),
+        ),
+        # A padded id is the value itself.
+        (
+            _two_bases("acme/other", "openai-community/gpt2"),
+            _scan(model_id=" openai-community/gpt2 "),
+        ),
+    ],
+    ids=["compare-of-a-url", "padded-scan-id"],
+)
+def test_the_note_adds_no_name_that_says_the_value_again(
+    model: AiModelMetadata, result: RunResult
+) -> None:
+    _enrich(model, result)
+    claims = _claims(model)
+    assert claims and not any("the kit names it" in str(c.note) for c in claims)
