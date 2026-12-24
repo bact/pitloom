@@ -300,6 +300,8 @@ and this project adheres to
   no text or list of texts is refused (`card-malformed`) ([#852])
 - An HDF5 float or complex array attribute is its JSON text, not its bytes read
   as text; over 65536 numbers it is left out (`over-cap`) ([#852])
+- `MIT/Apache-2.0` in `codemeta.json` or `CITATION.cff` is `Apache-2.0 OR MIT`,
+  as elsewhere: the first dropped MIT, the second read none ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

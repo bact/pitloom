@@ -69,6 +69,21 @@ def _looks_like_spdx_license_id(value: str) -> bool:
     )
 
 
+#: The start of an address or a path, whose last part may be an id
+#: (``https:``, ``spdx.org/``, ``./``); not ``Apache-2.0/``.
+_LOCATION_RE = re.compile(
+    r"[a-z][a-z0-9+.-]*:|(?:[\w-]+\.)+[a-z]{2,}/|\.{0,2}/", re.IGNORECASE
+)
+
+
+def _ids_with_slash(value: str) -> bool:
+    """Whether *value* is ids with ``/`` between them (``MIT/Apache-2.0``), a
+    choice that the reader of a licence value reads; not an address."""
+    return not _LOCATION_RE.match(value) and all(
+        map(_looks_like_spdx_license_id, value.split("/"))
+    )
+
+
 # Detects compound SPDX expressions: "MIT OR Apache-2.0", "GPL-2.0 WITH ..."
 _SPDX_LICENSE_EXPR_KEYWORDS_RE = re.compile(r"\s+(OR|AND|WITH)\s+", re.IGNORECASE)
 
@@ -159,7 +174,7 @@ def _license_from_citation_cff(raw: bytes) -> str | None:
         items = [line[1:] for line in lines if re.match(r"-\s", line)]
     else:
         value = lines[0] if lines else ""
-        items = [value] if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.\-+]*", value) else []
+        items = [value] if _ids_with_slash(value) else []
     named = [_cff_value(item) for item in items]
     stated = [name for name in named if name not in ("", "~", "null")]
     return read_list("citation-cff", stated).joined
@@ -179,12 +194,12 @@ def _license_from_codemeta_json(raw: bytes) -> str | None:
     if not isinstance(value, str) or not value:
         return None
 
-    if "/" in value:
+    if _LOCATION_RE.match(value):
         candidate = value.rstrip("/").rsplit("/", 1)[-1]
         candidate = re.sub(r"\.(html|txt|md)$", "", candidate, flags=re.IGNORECASE)
         return candidate if _looks_like_spdx_license_id(candidate) else None
 
-    return value if _looks_like_spdx_license_id(value) else None
+    return value if _ids_with_slash(value) else None
 
 
 class LicenseCandidate(NamedTuple):
