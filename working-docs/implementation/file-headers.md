@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-12
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -185,8 +185,9 @@ exclusion-set semantics. First match wins, in declaration order.
 
 **Overrides are a per-file refinement *within* the `[tool.pitloom.content-type]
 enabled` gate, not a bypass of it.** When `enabled` is off, overrides
-never fire -- no file gets a `contentType` at all, identical to today's
-behaviour whether or not any are configured. When it's on, each file is
+never fire -- no file gets a `contentType`, whether or not any are
+configured, except an AI model's own file (its registered type:
+[content-type-of-a-model-file.md](content-type-of-a-model-file.md)). When it's on, each file is
 checked against the table first: a match sets `contentType` directly and
 detection never runs for that file; a non-match still goes through the
 normal detection path exactly as before. So overrides only ever save

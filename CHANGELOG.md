@@ -54,6 +54,8 @@ and this project adheres to
   `format-unsupported`) has source outcome `partial` ([#765])
 - A model's `comment` states its format and any format version, with
   `model_format` and `format_version` claims of how each was told ([#766])
+- An HDF5 model's own file (Keras v1-v2 too) has its registered `contentType`,
+  `application/vnd.hdfgroup.hdf5`, `--content-type` given or not ([#000])
 - An adapter also `dependsOn` its base (scope runtime); a conversion's base
   `hasVariant` it; a GGUF's `general.source.*` is a converted-from base ([#776])
 - A local model has a `tokenizer_max_length` property; its `config.json` and

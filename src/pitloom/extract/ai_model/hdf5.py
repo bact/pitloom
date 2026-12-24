@@ -337,6 +337,7 @@ def read_hdf5(model_path: Path) -> AiModelMetadata:
         format_info=AiModelFormatInfo(
             file_name=model_path.name,
             model_format=fmt,
+            opened_as=AiModelFormat.HDF5,
             format_version=format_version,
             framework=framework,
             framework_version=framework_version,

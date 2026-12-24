@@ -41,8 +41,14 @@ never raise for a missing/inconclusive detector; they just resolve to
 `None` for that file. With `"auto"`, a `magika` that is installed but fails
 to import gives every file its extension's type and one `WARNING:` per process
 (`library-unusable`). Overrides below only ever apply while `enabled`
-is `true` -- with it `false`, no file gets a `contentType` at all,
-configured overrides or not.
+is `true` -- with it `false`, no file gets a `contentType`, configured
+overrides or not, except an AI model's own file.
+
+**An AI model's own file** gets the media type IANA registered for its format,
+whether `enabled` is `true` or `false` (today
+`application/vnd.hdfgroup.hdf5` for an HDF5 file: [AI model
+formats](ai-model-formats.md)). A file has one value: an override that applies,
+else the registered type, else what the detector finds.
 
 ### `[[tool.pitloom.content-type.override]]`
 

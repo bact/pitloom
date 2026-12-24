@@ -7,28 +7,31 @@
 
 See also: :mod:`pitloom.assemble.spdx3.document`, the public entry point
 that re-exports :func:`_add_package_files`;
-:mod:`pitloom.assemble.spdx3._document_file_hits` (registry hits).
+:mod:`pitloom.assemble.spdx3._document_file_hits` (registry hits);
+:mod:`pitloom.assemble.spdx3._file_content_type` (``contentType``).
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from functools import lru_cache
-from importlib.metadata import PackageNotFoundError
-from importlib.metadata import version as _pkg_version
 from pathlib import Path
 from typing import cast
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._document_file_hits import FileHits
+from pitloom.assemble.spdx3._file_content_type import (
+    file_content_type,
+    model_media_types,
+)
 from pitloom.assemble.spdx3.deps_license import build_file_declared_license
 from pitloom.assemble.spdx3.provenance import ProvenanceEncoder, emit_provenance
 from pitloom.core.document import DocumentModel
 from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.lfs_pointer import pointer_entry
+from pitloom.core.model_media_type import CONTENT_TYPE_KEY
 from pitloom.core.models import build_relationship, generate_spdx_id
 from pitloom.core.path_below import nfc
 from pitloom.core.project import ProjectFile, project_relative_or_fallback
@@ -80,25 +83,6 @@ def _verified_using(package_file: ProjectFile) -> list[spdx3.Hash]:
     return file_hashes(cast(HexDigests, package_file.hex_digests()))
 
 
-@lru_cache(maxsize=1)
-def _magika_version() -> str:
-    """Best-effort ``magika`` package version for the ``detected``-role
-    provenance ``Tool:`` segment. Falls back to ``"unknown"`` if the
-    version can't be resolved -- shouldn't happen in practice, since
-    ``content_type_method == "magika"`` is only ever set after ``magika``
-    actually ran successfully earlier in this same process.
-
-    Cached for process lifetime -- the installed version can't change
-    mid-process, and this is called once per file whose content type was
-    magika-detected, same rationale as ``_get_magika()`` in
-    :mod:`pitloom.extract._file_headers`.
-    """
-    try:
-        return _pkg_version("magika")
-    except PackageNotFoundError:
-        return "unknown"
-
-
 # pylint: disable-next=too-many-arguments
 def _emit_file_header_metadata(
     package_entry: spdx3.software_File,
@@ -110,6 +94,7 @@ def _emit_file_header_metadata(
     *,
     provenance_config: ProvenanceConfig | None,
     encoder: ProvenanceEncoder | None,
+    media_type: str | None = None,
 ) -> None:
     """Wire one file's SPDX-header-derived metadata onto *package_entry*.
 
@@ -117,11 +102,10 @@ def _emit_file_header_metadata(
     ``contentType``, a ``hasDeclaredLicense`` relationship) get their
     actual value set directly; the accompanying provenance Annotation
     records only *where* each came from -- role ``declared`` for
-    everything read from the file's own header, ``detected`` for
-    ``content_type`` resolved by Pitloom's own magika/extension-guess
-    detection, or ``sbomAuthorSupplied`` when it instead came from a
-    matching ``[[tool.pitloom.content-type.override]]`` entry (the config
-    author's own assertion, not something Pitloom detected) -- see
+    everything read from the file's own header; for ``contentType``, as
+    :mod:`pitloom.assemble.spdx3._file_content_type` chose it, given
+    *media_type*, the registered media type of the model *package_file* is
+    the file of -- see
     ``working-docs/implementation/provenance/annotation-provenance.md``'s role
     vocabulary. ``file_type``/``file_contributors`` values with no native
     SPDX 3 slot go into ``package_entry.summary`` instead, as one sorted
@@ -129,7 +113,7 @@ def _emit_file_header_metadata(
     ``software_primaryPurpose``/``software_additionalPurpose``, which the
     SPDX 3 spec defines as being about usage, not content.
 
-    Nothing is emitted when *package_file* carries no header-derived data
+    Nothing is emitted when *package_file* carries no such data
     at all (every field checked here is falsy) -- a project can have
     thousands of files; only ones that actually said something get an
     entry, unlike the ``NOASSERTION`` copyright policy in
@@ -173,23 +157,9 @@ def _emit_file_header_metadata(
             source, "Field", "SPDX-FileType"
         )
 
-    if package_file.content_type:
-        package_entry.contentType = package_file.content_type
-        if package_file.content_type_method == "config_override":
-            # A [[tool.pitloom.content-type.override]] match -- the
-            # config author asserted this value directly, Pitloom
-            # detected nothing, so role sbomAuthorSupplied rather than the
-            # detected shape below (see working-docs/implementation/file-headers.md).
-            content_type = provenance_segment(source, "Role", "sbomAuthorSupplied")
-        elif package_file.content_type_method == "magika":
-            content_type = provenance_segment(
-                provenance_segment(source, "Method", "magika_content_detection"),
-                "Tool",
-                f"magika=={_magika_version()}",
-            )
-        else:
-            content_type = provenance_segment(source, "Method", "extension_guess")
-        field_provenance["content_type"] = content_type
+    content_type = file_content_type(package_file, label, media_type)
+    if content_type is not None:
+        package_entry.contentType, field_provenance[CONTENT_TYPE_KEY] = content_type
 
     if package_file.stand_in_pointer is not None:
         field_provenance[VERIFIED_USING_FIELD] = pointer_entry(label)
@@ -366,6 +336,7 @@ def _add_package_files(
     are forwarded there.
     """
     metadata = doc.project
+    media_types = model_media_types(doc.ai_models)
     dir_hits, file_hits = hits.dirs, hits.files
     file_spdx_ids: dict[str, str] = {}
     dir_spdx_ids: dict[str, str] = {}
@@ -397,6 +368,7 @@ def _add_package_files(
             exporter,
             provenance_config=provenance_config,
             encoder=encoder,
+            media_type=media_types.get(package_file.distribution_path),
         )
         file_spdx_ids[package_file.distribution_path] = require_spdx_id(package_entry)
 

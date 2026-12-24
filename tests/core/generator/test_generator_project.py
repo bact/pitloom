@@ -28,7 +28,8 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3._document_main_package import build_main_package
-from pitloom.assemble.spdx3.document import _magika_version, build
+from pitloom.assemble.spdx3._file_content_type import _magika_version
+from pitloom.assemble.spdx3.document import build
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.config import PitloomConfig
 from pitloom.core.creation import CreationMetadata, Creator
@@ -205,7 +206,7 @@ def test_magika_version_is_cached(monkeypatch: pytest.MonkeyPatch) -> None:
         return "1.2.3"
 
     monkeypatch.setattr(
-        "pitloom.assemble.spdx3._document_files._pkg_version", _fake_pkg_version
+        "pitloom.assemble.spdx3._file_content_type._pkg_version", _fake_pkg_version
     )
 
     assert _magika_version() == "1.2.3"
@@ -302,7 +303,7 @@ def test_magika_version_falls_back_to_unknown_when_package_not_found(
         raise PackageNotFoundError(name)
 
     monkeypatch.setattr(
-        "pitloom.assemble.spdx3._document_files._pkg_version", _raise_not_found
+        "pitloom.assemble.spdx3._file_content_type._pkg_version", _raise_not_found
     )
 
     assert _magika_version() == "unknown"
