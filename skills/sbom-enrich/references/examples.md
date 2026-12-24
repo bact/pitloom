@@ -265,7 +265,7 @@ this):
   `comment`; say in the package's own provenance `comment` that the entry is
   the card's figure, not a sum of tensor elements. A `comment` on a restated package is appended to the base's after
   a `;` and a space, or on a new line when either side's adjoining line is a
-  `Metadata provenance:` or `Metadata provenance/2:` line.
+  claim string, a `Metadata provenance:` or `Metadata provenance/2:` line.
 - A restated `spdxId` the base no longer has (the source changed after the
   fragment was drafted) adds a second `ai_AIPackage`, with no warning, and
   the result still validates. Before registering the fragment, list its

@@ -50,12 +50,16 @@ service that relays a field unchanged does not change it. `Basis` is
 `declared` when that party states the value, `detected` when it worked the
 value out by its own procedure.
 
-- `ai-agent`, `Basis: inferred` -- your own reasoning from prose.
-- `originator`, `Basis: declared` -- the subject's own statement: a file's own
-  licence field, a card's front matter (also as the Hugging Face Hub API's
+- `ai-agent`, `Basis: inferred` -- your own reasoning, and any value you take
+  from prose, even one the prose states outright.
+- `originator`, `Basis: declared` -- the subject's own statement in a
+  structured field: a file's own licence
+  field, a card's front matter (also as the Hugging Face Hub API's
   `cardData.*`, the licence included), PyPI's `info.*`.
 - `other-party`, `Basis: declared` -- another party's statement or record (a
-  paper's reading of a licence, the Hub's `lastModified`).
+  paper's reading of a licence, the Hub's `lastModified`), and a
+  `linked-document` value, such as one from a card's `license_link` page,
+  prose or not.
 - `other-party`, `Basis: detected` -- a value another party computed (the
   tags the Hub adds, `safetensors.total`).
 - `sbom-author`, `Basis: declared` -- the SBOM author stated the fact. No
@@ -80,8 +84,8 @@ Is the answer the fact, or a pointer to the fact?
 - The SBOM author points at a source instead ("look at CONTRIBUTING.md", "read
   the wiki page", "try the HF card", "infer it from the changelog"): go look.
   The asserter is *never* `sbom-author` here. It is whichever of
-  `originator`/`other-party`/`ai-agent` matches how you actually got the
-  value from that source once you looked.
+  `originator`/`other-party`/`ai-agent` says whose determination the value
+  is (above), not where you read it.
 - Using a source outside the project needs the consent of step 5 first. That
   gate is not an asserter: it never makes the result `sbom-author`.
 

@@ -129,6 +129,35 @@ def test_merge_comment_appends_only_the_parts_it_lacks(
     assert canonical.comment == merged
 
 
+_Q, _A = "derivation: quantized", "derivation: adapter"
+_BOTH = "derivation: adapter, quantized"
+# A claim whose note is no part of the relationship's words.
+_NOTED = f"{_CLAIM} | Note: seen; derivation: merge"
+
+
+@pytest.mark.parametrize(
+    ("comments", "merged"),
+    [
+        ((_NOTED, _Q, _A), f"{_NOTED}\n{_BOTH}"),
+        ((_Q, _NOTED, _A), f"{_BOTH}\n{_NOTED}"),
+        ((_Q, _A, _NOTED), f"{_BOTH}\n{_NOTED}"),
+        # The break after a claim outlives the part folded away behind it.
+        ((_Q, _NOTED, f"{_A}; plain"), f"{_BOTH}\n{_NOTED}\nplain"),
+    ],
+    ids=["claim-first", "claim-middle", "claim-last", "text-after"],
+)
+def test_derivations_fold_around_a_claim_string_and_stay_folded(
+    comments: tuple[str, str, str], merged: str
+) -> None:
+    relationship = spdx3.Relationship()
+    for comment in comments:
+        props._merge_comment(relationship, relationship.comment, comment)
+    assert relationship.comment == merged
+    for comment in (*comments, merged):
+        props._merge_comment(relationship, relationship.comment, comment)
+        assert relationship.comment == merged
+
+
 _NO_ASSERTION = str(spdx3.RelationshipCompleteness.noAssertion)
 
 
