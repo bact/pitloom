@@ -110,7 +110,7 @@ def _merge(
             ],
             **(model or {}),
         }
-        path = f"f{n}.spdx3.json"
+        path = f"{name}-{names[:n].count(name)}.spdx3.json"
         element = {k: v for k, v in fields.items() if v is not None}
         write_fragment(tmp_path / path, fragment_graph([element]))
         configs.append(FragmentConfig(path=path))
@@ -130,7 +130,10 @@ def _merge(
 
 
 def _annotations(graph: list[dict[str, Any]]) -> list[str]:
-    return sorted(e["statement"] for e in graph if e["type"] == "Annotation")
+    """The statements of *graph*, but for the conflict records of the merge
+    (``test_fragments_conflicts_models.py``)."""
+    statements = (e["statement"] for e in graph if e["type"] == "Annotation")
+    return sorted(text for text in statements if "conflict/2" not in text)
 
 
 def _info(kept: str, dropped: str) -> tuple[int, str]:

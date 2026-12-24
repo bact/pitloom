@@ -212,7 +212,10 @@ To read one:
 - `status` says what became of a value: `selected`, the one the build that
   wrote the record kept; `passed-over`, one stated and not kept. The selected
   one comes first. A merged SBOM holds the records of every build merged, and
-  two may have kept different values: compare with the element.
+  two may have kept different values: compare with the element. Where the
+  files merged differ, the merge adds [a record of its
+  own](fragments.md#a-field-two-files-state-differently), whose candidates
+  name their `fragment`.
 - `slot` says where the selected value stands: the field itself, or
   `declared_license` for a licence. A value passed over has none.
 - `rule` says why, by slot: `source-order`, the source, or the key, that comes
