@@ -84,10 +84,19 @@ def test_a_credential_whose_mask_stands_is_masked_everywhere(
     assert _values(merged, "version")[0][:2] == (_MASKED, cm.SELECTED)
 
 
-@pytest.mark.parametrize("field", ["license", "base_model"])
-def test_a_record_of_a_field_with_other_slots_stays(tmp_path: Path, field: str) -> None:
+@pytest.mark.parametrize(
+    ("field", "slot"),
+    [
+        ("license", "license_declared"),
+        ("license", "declared_license"),  # the word of an earlier version
+        ("base_model", None),
+    ],
+)
+def test_a_record_of_a_field_with_other_slots_stays(
+    tmp_path: Path, field: str, slot: str | None
+) -> None:
     """No merge writes one: both are left as they are."""
-    first = {"slot": "declared_license"} if field == "license" else {}
+    first = {"slot": slot} if slot else {}
     if first:
         first |= {"asserter": "originator", "basis": "declared"}
     files = []
@@ -95,7 +104,7 @@ def test_a_record_of_a_field_with_other_slots_stays(tmp_path: Path, field: str) 
     for name in ("m", "n"):
         files.append((f"{name}.json", [*_file("1"), annotation(held, name)]))
     merged = merge(tmp_path, document("s"), files, directory=True)
-    assert merged.text.count(cm.CONFLICT_SCHEMA) == 2
+    assert merged.statements == [held, held]
 
 
 def test_a_value_is_compared_as_it_is_written(tmp_path: Path) -> None:

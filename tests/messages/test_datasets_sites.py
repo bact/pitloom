@@ -211,7 +211,7 @@ def test_a_loom_dataset_s_escaped_text_is_coded(
     )
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         with loom.run(tmp_path / "out.json"):
-            loom.add_dataset(f"evil{_RLO}txt", declared_license="MIT")
+            loom.add_dataset(f"evil{_RLO}txt", license_declared="MIT")
     line = _one_trusted(caplog, "text-unsafe")
     assert line == (
         "WARNING: loom SDK: DATASET='evil\\u202etxt': invisible or bidi control "

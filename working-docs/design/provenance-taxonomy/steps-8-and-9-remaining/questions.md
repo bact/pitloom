@@ -264,14 +264,14 @@ over. Output-changing, so in 7a, not in slice 1.
 
 Left by the build of Q14 B. Example: `setup.py` says MIT, `setup.cfg`
 says GPL-2.0-only, the `LICENSE` file is Apache-2.0. The project-metadata
-record (slice 1) has MIT `selected` in `declared_license` and GPL
+record (slice 1) has MIT `selected` in `license_declared` and GPL
 `passed-over`, `source-order`; step 7's licence record of the same field has
 MIT and Apache-2.0 `coexisting` (ruled 2026-11-16: a manifest and a file
 that differ both stand). Two records of one element and field, and MIT with
 two statuses.
 
 - A. One record, step 7's: MIT and Apache-2.0 `coexisting`, GPL
-  `passed-over`, `rule: {"declared_license": "source-order"}` saying why
+  `passed-over`, `rule: {"license_declared": "source-order"}` saying why
   GPL went; `selected` in the declared slot only when one licence stands.
 - B. Two records, as held now.
 
@@ -334,7 +334,7 @@ The state of each id of step 9's [inventory](../wiring-step-9/inventory.md),
 | G1, G3 to G8 | left: 9.4a, 9.3a, 9.2a, 9.5a, 9.5a, 9.2d, 9.6; G2 superseded by step 9 Q1 |
 | P1, P4, P9 | left, 9.5b; P2, P3, P10 need no code; P11, P12 are docs (RG-D2) |
 | P5 to P8 | bite with the second default; only `verified_using` exists today, so for step 5's builder |
-| P13 | open, question 7; the fault is there today (measured) |
+| P13 | done, question 7 (pick A), slice 12b part A |
 
 ## Release gates left
 

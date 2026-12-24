@@ -53,7 +53,7 @@ _UNCLAIMED_LACKS: Final[frozenset[str]] = frozenset({"asserter", "basis", "sourc
 def _slots_of(field: str) -> tuple[str, ...]:
     """The slot words of *field*: a licence's two, else the field name."""
     if field == v.LICENSE_FIELD:
-        return (v.DECLARED_LICENSE_SLOT, v.CONCLUDED_LICENSE_SLOT)
+        return (v.LICENSE_DECLARED_SLOT, v.LICENSE_CONCLUDED_SLOT)
     return (field,)
 
 
@@ -61,10 +61,10 @@ def _is_selected_by_no_rule(record: ConflictRecord, candidate: Candidate) -> boo
     """Whether *candidate* is ``selected`` in the declared licence slot
     while *record* names no rule that chose it there (``no-rule`` says that
     none did): such a licence is ``coexisting``."""
-    if (candidate.status, candidate.slot) != (v.SELECTED, v.DECLARED_LICENSE_SLOT):
+    if (candidate.status, candidate.slot) != (v.SELECTED, v.LICENSE_DECLARED_SLOT):
         return False
     return not any(
-        slot == v.DECLARED_LICENSE_SLOT and rule != v.RULE_NO_RULE
+        slot == v.LICENSE_DECLARED_SLOT and rule != v.RULE_NO_RULE
         for slot, rule in record.rules
     )
 
@@ -73,7 +73,7 @@ def _takes_several(field: str, slot: str | None) -> bool:
     """Whether *slot* of a record of *field* takes several values: the
     declared licence's, and the one slot of a field that holds a list
     (:data:`LIST_FIELDS`)."""
-    if slot == v.DECLARED_LICENSE_SLOT:
+    if slot == v.LICENSE_DECLARED_SLOT:
         return True
     return field in LIST_FIELDS and slot == field
 
@@ -190,7 +190,7 @@ def _selected(record: ConflictRecord) -> list[ClaimProblem]:
         problem("selected-repeated", f"candidate[{index}].slot")
         for index in _repeated(selected)
     ]
-    concluded = any(slot != v.DECLARED_LICENSE_SLOT for _, slot in selected)
+    concluded = any(slot != v.LICENSE_DECLARED_SLOT for _, slot in selected)
     if concluded and record.no_conclusion is not None:
         problems.append(problem("no-conclusion-with-selected", "no_conclusion"))
     return problems

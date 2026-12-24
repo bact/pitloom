@@ -22,20 +22,20 @@ import pytest
 from pitloom.core.claim import (
     COEXISTING,
     COMPATIBLE,
-    CONCLUDED_LICENSE_SLOT,
     CONCLUSION_NARROWED,
     CONCLUSION_SOLE_STATEMENT,
     CONCLUSION_STATED_TIE,
     CONCLUSION_STATEMENTS_AGREE,
     CONCLUSION_VARIANT_DEFAULT,
     DECLARED,
-    DECLARED_LICENSE_SLOT,
     DETECTED,
     ELIGIBILITY_NOT_COMPARABLE,
     INCOMPATIBLE,
     INFERRED,
     KIND_MANIFEST,
     KIND_PACKAGE_FILE,
+    LICENSE_CONCLUDED_SLOT,
+    LICENSE_DECLARED_SLOT,
     MATCHED,
     NO_CLAIM_NAMES_NO_LICENSE,
     NO_CLAIM_NEAR_MISS,
@@ -157,8 +157,8 @@ def test_statements_that_differ_are_coexisting_and_graded() -> None:
     record = found.conflict
     assert record is not None
     assert facets(record, "value status slot") == [
-        ("BSD-3-Clause", COEXISTING, DECLARED_LICENSE_SLOT),
-        ("MIT", COEXISTING, DECLARED_LICENSE_SLOT),
+        ("BSD-3-Clause", COEXISTING, LICENSE_DECLARED_SLOT),
+        ("MIT", COEXISTING, LICENSE_DECLARED_SLOT),
     ]
     assert record.grades == (Grade((0, 1), COMPATIBLE),)
     assert (record.rules, record.element) == ((), "e")
@@ -224,12 +224,12 @@ def test_a_value_that_names_no_licence_is_passed_over_as_not_comparable() -> Non
     record = found.conflict
     assert record is not None
     assert facets(record, "value status slot eligibility_rule reason note") == [
-        ("BSD-3-Clause", SELECTED, CONCLUDED_LICENSE_SLOT, None, None, None),
-        ("BSD-3-Clause", COEXISTING, DECLARED_LICENSE_SLOT, None, None, None),
+        ("BSD-3-Clause", SELECTED, LICENSE_CONCLUDED_SLOT, None, None, None),
+        ("BSD-3-Clause", COEXISTING, LICENSE_DECLARED_SLOT, None, None, None),
         ("Public Domain", PASSED_OVER, None, ELIGIBILITY_NOT_COMPARABLE, None, None),
     ]
     # The rule is the candidate's, not a slot's.
-    assert record.rules == ((CONCLUDED_LICENSE_SLOT, CONCLUSION_SOLE_STATEMENT),)
+    assert record.rules == ((LICENSE_CONCLUDED_SLOT, CONCLUSION_SOLE_STATEMENT),)
     assert (record.grades, record.no_conclusion) == ((), None)
     assert [(o.outcome, o.reason) for o in found.outcomes] == [
         (OUTCOME_INCONCLUSIVE, NO_CLAIM_NAMES_NO_LICENSE)
@@ -299,7 +299,7 @@ def test_a_statement_that_blocks_is_its_named_licences_passed_over() -> None:
     record = found.conflict
     assert record is not None
     assert facets(record, "value status slot eligibility_rule reason note") == [
-        ("MIT", COEXISTING, DECLARED_LICENSE_SLOT, None, None, None),
+        ("MIT", COEXISTING, LICENSE_DECLARED_SLOT, None, None, None),
         ("Apache-2.0", PASSED_OVER, None, None, NO_CLAIM_NEAR_MISS, None),
     ]
     passed = record.candidates[1]
@@ -368,7 +368,7 @@ def test_a_tie_a_stated_id_settles_lists_the_tied_licence_that_lost() -> None:
         ("JSON", PASSED_OVER, None, NO_CLAIM_TIE_UNBROKEN),
         ("Public Domain", PASSED_OVER, ELIGIBILITY_NOT_COMPARABLE, None),
     ]
-    assert record.rules == ((CONCLUDED_LICENSE_SLOT, CONCLUSION_STATED_TIE),)
+    assert record.rules == ((LICENSE_CONCLUDED_SLOT, CONCLUSION_STATED_TIE),)
     assert record.no_conclusion is None
 
 
@@ -382,14 +382,14 @@ def test_a_near_miss_beside_a_concluded_licence_is_passed_over() -> None:
     record = found.conflict
     assert record is not None
     assert facets(record, "value status slot asserter basis method reason") == [
-        ("GPL-2.0-only", SELECTED, CONCLUDED_LICENSE_SLOT, SBOM_TOOL, INFERRED)
+        ("GPL-2.0-only", SELECTED, LICENSE_CONCLUDED_SLOT, SBOM_TOOL, INFERRED)
         + (SYNTHESIZED, None),
-        ("GPL-2.0", COEXISTING, DECLARED_LICENSE_SLOT, ORIGINATOR, DECLARED)
+        ("GPL-2.0", COEXISTING, LICENSE_DECLARED_SLOT, ORIGINATOR, DECLARED)
         + (None, None),
         ("GPL-2.0-or-later", PASSED_OVER, None, SBOM_TOOL, DETECTED)
         + (MATCHED, NO_CLAIM_NEAR_MISS),
     ]
-    assert record.rules == ((CONCLUDED_LICENSE_SLOT, CONCLUSION_VARIANT_DEFAULT),)
+    assert record.rules == ((LICENSE_CONCLUDED_SLOT, CONCLUSION_VARIANT_DEFAULT),)
     assert (record.grades, record.no_conclusion) == ((), None)
     assert found.claims[-1].value == "GPL-2.0-only"
     # The concluded candidate is the concluded claim, its rule with it.

@@ -96,7 +96,7 @@ def test_a_field_and_a_classifier_of_one_source(route: str, tmp_path: Path) -> N
         ("MIT", "selected"),
         ("Apache Software License", "passed-over"),
     ]
-    assert record["rule"] == {"declared_license": "source-order"}
+    assert record["rule"] == {"license_declared": "source-order"}
     assert entry["rule"] == "source-order"
     assert kinds == {"hasDeclaredLicense"}
 

@@ -222,11 +222,6 @@ With no code:
   name of a setting, a licence slot and a source outcome refuse it in both.
 - Stricter than the merge: `run_record_is_valid` accepts a run record
   with no `schema` key (measured); the schema refuses it.
-- Neither the model's check nor the schema refuses an `agrees` entry
-  whose asserter and basis are no allowed pair (measured: an `ai-agent`
-  entry with basis `measured`): a finding for the claim model, listed
-  as P13 in
-  [deferred.md](../design/provenance-taxonomy/wiring-step-9/deferred.md).
 - Narrower than the reader: an empty `resolution` or `expansion` list
   is refused; `1.0` is an integer to JSON Schema.
 
@@ -241,10 +236,6 @@ definition was written here.
 
 ## Left as found (not ruled here)
 
-- **`not-able` or `unable`**: the code's sixth reason class is
-  `not-able`; the owner ruled `unable` (step 9 Q18, 2026-12-09), not
-  yet in the code. The page is generated from the code; `_reasons.py` is
-  not edited.
 - **The six no-claim reasons have no class** in the code
   (`REASON_TO_CLASS`); their page has no class column.
 - **A page per vocabulary**, where Q4 (ruled A) names a page per term.

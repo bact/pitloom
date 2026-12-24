@@ -200,7 +200,7 @@ mapping targets; none is written into an SBOM.
    spelling also where it is written as a value** (restated by the
    owner, 2026-12-09, with: a key name is snake_case and singular, a
    vocabulary value kebab-case): `"field": "verified_using"`,
-   `"slot": "declared_license"`, because it is a key elsewhere (the
+   `"slot": "license_declared"`, because it is a key elsewhere (the
    `field`, `rule` and `setting` maps). A slot word is Pitloom's own,
    never a name of SPDX
    ([wiring-step-8/questions.md](wiring-step-8/questions.md), Q2 g).
@@ -248,9 +248,10 @@ mapping targets; none is written into an SBOM.
    [wiring-step-5/questions.md](wiring-step-5/questions.md), "Names are
    singular". A value's kebab-case is checked in the code (problem
    `vocabulary-not-kebab`). The code's two slot constants
-   (`DECLARED_LICENSE_SLOT`, `CONCLUDED_LICENSE_SLOT`, `core/claim/_vocab.py`)
-   hold `declared_license` and `concluded_license` since 2026-12-09
-   (before: the SPDX names `hasDeclaredLicense`, `hasConcludedLicense`).
+   (`LICENSE_DECLARED_SLOT`, `LICENSE_CONCLUDED_SLOT`, `core/claim/_vocab.py`)
+   hold `license_declared` and `license_concluded` since 2026-12-24
+   (from 2026-12-09 `declared_license`, `concluded_license`; before, the SPDX
+   names `hasDeclaredLicense`, `hasConcludedLicense`).
 
    The keys written today (read in the code on 2026-12-09, held to it by
    `tests/core/claim/test_key_names.py`):

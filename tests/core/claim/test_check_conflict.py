@@ -49,8 +49,8 @@ def found_in(problems: tuple[ClaimProblem, ...]) -> tuple[tuple[str, str], ...]:
     return tuple((problem.code, problem.place) for problem in problems)
 
 
-_DECL = v.DECLARED_LICENSE_SLOT
-_CONC = v.CONCLUDED_LICENSE_SLOT
+_DECL = v.LICENSE_DECLARED_SLOT
+_CONC = v.LICENSE_CONCLUDED_SLOT
 _MIT = candidate(
     "license",
     "coexisting",
@@ -449,7 +449,7 @@ def test_repeats_are_named_by_their_second_place_in_slot_order() -> None:
 def test_the_slot_words_are_pitloom_s_own_and_spelt_as_keys() -> None:
     """Step 8, Q2 g: no SPDX name; a word that is a key elsewhere keeps
     its key spelling as a value."""
-    assert (_DECL, _CONC) == ("declared_license", "concluded_license")
+    assert (_DECL, _CONC) == ("license_declared", "license_concluded")
 
 
 def test_a_slot_is_checked_against_the_field_only_when_given() -> None:

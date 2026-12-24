@@ -49,7 +49,7 @@ What a placeholder leaves when no real value or none follows it:
 | Field | SBOM |
 | --- | --- |
 | licence | `NoAssertionLicense` |
-| dataset field | left out. The exception is your own `declared_license="NOASSERTION"`, written as `NoAssertionLicense` |
+| dataset field | left out. The exception is your own `license_declared="NOASSERTION"`, written as `NoAssertionLicense` |
 | project version from `setup.py`, `setup.cfg`, Poetry, a wheel or an sdist | left out, with one `INFO:` ([`project-version-missing`](message-codes-metadata.md#project-version-missing)) |
 | project name (`setup.py`, `setup.cfg`, `pyproject.toml`, a wheel, an sdist) | the stand-in `unknown`, with no PURL and no ID registry entry |
 | author, e-mail (`[project].authors`, `[tool.poetry].authors`, `setup.py`, `setup.cfg`, package metadata) | left out: no Person of that name, no e-mail identifier |

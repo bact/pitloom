@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-23
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -28,7 +28,7 @@ and the dataset licence entry (W19, step 7) are not touched.
 | either, no caller found | `Source: unknown \| Method: inspect_caller (tool: pitloom.loom)` | no entry; `WARNING:` `[caller-info-unreadable]` |
 
 A fragment has no `legacy` map for them. Only a dataset's
-`declared_license=` entry (W19) keeps the string form, `Source: unknown`
+`license_declared=` entry (W19) keeps the string form, `Source: unknown`
 included.
 
 ## Proof

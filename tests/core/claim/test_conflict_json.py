@@ -43,7 +43,7 @@ from pitloom.core.claim._records import (
 from pitloom.core.claim._string import KEY_ORDER, claim_record
 from tests._candidates import candidate, changed
 
-_DECL, _CONC = v.DECLARED_LICENSE_SLOT, v.CONCLUDED_LICENSE_SLOT
+_DECL, _CONC = v.LICENSE_DECLARED_SLOT, v.LICENSE_CONCLUDED_SLOT
 _MANIFEST = SourceRef(
     label="pyproject.toml", kind="manifest", location="project.license"
 )
@@ -136,7 +136,7 @@ def test_the_record_of_the_design_page_is_written_as_drawn() -> None:
                 "kind": "manifest",
                 "location": "project.license",
                 "ref": "urn:mit",
-                "slot": "declared_license",
+                "slot": "license_declared",
                 "source": "pyproject.toml",
                 "status": "coexisting",
                 "value": "MIT",
@@ -147,7 +147,7 @@ def test_the_record_of_the_design_page_is_written_as_drawn() -> None:
                 "kind": "package-file",
                 "method": "matched",
                 "ref": "urn:apache",
-                "slot": "declared_license",
+                "slot": "license_declared",
                 "source": "LICENSE",
                 "status": "coexisting",
                 "technique": "license-text",

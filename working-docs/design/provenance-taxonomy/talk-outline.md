@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-05
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -303,7 +303,7 @@ declarations; nothing is concluded; grade `compatible`.
 cut from a design sketch):
 
 ```text
-{"value": "MIT", "status": "coexisting", "slot": "declared_license", "asserter": "originator", ...}
+{"value": "MIT", "status": "coexisting", "slot": "license_declared", "asserter": "originator", ...}
 "grade": [{"pair": [0, 1], "grade": "compatible"}]
 ```
 
