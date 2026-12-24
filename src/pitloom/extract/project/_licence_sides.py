@@ -75,10 +75,13 @@ def differing_sides(
     """The two sides of the first difference between *ours*, what
     *metadata*'s source states, and *theirs*, of *other* when it is read
     already; ``None`` when they agree, and when *ours*, of which the settled
-    licence is, differs in itself, which the project's licence rules say
+    licence is, differs in itself or neither names a licence, which the
+    project's licence rules say, with every source at hand
     (:mod:`pitloom.extract._license_root_conflict`)."""
     sources = source_licences(ours), source_licences(theirs)
     if differing_within(sources[0]) is not None:
+        return None
+    if not (sources[0].naming or sources[1].naming):
         return None
     pair = differing(*sources)
     if pair is None:

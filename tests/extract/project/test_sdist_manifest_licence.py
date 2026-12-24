@@ -227,10 +227,12 @@ def test_a_value_that_names_none_is_no_difference(
 def test_values_that_cannot_be_compared_are_a_difference(
     tmp_path: Path, header: str, text: str
 ) -> None:
-    """Two that name none, and a broken expression."""
+    """Two that name none, compared when the licence is read, and a broken
+    expression."""
     table = f'license = {{text = "{text}"}}\n'
     metadata = _read(tmp_path, f"License: {header}\n", table)
-    assert list(metadata.field_conflicts) == ["license"]
+    found = read_root_licences(metadata).conflicts_in(metadata)
+    assert len(found.field_conflicts["license"]) == 1
     assert metadata.license_name == header
 
 

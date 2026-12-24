@@ -93,11 +93,12 @@ def _kept_source(
     the first, that of *main*, when none is told."""
     if kept == main.licence.value:
         return sources[0]
-    for source in sources:
-        for item in (*source.fields, *source.classifiers):
-            if (licence_text(item.whole) or "").strip() == kept:
-                return source
-    return sources[0]
+    texts = (
+        (source, (licence_text(item.whole) or "").strip())
+        for source in sources
+        for item in (*source.fields, *source.classifiers)
+    )
+    return next((source for source, text in texts if text == kept), sources[0])
 
 
 def _names_of(items: Sequence[Item]) -> tuple[str, ...]:
@@ -152,14 +153,17 @@ def _beside_field(
         ),
     )
     read = _read(field, main)
-    # an expression replaces what it cannot be told to name, and says so
+    replaces = field.is_expression
     if field.is_broken:
         more = unnamed_by_broken(listed, field)
     else:
-        more = unnamed_of(listed, [field], certain=field.is_expression)
+        more = unnamed_of(listed, [field], certain=replaces)
+    # an expression replaces what it cannot be told to name, and says so
+    if not more and field.read.expression is not None:
+        more, replaces = unnamed_of(listed, [field], certain=True), True
     if not more:
         return Standing(read)
-    if field.is_expression:
+    if replaces:
         _say_left_out(read, more, project)
         return Standing(read, left_out=_names_of(more))
     apart = more if field.is_broken else unnamed_of(listed, [field], certain=True)
