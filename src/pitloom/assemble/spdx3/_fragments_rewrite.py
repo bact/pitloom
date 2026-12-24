@@ -120,34 +120,41 @@ def _to_id_refs(obj: spdx3.SHACLObject, how: _Rewrite) -> None:
                 entry.value = _as_id_ref(entry.value, how)
 
 
-def _reference_values(obj: spdx3.SHACLObject) -> list[Any]:
-    """The values of the fields of *obj* that :func:`rewrite_references`
-    rewrites: ids, elements and nested objects."""
-    values: list[Any] = []
+def _reference_values(obj: spdx3.SHACLObject) -> list[tuple[str, Any]]:
+    """The values that :func:`rewrite_references` rewrites in *obj*, each with
+    its field: ids, elements and nested objects."""
+    values: list[tuple[str, Any]] = []
     for pyname in _class_properties(obj):
         if pyname.rstrip("_") in REFERENCE_FIELDS:
             value = getattr(obj, pyname, None)
             many = isinstance(value, spdx3.ListProxy)
-            values += cast(list[Any], value) if many else [value]
+            each = cast(list[Any], value) if many else [value]
+            values += [(pyname, one) for one in each]
     if isinstance(obj, spdx3.simplelicensing_LicenseExpression):
         entries = obj.simplelicensing_customIdToUri
-        values += [getattr(entry, "value", None) for entry in entries]
+        values += [("value", getattr(entry, "value", None)) for entry in entries]
     return values
 
 
-def references_of(obj: spdx3.SHACLObject) -> set[str]:
-    """The ids of the elements *obj* refers to, in the fields
-    :func:`rewrite_references` rewrites, nested objects with no id included."""
-    found: set[str] = set()
-    pending = [obj]
+def references_of(element: spdx3.Element) -> set[tuple[str, str]]:
+    """What *element* refers to, in the fields :func:`rewrite_references`
+    rewrites, its nested objects with no id included: each field with the id
+    of an element it names."""
+    found: set[tuple[str, str]] = set()
+    pending: list[spdx3.SHACLObject] = [element]
+    seen: set[int] = set()
     while pending:
-        for value in _reference_values(pending.pop()):
+        obj = pending.pop()
+        if id(obj) in seen:
+            continue
+        seen.add(id(obj))
+        for field, value in _reference_values(obj):
             if isinstance(value, spdx3.Element) and value.spdxId:
-                found.add(str(value.spdxId))
+                found.add((field, str(value.spdxId)))
             elif isinstance(value, spdx3.SHACLObject):
                 pending.append(value)
             elif isinstance(value, str):
-                found.add(value)
+                found.add((field, value))
     return found
 
 

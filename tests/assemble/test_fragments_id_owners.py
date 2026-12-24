@@ -21,6 +21,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._fragments_id_owners import IdOwners
 from pitloom.assemble.spdx3._fragments_renamed import RenamedIds
+from pitloom.assemble.spdx3._fragments_rewrite import references_of
 from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core.config import FragmentConfig
 from pitloom.logging_config import CODE_ATTR
@@ -316,6 +317,41 @@ def test_a_reference_no_longer_in_the_document_says_nothing(
     assert len(said) == (first == _SHARED)
 
 
+def test_a_reference_that_went_is_not_found_in_another_field(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The kept link names the element itself, in its other end."""
+    first, second = _link(_ONE), _link(_OTHER)
+    second[1]["from"] = _SHARED
+    graph, said = _merge(tmp_path / "f", [*_NAMES, first, second], caplog)
+    (held,) = (e for e in graph if e["type"] == "Relationship")
+    assert held["from"] == _OTHER and _ONE in held["to"]
+    assert not said
+
+
+@pytest.mark.parametrize("held", [True, False], ids=["held", "folded"])
+def test_the_creator_of_an_element_is_a_reference(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, held: bool
+) -> None:
+    """The ``CreationInfo`` of an element names the id; one whose element is
+    folded away is not written."""
+    agents = [
+        [{"type": kind, "spdxId": _SHARED, "name": "x"}]
+        for kind in ("Person", "Organization")
+    ]
+    names = _write(tmp_path / "f", [*agents, _link()[:1]])
+    last = tmp_path / "f" / names[-1]
+    document = json.loads(last.read_text(encoding="utf-8"))
+    (made,) = (e for e in document["@graph"] if e["type"] == "CreationInfo")
+    made["createdBy"] = [_SHARED]
+    last.write_text(json.dumps(document), encoding="utf-8")
+    base = _base([] if held else _link()[:1])
+    configs = [FragmentConfig(path=name) for name in names]
+    merge_fragments(tmp_path / "f", configs, base, adopt_fragment_roots=True)
+    said = [r for r in caplog.records if getattr(r, CODE_ATTR, None) == _CODE]
+    assert len(said) == held
+
+
 @pytest.mark.parametrize("ours", [True, False], ids=["replaced", "kept"])
 def test_an_element_no_longer_in_the_document_is_not_named(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, ours: bool
@@ -355,6 +391,25 @@ def test_an_element_no_longer_in_the_document_is_not_named(
     left = [e for e in graph if e.get("relationshipType") == "hasConcludedLicense"]
     assert len(left) == (1 if ours else 2)
     assert len(said) == (0 if ours else 1)
+
+
+@pytest.mark.parametrize("place", range(6))
+def test_a_root_is_said_wherever_its_file_comes(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, place: int
+) -> None:
+    inputs = [*_NAMES]
+    inputs.insert(place, _link(_OTHER))
+    names = _write(tmp_path / "f", inputs)
+    file = tmp_path / "f" / names[place]
+    document = json.loads(file.read_text(encoding="utf-8"))
+    (envelope,) = (e for e in document["@graph"] if e["type"] == "SpdxDocument")
+    envelope["rootElement"] = [_SHARED]
+    file.write_text(json.dumps(document), encoding="utf-8")
+    base = _base([])
+    configs = [FragmentConfig(path=name) for name in names]
+    merge_fragments(tmp_path / "f", configs, base, adopt_fragment_roots=True)
+    said = [m for m in caplog.messages if f"ELEMENT={_SHARED}: id of 2 elements" in m]
+    assert said == [_line(_ONE, _TWO)]
 
 
 def test_a_relationship_folded_later_is_named_by_the_one_kept(
@@ -405,6 +460,15 @@ def test_what_is_folded_is_followed_by_its_last_id(
     ids.replaced = {str(one.spdxId): str(written.spdxId)}
     owners.say([kept, two, written], ids, ())
     assert caplog.messages == [_line(str(written.spdxId), str(two.spdxId))]
+
+
+def test_the_references_of_objects_that_hold_each_other_are_read_once() -> None:
+    """An agent with no id, made by itself."""
+    note, made, agent = spdx3.Annotation(), spdx3.CreationInfo(), spdx3.Person()
+    note.subject = _ONE
+    note.creationInfo = agent.creationInfo = made
+    made.createdBy = [agent, _TWO]
+    assert references_of(note) == {("subject", _ONE), ("createdBy", _TWO)}
 
 
 def _project(folder: Path, names: list[str]) -> list[str]:

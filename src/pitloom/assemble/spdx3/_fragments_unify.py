@@ -217,14 +217,14 @@ class _MergeIndex:
     def settle(self, objects: Iterable[spdx3.SHACLObject]) -> dict[str, str]:
         """Point what *objects* of the document name by an id dropped later
         at the element kept; return those ids, each with the kept one's."""
-        gone, objects = self._dropped_for_good(), list(objects)
-        rewrite_references(objects, gone, mapped_only=True)
-        self.owners.settled(objects, gone)
+        gone = self._dropped_for_good()
+        self.owners.settle(objects, gone)
         return gone
 
     def _settle_all(self) -> None:
         """:meth:`settle` the document, and its fragments' roots."""
         self.conflicts.ids.gone = gone = self.settle(self.exporter.object_set.objects)
+        self.owners.settle_roots(gone)
         self.roots = [gone.get(root, root) for root in self.roots]
 
     def finish(self) -> None:

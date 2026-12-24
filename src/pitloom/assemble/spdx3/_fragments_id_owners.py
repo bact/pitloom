@@ -32,12 +32,27 @@ _ID: Final = "spdxId"
 _Kept: TypeAlias = "spdx3.SHACLObject | str"
 
 
-class _Reference(NamedTuple):
-    """A reference of *holder* (``None``: of an envelope's roots) that was
-    taken as the element *kept*."""
+class _Place(NamedTuple):
+    """Where a reference is: the *field* of an element (or of an object nested
+    in it), or the roots of an input's envelopes (*holder* is ``None``)."""
 
-    kept: _Kept
-    holder: spdx3.SHACLObject | None
+    holder: spdx3.Element | None
+    field: str
+
+
+_ROOTS: Final = _Place(None, "rootElement")
+
+
+def _references(objects: Iterable[spdx3.SHACLObject]) -> list[tuple[str, _Place]]:
+    """Each id the elements of *objects* refer to, with where. An object with
+    no id is read in each element that holds it, not by itself: a
+    ``CreationInfo`` no element holds is not written."""
+    return [
+        (spdx_id, _Place(obj, field))
+        for obj in objects
+        if isinstance(obj, spdx3.Element)
+        for field, spdx_id in sorted(references_of(obj))
+    ]
 
 
 class IdOwners:
@@ -64,18 +79,18 @@ class IdOwners:
         self._others: dict[str, list[_Kept]] = {}
         #: Each element folded away, by object id, with the one kept.
         self._into: dict[int, tuple[spdx3.SHACLObject, _Kept]] = {}
-        #: Each id referred to, with what holds the reference; and taken.
-        self._open: dict[str, list[spdx3.SHACLObject | None]] = {}
-        self._taken: dict[str, list[_Reference]] = {}
+        #: Each id referred to, with where; and what each was taken as.
+        self._open: dict[str, list[_Place]] = {}
+        self._taken: dict[str, list[tuple[_Kept, _Place]]] = {}
         for obj in objects:
             self.hold(obj)
 
     def open_fragment(self) -> None:
         """Before a fragment is merged: the ids the base refers to, once."""
         base, self._base = self._base, ()
-        for obj in base:
-            for spdx_id in references_of(obj) - self._first.keys():
-                self._open.setdefault(spdx_id, []).append(obj)
+        for spdx_id, place in _references(base):
+            if spdx_id not in self._first:
+                self._open.setdefault(spdx_id, []).append(place)
 
     def hold(self, obj: spdx3.SHACLObject) -> None:
         """*obj*, with the id its input gives it, is kept in the document."""
@@ -102,29 +117,37 @@ class IdOwners:
         *own_ids*, at the elements kept (*id_map*), and note the others it
         refers to; *roots*: those its envelopes name, not rewritten here."""
         elements = list(elements)
-        named: list[tuple[spdx3.SHACLObject | None, set[str]]] = [(None, set(roots))]
-        named += [(obj, references_of(obj)) for obj in elements]
+        named = [(root, _ROOTS) for root in roots] + _references(elements)
         rewrite_references(elements, id_map)
-        for holder, ids in named:
-            for spdx_id in ids - own_ids:
-                if spdx_id in id_map:
-                    self._take(spdx_id, self._kept(id_map[spdx_id]), [holder])
-                else:
-                    self._open.setdefault(spdx_id, []).append(holder)
+        for spdx_id, place in named:
+            if spdx_id in own_ids:
+                continue
+            if spdx_id in id_map:
+                self._take(spdx_id, self._kept(id_map[spdx_id]), [place])
+            else:
+                self._open.setdefault(spdx_id, []).append(place)
 
-    def settled(
-        self, objects: Iterable[spdx3.SHACLObject], gone: Mapping[str, str]
+    def settle(
+        self, objects: Iterable[spdx3.SHACLObject], gone: dict[str, str]
     ) -> None:
-        """The references of *objects* are rewritten through *gone*."""
-        waiting = gone.keys() & self._open.keys()
-        rewritten = {id(obj) for obj in objects} if waiting else set()
-        for spdx_id in waiting:
-            left: list[spdx3.SHACLObject | None] = []
-            for holder in self._open.pop(spdx_id):
-                if id(self._in_document(holder)) in rewritten:
-                    self._take(spdx_id, self._kept(gone[spdx_id]), [holder])
+        """Rewrite the references of *objects* of the document to an id of
+        *gone*, dropped since they were made."""
+        objects = list(objects)
+        rewrite_references(objects, gone, mapped_only=True)
+        self._settled({id(obj) for obj in objects}, gone)
+
+    def settle_roots(self, gone: Mapping[str, str]) -> None:
+        """The roots of the fragments are rewritten through *gone*."""
+        self._settled({id(None)}, gone)
+
+    def _settled(self, rewritten: set[int], gone: Mapping[str, str]) -> None:
+        for spdx_id in gone.keys() & self._open.keys():
+            left: list[_Place] = []
+            for place in self._open.pop(spdx_id):
+                if id(self._in_document(place.holder)) in rewritten:
+                    self._take(spdx_id, self._kept(gone[spdx_id]), [place])
                 else:
-                    left.append(holder)
+                    left.append(place)
             if left:
                 self._open[spdx_id] = left
 
@@ -135,18 +158,13 @@ class IdOwners:
     def _kept(self, spdx_id: str) -> _Kept:
         return self._find(spdx_id) or spdx_id
 
-    def _in_document(self, holder: spdx3.SHACLObject | None) -> _Kept | None:
+    def _in_document(self, holder: spdx3.Element | None) -> _Kept | None:
         """What *holder* is in the document: itself, or what it is folded into."""
         return self._into[id(holder)][1] if id(holder) in self._into else holder
 
-    def _take(
-        self,
-        spdx_id: str,
-        kept: _Kept,
-        holders: Iterable[spdx3.SHACLObject | None],
-    ) -> None:
+    def _take(self, spdx_id: str, kept: _Kept, places: Iterable[_Place]) -> None:
         taken = self._taken.setdefault(spdx_id, [])
-        taken.extend(_Reference(kept, holder) for holder in holders)
+        taken.extend((kept, place) for place in places)
 
     def say(
         self,
@@ -157,31 +175,37 @@ class IdOwners:
         """One ``WARNING:`` for each id referred to that stands for two
         elements or more of the finished document: *objects*, rooting
         *roots*. *ids*: what the ids of the relationships and records folded
-        since became. An element that went, and a reference that no more is
-        where it was made, are not said."""
+        since became. An element that went, and a reference that its field no
+        longer holds, are not said."""
         ambiguous = self._others.keys() & {*self._open, *self._taken}
         if not ambiguous:
             return
         held = {str(o.spdxId): o for o in objects if isinstance(o, spdx3.Element)}
-        rooted = {*roots}
+        read: dict[str, set[tuple[str, str]]] = {
+            "": {(_ROOTS.field, root) for root in roots}
+        }
 
         def final(kept: _Kept) -> str:
             spdx_id = kept if isinstance(kept, str) else str(getattr(kept, _ID))
             spdx_id = ids.relationships.get(spdx_id, spdx_id)
             return ids.replaced.get(spdx_id, spdx_id)
 
-        def stands(reference: _Reference) -> bool:
-            holder = self._in_document(reference.holder)
-            obj = None if holder is None else held.get(final(holder))
-            named = references_of(obj) if obj else rooted if holder is None else set()
-            return final(reference.kept) in named & held.keys()
+        def stands(kept_id: str, place: _Place) -> bool:
+            holder = self._in_document(place.holder)
+            holder_id = "" if holder is None else final(holder)
+            if holder_id not in read:
+                found = held.get(holder_id)
+                read[holder_id] = references_of(found) if found else set()
+            return kept_id in held and (place.field, kept_id) in read[holder_id]
 
         for spdx_id in sorted(ambiguous):
             references = [
-                *self._taken.get(spdx_id, ()),
-                *(_Reference(spdx_id, one) for one in self._open.get(spdx_id, ())),
+                *((final(kept), at) for kept, at in self._taken.get(spdx_id, ())),
+                *((final(spdx_id), at) for at in self._open.get(spdx_id, ())),
             ]
-            taken = list(dict.fromkeys(final(r.kept) for r in references if stands(r)))
+            taken = list(
+                dict.fromkeys(one for one, at in references if stands(one, at))
+            )
             owners = (self._first[spdx_id], *self._others[spdx_id])
             others = {final(owner) for owner in owners} & held.keys() - {*taken}
             if taken and len(taken) + len(others) > 1:
