@@ -13,6 +13,7 @@ from itertools import islice
 from pitloom.assemble.spdx3._fragments_ids import extra_ids, mint_extra_id
 
 
+# pylint: disable-next=too-few-public-methods
 class _Asked:
     """A container that counts what it is asked."""
 
