@@ -70,7 +70,6 @@ from pitloom.export._spdx3_credentials._fields import (
     SOURCE_OUTCOME_COMMENT_PREFIX,
     STATEMENT_ID_KEYS,
     URL_FIELDS,
-    URL_IN_TEXT_RE,
     VALUE_FIELDS,
     is_value_key,
 )
@@ -82,6 +81,9 @@ __all__ = ["Stated", "mask_graph_values", "mask_object_values"]
 _ID_FIELDS: Final = frozenset(
     key for key, reading in URL_FIELDS.items() if reading is IDENTIFIER_READING
 )
+#: A URL in free text: to white space, or a character that ends one where it
+#: is quoted or stands in markup or JSON.
+_URL_RE: Final = re.compile(rf"{URL_AS_PATH_RE.pattern}[^\s\"'<>\\`]*")
 #: A text that is one URL.
 _ONE_URL_RE: Final = re.compile(rf"{URL_AS_PATH_RE.pattern}\S*")
 
@@ -116,7 +118,7 @@ class Stated:
     def passed(self, text: str) -> str:
         """*text*, not a value, as it is; each URL of it noted when it holds
         a value to tell of."""
-        for found in URL_IN_TEXT_RE.finditer(text) if "://" in text else ():
+        for found in _URL_RE.finditer(text) if "://" in text else ():
             if mask_unkept(found[0]) != found[0]:
                 self.as_written[found[0]] = None
         return text
@@ -240,14 +242,15 @@ def _keep(data: dict[str, Any], hidden: list[object], stated: Stated) -> None:
 
 def _is_kept(text: str, stated: Stated) -> bool:
     """Whether the statement *text* is one of an earlier release's schema, in
-    any JSON form, noting what it holds: it is never rewritten. One that
-    cannot be read is told by its tokens. ``contentType`` must be exactly
-    ``application/json``, as Pitloom wrote it."""
+    any JSON form: it is never rewritten. What it holds is noted; of one
+    that cannot be read, that it may hold every credential of the conflict
+    records. ``contentType`` must be exactly ``application/json``, as
+    Pitloom wrote it."""
     own = read_statement(text)
     if own is None:
         return False
-    if isinstance(own, list):  # cannot be read
-        stated.records.note(own)
+    if isinstance(own, str):  # cannot be read
+        stated.records.unsure = True
         return True
     data, hidden = own
     if not data["schema"].startswith(EARLIER_SCHEMA_PREFIX):

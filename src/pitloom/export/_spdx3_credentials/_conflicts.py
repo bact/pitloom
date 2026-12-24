@@ -28,6 +28,7 @@ from typing import Any
 
 from pitloom.core.canonical_json import canonical_json, json_int
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.unkept_params import undo_escapes
 from pitloom.core.untrusted_text import unescape_display_controls_any
 from pitloom.core.url_masking import (
     find_url_credentials,
@@ -88,6 +89,9 @@ class Records:
     #: The credentials of the graph before any was masked.
     before: list[GraphFinding] = field(default_factory=list)
     _starts: list[str] | None = None
+    #: Whether a statement left as written cannot be read, so it may hold
+    #: any of them.
+    unsure: bool = False
     #: What :meth:`note` found held: raw strings, lines and keys of pieces.
     _held: set[str] = field(default_factory=set)
 
@@ -115,8 +119,12 @@ class Records:
 
     def note(self, texts: Iterable[str]) -> None:
         """Hold what each of *texts*, strings left as written, keeps of the
-        records: one pass over each, however many records there are."""
-        for text in texts if self.masks else ():
+        records, its escapes undone too: a few passes over each, however
+        many records there are."""
+        forms = (
+            one for text in texts for one in dict.fromkeys((text, undo_escapes(text)))
+        )
+        for text in forms if self.masks else ():
             if text in self.masks:
                 self._held.add(text)
             lines = (line.strip() for line in text.split("\n"))
@@ -125,7 +133,9 @@ class Records:
 
     def staying(self) -> set[str]:
         """The masks of the records of which a noted string keeps the string,
-        a line or a credential."""
+        a line or a credential; all of them when :attr:`unsure`."""
+        if self.unsure:
+            return set(self.masks.values())
         found: set[str] = set()
         for raw, masked in self.masks.items() if self._held else ():
             one = Pieces()

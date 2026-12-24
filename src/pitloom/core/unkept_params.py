@@ -49,6 +49,8 @@ __all__ = [
     "secret_value_spans",
     "shown_masked",
     "strip_unkept",
+    "undo_escapes",
+    "unescaped_masked",
     "without_mint",
 ]
 
@@ -270,19 +272,33 @@ def _unescaped(found: re.Match[str]) -> str:
     return char if char.isprintable() else found[0]
 
 
+def undo_escapes(text: str) -> str:
+    """*text* with each escape of a printable character undone, one by one:
+    one that is no escape stays, and turns off nothing."""
+    for _ in range(4):  # text nested in text, each with its own escapes
+        text = _ESCAPE_RE.sub(_unescaped, text)
+    return text
+
+
+def _masked_line(text: str) -> str:
+    """*text* as written, with each credential in it masked."""
+    return mask_spaced(masked_given_path(mask_unkept(text)))
+
+
+def unescaped_masked(shown: str) -> str:
+    """*shown*, text already masked for a line, masked once more with its
+    escapes undone (``https\\u003a//u\\u003ap@h``); as it is unless that masks
+    more, so a line never hides less than *shown* does."""
+    plain = undo_escapes(shown)
+    masked = _masked_line(plain)
+    return shown if masked == plain else masked
+
+
 def shown_masked(text: str) -> str:
     """*text*, a URL, a name, a version or an id, as a line shows it: with
-    each credential in it masked. One that only escapes hide (JSON text held
-    as a string: ``https\\u003a//u\\u003ap@h``) is masked too, and the text is
-    then shown with its escapes undone."""
-    plain = text
-    for _ in range(4):  # text nested in text, each with its own escapes
-        plain = _ESCAPE_RE.sub(_unescaped, plain)
-    if plain != text:
-        masked = mask_spaced(masked_given_path(mask_unkept(plain)))
-        if masked != plain:
-            return masked
-    return mask_spaced(masked_given_path(mask_unkept(text)))
+    each credential in it masked, one that only escapes hide too
+    (:func:`unescaped_masked`)."""
+    return unescaped_masked(_masked_line(text))
 
 
 class SearchText(NamedTuple):

@@ -250,7 +250,8 @@ CREDENTIALS_UNSAFE_CONFLICT_MASKED: Final = Message(
     "credential masked (***), in either url-credentials mode, and so is "
     "that credential wherever else it stands in the SBOM; an id is never "
     "changed, nor a statement an earlier release wrote (a merged "
-    "fragment's): one that holds the credential is said to still state it. "
+    "fragment's): one that holds the credential, or that cannot be read "
+    "and so may, is said to still state it. "
     "The values are compared as the sources state them.",
     did="Wrote the SBOM with the credential masked, but in a statement of an "
     "earlier release, left as written; said once per value of "

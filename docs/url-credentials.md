@@ -170,15 +170,17 @@ value does not bring the credential back. The `refuse` mode still refuses a
 URL value that holds one, unless it is accepted. A statement Pitloom 0.25.2 or
 earlier wrote is not rewritten: where one holds the credential, the line says
 `a statement of an earlier release still states it` instead, and the SBOM
-carries it (the `refuse` mode refuses only what it refuses above). In one that
-cannot be read as JSON (cut short, say), each URL is warned of, or refused, as a
-URL field's value is. A statement is left as written only when its `contentType`
-is exactly `application/json`, as Pitloom wrote it. A file given to `embed-wheel
---sbom` is embedded unchanged.
+carries it (the `refuse` mode refuses only what it refuses above). A statement
+is left as written only when its `contentType` is exactly `application/json`,
+as Pitloom wrote it. A file given to `embed-wheel --sbom` is embedded unchanged.
 
-A limit: a credential that an earlier statement holds as JSON text inside a
-string, written with `\"` or `\/` escapes, may be reported as masked although the
-statement still holds it.
+An old statement that cannot be read as JSON (cut short, a stray quote or a
+wrong escape, say) is taken for an earlier release's when it names
+`pitloom.dev/` anywhere. All of it is read as free text, as written and with
+its escapes undone, and each credential in it (a URL, an access token anywhere,
+an scp-style address) is warned of, or refused. Beside one, every conflict
+record's line says `a statement of an earlier release still states it`, whether
+or not that statement holds its credential: Pitloom cannot be sure it does not.
 
 ## Fields read
 
@@ -294,7 +296,7 @@ listed header name before another quoted word loses that word (`the
 ## What you see
 
 In the `warn` mode, one `WARNING:` per value: the value (masked), the element
-and the field (an RFC 6901 pointer, masked) that hold it, a fingerprint and how
+and the field (an RFC 6901 pointer, masked, cut after 500 characters) that hold it, a fingerprint and how
 this surface turns the `refuse` mode on (see [By surface](#by-surface)). The
 SBOM is written and the exit status is 0; the ID registry is saved as usual.
 

@@ -31,7 +31,7 @@ import os
 from pitloom.core.internal_error import InternalError
 from pitloom.core.unkept_params import shown_masked
 from pitloom.messages._emit import CodedValueError, emit
-from pitloom.messages._field_writers import cut_name
+from pitloom.messages._field_writers import NAME_CHARACTERS, cut_masked, cut_name
 from pitloom.messages._options import (
     MODE_UNREAD_LINE,
     OPTION_NO_EFFECT,
@@ -183,6 +183,12 @@ def registry_namespace_credentials_error(namespace: str) -> CodedValueError:
     )
 
 
+def _shown_pointer(pointer: str) -> str:
+    """*pointer* as a line shows it: masked, and a long one (one step per
+    level of a deeply nested statement) cut, its start kept."""
+    return cut_masked(shown_masked(pointer), NAME_CHARACTERS)
+
+
 def say_refused(url: str, element: str, pointer: str, fingerprint: str) -> None:
     """The ``ERROR:`` line, ``credentials-unsafe/refused``, for one URL-typed
     value *url* (shown masked) of the SBOM that holds a credential: the
@@ -198,7 +204,7 @@ def say_refused(url: str, element: str, pointer: str, fingerprint: str) -> None:
             hex digits.
     """
     shown = shown_masked(url)
-    at = shown_masked(pointer)
+    at = _shown_pointer(pointer)
     surface = current_surface()
     if surface == SURFACE_CLI:
         emit(
@@ -277,7 +283,7 @@ def say_written(url: str, element: str, pointer: str, fingerprint: str) -> None:
         logging.WARNING,
         url=shown_masked(url),
         element=element,
-        pointer=shown_masked(pointer),
+        pointer=_shown_pointer(pointer),
         fingerprint=fingerprint,
     )
     surface = current_surface()

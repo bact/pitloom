@@ -102,7 +102,6 @@ def _unreadable(value: str) -> dict[str, str]:
     plain = json.dumps({"schema": _SCHEMA, "u": value})
     return {
         "bom": f"\ufeff{plain}",
-        "too-deep": _nested(value, 100_000),
         "huge-number": f'{{{_HEAD}, "n": {"9" * 5000}, "u": "{value}"}}',
         "cut-short": plain[:-1],
         "cut-in-the-string": plain[:-2],
@@ -144,7 +143,9 @@ def test_a_statement_that_cannot_be_read_is_left(
     graph = [_conflict(_TOKEN, "x"), _statement(text)]
     said = _run(graph, caplog)
     assert graph[1]["statement"] == text
-    assert [_STILL in line for line in said] == [True]
+    assert len(said) == 1
+    assert _STILL in said[0] or "as written" in said[0]
+    assert _GONE not in said[0]
 
 
 @pytest.mark.parametrize(
@@ -155,13 +156,13 @@ def test_a_statement_that_cannot_be_read_is_left(
     ],
     ids=["nested", "in-a-list"],
 )
-def test_an_unreadable_statement_that_only_nests_the_schema_is_masked(
+def test_an_unreadable_statement_in_doubt_is_an_earlier_one(
     text: str, caplog: pytest.LogCaptureFixture
 ) -> None:
     graph = [_conflict(_URL, "x"), _statement(text)]
     said = _run(graph, caplog)
-    assert _S not in graph[1]["statement"]
-    assert not any(_STILL in line for line in said)
+    assert graph[1]["statement"] == text
+    assert not any(_GONE in line for line in said)
 
 
 #: A conflict value, and the string of an earlier statement that holds its
@@ -173,6 +174,8 @@ _KEPT = {
     "token": (_TOKEN, f"key {_TOKEN}"),
     "encoded": (_URL, f"see u%3A{_S}%40h.example"),
     "escape-as-text": (_URL, f"u:{_S[:-1]}\\u0032@h.example/x"),
+    "json-in-a-string": (_URL, f'{{"u": "https:\\/\\/u:{_S}@h.example\\/x"}}'),
+    "token-in-json-in-a-string": (_TOKEN, f'{{"k": "\\u0067{_TOKEN[1:]}"}}'),
 }
 
 
@@ -378,3 +381,111 @@ def test_no_line_shows_a_password_that_escapes_hide(
     text: str, caplog: pytest.LogCaptureFixture
 ) -> None:
     assert _run([_statement(text)], caplog)  # asserts the secret is in none
+
+
+#: Text that is no JSON around a credential; each must be told of.
+_BROKEN = {
+    "after-a-quote": '{{{head}, "d": "say "{value}" here"}}',
+    "after-the-end": "{{{head}}} {value}",
+    "unquoted": '{{{head}, "u": {value}}}',
+    "single-quoted": "{{{head}, 'u': '{value}'}}",
+    "bad-escape": '{{{head}, "d": "C:\\dir {escaped}"}}',
+    "cut-escape": '{{{head}, "d": "caf\\u00 {escaped}"}}',
+    "lines-as-escapes": '{{{head}, "d": "see\\n{escaped}\\nend"',
+}
+_STRONG = [_URL, f"https://h.example/?token={_S}", f"u:{_S}@h.example:o/r"]
+
+
+def _broken(form: str, value: str) -> str:
+    escaped = value.replace("/", "\\u002f")
+    return _BROKEN[form].format(head=_HEAD, value=value, escaped=escaped)
+
+
+@pytest.mark.parametrize("every_string", [False, True])
+@pytest.mark.parametrize("value", _STRONG, ids=["url", "parameter", "scp"])
+@pytest.mark.parametrize("form", sorted(_BROKEN))
+def test_broken_text_hides_no_credential(
+    form: str, value: str, every_string: bool, caplog: pytest.LogCaptureFixture
+) -> None:
+    graph = [_statement(_broken(form, value))]
+    _WARNED_ONCE.clear()
+    with caplog.at_level(logging.DEBUG, logger="pitloom"):
+        with pytest.raises(ValueError):
+            check_graph_credentials(
+                graph, CredentialPolicy(refuse=True), every_string=every_string
+            )
+    assert _S not in caplog.text
+
+
+@pytest.mark.parametrize("value", [f"https://h.example/?code={_S}", _CODE])
+@pytest.mark.parametrize("form", sorted(_BROKEN))
+def test_broken_text_hides_no_code_value(
+    form: str, value: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    said = _run([_statement(_broken(form, value))], caplog)
+    assert any("?code=***" in line and "as written" in line for line in said)
+
+
+def test_a_password_with_a_space_in_broken_text_is_no_worse_than_whole(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    text = f'{{"schema":"{_SCHEMA}","u":"https://u:{_S}\'x@h.example/"'
+    assert _run([_statement(text)], caplog)
+
+
+@pytest.mark.parametrize(
+    "unreadable",
+    [
+        f'{{{_HEAD}, "u": "{_URL}", "v": "' + "word " * 400_000,
+        f"{{{_HEAD}, " + '"a",' * 667_000,
+        f"{{{_HEAD}, " + " ".join(f"https://h{i}.example/" for i in range(20_000)),
+        f"{{{_HEAD}," + '"a":1,' * 350_000,
+    ],
+    ids=["2-megabytes", "tiny-strings", "distinct-urls", "one-word"],
+)
+def test_a_large_unreadable_statement_takes_bounded_time(
+    unreadable: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    started = time.monotonic()
+    _run([_conflict(_URL, "x"), _statement(unreadable)], caplog)
+    assert time.monotonic() - started < 30
+
+
+def test_a_given_sbom_reads_a_readable_old_statement_as_one_value_too(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A ``code`` value that no string of it shows alone."""
+    text = f'{{"schema":"{_SCHEMA}", "u":"{_CODE}"}}'
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        check_graph_credentials(
+            [_statement(text)], CredentialPolicy(), every_string=True
+        )
+    assert "?code=***" in caplog.text and _S not in caplog.text
+
+
+@pytest.mark.parametrize("value", [f"https://h.example/?code={_S}", _URL, _TOKEN])
+def test_a_very_deep_statement_holds_whether_or_not_it_can_be_read(
+    value: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The depth a JSON reader takes differs between versions."""
+    text = _nested(value, 100_000)
+    graph = [_conflict(value, "x"), _statement(text)]
+    said = _run(graph, caplog)
+    assert graph[1]["statement"] == text
+    assert said
+    assert not any(_GONE in line for line in said)
+
+
+@pytest.mark.parametrize("refuse", [False, True])
+def test_a_long_pointer_is_cut_in_its_line(
+    refuse: bool, caplog: pytest.LogCaptureFixture
+) -> None:
+    text = json.dumps({"schema": _SCHEMA, "k" * 600: {"deeper": _URL}})
+    if refuse:
+        with pytest.raises(ValueError):
+            _run([_statement(text)], caplog, refuse=True)
+        line = caplog.records[0].getMessage()
+    else:
+        (line,) = _run([_statement(text)], caplog)
+    assert "/statement/kkk" in line and "..., sha256:" in line
+    assert "deeper" not in line

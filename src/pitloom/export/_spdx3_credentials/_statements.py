@@ -25,7 +25,7 @@ from pitloom.core.claim import (
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_keys import ENRICHED_DATASET_PREFIX
 from pitloom.core.provenance import unescape_provenance_value
-from pitloom.core.unkept_params import shown_masked
+from pitloom.core.unkept_params import undo_escapes, unescaped_masked
 from pitloom.core.untrusted_text import unescape_display_controls_any
 from pitloom.core.url_masking import masked_given_path, normalised
 from pitloom.export._spdx3_credentials._fields import (
@@ -36,7 +36,7 @@ from pitloom.export._spdx3_credentials._fields import (
     NOTE_MAPS,
     NOTE_READING,
     NOTE_SEPARATOR,
-    URL_IN_TEXT_RE,
+    URL_READING,
     Reading,
 )
 from pitloom.export._spdx3_credentials._hit import read_hit
@@ -98,12 +98,10 @@ def _masked_key(key: str) -> str:
     """*key* with each credential in it masked, as it is when it holds none;
     of an added dataset's key, ``dataset.<name>``, in the name."""
     name = key.removeprefix(ENRICHED_DATASET_PREFIX)
-    for read in _forms(name):
-        masked = masked_given_path(read)
-        if masked != read:
-            return key[: len(key) - len(name)] + masked
+    pairs = ((read, masked_given_path(read)) for read in _forms(name))
+    shown = next((masked for read, masked in pairs if masked != read), name)
     # What only escapes hide is masked here, before ``/`` is written ``~1``.
-    shown = shown_masked(name)
+    shown = unescaped_masked(shown)
     return key if shown == name else key[: len(key) - len(name)] + shown
 
 
@@ -180,52 +178,27 @@ def _segment_values(text: str) -> list[tuple[str, str]]:
     return pairs
 
 
-#: A string of JSON text, one cut short at the end too, or a mark between.
-_TOKEN_RE = re.compile(r'"([^"\\]*(?:\\.[^"\\]*)*)(?:"|\\?\Z)|[{}\[\]:]', re.DOTALL)
-
-
-def _decoded_string(body: str) -> str:
-    """The string whose JSON text between its quotes is *body*."""
-    try:
-        return str(json.loads(f'"{body}"', strict=False))
-    except ValueError as exc:  # an escape JSON does not have
-        reraise_internal(exc)
-        return body.replace("\\/", "/")
-
-
-def _earlier_strings(statement: str) -> list[str] | None:
-    """Each string and key of *statement*, escapes undone, when the ``schema``
-    of its top object is an earlier release's; else ``None``. One pass over
-    its tokens: no nesting exhausts the stack."""
-    strings: list[str] = []
-    depth = 0
-    before = last = ""
-    earlier = False
-    for found in _TOKEN_RE.finditer(statement):
-        token = found[0]
-        if found[1] is None:
-            depth += 1 if token in "{[" else -1 if token in "}]" else 0
-        else:
-            token = _decoded_string(found[1])
-            strings.append(token)
-            if depth == 1 and (before, last) == ("schema", ":"):
-                earlier = earlier or token.startswith(EARLIER_SCHEMA_PREFIX)
-        before, last = last, token
-    return strings if earlier else None
+#: :func:`_strength` of a credential that is not weak.
+_STRONG = 2
+#: What an earlier release's ``schema`` names, its scheme aside.
+_EARLIER_HOST = EARLIER_SCHEMA_PREFIX.partition("//")[2]
+#: A part of a word of free text: between quotes, markup and line-end escapes.
+_PART_RE = re.compile(r"""(?:(?!\\[nrtbf])[^\s"'`<>])+""")
 
 
 def read_statement(
     statement: str,
-) -> tuple[dict[str, Any], list[object]] | list[str] | None:
+) -> tuple[dict[str, Any], list[object]] | str | None:
     """The JSON object *statement*, when Pitloom writes or wrote its
     ``schema`` (:data:`CHECKED_SCHEMA_PREFIXES`), and
     each value in it that a later one of the same key hides: a JSON reader
     may keep either, and the statement is written with both.
 
     One that this reader fails on (a BOM, cut short, too deep, too long a
-    number) and that an earlier release wrote is its strings alone, a list
-    (:func:`_earlier_strings`): no second parse decides it, since one that
-    needs less of the stack may succeed where this one failed."""
+    number) and that names an earlier release's address anywhere, escaped or
+    not, is *statement* itself: in doubt it is an earlier release's. No
+    second parse decides it, since one that needs less of the stack may
+    succeed where this one failed."""
     hidden: list[object] = []
 
     def made(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -239,7 +212,8 @@ def read_statement(
         data = json.loads(statement, object_pairs_hook=made)
     except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
-        return _earlier_strings(statement)
+        named = _EARLIER_HOST in undo_escapes(statement)
+        return statement if named else None
     schema = data.get("schema") if isinstance(data, dict) else None
     if not isinstance(schema, str) or not schema.startswith(CHECKED_SCHEMA_PREFIXES):
         return None
@@ -250,21 +224,39 @@ def statement_values(
     statement: str, at: At, *, every_string: bool = False
 ) -> Iterator[Value]:
     """Each value of *statement*, a JSON statement Pitloom writes or wrote
-    (its ``schema`` under :data:`CHECKED_SCHEMA_PREFIXES`), at *at*: every string in
-    it (:func:`_string_parts`) and the name in each key ``dataset.<name>`` of
-    its ``field`` map; with *every_string* (a given SBOM), each other key
-    too, and a URL or a token anywhere in one, which reading the statement
-    as one value would find. Of one that cannot be read,
-    :func:`_unread_values`. What a repeated key hides (Pitloom writes none)
-    is read so in any SBOM, at the statement: no pointer names it. Any other
-    statement has none."""
+    (its ``schema`` under :data:`CHECKED_SCHEMA_PREFIXES`), at *at*
+    (:func:`_read_values`). Of one that cannot be read,
+    :func:`_unread_values`. Any other statement has none. With
+    *every_string* (a given SBOM), an earlier release's is read as one value
+    too, where that shows a stronger credential than its strings do."""
     own = read_statement(statement)
     if own is None:
         return
-    if isinstance(own, list):
+    if isinstance(own, str):
         yield from _unread_values(own, at)
         return
     data, hidden = own
+    values = _read_values(data, hidden, at, every_string)
+    if not (every_string and data["schema"].startswith(EARLIER_SCHEMA_PREFIX)):
+        yield from values
+        return
+    best = 0
+    for value in values:
+        best = max(best, _strength(value[1], value[2]))
+        yield value
+    if _strength(statement, URL_READING) > best:
+        yield at, statement, URL_READING, ()
+
+
+def _read_values(
+    data: dict[str, Any], hidden: list[object], at: At, every_string: bool
+) -> Iterator[Value]:
+    """Each value of the statement *data* at *at*: every string in it
+    (:func:`_string_parts`) and the name in each key ``dataset.<name>`` of
+    its ``field`` map; with *every_string*, each other key too, and a URL or
+    a token anywhere in one, which reading the statement as one value would
+    find. What a repeated key hides (*hidden*; Pitloom writes none) is read
+    so in any SBOM, at the statement: no pointer names it."""
     yield from _key_values(data, at, "", every_string)
     reading = IDENTIFIER_READING if every_string else NOTE_READING
     for top in sorted(data):
@@ -279,16 +271,49 @@ def statement_values(
         yield from _hidden_values(value, at)
 
 
-def _unread_values(strings: list[str], at: At) -> Iterator[Value]:
-    """What is read of an earlier statement that cannot be read, its
-    *strings*, at the statement: each whole, or the URLs in it when one of
-    them holds a stronger credential than the whole shows, so one URL is one
-    finding."""
-    for text in strings:
-        urls = URL_IN_TEXT_RE.findall(text)
-        best = max((_strength(url, NOTE_READING) for url in urls), default=0)
-        for one in urls if best > _strength(text, NOTE_READING) else [text]:
-            yield at, one, NOTE_READING, ()
+def _unread_values(statement: str, at: At) -> Iterator[Value]:
+    """What is read of an earlier statement that cannot be read, at the
+    statement: all of it as free text, its escapes undone first and then as
+    written. Each part of a word is read, then a word, and last the whole,
+    only where it holds a stronger credential than its parts show, so one
+    URL is one finding. Each distinct text is read once."""
+    strengths: dict[str, int] = {}
+
+    def strength(text: str) -> int:
+        if text not in strengths:
+            strengths[text] = _strength(text, IDENTIFIER_READING)
+        return strengths[text]
+
+    def read(text: str, shown: int) -> Iterator[Value]:
+        """*text*, when it may show more than its parts do (*shown*)."""
+        if shown < _STRONG and strength(text) > shown:
+            yield at, text, IDENTIFIER_READING, ()
+
+    def parts_of(one: str) -> Iterator[Value]:
+        """The parts of *one*, a word, then *one*."""
+        parts = dict.fromkeys(_PART_RE.findall(one))
+        for part in parts:
+            if part not in strengths and strength(part):
+                yield at, part, IDENTIFIER_READING, ()
+        if one not in parts:
+            yield from read(one, max((strengths[p] for p in parts), default=0))
+
+    def shown_by(text: str) -> int:
+        """The strongest credential read in *text*, a word, or its parts."""
+        parts = [strengths.get(p, 0) for p in _PART_RE.findall(text)]
+        return max(strengths.get(text, 0), *parts, 0)
+
+    best = 0
+    for word in dict.fromkeys(statement.split()):
+        plain = undo_escapes(word)
+        for one in plain.split():
+            yield from parts_of(one)
+        found = max((shown_by(one) for one in plain.split()), default=0)
+        if plain != word:
+            yield from read(word, found)
+            found = max(found, strengths.get(word, 0))
+        best = max(best, found)
+    yield from read(statement, best)
 
 
 def _hidden_values(hidden: object, at: At) -> Iterator[Value]:
