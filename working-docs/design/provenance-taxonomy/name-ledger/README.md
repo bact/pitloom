@@ -22,6 +22,29 @@ not ruled": the code took the name and no such words were found; its page, if
 one is given, uses or defines the name. "Ruled, to change": a ruling renames or
 retires it, and the code has not followed yet.
 
+## Rulings of 2026-12-24
+
+Ruled by the owner on 2026-12-24. To the singular:
+
+- `dataset_types` becomes `dataset_type`;
+- `file_contributors` becomes `file_contributor`;
+- `property.functions` becomes `property.function`;
+- `property.states` becomes `property.state`;
+- `property.training_inputs` becomes `property.training_input`;
+- `property.undeclared_fields` becomes `property.undeclared_field`.
+
+To another word or spelling, the same day:
+
+- `property.lossName` becomes `property.loss_name`;
+- `property.num_attributes` becomes `property.attribute_count`;
+- `property.num_features` becomes `property.feature_count`.
+
+Where two names are of one thing, the same day:
+
+- `author`, not `originator`;
+- `download_location`, not `download_url`;
+- `concluded_license`, not `license_concluded`.
+
 ## The check
 
 `python scripts/generate_name_ledger.py --check` fails when:
@@ -29,6 +52,8 @@ retires it, and the code has not followed yet.
 - a page here is stale;
 - a row is of a name the code no longer has;
 - a row cites a page that is not there, or a date or words not on it;
+- a row quotes words that do not hold the name, and its note does not say how
+  the quote is of it;
 - a name breaks [the naming ruling](../wiring-step-5/questions.md) (a key
   snake_case and singular, a word of a closed list kebab-case, a word that names
   a field, a slot or a setting spelt as that key) and no row says that it is
@@ -44,20 +69,20 @@ then run it by hand.
 
 | Names | Page | In all | ruled | ruled, to change | proposed | taken, not ruled |
 | --- | --- | --- | --- | --- | --- | --- |
-| Key of a claim string | [keys.md](keys.md) | 25 | 8 | 0 | 0 | 17 |
-| Key of a JSON record | [keys.md](keys.md) | 58 | 29 | 1 | 2 | 26 |
+| Key of a claim string | [keys.md](keys.md) | 25 | 5 | 0 | 0 | 20 |
+| Key of a JSON record | [keys.md](keys.md) | 58 | 22 | 1 | 2 | 33 |
 | Slot of a conflict record | [keys.md](keys.md) | 2 | 2 | 0 | 0 | 0 |
 | Schema marker | [keys.md](keys.md) | 7 | 1 | 5 | 0 | 1 |
 | Prefix of a comment line | [keys.md](keys.md) | 3 | 0 | 1 | 0 | 2 |
-| Kind of a record | [keys.md](keys.md) | 6 | 2 | 0 | 0 | 4 |
+| Kind of a record | [keys.md](keys.md) | 6 | 1 | 0 | 0 | 5 |
 | Criterion of a unification | [keys.md](keys.md) | 4 | 0 | 0 | 0 | 4 |
-| Word of `value_type` | [keys.md](keys.md) | 6 | 2 | 0 | 0 | 4 |
+| Word of `value_type` | [keys.md](keys.md) | 6 | 1 | 0 | 0 | 5 |
 | Word of `role` in `conflict/1` | [keys.md](keys.md) | 5 | 0 | 0 | 0 | 5 |
-| Setting | [settings.md](settings.md) | 25 | 8 | 0 | 2 | 15 |
+| Setting | [settings.md](settings.md) | 25 | 9 | 0 | 2 | 14 |
 | Word of a setting's value | [settings.md](settings.md) | 18 | 5 | 0 | 0 | 13 |
 | Field of a default | [settings.md](settings.md) | 1 | 1 | 0 | 0 | 0 |
 | Word of `applies_to` | [settings.md](settings.md) | 4 | 4 | 0 | 0 | 0 |
-| Field name | [fields.md](fields.md) | 137 | 11 | 1 | 2 | 123 |
+| Field name | [fields.md](fields.md) | 158 | 10 | 14 | 2 | 132 |
 | Word of `asserter` | [words.md](words.md) | 5 | 5 | 0 | 0 | 0 |
 | Word of `basis` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
 | Word of `candidate-status` | [words.md](words.md) | 3 | 0 | 0 | 0 | 3 |
@@ -69,13 +94,13 @@ then run it by hand.
 | Word of `no-claim-reason` | [words.md](words.md) | 7 | 7 | 0 | 0 | 0 |
 | Word of `no-conclusion-reason` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
 | Word of `outcome` | [words.md](words.md) | 6 | 2 | 0 | 0 | 4 |
-| Word of `reason` | [words.md](words.md) | 25 | 24 | 1 | 0 | 0 |
+| Word of `reason` | [words.md](words.md) | 25 | 23 | 1 | 0 | 1 |
 | Word of `reason-class` | [words.md](words.md) | 6 | 5 | 1 | 0 | 0 |
 | Word of `selection-rule` | [words.md](words.md) | 10 | 3 | 0 | 0 | 7 |
 | Word of `source-kind` | [words.md](words.md) | 19 | 1 | 0 | 0 | 18 |
 | Word of `stand-in-technique` | [words.md](words.md) | 4 | 3 | 1 | 0 | 0 |
-| Word of `technique` | [words.md](words.md) | 40 | 23 | 0 | 0 | 17 |
-| Every name |  | 460 | 163 | 11 | 6 | 280 |
+| Word of `technique` | [words.md](words.md) | 40 | 24 | 0 | 0 | 16 |
+| Every name |  | 481 | 151 | 24 | 6 | 300 |
 
 ## Names that break the naming rule
 
@@ -83,31 +108,42 @@ Open: the owner has yet to rule on each.
 
 | Name | What it is | Breaks the rule | Recommended |
 | --- | --- | --- | --- |
-| `dataset_types` | Field name | types is a plural | `dataset_type` |
 | `extra_list.hf.tags` | Field name | tags is a plural | keep: the Hub's own key |
-| `file_contributors` | Field name | contributors is a plural | `file_contributor` |
+| `hyperparameter.generation.max_new_tokens` | Field name | tokens is a plural | keep: the file's own key (`generation_config.json`) |
+| `hyperparameter.max_position_embeddings` | Field name | embeddings is a plural | keep: the file's own key (`config.json`) |
 | `hyperparameter.minCount` | Field name | minCount is not snake_case | keep: fastText's own name |
+| `hyperparameter.num_attention_heads` | Field name | heads is a plural | keep: the file's own key (`config.json`) |
+| `hyperparameter.num_hidden_layers` | Field name | layers is a plural | keep: the file's own key (`config.json`) |
+| `hyperparameter.num_key_value_heads` | Field name | heads is a plural | keep: the file's own key (`config.json`) |
 | `hyperparameter.wordNgrams` | Field name | wordNgrams is not snake_case | keep: fastText's own name |
 | `hyperparameter.ws` | Field name | ws is a plural | keep: fastText's own name |
 | `property.TFLITE_METADATA.<name>` | Field name | TFLITE_METADATA is not snake_case | keep: the file's own name |
-| `property.functions` | Field name | functions is a plural | `property.function`: Pitloom's word (Core ML) |
-| `property.lossName` | Field name | lossName is not snake_case | `property.loss_name`: Pitloom's word, no key of fastText |
+| `property.custom_operators` | Field name | operators is a plural | `property.custom_operator`, as the names ruled on 2026-12-24 (TensorFlow Lite) |
+| `property.metadata_names` | Field name | names is a plural | `property.metadata_name`, as the names ruled on 2026-12-24 (TensorFlow Lite) |
 | `property.metadata_props.<name>` | Field name | props is a plural | keep: ONNX's own name |
 | `property.metrics` | Field name | metrics is a plural | keep: the key of Keras's own training configuration |
-| `property.num_attributes` | Field name | attributes is a plural | `property.attribute_count`, as `tensor_count` |
-| `property.num_features` | Field name | features is a plural | `property.feature_count`, as `tensor_count` |
-| `property.states` | Field name | states is a plural | `property.state`: Pitloom's word (Core ML) |
-| `property.training_inputs` | Field name | inputs is a plural | `property.training_input`: Pitloom's word (Core ML) |
-| `property.undeclared_fields` | Field name | fields is a plural | `property.undeclared_field`: Pitloom's word (Core ML) |
+| `property.operators` | Field name | operators is a plural | `property.operator`, as the names ruled on 2026-12-24 (TensorFlow Lite) |
+| `property.signature_defs` | Field name | defs is a plural | `property.signature_def`, as the names ruled on 2026-12-24 (TensorFlow Lite) |
+| `property.tensor_types` | Field name | types is a plural | `property.tensor_type`, as the names ruled on 2026-12-24 (TensorFlow Lite) |
 | `externalReported` | Word of `role` in `conflict/1` | externalReported is not kebab-case | goes with `conflict/1`: nothing to rule |
 | `sbomAuthorSupplied` | Word of `role` in `conflict/1` | sbomAuthorSupplied is not kebab-case | goes with `conflict/1`: nothing to rule |
 | `content-type` | Word of `technique` | it names the key content_type, so it is spelt as the key | keep: it names the match, though a field is `content_type` |
 
 ## What the ledger does not say
 
+- **The names of the old form are left out.** Until slice 14 some records still
+  hold them: the claim keys `Field`, `File`, `Normalized-From` and
+  `Deprecated-License-Id`; the keys `file`, `normalized-from`,
+  `deprecated-license-id` and `resolution-1` of a `legacy` map; and the methods
+  `licenseid_detection` and `licenseid_resolution`. They need no ruling: none
+  outlives the gate RG-E3 of [the release
+  gates](../wiring-step-9/release-gates.md), by which no statement holds a
+  `legacy` map and no comment the old prefix.
 - A part of a name that is known only when Pitloom runs is `<name>`: the name of
   a dataset, or a key as the file described spells it (`property.<name>`). Such
-  a key is the file's own name, not Pitloom's.
+  a key is the file's own name, not Pitloom's; but for a GGUF file Pitloom adds
+  `property.GGUF.<name>`, the counts and the version of its header, and
+  `property.<name>.length`, the length of an array.
 - A field name is listed when some code can give it; that a value of it reaches
   an SBOM on some route was not proved name by name.
 - The keys inside a value are not listed: those under `metadata` of an artifact
@@ -121,17 +157,19 @@ Open: the owner has yet to rule on each.
 
 In these places the code passes a field name on from data, not from a constant,
 so the script cannot tell which: a loop over entries or fields that exist
-already, a record read back, or an option of a file. A name that only such a
-place could give would be missing above.
+already, a record read back, an option of a file, or (after `property.` and its
+like) a key of the file described. A name of Pitloom's that only such a place
+could give would be missing above.
 
 | Module | Function | The field name is |
 | --- | --- | --- |
+| `_loom_claims` | `hyperparameter_entries` | `hyperparameter.key` |
 | `_loom_dataset_meta` | `merge_metadata` | `field.name` |
 | `assemble.spdx3._ai_package` | `package_provenance` | `key` |
-| `assemble.spdx3._document_conflicts` | `attach_field_conflicts` | `field_name` |
 | `assemble.spdx3._document_conflicts` | `attach_metadata_field_conflicts` | `name` |
 | `assemble.spdx3._fragments_flip` | `_claimed` | `name` |
 | `assemble.spdx3._fragments_flip` | `newer_fields_statement` | `name` |
+| `assemble.spdx3._main_package_provenance` | `held_project_provenance` | `field` |
 | `assemble.spdx3._main_package_provenance` | `with_conflict_rules` | `name` |
 | `assemble.spdx3._provenance_comment` | `build_provenance_comment` | `field` |
 | `assemble.spdx3._provenance_encoders` | `fields_statement` | `field` |
@@ -149,6 +187,13 @@ place could give would be missing above.
 | `core.evidence` | `record_stated` | `field` |
 | `extract._extract_utils` | `record_dict_field_provenance` | `<name>.<name>` |
 | `extract._model_file_read` | `_restore_source_name` | `key` |
-| `extract.ai_model._content_claims` | `record_key_claims` | `<name>.<name>` |
+| `extract._model_sidecar_facts` | `_fill` | `hyperparameter.key` |
+| `extract.ai_model._tflite_properties` | `tflite_properties` | `property.key` |
+| `extract.ai_model.gguf` | `_categorize_gguf_fields` | `hyperparameter.key` |
+| `extract.ai_model.gguf` | `_categorize_gguf_fields` | `property.key` |
+| `extract.ai_model.gguf` | `_categorize_gguf_fields` | `property.length_key` |
+| `extract.ai_model.hdf5_config` | `_read_hyperparameters` | `hyperparameter.key` |
+| `extract.ai_model.limits` | `_cut_listed_hyperparameters` | `hyperparameter.key` |
+| `extract.ai_model.safetensors` | `read_safetensors` | `property.raw['raw_metadata']` |
 | `extract.project._installed_reconcile` | `reconcile_installed_metadata` | `f.name` |
 | `extract.project._setuptools_options` | `stated_option` | `_OPTION_FIELDS.get(key, key)` |

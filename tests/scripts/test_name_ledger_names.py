@@ -203,7 +203,9 @@ def test_every_kind_of_name_is_found_in_the_real_code() -> None:
     assert held.pop("word-reason-class") == set(cm.REASON_CLASSES)
     assert set(held) == set(kinds.KINDS)
     # The maps whose prefix the reader spells itself.
-    assert {"extra_data.<name>", "extra_list.<name>"} <= held["field"]
+    fields = held["field"]
+    for prefix in ("extra_data.", "extra_list.", "hyperparameter."):
+        assert any(name.startswith(prefix) for name in fields), prefix
     assert {"license", "property.<name>", "dataset.<name>"} <= held["field"]
     assert {"on", "off", "fixed"} <= held["setting-value"]
     assert {"specifier", "integer"} <= held["value-type"]

@@ -12,7 +12,9 @@ that breaks the ruled spelling is held (:data:`BREAKS`); and a note.
 
 A name is ``ruled`` only where the page says that the owner ruled the
 name itself. So a ruled row needs a page, a date and a quote, and each
-must be on the page: a row cannot cite what is not there.
+must be on the page: a row cannot cite what is not there. Where the quote
+does not hold the name, the note says how the quote is of it, in words
+with :data:`REASON`.
 
 See also: :mod:`scripts.name_ledger.spelling` and
 :mod:`scripts.name_ledger.pages`.
@@ -29,7 +31,16 @@ from typing import Final
 from scripts.name_ledger.names import Name
 from scripts.name_ledger.spelling import keys_named, spelling_problem
 
-__all__ = ["BREAKS", "COLUMNS", "STANDINGS", "Row", "parse", "problems", "standing_of"]
+__all__ = [
+    "BREAKS",
+    "COLUMNS",
+    "REASON",
+    "STANDINGS",
+    "Row",
+    "parse",
+    "problems",
+    "standing_of",
+]
 
 COLUMNS: Final = (
     *("kind", "name", "standing", "page"),
@@ -51,6 +62,8 @@ STANDINGS: Final = {
 KEPT: Final = "kept"
 OPEN: Final = "open"
 BREAKS: Final = ("", KEPT, OPEN)
+#: What the note says when the quote does not hold the name.
+REASON: Final = "the quote"
 _DATE: Final = re.compile(r"20[0-9]{2}-[01][0-9]-[0-3][0-9]")
 
 
@@ -97,21 +110,39 @@ def _plain(text: str) -> str:
     return " ".join(text.split())
 
 
-def _citation_problems(row: Row, taxonomy: Path) -> Iterator[str]:
+def _holds(quote: str, name: str) -> bool:
+    """Whether *quote* has *name* as a word of its own."""
+    return re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", quote) is not None
+
+
+def _said(page: str, taxonomy: Path, written: Mapping[str, str]) -> str | None:
+    """The text of *page*: as *written* now, else as it is on disk; or
+    ``None`` for no such page."""
+    if page in written:
+        return written[page]
+    path = taxonomy / page
+    return path.read_text(encoding="utf-8") if path.is_file() else None
+
+
+def _citation_problems(
+    row: Row, taxonomy: Path, written: Mapping[str, str]
+) -> Iterator[str]:
     """What is wrong with the page, the date and the quote of *row*."""
     if row.standing in (RULED, TO_CHANGE) and not (row.page and row.date and row.quote):
         yield "a ruling needs a page, a date and a quote"
+    if row.quote and not _holds(row.quote, row.name) and REASON not in row.note:
+        yield f"the quote does not hold the name; say why in the note ('{REASON} ...')"
     if row.standing == PROPOSED and not row.page:
         yield "a proposal needs a page"
     if row.date and _DATE.fullmatch(row.date) is None:
         yield f"{row.date} is no date"
     if not row.page:
         return
-    page = taxonomy / row.page
-    if not page.is_file():
+    found = _said(row.page, taxonomy, written)
+    if found is None:
         yield f"no page {row.page}"
         return
-    text = _plain(page.read_text(encoding="utf-8"))
+    text = _plain(found)
     for said in (row.date, _plain(row.quote)):
         if said not in text:
             yield f"{row.page} does not say '{said}'"
@@ -147,10 +178,14 @@ def _spelling(
 
 
 def problems(
-    names: Iterable[Name], rows: Iterable[Row], taxonomy: Path
+    names: Iterable[Name],
+    rows: Iterable[Row],
+    taxonomy: Path,
+    written: Mapping[str, str],
 ) -> Iterator[str]:
     """What is wrong with the *rows*, the pages they cite being under
-    *taxonomy*, and with the spelling of the *names*."""
+    *taxonomy* or about to be *written* there (path -> text), and with the
+    spelling of the *names*."""
     held = {(name.kind, name.name): name for name in names}
     seen: dict[tuple[str, str], Row] = {}
     for row in rows:
@@ -158,7 +193,8 @@ def problems(
         if row.key in seen:
             yield f"{where}also at line {seen[row.key].line}"
         seen[row.key] = row
-        for problem in (*_row_problems(row, held), *_citation_problems(row, taxonomy)):
+        yield from (where + problem for problem in _row_problems(row, held))
+        for problem in _citation_problems(row, taxonomy, written):
             yield where + problem
     yield from _spelling(held, seen)
 

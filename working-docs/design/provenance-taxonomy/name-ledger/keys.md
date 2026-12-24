@@ -16,11 +16,11 @@ Spelt: the JSON key, each word with a capital, joined by hyphens; singular.
 
 | Name | In the code | Standing | Page | Note |
 | --- | --- | --- | --- | --- |
-| `Agrees` | `core.claim._string` | ruled, 2026-12-09 | [wiring-step-7/questions.md](../wiring-step-7/questions.md) |  |
+| `Agrees` | `core.claim._string` | taken, not ruled | [wiring-step-7/questions.md](../wiring-step-7/questions.md) | a page rules what an entry of it holds, not its name |
 | `Asserter` | `core.claim._string` | ruled, 2026-11-23 | [README.md](../README.md) |  |
 | `Basis` | `core.claim._string` | ruled, 2026-11-23 | [README.md](../README.md) |  |
 | `Budget` | `core.claim._string` | taken, not ruled | [README.md](../README.md) | in the table of keys |
-| `Change` | `core.claim._string` | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) | the key `change`, in its one-line form |
+| `Change` | `core.claim._string` | taken, not ruled | [change.md](../change.md) | the singular key `change` of a JSON record is ruled |
 | `Container` | `core.claim._string` | taken, not ruled | [README.md](../README.md) | in the table of keys |
 | `Count` | `core.claim._string` | taken, not ruled | [README.md](../README.md) | in the table of keys |
 | `Expansion-<n>` | `core.claim._string` | taken, not ruled | [README.md](../README.md) | in the table of keys |
@@ -34,7 +34,7 @@ Spelt: the JSON key, each word with a capital, joined by hyphens; singular.
 | `Reason` | `core.claim._string` | taken, not ruled | [README.md](../README.md) | in the table of keys |
 | `Reference` | `core.claim._string` | ruled, 2026-12-17 | [basis.md](../basis.md) |  |
 | `Resolution-<n>` | `core.claim._string` | taken, not ruled | [README.md](../README.md) | in the table of keys |
-| `Rule` | `core.claim._string` | ruled, 2026-12-08 | [README.md](../README.md) |  |
+| `Rule` | `core.claim._string` | taken, not ruled | [README.md](../README.md) | a page rules what the key holds (2026-12-08), not its name |
 | `Source` | `core.claim._string` | taken, not ruled | [README.md](../README.md) | in the table of keys |
 | `Superseded` | `core.claim._string` | taken, not ruled | [README.md](../README.md) | in the table of keys |
 | `Technique` | `core.claim._string` | taken, not ruled | [README.md](../README.md) | in the table of keys |
@@ -48,21 +48,21 @@ Spelt: snake_case, singular.
 
 | Name | In the code | Standing | Page | Note |
 | --- | --- | --- | --- | --- |
-| `agrees` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-12-09 | [wiring-step-7/questions.md](../wiring-step-7/questions.md) |  |
-| `applies_to` | `run-1` | ruled, 2026-12-09 | [wiring-step-2/flip-rulings.md](../wiring-step-2/flip-rulings.md) |  |
+| `agrees` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | taken, not ruled | [wiring-step-7/questions.md](../wiring-step-7/questions.md) | a page rules what an entry of it holds, not its name |
+| `applies_to` | `run-1` | taken, not ruled | [wiring-step-2/flip-rulings.md](../wiring-step-2/flip-rulings.md) | its words are ruled, not the key |
 | `asked` | `run-1` | ruled, 2026-12-09 | [wiring-step-6/questions-9-to-11.md](../wiring-step-6/questions-9-to-11.md) |  |
-| `asserter` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-11-23 | [README.md](../README.md) |  |
-| `basis` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-11-23 | [README.md](../README.md) |  |
+| `asserter` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-11-23 | [README.md](../README.md) | the quote has the same key in its one-line form, `Asserter` |
+| `basis` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-11-23 | [README.md](../README.md) | the quote has the same key in its one-line form, `Basis` |
 | `budget` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | taken, not ruled | [README.md](../README.md) | in the table of keys, in its one-line form |
 | `candidate` | `conflict-2` | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) |  |
-| `candidates` | `conflict-1` | ruled, to change, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) | in `conflict/1` only; `candidate` in `conflict/2` |
+| `candidates` | `conflict-1` | ruled, to change, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) | the quote gives the new name, `candidate`, as `conflict/2` has it |
 | `change` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) |  |
 | `container` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | taken, not ruled | [README.md](../README.md) | in the table of keys, in its one-line form |
 | `count` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | taken, not ruled | [README.md](../README.md) | in the table of keys, in its one-line form |
 | `criterion` | `unification-2` | taken, not ruled | [wiring-step-8/inventory.md](../wiring-step-8/inventory.md) | in `unification/2` |
 | `default` | `run-1` | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) |  |
 | `element` | `run-1` | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) |  |
-| `eligibility_rule` | `conflict-2` | ruled, 2026-12-09 | [README.md](../README.md) |  |
+| `eligibility_rule` | `conflict-2` | taken, not ruled | [conflict.md](../conflict.md) | the page says "taken, owner to confirm" |
 | `expansion` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | taken, not ruled | [change.md](../change.md) |  |
 | `field` | `conflict-1`, `conflict-2`, `enrichment-2`, `fields-2` | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) |  |
 | `format` | `artifact-metadata-3` | taken, not ruled | [wiring-step-8/questions-7-to-12.md](../wiring-step-8/questions-7-to-12.md) | in the artifact metadata record |
@@ -70,7 +70,7 @@ Spelt: snake_case, singular.
 | `grade` | `conflict-2` | ruled, 2026-12-09 | [wiring-step-8/questions.md](../wiring-step-8/questions.md) |  |
 | `kind` | `artifact-metadata-3`, `conflict-1`, `conflict-2`, `enrichment-2`, `fields-2`, `run-1`, `unification-2` | taken, not ruled | [README.md](../README.md) | in the table of keys, in its one-line form |
 | `legacy` | `fields-2` | taken, not ruled | [wiring-step-2/flip-rulings.md](../wiring-step-2/flip-rulings.md) | "not renamed" when the names became singular |
-| `listed` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-12-10 | [source-paths.md](../source-paths.md) |  |
+| `listed` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-12-10 | [source-paths.md](../source-paths.md) | the quote has the same key in its one-line form, `Listed` |
 | `location` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | taken, not ruled | [README.md](../README.md) | in the table of keys, in its one-line form |
 | `metadata` | `artifact-metadata-3` | taken, not ruled | [wiring-step-8/questions-7-to-12.md](../wiring-step-8/questions-7-to-12.md) | in the artifact metadata record |
 | `method` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | taken, not ruled | [README.md](../README.md) | in the table of keys, in its one-line form |
@@ -80,20 +80,20 @@ Spelt: snake_case, singular.
 | `package` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | taken, not ruled | [README.md](../README.md) | in the table of keys, in its one-line form |
 | `pair` | `conflict-2` | ruled, 2026-12-09 | [wiring-step-8/questions.md](../wiring-step-8/questions.md) |  |
 | `reason` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | taken, not ruled | [README.md](../README.md) | in the table of keys, in its one-line form |
-| `ref` | `conflict-1`, `conflict-2` | ruled, 2026-12-09 | [wiring-step-8/questions-7-to-12.md](../wiring-step-8/questions-7-to-12.md) |  |
-| `reference` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-12-17 | [basis.md](../basis.md) |  |
+| `ref` | `conflict-1`, `conflict-2` | taken, not ruled | [wiring-step-8/questions-7-to-12.md](../wiring-step-8/questions-7-to-12.md) | named inside an option on what a candidate holds |
+| `reference` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-12-17 | [basis.md](../basis.md) | the quote has the same key in its one-line form, `Reference` |
 | `resolution` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | taken, not ruled | [change.md](../change.md) |  |
 | `revision` | `run-1` | proposed | [wiring-step-6/questions-9-to-11.md](../wiring-step-6/questions-9-to-11.md) | the session's names in `asked`, shown to the owner |
 | `role` | `conflict-1` | taken, not ruled | [renames-and-migration.md](../renames-and-migration.md) | in `conflict/1` only; `conflict/2` has `asserter` |
-| `rule` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-12-08 | [README.md](../README.md) |  |
+| `rule` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | taken, not ruled | [README.md](../README.md) | a page rules what the key holds (2026-12-08), not its name |
 | `schema` | `artifact-metadata-3`, `conflict-1`, `conflict-2`, `enrichment-2`, `fields-2`, `run-1`, `unification-2` | taken, not ruled | - |  |
 | `scope` | `run-1` | taken, not ruled | [wiring-step-2/flip-rulings.md](../wiring-step-2/flip-rulings.md) | the content is ruled, the shape is not |
 | `setting` | `run-1` | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) |  |
-| `slot` | `conflict-2` | ruled, 2026-12-09 | [wiring-step-8/questions-7-to-12.md](../wiring-step-8/questions-7-to-12.md) |  |
+| `slot` | `conflict-2` | taken, not ruled | [wiring-step-8/questions-7-to-12.md](../wiring-step-8/questions-7-to-12.md) | named inside an option on what a candidate holds |
 | `source` | `conflict-1`, `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | taken, not ruled | [README.md](../README.md) | in the table of keys, in its one-line form |
 | `source_outcome` | `fields-2` | ruled, 2026-12-09 | [wiring-step-2/flip-rulings.md](../wiring-step-2/flip-rulings.md) |  |
 | `stand_in` | `fields-2` | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) |  |
-| `status` | `conflict-2` | ruled, 2026-12-09 | [wiring-step-8/questions-7-to-12.md](../wiring-step-8/questions-7-to-12.md) |  |
+| `status` | `conflict-2` | taken, not ruled | [wiring-step-8/questions-7-to-12.md](../wiring-step-8/questions-7-to-12.md) | named inside an option on what a candidate holds |
 | `superseded` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | taken, not ruled | [README.md](../README.md) | in the table of keys, in its one-line form |
 | `target` | `run-1` | ruled, 2026-12-09 | [wiring-step-6/questions-9-to-11.md](../wiring-step-6/questions-9-to-11.md) |  |
 | `technique` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | taken, not ruled | [README.md](../README.md) | in the table of keys, in its one-line form |
@@ -122,13 +122,13 @@ Spelt: the address of a schema, with its version.
 
 | Name | In the code | Standing | Page | Note |
 | --- | --- | --- | --- | --- |
-| `https://bact.github.io/pitloom/provenance/artifact-metadata/3` | `artifact-metadata-3` | ruled, to change, 2026-12-09 | [wiring-step-9/questions-12-to-18.md](../wiring-step-9/questions-12-to-18.md) | becomes `artifact-metadata/1` in PR 9.4c |
+| `https://bact.github.io/pitloom/provenance/artifact-metadata/3` | `artifact-metadata-3` | ruled, to change, 2026-12-09 | [wiring-step-9/questions-12-to-18.md](../wiring-step-9/questions-12-to-18.md) | becomes `artifact-metadata/1` in PR 9.4c; the quote is of every marker |
 | `https://bact.github.io/pitloom/provenance/conflict/1` | `assemble.spdx3.provenance` | taken, not ruled | [wiring-step-9/questions-12-to-18.md](../wiring-step-9/questions-12-to-18.md) | the old record; the address becomes that of `conflict/2` in PR 9.4c |
-| `https://bact.github.io/pitloom/provenance/conflict/2` | `conflict-2` | ruled, to change, 2026-12-09 | [wiring-step-9/questions-12-to-18.md](../wiring-step-9/questions-12-to-18.md) | becomes `conflict/1` in PR 9.4c |
-| `https://bact.github.io/pitloom/provenance/enrichment/2` | `enrichment-2` | ruled, to change, 2026-12-09 | [wiring-step-9/questions-12-to-18.md](../wiring-step-9/questions-12-to-18.md) | becomes `enrichment/1` in PR 9.4c |
-| `https://bact.github.io/pitloom/provenance/fields/2` | `fields-2` | ruled, to change, 2026-12-09 | [wiring-step-9/questions-12-to-18.md](../wiring-step-9/questions-12-to-18.md) | becomes `fields/1` in PR 9.4c |
-| `https://bact.github.io/pitloom/provenance/run/1` | `run-1` | ruled, 2026-12-08 | [wiring-step-2/flip-rulings.md](../wiring-step-2/flip-rulings.md) |  |
-| `https://bact.github.io/pitloom/provenance/unification/2` | `unification-2` | ruled, to change, 2026-12-09 | [wiring-step-9/questions-12-to-18.md](../wiring-step-9/questions-12-to-18.md) | becomes `unification/1` in PR 9.4c |
+| `https://bact.github.io/pitloom/provenance/conflict/2` | `conflict-2` | ruled, to change, 2026-12-09 | [wiring-step-9/questions-12-to-18.md](../wiring-step-9/questions-12-to-18.md) | becomes `conflict/1` in PR 9.4c; the quote is of every marker |
+| `https://bact.github.io/pitloom/provenance/enrichment/2` | `enrichment-2` | ruled, to change, 2026-12-09 | [wiring-step-9/questions-12-to-18.md](../wiring-step-9/questions-12-to-18.md) | becomes `enrichment/1` in PR 9.4c; the quote is of every marker |
+| `https://bact.github.io/pitloom/provenance/fields/2` | `fields-2` | ruled, to change, 2026-12-09 | [wiring-step-9/questions-12-to-18.md](../wiring-step-9/questions-12-to-18.md) | becomes `fields/1` in PR 9.4c; the quote is of every marker |
+| `https://bact.github.io/pitloom/provenance/run/1` | `run-1` | ruled, 2026-12-08 | [wiring-step-2/flip-rulings.md](../wiring-step-2/flip-rulings.md) | the quote gives the form of every address; the kind `run` is ruled on the same page |
+| `https://bact.github.io/pitloom/provenance/unification/2` | `unification-2` | ruled, to change, 2026-12-09 | [wiring-step-9/questions-12-to-18.md](../wiring-step-9/questions-12-to-18.md) | becomes `unification/1` in PR 9.4c; the quote is of every marker |
 
 ## Prefix of a comment line (3)
 
@@ -136,7 +136,7 @@ Spelt: free text.
 
 | Name | In the code | Standing | Page | Note |
 | --- | --- | --- | --- | --- |
-| `Metadata provenance/2:` | `assemble.spdx3._provenance_comment` | ruled, to change, 2026-12-09 | [wiring-step-9/questions-12-to-18.md](../wiring-step-9/questions-12-to-18.md) | becomes `Metadata provenance/1:` in PR 9.4c |
+| `Metadata provenance/2:` | `assemble.spdx3._provenance_comment` | ruled, to change, 2026-12-09 | [wiring-step-9/questions-12-to-18.md](../wiring-step-9/questions-12-to-18.md) | becomes `Metadata provenance/1:` in PR 9.4c; the quote is of every comment line |
 | `Metadata provenance:` | `assemble.spdx3._provenance_comment` | taken, not ruled | [wiring-step-9/questions-12-to-18.md](../wiring-step-9/questions-12-to-18.md) | the line of the old form |
 | `Source outcome/1:` | `assemble.spdx3._provenance_comment` | taken, not ruled | [wiring-step-9/questions-12-to-18.md](../wiring-step-9/questions-12-to-18.md) |  |
 
@@ -148,7 +148,7 @@ Spelt: kebab-case.
 | --- | --- | --- | --- | --- |
 | `artifact-metadata` | `artifact-metadata-3` | taken, not ruled | [wiring-step-9/questions-12-to-18.md](../wiring-step-9/questions-12-to-18.md) | in the list of markers |
 | `conflict` | `conflict-2` | taken, not ruled | [wiring-step-9/questions-12-to-18.md](../wiring-step-9/questions-12-to-18.md) | in the list of markers |
-| `enrichment` | `enrichment-2` | ruled, 2026-12-09 | [wiring-step-8/questions-7-to-12.md](../wiring-step-8/questions-7-to-12.md) |  |
+| `enrichment` | `enrichment-2` | taken, not ruled | [wiring-step-8/questions-7-to-12.md](../wiring-step-8/questions-7-to-12.md) | in an example of the ruled shape |
 | `fields` | `fields-2` | taken, not ruled | [wiring-step-9/questions-12-to-18.md](../wiring-step-9/questions-12-to-18.md) | in the list of markers |
 | `run` | `run-1` | ruled, 2026-12-08 | [wiring-step-2/flip-rulings.md](../wiring-step-2/flip-rulings.md) |  |
 | `unification` | `unification-2` | taken, not ruled | [wiring-step-9/questions-12-to-18.md](../wiring-step-9/questions-12-to-18.md) | in the list of markers |
@@ -175,7 +175,7 @@ Spelt: kebab-case.
 | `float` | `core.scalar_text` | taken, not ruled | - |  |
 | `integer` | `core.scalar_text` | taken, not ruled | - |  |
 | `specifier` | `assemble.spdx3._dep_version_conflict` | ruled, 2026-12-09 | [wiring-step-8/questions.md](../wiring-step-8/questions.md) |  |
-| `version` | `core.locked_conflict` | ruled, 2026-12-21 | [wiring-step-8/questions-17-to-18.md](../wiring-step-8/questions-17-to-18.md) |  |
+| `version` | `core.locked_conflict` | taken, not ruled | [wiring-step-8/questions-17-to-18.md](../wiring-step-8/questions-17-to-18.md) | in an example of what a candidate holds |
 
 ## Word of `role` in `conflict/1` (5)
 

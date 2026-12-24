@@ -136,6 +136,64 @@ def test_a_wrong_row_is_said(
     assert _said(capsys) == said
 
 
+def test_a_quote_without_the_name_needs_its_reason(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    names = (*_NAMES, Name("record-key", "assert", ("m",)))
+    # Not as a part of another word: the quote holds only `asserter`.
+    line = _RULED.replace("asserter", "assert", 1)
+    for note, wanted in (("", 1), ("another matter", 1), ("the quote is of it", 0)):
+        noted = line.removesuffix("\t") + "\t" + note
+        assert _run(tmp_path, noted, names=names) == wanted, note
+        said = _said(capsys)
+        assert len(said) == wanted
+        assert all("the quote does not hold the name" in one for one in said)
+
+
+def test_a_row_can_cite_the_page_about_to_be_written(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The rulings no other page holds are on the index the script itself
+    writes: the first run finds them, a check after it too."""
+    names = (*_NAMES, Name("field", "dataset_types", ("m",)))
+    line = nl.row("field", "dataset_types", "to-change", "name-ledger/README.md")
+    cells = line.split("\t")
+    cells[4:6] = "2026-12-24", "`dataset_types` becomes `dataset_type`"
+    row = "\t".join(cells)
+    assert _run(tmp_path, row, names=names) == 0
+    assert _run(tmp_path, row, names=names, check=True) == 0
+    assert _said(capsys) == []
+    wrong = row.replace("`dataset_type`", "`dataset_kind`")
+    assert _run(tmp_path, wrong, names=names) == 1
+    assert "name-ledger/README.md does not say" in _said(capsys)[0]
+
+
+#: Where a reader writes to its map of entries, whatever it calls it.
+_READER = """
+def read(name):
+    prov: dict[str, str] = {}
+    prov["name"] = entry
+    %s
+    return Metadata(name=name, provenance=prov)
+"""
+
+
+def test_a_new_name_in_a_readers_map_cannot_pass(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    for seed, problem in (
+        ("brand_new_name", ""),
+        ("badNames", "badNames is not snake_case"),
+    ):
+        source = tmp_path / seed
+        nl.tree(source, {"p/m.py": _READER % f'prov["{seed}"] = entry'})
+        fields = nl.part("fields").read_fields(nl.part("modules").Modules(source))
+        names = nl.part("names").field_names(fields)
+        assert _run(source, names=(*_NAMES, *names)) == (1 if problem else 0)
+        assert problem in "".join(_said(capsys))
+        assert f"| `{seed}` | `p.m` | taken, not ruled |" in _text(source, "fields.md")
+
+
 @pytest.mark.parametrize(
     ("kind", "name", "problem"),
     [
@@ -178,6 +236,7 @@ def test_a_misspelt_name_is_said_unless_a_row_holds_it(
     assert "a better name" not in _text(tmp_path, "README.md")
     # One that a ruling renames is let be.
     change = nl.row(kind, name, "to-change", "page.md", "2026-01-02", _QUOTE)
+    change = change.removesuffix("\t") + "\tthe quote is of its group"
     assert _run(tmp_path, change, names=names) == 0
     assert _said(capsys) == []
 

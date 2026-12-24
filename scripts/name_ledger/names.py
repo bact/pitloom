@@ -40,9 +40,11 @@ from pitloom.core.provenance_keys import provenance_key_for
 from pitloom.core.run_settings import APPLIES_TO_WORDS
 from scripts.claim_schemas import records, terms
 from scripts.name_ledger import kinds
+from scripts.name_ledger.code import positional
 from scripts.name_ledger.fields import Fields, Unread, read_fields
 from scripts.name_ledger.modules import FUNCTIONS, Modules
-from scripts.name_ledger.words import Place, words
+from scripts.name_ledger.tables import Place
+from scripts.name_ledger.words import words
 
 __all__ = ["Ledger", "Name", "collect", "field_names", "returned_words"]
 
@@ -226,24 +228,11 @@ def _value_types(modules: Modules) -> Iterator[Name]:
         yield Name(kinds.VALUE_TYPE, word, tuple(sorted(where)))
 
 
-def _positional(node: ast.AST | None) -> list[str]:
-    """What a call of *node*, a function or a data class, gives by place."""
-    if isinstance(node, FUNCTIONS):
-        return [arg.arg for arg in node.args.args]
-    if isinstance(node, ast.ClassDef):
-        return [
-            item.target.id
-            for item in node.body
-            if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name)
-        ]
-    return []
-
-
 def _value_type_of(modules: Modules, module: str, call: ast.Call) -> Iterator[ast.expr]:
     """What *call* gives ``value_type``, by its name or its place."""
     yield from (k.value for k in call.keywords if k.arg == "value_type")
     target = modules.resolve(module, call.func)
-    names = _positional(None if target is None else target.node)
+    names = positional(None if target is None else target.node)
     if "value_type" in names[: len(call.args)]:
         yield call.args[names.index("value_type")]
 
