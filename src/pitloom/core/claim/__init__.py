@@ -78,7 +78,6 @@ from pitloom.core.claim._string import (
     ParsedClaim,
     claim_record,
     claim_string,
-    forget_claim_strings,
     parse_claim_string,
 )
 from pitloom.core.claim._techniques import (
@@ -475,7 +474,6 @@ __all__ = [
     "default_problems",
     "effective_method",
     "fields_statement_version",
-    "forget_claim_strings",
     "is_kebab_case",
     "legacy_counts",
     "legacy_lookup",

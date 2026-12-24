@@ -22,9 +22,9 @@ from typing import TYPE_CHECKING, Any, Final
 from pitloom.core.claim import (
     SOURCE_OUTCOME_KEY,
     claim_record,
-    forget_claim_strings,
     parse_claim_string,
 )
+from pitloom.core.claim.memory import forget_claim_strings
 from pitloom.core.credential_policy import fingerprint
 from pitloom.core.provenance import (
     parse_provenance_value,
