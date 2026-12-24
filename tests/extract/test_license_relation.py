@@ -395,13 +395,6 @@ def test_the_licences_an_expression_holds(
     assert holds_licence(expression, licence) is held
 
 
-def test_an_expression_that_only_adds_a_variant_says_more() -> None:
-    bare, stated = _read("GPL-3.0 OR MIT"), _read("GPL-3.0-or-later OR MIT")
-    there, back = relate(bare, stated), relate(stated, bare)
-    assert (there.kind, there.levels, there.specific) == (SILENT, (VARIANT,), RIGHT)
-    assert (back.kind, back.levels, back.specific) == (SILENT, (VARIANT,), LEFT)
-
-
 def test_a_term_has_none_of_the_candidates_of_its_expression() -> None:
     whole = replace(_read("ISC OR MIT"), candidates=("ISC", "MIT"))
     terms = each_term(whole)

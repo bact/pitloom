@@ -38,7 +38,7 @@ from pitloom.core.field_conflict import broken_rules
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.models import generate_spdx_id
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
-from pitloom.extract._license_root_record import licence_key
+from pitloom.extract._license_root_sides import licence_key
 from pitloom.messages import emit
 from pitloom.messages.licences import LICENSE_RECORD_INVALID
 

@@ -16,24 +16,24 @@ directory and its installed copy).
 from __future__ import annotations
 
 import logging
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from typing import Any
 
+from pitloom.core.claim.entry import LegacyEntry
 from pitloom.core.field_conflict import ConflictSide, source_order_conflict
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance_keys import provenance_key_for
 from pitloom.core.stated_licence import StatedLicence, joined_licences
+from pitloom.extract._core_metadata import license_from_classifiers
 from pitloom.extract._license import (
     is_weak_licence,
+    stated_license_entry,
     stating_file,
 )
-from pitloom.extract.project._field_agreement import add_conflict
+from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
+from pitloom.extract._license_root_conflict import statements_differ
+from pitloom.extract.project._field_agreement import add_conflict, disagree
 from pitloom.extract.project._licence_family import settle_family
-from pitloom.extract.project._licence_sides import (
-    differing_sides,
-    licence_side,
-    metadata_licences,
-)
 from pitloom.extract.project._pyproject_license import licences_from_project_table
 from pitloom.messages import emit
 from pitloom.messages.metadata import (
@@ -53,6 +53,17 @@ def _weak(licence: StatedLicence) -> bool:
     return isinstance(licence.text, str) and is_weak_licence(licence.text.strip())
 
 
+def _side(licence: StatedLicence) -> ConflictSide | None:
+    """The licence *licence* states and its entry, as a directory's reader
+    gives them; ``None`` when it states none."""
+    origin = LicenceOrigin(licence.source)
+    text = licence.text
+    if not isinstance(text, str):
+        text = license_from_classifiers(text) or ""
+    value, entry = stated_license_entry(text, origin)
+    return ConflictSide(value, entry or stated_licence_entry(origin)) if value else None
+
+
 def apply_manifest_licence(
     metadata: ProjectMetadata,
     project: dict[str, Any],
@@ -66,20 +77,23 @@ def apply_manifest_licence(
     record the conflict, with one ``WARNING:`` (``metadata-conflict``)
     naming *archive*, and keep ``PKG-INFO``'s. *members*: the archive's
     licence files, for a ``file`` table; *container*: the archive's name in
-    a claim."""
+    a claim. Several classifiers fill in, but are not compared: ``PKG-INFO``
+    holds the same ones."""
     carried = licences_from_project_table(project, members.get, container)
     if not carried:
         return
     first = next((c for c in carried if not _weak(c)), carried[0])
     held = (metadata.license_name or "").strip()
     entry = metadata.provenance.get(_KEY)
-    headers = metadata_licences(metadata)
+    source = entry.claim.source if isinstance(entry, LegacyEntry) else None
+    header = next((s for s in metadata.stated_licences if s.source == source), None)
     metadata.stated_licences = joined_licences(metadata.stated_licences, carried)
     if held and not is_weak_licence(held):
-        if headers and not _weak(first):
-            _compare(metadata, headers, carried, first, archive)
+        several = not isinstance(first.text, str) and len(first.text) > 1
+        if header is not None and not (several or _weak(first)):
+            _compare(metadata, header, first, archive)
         return
-    side = None if held and _weak(first) else licence_side(first)
+    side = None if held and _weak(first) else _side(first)
     if side is not None:
         if held:
             emit(
@@ -100,23 +114,22 @@ def apply_manifest_licence(
 
 def _compare(
     metadata: ProjectMetadata,
-    headers: Sequence[StatedLicence],
-    carried: Sequence[StatedLicence],
-    first: StatedLicence,
+    header: StatedLicence,
+    manifest: StatedLicence,
     archive: str,
 ) -> None:
-    """Record on *metadata* that the manifest (*carried*, *first* its licence)
-    differs from *headers*, what ``PKG-INFO`` states, when it does."""
-    stated = licence_side(first)
+    """Record on *metadata* that *manifest* differs from *header*, the
+    licence taken from ``PKG-INFO``, when it does."""
+    dropped = _side(manifest)
     kept = ConflictSide(str(metadata.license_name), metadata.provenance[_KEY])
-    if stated is not None and settle_family(
-        metadata, (kept, stated), archive, quiet=False
+    if dropped is None or settle_family(
+        metadata, (kept, dropped), archive, quiet=False
     ):
         return
-    sides = differing_sides(metadata, headers, carried)
-    if sides is None:
+    if not disagree("license_name", kept.value, dropped.value):
         return
-    kept, dropped = sides
+    if not statements_differ(header, manifest):
+        return
     add_conflict(metadata, _KEY, source_order_conflict(_KEY, kept, dropped))
     emit(
         log,

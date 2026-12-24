@@ -125,9 +125,8 @@ def test_a_hostile_value_is_escaped_and_its_credential_masked(tmp_path: Path) ->
     graph = project_graph(read_project(root)[0])
     assert "s3cret" not in json.dumps(graph)
     ((_, record),) = licence_records(graph, main_package(graph))
-    (value,) = [
-        c["value"] for c in record["candidate"] if c["status"] == cm.PASSED_OVER
-    ]
+    passed = [c["value"] for c in record["candidate"] if c["status"] == cm.PASSED_OVER]
+    (value,) = [one for one in passed if one != "MIT"]
     assert "https://***:***@h.example/x" in value
     assert not {"\x1b", "\u202e"} & set(value)
     assert not parse_conflict_statement(record).problems

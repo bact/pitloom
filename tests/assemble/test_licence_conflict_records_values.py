@@ -13,9 +13,10 @@ test_licence_conflict_records_lists.py (every other case).
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from itertools import permutations
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -24,7 +25,6 @@ from pitloom.core.claim.entry import LegacyEntry
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license_root import RootLicences, read_root_licences
-from pitloom.extract._license_root_conflict import recorded_sides
 from pitloom.extract._license_root_read import DECLARED_KEY
 from pitloom.extract.project import read_project
 from tests._root_licence import MIT_TEXT
@@ -35,7 +35,11 @@ from tests.assemble._licence_conflict_cases import (
     with_setup_py,
 )
 from tests.assemble._licence_conflict_records import (
+    CONCLUDED,
     DECLARED,
+    Side,
+    Wanted,
+    concluded,
     differ,
     kept,
     passed,
@@ -46,12 +50,29 @@ pytestmark = [pytest.mark.platform, pytest.mark.usefixtures("licenseid_db_path")
 _NOT = cm.ELIGIBILITY_NOT_COMPARABLE
 _MIT, _ISC = f"{TROVE}MIT License", f"{TROVE}ISC License (ISCL)"
 _BSD, _PUBLIC = f"{TROVE}BSD License", "License :: Public Domain"
+_HEAD = "Metadata-Version: 2.1\nName: p\nVersion: 1\n"
 _PY, _CFG = "setup.py", "setup.cfg"
+_SOLE = cm.CONCLUSION_SOLE_STATEMENT
 _UNKNOWN = cm.NO_CONCLUSION_RELATION_UNKNOWN
 
 
 def _listed(*names: str) -> str:
     return "classifiers =\n" + "".join(f"    {name}\n" for name in names)
+
+
+def _beside_installed(
+    licence: str, headers: str
+) -> Callable[[Path], list[dict[str, Any]]]:
+    """``setup.py`` with *licence*, and an installed copy with *headers*."""
+    installed = {"p.egg-info/PKG-INFO": f"{_HEAD}{headers}\n"}
+    return with_setup_py(f"license={licence!r}", "", **installed)
+
+
+def _over(value: str, *gave_way: Side) -> Wanted:
+    """*value*, of ``setup.py``, concluded though *gave_way* did."""
+    sides = concluded(value, _SOLE), kept(value, _PY), *gave_way
+    rules = {DECLARED: cm.RULE_SOURCE_ORDER, CONCLUDED: _SOLE}
+    return Wanted(sides, rules, {}, None)
 
 
 CASES = {
@@ -107,6 +128,38 @@ CASES = {
         ["ISC"],
         [],
         differ(kept("ISC", _PY, agrees=(_CFG,)), passed("MIT", _CFG)),
+    ),
+    # the order chose, and no reader found a conflict: what gave way is named
+    "a-term-gives-way-to-the-choice-concluded": Case(
+        _beside_installed("MIT OR ISC", "License: MIT"),
+        ["ISC OR MIT"],
+        ["ISC OR MIT"],
+        _over("ISC OR MIT", passed("MIT", "PKG-INFO")),
+    ),
+    "a-choice-gives-way-to-its-term": Case(
+        _beside_installed("MIT", "License: MIT OR ISC"),
+        ["MIT"],
+        ["MIT"],
+        _over("MIT", passed("ISC OR MIT", "PKG-INFO")),
+    ),
+    "the-list-of-its-terms-agrees": Case(
+        _beside_installed("ISC AND MIT", f"Classifier: {_MIT}\nClassifier: {_ISC}"),
+        ["ISC AND MIT"],
+        ["ISC AND MIT"],
+        None,
+    ),
+    # the first pair that differs is what a reader says; the record has all
+    "a-classifier-beside-proprietary-and-an-installed-copy": Case(
+        with_setup_py(
+            "",
+            f"license = Proprietary\n{_listed(_MIT)}",
+            **{"p.egg-info/PKG-INFO": f"{_HEAD}License: ISC\n"},
+        ),
+        ["Proprietary"],
+        [],
+        differ(
+            kept("Proprietary", _CFG), passed("MIT", _CFG), passed("ISC", "PKG-INFO")
+        ),
     ),
     # what states no licence is no side of a conflict
     "no-assertion-beside-a-near-miss": Case(
@@ -208,8 +261,10 @@ def test_a_held_side_of_one_classifier_is_not_the_whole_list() -> None:
     )
     metadata = ProjectMetadata(name="p", version="1", stated_licences=(listed,))
     metadata.field_conflicts[DECLARED_KEY] = (record,)
-    held = [side.licence.value for side in recorded_sides(metadata)]
-    assert held == ["MIT", "ISC"]
+    metadata.license_name = "Zlib"
+    made = read_root_licences(metadata).record
+    assert made is not None
+    assert {one.claim.value for one in made.candidates} == {"Zlib", "MIT", "ISC"}
 
 
 # ---------------------------------------------------------------------------

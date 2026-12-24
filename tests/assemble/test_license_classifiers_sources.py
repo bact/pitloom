@@ -31,7 +31,6 @@ _TROVE = "License :: OSI Approved :: "
 _MIT, _ISC = f"{_TROVE}MIT License", f"{_TROVE}ISC License (ISCL)"
 _NAMELESS_NAME = "Other/Proprietary License"
 _NAMELESS = f"License :: {_NAMELESS_NAME}"
-_LISTED = "ISC License (ISCL), MIT License"
 _HEAD = "Metadata-Version: 2.4\nName: demo\nVersion: 1.0\n"
 _LIST_HEADERS = f"Classifier: {_MIT}\nClassifier: {_ISC}\n"
 _LIST_TABLE = f'classifiers = ["{_MIT}", "{_ISC}"]\n'
@@ -68,12 +67,6 @@ _EACH = Said(["ISC", "MIT"], [], None, [])
 _OTHER = "MIT OR GPL-3.0-only"
 _EXPRESSION_KEPT = Said(
     ["GPL-3.0-only OR MIT"], [], None, [["GPL-3.0-only OR MIT", "ISC", "MIT"]]
-)
-_SOLE = "sole-statement"
-_EXPRESSION_WINS = _EXPRESSION_KEPT._replace(
-    concluded=["GPL-3.0-only OR MIT"],
-    rule=_SOLE,
-    conflicts=[["GPL-3.0-only OR MIT", "ISC"]],
 )
 _AMBIGUOUS = "license-ambiguous"
 _CONFLICT = "metadata-conflict"
@@ -149,29 +142,34 @@ _REPLACED = "license-conflict"
                 (_setuptools, _PY_LIST, f"license = {_OTHER}\n"),
             )
         ),
-        # In a field for SPDX expressions it replaces them (PEP 639).
-        *(
-            (read, first, second, _EXPRESSION_WINS, [_REPLACED])
-            for read, first, second in (
-                (_installed, f'license = "{_OTHER}"\n', _LIST_HEADERS),
-                (_sdist, _LIST_HEADERS, f'license = "{_OTHER}"\n'),
-            )
+        # An SPDX expression replaces the classifiers of its own source only.
+        (
+            _installed,
+            f'license = "{_OTHER}"\n',
+            _LIST_HEADERS,
+            _EXPRESSION_KEPT,
+            [_CONFLICT],
         ),
-        # One that names all of the list, and more, is no conflict.
+        (
+            _sdist,
+            _LIST_HEADERS,
+            f'license = "{_OTHER}"\n',
+            Said(["ISC", "MIT"], [], None, [["GPL-3.0-only OR MIT", "ISC", "MIT"]]),
+            [_AMBIGUOUS, _CONFLICT],
+        ),
+        # A list does not say how its licences combine, so no expression of
+        # another source is that list.
         (
             _setuptools,
             "license='ISC AND MIT AND Zlib'",
             _CFG_LIST,
-            Said(["ISC AND MIT AND Zlib"], ["ISC AND MIT AND Zlib"], _SOLE, []),
-            [],
-        ),
-        # Two spellings of one list.
-        (
-            _setuptools,
-            f"classifiers={['License :: MIT', _ISC]!r}",
-            _CFG_LIST,
-            _EACH,
-            [_AMBIGUOUS],
+            Said(
+                ["ISC AND MIT AND Zlib"],
+                [],
+                None,
+                [["ISC", "ISC AND MIT AND Zlib", "MIT"]],
+            ),
+            [_CONFLICT],
         ),
     ],
     ids=[
@@ -186,7 +184,6 @@ _REPLACED = "license-conflict"
         "installed-other-expression",
         "sdist-other-expression",
         "setuptools-wider-expression",
-        "setuptools-spelling",
     ],
 )
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments

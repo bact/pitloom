@@ -55,13 +55,13 @@ _HEADERS = f"License-Expression: MIT\nClassifier: {TROVE}{APACHE}\n"
 _NOT_COMPARABLE = cm.ELIGIBILITY_NOT_COMPARABLE
 
 
-def _over_classifiers(label: str, agrees: tuple[str, ...] = ()) -> Wanted:
+def _over_classifiers(label: str) -> Wanted:
     """An SPDX license expression that replaces the classifier beside it:
     it is concluded, and the record still names what gave way."""
     sides: tuple[Side, ...] = (
         concluded("MIT", SOLE),
-        kept("MIT", label, agrees=agrees),
-        passed(APACHE, label, agrees=agrees),
+        kept("MIT", label),
+        passed(APACHE, label),
     )
     rules = {DECLARED: cm.RULE_SOURCE_ORDER, CONCLUDED: SOLE}
     return Wanted(sides, rules, {}, None)
@@ -83,10 +83,21 @@ CASES: dict[str, Case] = {
             on_route(route, expression("MIT") + _ONE, _HEADERS),
             ["MIT"],
             ["MIT"],
-            _over_classifiers(label, ("pyproject.toml",) if route == "sdist" else ()),
+            _over_classifiers(label),
         )
         for route, label in LABELS.items()
+        if route != "sdist"
     },
+    # an expression replaces the classifiers of its own source, no other's
+    "an-expression-and-a-classifier-sdist": Case(
+        on_route("sdist", expression("MIT") + _ONE, _HEADERS),
+        ["MIT"],
+        [],
+        differ(
+            kept("MIT", "PKG-INFO", agrees=("pyproject.toml",)),
+            passed(APACHE, "PKG-INFO", agrees=("pyproject.toml",)),
+        ),
+    ),
     "an-expression-and-a-classifier-of-a-dependency": Case(
         installed("library", _HEADERS),
         ["MIT"],

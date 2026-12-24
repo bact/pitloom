@@ -23,6 +23,7 @@ from pitloom.core import claim as cm
 from pitloom.extract import _license_conclude as conclude
 from pitloom.extract import _license_root_record, _license_words
 from pitloom.extract import _license_statement as typed
+from pitloom.extract._license_root_record import Group
 from pitloom.extract._license_statement import LicenseStatement, StatementSource
 from tests.extract._license_records import MANIFEST, caller_read, record_of, root_read
 from tests.extract.license_statement_rows import stated
@@ -140,7 +141,7 @@ def test_another_spelling_of_a_value_that_stands_is_not_listed() -> None:
     record = record_of(
         _value("Dual"),
         declared=[root_read(_value("Dual"))],
-        gave_way=[shut],
+        metadata=[Group(shut, True)],
         nameless=(),
     )
     assert _facets(record, "value") == [("Dual",), ("Internal",)]
@@ -153,8 +154,8 @@ def test_a_source_that_repeats_one_passed_over_agrees_with_it() -> None:
         conclusion=conclude.Conclusion(None, reason=conclude.STATEMENTS_DIFFER),
         declared=[kept],
         kept=kept,
-        gave_way=[[other]],
-        others=[other, root_read(stated("ISC"), _THIRD)],
+        metadata=[Group([other], True), Group([root_read(stated("ISC"), _THIRD)])],
+        conflict=True,
     )
     assert record is not None
     (side,) = (c.claim for c in record.candidates if c.status == cm.PASSED_OVER)
@@ -425,7 +426,8 @@ def test_the_licence_the_order_chose_is_selected_by_its_rule() -> None:
         conclusion=conclude.Conclusion(None, reason=conclude.STATEMENTS_DIFFER),
         declared=[kept],
         kept=kept,
-        gave_way=[[other]],
+        metadata=[Group([other], True)],
+        conflict=True,
     )
     assert _facets(record, "value status rule source") == [
         ("MIT", cm.SELECTED, cm.RULE_SOURCE_ORDER, _SETUP),
@@ -445,7 +447,8 @@ def test_one_that_gave_way_and_that_a_file_declares_stands() -> None:
         stated("ISC"),
         declared=[kept, file],
         kept=kept,
-        gave_way=[[other]],
+        metadata=[Group([other], True)],
+        conflict=True,
     )
     assert _facets(record, "value status rule source") == [
         ("ISC", cm.COEXISTING, None, _FILE),
@@ -459,14 +462,16 @@ def test_one_that_gave_way_and_that_a_file_declares_stands() -> None:
 def test_a_source_that_agrees_is_named_once_and_not_its_own_file() -> None:
     first, again = root_read(stated("MIT"), _SETUP), root_read(stated("MIT"))
     record = record_of(
-        stated("MIT"), declared=[first, first, again, again], others=[again, first]
+        stated("MIT"),
+        declared=[first, first, again, again],
+        metadata=[Group([again]), Group([first])],
     )
     assert record is None  # nothing differs
     record = record_of(
         stated("MIT"),
         _NEAR,
         declared=[first, first, again, again],
-        others=[again, first],
+        metadata=[Group([again]), Group([first])],
     )
     assert record is not None
     (side,) = (c.claim for c in record.candidates if c.slot == _DECLARED)

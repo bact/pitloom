@@ -21,38 +21,44 @@ See also: :mod:`pitloom.extract._license_root` (which statements stand),
 from __future__ import annotations
 
 from collections.abc import Collection, Iterable, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from itertools import combinations
 from types import MappingProxyType
 from typing import Final, NamedTuple
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.conflict import ordered_conflict
-from pitloom.core.claim.entry import ClaimEntry, LegacyEntry
-from pitloom.core.field_conflict import agreeing_of, claim_candidate
+from pitloom.core.field_conflict import claim_candidate
 from pitloom.core.invocation import caller_claim
 from pitloom.extract import _license_conclude as conclude
 from pitloom.extract import _license_statement as typed
 from pitloom.extract._license_claims import (
     NAMING_REASONS,
     licenseid_tool,
-    statement_claims,
     statement_facets,
 )
-from pitloom.extract._license_classify import classify_license, empty_blank_lines
 from pitloom.extract._license_relation import (
     DIFFERS,
-    SAME,
-    SILENT,
     VARIANT,
     holds_licence,
-    names_no_licence,
     relate,
 )
 from pitloom.extract._license_root_read import RootLicence, RootRead, same_words
-from pitloom.extract._license_words import is_name_of, names_another_licence
+from pitloom.extract._license_root_sides import (
+    Licences,
+    Side,
+    claim_of_entry,
+    is_said,
+    licence_key,
+    lists_the_terms,
+    names_a_term,
+    names_none,
+    place_of,
+    side_of,
+)
+from pitloom.extract._license_words import is_name_of
 
-__all__ = ["Statements", "licence_key", "licence_record"]
+__all__ = ["Group", "Statements", "licence_record"]
 
 #: The licence that excludes any licence (a grade of its own).
 _NONE: Final = "NONE"
@@ -74,6 +80,14 @@ _NO_CONCLUSION: Final[Mapping[str, str]] = MappingProxyType(
 )
 
 
+class Group(NamedTuple):
+    """One statement of the metadata, a list of classifiers as each of them;
+    *conflicts*, whether it gave way in a conflict that its reader found."""
+
+    reads: Sequence[RootRead]
+    conflicts: bool = False
+
+
 class Statements(NamedTuple):
     """What the sources of one package say of its licence."""
 
@@ -83,167 +97,50 @@ class Statements(NamedTuple):
     read: Sequence[RootRead] = ()
     #: The one the order of sources chose, when others gave way to it.
     kept: RootRead | None = None
-    #: Those of the metadata that gave way to *kept*, a list of classifiers
-    #: as its names, each a group of one source.
-    gave_way: Sequence[Sequence[RootRead]] = ()
-    #: What else the metadata states.
-    others: Sequence[RootRead] = ()
+    #: All that the metadata states, in the order of its sources.
+    metadata: Sequence[Group] = ()
     #: The values passed over that name no licence.
     nameless: Sequence[RootRead] = ()
     concluded: RootLicence | None = None
+    #: Whether the reader found a conflict, so concludes nothing.
+    conflict: bool = False
     #: Whether the declared ones, and the one a caller concludes, disagree.
     disagree: bool = False
 
 
-@dataclass(frozen=True)
-class _Side:
-    """One licence of the record: its first statement, and its claim."""
-
-    statement: typed.LicenseStatement
-    claim: cm.Claim
-
-
-def licence_key(value: str) -> tuple[str, str] | None:
-    """The ``(kind, value)`` the licence *value* is one element by; ``None``
-    when it states no licence."""
-    found = classify_license(empty_blank_lines(value).strip(), warn=False)
-    return None if found is None else (found.kind, found.value)
-
-
-def _claim_of_entry(entry: str) -> cm.Claim | None:
-    """The one claim the provenance *entry* keeps; ``None`` for words."""
-    if isinstance(entry, LegacyEntry):
-        return entry.claim
-    if isinstance(entry, ClaimEntry) and len(entry.claims) == 1:
-        return entry.claims[0]
-    return None
-
-
-def _side(read: RootRead) -> _Side:
-    """*read* with its claim, that of its entry, or, with only words, the
-    library caller's. A value read has what changed it from the form written;
-    a licence text is ``matched``."""
-    statement, entry = read.statement, read.licence.entry
-    claim = _claim_of_entry(entry)
-    source = read.source or (None if claim is None else claim.source)
-    if source is not None and statement.method == typed.MATCHED:
-        claim = statement_facets(statement, source, "", licenseid_tool())
-    elif claim is None:
-        claim = caller_claim(cm.LICENSE_FIELD, entry.strip() or None)
-    key = licence_key(read.licence.value)
-    value = read.licence.value if key is None else key[1]
-    if statement.written is not None and statement.expression is not None:
-        for made in statement_claims(statement, source=source).claims:
-            claim = replace(
-                claim,
-                # a claim names one tool: the one that read the value goes
-                # before the one that changed it
-                change=None if claim.tool else made.change,
-                superseded=made.superseded,
-                resolutions=made.resolutions,
-                expansions=made.expansions,
-            )
-    return _Side(
-        statement,
-        replace(claim, field=cm.LICENSE_FIELD, element=None, value=value),
-    )
-
-
-def _place(claim: cm.Claim) -> tuple[str, str | None] | None:
-    """The file or record *claim* is from: its fields are one statement."""
-    source = claim.source
-    return None if source is None else (source.label, source.container)
-
-
-class _Licences:
-    """The licences of one status, each once by :func:`licence_key`."""
-
-    def __init__(self) -> None:
-        self.sides: dict[tuple[str, str], _Side] = {}
-
-    def add(self, read: RootRead) -> None:
-        """Take *read* as a licence of its own, else as a source that agrees
-        with the one it states; ``NOASSERTION`` is no claim."""
-        key = licence_key(read.licence.value)
-        if key is not None and key[0] != "noassertion" and not self.agree(read):
-            self.sides[key] = _side(read)
-
-    def agree(self, read: RootRead) -> bool:
-        """Whether *read* states one of these; its source then agrees with
-        that one's, unless it is the same file or record."""
-        key = licence_key(read.licence.value)
-        if key is None or key not in self.sides:
-            return False
-        self._agree_with(key, read)
+def _is_apart(read: RootRead, kept: RootRead | None) -> bool:
+    """Whether *read* states or names a licence that *kept* does not; of the
+    file or record of *kept*, not a term of it, nor one beside words that its
+    reader could not tell apart from it (``MIT`` beside ``MIT or BSD``)."""
+    if not (read.declares or read.is_value):
+        return False
+    if kept is None or place_of(side_of(read).claim) != place_of(side_of(kept).claim):
         return True
-
-    def _agree_with(self, key: tuple[str, str], read: RootRead) -> None:
-        held = self.sides[key]
-        claim, own = held.claim, _side(read).claim
-        entries = agreeing_of(own)
-        if _place(own) != _place(claim) and not set(entries) <= set(claim.agrees):
-            claim = replace(claim, agrees=(*claim.agrees, *entries))
-            self.sides[key] = replace(held, claim=claim)
-
-    def chosen_by(self, kept: RootRead) -> tuple[set[tuple[str, str]], bool]:
-        """Those of the file or record of *kept*, the statement the order of
-        sources chose, or of its value, which a source before it may state;
-        else, *named*, the one its value is a less exact name of
-        (``MIT/X11``), which its source then agrees with."""
-        place, own = _place(_side(kept).claim), licence_key(kept.licence.value)
-        if place is None:
-            return set(), False
-        found = {
-            key
-            for key, side in self.sides.items()
-            if key == own or _place(side.claim) == place
-        }
-        if found:
-            return found, False
-        written = kept.statement.written or ""
-        named = {k for k, s in self.sides.items() if is_name_of(written, s.statement)}
-        for key in named:
-            self._agree_with(key, kept)
-        return named, bool(named)
-
-
-def _is_said(read: RootRead, standing: Iterable[_Side]) -> bool:
-    """Whether a licence *standing* says all that *read* does: a family
-    beside its member. Not one term of an expression of several."""
-    relations = (relate(side.statement, read.statement) for side in standing)
-    return any(one.kind in (SAME, SILENT) and one.term is None for one in relations)
-
-
-def _names_none(read: RootRead, standing: Iterable[_Side]) -> bool:
-    """Whether *read* is a value that names no licence but, less exact, one
-    of those *standing* (``Dual``; ``BSD`` beside ``BSD-3-Clause``). Of two
-    names of one licence (``GPL``, ``GPL+``), each names one."""
-    if not read.is_value or read.is_broken:
+    if not kept.declares:
         return False
-    said = [side.statement for side in standing]
-    names = [one for one in said if names_no_licence(one)]
-    if any(is_name_of(read.statement.written or "", one) for one in names):
-        return False
-    return not names_another_licence(read.statement, said)
+    return not names_a_term(kept.statement, read)
 
 
-def _gave_way(
-    found: Statements, standing: _Licences
-) -> tuple[_Licences, list[RootRead]]:
+def _gave_way(found: Statements, standing: Licences) -> tuple[Licences, list[RootRead]]:
     """The licences of the metadata that gave way and that no other source
     declares; one that does stands, and the metadata agrees with it (ruled
-    2026-12-24). And the values among them that name none."""
-    passed = _Licences()
+    2026-12-24). And the values that name none, of those in a conflict."""
+    passed = Licences()
     nameless: list[RootRead] = []
     sides = standing.sides.values()
-    for group in found.gave_way:
-        left = [read for read in group if not standing.agree(read)]
-        nameless += [read for read in left if _names_none(read, sides)]
-        left = [read for read in left if read not in nameless]
-        for read in [one for one in left if not _is_said(one, sides)] or left:
+    for reads, conflicts in found.metadata:
+        left = [read for read in reads if not standing.agree(read)]
+        none = [read for read in left if names_none(read, sides)]
+        left = [read for read in left if read not in none]
+        apart = [read for read in left if not is_said(read, sides)]
+        if conflicts:
+            nameless += none
+        elif lists_the_terms(reads, sides):
+            continue
+        else:
+            apart = [one for one in apart if _is_apart(one, found.kept)]
+        for read in apart or (left if conflicts else ()):
             passed.add(read)
-    for read in found.others:
-        passed.agree(read)
     return passed, nameless
 
 
@@ -254,8 +151,8 @@ def _words(value: str) -> str:
 
 def _nameless(
     reads: Iterable[RootRead],
-    standing: Iterable[_Side] = (),
-    held: Iterable[_Side] = (),
+    standing: Iterable[Side] = (),
+    held: Iterable[Side] = (),
 ) -> list[cm.Candidate]:
     """Each value of *reads*, as first written, shut out before any
     selection, one for all of the same :func:`_words`; not one the record
@@ -270,7 +167,7 @@ def _nameless(
         if words in ("", *there, *found) or any(is_name_of(value, one) for one in said):
             continue
         made = claim_candidate(
-            cm.LICENSE_FIELD, _side(read).claim, value, cm.PASSED_OVER
+            cm.LICENSE_FIELD, side_of(read).claim, value, cm.PASSED_OVER
         )
         found[words] = replace(made, eligibility_rule=cm.ELIGIBILITY_NOT_COMPARABLE)
     return list(found.values())
@@ -311,7 +208,7 @@ def _concluded(licence: RootLicence | None) -> cm.Claim | None:
     if licence is None:
         return None
     key = licence_key(licence.value)
-    claim = _claim_of_entry(licence.entry)
+    claim = claim_of_entry(licence.entry)
     if claim is None:
         claim = caller_claim(cm.LICENSE_FIELD, licence.entry.strip() or None)
     value = licence.value if key is None else key[1]
@@ -335,7 +232,7 @@ def _grade(
     return cm.INCOMPATIBLE if spelt and variant else cm.COMPATIBLE
 
 
-def _grades(standing: Iterable[_Side]) -> tuple[cm.Grade, ...]:
+def _grades(standing: Iterable[Side]) -> tuple[cm.Grade, ...]:
     """The grade of each pair of those *standing* that Pitloom can grade,
     by their places."""
     found: list[cm.Grade] = []
@@ -372,7 +269,7 @@ def _why_none(
 
 
 def _in_declared_slot(
-    standing: _Licences, chosen: Collection[tuple[str, str]]
+    standing: Licences, chosen: Collection[tuple[str, str]]
 ) -> list[cm.Candidate]:
     """Those *standing* in the declared licence slot: ``selected`` when there
     is one and the order of sources chose it, else ``coexisting``. Each of
@@ -396,19 +293,20 @@ def _in_concluded_slot(claim: cm.Claim) -> cm.Candidate:
     return cm.Candidate(claim=claim, status=cm.SELECTED, slot=slot)
 
 
-def _standing(found: Statements) -> _Licences:
+def _standing(found: Statements) -> Licences:
     """The licences declared, with each source that agrees with one."""
-    standing = _Licences()
+    standing = Licences()
     for read in found.declared:
         standing.add(read)
-    for read in found.others:
-        standing.agree(read)
+    for group in found.metadata:
+        for read in group.reads:
+            standing.agree(read)
     return standing
 
 
 def _passed_over(
     found: Statements,
-    gave_way: _Licences,
+    gave_way: Licences,
     beside: Iterable[cm.Claim],
     conclusion: conclude.Conclusion | None,
 ) -> list[cm.Candidate]:
@@ -424,7 +322,10 @@ def _passed_over(
         for side in gave_way.sides.values()
     ]
     values = [str(claim.value) for claim in beside]
-    return passed + _named_only(found.read, values, only)
+    read = {one.source for one in found.read}
+    others = (one for group in found.metadata for one in group.reads)
+    texts = [*found.read, *(one for one in others if one.source not in read)]
+    return passed + _named_only(texts, values, only)
 
 
 def licence_record(found: Statements) -> cm.ConflictRecord | None:
@@ -452,8 +353,10 @@ def licence_record(found: Statements) -> cm.ConflictRecord | None:
     passed = _passed_over(found, gave_way, beside, conclusion)
     if not sides or not (passed or found.disagree or unread):
         return None
+    values = [read for group in found.metadata for read in group.reads]
+    values = [read for read in values if names_none(read, sides)]
     passed += named + _nameless(
-        (*compared, *found.nameless), sides, [*sides, *gave_way.sides.values()]
+        (*values, *found.nameless), sides, [*sides, *gave_way.sides.values()]
     )
     candidates = _in_declared_slot(standing, chosen) + passed
     grades = _grades(sides)
@@ -463,7 +366,9 @@ def licence_record(found: Statements) -> cm.ConflictRecord | None:
         why = _why_none(
             found,
             conclusion,
-            differ=bool(gave_way.sides or (grades and found.disagree)),
+            differ=bool(
+                (found.conflict and gave_way.sides) or (grades and found.disagree)
+            ),
         )
     if concluded is not None:
         candidates.append(_in_concluded_slot(concluded))

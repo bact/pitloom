@@ -125,7 +125,8 @@ metadata](metadata-provenance-project.md#conflicts), and:
 
 There is a record whenever a licence is declared and a source states or
 names another, also where the rules conclude one: `MIT` as an SPDX license
-expression beside the `Apache Software License` classifier. A text that
+expression beside the `Apache Software License` classifier, or `MIT OR ISC` in
+`setup.py` beside `MIT` in an installed copy. A text that
 names no licence (`Dual`, `see LICENSE`) beside a declared licence gives
 none, only its `INFO:`; it is a candidate of a record there is for another
 reason. Two such texts that differ, with no licence declared, are recorded. A

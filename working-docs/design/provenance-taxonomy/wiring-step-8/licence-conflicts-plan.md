@@ -18,7 +18,11 @@ Built 2026-12-24: [licence-conflicts-as-built.md](licence-conflicts-as-built.md)
 The cases below are tests, by the ids given:
 `tests/assemble/test_licence_conflict_records.py` and
 `test_licence_conflict_records_lists.py`. "Before" is what an SBOM said ahead
-of this slice, with pull request 867 merged.
+of this slice, with pull request 867 merged. That pull request was cut back
+later the same day: the sources are compared as on `main`, and a comparison of
+every source is a branch of its own (`licence-source-comparison`). The record
+does not need it; the one row that changed is
+`an-expression-and-a-classifier-sdist`.
 
 ## Who writes, or withholds, a licence conflict before
 
@@ -71,7 +75,8 @@ slice 10 in every row: only the record changes.
 | `a-dependencys-file`, `-header-text-and-file` | both / none | `conflict/1` | `~`D both; `c`; `differs` |
 | `a-dependencys-headers-and-file` | BSD License, MIT / none | **two** `conflict/1` | `~`D BSD License `<so>`, `~`D MIT, `x` Apache classifier; `c`; `differs` |
 | `proprietary-and-a-file` | Proprietary, MIT / none | `conflict/1` | `~`D both; `c`; `differs` |
-| `an-expression-and-a-classifier-*` (4 routes, a dependency) | MIT / MIT | none; the `Note` names the classifier | `=`C MIT `sole-statement`, `=`D MIT `<so>`, `x` Apache classifier; no NC |
+| `an-expression-and-a-classifier-sdist`, both in `PKG-INFO` and `pyproject.toml` | MIT / none | `conflict/2` | `=`D MIT `<so>` [pyproject.toml], `x` Apache classifier; `differs` (the expression replaces the classifiers of its own source only) |
+| `an-expression-and-a-classifier-*` (3 routes, a dependency) | MIT / MIT | none; the `Note` names the classifier | `=`C MIT `sole-statement`, `=`D MIT `<so>`, `x` Apache classifier; no NC |
 | `an-expression-a-classifier-and-a-file` | MIT, BSD-3-Clause / none | `conflict/1` of the two | `~`D MIT `<so>`, `~`D BSD-3-Clause, `x` Apache classifier; `c`; `differs` |
 | `a-list-and-a-file` | ISC, MIT, Apache-2.0 / none | `conflict/1` | `~`D each; three `c`; `differs` |
 | `a-field-and-a-list` | Zlib / none | the list is one joined value | `=`D Zlib `<so>`, `x` MIT, `x` ISC; `differs` |
@@ -101,8 +106,9 @@ alone, or with a file that agrees with one of them.
 
 1. `read_root_licences` serves the main package and a dependency on every
    route, and holds every statement (`RootRead`) before it drops them. It
-   stays the one place that compares; it hands on the statements instead of
-   the flag `conflict` and `metadata_conflict`.
+   stays the one place that chooses; it hands on the statements instead of
+   the flag `conflict` and `metadata_conflict`, and the record reads the rest
+   from `stated_licences`.
 2. A new small module (`extract/_license_root_record.py`) makes at most one
    `ConflictRecord` of them: those that stand, those that gave way, the
    files, the conclusion. No other code derives one.

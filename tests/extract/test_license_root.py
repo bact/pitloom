@@ -375,14 +375,14 @@ def test_what_a_classifier_can_say(
     table = f'license = {{text = "{licence}"}}\nclassifiers = ["{classifier}"]\n'
     found = read_root_licences(_metadata(tmp_path, table))
     assert (found.concluded and found.concluded.value) == concluded
-    # a list that names another family is passed over, and concluded beside
+    # another family than that of an id not on the SPDX list is passed over
     unlisted = licence == "LicenseRef-Foo"
     assert (found.record is None) == (concluded is not None and not unlisted)
 
 
 def test_a_value_several_classifiers_cover_gives_way(tmp_path: Path) -> None:
     """``AND`` or ``OR`` is not told: each classifier is declared, and the
-    value, which names no other licence, is passed over."""
+    value, which names no other licence, is no conflict."""
     text = "MPLv2.0, MIT Licences"
     table = f'license = {{text = "{text}"}}\nclassifiers = ["{_MPL_MIT}"]\n'
     found = read_root_licences(_metadata(tmp_path, table))

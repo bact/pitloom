@@ -23,8 +23,9 @@ The declared and the concluded licences did not change.
 
 | Part | What it does |
 | --- | --- |
-| `extract/_license_root.py` | which statements stand and which gave way; hands them on (`Statements`), and holds the record (`RootLicences.record`) |
-| `extract/_license_root_record.py` | the one place that makes a record of them (`licence_record`) |
+| `extract/_license_root.py` | which licences are declared and concluded; then hands on what it read (`Statements`), and holds the record (`RootLicences.record`) |
+| `extract/_license_root_statements.py` | adds what every source of the metadata states, each classifier read alone (`with_metadata`), and which of it gave way in a conflict the reader found |
+| `extract/_license_root_record.py`, `_license_root_sides.py` | the one place that makes a record of them (`licence_record`); one licence of it, and whether another statement says no more |
 | `assemble/spdx3/_license_record.py` | adds the `ref`s, checks the record and writes it, for the main package and a dependency; `without_conclusion`, for a merge |
 | `assemble/spdx3/_document_conflicts.py` | skips the field `license` |
 | `assemble/spdx3/_fragments_concluded.py` | a fragment's conclusion takes the concluded candidate, its rule and its place in the grades out; a record left with one candidate goes |
@@ -33,8 +34,35 @@ The declared and the concluded licences did not change.
 | `messages/_license_record_invalid.py` | `license-record-invalid`: a record that breaks a rule is said and not written |
 
 Gone: `extract/_license_claims_conflict.py`, the `conflict/1` emitter of
-licences, `RootLicences.conflict` and `metadata_conflicts`,
+licences, `RootLicences.conflict` and `metadata_conflict`,
 `field_conflict.none_selected`, the slot's role in `entry_role`.
+
+## The record only reports
+
+The order of sources and the comparison of two statements are the reader's
+(pull request 867). `read_root_licences` settles the declared and the
+concluded licence first; the record is made of its result, and nothing reads
+the record back. So:
+
+- The value kept is the one of the source the reader chose. Every other
+  statement of the metadata (`ProjectMetadata.stated_licences`) agrees with a
+  licence that stands (`agrees`), says no more than it (a family beside its
+  member), or is `passed-over`.
+- A statement of the same file or record as the one kept is passed over only
+  when the reader left it out, or when it is no term of the licence kept.
+- The reader says one conflict, of the first two statements that differ, in
+  one `WARNING:`. The record has all of them.
+- `no_conclusion: differs` needs a conflict of the reader, or two licences
+  that stand and differ.
+
+**Where the reader finds no conflict and another licence gave way**, the
+licence is still concluded, with no `WARNING:`; the record has the other one as
+`passed-over` beside it. Seen so far: one of the two is a choice that holds
+the other (`setup.py` `MIT OR ISC`, `PKG-INFO` `License: MIT`: concluded is
+`ISC OR MIT`; and the reverse), and a family beside an id not on the SPDX list
+(`BSD License`, `LicenseRef-Foo`). Whether these are conflicts is for the
+comparison of every source (branch `licence-source-comparison`), as is a
+`WARNING:` that names every side.
 
 ## Rules worth knowing
 
