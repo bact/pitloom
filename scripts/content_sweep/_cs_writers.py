@@ -59,8 +59,8 @@ UNREACHABLE: dict[str, str] = {
         "host, and the tests reach their fake Hub only by patching it in process"
     ),
     "W9": (
-        "needs a PyPI URL: the resolver reaches the loopback fake only "
-        "through an in-process patch, and a real URL needs the network"
+        "retired: a tree since step 6 writes no entry for a digest the SBOM "
+        "does not hold; an older tree writes one for a PyPI URL"
     ),
 }
 WRITERS = tuple(REACHED_BY)
@@ -97,6 +97,9 @@ def entry_words(fact: Fact) -> dict[str, str]:
     return words
 
 
+#: The Hub as the ``source`` of its own count: in a claim (``HUB_API`` of
+#: ``pitloom.extract.remote._hub_claims``), and in the old form.
+_HUB_SOURCES = ("Hugging Face Hub API", "Hugging Face Hub")
 #: Claim-form ``technique`` of a count to its writer (``parameter_count``).
 _PARAMETER_TECHNIQUES = {"tensor-element-sum": "W1", "stated-count": "W2"}
 #: ``technique`` words of a size a loom run writes (W8).
@@ -111,7 +114,7 @@ def _count_writer(fact: Fact, words: dict[str, str]) -> str | None:
     method = words.get("method")
     technique = words.get("technique")
     if fact.field == k.PARAMETER_FIELD:
-        if words.get("source") == "Hugging Face Hub":
+        if words.get("source") in _HUB_SOURCES:
             return "W5"
         if technique in _PARAMETER_TECHNIQUES:
             return _PARAMETER_TECHNIQUES[technique]

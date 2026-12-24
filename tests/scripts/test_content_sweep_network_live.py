@@ -22,7 +22,7 @@ REPO = Path(__file__).resolve().parents[2]
 
 
 @pytest.mark.network
-def test_the_sweep_reaches_w5_and_w9_over_the_real_network(
+def test_the_sweep_reaches_the_hub_and_pypi_over_the_real_network(
     content_sweep: dict[str, ModuleType],
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
@@ -30,19 +30,22 @@ def test_the_sweep_reaches_w5_and_w9_over_the_real_network(
     out = tmp_path / "out"
     argv = ["--base", str(REPO), "--head", str(REPO), "--same-tree", "--out", str(out)]
     argv += ["--network", "--only", "network-*", "--jobs", "2"]
-    argv += ["--expect-kinds", "digest,count", "--expect-writers", "W5,W9"]
+    argv += ["--expect-kinds", "digest,count", "--expect-writers", "W5"]
     code = content_sweep["main"].main(argv)
     shown = capsys.readouterr()
     # The hint is printed for a fetch that failed only, never for a run that
-    # ended well without the record of its writer (a failure of the tree);
+    # ended well without what it must show (a failure of the tree);
     # with both in one sweep the test fails.
     refetch = "run the sweep again" in shown.err and "ended well" not in shown.err
     if code == 2 and refetch:
-        network_unavailable("a fetch of the sweep failed:\n" + shown.err[-600:])
+        errors = [x for x in shown.err.splitlines() if x.startswith("ERROR: ")]
+        network_unavailable("a fetch of the sweep failed:\n" + "\n".join(errors))
     assert code == 0, shown.err
     assert shown.out == ""
     assert "INFO: writer=W5 base_records=4 base_with_entry=4\n" in shown.err
-    assert "INFO: writer=W9 " in shown.err and "not reached" not in shown.err
+    assert "network used; fetched PyPI file https://files.pythonhosted.org/" in (
+        shown.err
+    )
     assert "INFO: changes=0 lost_inputs=0 files_different=0\n" in shown.err
     summary = (out / "summary.md").read_text("utf-8")
     assert "Result: identical" in summary and "## Network" in summary

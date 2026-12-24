@@ -277,7 +277,8 @@ Facts from the build of PR 2.3b, not ruled; each needs the owner's word.
   accepted, with no message. Ruled since (owner, 2026-12-09;
   [step 8, Q6](../wiring-step-8/questions.md)): an element lies in at
   most one scope; in two that differ it leaves both and its entries
-  are written out, with an `INFO:` line. Not built.
+  are written out, with an `INFO:` line. Built
+  ([as built](../wiring-step-8/one-run-record-scope-as-built.md)).
 - No bound on a scope's `element` list. A reviewer measured 5,000 ids as about
   420 KB, 50,000 as about 4.2 MB, and about 2 s more. Since PR 2.4 the same
   holds for a statement's `source_outcome` list: no existing limit applies,
