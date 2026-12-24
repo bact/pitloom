@@ -28,6 +28,7 @@ from pitloom.extract._license_entries import (
     LicenceOrigin,
     file_origin,
 )
+from pitloom.extract._license_resolve import resolve_value
 from pitloom.messages.files import (
     Cap,
     warn_file_unreadable,
@@ -70,18 +71,26 @@ def _looks_like_spdx_license_id(value: str) -> bool:
 
 
 #: The start of an address or a path, whose last part may be an id
-#: (``https:``, ``spdx.org/``, ``./``); not ``Apache-2.0/``.
+#: (``https:``, ``spdx.org/``, ``./``, ``LICENSES/``); not ``Apache-2.0/``.
 _LOCATION_RE = re.compile(
-    r"[a-z][a-z0-9+.-]*:|(?:[\w-]+\.)+[a-z]{2,}/|\.{0,2}/", re.IGNORECASE
+    r"[a-z][a-z0-9+.-]*:|(?:[\w-]+\.)+[a-z]{2,}/|\.{0,2}/|licen[cs]es?/",
+    re.IGNORECASE,
 )
 
 
-def _ids_with_slash(value: str) -> bool:
-    """Whether *value* is ids with ``/`` between them (``MIT/Apache-2.0``), a
-    choice that the reader of a licence value reads; not an address."""
-    return not _LOCATION_RE.match(value) and all(
-        map(_looks_like_spdx_license_id, value.split("/"))
-    )
+def _choices(value: str) -> list[str]:
+    """The ids of *value* when it is a choice written with ``/``
+    (``MIT/Apache-2.0``), as LicenseID reads it; else *value* alone (an
+    address, ``N/A``)."""
+    ids = [part.strip() for part in value.split("/")]
+    if (
+        len(ids) > 1
+        and not _LOCATION_RE.match(value)
+        and all(map(_looks_like_spdx_license_id, ids))
+        and resolve_value(value) is not None
+    ):
+        return ids
+    return [value]
 
 
 # Detects compound SPDX expressions: "MIT OR Apache-2.0", "GPL-2.0 WITH ..."
@@ -174,8 +183,9 @@ def _license_from_citation_cff(raw: bytes) -> str | None:
         items = [line[1:] for line in lines if re.match(r"-\s", line)]
     else:
         value = lines[0] if lines else ""
-        items = [value] if _ids_with_slash(value) else []
-    named = [_cff_value(item) for item in items]
+        ids = _choices(value)
+        items = [value] if all(map(_looks_like_spdx_license_id, ids)) else []
+    named = [one for item in items for one in _choices(_cff_value(item))]
     stated = [name for name in named if name not in ("", "~", "null")]
     return read_list("citation-cff", stated).joined
 
@@ -199,7 +209,8 @@ def _license_from_codemeta_json(raw: bytes) -> str | None:
         candidate = re.sub(r"\.(html|txt|md)$", "", candidate, flags=re.IGNORECASE)
         return candidate if _looks_like_spdx_license_id(candidate) else None
 
-    return value if _ids_with_slash(value) else None
+    named = all(map(_looks_like_spdx_license_id, value.split("/")))
+    return value if named else None
 
 
 class LicenseCandidate(NamedTuple):

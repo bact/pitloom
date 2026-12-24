@@ -168,8 +168,12 @@ def test_find_license_files_empty_dir() -> None:
     [
         (b"cff-version: 1.2.0\nlicense: Apache-2.0\n", "Apache-2.0"),  # scalar
         (b'cff-version: 1.2.0\nlicense: "MIT"\n', "MIT"),  # quoted scalar
-        (b"license: MIT/Apache-2.0\n", "MIT/Apache-2.0"),
+        (b"license: MIT/Apache-2.0\n", "MIT OR Apache-2.0"),
+        (b"license: [MIT / ISC, Zlib]\n", "MIT OR ISC OR Zlib"),
+        (b"license: N/A\n", None),  # ids by their shape alone
+        (b"license: docs/LICENSE\n", None),
         (b"license: https://spdx.org/licenses/MIT\n", None),
+        (b"license: spdx.org/licenses/MIT\n", None),
         (
             b"cff-version: 1.2.0\nlicense:\n  - MIT\n  - Apache-2.0\n",
             "MIT OR Apache-2.0",
@@ -187,7 +191,8 @@ def test_citation_cff(raw: bytes, expected: str | None) -> None:
         (b'{"license": "MIT"}', "MIT"),  # bare SPDX License ID
         (b'{"license": "https://spdx.org/licenses/Apache-2.0.html"}', "Apache-2.0"),
         (b'{"license": "spdx.org/licenses/MIT/"}', "MIT"),
-        (b'{"license": "./LICENSE"}', "LICENSE"),
+        (b'{"license": "LICENSES/MIT.txt"}', "MIT"),
+        (b'{"license": "MIT/Foo"}', "MIT/Foo"),  # nothing dropped
         (b'{"license": "Apache-2.0/MIT"}', "Apache-2.0/MIT"),  # a choice
         (b'{"license": "MIT / some text"}', None),
         (b'{"license": "proprietary license text here"}', None),  # not an id
