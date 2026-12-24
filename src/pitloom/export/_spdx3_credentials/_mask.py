@@ -238,7 +238,8 @@ def _foreign_statement(text: str, stated: Stated) -> str:
         masked = _copied_node(data, stated)
         if masked == data:
             return text
-        return json.dumps(masked, separators=(",", ":"))
+        # A number JSON cannot spell (1e400) keeps the text as spelt.
+        return json.dumps(masked, separators=(",", ":"), allow_nan=False)
     except ValueError as exc:
         reraise_internal(exc)
     except RecursionError as exc:

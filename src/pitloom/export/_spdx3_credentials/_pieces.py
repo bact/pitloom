@@ -7,12 +7,15 @@
 of them stands in another string: :class:`Pieces`.
 
 A piece is the user information of a URL or an scp-style address, the value
-of a secret parameter, or an access token. A string is read twice, with its
-escapes undone and its invisible characters dropped, and then
-percent-decoded too, so a normalised, escaped or encoded copy of a piece is
-found; the piece is replaced where it stands in the string as written. One
-pass over the candidates of a string, each looked up in a set: the time is
-linear in the text, however many pieces are held.
+of a secret parameter, an access token, or the credential of an HTTP header.
+A string is read with its escapes undone and its invisible characters
+dropped, then after each round of percent-decoding, and pieces are compared
+decoded, so a normalised, escaped or encoded copy is found; the piece is
+replaced where it stands in the string as written. A header's credential is
+looked for only where the header masker finds one, so the same word
+elsewhere (a package's name) stays. One pass over the candidates of each
+reading, each looked up in a set: the time is linear in the text, however
+many pieces are held.
 
 See also: :mod:`pitloom.export._spdx3_credentials._conflicts` (the records
 the pieces come from).
@@ -24,12 +27,15 @@ import re
 import unicodedata
 from collections.abc import Callable, Iterator
 from typing import Final
+from urllib.parse import unquote
 
 from pitloom.core.unkept_params import secret_value_spans
 from pitloom.core.url_masking import (
     TOKEN_RE,
     URL_AS_PATH_RE,
     find_url_credentials,
+    header_secret_spans,
+    is_account_name,
     masked_given_path,
 )
 
@@ -40,22 +46,20 @@ _ESCAPE_RE: Final = re.compile(
 )
 _PERCENT_RE: Final = re.compile(r"(?:%[0-9a-fA-F]{2})+")
 #: How many times a string is percent-decoded at most.
-_ROUNDS: Final = 5
-#: A line that may state a credential in an HTTP header or after its scheme.
-_HEADER_RE: Final = re.compile(
-    r"(?i)(?:authorization|bearer|basic|cookie|api-key|auth-token)\b"
-)
-#: A word of such a line.
-_HEADER_WORD_RE: Final = re.compile(r"[^\s\"'`,;:]+")
-#: The fewest characters of a word of a header that is looked for elsewhere.
-_HEADER_WORD_MIN: Final = 8
+_ROUNDS: Final = 6
 #: What may stand before the user information of a URL.
 _OPENER_RE: Final = re.compile(r"//|:/|:\\{1,2}")
-#: Where a user information ends at the latest.
-_SEGMENT_END_RE: Final = re.compile(r"[/\\\n]")
+#: Where a user information ends at the latest, by how its URL opens: a
+#: ``\`` is a character of one after ``//``.
+_SLASH_END_RE: Final = re.compile(r"[/\n]")
+_BACKSLASH_END_RE: Final = re.compile(r"[/\\\n]")
 _SPACE_RE: Final = re.compile(r"\s")
 #: A word that may hold ``user:password@host``.
-_WORD_RE: Final = re.compile(r"[^\s/\\<>\"'`]+")
+_WORD_RE: Final = re.compile(r"[^\s/]+")
+#: What may stand before an scp-style user name in one word.
+_BEFORE_USER_RE: Final = re.compile(r"[=([<\"'`+?&@,;{|]")
+#: The most places of one word an scp-style user name is looked for at.
+_STARTS: Final = 8
 #: A URL in prose.
 _PROSE_URL_RE: Final = re.compile(rf"{URL_AS_PATH_RE.pattern}[^\s\"'<>`]*")
 _SCHEME_RE: Final = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*\Z")
@@ -134,16 +138,22 @@ def _visible(view: _View) -> _View:
 
 
 def _views(text: str) -> list[_View]:
-    """*text* with its escapes undone, and the same percent-decoded when
-    that differs."""
-    first = _visible(_rewritten((text, None), _ESCAPE_RE, _unescaped))
-    view = first
+    """*text* with its escapes undone, and the same after each round of
+    percent-decoding that changes it."""
+    view = _visible(_rewritten((text, None), _ESCAPE_RE, _unescaped))
+    views = [view]
     for _ in range(_ROUNDS):
         decoded = _rewritten(view, _PERCENT_RE, _decoded)
         if decoded[0] == view[0]:
             break
         view = _visible(_rewritten(decoded, _ESCAPE_RE, _unescaped))
-    return [first] if view is first else [first, view]
+        views.append(view)
+    return views
+
+
+def _key(piece: str) -> str:
+    """*piece* as pieces are compared: percent-decoded."""
+    return unquote(piece, errors="surrogateescape")
 
 
 def _openings(text: str) -> Iterator[tuple[int, int, str]]:
@@ -154,7 +164,8 @@ def _openings(text: str) -> Iterator[tuple[int, int, str]]:
         start = found.end()
         if found[0] == ":/" and text.startswith("/", start):
             start += 1
-        end = _SEGMENT_END_RE.search(text, start)
+        ends = _BACKSLASH_END_RE if "\\" in found[0] else _SLASH_END_RE
+        end = ends.search(text, start)
         stop = len(text) if end is None else end.start()
         space = _SPACE_RE.search(text, start, stop)
         head = text[max(0, found.start() - 40) : found.start()]
@@ -167,16 +178,17 @@ def _openings(text: str) -> Iterator[tuple[int, int, str]]:
 
 
 def _words(text: str) -> Iterator[tuple[int, int, str]]:
-    """Each ``(start, at, word)`` of a word with ``user:password`` before an
-    ``@``, and no ``//``."""
+    """Each ``(start, at, word)`` where ``user:password`` may stand before an
+    ``@`` in a word with no ``//``: at its start, or after a mark before the
+    first ``:``."""
     for found in _WORD_RE.finditer(text):
         word = found[0]
         at = word.rfind("@")
-        if at < 0:
+        colon = word.find(":", 0, max(at, 0))
+        if colon < 0:
             continue
-        head = word[:at]
-        start = max(head.rfind("="), head.rfind("("), head.rfind("[")) + 1
-        if ":" in head[start:]:
+        marks = [m.end() for m in _BEFORE_USER_RE.finditer(word, 0, colon)]
+        for start in [0, *marks[-_STARTS:]]:
             yield found.start() + start, found.start() + at, word[start:]
 
 
@@ -193,7 +205,7 @@ class Pieces:
         self.userinfo: set[str] = set()
         self.params: set[str] = set()
         self.tokens: set[str] = set()
-        self.words: set[str] = set()
+        self.headers: set[str] = set()
 
     def learn(self, text: str) -> None:
         """Hold each credential of *text*, a string of a conflict record."""
@@ -202,20 +214,9 @@ class Pieces:
             self._learn_userinfo(view, whole)
             self.tokens.update(found[0] for found in TOKEN_RE.finditer(view))
             self._learn_params(view, whole)
-            self._learn_headers(view)
-
-    def _learn_headers(self, view: str) -> None:
-        """Hold each word the masker takes out of a header of *view*."""
-        for line in view.split("\n"):
-            if _HEADER_RE.search(line) is None:
-                continue
-            shown = masked_given_path(line, line=True)
-            kept = set(_HEADER_WORD_RE.findall(shown))
-            for word in _HEADER_WORD_RE.findall(line):
-                # A URL or an address is read as one of its own.
-                if len(word) >= _HEADER_WORD_MIN and word not in kept:
-                    if "@" not in word and "//" not in word:
-                        self.words.add(word)
+            for start, end in header_secret_spans(view):
+                if view[start:end].strip("*"):
+                    self.headers.add(_key(view[start:end]))
 
     def _learn_userinfo(self, view: str, whole: bool) -> None:
         for start, at, scheme in _openings(view):
@@ -224,10 +225,10 @@ class Pieces:
             if not scheme or (not whole and _SPACE_RE.search(userinfo)):
                 continue
             if userinfo.strip("*:") and _strong(f"{scheme}://{userinfo}@h.example/"):
-                self.userinfo.add(userinfo)
+                self.userinfo.add(_key(userinfo))
         for start, at, word in _words(view):
             if view[start:at].strip("*:") and _strong(word):
-                self.userinfo.add(view[start:at])
+                self.userinfo.add(_key(view[start:at]))
 
     def _learn_params(self, view: str, whole: bool) -> None:
         for start, end in secret_value_spans(view, prose=not whole):
@@ -242,7 +243,7 @@ class Pieces:
     def _hold(self, value: str) -> None:
         for form in (value, value.rstrip(_TRAIL)):
             if form.strip("*"):
-                self.params.add(form)
+                self.params.add(_key(form))
 
     def replaced(self, text: str) -> str:
         """*text* with each credential held written masked where it stands."""
@@ -268,25 +269,23 @@ class Pieces:
         return "".join(parts)
 
     def _spans(self, view: str) -> Iterator[_Span]:
-        for start, at, _ in _openings(view):
-            if view[start:at] in self.userinfo:
-                yield start, at, _USERINFO_MASK
+        for start, at, scheme in _openings(view):
+            userinfo = view[start:at]
+            if _key(userinfo) in self.userinfo:
+                # A lone ``ssh`` or ``git`` account name is no credential.
+                if not is_account_name(scheme, userinfo):
+                    yield start, at, _USERINFO_MASK
         for start, at, _ in _words(view):
-            if view[start:at] in self.userinfo:
+            if _key(view[start:at]) in self.userinfo:
                 yield start, at, _USERINFO_MASK
         for found in TOKEN_RE.finditer(view):
             if found[0] in self.tokens:
                 yield found.start(), found.end(), masked_given_path(found[0])
-        yield from self._word_spans(view)
+        if self.headers:
+            for start, end in header_secret_spans(view):
+                if _key(view[start:end]) in self.headers:
+                    yield start, end, _MASK
         yield from self._param_spans(view)
-
-    def _word_spans(self, view: str) -> Iterator[_Span]:
-        if not self.words:
-            return
-        for found in _HEADER_WORD_RE.finditer(view):
-            word = found[0].rstrip(_TRAIL)
-            if word in self.words:
-                yield found.start(), found.start() + len(word), _MASK
 
     def _param_spans(self, view: str) -> Iterator[_Span]:
         if not self.params:
@@ -296,6 +295,6 @@ class Pieces:
                 for start, end in secret_value_spans(view, prose=prose, weak=weak):
                     value = view[start:end]
                     for form in (value, value.rstrip(_TRAIL)):
-                        if form in self.params:
+                        if _key(form) in self.params:
                             yield start, start + len(form), _MASK
                             break

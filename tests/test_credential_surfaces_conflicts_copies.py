@@ -134,3 +134,30 @@ def test_no_copy_states_the_credential(
     for part in stated:
         assert part in strings
     assert_spdx3_valid(tmp_path / "o.json")
+
+
+def test_a_header_name_in_a_description_leaves_other_words(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    isolate(tmp_path, monkeypatch)
+    said = "Handles the X-Api-Key: requests header"
+    argv = _setup(
+        tmp_path,
+        "description = the requests library\n[options]\ninstall_requires = requests",
+        f"description={said!r}",
+    )
+    assert _run(monkeypatch, *argv, "-o", "o.json") == 0
+    graph = json.loads((tmp_path / "o.json").read_text("utf-8"))["@graph"]
+    packages = [e["name"] for e in graph if e["type"] == "software_Package"]
+    assert sorted(set(packages)) == ["demo", "requests"]
+    assert any(e.get("relationshipType") == "dependsOn" for e in graph)
+    records = [
+        json.loads(e["statement"])
+        for e in graph
+        if e.get("contentType") == "application/json"
+    ]
+    description = next(r for r in records if r.get("field") == "description")
+    assert "Handles the X-Api-Key: *** header" in json.dumps(description)
+    assert all({"role", "source", "value"} <= set(c) for c in description["candidates"])
+    assert_spdx3_valid(tmp_path / "o.json")

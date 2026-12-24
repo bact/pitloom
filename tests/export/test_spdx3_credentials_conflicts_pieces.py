@@ -166,10 +166,21 @@ def test_a_hostile_fragment_is_masked_in_time(unit: str) -> None:
     [
         (
             f"Authorization: Bearer {_S}abc",
-            f"sent {_S}abc twice",
-            "sent *** twice",
+            f"then Authorization: Bearer {_S}abc.",
+            "then Authorization: Bearer ***.",
         ),
-        (f"Authorization: Basic {_S}", f"Basic {_S}.", "Basic ***."),
+        (
+            f"Authorization: Basic {_S}//a==",
+            f"a Basic {_S}//a== b",
+            "a Basic *** b",
+        ),
+        (f"X-Api-Key: {_S[:5]}", f"see X-Api-Key: {_S[:5]}", "see X-Api-Key: ***"),
+        (f"Cookie: a={_S}; b=c", f"Cookie: a={_S} now", "Cookie: a=*** now"),
+        (
+            f"Authorization: Bearer {_S}abc",
+            f"the word {_S}abc in no header",
+            f"the word {_S}abc in no header",
+        ),
         (_URL, f"{_URL} and {_URL}", f"{_MASKED} and {_MASKED}"),
         (_URL, f"{_URL}?next={_URL}", f"{_MASKED}?next={_MASKED}"),
         (_URL, "%2525252525252540 " + _URL, "%2525252525252540 " + _MASKED),
@@ -177,7 +188,10 @@ def test_a_hostile_fragment_is_masked_in_time(unit: str) -> None:
     ],
     ids=[
         "bearer",
-        "basic",
+        "basic-with-slashes",
+        "short-key",
+        "cookie",
+        "no-header",
         "twice",
         "inside",
         "encoded-past-the-rounds",
@@ -308,3 +322,87 @@ def test_a_record_that_cannot_be_written_is_left(
     before = graph[0]["statement"]
     mask_conflict_records(graph)
     assert graph[0]["statement"] == before
+
+
+_PASSWORD = f"{_S}/a b"
+
+
+def _url(password: str) -> str:
+    return f"https://u:{password}@h.example/x"
+
+
+@pytest.mark.parametrize(
+    "value, copy, written",
+    [
+        (
+            _url(f"{_S}%2Fq"),
+            f"git%2Bhttps%3A%2F%2Fu%3A{_S}%252Fq%40h.example",
+            "git%2Bhttps%3A%2F%2F***:***%40h.example",
+        ),
+        (_url(f"{_S}%2fq"), _url(f"{_S}%2Fq"), _MASKED),
+        (_url(f"{_S}%5Cq"), _url(f"{_S}\\q"), _MASKED),
+        (
+            f"https://h.example/?token={_S}%26b",
+            f"u=https%3A%2F%2Fh.example%2F%3Ftoken%3D{_S}%2526b",
+            "u=https%3A%2F%2Fh.example%2F%3Ftoken%3D***",
+        ),
+        (_url(f"{_S}\\q"), _url(f"{_S}\\q") + "/", _MASKED + "/"),
+        (
+            "ssh://git@h.example/o https://git@h.example/o",
+            "git+ssh://git@h.example/o",
+            "git+ssh://git@h.example/o",
+        ),
+    ],
+    ids=[
+        "encoded-slash",
+        "lower-case-hex",
+        "encoded-backslash",
+        "encoded-ampersand",
+        "backslash",
+        "account-name",
+    ],
+)
+def test_an_encoded_copy_is_compared_decoded(
+    value: str, copy: str, written: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    graph = [_conflict(value, "x"), {"type": "P", "comment": copy}]
+    with caplog.at_level(logging.DEBUG, logger="pitloom"):
+        mask_graph_values(graph)
+    assert graph[1]["comment"] == written
+
+
+@pytest.mark.parametrize("mark", list("=([<\"'`>+]"))
+@pytest.mark.parametrize("prefix", ["", "git+", "vcs_url=git+"])
+def test_an_scp_password_with_a_mark_is_masked_in_a_copy(
+    mark: str, prefix: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    value = f"u:{_S}{mark}k@h.example:o/r"
+    graph = [_conflict(value), {"type": "P", "comment": f"see {prefix}{value}"}]
+    assert _S not in _masked(graph, caplog)
+    assert graph[1]["comment"] == f"see {prefix}***:***@h.example:o/r"
+
+
+def test_a_number_json_cannot_spell_is_not_rewritten_as_infinity(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    other = f'{{"n":1e400,"url":"{_URL}"}}'
+    graph = [_conflict(_URL), _annotation(other)]
+    _masked(graph, caplog)
+    assert graph[1]["statement"] == other.replace(_URL, _MASKED)
+
+
+def test_a_header_s_word_stays_outside_a_header(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    graph = [
+        _conflict("Handles the X-Api-Key: requests header"),
+        {"type": "software_Package", "name": "requests"},
+        {
+            "type": "Relationship",
+            "relationshipType": "dependsOn",
+            "comment": "requests",
+        },
+    ]
+    before = json.dumps(graph[1:])
+    _masked(graph, caplog)
+    assert json.dumps(graph[1:]) == before
