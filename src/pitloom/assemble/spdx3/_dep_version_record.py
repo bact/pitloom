@@ -224,7 +224,8 @@ def _as_conflict_1(
     group: DependencyGroup, listing: str, lock_entry: str
 ) -> UntypedConflict:
     """The conflict of *group* as ``conflict/1`` states it: for each string
-    that disagrees, its version or range, then the lock's, each once."""
+    that disagrees, its version or range, then the lock's, each once; with
+    no ``source`` for a list a library caller gave none for."""
     found: list[ConflictCandidate] = []
     for declared in group.declared:
         if declared.conflict is None:
@@ -234,11 +235,9 @@ def _as_conflict_1(
             (constraint or declared.version, listing),
             (locked, lock_entry),
         ):
-            side: ConflictCandidate = {
-                "value": value,
-                "role": entry_role(entry),
-                "source": entry,
-            }
+            side: ConflictCandidate = {"value": value, "role": entry_role(entry)}
+            if entry:
+                side["source"] = entry
             if side not in found:
                 found.append(side)
     return UntypedConflict(tuple(found))

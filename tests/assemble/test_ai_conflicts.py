@@ -26,9 +26,11 @@ import pytest
 
 import pitloom
 from pitloom.assemble.spdx3._ai_conflicts import add_base_model_conflicts
-from pitloom.assemble.spdx3._conflict_written import with_agrees, with_note
+from pitloom.assemble.spdx3._conflict_written import with_agrees, with_note, with_rule
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_model_caller import mark_read
+from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.base_model_statements import BaseStatement
 from pitloom.core.claim.conflict import parse_conflict_statement, record_escaped
 from pitloom.core.claim.entry import entry_claims
@@ -37,6 +39,7 @@ from pitloom.core.field_conflict import (
     ConflictSide,
     source_order_conflict,
 )
+from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
 from tests._assembling import build, build_model
@@ -209,6 +212,43 @@ def test_who_agrees_keeps_that_entry_alone(tmp_path: Path) -> None:
     assert not fields and "Agrees: README.md" in text
 
 
+def test_two_releases_written_alike_leave_one_value_the_file_agrees_with() -> None:
+    """The one input known that leaves one: a caller names two releases of
+    one display name in its own words, the file one of them."""
+    first, second = (BaseDetail(True, version=one) for one in "12")
+    model = read_model("A")
+    model.base_model_details = {0: first}
+    mark_read(model)
+    model.base_models = ["A", "A"]
+    model.base_model_details = {0: first, 1: second}
+    model.provenance["base_model"] = "from our log"
+    graph = _graph(build_model(model, CREATED).to_json())
+    assert not _statements(graph, "conflict")
+    (entry,) = [one["field"]["base_model"] for one in _statements(graph, "fields")]
+    agrees = [[one["source"] for one in claim.get("agrees", ())] for claim in entry]
+    assert agrees == [["m.gguf"], []]
+    links = [e for e in graph if e.get("relationshipType") == "descendantOf"]
+    assert len(links) == 2
+
+
+def test_the_words_a_claim_has_are_in_its_note_once(tmp_path: Path) -> None:
+    """A caller's own, of two base models it takes out later."""
+    model = read_model("org/a", "org/b", "org/c")
+    model.base_model_relations_at = {0: ("merge",), 1: ("finetune",), 2: ("merge",)}
+    model.provenance["base_model_relation"] = "from our log"
+    steps = Steps.card("base_model: org/a"), Steps.caller(["org/a"])
+    text = build_model(met(tmp_path, model, *steps), CREATED).to_json()
+    (entry,) = [
+        one["field"]["base_model_relation"]
+        for one in _statements(_graph(text), "fields")
+    ]
+    (claim,) = entry if isinstance(entry, list) else [entry]
+    assert claim["note"] == (
+        "from our log, finetune of the base model org/b, which is not linked, "
+        "merge of the base model org/c, which is not linked"
+    )
+
+
 def test_a_note_goes_on_the_claim_read_from_its_place_else_on_its_own() -> None:
     """After the ``Note`` it has; a caller's words that are no claim stay."""
     source = cm.SourceRef(label="hub", kind=cm.KIND_REGISTRY, location="#/tags/0")
@@ -220,10 +260,9 @@ def test_a_note_goes_on_the_claim_read_from_its_place_else_on_its_own() -> None:
         note="cut",
     )
     other = replace(held, source=replace(source, location="#/tags/1"))
-    noted = replace(held, note="words")
 
     def notes(entry: str) -> list[tuple[str | None, str | None]]:
-        found = with_note(entry, noted)
+        found = with_note(entry, held, "words")
         assert isinstance(found, cm.ClaimText)
         return [
             (claim.source.kind if claim.source else None, claim.note)
@@ -231,11 +270,32 @@ def test_a_note_goes_on_the_claim_read_from_its_place_else_on_its_own() -> None:
         ]
 
     registry = cm.KIND_REGISTRY
-    assert notes("") == notes(" ") == [(registry, "words")]
-    assert notes("mine") == [(cm.KIND_CALLER, "mine"), (registry, "words")]
+    assert notes("") == notes(" ") == [(registry, "cut, words")]
+    assert notes("mine") == [(cm.KIND_CALLER, "mine"), (registry, "cut, words")]
     both = [(registry, "cut"), (registry, "cut, words")]
     assert notes(claims_entry(other, held)) == both
-    assert notes(claims_entry(other)) == [(registry, "cut"), (registry, "words")]
+    assert notes(claims_entry(other)) == both
+    # A caller's hand-written claim that breaks a rule is as it was.
+    bare = cm.Claim(field=held.field, source=cm.SourceRef(label="my notes"))
+    assert notes(claims_entry(held, held=[bare])) == [
+        (None, None),
+        (registry, "cut, words"),
+    ]
+    assert notes(claims_entry(held=[bare])) == [(None, None), (registry, "cut, words")]
+    agreeing = replace(held, agrees=(cm.Agreeing(source="k"),))
+    found = with_agrees(claims_entry(held, held=[bare]), agreeing)
+    assert isinstance(found, cm.ClaimText)
+    assert [len(claim.agrees) for claim in entry_claims(found) or ()] == [0, 1]
+    ruled = replace(held, rule=cm.RULE_SOURCE_ORDER)
+    stands = cm.Candidate(claim=ruled, status=cm.SELECTED, slot=held.field)
+    record = cm.ConflictRecord(field=held.field, candidates=(stands,), rules=())
+    found = with_rule(claims_entry(held, held=[bare]), record)
+    assert isinstance(found, cm.ClaimText)
+    assert entry_claims(found) == (bare, ruled)
+    with pytest.raises(InternalError):
+        claims_entry(bare)
+    with pytest.raises(InternalError):
+        claims_entry(held=[])
 
 
 def test_an_escaped_character_of_a_record_is_said_of_the_model(

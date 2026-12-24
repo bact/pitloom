@@ -33,7 +33,6 @@ from pitloom.core.base_model_display import (
 from pitloom.core.base_model_key import base_model_identity
 from pitloom.core.base_model_statements import (
     BaseStatement,
-    RelationStatements,
     settled_claims,
 )
 from pitloom.core.base_model_words import base_strength
@@ -93,7 +92,8 @@ def _noted(claim: cm.Claim, note: str) -> cm.Claim:
 
 
 def _named(base: str) -> str:
-    """The base model *base* as a ``Note`` names it: the credential of a URL
+    """The base model *base* (or a word of relation) as a ``Note`` names it: the
+    credential of a URL
     masked, as the check of an SBOM's values reads none in the words of a
     note, and cut as a model's name is
     (:func:`~pitloom.core.model_name_cap.cap_model_name`)."""
@@ -343,17 +343,32 @@ def _relation_claim(model: AiModelMetadata, word: str) -> cm.Claim:
     return next(found, None) or caller_claim(BASE_MODEL_RELATION_FIELD)
 
 
+def _relations_stated(
+    linked: _Bases,
+) -> list[tuple[str, BaseStatement, tuple[int, ...]]]:
+    """Each statement held of a relation, a Hub tag's after every other's:
+    the base model it is of, as stated, the statement and the position of
+    each base model linked to that it names."""
+    model = linked.model
+    found = [
+        (others.base, one, linked.named_by(others.base, one.detail))
+        for others in model.base_model_relation_statements
+        for one in others.statements
+    ]
+    return found + [
+        (tagged.base, one, linked.tagged(tagged.base))
+        for tagged in model.base_model_tag_relations
+        for one in tagged.statements
+    ]
+
+
 def _relations_held(linked: _Bases) -> dict[int, list[BaseStatement]]:
-    """Each statement held of the relation to a base model linked to, by its
-    position, a Hub tag's after every other's."""
+    """Each statement held of the relation to a base model linked to
+    (:func:`_relations_stated`), by its position."""
     held: dict[int, list[BaseStatement]] = {}
-    for others in linked.model.base_model_relation_statements:
-        for one in others.statements:
-            for at in linked.named_by(others.base, one.detail):
-                held.setdefault(at, []).append(one)
-    for tagged in linked.model.base_model_tag_relations:
-        for at in linked.tagged(tagged.base):
-            held.setdefault(at, []).extend(tagged.statements)
+    for _, one, named in _relations_stated(linked):
+        for at in named:
+            held.setdefault(at, []).append(one)
     return dict(sorted(held.items()))
 
 
@@ -388,34 +403,46 @@ class BaseConflicts(NamedTuple):
     """What became of the statements a model holds for a conflict: the
     *records*, the claim of each value that stands with no record, as
     every source names it, with those that agree (*agreed*), and one for each
-    base model not linked to whose relations differ (*unlinked*), its
-    ``Note`` naming both (:data:`UNLINKED_NOTE`)."""
+    source of a relation to a base model not linked to (*unlinked*), with
+    the note that names both (:data:`UNLINKED_NOTE`)."""
 
     records: list[cm.ConflictRecord]
     agreed: list[cm.Claim]
-    unlinked: list[cm.Claim]
+    unlinked: list[tuple[cm.Claim, str]]
 
 
-def _unlinked(linked: _Bases) -> list[cm.Claim]:
-    """The claim of each base model that Hub tags disagree of and the model
-    does not link to (:func:`_unlinked_claim`), whichever spellings of it are
-    stated: tags are held of every one of them."""
-    found: list[tuple[frozenset[str], cm.Claim]] = []
-    for held in linked.model.base_model_relation_conflicts:
-        keys = base_model_identity(held.base)
-        if linked.tagged(held.base) or any(keys & named for named, _ in found):
+def _unlinked(linked: _Bases) -> list[tuple[cm.Claim, str]]:
+    """The claim of each source that states a relation to a base model the
+    model does not link to, its first of that base model, whichever
+    spellings of it are stated, as stated, and the note to add to it: each
+    relation it states, once, and the base model."""
+    found: list[tuple[frozenset[str], str, cm.Claim, dict[str, None]]] = []
+    for base, one, named in _relations_stated(linked):
+        if named:
             continue
-        found.append((keys, _unlinked_claim(held)))
-    return [claim for _, claim in found]
+        keys = base_model_identity(base)
+        same = (
+            words
+            for others, _, claim, words in found
+            if keys & others and _one_source(claim, one.claim)
+        )
+        words = next(same, None)
+        if words is None:
+            words = {}
+            found.append((keys, base, one.claim, words))
+        words[_named(one.text)] = None
+    return [
+        (claim, UNLINKED_NOTE.format(words=", ".join(words), base=_named(base)))
+        for _, base, claim, words in found
+    ]
 
 
-def _unlinked_claim(held: RelationStatements) -> cm.Claim:
-    """The claim of the first statement of *held*, the relations to a base
-    model the model does not link to, with a ``Note`` of each relation, once,
-    and of that base model."""
-    words = ", ".join(dict.fromkeys(one.text for one in held.statements))
-    note = UNLINKED_NOTE.format(words=words, base=_named(held.base))
-    return _noted(held.statements[0].claim, note)
+def _one_source(claim: cm.Claim, other: cm.Claim) -> bool:
+    """Whether *claim* and *other* are of one source, wherever in it."""
+    first, second = (
+        one.source and replace(one.source, location=None) for one in (claim, other)
+    )
+    return first == second
 
 
 def base_model_conflicts(model: AiModelMetadata, own_key: str) -> BaseConflicts:

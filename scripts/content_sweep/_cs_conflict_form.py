@@ -135,8 +135,11 @@ _SAID_NOW = {"method", "location", "package"}
 def _same_side(one: Mapping[str, Any], two: Mapping[str, Any], value: Any) -> bool:
     """Whether *two*, a candidate (or a source that agrees with one) of
     *value*, says all the ``conflict/1`` candidate *one* does and adds no
-    more than :data:`_SAID_NOW`."""
+    more than :data:`_SAID_NOW`. How the declared list was read (its
+    technique) is on the ``dependency`` entry alone."""
     before = _facets(str(one["source"]))
+    if before.get("kind") not in _LOCK_KINDS:
+        before.pop("technique", None)
     after = {key: two[key] for key in two if key not in {*_OWN, "agrees"}}
     return (
         (one["value"], one["role"]) == (value, _ROLES.get(two.get("asserter")))

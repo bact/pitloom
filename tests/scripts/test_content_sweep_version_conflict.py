@@ -67,6 +67,7 @@ _LIST = claim_text("pyproject.toml")
 _PIN = [_held("1", _LIST), _held("2", _LOCK)]
 _RANGE = [_held(">=4", _LIST), _held("3", _LOCK)]
 _NOTED = [_RANGE[0], _held("3", f"{_LOCK} | Note: supersedes a.lock")]
+_SCRIPT = [_held(">=4", f"{_LIST} | Technique: call-keyword"), _RANGE[1]]
 _KEPT = _version("pylock.toml", "3", "selected")
 _OVER = _version("pyproject.toml", ">=4", "passed-over", value_type="specifier")
 _NAMED = {
@@ -106,6 +107,9 @@ _AGREED = _version("pyproject.toml", "3", "selected", agrees=[_NAMED])
         (_RANGE, [_KEPT, _OVER | {"method": "derived"}], False),
         (_NOTED, [_KEPT | {"note": "supersedes a.lock"}, _OVER], True),
         (_NOTED, [_KEPT, _OVER], False),
+        (_SCRIPT, [_KEPT, _OVER], True),
+        (_SCRIPT, [_KEPT, _OVER | {"technique": "call-keyword"}], False),
+        ([_RANGE[0], _held("3", f"{_LOCK} | Technique: x")], [_KEPT, _OVER], False),
         (_RANGE, [_KEPT | {"rule": "source-order"}, _OVER], False),
         (_RANGE, [_KEPT | {"slot": None}, _OVER], False),
         (_RANGE, [_KEPT | {"status": "passed-over"}, _OVER], False),
@@ -129,6 +133,9 @@ _AGREED = _version("pyproject.toml", "3", "selected", agrees=[_NAMED])
         "other-method",
         "note",
         "note-lost",
+        "list-technique",
+        "list-technique-kept",
+        "lock-technique-lost",
         "other-rule",
         "no-slot",
         "none-kept",

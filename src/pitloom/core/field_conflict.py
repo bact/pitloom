@@ -66,18 +66,19 @@ log = logging.getLogger(__name__)
 class _ConflictCandidateRequired(TypedDict):
     value: str
     role: str
-    source: str
 
 
 class ConflictCandidate(_ConflictCandidateRequired, total=False):
     """One source's reported value for a field under dispute, as a
-    ``conflict/1`` statement writes it.
+    ``conflict/1`` statement writes it; with no ``source`` when none was
+    recorded (a library caller's list).
 
     Defined here so :mod:`pitloom.extract` and :mod:`pitloom.assemble` both
     use it; :mod:`pitloom.core.project` and
     :mod:`pitloom.assemble.spdx3.provenance` re-export it.
     """
 
+    source: str
     ref: str
 
 
@@ -202,8 +203,11 @@ def conflict_candidates(conflicts: Iterable[FieldConflict]) -> list[ConflictCand
 def _as_written(side: ConflictSide) -> ConflictCandidate:
     """*side* as a ``conflict/1`` candidate: its value, its entry as the
     ``source``, and the ``role`` of the one claim its entry keeps
-    (:func:`entry_role`)."""
-    return {"value": side.value, "role": entry_role(side.entry), "source": side.entry}
+    (:func:`entry_role`). No ``source`` for an empty entry."""
+    written: ConflictCandidate = {"value": side.value, "role": entry_role(side.entry)}
+    if side.entry:
+        written["source"] = side.entry
+    return written
 
 
 def _one_claim_of(entry: object) -> cm.Claim | None:

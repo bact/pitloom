@@ -192,3 +192,28 @@ def test_the_sweep_classes_the_record_and_the_rule_of_its_entry(
     assert found == (
         {"UNEXPLAINED"} if lost else {"conflict-record-2", "conflict-rule"}
     )
+
+
+@pytest.mark.parametrize(
+    ("field", "note", "cls"),
+    [
+        (_FIELD, "merge of the base model o/z, which is not linked", True),
+        (_FIELD, "merge of the base model o/z", False),
+        ("base_model", "merge of the base model o/z, which is not linked", False),
+    ],
+    ids=["unlinked", "other-note", "other-field"],
+)
+def test_the_sweep_classes_the_note_of_a_base_model_not_linked(
+    remote_sweep: dict[str, ModuleType], field: str, note: str, cls: bool
+) -> None:
+    text = "Source: Hub | Kind: registry"
+    noted = {**_TAG, "note": note}
+    for part, one, two in (
+        ("statement.field", json.dumps(_TAG), json.dumps(noted)),
+        ("statement.field", json.dumps([_TAG, _KEPT]), json.dumps([noted, _KEPT])),
+        ("comment.v2", text, f"{text} | Note: {note}"),
+    ):
+        key = (MODEL, part, field)
+        found = {c for c, _ in classes(remote_sweep, {key: one}, {key: two})}
+        assert ("unlinked-base-note" in found) is cls
+        assert ("UNEXPLAINED" in found) is not cls

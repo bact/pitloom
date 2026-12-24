@@ -60,7 +60,7 @@ __all__ = [
     "card_relations_at",
     "extract_base_models",
     "relation_claims",
-    "tag_relation_conflicts",
+    "say_tag_relation_conflicts",
     "tag_relations",
     "tag_statements",
     "unapplied_relation",
@@ -257,11 +257,6 @@ def _naming(tags: tuple[RelationTag, ...], base: str) -> list[RelationTag]:
     return [tag for tag in tags if base_model_identity(tag.of) & keys]
 
 
-def _tag_statement(tag: RelationTag) -> BaseStatement:
-    """The statement of the relation of *tag*."""
-    return BaseStatement(tag.relation, _tag_relation_claim(tag.at))
-
-
 def card_relation_statements(
     stated: CardRelation | None, base_models: list[str] | None, repo: HubRepo
 ) -> tuple[RelationStatements, ...]:
@@ -277,40 +272,39 @@ def tag_statements(tags: tuple[RelationTag, ...]) -> tuple[RelationStatements, .
     """The statement of each of the relation *tags*, of the id it names, in
     tag order, whatever base models the card states: a library caller or a
     local card may state one of them later."""
-    return tuple(RelationStatements(tag.of, (_tag_statement(tag),)) for tag in tags)
+    return tuple(
+        RelationStatements(
+            tag.of, (BaseStatement(tag.relation, _tag_relation_claim(tag.at)),)
+        )
+        for tag in tags
+    )
 
 
-def tag_relation_conflicts(
+def say_tag_relation_conflicts(
     tags: tuple[RelationTag, ...],
     base_models: list[str] | None,
     card_states_relation: bool,
     where: str,
-) -> tuple[RelationStatements, ...]:
-    """The disagreements of the relation *tags* naming one of the
-    *base_models* (each in any spelling) with two relations, when the card
-    states none that leaves no tag's (*card_states_relation* false): the
-    statements of each such base model, in tag order; one ``INFO:``
-    naming the model *where*, how many base models and the first."""
+) -> None:
+    """Say that the relation *tags* name one of the *base_models* (each in
+    any spelling) with two relations, when the card states none that leaves
+    no tag's (*card_states_relation* false): one ``INFO:`` naming the model
+    *where*, how many base models and the first."""
     if card_states_relation or not tags:
-        return ()
-    conflicts: list[RelationStatements] = []
-    first: tuple[str, str] | None = None
+        return
+    differ: list[tuple[str, str]] = []
     for base in dict.fromkeys(b.strip() for b in base_models or () if b.strip()):
         naming = _naming(tags, base)
-        if len({tag.relation for tag in naming}) < 2:
-            continue
-        first = first or (base, naming[0].relation)
-        statements = tuple(_tag_statement(tag) for tag in naming)
-        conflicts.append(RelationStatements(base, statements))
-    if first is not None:
+        if len({tag.relation for tag in naming}) > 1:
+            differ.append((base, naming[0].relation))
+    if differ:
         emit(
             log,
             MODEL_FIELD_CONFLICT_BASE_RELATION_TAGS,
             logging.INFO,
             format="huggingface",
             file=where,
-            number=len(conflicts),
-            base=first[0],
-            kept=first[1],
+            number=len(differ),
+            base=differ[0][0],
+            kept=differ[0][1],
         )
-    return tuple(conflicts)

@@ -173,7 +173,7 @@ def drop_relation_claims(model: AiModelMetadata) -> None:
         return
     del model.provenance[BASE_MODEL_RELATION_FIELD]
     if kept:
-        model.provenance[BASE_MODEL_RELATION_FIELD] = claims_entry(*kept)
+        model.provenance[BASE_MODEL_RELATION_FIELD] = claims_entry(held=kept)
 
 
 def _held_words(model: AiModelMetadata, texts: set[str]) -> set[str]:
@@ -188,7 +188,7 @@ def _held_words(model: AiModelMetadata, texts: set[str]) -> set[str]:
     }
     read = model.base_models_read
     if read is not None:
-        for at, stated_words in read.relations.items():
+        for at, stated_words in read.related():
             if read.texts[at] in texts:
                 words.update(stated_words)
     return {hub_relation(word) for word in words}
@@ -247,8 +247,8 @@ def settle_relations(model: AiModelMetadata) -> None:
         if claim is None:
             claim = made
             own.append(made)
+            model.provenance[BASE_MODEL_RELATION_FIELD] = claims_entry(made, held=held)
             held = (*held, made)
-            model.provenance[BASE_MODEL_RELATION_FIELD] = claims_entry(*held)
         text, detail = bases[at]
         model.base_model_relation_statements += (
             RelationStatements(text, (BaseStatement(word, claim, detail),)),
@@ -275,6 +275,6 @@ def hold_file_relations(model: AiModelMetadata, read: ReadBases) -> None:
             read.texts[at],
             (BaseStatement(RELATION_CONVERTED, claim, read.details.get(at)),),
         )
-        for at, words in read.relations.items()
+        for at, words in read.related()
         if RELATION_CONVERTED in words and read.texts[at] not in left
     )

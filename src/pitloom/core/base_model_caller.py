@@ -307,8 +307,12 @@ def settle_caller_bases(model: AiModelMetadata) -> None:
     model.base_model_details = {
         new: details[old] for new, old in enumerate(kept) if old in details
     }
+    # Of a list as it was read, a relation stated ahead of the base model a
+    # card may name there stays.
+    ahead = read is not None and tuple(texts) == read.texts
     model.base_model_relations_at = {
-        new: relations[old] for new, old in enumerate(kept) if old in relations
+        **{at: relations[at] for at in relations if ahead and at >= len(texts)},
+        **{new: relations[old] for new, old in enumerate(kept) if old in relations},
     }
     if settled.none is not None:
         kept = [int(str(settled.none.location))]

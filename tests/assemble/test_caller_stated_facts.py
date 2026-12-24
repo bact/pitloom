@@ -166,5 +166,5 @@ def test_base_models_set_on_a_scanned_model_differ_from_the_scan_s(
     stated = model.provenance["base_model"]
     assert "demo/m.gguf" in stated
     model.base_models = ["org/z"]
-    sources = [c["source"] for c in base_candidates(with_caller_bases(model))]
+    sources = [c.get("source", "") for c in base_candidates(with_caller_bases(model))]
     assert sources[1:] == [stated]

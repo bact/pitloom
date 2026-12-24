@@ -93,10 +93,13 @@ The three points slices 1 and 2 left:
    file holds the requirement is not known, and a candidate must not guess.
    The same case has no `version` entry for a pin. For a lock whose entry has
    no claim there is no `locked_dependency` record; its `WARNING:` is said.
+   A caller's list with no source is a candidate with no `source` (#875).
    A pin such a lock agrees with, over a range, is `conflict/1` too: `agrees`
    could not name the lock.
 5. **A range candidate is `method: parsed`**, as a pin's claim is: both are
-   parsed out of an item of the declared list.
+   parsed out of an item of the declared list. How the list itself was read
+   (`Technique: call-keyword` of a `setup.py`), which a `conflict/1` candidate
+   repeated, is on the package's `dependency` entry alone.
 6. **A lock's candidate keeps `note: supersedes <lock>`**, as `conflict/1`
    had it; the package's `version` entry does not, as before (the main
    package's `locked_dependency` entry says it), so a `selected` candidate of
@@ -106,7 +109,7 @@ The three points slices 1 and 2 left:
 
 ## Proof
 
-Base: `main` f7976fc1c.
+Base: `main` 587bb7dfd; head with `base-model-conflict-record-2` merged.
 
 - 600 generated projects (pins, `===`, ranges, extras, markers, placeholders,
   respelt versions, hostile text; a list from one file or two; a lock with
@@ -114,10 +117,10 @@ Base: `main` f7976fc1c.
   are read (the others state a requirement no reader accepts, on both sides).
   Every `INFO:`, `WARNING:`, property, relationship and entry is the same but
   for the `Rule` and `Agrees` of a disputed version. Of 239 disputed versions
-  written as `conflict/2`, 225 have each old value once, and 14 another
-  spelling of the old pin (point 1). 118 stay `conflict/1` (point 4). Every
-  `selected` candidate is the package's `version` entry, and every record
-  reads back with no problem.
-- `content_sweep --dependencies` on the fixture corpus (316 runs): no
-  unexplained difference and no input that lost a record;
+  written as `conflict/2`, 226 have each old value once, and 13 the same
+  versions with one in another spelling (point 1). 118 stay `conflict/1`
+  (point 4). Every `selected` candidate is the package's `version` entry, and
+  every record reads back with no problem.
+- `content_sweep --project` and `--dependencies` on the fixture corpus (316
+  runs each): no unexplained difference and no input that lost a record;
   `conflict-record-2` 8, `locked-versions-record` 12.

@@ -176,7 +176,11 @@ technique) is left out at `detail = "minimal"`, and from the comment line
 at every level. A claim from Core Metadata (`PKG-INFO`, `METADATA`) is kept
 at `minimal`; an earlier release dropped the sdist's and the wheel's. A
 stand-in mark is always kept, and so is the entry of a field whose
-[`conflict/2` record](#conflicts) has a `selected` value.
+[`conflict/2` record](#conflicts) has a `selected` value, where the entry
+names the rule that chose it: `source-order`, `basis-order` or `strength`. A
+claim that has another `Rule` already keeps that one, and its entry is kept
+or left out as with no record: a file of a Hub model read at no known commit
+(`default-branch`).
 
 ## Conflicts
 
