@@ -34,7 +34,7 @@ An alternative is marked *Suggested* where the source states none.
 | [Vocabulary and schema](open-rulings/vocabulary-and-schema.md) | 11 | R-71 to R-81 |
 | [Output shape](open-rulings/output-shape.md) | 8 | R-82 to R-89 |
 | Total | 89 | |
-| [Answer sheet](open-rulings/answer-sheet.md): one pass over the open points | 25 open | (a) and (c) all ruled; (b) 25 to pick |
+| [Answer sheet](open-rulings/answer-sheet.md): one pass over the open points | 1 open | (a), (b) and (c) ruled but R-34 |
 
 R-01 to R-07 are ruled (2026-12-21, in the group file), R-71 to R-76 are ruled as
 recommended (2026-12-23), R-78 is ruled B, and R-81 is ruled (2026-12-24): in
@@ -96,14 +96,14 @@ All seven are ruled (2026-12-21); the table keeps the recommendations as made.
 | R-11 | Unknown card relation word; ruled, 2026-12-23 | third | medium |
 | R-12 | Fragment amends the relation edge; ruled, 2026-12-23 | alternative | high |
 | R-13 | A library caller's base model text; ruled, 2026-12-23 | alternative | medium |
-| R-14 | Online Hub rename lookup | keep | medium |
-| R-15 | Lineage fetch: name and config | keep | medium |
-| R-16 | Lineage fetch: who downloads | keep | high |
-| R-17 | Lineage fetch: where downloads go | third | medium |
+| R-14 | Online Hub rename lookup; ruled, 2026-12-24 | keep | medium |
+| R-15 | Lineage fetch: name and config; ruled, 2026-12-24 | keep | medium |
+| R-16 | Lineage fetch: who downloads; ruled, 2026-12-24 | keep | high |
+| R-17 | Lineage fetch: where downloads go; ruled, 2026-12-24 | third | medium |
 | R-18 | Lineage fetch: byte cap; ruled, 2026-12-23 | third | low |
 | R-19 | Lineage fetch: base models per generation; ruled, 2026-12-23 | third | low |
 | R-20 | Lineage fetch: depth and base model cards; ruled, 2026-12-23 | alternative | low |
-| R-21 | Lineage fetch: reason for a depth refusal | keep | medium |
+| R-21 | Lineage fetch: reason for a depth refusal; ruled, 2026-12-24 | keep | medium |
 
 ### Formats and readers
 
@@ -112,14 +112,14 @@ All seven are ruled (2026-12-21); the table keeps the recommendations as made.
 | R-22 | TensorFlow Lite weights bound; ruled, 2026-12-23 | keep | high |
 | R-23 | TensorFlow Lite malformed files; ruled, 2026-12-23 | keep | high |
 | R-24 | .tflite as a read suffix; ruled, 2026-12-23 | keep | high |
-| R-25 | A folder of several serialisations | keep | medium |
+| R-25 | A folder of several serialisations; ruled, 2026-12-24 | keep | medium |
 | R-26 | .mlmodel as a read suffix; ruled, 2026-12-23 | keep | high |
-| R-27 | Core ML has no conventional name | keep | medium |
-| R-28 | Writing tool as format-implied | keep | medium |
+| R-27 | Core ML has no conventional name; ruled, 2026-12-24 | keep | medium |
+| R-28 | Writing tool as format-implied; ruled, 2026-12-24 | keep | medium |
 | R-29 | Member series with an ID registry; ruled, 2026-12-24 | alternative | medium |
 | R-30 | Format as an AiModelFormat value; ruled, 2026-12-23 | keep | high |
 | R-31 | A container seen by a name rule; ruled, 2026-12-23 | keep | high |
-| R-32 | Keras v3 and the HDF5 generation | keep | medium |
+| R-32 | Keras v3 and the HDF5 generation; ruled, 2026-12-24 | keep | medium |
 | R-33 | No claim for a caller-stated format; ruled, 2026-12-23 | alternative | medium |
 | R-34 | Core ML bundles unread | keep | medium |
 | R-35 | Type of model for a neural network; ruled, 2026-12-23 | keep | high |
@@ -131,21 +131,21 @@ All seven are ruled (2026-12-21); the table keeps the recommendations as made.
 | --- | --- | --- | --- |
 | R-37 | Which tokenizer facts are kept; ruled, 2026-12-23 | third | medium |
 | R-38 | A file over a limit is refused; ruled, 2026-12-23 | keep | high |
-| R-39 | Which file a folder describes | keep | medium |
+| R-39 | Which file a folder describes; ruled, 2026-12-24 | keep | medium |
 | R-40 | A model whose own read gave nothing; ruled, 2026-12-23 | third | medium |
-| R-41 | Container of a model named on its own | keep | medium |
+| R-41 | Container of a model named on its own; ruled, 2026-12-24 | keep | medium |
 | R-42 | NaN and Infinity in a config; ruled, 2026-12-24 | keep | medium |
 | R-43 | Config files not in UTF-8; ruled, 2026-12-23 | keep | low |
 | R-44 | An unexpected exception in a companion read; ruled, 2026-12-23 | keep | high |
 | R-45 | loom enrich reads none of the files; ruled, 2026-12-23 | keep | high |
-| R-46 | Entries share the model's per-field limits | keep | medium |
+| R-46 | Entries share the model's per-field limits; ruled, 2026-12-24 | keep | medium |
 | R-47 | A blank hyperparameter string; ruled, 2026-12-23 | alternative | medium |
-| R-48 | Wheel and sdist members | keep | medium |
-| R-49 | A link out of a clone | keep | medium |
-| R-50 | A Git LFS pointer in a file's place | keep | medium |
+| R-48 | Wheel and sdist members; ruled, 2026-12-24 | keep | medium |
+| R-49 | A link out of a clone; ruled, 2026-12-24 | keep | medium |
+| R-50 | A Git LFS pointer in a file's place; ruled, 2026-12-24 | keep | medium |
 | R-51 | A link under a companion file's name; ruled, 2026-12-23 | keep | high |
-| R-52 | Vocabulary count without a parse | keep | medium |
-| R-53 | tokenizer.json limits | keep | medium |
+| R-52 | Vocabulary count without a parse; ruled, 2026-12-24 | keep | medium |
+| R-53 | tokenizer.json limits; ruled, 2026-12-24 | keep | medium |
 | R-54 | Companion file over the reader limit; ruled, 2026-12-24 | alternative | medium |
 
 ### Kit
@@ -153,16 +153,16 @@ All seven are ruled (2026-12-21); the table keeps the recommendations as made.
 | Id | Point | Recommendation | Confidence |
 | --- | --- | --- | --- |
 | R-55 | Kit unsupported code name; ruled, 2026-12-23 | keep | high |
-| R-56 | A model the kit is not run on | keep | medium |
+| R-56 | A model the kit is not run on; ruled, 2026-12-24 | keep | medium |
 | R-57 | The conflict record's role; ruled, 2026-12-23 | keep | high |
 | R-58 | The enrich fragment carries no claims; ruled, 2026-12-24 | keep | medium |
 | R-59 | Where the scan has no effect; ruled, 2026-12-23 | keep | high |
-| R-60 | provenance-scan-unsafe code | keep | medium |
+| R-60 | provenance-scan-unsafe code; ruled, 2026-12-24 | keep | medium |
 | R-61 | A folder path ending in white space; ruled, 2026-12-23 | keep | high |
-| R-62 | transformers_weights other than the file | keep | medium |
-| R-63 | A model Pitloom could not read is still scanned | keep | medium |
-| R-64 | configuration_files in config.json | keep | medium |
-| R-65 | adapter_config.json in the folder | keep | medium |
+| R-62 | transformers_weights other than the file; ruled, 2026-12-24 | keep | medium |
+| R-63 | A model Pitloom could not read is still scanned; ruled, 2026-12-24 | keep | medium |
+| R-64 | configuration_files in config.json; ruled, 2026-12-24 | keep | medium |
+| R-65 | adapter_config.json in the folder; ruled, 2026-12-24 | keep | medium |
 | R-66 | Skill discovery of the kit; ruled, 2026-12-24 | alternative | medium |
 | R-67 | compare is Method matched with no technique; ruled, 2026-12-23 | keep | high |
 | R-68 | A Not Matched compare; ruled, 2026-12-24 | keep | medium |
@@ -191,7 +191,7 @@ All seven are ruled (2026-12-21); the table keeps the recommendations as made.
 | --- | --- | --- | --- |
 | R-82 | Fold in every builder (#777 a); ruled, 2026-12-23 | keep | high |
 | R-83 | Conflicting completeness or time (#777 b); ruled, 2026-12-23 | keep | high |
-| R-84 | A restatement under the base's own spdxId (#777 c) | keep | medium |
+| R-84 | A restatement under the base's own spdxId (#777 c); ruled, 2026-12-24 | keep | medium |
 | R-85 | SPDX home of the format; ruled, 2026-12-24 | keep | medium |
 | R-86 | contains for a config file; ruled, 2026-12-23 | keep | low |
 | R-87 | Operators and signatures as properties; ruled, 2026-12-23 | keep | high |

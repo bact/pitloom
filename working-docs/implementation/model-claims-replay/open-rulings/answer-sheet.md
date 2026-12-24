@@ -11,12 +11,12 @@ SPDX-License-Identifier: CC0-1.0
 See also: [open-rulings.md](../open-rulings.md) (the index and the summary
 tables) and the group files it lists, which hold each entry in full.
 
-For one fast pass over the 25 points still open, all in (b). Ruled on
-2026-12-24: R-29, R-36, R-42, R-54, R-58, R-66, R-68, R-79, R-85 and R-89. All of
+One point is still open: R-34 (Core ML bundles), which waits for a design with an
+estimate. The other points of (b) were ruled on 2026-12-24. All of
 (a) and (c), R-11 to R-13, R-18 to R-20, R-33, R-37, R-40, R-43, R-47, R-70 to R-73 and
 R-76 are ruled as recommended (owner, 2026-12-23), and R-78 is ruled B. The rows of the ruled ones are kept as asked. Re-checked on 2026-12-22 against `main` at 5b98faa3, after #792,
-#795, #796 and #797. The lines here are advice; every other
-`Ruling:` line is blank.
+#795, #796 and #797. The lines here are the
+advice given; each entry holds its ruling.
 
 How to answer, in one reply:
 
@@ -220,7 +220,7 @@ C (owner, 2026-12-23).
   would invent conflicts.
 - B: a conflict Annotation, or no `model_family` when the file states a type.
 
-**R-84 A restatement under the base's own `spdxId`.**
+**R-84 A restatement under the base's own `spdxId`.** Ruled (owner, 2026-12-24): see its entry.
 
 - A (built, recommended): completeness and times are not amended; a conflict
   is a `fragment-conflict` `WARNING:`. One id is one element.
@@ -232,34 +232,34 @@ C (owner, 2026-12-23).
   (probed). #795 agrees: a value that is no text is real.
 - B: drop a value that is no finite number, with an outcome on the file.
 
-**R-25 A folder of several serialisations.**
+**R-25 A folder of several serialisations.** Ruled (owner, 2026-12-24): see its entry.
 
 - A (built, recommended): `model-ambiguous`, the user names one file; a
   project scan relates them by `hasVariant`.
 - B: one package for the folder by a single-model rule (a silent pick).
 
-**R-28 Core ML `writing_tool`.** A (built, recommended): the technique
+**R-28 Core ML `writing_tool`.** Ruled (owner, 2026-12-24): see its entry. A (built, recommended): the technique
 `format-implied`; B: another technique. No other says it more truly.
 
-**R-32 Keras versions.** A (built, recommended): `.keras` v3 is
+**R-32 Keras versions.** Ruled (owner, 2026-12-24): see its entry. A (built, recommended): `.keras` v3 is
 `format-implied` with no `Location`, the HDF5 generation `code-lookup`. The
 source proposes no B.
 
-**R-39 Which file a folder describes.**
+**R-39 Which file a folder describes.** Ruled (owner, 2026-12-24): see its entry.
 
 - A (built, recommended): NumPy and four trainer state names (and
   `rng_state_<n>.pth`) take no fact of the folder.
 - B: a pattern (`optimizer*.pt`), or only the folder's primary takes the
   facts; both change more models than the sweep covered.
 
-**R-41 `Container` of a model named on its own.**
+**R-41 `Container` of a model named on its own.** Ruled (owner, 2026-12-24): see its entry.
 
 - A (built, recommended): the caller's name for the folder, else the
   folder's own name; a bare file name names none. One SBOM whatever the
   working directory.
 - B: always the caller's name, or no `Container`.
 
-**R-27 Core ML has no conventional name.** A (built, recommended): none, the
+**R-27 Core ML has no conventional name.** Ruled (owner, 2026-12-24): see its entry. A (built, recommended): none, the
 same-stem rule links `model.mlmodel`; B: invent a conventional name.
 
 ### No change to what the release freezes
@@ -281,63 +281,63 @@ built. Recommended against the built default first.
 - B (recommended): trim the format list or split a model skill off, then
   re-run the trigger audit. A skill is found through its description only.
 
-**R-15 Lineage fetch: name and config** (not built). A (recommended):
+**R-15 Lineage fetch: name and config** Ruled (owner, 2026-12-24): see its entry. (not built). A (recommended):
 `--base-model-depth`, flag and library keyword only, said in the docs as an
 exception to the cascade; B: a `--config` key too.
 
-**R-16 Lineage fetch: who downloads** (not built, high). A (recommended):
+**R-16 Lineage fetch: who downloads** Ruled (owner, 2026-12-24): see its entry. (not built, high). A (recommended):
 Pitloom, with its byte cap and timeout; B: the kit, unbounded.
 
-**R-17 Lineage fetch: where downloads go** (not built). A (recommended): the
+**R-17 Lineage fetch: where downloads go** Ruled (owner, 2026-12-24): see its entry. (not built). A (recommended): the
 user's Hugging Face cache, each file said in an `INFO:`; B: a private
 temporary cache, downloaded again each run.
 
-**R-21 Reason for a depth refusal** (not built). A (recommended): keep
+**R-21 Reason for a depth refusal** Ruled (owner, 2026-12-24): see its entry. (not built). A (recommended): keep
 `not-cached`, the depth in a `Note`; B: a word of its own, addable later.
 
-**R-14 Online Hub rename lookup.** A (built, recommended): none, the `INFO:`
+**R-14 Online Hub rename lookup.** Ruled (owner, 2026-12-24): see its entry. A (built, recommended): none, the `INFO:`
 says the relation is on no edge; B: follow the Hub's redirect when online.
 
 **R-34 Core ML bundles.** A (built, recommended): `.mlpackage` and
 `.mlmodelc` recognised, unread; B: a reader for each, a follow-up.
 
-**R-46 Per-field limits.** A (built, recommended): a cut hyperparameter is
+**R-46 Per-field limits.** Ruled (owner, 2026-12-24): see its entry. A (built, recommended): a cut hyperparameter is
 said in the model's own `over-cap` line; B: an outcome on the file.
 
-**R-48 Wheel and sdist members.** A (built, recommended): not read as files
+**R-48 Wheel and sdist members.** Ruled (owner, 2026-12-24): see its entry. A (built, recommended): not read as files
 beside a model; B: read them, a feature with its own precedence case.
 
-**R-49 A link out of a clone.** A (built, recommended): its `WARNING:`, no
+**R-49 A link out of a clone.** Ruled (owner, 2026-12-24): see its entry. A (built, recommended): its `WARNING:`, no
 file listed, no outcome (follows the ruling of 2026-12-20); B: an outcome
 `refused` / `outside-project`, which R-76 C drops.
 
-**R-50 A Git LFS pointer for a companion file.** A (built, recommended):
+**R-50 A Git LFS pointer for a companion file.** Ruled (owner, 2026-12-24): see its entry. A (built, recommended):
 listed with no digest and the reason, no line; B: an outcome `unavailable`,
 which is never written by rule.
 
-**R-52 Vocabulary count without a parse.** A (built, recommended): memory is
+**R-52 Vocabulary count without a parse.** Ruled (owner, 2026-12-24): see its entry. A (built, recommended): memory is
 the file's bytes, a duplicate key counts as written; B: a full parse (about
 600 MiB) or the grammar over the whole file (slower).
 
-**R-53 `tokenizer.json` limits.** A (built, recommended): 64 MiB and
+**R-53 `tokenizer.json` limits.** Ruled (owner, 2026-12-24): see its entry. A (built, recommended): 64 MiB and
 16,777,216 tokens; B: other bounds.
 
-**R-56 A model the kit is not run on.** A (built, recommended): the
+**R-56 A model the kit is not run on.** Ruled (owner, 2026-12-24): see its entry. A (built, recommended): the
 `WARNING:` only; B: an outcome, for which no word fits.
 
-**R-60 `provenance-scan-unsafe`.** A (built, recommended): a code of its own;
+**R-60 `provenance-scan-unsafe`.** Ruled (owner, 2026-12-24): see its entry. A (built, recommended): a code of its own;
 B: a variant of `provenance-scan-unusable`, which denies a report was read.
 
-**R-62 `transformers_weights`.** A (built, recommended): no run unless it is
+**R-62 `transformers_weights`.** Ruled (owner, 2026-12-24): see its entry. A (built, recommended): no run unless it is
 `null` or the model's own file; B: no run whenever the key is present.
 
-**R-63 An unreadable model is still scanned.** A (built, recommended): yes,
+**R-63 An unreadable model is still scanned.** Ruled (owner, 2026-12-24): see its entry. A (built, recommended): yes,
 two `failed` outcomes of two sources; B: no scan.
 
-**R-64 `configuration_files`.** A (built, recommended): no run; B: resolve
+**R-64 `configuration_files`.** Ruled (owner, 2026-12-24): see its entry. A (built, recommended): no run; B: resolve
 the file as transformers does, a private algorithm.
 
-**R-65 `adapter_config.json`.** A (built, recommended): no run; B: allow it
+**R-65 `adapter_config.json`.** Ruled (owner, 2026-12-24): see its entry. A (built, recommended): no run; B: allow it
 when `peft` is absent from the kit's environment.
 
 ## (c) Close calls

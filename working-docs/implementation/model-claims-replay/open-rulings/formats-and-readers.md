@@ -79,7 +79,7 @@ read files are?
   saying `model-ambiguous` is an explicit answer, a single-model rule a silent
   pick; the project scan relates the two by `hasVariant`. Confidence: medium.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-24).
 
 ### R-26 .mlmodel as a read suffix
 
@@ -107,7 +107,7 @@ Is Core ML in `NETWORK_FORMATS` with no conventional file name?
   so a conventional name would be invented; the same-stem rule already links
   `model.mlmodel`. Confidence: medium.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-24).
 
 ### R-28 Writing tool as format-implied
 
@@ -121,7 +121,7 @@ Is a Core ML `writing_tool` recorded as `format-implied`?
   value, which is what `format-implied` means; no other technique says it more
   truly. Confidence: medium.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-24).
 
 ### R-29 Member series with an ID registry
 
@@ -191,7 +191,7 @@ generation `code-lookup`?
   `inferred`, a value looked up from a stated one is `declared`); the source
   proposes no other. Confidence: medium.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-24).
 
 ### R-33 No claim for a caller-stated format
 
@@ -223,7 +223,8 @@ Should `.mlpackage` and `.mlmodelc` bundles be read now?
   evidence too: a follow-up with its own reader and review, not a change to this
   slice. The bundle is listed by its files meanwhile. Confidence: medium.
 
-Ruling:
+Ruling: open. A design and plan for `.mlmodel` and `.mlpackage` with an estimate
+is being written first (owner, 2026-12-24).
 
 ### R-35 Type of model for a neural network
 
