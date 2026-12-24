@@ -20,10 +20,12 @@ import logging
 import subprocess
 import sys
 from collections.abc import Mapping
+from importlib.metadata import metadata
 from pathlib import Path
 
 import pytest
 
+from pitloom.assemble.spdx3._deps_license_files import dist_licences
 from tests._installed_dependency import (
     BSD,
     DEP,
@@ -73,7 +75,8 @@ _LONG_LINE = (
     "GPLv2-or-later with a special exception which allows to use PyInstaller to "
     "build and distribute non-free programs (including commercial ones)"
 )
-
+_FOLD = "\n        "
+_FOLDED = _LONG_LINE.replace(" which", "\nwhich")
 
 #: Id -> the headers and files of the installed copy, what is said of it.
 _CASES: dict[str, tuple[str, Mapping[str, bytes], Said]] = {
@@ -198,7 +201,7 @@ _CASES: dict[str, tuple[str, Mapping[str, bytes], Said]] = {
     ),
     "a-name-that-holds-vendor": (
         "",
-        {"licenses/packages/multivendor-sdk/LICENSE": MIT_TEXT},
+        {"licenses/LICENSES/multivendor-sdk.txt": MIT_TEXT},
         Said(["MIT"], ["MIT"], "sole-statement", []),
     ),
     # a later file would name one licence of several
@@ -224,6 +227,42 @@ _CASES: dict[str, tuple[str, Mapping[str, bytes], Said]] = {
         {"licenses/pkg/_vendor/x/LICENSE": APACHE_TEXT},
         Said([], [], None, []),
     ),
+    # another folder is of another component, with no file at the top too
+    "only-in-another-folder": (
+        "",
+        {"licenses/ext/zlib/LICENSE": MIT_TEXT},
+        Said([], [], None, []),
+    ),
+    "top-file-names-the-one-of-the-folder": (
+        "",
+        {
+            LICENSE: b"Licensed under the MIT License, see LICENSES.",
+            "licenses/LICENSES/MIT.txt": MIT_TEXT,
+        },
+        Said(["MIT"], ["MIT"], "sole-statement", []),
+    ),
+    "top-file-names-another": (
+        "",
+        {
+            LICENSE: b"This program is licensed under the GPL version 2.",
+            "licenses/LICENSES/MIT.txt": MIT_TEXT,
+        },
+        Said([], [], None, []),
+    ),
+    "one-of-two-at-the-top-leads-there": (
+        "",
+        {
+            LICENSE: b"See LICENSES.",
+            "licenses/COPYING": _EULA,
+            "licenses/LICENSES/MIT.txt": MIT_TEXT,
+        },
+        Said([], [], None, []),
+    ),
+    "top-file-empty": (
+        "",
+        {LICENSE: b"", "licenses/LICENSES/MIT.txt": MIT_TEXT},
+        Said([], [], None, []),
+    ),
     "one-licence-in-two-files": (
         "",
         {LICENSE: MIT_TEXT, "licenses/COPYING": b"MIT\n"},
@@ -233,6 +272,11 @@ _CASES: dict[str, tuple[str, Mapping[str, bytes], Said]] = {
         f"License: {_LONG_LINE}\n{OSI}{_GPL2}\n",
         _NO_FILES,
         Said([_LONG_LINE], [], None, [[_GPL2, _LONG_LINE]]),
+    ),
+    "a-long-value-folded": (
+        f"License: {_LONG_LINE.replace(' which', _FOLD + 'which')}\n{OSI}{_GPL2}\n",
+        _NO_FILES,
+        Said([_FOLDED], [], None, [[_GPL2, _FOLDED]]),
     ),
     "two-files": (
         "",
@@ -397,3 +441,56 @@ def test_the_file_a_licence_is_from_is_in_its_entry(
         f"Source: installed metadata | Package: {DEP} | File: {INFO}/{LICENSE} | "
         "Method: licenseid_detection"
     ) in element["comment"]
+
+
+def test_a_notice_of_another_licence_is_a_second_statement(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    headers = header_text(_APACHE_NOTICE) + MIT
+    monkeypatch.syspath_prepend(str(install(tmp_path / "site", headers, {})))
+    graph = library_graph(tmp_path)
+    found = said(graph, package_id(graph))
+    assert (found.concluded, len(found.conflicts)) == ([], 1)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "ACKNOWLEDGEMENTS.txt",
+        "AUTHORS.md",
+        "CHANGELOG.md",
+        "CHANGES",
+        "CODE_OF_CONDUCT.md",
+        "CONTRIBUTORS",
+        "CREDITS",
+        "LICENSE.dependencies",
+        "LICENSE-3RD-PARTY",
+        "LICENSE.3rd party",
+        "LICENSE_3rd_parties",
+        "LICENSE.bundled",
+        "LICENSE.vendors",
+        "LICENSE_VENDORED",
+        "NOTICE",
+        "OPEN_SOURCE_LICENSES.txt",
+        "README.md",
+        "THANKS",
+        "THIRDPARTYLICENSES",
+        "ThirdPartyNotices.txt",
+        "third-party.txt",
+    ],
+)
+def test_a_file_that_speaks_of_others_is_no_licence_of_the_package(
+    name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    files = {f"licenses/{name}": APACHE_TEXT}
+    monkeypatch.syspath_prepend(str(install(tmp_path / "site", "", files)))
+    assert dist_licences(DEP, metadata(DEP), None, "s") == ()
+
+
+def test_a_top_file_that_is_missing_may_be_the_licence(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    files = {"licenses/LICENSES/MIT.txt": MIT_TEXT}
+    site = install(tmp_path / "site", "License-File: LICENSE\n", files)
+    monkeypatch.syspath_prepend(str(site))
+    assert dist_licences(DEP, metadata(DEP), None, "s") == ()

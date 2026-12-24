@@ -26,39 +26,69 @@ from pathlib import Path
 
 import pytest
 
-from pitloom.core.licence_list import LIST_READINGS, READ
+from pitloom.core.licence_list import LIST_READINGS
 
 _SRC = Path(__file__).parent.parent / "src" / "pitloom"
-_TABLE = "core/_licence_list_types.py"
+_MODULES = ("pitloom.core.licence_list", "pitloom.core._licence_list_types")
+_TABLE = ("core/licence_list", "core/_licence_list_")
 
-_OPERATOR = re.compile(r"\s+(?:AND|OR)\s+")
+#: The operator and nothing else, or at an end of a text to add to.
+_OPERATOR = re.compile(
+    r"\)?\s*(?:AND|OR)\s*\(?|.*\s(?:AND|OR)\s+|\s(?:AND|OR)\s.*", re.DOTALL
+)
+#: The same in lower case, which LicenseID reads too.
+_LOWER = re.compile(r"\s+(?:and|or)\s+")
+#: Where lower case is looked for; elsewhere it is prose.
+_LICENCE_CODE = ("extract/", "assemble/")
+_PROSE = "a message, no licence"
 #: The operator beside a value: at an end of a piece of an f-string, or next
 #: to a ``%s``, ``%(name)s`` or ``{}`` field.
 _AT_AN_END = re.compile(r"^\)?\s+(?:AND|OR)\s|\s(?:AND|OR)\s+\(?$")
 _BESIDE_A_FIELD = re.compile(
-    r"(?:%(?:\(\w+\))?s|\{\w*\})\)? (?:AND|OR) |"
-    r" (?:AND|OR) \(?(?:%(?:\(\w+\))?s|\{\w*\})"
+    r"(?:%(?:\(\w+\))?[rs]|\{[^{}]*\})\)? (?:AND|OR) |"
+    r" (?:AND|OR) \(?(?:%(?:\(\w+\))?[rs]|\{[^{}]*\})"
 )
 
 #: (file, function) -> why its operator joins no list of licences.
 _ALLOWED = {
     ("extract/license_refs.py", "classifier_terms"): "splits, to read back",
+    ("extract/_license_resolve.py", "_ambiguous"): "one id or its successor",
+    ("extract/_model_folder.py", "_names"): _PROSE,
+    ("extract/remote/_git_folder.py", "folders_text"): _PROSE,
+    ("extract/remote/git_target.py", "_refuse_model_only_folder"): _PROSE,
+    ("extract/remote/pypi.py", "_names"): _PROSE,
+    ("extract/remote/pypi.py", "fetch_pypi_file"): _PROSE,
 }
 
+#: A key that holds a licence.
+_KEY = re.compile(r"licen[cs]es?([-_](expression|name))?", re.IGNORECASE)
+#: Calls that ask an object or a mapping for a key.
+_ASKERS = ("get", "getattr", "pop", "find", "findall")
 #: Functions that record where a licence was read (L2).
 _RECORDERS = frozenset(
     {
         "LicenceOrigin",
+        "LicenseCandidate",
+        "StatedLicence",
         "apply_dataset_licence",
         "dataset_licence",
         "file_origin",
         "pyproject_licence_entry",
         "read_license_text",
         "record_licence_claim",
+        "stated_licence_entry",
+        "stated_licences",
     }
 )
+_DATASET_CARD = ("huggingface-dataset-card", "huggingface-dataset-license-name")
+_SETUPTOOLS = ("setuptools-license", "trove-classifiers")
 #: The module, relative to ``src/pitloom`` -> the rows its fields have.
 _FIELDS_OF: dict[str, tuple[str, ...]] = {
+    "extract/_license_root.py": ("licence-files",),
+    "extract/_file_headers.py": ("spdx-license-identifier",),
+    "extract/_license_resolve.py": ("slash-in-one-value",),
+    "extract/_core_metadata.py": ("trove-classifiers",),
+    "extract/dataset/licence.py": ("huggingface-dataset-license-name",),
     "assemble/spdx3/_deps_license_files.py": ("dependency-licence-files",),
     "assemble/spdx3/_document_files.py": ("spdx-license-identifier",),
     "assemble/spdx3/deps_pypi.py": ("core-metadata-license", "trove-classifiers"),
@@ -70,31 +100,34 @@ _FIELDS_OF: dict[str, tuple[str, ...]] = {
     ),
     "extract/_license_detect.py": ("licence-files", "citation-cff", "codemeta-json"),
     "extract/ai_model/_gguf_licence.py": ("gguf",),
-    "extract/dataset/card.py": ("huggingface-dataset-card", "huggingface-license-name"),
+    "extract/ai_model/_onnx_properties.py": ("onnx",),
+    "extract/ai_model/coreml.py": ("coreml",),
+    "extract/ai_model/formats/coreml.py": ("coreml",),
+    "extract/ai_model/pytorch_pt2.py": ("pytorch-pt2",),
+    "extract/ai_model/safetensors.py": ("safetensors", "safetensors-modelspec"),
+    "extract/ai_model/tflite.py": ("tflite",),
+    "extract/dataset/card.py": _DATASET_CARD,
     "extract/dataset/croissant.py": ("croissant",),
     "extract/project/_pyproject_fields.py": ("project-license",),
     "extract/project/_pyproject_license.py": ("project-license", "trove-classifiers"),
     "extract/project/_pyproject_parse.py": ("project-license",),
     "extract/project/_sdist_pyproject.py": ("project-license",),
-    "extract/project/_setuptools_build.py": ("setuptools-license",),
-    "extract/project/_setuptools_conflicts.py": ("setuptools-license",),
-    "extract/project/_setuptools_options.py": ("setuptools-license",),
+    "extract/project/_setuptools_build.py": _SETUPTOOLS,
+    "extract/project/_setuptools_conflicts.py": _SETUPTOOLS,
+    "extract/project/_setuptools_options.py": _SETUPTOOLS,
+    "extract/project/setuptools_py.py": _SETUPTOOLS,
     "extract/project/hatchling.py": ("project-license", "trove-classifiers"),
     "extract/project/poetry.py": ("poetry-license",),
-    "extract/remote/huggingface_dataset.py": (
-        "huggingface-dataset-card",
-        "huggingface-license-name",
-    ),
+    "extract/remote/huggingface_dataset.py": _DATASET_CARD,
     "extract/remote/huggingface_fetch.py": (
         "huggingface-model-card",
         "huggingface-licence-files",
     ),
 }
-#: The separator of one value, whichever its field.
-_ANY_FIELD = "slash-in-one-value"
-_ONE_TEXT = "a format whose licence key holds one text"
 #: The module -> why no row is asked of it.
 _NO_ROW = {
+    "core/placeholder_merge.py": "merges what a reader recorded",
+    "core/stated_licence.py": "the record a reader makes",
     "_loom_dataset_meta.py": "a caller's own word",
     "assemble/spdx3/ai.py": "writes what a reader recorded",
     "assemble/spdx3/dataset.py": "writes what a reader recorded",
@@ -104,12 +137,6 @@ _NO_ROW = {
     "extract/_license_root_read.py": "reads what a reader recorded",
     "extract/_license_text_match.py": "matches one text",
     "extract/project/_sdist_licence.py": "reads what a reader recorded",
-    "extract/ai_model/_onnx_properties.py": _ONE_TEXT,
-    "extract/ai_model/coreml.py": _ONE_TEXT,
-    "extract/ai_model/formats/coreml.py": _ONE_TEXT,
-    "extract/ai_model/pytorch_pt2.py": _ONE_TEXT,
-    "extract/ai_model/safetensors.py": _ONE_TEXT,
-    "extract/ai_model/tflite.py": _ONE_TEXT,
 }
 
 
@@ -131,7 +158,27 @@ def _joins(node: ast.AST) -> bool:
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         text = node.value
         return bool(_OPERATOR.fullmatch(text) or _BESIDE_A_FIELD.search(text))
+    if isinstance(node, ast.Attribute):
+        return (
+            node.attr in ("AND", "OR")
+            and getattr(node.value, "id", "") == "licence_list"
+        )
+    if isinstance(node, ast.ImportFrom):  # a name for the operator
+        names = {n.name for n in node.names}
+        return node.module in _MODULES and not names.isdisjoint(("AND", "OR"))
     return False
+
+
+def _joins_in_words(tree: ast.AST) -> Iterator[tuple[str, int]]:
+    """(function, line) of each `` and ``/`` or `` alone in a string."""
+    found: dict[int, str] = {}
+    scopes = [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)]
+    for scope in (tree, *scopes):  # the innermost is the last to name a string
+        for node in ast.walk(scope):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                if _LOWER.fullmatch(node.value):
+                    found[node.lineno] = getattr(scope, "name", "")
+    yield from ((function, line) for line, function in found.items())
 
 
 def _found(tree: ast.AST, function: str = "") -> Iterator[tuple[str, int]]:
@@ -142,7 +189,11 @@ def _found(tree: ast.AST, function: str = "") -> Iterator[tuple[str, int]]:
             continue
         if _joins(node):
             yield function, getattr(node, "lineno", 0)
-        elif not isinstance(node, ast.JoinedStr):
+        if isinstance(node, ast.JoinedStr):  # its values, not its own text
+            for value in node.values:
+                if isinstance(value, ast.FormattedValue):
+                    yield from _found(value, function)
+        else:
             yield from _found(node, function)
 
 
@@ -150,8 +201,11 @@ def test_only_the_table_joins_licences() -> None:
     seen = {
         (file, function): line
         for file, tree in _files()
-        if file != _TABLE
-        for function, line in _found(tree)
+        if not file.startswith(_TABLE)
+        for function, line in (
+            *_found(tree),
+            *(_joins_in_words(tree) if file.startswith(_LICENCE_CODE) else ()),
+        )
     }
     assert {k: v for k, v in seen.items() if k not in _ALLOWED} == {}, (
         "read the list with pitloom.core.licence_list.read_list instead"
@@ -171,45 +225,81 @@ def test_only_the_table_joins_licences() -> None:
         ('"%s OR %s" % (a, b)', True),
         ('"%(a)s AND %(b)s"', True),
         ('"{} OR {}".format(a, b)', True),
+        ("""f"({' OR '.join(names)})\"""", True),
+        ('"MIT OR " + second', True),
+        ('"{a.id} OR {b.id}".format(a=a, b=b)', True),
+        ('"%r OR %r" % (a, b)', True),
+        ("from pitloom.core.licence_list import AND", True),
+        ('") OR (".join(names)', True),
+        ('" ".join([first, "OR", second])', True),
+        ('first + " OR MIT"', True),
+        ("licence_list.OR.join(names)", True),
         ('"MIT OR Apache-2.0"', False),
         ('f"{licence} is AND or OR"', False),
-        ('"AND"', False),
     ],
 )
 def test_the_scan_finds_a_join(code: str, breaks: bool) -> None:
     assert bool(list(_found(ast.parse(code)))) is breaks
 
 
-def _called(tree: ast.AST) -> set[str]:
-    names = set()
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Call):
-            func = node.func
-            names.add(func.id if isinstance(func, ast.Name) else "")
-            names.add(func.attr if isinstance(func, ast.Attribute) else "")
-    return names
+def _is_licence_key(node: ast.AST | None) -> bool:
+    """A licence's key, or a constant named after one (``LICENSE_FIELD``)."""
+    if isinstance(node, ast.Name):
+        return node.id.isupper() and "LICENSE" in node.id
+    return isinstance(node, ast.Constant) and bool(_KEY.fullmatch(str(node.value)))
 
 
 def _reads_a_licence(tree: ast.AST) -> bool:
     """Whether a function of *tree* records a licence's source, or asks a
     mapping for its ``license``."""
-    asked = any(
-        isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Attribute)
-        and node.func.attr == "get"
-        and node.args
-        and isinstance(node.args[0], ast.Constant)
-        and node.args[0].value == "license"
-        for node in ast.walk(tree)
-    )
-    return asked or bool(_RECORDERS & _called(tree))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call):
+            func = node.func
+            name = getattr(func, "attr", getattr(func, "id", ""))
+            if name in _RECORDERS:
+                return True
+            if name in _ASKERS or name.startswith("get_"):
+                if any(_is_licence_key(arg) for arg in node.args):
+                    return True
+        if isinstance(node, ast.Subscript) and isinstance(node.ctx, ast.Load):
+            base = getattr(node.value, "attr", getattr(node.value, "id", ""))
+            if _is_licence_key(node.slice) and "prov" not in base:
+                return True
+    return False
+
+
+@pytest.mark.parametrize(
+    ("code", "reads"),
+    [
+        ('data.get("license")', True),
+        ('data["licenses"]', True),
+        ('headers.get_all("License-Expression")', True),
+        ('element.find("licenses")', True),
+        ("card.get(LICENSE_FIELD)", True),
+        ('getattr(found, "license")', True),
+        ('data.pop("licence", None)', True),
+        ('get_first(data, "license")', True),
+        ("LicenseCandidate(a, b, c)", True),
+        ('provenance["license"]', False),
+        ('data["license"] = x', False),
+        ('data.get("name")', False),
+    ],
+)
+def test_the_scan_finds_a_reader(code: str, reads: bool) -> None:
+    assert _reads_a_licence(ast.parse(code)) is reads
+
+
+def _module_of(reader: str) -> str:
+    """The file, relative to ``src/pitloom``, a row's *reader* is in."""
+    return reader.rpartition(".")[0].removeprefix("pitloom.").replace(".", "/") + ".py"
 
 
 def test_every_reader_of_a_licence_has_its_rows() -> None:
     """A new reader fails here until the table answers for its field."""
-    readers = {file for file, tree in _files() if _reads_a_licence(tree)}
-    assert readers == {*_FIELDS_OF, *_NO_ROW}
-    named = {kind for kinds in _FIELDS_OF.values() for kind in kinds}
-    named.add(_ANY_FIELD)
-    read = {k for k, row in LIST_READINGS.items() if row.status == READ}
-    assert named == read
+    found = {file for file, tree in _files() if _reads_a_licence(tree)}
+    assert found <= {*_FIELDS_OF, *_NO_ROW}
+    named = {(_module_of(r.reader), k) for k, r in LIST_READINGS.items() if r.reader}
+    assert set(_FIELDS_OF) | set(_NO_ROW) == found | {file for file, _ in named}
+    listed = {(file, kind) for file, kinds in _FIELDS_OF.items() for kind in kinds}
+    assert named <= listed
+    assert {kind for _, kind in listed} == {kind for _, kind in named}

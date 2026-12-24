@@ -87,12 +87,16 @@ from what its installed copy states:
   first of those headers names no SPDX licence and the classifiers name at
   most one licence ([Sources per subject](#sources-per-subject)). So most conclusions rest on
   the headers alone (`sole-statement`).
-- Of the files it lists, those at the top count. When each of them only points
-  elsewhere (a line or two that name no licence), those in a `LICENSES` folder
-  count; with none at the top, those in any folder.
-- A file that speaks of others (`NOTICE`, `AUTHORS`, `CONTRIBUTORS`, `README`,
-  `CHANGES`, `CHANGELOG`, `CODE_OF_CONDUCT`) or of bundled code (a path with
-  `vendor`, `bundled`, `third party` or `3rd party`) never counts.
+- Of the files it lists, those at the top count. With none there, or when each
+  of them only points elsewhere (a line or two that name no other licence),
+  those in a `LICENSES` folder count. Files in any other folder are taken for
+  another component's. A file at the top that cannot be read may be the
+  licence, so no folder is looked at in its place.
+- A file that speaks of others (`NOTICE`, `AUTHORS`, `CONTRIBUTORS`, `CREDITS`,
+  `ACKNOWLEDGEMENTS`, `THANKS`, `README`, `CHANGES`, `CHANGELOG`,
+  `CODE_OF_CONDUCT`, `OPEN_SOURCE_LICENSES`) or of bundled code (a path with
+  `vendor`, `bundled`, `dependencies`, `third party` or `3rd party`) never
+  counts.
 - Its PyPI record is asked only when the installed copy gives no licence, so
   it is never a second statement of the same package.
 

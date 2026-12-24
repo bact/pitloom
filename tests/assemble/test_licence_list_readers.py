@@ -122,50 +122,66 @@ def _slash(_tmp: Path) -> list[str]:
     return [found.expression] if found else []
 
 
-_POETRY = '[tool.poetry]\nname = "d"\nversion = "1"\nlicense = ["Apache-2.0", "MIT"]\n'
-_PEP621 = '[project]\nname = "d"\nversion = "1"\nlicense = ["Apache-2.0", "MIT"]\n'
-_SETUP = (
-    'from setuptools import setup\nsetup(name="d", license=["Apache-2.0", "MIT"])\n'
-)
+_HATCH = _BACKEND.format("hatchling", "hatchling.build")
+_CORE = _BACKEND.format("poetry-core", "poetry.core.masonry.api")
+_TABLE = 'name = "d"\nversion = "1"\nlicense = '
+_SETUP = 'from setuptools import setup\nsetup(name="d", license='
+
+#: The row of a field that holds one value -> its reader, given the literal of
+#: that value: TOML, Python and JSON write a text and a list alike.
+_ONE_VALUE: dict[str, Callable[[Path, str], list[str]]] = {
+    "project-license": lambda tmp, value: _project(
+        tmp, pyproject_toml=f"{_HATCH}[project]\n{_TABLE}{value}\n"
+    ),
+    "poetry-license": lambda tmp, value: _project(
+        tmp, pyproject_toml=f"{_CORE}[tool.poetry]\n{_TABLE}{value}\n"
+    ),
+    "setuptools-license": lambda tmp, value: _project(
+        tmp, setup_py=f"{_SETUP}{value})\n"
+    ),
+    "codemeta-json": lambda _, value: _member(
+        "codemeta.json", f'{{"license": {value}}}'
+    ),
+    "huggingface-model-card": lambda tmp, value: _hub(
+        tmp, {"license": json.loads(value)}, []
+    ),
+}
+#: A reader that keeps a list as the text of it, as its row's ruling says.
+_AS_TEXT = {"huggingface-model-card": [str([*_TWO])]}
 
 #: The row -> what its reader gives for a list of :data:`_TWO`.
 _READERS: dict[str, Callable[[Path], list[str]]] = {
     "trove-classifiers": _classifiers,
-    "project-license": lambda tmp: _project(
-        tmp, pyproject_toml=_BACKEND.format("hatchling", "hatchling.build") + _PEP621
-    ),
-    "poetry-license": lambda tmp: _project(
-        tmp,
-        pyproject_toml=_BACKEND.format("poetry-core", "poetry.core.masonry.api")
-        + _POETRY,
-    ),
-    "setuptools-license": lambda tmp: _project(tmp, setup_py=_SETUP),
     "licence-files": _root_files,
     "dependency-licence-files": _dependency_files,
     "huggingface-licence-files": lambda tmp: _hub(tmp, {}, list(_FILES)),
     "citation-cff": lambda _: _member(
         "CITATION.cff", "license:\n  - Apache-2.0\n  - MIT\n"
     ),
-    "codemeta-json": lambda _: _member("codemeta.json", json.dumps({"license": _TWO})),
     "spdx-license-identifier": _tags,
-    "huggingface-model-card": lambda tmp: _hub(tmp, {"license": list(_TWO)}, []),
     "huggingface-dataset-card": _dataset_card,
     "croissant": _croissant,
     "slash-in-one-value": _slash,
 }
 #: Rows whose field cannot hold a list: a header or key of one text.
 _ONE_TEXT = {
+    "coreml",
     "core-metadata-license-expression",
     "core-metadata-license",
     "gguf",
-    "huggingface-license-name",
+    "huggingface-dataset-license-name",
+    "onnx",
+    "pytorch-pt2",
+    "safetensors",
+    "safetensors-modelspec",
+    "tflite",
 }
 
 
 def test_every_row_that_is_read_has_its_reader_here() -> None:
     read = {kind for kind, row in LIST_READINGS.items() if row.status == READ}
-    assert read == {*_READERS} | _ONE_TEXT
-    assert all(LIST_READINGS[kind].applied == ONE for kind in _ONE_TEXT)
+    assert read == {*_READERS, *_ONE_VALUE} | _ONE_TEXT
+    assert all(LIST_READINGS[kind].applied == ONE for kind in {*_ONE_VALUE} | _ONE_TEXT)
 
 
 @pytest.mark.parametrize("kind", _READERS)
@@ -174,9 +190,15 @@ def test_a_reader_reads_a_list_as_its_row_says(
 ) -> None:
     with caplog.at_level(logging.ERROR):
         found = _READERS[kind](tmp_path)
-    if LIST_READINGS[kind].applied == ONE:  # the list is not read as a list
-        assert not {*_TWO, " OR ".join(_TWO), " AND ".join(_TWO)} & {*found}
-        return
     items = ("ISC", "MIT") if kind == "trove-classifiers" else _TWO
     listed = read_list(kind, items)
     assert found == ([listed.joined] if listed.joined else [*listed.statements])
+
+
+@pytest.mark.parametrize("kind", _ONE_VALUE)
+def test_a_field_of_one_value_takes_no_list(
+    kind: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.ERROR):
+        assert _ONE_VALUE[kind](tmp_path, '"MIT"') == ["MIT"]
+        assert _ONE_VALUE[kind](tmp_path, json.dumps(_TWO)) == _AS_TEXT.get(kind, [])

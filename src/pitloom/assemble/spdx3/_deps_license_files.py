@@ -20,7 +20,7 @@ project's own licence files).
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import distribution as get_pkg_distribution
 from pathlib import Path
@@ -33,6 +33,7 @@ from pitloom.extract._license import classify_license
 from pitloom.extract._license_detect import pick_license_names
 from pitloom.extract._license_root_read import read_alone
 from pitloom.extract._license_statement import NOT_READ, READ
+from pitloom.extract._license_words import tells_another_licence
 from pitloom.extract.copyright_notices import read_license_text
 
 if TYPE_CHECKING:
@@ -46,17 +47,22 @@ _UNNAMED_KINDS = frozenset({"text", "noassertion"})
 #: What the name of a listed file starts with when it speaks of others, or
 #: of no licence: setuptools lists ``NOTICE*`` and ``AUTHORS*`` by default.
 _SPEAKS_OF_OTHERS = (
+    "ACKNOWLEDG",
     "AUTHORS",
     "CHANGELOG",
     "CHANGES",
     "CODE_OF_CONDUCT",
     "CONTRIBUTORS",
+    "CREDITS",
     "NOTICE",
+    "OPEN_SOURCE",
     "README",
+    "THANKS",
 )
 #: A path of the licence of code a package bundles.
 _BUNDLED = re.compile(
-    r"(?<![a-z])(vendor(ed)?|bundled|(third|3rd)[-_ .]?part(y|ies))(?![a-z])",
+    r"(?<![a-z])((vendor(s|ed)?|bundled|dependenc(y|ies))(?![a-z])"
+    r"|(third|3rd)[-_ .]?part(y|ies))",
     re.IGNORECASE,
 )
 #: The folder of a project's licence texts, by the REUSE specification.
@@ -125,38 +131,53 @@ def _listed_as(entry: str) -> str:
     return entry.split("/", 1)[1].removeprefix("licenses/")
 
 
-def _is_of_the_package(entry: str) -> bool:
-    """Whether the name of a listed file lets it be the package's own
-    licence, not one of code it bundles nor a file that speaks of others."""
-    listed = _listed_as(entry)
+def _is_of_the_package(listed: str) -> bool:
+    """Whether the name of a file, as the package lists it, lets it be the
+    package's own licence, not one of code it bundles nor a file that speaks
+    of others."""
     name = listed.rsplit("/", 1)[-1].upper()
     return not (name.startswith(_SPEAKS_OF_OTHERS) or _BUNDLED.search(listed))
 
 
-def _says_nothing(file: StatedLicence, beside_stated: bool) -> bool:
-    """Whether *file* is a line or two that names no licence (``See the
-    LICENSES folder.``, a copyright line), or a placeholder. A longer text
-    LicenseID cannot name says something: it may be the licence."""
+def _leads_to(
+    file: StatedLicence | None, folder: Sequence[StatedLicence], beside_stated: bool
+) -> bool:
+    """Whether *file*, at the top, leaves the licence to those of *folder*:
+    a line or two (``See the LICENSES folder.``, a copyright line) that names
+    no licence but theirs, or a placeholder. A longer text LicenseID cannot
+    name, and a file that could not be read (``None``), may be the licence."""
+    if file is None:
+        return False
     read = read_alone(file, beside_stated=beside_stated)
     if read is None:
         return True
     statement = read.statement
     unread = statement.method == READ and statement.outcome == NOT_READ
-    return unread and not read.is_value
+    if not unread or read.is_value:
+        return False
+    found = [read_alone(one, beside_stated=beside_stated) for one in folder]
+    return not tells_another_licence(statement, [r.statement for r in found if r])
 
 
 def _own_licences(
-    files: Sequence[StatedLicence], beside_stated: bool
+    listed: Sequence[str],
+    read: Callable[[str], StatedLicence | None],
+    beside_stated: bool,
 ) -> tuple[StatedLicence, ...]:
-    """Those of *files* that state the package's own licence: the ones
-    listed at the top; when each of those says nothing, the ones in a
-    ``LICENSES`` folder (REUSE); with none at the top, all."""
-    top = [f for f in files if "/" not in _listed_as(f.source.label)]
-    reuse = [f for f in files if _listed_as(f.source.label).startswith(_REUSE)]
+    """The files that state the package's own licence, of those *listed*
+    (their paths as the package lists them), each as *read* gives it
+    (``None``: not read): the ones at the top; with none there, or when each
+    of them leads there, the ones in a ``LICENSES`` folder (REUSE). Any other
+    folder is of another component."""
+    own = [name for name in listed if _is_of_the_package(name)]
+    top = [read(name) for name in own if "/" not in name]
+    at_top = tuple(file for file in top if file is not None)
     # read only where it decides: a reading is said once
-    if top and reuse and all(_says_nothing(file, beside_stated) for file in top):
-        return tuple(reuse)
-    return tuple(top or files)
+    reuse = [name for name in own if name.startswith(_REUSE)]
+    folder = tuple(file for name in reuse if (file := read(name)) is not None)
+    if folder and all(_leads_to(file, folder, beside_stated) for file in top):
+        return folder
+    return at_top
 
 
 def dist_licences(
@@ -179,20 +200,21 @@ def dist_licences(
         dist = get_pkg_distribution(dist_name)
     except PackageNotFoundError:
         return ()
-    listed = dist_license_files(dist, pkg_meta.get_all("License-File") or [])
-    files = [
-        StatedLicence(
-            text,
-            SourceRef(label=str(path), kind=KIND_PACKAGE_FILE),
-            is_file=True,
-            package=dist_name,
-            record=source,
+    headers = pkg_meta.get_all("License-File") or []
+    files = {_listed_as(str(p)): p for p in dist_license_files(dist, headers)}
+
+    def read(listed: str) -> StatedLicence | None:
+        path = files.get(listed)
+        text = None if path is None else read_dist_info_text(path, dist)
+        if not text:
+            return None
+        origin = SourceRef(label=str(path), kind=KIND_PACKAGE_FILE)
+        return StatedLicence(
+            text, origin, is_file=True, package=dist_name, record=source
         )
-        for path in listed
-        if _is_of_the_package(str(path)) and (text := read_dist_info_text(path, dist))
-    ]
+
     is_text = classified is not None and classified.kind == "text"
-    return _own_licences(files, is_text)
+    return _own_licences(list(dict.fromkeys(headers or files)), read, is_text)
 
 
 __all__ = ["dist_licences", "dist_license_files", "read_dist_info_text"]

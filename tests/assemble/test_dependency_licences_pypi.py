@@ -119,6 +119,14 @@ def test_a_whole_text_in_a_pypi_record_is_compared() -> None:
     assert len(found.conflicts) == 1
 
 
+def test_a_long_notice_of_another_licence_is_compared() -> None:
+    notice = "Licensed under the GNU GPL version 3 or a commercial licence. " * 4
+    graph = dependency_graph(None, _pypi(license=notice, classifiers=[_trove(MIT)]))
+    found = said(graph, package_id(graph, "dep"))
+    assert (found.declared, found.concluded) == (["MIT"], [])
+    assert len(found.conflicts) == 1
+
+
 def test_each_of_two_dependencies_is_said(caplog: pytest.LogCaptureFixture) -> None:
     """Two that state the same words: a line of each, once each."""
     infos = {"license": "Expat license", "classifiers": [_trove(MIT)]}

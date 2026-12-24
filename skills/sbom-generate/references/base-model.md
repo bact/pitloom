@@ -40,8 +40,10 @@ loom model ./my-model --enrich --provenance-scan -o sbom.spdx3.json
 - It scans a local model folder holding `config.json` and one whole weight
   file, `model.safetensors`. Sharded weights, another file name or
   `adapter_config.json` get no scan (`[provenance-scan-no-effect]`), and
-  neither does a GGUF or ONNX file. A sharded folder also needs one file
-  named for `loom model` (`[model-ambiguous]`).
+  neither does a GGUF or ONNX file. The SBOM records each model not scanned
+  as a source outcome `refused`, `tool-not-applicable`: the weights were not
+  checked, so report no result of the check. A sharded folder also needs one
+  file named for `loom model` (`[model-ambiguous]`).
 - A Hugging Face id, wheel, sdist, environment or URL target gets no scan
   (one `WARNING:`).
 - It compares with a declared base model only when that model is already in

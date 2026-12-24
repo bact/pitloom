@@ -8,11 +8,13 @@
 One row (:class:`ListReading`) per licence field of a format, with the
 format's own words and what Pitloom does; one function,
 :func:`read_list`, that applies the row. A reader passes the items as its
-source wrote them and its *kind*, and never joins licences itself:
-``tests/test_licence_list_lint.py`` refuses an ``AND`` or ``OR`` written
-anywhere else in ``src/pitloom``.
+source wrote them and its *kind*, and never joins licences itself (so far
+the readers of classifiers, ``CITATION.cff`` and dataset lists; for any other
+field the row says what its reader does)
+(``tests/test_licence_list_lint.py`` looks for one that does).
 
-See also: :mod:`pitloom.core._licence_list_rows` (the rows).
+See also: :mod:`pitloom.core._licence_list_rows` and
+:mod:`pitloom.core._licence_list_models` (the rows).
 """
 
 from __future__ import annotations
