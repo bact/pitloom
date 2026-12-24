@@ -23,13 +23,13 @@ from pitloom.assemble.spdx3._licensing_profiles import (
     apply_licensing_profiles,
     licensing_profiles,
 )
-from pitloom.assemble.spdx3.document import build, build_model
 from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core.config import FragmentConfig
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.project import ProjectMetadata
 from pitloom.export.spdx3_json import Spdx3JsonExporter
+from tests._assembling import build, build_model
 from tests._license_graph import deployed, merged_fragment, onnx_model
 
 _P = spdx3.ProfileIdentifierType

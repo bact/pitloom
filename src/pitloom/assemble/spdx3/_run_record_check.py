@@ -29,6 +29,7 @@ from typing import Any, Final
 
 from pitloom.core import claim as cm
 from pitloom.core.evidence import VERIFIED_USING_FIELD
+from pitloom.core.output_settings import OUTPUT_SETTING_SHAPES
 from pitloom.core.run_settings import (
     APPLIES_TO_WORDS,
     MODEL_READERS_ALL,
@@ -43,6 +44,8 @@ from pitloom.core.run_settings import (
     SETTING_READER_FIELD_LIMIT,
     SETTING_READER_MODEL_LIMIT,
     SETTING_SIZE_NUMBER_LIMIT,
+    SIZE_PATTERN,
+    run_record_id,
     run_record_text,
 )
 
@@ -67,7 +70,7 @@ RUN_RECORD_KEYS: Final = frozenset(
 )
 SCOPE_KEYS: Final = frozenset({"namespace", "element"})
 ASKED_KEYS: Final = frozenset({"target", "version", "revision"})
-_SIZE: Final = re.compile(r"[0-9]{1,20} B")
+_SIZE: Final = re.compile(SIZE_PATTERN)
 _FIXED: Final = re.compile(SETTING_FIXED)
 #: The shape of each setting's value, matched whole.
 SETTING_VALUE_SHAPES: Final[Mapping[str, re.Pattern[str]]] = {
@@ -79,6 +82,7 @@ SETTING_VALUE_SHAPES: Final[Mapping[str, re.Pattern[str]]] = {
     SETTING_READER_FIELD_LIMIT: _FIXED,
     SETTING_READER_MODEL_LIMIT: _FIXED,
     SETTING_SIZE_NUMBER_LIMIT: _FIXED,
+    **{name: re.compile(shape) for name, shape in OUTPUT_SETTING_SHAPES.items()},
 }
 #: The name of a setting: snake_case, of at most
 #: :data:`UNKNOWN_SETTING_MAX` characters.
@@ -129,17 +133,13 @@ def _default_valid(name: object, record: object) -> bool:
     return not parsed.problems and not cm.default_problems(parsed.claim)
 
 
-def _one_id(value: object) -> bool:
-    return run_record_text(value) and isinstance(value, str) and value.isascii()
-
-
 def _scope_valid(scope: object) -> bool:
     if not isinstance(scope, dict) or set(scope) - SCOPE_KEYS:
         return False
-    if "namespace" in scope and not _one_id(scope["namespace"]):
+    if "namespace" in scope and not run_record_id(scope["namespace"]):
         return False
     listed = scope.get("element", [])
-    return isinstance(listed, list) and all(_one_id(i) for i in listed)
+    return isinstance(listed, list) and all(run_record_id(i) for i in listed)
 
 
 def _asked_valid(asked: object) -> bool:

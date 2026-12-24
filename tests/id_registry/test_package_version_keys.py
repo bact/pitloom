@@ -31,7 +31,6 @@ import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble._generators_shared import _sync_registry
-from pitloom.assemble.spdx3._document_deployed import build_deployed
 from pitloom.core.document import DocumentModel
 from pitloom.core.project import ProjectMetadata
 from pitloom.export.spdx3_json import Spdx3JsonExporter
@@ -45,6 +44,7 @@ from pitloom.id_registry import (
 )
 from pitloom.id_registry._ambiguous import _element_key_of
 from pitloom.id_registry._types import _element_key
+from tests._assembling import build_deployed
 from tests.id_registry.package_ids_base import (
     build_doc,
     claim_warnings,

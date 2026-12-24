@@ -25,14 +25,13 @@ import pytest
 from pitloom import __main__
 from pitloom.assemble import generate_wheel_sbom
 from pitloom.assemble.spdx3 import deps_installed
-from pitloom.assemble.spdx3._document_deployed import build_deployed
-from pitloom.assemble.spdx3.document import build
 from pitloom.core.config import PitloomConfig
 from pitloom.core.document import DocumentModel
 from pitloom.core.project import ProjectMetadata
 from pitloom.embed import embed_wheel_sbom
 from pitloom.extract.authors import AuthorSplit, warn_author_splits
 from pitloom.extract.project.sdist import read_sdist
+from tests._assembling import build, build_deployed
 from tests._author_routes import (
     CREATED,
     ONE_AUTHOR_LINE,

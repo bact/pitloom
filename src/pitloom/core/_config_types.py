@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from typing import TypedDict
 
 from pitloom.core.bool_arguments import check_bool_fields
@@ -29,6 +29,9 @@ from pitloom.core.model_extract_limit import (
     DEFAULT_MAX_DATASET_HASH_BYTES,
     DEFAULT_MAX_DOWNLOAD_BYTES,
     DEFAULT_MAX_MODEL_EXTRACT_BYTES,
+    require_max_dataset_hash_bytes,
+    require_max_download_bytes,
+    require_max_model_extract_bytes,
 )
 from pitloom.core.provenance import (
     DEFAULT_PROVENANCE_SCHEMA,
@@ -37,11 +40,6 @@ from pitloom.core.provenance import (
     require_provenance_choices,
 )
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
-from pitloom.core.run_settings import (
-    ModelReaders,
-    RunSettings,
-    model_readers_in_force,
-)
 from pitloom.logging_config import configure_logging
 from pitloom.messages.config import (
     Parameter,
@@ -116,7 +114,6 @@ class AssembleOptions(TypedDict):
     provenance: ProvenanceConfig
     offline: bool
     content_type_detector: str
-    run_settings: RunSettings
 
 
 @dataclass
@@ -249,8 +246,8 @@ class PitloomConfig:
 
     def __post_init__(self) -> None:
         """Refuse a bad ``bool`` field, ``accept_url_credentials`` entry,
-        ``url_credentials``, ``id_registry`` or ``sbom_basename`` when the
-        config is built, as ``loom.Run`` refuses one, not at its first use.
+        ``url_credentials``, size, ``id_registry`` or ``sbom_basename`` when
+        the config is built, as ``loom.Run`` refuses one, not at its first use.
         A ``sbom_basename`` with white space or a trailing ``.spdx3.json``
         keeps its base, with one ``WARNING:`` naming
         ``PitloomConfig.sbom_basename``; ``None`` is no name (the
@@ -259,16 +256,21 @@ class PitloomConfig:
         Raises:
             pitloom.messages.CodedTypeError: a ``bool`` field holds another
                 type (``"false"`` is never read as either value), the mode
-                is not a string, ``id_registry`` is not a path or
-                ``sbom_basename`` not a string (``option-invalid``).
+                is not a string, a size (``max_dataset_hash_bytes``,
+                ``max_model_extract_bytes``, ``max_download_bytes``,
+                ``provenance_max_source_metadata_bytes``) is not an integer,
+                ``id_registry`` is not a path or ``sbom_basename`` not a
+                string (``option-invalid``).
             ValueError: an entry is not a fingerprint, the mode is neither
-                warn nor refuse, ``id_registry`` is given as empty (which
-                :class:`pathlib.Path` would read as the current directory),
+                warn nor refuse, a size is one its option does not take,
+                ``id_registry`` is given as empty (which :class:`pathlib.Path`
+                would read as the current directory),
                 or ``sbom_basename`` is empty or not a plain file name
                 (``option-invalid``).
         """
         check_bool_fields(self)
         _ = self.credential_policy
+        self._check_sizes()
         if self.id_registry is not None:
             require_path_argument(self.id_registry, "PitloomConfig.id_registry")
         if self.id_registry is not None and is_empty_input(self.id_registry):
@@ -290,6 +292,17 @@ class PitloomConfig:
             # then, so a library caller's own logger set-up is kept.
             configure_logging()
         self.sbom_basename = sbom_base_name(base, where)
+
+    def _check_sizes(self) -> None:
+        """Refuse a size its option does not take; keep it as an ``int``."""
+        for name, check in (
+            ("max_model_extract_bytes", require_max_model_extract_bytes),
+            ("max_dataset_hash_bytes", require_max_dataset_hash_bytes),
+            ("max_download_bytes", require_max_download_bytes),
+            ("provenance_max_source_metadata_bytes", require_max_source_metadata_bytes),
+        ):
+            size = check(getattr(self, name), Parameter(f"PitloomConfig.{name}"))
+            setattr(self, name, size)
 
     @property
     def credential_policy(self) -> CredentialPolicy:
@@ -354,36 +367,14 @@ class PitloomConfig:
 
         One place to add a setting ``build()`` starts consuming, so a
         surface that already has a resolved config (the Hatchling hook,
-        ``embed-wheel --project-dir``) cannot forget it.
+        ``embed-wheel --project-dir``) cannot forget it. The run's own
+        settings, for its run record, are made per route
+        (:func:`pitloom.core.run_route.run_settings_of`).
         """
         return AssembleOptions(
             provenance=self.provenance,
             offline=self.offline,
             content_type_detector=self.content_type_detector,
-            run_settings=self.run_settings,
-        )
-
-    def wheel_assemble_options(self, model_readers: ModelReaders) -> AssembleOptions:
-        """:attr:`assemble_options` for a wheel's route, whose gate let
-        *model_readers* run
-        (:func:`pitloom.core.run_settings.model_readers_in_force`)."""
-        options = self.assemble_options
-        options["run_settings"] = replace(
-            options["run_settings"], model_readers=model_readers
-        )
-        return options
-
-    @property
-    def run_settings(self) -> RunSettings:
-        """The settings the run record lists
-        (:mod:`pitloom.core.run_settings`): the two size caps as set here,
-        and the model readers that may run, as the reading of a remote
-        clone has them now (:func:`pitloom.core.run_settings.model_readers_in_force`).
-        A wheel's route sets its own (``trust_model_files``)."""
-        return RunSettings(
-            dataset_hash_size=self.max_dataset_hash_bytes,
-            model_extract_size=self.max_model_extract_bytes,
-            model_readers=model_readers_in_force(),
         )
 
     @property

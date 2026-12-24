@@ -399,7 +399,7 @@ these surfaces cannot act on (`pretty`, and `use-lockfile` in the hook) are
 not noted yet.
 
 `--offline` on a local model file (`model`, `enrich`) warns only without
-`--provenance-scan`: the kit's runs are the only network use there.
+`--provenance-scan` (the only network use there); `model`'s run record has it.
 
 The `--describe-relationship` warning on `embed-wheel`/`enrich` is a current
 decision, not a permanent one. `--use-lockfile` is offered only by `project`,

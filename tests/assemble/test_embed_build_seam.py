@@ -294,6 +294,7 @@ _PER_CALL_BUILD_PARAMS = frozenset(
         "registry",
         "enrichment_results_by_model",
         "identity_info_due",
+        "run_settings",
     }
 )
 

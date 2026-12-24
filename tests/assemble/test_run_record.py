@@ -41,6 +41,7 @@ from pitloom.core.run_settings import (
 )
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.messages._field_tables import ELEMENT_KINDS
+from tests._assembling import ALL_SETTINGS_RUN, DEFAULT_RUN
 
 _SNAKE = re.compile(r"[a-z0-9]+(?:_[a-z0-9]+)*")
 _DOC = "https://spdx.org/spdxdocs/root-0"
@@ -48,10 +49,11 @@ _FRAG = "https://spdx.org/spdxdocs/frag-1"
 _OTHER = "https://spdx.org/spdxdocs/frag-2"
 
 
-def test_the_statement_is_the_ruled_one() -> None:
-    """A run that does not ask the Hub writes none of its settings (owner,
-    2026-12-09, "A: only Hub runs")."""
-    assert run_statement(RunSettings()) == {
+def test_the_statement_of_a_merges_own_run_is_the_ruled_one() -> None:
+    """The limits alone: a merge shapes no claim. A run that does not
+    ask the Hub writes none of its settings (owner, 2026-12-09, "A: only
+    Hub runs")."""
+    assert run_statement(RunSettings(output=None)) == {
         "schema": "https://bact.github.io/pitloom/provenance/run/1",
         "kind": "run",
         "setting": {
@@ -77,7 +79,7 @@ def test_the_statement_is_the_ruled_one() -> None:
 def test_every_name_is_snake_case_and_every_word_kebab_case() -> None:
     """O-14: a key is a property name, a value a word (a size or a time
     keeps its unit); O-16: ``applies_to`` is sorted, from the closed list."""
-    statement = run_statement(RunSettings(model_readers="safe-only", asks_hub=True))
+    statement = run_statement(ALL_SETTINGS_RUN)
     settings = statement["setting"]
     assert list(settings) == list(RUN_SETTING_NAMES) == sorted(RUN_SETTING_NAMES)
     default = statement["default"]["verified_using"]
@@ -101,13 +103,13 @@ _ASKED = {"target": "https://pypi.org/project/demo/1.0/", "version": "1.0"}
 def test_asked_is_held_as_given_and_only_when_given(
     asked: dict[str, str] | None, held: dict[str, str] | None
 ) -> None:
-    statement = run_statement(RunSettings(), {}, asked)
+    statement = run_statement(RunSettings(output=None), {}, asked)
     assert statement.get("asked") == held
     assert ("asked" in statement) == bool(asked)
 
 
 def _with_asked(asked: object) -> dict[str, Any]:
-    return {**run_statement(RunSettings(), {}), "asked": asked}
+    return {**run_statement(RunSettings(output=None), {}), "asked": asked}
 
 
 @pytest.mark.parametrize(
@@ -142,7 +144,7 @@ def _with_asked(asked: object) -> dict[str, Any]:
 def test_a_record_read_back_holds_a_valid_asked_or_none(
     asked: object, valid: bool
 ) -> None:
-    assert run_record_is_valid(run_statement(RunSettings(), {})) is True
+    assert run_record_is_valid(run_statement(RunSettings(output=None), {})) is True
     assert run_record_is_valid(_with_asked(asked)) is valid
 
 
@@ -176,7 +178,9 @@ def test_a_limit_names_its_reason(name: str, reason: str) -> None:
     assert setting_reason(name) == reason
 
 
-@pytest.mark.parametrize("name", ["model_reader", "network_access", ""])
+@pytest.mark.parametrize(
+    "name", ["model_reader", "network_access", "download_size", "lock_file_size", ""]
+)
 def test_only_a_limit_has_a_reason(name: str) -> None:
     with pytest.raises(InternalError):
         setting_reason(name)
@@ -217,7 +221,7 @@ def _document(uuid: str = "u-1") -> tuple[Spdx3JsonExporter, spdx3.CreationInfo]
 def test_its_id_moves_no_annotation_counter() -> None:
     exporter, info = _document()
     before = generate_spdx_id("Annotation", "d", "u-1")
-    record = add_run_record(exporter, _DOC, info, "d", "u-1")
+    record = add_run_record(exporter, _DOC, info, "d", "u-1", DEFAULT_RUN)
     after = generate_spdx_id("Annotation", "d", "u-1")
     assert str(record.spdxId).endswith("#RunRecord-1")
     assert (before[-2:], after[-2:]) == ("-1", "-2")
@@ -260,7 +264,7 @@ def test_a_record_built_states_its_runs_scope() -> None:
     exporter, info = _document()
     _element(exporter, f"{_DOC}#File-1", info)
     _element(exporter, "urn:pinned", info)
-    record = add_run_record(exporter, _DOC, info, "root", "u-1")
+    record = add_run_record(exporter, _DOC, info, "root", "u-1", DEFAULT_RUN)
     scope = json.loads(str(record.statement))["scope"]
     assert scope == {"namespace": _DOC, "element": ["urn:pinned"]}
 
@@ -274,7 +278,7 @@ def test_the_hub_timeout_written_is_the_one_in_force(
     """The run record states the socket time limit every request reads, not
     a copy of its default, and a merge adopts what it writes."""
     monkeypatch.setattr("pitloom.core.run_settings.SOCKET_TIMEOUT_SECONDS", seconds)
-    statement = run_statement(RunSettings(asks_hub=True), {})
+    statement = run_statement(RunSettings(output=None, asks_hub=True), {})
     assert statement["setting"]["hub_timeout"] == written
     assert run_record_is_valid(statement)
 
@@ -282,7 +286,7 @@ def test_the_hub_timeout_written_is_the_one_in_force(
 @pytest.mark.parametrize("asks_hub", [True, False], ids=["hub-run", "other-run"])
 def test_only_a_run_that_asks_the_hub_writes_its_settings(asks_hub: bool) -> None:
     """Both Hub settings, or neither, whatever else is in force."""
-    settings = run_statement(RunSettings(asks_hub=asks_hub))["setting"]
+    settings = run_statement(RunSettings(output=None, asks_hub=asks_hub))["setting"]
     hub = {"hub_fetch_limit", "hub_timeout"}
     assert (hub <= set(settings)) == asks_hub
     assert bool(hub & set(settings)) == asks_hub
@@ -290,7 +294,7 @@ def test_only_a_run_that_asks_the_hub_writes_its_settings(asks_hub: bool) -> Non
 
 
 def _with_timeout(text: str) -> dict[str, Any]:
-    statement = run_statement(RunSettings(asks_hub=True), {})
+    statement = run_statement(RunSettings(output=None, asks_hub=True), {})
     statement["setting"]["hub_timeout"] = text
     return statement
 

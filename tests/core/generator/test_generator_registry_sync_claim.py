@@ -34,13 +34,13 @@ import hashlib
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3.document import build, build_deployed
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.project import ProjectFile, ProjectMetadata
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.id_registry import IdRegistry
+from tests._assembling import build, build_deployed
 from tests.core.generator._generator_registry_sync_claim_shared import (
     _files_for,
 )

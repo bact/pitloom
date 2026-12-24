@@ -22,7 +22,6 @@ from pathlib import Path
 
 import pytest
 
-from pitloom.assemble.spdx3.document import build, build_deployed
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.project import FilesOrigin, ProjectFile, ProjectMetadata
@@ -33,6 +32,7 @@ from pitloom.id_registry import (
     IdRegistrySession,
     LookupKey,
 )
+from tests._assembling import build, build_deployed
 from tests.id_registry._alias_shared import NoScanTable
 from tests.registry_helpers import make_registry
 

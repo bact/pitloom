@@ -25,12 +25,12 @@ from pitloom.assemble.spdx3.dataset import (
     _build_dataset_package,
     add_datasets_for_model,
 )
-from pitloom.assemble.spdx3.document import build_model
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.models import _clear_doc_counters, generate_spdx_id
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract.dataset.croissant import read_croissant
+from tests._assembling import build_model
 from tests._author_routes import CREATED
 from tests._spdx3_validate import assert_spdx3_valid
 
