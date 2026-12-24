@@ -33,6 +33,7 @@ from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core.config import PitloomConfig, read_pitloom_config
 from pitloom.core.file_names import sbom_file_name
 from pitloom.core.inert_options import HOOK, configured_options, settle_inert
+from pitloom.core.run_route import run_settings_of
 from pitloom.core.temp_dirs import check_frame, remove_temp_dir
 from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
 from pitloom.id_registry import resolve_registry
@@ -317,6 +318,12 @@ class PitloomBuildHook(PitloomBuildHookBase):
             registry=registry,
             enrichment_results_by_model=enrichment_results_by_model,
             **pitloom_config.assemble_options,
+            run_settings=run_settings_of(
+                pitloom_config,
+                HOOK,
+                has_registry=registry is not None,
+                build_options=None,
+            ),
         )
         merged = merge_fragments(project_dir, pitloom_config.fragments, exporter)
 

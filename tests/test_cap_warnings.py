@@ -144,6 +144,7 @@ _ALLOWED = {
     "assemble/spdx3/_run_record_check.py:UNKNOWN_SETTING_MAX": (
         "over it: the record is malformed, which the merge warns of"
     ),
+    "core/run_settings.py:LIMIT_SETTINGS": "the limits' names, no cap",
     "core/run_settings.py:READER_LIMIT_SETTINGS": "two settings' names, no cap",
     "core/path_probe.py:NAME_MAX_BYTES": (
         "a file system rule: a longer name cannot exist, so the path is missing"
