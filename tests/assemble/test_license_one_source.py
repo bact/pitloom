@@ -143,6 +143,17 @@ _WITH_FREE: dict[str, tuple[str, list[str], Answer]] = {
         [_MIT, _BSD],
         Answer(["Dual license: MIT or BSD"], [], []),
     ),
+    "broken-and-more-than-it": (
+        "MIT or BSD",
+        [_MIT, _BSD, _APACHE],
+        Answer(["Apache Software License", "MIT or BSD"], [], [_AMBIGUOUS]),
+    ),
+    # an operand is missing: what else it names is not known
+    "unfinished-and-one": (
+        "MIT OR",
+        [_MIT],
+        Answer(["MIT OR"], [], [_CONFLICT]),
+    ),
     "broken-and-one": (
         "Public domain and MIT",
         [_MIT],
@@ -157,6 +168,18 @@ _WITH_FREE: dict[str, tuple[str, list[str], Answer]] = {
 }
 #: The same, and the classifiers the provenance names as left out.
 _WITH_SPDX: dict[str, tuple[str, list[str], Answer, str | None]] = {
+    "an-own-licence-and-a-family": (
+        "LicenseRef-Foo",
+        [_APACHE],
+        Answer(["LicenseRef-Foo"], ["LicenseRef-Foo"], [_REPLACED]),
+        "Apache Software License",
+    ),
+    "an-own-licence-and-several": (
+        "LicenseRef-Foo",
+        [_MIT, _APACHE],
+        Answer(["LicenseRef-Foo"], ["LicenseRef-Foo"], [_REPLACED]),
+        "Apache Software License, MIT License",
+    ),
     "one-of-them": (
         "MIT",
         [_MIT, _ISC],
@@ -240,7 +263,7 @@ def test_the_provenance_names_the_classifiers_left_out(
 
 
 @pytest.mark.parametrize(
-    ("field", "listed", "said"),
+    ("field", "listed", "codes"),
     [
         ("Dual", [_MIT], [_PASSED]),
         ("Proprietary", [_MIT, _ISC], [_CONFLICT]),
@@ -252,13 +275,13 @@ def test_the_provenance_names_the_classifiers_left_out(
 def test_a_string_says_that_the_classifiers_are_dropped_only_when_they_are(
     field: str,
     listed: list[str],
-    said: list[str],
+    codes: list[str],
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     with caplog.at_level(logging.INFO, logger="pitloom"):
         _SPDX["pyproject-string"](field, listed, tmp_path)
-    assert _codes(caplog) == said
+    assert _codes(caplog) == codes
 
 
 @pytest.mark.parametrize("name", ["read_project", "hook_metadata"])

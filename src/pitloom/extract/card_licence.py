@@ -54,7 +54,8 @@ class CardLicences(NamedTuple):
     #: that alone.
     texts: tuple[str, ...] = ()
     #: The value that names none, as written: ``unknown``, which says that
-    #: the licence is not known, else the first (``other``).
+    #: the licence is not known, else the first (``other``). Beside
+    #: :attr:`texts`, every one that was left out, joined by a comma.
     vague: str | None = None
 
     @property
@@ -105,8 +106,11 @@ def card_licences(value: object, card: str) -> CardLicences:
     """What *value*, the ``license`` of the model card *card* (its path or
     address, for a warning), states."""
     named: dict[str, str] = {}
+    left: list[str] = []
     vague = weak = None
     for text in _texts(value, card):
+        if is_vague_license_value(text) or is_weak_licence(text):
+            left.append(text)
         if is_vague_license_value(text):
             if vague is None or text.lower() == "unknown":
                 vague = text
@@ -117,16 +121,17 @@ def card_licences(value: object, card: str) -> CardLicences:
     if not named and weak is not None:
         return CardLicences((weak,), vague)
     texts = read_list(_KIND, named.values()).statements
-    left_out = vague or weak
-    if texts and left_out is not None:
-        emit(
-            log,
-            METADATA_NO_EFFECT_NO_LICENSE_NAMED,
-            logging.INFO,
-            once=f"card-license-left-out:{card}:{left_out}",
-            file=card,
-            field="license",
-            license=left_out,
-            expression=", ".join(texts),
-        )
-    return CardLicences(texts, vague)
+    if not (texts and left):
+        return CardLicences(texts, vague)
+    left_out = ", ".join(dict.fromkeys(left))
+    emit(
+        log,
+        METADATA_NO_EFFECT_NO_LICENSE_NAMED,
+        logging.INFO,
+        once=f"card-license-left-out:{card}:{left_out}",
+        file=card,
+        field="license",
+        license=left_out,
+        expression=", ".join(texts),
+    )
+    return CardLicences(texts, left_out)

@@ -49,10 +49,15 @@ def _left_out(number: int) -> str:
             CardLicences(("mit", "isc"), "unknown"),
             _passed("unknown", "mit, isc"),
         ),
+        (
+            ["other", "mit", "unknown", "other"],
+            CardLicences(("mit",), "other, unknown"),
+            _passed("other, unknown", "mit"),
+        ),
         ("NOASSERTION", CardLicences(("NOASSERTION",)), None),
         (
             ["noassertion", "mit"],
-            CardLicences(("mit",)),
+            CardLicences(("mit",), "noassertion"),
             _passed("noassertion", "mit"),
         ),
         ("Proprietary", CardLicences(("Proprietary",)), None),

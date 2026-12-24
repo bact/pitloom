@@ -101,8 +101,13 @@ A field of free text is `License` in core metadata, `project.license.text`,
 
 `Proprietary` is a claim, so it differs from any open licence. The classifier
 `Other/Proprietary License` is not: it gives way to a licence field or to
-another source's licences. Among several classifiers of one source it is
-declared as each of them is.
+another source's licences. Among several classifiers of one source, or when
+every source lists it, it is declared as each of them is.
+
+An expression that Pitloom cannot read (`MIT OR`, `MIT OR Apache License 2.0`)
+is declared as its text. It conflicts with the classifiers when it names a
+licence that they do not, or has a part that names none; then nothing is
+concluded, though it names each of them.
 
 **Exception: an SPDX license expression replaces the classifiers**, as [PEP
 639](https://peps.python.org/pep-0639/) says, wherever they are and also when
@@ -129,8 +134,8 @@ conflict as any other.
 
 Each licence of a model card's `license` list is declared and none is
 concluded; the package's comment says that the card does not tell AND from OR.
-An item that names none (`other`, `unknown`) is left out beside one that does,
-with an `INFO:`, and kept in the provenance.
+Items that name none (`other`, `unknown`, `NOASSERTION`) are left out beside
+one that does, with an `INFO:`, and kept in the provenance.
 
 ## What Pitloom concludes for a dependency
 
