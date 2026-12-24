@@ -51,12 +51,12 @@ def test_every_reason_has_one_class_and_every_class_is_used() -> None:
         ("dir-unlistable", "fault"),
         ("lfs-pointer", "reference"),
         ("reader-not-run", "policy"),
-        ("tool-missing", "not-able"),
-        ("weights-undecoded", "not-able"),
-        ("no-reader", "not-able"),
+        ("tool-missing", "unable"),
+        ("weights-undecoded", "unable"),
+        ("no-reader", "unable"),
         ("not-cached", "policy"),
         ("tool-failed", "fault"),
-        ("tool-not-applicable", "not-able"),
+        ("tool-not-applicable", "unable"),
         ("access-denied", "denied"),
         ("no-match", None),
         ("", None),
@@ -105,7 +105,7 @@ def test_reasons_of_class_keeps_vocab_order_and_empty_if_unknown() -> None:
         "not-cached",
     )
     assert reasons_of_class("fault")[-2:] == ("source-malformed", "tool-failed")
-    assert reasons_of_class("not-able")[-4:] == (
+    assert reasons_of_class("unable")[-4:] == (
         "format-unsupported",
         "weights-undecoded",
         "no-reader",

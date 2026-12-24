@@ -29,6 +29,7 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING, TypeVar
 
 from pitloom.core import claim as cm
+from pitloom.core.agrees_left_out import kept_agrees
 from pitloom.core.base_model_caller_relations import (
     callers_relations,
     drop_relation_claims,
@@ -50,6 +51,7 @@ from pitloom.core.base_models import (
     stated_base_models,
 )
 from pitloom.core.invocation import caller_claim
+from pitloom.core.legacy_entry import claims_entry
 from pitloom.messages import emit
 from pitloom.messages.model_fields import (
     CALLER_BASES_DIFFER_LINE,
@@ -188,6 +190,22 @@ def _claims(
     return claims or [caller], sources
 
 
+def _write_entry(model: AiModelMetadata, claims: list[cm.Claim]) -> list[cm.Claim]:
+    """Make *claims*, one of each base model, the entry of *model*, unless
+    it holds them already; return them less each bad entry of ``agrees``. An
+    entry kept but for such an entry is not checked again: a claim of it
+    that breaks another rule stays as the caller gave it."""
+    file = model.shown_source
+    sound = [kept_agrees(claim, file) for claim in claims]
+    entry = model.provenance.get(BASE_MODEL_FIELD, "")
+    held = claims_of_bases(entry, len(model.base_models or []))
+    if held != tuple(claims):
+        model.provenance[BASE_MODEL_FIELD] = base_models_entry(sound, cut=False)
+    elif sound != claims:
+        model.provenance[BASE_MODEL_FIELD] = claims_entry(held=sound)
+    return sound
+
+
 def _record_conflict(
     model: AiModelMetadata, claims: list[cm.Claim], sources: tuple[cm.Claim, ...]
 ) -> None:
@@ -318,9 +336,7 @@ def settle_caller_bases(model: AiModelMetadata) -> None:
         kept = [int(str(settled.none.location))]
     if texts:
         claims = [claims[index] for index in kept]
-    entry = model.provenance.get(BASE_MODEL_FIELD, "")
-    if claims_of_bases(entry, len(model.base_models)) != tuple(claims):
-        model.provenance[BASE_MODEL_FIELD] = base_models_entry(claims, cut=False)
+    claims = _write_entry(model, claims)
     if read is not None:
         hold_file_relations(model, read)
     if read is not None or model.base_model_tag_relations:
