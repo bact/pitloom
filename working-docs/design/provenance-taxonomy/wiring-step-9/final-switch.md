@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -165,7 +165,7 @@ After step 9 (proposed, drawn from the rulings; nothing run):
 | a `fields/1` statement | read in a merge and by the credential scan ([inventory.md](inventory.md#the-version-1-readers)) | not read (ruled); the merge says nothing of it (ruled, Q1) |
 | entries | strings from `provenance_source` and `provenance_segment`, parsed by `parse_provenance_value` | every entry a `ClaimText` from `claim_entry`; the three functions gone |
 | `core/legacy_entry.py`, `core/claim/_legacy*.py` | 265 and 1,056 lines (`wc -l`) | the first renamed without `LegacyForm`; the mapping gone from `src` (it stays readable in the history and in [renames-and-migration.md](../renames-and-migration.md)) |
-| markers written | `fields/2`, `run/1`, `conflict/1`, `enrichment/1`, `unification/2` (since #703), `artifact-metadata/2` ([inventory.md](inventory.md#schema-markers)) | `fields/2`, `run/1`, `conflict/2`, and step 8's forms of the other three; each with a published schema (Q4) |
+| markers written | `fields/2`, `run/1`, `conflict/1`, `enrichment/1`, `unification/2` (since #703), `artifact-metadata/3` (since 8.3b) ([inventory.md](inventory.md#schema-markers)) | `fields/2`, `run/1`, `conflict/2`, and step 8's forms of the other three; each with a published schema (Q4) |
 | the terms | `https://pitloom.dev/provenance/terms/` in the mapping set (`mappings/pitloom-provenance.sssom.tsv:2`) | `https://bact.github.io/pitloom/provenance/terms/<term>` (ruled, M-2) |
 
 An example of an old-form entry, real (measured, the run above; a

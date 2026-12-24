@@ -92,8 +92,9 @@ string-held number is "pure" text, converted by a declaration per
 property). The annotation schema moves to `artifact-metadata/2`:
 
 - the envelope states the text rules above;
-- the envelope gains `valueTypes` (decided 2026-10-08): an object mapping
-  each top-level `metadata` key whose value is a non-string scalar to
+- the envelope gains `valueTypes` (`value_type` since `/3`; decided
+  2026-10-08): an object mapping each
+  top-level `metadata` key whose value is a non-string scalar to
   `integer`, `float` or `boolean`; keys absent from it are plain strings.
   Three names only (the spelling is exact, so width is not needed); a
   consumer types the text without knowing the format. It is emitted only

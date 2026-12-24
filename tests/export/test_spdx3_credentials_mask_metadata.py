@@ -70,7 +70,7 @@ def _annotation(statement: str) -> dict[str, Any]:
 
 def _metadata(metadata: dict[str, Any]) -> str:
     return canonical_json(
-        {"schema": _BASE + "artifact-metadata/2", "metadata": metadata}
+        {"schema": _BASE + "artifact-metadata/3", "metadata": metadata}
     )
 
 
@@ -156,7 +156,7 @@ def test_a_statement_not_in_pitloom_s_form_is_passed_on(
     literal: str, caplog: pytest.LogCaptureFixture
 ) -> None:
     text = f'{{"metadata":{{"general.url":"{_URL}","n":{literal}}},'
-    text += f'"schema":"{_BASE}artifact-metadata/2"}}'
+    text += f'"schema":"{_BASE}artifact-metadata/3"}}'
     if "[" in literal:
         text = text.replace(literal, literal + "]" * len(literal))
     graph = [_annotation(text)]

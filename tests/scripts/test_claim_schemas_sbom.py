@@ -29,7 +29,14 @@ from tests.scripts import _claim_schemas as cs
 
 pytestmark = pytest.mark.platform  # it writes a project and loads a script
 
-_NAMES = (cs.FIELDS, cs.RUN, cs.CONFLICT, cs.UNIFICATION, cs.ENRICHMENT)
+_NAMES = (
+    cs.FIELDS,
+    cs.RUN,
+    cs.CONFLICT,
+    cs.UNIFICATION,
+    cs.ENRICHMENT,
+    cs.ARTIFACT_METADATA,
+)
 
 _CARD = """\
 ---

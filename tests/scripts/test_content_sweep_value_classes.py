@@ -120,3 +120,42 @@ def test_metadata_with_no_value_types_and_an_unusable_sbom(
         folder.mkdir(parents=True)
         (folder / "sbom.json").write_bytes(b"not json")
     assert not list(values.value_classes(tmp_path))
+
+
+_V2 = {
+    "schema": "https://x/artifact-metadata/2",
+    "kind": "artifact-metadata",
+    "metadata": {"n": "1"},
+    "valueTypes": {"n": "integer"},
+    "truncated": True,
+    "truncatedKeyCount": 3,
+    "truncatedKeys": ["a"],
+    "maxEntries": 1000,
+    "maxMetadataBytes": 500,
+}
+_V3 = {
+    "schema": "https://x/artifact-metadata/3",
+    "kind": "artifact-metadata",
+    "metadata": {"n": "1"},
+    "value_type": {"n": "integer"},
+    "truncated": True,
+    "truncated_key_count": 3,
+    "truncated_key": ["a"],
+}
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "expected"),
+    [
+        (_V2, _V3, "metadata-record-3"),
+        (_V2, {**_V3, "truncated_key_count": 2}, "UNEXPLAINED"),
+        (_V2, {**_V3, "truncated": 1}, "UNEXPLAINED"),
+        (_V2, {**_V3, "truncated_key_count": 3.0}, "UNEXPLAINED"),
+        ({**_V2, "schema": "https://x/artifact-metadata/1"}, _V3, "UNEXPLAINED"),
+    ],
+    ids=["renamed", "count-moved", "flag-a-number", "count-a-float", "older"],
+)
+def test_the_record_written_as_version_3(
+    values: ModuleType, old: dict[str, Any], new: dict[str, Any], expected: str
+) -> None:
+    assert values.metadata_class(json.dumps(old), json.dumps(new)) == expected

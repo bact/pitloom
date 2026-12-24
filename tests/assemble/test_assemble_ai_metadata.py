@@ -106,8 +106,8 @@ def test_source_metadata_blob_falls_back_to_properties_and_extras() -> None:
 
 
 def test_huggingface_annotation_is_text_typed_canonical_json() -> None:
-    """A Hugging Face model's annotation follows the same ``/2`` rules as a
-    model file's: scalars text, typed in ``valueTypes``, an integer past
+    """A Hugging Face model's annotation follows the same ``/3`` rules as a
+    model file's: scalars text, typed in ``value_type``, an integer past
     2**53 and an infinity never reach the canonical serialiser as numbers."""
     model = AiModelMetadata(
         properties={"p": "1"},
@@ -138,7 +138,7 @@ def test_huggingface_annotation_is_text_typed_canonical_json() -> None:
         "hf.config": {"layers": "2", "tied": "false", "eps": "null"},
         "hf.dims": ["1", "0.5"],
     }
-    assert statement["valueTypes"] == {
+    assert statement["value_type"] == {
         "hf.gated": "boolean",
         "hf.limit": "float",
         "hf.lr": "float",

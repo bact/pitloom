@@ -221,6 +221,9 @@ and this project adheres to
 - `loom model` with an ID registry gives a model's other files (a model
   directory's, `config.json`, tokenizer files) the registry's ids, as `project`
   does ([#855])
+- Preserved model metadata is `artifact-metadata/3`: keys `value_type`,
+  `truncated_key`, `truncated_key_count`; the limits are in the run record and
+  the source outcome only ([#862])
 
 ### Fixed
 
@@ -380,6 +383,7 @@ and this project adheres to
 [#857]: https://github.com/bact/pitloom/pull/857
 [#858]: https://github.com/bact/pitloom/pull/858
 [#861]: https://github.com/bact/pitloom/pull/861
+[#862]: https://github.com/bact/pitloom/pull/862
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
