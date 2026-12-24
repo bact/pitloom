@@ -27,9 +27,11 @@ from pitloom.assemble.spdx3._main_package_provenance import (
 from pitloom.assemble.spdx3._provenance_comment import build_provenance_comment
 from pitloom.assemble.spdx3._provenance_encoders import (
     PitloomV2Encoder,
-    filter_high_signal,
 )
 from pitloom.assemble.spdx3._provenance_fields_read import fields_annotation
+from pitloom.assemble.spdx3._provenance_minimal import (
+    filter_high_signal,
+)
 from pitloom.core import claim as cm
 from pitloom.core.claim import entry as ce
 from pitloom.core.field_origin import stated_claim, table_entry

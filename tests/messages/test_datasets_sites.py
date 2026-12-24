@@ -172,7 +172,7 @@ def test_the_croissant_net_is_an_internal_error(tmp_path: Path) -> None:
     path = tmp_path / "c.json"
     path.write_text(json.dumps({"name": "d"}), encoding="utf-8")
     with patch(
-        "pitloom.extract.dataset.croissant._extract_croissant_rai_fields",
+        "pitloom.extract.dataset.croissant._read_rai_fields",
         side_effect=RecursionError("secret text"),
     ):
         with pytest.raises(InternalError) as caught:

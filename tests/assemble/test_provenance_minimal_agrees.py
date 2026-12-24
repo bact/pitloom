@@ -23,7 +23,9 @@ import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._provenance_agrees import with_agreed_claims
-from pitloom.assemble.spdx3._provenance_encoders import comment_provenance
+from pitloom.assemble.spdx3._provenance_minimal import (
+    comment_provenance,
+)
 from pitloom.assemble.spdx3.provenance import emit_provenance, filter_high_signal
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry

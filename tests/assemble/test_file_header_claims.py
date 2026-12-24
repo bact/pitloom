@@ -22,6 +22,8 @@ from pitloom.assemble.spdx3._file_content_type import file_content_type
 from pitloom.assemble.spdx3._file_header_claims import file_header_entries
 from pitloom.assemble.spdx3._provenance_encoders import (
     fields_statement,
+)
+from pitloom.assemble.spdx3._provenance_minimal import (
     filter_high_signal,
 )
 from pitloom.core import claim as cm
