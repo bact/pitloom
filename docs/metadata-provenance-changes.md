@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -29,17 +29,19 @@ record and the `Source` of a dataset file read with no label.
 
 | What | 0.25.2 | Now |
 | --- | --- | --- |
-| Schema address | `https://pitloom.dev/provenance/fields/1` | `https://bact.github.io/pitloom/provenance/fields/2` (`conflict/1`, `artifact-metadata/2` at the new address too) |
+| Schema address | `https://pitloom.dev/provenance/fields/1` | `https://bact.github.io/pitloom/provenance/fields/2` (`conflict/1` and `conflict/2` at the new address too) |
 | `[tool.pitloom.provenance] schema` | `"pitloom/1"` | `"pitloom/2"`; `"pitloom/1"` stops the run with `ERROR: ... [config-invalid]` |
 | `fields` statement | one map, `fields`, of entries `source`, `location`, `method`, `note`, `package`, `rule`, `tool` | `field` (claim records: `source`, `kind`, `location`, `container`, `asserter`, `method`, `technique`, `basis`, ...), `legacy` (entries of the 0.25.2 form, such as a licence), `stand_in`, `source_outcome` |
-| Source part `Listed` (`listed` in a claim record) | none | a file's name as its directory lists it, only when it differs from the NFC `Source`: written for a model file read from disk and for the project file a version was read from, whose `Source` is now NFC (a name stored decomposed was written as listed); a name already NFC is unchanged |
+| Source part `Listed` (`listed` in a claim record) | none | a file's name as its directory lists it, only when it differs from the NFC `Source`: written for a model file read from disk, for the project file a version was read from and for a project file's header and content type, whose `Source` is now NFC (a name stored decomposed was written as listed); a name already NFC is unchanged |
 | Name of an element for a file on disk | as its directory lists it | NFC: the `name` of a project file's and directory's `software_File`, and the file name in a model file's `pkg:generic` PURL (`caf%C3%A9.gguf`, was `cafe%CC%81.gguf`); ids and registry keys do not change; a name already NFC and an archive member's name are unchanged |
 | Ids of an SBOM for a file whose name is stored decomposed | made from the name as listed | change once: a model named by its file's stem, a dataset named by its card's directory or by a path given to `loom`, and a `loom` file outside the registry root are named in NFC before the document namespace and ids are made, so one file gives the same ids on every OS; a name already NFC, and a name a file states (`[project] name`, a GGUF `general.name`), are unchanged |
 | Run record | none | a statement of kind `run`, schema `run/1`: one in each generated SBOM; a merged SBOM can hold more than one |
 | Comment line | `Metadata provenance:` | `Metadata provenance/2:` for claims; `Metadata provenance:` for `legacy` entries only; a source not read in full (a model, a lock entry, a Hub file) adds a `Source outcome/1:` line, such as `Source outcome/1: Source: uv.lock \| Kind: lock-file \| Outcome: partial \| Reason: entry-unsupported \| Note: packaging` |
 | Comment line at `detail = "full"` | every entry | only the entries `minimal` keeps; the others (at `full`, a project's name, version, author, URLs and `dependency`, a dependency's `dependency`) are in the Annotation only |
-| Conflict candidate `source` (name, version, dependency version) | `Source: setup.py \| Field: setup(name=...)` | `Source: setup.py \| Kind: manifest \| Location: name \| Asserter: originator \| Method: parsed \| Technique: call-keyword \| Basis: declared`; a licence candidate keeps the 0.25.2 form |
+| Conflict record of the project's name, version, licence, description, author or URL | `conflict/1`: `candidates`, each with `value`, `role` and `source` (`Source: setup.py \| Field: setup(name=...)`); id `Annotation-<n>` | `conflict/2`: each `candidate` with the keys of its claim, a `status` (`selected`, `passed-over`) and `slot`; a `rule`; the field `authors` is `author`, one record per author option; id `Annotation-conflict-<n>`, which a merge can change; the package's entry says the rule too ([how to read it](metadata-provenance-project.md#conflicts)) |
+| Conflict candidate `source` (dependency version) | `Source: pyproject.toml \| Field: project.dependencies` | `Source: pyproject.toml \| Kind: manifest \| Location: project.dependencies \| Asserter: originator \| Basis: declared`; a licence candidate of a `conflict/1` keeps the 0.25.2 form |
 | Unification record | `unification/1`, key `fragments` | `unification/2`, key `fragment` |
+| Preserved model metadata | `artifact-metadata/2`: keys `valueTypes`, `truncatedKeyCount`, `truncatedKeys`, `maxMetadataBytes`, `maxEntries` | `artifact-metadata/3`: `value_type`, `truncated_key_count`, `truncated_key`; the budget is `source_metadata_size` in the run record, and the entry cap in the note of the file's source outcome |
 | Enrichment record | `enrichment/1`: `changes`, a list of `field`, `before`, `after`, `role`, `source` | `enrichment/2`: `field`, a map from each field to its claim record with its `value` (a list for several values); `datasets:<name>` is `dataset.<name>`, `base_models:<n>` is `base_model`, `base_model_match:<model>` is `base_model_match`. A credential's fingerprint accepted for a dataset name in `enrichment/1` must be accepted again: see [what an enrichment run added](metadata-provenance-model-claims.md#what-an-enrichment-run-added) |
 | `Method:` words | `resolved_lockfile`, `pinned_requirements`, ... | a `Kind` or `Technique`: see [what the `method` values mean](metadata-provenance.md#what-the-method-values-mean) |
 | A `\|` or `\` in a value of a comment line (both forms) | `\|` replaced by `/`, so two names could read alike: `src/pk/a\|b.py` and `src/pk/a/b.py` both `Source: src/pk/a/b.py`; `\` written as it is | escaped, not replaced: `\|` as `\u007c`, `\` as `\\`, white space at either end as `\uXXXX`: `Source: src/pk/a\u007cb.py` |
@@ -59,6 +61,7 @@ record and the `Source` of a dataset file read with no label.
 | Dependency | `software_attributionText` (a note) | `attribution_text`, a claim of the authors file read; none for a sentence Pitloom composed |
 | Dependency | `dependencies` | `dependency` |
 | Dependency | `declared_constraint` | none: no element holds the requirement text |
+| Dependency | no concluded licence | `license_concluded`, on the package, with the `Rule` that decided it ([conclusions](licence-decision-rules.md#what-pitloom-concludes-for-a-dependency)) |
 | Dependency | `version` (a `note`) | `version`, a claim (`Kind: environment`, `lock-file` or `pin-file`) |
 | AI model | `hyperparameters.<key>`, `properties.<key>` | `hyperparameter.<key>`, `property.<key>` |
 | AI model | `inputs`, `outputs`, `datasets`, `originators` | `input`, `output`, `dataset`, `originator` |
@@ -66,9 +69,11 @@ record and the `Source` of a dataset file read with no label.
 | AI model | none | `model_format`, how Pitloom told the file's format |
 | AI model | `framework` | none |
 | AI model named from its file | `name: Source: Pitloom generator \| Method: file_name_stem` | `name: Source: wdemo/stories260K.gguf \| Kind: artifact-name \| Container: wdemo-1.0.0-py3-none-any.whl \| Asserter: sbom-tool \| Method: synthesized \| Technique: file-name-stem \| Basis: inferred` |
-| Licence that is one of a family another source names | a conflict record | `Narrowed-From` on the licence relationship ([families](metadata-provenance-licences.md#families-of-licences)) |
+| Licence that is one of a family another source names | a conflict record | no record: the licence is concluded, `Rule: narrowed`; between two sources of the metadata, `Narrowed-From` on the licence relationship ([families](metadata-provenance-licences.md#families-of-licences)) |
 | `loom` run | `package: Source: train.py \| Method: inspect_caller (tool: pitloom.loom, function: fit)` | `package: Source: train.py \| Kind: caller \| Location: fit \| Asserter: sbom-tool \| Method: derived \| Technique: caller-frame \| Tool: pitloom.loom \| Basis: measured`; no entry when no caller is found (was `Source: unknown`) |
 | `loom` run | `hyperparameters.<key>: Source: train.py \| Method: inspect_caller (...) \| Field: <key>` | `hyperparameter.<key>: Source: train.py \| Kind: caller \| Location: <key> \| Asserter: originator \| Basis: declared \| Note: function fit` |
+| File | `copyright_text`, `file_type`, `file_contributors`: `Source: a.py \| Field: SPDX-FileType` (`Field: bare Copyright line` for a notice with no tag) | the same keys: `Source: a.py \| Kind: artifact-content \| Location: SPDX-FileType \| Asserter: originator \| Basis: declared` ([files](metadata-provenance-project.md#files)) |
+| File | `content_type`: `Method: magika_content_detection \| Tool: magika==1.0.3`; `Method: extension_guess`; `Source: a.bin \| Role: sbomAuthorSupplied` for an override | `Technique: content-type \| Tool: magika 1.0.3`; `Technique: file-extension`; for an override `Source` is the configuration file and `Asserter` is `sbom-author` |
 | Bundled library | `package: Phantom dependency bundled in distribution artifact` (a `note`) | `name` (`Technique: file-name-stem`), `primary_purpose` (`Technique: library-file-suffix`) and, in a vendoring directory, `dependency` (`Technique: bundled-library`) claims |
 | Artefact metadata | `labels`, `archive_contents` | `label`, `archive_content` |
 

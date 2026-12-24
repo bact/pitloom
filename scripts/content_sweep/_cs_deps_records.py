@@ -26,6 +26,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
+from _cs_conflict_form import candidates_of, conflict_field
 from _cs_project_records import COMMENT_LINES, CONFLICT_KIND, FIELDS_KIND
 
 __all__ = ["OUTCOME_MAP", "PackageView", "SbomView", "read_sbom_view"]
@@ -140,7 +141,9 @@ def read_sbom_view(document: dict[str, Any]) -> SbomView:
                 continue
             if subject in sbom.packages and said.get("kind") == CONFLICT_KIND:
                 found = sbom.packages[subject].conflicts
-                found[str(said.get("field", ""))] = _dump(said.get("candidates"))
+                name = conflict_field(said)
+                held = json.loads(found.get(name, "[]"))
+                found[name] = _dump(held + candidates_of(said))
                 continue
             # Any other Annotation is compared by what it says, not its id.
             sbom.elements[f"Annotation[{subject}|{_dump(said)}]"] = ""

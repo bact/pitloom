@@ -210,71 +210,62 @@ def test_three_sources_of_a_field_are_one_record() -> None:
     ]
 
 
-def _conflict_statements(sbom: str) -> dict[str, list[tuple[str, str]]]:
-    """``field -> (value, source)`` of each candidate, for every conflict
-    Annotation of *sbom*; each candidate is ``declared``."""
-    found: dict[str, list[tuple[str, str]]] = {}
+def _conflict_statements(sbom: str) -> dict[str, list[tuple[str, ...]]]:
+    """``field -> (value, status, source, location)`` of each candidate, for
+    every conflict Annotation of *sbom*, a location with its container."""
+    found: dict[str, list[tuple[str, ...]]] = {}
     for element in json.loads(sbom)["@graph"]:
         statement = json.loads(element.get("statement", "{}"))
         if statement.get("kind") != "conflict":
             continue
-        assert statement["schema"].endswith("/provenance/conflict/1")
-        assert {c["role"] for c in statement["candidates"]} == {"declared"}
+        assert statement["schema"].endswith("/provenance/conflict/2")
+        assert {c["asserter"] for c in statement["candidate"]} == {"originator"}
         assert statement["field"] not in found  # one Annotation per field
         found[statement["field"]] = [
-            (c["value"], c["source"]) for c in statement["candidates"]
+            (
+                c["value"],
+                c["status"],
+                c["source"],
+                "/".join(filter(None, (c.get("container"), c["location"]))),
+            )
+            for c in statement["candidate"]
         ]
     return found
 
 
-_PY_CLAIM = (
-    "Source: setup.py | Kind: manifest | Location: %s | Asserter: originator | "
-    "Method: parsed | Technique: call-keyword | Basis: declared"
-)
-_CFG_CLAIM = (
-    "Source: setup.cfg | Kind: manifest | Location: metadata.%s | "
-    "Asserter: originator | Basis: declared"
-)
-_PY_LICENCE = "Source: setup.py | Field: setup(license=...)"
-_CFG_LICENCE = "Source: setup.cfg | Field: metadata.license"
 _EGG_INFO = "sampleproject_setuptools_installed_conflict.egg-info"
 
 
-def test_the_sbom_writes_each_conflict_as_before() -> None:
-    """The ``conflict/1`` statement of every conflict held, typed or not,
-    of one comparison or two: the candidates, their order and their
-    ``source`` text, the same in a second run."""
+def _rows(field: str, *values: str) -> list[tuple[str, ...]]:
+    """The candidates of *field*: ``setup.py``'s value, ``setup.cfg``'s and,
+    given, the installed metadata's."""
+    where = [
+        ("selected", "setup.py", field),
+        ("passed-over", "setup.cfg", f"metadata.{field}"),
+        ("passed-over", "PKG-INFO", f"{_EGG_INFO}/{field.capitalize()}"),
+    ]
+    return [(value, *place) for value, place in zip(values, where, strict=False)]
+
+
+def test_the_sbom_writes_each_conflict_held() -> None:
+    """The ``conflict/2`` statement of every conflict, of one comparison or
+    two: every candidate held, each once, the same in a second run."""
     created = CreationMetadata(creation_datetime="2026-01-01T00:00:00Z")
     one = _FIXTURES / "setuptools-conflict"
     two = _FIXTURES / "setuptools-installed-conflict"
     sbom = generate_project_sbom(two, creation_metadata=created)
     assert sbom == generate_project_sbom(two, creation_metadata=created)
-    assert _conflict_statements(sbom) == {
-        "version": [
-            ("2.0.0", _PY_CLAIM % "version"),
-            ("1.0.0", _CFG_CLAIM % "version"),
-            (
-                "3.0.0",
-                "Source: PKG-INFO | Kind: core-metadata | Location: Version | "
-                f"Container: {_EGG_INFO} | Asserter: originator | Basis: declared",
-            ),
-        ],
-        "license": [
-            ("Apache-2.0", _PY_LICENCE),
-            ("MIT", _CFG_LICENCE),
-            ("BSD-3-Clause", f"Source: {_EGG_INFO} | File: PKG-INFO"),
-        ],
+    found = _conflict_statements(sbom)
+    assert {field: sorted(rows) for field, rows in found.items()} == {
+        "version": sorted(_rows("version", "2.0.0", "1.0.0", "3.0.0")),
+        "license": sorted(_rows("license", "Apache-2.0", "MIT", "BSD-3-Clause")),
     }
+    assert {rows[0][1] for rows in found.values()} == {"selected"}
+    name = "sampleproject-setuptools-conflict"
     assert _conflict_statements(
         generate_project_sbom(one, creation_metadata=created)
     ) == {
-        "name": [
-            ("sampleproject-setuptools-conflict", _PY_CLAIM % "name"),
-            ("sampleproject-setuptools-conflict-cfg", _CFG_CLAIM % "name"),
-        ],
-        "version": [
-            ("2.0.0", _PY_CLAIM % "version"),
-            ("1.0.0", _CFG_CLAIM % "version"),
-        ],
-        "license": [("Apache-2.0", _PY_LICENCE), ("MIT", _CFG_LICENCE)],
+        "name": _rows("name", name, f"{name}-cfg"),
+        "version": _rows("version", "2.0.0", "1.0.0"),
+        "license": _rows("license", "Apache-2.0", "MIT"),
     }

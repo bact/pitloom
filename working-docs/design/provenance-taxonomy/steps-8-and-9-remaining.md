@@ -40,9 +40,9 @@ ruling pages: corrections are made in place; what it added is marked
 | 8.1a project metadata, typed | partly, #725 | name and version typed; a licence is an `UntypedConflict` on `main` (measured on `setuptools-installed-conflict`); typed by slice 1 |
 | 8.1b dependency version, typed | done, #731 | the several-versions record is held, not written (`core/locked_conflict.py`) |
 | 8.1c licences, typed | left | waits for 7.2; `conclusion_claims` (`extract/_license_claims_conflict.py:273`) has no caller in `src` |
-| 8.2a, 8.2b, 8.2c write `conflict/2` | left | every conflict record is `conflict/1` (`assemble/spdx3/provenance.py:69`; measured) |
+| 8.2a, 8.2b, 8.2c write `conflict/2` | 8.2a built (slice 3b), 8.2b and 8.2c left | [as built](wiring-step-8/metadata-conflicts-as-built.md); the other areas write `conflict/1` |
 | 8.3a `unification/2` | done, #703 | `provenance.py:66` |
-| 8.3b `artifact-metadata/3` | left, unblocked | still `/2`, camelCase keys (`_provenance_artifact_metadata.py:60`; measured); 3.4 merged (#728) |
+| 8.3b `artifact-metadata/3` | built | [as built](wiring-step-8/artifact-metadata-as-built.md) |
 | 8.3c `enrichment/2` | built | [as built](wiring-step-8/enrichment-record-as-built.md); the card's licence and dataset keep their old entries on the element (7.3) |
 | 8.4 a record at selections with none | left | `tie-break` has no writer outside `core/claim` (read) |
 | 8.5 one run-record scope per element | built | [as built](wiring-step-8/one-run-record-scope-as-built.md) |
@@ -53,7 +53,7 @@ ruling pages: corrections are made in place; what it added is marked
 | the role of a candidate from its claim | done, #775 | goes with `conflict/1`: `conflict/2` has no `role` |
 | a conflict of `base_model`, `base_model_relation` | typed (slice 3a), derived, not written | [as built](wiring-step-8/base-model-conflicts-as-built.md): four producers; on no plan row; a fourth writer of `conflict/1`, `assemble/spdx3/_ai_weight_match.py`: slice 3c |
 | noted with Q13: a conflict statement with an unknown `status` or `grade` word gives no record; no cap on its lists | left (**review**: forgotten) | step 9 Q5 C wants the word skipped: slice 12b; the cap: question 10 |
-| 8.2a's check of `sbom-format-gaps.md` (SPDX 3 has no property for a rival value) | left (**review**: forgotten) | slice 3b |
+| 8.2a's check of `sbom-format-gaps.md` (SPDX 3 has no property for a rival value) | built (slice 3b) | no entry was there: [FG-47](../sbom-format-gaps-provenance.md) |
 
 ### Step 9: pull requests
 
@@ -61,10 +61,10 @@ ruling pages: corrections are made in place; what it added is marked
 | --- | --- | --- |
 | 9.0a remainder report | done, #716 | run here: 543 references in 767 files, of them L3 125, L1 89, L4 50, L7 172 (measured; not the count of lines the plan gives) |
 | 9.0b probe corpus of old-form input | built | `tests/fixtures/old-forms/`, `scripts/old_form_corpus/`; what today's merge does with each file is in `tests/scripts/test_old_form_corpus_merge.py` |
-| 9.0c schema and term pages | partly, #723 | Q19 B built: the `setting` map (slice 4a), the lists (slice 12a, [as built](../../implementation/claim-schema-generator.md#a-word-registered-later)); no schema for `enrichment` and `artifact-metadata` |
+| 9.0c schema and term pages | partly, #723 | Q19 B built: the `setting` map (slice 4a), the lists (slice 12a, [as built](../../implementation/claim-schema-generator.md#a-word-registered-later)); a schema for `enrichment` and `artifact-metadata` came with their slices (5, 6a) |
 | Q5 C: a reader skips an unknown setting or word with one `INFO:` ("this release must ship that skipping") | a setting: built (slice 4a); a word: left (**review**: on no PR row of either plan) | a setting: `_setting_valid`, `_run_record_check.py`; a word: `reason-unknown`, `technique-unregistered`; slices 4a, 12b |
 | 9.1a, 9.1b loom library (U4) | built | [as built](wiring-step-9/loom-entries-as-built.md) |
-| 9.1a, 9.1b file headers | left | U1 to U3 all in the `legacy` map (measured, slice 9) |
+| 9.1a, 9.1b file headers (U1 to U3) | built | [as built](wiring-step-9/file-headers-as-built.md) |
 | 9.2a labels of no area | left | N1 gone with U4 ([as built](wiring-step-9/loom-entries-as-built.md)); N2 `document.py:305`, `_dep_groups.py:169`, `:275`; N3 `_dep_claims.py:68`; N6 `_document_model.py:438`; N7 `ai.py:263`; N8 `dataset.py:129`; N4 has no writer left |
 | 9.2b a `\|` kept | done, #736 | one leftover, question 8 |
 | 9.2c three renames | done, #712 | |
@@ -94,17 +94,17 @@ letter marks a slice the review cut in two, each its own pull request.
 | 1 | typed records: Q14 B, Q18 B | 8.1a | built on the branch `conflict-record-rulings` |
 | 2 | a candidate holds its claim: Q13 b, `eligibility_rule`, Q17 B | 8.2's groundwork | built, branch `conflict-candidate-claim` ([as built](wiring-step-8/candidate-holds-claim-as-built.md)); question 5 taken |
 | 3a | base-model conflicts typed, output-neutral | none (**review**) | built, branch `base-model-conflict-typed` ([as built](wiring-step-8/base-model-conflicts-as-built.md)); question 11 ruled A |
-| 3b | `conflict/2` for project metadata | 8.2a | 1, 2; question 1 ruled A |
+| 3b | `conflict/2` for project metadata | 8.2a | built, branch `conflict-record-2-metadata` ([as built](wiring-step-8/metadata-conflicts-as-built.md)); question 1 ruled A |
 | 3c | `conflict/2` for base models | none (**review**) | 3a, 3b; question 6 taken, 11 ruled A |
 | 4a | a merge skips a setting it does not know | step 9 Q5 C, RG-S3 | built |
 | 4b | output-shaping settings in the run record | C7 | built, branch `run-record-output-settings` (on 4a's); question 2 taken |
 | 5 | `enrichment/2`, with its schema | 8.3c | built; question 4 taken |
-| 6a | `artifact-metadata/3`, with its schema | 8.3b | 4b (the setting, same files) |
+| 6a | `artifact-metadata/3`, with its schema | 8.3b | built |
 | 6b | one run-record scope per element | 8.5 | built |
 | 7a | `conflict/2` for dependencies | 8.2b | 2, 3b; the step 5 session; question 12 taken |
 | 7b | a record at each tie | 8.4 | 3b for `fragment-conflict`; else each site's area; question 14 |
 | 8 | probe corpus of old-form input | 9.0b | now |
-| 9 | file-header and loom entries | 9.1a, 9.1b | now; the step 7 session holds `_document_files.py` |
+| 9 | file-header and loom entries | 9.1a, 9.1b | built |
 | 10 | `conflict/2` for licences | 8.1c, 8.2c | 7.2, 7.3, 3b; question 13 ruled A |
 | 11 | labels of no area | 9.2a | 9, rest of 5.2, 7.3 |
 | 12a | schema lists opened | Q19 B | built |
@@ -183,6 +183,8 @@ from the model as the SBOM links it (question 11 is ruled A, 2026-12-24).
 
 ### Slice 3b: conflict/2 for project metadata
 
+Built: [as built](wiring-step-8/metadata-conflicts-as-built.md), with what is to confirm.
+
 - **Goal:** an SBOM says which value was kept and by which rule.
 - **Files:** `core/field_conflict.py`, `assemble/spdx3/provenance.py`,
   `_document_conflicts.py`, ids `Annotation-conflict-<n>` (ruled: step 8
@@ -227,8 +229,10 @@ from the model as the SBOM links it (question 11 is ruled A, 2026-12-24).
   old candidate has one new candidate with the same value.
 - **Risks:** dependencies, licences and base models keep `conflict/1` until
   7a, 10 and 3c, so `main` mixes the two (ruled acceptable: step 8 Q1).
-  Every `Annotation-<n>` after a conflict moves. The licence record written
-  here is folded into step 7's by slice 10 (question 13, ruled A).
+  Every `Annotation-<n>` after a conflict moves. The licences meant are
+  those of step 7's reading (a statement against a file or a caller) and a
+  dependency's; two statements of the project's metadata are written here,
+  and their record is folded into step 7's by slice 10 (question 13, ruled A).
 
 ### Slice 3c: conflict/2 for base models (review)
 
@@ -302,6 +306,8 @@ offline, though the SBOMs differ.
   **Risk:** the dataset's field name (question 4, B taken: `dataset.squad`).
 
 ### Slices 6a and 6b: artifact-metadata/3; one scope per element
+
+6a is built: [as built](wiring-step-8/artifact-metadata-as-built.md).
 
 - **6a, 8.3b.** Keys to `value_type`, `truncated`, `truncated_key_count`,
   `truncated_key`; `maxEntries` and `maxMetadataBytes` go. Measured, a
@@ -378,26 +384,9 @@ old line still found (RG-C4, RG-W5). This clone has no tags: fetch them.
 
 ### Slice 9: file-header and loom-library entries
 
-The loom library's half is built ([as built](wiring-step-9/loom-entries-as-built.md)). Left: the file half
-(`_document_files.py`); W19 in `_loom_dataset_meta.py` is step 7's.
-
-- **Files:** `assemble/spdx3/_document_files.py` (about 111 to 245),
-  `_loom_caller.py`, `_loom_dataset_meta.py`; first output-neutral, then the
-  output change. **Before** (measured):
-
-  ```json
-  {"kind": "fields", "legacy": {
-     "file_type": {"location": "SPDX-FileType", "source": "src/x/a.py"},
-     "content_type": {"method": "extension_guess", "source": "src/x/a.py"}}}
-  ```
-
-- **After** (by hand; kind ruled by step 9 Q2, the technique to be taken
-  from the registry): `"field": {"file_type": {"source": "src/x/a.py",
-  "kind": "artifact-content", "location": "SPDX-FileType", "asserter":
-  "originator", "basis": "declared"}, ...}`; `Role: sbomAuthorSupplied`
-  becomes `Asserter: sbom-author` with the key as location.
-- **Must fail without it:** no `legacy` on a file for each of the four
-  fields; an override; a loom fragment; the neutral half byte-identical. **Risk:** step 7 holds the file's licence entry beside.
+Built: the [loom library's half](wiring-step-9/loom-entries-as-built.md) and
+the [file half](wiring-step-9/file-headers-as-built.md). W19 in
+`_loom_dataset_meta.py` and W13, a file's licence tag, are step 7's.
 
 ### Slice 10: conflict/2 for licences
 
@@ -405,7 +394,11 @@ After 7.2 (statements, `conclude`) and 7.3 (steps per operand), and as
 question 13 is ruled (owner, 2026-12-24): A. Slice 1 holds a licence
 `selected` in the project's record that step 7's record of the same field may
 hold as `coexisting`; one record says it: step 7's, with the rule
-(`source-order`) for the one passed over. Writers `deps_license.py:307`, `_deps_license_files.py`, `_embed_overlay.py`; adds
+(`source-order`) for the one passed over. Writers `_license_conclusion.py` (the main package) and `deps_license.py`, both by `_license_second.emit_licence_conflict`; and
+the untyped licence of a full text (slice 3b's as-built note, item 6); the
+record missing today for a PEP 639 `license` string beside classifiers in
+`[project]` of a directory (one `license-conflict` `WARNING:`, the string concluded; an
+sdist with no `PKG-INFO` has the record); adds
 passed-over candidates, `grade`, `no_conclusion` and a `WARNING:`. Before:
 `docs/metadata-provenance-licences.md:49-61`; after: the sketch of
 [conflict.md](conflict.md#record-shape). Must fail without it: each

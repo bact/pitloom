@@ -235,7 +235,14 @@ def test_detection_gives_a_type_only_where_the_format_gives_none(
         **_REGISTERED,
         "junk.h5": (
             "application/x-hdf5",
-            {"source": "src/demo/junk.h5", "method": "extension_guess"},
+            {
+                "source": "src/demo/junk.h5",
+                "kind": "artifact-name",
+                "asserter": "sbom-tool",
+                "method": "synthesized",
+                "technique": "file-extension",
+                "basis": "inferred",
+            },
         ),
     }
     assert outs[0].read_bytes() == outs[1].read_bytes()
@@ -251,7 +258,13 @@ def test_an_override_comes_first_while_detection_is_on(
     )
     overridden = (
         _OVERRIDE,
-        {"source": f"src/demo/{_KERAS.name}", "role": "sbomAuthorSupplied"},
+        {
+            "source": "pyproject.toml",
+            "kind": "config",
+            "location": "tool.pitloom.content-type.override",
+            "asserter": "sbom-author",
+            "basis": "declared",
+        },
     )
     expected = overridden if enabled else _REGISTERED[_KERAS.name]
     assert _types(out)[_KERAS.name] == expected

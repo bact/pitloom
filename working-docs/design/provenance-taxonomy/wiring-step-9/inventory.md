@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -57,7 +57,7 @@ What writes, carries and reads an entry in the old string form.
 | L5 | the `legacy` map of a `fields/2` statement, writer | `assemble/spdx3/_provenance_encoders.py:310-328` (`fields_statement`; `:327`) | 5 of 5 entries of one project run are under `legacy` (the run of final-switch.md) | emptied area by area: 3.3, 4.2, 5.2, 6.2, 7.3 | the branch that fills it, and the writers that would still fill it (U1 to U4) |
 | L6 | the `legacy` map, readers | `core/claim/_fields.py:77`, `:81`, `:305`, `:340`; `assemble/spdx3/_provenance_fields_read.py:39`, `:55`; `_fragments_flip.py:69`; `_run_record_write_out.py:94`; `export/_spdx3_credentials/_fields.py:133` (`NOTE_MAPS`) | tests: `"legacy"` on 54 lines in 28 files | none | all; then a statement with `legacy` has "a key its schema lacks" and is unreadable with `[fragment-invalid/provenance]` (flip-rulings.md, "Built", (c)); Q1 |
 | L7 | the old evidence words `measured_stat`, `measured_read`, `declared`, `lower_bound`, `not_measured`; `EVIDENCE_KEY`; `evidence_segment`; `Fact.provenance` | `core/evidence.py:43-55`, `:103`, `:237`; `LEVEL_BASIS` at `:139` maps them to a basis | `not_measured`: 55 lines in 13 files; `EVIDENCE_KEY`: 7 lines in 3 files; tests: 86 lines in 20 files | content facts flipped in 2.3b; the entry rank reads `Basis` since PR 2.0 | `_entry_rank`'s old branch (`core/evidence.py:272`), the words, the map |
-| L8 | `Role:` as a written key | `assemble/spdx3/_document_files.py:185` (`Role: sbomAuthorSupplied`, a content type from config) | the one writer of `Role` in `src` (`grep -rn '"Role"'`: this line, the key list at `core/provenance.py:169` and the mapping row) | none (U2) | with U2 |
+| L8 | `Role:` as a written key | `assemble/spdx3/_document_files.py:185` (`Role: sbomAuthorSupplied`, a content type from config) | **gone with U2** ([file-headers-as-built.md](file-headers-as-built.md)); was the one writer of `Role` in `src` (`grep -rn '"Role"'`: this line, the key list at `core/provenance.py:169` and the mapping row) | none (U2) | with U2 |
 
 L1 by group (measured counts; the grouping by path is inferred, the
 PR is each step page's):
@@ -89,9 +89,9 @@ so the `legacy` map cannot go before they move.
 
 | Id | Writer (read) | Field | Today | Seen |
 | --- | --- | --- | --- | --- |
-| U1 | `assemble/spdx3/_document_files.py:155-166` (a file's header tags); step 7's field, PR 7.1, the writer not inventoried there | `copyright_text` | `Source: <path> \| Field: SPDX-FileCopyrightText`, or `Field: bare Copyright line` when the notice is no SPDX tag (`:161-165`) | 1 entry in the run of final-switch.md (with `--extract-file-header`), the SPDX tag form |
-| U2 | the same file, `:174-193` | `file_type`, `content_type` | `Field: SPDX-FileType`; `Role: sbomAuthorSupplied` (a `[tool.pitloom]` override); `Method: magika_content_detection \| Tool: magika==<version>` (`:187-190`); `Method: extension_guess` | not run |
-| U3 | the same file, `:203` | `file_contributors` | `Field: SPDX-FileContributor` | not run |
+| U1 | **built** ([file-headers-as-built.md](file-headers-as-built.md)): was `assemble/spdx3/_document_files.py:155-166` (a file's header tags); step 7's field, PR 7.1, the writer not inventoried there | `copyright_text` | `Source: <path> \| Field: SPDX-FileCopyrightText`, or `Field: bare Copyright line` when the notice is no SPDX tag (`:161-165`) | 1 entry in the run of final-switch.md (with `--extract-file-header`), the SPDX tag form |
+| U2 | **built** ([file-headers-as-built.md](file-headers-as-built.md)): was the same file, `:174-193` | `file_type`, `content_type` | `Field: SPDX-FileType`; `Role: sbomAuthorSupplied` (a `[tool.pitloom]` override); `Method: magika_content_detection \| Tool: magika==<version>` (`:187-190`); `Method: extension_guess` | not run |
+| U3 | **built** ([file-headers-as-built.md](file-headers-as-built.md)): was the same file, `:203` | `file_contributors` | `Field: SPDX-FileContributor` | not run |
 | U4 | **built** ([loom-entries-as-built.md](loom-entries-as-built.md)): was `_loom_caller.py:125-147` (the loom library's caller), `:190` | the caller entry; `hyperparameters.<key>` | `Source: <script> \| Method: inspect_caller (tool: pitloom.loom, function: ...)`; `Source: unknown \| Method: inspect_caller (tool: pitloom.loom)` (`:147`); `<caller entry> \| Field: <key>` (`:190`) | not run |
 
 Read: the techniques these need are registered
@@ -177,11 +177,11 @@ SCHEMA_BASE`). The host is `https://bact.github.io/pitloom/provenance/`
 | M1 | `fields/1` | `core/claim/_fields.py:78` (read only) | V1 |
 | M2 | `fields/2`, `run/1` | `_fields.py:80`; `core/claim/_vocab.py:406` | kept; frozen at the release (Q5) |
 | M3 | `conflict/1` written, `conflict/2` defined | `assemble/spdx3/provenance.py:69`; `_vocab.py:401` | step 8 (8.2) |
-| M4 | `enrichment/1`, `unification/2` (`unification/1` until #703: written no more, a merge still reads it), `artifact-metadata/2` | `provenance.py:72`, `:66`; `_provenance_artifact_metadata.py:60` | step 8 (8.3a to 8.3c) |
+| M4 | `enrichment/1`, `unification/2` (`unification/1` until #703: written no more, a merge still reads it), `artifact-metadata/3` (`/2` until 8.3b) | `ENRICHMENT_SCHEMA_URL`, `UNIFICATION_SCHEMA_URL`, `ARTIFACT_METADATA_SCHEMA_URL` in `provenance.py` | step 8 (8.3a to 8.3c) |
 | M5 | the encoder id `pitloom/2`, the only one known | `core/provenance.py:33-36`; `_provenance_encoders.py:337`; `messages/_config_place.py:253` | none; `pitloom/1` is refused (O-10) |
 | M6 | the term namespace `https://pitloom.dev/provenance/terms/` and three placeholder prefixes under it | `mappings/pitloom-provenance.sssom.tsv:2`, `:20-23` (this folder; 130 lines) | step 9 (M-2, ruled 2026-12-08) |
 | M7 | schema files | none in the repository: `grep -rlE 'json-schema.org\|"\$schema"'` over `docs`, `src/pitloom`, `scripts` and this folder gives nothing | step 9 (step table); Q4 |
-| M8 | the constants a restart at version 1 would change (D17, Q16; read again on `main` at c25f7dd1) | `core/claim/_fields.py:78`, `:80` (`FIELDS_SCHEMA_V1`, `FIELDS_SCHEMA_V2`); `core/claim/_vocab.py:401`, `:406` (`CONFLICT_SCHEMA` `conflict/2`, `RUN_SCHEMA` `run/1`); `assemble/spdx3/_provenance_artifact_metadata.py:60` (`artifact-metadata/2`); `assemble/spdx3/provenance.py:66`, `:69`, `:72` (`unification/2`, `/1` before #703; `conflict/1`; `enrichment/1`); the comment prefix `Metadata provenance/2: ` at `assemble/spdx3/_provenance_comment.py:41` and `export/_spdx3_credentials/_fields.py:153`, two copies of one literal: a drift point; likewise `Source outcome/1: ` (#705) at `_provenance_comment.py:43` and `_fields.py:157` | 9.4c (ruled: Q16, A) |
+| M8 | the constants a restart at version 1 would change (D17, Q16; read again on `main` at c25f7dd1) | `core/claim/_fields.py:78`, `:80` (`FIELDS_SCHEMA_V1`, `FIELDS_SCHEMA_V2`); `core/claim/_vocab.py:401`, `:406` (`CONFLICT_SCHEMA` `conflict/2`, `RUN_SCHEMA` `run/1`); `ARTIFACT_METADATA_SCHEMA_URL` in `assemble/spdx3/provenance.py` (`artifact-metadata/3`); `assemble/spdx3/provenance.py:66`, `:69`, `:72` (`unification/2`, `/1` before #703; `conflict/1`; `enrichment/1`); the comment prefix `Metadata provenance/2: ` at `assemble/spdx3/_provenance_comment.py:41` and `export/_spdx3_credentials/_fields.py:153`, two copies of one literal: a drift point; likewise `Source outcome/1: ` (#705) at `_provenance_comment.py:43` and `_fields.py:157` | 9.4c (ruled: Q16, A) |
 
 ## Ruled changes with no step
 

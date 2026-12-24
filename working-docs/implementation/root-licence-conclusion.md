@@ -13,7 +13,8 @@ Hatchling hook, sdist, `embed-wheel`), and what was decided on the way.
 
 See also: the plan,
 [output-plan-reading.md](../design/provenance-taxonomy/wiring-step-7/output-plan-reading.md)
-("7.2b"); the user's page, `docs/licence-decision-rules.md`.
+("7.2b"); a dependency's,
+[dependency-licence-conclusion.md](dependency-licence-conclusion.md); the user's page, `docs/licence-decision-rules.md`.
 
 ## Where it is
 
@@ -21,7 +22,7 @@ See also: the plan,
   statement alone and gives what is declared, the one concluded and whether
   they conflict.
 - `assemble/spdx3/_license_conclusion.py`: the relationships, elements and
-  `conflict/1` record of it. `document.build()` is the one caller, so a route
+  `conflict/1` record of it. `document.build()` is the root's one caller, so a route
   only has to carry its statements (`ProjectMetadata.stated_licences`).
 - `assemble/spdx3/_fragments_concluded.py`: a fragment's conclusion replaces
   Pitloom's, after the fold of every fragment, so in any order of them.
@@ -84,8 +85,8 @@ sets it.
    concluded is none.
 10. Two conclusions that are both Pitloom's (two of its SBOMs of one package
    merged) both stay: neither is the author's. The same for one written
-   before the claim form (`Method: licenseid_detection`, no asserter), which
-   a dependency's still is until 7.2c: it neither goes nor replaces one.
+   before the claim form (`Method: licenseid_detection`, no asserter): it
+   neither goes nor replaces one.
 11. A `CITATION.cff` list of licences is an `OR`, as the Citation File Format
     defines it.
 

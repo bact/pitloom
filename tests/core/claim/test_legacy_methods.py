@@ -63,20 +63,22 @@ def _documented() -> set[str]:
     return set(_ROW.findall(section)) - {"method"}
 
 
-#: The methods the content-fact writers, the model readers and the remote
-#: routes (the Hub, the PyPI address route) wrote before the claim form:
-#: their rows stay, as the record of what each old word became; no code
-#: writes them and the docs no longer list them.
+#: The methods the content-fact writers, the model readers, the file content
+#: type and the remote routes (the Hub, the PyPI address route) wrote before
+#: the claim form: their rows stay, as the record of what each old word
+#: became; no code writes them and the docs no longer list them.
 _READ_ONLY = frozenset(
     {
         "array_length",
         "comma_list",
         "crfsuite_model_type",
         "derived_from_format",
+        "extension_guess",
         "file_name_stem",
         "generated_from_labels",
         "latest-release",
         "lfs_pointer",
+        "magika_content_detection",
         "member_count",
         "one_weight_per_feature",
         "repository_owner",
@@ -96,7 +98,7 @@ def test_every_method_of_the_code_is_mapped() -> None:
     assert {where.rsplit(":", 1)[0] for where in unseen} == _UNSEEN
     assert not {normalise_legacy_method(m) for m in found} - _MAPPED
     assert not _documented() - _MAPPED
-    assert len(_documented()) == 16
+    assert len(_documented()) == 14
 
 
 def test_no_method_row_is_stale() -> None:

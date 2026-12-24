@@ -55,7 +55,7 @@ def _said(metadata: ProjectMetadata) -> list[tuple[str, str, Any]]:
     """Each stated licence: its first line (the last part of its one
     classifier), its label and its place."""
     found = []
-    for text, source, _ in metadata.stated_licences:
+    for text, source, *_ in metadata.stated_licences:
         if not isinstance(text, str):
             (classifier,) = text
             text = classifier.rsplit(" :: ", 1)[-1]

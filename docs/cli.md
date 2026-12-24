@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-11
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -250,8 +250,8 @@ from setuptools:
   [How Pitloom reads a stated value](stated-values.md).
 - When `setup.py` overrides a different real name, version, licence,
   description, author, or `Homepage` or `Source` URL of `setup.cfg`, Pitloom
-  keeps `setup.py`'s, records the other as a conflict annotation and gives one
-  `WARNING:` per difference
+  keeps `setup.py`'s, records [the conflict](metadata-provenance-project.md#conflicts)
+  and gives one `WARNING:` per difference
   ([how values are compared](stated-values.md#how-real-values-are-compared)).
   A licence or `Homepage` can keep `setup.cfg`'s: a `license` field beats a
   classifier, and a `project_urls` label beats `url`. A different

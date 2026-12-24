@@ -253,6 +253,9 @@ declared licence: Pitloom's own root must keep one (a statement of its
 
 ## 7.2c: a dependency concludes (about 450)
 
+**Built** (2026-12-24):
+[dependency-licence-conclusion.md](../../../implementation/dependency-licence-conclusion.md).
+
 **What.** The same function for a dependency, from its installed metadata and
 the PyPI record; on by default (D5). A licence header is no longer folded into
 the file's entry (D7): it is a statement. Several classifiers stay one statement

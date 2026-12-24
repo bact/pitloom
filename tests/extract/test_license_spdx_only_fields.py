@@ -38,6 +38,7 @@ from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract._core_metadata_license import core_metadata_license_with_source
+from pitloom.extract._dependency_licences import DependencyLicence
 from pitloom.extract._license import classify_license, warn_unless_expression
 from pitloom.extract._license_entries import file_origin
 from pitloom.extract.ai_model.gguf import read_gguf
@@ -203,9 +204,9 @@ def test_a_placeholder_pep639_value_giving_way_to_a_classifier_is_quiet(
 
 
 def test_a_pypi_record_of_another_type_is_no_licence() -> None:
-    assert _extract_pypi_license({"license_expression": 5, "license": []}, "s") == (
-        None,
-        "s",
+    info = {"license_expression": 5, "license": []}
+    assert _extract_pypi_license(info, "p") == DependencyLicence(
+        None, "Source: PyPI JSON API | Package: p"
     )
 
 

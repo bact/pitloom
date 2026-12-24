@@ -18,6 +18,7 @@ import json
 from pathlib import Path
 from typing import Any, NamedTuple
 
+from _cs_conflict_form import KEPT_RULE
 from _cs_segments import segments
 
 __all__ = [
@@ -47,6 +48,9 @@ OUTCOME = "outcome-added"
 LIBRARY_PURPOSE = "library-purpose-claim"
 SHORT_FORM = "comment-short-form"
 CONFLICT_SOURCE = "conflict-source-claim-form"
+#: A ``conflict/1`` record as ``conflict/2``; its rule on the kept entry.
+CONFLICT_RECORD = "conflict-record-2"
+CONFLICT_RULE = "conflict-rule"
 UNEXPLAINED = "UNEXPLAINED"
 CLASSES = (
     UNEXPLAINED,
@@ -62,6 +66,8 @@ CLASSES = (
     LIBRARY_PURPOSE,
     SHORT_FORM,
     CONFLICT_SOURCE,
+    CONFLICT_RECORD,
+    CONFLICT_RULE,
 )
 #: Today's entries no element holds the value of (ruled 2026-12-08: an
 #: entry is about a value the SBOM holds).
@@ -332,6 +338,7 @@ def transparent(claim: dict[str, Any]) -> bool:
         and claim.get("asserter") == "originator"
         and claim.get("basis") == "declared"
         and not any(key in claim for key in _HOW)
+        and claim.get("rule") != KEPT_RULE
     )
 
 

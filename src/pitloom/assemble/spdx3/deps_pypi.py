@@ -13,19 +13,23 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any
+from typing import Any, Final
 
 from packaging.utils import canonicalize_name
 
+from pitloom.assemble.spdx3.deps_originator import dependency_licence_origin
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.locked_hash import HashCandidate
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
-from pitloom.extract._core_metadata import classifier_provenance, license_cascade
+from pitloom.extract._core_metadata import license_cascade
+from pitloom.extract._core_metadata_license import header_licences, stated_at
+from pitloom.extract._dependency_licences import DependencyLicence
 from pitloom.extract._extract_utils import fetch_json
 from pitloom.extract._license import warn_unless_expression
+from pitloom.extract._license_entries import stated_licence_entry
 from pitloom.extract.dependency_authors import dependency_originator_pairs
 from pitloom.extract.lock._hash_selection import select_sha256_hash
-from pitloom.extract.remote.pypi_url import pypi_json_url
+from pitloom.extract.remote.pypi_url import PYPI_JSON_API, pypi_json_url
 
 # Best-effort PyPI JSON API fetch timeout -- short enough that a blocked or
 # slow network doesn't meaningfully stall a build; see _fetch_pypi_release_info.
@@ -36,6 +40,13 @@ _PYPI_TIMEOUT_SECONDS = 5.0
 # common anti-pattern) rather than a short identifier/expression -- treated
 # as absent rather than polluting the license/copyright fields with it.
 _PYPI_LICENSE_FIELD_MAX_LEN = 200
+
+#: Where the record states each of its licences, the classifiers last.
+_PYPI_LICENCE_LOCATIONS: Final = (
+    "info.license_expression",
+    "info.license",
+    "info.classifiers",
+)
 
 # Cap on concurrent PyPI JSON API requests, so a project with hundreds of
 # dependencies doesn't open hundreds of sockets at once.
@@ -62,14 +73,15 @@ def _text(value: Any) -> str | None:
     return value if isinstance(value, str) else None
 
 
-def _extract_pypi_license(info: dict[str, Any], source: str) -> tuple[str | None, str]:
-    """Return ``(licence, provenance)`` from a PyPI JSON API ``info`` object
-    read from *source*; the licence is ``None`` when the record states none.
+def _extract_pypi_license(info: dict[str, Any], package: str) -> DependencyLicence:
+    """What a PyPI JSON API ``info`` object of the dependency *package*
+    states of its licence; the licence is ``None`` when it states none.
     Prefers PEP 639 ``license_expression`` (one that is no SPDX expression
     is text, with a ``WARNING:``), then the legacy free-text
-    ``license`` field (skipped if implausibly long -- see
-    :data:`_PYPI_LICENSE_FIELD_MAX_LEN`), then an OSI/other ``License ::``
-    trove classifier, whose provenance says so (``Field: Classifier``).
+    ``license`` field (if implausibly long -- see
+    :data:`_PYPI_LICENSE_FIELD_MAX_LEN` -- only read beside it), then an
+    OSI/other ``License ::`` trove classifier, whose provenance says so
+    (``Field: Classifier``).
 
     ``UNKNOWN``/``NOASSERTION`` (any case) is a placeholder, skipped while
     looking for a better value; when nothing better exists the first one seen
@@ -79,15 +91,23 @@ def _extract_pypi_license(info: dict[str, Any], source: str) -> tuple[str | None
     # As recorded: the licence element builder normalises a text's ends.
     expression = _text(info.get("license_expression")) or None
     legacy = _text(info.get("license")) or None
+    whole = legacy
     if legacy and len(legacy.strip()) > _PYPI_LICENSE_FIELD_MAX_LEN:
         legacy = None
-    classifiers = info.get("classifiers")
-    index, licence = license_cascade(
-        [expression, legacy], classifiers if isinstance(classifiers, list) else []
-    )
+    listed = info.get("classifiers")
+    classifiers = listed if isinstance(listed, list) else []
+    fields = [expression, legacy]
+    index, licence = license_cascade(fields, classifiers)
     if index == 0:
         warn_unless_expression(licence, "license_expression")
-    return licence, classifier_provenance(source) if index == 2 else source
+    origin = dependency_licence_origin(PYPI_JSON_API, package)
+    stated = header_licences(
+        [expression, whole], classifiers, origin, _PYPI_LICENCE_LOCATIONS
+    )
+    if index is None:
+        return DependencyLicence(None, stated_licence_entry(origin), stated)
+    picked = stated_at(origin, index, _PYPI_LICENCE_LOCATIONS)
+    return DependencyLicence(licence, stated_licence_entry(picked), stated)
 
 
 def _fetch_pypi_release_info(name: str, version: str | None) -> dict[str, Any] | None:

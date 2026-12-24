@@ -29,11 +29,15 @@ class StatedLicence(NamedTuple):
     """One source's licence: *text*, as written (an id, an expression, a
     name, a licence text; the ``License ::`` classifiers of one source are
     one statement, a tuple of them); *source*, where it is; *is_file*,
-    whether the text is a whole licence file, not a value."""
+    whether the text is a whole licence file, not a value. For a dependency:
+    *package*, its name, and *record*, the label of the metadata record that
+    lists the file."""
 
     text: str | tuple[str, ...]
     source: SourceRef
     is_file: bool = False
+    package: str | None = None
+    record: str | None = None
 
 
 def _states(text: str | tuple[str, ...] | None) -> bool:

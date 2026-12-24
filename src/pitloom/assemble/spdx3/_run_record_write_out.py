@@ -196,7 +196,7 @@ def fold_written_out(
     seen: set[tuple[str, str]] = set()
     gone: set[spdx3.Annotation] = set()
     annotations = (
-        o for o in exporter.object_set.objects if type(o) is spdx3.Annotation
+        o for o in exporter.object_set.objects if isinstance(o, spdx3.Annotation)
     )
     for annotation in sorted(annotations, key=lambda a: str(a.spdxId)):
         subject = str(getattr(annotation.subject, "spdxId", None) or annotation.subject)
