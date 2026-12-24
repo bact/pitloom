@@ -246,12 +246,8 @@ def _is_held(one: _Term, others: Iterable[_Term], *, certain: bool) -> bool:
     another of them states another variant of it. Unless *certain*, a licence
     LicenseID cannot tell of is taken to be of a family."""
     kinds = []
-    told = one.is_told
-    for other in others:
-        if not (told and other.is_told):
-            if one.is_family != other.is_family and not certain:
-                kinds.append(SILENT)
-            continue
+    told = [other for other in others if one.is_told and other.is_told]
+    for other in told:
         found = relate(
             _beside(other.item, other.part, one.part),
             _beside(one.item, one.part, other.part),
