@@ -265,7 +265,7 @@ class FileScanConfig(NamedTuple):
 
     ``parse_header``/``detect_content`` are ``None`` when their
     respective scan (``scan_file_headers``/``detect_content_type``) is
-    off -- see :func:`~pitloom.core._models_wheel._resolve_file_header_extras`,
+    off -- see :func:`~pitloom.core._models_wheel_header._resolve_file_header_extras`,
     the sole consumer. ``bytes_as_is``: record a Git LFS pointer's own
     digests, not its ``oid`` (see :func:`~pitloom.core.file_hash.digest_fields`).
     ``override_sources``: how a claim names the file each override was read

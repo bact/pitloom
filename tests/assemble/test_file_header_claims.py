@@ -15,6 +15,7 @@ from typing import Any
 import pytest
 
 from pitloom._embed_build_sbom import EmbedFileCache
+from pitloom._toml_io import load_toml_bytes
 from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3 import _file_content_type
 from pitloom.assemble.spdx3._file_content_type import file_content_type
@@ -25,7 +26,7 @@ from pitloom.assemble.spdx3._provenance_encoders import (
 )
 from pitloom.core import claim as cm
 from pitloom.core.build_options import BuildOptions
-from pitloom.core.config import ContentTypeOverride, PitloomConfig
+from pitloom.core.config import ContentTypeOverride, PitloomConfig, parse_pitloom_config
 from pitloom.core.config_cascade import load_config_file
 from pitloom.core.internal_error import InternalError
 from pitloom.core.project import ProjectFile
@@ -258,6 +259,27 @@ def test_an_override_names_the_config_file_it_was_read_from(
     assert_spdx3_valid(out)
 
 
+@pytest.mark.parametrize(
+    ("config", "source"),
+    [("p/conf/loom.toml", "conf/loom.toml"), ("conf/loom.toml", "loom.toml")],
+    ids=["inside", "outside"],
+)
+def test_a_config_read_from_another_directory_is_still_the_file_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, config: str, source: str
+) -> None:
+    """Its relative path is taken from the directory it was read in, not
+    from the one the SBOM is made in (where ``conf/loom.toml`` exists too)."""
+    project = _project(tmp_path / "p")
+    for name in ("p/conf/loom.toml", "conf/loom.toml"):
+        (tmp_path / name).parent.mkdir()
+        (tmp_path / name).write_text(_overriding(_OVERRIDE), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    read = load_config_file(Path(config))
+    monkeypatch.chdir(project)
+    told = _told(generate_project_sbom(project, pitloom_config=read))
+    assert told["a.bin"] == _by_config(source)
+
+
 def test_an_override_in_setup_cfg_names_its_section(tmp_path: Path) -> None:
     package = tmp_path / "demo"
     package.mkdir()
@@ -275,11 +297,20 @@ def test_an_override_in_setup_cfg_names_its_section(tmp_path: Path) -> None:
     assert told["a.bin"] == _by_config("setup.cfg", _CFG_TABLE)
 
 
-def test_an_override_built_in_code_names_the_calling_script(tmp_path: Path) -> None:
-    built = PitloomConfig(
-        content_type_enabled=True,
-        content_type_overrides=(ContentTypeOverride("*.bin", _OVERRIDE),),
-    )
+_IN_CODE = PitloomConfig(
+    content_type_enabled=True,
+    content_type_overrides=(ContentTypeOverride("*.bin", _OVERRIDE),),
+)
+#: A table whose *source* only names it in messages: no file on disk.
+_PARSED = parse_pitloom_config(
+    load_toml_bytes(_overriding(_OVERRIDE).encode()), source="d.tar.gz:pyproject.toml"
+)
+
+
+@pytest.mark.parametrize("built", [_IN_CODE, _PARSED], ids=["built", "parsed"])
+def test_an_override_from_no_file_names_the_calling_script(
+    tmp_path: Path, built: PitloomConfig
+) -> None:
     told = _told(generate_project_sbom(_project(tmp_path), pitloom_config=built))
     claim = told["a.bin"]["content_type"]
     assert claim.pop("source").endswith(Path(__file__).name)

@@ -300,7 +300,7 @@ def parse_pitloom_config(
     *,
     is_setup_cfg: bool = False,
     source: str | None = None,
-    path: str | None = None,
+    path: Path | None = None,
 ) -> PitloomConfig:
     """Read ``[tool.pitloom]`` settings and return a :class:`PitloomConfig`.
 
@@ -315,8 +315,10 @@ def parse_pitloom_config(
     *source* names the file *data* came from in each unknown-key
     ``WARNING:`` (:func:`~pitloom.core._config_keys.warn_unknown_keys`),
     which is given before any value is read or checked, and in each error
-    (``FILE=``). *path* is that file where *source* is not its path from the
-    current directory: what a claim of a setting names.
+    (``FILE=``). *path* is that file, relative to the current directory or
+    absolute, when it is one on disk: what a claim of a setting names. With
+    none (an archive's member, a mapping built in code), such a claim names
+    the calling script.
 
     Raises:
         pitloom.messages.config.ConfigError: ``config-invalid`` or
@@ -325,7 +327,7 @@ def parse_pitloom_config(
     """
     try:
         return _parse_pitloom_config(
-            data, is_setup_cfg=is_setup_cfg, source=source, path=path or source
+            data, is_setup_cfg=is_setup_cfg, source=source, path=path
         )
     except ConfigError as exc:
         raise exc.located(source, is_setup_cfg) from None
@@ -333,7 +335,7 @@ def parse_pitloom_config(
 
 # pylint: disable-next=too-many-locals
 def _parse_pitloom_config(
-    data: dict[str, Any], *, is_setup_cfg: bool, source: str | None, path: str | None
+    data: dict[str, Any], *, is_setup_cfg: bool, source: str | None, path: Path | None
 ) -> PitloomConfig:
     """:func:`parse_pitloom_config` without the file named in its errors."""
     tool_data = _read_table(data, "tool", _TOOL)
@@ -365,9 +367,7 @@ def _parse_pitloom_config(
         content_type_enabled,
         content_type_detector,
         content_type_overrides,
-    ) = _read_content_type_settings(
-        pitloom_data, source=path, is_setup_cfg=is_setup_cfg
-    )
+    ) = _read_content_type_settings(pitloom_data, path=path, is_setup_cfg=is_setup_cfg)
     pretty = _read_bool_setting(pitloom_data, "pretty", default=False)
     desc_rel = _read_describe_relationship(pitloom_data)
     sbom_basename = _check_sbom_basename(
@@ -444,7 +444,7 @@ def read_pitloom_config(
     return parse_pitloom_config(
         data,
         source=str(pyproject_path) if source is None else source,
-        path=str(pyproject_path),
+        path=pyproject_path,
     )
 
 

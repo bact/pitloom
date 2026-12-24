@@ -28,8 +28,8 @@ supply already-read bytes:
   path against a project-configured
   ``[[tool.pitloom.content-type.override]]`` table, pre-empting
   :func:`guess_content_type` for a match -- a deterministic,
-  ``sbomAuthorSupplied`` alternative to detection for files the project
-  author already knows the content type of.
+  alternative to detection, the SBOM author's own statement, for files
+  the project author already knows the content type of.
 - :func:`require_magika_available` raises when ``magika`` isn't
   installed -- called once, up front, when
   ``[tool.pitloom.content-type] detector = "magika"`` is explicitly

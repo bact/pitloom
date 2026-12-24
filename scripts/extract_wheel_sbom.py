@@ -13,10 +13,11 @@ and must match its ``RECORD`` hash. The bytes are copied unchanged to
 OUT_DIR.
 
 ``--require-magika`` also fails unless every file's content type in the
-SBOM was detected by magika (``Method: magika_content_detection``): a
-build without Pitloom's ``content-type`` extra silently falls back to file
-extensions. A file with no content type (a directory) is ignored, and so is
-an empty file, which magika cannot classify.
+SBOM was detected by magika (``Technique: content-type``; ``Method:
+magika_content_detection`` from an earlier Pitloom): a build without
+Pitloom's ``content-type`` extra silently falls back to file extensions. A
+file with no content type (a directory) is ignored, and so is an empty
+file, which magika cannot classify.
 
 Prints ``WHEEL=... SBOM=... SHA256=...``. ``--github-output`` appends
 ``wheel-path``, ``sbom-name``, ``sbom-path`` and ``sbom-sha256`` to that
@@ -51,10 +52,10 @@ _BY_EXTENSION = frozenset({"file-extension", "extension_guess"})
 _EMPTY_SHA256 = hashlib.sha256(b"").hexdigest()
 _SAFE_NAME = re.compile(r"[A-Za-z0-9._+-]+")
 # A content type recorded in a ``comment`` instead of an Annotation.
-_COMMENT_RE = re.compile(r"content_type: ([^;\n]*)")
-# What says how, the first an entry has: a claim's ``Method`` is a class of
-# methods (``matched``), so its ``Technique`` comes first.
-_HOW_KEYS = ("technique", "method", "role", "asserter")
+# Only at the start of an entry: a file's name may hold the words too.
+_COMMENT_RE = re.compile(
+    r"(?:^Metadata provenance(?:/2)?: |; )content_type: ([^;\n]*)", re.MULTILINE
+)
 
 
 class ExtractError(ValueError):
@@ -107,17 +108,20 @@ def _add_method(methods: dict[str, set[str]], subject: object, how: str) -> None
     methods.setdefault(str(subject), set()).add(how)
 
 
-def _how(entry: Any) -> str | None:
+def _how(entry: Any) -> str:
     """How the content type of a parsed provenance *entry* was told:
-    ``content-type``, ``extension_guess``, ``asserter sbom-author``; ``None``
-    when it does not say."""
+    ``content-type``, ``extension_guess``, ``asserter sbom-author``;
+    ``unknown`` when it does not say, which no check accepts. A claim says
+    it by its ``Technique``, and only Pitloom's own counts."""
     if not isinstance(entry, dict):
-        return None
-    for key in _HOW_KEYS:
-        if key in entry:
-            value = str(entry[key])
-            return value if key in ("technique", "method") else f"{key} {value}"
-    return None
+        return "unknown"
+    if "asserter" in entry:
+        if entry["asserter"] == "sbom-tool" and "technique" in entry:
+            return str(entry["technique"])
+        return f"asserter {entry['asserter']}"
+    if "method" in entry:
+        return str(entry["method"])
+    return f"role {entry['role']}" if "role" in entry else "unknown"
 
 
 def _comment_entries(comment: str) -> list[dict[str, str]]:
@@ -135,8 +139,8 @@ def _comment_entries(comment: str) -> list[dict[str, str]]:
 
 def _statement_entries(statement: object) -> list[Any]:
     """The content type entries of a provenance *statement*: of ``fields/2``
-    the claim (``field``) and an entry of the older form (``legacy``), of
-    ``fields/1`` its one map (``fields``)."""
+    the claim or list of claims (``field``) and an entry of the older form
+    (``legacy``), of ``fields/1`` its one map (``fields``)."""
     try:
         loaded = json.loads(statement) if isinstance(statement, str) else None
     except ValueError:
@@ -144,8 +148,13 @@ def _statement_entries(statement: object) -> list[Any]:
     if not isinstance(loaded, dict):
         return []
     maps = (loaded.get(key) for key in ("field", "legacy", "fields"))
-    return [
+    found = [
         m["content_type"] for m in maps if isinstance(m, dict) and "content_type" in m
+    ]
+    return [
+        entry
+        for item in found
+        for entry in (item if isinstance(item, list) else [item])
     ]
 
 
@@ -165,9 +174,7 @@ def _content_type_methods(graph: list[Any]) -> dict[str, set[str]]:
         else:
             continue
         for entry in entries:
-            how = _how(entry)
-            if how is not None:
-                _add_method(methods, subject, how)
+            _add_method(methods, subject, _how(entry))
     return methods
 
 

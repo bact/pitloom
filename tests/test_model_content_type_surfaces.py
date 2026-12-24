@@ -258,7 +258,13 @@ def test_an_override_comes_first_while_detection_is_on(
     )
     overridden = (
         _OVERRIDE,
-        {"source": f"src/demo/{_KERAS.name}", "role": "sbomAuthorSupplied"},
+        {
+            "source": "pyproject.toml",
+            "kind": "config",
+            "location": "tool.pitloom.content-type.override",
+            "asserter": "sbom-author",
+            "basis": "declared",
+        },
     )
     expected = overridden if enabled else _REGISTERED[_KERAS.name]
     assert _types(out)[_KERAS.name] == expected

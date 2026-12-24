@@ -12,6 +12,7 @@ See also: :mod:`pitloom.core._config_read` (read primitives),
 from __future__ import annotations
 
 import re
+from pathlib import Path
 from typing import Any
 
 from pitloom.core._config_read import (
@@ -42,13 +43,16 @@ _PROVENANCE = ConfigPlace("tool.pitloom.provenance")
 _CONTENT_TYPE_RE = re.compile(r"^[^/\s]+/[^/\s]+$")
 
 
-def _override_origin(source: str | None, is_setup_cfg: bool) -> ConfigOrigin | None:
-    """Where the overrides of the file *source* are, ``None`` when no file is
-    named (a mapping a library caller parsed)."""
-    if source is None:
+def _override_origin(path: Path | None, is_setup_cfg: bool) -> ConfigOrigin | None:
+    """Where the overrides of the file *path* are, ``None`` with no file (a
+    mapping a library caller parsed). The path is made absolute here: the
+    current directory may be another one when a claim names the file."""
+    if path is None:
         return None
     table = _OVERRIDE.table
-    return ConfigOrigin(source, table.replace(".", ":") if is_setup_cfg else table)
+    return ConfigOrigin(
+        path.absolute(), table.replace(".", ":") if is_setup_cfg else table
+    )
 
 
 def _read_content_type_overrides(
@@ -137,10 +141,10 @@ def _read_max_source_metadata_bytes(provenance_data: dict[str, Any]) -> int:
 def _read_content_type_settings(
     pitloom_data: dict[str, Any],
     *,
-    source: str | None = None,
+    path: Path | None = None,
     is_setup_cfg: bool = False,
 ) -> tuple[bool, str, tuple[ContentTypeOverride, ...]]:
-    """Read ``[tool.pitloom.content-type]`` settings from the file *source*."""
+    """Read ``[tool.pitloom.content-type]`` settings from the file *path*."""
     raw = pitloom_data.get("content-type", {})
     if not isinstance(raw, dict):
         raise config_invalid(_CONTENT_TYPE, "table", got=raw)
@@ -152,7 +156,5 @@ def _read_content_type_settings(
         _CONTENT_TYPE.at("detector"),
         "one-of-detector",
     )
-    overrides = _read_content_type_overrides(
-        raw, _override_origin(source, is_setup_cfg)
-    )
+    overrides = _read_content_type_overrides(raw, _override_origin(path, is_setup_cfg))
     return enabled, detector, overrides

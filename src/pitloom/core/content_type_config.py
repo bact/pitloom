@@ -8,17 +8,18 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import NamedTuple
 
 from pitloom.core.bool_arguments import check_bool_fields
 
 
 class ConfigOrigin(NamedTuple):
-    """Where a setting was read: *file*, the path as the reader was given it
-    (a claim names it through :func:`pitloom.core.source_path.source_names`,
-    never as is), and *location*, its table as that file spells it."""
+    """Where a setting was read: *file*, its absolute path (a claim names it
+    through :func:`pitloom.core.source_path.source_names`, never as is), and
+    *location*, its table as that file spells it."""
 
-    file: str
+    file: Path
     location: str
 
 

@@ -244,8 +244,8 @@ A file can carry both a `declared` `primaryPurpose` entry and a
 who actually assessed the content type depends on gating, the
 provenance line differs between an `extract-file-header`-only run (no
 `contentType` entry at all) and a run with
-`[tool.pitloom.content-type] enabled = true` too (a `detected`-role
-entry naming whichever tool actually resolved it).
+`[tool.pitloom.content-type] enabled = true` too (a `detected`
+claim naming whichever tool actually resolved it).
 
 `File.summary` aggregates every fact with no dedicated native slot --
 `file_contributors` (every one, every time) and any not-independently-

@@ -17,6 +17,8 @@ fallback) and :data:`~pitloom.core._models_wheel_lock._DISCOVERY_LOCK`;
 :mod:`pitloom.core.models` for SPDX model identifiers and Merkle
 calculation; :mod:`pitloom.core._models_wheel_types` for the shared
 ``IncludedFile``/``FileHeaderExtras``/``FileScanConfig`` types;
+:mod:`pitloom.core._models_wheel_header` for one file's header and
+content type;
 :mod:`pitloom.core.build_signals` for the termination guard that keeps a
 build-and-read result from leaking.
 """
@@ -27,7 +29,6 @@ import dataclasses
 import logging
 import operator
 import os
-import posixpath
 import stat
 from collections.abc import Callable
 from pathlib import Path
@@ -37,8 +38,8 @@ from pitloom.core._models_wheel_dispatch import (
     _discover_included_files,
     _noop_cleanup,
 )
+from pitloom.core._models_wheel_header import _resolve_file_header_extras
 from pitloom.core._models_wheel_types import (
-    FileHeaderExtras,
     FileScanConfig,
     IncludedFile,
     override_sources,
@@ -46,7 +47,6 @@ from pitloom.core._models_wheel_types import (
 from pitloom.core._models_wheel_unlistable import warn_unlistable_dirs
 from pitloom.core.build_options import BuildOptions
 from pitloom.core.build_signals import TerminationGuard
-from pitloom.core.claim import SourceRef
 from pitloom.core.content_type_config import ContentTypeOverride
 from pitloom.core.file_hash import DigestHasher, digest_fields, sha256_digest
 from pitloom.core.internal_error import InternalError, reraise_internal
@@ -57,57 +57,6 @@ from pitloom.core.walk_rules import RegistryCopy, SameFile, warn_registry_left_o
 from pitloom.messages.files import warn_file_unreadable
 
 log = logging.getLogger(__name__)
-
-
-def _resolve_file_header_extras(
-    raw_bytes: bytes,
-    file: str,
-    distribution_path: str,
-    scan_config: FileScanConfig,
-    *,
-    lfs_pointer: bool = False,
-) -> FileHeaderExtras:
-    """The header/content-type fields of *raw_bytes*, read from *file* (its
-    ``physical_path``; a warning names it project-relative). An
-    *lfs_pointer*'s text is not the content: no header is parsed and no
-    content type detected, though a config override still applies."""
-    named = project_relative_or_fallback(file, distribution_path)
-    header = (
-        scan_config.parse_header(raw_bytes, distribution_path, named)
-        if scan_config.parse_header and not lfs_pointer
-        else None
-    )
-    content_type: str | None = None
-    resolved_method: str | None = None
-    override_source: SourceRef | None = None
-    if scan_config.detect_content:
-        override = None
-        if scan_config.content_type_overrides:
-            # pylint: disable-next=import-outside-toplevel
-            from pitloom.extract._file_headers import resolve_content_type_override
-
-            override = resolve_content_type_override(
-                distribution_path, scan_config.content_type_overrides
-            )
-        if override is not None:
-            content_type = override.content_type
-            resolved_method = "config_override"
-            if override.origin is not None:
-                override_source = scan_config.override_sources[override.origin]
-        elif not lfs_pointer:
-            content_type, resolved_method = scan_config.detect_content(
-                raw_bytes, posixpath.basename(file), scan_config.content_type_detector
-            )
-    return FileHeaderExtras(
-        copyright_text=header.copyright_text if header else None,
-        copyright_source=header.copyright_source if header else None,
-        file_contributors=header.file_contributors if header else [],
-        file_type=header.file_type if header else None,
-        spdx_license_identifier=(header.spdx_license_identifier if header else None),
-        content_type=content_type,
-        content_type_method=resolved_method,
-        content_type_source=override_source,
-    )
 
 
 def _discovery_failure_result() -> tuple[

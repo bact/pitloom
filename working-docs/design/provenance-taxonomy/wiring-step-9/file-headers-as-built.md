@@ -35,15 +35,18 @@ another way, as a model's own claims are.
 
 **The configuration file.** No code kept which file an override was read
 from. Each one now carries it (`ContentTypeOverride.origin`, not part of its
-equality); `get_wheel_files` names it from the project directory, so a path
-outside the project is a bare name. A shared embed scan (`EmbedFileCache`)
+equality), as an absolute path, since a library caller may change directory
+between reading the file and making the SBOM; `get_wheel_files` names it from
+the project directory, so a path outside the project is a bare name. A
+mapping parsed from no file on disk (an archive's member) has none. A shared embed scan (`EmbedFileCache`)
 counts the origin among the settings that must not differ.
 
 **The release check reads the claim.** `scripts/extract_wheel_sbom.py
 --require-magika` (in `build.yml` and `pypi-publish.yml`) read the old
 `Method` word: the change alone would have failed every wheel build. It
-reads both forms, as an isolated build runs the released Pitloom. A test
-gives it the entries the writer makes.
+reads both forms, as an isolated build runs the released Pitloom; an entry
+it cannot read is refused, not skipped, and only a claim of `sbom-tool`
+counts. A test gives it the entries the writer makes.
 
 ## Taken, owner to confirm
 
@@ -64,5 +67,12 @@ gives it the entries the writer makes.
 - A pointer file's `verified_using` claim and the file's licence entry name
   the file as listed, not in NFC: on one element whose name is stored
   decomposed, two spellings stand side by side. The licence entry is step 7's.
+- A merge with an older SBOM's fragment keeps both entries of an override:
+  their sources differ (the file, the configuration file), so neither is the
+  other's old spelling. The other entries of a file become the one claim.
+- Time: a project of 3,000 small files with headers takes about 1 ms more a
+  file. The shared claim code parses each claim string about six times
+  (`parse_claim_string`, 72,001 calls for 12,001 claims): a matter of every
+  area, not of this one.
 - `Role` has no writer in `src` now; its reader stays for old input (L8 of
   [inventory.md](inventory.md)).
