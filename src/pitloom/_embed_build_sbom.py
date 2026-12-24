@@ -31,6 +31,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom._embed_overlay import add_project_licences as _add_project_licences
 from pitloom._embed_overlay import adopt_project_authors as _adopt_project_authors
+from pitloom._embed_overlay import mark_other_bytes
 from pitloom._embed_overlay import merge_file_extras as _merge_file_extras
 from pitloom.assemble.spdx3.document import build as assemble_spdx3
 from pitloom.assemble.spdx3.fragments import merge_fragments
@@ -457,6 +458,7 @@ def build_sbom_from_project_and_wheel(
                 and cache.first_use(("scan-usage-hint", str(project_dir)))
             ),
         )
+        mark_other_bytes(ai_models, project_files, merged_files, Path(project_dir))
         enrichment_results = run_enrichers_for_models(
             ai_models, pitloom_config.enrich, project_dir, runner=runner
         )

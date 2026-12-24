@@ -65,6 +65,8 @@ and this project adheres to
   a Hugging Face URL names ([#826])
 - An ML Program's parameter count leaves out text, truth values and integer
   settings (strides, axes, shapes), and counts a repeated constant once ([#851])
+- An HDF5 model's own file (Keras v1-v2 too) has its registered `contentType`,
+  `application/vnd.hdfgroup.hdf5`, `--content-type` given or not ([#856])
 
 ### Changed
 
@@ -369,6 +371,7 @@ and this project adheres to
 [#851]: https://github.com/bact/pitloom/pull/851
 [#852]: https://github.com/bact/pitloom/pull/852
 [#855]: https://github.com/bact/pitloom/pull/855
+[#856]: https://github.com/bact/pitloom/pull/856
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
