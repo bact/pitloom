@@ -95,6 +95,9 @@ def metadata_conflict(
     if main.source is None:
         return None
     pair = _two_that_differ(metadata_sources(main, metadata))
+    if pair is not None and pair[1].source == main.source:
+        # a field too long to be declared: the settled classifier is kept
+        pair = (pair[1], pair[0])
     sides = [s for s in (_side(one, main) for one in pair or ()) if s is not None]
     if not sides:
         return None
