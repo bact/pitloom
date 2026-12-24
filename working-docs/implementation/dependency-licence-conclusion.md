@@ -39,14 +39,16 @@ relationship that a second licence gave.
 
 1. Every licence file a dependency lists is a statement and is declared, not
    only the first one LicenseID identifies. `_own_licences()` takes
-   the files at the top; when each of those says nothing (a pointer, a
-   copyright line), the ones in `LICENSES/` (REUSE); with none at the top, all.
-   A top text LicenseID cannot name stops the search: it may be the licence,
-   and the next file is likely another component's. `NOTICE`, `AUTHORS`,
-   `README` and the like, some of which setuptools lists by default, and a path
-   that says bundled code (`_vendor/x/LICENSE`, `LICENSE-3RD-PARTY`) are never
-   the package's. A package that lists nothing else has no licence: the one
-   exception to "no dependency loses its last licence record".
+   the files at the top; with none there, or when each of them leads there (a
+   pointer or a copyright line that names no other licence), the ones in
+   `LICENSES/` (REUSE). Any other folder is taken for another component's. A
+   top text LicenseID cannot name, and a top file that is missing, empty or
+   could not be read, stop the search: it may be the licence. `NOTICE`,
+   `AUTHORS`, `CREDITS`, `README` and the like, some of which setuptools lists
+   by default, and a path that says bundled code (`LICENSE-3RD-PARTY`,
+   `ThirdPartyNotices.txt`) are never the package's. A package that lists
+   nothing else has no licence: the one exception to "no dependency loses its
+   last licence record".
 2. The PyPI record stays a fallback, asked only when the installed copy gives
    no licence. One package is never counted twice, and `statements-agree` never
    means "two copies of one record".
@@ -65,13 +67,22 @@ relationship that a second licence gave.
    beside the MIT classifier concludes nothing, a BSD-3-Clause text tells which
    licence the `BSD License` classifier means. A value that holds several
    licences' texts tells nothing and stops nothing.
-9. A metadata value of one long line that matches no licence text is a value,
-   as a short one is, also for the project: pyinstaller's `GPLv2-or-later with
+9. A long metadata value that matches no licence text is a value, as a short
+   one is, folded or not, also for the project: pyinstaller's `GPLv2-or-later with
    a special exception ...` beside the `GPLv2` classifier is kept, and no
    `GPL-2.0-only` is concluded over it.
+10. A metadata value that is a notice of one licence ("Licensed under the GNU
+    GPL version 3 or a commercial licence") says that licence when it is
+    compared with another statement, also for the project; it is still not
+    concluded from.
 
 ## Not done here
 
+- A PyPI record whose only statement is a whole licence text gives no licence,
+  as before, and no line says so.
+- With no LicenseID database a value such as `GPLv2-or-later with a special
+  exception` is not told from its classifier (the missing database is said).
+- A `License-File` spelt with `\` finds no file.
 - `LGPL with exceptions` beside the LGPL classifier, a family, is passed over
   with an `INFO:` (psycopg2-binary); nothing is concluded.
 - A dependency's declared claims are still on the shared licence element, not

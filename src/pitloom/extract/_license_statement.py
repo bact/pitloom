@@ -445,8 +445,8 @@ def read_statement(
             source.label, READ, outcome, path=source.path, written=stripped
         )
     found = _read_text(text, source, thresholds, beside_stated)
-    if source.path is None and found.outcome == NO_MATCH and "\n" not in stripped:
-        # a long line of words, no licence's text: read as a short one is
+    if source.path is None and found.outcome == NO_MATCH:
+        # words of any length, no licence's text: read as a short value is
         return LicenseStatement(source.label, READ, NO_MATCH, written=stripped)
     return found
 
