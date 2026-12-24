@@ -120,14 +120,16 @@ def metadata_conflict(
 
 def say_file_conflict(stated: Sequence[RootRead], file: RootRead, project: str) -> None:
     """One ``WARNING:`` (``license-conflict/license-file``) for the *file* of
-    *project* that differs from *stated*, what its metadata states."""
+    *project* that differs from *stated*, what its metadata states: the line
+    names the first source of these, and what that one states."""
     first = stated[0]
     line = FILE_DIFFERS_LINE
     subject: dict[str, Any] = {"file": file.shown, "source": first.shown}
     if first.package is not None:
         line = PACKAGE_FILE_DIFFERS_LINE
-        subject = {"package": first.package, "source": file.shown}
-    names = ", ".join(dict.fromkeys(r.licence.value for r in stated))
+        subject = {"package": first.package, "path": file.shown}
+    own = [r.licence.value for r in stated if r.shown == first.shown]
+    names = ", ".join(dict.fromkeys(own))
     key = "|".join((project, names, file.shown, file.licence.value))
     emit(
         log,

@@ -180,8 +180,8 @@ from what its installed copy states:
 
 A dependency that states no licence, or only `NOASSERTION`/`UNKNOWN`, and a
 library found bundled in a wheel have no concluded licence. The two lines on a
-stated value (`metadata-conflict`, `metadata-no-effect/no-license-named`) begin
-with `PACKAGE=<name>` for a dependency.
+stated value (`metadata-conflict`, `metadata-no-effect/no-license-named`) and
+the one on a file that differs (`license-conflict/license-file`) begin with `PACKAGE=<name>` for a dependency.
 
 ## How a licence file is read
 

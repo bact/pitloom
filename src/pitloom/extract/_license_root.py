@@ -43,8 +43,11 @@ from pitloom.extract._license_conclude import (
     conclude,
 )
 from pitloom.extract._license_relation import (
+    SAME,
+    SILENT,
     holds_licence,
     names_no_licence,
+    relate,
     states_proprietary,
 )
 from pitloom.extract._license_root_conflict import metadata_conflict, say_file_conflict
@@ -262,14 +265,16 @@ def _say_differing_file(
 ) -> None:
     """Say that the first file of *declared* whose licence differs from the
     metadata's does; nothing when only files differ from each other, nor of a
-    licence that a conflict within the metadata names (*recorded*)."""
+    licence that a conflict within the metadata names (*recorded*), in a more
+    or a less precise form."""
     stated = [r for r in declared if not r.is_of_file]
-    files = [
-        r
-        for r in declared
-        if r.is_of_file and _licence_of(r.licence.value) not in recorded
-    ]
-    for read in files if stated else ():
+    source = StatementSource(DECLARED_KEY)
+    said = [s for v in recorded if (s := read_statement(v, source)) is not None]
+    for read in declared:
+        if not (stated and read.is_of_file) or any(
+            relate(read.statement, one).kind in (SAME, SILENT) for one in said
+        ):
+            continue
         if _disagree_beside(listed, [*stated, read], None):
             say_file_conflict(stated, read, project)
             return
