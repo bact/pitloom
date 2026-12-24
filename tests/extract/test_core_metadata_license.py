@@ -216,6 +216,11 @@ def test_first_license(candidates: list[str | None], expected: int | None) -> No
 
 
 _CONCLUDABLE = (["MIT"], ["Apache-2.0"], ["NONE"])
+#: The headers state two licences: the first is declared, none concluded.
+_DIFFER = (
+    "License-Expression: MIT\nLicense: Apache-2.0\n",
+    f"License: NONE\nClassifier: {_MIT}\n",
+)
 
 
 def _dependency_targets(
@@ -299,9 +304,10 @@ def test_license_readers_agree(
             for kind in ("hasDeclaredLicense", "hasConcludedLicense")
         )
         assert declared == expected
-        # The main package also concludes it, unless it is free text or
-        # says nothing was asserted.
-        assert concluded == (expected if expected in _CONCLUDABLE else [])
+        # The main package also concludes it, unless it is free text, says
+        # nothing was asserted, or another header differs.
+        stands = expected in _CONCLUDABLE and extra not in _DIFFER
+        assert concluded == (expected if stands else [])
     from_classifier = {
         m.provenance.get("license", "").endswith("Field: Classifier")
         for m in readers.values()

@@ -243,3 +243,45 @@ def test_a_placeholder_of_pkg_info_is_said(
         f"DIR={where}: license: stated as the placeholder 'UNKNOWN' in "
         "PKG-INFO, which states nothing; used MIT, read from pyproject.toml"
     ]
+
+
+@pytest.mark.parametrize(
+    ("headers", "table", "declared", "concluded", "conflict"),
+    [
+        (
+            f"License: see LICENSE\nClassifier: {_TROVE}MIT License\n",
+            'license = "Apache-2.0"\n',
+            "MIT License",
+            None,
+            True,
+        ),
+        (
+            "License: GPL-3.0\n"
+            f"Classifier: {_TROVE}GNU General Public License v3 or later (GPLv3+)\n",
+            'license = "GPL-3.0-only"\n',
+            "GPL-3.0",
+            None,
+            True,
+        ),
+        (
+            f"License: BSD\nClassifier: {_TROVE}BSD License\n",
+            'license = "BSD-3-Clause"\n',
+            "BSD-3-Clause",
+            "BSD-3-Clause",
+            False,
+        ),
+    ],
+    ids=["first-names-none", "two-variants", "member-after-its-family"],
+)
+def test_every_two_statements_are_compared(
+    tmp_path: Path,
+    headers: str,
+    table: str,
+    declared: str,
+    concluded: str | None,
+    conflict: bool,
+) -> None:
+    found = read_root_licences(_read(tmp_path, headers, table))
+    assert [licence.value for licence in found.declared] == [declared]
+    assert (found.concluded and found.concluded.value) == concluded
+    assert (found.metadata_conflict is not None) == conflict

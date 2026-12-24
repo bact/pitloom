@@ -14,6 +14,7 @@ sources a reader compares).
 from __future__ import annotations
 
 import logging
+from itertools import combinations
 
 from pitloom.core.field_conflict import (
     ConflictSide,
@@ -24,10 +25,17 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license_classify import is_broken_expression, is_weak_licence
 from pitloom.extract._license_reading import statement_of
-from pitloom.extract._license_relation import names_no_licence, relate
+from pitloom.extract._license_relation import (
+    DIFFERS,
+    UNKNOWN,
+    names_no_licence,
+    relate,
+    statement_family,
+)
 from pitloom.extract._license_root_read import (
     DECLARED_KEY,
     RootRead,
+    as_classified,
     is_project_file,
     read_alone,
 )
@@ -44,18 +52,22 @@ log = logging.getLogger(__name__)
 def differ(first: LicenseStatement, second: LicenseStatement) -> bool:
     """Whether two statements of one project's metadata state two licences.
     One that names no licence states none; one may say less or more of the
-    variant or name the family of the other; a text that could not be read,
-    or that names no one licence (several, a notice), tells nothing."""
+    variant or name a family that LicenseID does not tell the other is
+    outside; a text that could not be read, or that names no one licence
+    (several, a notice), tells nothing."""
     first_none, second_none = names_no_licence(first), names_no_licence(second)
     if first_none != second_none:
         silent, other = (first, second) if first_none else (second, first)
         return names_another_licence(silent, [other])
-    for one in (first, second):
-        if one.expression is None and one.outcome != NO_MATCH:
-            return False
+    if first_none:
+        return first.written != second.written
+    if any(s.expression is None and s.outcome != NO_MATCH for s in (first, second)):
+        return False
     if any(is_broken_expression(s.written or "") for s in (first, second)):
         return first.written != second.written
-    return relate(first, second).conflict or first_none
+    families = [statement_family(s) for s in (first, second)].count(None)
+    found = relate(first, second)
+    return found.kind == DIFFERS or (found.kind == UNKNOWN and families != 1)
 
 
 def statements_differ(first: StatedLicence, second: StatedLicence) -> bool:
@@ -69,52 +81,72 @@ def statements_differ(first: StatedLicence, second: StatedLicence) -> bool:
     return one is not None and other is not None and differ(one, other)
 
 
-def _all_differ(main: RootRead, carried: StatedLicence) -> bool:
-    """Whether *carried* differs from *main*. Several classifiers do only
-    when each does: that all of them apply is assumed."""
-    texts = [carried.text] if isinstance(carried.text, str) else carried.text
-    for text in texts:
-        value: str | tuple[str, ...] = text
-        if not isinstance(carried.text, str):
-            value = (text,)
-        one = statement_of(carried._replace(text=value), beside_stated=True)
-        if one is None or is_weak_licence(one.written or ""):
-            return False
-        if names_no_licence(main.statement) and names_no_licence(one):
-            return False
-        if not differ(main.statement, one):
-            return False
-    return True
+def _each(licence: StatedLicence) -> list[LicenseStatement]:
+    """What *licence* states: each classifier of several is one statement."""
+    texts: list[str | tuple[str, ...]] = [licence.text]
+    if not isinstance(licence.text, str):
+        texts = [(text,) for text in licence.text]
+    read = (statement_of(licence._replace(text=t), beside_stated=True) for t in texts)
+    return [s for s in read if s is not None]
+
+
+def _two_licences(first: StatedLicence, second: StatedLicence) -> bool:
+    """Whether *first* and *second* differ, whichever of several classifiers
+    is taken: that all of them apply is assumed. Two that name no licence
+    are no difference here: neither is a licence to keep."""
+    ones, others = _each(first), _each(second)
+    for side, facing in ((ones, others), (others, ones)):
+        if len(side) == 1 and names_no_licence(side[0]):
+            named = [s for s in facing if not names_no_licence(s)]
+            return names_another_licence(side[0], named)
+    for one in ones:
+        for other in others:
+            if any(is_weak_licence(s.written or "") for s in (one, other)):
+                return False
+            mine, theirs = one, other
+            if not isinstance(first.text, str):
+                mine = as_classified(one, other)
+            if not isinstance(second.text, str):
+                theirs = as_classified(other, one)
+            if not differ(mine, theirs):
+                return False
+    return bool(ones and others)
 
 
 def metadata_conflict(
     main: RootRead, metadata: ProjectMetadata
 ) -> FieldConflict | None:
-    """The conflict of *main*, the settled licence of the project's
-    *metadata*, with the first other statement there that differs, with one
+    """The conflict of the first two statements of the project's *metadata*
+    that differ, *main*, its settled licence, before the others, with one
     ``WARNING:`` (``metadata-conflict``); ``None`` when there is none. For a
     licence of a reader only: a library caller's has no source."""
     if main.source is None:
         return None
-    for carried in metadata.stated_licences:
-        if carried.source == main.source or is_project_file(carried):
-            continue
-        if not _all_differ(main, carried):
-            continue
-        other = read_alone(carried, beside_stated=True)
-        if other is None:
-            continue
-        emit(
-            log,
-            METADATA_CONFLICT,
-            logging.WARNING,
-            line=TWO_STATEMENTS_LINE,
-            once=f"two-licences|{main.shown}|{main.text}|{other.text}",
-            file=main.shown,
-            field=DECLARED_KEY,
-            kept=main.licence.value,
-            dropped=other.licence.value,
-        )
-        kept, dropped = (ConflictSide(*r.licence) for r in (main, other))
-        return source_order_conflict(DECLARED_KEY, kept, dropped)
-    return None
+    stated = [s for s in metadata.stated_licences if not is_project_file(s)]
+    stated.sort(key=lambda s: s.source != main.source)
+    pair = next((p for p in combinations(stated, 2) if _two_licences(*p)), None)
+    if pair is None:
+        return None
+    kept, dropped = (_side(one, main) for one in pair)
+    if kept is None or dropped is None:
+        return None
+    emit(
+        log,
+        METADATA_CONFLICT,
+        logging.WARNING,
+        line=TWO_STATEMENTS_LINE,
+        once=f"two-licences|{metadata.name}|{kept}|{dropped}",
+        file=main.shown,
+        field=DECLARED_KEY,
+        kept=kept.value,
+        dropped=dropped.value,
+    )
+    return source_order_conflict(DECLARED_KEY, kept, dropped)
+
+
+def _side(licence: StatedLicence, main: RootRead) -> ConflictSide | None:
+    """*licence* as one side of the record, *main* as it is declared."""
+    if licence.source == main.source:
+        return ConflictSide(*main.licence)
+    read = read_alone(licence, beside_stated=True)
+    return None if read is None else ConflictSide(*read.licence)

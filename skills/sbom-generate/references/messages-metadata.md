@@ -23,7 +23,7 @@ values pages.
 | [`dynamic-field-unusable`](#dynamic-field-unusable) | WARNING | A dynamic [project] field's backend resolver failed: pdm-backend reading the version from a file or SCM tag, or flit-core reading the version and description from the module without importing it. The failure is the resolver's. | 0.25.0 |
 | [`installed-metadata-ambiguous`](#installed-metadata-ambiguous) | WARNING | More than one .dist-info or .egg-info directory in the project directory names the project (an old install left beside a new one). | 0.25.0 |
 | [`installed-metadata-unusable`](#installed-metadata-unusable) | WARNING | A .dist-info or .egg-info directory in the project directory, read to complete the declared metadata, is not this project's: it has no METADATA (or PKG-INFO), or names no project or another one (a renamed project, a stale install). One whose file cannot be read says file-unreadable, for the project metadata. | 0.25.0 |
-| [`metadata-conflict`](#metadata-conflict) | WARNING | Two sources of the project's metadata give one field two real values: setup.py and setup.cfg (a setup() keyword overrides the setup.cfg option, as setuptools does), the declared metadata and an installed .dist-info or .egg-info (a stale install), an sdist's PKG-INFO and its pyproject.toml, or the `License` field and a `License ::` classifier (the FILE= line). The DIR= line with 'names project' is an embed with a project directory (embed-wheel --project-dir) whose project is not the wheel's, by PEP 503 name; it prints since 0.25.0. | 0.25.0 |
+| [`metadata-conflict`](#metadata-conflict) | WARNING | Two sources of the project's metadata give one field two real values: setup.py and setup.cfg (a setup() keyword overrides the setup.cfg option, as setuptools does), the declared metadata and an installed .dist-info or .egg-info (a stale install), an sdist's PKG-INFO and its pyproject.toml, or one source's licence field and its License :: classifiers (the FILE= line). The DIR= line with 'names project' is an embed with a project directory (embed-wheel --project-dir) whose project is not the wheel's, by PEP 503 name; it prints since 0.25.0. | 0.25.0 |
 | [`metadata-invalid`](#metadata-invalid) | ERROR, WARNING | A project metadata value is not what its format allows: a [project] that pyproject-metadata refuses (its words), a [project] or [tool.poetry] that is no table, a name that is no string, a version with a number too long to parse, a [project] with no name, a value of the wrong type, a setup() keyword Pitloom cannot read statically, a tool.setuptools.dynamic entry that is no {file = ...} table, or a requirements file a setting lists that is not there. | 0.25.0 |
 | [`metadata-invalid/kept`](#metadata-invalidkept) | WARNING | pyproject-metadata warns about a [project] value it still accepts (its words): any warning it gives while reading pyproject.toml, such as a description of several lines, an invalid extra name, or License :: classifiers beside license-files. | 0.26.0 |
 | [`metadata-malformed`](#metadata-malformed) | ERROR, WARNING | A setup.py is not Python the parser of the Python Pitloom runs on can read: a syntax error, a NUL byte, or an expression nested too deeply for it. The failure is the parser's. The nested line is the line of a module that a setup.cfg attr: directive names, too deeply nested to parse alone. | 0.25.0 |
@@ -122,10 +122,10 @@ values pages.
   values: setup.py and setup.cfg (a setup() keyword overrides the setup.cfg
   option, as setuptools does), the declared metadata and an installed .dist-info
   or .egg-info (a stale install), an sdist's PKG-INFO and its pyproject.toml, or
-  the `License` field and a `License ::` classifier (the FILE= line). The DIR=
-  line with 'names project' is an embed with a project directory (embed-wheel
-  --project-dir) whose project is not the wheel's, by PEP 503 name; it prints
-  since 0.25.0.
+  one source's licence field and its License :: classifiers (the FILE= line).
+  The DIR= line with 'names project' is an embed with a project directory
+  (embed-wheel --project-dir) whose project is not the wheel's, by PEP 503 name;
+  it prints since 0.25.0.
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Recorded the value the line keeps and both values as a
   conflict in the field's provenance. For an embed's project directory, took the
@@ -297,10 +297,11 @@ values pages.
   of licences (Proprietary, see LICENSE), and another statement of it, such as
   its LICENSE file, declares one. The line names the file that states the value,
   the value, and the licence declared.
-- **SBOM effect**: none: the SBOM states what the input holds.
+- **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Left the value out of the declared licences, and concluded
   from the statements that name a licence. With nothing beside it, the value is
-  the declared licence, as text, with no line. Said once per file and value.
+  the declared licence, as text, with no line. Said once per project, file and
+  value.
 - **Tell the user**: which value was passed over and which licence the SBOM
   states: when the value restricts the licence (Proprietary), the file or the
   value is wrong. They state an SPDX expression, or a LicenseRef- of their own,

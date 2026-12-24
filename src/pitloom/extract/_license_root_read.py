@@ -51,6 +51,7 @@ __all__ = [
     "DECLARED_KEY",
     "RootLicence",
     "RootRead",
+    "as_classified",
     "is_project_file",
     "metadata_read",
     "other_metadata",
@@ -62,6 +63,8 @@ __all__ = [
 #: The provenance keys of the main package's two licences.
 DECLARED_KEY: Final = "license"
 CONCLUDED_KEY: Final = "license_concluded"
+
+_LGPL_21: Final = "LGPL-2.1"
 
 
 class RootLicence(NamedTuple):
@@ -123,6 +126,11 @@ def is_project_file(licence: StatedLicence) -> bool:
     return licence.source.kind == cm.KIND_PACKAGE_FILE
 
 
+def _matched(entry: str) -> str:
+    """*entry*, of a licence text in the metadata, with how it was read."""
+    return with_tool(f"{entry} | Method: {DETECTION_METHOD}")
+
+
 def read_alone(licence: StatedLicence, *, beside_stated: bool) -> RootRead | None:
     """What *licence*, one source's, says; ``None`` when nothing."""
     statement = statement_of(licence, beside_stated=beside_stated)
@@ -133,8 +141,10 @@ def read_alone(licence: StatedLicence, *, beside_stated: bool) -> RootRead | Non
     origin = LicenceOrigin(source)
     if statement.expression is None or statement.written is not None:
         read = RootLicence(text.strip(), stated_licence_entry(origin))
-    else:
+    elif is_project_file(licence):
         read = RootLicence(statement.expression, matched_licence_entry(origin))
+    else:
+        read = RootLicence(statement.expression, _matched(stated_licence_entry(origin)))
     if is_project_file(licence):
         shown = member_file(source.label, source.container)
     else:
@@ -183,9 +193,21 @@ def metadata_read(metadata: ProjectMetadata) -> RootRead | None:
     if entry is None:
         entry = _caller_entry(statement)
     elif matched:
-        entry = with_tool(f"{entry} | Method: {DETECTION_METHOD}")
+        entry = _matched(entry)
     shown = stating_file(entry)
     return RootRead(statement, RootLicence(value, entry), shown, text, source)
+
+
+def as_classified(
+    classifier: LicenseStatement, other: LicenseStatement
+) -> LicenseStatement:
+    """What *classifier* says beside *other*. The trove list has no LGPL
+    2.1: a project of that version can only name version 2."""
+    expression = classifier.expression
+    if expression is None or _LGPL_21 not in (other.expression or ""):
+        return classifier
+    told = expression.replace("LGPL-2.0", _LGPL_21)
+    return read_statement(told, StatementSource(DECLARED_KEY)) or classifier
 
 
 def other_metadata(main: RootRead, metadata: ProjectMetadata) -> Iterator[RootRead]:
@@ -197,8 +219,12 @@ def other_metadata(main: RootRead, metadata: ProjectMetadata) -> Iterator[RootRe
         if carried.source == main.source or several or is_project_file(carried):
             continue
         read = read_alone(carried, beside_stated=True)
-        if read is not None:
-            yield read
+        if read is None:
+            continue
+        if not isinstance(carried.text, str):
+            told = as_classified(read.statement, main.statement)
+            read = read._replace(statement=told)
+        yield read
 
 
 def _caller_entry(statement: LicenseStatement) -> str:

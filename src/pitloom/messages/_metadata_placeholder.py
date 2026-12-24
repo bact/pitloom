@@ -104,9 +104,9 @@ METADATA_NO_EFFECT_NO_LICENSE_NAMED: Final = Message(
     "that states the value, the value, and the licence declared.",
     did="Left the value out of the declared licences, and concluded from the "
     "statements that name a licence. With nothing beside it, the value is "
-    "the declared licence, as text, with no line. Said once per file and "
-    "value.",
-    effect="none",
+    "the declared licence, as text, with no line. Said once per project, "
+    "file and value.",
+    effect="thinner",
     actor="user",
     advice="Tell the user which value was passed over and which licence the "
     "SBOM states: when the value restricts the licence (Proprietary), the "

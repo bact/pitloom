@@ -26,9 +26,14 @@ from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract import _license_text_match, _license_words
+from pitloom.extract._license_detect import license_candidates_from_members
 from pitloom.extract._license_entries import file_origin
 from pitloom.extract._license_root import RootLicences, read_root_licences
-from pitloom.extract._license_statement import StatementSource, read_statement
+from pitloom.extract._license_statement import (
+    LicenseStatement,
+    StatementSource,
+    read_statement,
+)
 from pitloom.extract._license_words import names_another_licence
 from pitloom.extract.project import read_project
 from tests._code_records import coded
@@ -301,3 +306,120 @@ def test_with_no_database_a_word_is_not_told_from_a_licence(
     assert not names_another_licence(second, [first])
     monkeypatch.setattr(_license_words, "ask_detector", lambda *_, **__: None)
     assert not names_another_licence(first, [second])
+
+
+def _statement(value: str) -> LicenseStatement:
+    found = read_statement(value, StatementSource("a"))
+    assert found is not None
+    return found
+
+
+@pytest.mark.parametrize(
+    ("value", "beside", "another"),
+    [
+        ("GPLv3 / commercial", "MIT", True),
+        ("GPLv3 / commercial", "GPL-3.0-only", False),
+        ("Apache2/MIT", "MIT", True),
+        ("GNU General Public License", "MIT", True),
+        ("GNU General Public Licence", "GPL-2.0-only", False),
+        ("Mozilla Public License", "MIT", True),
+        ("SSPL", "MIT", True),
+        ("sspl", "MIT", False),
+        ("PSF", "PSF-2.0", False),
+        ("Python", "PSF-2.0", False),
+        ("ZPL", "Zope Public License", False),
+        ("MIT/X11", "MIT", False),
+        ("X11 terms", "ISC", True),
+        ("MIT (see LICENSE)", "MIT", False),
+        ("any use", "MIT", False),
+        ("Proprietary", "MIT", False),
+    ],
+)
+def test_a_value_that_names_another_licence(
+    value: str, beside: str, another: bool
+) -> None:
+    assert names_another_licence(_statement(value), [_statement(beside)]) is another
+
+
+_BSD = "License :: OSI Approved :: BSD License"
+_MPL_MIT = (
+    'License :: OSI Approved :: MIT License", "License :: OSI Approved :: '
+    "Mozilla Public License 2.0 (MPL 2.0)"
+)
+_LGPL2 = (
+    "License :: OSI Approved :: GNU Lesser General Public License v2 or later (LGPLv2+)"
+)
+
+
+@pytest.mark.parametrize(
+    ("licence", "classifier", "concluded"),
+    [
+        ("MPLv2.0, MIT Licences", _MPL_MIT, "MIT AND MPL-2.0"),
+        ("BSD-3-Clause AND MIT", _BSD, "BSD-3-Clause AND MIT"),
+        ("LicenseRef-Foo", _BSD, "LicenseRef-Foo"),
+        # The trove list has no LGPL 2.1.
+        ("LGPL-2.1-or-later", _LGPL2, "LGPL-2.1-or-later"),
+        ("LGPL-2.1", _LGPL2, "LGPL-2.1-or-later"),
+        ("LGPL-3.0-or-later", _LGPL2, None),
+    ],
+    ids=[
+        "several-in-both",
+        "family-of-a-term",
+        "unlisted",
+        "lgpl-2.1",
+        "lgpl-2.1-open",
+        "lgpl-3",
+    ],
+)
+def test_what_a_classifier_can_say(
+    tmp_path: Path, licence: str, classifier: str, concluded: str | None
+) -> None:
+    table = f'license = {{text = "{licence}"}}\nclassifiers = ["{classifier}"]\n'
+    found = read_root_licences(_metadata(tmp_path, table))
+    assert (found.concluded and found.concluded.value) == concluded
+    assert (found.metadata_conflict is None) == (concluded is not None)
+
+
+def test_a_value_of_another_source_that_names_none_is_said(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    table = (
+        'license = {text = "MIT"}\n'
+        'classifiers = ["License :: Other/Proprietary License"]\n'
+    )
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        read_root_licences(_metadata(tmp_path, table))
+    assert [m for c, m in coded(caplog) if c == _NAMES_NONE] == [
+        "FILE=pyproject.toml: license: 'Other/Proprietary License' names no "
+        "SPDX licence; passed over for MIT"
+    ]
+
+
+@pytest.mark.parametrize("caller", ["GPL", "MIT OR Foo"])
+def test_a_callers_conclusion_that_is_no_one_licence_conflicts(caller: str) -> None:
+    metadata = ProjectMetadata(name="p", license_name="MIT", license_concluded=caller)
+    found = read_root_licences(metadata)
+    assert found.conflict
+    assert found.concluded is not None and found.concluded.value == caller
+
+
+@pytest.mark.parametrize(
+    ("text", "licence"),
+    [
+        ("license: MIT # c", "MIT"),
+        ("license: MIT OR ISC", None),
+        ("license: [MIT, 'ISC']", "MIT OR ISC"),
+        (
+            'license: # c\n  # d\n  - GPL-3.0-only # e\n\n  - "MIT"',
+            "GPL-3.0-only OR MIT",
+        ),
+        ("license:\r\n- MIT\r\n- MIT\r\ntitle: x\r\n- ISC", "MIT"),
+        ("license:\n- MIT\n--- # x\n", "MIT"),
+        ("license:\ntitle: x\n", None),
+        ("title: x\n", None),
+    ],
+    ids=["comment", "expression", "flow", "gaps", "crlf", "end", "empty", "absent"],
+)
+def test_the_licence_of_a_citation_file(text: str, licence: str | None) -> None:
+    found = license_candidates_from_members({"CITATION.cff": text.encode()})
+    assert [c.value for c in found] == ([] if licence is None else [licence])

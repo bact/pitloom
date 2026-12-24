@@ -214,8 +214,8 @@ METADATA_CONFLICT: Final = Message(
     "values: setup.py and setup.cfg (a setup() keyword overrides the "
     "setup.cfg option, as setuptools does), the declared metadata and an "
     "installed .dist-info or .egg-info (a stale install), an sdist's "
-    "PKG-INFO and its pyproject.toml, or the `License` field and a `License ::` "
-    "classifier (the FILE= line). The DIR= line "
+    "PKG-INFO and its pyproject.toml, or one source's licence field and its License :: "
+    "classifiers (the FILE= line). The DIR= line "
     "with 'names project' is an embed with a project directory "
     "(embed-wheel --project-dir) whose project is not the wheel's, by PEP "
     "503 name; it prints since 0.25.0.",

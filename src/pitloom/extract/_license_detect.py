@@ -129,28 +129,35 @@ def decode_text(raw: bytes, errors: str = "strict") -> str:
     return raw.decode("utf-8", errors).replace("\r\n", "\n").replace("\r", "\n")
 
 
+def _cff_value(raw: str) -> str:
+    """The YAML scalar *raw* without its comment and quotes."""
+    return re.sub(r"(?:^|\s)#.*", "", raw).strip().strip("\"'").strip()
+
+
 def _license_from_citation_cff(raw: bytes) -> str | None:
-    """Extract the ``license:`` field from ``CITATION.cff`` without a YAML dep."""
+    """Extract the ``license:`` field from ``CITATION.cff`` without a YAML
+    dep: one id, or a list of them, which the format reads as a choice."""
     try:
         text = decode_text(raw)
     except UnicodeDecodeError:
         return None
-
-    scalar_m = re.search(
-        r'^license:\s*["\']?([A-Za-z0-9][A-Za-z0-9.\-+]*)["\']?\s*$',
-        text,
-        re.MULTILINE,
-    )
-    if scalar_m:
-        return scalar_m.group(1)
-
-    listed = re.search(r"^license:[^\S\n]*\n((?:[^\S\n]*-.*(?:\n|\Z))+)", text, re.M)
-    if listed is None:
+    key = re.search(r"^license:(.*)$", text, re.MULTILINE)
+    if key is None:
         return None
-    items = (line.strip()[1:] for line in listed.group(1).splitlines())
-    named = [re.sub(r"\s#.*", "", item).strip().strip("\"'") for item in items]
-    # The format reads a list as a choice.
-    return " OR ".join(dict.fromkeys(name for name in named if name)) or None
+    value = _cff_value(key.group(1))
+    if value.startswith("[") and value.endswith("]"):
+        items = [_cff_value(item) for item in value[1:-1].split(",")]
+    elif value:
+        return value if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.\-+]*", value) else None
+    else:
+        items = []
+        for line in text[key.end() :].splitlines():
+            item = re.match(r"\s*-\s+(.*)", line)
+            if item is not None:
+                items.append(_cff_value(item.group(1)))
+            elif _cff_value(line):
+                break
+    return " OR ".join(dict.fromkeys(item for item in items if item)) or None
 
 
 def _license_from_codemeta_json(raw: bytes) -> str | None:
