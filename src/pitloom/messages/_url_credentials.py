@@ -97,6 +97,12 @@ CONFLICT_MASKED_LINE: Final = Line(
     template="URL=%(url)s: holds a credential that a conflict record holds; "
     "the SBOM states it masked; remove it from the source",
 )
+#: The same, where a statement left as written still holds it.
+CONFLICT_KEPT_LINE: Final = Line(
+    level="WARNING",
+    template="URL=%(url)s: holds a credential that a conflict record holds; "
+    "a statement of an earlier release still states it; remove it from the source",
+)
 #: The ``[tool.pitloom]`` key that accepts a value by its fingerprint, as the
 #: Hatchling hook's refusal names it.
 ACCEPT_SETTING: Final = "accept-url-credentials"
@@ -236,23 +242,29 @@ CREDENTIALS_UNSAFE_MASKED: Final = Message(
 CREDENTIALS_UNSAFE_CONFLICT_MASKED: Final = Message(
     code="credentials-unsafe/conflict-masked",
     condition="unsafe",
-    lines=(CONFLICT_MASKED_LINE,),
+    lines=(CONFLICT_MASKED_LINE, CONFLICT_KEPT_LINE),
     summary="A conflict record of the SBOM (two sources stating a field "
     "differently) holds a value with a credential: a user name or password in "
     "a URL, a query parameter named like a secret, an access token or an "
     "HTTP credential. Every value of a conflict record is written with its "
     "credential masked (***), in either url-credentials mode, and so is "
     "that credential wherever else it stands in the SBOM; an id is never "
-    "changed. The "
-    "values are compared as the sources state them.",
-    did="Wrote the SBOM with the credential masked; said once per value of "
+    "changed, nor a statement an earlier release wrote (a merged "
+    "fragment's): one that holds the credential, or that cannot be read "
+    "and so may, is said to still state it. "
+    "The values are compared as the sources state them.",
+    did="Wrote the SBOM with the credential masked, but in a statement of an "
+    "earlier release, left as written; said once per value of "
     "each SBOM, shown masked. In the refuse mode, a URL value with a "
     "credential not accepted still refuses the SBOM "
     "(credentials-unsafe/refused).",
     effect="none",
     actor="user",
-    advice="Tell the user which value, as the line shows it. The SBOM does "
-    "not carry the credential, but it is in the "
+    advice="Tell the user which value, as the line shows it. Where the line "
+    "says a statement of an earlier release still states it, the SBOM carries "
+    "the credential: they remove it from that fragment or generate the "
+    "fragment again. Otherwise the SBOM does "
+    "not carry the credential. Either way it is in the "
     "project's files and their history, so they should consider it exposed, "
     "rotate it and remove it from the source. "
     f"Do not edit their files; {ASK_FIRST}",

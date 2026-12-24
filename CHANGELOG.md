@@ -73,8 +73,8 @@ and this project adheres to
 ### Changed
 
 - Provenance statement schemas move to
-  `https://bact.github.io/pitloom/provenance/`; an earlier release's statement
-  is not read as Pitloom's ([#683])
+  `https://bact.github.io/pitloom/provenance/`; of an earlier release's statement
+  only URL credentials are checked ([#683])
 - Content-fact provenance is written as claims (`fields/2`, schema `pitloom/2`)
   with a run record in every SBOM; `schema = "pitloom/1"` is refused. Claims
   are on `Metadata provenance/2:`, source outcomes on `Source outcome/1:`;
@@ -337,6 +337,10 @@ and this project adheres to
   as elsewhere: the first dropped MIT, the second read none ([#867])
 - An address in `codemeta.json` such as `http://www.apache.org/licenses/LICENSE-2.0`
   gives `Apache-2.0`, not the text `LICENSE-2.0` ([#867])
+- A URL or token credential in a statement written by 0.25.2 or older, also in
+  its prose or a key, or one that cannot be read, is warned about or refused
+  ([#869])
+- A password hidden by escapes in a URL is masked in printed lines ([#869])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -420,6 +424,7 @@ and this project adheres to
 [#864]: https://github.com/bact/pitloom/pull/864
 [#866]: https://github.com/bact/pitloom/pull/866
 [#867]: https://github.com/bact/pitloom/pull/867
+[#869]: https://github.com/bact/pitloom/pull/869
 [#871]: https://github.com/bact/pitloom/pull/871
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
