@@ -247,7 +247,11 @@ def _consume(handle: BinaryIO, limit: int, name: str, hashed: bool) -> _Bytes:
         hasher.update(chunk)
     read = hasher.digests()
     if read.lfs_pointer is not None:
-        return _Bytes(head, ListedFile(name, size=read.size, unmeasured=LFS_POINTER))
+        oid = read.lfs_pointer.oid
+        return _Bytes(
+            head,
+            ListedFile(name, size=read.size, unmeasured=LFS_POINTER, lfs_oid=oid),
+        )
     digests = read.hex()
     return _Bytes(head, ListedFile(name, digests.sha256, digests.sha512, read.size))
 

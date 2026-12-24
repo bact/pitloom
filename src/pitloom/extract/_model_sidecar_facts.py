@@ -335,6 +335,7 @@ def fill_from_sidecars(
                     file.sha512,
                     file.size,
                     unmeasured=file.unmeasured,
+                    lfs_oid=file.lfs_oid,
                 )
             )
     fields = (kept[name] for name in CONFIG_FILES)

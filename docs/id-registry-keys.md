@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-16
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -43,6 +43,14 @@ Two models with the same file stem are two models with two keys. A model has
 no key of its own beside its file's: a loom name that differs from the file's
 stem adds none (the merged `ai_AIPackage` takes the loom name and keeps the
 file key's id).
+
+`model` also looks up the other files it lists for a model (the files of a
+model directory, its `config.json` and tokenizer files, its other
+serialisations) by their paths, gated by their SHA-256, so each has the id
+`project` gives it. A file the registry does not hold gets the id
+(`#File-member-<n>`) it has without a registry, unless the registry holds that
+id for another file. A file outside the registry's root is not looked up, nor
+is a link out of the model's folder.
 
 ## Model name keys
 

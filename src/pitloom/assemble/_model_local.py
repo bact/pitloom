@@ -14,13 +14,17 @@ from __future__ import annotations
 
 import logging
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import NamedTuple
 
+from pitloom.assemble.spdx3._document_file_hits import lookup_file
 from pitloom.assemble.spdx3.ai import lookup_model_id
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.file_hash import HexDigests, file_digests, sha256_digest
+from pitloom.core.model_member import LINK_OUT_OF_FOLDER
 from pitloom.core.path_probe import is_missing_errno
+from pitloom.core.project import FilesOrigin, ProjectFile
 from pitloom.extract._model_directory_disk import parent_folder
 from pitloom.extract.model_target import read_model_file
 from pitloom.id_registry import (
@@ -30,6 +34,7 @@ from pitloom.id_registry import (
     artifact_key,
 )
 from pitloom.id_registry.import_keys import name_key_reason
+from pitloom.id_registry.keys import file_lookup_key, join_key, path_key
 from pitloom.messages.files import warn_file_unreadable
 from pitloom.messages.id_registry_ids import info_name_key
 
@@ -124,13 +129,79 @@ def model_registry_id(
     without a *registry*."""
     if registry is None:
         return None
+    session = IdRegistrySession(registry)
+    spdx_id = _package_hit(session, registry, model, model_path, digest)
+    session.info_layout_alias_hits()
+    return spdx_id
+
+
+def _package_hit(
+    session: IdRegistrySession,
+    registry: IdRegistry,
+    model: AiModelMetadata,
+    model_path: Path,
+    digest: Callable[[], str | None],
+) -> str | None:
+    """:func:`model_registry_id` in *session*, the layout alias hits not
+    said."""
     stem = model_path.stem
     lookup = artifact_key(registry, path=model_path, name=stem, alias=Alias.CANONICAL)
     if not lookup.path:
         info_name_key(log, "model", stem, name_key_reason(model_path))
-    session = IdRegistrySession(registry)
-    spdx_id = lookup_model_id(
+    return lookup_model_id(
         session, model.own_name or stem, lookup, digest() if lookup.path else None
     )
+
+
+class ModelRegistryHits(NamedTuple):
+    """The registry ids of one local model: its *package*'s, and each member
+    file's that has one (*members*, by
+    :attr:`~pitloom.core.model_member.MemberFile.name`)."""
+
+    package: str | None = None
+    members: Mapping[str, str] = {}
+
+
+def model_registry_hits(
+    registry: IdRegistry | None,
+    model: AiModelMetadata,
+    model_path: Path,
+    digest: Callable[[], str | None],
+) -> ModelRegistryHits:
+    """The ids *registry* holds for the model at *model_path*
+    (:func:`model_registry_id`) and for its member files, claimed in one
+    session. A member file is looked up as a project looks up its own file
+    of that path: by its path from the registry's root, gated by its SHA-256
+    (a Git LFS pointer's ``oid``; ungated when it has neither). Not one
+    outside the root (its name alone tells no two files apart), nor a link
+    out of the model's folder (a project's file of that path is the content
+    its build ships, no file of the model)."""
+    if registry is None:
+        return ModelRegistryHits()
+    session = IdRegistrySession(registry)
+    package = _package_hit(session, registry, model, model_path, digest)
+    members: dict[str, str] = {}
+    folder = parent_folder(model_path)
+    if folder is not None and model.member_files:
+        prefix = path_key(registry, folder, on_disk=True)
+        digests = {
+            file.name: file.sha256 or file.lfs_oid
+            for file in model.member_files
+            if file.unmeasured != LINK_OUT_OF_FOLDER
+        }
+        for name, sha256 in sorted(digests.items()):
+            key = (  # no prefix: the registry's root may be in the folder
+                path_key(registry, folder / name)
+                if prefix is None
+                else join_key(prefix, name)
+            )
+            if key is None:
+                continue
+            file = ProjectFile(key, name, digest_sha256=sha256)
+            spdx_id = lookup_file(
+                session, file, file_lookup_key(file, FilesOrigin(), "")
+            )
+            if spdx_id is not None:
+                members[name] = spdx_id
     session.info_layout_alias_hits()
-    return spdx_id
+    return ModelRegistryHits(package, members)

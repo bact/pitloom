@@ -31,13 +31,17 @@ Element is metadata about the `from` Element").
 **Ids.** A member file's relationships, and the file elements minted for
 it, have their own series (``Relationship-member-N``, ``File-member-N``;
 ``Relationship-metadata-N`` for ``hasMetadata``), so a model with member
-files moves no other element's id.
+files moves no other element's id. A file an ID registry holds an id for
+(*held_ids*: ``loom model`` looks its files up as a project does) has that
+one, and its number of the series is left out, so the registry moves no
+other file's id either.
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import PurePosixPath
+from types import MappingProxyType
 from typing import Final
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -82,6 +86,7 @@ _METADATA_COMMENT: Final = "Configuration files that describe the model"
 #: The ``spdxId`` prefix of the file elements minted here, and the type and
 #: ``spdxId`` prefix of each kind of relationship added.
 _FILE_SERIES: Final = "File-member"
+_NO_IDS: Final[Mapping[str, str]] = MappingProxyType({})
 _CONTAINS: Final = (spdx3.RelationshipType.contains, "Relationship-member")
 _HAS_METADATA: Final = (spdx3.RelationshipType.hasMetadata, "Relationship-metadata")
 
@@ -116,14 +121,20 @@ def _distribution_path(ai_model: AiModelMetadata, name: str) -> str:
 
 
 def _file_element(
-    file: MemberFile, name: str, doc: Doc, exporter: Spdx3JsonExporter
+    file: MemberFile,
+    name: str,
+    doc: Doc,
+    exporter: Spdx3JsonExporter,
+    held_id: str | None,
 ) -> str:
     """Add the ``software_File`` of *file*, named *name*, to *exporter*,
     with its measured digests when it has them (no digest is not no file);
-    return its ``spdxId``."""
+    return its ``spdxId``: *held_id*, its ID registry's, when given."""
     creation_info, doc_name, doc_uuid = doc
+    # Minted also when held: the next file keeps its number.
+    minted = generate_spdx_id(_FILE_SERIES, doc_name=doc_name, doc_uuid=doc_uuid)
     element = spdx3.software_File(
-        spdxId=generate_spdx_id(_FILE_SERIES, doc_name=doc_name, doc_uuid=doc_uuid),
+        spdxId=held_id or minted,
         name=name,
         creationInfo=creation_info,
     )
@@ -183,16 +194,18 @@ def _add_role(
     exporter: Spdx3JsonExporter,
     *,
     mint: bool,
+    held_ids: Mapping[str, str] = _NO_IDS,
 ) -> None:
     """Add one ``contains`` relationship, with *comment*, from the package
     *ai_pkg_id* to *files*, in the order given. A file already in the
     document (*file_spdx_ids*, by distribution path: a project's own file
     element) is reused. Only when *mint* does any other get an element here,
     which joins *file_spdx_ids* so a second model beside the same files shares
-    it; otherwise a file the distribution does not hold is left out, never
-    claimed as contained, and so is a link out of the model's folder (the
-    distribution's own element records the content its build ships, which
-    is no file of the model). A reused element keeps a comment it has.
+    it, with its id in *held_ids* when it has one; otherwise a file the
+    distribution does not hold is left out, never claimed as contained, and
+    so is a link out of the model's folder (the distribution's own element
+    records the content its build ships, which is no file of the model). A
+    reused element keeps a comment it has.
 
     Of the files beside the model, those of :data:`METADATA_FILES` this
     lists also get one ``hasMetadata`` from the package."""
@@ -205,7 +218,9 @@ def _add_role(
         if name not in file_spdx_ids:
             if not mint:
                 continue  # not in the distribution: no claim it is
-            file_spdx_ids[name] = _file_element(file, name, doc, exporter)
+            file_spdx_ids[name] = _file_element(
+                file, name, doc, exporter, held_ids.get(file.name)
+            )
         else:
             own = member_comment(file)
             if own is not None:
@@ -226,11 +241,14 @@ def add_member_files(
     exporter: Spdx3JsonExporter,
     *,
     mint: bool,
+    held_ids: Mapping[str, str] = _NO_IDS,
 ) -> None:
     """List the member files of *ai_model* under its package *ai_pkg_id*:
     one ``contains`` relationship per role, the roles sorted, the files of
     one role sorted by name; and one ``hasMetadata`` to the files beside the
-    model that only describe it (:data:`METADATA_FILES`)."""
+    model that only describe it (:data:`METADATA_FILES`). With *mint*, a file
+    has its ID registry's id in *held_ids*, by its name in the model, when
+    there is one."""
     for role in sorted({file.role for file in ai_model.member_files}):
         _add_role(
             sorted(
@@ -244,4 +262,5 @@ def add_member_files(
             doc,
             exporter,
             mint=mint,
+            held_ids=held_ids,
         )

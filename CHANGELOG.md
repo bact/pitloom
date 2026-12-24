@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -187,6 +187,9 @@ and this project adheres to
   `[fragment-unsupported/setting]`, instead of dropping the record ([#825])
 - A `loom` run's caller and `hyperparameter.<key>` provenance is written as
   claims, none when no caller is found, but for `declared_license=` ([#836])
+- `loom model` with an ID registry gives a model's other files (a model
+  directory's, `config.json`, tokenizer files) the registry's ids, as `project`
+  does ([#000])
 
 ### Fixed
 

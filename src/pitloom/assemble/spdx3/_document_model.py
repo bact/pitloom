@@ -173,6 +173,7 @@ def build_model(
     creation_metadata: CreationMetadata,
     *,
     entity_spdx_id: str | None = None,
+    member_spdx_ids: Mapping[str, str] | None = None,
     registry: IdRegistry | None = None,
     provenance: ProvenanceConfig | None = None,
     enrichment_results: list[EnrichmentResult] | None = None,
@@ -185,7 +186,8 @@ def build_model(
     the run record of *run_settings* last (default: every default in
     force, the model readers as the route's gate has them).
 
-    *entity_spdx_id* is the model's *registry* hit, if any. Every id
+    *entity_spdx_id* is the model's *registry* hit, if any, and
+    *member_spdx_ids* those of its member files, by name. Every id
     *registry* holds for a looked-up type is reserved
     (:func:`~pitloom.assemble.spdx3._reserved_ids.reserve_held_ids`), as
     for a project, except the document's own (:func:`_unlooked_keys`).
@@ -308,6 +310,7 @@ def build_model(
         (spdx_ci, doc_name, doc_uuid),
         exporter,
         mint=True,
+        held_ids=member_spdx_ids or {},
     )
     finish_ai_package(ai_pkg, model, related, escapes=escapes)
 
