@@ -264,8 +264,7 @@ def test_a_masked_value_is_the_one_it_masks(tmp_path: Path, merged_first: bool) 
     first = merge(tmp_path / "1", document("one"), files)
     assert "hunter2secret" not in first.text
     values = [
-        one.claim.value
-        for one in first.records[ELEMENT, "download_location"].candidates
+        one.claim.value for one in first.records[ELEMENT, "download_url"].candidates
     ]
     assert values[0] == first.elements[ELEMENT]["software_downloadLocation"]
     again: list[tuple[str, Any]] = [("m.json", first), files[0]]
@@ -289,5 +288,5 @@ def test_two_values_that_differ_in_a_credential_are_two(tmp_path: Path) -> None:
     ]
     merged = merge(tmp_path, base, fragments)
     assert "hunter2" not in merged.text
-    record = merged.records[ELEMENT, "download_location"]
+    record = merged.records[ELEMENT, "download_url"]
     assert [one.fragment for one in record.candidates] == ["alice.json", "bob.json"]

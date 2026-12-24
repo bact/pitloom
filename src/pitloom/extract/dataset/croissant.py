@@ -27,7 +27,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from pitloom.core.dataset_metadata import DatasetMetadata
+from pitloom.core.dataset_metadata import DATASET_TYPE_KEY, DatasetMetadata
 from pitloom.core.internal_error import InternalError
 from pitloom.core.quote_source import quote_source
 from pitloom.core.source_path import single_file_source
@@ -334,7 +334,7 @@ def _metadata(
 
     dataset_types = _infer_dataset_types(data, src_label)
     if dataset_types:
-        provenance["dataset_types"] = field_provenance(
+        provenance[DATASET_TYPE_KEY] = field_provenance(
             src_label, "cr:recordSet, sc:dataType"
         )
 

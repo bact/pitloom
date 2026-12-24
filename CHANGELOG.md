@@ -115,9 +115,9 @@ and this project adheres to
 - A PyPI, Git or Hugging Face URL over 2,048 characters or holding an invisible
   character is refused ([#715], [#826])
 - Provenance keys are singular: `dataset`, `hyperparameter.*`, `property.*`,
-  `originator`, `dependency`, `locked_dependency`; a dependency's `originatedBy`
+  `author`, `dependency`, `locked_dependency`; a dependency's `originatedBy`
   is `author`, `software_attributionText` is `attribution_text`; no model
-  `framework` ([#715], [#717], [#721])
+  `framework` ([#715], [#717], [#721], [#879])
 - AI model readers write provenance as claims with a location in the file, no
   format version entry; `ai_informationAboutApplication` JSON keys are `input`,
   `output`; properties `labels`, `archive_contents` are `label`,
@@ -242,6 +242,9 @@ and this project adheres to
   validate` warns of a claim string it cannot read ([#875])
 - A library caller's dependency list with no recorded source gets no `dependency`
   entry or conflict `source`, no longer `Unknown source` or an empty one ([#875])
+- Provenance names: `file_contributor`, `dataset_type`, `download_url` (was
+  `download_location`); CRFsuite `attribute_count`, `feature_count` and fastText
+  `loss_name`, in the artifact metadata too ([#879])
 
 ### Fixed
 
@@ -415,6 +418,7 @@ and this project adheres to
 [#875]: https://github.com/bact/pitloom/pull/875
 [#877]: https://github.com/bact/pitloom/pull/877
 [#878]: https://github.com/bact/pitloom/pull/878
+[#879]: https://github.com/bact/pitloom/pull/879
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

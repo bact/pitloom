@@ -52,7 +52,7 @@ _FIXED = CreationMetadata(creation_datetime=_WHEN)
 _FULL = ProvenanceConfig(format="annotation", detail="full")
 _MODEL = fixture_path(AiModelFormat.KERAS)
 _TOKEN = "ghp_" + "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"
-_FIELDS = ("download_location", "swhid")
+_FIELDS = ("download_url", "swhid")
 _PROJECT = (
     '[project]\nname = "demo"\nversion = "1.0"\n'
     '[project.urls]\nSource = "https://example.org/src"\n'
@@ -190,7 +190,7 @@ def test_the_commit_read_is_on_the_element_described(
         **asked,
     }
     fields = _claims(sbom)
-    assert fields == {"download_location": claim, "swhid": claim}
+    assert fields == {"download_url": claim, "swhid": claim}
     assert "asked" not in run_records(sbom)[0]
     # The project's own Source URL gave way, and its claim with it.
     assert "https://example.org/src" not in sbom

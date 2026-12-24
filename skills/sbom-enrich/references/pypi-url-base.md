@@ -16,7 +16,7 @@ An SBOM from `loom wheel <url>`, `loom project <url>` or `loom generate <url>`
 on `https://pypi.org/project/<name>/[<version>/]` (Pitloom 0.24.0 or later) is
 the SBOM of a wheel or an sdist whose main package's `software_downloadLocation`
 is the exact URL of the file fetched, plus one provenance record on the main
-package: two claims of the PyPI JSON API, `download_location` and `version`
+package: two claims of the PyPI JSON API, `download_url` and `version`
 (an `Annotation`, and the same claims in the package `comment` after
 `Metadata provenance/2:`). What follows for this skill:
 
@@ -38,7 +38,7 @@ package: two claims of the PyPI JSON API, `download_location` and `version`
   be merged here.
 - **The platform shapes the SBOM.** A wheel is picked for the Python and
   platform Pitloom ran on (`Rule: running-environment` on
-  `download_location` when another compatible wheel was passed over): the
+  `download_url` when another compatible wheel was passed over): the
   gaps found are those of that wheel there. Say so in the report; a different machine can give a different
   payload. An sdist SBOM does not depend on the platform.
 - **Pins and status.** `Rule: latest` on `version` means the URL named no

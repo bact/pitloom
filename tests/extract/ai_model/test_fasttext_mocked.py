@@ -164,6 +164,7 @@ def test_fasttext_get_args_failure_logs_and_returns_empty(
     assert meta.outputs == []
     (message,) = [r.getMessage() for r in caplog.records if "getArgs" in r.message]
     assert "properties.label, outputs" in message
+    assert "properties.loss_name, " in message
 
 
 def test_fasttext_get_labels_failure_logs_and_returns_empty_outputs(
@@ -207,7 +208,7 @@ def test_fasttext_basic_extraction(tmp_path: Path) -> None:
     assert meta.hyperparameters["dim"] == 300
     assert "lr" not in meta.hyperparameters  # not stored in the file
     assert meta.hyperparameters["epoch"] == 10
-    assert meta.properties["lossName"] == "ns"
+    assert meta.properties["loss_name"] == "ns"
     assert any(k.startswith("hyperparameter.") for k in meta.provenance)
     assert "type_of_model" in meta.provenance
     assert any(k.startswith("property.") for k in meta.provenance)
@@ -261,7 +262,7 @@ def test_fasttext_supervised_with_labels(tmp_path: Path) -> None:
         meta = read_fasttext(model_file)
 
     assert meta.type_of_model == "supervised"
-    assert meta.properties["lossName"] == "softmax"
+    assert meta.properties["loss_name"] == "softmax"
     assert json.loads(meta.properties["label"]) == ["__label__pos", "__label__neg"]
 
 
@@ -415,8 +416,8 @@ def test_fasttext_args_partial_attributes_skip_none_values(tmp_path: Path) -> No
 
 
 def test_fasttext_no_loss_attribute_skips_loss_name(tmp_path: Path) -> None:
-    """When args.loss is absent/falsy, "lossName" is not added to
-    properties and no properties.lossName provenance entry is recorded."""
+    """When args.loss is absent/falsy, "loss_name" is not added to
+    properties and no properties.loss_name provenance entry is recorded."""
     model_file = tmp_path / "model.bin"
     model_file.write_bytes(fasttext_file())
 
@@ -429,8 +430,8 @@ def test_fasttext_no_loss_attribute_skips_loss_name(tmp_path: Path) -> None:
     with patch.dict("sys.modules", {"fasttext": mock_fasttext}):
         meta = read_fasttext(model_file)
 
-    assert "lossName" not in meta.properties
-    assert "property.lossName" not in meta.provenance
+    assert "loss_name" not in meta.properties
+    assert "property.loss_name" not in meta.provenance
 
 
 def test_fasttext_no_get_labels_method_returns_empty_outputs(

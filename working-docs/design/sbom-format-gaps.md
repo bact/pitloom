@@ -337,7 +337,7 @@ declined or fixed entry with its outcome.
   none), and the release's status (a pre-release, yanked and why)
 - Pitloom today: the file URL is the package's
   `software_downloadLocation`, with the index's claim of it and of the
-  version on the main package (`download_location`, `version`; `Rule:
+  version on the main package (`download_url`, `version`; `Rule:
   latest` when the URL named no version, `Rule: running-environment` for a
   wheel picked among several); a version the URL spelled otherwise is the
   run record's `asked`. Not recorded, as no element holds the value: the

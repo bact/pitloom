@@ -265,8 +265,8 @@ def test_build_file_contributors_only_in_summary_never_native() -> None:
 
     fields = _annotation_fields_for(graph, file_elem["spdxId"])
     assert fields is not None
-    assert "Alice" not in fields["file_contributors"]["source"]
-    assert "Bob" not in fields["file_contributors"]["source"]
+    assert "Alice" not in fields["file_contributor"]["source"]
+    assert "Bob" not in fields["file_contributor"]["source"]
 
 
 def test_build_file_summary_combines_contributors_and_file_type_sorted() -> None:
