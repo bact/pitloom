@@ -42,6 +42,7 @@ from tests.assemble._license_readers import (
 _OSI = "License :: OSI Approved :: "
 _MIT = f"{_OSI}MIT License"
 _ISC = f"{_OSI}ISC License (ISCL)"
+_PSF = "License :: OSI Approved :: Python Software Foundation License"
 _APACHE = f"{_OSI}Apache Software License"
 _BSD = f"{_OSI}BSD License"
 _ZLIB = f"{_OSI}zlib/libpng License"
@@ -123,6 +124,13 @@ _WITH_FREE: dict[str, tuple[str, list[str], Answer]] = {
         "ISC AND MIT AND Zlib",
         [_MIT, _ISC],
         Answer(["ISC AND MIT AND Zlib"], ["ISC AND MIT AND Zlib"], []),
+    ),
+    "a-family-and-a-name-not-told": (
+        "",
+        ["License :: Public Domain", _PSF],
+        Answer(
+            ["Public Domain", "Python Software Foundation License"], [], [_AMBIGUOUS]
+        ),
     ),
     "none-of-them": ("Zlib", [_MIT, _ISC], Answer(["Zlib"], [], [_CONFLICT])),
     "no-licence": (
@@ -409,3 +417,13 @@ def test_the_names_left_out_are_kept_beside_a_callers_conclusion(
     metadata.license_concluded = "Apache-2.0"
     text = json.dumps(project_graph(metadata))
     assert "classifiers left out: ISC License (ISCL)" in text
+
+
+@pytest.mark.parametrize("second", ["MIT", "Zlib"], ids=["agree", "differ"])
+def test_two_licence_fields_and_a_classifier(second: str) -> None:
+    """The two fields of one source are compared, then the classifier."""
+    fields = {"License-Expression": "MIT", "License": second}
+    found = _dependency(dependency_graph(fields, classifiers=[_MIT], offline=True))
+    assert found.declared == ["MIT"]
+    assert found.concluded == (["MIT"] if second == "MIT" else [])
+    assert bool(found.conflicts) == (second != "MIT")

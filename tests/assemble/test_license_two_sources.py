@@ -154,6 +154,9 @@ _CASES = {
     "field-and-unfinished-in-brackets": Case(
         _MIT, Source("(MIT OR)"), _kept("MIT"), _kept("(MIT OR)")
     ),
+    "field-and-one-with-a-placeholder": Case(
+        _MIT, Source("MIT OR UNKNOWN"), _kept("MIT"), _kept("MIT OR UNKNOWN")
+    ),
     # the field that can be read is declared
     "field-and-a-broken-one-that-agrees": Case(
         Source("MIT OR BSD-3-Clause", "MIT BSD"),
