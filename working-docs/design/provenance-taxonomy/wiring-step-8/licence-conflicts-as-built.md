@@ -112,5 +112,6 @@ licences, `RootLicences.conflict` and `metadata_conflicts`,
   existing rule of conflict records masks a credential it holds, in the text of
   the declared licence element too (`WARNING:`
   `credentials-unsafe/conflict-masked`). Without a record (the same text
-  alone) that element has the credential as written, and no line. The owner's ruling is to warn and never to rewrite prose, so
-  either the rule of the records or this element is an exception.
+  alone) that element has the credential as written, and no line. The owner's
+  ruling is to warn and never to rewrite prose, so either the rule of the
+  records or this element is an exception.
