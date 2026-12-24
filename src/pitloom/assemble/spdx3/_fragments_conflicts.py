@@ -29,22 +29,25 @@ import json
 import logging
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
-from typing import Any, NamedTuple
+from itertools import chain
+from typing import Any, NamedTuple, cast
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom._log_text import loggable
-from pitloom.assemble.spdx3._fragments_equal import same_json
+from pitloom.assemble.spdx3._fragments_candidates import Candidates, selected_value
 from pitloom.assemble.spdx3._fragments_ids import mint_extra_id
 from pitloom.assemble.spdx3._fragments_model_names import remove_annotations
-from pitloom.assemble.spdx3._fragments_refs import _endpoint_id, _find_main_document
+from pitloom.assemble.spdx3._fragments_refs import _endpoint_id
 from pitloom.assemble.spdx3._fragments_rewrite import rewrite_references
 from pitloom.assemble.spdx3._fragments_stated import (
     Stated,
     candidate_claim,
     field_of,
+    held_value,
     is_claimed,
     named_fragment,
+    property_of,
     value_of,
 )
 from pitloom.assemble.spdx3.provenance import (
@@ -54,7 +57,6 @@ from pitloom.assemble.spdx3.provenance import (
 from pitloom.core import claim as cm
 from pitloom.core.claim.conflict import ordered_conflict, parse_conflict_statement
 from pitloom.core.internal_error import reraise_internal
-from pitloom.export._spdx3_credentials import masked_record_value
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 
 __all__ = ["MergeConflicts", "PropertyFold"]
@@ -78,13 +80,6 @@ class _Difference:
     pyname: str
     key: str | None
     candidates: list[cm.Candidate] = field(default_factory=list)
-
-    def value(self) -> Any:
-        """The value the element now holds."""
-        held = getattr(self.element, self.pyname, None)
-        if self.key is None:
-            return held
-        return next((one.value for one in held or () if one.key == self.key), None)
 
 
 @dataclass(frozen=True)
@@ -128,6 +123,9 @@ class MergeConflicts:
         self._differences: dict[tuple[int, str, str | None], _Difference] = {}
         #: The fragment each Annotation it brought came from.
         self._origins: dict[int, str] = {}
+        #: The id of each relationship that folded into another -> that one's.
+        self.folded: dict[str, str] = {}
+        self._masks: dict[str, str] = {}
         self._open: tuple[str, dict[int, list[spdx3.Annotation]]] = ("", {})
 
     def open_fragment(
@@ -173,7 +171,11 @@ class MergeConflicts:
         home = self._homes.get(id(element))
         if home is None:
             home = Stated(None, None, tuple(self._base.get(id(element), ())))
-        return home._replace(comment=self._comments[id(element)])
+        if home.comment is None:  # said once, for its claims to be read once
+            comment = self._comments.get(id(element), element.comment)
+            home = replace(home, comment=comment or "")
+            self._homes[id(element)] = home
+        return home
 
     def differs(
         self, fold: PropertyFold, of: tuple[str, str | None], kept: Any, dropped: Any
@@ -186,60 +188,53 @@ class MergeConflicts:
         giver = self._giver(element, pyname, key)
         for stated, value in ((giver, kept), (fold.stated, dropped)):
             text, name = value_of(value), field_of(element, pyname, key)
-            claim = candidate_claim(stated, name, text) if is_claimed(text) else None
-            if claim is not None:
-                _add(
-                    found.candidates,
-                    cm.Candidate(
-                        claim=claim, status=cm.PASSED_OVER, fragment=stated.fragment
-                    ),
-                )
+            candidate = _candidate(stated, name, text)
+            if candidate is not None:
+                found.candidates.append(candidate)
 
-    def finish(self, exporter: Spdx3JsonExporter) -> dict[str, str]:
-        """Write the records into *exporter*'s document, in the order of
-        their elements and fields; none in an object set with no document.
-        The id of each record that another replaced -> that one's."""
-        document = _find_main_document(exporter.object_set)
-        info = None if document is None else document.creationInfo
-        if document is None or not isinstance(info, spdx3.CreationInfo):
-            return {}
-        namespace, ids = require_spdx_id(document), exporter.object_set.obj_by_id
-
-        def written(subject: str, record: cm.ConflictRecord) -> spdx3.Annotation:
-            annotation = build_conflict_record_annotation(
-                subject,
-                record,
-                info,
-                mint_extra_id(namespace, CONFLICT_ID_PREFIX, ids),
-            )
-            exporter.add_annotation(annotation)
-            return annotation
-
+    def finish(
+        self,
+        exporter: Spdx3JsonExporter,
+        document: spdx3.SpdxDocument,
+        roots: list[str],
+    ) -> list[str]:
+        """Write the records into *exporter*'s *document*, in the order of
+        their elements and fields. Call it once nothing more folds or goes:
+        what an element that went states differs no more. Return *roots*, the
+        id of a record that another replaced as that one's."""
+        if not isinstance(document.creationInfo, spdx3.CreationInfo):
+            return roots
+        objects = exporter.object_set.objects
+        elements = {str(o.spdxId): o for o in objects if isinstance(o, spdx3.Element)}
         held = self._held(exporter)
-        differences = {
-            (
-                require_spdx_id(one.element),
-                field_of(one.element, one.pyname, one.key),
-            ): one
-            for one in self._differences.values()
-        }
-        due = [key for key, records in held.items() if len(records) > 1]
+        differences = self._by_field()
         replaced: dict[str, str] = {}
         gone: set[spdx3.Annotation] = set()
-        for key in sorted({*differences, *due}):
-            records = held.get(key, [])
-            stays = self._settle(key, differences.get(key), records)
+        for key in sorted(k for k in {*differences, *held} if k[0] in elements):
+            element, records = elements[key[0]], held.get(key, [])
+            stays = self._settle(element, key[1], differences.get(key, []), records)
             if stays is None:
                 continue
             if isinstance(stays, cm.ConflictRecord):
-                stays = written(key[0], stays)
+                stays = _written(exporter, document, key[0], stays)
             for old in records:
                 if old.annotation is not stays:
                     gone.add(old.annotation)
                     replaced[require_spdx_id(old.annotation)] = require_spdx_id(stays)
         remove_annotations(exporter, gone)
         rewrite_references(exporter.object_set.objects, replaced, mapped_only=True)
-        return replaced
+        return [replaced.get(root, root) for root in roots]
+
+    def _by_field(self) -> dict[tuple[str, str], list[_Difference]]:
+        """The differences of each element and field, by the element's id:
+        a relationship that folded into another gives it its own."""
+        found: dict[tuple[str, str], list[_Difference]] = {}
+        for one in self._differences.values():
+            spdx_id = require_spdx_id(one.element)
+            spdx_id = self.folded.get(spdx_id, spdx_id)
+            key = (spdx_id, field_of(one.element, one.pyname, one.key))
+            found.setdefault(key, []).append(one)
+        return found
 
     def _held(self, exporter: Spdx3JsonExporter) -> dict[tuple[str, str], list[_Held]]:
         """The merge-made records the document holds, by element and
@@ -258,74 +253,73 @@ class MergeConflicts:
 
     def _settle(
         self,
-        key: tuple[str, str],
-        difference: _Difference | None,
+        element: spdx3.Element,
+        name: str,
+        differences: list[_Difference],
         records: list[_Held],
     ) -> spdx3.Annotation | cm.ConflictRecord | None:
-        """What says the conflict of *key*, an element's id and a field: the
+        """What says the conflict of the field *name* of *element*: the
         Annotation of *records* that says it already, a record to write, or
-        nothing (the values are no two claims)."""
-        candidates: list[cm.Candidate] = []
-        for one in records:
-            origin = self._origins.get(id(one.annotation))
-            for candidate in one.record.candidates:
-                _add(candidates, named_fragment(candidate, origin))
-        for candidate in difference.candidates if difference else ():
-            _add(candidates, candidate)
-        value = (
-            _selected(records[0].record)
-            if difference is None
-            else value_of(difference.value())
-        )
-        found = (n for n, c in enumerate(candidates) if _same(c.claim.value, value))
-        at = next(found, None)
-        standing = None if at is None else candidates[at].claim.value
-        if at is not None and value != standing == _shown(value):
-            # The element has the credential that an earlier merge masked:
-            # the record states it, so that the exporter masks both.
-            claim = replace(candidates[at].claim, value=value)
-            candidates[at] = replace(candidates[at], claim=claim)
-            standing, records = value, []
-        for one in records:
-            held = _selected(one.record)
-            if len(one.record.candidates) == len(candidates) and (
-                held == standing or _same(held, standing)
-            ):
-                return one.annotation
-        record = self._record(key[1], candidates, standing)
+        nothing (one record of an element no fragment folded into, or values
+        that are no two claims)."""
+        if not differences and len(records) == 1 and id(element) not in self._comments:
+            return None
+        candidates = Candidates(name, self._masks)
+        named = [
+            [
+                named_fragment(one, self._origins.get(id(held.annotation)))
+                for one in held.record.candidates
+            ]
+            for held in records
+        ]
+        for one in chain(*named, *(found.candidates for found in differences)):
+            candidates.add(one)
+        recorded = selected_value(records[0].record) if records else None
+        standing = self._standing(element, name, candidates, recorded)
+        for held, own in zip(records, named, strict=True):
+            if candidates.are_those_of(held.record, own, standing):
+                return held.annotation
+        record = candidates.record(standing, ties=self._ties)
         problems = cm.conflict_problems(record)
         if problems:
             log.debug(
                 "Merge: no conflict record of %s on %s: it breaks %s",
-                loggable(key[1]),
-                loggable(key[0]),
+                loggable(name),
+                loggable(require_spdx_id(element)),
                 ", ".join(sorted({found.code for found in problems})),
             )
             return None
         return ordered_conflict(record)
 
-    def _record(
-        self, name: str, candidates: list[cm.Candidate], standing: str | None
-    ) -> cm.ConflictRecord:
-        """The record of *candidates* of the field *name*, the one of the
-        value *standing* ``selected``: by ``source-order``, or by
-        ``tie-break`` over the other files of a directory. With none (what
-        stands is a placeholder) no rule is named."""
-        rules: tuple[tuple[str, str], ...] = ()
-        marked: list[cm.Candidate] = []
-        for one in candidates:
-            stands = not rules and _same(one.claim.value, standing)
-            if stands:
-                tie = self._ties and one.fragment is not None
-                rules = ((name, cm.RULE_TIE_BREAK if tie else cm.RULE_SOURCE_ORDER),)
-            marked.append(
-                replace(
-                    one,
-                    status=cm.SELECTED if stands else cm.PASSED_OVER,
-                    slot=name if stands else None,
-                )
-            )
-        return cm.ConflictRecord(field=name, candidates=tuple(marked), rules=rules)
+    def _standing(
+        self,
+        element: spdx3.Element,
+        name: str,
+        candidates: Candidates,
+        recorded: str | None,
+    ) -> int | None:
+        """Where the candidate of the value *element* has of the field *name*
+        is in *candidates*; one is added for a value that no difference told
+        of (a generated value that a fragment's replaced). *recorded*: what a
+        record held says of it."""
+        of = property_of(element, name)
+        text = None if of is None else held_value(element, *of)
+        if of is None or text is None:  # no value to compare: as recorded
+            return candidates.find(recorded)
+        if candidates.find(text) is None:
+            new = _candidate(self._giver(element, *of), name, text)
+            if new is not None:
+                candidates.add(new)
+        return candidates.standing(text)
+
+
+def _candidate(stated: Stated, name: str, text: str) -> cm.Candidate | None:
+    """The candidate of *text*, the value *stated* gives of the field *name*;
+    ``None`` when it claims nothing."""
+    claim = candidate_claim(stated, name, text) if is_claimed(text) else None
+    if claim is None:
+        return None
+    return cm.Candidate(claim=claim, status=cm.PASSED_OVER, fragment=stated.fragment)
 
 
 def _annotations_by_element(
@@ -334,54 +328,18 @@ def _annotations_by_element(
     by_id: Mapping[str, spdx3.SHACLObject] | None = None,
 ) -> dict[int, list[spdx3.Annotation]]:
     """The Annotations of *objects* by the object id of their subject, which
-    no rename changes; in id order."""
+    no rename changes."""
     held = list(objects)
     if by_id is None:
         by_id = {str(o.spdxId): o for o in held if isinstance(o, spdx3.Element)}
-    notes = [o for o in held if isinstance(o, spdx3.Annotation)]
     found: dict[int, list[spdx3.Annotation]] = {}
-    for note in sorted(notes, key=lambda one: str(one.spdxId)):
+    for note in (o for o in held if isinstance(o, spdx3.Annotation)):
         subject = note.subject
         if isinstance(subject, spdx3.SHACLObject):
             found.setdefault(id(subject), []).append(note)
         else:
             found.setdefault(id(by_id.get(str(subject))), []).append(note)
     return found
-
-
-def _shown(value: str | None) -> str | None:
-    """*value* as a record is written: its credentials masked."""
-    return None if value is None else masked_record_value(value)
-
-
-def _same(first: str | None, second: str | None) -> bool:
-    """Whether two values are one: equal, one JSON in two spellings, which
-    the merge folds without a word, or one of them the other with its
-    credentials masked, as an earlier merge wrote it. Two that differ in a
-    credential alone are two."""
-    if first is None or second is None:
-        return False
-    return (
-        first == second
-        or same_json(first, second)
-        or first == _shown(second)
-        or _shown(first) == second
-    )
-
-
-def _add(candidates: list[cm.Candidate], new: cm.Candidate) -> None:
-    """Add *new* to *candidates* unless one has its value: the first that
-    stated a value stands for it."""
-    if not any(_same(one.claim.value, new.claim.value) for one in candidates):
-        candidates.append(new)
-
-
-def _selected(record: cm.ConflictRecord) -> str | None:
-    """The value ``selected`` in *record*."""
-    for one in record.candidates:
-        if one.status == cm.SELECTED:
-            return one.claim.value
-    return None
 
 
 def _merge_made(annotation: spdx3.Annotation) -> cm.ConflictRecord | None:
@@ -400,3 +358,22 @@ def _merge_made(annotation: spdx3.Annotation) -> cm.ConflictRecord | None:
     if record is None or all(one.fragment is None for one in record.candidates):
         return None
     return record
+
+
+def _written(
+    exporter: Spdx3JsonExporter,
+    document: spdx3.SpdxDocument,
+    subject: str,
+    record: cm.ConflictRecord,
+) -> spdx3.Annotation:
+    """*record* as a new Annotation of the element *subject*, stated by the
+    merge's *document*."""
+    ids = exporter.object_set.obj_by_id
+    annotation = build_conflict_record_annotation(
+        subject,
+        record,
+        cast(spdx3.CreationInfo, document.creationInfo),
+        mint_extra_id(require_spdx_id(document), CONFLICT_ID_PREFIX, ids),
+    )
+    exporter.add_annotation(annotation)
+    return annotation

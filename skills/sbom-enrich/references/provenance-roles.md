@@ -90,7 +90,7 @@ the field `field` differently. Find it by `kind` and `schema`, never by its id
   right). In a merged SBOM
   compare with the element: two builds may have kept different values.
 - `fragment` on a candidate: a merge made the record, and this is the file that
-  states the value (the project's own value has none). Its `rule` is
+  states the value (one with none is of the document that merge merged into). Its `rule` is
   `source-order` (the project first, then the fragments as configured) or
   `tie-break` (two files of `loom merge`: only their names put one first, so
   neither is preferred). It is the current one where a build's record of the

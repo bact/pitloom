@@ -15,15 +15,16 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import datetime
+from functools import cached_property
 from pathlib import PurePath
-from typing import Any, Final, NamedTuple
+from typing import Any, Final
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._fragments_flip import unescape_comment_part
-from pitloom.assemble.spdx3._fragments_props import _is_empty
+from pitloom.assemble.spdx3._fragments_props import _class_properties, _is_empty
 from pitloom.assemble.spdx3._provenance_comment import (
     CLAIM_COMMENT_PREFIX,
     read_provenance_comment_line,
@@ -35,7 +36,7 @@ from pitloom.core.canonical_json import canonical_json
 from pitloom.core.evidence import BYTE_SIZE_FIELD
 from pitloom.core.model_keys import HYPERPARAMETER_PREFIX
 from pitloom.core.path_below import nfc
-from pitloom.core.provenance import escape_provenance_comment_part, provenance_json_text
+from pitloom.core.provenance import provenance_json_text
 from pitloom.core.value_strength import LICENCE_NOASSERTION, is_placeholder
 from pitloom.export.spdx3_describe import property_names
 
@@ -43,8 +44,10 @@ __all__ = [
     "Stated",
     "candidate_claim",
     "field_of",
+    "held_value",
     "is_claimed",
     "named_fragment",
+    "property_of",
     "value_of",
 ]
 
@@ -70,7 +73,8 @@ _CAPITAL: Final = re.compile(r"(?<=[a-z0-9])([A-Z])")
 _TERM: Final = re.compile(r"https://spdx\.org/rdf/[^/\s]+/terms/\w+/\w+/(\w+)")
 
 
-class Stated(NamedTuple):
+@dataclass(frozen=True)
+class Stated:
     """One document of a merge and an element of it: its *fragment*, the
     path as configured (``None``: the document merged into), the element's
     own *comment* and the *annotations* about it."""
@@ -78,6 +82,30 @@ class Stated(NamedTuple):
     fragment: str | None
     comment: str | None
     annotations: tuple[spdx3.Annotation, ...]
+
+    @cached_property
+    def claims(self) -> dict[str, list[cm.ParsedClaim]]:
+        """The claims of each field, read once: an element may have
+        thousands of entries."""
+        found: dict[str, list[cm.ParsedClaim]] = {}
+        for name, claim in (*_comment_claims(self.comment), *self._entries()):
+            found.setdefault(name, []).append(claim)
+        return found
+
+    def _entries(self) -> Iterator[tuple[str, cm.ParsedClaim]]:
+        """The claims of the Annotations; the mark of a stand-in as a claim
+        of its technique alone."""
+        for annotation in self.annotations:
+            statement = annotation_fields_statement(annotation)
+            if statement is None:
+                continue
+            for name, entry in statement.entries().items():
+                if isinstance(entry, cm.ParsedClaim):
+                    yield name, entry
+            marks = statement.statement.get(cm.STAND_IN_MAP)
+            for name, technique in (marks if isinstance(marks, dict) else {}).items():
+                claim = cm.Claim(field=name, technique=str(technique))
+                yield name, cm.ParsedClaim(claim=claim)
 
 
 def field_of(element: spdx3.Element, pyname: str, key: str | None) -> str:
@@ -89,7 +117,29 @@ def field_of(element: spdx3.Element, pyname: str, key: str | None) -> str:
         return _DATASET_FIELDS[pyname]
     if pyname in _FIELDS:
         return _FIELDS[pyname]
-    return _CAPITAL.sub(r"_\1", _PROFILE.sub("", pyname)).lower()
+    return _CAPITAL.sub(r"_\1", _PROFILE.sub("", pyname)).lower().rstrip("_")
+
+
+def held_value(element: spdx3.Element, pyname: str, key: str | None) -> str | None:
+    """The value *element* has of the property *pyname*, or of its entry
+    *key*, as text; ``None`` for none."""
+    value = getattr(element, pyname, None)
+    if key is not None:
+        value = next((one.value for one in value or () if one.key == key), None)
+    return None if _is_empty(value) else value_of(value)
+
+
+def property_of(element: spdx3.Element, name: str) -> tuple[str, str | None] | None:
+    """The property of *element*, and the key of its entry, that the field
+    *name* is of (:func:`field_of`)."""
+    for pyname in _class_properties(element):
+        stem = _KEYED_FIELDS.get(pyname)
+        if stem is None:
+            if field_of(element, pyname, None) == name:
+                return pyname, None
+        elif name.startswith(f"{stem}."):
+            return pyname, name[len(stem) + 1 :]
+    return None
 
 
 def _plain(value: Any) -> Any:
@@ -130,35 +180,22 @@ def is_claimed(text: str) -> bool:
     )
 
 
-def _comment_claims(comment: str | None, field: str) -> Iterator[cm.ParsedClaim]:
-    """The claims of *field* on the provenance lines of *comment*."""
-    entry = escape_provenance_comment_part(field, field=True) + ": "
+def _comment_claims(comment: str | None) -> Iterator[tuple[str, cm.ParsedClaim]]:
+    """The claims on the provenance lines of *comment*, each with its field."""
     for line in (comment or "").split("\n"):
         found = read_provenance_comment_line(line)
         if found is None or found.prefix != CLAIM_COMMENT_PREFIX:
             continue
         for part in found.parts:
-            if part.startswith(entry):
-                text = unescape_comment_part(part[len(entry) :])
-                yield cm.parse_claim_string(text, field=field)
+            written, _, text = part.partition(": ")
+            name = unescape_comment_part(written)
+            yield name, cm.parse_claim_string(unescape_comment_part(text), field=name)
 
 
 def _claims(stated: Stated, field: str) -> list[cm.Claim]:
-    """The claims *stated* has of *field*, read whole, each once; the mark of
-    a stand-in as a claim of its technique."""
+    """The claims *stated* has of *field*, read whole, each once."""
     found: list[cm.Claim] = []
-    parsed = list(_comment_claims(stated.comment, field))
-    for annotation in stated.annotations:
-        statement = annotation_fields_statement(annotation)
-        if statement is None:
-            continue
-        entry = statement.entries().get(field)
-        if isinstance(entry, cm.ParsedClaim):
-            parsed.append(entry)
-        marks = statement.statement.get(cm.STAND_IN_MAP)
-        if isinstance(marks, dict) and field in marks:
-            found.append(cm.Claim(field=field, technique=str(marks[field])))
-    for one in parsed:
+    for one in stated.claims.get(field, ()):
         if not one.problems and one.claim not in found:
             found.append(one.claim)
     return found
@@ -169,7 +206,7 @@ def _unclaimed(fragment: str | None, field: str, text: str) -> cm.Claim:
     *fragment*; no asserter is assumed (asserter.md, rule 7)."""
     source = None
     if fragment is not None:
-        label = nfc(PurePath(fragment).name) or fragment
+        label = nfc(PurePath(fragment).name)
         source = cm.SourceRef(label=label, kind=cm.KIND_FRAGMENT)
     return cm.Claim(field=field, source=source, value=text)
 

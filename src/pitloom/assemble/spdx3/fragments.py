@@ -182,10 +182,10 @@ def _amend_relationships(
     exporter: Spdx3JsonExporter, index: _MergeIndex, roots: list[str]
 ) -> list[str]:
     """Finish *index*, then fold each relationship stated twice, the document's
-    own first (:func:`amend_relationships`); return *roots* with an id that
-    either folded as the one kept."""
-    folded = index.finish()
-    folded |= amend_relationships(exporter, merge=True, own_ids=index.own_relationships)
+    own first; return *roots* with a folded id as the one kept."""
+    index.finish()
+    folded = amend_relationships(exporter, merge=True, own_ids=index.own_relationships)
+    index.conflicts.folded = folded
     return [folded.get(root, root) for root in roots]
 
 
@@ -477,6 +477,7 @@ def merge_fragments(
         _emit_unification_annotations(events, main_doc, exporter)
         _add_model_sbom(main_doc, exporter)
         fold_run_records(exporter, index.run_reach)
+        roots = index.conflicts.finish(exporter, main_doc, roots)
         if adopt_fragment_roots:
             main_doc.rootElement = sorted({*roots, *(main_doc.rootElement or [])})
 

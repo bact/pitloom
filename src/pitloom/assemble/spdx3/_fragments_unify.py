@@ -163,18 +163,17 @@ class _MergeIndex:
         _merge_properties(_as_element(survivor), _as_element(obj), skip, fold)
         self.run_reach.fold(_as_element(survivor), _as_element(obj), before, incoming)
 
-    def finish(self) -> dict[str, str]:
+    def finish(self) -> None:
         """Settle what needs every fragment folded: the base models' names
         (:meth:`ModelNames.finish`), then the ``not_measured`` provenance a
         merged value supersedes (:func:`drop_superseded_absences`) on the
         elements a fragment folded into, and a licence Pitloom concluded
         that a fragment concludes otherwise
-        (:class:`PitloomConclusions`), and the conflict records
-        (:meth:`MergeConflicts.finish`, whose map it returns)."""
+        (:class:`PitloomConclusions`). The conflict records come later
+        (:meth:`MergeConflicts.finish`)."""
         self.model_names.finish(self.conflicts)
         drop_superseded_absences(self.exporter, self.folded.values())
         self.conclusions.drop_superseded()
-        return self.conflicts.finish(self.exporter)
 
     def note_source(self, source: str, objects: Iterable[spdx3.SHACLObject]) -> None:
         """Record that *source* (the base document, ``""``, or a fragment

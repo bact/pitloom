@@ -25,6 +25,7 @@ today's, with today's `WARNING:`, and the element gets a `conflict/2` record.
 | --- | --- |
 | `_fragments_props.py` | tells the fold (`PropertyFold`) of each value taken (`filled`) and each dropped (`differs`) |
 | `_fragments_conflicts.py` | `MergeConflicts`: which document gave each value, the candidates, the records written at the end, the join at a re-merge |
+| `_fragments_candidates.py` | the candidates of one record, each value once; which one is `selected` |
 | `_fragments_stated.py` | one candidate: the field's name, the value as text, the document's own claim |
 | `_fragments_model_names.py`, `_fragments_generated.py` | tell it of a base model's name, and of a generated value replaced |
 | `core/claim/_check_conflict.py` | a value nobody is known to state is allowed in a merge's record |
@@ -49,9 +50,14 @@ today's, with today's `WARNING:`, and the element gets a `conflict/2` record.
 - **Masking** is the exporter's, as for every conflict record. At a re-merge a
   value is the same as its masked form, so a file with the credential and the
   merged SBOM without it are one candidate.
+- **When.** The records are written last, after the relationships and the run
+  records fold: a record of an element the merge dropped would dangle, and two
+  relationships that fold would leave two. Each is settled against the value
+  the element then has, so a held record follows a generated value replaced.
 - **One record.** A record is the merge's when a candidate names a `fragment`.
-  Such records of one element and field are joined: held candidates first, so a
-  value keeps the name of the file it first came from. When one held record
+  Such records of one element and field are joined. Of two candidates of one
+  value the document merged into goes first, then one with a claim, then one
+  held, so a value keeps the name of the file it first came from. When one held record
   already has every value and selects the element's, that Annotation stays as
   it is, id included; else a new one replaces them. References to a dropped one
   point at the one kept.
@@ -80,5 +86,8 @@ today's, with today's `WARNING:`, and the element gets a `conflict/2` record.
   version, so the project's candidate has none either.
 - A masked URL and one with another credential are one candidate at a re-merge:
   the merged SBOM no longer tells them apart.
+- A credential in the key of an `ai_hyperparameter` entry is masked in the SBOM
+  too, so at a re-merge with the first file the element has two entries, and
+  two records.
 - The widest line of the generated schemas is 140 characters, from 130:
   `conflict-2.schema.json` is under 500 lines only so.

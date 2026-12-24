@@ -91,7 +91,11 @@ fragments state `1.1` and `2.0`:
 ```
 
 - `fragment` is the path of the file that states the value, as configured (in
-  `loom merge`, below its directory). The document merged into has none.
+  `loom merge`, below its directory). The value of the document merged into has
+  none. A record passes a later merge as it is when that adds nothing: a
+  candidate with none is then of the document of the merge that made it.
+- Of two files that state one value, the candidate is the first that also says
+  who states it, else the first.
 - A candidate with an `asserter` quotes the claim its file states of the value.
   One with none is a value whose file does not say who states it: as the
   project's own version at `detail = "minimal"`. Pitloom assumes nobody.
