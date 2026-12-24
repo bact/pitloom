@@ -221,7 +221,11 @@ class _RecordReader:
 
 
 def parse_claim_record(
-    record: object, *, field: str, element: str | None = None
+    record: object,
+    *,
+    field: str,
+    element: str | None = None,
+    keep_unread: bool = False,
 ) -> ParsedClaim:
     """The :class:`~pitloom.core.claim._records.Claim` for *field* of
     *element* that *record*, a claim record as read from JSON, holds, with
@@ -238,7 +242,10 @@ def parse_claim_record(
     Round trip, as for
     :func:`~pitloom.core.claim._string.parse_claim_string`: a value the
     sanitiser changes (a ``|``, a display control) does not come back
-    equal; the sanitised text does."""
+    equal; the sanitised text does.
+
+    *keep_unread*: as :func:`~pitloom.core.claim._agrees.parse_agrees`, for
+    a record Pitloom did not write."""
     if not isinstance(record, Mapping):
         return ParsedClaim(
             claim=Claim(field=field, element=element),
@@ -260,7 +267,7 @@ def parse_claim_record(
         tool=reader.text("tool"),
         reference=reader.text("reference"),
         basis=reader.term("basis", BASES),
-        agrees=parse_agrees(reader.values, reader.problems),
+        agrees=parse_agrees(reader.values, reader.problems, keep_unread=keep_unread),
         reason=reader.text("reason"),
         budget=reader.text("budget"),
         count=reader.text("count"),

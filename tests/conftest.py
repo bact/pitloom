@@ -230,6 +230,7 @@ _HANDED_IN = "handed_in_bad_data"
 _BAD_DATA_CODES = frozenset(
     {
         "claim-invalid/agreeing-source",
+        "claim-invalid/entry",
         "claim-invalid/reason-class",
         "claim-invalid/source-outcome",
     }

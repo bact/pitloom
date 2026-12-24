@@ -59,6 +59,7 @@ __all__ = [
     "SourceOutcome",
     "SourceRef",
     "StandIn",
+    "UnreadAgreeing",
 ]
 
 
@@ -125,6 +126,15 @@ class Agreeing:
     method: MethodClass | None = None
     technique: str | None = None
     tool: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class UnreadAgreeing(Agreeing):
+    """An entry of ``agrees`` of a fragment that cannot be read, held so
+    that the rule it breaks (*codes*) is said where it is left out
+    (:func:`~pitloom.core.claim.agrees.sound_agrees`); never written."""
+
+    codes: tuple[str, ...]
 
 
 @dataclass(frozen=True, kw_only=True)

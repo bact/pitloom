@@ -125,7 +125,7 @@ class Stated:
             statement = annotation_fields_statement(annotation)
             if statement is None:
                 continue
-            for name, entry in statement.entries().items():
+            for name, entry in statement.entries(keep_unread=True).items():
                 if isinstance(entry, cm.ParsedClaim):
                     yield name, entry
             marks = statement.statement.get(cm.STAND_IN_MAP)
@@ -147,7 +147,7 @@ def merge_made(annotation: spdx3.Annotation) -> cm.ConflictRecord | None:
     except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
         return None
-    record = parse_conflict_statement(statement).record
+    record = parse_conflict_statement(statement, keep_unread=True).record
     # A bad entry of `agrees` does not cost the record: it is left out where
     # the merge writes one anew, and stays in one passed through.
     if record is None or cm.conflict_problems(_sound(record)):
@@ -326,5 +326,7 @@ def named_fragment(candidate: cm.Candidate, fragment: str | None) -> cm.Candidat
         return candidate
     claim = candidate.claim
     if claim.source is None and claim.asserter is None and claim.value is not None:
-        claim = _unclaimed(fragment, claim.field, claim.value)
+        claim = replace(
+            _unclaimed(fragment, claim.field, claim.value), agrees=claim.agrees
+        )
     return replace(candidate, claim=claim, fragment=fragment)

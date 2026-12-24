@@ -249,13 +249,17 @@ and this project adheres to
   `download_location`); CRFsuite `attribute_count`, `feature_count` and fastText
   `loss_name`, in the artifact metadata too ([#879])
 - A bad `agrees` entry or source outcome handed in by a caller or fragment is
-  warned of (`claim-invalid/...`); the SBOM is still written ([#881])
+  warned of (`claim-invalid/...`); the SBOM is still written ([#881], [#887])
 - The `loom` SDK's `declared_license=` argument is `license_declared=`; the old
   one raises `TypeError` ([#882])
 - The document id of a project with a lock or pin file is made from that file's
   name and kind; its ids change once: run `loom enrich` again ([#884])
 - Dataset fields read from a Croissant file, a dataset card or a local model
   card's list are claims (`Kind: card`) but the licence; `keywords` has none ([#886])
+- A caller's invalid claim that other claims are written from stops the run with
+  `claim-invalid/entry`, not an internal error ([#887])
+- A fragment merge no longer loses the sources in `agrees` of a conflict record
+  candidate ([#887])
 
 ### Fixed
 
@@ -445,6 +449,7 @@ and this project adheres to
 [#883]: https://github.com/bact/pitloom/pull/883
 [#884]: https://github.com/bact/pitloom/pull/884
 [#886]: https://github.com/bact/pitloom/pull/886
+[#887]: https://github.com/bact/pitloom/pull/887
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

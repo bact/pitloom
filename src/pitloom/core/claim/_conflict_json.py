@@ -248,7 +248,12 @@ class _Reader:
 
 
 def _candidate(
-    entry: object, place: str, field: str, problems: list[ClaimProblem]
+    entry: object,
+    place: str,
+    field: str,
+    problems: list[ClaimProblem],
+    *,
+    keep_unread: bool,
 ) -> Candidate | None:
     if not isinstance(entry, Mapping):
         problems.append(problem("entry-not-object", place))
@@ -258,7 +263,7 @@ def _candidate(
     facets = dict(entry)
     for key in CANDIDATE_OWN_KEYS:
         facets.pop(key, None)
-    parsed = parse_claim_record(facets, field=field)
+    parsed = parse_claim_record(facets, field=field, keep_unread=keep_unread)
     problems += [problem(item.code, reader.at(item.place)) for item in parsed.problems]
     claim = parsed.claim
     if "value" not in entry:
@@ -342,7 +347,7 @@ def _grade(entry: object, place: str, problems: list[ClaimProblem]) -> Grade | N
 
 
 def parse_conflict_statement(
-    statement: object, *, element: str | None = None
+    statement: object, *, element: str | None = None, keep_unread: bool = False
 ) -> ParsedConflict:
     """The :class:`~pitloom.core.claim._records.ConflictRecord` of
     *element* that *statement*, a conflict statement as read from JSON,
@@ -368,7 +373,10 @@ def parse_conflict_statement(
     left out would move them). A bad reason class alone costs nothing
     (:mod:`pitloom.core.claim.class_problems`). A statement read whole gives
     its record, its class problems and the problems of
-    :func:`~pitloom.core.claim._check_conflict.conflict_problems`."""
+    :func:`~pitloom.core.claim._check_conflict.conflict_problems`.
+    *keep_unread*: an entry of ``agrees`` that cannot be read does not
+    stop the record being read
+    (:func:`~pitloom.core.claim._agrees.parse_agrees`)."""
     if not isinstance(statement, Mapping) or statement.get("schema") != CONFLICT_SCHEMA:
         return ParsedConflict(problems=(problem("statement-schema-wrong"),))
     if set(statement) - CONFLICT_STATEMENT_KEYS:
@@ -382,7 +390,13 @@ def parse_conflict_statement(
         problems.append(problem("key-missing", "candidate"))
     candidates: list[Candidate] = []
     for index, entry in enumerate(reader.entries("candidate")):
-        candidate = _candidate(entry, f"candidate[{index}]", _text(field), problems)
+        candidate = _candidate(
+            entry,
+            f"candidate[{index}]",
+            _text(field),
+            problems,
+            keep_unread=keep_unread,
+        )
         if candidate is not None:
             candidates.append(candidate)
     grades: list[Grade] = []
