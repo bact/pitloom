@@ -30,11 +30,11 @@ from pitloom.assemble.spdx3._dep_version_conflict import (
     build_dependency_version_conflict,
 )
 from pitloom.assemble.spdx3.deps_installed import VERSION_FROM_LOCK, VERSION_FROM_PIN
-from pitloom.assemble.spdx3.document import build
 from pitloom.core import marker_here
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.extract.project import read_project
+from tests._assembling import build
 
 _HERE = 'python_version >= "3"'
 _NOT_HERE = 'python_version < "3"'

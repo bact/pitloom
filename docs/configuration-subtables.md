@@ -184,6 +184,6 @@ changes in the generated SBOM's Annotations.
 is `config-invalid`, and so is an unknown `schema` id (`must be one of
 pitloom/2`), when the config is read; `pitloom/1` is refused. `max-source-metadata-bytes`: only `0` (unlimited) or
 at least 8 bytes -- the smallest JSON object it could ever hold -- is
-valid. A non-integer, a `bool`, a negative value or 1 to 7 is an error,
+valid. A non-integer, a `bool`, a negative value, 1 to 7 or over 2^63-1 is an error,
 never "unlimited": at config-read time, on `--max-source-metadata-bytes`
 (exit 2) and on the library's `max_source_metadata_bytes=`.

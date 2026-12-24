@@ -23,11 +23,7 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import generate_model_sbom
-from pitloom.assemble.spdx3.document import (
-    build,
-    build_enrichment_fragment,
-    build_model,
-)
+from pitloom.assemble.spdx3.document import build_enrichment_fragment
 from pitloom.core.ai_metadata import (
     AiModelFormat,
     AiModelFormatInfo,
@@ -40,6 +36,7 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.enrich.readme import ReadmeEnricher
 from pitloom.extract.ai_model.reader import read_ai_model
 from pitloom.extract.scanner_wheel import scan_wheel_for_ai_models
+from tests._assembling import build, build_model
 from tests._author_routes import CREATED
 from tests._model_fixtures import fixture_path, has_reader_library
 from tests._wheel_models import write_model_wheel

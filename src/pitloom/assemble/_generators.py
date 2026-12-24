@@ -45,6 +45,7 @@ from pitloom.core.config import PitloomConfig
 from pitloom.core.config_cascade import (
     ConfigOverrides,
     apply_overrides,
+    overrides_without,
     require_download_override,
 )
 from pitloom.core.creation import CreationMetadata
@@ -66,6 +67,7 @@ from pitloom.core.provenance_scan_options import (
     ScanArgument,
     provenance_scan_argument,
 )
+from pitloom.core.run_route import run_settings_of
 from pitloom.core.walk_rules import without_registry_copies
 from pitloom.enrich import kit_runner, run_enrichers_for_models, without_scan
 from pitloom.extract.project import resolve_project_with_lockfile
@@ -155,7 +157,8 @@ def generate_project_sbom(
     ``use_lockfile`` only affects metadata resolved by this call: if the
     caller pre-supplies BOTH ``project_metadata`` and ``pitloom_config``
     together, this parameter has no effect -- the lock-file cascade
-    decision was already made when that metadata was produced.
+    decision was already made when that metadata was produced, and the run
+    record's ``lock_file_use`` is that of *pitloom_config*.
     *project_metadata* alone is not supported: it is re-read from
     *project_target*, with a ``WARNING:`` explaining why (see "no silent
     deviations" in AGENTS.md).
@@ -262,10 +265,11 @@ def generate_project_sbom(
     # build-flag WARNING: is the first thing this call logs.
     build_options = build_options.settle_target(target_path)
 
-    if project_target_kind(target_path) == SDIST:
+    kind = project_target_kind(target_path)
+    if kind == SDIST:
         # Every option is passed, so an INERT[SDIST] entry needs no change
         # here.
-        settle_inert(
+        inert = settle_inert(
             SDIST,
             target_path,
             {
@@ -288,9 +292,8 @@ def generate_project_sbom(
                 "provenance_scan": scan_given,
             },
         )
-        scan_given = None
     else:
-        settle_inert(
+        inert = settle_inert(
             PROJECT,
             target_path,
             {
@@ -306,24 +309,22 @@ def generate_project_sbom(
             target_path, use_lockfile, pitloom_config
         )
 
-    cfg = apply_overrides(
-        pitloom_config,
-        ConfigOverrides(
-            provenance=provenance,
-            enrich=enrich,
-            extract_file_header=extract_file_header,
-            scan_model_usage=scan_model_usage,
-            content_type=content_type,
-            content_type_detector=content_type_detector,
-            offline=offline,
-            pretty=pretty,
-            describe_relationship=describe_relationship,
-            update_id_registry=update_id_registry,
-            max_source_metadata_bytes=max_source_metadata_bytes,
-            credentials=credentials,
-            provenance_scan=scan_given,
-        ),
+    overrides = ConfigOverrides(
+        provenance=provenance,
+        enrich=enrich,
+        extract_file_header=extract_file_header,
+        scan_model_usage=scan_model_usage,
+        content_type=content_type,
+        content_type_detector=content_type_detector,
+        offline=offline,
+        pretty=pretty,
+        describe_relationship=describe_relationship,
+        update_id_registry=update_id_registry,
+        max_source_metadata_bytes=max_source_metadata_bytes,
+        credentials=credentials,
+        provenance_scan=scan_given,
     )
+    cfg = apply_overrides(pitloom_config, overrides_without(overrides, inert))
     # Looked for before the scan and any build: a kit that is not there
     # fails fast. None for an sdist archive, whose models are not scanned,
     # also when a library caller's own config asks for the scan.
@@ -426,6 +427,12 @@ def generate_project_sbom(
         registry=resolved_registry,
         enrichment_results_by_model=enrichment_results_by_model,
         **cfg.assemble_options,
+        run_settings=run_settings_of(
+            cfg,
+            kind,
+            has_registry=resolved_registry is not None,
+            build_options=build_options,
+        ),
     )
 
     if target_path.is_dir():

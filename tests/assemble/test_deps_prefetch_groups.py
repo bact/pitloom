@@ -24,11 +24,11 @@ from packaging.utils import canonicalize_name
 
 from pitloom.assemble.spdx3 import _document_locked_deps, deps, deps_installed
 from pitloom.assemble.spdx3._dep_groups import project_dependencies
-from pitloom.assemble.spdx3.document import build
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.pep508 import is_direct_reference
 from pitloom.core.project import ProjectMetadata
+from tests._assembling import build
 
 _CONFLICT = "lock and declared exact pin disagree"
 _DIRECT = "vendored @ https://example.invalid/vendored-1.0.tar.gz"

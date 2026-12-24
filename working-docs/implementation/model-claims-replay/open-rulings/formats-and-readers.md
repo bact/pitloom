@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -145,7 +145,8 @@ before minting `File-member-N`?
   registry mints an id from the masked name (`core/iri.id_name`); a lookup
   built here should use the same name. Not verified on `main`.)
 
-Ruling:
+Ruling: alternative: look each member file up first, and mint `File-member-N` only
+for a file the registry does not hold (owner, 2026-12-24).
 
 ### R-30 Format as an AiModelFormat value
 
@@ -255,4 +256,4 @@ comment `not measured: ...`?
   claim entries on file elements, which is OP6 and one decision for every file,
   not this point's. Confidence: medium.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-24).
