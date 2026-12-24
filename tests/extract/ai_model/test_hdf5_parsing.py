@@ -19,14 +19,15 @@ from __future__ import annotations
 
 import json as _json
 import pickle
+from pathlib import Path
 from typing import Any
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 
 from pitloom.core.source_metadata import source_metadata
-from pitloom.extract.ai_model import keras_training_config
-from pitloom.extract.ai_model.hdf5 import _decode_h5_attr
+from pitloom.extract.ai_model import hdf5, keras_training_config
+from pitloom.extract.ai_model.hdf5 import _decode_h5_attr, read_hdf5
 from pitloom.extract.ai_model.hdf5_config import (
     ConfigShapeError,
     extract_input_from_layers,
@@ -66,6 +67,65 @@ def test_decode_h5_attr_number_is_its_scalar_text(make: Any, expected: str) -> N
     """A numeric attribute is not its raw bytes decoded as UTF-8."""
     numpy = pytest.importorskip("numpy")
     assert _decode_h5_attr(make(numpy)) == expected
+
+
+@pytest.mark.parametrize(
+    ("make", "expected"),
+    [
+        (
+            lambda np: np.array([1e-7, np.nan, np.inf, -np.inf]),
+            '[1e-7,"NaN","INF","-INF"]',
+        ),
+        (lambda np: np.array([7]), "[7]"),
+        (lambda np: np.array([[1, 2], [3, 4]], dtype="int16"), "[[1,2],[3,4]]"),
+        (lambda np: np.array([True, False]), "[true,false]"),
+        (lambda np: np.array([2**60]), '["1152921504606846976"]'),
+        (lambda np: np.array([1 + 2j, 3j]), '["(1+2j)","3j"]'),
+        (lambda np: np.complex128(1 + 2j), "(1+2j)"),
+        (lambda np: np.zeros((0, 3)), "[]"),
+        (lambda np: np.zeros((10**9, 0)), "[]"),
+        (lambda np: _vlen(np, [1, 2], [3]), "[[1,2],[3]]"),
+        (lambda np: _vlen(np, [1, 2]), "[[1,2]]"),
+    ],
+    ids=[
+        "special-floats",
+        "one-element",
+        "2d",
+        "bool",
+        "wide-int",
+        "complex",
+        "complex-scalar",
+        "empty",
+        "empty-of-a-billion-rows",
+        "variable-length",
+        "variable-length-one",
+    ],
+)
+def test_decode_h5_attr_numeric_array_is_its_json_text(
+    make: Any, expected: str
+) -> None:
+    numpy = pytest.importorskip("numpy")
+    value = make(numpy)
+    assert _decode_h5_attr(value) == expected
+    with patch.object(hdf5, "_DECODE_BLOCK", 1):  # several blocks: the same text
+        assert _decode_h5_attr(value) == expected
+
+
+def _vlen(numpy: Any, *rows: list[int]) -> Any:
+    """A variable-length attribute as h5py reads it: an object array of arrays."""
+    value = numpy.empty(len(rows), dtype=object)
+    for index, row in enumerate(rows):
+        value[index] = numpy.array(row, dtype="int32")
+    return value
+
+
+def test_a_numeric_array_attribute_of_a_file_is_its_json_text(tmp_path: Path) -> None:
+    h5py = pytest.importorskip("h5py")
+    numpy = pytest.importorskip("numpy")
+    path = tmp_path / "m.h5"
+    with h5py.File(path, "w") as hf:
+        hf.attrs["backend"] = numpy.array([numpy.inf, 0.5])
+    assert read_hdf5(path).properties["backend"] == '["INF",0.5]'
 
 
 def test_decode_h5_attr_plain_str() -> None:
@@ -405,7 +465,7 @@ def test_metrics_too_deep_to_serialise_is_a_problem_not_a_crash(
     def too_deep(value: object) -> str:
         raise RecursionError
 
-    monkeypatch.setattr(keras_training_config, "canonical_json", too_deep)
+    monkeypatch.setattr(keras_training_config, "canonical_json_of_read", too_deep)
     props: dict[str, str] = {}
     prov: dict[str, str] = {}
     raw = _json.dumps({"loss": "mse", "metrics": ["a"], "optimizer": optimizer})

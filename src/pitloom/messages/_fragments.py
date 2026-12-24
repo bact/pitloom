@@ -103,7 +103,9 @@ FRAGMENT_INVALID: Final = Message(
     "merge: JSON the SPDX 3.0.1 bindings do not read (not an object, an "
     "unknown property or type, a value of the wrong type), or a number with "
     "no RFC 8785 spelling (an integer beyond +-(2**53 - 1), a number past "
-    "a double), which the merged document could not be written with.",
+    "a double), or a NaN or infinite value of a decimal property "
+    "(ai_energyQuantity, security_percentile, security_probability, "
+    "security_score), which the merged document could not be written with.",
     did=_LEFT_OUT,
     effect="thinner",
     actor="user",

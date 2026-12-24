@@ -50,14 +50,17 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Mapping
 from typing import Any, NamedTuple
 
-from pitloom.core.canonical_json import canonical_json, json_int
+from pitloom.core.canonical_json import canonical_json, canonical_json_bytes, json_int
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.scalar_text import key_text
 
 __all__ = [
     "DISPLAY_CONTROLS",
     "ChangedElement",
+    "canonical_json_of_read",
     "escape_display_controls",
     "escape_display_controls_in_iri",
     "escape_display_controls_in_json",
@@ -298,6 +301,43 @@ def escape_lone_surrogates_in(value: Any) -> tuple[Any, bool]:
             object.__setattr__(value, name, shown)
             changed_any = True
     return value, changed_any
+
+
+def _escaped_copy(value: object) -> object:
+    """A copy of *value* with each lone surrogate written as text: every
+    mapping a dict (keys as text), every list, tuple or set a list, a set's
+    sorted once escaped."""
+    if isinstance(value, str):
+        return escape_lone_surrogates(value)
+    if isinstance(value, Mapping):
+        return {
+            escape_lone_surrogates(key_text(key)): _escaped_copy(item)
+            for key, item in value.items()
+        }
+    if isinstance(value, (list, tuple)):
+        return [_escaped_copy(item) for item in value]
+    if isinstance(value, (set, frozenset)):
+        return sorted(map(_escaped_copy, value), key=canonical_json_bytes)
+    return value
+
+
+def canonical_json_of_read(value: object) -> str:
+    """:func:`~pitloom.core.canonical_json.canonical_json` of *value*, a
+    collection read from a file.
+
+    RFC 8785 cannot write a lone surrogate (``"\\ud800"``, which
+    ``json.loads`` accepts) in a string or a key, and raises
+    :class:`ValueError`: a collection holding one is written from a copy with
+    each escaped (:func:`escape_lone_surrogates`), as a PT2 tag is.
+
+    Raises:
+        RecursionError: *value* is nested too deeply to serialise or copy.
+    """
+    try:
+        return canonical_json(value)
+    except ValueError as exc:
+        reraise_internal(exc)
+        return canonical_json(_escaped_copy(value))
 
 
 class ChangedElement(NamedTuple):

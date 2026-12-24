@@ -40,7 +40,9 @@ names it. The rule is the same for every model format:
   it yourself there. `-0.0` is `0`, as in RFC 8785: the value is equal, only the
   sign of the zero is lost. An `ai_hyperparameter` that is a
   list, from a model's `config.json` or `generation_config.json`, is its
-  RFC 8785 JSON text (`[true,1e-7]`), its numbers spelt the same way;
+  RFC 8785 JSON text (`[true,1e-7]`), its numbers spelt the same way, but
+  NaN, the infinities and an integer beyond +-(2^53 - 1) are quoted
+  strings inside it (`["INF","9007199254740993"]`);
 - a GGUF `FLOAT32` value is spelt as the float32's own shortest decimal,
   not as the double it widens to: a stored `1e-5` is `0.00001`, not
   `9.999999747378752e-06`. The text reads back as the same float32. A
@@ -198,9 +200,10 @@ adds the pairs it did not reach to `truncatedKeyCount`, without
 `maxEntries`; its `over-cap` warning says where the read stopped.
 
 Every JSON text Pitloom writes -- each `Annotation.statement`,
-`ai_informationAboutApplication`, and the text of a model property holding
-a list or an object (fastText and CRFsuite `label`, HDF5
-`loss`/`metrics`) -- is serialised via RFC 8785 (JSON Canonicalization
+`ai_informationAboutApplication`, a list-valued `ai_hyperparameter`, and
+the text of a model property holding a list or an object (fastText and
+CRFsuite `label`, HDF5 `loss`/`metrics`, an HDF5 attribute holding an array
+of numbers) -- is serialised via RFC 8785 (JSON Canonicalization
 Scheme, JCS), the same canonicalisation the whole SBOM document uses: no
 insignificant whitespace and a deterministic key order, so byte-for-byte
 comparing or hashing it across runs with unchanged input is safe. A value

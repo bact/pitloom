@@ -261,6 +261,12 @@ and this project adheres to
   as SBOMs from before and after `git lfs pull` may hold; one was dropped ([#834])
 - A claim a fragment gives for its own value stays when another fragment, or the
   project, has an equal annotation of the same id, in any fragment order ([#835])
+- A fragment with a NaN or infinite decimal property is refused
+  (`fragment-invalid`); a finite one is written with no exponent ([#000])
+- Floats in Hugging Face card values are spelt as elsewhere; a card `license`
+  that is no text is refused (`card-malformed`) ([#000])
+- An HDF5 numeric array attribute is its JSON text, not its raw bytes read as
+  text ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -326,6 +332,7 @@ and this project adheres to
 [#834]: https://github.com/bact/pitloom/pull/834
 [#835]: https://github.com/bact/pitloom/pull/835
 [#836]: https://github.com/bact/pitloom/pull/836
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
@@ -1711,7 +1718,6 @@ Released from `maint-0.21`, on 0.21.1; no other change of 0.22.0 is in it.
   unbalanced `args` quoting is now an error ([#224])
 
 [#224]: https://github.com/bact/pitloom/pull/224
-[#000]: https://github.com/bact/pitloom/pull/000
 
 ---
 

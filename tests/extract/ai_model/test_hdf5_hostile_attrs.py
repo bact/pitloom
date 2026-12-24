@@ -321,6 +321,19 @@ def test_a_large_fixed_length_string_array_is_decoded_in_bounded_memory() -> Non
     assert peak < 48_000_000, peak
 
 
+def test_a_large_numeric_array_is_written_in_bounded_memory() -> None:
+    numpy = pytest.importorskip("numpy")
+    value = numpy.zeros(1_000_000)
+    tracemalloc.start()
+    try:
+        text = _decode_h5_attr(value)
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+    assert text == "[" + ",".join("0" * 1_000_000) + "]"
+    assert peak < 48_000_000, peak
+
+
 _COMPOUND = [("a", "O"), ("b", "i4")]  # a string field, as h5py reads vlen text
 
 

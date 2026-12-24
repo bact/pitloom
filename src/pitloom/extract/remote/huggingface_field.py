@@ -37,7 +37,7 @@ from pitloom.core.hub_dataset_id import CardDatasetSource, hub_card_datasets
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.model_keys import DATASET_KEY
 from pitloom.core.repeated_objects import each_once
-from pitloom.core.source_metadata import model_cap
+from pitloom.core.source_metadata import model_cap, value_text
 from pitloom.extract.dataset.values import stated_texts
 from pitloom.extract.remote._card_description import card_paragraph
 from pitloom.extract.remote._hub_base_models import (
@@ -172,10 +172,10 @@ def _extract_domains(
     read_at: list[str] = []
     pipeline_tag = card_data.get("pipeline_tag")
     if pipeline_tag:
-        usage_domains.append(str(pipeline_tag))
+        usage_domains.append(value_text(pipeline_tag))
         read_at.append("#/pipeline_tag")
     for tag in card_data.get("tags") or []:
-        tag_str = str(tag)
+        tag_str = value_text(tag)
         if tag_str in _DOMAIN_TAGS and tag_str not in usage_domains:
             usage_domains.append(tag_str)
             if "#/tags" not in read_at:
@@ -268,7 +268,7 @@ def _get_library_name(hf_data: dict[str, Any]) -> str | None:
     """Return the ML framework / library name from the model card YAML."""
     card_data: dict[str, Any] = hf_data.get("card_data") or {}
     lib = card_data.get("library_name")
-    return str(lib) if lib else None
+    return value_text(lib) if lib else None
 
 
 def _populate_hub_info(extra_data: dict[str, Any], hub_info: dict[str, Any]) -> None:
@@ -350,7 +350,7 @@ def _build_extra_data(
 
     for key in ("library_name", "license_name"):
         if card_data.get(key):
-            extra_data[f"hf.{key}"] = str(card_data[key])
+            extra_data[f"hf.{key}"] = value_text(card_data[key])
 
     populate_tokenizer_info(extra_data, hf_data.get("tokenizer_config"))
 
@@ -404,13 +404,15 @@ def _build_extra_lists(
     else:
         language_list = []
     valid_languages = [
-        str(lang) for lang in language_list if lang is not False and lang
+        value_text(lang) for lang in language_list if lang is not False and lang
     ]
     if valid_languages:
         extra_lists["hf.language"] = valid_languages
 
     specific_tags = [
-        str(t) for t in (card_data.get("tags") or []) if str(t) not in _DOMAIN_TAGS
+        value_text(t)
+        for t in (card_data.get("tags") or [])
+        if value_text(t) not in _DOMAIN_TAGS
     ]
     if specific_tags:
         extra_lists["hf.tags"] = specific_tags

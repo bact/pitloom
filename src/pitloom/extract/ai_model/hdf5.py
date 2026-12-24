@@ -59,6 +59,7 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
+from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import TECHNIQUE_FORMAT_SIGNATURE
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.legacy_entry import record_claim
@@ -125,6 +126,35 @@ def _decode_text_array(value: Any) -> str:
     return "\n".join(parts)
 
 
+def _is_numeric_array(value: Any) -> bool:
+    """Whether *value* is an array of numbers or booleans, or a
+    variable-length one: an object array of such arrays."""
+    dtype = getattr(value, "dtype", None)
+    if dtype is None or not getattr(value, "ndim", 0):
+        return False
+    if dtype.kind in "biufc":
+        return True
+    if dtype.kind != "O" or not value.size:
+        return False
+    return _is_numeric_array(value.reshape(-1)[0])
+
+
+def _array_json(value: Any) -> str:
+    """The canonical JSON text of a numeric array (a complex number as its
+    ``str()``), in blocks, for the reason :func:`_decode_text_array` gives.
+    An array of no elements is ``[]``: a shape such as ``(10**9, 0)`` stores
+    nothing, yet would list as that many empty lists."""
+    if not value.size:
+        return "[]"
+    if value.ndim > 1 or value.dtype.kind == "O":
+        return "[" + ",".join(_array_json(row) for row in value) + "]"
+    parts = (
+        canonical_json(value[start : start + _DECODE_BLOCK].tolist())[1:-1]
+        for start in range(0, value.size, _DECODE_BLOCK)
+    )
+    return "[" + ",".join(parts) + "]"
+
+
 def _decode_h5_attr(value: Any) -> str | None:
     """Decode an h5py attribute value to a Python string.
 
@@ -137,7 +167,9 @@ def _decode_h5_attr(value: Any) -> str | None:
     differ per run.
 
     A numeric or boolean attribute is its
-    :func:`~pitloom.core.source_metadata.value_text`. An attribute with an
+    :func:`~pitloom.core.source_metadata.value_text` (a complex number its
+    ``str()``); an array of them (a
+    variable-length one too) its canonical JSON text. An attribute with an
     empty dataspace (``h5py.Empty``) has a dtype but no data, and decodes to
     ``None``.
 
@@ -149,6 +181,8 @@ def _decode_h5_attr(value: Any) -> str | None:
     if isinstance(value, bytes):
         return value.decode("utf-8", errors="replace")
     dtype = getattr(value, "dtype", None)
+    if _is_numeric_array(value):
+        return _array_json(value)
     if dtype is not None and dtype.hasobject:
         if dtype.kind != "O":
             raise _UnsupportedAttribute(
@@ -158,7 +192,8 @@ def _decode_h5_attr(value: Any) -> str | None:
         return "\n".join(str(_decode_h5_attr(leaf)) for leaf in leaves)
     if getattr(dtype, "kind", None) in ("S", "U"):
         return _decode_text_array(value)
-    if hasattr(value, "tobytes") and scalar_type(value) is None:  # not a number
+    is_complex = getattr(dtype, "kind", None) == "c"
+    if hasattr(value, "tobytes") and scalar_type(value) is None and not is_complex:
         return str(value.tobytes().decode("utf-8", errors="replace"))
     return value_text(value)
 

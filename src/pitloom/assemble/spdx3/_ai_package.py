@@ -12,7 +12,7 @@ documents, :mod:`pitloom.assemble.spdx3._ai_base_model` for base-model lineage.
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
@@ -55,6 +55,7 @@ from pitloom.core.source_metadata import (
     source_metadata,
     value_text,
 )
+from pitloom.core.untrusted_text import canonical_json_of_read
 from pitloom.export.spdx3_json import (
     Spdx3JsonExporter,
     file_hashes,
@@ -244,11 +245,13 @@ def _checked_parameter_count(ai_model: AiModelMetadata) -> int | None:
 
 
 def _hyperparameter_text(value: Any) -> str:
-    """*value* as an ``ai_hyperparameter`` value: a list or a mapping as its
-    canonical JSON text, as in ``properties``, so a number inside it is spelt
-    as one alone; anything else its :func:`value_text`."""
-    if isinstance(value, (list, tuple, dict, set, frozenset)):
-        return canonical_json(value)
+    """*value* as an ``ai_hyperparameter`` value: a list, a mapping or a
+    NumPy array as its canonical JSON text, as in ``properties``, so a number
+    inside it is spelt as one alone; anything else its :func:`value_text`."""
+    if type(value).__module__ == "numpy" and getattr(value, "ndim", 0):
+        value = value.tolist()
+    if isinstance(value, (list, tuple, Mapping, set, frozenset)):
+        return canonical_json_of_read(value)
     return value_text(value)
 
 
