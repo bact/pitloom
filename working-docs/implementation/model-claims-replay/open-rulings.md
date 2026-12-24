@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -34,7 +34,7 @@ An alternative is marked *Suggested* where the source states none.
 | [Vocabulary and schema](open-rulings/vocabulary-and-schema.md) | 11 | R-71 to R-81 |
 | [Output shape](open-rulings/output-shape.md) | 8 | R-82 to R-89 |
 | Total | 89 | |
-| [Answer sheet](open-rulings/answer-sheet.md): one pass over the open points | 35 open | (a) and (c) all ruled; (b) 35 to pick |
+| [Answer sheet](open-rulings/answer-sheet.md): one pass over the open points | 25 open | (a) and (c) all ruled; (b) 25 to pick |
 
 R-01 to R-07 are ruled (2026-12-21, in the group file), R-71 to R-76 are ruled as
 recommended (2026-12-23), R-78 is ruled B, and R-81 is ruled (2026-12-24): in
@@ -116,14 +116,14 @@ All seven are ruled (2026-12-21); the table keeps the recommendations as made.
 | R-26 | .mlmodel as a read suffix; ruled, 2026-12-23 | keep | high |
 | R-27 | Core ML has no conventional name | keep | medium |
 | R-28 | Writing tool as format-implied | keep | medium |
-| R-29 | Member series with an ID registry | alternative | medium |
+| R-29 | Member series with an ID registry; ruled, 2026-12-24 | alternative | medium |
 | R-30 | Format as an AiModelFormat value; ruled, 2026-12-23 | keep | high |
 | R-31 | A container seen by a name rule; ruled, 2026-12-23 | keep | high |
 | R-32 | Keras v3 and the HDF5 generation | keep | medium |
 | R-33 | No claim for a caller-stated format; ruled, 2026-12-23 | alternative | medium |
 | R-34 | Core ML bundles unread | keep | medium |
 | R-35 | Type of model for a neural network; ruled, 2026-12-23 | keep | high |
-| R-36 | Member file that could not be hashed | keep | medium |
+| R-36 | Member file that could not be hashed; ruled, 2026-12-24 | keep | medium |
 
 ### Formats and readers: files beside a model
 
@@ -134,7 +134,7 @@ All seven are ruled (2026-12-21); the table keeps the recommendations as made.
 | R-39 | Which file a folder describes | keep | medium |
 | R-40 | A model whose own read gave nothing; ruled, 2026-12-23 | third | medium |
 | R-41 | Container of a model named on its own | keep | medium |
-| R-42 | NaN and Infinity in a config | keep | medium |
+| R-42 | NaN and Infinity in a config; ruled, 2026-12-24 | keep | medium |
 | R-43 | Config files not in UTF-8; ruled, 2026-12-23 | keep | low |
 | R-44 | An unexpected exception in a companion read; ruled, 2026-12-23 | keep | high |
 | R-45 | loom enrich reads none of the files; ruled, 2026-12-23 | keep | high |
@@ -146,7 +146,7 @@ All seven are ruled (2026-12-21); the table keeps the recommendations as made.
 | R-51 | A link under a companion file's name; ruled, 2026-12-23 | keep | high |
 | R-52 | Vocabulary count without a parse | keep | medium |
 | R-53 | tokenizer.json limits | keep | medium |
-| R-54 | Companion file over the reader limit | alternative | medium |
+| R-54 | Companion file over the reader limit; ruled, 2026-12-24 | alternative | medium |
 
 ### Kit
 
@@ -155,7 +155,7 @@ All seven are ruled (2026-12-21); the table keeps the recommendations as made.
 | R-55 | Kit unsupported code name; ruled, 2026-12-23 | keep | high |
 | R-56 | A model the kit is not run on | keep | medium |
 | R-57 | The conflict record's role; ruled, 2026-12-23 | keep | high |
-| R-58 | The enrich fragment carries no claims | keep | medium |
+| R-58 | The enrich fragment carries no claims; ruled, 2026-12-24 | keep | medium |
 | R-59 | Where the scan has no effect; ruled, 2026-12-23 | keep | high |
 | R-60 | provenance-scan-unsafe code | keep | medium |
 | R-61 | A folder path ending in white space; ruled, 2026-12-23 | keep | high |
@@ -163,9 +163,9 @@ All seven are ruled (2026-12-21); the table keeps the recommendations as made.
 | R-63 | A model Pitloom could not read is still scanned | keep | medium |
 | R-64 | configuration_files in config.json | keep | medium |
 | R-65 | adapter_config.json in the folder | keep | medium |
-| R-66 | Skill discovery of the kit | alternative | medium |
+| R-66 | Skill discovery of the kit; ruled, 2026-12-24 | alternative | medium |
 | R-67 | compare is Method matched with no technique; ruled, 2026-12-23 | keep | high |
-| R-68 | A Not Matched compare | keep | medium |
+| R-68 | A Not Matched compare; ruled, 2026-12-24 | keep | medium |
 | R-69 | A scan of a folder; ruled, 2026-12-23 | keep | high |
 | R-70 | Caps of the report; ruled, 2026-12-23 | third | low |
 
@@ -181,7 +181,7 @@ All seven are ruled (2026-12-21); the table keeps the recommendations as made.
 | R-76 | Provisional reasons with no model writer; ruled as recommended, 2026-12-23 | third | medium |
 | R-77 | Weights kept outside the model file; ruled, 2026-12-23 | keep | high |
 | R-78 | Closed lists in a published schema (Q19); ruled B, 2026-12-21 | alternative | medium |
-| R-79 | Reason-Class written beside the reason | keep | medium |
+| R-79 | Reason-Class written beside the reason; ruled, 2026-12-24 | keep | medium |
 | R-80 | The class name unable; ruled, 2026-12-23 | keep | high |
 | R-81 | conflict/2; ruled, 2026-12-24: in step 8 | keep | medium |
 
@@ -192,11 +192,11 @@ All seven are ruled (2026-12-21); the table keeps the recommendations as made.
 | R-82 | Fold in every builder (#777 a); ruled, 2026-12-23 | keep | high |
 | R-83 | Conflicting completeness or time (#777 b); ruled, 2026-12-23 | keep | high |
 | R-84 | A restatement under the base's own spdxId (#777 c) | keep | medium |
-| R-85 | SPDX home of the format | keep | medium |
+| R-85 | SPDX home of the format; ruled, 2026-12-24 | keep | medium |
 | R-86 | contains for a config file; ruled, 2026-12-23 | keep | low |
 | R-87 | Operators and signatures as properties; ruled, 2026-12-23 | keep | high |
 | R-88 | Properties visible in an annotation only; ruled, 2026-12-23 | keep | high |
-| R-89 | A model's own type against the folder's | keep | medium |
+| R-89 | A model's own type against the folder's; ruled, 2026-12-24 | keep | medium |
 
 ### Counts
 

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -84,7 +84,9 @@ Are the format and its version two lines of `ai_AIPackage.comment` (FG-39)?
   (FG-39); the annotation's `format` already holds the value for a Pitloom
   reader, and the other fields mean something else. Confidence: medium.
 
-Ruling:
+Ruling: keep the comment lines, and write `contentType` on the model's file too when
+the format has a registered media type (owner, 2026-12-24). On that day IANA
+listed one of our formats: HDF5, `application/vnd.hdfgroup.hdf5`.
 
 ### R-86 contains for a config file
 
@@ -154,4 +156,5 @@ disagreement?
   with its claim, so nothing is lost; a record comparing them would manufacture
   conflicts. Confidence: medium.
 
-Ruling:
+Ruling: keep as built (owner, 2026-12-24). A list of model families is studied in
+[model-family-list.md](../../../design/model-family-list.md).

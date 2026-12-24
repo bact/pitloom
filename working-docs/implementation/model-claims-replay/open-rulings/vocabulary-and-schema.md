@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -192,7 +192,7 @@ beside the reason is not written today: no printer or reader has either key.
   writing it now changes every source outcome and its goldens twice. Confidence:
   medium.
 
-Ruling:
+Ruling: with step 9 (owner, 2026-12-24).
 
 ### R-80 The class name unable
 
