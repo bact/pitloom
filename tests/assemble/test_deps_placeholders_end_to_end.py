@@ -145,7 +145,7 @@ def test_the_hook_path_spells_the_placeholder_pin_in_lower_case(
     assert metadata.dependencies == ["six===unknown"]
     (dep,) = metadata.dependencies
     _, _, version, version_from, conflict = resolve_dependency_with_conflict(
-        dep, {"six": "1.16.0"}, "declared", None
+        dep, {"six": "1.16.0"}
     )
     assert (version, version_from, conflict) == ("1.16.0", VERSION_FROM_LOCK, None)
 

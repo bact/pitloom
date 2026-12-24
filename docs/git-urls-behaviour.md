@@ -196,7 +196,7 @@ Each value has a [claim](metadata-provenance.md#content-facts-the-claim-form)
 that says which branch or tag it was asked for by:
 
 ```text
-download_location: Source: https://gitlab.example.org/g/p | Kind: repository | Location: refs/tags/v1.2 | Asserter: originator | Basis: declared
+download_url: Source: https://gitlab.example.org/g/p | Kind: repository | Location: refs/tags/v1.2 | Asserter: originator | Basis: declared
 swhid: Source: https://gitlab.example.org/g/p | Kind: repository | Location: refs/tags/v1.2 | Asserter: originator | Basis: declared
 ```
 

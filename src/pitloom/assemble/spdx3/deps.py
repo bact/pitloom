@@ -25,6 +25,7 @@ from pitloom.assemble.spdx3._dep_claims import (
     lock_listing,
     set_package_version,
 )
+from pitloom.assemble.spdx3._dep_conflicts import attach_dependency_conflicts
 from pitloom.assemble.spdx3._dep_declared_pin import _VERSION_OPERATORS
 from pitloom.assemble.spdx3._dep_groups import DependencyGroups, group_dependencies
 from pitloom.assemble.spdx3._dep_hashes import (
@@ -33,7 +34,7 @@ from pitloom.assemble.spdx3._dep_hashes import (
     trusted_lock_hash,
     write_hash,
 )
-from pitloom.assemble.spdx3._dep_version_conflict import group_version_conflicts
+from pitloom.assemble.spdx3._dep_version_record import version_conflict
 from pitloom.assemble.spdx3._package_ids import DependencyIdHits, dependency_package_id
 from pitloom.assemble.spdx3.deps_installed import (
     _DEFAULT_LOCKED_PROVENANCE,
@@ -63,10 +64,8 @@ from pitloom.assemble.spdx3.deps_pypi import (
 from pitloom.assemble.spdx3.provenance import (
     INSTALLED_DEPENDENCY_SOURCE,
     ProvenanceEncoder,
-    build_conflict_annotation,
     emit_provenance,
 )
-from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.locked_hash import LockedHash
 from pitloom.core.models import build_pypi_purl, build_relationship, generate_spdx_id
 from pitloom.core.provenance import ProvenanceConfig
@@ -331,7 +330,7 @@ def add_dependencies(
 
     *groups*, when given, is *dependencies* already resolved and grouped
     (:func:`~pitloom.assemble.spdx3._dep_groups.group_dependencies`, with
-    *locked_versions*, *dep_provenance* and *locked_provenance*), the
+    *locked_versions*), the
     groups *resolved_ids* were looked up for; else they are resolved here.
 
     Each edge's kind comes from
@@ -369,11 +368,10 @@ def add_dependencies(
     environment introspection.
 
     *locked_provenance*, when given, is the lock's provenance entry: the
-    source of a version the lock gave, and of the locked-side G2
-    candidate's ``source`` when a declared dependency's version genuinely
-    conflicts with its locked-resolved version (see
-    ``build_dependency_version_conflict``,
-    :mod:`pitloom.assemble.spdx3._dep_version_conflict`).
+    source of a version the lock gave, and of the lock's candidate when a
+    declared dependency's version genuinely conflicts with its
+    locked-resolved version (see
+    :mod:`pitloom.assemble.spdx3._dep_version_record`).
     Only meaningful when *locked_versions* is also given -- the
     transitive-only call passes neither. Defaults to
     :data:`~pitloom.assemble.spdx3.deps_installed._DEFAULT_LOCKED_PROVENANCE`
@@ -408,8 +406,6 @@ def add_dependencies(
             dependencies,
             doc_name if project_name is None else project_name,
             locked_versions=locked_versions,
-            dep_provenance=dep_provenance,
-            locked_provenance=locked_provenance,
         )
     scopes = groups.scopes
     lock_entry = locked_provenance or _DEFAULT_LOCKED_PROVENANCE
@@ -421,12 +417,6 @@ def add_dependencies(
         display_dep_name = group.name
         dep_version = group.version
         declared_constraints = [declared.dep for declared in group.declared]
-        # Every string of the group, not just the first: two extras with
-        # different ranges resolving to one locked version each conflict.
-        version_conflicts = group_version_conflicts(
-            (declared.conflict for declared in group.declared),
-            group.pin_side(dep_provenance),
-        )
         dep_provenance_fields = dependency_entries(group, dep_provenance, lock_entry)
 
         dep_package = spdx3.software_Package(
@@ -466,18 +456,12 @@ def add_dependencies(
         )
 
         exporter.add_package(dep_package)
-        if version_conflicts:
-            exporter.add_annotation(
-                build_conflict_annotation(
-                    subject_spdx_id=require_spdx_id(dep_package),
-                    field="dependency_version",
-                    candidates=conflict_candidates(version_conflicts),
-                    creation_info=creation_info,
-                    annotation_spdx_id=generate_spdx_id(
-                        "Annotation", doc_name=doc_name, doc_uuid=doc_uuid
-                    ),
-                )
-            )
+        attach_dependency_conflicts(
+            dep_package,
+            [version_conflict(group, dep_provenance, lock_entry)],
+            (creation_info, doc_name, doc_uuid),
+            exporter,
+        )
         emit_provenance(
             subject=dep_package,
             provenance=dep_provenance_fields,

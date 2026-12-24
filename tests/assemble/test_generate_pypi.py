@@ -66,7 +66,7 @@ from tests.provenance_helpers import statement_entries
 pytestmark = pytest.mark.loopback
 
 _TEMP_PREFIX = "pitloom-pypi-"
-_RECORD_ENTRIES = ["download_location", "version"]
+_RECORD_ENTRIES = ["download_url", "version"]
 _RECORD_SOURCE = "Source: PyPI JSON API | Kind: registry | Location: "
 
 
@@ -136,7 +136,7 @@ def _assert_the_record(sbom: str, file_name: str, fake: FakePypi) -> None:
     download location is the exact file fetched."""
     record = _the_record(sbom)
     assert list(record) == _RECORD_ENTRIES
-    assert record["download_location"]["location"].startswith("#/urls/")
+    assert record["download_url"]["location"].startswith("#/urls/")
     assert record["version"]["location"] == "#/info/version"
     package = _main_package(graph(sbom))
     assert package["software_downloadLocation"] == fake.url(f"/files/{file_name}")
