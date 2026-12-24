@@ -177,7 +177,7 @@ _FILE_ROWS: Final = (
         applied=SEPARATE,
         ruling="decision 7 of the main package's licence reading",
         note="read in a project directory and an sdist, not in a wheel; also "
-        "with `.txt`, `.rst` or `.md`, but no other name (`LICENSE-MIT`). A file "
+        "with a suffix or a licence's name (`LICENSE.txt`, `LICENSE-MIT`). A file "
         "that holds the texts of several licences gives none",
         spec=Spec(
             title="Licence files",

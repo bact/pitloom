@@ -67,6 +67,7 @@ from pitloom.assemble.spdx3.provenance import (
     emit_provenance,
 )
 from pitloom.core.field_conflict import conflict_candidates
+from pitloom.core.licence_settings import DEFAULT_LICENCE_SETTINGS, LicenceSettings
 from pitloom.core.locked_hash import LockedHash
 from pitloom.core.models import build_pypi_purl, build_relationship, generate_spdx_id
 from pitloom.core.provenance import ProvenanceConfig
@@ -108,6 +109,7 @@ def _enrich_from_pypi(
     encoder: ProvenanceEncoder | None = None,
     offline: bool = False,
     content_type_detector: str = "auto",
+    licence_settings: LicenceSettings = DEFAULT_LICENCE_SETTINGS,
     weak: WeakLicense | None = None,
     entries: dict[str, str] | None = None,
 ) -> set[str]:
@@ -169,6 +171,7 @@ def _enrich_from_pypi(
             dep_package,
             (creation_info, doc_name, doc_uuid),
             exporter,
+            variant=licence_settings.variant,
             weak=weak,
             entries=entries,
             provenance_config=provenance_config,
@@ -202,6 +205,7 @@ def _finish_dependency_enrichment(
     provenance_config: ProvenanceConfig | None = None,
     encoder: ProvenanceEncoder | None = None,
     content_type_detector: str = "auto",
+    licence_settings: LicenceSettings = DEFAULT_LICENCE_SETTINGS,
     locked_hashes: dict[str, LockedHash] | None = None,
     locked_versions: dict[str, str] | None = None,
     lock_entry: str = "",
@@ -235,6 +239,7 @@ def _finish_dependency_enrichment(
         encoder=encoder,
         offline=offline,
         content_type_detector=content_type_detector,
+        licence_settings=licence_settings,
         weak=weak,
         installed_source=installed_source,
         entries=entries,
@@ -264,6 +269,7 @@ def _finish_dependency_enrichment(
             encoder=encoder,
             offline=offline,
             content_type_detector=content_type_detector,
+            licence_settings=licence_settings,
             weak=weak,
             entries=entries,
         )
@@ -308,6 +314,7 @@ def add_dependencies(
     provenance_config: ProvenanceConfig | None = None,
     encoder: ProvenanceEncoder | None = None,
     content_type_detector: str = "auto",
+    licence_settings: LicenceSettings = DEFAULT_LICENCE_SETTINGS,
     completeness: str | None = None,
     release_info_cache: dict[tuple[str, str | None], dict[str, Any] | None]
     | None = None,
@@ -355,12 +362,10 @@ def add_dependencies(
     relationship this call creates. Omitted (the default) leaves it unset.
 
     *release_info_cache*, when given, is used as-is instead of prefetching
-    PyPI release info for this call's own *dependencies* -- callers that
-    invoke :func:`add_dependencies` more than once for the same document
-    (e.g. direct dependencies, then lock-resolved transitive-only ones)
-    can prefetch a single combined batch up front and share it across
-    every call, instead of paying for one PyPI network round-trip per
-    call.
+    PyPI release info for this call's own *dependencies*: a caller that
+    calls more than once for one document prefetches one batch for all.
+    *licence_settings* steers each package's concluded licence and which
+    of its licence files are read.
 
     *locked_versions*, when given, maps PEP 503-canonicalized package names
     to exact version strings resolved from a project lock file. A direct
@@ -458,6 +463,7 @@ def add_dependencies(
             provenance_config=provenance_config,
             encoder=encoder,
             content_type_detector=content_type_detector,
+            licence_settings=licence_settings,
             locked_hashes=locked_hashes,
             locked_versions=locked_versions,
             lock_entry=lock_listing(dep_provenance, lock_entry),

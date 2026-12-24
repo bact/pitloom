@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING
 
 from pitloom.core.build_options import BuildOptions
 from pitloom.core.inert_options import HF, INERT
+from pitloom.core.licence_settings import require_license_variant
 from pitloom.core.model_extract_limit import (
     require_max_dataset_hash_bytes,
     require_max_download_bytes,
@@ -66,9 +67,10 @@ def run_settings_of(
     A setting is written as *config* has it, also one the route cannot act
     on (``use-lockfile`` for a wheel). An optional step, off unless asked
     for (enrichment, content types, the scan for model usage, relationship
-    descriptions, the provenance scan), is off on a kind that never takes
-    it, whatever *config* says. An option left out with a "has no effect"
-    line never reached *config*, but ``offline`` on a local model.
+    descriptions, the provenance scan, a dependency's licence files), is off
+    on a kind that never takes it, whatever *config* says. An option left out
+    with a "has no effect" line never reached *config*, but ``offline`` on a
+    local model.
 
     *has_registry* is whether the route resolved an ID registry;
     *build_options* those of the file discovery, settled, ``None`` for a
@@ -96,6 +98,7 @@ def run_settings_of(
         ),
         file_header_read=config.extract_file_header,
         id_registry=has_registry,
+        license_variant=require_license_variant(config.license_variant),
         local_enrichment=config.enrich_local and "enrich" not in inert,
         lock_file_use=config.use_lockfile,
         model_usage_scan=(
@@ -106,6 +109,10 @@ def run_settings_of(
         provenance_detail=config.provenance_detail,
         provenance_format=config.provenance_format,
         provenance_scan_seconds=None if scan is None else scan.seconds,
+        read_dependency_license_files=(
+            config.read_dependency_license_files
+            and "read_dependency_license_files" not in inert
+        ),
         relationship_description=(
             config.describe_relationship is True
             and "describe_relationship" not in inert

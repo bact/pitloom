@@ -31,6 +31,7 @@ from pitloom.core._setting_text import (
     seconds_text,
     size_text,
 )
+from pitloom.core.licence_settings import LICENSE_VARIANTS
 
 __all__ = [
     "OUTPUT_SETTING_NAMES",
@@ -65,6 +66,7 @@ OUTPUT_SETTING_SHAPES: Final[Mapping[str, str]] = MappingProxyType(
         "download_size": SIZE_PATTERN,
         "file_header_read": _ON_OFF,
         "id_registry": _ON_OFF,
+        "license_variant": "|".join(LICENSE_VARIANTS),
         "local_enrichment": _ON_OFF,
         "lock_file_use": _ON_OFF,
         "model_usage_scan": _ON_OFF,
@@ -76,6 +78,7 @@ OUTPUT_SETTING_SHAPES: Final[Mapping[str, str]] = MappingProxyType(
         "provenance_format": "annotation|comment|both",
         "provenance_scan": _ON_OFF,
         "provenance_scan_timeout": SECONDS_PATTERN,
+        "read_dependency_license_files": _ON_OFF,
         "relationship_description": _ON_OFF,
         "source_metadata": "auto|always|never",
         "source_metadata_size": f"{SETTING_UNBOUNDED}|{SIZE_PATTERN}",
@@ -105,6 +108,7 @@ class OutputSettings:
         download_size: ``max-download-bytes``, in bytes.
         file_header_read: ``extract-file-header``.
         id_registry: Whether the run has an ID registry (never its path).
+        license_variant: ``license-variant``.
         local_enrichment: ``enrich``.
         lock_file_use: ``use-lockfile``.
         model_usage_scan: ``scan-model-usage``.
@@ -116,6 +120,7 @@ class OutputSettings:
         provenance_scan_seconds: The time limit of the Model Provenance
             Kit's runs, in seconds; ``None`` when it is not run (the limit
             is then not written).
+        read_dependency_license_files: ``read-dependency-license-files``.
         relationship_description: ``describe-relationship``.
         source_metadata: ``provenance.preserve-source-metadata``.
         source_metadata_size: ``provenance.max-source-metadata-bytes``, in
@@ -127,6 +132,7 @@ class OutputSettings:
     download_size: int
     file_header_read: bool
     id_registry: bool
+    license_variant: str
     local_enrichment: bool
     lock_file_use: bool
     model_usage_scan: bool
@@ -135,6 +141,7 @@ class OutputSettings:
     provenance_detail: str
     provenance_format: str
     provenance_scan_seconds: int | None
+    read_dependency_license_files: bool
     relationship_description: bool
     source_metadata: str
     source_metadata_size: int
@@ -149,6 +156,7 @@ class OutputSettings:
             "download_size": size_text(self.download_size),
             "file_header_read": on_off(self.file_header_read),
             "id_registry": on_off(self.id_registry),
+            "license_variant": self.license_variant,
             "local_enrichment": on_off(self.local_enrichment),
             "lock_file_use": on_off(self.lock_file_use),
             "model_usage_scan": on_off(self.model_usage_scan),
@@ -157,6 +165,7 @@ class OutputSettings:
             "provenance_detail": self.provenance_detail,
             "provenance_format": self.provenance_format,
             "provenance_scan": on_off(scan is not None),
+            "read_dependency_license_files": on_off(self.read_dependency_license_files),
             "relationship_description": on_off(self.relationship_description),
             "source_metadata": self.source_metadata,
             "source_metadata_size": (

@@ -366,14 +366,15 @@ def _read_text(
     declared: bool,
 ) -> LicenseStatement:
     """The statement of the licence text *text*, matched by LicenseID with
-    no hint; not read when the database cannot be used. A notice, and a
-    tie of fragments, is read again without its copyright lines
+    no hint, the variant it guesses neither taken nor said; not read when
+    the database cannot be used. A notice, and a tie of fragments, is read
+    again without its copyright lines
     (:func:`_whole_notice`); a text of copyright lines only is not, and a
     second reading that fails leaves the first as it is."""
     first: list[Sequence[Detection]] = []
 
     def read(detector: LicenseDetector) -> LicenseStatement:
-        with relay_licenseid_warnings():
+        with relay_licenseid_warnings(guesses=False):
             results = detector.detect(text)
         first.append(results)
         several = _several_licences(detector, text, results, thresholds.gate)
@@ -385,7 +386,7 @@ def _read_text(
             return None
         rows = first[0]
         if rest != text:
-            with relay_licenseid_warnings():
+            with relay_licenseid_warnings(guesses=False):
                 rows = detector.detect(rest)
         return _whole_notice(detector, rest, rows, (source, thresholds))
 

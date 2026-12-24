@@ -131,6 +131,15 @@ Pass extra raw CLI flags through with `args:` (shell-quoted, e.g. for
     args: '--creator-name "CI Bot" --creator-type software-agent'
 ```
 
+The two licence settings have no input of their own; pass them the same way,
+or set their [`[tool.pitloom]` keys](configuration.md#toolpitloom):
+
+```yaml
+- uses: bact/pitloom@v0.25.2
+  with:
+    args: "--license-variant or-later --read-dependency-license-files"
+```
+
 A URL field of the SBOM that holds a credential is a `WARNING:` annotation
 per value by default, and the step passes with the SBOM written. To fail the
 step instead (recommended in CI), set the input `url-credentials: refuse`

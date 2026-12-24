@@ -340,7 +340,7 @@ def _held_texts(
     if results:
         held: object = results[0].get("texts")
     else:
-        with relay_licenseid_warnings():
+        with relay_licenseid_warnings(guesses=False):
             held = detector.texts(text)
     return held if isinstance(held, list) else None
 
@@ -351,7 +351,7 @@ def _beside_held(
     """LicenseID's matches of *text*, which it gives no match for, with the
     List texts it finds whole there (*held*) left out: the licence
     whose notice stands beside them, if any."""
-    with relay_licenseid_warnings():
+    with relay_licenseid_warnings(guesses=False):
         return detector.detect(text, exclude=sorted(held))
 
 

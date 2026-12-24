@@ -123,20 +123,9 @@ review before each release tag. See
   one for every component; D5, ruled 2026-12-04: by default, by the main
   package's rules): built (#864, wiring step 7, 7.2c). See
   [licences.md](provenance-taxonomy/wiring-step-7/licences.md).
-- [ ] **An option to read a dependency's licence files beside its metadata**
-  (owner, 2026-12-24). The default stays the fast one: the files are read only
-  when the metadata names no licence. Opted in, they are always read, and one
-  that differs is a conflict, as for the main package. The same as D11, so
-  slice 7.2d of
-  [output-plan.md](provenance-taxonomy/wiring-step-7/output-plan.md). Name
-  proposed: `read-dependency-license-files` (its question 5).
-- [ ] **A setting for a licence variant nothing states** (D1, ruled
-  2026-12-04: `only`, the default, `or-later` or `none`; the concluded
-  licence only). Partly built: `conclude(convention=)` of the typed
-  modules, which nothing calls; no CLI flag or `pyproject.toml` key; planned
-  as slice 7.2d of
-  [output-plan.md](provenance-taxonomy/wiring-step-7/output-plan.md). See
-  [reconcile-0-25-2.md](provenance-taxonomy/reconcile-0-25-2.md).
+- [x] **Two licence settings**: `read-dependency-license-files` (D11; owner,
+  2026-12-24) and `license-variant` (D1, ruled 2026-12-04): built, slice 7.2d.
+  See [output-plan-reading.md](provenance-taxonomy/wiring-step-7/output-plan-reading.md).
 - [ ] **Licence files read beside a stated licence** (D11): built for the
   main package (#846, 7.2b); a dependency's by the option above, a Hub
   model's in 7.2g
