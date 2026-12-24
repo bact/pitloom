@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-13
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -120,9 +120,9 @@ it). §1/§2 below and the drafted page content are updated to match.
    (2026-08-26):** `[tool.pitloom.provenance] max-source-metadata-bytes`
    (default `0`, unbounded) caps the serialised `Annotation.statement`
    byte length via dictionary-level, greedy-heaviest-key-first
-   truncation, marked with `truncated`/`truncatedKeys`/
-   `truncatedKeyCount`/`maxMetadataBytes` in the statement envelope when
-   it fires; the 1,000-key entry cap adds `maxEntries` (#294). Also gained a `--max-source-metadata-bytes` CLI flag /
+   truncation, marked with `truncated`/`truncated_key`/
+   `truncated_key_count` in the statement envelope when
+   it fires, as the 1,000-key entry cap does (#294). Also gained a `--max-source-metadata-bytes` CLI flag /
    `action.yml` input, a deliberate exception to this table's
    config-only precedent. See
    `working-docs/implementation/provenance/annotation-mechanism.md`'s

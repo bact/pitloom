@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-16
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -20,9 +20,10 @@ for a value that holds a credential:
   the command exits 1 (the build hook fails the build), unless the run accepts
   that value by its fingerprint.
 
-Pitloom rewrites one thing only: the value of a `code` or `model_key`
-parameter in a URL, a name or a version is masked (`?code=***`; see [What is
-masked](#what-is-masked)). All else is stated as the source states it.
+Pitloom rewrites two things only: the value of a `code` or `model_key`
+parameter in a URL, a name or a version (`?code=***`), and a credential in a
+value that a conflict record holds (`https://***:***@host/`); see [What is
+masked](#what-is-masked). All else is stated as the source states it.
 
 For CI, turn the `refuse` mode on:
 
@@ -143,6 +144,30 @@ scheme and ends at white space, a quote (`"`, `'`), `<`, `>`, `\` or a backtick,
 value elsewhere: that value's line is then the warning, since the SBOM still
 holds what was masked. A file's path is not told of.
 
+### Values of a conflict record
+
+When two sources state a field differently (`setup.py` and `setup.cfg`, a
+model file and its card, a merged fragment's record), the SBOM's `conflict`
+annotation lists both values. A credential in either is written masked
+(`https://***:***@host/x`, `?token=***`), in a description or other prose too,
+and the same credential is masked wherever it stands elsewhere in the SBOM,
+in an escaped or percent-encoded form too: the field that keeps the value,
+statements and provenance lines. The credential of an HTTP header or cookie is
+masked where it stands in a header. One that looks random (eight characters or
+more that read as no word, name or version) is also masked where it stands
+alone in free text (a description, a comment, a licence text); a name, a
+version or a type is never touched, and a token that reads as a word stays. The
+text around a credential stays, and an id is never changed. A credential that no conflict record holds is not masked by this step. The
+values are compared as the sources state them, so two that differ only in the
+credential are still two candidates. A user name alone on an `ssh` or `git`
+URL and a parameter that may be a credential only (`session`) are kept.
+
+Each is one `WARNING: ... the SBOM states it masked
+[credentials-unsafe/conflict-masked]`, and the fingerprint of an accepted
+value does not bring the credential back. The `refuse` mode still refuses a
+URL value that holds one, unless it is accepted. A file given to `embed-wheel
+--sbom` is embedded unchanged.
+
 ## Fields read
 
 Only the fields below are read, each as one whole value, wherever the element
@@ -166,8 +191,8 @@ it hides nothing (`!https://user:pw@host/x`, `(pkg:pypi/x?token=...`,
 | Every string of a JSON statement Pitloom writes (an annotation whose `schema` starts `https://bact.github.io/pitloom/provenance/`: field provenance (`fields/2`, both maps), the run record, metadata copied from a model, a conflict's candidates, each value of a repeated key; a statement an earlier version wrote carries another address and is not read), and each segment (`Note:` and `Value:`) of a `Metadata provenance:` or `Metadata provenance/2:` comment line | A URL, a PURL or an scp-style address (a dependency's direct reference, `foo @ https://host/x.whl`, is not in the SBOM: no element holds a requirement's text). A dataset name in a claim key starting with `/` or `\` is one too |
 
 A `url`, `project_urls` or `description` of `setup.cfg` that `setup.py`
-overrode is written too, in that conflict's candidates, and read as the row
-above says.
+overrode is written too, in that conflict's record, with its credential
+masked (see [Values of a conflict record](#values-of-a-conflict-record)).
 
 ## What is not read
 

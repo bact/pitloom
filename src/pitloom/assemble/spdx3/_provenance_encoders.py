@@ -30,6 +30,7 @@ from pitloom.core.claim import (
     KIND_MANIFEST,
     KIND_REPOSITORY,
     ORIGINATOR,
+    RULE_SOURCE_ORDER,
     SOURCE_OUTCOME_KEY,
     STAND_IN_MAP,
     Claim,
@@ -120,7 +121,7 @@ def display_statement(statement: dict[str, Any]) -> DisplayStatement:
     entry, the later in key order (that function's rule).
 
     For a ``fields`` provenance statement, an enrichment statement and a
-    conflict record only. Never the artifact-metadata statement, which
+    ``conflict/1`` record only. Never the artifact-metadata statement, which
     keeps the text as read (it is what undoes this escape), nor a
     statement naming elements by an ``spdxId`` a fragment gave (a
     unification statement): such an id may hold a control, and must stay
@@ -233,9 +234,11 @@ def _one_claim_is_high_signal(found: Claim) -> bool:
     of a transparent manifest, which is an ``originator`` claim,
     ``declared``, with no method, technique, change or superseded value, a
     source of a kind of :data:`TRANSPARENT_KINDS` (or a label of
-    :data:`TRANSPARENT_SOURCES`) and not read from the ``classifiers``."""
+    :data:`TRANSPARENT_SOURCES`) and not read from the ``classifiers``.
+    One kept over another source's (``source-order``) carries it: a field
+    with a conflict record keeps its entry."""
     source = found.source
-    if source is None or _says_how(found):
+    if source is None or _says_how(found) or found.rule == RULE_SOURCE_ORDER:
         return True
     if found.asserter != ORIGINATOR or found.basis != DECLARED:
         return True
@@ -267,7 +270,8 @@ def _is_high_signal(entry: dict[str, str]) -> bool:
     """Return whether a parsed field-provenance entry carries high signal: a
     method, a normalisation, a family narrowed to a licence, a non-manifest
     source, or a value read from a field other than its own (a licence from
-    the ``classifiers``), or an
+    the ``classifiers``), a value kept over another source's
+    (``source-order``), or an
     ``Evidence:`` segment (a fact that was not measured or only declared, which
     must survive even from a transparent source). A source naming several
     manifests (``setup.py, setup.cfg``) is a manifest read."""
@@ -275,6 +279,7 @@ def _is_high_signal(entry: dict[str, str]) -> bool:
         any(entry.get(key) for key in _HIGH_SIGNAL_KEYS)
         or EVIDENCE_KEY in entry
         or _is_classifier(entry.get("location", ""))
+        or entry.get("rule") == RULE_SOURCE_ORDER
     ):
         return True
     return not _names_transparent(_source_name(entry))

@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -51,7 +51,7 @@ conflict.
   {
     "candidates": [
       {"ref": "...#License-1", "role": "declared", "source": "Source: pyproject.toml | Field: project.license", "value": "MIT"},
-      {"ref": "...#License-2", "role": "declared", "source": "Source: LICENSE | Method: licenseid_detection | Tool: licenseid==0.10.4", "value": "Apache-2.0"}
+      {"ref": "...#License-2", "role": "declared", "source": "Source: LICENSE | Method: licenseid_detection | Tool: licenseid==0.10.5", "value": "Apache-2.0"}
     ],
     "field": "license",
     "kind": "conflict",
@@ -66,6 +66,9 @@ conflict.
   a library caller gives (`license_concluded`) is `sbomAuthorSupplied`
   when its provenance is a claim. A dependency's licence conflict has two
   `declared` candidates: both are the dependency's own statements.
+  Two statements of one project's metadata that differ (two files, or a
+  `license` field and a classifier) are recorded another way, as `conflict/2`
+  ([conflicts of project metadata](metadata-provenance-project.md#conflicts)).
 
 - A `NOASSERTION` (or `UNKNOWN`) candidate is not a disagreement: it only
   says "not known". A real licence is recorded in its place and no `conflict`
@@ -126,7 +129,7 @@ came from:
 | A whole Git LFS pointer (a licence file not pulled, read as its text) | nothing, as for an absent value: a pointer is no licence text |
 | Absent or blank | nothing: no licence relationship at all |
 
-Every expression is read by LicenseID (`licenseid>=0.10.4,<0.11`), the one
+Every expression is read by LicenseID (`licenseid>=0.10.5,<0.11`), the one
 reader of a declared value. A deprecated id ending `+` becomes its
 `-or-later` successor (`GPL-2.0+` is `GPL-2.0-or-later`). A bare deprecated `GPL-2.0` stays as
 written, because whether `-only` or `-or-later` was meant is unknown; so does
@@ -284,8 +287,9 @@ The project's own `License ::` classifiers are read the same way: after
 Hatchling build hook), `license` in `setup.cfg` (`Field: metadata.classifiers`),
 `license` in `setup.py` (`Field: setup(classifiers=...)`), or
 `License-Expression`/`License` in a wheel, an sdist or installed metadata
-(`Field: Classifier`). A Poetry project's classifiers are not read: Poetry
-writes the licence classifier from `license` itself. `License :: OSI Approved`
+(`Field: Classifier`). A Poetry project's classifiers are only compared with
+its `license`, never read in its place: Poetry writes the licence classifier
+from `license` itself. `License :: OSI Approved`
 is a category, not a licence: it is left out, alone or beside a more specific
 classifier under it, as if absent. `setup.cfg` `classifiers` are listed as
 setuptools lists them (one per line, else comma-separated). When `setup.py`

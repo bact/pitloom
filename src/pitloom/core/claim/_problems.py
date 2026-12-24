@@ -99,6 +99,8 @@ PROBLEM_CODES: Final[Mapping[str, str]] = MappingProxyType(
         "slot-not-of-field": "R15",
         "rule-slot-not-of-field": "R15",
         "coexisting-wrong-slot": "R15",
+        "coexisting-with-selected": "R15",
+        "coexisting-rule-wrong": "R15",
         "selected-in-declared-slot": "R15",
         "candidate-field-differs": "R15",
         "candidate-names-element": "R15",

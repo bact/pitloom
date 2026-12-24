@@ -448,6 +448,41 @@ def test_a_text_of_several_licences(
     assert (found.candidates, found.texts) == (candidates, texts)
 
 
+@pytest.mark.parametrize(
+    ("beside", "outcome", "candidates"),
+    [
+        (
+            row("Apache-2.0", 0.92, coverage=0.26, texts=["MIT"]),
+            SEVERAL_TEXTS,
+            ("Apache-2.0", "MIT"),
+        ),
+        (row("Apache-2.0", 0.92, texts=["MIT"]), NO_MATCH, ()),
+        (row("Apache-2.0", 0.84, coverage=0.26, texts=["MIT"]), NO_MATCH, ()),
+        (None, NO_MATCH, ()),
+    ],
+    ids=["notice", "whole", "under-the-gate", "nothing"],
+)
+def test_a_notice_beside_the_one_text_held_back(
+    beside: Detection | None,
+    outcome: str,
+    candidates: tuple[str, ...],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """LicenseID gives no match for a whole text beside another licence's
+    notice: the notice is asked for with the text left out."""
+    detector = cast("Mock", detector_of([], ["MIT"]))
+
+    def detect(_text: str, **options: object) -> list[Detection]:
+        return [beside] if beside and options == {"exclude": ["MIT"]} else []
+
+    detector.detect.side_effect = detect
+    monkeypatch.setattr(_DETECTOR, lambda *, declared=False: detector)
+    found = read_statement(TEXT, FILE)
+    assert found is not None
+    assert (found.outcome, found.expression) == (outcome, None)
+    assert found.candidates == candidates
+
+
 def test_no_database_is_not_read(monkeypatch: pytest.MonkeyPatch) -> None:
     """A text the detector cannot be asked about was not read: no match is
     another outcome."""

@@ -25,11 +25,9 @@ import pytest
 
 from pitloom.assemble import generate_model_sbom
 from pitloom.assemble.spdx3 import provenance as assemble_provenance
-from pitloom.assemble.spdx3._provenance_artifact_metadata import (
-    ARTIFACT_METADATA_SCHEMA_URL,
-)
 from pitloom.assemble.spdx3._provenance_encoders import PitloomV2Encoder
-from pitloom.core.claim import SCHEMA_BASE
+from pitloom.assemble.spdx3.provenance import ARTIFACT_METADATA_SCHEMA_URL
+from pitloom.core.claim import CONFLICT_SCHEMA, SCHEMA_BASE
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.export._spdx3_credentials import (
     PITLOOM_SCHEMA_PREFIX,
@@ -99,6 +97,17 @@ _STATEMENTS: dict[str, tuple[dict[str, Any], str]] = {
             ],
         },
         "/statement/candidates/1/value",
+    ),
+    "conflict-record-candidate": (
+        {
+            "schema": CONFLICT_SCHEMA,
+            "field": "project_url.Homepage",
+            "candidate": [
+                {"source": "setup.py", "status": "selected", "value": "x"},
+                {"source": "setup.cfg", "status": "passed-over", "value": _URL},
+            ],
+        },
+        "/statement/candidate/1/value",
     ),
     "enrichment-value": (
         {

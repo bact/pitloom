@@ -15,7 +15,6 @@ that differ).
 from __future__ import annotations
 
 from dataclasses import replace
-from itertools import product
 from typing import Final
 
 from pitloom.core.stated_licence import StatedLicence
@@ -23,9 +22,8 @@ from pitloom.extract._license_classify import is_broken_expression, is_weak_lice
 from pitloom.extract._license_reading import is_classifier_list, statement_of
 from pitloom.extract._license_relation import (
     DIFFERS,
-    SAME,
-    SILENT,
     UNKNOWN,
+    each_term,
     names_no_licence,
     relate,
     statement_family,
@@ -46,7 +44,6 @@ from pitloom.extract._license_words import (
 __all__ = [
     "as_classified",
     "differ",
-    "is_of_the_list",
     "statements_differ",
     "two_licences",
 ]
@@ -131,19 +128,6 @@ def _naming(statements: list[LicenseStatement]) -> list[LicenseStatement]:
     return [s for s in statements if not names_no_licence(s)] or statements
 
 
-def is_of_the_list(first: StatedLicence, second: StatedLicence) -> bool:
-    """Whether one is a list of classifiers and the other a licence that is
-    one of them, or of a family among them, the list does not say which
-    apply; or both are lists that name the same licences."""
-    lists = [is_classifier_list(licence) for licence in (first, second)]
-    if all(lists) or not any(lists):
-        return all(lists) and not statements_differ(first, second)
-    return any(
-        relate(one, other).kind in (SAME, SILENT)
-        for one, other in product(_each(first), _each(second))
-    )
-
-
 def _told(
     licence: StatedLicence, one: LicenseStatement, other: LicenseStatement
 ) -> LicenseStatement:
@@ -152,8 +136,9 @@ def _told(
 
 
 def two_licences(first: StatedLicence, second: StatedLicence) -> bool:
-    """Whether *first* and *second* differ, whichever of several classifiers
-    is taken: the list does not say which apply. One that names no licence
+    """Whether *first* and *second* differ. A list of classifiers does not say
+    which apply: it differs from an expression when each names a licence the
+    other does not. One that names no licence
     (``Other/Proprietary License``) agrees with nothing. Two sources that
     name none are no difference here: neither is a licence to keep."""
     ones, others = _naming(_each(first)), _naming(_each(second))
@@ -171,8 +156,16 @@ def two_licences(first: StatedLicence, second: StatedLicence) -> bool:
             )
     if any(is_weak_licence(s.written or "") for s in ones + others):
         return False
-    pairs = list(product(ones, others))
-    return bool(pairs) and all(
-        differ(_told(first, one, other), _told(second, other, one))
-        for one, other in pairs
-    )
+    listed = is_classifier_list(first) or is_classifier_list(second)
+    if listed:
+        ones = [term for one in ones for term in each_term(one)]
+        others = [term for one in others for term in each_term(one)]
+    apart = [
+        [differ(_told(first, o, other), _told(second, other, o)) for other in others]
+        for o in ones
+    ]
+    if not (ones and others):
+        return False
+    if not listed:
+        return all(map(all, apart))
+    return any(map(all, apart)) and any(map(all, zip(*apart, strict=True)))

@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-08
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -65,7 +65,7 @@ author-declared):
   "annotationType": "other",
   "contentType": "application/json",
   "subject": "https://spdx.org/spdxdocs/mypackage-.../#Package-1",
-  "statement": "{\"kind\":\"fields\",\"legacy\":{\"license\":{\"method\":\"licenseid_detection\",\"source\":\"LICENSE\",\"tool\":\"licenseid==0.10.4\"}},\"schema\":\"https://bact.github.io/pitloom/provenance/fields/2\"}"
+  "statement": "{\"kind\":\"fields\",\"legacy\":{\"license\":{\"method\":\"licenseid_detection\",\"source\":\"LICENSE\",\"tool\":\"licenseid==0.10.5\"}},\"schema\":\"https://bact.github.io/pitloom/provenance/fields/2\"}"
 }
 ```
 
@@ -434,7 +434,8 @@ PURL is PEP 503.
 
 ## Conflict candidate roles
 
-Each candidate of a `conflict` Annotation has a `role`: whose
+Each candidate of a `conflict/1` Annotation (for `conflict/2`, see
+[Project metadata](metadata-provenance-project.md#conflicts)) has a `role`: whose
 determination it is, from the asserter of the candidate's own claim.
 
 | Asserter of the claim | `role` |

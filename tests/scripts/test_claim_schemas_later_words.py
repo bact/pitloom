@@ -242,6 +242,8 @@ def test_the_table_of_places_has_every_word_of_every_schema() -> None:
     found = {(name, place) for name in names for place in _refs(cs.schema(name))}
     # A claim with a reason has no value, and an added one has: see below.
     found.remove((cs.ENRICHMENT, "claim reason"))
+    # Read by no check: see test_claim_schemas_artifact_metadata.py.
+    found.remove((cs.ARTIFACT_METADATA, "value_type"))
     assert found == {place[:2] for place in _PLACES}
     assert len(_PLACES) == len(found)
 
@@ -444,7 +446,11 @@ def test_a_name_of_a_setting_or_slot_is_whole_in_python_too() -> None:
     conflict = cs.schema(cs.CONFLICT)
     slot = conflict["$defs"]["licence_candidate"]["properties"]["slot"]
     rules = [rule["then"]["properties"] for rule in conflict["allOf"] if "then" in rule]
-    (names,) = [r["rule"]["propertyNames"] for r in rules if "candidate" in r]
+    (names,) = [
+        found["rule"]["propertyNames"]
+        for found in rules
+        if "propertyNames" in found.get("rule", {})
+    ]
     for name in (run, slot, names):
         for text, met in (("a_b", True), ("a_b\n", False)):
             assert re.search(name["pattern"], text)

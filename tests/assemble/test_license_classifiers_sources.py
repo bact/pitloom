@@ -64,6 +64,10 @@ def _setuptools(tmp: Path, py: str, cfg: str) -> ProjectMetadata:
 _CFG_LIST = f"classifiers =\n    {_MIT}\n    {_ISC}\n"
 _PY_LIST = f"classifiers={[_MIT, _ISC]!r}"
 _EACH = Said(["ISC", "MIT"], [], None, [])
+_OTHER = "MIT OR GPL-3.0-only"
+_EXPRESSION_KEPT = Said(["GPL-3.0-only OR MIT"], [], None, [[_LISTED, _OTHER]])
+_SOLE = "sole-statement"
+_LGPL_2 = f"{_TROVE}GNU Lesser General Public License v2 or later (LGPLv2+)"
 _AMBIGUOUS = "license-ambiguous"
 _CONFLICT = "metadata-conflict"
 _PASSED = "metadata-no-effect/no-license-named"
@@ -115,8 +119,8 @@ _PASSED = "metadata-no-effect/no-license-named"
             _setuptools,
             _PY_LIST,
             "license = Dual\n",
-            Said(["Dual"], [], None, [["Dual", _LISTED]]),
-            [_CONFLICT],
+            _EACH,
+            [_AMBIGUOUS, _PASSED],
         ),
         # A conflict that kept another source's licence dropped the list.
         (
@@ -167,6 +171,40 @@ _PASSED = "metadata-no-effect/no-license-named"
             ),
             [_CONFLICT],
         ),
+        # An expression that names one of the list, and one that is not.
+        *(
+            (read, first, second, _EXPRESSION_KEPT, [_CONFLICT])
+            for read, first, second in (
+                (_setuptools, f"license={_OTHER!r}", _CFG_LIST),
+                (_setuptools, _PY_LIST, f"license = {_OTHER}\n"),
+                (_installed, f'license = "{_OTHER}"\n', _LIST_HEADERS),
+            )
+        ),
+        (
+            _sdist,
+            _LIST_HEADERS,
+            f'license = "{_OTHER}"\n',
+            Said(["ISC", "MIT"], [], None, [[_LISTED, _OTHER]]),
+            [_AMBIGUOUS, _CONFLICT],
+        ),
+        # One that names all of the list, and more, is no conflict.
+        (
+            _setuptools,
+            "license='ISC AND MIT AND Zlib'",
+            _CFG_LIST,
+            Said(["ISC AND MIT AND Zlib"], ["ISC AND MIT AND Zlib"], _SOLE, []),
+            [],
+        ),
+        # The trove list has no LGPL 2.1: version 2 may mean it.
+        (
+            _setuptools,
+            "license='LGPL-2.1'",
+            f"classifiers =\n    {_MIT}\n    {_LGPL_2}\n",
+            Said(["LGPL-2.1"], ["LGPL-2.1-only"], "variant-default", []),
+            [],
+        ),
+        # A name of no one licence that is of the list, in the other file.
+        (_setuptools, "license='MIT/X11'", _CFG_LIST, _EACH, [_AMBIGUOUS, _PASSED]),
         # Two spellings of one list.
         (
             _setuptools,
@@ -207,6 +245,13 @@ _PASSED = "metadata-no-effect/no-license-named"
         "setuptools-nameless",
         "sdist-nameless",
         "setuptools-family",
+        "setuptools-py-expression",
+        "setuptools-cfg-expression",
+        "installed-other-expression",
+        "sdist-other-expression",
+        "setuptools-wider-expression",
+        "setuptools-lgpl",
+        "setuptools-old-name",
         "setuptools-spelling",
         "setuptools-field-of-it",
         "setuptools-another",
@@ -250,8 +295,40 @@ _CHOICE = "BSD or Apache License, Version 2.0"
             ["MIT", "Public Domain"],
             [_AMBIGUOUS],
         ),
+        # It does not say how a classifier it does not name combines.
+        (
+            f'license = {{text = "{_CHOICE}"}}\n' + _BOTH.replace("]", f', "{_MIT}"]'),
+            ["Apache Software License", "BSD License", "MIT"],
+            [_AMBIGUOUS, _PASSED],
+        ),
+        # The old name of one licence, and the slashes of an address.
+        (
+            f'license = {{text = "MIT/X11"}}\n{_LIST_TABLE}',
+            ["ISC", "MIT"],
+            [_AMBIGUOUS, _PASSED],
+        ),
+        (
+            'license = {text = "MIT/X11"}\n'
+            f'classifiers = ["{_MIT}", "{_TROVE}MIT No Attribution License (MIT-0)"]\n',
+            ["MIT", "MIT-0"],
+            [_AMBIGUOUS, _PASSED],
+        ),
+        (
+            'license = {text = "MIT, see https://example.org/apache/x"}\n'
+            f'classifiers = ["{_MIT}", "{_TROVE}Apache Software License"]\n',
+            ["Apache Software License", "MIT"],
+            [_AMBIGUOUS, _PASSED],
+        ),
     ],
-    ids=["choice", "slash", "one-of-them"],
+    ids=[
+        "choice",
+        "slash",
+        "one-of-them",
+        "one-more",
+        "old-name",
+        "one-name",
+        "address",
+    ],
 )
 def test_a_value_beside_its_classifiers(
     table: str,

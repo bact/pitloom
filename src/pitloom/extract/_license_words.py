@@ -43,6 +43,7 @@ __all__ = [
 
 _OPERATOR: Final = re.compile(r"\s(?:AND|OR|WITH)\s")
 _JOINED: Final = re.compile(r"(?i)\b(?:and|or)\b|/")
+_ADDRESS: Final = re.compile(r"\w+://\S+")
 _WORD: Final = re.compile(r"[A-Za-z0-9]+")
 #: The version a word ends with (``GPLv3``, ``Apache2``), or is.
 _VERSION: Final = re.compile(r"(?i:v?\d+)$")
@@ -195,15 +196,21 @@ def tells_another_licence(
     return bool(told) and _states_more(text, held)
 
 
-def joins_licences(statement: LicenseStatement) -> bool:
+def joins_licences(
+    statement: LicenseStatement, listed: Iterable[LicenseStatement]
+) -> bool:
     """Whether *statement*, a value read as no licence, says how several
-    licences combine (``BSD or Apache License, Version 2.0``). ``False``
-    with no LicenseID database."""
+    licences combine (``BSD or Apache License, Version 2.0``), all those
+    *listed* among them. ``False`` with no LicenseID database."""
     names = ask_detector(_names, declared=True)
-    text = statement.written or ""
+    text = _ADDRESS.sub(" ", statement.written or "")
     if names is None or _JOINED.search(text) is None:
         return False
-    return len({frozenset(parts) for parts in _own_words(text, names)}) > 1
+    told = _own_words(text, names)
+    if len({frozenset(parts) for parts in told}) < 2:
+        return False
+    parts = set().union(*told)
+    return all(_held_by(one, names) & parts for one in listed)
 
 
 def has_unknown_operand(statement: LicenseStatement) -> bool:
