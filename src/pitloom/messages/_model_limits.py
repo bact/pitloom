@@ -31,6 +31,14 @@ LIMIT_GGUF_VERSION: Final = "GGUF version %d, not bounded"
 LIMIT_ZIP_UNCHECKABLE: Final = "ZIP archive not checkable: zipfile internals changed"
 #: A ZIP central directory that is not one.
 LIMIT_ZIP_MALFORMED: Final = "malformed ZIP central directory"
+#: A Core ML package whose manifest names no file of it as its model.
+LIMIT_PACKAGE_NO_ROOT: Final = "its manifest names no model file in the package"
+#: A Core ML package whose model file is a link Pitloom does not follow.
+LIMIT_PACKAGE_LINK: Final = "its model file is a link, not followed"
+#: A Core ML package whose model file is a Git LFS pointer.
+LIMIT_PACKAGE_POINTER: Final = "its model file is a Git LFS pointer"
+#: A Core ML package whose model file is of another format.
+LIMIT_PACKAGE_NOT_COREML: Final = "its model file is not a Core ML specification"
 
 #: Every reason, as the field's pattern reads them.
 MODEL_LIMIT_REASONS: Final = (
@@ -40,4 +48,8 @@ MODEL_LIMIT_REASONS: Final = (
     LIMIT_GGUF_VERSION,
     LIMIT_ZIP_UNCHECKABLE,
     LIMIT_ZIP_MALFORMED,
+    LIMIT_PACKAGE_NO_ROOT,
+    LIMIT_PACKAGE_LINK,
+    LIMIT_PACKAGE_POINTER,
+    LIMIT_PACKAGE_NOT_COREML,
 )

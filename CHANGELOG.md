@@ -62,6 +62,8 @@ and this project adheres to
   and in `software_downloadLocation`, in place of the project's URL ([#826])
 - The run record's `asked` keeps a Git address the server moved and the revision
   a Hugging Face URL names ([#826])
+- A Core ML `.mlpackage` on disk is read by its model specification: the fields
+  of a `.mlmodel`, in the package that lists its files ([#000])
 
 ### Changed
 
@@ -295,6 +297,7 @@ and this project adheres to
 [#761]: https://github.com/bact/pitloom/pull/761
 [#762]: https://github.com/bact/pitloom/pull/762
 [#763]: https://github.com/bact/pitloom/pull/763
+[#000]: https://github.com/bact/pitloom/pull/000
 [#764]: https://github.com/bact/pitloom/pull/764
 [#765]: https://github.com/bact/pitloom/pull/765
 [#766]: https://github.com/bact/pitloom/pull/766

@@ -44,7 +44,8 @@ format (`[reader-unsafe]`,
 file over `max-model-extract-bytes` (`[over-cap/model-extract-size]`). A
 model file or model directory of a format Pitloom recognises and has no
 reader for (Flax, OpenVINO IR, `rust_model.ot`, a Core ML
-`.mlpackage` or `.mlmodelc`, a SavedModel, an Orbax checkpoint step; `[no-reader]`) says `Outcome:
+`.mlmodelc`, a SavedModel, an Orbax checkpoint step, or a Core ML
+`.mlpackage` in a wheel; `[no-reader]`) says `Outcome:
 failed | Reason: no-reader`: no install and no flag reads it, so say it was
 listed, not read, and never present a fact as read from it. `loom enrich`
 on such a model says `no fact taken from its content` in that line (a

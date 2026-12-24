@@ -375,12 +375,12 @@ def test_a_directory_is_listed_alike_on_its_own_and_under_a_read_model(
     """A model directory on its own and one listed as another serialisation
     of a model Pitloom reads: the same files (what a cap let through, a
     file that could not be read with why) and the same ``WARNING:`` lines."""
-    root = _tree(tmp_path / "m.mlpackage", {"a": b"1", "b": b"2", "c": b"3"})
+    root = _tree(tmp_path / "m.mlmodelc", {"a": b"1", "b": b"2", "c": b"3"})
     candidate = local_directory_candidate(
-        root, "m.mlpackage", marked(AiModelFormat.COREML_PACKAGE)
+        root, "m.mlmodelc", marked(AiModelFormat.COREML_COMPILED)
     )
     whole = directory_serialisation_files(candidate)
-    assert [f.name for f in whole] == [f"m.mlpackage/{name}" for name in "abc"]
+    assert [f.name for f in whole] == [f"m.mlmodelc/{name}" for name in "abc"]
     assert not _warnings(caplog)
 
     def denied(_path: Path, **_kwargs: Any) -> Any:

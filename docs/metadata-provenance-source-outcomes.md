@@ -113,13 +113,13 @@ Source outcome/1: Source: e-truncated.safetensors | Kind: artifact-content | Out
 For a model file read whose weights Pitloom does not count, see
 [Weights not counted](metadata-provenance-model-claims.md#weights-not-counted).
 Real output for a Core ML neural network, a Core ML ML Program with
-palettised weights, and a Core ML package (a directory, which has no
+palettised weights, and a TensorFlow SavedModel (a directory, which has no
 reader):
 
 ```text
 Source outcome/1: Source: nn-classifier.mlmodel | Kind: artifact-content | Outcome: partial | Reason: format-unsupported | Note: neuralNetworkClassifier
 Source outcome/1: Source: linear-ml-program-palettised.mlmodel | Kind: artifact-content | Outcome: partial | Reason: weights-undecoded | Note: mlProgram: compressed weights
-Source outcome/1: Source: tiny.mlpackage | Kind: artifact-content | Outcome: failed | Reason: no-reader
+Source outcome/1: Source: tiny_savedmodel | Kind: artifact-content | Outcome: failed | Reason: no-reader
 ```
 
 A run of the Model Provenance Kit (`--provenance-scan`, [Model Provenance

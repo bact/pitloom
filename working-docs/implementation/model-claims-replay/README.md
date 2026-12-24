@@ -26,6 +26,7 @@ mapping and the slice-5 rulings built after it:
 [slice-7.md](slice-7.md) (slice 7: model variants, `hasVariant`),
 [slice-9.md](slice-9.md) (slice 9: the TensorFlow Lite reader),
 [slice-10.md](slice-10.md) (slice 10: the Core ML reader),
+[coreml-package.md](coreml-package.md) (its `.mlpackage`),
 [format-fact.md](format-fact.md) (a model's format as a fact),
 [../../design/provenance-taxonomy/README.md](../../design/provenance-taxonomy/README.md)
 (the claim model), and the words added here, each with its reasons:

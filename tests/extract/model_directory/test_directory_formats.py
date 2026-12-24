@@ -47,6 +47,7 @@ from pitloom.extract.ai_model.directory_formats import (
 from pitloom.logging_config import CODE_ATTR
 from tests._model_fixtures import (
     DIRECTORY_FORMATS,
+    UNREAD_DIRECTORY_FORMATS,
     copy_directory_fixture,
     directory_fixture,
     found_format,
@@ -232,14 +233,14 @@ def test_a_file_is_no_model_directory(tmp_path: Path) -> None:
     assert recognise_on_disk(path, "m.mlpackage") is None
 
 
-@pytest.mark.parametrize("fmt", DIRECTORY_FORMATS, ids=str)
+@pytest.mark.parametrize("fmt", UNREAD_DIRECTORY_FORMATS, ids=str)
 def test_the_entry_names_the_directory_as_the_source_and_takes_no_fact(
     fmt: AiModelFormat,
 ) -> None:
-    """One outcome, the directory as the source of its own content; what a
-    file in it states (a compiled Core ML model's ``metadata.json`` names a
-    specification version and a tool) is not the entry's, and nothing has a
-    claim."""
+    """A format with no reader: one outcome, the directory as the source of
+    its own content; what a file in it states (a compiled Core ML model's
+    ``metadata.json`` names a specification version and a tool) is not the
+    entry's, and nothing has a claim."""
     path = directory_fixture(fmt)
     entry = read_directory_candidate(
         local_directory_candidate(path, path.name, marked(fmt))

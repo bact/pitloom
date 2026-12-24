@@ -17,7 +17,8 @@ directories),
 (R-34), [evidence-levels.md](evidence-levels.md),
 [model-format-mapping-parity.md](../implementation/model-format-mapping-parity.md).
 
-Unbuilt. **Ruled (owner, 2026-12-24, R-34): slice 1 goes into 0.26.0, the rest
+Slice 1 is built ([coreml-package.md](../implementation/model-claims-replay/coreml-package.md)),
+slices 2 to 4 are not. **Ruled (owner, 2026-12-24, R-34): slice 1 goes into 0.26.0, the rest
 comes after; the parameter count (slice 0) is fixed before 0.26.0.** Tree:
 `main` at `189c43e7c`.
 
