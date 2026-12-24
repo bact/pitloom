@@ -277,7 +277,7 @@ def test_a_scanned_model_merges_with_a_loom_fragment_of_the_same_model(
         f"{PARAMETER_COUNT_NOTE}\nModel file format: gguf\n"
     )
     assert "model_format: Source: " in package["comment"]
-    assert "\nMetadata provenance: package: Source: " in package["comment"]
+    assert "\nMetadata provenance/2: package: Source: " in package["comment"]
     assert package["comment"].count(PARAMETER_COUNT_NOTE) == 1
     # "7B" is dropped with one WARNING: naming the key, the kept and dropped value
     (warning,) = logged_warnings(caplog)
