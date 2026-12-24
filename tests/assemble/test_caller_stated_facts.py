@@ -31,13 +31,13 @@ from pitloom.core.ai_metadata import (
 )
 from pitloom.core.base_model_caller import with_caller_bases
 from pitloom.core.document import DocumentModel
-from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.project import ProjectMetadata
 from pitloom.enrich.readme import ReadmeEnricher
 from pitloom.extract.ai_model.reader import read_ai_model
 from pitloom.extract.scanner_wheel import scan_wheel_for_ai_models
 from tests._assembling import build, build_model
 from tests._author_routes import CREATED
+from tests._conflicts import base_candidates
 from tests._model_fixtures import fixture_path, has_reader_library
 from tests._wheel_models import write_model_wheel
 from tests.assemble.test_enrich_base_relation import _model
@@ -165,6 +165,5 @@ def test_base_models_set_on_a_scanned_model_differ_from_the_scan_s(
     stated = model.provenance["base_model"]
     assert "demo/m.gguf" in stated
     model.base_models = ["org/z"]
-    (conflict,) = with_caller_bases(model).base_model_conflicts
-    sources = [c["source"] for c in conflict_candidates((conflict,))]
+    sources = [c["source"] for c in base_candidates(with_caller_bases(model))]
     assert sources[1:] == [stated]

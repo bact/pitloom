@@ -28,10 +28,11 @@ from pitloom.core.base_model_caller import mark_read
 from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.base_models import CARD_NO_BASE_DRAWN_NOTE, CARD_STATES_NO_BASE_NOTE
 from pitloom.core.claim.entry import entry_claims
-from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.enrich._readme_base_conflict import FILE_ONLY_NOTE
 from pitloom.enrich.readme import ReadmeEnricher
+from tests._base_model_steps import records_of
+from tests._conflicts import base_candidates
 from tests._enrichment import found_fields
 
 pytestmark = pytest.mark.platform  # a card written and read
@@ -78,10 +79,7 @@ def _enrich(
 
 
 def _candidates(model: AiModelMetadata) -> list[tuple[str, str]]:
-    return [
-        (c["value"], c["source"])
-        for c in conflict_candidates(model.base_model_conflicts)
-    ]
+    return [(c["value"], c["source"]) for c in base_candidates(model)]
 
 
 def _warned(caplog: pytest.LogCaptureFixture) -> list[str]:
@@ -280,7 +278,7 @@ def test_a_held_entry_in_another_form_is_its_own_candidate(
         name="m", base_models=["org/x"], provenance={"base_model": "my notes"}
     )
     _enrich(tmp_path, "base_model: org/a\n", model)
-    candidates = list(conflict_candidates(model.base_model_conflicts))
+    candidates = list(base_candidates(model))
     first, second = candidates[0], candidates[-1]
     assert len(candidates) == 2
     assert (first["value"], first["role"]) == ("org/x", "sbomAuthorSupplied")
@@ -316,6 +314,32 @@ def test_a_local_path_and_the_entry_written_from_it_do_not_differ(
     assert bool(model.base_model_conflicts) is differ
 
 
+def test_each_release_of_one_name_is_held_with_its_detail(tmp_path: Path) -> None:
+    """Two GGUF entries of ``M`` are two base models: neither agrees with
+    the other, though both have one text."""
+    releases = {at: BaseDetail(True, version=str(at)) for at in (0, 1)}
+    names = [f"general.base_model.{at}.name" for at in releases]
+    model = AiModelMetadata(
+        name="acme/model",
+        base_models=["M", "M"],
+        base_model_details=dict(releases),
+        provenance={"base_model": _header(*names)},
+    )
+    mark_read(model)
+    _enrich(tmp_path, "base_model: o/b\n", model)
+    held = model.base_model_conflicts
+    assert [one.detail for one in held] == [releases[0], releases[1], None]
+    records = records_of(model)
+    assert len(records) == 1 and records[0] is not None
+    _, rule, rows = records[0]
+    assert rule == "no-rule"
+    assert [row[1:] for row in rows] == [
+        ("M", "m.gguf", []),
+        ("M", "m.gguf", []),
+        ("o/b", "README.md", []),
+    ]
+
+
 def test_an_entry_with_no_claim_of_each_is_one_source(tmp_path: Path) -> None:
     """Base models held as read under an entry that is no claim are
     candidates of that entry."""
@@ -324,5 +348,5 @@ def test_an_entry_with_no_claim_of_each_is_one_source(tmp_path: Path) -> None:
     mark_read(model)
     (tmp_path / "README.md").write_bytes(b"---\nbase_model: o/b\n---\n")
     ReadmeEnricher().enrich(model, model_dir=tmp_path)
-    first, *_ = conflict_candidates(model.base_model_conflicts)
+    first, *_ = base_candidates(model)
     assert (first["value"], first["source"]) == ("o/a", "by hand")

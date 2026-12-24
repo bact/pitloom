@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-23
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -96,16 +96,18 @@ since step 8 Q13 b ([as built](candidate-holds-claim-as-built.md)).
    Reason: writing the pin in `conflict/1` now would drop the lock's name
    from the SBOM, with no `agrees` to hold it.
 3. No check was added for a `coexisting` licence in a record that names a
-   rule for `declared_license`, nor for `selected` beside `coexisting`.
+   rule for `declared_license`, nor for `selected` beside `coexisting`. (A field that holds a list has both
+   checks: [base models](base-model-conflicts-as-built.md).)
    Tests pin that both pass.
 
 ## Open, for the row named
 
-- **One claim, two statuses (before 8.2c).** `pyproject.toml` `MIT` over
+- **One claim, two statuses (8.2c): ruled A** (owner, 2026-12-24;
+  [question 13](../steps-8-and-9-remaining/questions.md)), not built. `pyproject.toml` `MIT` over
   an installed `BSD-3-Clause` is `selected` here. With a `LICENSE` file of
   `Apache-2.0`, the typed licence reading of step 7
   (`extract/_license_claims_conflict.py`, not wired yet) makes the same
-  `MIT` `coexisting` in its own record of the same field. Recommended: one
+  `MIT` `coexisting` in its own record of the same field. As ruled: one
   record for the field, `MIT` and `Apache-2.0` `coexisting`,
   `BSD-3-Clause` `passed-over` with `source-order` saying why; `selected`
   only where one licence stands.

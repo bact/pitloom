@@ -22,9 +22,9 @@ Hub id at its Hub page). A match that names the model itself
 scores and the tool are in the claim (``base_model_match`` of the model's
 provenance), not in the comment.
 
-A conflict of the field ``base_model`` (the card's base model, which
-stands, and a match that differs) is one ``conflict/1`` annotation on the
-model's package, the card's value first.
+The conflicts of a model's base models and of its relation to one
+(:func:`~pitloom.core.base_model_conflict.base_model_conflicts`) are each one
+``conflict/1`` annotation on the model's package.
 
 See also: :mod:`pitloom.enrich.provenance_kit._enricher` (the writer of
 both fields) and :mod:`pitloom.assemble.spdx3._ai_base_model`.
@@ -50,9 +50,8 @@ from pitloom.assemble.spdx3._display_text import (
 from pitloom.assemble.spdx3.model_matches import weight_match_edge
 from pitloom.assemble.spdx3.provenance import build_conflict_annotation
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.base_model_conflict import base_model_conflicts
 from pitloom.core.base_model_key import base_model_key, is_own_base, own_name_key
-from pitloom.core.base_models import BASE_MODEL_FIELD, BASE_MODEL_RELATION_FIELD
-from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.hub_repo_id import is_hub_repo_id
 from pitloom.core.models import build_relationship, generate_spdx_id
 from pitloom.enrich.base import EnrichmentResult
@@ -75,7 +74,7 @@ def add_weight_matches(
     compares as *own_key*), in the document of *ctx*: one relationship per
     matched model, the stub packages made for them (both labelled, for
     :func:`~pitloom.assemble.spdx3._ai_package.finish_ai_package`), and the
-    annotation of a conflict with the declared base model. The one step of
+    annotation of each conflict of its base models. The one step of
     every assembler, after the model's declared lineage is drawn."""
     created: list[tuple[str, spdx3.Element]] = []
     drawn: set[str] = set()
@@ -106,26 +105,20 @@ def add_weight_matches(
         if rel is not None:
             ctx.exporter.add_relationship(rel)
             created.append((BASE_MODEL_RELATIONSHIP, rel))
-    # One record of the base models; one of each base model's relation.
-    records = [(BASE_MODEL_FIELD, ai_model.base_model_conflicts)]
-    records += [
-        (BASE_MODEL_RELATION_FIELD, (conflict,))
-        for conflict in ai_model.base_model_relation_conflicts
-    ]
-    for field, conflicts in records:
-        if conflicts:
-            ctx.exporter.add_annotation(
-                build_conflict_annotation(
-                    subject_spdx_id=from_id,
-                    field=field,
-                    candidates=conflict_candidates(conflicts),
-                    creation_info=ctx.creation_info,
-                    annotation_spdx_id=generate_spdx_id(
-                        "Annotation", doc_name=ctx.doc_name, doc_uuid=ctx.doc_uuid
-                    ),
-                    escapes=escapes,
-                )
+    # Each record is derived and checked here; the SBOM has conflict/1.
+    for conflict in base_model_conflicts(ai_model, own_key):
+        ctx.exporter.add_annotation(
+            build_conflict_annotation(
+                subject_spdx_id=from_id,
+                field=conflict.field,
+                candidates=conflict.written,
+                creation_info=ctx.creation_info,
+                annotation_spdx_id=generate_spdx_id(
+                    "Annotation", doc_name=ctx.doc_name, doc_uuid=ctx.doc_uuid
+                ),
+                escapes=escapes,
             )
+        )
     return created
 
 

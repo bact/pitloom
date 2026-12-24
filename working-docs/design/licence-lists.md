@@ -13,7 +13,7 @@ See also: [license-rules.md](license-rules.md) (sources and cascade),
 (decision 11: a `CITATION.cff` list is `OR`),
 [output-plan.md](provenance-taxonomy/wiring-step-7/output-plan.md) (7.2c, 7.3b).
 
-**Status:** a design; nothing is built. Asked for by the owner on 2026-12-24:
+**Status:** slice A is built ([as built](#as-built-slice-a)); the rest is a design. Asked for by the owner on 2026-12-24:
 one place in the code that holds how each format's list of licences is read,
 the user's page generated from it, each row with a link to the format's own
 specification, and Hugging Face covered in full. Slices A and B change no SBOM
@@ -48,7 +48,7 @@ page. Paths are under `src/pitloom/`.
 | 11 | One file holding several licence texts | `extract/_license_text_match.py:353` | run: nothing declared from it, the search stops | `INFO:` (`license-ambiguous/several-texts`) |
 | 12 | `LICENSE-MIT` beside `LICENSE-APACHE`; PEP 639 `license-files`; `License-File` of the project's own wheel | `extract/_license_detect.py:39` (stems `LICENSE`, `LICENCE`, `COPYING`, `COPYRIGHT` only) | run: not read; nothing declared, also when `license-files` lists them | no |
 | 13 | A dependency with several classifiers and licence files | `assemble/spdx3/_deps_license_files.py:143` | read: the files are not read ("a dual licence"), and row 1 still records AND | no |
-| 14 | Hub model card `license` list | `extract/remote/huggingface_fetch.py:433` | run: `str()` of the list. `['mit', 'apache-2.0']` is declared as the licence text `['mit', 'apache-2.0']`; `['mit']` too | no. A defect |
+| 14 | Hub model card `license` list | `extract/remote/huggingface_fetch.py:433` | run: `str()` of the list. `['mit', 'apache-2.0']` is declared as the licence text `['mit', 'apache-2.0']`; `['mit']` too. Since #852 a list of several is refused (`card-malformed`) and one of one item is read | no. A defect |
 | 15 | Local model card `license` list (`README.md` beside a model) | `enrich/readme.py:328` | read: ignored, no line | no |
 | 16 | Dataset card or Croissant `license` list | `extract/dataset/licence.py:177`, `assemble/spdx3/dataset.py:213` | run: **separate**; each declared, with a package comment "does not say whether they combine as AND or OR" | the comment in the SBOM |
 | 17 | Card `license: other` with `license_name`, `license_link` | model: `extract/remote/huggingface_field.py:353`; dataset: `extract/dataset/licence.py:117` | model, run: no licence from the name (kept as `hf.license_name`), files tried; dataset, run: the name, or `name (link)`, is the licence | no |
@@ -202,6 +202,37 @@ and the page still contains `spec.words`. It finds a moved page and a changed
 specification alike. It runs where `network` tests run, not on every pull
 request; a failure there is a row to read again, and the offline tests cannot
 fail from it.
+
+### As built: slice A
+
+`core/licence_list.py` (the names and `read_list`), `core/_licence_list_types.py`,
+`_licence_list_rows.py` and `_licence_list_planned.py`. No SBOM changes. It
+differs from the sketch above where the sketch could not say what is:
+
+- `applied` may be `first` (only the first item is read: two tags in a file, the
+  licence files of a dependency and of a Hub model) and `one` for a list that is
+  not read as a list. A row that differs from its format has a `ruling`, which
+  for a reading older than the table says so, until its ruling is built.
+- `basis` is not a field but `ListReading.by_specification`, so it cannot
+  disagree with the row. `reads` is `status`: `read`, `not read` (Hub tags,
+  `config.json`, REUSE, `license-files`: on the page) or `planned` (not on it).
+- `since` is left out: nothing reads it, and the CHANGELOG has it.
+- `read_list` drops an exact repeat only. A dataset card's rule that ignores
+  letter case stays with its reader, or two classifiers could change an SBOM.
+- `applied` is empty for a field that is not read. A format without a
+  specification has the reading `unstated` or `one`.
+- The model and dataset rows are in `_licence_list_models.py`, with a row for
+  each model format that holds one licence text (Safetensors, ONNX, Core ML,
+  TensorFlow Lite, PT2). `license_name` has a row for a dataset card (read) and
+  one for a model card (not read as a licence).
+- `/` in one value has a row, `slash-in-one-value`, though LicenseID reads it.
+- Each reader that can meet a list is run on a list of two and compared with
+  its row (`tests/assemble/test_licence_list_readers.py`). Not run: a field
+  that only holds one text, and a dependency's licence files, which need an
+  installed tree.
+- The lints find the ways a join or a reader is usually written, not every one.
+- Found on the way, not changed: `codemeta.json` `"license": "MIT/Apache-2.0"`
+  is taken for a URL and gives `Apache-2.0`, and `MIT` is dropped without a line.
 
 ## 4. The generated page
 

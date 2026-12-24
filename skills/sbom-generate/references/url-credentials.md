@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-16
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -12,7 +12,15 @@ See also: [messages-url-credentials.md](messages-url-credentials.md) (the
 `credentials-unsafe` codes, generated from the catalogue),
 [id-registry.md](id-registry.md) (the ID registry's own lines).
 
-Pitloom rewrites one thing only: the value of a `code` or `model_key`
+A credential in a value that a `conflict` annotation holds (two sources
+state a field differently) is written masked (`***`), and so is the same
+credential elsewhere in the SBOM outside an id, with one `WARNING: ... the SBOM states it masked
+[credentials-unsafe/conflict-masked]` per value: that SBOM does not carry it,
+but the credential is still in the project's files and their history, so
+relay the rotate advice below. No acceptance brings it back; the `refuse`
+mode still refuses a URL value that holds one.
+
+Pitloom rewrites one other thing only: the value of a `code` or `model_key`
 parameter is masked (`?code=***`) in each URL, name and version, and in each id
 made from a name, unless that text holds a credential besides (then it is
 written as stated). Each is told as `INFO: ... [credentials-unsafe/masked]`.

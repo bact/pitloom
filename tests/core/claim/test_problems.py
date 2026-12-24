@@ -44,6 +44,7 @@ from pitloom.core.claim._string import parse_claim_string
 from tests._candidates import candidate
 from tests.core.claim.test_check import BAD_CLAIMS
 from tests.core.claim.test_check_conflict import BAD_RECORDS
+from tests.core.claim.test_check_list_field import BAD_LIST_RECORDS
 from tests.core.claim.test_conflict_json_parse import BAD_CONFLICT_STATEMENTS
 from tests.core.claim.test_fields import BAD_STATEMENTS
 
@@ -78,7 +79,7 @@ def _every_bad_problem() -> list[ClaimProblem]:
     found: list[ClaimProblem] = []
     for base, changes, _ in BAD_CLAIMS.values():
         found += claim_problems(dataclasses.replace(base, **changes))
-    for record, _ in BAD_RECORDS.values():
+    for record, _ in (*BAD_RECORDS.values(), *BAD_LIST_RECORDS.values()):
         found += conflict_problems(record)
     for outcome in _BAD_OUTCOMES:
         found += outcome_problems(outcome)
