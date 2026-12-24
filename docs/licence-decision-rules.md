@@ -87,12 +87,12 @@ from what its installed copy states:
   first of those headers names no SPDX licence and the classifiers name at
   most one licence ([Sources per subject](#sources-per-subject)). So most conclusions rest on
   the headers alone (`sole-statement`).
-- Of the files it lists, those at the top count; when none of them names a
-  licence, those in a folder (`LICENSES/MIT.txt`); else a licence's whole text
-  in a file that speaks of others (`NOTICE`, `AUTHORS`, `CONTRIBUTORS`,
-  `README`, `CHANGES`, `CHANGELOG`, `CODE_OF_CONDUCT`). A licence of bundled
-  code (a path with `vendor`, `bundled`, `third party` or `3rd party`) never
-  counts.
+- Of the files it lists, those at the top count. When each of them only points
+  elsewhere (a line or two that name no licence), those in a `LICENSES` folder
+  count; with none at the top, those in any folder.
+- A file that speaks of others (`NOTICE`, `AUTHORS`, `CONTRIBUTORS`, `README`,
+  `CHANGES`, `CHANGELOG`, `CODE_OF_CONDUCT`) or of bundled code (a path with
+  `vendor`, `bundled`, `third party` or `3rd party`) never counts.
 - Its PyPI record is asked only when the installed copy gives no licence, so
   it is never a second statement of the same package.
 

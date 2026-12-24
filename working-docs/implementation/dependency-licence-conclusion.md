@@ -38,14 +38,15 @@ relationship that a second licence gave.
 ## Decisions (owner to confirm)
 
 1. Every licence file a dependency lists is a statement and is declared, not
-   only the first one LicenseID identifies. They are asked by rank
-   (`_own_licences()`): the files at the top; when none of those settles it,
-   those in a folder (`LICENSES/MIT.txt`, REUSE); then a whole licence text in
-   a `NOTICE`, `AUTHORS`, `README` and the like, which setuptools lists by
-   default and which speak of others. A path that says bundled code
-   (`_vendor/x/LICENSE`, `LICENSE-3RD-PARTY`) is never the package's: one that
-   lists nothing else has no licence, the one exception to "no dependency loses
-   its last licence record".
+   only the first one LicenseID identifies. `_own_licences()` takes
+   the files at the top; when each of those says nothing (a pointer, a
+   copyright line), the ones in `LICENSES/` (REUSE); with none at the top, all.
+   A top text LicenseID cannot name stops the search: it may be the licence,
+   and the next file is likely another component's. `NOTICE`, `AUTHORS`,
+   `README` and the like, some of which setuptools lists by default, and a path
+   that says bundled code (`_vendor/x/LICENSE`, `LICENSE-3RD-PARTY`) are never
+   the package's. A package that lists nothing else has no licence: the one
+   exception to "no dependency loses its last licence record".
 2. The PyPI record stays a fallback, asked only when the installed copy gives
    no licence. One package is never counted twice, and `statements-agree` never
    means "two copies of one record".
@@ -57,13 +58,13 @@ relationship that a second licence gave.
    default level.
 6. A `License` header holding a whole licence text is a statement, so its first
    line is no longer kept as `Normalized-From` on the file's entry.
-
 7. `License: UNKNOWN` beside an `MIT License` classifier names MIT, so its
    files are not read, whatever they hold.
-
 8. A long `license` value of a PyPI record (over 200 characters) is still
-   never the licence declared, but is compared with it: a whole Apache text
-   beside the MIT classifier concludes nothing.
+   never the licence taken first, but is read beside it: a whole Apache text
+   beside the MIT classifier concludes nothing, a BSD-3-Clause text tells which
+   licence the `BSD License` classifier means. A value that holds several
+   licences' texts tells nothing and stops nothing.
 9. A metadata value of one long line that matches no licence text is a value,
    as a short one is, also for the project: pyinstaller's `GPLv2-or-later with
    a special exception ...` beside the `GPLv2` classifier is kept, and no
@@ -76,7 +77,8 @@ relationship that a second licence gave.
 - A dependency's declared claims are still on the shared licence element, not
   on its package (7.3a). So where an earlier package made the element, the
   SBOM does not say which file or header text gave this one's licence; for a
-  header text the `Normalized-From` note on the relationship used to. A value passed over has no record (7.3c).
+  header text the `Normalized-From` note on the relationship used to. A value
+  passed over has no record (7.3c).
 - `license_from_candidates()` has no caller in `src/` now. It goes with 7.2e,
   which changes how a file is read; the licence sweep still compares itself to
   it.

@@ -64,6 +64,10 @@ _APACHE_NOTICE = (
 )
 
 
+_EULA = (
+    b"You may use this software for evaluation only. You may not copy, modify or "
+    b"pass on any part of it without the written consent of Acme Corporation.\n"
+)
 _GPL2 = "GNU General Public License v2 (GPLv2)"
 _LONG_LINE = (
     "GPLv2-or-later with a special exception which allows to use PyInstaller to "
@@ -163,15 +167,38 @@ _CASES: dict[str, tuple[str, Mapping[str, bytes], Said]] = {
         Said(["MIT"], ["MIT"], "sole-statement", []),
     ),
     "authors-alone": ("", {"licenses/authors.rst": b"Jane"}, Said([], [], None, [])),
-    "text-in-a-readme-alone": (
-        "",
-        {"licenses/README.md": MIT_TEXT, "licenses/CHANGES": b"ISC"},
-        Said(["MIT"], ["MIT"], "sole-statement", []),
+    # a file that speaks of others never says the package's licence
+    "text-in-a-notice-alone": (
+        "License: Proprietary\n",
+        {"licenses/NOTICE": MIT_TEXT, "licenses/README.md": MIT_TEXT},
+        Said(["Proprietary"], [], None, []),
     ),
     # REUSE: the file at the top names no licence, the folder does
     "top-file-points-to-the-folder": (
         "",
         {"licenses/LICENSE": b"See LICENSES.", "licenses/LICENSES/MIT.txt": MIT_TEXT},
+        Said(["MIT"], ["MIT"], "sole-statement", []),
+    ),
+    # a top file that may be the licence stops the search
+    "top-file-no-licence-text": (
+        "",
+        {LICENSE: _EULA, "licenses/ext/zlib/LICENSE": MIT_TEXT},
+        Said([], [], None, []),
+    ),
+    "top-file-a-name": (
+        "",
+        {LICENSE: b"Proprietary\n", "licenses/LICENSES/MIT.txt": MIT_TEXT},
+        Said(["Proprietary"], [], None, []),
+    ),
+    # a pointer leads to LICENSES only
+    "top-file-says-nothing": (
+        "",
+        {LICENSE: b"Copyright 2024 Jane", "licenses/ext/zlib/LICENSE": MIT_TEXT},
+        Said([], [], None, []),
+    ),
+    "a-name-that-holds-vendor": (
+        "",
+        {"licenses/packages/multivendor-sdk/LICENSE": MIT_TEXT},
         Said(["MIT"], ["MIT"], "sole-statement", []),
     ),
     # a later file would name one licence of several

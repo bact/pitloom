@@ -78,8 +78,8 @@ def _extract_pypi_license(info: dict[str, Any], package: str) -> DependencyLicen
     states of its licence; the licence is ``None`` when it states none.
     Prefers PEP 639 ``license_expression`` (one that is no SPDX expression
     is text, with a ``WARNING:``), then the legacy free-text
-    ``license`` field (never the licence if implausibly long -- see
-    :data:`_PYPI_LICENSE_FIELD_MAX_LEN` -- but compared with it), then an
+    ``license`` field (if implausibly long -- see
+    :data:`_PYPI_LICENSE_FIELD_MAX_LEN` -- only read beside it), then an
     OSI/other ``License ::`` trove classifier, whose provenance says so
     (``Field: Classifier``).
 
