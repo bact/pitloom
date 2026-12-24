@@ -58,7 +58,7 @@ from pitloom.core.claim import (
     SourceOutcome,
     outcome_problems,
 )
-from pitloom.core.claim.conflict import conflict_statement
+from pitloom.core.claim.conflict import conflict_statement, record_escaped
 from pitloom.core.claim.entry import ClaimEntry, joined_records
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.models import generate_spdx_id
@@ -204,10 +204,15 @@ def build_conflict_record_annotation(
     record: ConflictRecord,
     creation_info: spdx3.CreationInfo,
     annotation_spdx_id: str,
+    *,
+    escapes: StatementEscapes | None = None,
 ) -> spdx3.Annotation:
     """Return an Annotation holding *record* as its ``conflict/2`` statement
     (:func:`~pitloom.core.claim.conflict.conflict_statement`, which
-    display-escapes each string), in the order *record* has."""
+    display-escapes each string, noted in *escapes*), in the order *record*
+    has."""
+    if escapes is not None and record_escaped(record):
+        escapes.note(subject_spdx_id)
     return build_json_annotation(
         subject_spdx_id,
         canonical_json(conflict_statement(record)),

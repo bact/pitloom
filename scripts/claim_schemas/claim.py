@@ -327,6 +327,8 @@ def _tool_and_source_rules(source: bool) -> list[Rule]:
                             method=_written_methods(),
                             technique=[*techniques(), *cm.STAND_IN_TECHNIQUES],
                         ),
+                        # A candidate that nobody is known to state has none.
+                        **has("asserter"),
                         "not": {
                             **holds(asserter=cm.SBOM_TOOL),
                             "anyOf": [

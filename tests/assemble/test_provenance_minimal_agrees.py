@@ -16,12 +16,14 @@ from __future__ import annotations
 
 import dataclasses
 import json
+from collections.abc import Callable
 from typing import Any
 
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._provenance_agrees import with_agreed_claims
+from pitloom.assemble.spdx3._provenance_encoders import comment_provenance
 from pitloom.assemble.spdx3.provenance import emit_provenance, filter_high_signal
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry
@@ -188,3 +190,43 @@ def test_an_old_form_entry_kept_beside_names_nothing() -> None:
     match = dataclasses.replace(_MATCH, agrees=())
     provenance = {**_provenance(match), "license": legacy}
     assert list(filter_high_signal(provenance)) == ["base_model_match", "license"]
+
+
+#: A dependency's pin, which a lock file agrees with.
+_PIN = cm.Claim(
+    field="version",
+    source=cm.SourceRef(
+        label="pyproject.toml", kind=cm.KIND_MANIFEST, location="project.dependencies"
+    ),
+    asserter=cm.ORIGINATOR,
+    basis=cm.DECLARED,
+    agrees=(cm.Agreeing(source="poetry.lock", kind=cm.KIND_LOCK_FILE),),
+)
+
+
+@pytest.mark.parametrize("keep", [filter_high_signal, comment_provenance])
+@pytest.mark.parametrize(
+    ("field", "agrees", "kept"),
+    [
+        ("version", True, ["version"]),
+        ("version", False, []),
+        ("base_model", True, ["base_model"]),
+        ("description", True, []),
+        ("license", True, []),
+    ],
+)
+def test_a_plain_claim_with_agrees_is_kept_of_two_fields_alone(
+    keep: Callable[[dict[str, str]], dict[str, str]],
+    field: str,
+    agrees: bool,
+    kept: list[str],
+) -> None:
+    """The entry alone: not another entry of the lock file or the manifest."""
+    claim = dataclasses.replace(_PIN, field=field)
+    if not agrees:
+        claim = dataclasses.replace(claim, agrees=())
+    provenance: dict[str, str] = {
+        field: claims_entry(claim),
+        "name": claims_entry(_OTHER),
+    }
+    assert list(keep(provenance)) == kept

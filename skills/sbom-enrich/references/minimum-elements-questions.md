@@ -35,8 +35,8 @@ actually in the project.
   something your organisation built, or a third-party component? If
   third-party, do you know the maintaining organisation or project (check
   the package's PyPI page, GitHub org, or model card)?" Non-interactive: add
-  a typed agent only when the local model card states it (`Role: declared`
-  or `inferred`), else report the generic `Agent` as the producer and
+  a typed agent only when the local model card states it (`Asserter:
+  originator` or `ai-agent`), else report the generic `Agent` as the producer and
   person-versus-organisation as open.
 - **Model parameter count** (no `parameters` entry): "Does the model card
   or paper state the parameter count?" Read the local card first. The value
