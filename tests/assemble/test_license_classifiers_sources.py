@@ -308,13 +308,27 @@ _CHOICE = "BSD or Apache License, Version 2.0"
             [_AMBIGUOUS, _PASSED],
         ),
         (
+            'license = {text = "MIT/X11"}\n'
+            f'classifiers = ["{_MIT}", "{_TROVE}MIT No Attribution License (MIT-0)"]\n',
+            ["MIT", "MIT-0"],
+            [_AMBIGUOUS, _PASSED],
+        ),
+        (
             'license = {text = "MIT, see https://example.org/apache/x"}\n'
             f'classifiers = ["{_MIT}", "{_TROVE}Apache Software License"]\n',
             ["Apache Software License", "MIT"],
             [_AMBIGUOUS, _PASSED],
         ),
     ],
-    ids=["choice", "slash", "one-of-them", "one-more", "old-name", "address"],
+    ids=[
+        "choice",
+        "slash",
+        "one-of-them",
+        "one-more",
+        "old-name",
+        "one-name",
+        "address",
+    ],
 )
 def test_a_value_beside_its_classifiers(
     table: str,
