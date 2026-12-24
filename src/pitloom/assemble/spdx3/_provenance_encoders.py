@@ -49,7 +49,6 @@ from pitloom.export.spdx3_json import require_spdx_id
 #: local environment, which need not be the artifact the SBOM describes.
 INSTALLED_DEPENDENCY_SOURCE = "installed metadata"
 
-
 #: A deployed package's own installed metadata (``loom env``): that copy is
 #: the package the SBOM describes.
 DEPLOYED_PACKAGE_SOURCE = "deployed package metadata"
@@ -286,7 +285,6 @@ class PitloomV2Encoder:
 _ENCODERS: dict[str, ProvenanceEncoder] = {
     PitloomV2Encoder.schema_id: PitloomV2Encoder(),
 }
-
 
 DEFAULT_SCHEMA_ID = PitloomV2Encoder.schema_id
 

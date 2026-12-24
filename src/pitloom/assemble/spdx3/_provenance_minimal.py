@@ -47,7 +47,6 @@ TRANSPARENT_SOURCES: frozenset[str] = frozenset(
     }
 )
 
-
 #: The source kinds of a transparent, re-readable source: a claim of one
 #: of them that says nothing but where its value was stated is dropped at
 #: the ``minimal`` detail (the kind does the work of the labels above for
@@ -72,8 +71,7 @@ def comment_provenance(
     """The entries of *provenance* the comment form writes: every entry of
     today's form and every stand-in mark, and of the claim strings only
     those the ``minimal`` rule keeps (:func:`_claim_is_high_signal`, for a
-    dataset's element *of_dataset*), at
-    every detail level: the
+    dataset's element *of_dataset*), at every detail level: the
     ``Metadata provenance/2:`` line is the short form, the Annotation holds
     the full record. A claim a kept claim names in ``Agrees`` is kept too,
     and one that names who agrees
@@ -168,7 +166,6 @@ def _says_how(found: Claim) -> bool:
 #: The rules an entry names only when its value was kept over another
 #: source's, which a conflict record holds.
 _KEPT_RULES = (RULE_SOURCE_ORDER, RULE_BASIS_ORDER, RULE_STRENGTH)
-
 
 #: The parsed keys that say how a value was got or changed.
 _HIGH_SIGNAL_KEYS = (

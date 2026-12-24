@@ -203,7 +203,7 @@ ruling reached things the owner did not name: every `code-lookup` and
 | Consumer | Finding |
 | --- | --- |
 | `core/evidence.py`, `record_fact`, `_BASIS_RANK` | ranks a `Fact` against a held entry for a hash or a byte size of a `loom` dataset only (`_loom_dataset.py`, `_loom_dataset_keys.py`); no model claim passes through it |
-| `assemble/spdx3/_provenance_encoders.py`, `detail = "minimal"` | keeps a claim with a method or a technique, or of an asserter other than `originator`: every changed claim is kept as before |
+| `assemble/spdx3/_provenance_minimal.py`, `detail = "minimal"` | keeps a claim with a method or a technique, or of an asserter other than `originator`: every changed claim is kept as before |
 | `assemble/spdx3/_fragments_evidence.py`, `_fragments_model_names.py` | drop a `not-measured` entry once the value is held: read `not-measured` only |
 | `assemble/spdx3/_fragments_flip_project.py` (`states_same_fact`) | compares an old entry with a claim by the legacy rows: the rows were changed with the writers |
 | a real 0.25.2 SBOM merged with a current one | keeps both forms of a GGUF array length, with a `fragment-conflict` warning: the field name changed from `properties.<key>.length` to `property.<key>.length` on `main` before this change, so the old entry never meets its claim. This change does not alter it; with the names respelt the old entry is dropped as covered. Left for its own task |

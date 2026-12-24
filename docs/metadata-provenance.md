@@ -193,7 +193,9 @@ source is a well-known, re-readable manifest (`pyproject.toml`,
 they add no signal beyond what's already implied by the native field. Set
 `detail = "full"` to see every field's source regardless. How the main
 package's version is computed by a build backend is a technique of its
-claim ([project metadata](metadata-provenance-project.md#techniques)).
+claim ([project metadata](metadata-provenance-project.md#techniques)). A dataset's
+element also keeps, at `minimal`, what a local Croissant file or card states
+([the `loom` SDK](python-api-tracking.md#where-a-datasets-values-come-from)).
 
 ## Content facts: the claim form
 

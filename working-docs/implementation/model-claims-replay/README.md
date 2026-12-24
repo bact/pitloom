@@ -140,7 +140,7 @@ against the code before it was applied; "held" says what was found.
   *Held:* a search of `src`, `tests`, `scripts`, `docs` and `skills`
   for the old spellings prints nothing.
 - **R3. `companion-file` is transparent.** It is in
-  `TRANSPARENT_KINDS` (`assemble/spdx3/_provenance_encoders.py`): a
+  `TRANSPARENT_KINDS` (`assemble/spdx3/_provenance_minimal.py`): a
   plain `originator`/`declared` claim from a sidecar is dropped at the
   provenance detail `minimal` and kept at `full`, as for `repository`
   and `card`; an `sbom-tool` claim made from a sidecar (a counted

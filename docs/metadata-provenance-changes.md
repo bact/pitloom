@@ -63,8 +63,8 @@ record and the `Source` of a dataset file read with no label.
 | Main package | `urls` | `project_url.<label>`, one per URL label |
 | Main package | `dependencies`, `locked_dependencies` | `dependency`, `locked_dependency` |
 | Dataset read from a Croissant file through the library | `dataset_types` | `dataset_type` |
-| Dataset, from a Croissant file or a dataset card, but its licence | under `legacy`: `Source: c.json \| Field: version` | under `field`, a claim: `Source: c.json \| Kind: card \| Location: #/version \| ...`; none for `keywords` |
-| Dataset a local model card lists | under `legacy`: `Method: yaml_frontmatter` or `hub_dataset_id` | under `field`, a claim: `Kind: card`, `Location: #/datasets/<n>`; `Technique: url-path` for a name picked out of a page's address |
+| Dataset, from a Croissant file or a dataset card, but its licence | `Source: c.json \| Field: version` | a claim: `Source: c.json \| Kind: card \| Location: #/version \| ...`; none for `keywords` |
+| Dataset a local model card lists | `Method: yaml_frontmatter` or `hub_dataset_id` | a claim: `Kind: card`, `Location: #/datasets/<n>`; `Technique: url-path` for a name picked out of a page's address |
 | Main package fetched from PyPI | `download_location` | `download_url` |
 | Dependency | `originatedBy` | `author` |
 | Dependency | `software_attributionText` (a note) | `attribution_text`, a claim of the authors file read; none for a sentence Pitloom composed |
