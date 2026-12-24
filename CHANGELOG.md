@@ -213,7 +213,7 @@ and this project adheres to
 - `embed-wheel --project-dir` also reads the project's licence files when the
   wheel states no licence ([#846])
 - A list-valued `ai_hyperparameter` is its JSON text (`[true,1e-7]`), not
-  Python's, so its numbers are spelt as any other ([#000])
+  Python's, so its numbers are spelt as any other ([#852])
 
 ### Fixed
 
@@ -287,11 +287,11 @@ and this project adheres to
 - A claim a fragment gives for its own value stays when another fragment, or the
   project, has an equal annotation of the same id, in any fragment order ([#835])
 - A fragment with a NaN or infinite decimal property is refused
-  (`fragment-invalid`); a finite one is written with no exponent ([#000])
+  (`fragment-invalid`); a finite one is written with no exponent ([#852])
 - Floats in Hugging Face card values are spelt as elsewhere; a card `license`
-  that is no text is refused (`card-malformed`) ([#000])
+  that is no text is refused (`card-malformed`) ([#852])
 - An HDF5 float or complex array attribute is its JSON text, not its bytes read
-  as text; over 65536 numbers it is left out (`over-cap`) ([#000])
+  as text; over 65536 numbers it is left out (`over-cap`) ([#852])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -364,7 +364,7 @@ and this project adheres to
 [#846]: https://github.com/bact/pitloom/pull/846
 [#850]: https://github.com/bact/pitloom/pull/850
 [#851]: https://github.com/bact/pitloom/pull/851
-[#000]: https://github.com/bact/pitloom/pull/000
+[#852]: https://github.com/bact/pitloom/pull/852
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
