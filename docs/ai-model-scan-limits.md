@@ -230,7 +230,7 @@ and its build backend is still not run. Cloning the repository and running `loom
 project <dir>` on the copy reads them too, but also trusts the repository's
 configuration and build file list. Keras v3, Safetensors, NumPy, PT2 and
 CRFsuite files are read in full; TensorFlow Lite and Core ML `.mlmodel`
-files are memory-mapped and no weight byte of them is read. Each is read with the [caps](ai-model-scan-limits-caps.md#size-and-count-caps).
+files are memory-mapped and their weights are not parsed. Each is read with the [caps](ai-model-scan-limits-caps.md#size-and-count-caps).
 
 ## What is a model
 

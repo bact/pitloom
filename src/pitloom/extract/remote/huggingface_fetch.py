@@ -40,6 +40,7 @@ from pitloom.core.quote_source import quote_source
 from pitloom.enrich.readme import MODEL_CARD_CAP, CardKind, read_card
 from pitloom.extract._license_classify import is_vague_license_value
 from pitloom.extract._license_detect import LICENSE_FILE_CAP, read_license_file
+from pitloom.extract.dataset.values import text_of
 from pitloom.extract.remote._hub_api import (
     hub_named_id,
     is_repository_not_found,
@@ -62,6 +63,7 @@ from pitloom.messages.network import (
     HUB_ID_MOVED,
     HUB_REVISION_UNPINNED,
 )
+from pitloom.messages.text import CARD_LICENSE_SHAPE_LINE, CARD_MALFORMED
 
 log = logging.getLogger(__name__)
 
@@ -429,9 +431,17 @@ def _resolve_license(
     raw_revision = hub_info.get("sha")
     revision = str(raw_revision) if raw_revision else None
     raw_license = card_data.get("license")
-    raw_license_str: str | None = (
-        (str(raw_license).strip() or None) if raw_license else None
-    )
+    raw_license_str, holds_text = text_of(raw_license)
+    if not holds_text:
+        card = repo_page_url(model_id)
+        emit(
+            log,
+            CARD_MALFORMED,
+            logging.WARNING,
+            line=CARD_LICENSE_SHAPE_LINE,
+            once=f"card-license-shape:{card}",
+            file=card,
+        )
 
     if raw_license_str and not is_vague_license_value(raw_license_str):
         provenance["license"] = (

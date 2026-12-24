@@ -10,8 +10,10 @@ An ML Program keeps its weights in ``weights/weight.bin`` beside the
 operation whose ``val`` attribute is a ``Value`` holding a tensor type
 (the shape) and either a ``blobFileValue`` (a file name and an offset into
 it) or an ``immediateValue`` (the data inline). The walk records the
-element count of each constant tensor from the shape the model file
-states; the weight file is never opened.
+element count of each constant tensor that is a parameter (not text, a truth
+value or a setting such as a stride:
+:mod:`pitloom.extract.ai_model.formats.coreml_constants`) from the shape the
+model file states; the weight file is never opened.
 
 - ``Program.functions`` -> each function's active block (the
   specialization its ``opset`` names; every one when it names none) ->
@@ -34,20 +36,27 @@ states; the weight file is never opened.
   listed, is a weight of no known size: its count is ``None``.
 
 The file is a tree, so the walk is linear in its bytes: every message is
-read once, an operation's ``val`` after the operation's type, a value's
+read once (and an inline value once more, where another function holds one
+of its size), an operation's ``val`` after the operation's type, a value's
 contents after the value's own fields. It is not recursive: a stack of
 generators, each a message being read, at most a few frames per level of
 :attr:`Limits.max_coreml_nesting` deep. Memory is bounded by what it
 keeps: each blob's element count (:attr:`Limits.max_coreml_weights`), the
 functions of a program and the block specializations of one function
 (:attr:`Limits.max_coreml_functions`: which one is walked is known only
-once all are read), and the parts of a message given more than once
-(:attr:`Limits.max_coreml_message_parts`).
+once all are read), the parts of a message given more than once
+(:attr:`Limits.max_coreml_message_parts`), and, within
+:attr:`Limits.max_coreml_work`, each inline constant and integer constant's
+name, and where the names one operation uses and a block returns are.
 
 Names: an operation type and an attribute key are compared by their
 length before any byte is read (``const``, ``val``, the ``constexpr_``
 prefix); a function name, a block specialization's key, the ``opset`` and
-a blob file name are read whole within :attr:`Limits.max_coreml_name_bytes`.
+a blob file name are read whole within :attr:`Limits.max_coreml_name_bytes`,
+and so is an integer constant's name (a longer one is not followed). The
+name an operation uses is read only when it is as long as one of those, and
+with it the operation's type and input keys, none longer than
+:data:`~pitloom.extract.ai_model.formats.coreml_settings.LONGEST_NAME`.
 Every byte read counts towards :attr:`Limits.max_coreml_total_string_bytes`.
 
 See also: :mod:`pitloom.extract.ai_model.formats.coreml` (the caller),
@@ -56,11 +65,15 @@ See also: :mod:`pitloom.extract.ai_model.formats.coreml` (the caller),
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Final, NamedTuple
+from array import array
+from typing import TYPE_CHECKING, NamedTuple
 
 from . import coreml_tables as t
 from ._errors import LimitExceeded
-from .coreml_tensor import tensor_elements
+from .coreml_constants import Constant, FunctionConstants, stored_elements
+from .coreml_names import EMPTY, ProgramFields
+from .coreml_settings import INTEGER_TYPES, LONGEST_NAME, NO_WEIGHT_TYPES
+from .coreml_tensor import tensor_of
 from .protobuf_wire import LENGTH_DELIMITED, VARINT, Field, Message
 
 if TYPE_CHECKING:
@@ -75,10 +88,9 @@ if TYPE_CHECKING:
 
 __all__ = ["MlProgramCount", "read_ml_program"]
 
-_NAME_BOUND: Final = "max_coreml_name_bytes"
-_TOTAL_BOUND: Final = "max_coreml_total_string_bytes"
-#: An empty message: a map entry with no value holds the type's default.
-_EMPTY: Final[Message] = ()
+#: The uses of names an operation makes: per input, its key and the span of
+#: each name in the file, a start then an end.
+_Uses = list[tuple["Field | None", "array[int]"]]
 
 
 class MlProgramCount(NamedTuple):
@@ -86,8 +98,8 @@ class MlProgramCount(NamedTuple):
 
     Attributes:
         shapes: The shapes to sum: one element count per blob (``None``
-            for a weight of no known size), then the elements of every
-            constant stored in the model file, summed into one, and a
+            for a weight of no known size), then the elements of the
+            constants stored in the model file, summed into one, and a
             ``(None,)`` when one of them is of no known size.
         blobs: The distinct blobs counted.
         unread: The :class:`Limits` field of the bound that stopped the
@@ -106,13 +118,6 @@ class MlProgramCount(NamedTuple):
     ambiguous: bool = False
 
 
-class _Entry(NamedTuple):
-    """A map entry: its key and its value (``None``: absent)."""
-
-    key: Field | None
-    value: Message | None
-
-
 class _Compressed(Exception):
     """The walk met a compressed weight."""
 
@@ -128,6 +133,7 @@ def read_ml_program(reader: Reader, message: Message) -> MlProgramCount:
     walk = _Walk(reader)
     try:
         walk.run(walk.program(message))
+        stored = stored_elements(reader.source, walk.stored, reader.budget)
     except LimitExceeded as exc:
         return MlProgramCount(unread=exc.bound)
     except _Compressed:
@@ -135,23 +141,28 @@ def read_ml_program(reader: Reader, message: Message) -> MlProgramCount:
     if walk.ambiguous:
         return MlProgramCount(ambiguous=True)
     shapes: list[tuple[int | None]] = [(n,) for n in walk.blobs.values()]
-    if walk.immediates:
-        shapes.append((walk.immediate_elements,))
-    if walk.unknown_immediate:
+    if stored:
+        shapes.append((sum(count for count in stored if count is not None),))
+    if None in stored:
         shapes.append((None,))
     return MlProgramCount(tuple(shapes), len(walk.blobs))
 
 
-class _Walk:
-    """The walk's state: the element counts found and the counts bounded."""
+class _Walk(ProgramFields):
+    """The walk's state: the element counts found and the counts bounded.
+
+    Attributes:
+        blobs: The element count of each blob counted.
+        stored: Per walked block of a function that has any, the constants
+            counted that the model file stores.
+        constants: The constants of the block being walked.
+    """
 
     def __init__(self, reader: Reader) -> None:
-        self.reader = reader
-        self.limits = reader.limits
+        super().__init__(reader)
         self.blobs: dict[tuple[bytes, int], int | None] = {}
-        self.immediates = 0
-        self.immediate_elements = 0
-        self.unknown_immediate = False
+        self.stored: list[list[Constant]] = []
+        self.constants = FunctionConstants()
         self.ambiguous = False
         self.operations = 0
 
@@ -166,86 +177,6 @@ class _Walk:
             else:
                 stack.append(child)
 
-    def fields(self, message: Message) -> Iterator[Field]:
-        """The length-delimited fields of *message*."""
-        for field in self.reader.fields(message):
-            if field.wire_type == LENGTH_DELIMITED:
-                yield field
-
-    def _charge(self, size: int) -> None:
-        """Charge *size* bytes read to the read's string budget."""
-        self.reader.string_bytes += size
-        if self.reader.string_bytes > self.limits.max_coreml_total_string_bytes:
-            raise LimitExceeded(
-                f"more than {self.limits.max_coreml_total_string_bytes} bytes"
-                " of strings",
-                _TOTAL_BOUND,
-            )
-
-    def name(self, field: Field | None) -> bytes:
-        """A name's bytes (``b""`` when absent, proto3's default), within
-        :attr:`Limits.max_coreml_name_bytes`."""
-        if field is None or field.wire_type != LENGTH_DELIMITED:
-            return b""
-        most = self.limits.max_coreml_name_bytes
-        if field.value > most:
-            raise LimitExceeded(f"a name of over {most} bytes", _NAME_BOUND)
-        self._charge(field.value)
-        return self.reader.source.read(field.start, field.end)
-
-    def _starts(self, field: Field | None, expected: bytes, *, whole: bool) -> bool:
-        """Whether string *field* is *expected* (*whole*) or starts with it:
-        its length compared first, at most ``len(expected)`` bytes read. An
-        absent string is ``""`` (proto3)."""
-        if field is None or field.wire_type != LENGTH_DELIMITED:
-            return whole and not expected
-        size = len(expected)
-        if field.value < size or (whole and field.value != size):
-            return False
-        self._charge(size)
-        return self.reader.source.read(field.start, field.start + size) == expected
-
-    def _entry(self, entry: Field) -> _Entry | None:
-        """The key (the last met) and the merged message value of map
-        entry *entry*, ``None`` for an absent value; ``None`` for an entry
-        whose key or value is of another wire type, which protobuf keeps
-        as an unknown field, not as an entry of the map."""
-        key: Field | None = None
-        value = self.reader.parts()
-        for field in self.reader.fields(entry.message):
-            if field.number not in (t.MAP_KEY, t.MAP_VALUE):
-                continue
-            if field.wire_type != LENGTH_DELIMITED:
-                return None
-            if field.number == t.MAP_KEY:
-                key = field
-            else:
-                value.add(field)
-        return _Entry(key, value.message)
-
-    def _keep(self, kept: dict[bytes, Message], entry: Field) -> None:
-        """Keep the map entry *entry* in *kept* by its key (an absent value
-        an empty message, which replaces an earlier one of its key), within
-        :attr:`Limits.max_coreml_functions`."""
-        found = self._entry(entry)
-        if found is None:
-            return
-        kept[self.name(found.key)] = found.value or _EMPTY
-        if len(kept) > self.limits.max_coreml_functions:
-            raise LimitExceeded(
-                f"more than {self.limits.max_coreml_functions} functions or"
-                " block specializations of one",
-                "max_coreml_functions",
-            )
-
-    def _depth(self, depth: int) -> None:
-        """Stop the walk at a block or value nested too deep."""
-        if depth > self.limits.max_coreml_nesting:
-            raise LimitExceeded(
-                f"nested over {self.limits.max_coreml_nesting} levels",
-                "max_coreml_nesting",
-            )
-
     def program(self, message: Message) -> Frame:
         """Each function of the ``Program`` *message*, a name met again its
         last; its attributes looked into for weights."""
@@ -254,13 +185,13 @@ class _Walk:
             if field.number == t.PROGRAM_ATTRIBUTES:
                 yield from self._attribute(field)
             elif field.number == t.PROGRAM_FUNCTIONS:
-                self._keep(functions, field)
+                self.keep(functions, field)
         for function in functions.values():
             yield self.function(function)
 
     def _attribute(self, entry: Field) -> Iterator[Frame]:
         """The value of attributes map entry *entry*, to look into."""
-        found = self._entry(entry)
+        found = self.entry(entry)
         if found is not None and found.value is not None:
             yield self.check(found.value, 1)
 
@@ -273,23 +204,42 @@ class _Walk:
             if field.number == t.FUNCTION_OPSET:
                 opset = field
             elif field.number == t.FUNCTION_BLOCK_SPECIALIZATIONS:
-                self._keep(blocks, field)
+                self.keep(blocks, field)
             elif field.number == t.FUNCTION_ATTRIBUTES:
                 yield from self._attribute(field)
         wanted = self.name(opset)
         active = [blocks[wanted]] if wanted in blocks else list(blocks.values())
         for block in active:
+            self.constants = FunctionConstants()
             yield self.block(block, 1)
+            self._count_constants()
+
+    def _count_constants(self) -> None:
+        """Record the constants that count of the block just walked."""
+        stored: list[Constant] = []
+        for constant in self.constants.counted():
+            if constant.blob is None:
+                stored.append(constant)
+            else:
+                self.blob(constant.blob, constant.elements)
+        if stored:
+            self.stored.append(stored)
 
     def block(self, message: Message, depth: int) -> Frame:
         """The ``Block`` *message*, level *depth*: each operation, and each
-        block nested in one, as the file gives them."""
-        self._depth(depth)
+        block nested in one, as the file gives them; then the names it
+        returns, which protobuf writes first."""
+        self.check_depth(depth)
+        outputs = array("Q")
         for field in self.fields(message):
             if field.number == t.BLOCK_OPERATIONS:
                 yield self.operation(field.message, depth)
             elif field.number == t.BLOCK_ATTRIBUTES:
                 yield from self._attribute(field)
+            elif field.number == t.BLOCK_OUTPUTS:
+                outputs.extend((field.start, field.end))
+        for name in self._held_names(outputs):
+            self.constants.used(name)
 
     def _count_operation(self) -> None:
         """Count one more operation, within
@@ -302,29 +252,37 @@ class _Walk:
             )
 
     def operation(self, message: Message, depth: int) -> Frame:
-        """Count the ``Operation`` *message*'s constant, if it is one, look
-        into its other values for weights it does not count, and walk its
-        blocks. Each value is looked into as it is met; only the type (the
-        last given) and the ``val`` attribute (the last entry of that key)
-        are held to the operation's end, where the type says what ``val``
-        is. An entry of another key replaced by a later one is looked into
-        all the same: it can only take the count away."""
+        """Note the ``Operation`` *message*'s constant, if it is one, and
+        the names it uses, look into its other values for weights it does
+        not count, and walk its blocks. Each value is looked into as it is
+        met; the type (the last given), the ``val`` attribute (the last
+        entry of that key), the outputs and the names used are held to the
+        operation's end, where the type says what each is. An entry of
+        another key replaced by a later one is looked into all the same: it
+        can only take the count away."""
         self._count_operation()
         op_type: Field | None = None
         val: Message | None = None
+        output: Field | None = None
+        several = False
+        uses: _Uses = []
         for field in self.fields(message):
             if field.number == t.OPERATION_TYPE:
                 op_type = field
             elif field.number == t.OPERATION_ATTRIBUTES:
                 val = yield from self._operation_attribute(field, val)
+            elif field.number == t.OPERATION_OUTPUTS:
+                several = output is not None
+                output = field
             else:
-                yield from self._operation_part(field, depth)
-        if self._starts(op_type, t.COMPRESSED_OPERATION_PREFIX, whole=False):
+                yield from self._operation_part(field, depth, uses)
+        if self.starts(op_type, t.COMPRESSED_OPERATION_PREFIX, whole=False):
             raise _Compressed
+        self._note_uses(op_type, uses)
         if val is None:
             return
-        if self._starts(op_type, t.CONST_OPERATION, whole=True):
-            yield self.constant(val)
+        if self.starts(op_type, t.CONST_OPERATION, whole=True):
+            yield self.constant(val, None if several else output)
         else:
             yield self.check(val, 1)
 
@@ -334,28 +292,60 @@ class _Walk:
         """The ``val`` attribute held so far, *val*, after the attribute
         entry *field*: its value when the entry's key is ``val``; any other
         key's value looked into."""
-        found = self._entry(field)
+        found = self.entry(field)
         if found is None:
             return val
-        if self._starts(found.key, t.CONST_VALUE_ATTRIBUTE, whole=True):
-            return found.value or _EMPTY
+        if self.starts(found.key, t.CONST_VALUE_ATTRIBUTE, whole=True):
+            return found.value or EMPTY
         if found.value is not None:
             yield self.check(found.value, 1)
         return val
 
-    def _operation_part(self, field: Field, depth: int) -> Frame:
+    def _held_names(self, spans: array[int]) -> Iterator[bytes]:
+        """The names at *spans* (a start then an end each) that are as long
+        as a held constant's; no other is read."""
+        for start, end in zip(spans[::2], spans[1::2], strict=True):
+            if self.constants.may_hold(end - start):
+                self.charge(end - start)
+                yield self.reader.source.read(start, end)
+
+    def _note_uses(self, op_type: Field | None, uses: _Uses) -> None:
+        """Note the names an operation of *op_type* uses. Of two inputs of
+        one key, protobuf keeps the last: the names of the others are taken
+        as used as data."""
+        keys: list[bytes] = []
+        operation = b""
+        for index, (_key, spans) in enumerate(uses):
+            for name in self._held_names(spans):
+                if not keys:
+                    keys = [self._setting(key) for key, _spans in uses]
+                    operation = self._setting(op_type)
+                last = keys[index] not in keys[index + 1 :]
+                self.constants.used(name, operation, keys[index] if last else b"")
+
+    def _setting(self, field: Field | None) -> bytes:
+        """The name of an operation type or an input, ``b""`` for one longer
+        than any that takes a setting."""
+        if field is None or field.value > LONGEST_NAME:
+            return b""
+        return self.name(field)
+
+    def _operation_part(self, field: Field, depth: int, uses: _Uses) -> Frame:
         """Walk an operation's nested block (*field* at *depth*), or look
-        into the values bound to one of its inputs."""
+        into the values bound to one of its inputs and add the names bound
+        to *uses*."""
         if field.number == t.OPERATION_BLOCKS:
             yield self.block(field.message, depth + 1)
         elif field.number == t.OPERATION_INPUTS:
-            found = self._entry(field)
+            found = self.entry(field)
             if found is not None and found.value is not None:
-                yield self.argument(found.value)
+                yield self.argument(found.value, found.key, uses)
 
-    def argument(self, message: Message) -> Frame:
-        """The values bound to an operation's input: the ``Argument``
-        *message*'s bindings, each whose ``binding`` is a ``value``."""
+    def argument(self, message: Message, key: Field | None, uses: _Uses) -> Frame:
+        """What is bound to an operation's input *key*: the ``Argument``
+        *message*'s bindings, each a ``value``, looked into, or a ``name``
+        (the last given), the names added to *uses*."""
+        names = array("Q")
         for field in self.fields(message):
             if field.number != t.ARGUMENT_ARGUMENTS:
                 continue
@@ -363,8 +353,13 @@ class _Walk:
             for member in self.fields(field.message):
                 if member.number in (t.BINDING_NAME, t.BINDING_VALUE):
                     binding.add(member)
-            if binding.number == t.BINDING_VALUE and binding.message is not None:
+            if binding.message is None:
+                continue
+            if binding.number == t.BINDING_VALUE:
                 yield self.check(binding.message, 1)
+            else:
+                names.extend(binding.message[-1])
+        uses.append((key, names))
 
     def _stored(
         self, message: Message, value_type: list[Message]
@@ -381,12 +376,12 @@ class _Walk:
                 kind.add(field)
         if kind.message is not None:
             value_type.append(kind.message)
-        return member.number, member.message or _EMPTY
+        return member.number, member.message or EMPTY
 
     def check(self, message: Message, depth: int) -> Frame:
         """Stop the walk when the ``Value`` *message*, or a value nested in
         it (a tuple, list or dictionary), names a blob."""
-        self._depth(depth)
+        self.check_depth(depth)
         number, stored = self._stored(message, [])
         if number == t.VALUE_BLOB_FILE:
             raise _Compressed
@@ -426,29 +421,41 @@ class _Walk:
             if side.message is not None:
                 yield self.check(side.message, depth)
 
-    def constant(self, message: Message) -> Frame:
-        """Record the tensor of ``Value`` *message*, a ``const``'s ``val``,
-        when it holds one; look into it for a blob when it holds no tensor.
-        A value with no ``value`` holds nothing."""
+    def constant(self, message: Message, output: Field | None) -> Frame:
+        """Note the tensor of ``Value`` *message*, a ``const``'s ``val``,
+        when it holds one, an integer one by the name of its one *output*
+        (``None``: none, or several); look into it for a blob when it holds
+        no tensor. A value with no ``value`` holds nothing."""
         value_type: list[Message] = []
         number, stored = self._stored(message, value_type)
         if number is None:
             return
-        found = tensor_elements(self.reader, value_type[0]) if value_type else None
-        is_tensor, count = found or (False, None)
-        if not is_tensor:
+        tensor = tensor_of(self.reader, value_type[0]) if value_type else None
+        if tensor is None:
             if number == t.VALUE_BLOB_FILE:
                 raise _Compressed
             yield self.immediate(stored, 1)
             return
-        if number == t.VALUE_IMMEDIATE:
-            self.immediates += 1
-            if count is None:
-                self.unknown_immediate = True
-            else:
-                self.immediate_elements += count
+        if tensor.data_type in NO_WEIGHT_TYPES:
             return
-        self.blob(self.blob_key(stored), count)
+        blob = self.blob_key(stored) if number == t.VALUE_BLOB_FILE else None
+        value = tuple(part for part in message if part[0] < part[1])
+        constant = Constant(tensor.elements, value, blob)
+        integer = tensor.data_type in INTEGER_TYPES
+        self.constants.add(constant, self._output_name(output) if integer else None)
+
+    def _output_name(self, output: Field | None) -> bytes | None:
+        """The name of an operation's *output*; ``None`` for no output, or
+        a name that is absent or over the bound."""
+        if output is None:
+            return None
+        name: Field | None = None
+        for field in self.fields(output.message):
+            if field.number == t.NAMED_VALUE_NAME:
+                name = field
+        if name is None or name.value > self.limits.max_coreml_name_bytes:
+            return None
+        return self.name(name) or None
 
     def blob(self, key: tuple[bytes, int], count: int | None) -> None:
         """Record the blob *key* of *count* elements, once; a second count

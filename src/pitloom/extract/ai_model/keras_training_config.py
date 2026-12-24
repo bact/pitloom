@@ -18,14 +18,11 @@ which says the problems.
 
 from __future__ import annotations
 
-import copy
 from typing import Any, NamedTuple
 
-from pitloom.core.canonical_json import canonical_json
-from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_keys import property_key
 from pitloom.core.source_metadata import record_scalar_property
-from pitloom.core.untrusted_text import escape_lone_surrogates_in
+from pitloom.core.untrusted_text import canonical_json_of_read
 from pitloom.extract.ai_model._content_claims import (
     pointer_location,
     record_model_claim,
@@ -117,26 +114,6 @@ def _read_optimizer(
         layout.record(provenance, property_key("optimizer"), label, *keys)
 
 
-def _collection_text(value: list[Any] | dict[str, Any]) -> str:
-    """*value* as its :func:`~pitloom.core.canonical_json.canonical_json`.
-
-    RFC 8785 cannot write a lone surrogate (``"\\ud800"``, which
-    ``json.loads`` accepts) in a string or a key, and raises
-    :class:`ValueError`: a collection holding one is written from a copy with
-    each escaped
-    (:func:`~pitloom.core.untrusted_text.escape_lone_surrogates_in`), as a
-    PT2 tag is.
-
-    Raises:
-        RecursionError: *value* is nested too deeply to serialise or copy.
-    """
-    try:
-        return canonical_json(value)
-    except ValueError as exc:
-        reraise_internal(exc)
-        return canonical_json(escape_lone_surrogates_in(copy.deepcopy(value))[0])
-
-
 def _record_json_value(
     properties: dict[str, str],
     natives: dict[str, Any],
@@ -147,8 +124,9 @@ def _record_json_value(
     """Record JSON *value* of the training config at *where* under *key*: a
     string as is; a number or a boolean as by
     :func:`~pitloom.core.source_metadata.record_scalar_property`; a list or an
-    object as its JSON text (:func:`_collection_text`) in *properties* and
-    as read in *natives*.
+    object as its JSON text
+    (:func:`~pitloom.core.untrusted_text.canonical_json_of_read`) in
+    *properties* and as read in *natives*.
 
     Raises:
         ConfigShapeError: *value* is nested too deeply to serialise (the
@@ -158,7 +136,7 @@ def _record_json_value(
         properties[key] = value
     elif isinstance(value, (list, dict)):
         try:
-            properties[key] = _collection_text(value)
+            properties[key] = canonical_json_of_read(value)
         except RecursionError as exc:
             raise ConfigShapeError(f"{where}.{key}", "is nested too deeply") from exc
         natives[key] = value
