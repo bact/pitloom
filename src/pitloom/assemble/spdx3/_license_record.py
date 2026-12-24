@@ -116,7 +116,7 @@ def without_conclusion(text: object, values: Collection[str]) -> str | None:
     said = _licence_statement(text)
     if said is None:
         return None
-    slot = cm.CONCLUDED_LICENSE_SLOT
+    slot = cm.LICENSE_CONCLUDED_SLOT
     kept = [
         place
         for place, one in enumerate(said["candidate"])

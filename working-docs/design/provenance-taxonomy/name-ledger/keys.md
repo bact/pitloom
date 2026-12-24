@@ -80,7 +80,7 @@ Spelt: snake_case, singular.
 | `package` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | taken, not ruled | [README.md](../README.md) | in the table of keys, in its one-line form |
 | `pair` | `conflict-2` | ruled, 2026-12-09 | [wiring-step-8/questions.md](../wiring-step-8/questions.md) |  |
 | `reason` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | taken, not ruled | [README.md](../README.md) | in the table of keys, in its one-line form |
-| `ref` | `conflict-1`, `conflict-2` | taken, not ruled | [wiring-step-8/questions-7-to-12.md](../wiring-step-8/questions-7-to-12.md) | named inside an option on what a candidate holds |
+| `ref` | `conflict-2` | taken, not ruled | [wiring-step-8/questions-7-to-12.md](../wiring-step-8/questions-7-to-12.md) | named inside an option on what a candidate holds |
 | `reference` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-12-17 | [basis.md](../basis.md) | the quote has the same key in its one-line form, `Reference` |
 | `resolution` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | taken, not ruled | [change.md](../change.md) |  |
 | `revision` | `run-1` | proposed | [wiring-step-6/questions-9-to-11.md](../wiring-step-6/questions-9-to-11.md) | the session's names in `asked`, shown to the owner |
@@ -113,8 +113,8 @@ Spelt: snake_case, singular.
 
 | Name | In the code | Standing | Page | Note |
 | --- | --- | --- | --- | --- |
-| `concluded_license` | `core.claim.conflict` | ruled, to change, 2026-12-24 | [name-ledger/README.md](../name-ledger/README.md) | becomes `license_concluded` |
-| `declared_license` | `core.claim.conflict` | ruled, to change, 2026-12-24 | [name-ledger/README.md](../name-ledger/README.md) | becomes `license_declared` |
+| `license_concluded` | `core.claim.conflict` | ruled, 2026-12-24 | [name-ledger/README.md](../name-ledger/README.md) |  |
+| `license_declared` | `core.claim.conflict` | ruled, 2026-12-24 | [name-ledger/README.md](../name-ledger/README.md) |  |
 
 ## Schema marker (7)
 

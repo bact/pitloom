@@ -120,7 +120,7 @@ IN_PART: Final[Mapping[str, str]] = {
     "licence-slot-wrong": _KNOWN_SLOT,
     "no-conclusion-with-selected": (
         "a `selected` candidate beside `no_conclusion` is refused in the slot "
-        "`concluded_license`, and for a field other than `license` in any; a "
+        "`license_concluded`, and for a field other than `license` in any; a "
         "licence `selected` in a slot a later release names passes"
     ),
     "rule-slot-not-of-field": (

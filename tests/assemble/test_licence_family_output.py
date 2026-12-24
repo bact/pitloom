@@ -268,7 +268,7 @@ def test_the_main_packages_conclusion_is_the_callers_claim(
     found = {c["value"]: c for c in record["candidate"]}
     assert set(found) == {"MIT", "Apache-2.0"}
     said = found["Apache-2.0"]
-    assert (said["asserter"], said["slot"]) == ("sbom-author", "concluded_license")
+    assert (said["asserter"], said["slot"]) == ("sbom-author", "license_concluded")
     assert said.get("note") == note
 
 

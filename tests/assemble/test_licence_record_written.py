@@ -115,17 +115,17 @@ def test_a_fragments_conclusion_takes_the_candidate_out(tmp_path: Path) -> None:
     sbom = _build(tmp_path, more=_APACHE)
     package = _package(sbom)
     (before,) = _records(json.loads(sbom.read_text("utf-8"))["@graph"], package)
-    assert before["rule"].keys() == {"concluded_license", "declared_license"}
+    assert before["rule"].keys() == {"license_concluded", "license_declared"}
     same = _merge(tmp_path, [sbom, _concluding(tmp_path, package, "MIT")])
     assert _records(same, package) == [before]
     graph = _merge(tmp_path, [sbom, _concluding(tmp_path, package, "ISC")])
     assert said(graph, package).concluded == ["ISC"]
     (after,) = _records(graph, package)
-    kept = [c for c in before["candidate"] if c.get("slot") != "concluded_license"]
+    kept = [c for c in before["candidate"] if c.get("slot") != "license_concluded"]
     assert after == {
         **before,
         "candidate": kept,
-        "rule": {"declared_license": cm.RULE_SOURCE_ORDER},
+        "rule": {"license_declared": cm.RULE_SOURCE_ORDER},
     }
     assert not parse_conflict_statement(after).problems
 
@@ -138,19 +138,19 @@ def _statement(*slots: str | None, **more: Any) -> dict[str, Any]:
     names = ("MIT", "MIT", "ISC", "Zlib")
     candidates = []
     for name, slot in zip(names, slots, strict=False):
-        one = {**(ours if slot == cm.CONCLUDED_LICENSE_SLOT else author), "value": name}
+        one = {**(ours if slot == cm.LICENSE_CONCLUDED_SLOT else author), "value": name}
         if slot is None:
             one["status"] = cm.PASSED_OVER
         else:
             one |= {"status": cm.COEXISTING, "slot": slot, "ref": f"#{name}"}
-        if slot == cm.CONCLUDED_LICENSE_SLOT:
+        if slot == cm.LICENSE_CONCLUDED_SLOT:
             one |= {"status": cm.SELECTED, "rule": "sole-statement"}
         candidates.append(one)
     record = {"schema": cm.CONFLICT_SCHEMA, "kind": cm.CONFLICT_KIND}
     return {**record, "field": cm.LICENSE_FIELD, "candidate": candidates, **more}
 
 
-_OURS, _DECLARED = cm.CONCLUDED_LICENSE_SLOT, cm.DECLARED_LICENSE_SLOT
+_OURS, _DECLARED = cm.LICENSE_CONCLUDED_SLOT, cm.LICENSE_DECLARED_SLOT
 _RULE = {"rule": {_OURS: "sole-statement"}}
 
 

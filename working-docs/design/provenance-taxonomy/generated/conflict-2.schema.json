@@ -244,7 +244,7 @@
           "if": {"properties": {"status": {"enum": ["selected", "coexisting"]}}, "required": ["status"]},
           "then": {"not": {"anyOf": [{"required": ["eligibility_rule"]}, {"required": ["reason"]}]}, "required": ["slot"]}
         },
-        {"not": {"properties": {"slot": {"const": "concluded_license"}, "status": {"const": "coexisting"}}, "required": ["status", "slot"]}},
+        {"not": {"properties": {"slot": {"const": "license_concluded"}, "status": {"const": "coexisting"}}, "required": ["status", "slot"]}},
         {"not": {"required": ["eligibility_rule", "reason"]}}
       ],
       "properties": {
@@ -314,7 +314,7 @@
       "allOf": [
         {
           "not": {
-            "properties": {"asserter": {"const": "sbom-tool"}, "kind": {"const": "linked-document"}, "slot": {"const": "concluded_license"}},
+            "properties": {"asserter": {"const": "sbom-tool"}, "kind": {"const": "linked-document"}, "slot": {"const": "license_concluded"}},
             "required": ["asserter", "kind", "slot"]
           }
         },
@@ -325,26 +325,26 @@
               "kind": {
                 "enum": ["manifest", "build-backend", "core-metadata", "lock-file", "pin-file", "package-file", "artifact-content", "artifact-name", "pointer", "card", "repository", "companion-file", "linked-document", "registry", "environment", "config", "session", "fragment"]
               },
-              "slot": {"const": "declared_license"}
+              "slot": {"const": "license_declared"}
             },
             "required": ["asserter", "kind", "slot"]
           }
         },
         {
           "not": {
-            "properties": {"asserter": {"const": "originator"}, "slot": {"const": "concluded_license"}},
+            "properties": {"asserter": {"const": "originator"}, "slot": {"const": "license_concluded"}},
             "required": ["asserter", "slot"]
           }
         },
         {
           "not": {
-            "properties": {"asserter": {"const": "sbom-tool"}, "slot": {"const": "declared_license"}},
+            "properties": {"asserter": {"const": "sbom-tool"}, "slot": {"const": "license_declared"}},
             "required": ["asserter", "slot"]
           }
         },
         {
           "not": {
-            "properties": {"asserter": {"enum": ["other-party", "ai-agent"]}, "slot": {"enum": ["declared_license", "concluded_license"]}},
+            "properties": {"asserter": {"enum": ["other-party", "ai-agent"]}, "slot": {"enum": ["license_declared", "license_concluded"]}},
             "required": ["asserter", "slot"]
           }
         }
@@ -373,7 +373,7 @@
           "properties": {
             "candidate": {
               "contains": {
-                "properties": {"slot": {"const": "concluded_license"}, "status": {"const": "selected"}},
+                "properties": {"slot": {"const": "license_concluded"}, "status": {"const": "selected"}},
                 "required": ["status", "slot"]
               }
             }
@@ -385,7 +385,7 @@
             "allOf": [
               {
                 "contains": {
-                  "properties": {"slot": {"const": "declared_license"}, "status": {"const": "selected"}},
+                  "properties": {"slot": {"const": "license_declared"}, "status": {"const": "selected"}},
                   "required": ["status", "slot"]
                 },
                 "maxContains": 1,
@@ -393,7 +393,7 @@
               },
               {
                 "contains": {
-                  "properties": {"slot": {"const": "concluded_license"}, "status": {"const": "selected"}},
+                  "properties": {"slot": {"const": "license_concluded"}, "status": {"const": "selected"}},
                   "required": ["status", "slot"]
                 },
                 "maxContains": 1,
@@ -449,7 +449,7 @@
         "properties": {
           "candidate": {
             "contains": {
-              "properties": {"slot": {"const": "declared_license"}, "status": {"const": "selected"}},
+              "properties": {"slot": {"const": "license_declared"}, "status": {"const": "selected"}},
               "required": ["status", "slot"]
             }
           }
@@ -457,7 +457,7 @@
         "required": ["candidate"]
       },
       "then": {
-        "properties": {"rule": {"properties": {"declared_license": {"not": {"const": "no-rule"}}}, "required": ["declared_license"]}},
+        "properties": {"rule": {"properties": {"license_declared": {"not": {"const": "no-rule"}}}, "required": ["license_declared"]}},
         "required": ["rule"]
       }
     }

@@ -35,9 +35,7 @@ from typing import TYPE_CHECKING, Final
 
 from pitloom.core.claim._vocab import (
     AI_AGENT,
-    CONCLUDED_LICENSE_SLOT,
     DECLARED,
-    DECLARED_LICENSE_SLOT,
     DERIVED,
     DETECTED,
     INFERRED,
@@ -60,6 +58,8 @@ from pitloom.core.claim._vocab import (
     KIND_REGISTRY,
     KIND_REPOSITORY,
     KIND_SESSION,
+    LICENSE_CONCLUDED_SLOT,
+    LICENSE_DECLARED_SLOT,
     MATCHED,
     MEASURED,
     ORIGINATOR,
@@ -238,7 +238,7 @@ CALLER_ARGUMENTS: Final[Mapping[str, Asserter]] = MappingProxyType(
         "base_models": SBOM_AUTHOR,
         "model_format": SBOM_AUTHOR,
         "license_name": ORIGINATOR,
-        "declared_license": ORIGINATOR,
+        "license_declared": ORIGINATOR,
     }
 )
 
@@ -283,9 +283,9 @@ _ASSERTER_BASIS: Final[Mapping[str, Basis]] = MappingProxyType(
 # relationships"); `other-party` and `ai-agent` have none.
 _LICENCE_SLOTS: Final[Mapping[str, str]] = MappingProxyType(
     {
-        ORIGINATOR: DECLARED_LICENSE_SLOT,
-        SBOM_TOOL: CONCLUDED_LICENSE_SLOT,
-        SBOM_AUTHOR: CONCLUDED_LICENSE_SLOT,
+        ORIGINATOR: LICENSE_DECLARED_SLOT,
+        SBOM_TOOL: LICENSE_CONCLUDED_SLOT,
+        SBOM_AUTHOR: LICENSE_CONCLUDED_SLOT,
     }
 )
 
@@ -389,6 +389,6 @@ def licence_slots(
     if asserter == SBOM_TOOL and kind == KIND_LINKED_DOCUMENT:
         return ()
     if asserter == SBOM_AUTHOR and kind == KIND_CALLER:
-        return DECLARED_LICENSE_SLOT, CONCLUDED_LICENSE_SLOT
+        return LICENSE_DECLARED_SLOT, LICENSE_CONCLUDED_SLOT
     slot = None if asserter is None else _LICENCE_SLOTS.get(asserter)
     return () if slot is None else (slot,)

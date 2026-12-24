@@ -354,10 +354,12 @@ def test_the_provenance_names_the_classifiers_left_out(
 ) -> None:
     field, listed, _, left_out = _WITH_SPDX[case]
     graph = project_graph(EXPRESSION_READERS[surface](field, listed, tmp_path))
+    statements = [json.loads(e["statement"]) for e in graph if "statement" in e]
+    entries = [one["field"] for one in statements if one["kind"] == "fields"]
     noted = [
-        json.loads(e["statement"])["field"]["license_concluded"].get("note")
-        for e in graph
-        if '"license_concluded":' in e.get("statement", "")
+        one["license_concluded"].get("note")
+        for one in entries
+        if "license_concluded" in one
     ]
     assert noted == [left_out and f"classifiers left out: {left_out}"]
 

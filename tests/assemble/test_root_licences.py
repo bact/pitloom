@@ -374,8 +374,8 @@ def test_a_conflict_names_each_source_as_declared(tmp_path: Path) -> None:
     ]
     sides = [(c["source"], c["slot"], c["value"]) for c in record["candidate"]]
     assert sorted(sides) == [
-        ("LICENSE", "declared_license", "MIT"),
-        ("pyproject.toml", "declared_license", "Apache-2.0"),
+        ("LICENSE", "license_declared", "MIT"),
+        ("pyproject.toml", "license_declared", "Apache-2.0"),
     ]
 
 

@@ -86,9 +86,9 @@ def attach_package_licenses(
 
     declare = spdx3.RelationshipType.hasDeclaredLicense
     for licence in licences.declared:
-        add(licence, declare, cm.DECLARED_LICENSE_SLOT)
+        add(licence, declare, cm.LICENSE_DECLARED_SLOT)
     if licences.concluded is not None:
         conclude = spdx3.RelationshipType.hasConcludedLicense
-        add(licences.concluded, conclude, cm.CONCLUDED_LICENSE_SLOT)
+        add(licences.concluded, conclude, cm.LICENSE_CONCLUDED_SLOT)
     add_licence_record(licences.record, refs, package, doc, exporter)
     return bool(related)

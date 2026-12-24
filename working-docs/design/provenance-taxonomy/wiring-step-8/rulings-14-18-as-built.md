@@ -19,6 +19,9 @@ Built 2026-12-23, output-neutral: the typed records are held as ruled and
 no SBOM changes. `conflict/1` is written as before; PRs 8.2a to 8.2c write
 `conflict/2` from what is held.
 
+The slot words here are those of 2026-12-24 (`license_declared`); when this
+was built they were `declared_license` and `concluded_license`.
+
 ## Q14 (B): a declared licence a rule kept over another
 
 Held for `setup.cfg` `license = Apache-2.0` and `setup.py`
@@ -28,7 +31,7 @@ candidates. After, as `conflict/2` will write it:
 ```json
 {"field": "license",
  "candidate": [
-  {"value": "MIT", "status": "selected", "slot": "declared_license",
+  {"value": "MIT", "status": "selected", "slot": "license_declared",
    "source": "setup.py", "kind": "manifest", "location": "license",
    "asserter": "originator", "basis": "declared",
    "method": "parsed", "technique": "call-keyword"},
@@ -36,7 +39,7 @@ candidates. After, as `conflict/2` will write it:
    "source": "setup.cfg", "kind": "manifest",
    "location": "metadata.license",
    "asserter": "originator", "basis": "declared"}],
- "rule": {"declared_license": "source-order"}}
+ "rule": {"license_declared": "source-order"}}
 ```
 
 - **Both sites**: `setup.py` against `setup.cfg`, whichever is kept, and
@@ -44,7 +47,7 @@ candidates. After, as `conflict/2` will write it:
   are one record of three.
 - **The checks** (`core/claim/_check_conflict.py`, and the generated
   schema): `selected-in-declared-slot` is reported only when the record
-  names no rule for `declared_license`. Two sibling checks had to follow:
+  names no rule for `license_declared`. Two sibling checks had to follow:
   `no-conclusion-with-selected` no longer counts a licence selected as the
   declared one (it is no conclusion), and the schema's "one `selected`" is
   one in each known slot of a licence.
@@ -89,14 +92,14 @@ since step 8 Q13 b ([as built](candidate-holds-claim-as-built.md)).
 
 ## Taken, owner to confirm
 
-1. `no-rule` for `declared_license` counts as naming no rule, so
+1. `no-rule` for `license_declared` counts as naming no rule, so
    `selected` is refused with it. Reason: the word says that no rule
    chose, which is `coexisting`.
 2. Q14 and Q18 are held only; `conflict/1` does not change before 8.2.
    Reason: writing the pin in `conflict/1` now would drop the lock's name
    from the SBOM, with no `agrees` to hold it.
 3. No check was added for a `coexisting` licence in a record that names a
-   rule for `declared_license`, nor for `selected` beside `coexisting`. (A field that holds a list has both
+   rule for `license_declared`, nor for `selected` beside `coexisting`. (A field that holds a list has both
    checks: [base models](base-model-conflicts-as-built.md).)
    Tests pin that both pass.
 

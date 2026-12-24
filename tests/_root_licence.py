@@ -56,7 +56,7 @@ class Sources(NamedTuple):
 
 
 #: Who states, and where, the licence Pitloom concludes.
-_OWN_CONCLUSION = ("sbom-tool", "concluded_license")
+_OWN_CONCLUSION = ("sbom-tool", "license_concluded")
 
 
 class Said(NamedTuple):

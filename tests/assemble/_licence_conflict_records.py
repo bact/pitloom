@@ -23,8 +23,8 @@ from typing import Any, NamedTuple
 from pitloom.core import claim as cm
 from pitloom.core.claim.conflict import parse_conflict_statement
 
-DECLARED = cm.DECLARED_LICENSE_SLOT
-CONCLUDED = cm.CONCLUDED_LICENSE_SLOT
+DECLARED = cm.LICENSE_DECLARED_SLOT
+CONCLUDED = cm.LICENSE_CONCLUDED_SLOT
 
 _KINDS = {"hasDeclaredLicense": DECLARED, "hasConcludedLicense": CONCLUDED}
 #: The individual a statement names by its IRI, as JSON-LD shortens it.

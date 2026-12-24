@@ -95,7 +95,7 @@ def test_a_field_and_a_classifier_of_one_source(route: str, tmp_path: Path) -> N
         ("MIT", "selected"),
         ("Apache Software License", "passed-over"),
     ]
-    assert record["rule"] == {"declared_license": "source-order"}
+    assert record["rule"] == {"license_declared": "source-order"}
     assert entry["rule"] == "source-order"
     assert kinds == {"hasDeclaredLicense"}
 
@@ -131,7 +131,7 @@ def test_neither_stands_when_a_file_is_declared_instead(
     metadata = {("Commercial", kept), ("Internal", "passed-over")}
     found = [c for c in record["candidate"] if c["asserter"] != "sbom-tool"]
     assert set(_statuses({"candidate": found})) == metadata | declared
-    order = record.get("rule", {}).get("declared_license")
+    order = record.get("rule", {}).get("license_declared")
     assert order == entry.get("rule") == (None if licence_file else "source-order")
     assert entry["source"] == ("LICENSE" if licence_file else "setup.py")
     assert record["schema"] == cm.CONFLICT_SCHEMA

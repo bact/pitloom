@@ -370,13 +370,13 @@ def licence_record(found: Statements) -> cm.ConflictRecord | None:
     grades = _grades(sides)
     rules: list[tuple[str, str]] = []
     if gave_way and any(one.claim.rule == cm.RULE_SOURCE_ORDER for one in candidates):
-        rules.append((cm.DECLARED_LICENSE_SLOT, cm.RULE_SOURCE_ORDER))
+        rules.append((cm.LICENSE_DECLARED_SLOT, cm.RULE_SOURCE_ORDER))
     why = None
     if concluded is None:
         differ = bool(gave_way or (grades and found.disagree))
         why = _why_none(found, conclusion, differ=differ)
     else:
-        slot = cm.CONCLUDED_LICENSE_SLOT
+        slot = cm.LICENSE_CONCLUDED_SLOT
         candidates.append(cm.Candidate(claim=concluded, status=cm.SELECTED, slot=slot))
         if concluded.rule is not None:
             rules.append((slot, concluded.rule))

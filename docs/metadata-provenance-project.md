@@ -221,7 +221,7 @@ To read one:
   own](fragments.md#a-field-two-files-state-differently), whose candidates
   name their `fragment`.
 - `slot` says where the selected value stands: the field itself, or
-  `declared_license` for a licence. A value passed over has none.
+  `license_declared` for a licence. A value passed over has none.
 - `rule` says why, by slot: `source-order`, the source, or the key, that comes
   first in Pitloom's order for the field stands ([what is
   kept](stated-values.md#what-is-kept-and-said)): `license` of `setup.cfg`

@@ -133,6 +133,7 @@ Metadata provenance/2: author: Source: installed metadata | Kind: environment | 
 
 | What | 0.25.2 | Now |
 | --- | --- | --- |
+| `loom` SDK argument of the four `add_*dataset` functions | `declared_license=` | `license_declared=`; the old one raises `TypeError`. The licence entry's `Field:` (`legacy.license.location` in the Annotation) names the new one |
 | Flag | `--content-type-method` | `--content-type-detector`; the old flag exits 2 (`unrecognized arguments`) |
 | Config key | `[tool.pitloom.content-type] method` | `detector`; the old key is not read, and its `[config-unknown-key]` warning names the new one |
 | Fragment entry key | `role` | `describes`; as for `method` |

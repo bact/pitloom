@@ -27,8 +27,8 @@ from pitloom.extract._license_statement import LicenseStatement, StatementSource
 from tests.extract._license_records import MANIFEST, caller_read, record_of, root_read
 from tests.extract.license_statement_rows import stated
 
-_DECLARED = cm.DECLARED_LICENSE_SLOT
-_CONCLUDED = cm.CONCLUDED_LICENSE_SLOT
+_DECLARED = cm.LICENSE_DECLARED_SLOT
+_CONCLUDED = cm.LICENSE_CONCLUDED_SLOT
 _FILE = cm.SourceRef(label="LICENSE", kind=cm.KIND_PACKAGE_FILE)
 _SETUP = cm.SourceRef(label="setup.py", kind=cm.KIND_MANIFEST, location="license")
 

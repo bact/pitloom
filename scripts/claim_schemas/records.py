@@ -98,7 +98,7 @@ SOURCE_OUTCOME_FILE: Final = "source-outcome.schema.json"
 #: The ``kind`` of an enrichment record, as its writer spells it.
 _ENRICHMENT_KIND: Final = "enrichment"
 #: The slots of a licence this version knows.
-_LICENCE_SLOTS: Final = (cm.DECLARED_LICENSE_SLOT, cm.CONCLUDED_LICENSE_SLOT)
+_LICENCE_SLOTS: Final = (cm.LICENSE_DECLARED_SLOT, cm.LICENSE_CONCLUDED_SLOT)
 #: A licence slot is named by its spelling, so that one a later release
 #: names is accepted: snake_case, as the two of today and as a setting.
 _SLOT_NAME: Final[Schema] = spelt(UNKNOWN_SETTING_PATTERN)
@@ -262,7 +262,7 @@ def _candidate_rules() -> list[Rule]:
     """R15: the status, the slot and the why of a candidate, after the
     rules of its claim but that of a claim's ``reason``
     (``pitloom.core.claim._check_conflict._claim``)."""
-    declared: Final = cm.DECLARED_LICENSE_SLOT
+    declared: Final = cm.LICENSE_DECLARED_SLOT
     # The known ones: a status registered later may go with a slot or
     # with none, and with a why.
     not_passed: Final = without(cm.CANDIDATE_STATUSES, [cm.PASSED_OVER])
@@ -331,8 +331,8 @@ def _conflict_rules() -> list[Rule]:
     licence has several slots, and may have one registered later, so a
     rule that counts or weighs a ``selected`` licence names the slot; for
     another field every ``selected`` candidate is in its one slot."""
-    declared: Final = cm.DECLARED_LICENSE_SLOT
-    of_licence: Final = _selected([declared, cm.CONCLUDED_LICENSE_SLOT])
+    declared: Final = cm.LICENSE_DECLARED_SLOT
+    of_licence: Final = _selected([declared, cm.LICENSE_CONCLUDED_SLOT])
     of_licence["properties"]["candidate"]["items"] = {
         "$ref": "#/$defs/licence_candidate"
     }

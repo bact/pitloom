@@ -156,7 +156,7 @@ that page lists beside them, read again at 75c83e99:
 
 | Id | Label | Writer (read) | Which page takes it |
 | --- | --- | --- | --- |
-| N1 | `unknown` (`Source: unknown \| Method: inspect_caller ...`) | **gone** ([loom-entries-as-built.md](loom-entries-as-built.md)); W19 still writes it for a dataset's `declared_license=` | none; with U4 |
+| N1 | `unknown` (`Source: unknown \| Method: inspect_caller ...`) | **gone** ([loom-entries-as-built.md](loom-entries-as-built.md)); W19 still writes it for a dataset's `license_declared=` | none; with U4 |
 | N2 | `Unknown source` | `assemble/spdx3/_dep_groups.py:110`, `:176`; `document.py:297` | step 4, claims.md:139: "a fault to fix at the reader"; no PR named |
 | N3 | `Version resolved: Project lock file`, `... Build-time environment (importlib.metadata)` | `assemble/spdx3/deps_installed.py:367`, `:371` | step 5 (versions.md:42-44), PR 5.2 |
 | N4 | `Phantom dependency bundled in distribution artifact` | `assemble/spdx3/deps_phantom.py:92` | step 5 (stand-ins-and-silent-fields.md:42); the PR not read |

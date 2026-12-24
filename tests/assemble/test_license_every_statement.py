@@ -106,7 +106,7 @@ def _read(root: Path) -> _Read:
     found = read_root_licences(metadata)
     concluded, record = found.concluded, found.record
     held = () if record is None else record.candidates
-    sides = [one for one in held if one.slot != cm.CONCLUDED_LICENSE_SLOT]
+    sides = [one for one in held if one.slot != cm.LICENSE_CONCLUDED_SLOT]
     kept = {
         str(one.claim.value) for one in sides if one.claim.rule == cm.RULE_SOURCE_ORDER
     }

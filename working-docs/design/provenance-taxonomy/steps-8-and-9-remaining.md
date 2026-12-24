@@ -154,7 +154,7 @@ must then write those too, or merge first.
 
 ### Slices 1 and 2: typed, output-neutral
 
-Slice 1 (read, the diff of the branch): `selected` in `declared_license` is
+Slice 1 (read, the diff of the branch): `selected` in the declared slot is
 allowed when the record names a rule for that slot other than `no-rule`,
 and such a record may hold `no_conclusion`; the setuptools licence conflict
 is a `ConflictRecord`; `conflict/1` is written as before. Slice 2 waits

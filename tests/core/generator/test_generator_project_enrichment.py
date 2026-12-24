@@ -181,7 +181,7 @@ license = "MIT"
         statement = json.loads(conflict_anns[0]["statement"])
         assert statement["field"] == "license"
         slots = {c["slot"] for c in statement["candidate"]}
-        assert slots == {"declared_license"}
+        assert slots == {"license_declared"}
 
 
 def test_generate_project_sbom_license_conflict_flags_declared_normalization() -> None:

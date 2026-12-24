@@ -74,11 +74,11 @@ every `detail`. For `MIT` in `pyproject.toml` and an Apache 2.0 `LICENSE`:
 {
   "candidate": [
     {"asserter": "originator", "basis": "declared", "kind": "package-file",
-     "ref": "...#License-2", "slot": "declared_license", "source": "LICENSE",
+     "ref": "...#License-2", "slot": "license_declared", "source": "LICENSE",
      "status": "coexisting", "value": "Apache-2.0"},
     {"asserter": "originator", "basis": "declared", "kind": "manifest",
      "location": "project.license", "ref": "...#License-1",
-     "slot": "declared_license", "source": "pyproject.toml",
+     "slot": "license_declared", "source": "pyproject.toml",
      "status": "coexisting", "value": "MIT"}
   ],
   "field": "license",
@@ -92,8 +92,8 @@ every `detail`. For `MIT` in `pyproject.toml` and an Apache 2.0 `LICENSE`:
 It is read as [any conflict of project
 metadata](metadata-provenance-project.md#conflicts), and:
 
-- `slot` and `ref` say where a candidate stands: `declared_license` or
-  `concluded_license`, and the id of its licence element. The candidates of a
+- `slot` and `ref` say where a candidate stands: `license_declared` or
+  `license_concluded`, and the id of its licence element. The candidates of a
   slot are the licences the package's relationship of that slot goes to.
 - `status`: `selected`, the one licence of its slot, others gave way to it;
   `coexisting`, it is declared too, or nothing it is compared with names a

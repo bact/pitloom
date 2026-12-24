@@ -49,7 +49,7 @@ _PY = (
 #: Each record: its field, slot, the value kept, the value passed over.
 _WANT = [
     # written with the licence relationships, before the package's own fields
-    ("license", "declared_license", "Apache-2.0", "MIT"),
+    ("license", "license_declared", "Apache-2.0", "MIT"),
     ("name", "name", "p-one", "p-two"),
     ("version", "version", "2.0.0", "1.0.0"),
     ("description", "description", "py text", "cfg text"),
