@@ -29,6 +29,7 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING, TypeVar
 
 from pitloom.core import claim as cm
+from pitloom.core.agrees_left_out import kept_agrees
 from pitloom.core.base_model_caller_relations import (
     callers_relations,
     drop_relation_claims,
@@ -178,7 +179,8 @@ def _claims(
     if read is not None:
         sources = claims_of_bases(read.entry, len(read.texts)) or ()
     if own is not None:
-        return list(_of_texts(own, texts)), sources
+        file = model.shown_source
+        return [kept_agrees(one, file) for one in _of_texts(own, texts)], sources
     words = _own_words(model)
     caller = caller_claim(BASE_MODEL_FIELD, words)
     claims = [

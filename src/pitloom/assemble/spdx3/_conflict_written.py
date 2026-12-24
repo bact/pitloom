@@ -24,6 +24,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 from pitloom.core import claim as cm
+from pitloom.core.agrees_left_out import kept_record
 from pitloom.core.claim.conflict import ordered_conflict
 from pitloom.core.claim.entry import ClaimEntry, LegacyEntry
 from pitloom.core.field_conflict import FieldConflict, record_of
@@ -81,7 +82,7 @@ def written_record(conflict: FieldConflict, field: str) -> cm.ConflictRecord | N
         return None
     if held.field != field:
         held = _renamed(held, field)
-    record = as_written(held)
+    record = as_written(kept_record(held))
     return None if cm.conflict_problems(record) else record
 
 

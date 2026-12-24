@@ -19,6 +19,7 @@ See Also:
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -74,6 +75,8 @@ from pitloom.core.untrusted_text import (
     escape_lone_surrogates,
 )
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
+from pitloom.messages import emit
+from pitloom.messages.claims import CLAIM_INVALID_SOURCE_OUTCOME
 
 #: Statement-schema URL for a preserved verbatim artifact-metadata blob (P1).
 #: A scalar is its :func:`~pitloom.core.scalar_text.scalar_text`;
@@ -126,6 +129,8 @@ __all__ = [
     "provenance_comment_parts",
     "resolve_encoder",
 ]
+
+log = logging.getLogger(__name__)
 
 
 def build_json_annotation(
@@ -253,19 +258,23 @@ def build_enrichment_annotation(
     )
 
 
-def _checked_outcomes(source_outcome: Sequence[SourceOutcome]) -> None:
-    """Refuse a source outcome that breaks a rule, as a claim written as
-    an entry is (:mod:`pitloom.core.legacy_entry`).
-
-    Raises:
-        pitloom.core.internal_error.InternalError: One does (every outcome
-            is built by Pitloom).
-    """
+def _say_bad_outcomes(source_outcome: Sequence[SourceOutcome]) -> None:
+    """One ``WARNING:`` for each source outcome that breaks a rule, said
+    once: a library caller can put one in the public field, and it is
+    written as given. The tests hold Pitloom's own writers to the rules."""
     for outcome in source_outcome:
         problems = outcome_problems(outcome)
         if problems:
-            codes = ", ".join(p.code for p in problems)
-            raise InternalError(f"a source outcome written breaks: {codes}")
+            named = outcome.source.label or "-"
+            rules = ", ".join(sorted({p.code for p in problems}))
+            emit(
+                log,
+                CLAIM_INVALID_SOURCE_OUTCOME,
+                logging.WARNING,
+                once=f"source-outcome|{named}|{rules}",
+                file=named,
+                broken_rules=rules,
+            )
 
 
 # pylint: disable-next=too-many-arguments
@@ -289,7 +298,7 @@ def build_provenance_annotation(
     if not provenance and not source_outcome:
         return None
 
-    _checked_outcomes(source_outcome)
+    _say_bad_outcomes(source_outcome)
     enc = encoder or resolve_encoder()
 
     try:
@@ -348,8 +357,7 @@ def emit_provenance(
     if not provenance and not source_outcome:
         return None
 
-    # Before either form is written: a refusal leaves *subject* as it was.
-    _checked_outcomes(source_outcome)
+    _say_bad_outcomes(source_outcome)
     if provenance_format in ("comment", "both"):
         write_provenance_comment(subject, provenance, escapes, source_outcome)
 

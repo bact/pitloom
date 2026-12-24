@@ -2,8 +2,9 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""A source outcome Pitloom writes is checked as a claim is: one that
-breaks a rule is a programming error, and nothing of it is written.
+"""A source outcome that breaks a rule, which only a library caller can set,
+is written as given with one ``WARNING:``; Pitloom's own writers give none
+(``tests/conftest.py`` fails any other test that sees the line).
 
 See also: :mod:`pitloom.assemble.spdx3.provenance`,
 ``test_model_source_outcome.py`` (the outcomes as written).
@@ -11,57 +12,37 @@ See also: :mod:`pitloom.assemble.spdx3.provenance`,
 
 from __future__ import annotations
 
+import logging
+
 import pytest
-from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3.provenance import (
-    build_provenance_annotation,
-    emit_provenance,
-)
 from pitloom.core import claim as cm
-from pitloom.core.internal_error import InternalError
-from pitloom.core.provenance import ProvenanceConfig
-from pitloom.export.spdx3_json import Spdx3JsonExporter
-
-from .conftest import _DOC_NAME, _DOC_UUID, _make_ci, _make_subject
+from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.creation import CreationMetadata
+from pitloom.logging_config import CODE_ATTR
+from tests._assembling import build_model
 
 _SOURCE = cm.SourceRef(label="m.gguf", kind="artifact-content")
 _BAD = cm.SourceOutcome(source=_SOURCE, outcome="failed", reason="unheard-of")
+_GOOD = cm.SourceOutcome(source=_SOURCE, outcome="failed", reason="no-reader")
 
 
-@pytest.mark.parametrize("output_format", ["comment", "annotation", "both"])
-def test_an_unregistered_reason_is_refused_and_nothing_written(
-    output_format: str,
+@pytest.mark.handed_in_bad_data
+def test_a_caller_s_bad_outcome_is_written_and_said_once(
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
-    exporter = Spdx3JsonExporter()
-    creation = _make_ci()
-    package = _make_subject(exporter, creation)
-    with pytest.raises(InternalError, match="reason-not-of-outcome"):
-        emit_provenance(
-            package,
-            {},
-            creation,
-            _DOC_NAME,
-            _DOC_UUID,
-            exporter,
-            provenance_config=ProvenanceConfig(format=output_format),
-            source_outcome=[_BAD],
+    """Both forms are written, in one run that says one ``WARNING:``."""
+    assert not cm.outcome_problems(_GOOD)
+    model = AiModelMetadata(name="m", source_outcome=[_GOOD, _BAD])
+    caplog.set_level(logging.WARNING)
+    creation = CreationMetadata(creation_datetime="2026-01-01T00:00:00Z")
+    sbom = build_model(model, creation).to_json()
+    assert "unheard-of" in sbom
+    said = [r for r in caplog.records if r.levelno >= logging.WARNING]
+    assert [(getattr(r, CODE_ATTR, None), r.getMessage()) for r in said] == [
+        (
+            "claim-invalid/source-outcome",
+            "FILE=m.gguf: source outcome breaks a rule (reason-not-of-outcome); "
+            "written as given",
         )
-    assert not package.comment
-    assert not any(isinstance(o, spdx3.Annotation) for o in exporter.object_set.objects)
-
-
-def test_the_annotation_builder_refuses_it_too() -> None:
-    with pytest.raises(InternalError, match="reason-not-of-outcome"):
-        build_provenance_annotation(
-            "urn:a", {}, _make_ci(), _DOC_NAME, _DOC_UUID, source_outcome=[_BAD]
-        )
-
-
-def test_a_good_outcome_first_does_not_pass_a_bad_one() -> None:
-    good = cm.SourceOutcome(source=_SOURCE, outcome="failed", reason="no-reader")
-    assert not cm.outcome_problems(good)
-    with pytest.raises(InternalError, match="reason-not-of-outcome"):
-        build_provenance_annotation(
-            "urn:a", {}, _make_ci(), _DOC_NAME, _DOC_UUID, source_outcome=[good, _BAD]
-        )
+    ]

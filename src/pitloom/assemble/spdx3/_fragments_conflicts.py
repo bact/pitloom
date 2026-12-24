@@ -57,6 +57,7 @@ from pitloom.assemble.spdx3.provenance import (
     build_conflict_record_annotation,
 )
 from pitloom.core import claim as cm
+from pitloom.core.agrees_left_out import kept_record
 from pitloom.core.claim.conflict import ordered_conflict
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 
@@ -284,7 +285,7 @@ class MergeConflicts:
         for held, own, at in zip(records, named, selected, strict=True):
             if at == standing and candidates.are(own):
                 return held.annotation
-        record = candidates.record(standing, ties=self._ties)
+        record = kept_record(candidates.record(standing, ties=self._ties))
         problems = cm.conflict_problems(record)
         if problems:
             log.debug(
