@@ -39,6 +39,14 @@ def _with_value(candidate: cm.Candidate, value: str) -> cm.Candidate:
     return replace(candidate, claim=replace(candidate.claim, value=value))
 
 
+def _with_agrees(stays: cm.Claim, held: cm.Claim, new: cm.Claim) -> cm.Claim:
+    """*stays*, the claim kept of *held* and *new*, two of one value, with the
+    sources that agree of both, each once: the claim not kept takes none with
+    it. A bad entry comes along, to be said where it is left out."""
+    agrees = tuple(dict.fromkeys((*held.agrees, *new.agrees)))
+    return replace(stays, agrees=agrees)
+
+
 @dataclass
 class _Used:
     """The *places* of the candidates one record's have joined, and of each
@@ -152,6 +160,7 @@ class Candidates:
         held = self.found[at]
         old, text = held.claim.value or "", new.claim.value or ""
         stays = new if _says(new) > _says(held) else held
+        stays = replace(stays, claim=_with_agrees(stays.claim, held.claim, new.claim))
         if old == self._shown(text):
             stays = _with_value(stays, text)
         elif text == self._shown(old):
@@ -212,6 +221,7 @@ class Candidates:
             own = _with_value(held, text)
         if own is None:
             return None
+        own = replace(own, claim=_with_agrees(own.claim, held.claim, own.claim))
         self.found[at] = own
         self._moved(at, held)
         return at
