@@ -363,8 +363,9 @@ def _several_licences(
     threshold: float,
 ) -> tuple[str, ...]:
     """The licences *text* holds when it holds several, sorted; ``()``
-    otherwise. One whose variant is LicenseID's guess, as that of a List text
-    is, has its bare id (``GPL-3.0``). Two or more List texts
+    otherwise. One whose variant LicenseID guesses has its bare id
+    (``GPL-3.0``): each List text, also where a notice beside it states one,
+    which LicenseID does not tell. Two or more List texts
     (:func:`_held_texts`): such a file has no one licence, its top match only
     one of them (numpy's ``LICENSE.txt`` holds BSD-3-Clause,
     BSD-3-Clause-Open-MPI and the GPL-3.0 text of a bundled library), and the

@@ -282,8 +282,8 @@ and counts are in
   [Backlog](roadmap-backlog.md#backlog-designed-not-scheduled).
 - [ ] **Licence variants** (`-only` / `-or-later`; option G ruled 2026-11-19):
   declared as read, a variant concluded only on evidence (#502, #551); 0.25.2
-  keeps LicenseID's guess as rule `variant-default` (see "A setting for a
-  licence variant nothing states" above); later, an opt-in scan of grant
+  keeps LicenseID's guess as rule `variant-default` (see "Two licence
+  settings" above); later, an opt-in scan of grant
   text in repository files for more evidence. See
   [licence-variant-evidence.md](licence-variant-evidence.md).
 - [ ] **Source-metadata flag** (decided 2026-11-05: verbatim source metadata

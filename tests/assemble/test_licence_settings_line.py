@@ -15,9 +15,11 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
+from typing import Any
 from unittest.mock import create_autospec
 
 import pytest
+from licenseid import LicenseDetector
 
 from pitloom.assemble import generate_project_sbom
 from pitloom.core.creation import CreationMetadata
@@ -30,6 +32,7 @@ from tests._assembling import build
 from tests._installed_dependency import demo_project, header_text, install
 from tests._license_graph import graph_of
 from tests._root_licence import MIT_TEXT, Sources, graph_of_sbom, said, write_project
+from tests.extract.license_statement_rows import detector_of, row
 
 # Licence files written and read back.
 pytestmark = [pytest.mark.platform, pytest.mark.usefixtures("licenseid_db_path")]
@@ -101,12 +104,17 @@ def test_the_line_on_an_open_variant_names_the_one_concluded(
         ("only", "GPL-2.0-or-later"),
         ("or-later", "GPL-2.0-only"),
         ("none", "GPL-2.0-only"),
+        # as a caller may write it; the SBOM holds the canonical id
+        ("only", "GPL-2.0+"),
+        ("only", "GPLv2+"),
+        ("or-later", "gpl-2.0-only"),
     ],
 )
 def test_a_callers_conclusion_stands_and_is_the_one_named(
     variant: LicenseVariant, caller: str, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Each *caller* is another licence than the setting would conclude."""
+    canonical = "GPL-2.0-only" if "only" in caller else "GPL-2.0-or-later"
     project = ProjectMetadata(
         name="demo", license_name=_GPL2_TEXT.decode(), license_concluded=caller
     )
@@ -114,8 +122,8 @@ def test_a_callers_conclusion_stands_and_is_the_one_named(
     with caplog.at_level(logging.INFO):
         exporter = build(doc, offline=True, licence_settings=LicenceSettings(variant))
     found = said(graph_of(exporter))
-    assert (found.declared, found.concluded) == (["GPL-2.0"], [caller])
-    assert _lines(caplog) == [f"{_OPEN}; using {caller}"]
+    assert (found.declared, found.concluded) == (["GPL-2.0"], [canonical])
+    assert _lines(caplog) == [f"{_OPEN}; using {canonical}"]
 
 
 def test_a_text_an_expression_stands_before_is_said(
@@ -128,6 +136,52 @@ def test_a_text_an_expression_stands_before_is_said(
     with caplog.at_level(logging.INFO):
         generate_project_sbom(demo_project(tmp_path), offline=True)
     assert _lines(caplog) == [f"{_OPEN}; using GPL-2.0-or-later"]
+
+
+def _gfdl_detector() -> LicenseDetector:
+    """Answers any text as a GFDL 1.3 one, of three families: no variant."""
+    ids = [
+        f"GFDL-1.3{family}-{variant}"
+        for family in ("", "-invariants", "-no-invariants")
+        for variant in ("only", "or-later")
+    ]
+    fields: dict[str, Any] = {"variant_stated": False, "texts": ids[2:3]}
+    same = [row(one, same_text=[i for i in ids if i != one], **fields) for one in ids]
+    return detector_of(same)
+
+
+@pytest.mark.parametrize(
+    ("stated", "concluded", "line"),
+    [
+        ("", [], "GFDL-1.3-invariants"),
+        ('license = "MIT"\n', [], "GFDL-1.3-invariants"),
+        (
+            'license = "GFDL-1.3-or-later"\n',
+            ["GFDL-1.3-or-later"],
+            "GFDL-1.3; using GFDL-1.3-or-later",
+        ),
+    ],
+    ids=["alone", "beside-mit", "stated"],
+)
+def test_a_text_that_no_bare_id_names_is_said(
+    stated: str,
+    concluded: list[str],
+    line: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    detector = _gfdl_detector()
+    monkeypatch.setattr(
+        "pitloom.extract._license_text_match._detector",
+        lambda *, declared=False: detector,
+    )
+    text = b"GNU Free Documentation License. " * 10
+    project = write_project(tmp_path / "p", Sources(stated, files={"LICENSE": text}))
+    with caplog.at_level(logging.INFO):
+        sbom = generate_project_sbom(project, offline=True)
+    assert said(graph_of_sbom(sbom)).concluded == concluded
+    assert _lines(caplog) == [f"licenseid: input: variant not stated: {line}"]
 
 
 # -- A file of several licences ---------------------------------------------

@@ -28,7 +28,7 @@ from pitloom.extract._license_root_read import (
     other_metadata,
 )
 from pitloom.extract._license_statement import LicenseStatement
-from pitloom.extract._license_variant import variant_candidates
+from pitloom.extract._license_variant import variant_candidates, variant_twins
 from pitloom.extract._licenseid_relay import say_open_variant
 
 __all__ = ["say_open_variants", "variant_beside"]
@@ -96,6 +96,26 @@ def variant_beside(
     return result
 
 
+def _open_in(
+    names: tuple[str, ...], ids: set[str], convention: Convention
+) -> Iterator[tuple[str, str | None]]:
+    """Each licence the first of *names* with an open variant leaves open: its
+    bare id and the variant used, one of *ids*, those concluded. Where no name
+    has a bare id (the texts of the GFDL families), the name concluded, else
+    the first, without its suffix."""
+    for name in names:
+        for bare, variants in variant_candidates(name).items():
+            chosen = f"{bare}-{convention}"
+            held = [one for one in variants if one in ids and bare not in ids]
+            yield bare, chosen if chosen in held else next(iter(held), None)
+        if variant_candidates(name):
+            return
+    guessed = [name for name in names if variant_twins(name)]
+    used = next((name for name in guessed if name in ids), None)
+    for name in guessed[:1] if used is None else [used]:
+        yield variant_twins(name)[0].removesuffix("-only"), used
+
+
 def say_open_variants(
     statements: Iterable[LicenseStatement],
     concluded: str | None,
@@ -111,9 +131,5 @@ def say_open_variants(
         if statement.written is not None or statement.variant_stated is not False:
             continue
         named = (statement.expression,) if statement.expression else ()
-        for expression in named or statement.candidates[:1]:
-            for bare, variants in variant_candidates(expression).items():
-                chosen = f"{bare}-{convention}"
-                held = [one for one in variants if one in ids and bare not in ids]
-                used = chosen if chosen in held else next(iter(held), None)
-                say_open_variant(bare, used)
+        for bare, used in _open_in(named or statement.candidates, ids, convention):
+            say_open_variant(bare, used)

@@ -265,8 +265,8 @@ and this project adheres to
   validate` warns of a claim string it cannot read ([#875])
 - A library caller's dependency list with no recorded source gets no `dependency`
   entry or conflict `source`, no longer `Unknown source` or an empty one ([#875])
-- The line on a file of several licences names one by its bare id (`GPL-2.0`)
-  when the text states no variant ([#000])
+- `variant not stated` names the variant concluded, or none; a file of several
+  licences is said with `GPL-2.0` where LicenseID tells no variant ([#000])
 
 ### Fixed
 

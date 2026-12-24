@@ -6,8 +6,6 @@
 """A licence id and its variants: the bare id (``GPL-2.0``) beside its
 ``-only`` and ``-or-later`` forms, as LicenseID resolves them.
 
-Nothing Pitloom writes reads this module yet.
-
 See also: :mod:`pitloom.extract._license_statement` (a statement, which
 declares the bare id of a text that states no variant).
 """

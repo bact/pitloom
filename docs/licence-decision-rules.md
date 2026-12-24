@@ -101,7 +101,9 @@ more than another (`GPL-2.0` beside a value that names only its family), or
 another open.
 
 It never changes a declared licence, a variant that is stated, or a
-`license_concluded=` of a library caller. A licence text that leaves the
+`license_concluded=` of a library caller. The deprecated ids
+`GPL-2.0-with-classpath-exception` and `GPL-3.0-with-GCC-exception` are
+concluded as written on every setting. A licence text that leaves the
 variant open is said once for each licence and variant used, not for each
 package, with the variant concluded, and without `; using ...` when none is
 concluded or the bare id is. The line names no package, so an SBOM of several

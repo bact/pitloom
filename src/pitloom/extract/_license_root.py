@@ -433,7 +433,7 @@ def read_root_licences(
     caller = _caller_concluded(metadata)
     say_open_variants(
         (r.statement for r in (*heard.stated, *heard.others)),
-        _value_of(caller or concluded),
+        _licence_of(_value_of(caller or concluded) or ""),
         convention,
     )
     declared = _declared_of(

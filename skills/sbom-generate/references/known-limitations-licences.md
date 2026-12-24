@@ -62,8 +62,10 @@ the preflight command rebuilds it. `INFO: licenseid: input: variant not stated: 
 GPL-2.0-only` says that a licence text (GPL, LGPL or AGPL) states no `-only` or
 `-or-later`, and which variant is concluded (`--license-variant` chooses; no
 `; using` when none is). The line names no package, and is said once for each
-variant used: to say which packages it concerns, look in the SBOM for those
-that declare that id (`GPL-2.0`), and read what each concludes. LicenseID's `input: too few words for
+variant used. The packages it may concern declare that licence in the SBOM, by
+the bare id or either variant (`GPL-2.0`, `GPL-2.0-only`, `GPL-2.0-or-later`).
+None may: a text or notice from which nothing is declared is in no licence of
+the SBOM. Do not name a package you cannot tell. LicenseID's `input: too few words for
 text` (a licence file too short to match) is not shown: nothing to report.
 A `LICENSE` file holding the texts of several licences (the project's, then
 a bundled library's; or a notice that LicenseID ranks first beside another
