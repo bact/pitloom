@@ -297,8 +297,6 @@ and this project adheres to
   has no made-up `Source:` entry; it stays declared ([#898])
 - `variant not stated` names the variant concluded, or none; a file of several
   licences is said with `GPL-2.0` where LicenseID tells no variant ([#899])
-- The ids of a model file's own SBOM (`loom model`, `loom generate`, `loom
-  enrich`) take in its SHA-256: ids change once ([#000])
 - Each licence file read has an `INFO:` line with what it gave; a dependency's
   with `-v` only ([#910])
 - A licence file in words of its own is declared as a custom licence when nothing
@@ -310,6 +308,8 @@ and this project adheres to
 - `LICENSE-MIT`, `COPYING.LESSER` and the like are read as licence files, not
   only `LICENSE`, `COPYING` with `.txt`, `.rst`, `.md`; at most 32 per package.
   One of another licence (`FONT-LICENSE.txt`) leaves none concluded ([#910])
+- The ids of a model file's own SBOM (`loom model`, `loom generate`, `loom
+  enrich`) take in its SHA-256: ids change once ([#000])
 
 ### Fixed
 
