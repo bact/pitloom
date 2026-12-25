@@ -27,6 +27,7 @@ lookup by digest), :mod:`pitloom.assemble.spdx3._fragments_unify` (the merge) an
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Final, NamedTuple, TypeGuard
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -43,6 +44,7 @@ __all__ = [
     "SDIST",
     "WHEEL",
     "Digest",
+    "digests_conflict",
     "digests_of",
     "hash_conflict",
     "is_grouped",
@@ -151,7 +153,11 @@ def hash_conflict(a: spdx3.SHACLObject, b: spdx3.SHACLObject) -> str | None:
     two artefacts, else ``None``: they share none, and state two of one thing.
     Case and other algorithms do not conflict; an element with no digest never
     does."""
-    ours, theirs = digests_of(a), digests_of(b)
+    return digests_conflict(digests_of(a), digests_of(b))
+
+
+def digests_conflict(ours: Sequence[Digest], theirs: Sequence[Digest]) -> str | None:
+    """:func:`hash_conflict`, of the digests of the two."""
     for algorithm in sorted(
         {d.algorithm for d in ours} & {d.algorithm for d in theirs}
     ):

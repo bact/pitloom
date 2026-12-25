@@ -431,10 +431,6 @@ and this project adheres to
   `[fragment-id-conflict/reference]` warns when two elements had it ([#876])
 - `loom merge` unifies a file with an earlier copy also by a digest that copy
   got in the same merge ([#876])
-- `loom merge` compares every digest of a package, by what each is of: a lock
-  file's wheel is one with an SBOM that states its hash, and a Merkle root no
-  longer conflicts with a file's hash ([#876])
-- A merge keeps what the later of two packages of one id `contains` ([#876])
 - A model file or merged fragment named outside UTF-8 no longer stops `loom`,
   and a model stays linked to its file; such names are written as `\udcXX` with a warning ([#883])
 - A merge of two fragments' comments no longer drops the prefix of a provenance
@@ -475,6 +471,12 @@ and this project adheres to
 - A setuptools project's link out of the project is no longer read into the SBOM
   as a model or a file beside one: it gets the `WARNING:` other backends give
   ([#924])
+- `loom merge` compares every digest of a package, by what each is of: a lock
+  file's wheel is one with an SBOM that states its hash, and a Merkle root no
+  longer conflicts with a file's hash ([#931])
+- A merge keeps what the later of two packages of one id `contains` ([#931])
+- A merge keeps two versions of a package under one id apart when their digests
+  differ, whatever a third SBOM lists ([#931])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -599,6 +601,7 @@ and this project adheres to
 [#923]: https://github.com/bact/pitloom/pull/923
 [#924]: https://github.com/bact/pitloom/pull/924
 [#926]: https://github.com/bact/pitloom/pull/926
+[#931]: https://github.com/bact/pitloom/pull/931
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

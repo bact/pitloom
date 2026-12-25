@@ -10,6 +10,10 @@ so the order they merge in does not matter to it. (The merge keeps two of one
 group that one input lists apart when no earlier input has the group, as it
 does two files of one digest.) Two packages are never one when
 
+- they say they are two releases (:mod:`._fragments_releases`), each states a
+  digest, and none is shared: neither their id nor a third makes them one (of
+  one id, and a digest in one alone, they are one, and what they say of the
+  version is a conflict of two values), or
 - each states the digest of a payload, or of an sdist, and none is shared, or
 - one is of a wheel and the other of an sdist, unless they have one id (of an
   ID registry): what else joins them is a package of another tool that lists
@@ -18,16 +22,20 @@ does two files of one digest.) Two packages are never one when
   that input, or one of them has the id, and the other only the digest, of a
   third.
 
-The packages of one id are grouped first, then those that share a digest of one
-thing, those that state the same digests, and those that share any.
+The packages of one id are grouped first: those that share a digest of any
+algorithm, those of one version, those of one package URL, then the others. One
+that could be of several groups is of the first by digest. Then come those that
+share a digest of one thing, those that state the same digests, and those that
+share any.
 
-See also: :mod:`pitloom.assemble.spdx3._fragments_hashes` (what a digest is of)
+See also: :mod:`pitloom.assemble.spdx3._fragments_hashes` (what a digest is of),
+:mod:`pitloom.assemble.spdx3._fragments_releases` (which release a package is)
 and :mod:`pitloom.assemble.spdx3._fragments_hash_index` (the lookup).
 """
 
 from __future__ import annotations
 
-from collections.abc import Hashable, Iterable, Sequence
+from collections.abc import Callable, Hashable, Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Final
 
@@ -40,16 +48,22 @@ from pitloom.assemble.spdx3._fragments_hashes import (
     SDIST,
     WHEEL,
     Digest,
+    digests_conflict,
     digests_of,
-    hash_conflict,
     is_grouped,
 )
+from pitloom.assemble.spdx3._fragments_releases import Release, release_of
 
-__all__ = ["PackageGroups"]
+__all__ = ["NamedDigest", "PackageGroups"]
+
+#: A digest, the name of the package that states it, and its input.
+NamedDigest = tuple[str, int, Digest]
 
 #: How many groups that share a digest, but cannot be one, a further one is
 #: compared with: a bound on the time a hostile input takes.
 _MAX_APART: Final = 64
+#: How many pairs of releases two groups are compared by: more are apart.
+_MAX_RELEASES: Final = 4096
 
 #: What a digest is of, the surest last.
 _KINDS: Final = (CONTENT, ARCHIVE, SDIST, WHEEL, ROOT)
@@ -58,16 +72,21 @@ _KINDS: Final = (CONTENT, ARCHIVE, SDIST, WHEEL, ROOT)
 @dataclass(eq=False)
 class _Group:
     """Packages that are one: the inputs they are of, each with the SHA-256
-    digests stated in it, all those by what each is of, and their smallest sort
-    key."""
+    digests stated in it, all those by what each is of, the digests of any
+    algorithm by the release that states them, those of each name in each input,
+    each list of digests, and their smallest sort key."""
 
     key: tuple[Hashable, ...]
     inputs: dict[int, set[str]]
     values: dict[str, set[str]]
+    releases: dict[Release, set[tuple[str, str]]]
+    named: dict[tuple[str, int], set[str]]
+    #: The digests of every release: those of two that share one are not compared.
+    common: set[tuple[str, str]]
+    members: set[tuple[Digest, ...]]
     into: _Group | None = field(default=None, repr=False)
     #: Those it cannot be one with, and how many digests the two had then.
     _refused: dict[int, int] = field(default_factory=dict, repr=False)
-    _told: tuple[dict[str, str], list[str]] | None = field(default=None, repr=False)
 
     def last(self) -> _Group:
         """The group this one is part of now."""
@@ -78,16 +97,16 @@ class _Group:
             self.into = group
         return group
 
-    def told(self) -> tuple[dict[str, str], list[str]]:
-        """What each digest is of, once nothing more joins, and the two smallest
-        of each kind."""
-        if self._told is None:
-            kinds = {v: kind for kind in _KINDS for v in self.values[kind]}
-            some: list[str] = []
-            for kind in reversed(_KINDS):
-                some += sorted(v for v, of in kinds.items() if of == kind)[:2]
-            self._told = kinds, some
-        return self._told
+    def told(self) -> list[NamedDigest]:
+        """The digests of each name in each input, sorted, the surest kind
+        first: one is of what any of the group says."""
+        kinds = {value: kind for kind in _KINDS for value in self.values[kind]}
+        found = [
+            (name, number, Digest("sha256", value, kinds[value]))
+            for (name, number), values in self.named.items()
+            for value in values
+        ]
+        return sorted(found, key=lambda one: (-_KINDS.index(one[2].of), one))
 
     def shares(self, other: _Group, kind: str) -> bool:
         """Whether both state one digest of *kind*."""
@@ -115,12 +134,57 @@ class _Group:
             for number in self.inputs.keys() & other.inputs.keys()
         ):
             return False
+        if not self.one_release(other):
+            return False
         if not self.archives().isdisjoint(other.archives()):
             return True
         if self._differs(other, ROOT) or self._differs(other, SDIST):
             return False
         # Two wheels of one payload, else a wheel or an sdist and another.
         return self.shares(other, ROOT) or not (self.archives() and other.archives())
+
+    def one_release(self, other: _Group) -> bool:
+        """Whether no two releases, one of either, are apart: they differ, and
+        the packages that say so state digests, and share none."""
+        ours, theirs = self.releases, other.releases
+        if not self.common.isdisjoint(other.common):
+            return True
+        if len(ours) * len(theirs) > _MAX_RELEASES:
+            return False
+        stated = {
+            one: ours.get(one, set()) | theirs.get(one, set())
+            for one in ours.keys() | theirs.keys()
+        }
+        return all(
+            not one.differs(two)
+            or not (stated[one] and stated[two])
+            or not stated[one].isdisjoint(stated[two])
+            for one in ours
+            for two in theirs
+        )
+
+    def shares_any(self, other: _Group) -> bool:
+        """Whether both state one digest, of any algorithm."""
+        theirs = set().union(*other.releases.values())
+        return any(not one.isdisjoint(theirs) for one in self.releases.values())
+
+    def shares_version(self, other: _Group) -> bool:
+        """Whether both state one version."""
+        theirs = {one.version for one in other.releases} - {None}
+        return any(one.version in theirs for one in self.releases)
+
+    def shares_purl(self, other: _Group) -> bool:
+        """Whether both state a package URL of one type, namespace and name."""
+        theirs = {one.purl for one in other.releases} - {None}
+        return any(one.purl in theirs for one in self.releases)
+
+    def conflicts(self, other: _Group) -> bool:
+        """Whether the digests of two of their packages tell them apart."""
+        return any(
+            digests_conflict(one, two) is not None
+            for one in self.members
+            for two in other.members
+        )
 
     def all_values(self) -> set[str]:
         """The digests of every kind."""
@@ -137,7 +201,23 @@ class _Group:
             self.inputs.setdefault(number, set()).update(stated)
         for kind, values in other.values.items():
             self.values[kind] |= values
+        for release, digests in other.releases.items():
+            self.releases.setdefault(release, set()).update(digests)
+        for name, values in other.named.items():
+            self.named.setdefault(name, set()).update(values)
+        self.common &= other.common
+        self.members |= other.members
         other.into = self
+
+
+_Alike = Callable[[_Group, _Group], bool]
+#: What two packages of one id share, the surest first; ``None``: the id only.
+_ONE_ID: Final[tuple[_Alike | None, ...]] = (
+    _Group.shares_any,
+    _Group.shares_version,
+    _Group.shares_purl,
+    None,
+)
 
 
 def _new_group(package: spdx3.software_Package, number: int) -> _Group:
@@ -146,14 +226,28 @@ def _new_group(package: spdx3.software_Package, number: int) -> _Group:
     for digest in digests:
         if digest.algorithm == "sha256":
             values[digest.of].add(digest.value)
-    # One that says what a digest is of comes first; never the input's number.
+    release = release_of(package)
+    # One that says what a digest is of comes first, one with none last, so that
+    # what a group is of is its first's; never the input's number.
     key = (
+        not digests,
         all(digest.of == CONTENT for digest in digests),
         len(digests),
         tuple(sorted(digests)),
         str(package.spdxId),
+        repr(release),
     )
-    return _Group(key, {number: set().union(*values.values())}, values)
+    stated = set().union(*values.values())
+    common = {(digest.algorithm, digest.value) for digest in digests}
+    return _Group(
+        key,
+        inputs={number: stated},
+        values=values,
+        releases={release: set(common)},
+        common=common,
+        named={(str(package.name or ""), number): set(stated)},
+        members={tuple(sorted(digests))},
+    )
 
 
 # One question, one answer.
@@ -177,8 +271,8 @@ class PackageGroups:
                     for value in group.all_values():
                         ids = self._listed.setdefault((number, value), set())
                         ids.add(str(obj.spdxId))
-        for packages in by_id.values():
-            self._join_one_id(packages)
+        for spdx_id, packages in by_id.items():
+            self._join_one_id(spdx_id, packages)
         self._join_by_digest()
 
     def of(self, obj: spdx3.SHACLObject) -> Hashable | None:
@@ -186,34 +280,50 @@ class PackageGroups:
         found = self._of.get(id(obj))
         return None if found is None else found[1].last()
 
-    def digests(self, obj: spdx3.SHACLObject) -> list[Digest]:
-        """The SHA-256 digests *obj*, a package, states, then the two smallest
-        of each kind its group has: one is of what any of the group says."""
-        found = self._of.get(id(obj))
-        if found is None:
-            return []
-        group = found[1].last()
-        kinds, some = group.told()
-        own = [d.value for d in digests_of(obj) if d.value in kinds]
-        ordered = dict.fromkeys([*own, *some])
-        return [Digest("sha256", value, kinds[value]) for value in ordered]
+    def algorithm(self, *packages: spdx3.SHACLObject) -> str | None:
+        """The first algorithm, by name, that the group of each of *packages*
+        has a digest of."""
+        groups = [self._of[id(one)][1].last() for one in packages if self.of(one)]
+        stated = [
+            {name for digests in group.releases.values() for name, _ in digests}
+            for group in groups
+        ]
+        return min(set.intersection(*stated), default=None) if stated else None
 
-    def _join_one_id(self, packages: list[spdx3.software_Package]) -> None:
-        """Join the *packages* of one id, but for those whose digests conflict
-        with one joined, or are of another package an input lists beside one."""
-        spdx_id = str(packages[0].spdxId)
-        joined: list[tuple[_Group, list[spdx3.software_Package]]] = []
-        for package in sorted(packages, key=lambda one: self._of[id(one)][1].key):
-            own = self._of[id(package)][1]
-            for group, members in joined[:_MAX_APART]:
-                if self._listed_apart(spdx_id, group, own):
-                    continue
-                if all(hash_conflict(one, package) is None for one in members):
-                    group.join(own)
-                    members.append(package)
+    def digests(self, obj: spdx3.SHACLObject) -> list[NamedDigest]:
+        """The SHA-256 digests of the group of the package *obj*, each with the
+        name and the input of a package that states it."""
+        found = self._of.get(id(obj))
+        return [] if found is None else found[1].last().told()
+
+    def _join_one_id(
+        self, spdx_id: str, packages: list[spdx3.software_Package]
+    ) -> None:
+        """Join the *packages* of *spdx_id*, those most alike first, but for
+        those of another release, those whose digests conflict with one joined,
+        and those of another package an input lists beside one."""
+        groups = [self._of[id(package)][1] for package in packages]
+        for alike in _ONE_ID:
+            groups = self._join_alike(spdx_id, groups, alike)
+
+    def _join_alike(
+        self, spdx_id: str, groups: list[_Group], alike: _Alike | None
+    ) -> list[_Group]:
+        """The *groups* of *spdx_id* once those that are *alike* joined."""
+        apart: list[_Group] = []
+        for group in sorted(groups, key=lambda one: one.key):
+            for held in apart[:_MAX_APART]:
+                if (
+                    (alike is None or alike(held, group))
+                    and held.one_release(group)
+                    and not self._listed_apart(spdx_id, held, group)
+                    and not held.conflicts(group)
+                ):
+                    held.join(group)
                     break
             else:
-                joined.append((own, [package]))
+                apart.append(group)
+        return apart
 
     def _listed_apart(self, spdx_id: str, one: _Group, other: _Group) -> bool:
         """Whether an input of either, both of *spdx_id*, lists a package of

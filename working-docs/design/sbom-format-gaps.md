@@ -139,8 +139,8 @@ declined or fixed entry with its outcome.
 - Format and version: mapping (G7 DP-006.1) to SPDX 3.0.1
 - Element or property: `dataset_DatasetPackage` `originatedBy`, `suppliedBy`
 - Fact to record: who published a dataset, which a Hub dataset owner is
-- Pitloom today: `publishedBy`; the rule reads `originatedBy`, so it stays
-  missing (an owner is not shown to be the originator)
+- Pitloom today: `publishedBy` (see FG-49); the rule reads `originatedBy`, so
+  it stays missing (an owner is not shown to be the originator)
 - Why imprecise: the mapping treats the two roles as one
 - Proposal: decide with the mapping's owner whether `publishedBy` counts, or
   add a way to state "publisher, originator unknown"
@@ -485,7 +485,7 @@ name has no one spelling), FG-26 (nothing says why a field is absent) and
 FG-27 to FG-29 (a package's Python requirement, keywords and readme, which
 no property holds) are there too, FG-30 (a model file's framework),
 FG-31 (a dependency's declared requirement), FG-46 (a licence family),
-FG-47 (a rival value) and FG-48 (a file name that is not UTF-8).
+FG-47 (a rival value), FG-48 (a non-UTF-8 name), FG-49, FG-50 (datasets).
 
 FG-32 (no relationship marks a file as another serialisation of a model),
 FG-33 (no element says a directory is the model), FG-34 (no relationship
