@@ -37,13 +37,23 @@ def warn_lone_surrogates(
     *,
     file: str | os.PathLike[str],
     model_format: str | None = None,
+    once: bool = False,
 ) -> None:
     """The one ``WARNING:`` on *log* that text read from *file* (as the
     line names it, raw: the line escapes it) held lone surrogates, now
     written as text, ``[text-malformed]``; *model_format* names the format
-    of a model file first. Each caller says it once per file."""
+    of a model file first. Each caller says it once per file; *once*, for a
+    file one run reads several times (a card of several models): once per
+    *file* in this process (a repeat is ``DEBUG``)."""
     if model_format is None:
-        emit(log, TEXT_MALFORMED, logging.WARNING, line=FILE_LINE, file=file)
+        emit(
+            log,
+            TEXT_MALFORMED,
+            logging.WARNING,
+            line=FILE_LINE,
+            once=f"text-malformed:{os.fspath(file)}" if once else None,
+            file=file,
+        )
     else:
         emit(
             log,

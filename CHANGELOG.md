@@ -454,6 +454,20 @@ and this project adheres to
   its ids ([#914])
 - A validation that could not reach `spdx.org` ends in
   `[validation-network-failed]`, no longer `[sbom-invalid]` ([#921])
+- A project, sdist, wheel, model file or directory named for Pitloom that the
+  system refuses is `[file-unreadable]` or `[dir-unlistable]`, exit 1, no longer
+  an uncoded errno or a Hugging Face request ([#000])
+- A folder whose only model is refused or a link out of it ends with that cause,
+  not "not a model" ([#000])
+- An installed package whose `METADATA` is missing or unreadable no longer stops
+  `loom project`: kept without a version, or left out by `loom env`, with an
+  `[installed-metadata-unusable]` `WARNING:` ([#000])
+- A directory above a Hatchling `packages` path that cannot be listed is said
+  (`dir-unlistable`), no longer silence ([#000])
+- A dependency over a size or nesting cap is no longer also called an invalid
+  requirement ([#000])
+- A line about a model card or a Croissant file is said once, not once per model
+  that reads it ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -575,6 +589,7 @@ and this project adheres to
 [#918]: https://github.com/bact/pitloom/pull/918
 [#917]: https://github.com/bact/pitloom/pull/917
 [#921]: https://github.com/bact/pitloom/pull/921
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

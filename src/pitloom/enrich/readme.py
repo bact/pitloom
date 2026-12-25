@@ -235,7 +235,9 @@ def _read_card(
         return None
     except OSError as exc:
         if not is_missing_errno(exc):
-            warn_file_unreadable(log, exc, file=shown, use=kind.use)
+            # Once: several models may share the card.
+            key = f"card-unreadable:{shown}"
+            warn_file_unreadable(log, exc, file=shown, use=kind.use, once=key)
         return None
     text = raw[:MODEL_CARD_MAX_BYTES].decode("utf-8-sig", errors="replace")
     over = len(raw) > MODEL_CARD_MAX_BYTES
@@ -356,7 +358,7 @@ class ReadmeEnricher:
         }
         read, lone = escape_lone_surrogates_in(read)
         if lone:
-            warn_lone_surrogates(log, file=card_path)
+            warn_lone_surrogates(log, file=card_path, once=True)
         datasets_value = read["datasets"]
         if relation is not None:
             relation = relation._replace(word=read["base_model_relation"])

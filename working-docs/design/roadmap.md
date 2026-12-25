@@ -395,6 +395,8 @@ to G7 elements: [loom-sdk-expansion.md](loom-sdk-expansion.md).
 - [ ] **Stable ids without a registry** (each run mints under a fresh UUID4)
   and a docs line that a model without `path=` stays a separate package after
   the merge (the sentimentdemo case). Sections B4, C1.
+- [ ] **An unreadable dataset declared twice in one run says its line twice**:
+  a said-once key per path and run has to pass through `core/dataset_hash.py`.
 - [ ] **Notebook sessions, `log_*` API, IPython magic**: earlier sketch in
   [loom-sdk-and-notebooks.md](sbom-fragments/loom-sdk-and-notebooks.md).
 

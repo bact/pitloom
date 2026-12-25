@@ -170,12 +170,14 @@ def distinct_bases(
     *,
     held: Iterable[str] = (),
     say_on: logging.Logger | None = None,
+    once: bool = False,
 ) -> tuple[list[StatedBase], bool]:
     """Each base model of *stated* once (by its text, as spelt, and its
     detail), in order, leaving out one the texts *held* already spell; the
     first ``cap.limit`` of them, and whether more were stated (one
     ``WARNING:`` naming *where*, on *say_on*, a reader's logger so that a
-    model scan relays it, or this module's). Another spelling of one model
+    model scan relays it, or this module's; *once* per *where* in this
+    process, for a card several models share). Another spelling of one model
     (a letter case, a Hub URL) is kept with its claim: the assembler folds
     it, and says so."""
     seen: set[tuple[str, BaseDetail | None]] = {(text, None) for text in held}
@@ -184,7 +186,8 @@ def distinct_bases(
         if (base.text, base.detail) in seen:
             continue
         if len(kept) >= cap.limit:
-            warn_over_cap(say_on or log, cap, where, f"the first {cap.limit} kept")
+            outcome = f"the first {cap.limit} kept"
+            warn_over_cap(say_on or log, cap, where, outcome, once=once)
             return kept, True
         seen.add((base.text, base.detail))
         kept.append(base)

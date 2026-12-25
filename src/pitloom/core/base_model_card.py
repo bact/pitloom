@@ -172,7 +172,8 @@ def say_unread_card_relation(value: object, card: str) -> None:
         return
     if is_real("base-model", value):
         if cap_model_name(word := " ".join(str(value).split())) != word:
-            warn_over_cap(log, MODEL_NAME_CAP, card, "base_model_relation cut")
+            outcome = "base_model_relation cut"
+            warn_over_cap(log, MODEL_NAME_CAP, card, outcome, once=True)
         return
     if strength_of("base-model", value) is None:
         return
