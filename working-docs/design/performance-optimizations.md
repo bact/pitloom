@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-13
-Last-Modified: 2026-11-05
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -13,6 +13,55 @@ not rejected. Each entry records the bottleneck, expected impact, what
 blocks a fix, and where the relevant code lives.
 
 See also: [roadmap.md](roadmap.md) (feature-oriented plan).
+
+---
+
+## A merge is quadratic in the elements that take a later id
+
+**Identified:** review of #876 (2026-12-24); measured 2026-12-25 for the
+pre-release review. Not a regression: 0.25.2 takes the same time.
+
+**Which merges:** a file, package or dataset of an earlier input is the same
+(by SHA-256) as one of a later input, and the later id is the one to keep
+(`_MergeIndex.outranks`: more inputs use its namespace). Typically three
+inputs: one with ids of its own, then two that share ids through the ID
+registry. Two are enough when the first also has an id of the second's
+namespace. Any other merge measured is linear.
+
+Seconds for `generate_merged_sbom()`, *n* files in each of three inputs, one
+run each, Python 3.13 on a 4-core Linux machine busy with other work (so read
+the growth, not the last digit):
+
+| Merge | n = 125 | 250 | 500 | 1,000 | 2,000 |
+| --- | -: | -: | -: | -: | -: |
+| Shared ids first | 0.18 | 0.46 | 0.93 | - | - |
+| Shared ids later, index rebuilt | 1.1 | 7.1 | 28 | 124 | - |
+| The same, 0.25.2 | 1.1 | 7.5 | 30 | - | - |
+| The same, a relationship to each file | 2.8 | 11 | 43 | - | - |
+| Shared ids later, index entry moved | 0.32 | 1.2 | 3.8 | 13 | 51 |
+| The same, a relationship to each file | 0.66 | 2.1 | 6.6 | 23 | - |
+
+Two inputs with no such id, *n* = 1,000: 0.7 to 1.5 s, and 2.7 s with a relationship to each
+file of both.
+
+**Where the time went** (`cProfile`, *n* = 250): 93% in
+`_MergeIndex.promote`, called once per element that takes the later id. It
+rebuilt the whole index of the document (`create_index()`, 77%) and rewrote
+the references of every element (`rewrite_references`, 16%).
+
+**Done:** `promote` moves the one index entry
+(`_fragments_rewrite.move_id`): seven to nine times faster at 500 and 1,000
+files. 5,500 random merges, with 4,718 such moves, gave the same SBOMs and
+lines before and after. They can differ only when an object held inline has
+the id of an element: the rebuild indexed it, so the clash was then seen.
+
+**Left (S-M, not before 0.26.0):** still quadratic, through the rewriting.
+Collect the renames of a fragment and rewrite the references once after it.
+Not tried. To check first: which later steps of the same fragment read a
+reference that is rewritten at once today.
+
+**Meanwhile:** put the inputs that share ids first, by file name. The order also
+decides which value a conflict keeps.
 
 ---
 

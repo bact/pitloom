@@ -196,7 +196,8 @@ failure is an `InternalError`, also a `ValueError`. For the
 library's `read_croissant`, a URL that cannot be reached is
 `download-network-failed` or `download-timeout`. A source file is opened as given
 and named in provenance by its path from the current directory, or its bare name
-when outside it. Hashing and the registry do not change: the sources add
+when outside it (a directory given as `..` is `..`, its card `../README.md`).
+Hashing and the registry do not change: the sources add
 fields, not identity.
 
 These `generates` edges are scoped `build` -- they describe a build-time
@@ -347,7 +348,9 @@ lists files) raises `pitloom.assemble.FragmentMergeError` if an element
 of the merged graph references an id that resolves to nothing -- most
 commonly a fragment recorded against a base SBOM whose ids have since
 changed: regenerate the base SBOM and re-run the fragment-producing
-script. It raises the same error, carrying the code `fragment-missing`, when a
+script. It raises it too (`reference-type-invalid`, or
+`license-relationship-invalid` for a licence relationship) if a reference
+names an element of the wrong type. It raises the same error, carrying the code `fragment-missing`, when a
 fragment marked `required = true` could not be merged.
 `generate_merged_sbom(fragments_dir)` merges a directory of fragments into one
 document, as `loom merge` does; it raises the error too, and writes nothing,
