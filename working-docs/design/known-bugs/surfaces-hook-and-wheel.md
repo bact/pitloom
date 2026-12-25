@@ -45,6 +45,18 @@ entries come first; fixed entries stay in the last section for history.
 
 ### Found in review rounds, not yet prioritised
 
+- [ ] **`verify-wheel` compares no file hash (S).** `embed-wheel --sbom` warns
+  when the SBOM lists a file of the wheel with another SHA-256 or SHA-512
+  (`wheel-sbom-conflict`); `verify-wheel` on the same wheel later prints
+  `STATUS=ok`. Fix: call `files_with_other_hashes` (`_sbom_file_hashes.py`)
+  there too, and decide whether `--fail-on-mismatch` counts it; an SBOM of the
+  build hook must stay without a line. *Found 2026-12-25, #913.*
+- [ ] **The last SBOM parsed stays in memory (S).** `parsed_sbom`
+  (`_sbom_document.py`) keeps one parse, so that every check of an SBOM reads
+  the same one: about 125 MiB for a 30 MiB SBOM, until the next. Nothing to a
+  command, but a long-lived library caller holds it. Fix: clear it at the end of
+  `embed_wheel_sbom` and of each wheel's check, one parse per check kept.
+  *Found 2026-12-25, #913.*
 - [ ] **A file name with a newline splits the relayed validator text (low).**
   `validate-wheel` and `fragment validate` relay spdx3-validate's text line by
   line, so a name `a\nERROR: x` inside a finding gives a second relayed line
