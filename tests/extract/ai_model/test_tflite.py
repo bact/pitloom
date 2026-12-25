@@ -30,7 +30,6 @@ from pitloom.extract.ai_model.tflite import read_tflite
 from pitloom.logging_config import CODE_ATTR
 from tests.extract.ai_model.entry_text import (
     from_stated,
-    legacy,
     made,
     stated,
     stated_count,
@@ -140,7 +139,7 @@ def test_every_value_has_its_claim(tmp_path: Path) -> None:
         },
         "name": stated(label, meta_at + "name"),
         "version": stated(label, meta_at + "version"),
-        "license": legacy(label, meta_at + "license"),
+        "license": stated(label, meta_at + "license"),
         "author": stated(label, meta_at + "author"),
         "input": stated(label, "/subgraphs/0/inputs"),
         "output": stated(label, "/subgraphs/0/outputs"),

@@ -289,9 +289,7 @@ licences a file matches. It is compared with the licence the file gives.
 
 ## The rules
 
-Each licence a Hub model's licence file decides names its rule in its
-provenance
-(`Rule: single-text`; `rule` in a provenance Annotation).
+How the text of a licence file decides its licence, the first that fits:
 
 | # | Rule | When | Gives |
 | --- | --- | --- | --- |

@@ -22,7 +22,7 @@ from pitloom.core import claim as cm
 from pitloom.core.claim import technique_names
 from pitloom.core.field_origin import json_pointer
 from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import PLAIN_FORM, LegacyForm, legacy_claim_entry
+from pitloom.core.legacy_entry import LegacyForm, legacy_claim_entry
 from pitloom.extract.ai_model._content_claims import (
     model_claim,
     record_key_claims,
@@ -52,7 +52,7 @@ def test_a_location_of_several_keys(
     assert cm.location_text(location) == text
     assert f"| Location: {text} |" in cm.claim_string(claim)
     assert cm.claim_record(claim)["location"] == record
-    assert legacy_claim_entry(claim, PLAIN_FORM) == f"Source: m.gguf | Field: {text}"
+    assert legacy_claim_entry(claim, LegacyForm()) == f"Source: m.gguf | Field: {text}"
     back = cm.parse_claim_record(cm.claim_record(claim), field=claim.field)
     assert back.claim == claim and not back.problems
 
@@ -71,7 +71,7 @@ def test_a_tuple_of_fewer_than_two_keys_is_refused(
     claim = _claim(location)
     assert [p.code for p in cm.claim_problems(claim)] == ["location-not-several"]
     with pytest.raises(InternalError, match="location-not-several"):
-        legacy_claim_entry(claim, PLAIN_FORM)
+        legacy_claim_entry(claim, LegacyForm())
 
 
 @pytest.mark.parametrize(

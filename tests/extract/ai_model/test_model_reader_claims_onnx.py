@@ -30,7 +30,7 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.extract.ai_model.onnx import read_onnx
 from pitloom.extract.ai_model.safetensors import read_safetensors
 from tests.extract.ai_model.claim_spy import spy_claims, written
-from tests.extract.ai_model.entry_text import from_stated, legacy, stated
+from tests.extract.ai_model.entry_text import from_stated, stated
 
 pytestmark = pytest.mark.platform  # model files written and read
 
@@ -82,7 +82,7 @@ def test_the_onnx_entries(tmp_path: Path) -> None:
         "writing_tool_version": _o("/producer_version"),
         "description": _o("/doc_string"),
         "version": from_stated("m.onnx", "/model_version", "packed-version"),
-        "license": legacy("m.onnx", "metadata_props.model_license"),
+        "license": _o("/metadata_props/1/value"),
         "author": (
             "Source: m.onnx | Kind: artifact-content"
             " | Location: /metadata_props/2/value | Asserter: originator"
@@ -196,7 +196,7 @@ def test_the_safetensors_entries(tmp_path: Path) -> None:
         "name": _st("modelspec.title"),
         "description": _st("description"),
         "author": _st("modelspec.author"),
-        "license": legacy("m.safetensors", "__metadata__.license"),
+        "license": _st("license"),
         "property.a/b~c": _st("a~1b~0c"),
     }
     assert {k: meta.provenance[k] for k in expected} == expected

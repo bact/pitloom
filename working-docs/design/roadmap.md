@@ -1,6 +1,6 @@
 ---
 Created: 2026-04-14
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -72,8 +72,8 @@ review before each release tag. See
   entries done; the run-record default for packages and a pin's claim when
   `setup.py` and `setup.cfg` both state requirements left; step 6's output change (#715) and sweep (#724), 6.3
   (a Git address's commit and ref) built; step 7 writers typed, same
-  output (#709, #719), output change 7.2a to 7.2c built (#846, #864), 7.3
-  left, and 7.2f and 7.2g after 0.26.0
+  output (#709, #719), output change 7.2a to 7.2e built (#846, #864, #910),
+  then 7.3a and 7.3b; 7.3c and 7.3d left, and 7.2f and 7.2g after 0.26.0
   ([output-plan.md](provenance-taxonomy/wiring-step-7/output-plan.md)); step 8 typed records
   8.1a (#725) and 8.1b (#731), Q15 for the project's version (#732), the
   candidate's role from its claim (#775), the rest left; step 9's
@@ -327,9 +327,9 @@ Seen in Pitloom's own published wheel SBOM. The first two are priority.
   licence becomes Pitloom's conclusion (D5), so the project keeps one. See
   [licences.md](provenance-taxonomy/wiring-step-7/licences.md),
   [asserter-licence.md](provenance-taxonomy/asserter-licence.md).
-- [ ] **A shared licence element names one package** (the `MIT` element of
-  13 dependencies says `Package: auditwheel`): absorbed by wiring step 7,
-  PR 7.3, not built; a licence claim sits on the package only (Q1, ruled
+- [x] **A shared licence element names one package** (the `MIT` element of
+  13 dependencies says `Package: auditwheel`): fixed by 7.3a and 7.3b; a
+  licence claim sits on the element that has the licence (Q1, ruled
   2026-12-09). See
   [questions.md](provenance-taxonomy/wiring-step-7/questions.md).
 - [ ] **A Hub model with every request refused still gets an SBOM** (seen

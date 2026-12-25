@@ -13,9 +13,10 @@ from __future__ import annotations
 
 from typing import Any
 
+from pitloom.core.claim import LICENSE_FIELD
 from pitloom.extract._license import warn_unless_expression
 from pitloom.extract._license_classify import is_vague_license_value, is_weak_licence
-from pitloom.extract.ai_model._content_claims import record_licence_claim
+from pitloom.extract.ai_model._content_claims import record_model_claim
 from pitloom.extract.ai_model._stated_text import stated_text
 
 _GGUF_LICENSE_KEY = "general.license"
@@ -45,9 +46,9 @@ def read_gguf_license(
     vague = not weak and is_vague_license_value(license_expr)
     if license_expr and not vague and not (name and weak):
         warn_unless_expression(license_expr, _GGUF_LICENSE_KEY)
-        record_licence_claim(provenance, label, _GGUF_LICENSE_KEY)
+        record_model_claim(provenance, LICENSE_FIELD, label, _GGUF_LICENSE_KEY)
         return license_expr
     if not name:
         return None
-    record_licence_claim(provenance, label, _GGUF_LICENSE_NAME_KEY)
+    record_model_claim(provenance, LICENSE_FIELD, label, _GGUF_LICENSE_NAME_KEY)
     return name

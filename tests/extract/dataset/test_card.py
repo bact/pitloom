@@ -62,7 +62,7 @@ def test_full_card(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
     assert meta.description is None
     assert meta.provenance == {
         "name": f"Source: {src}{_claim('pretty_name')}",
-        "license": f"Source: {src} | Field: license",
+        "license": f"Source: {src}{_claim('license')}",
         "version": f"Source: {src}{_claim('version')}",
     }
     assert _messages(caplog) == [
@@ -282,5 +282,5 @@ def test_card_licence_list(
     assert meta.further_licenses == (
         FurtherLicences(further, "dataset card") if further else None
     )
-    assert meta.provenance["license"] == "Source: ds/README.md | Field: license"
+    assert meta.provenance["license"] == f"Source: ds/README.md{_claim('license')}"
     assert not _messages(caplog)
