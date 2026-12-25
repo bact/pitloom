@@ -170,13 +170,22 @@ def test_no_version_no_entry() -> None:
     assert dependency_entries(_group(None), _MANIFEST, _UV) == {"dependency": _MANIFEST}
 
 
-@pytest.mark.parametrize("way", ["pin", "lock"])
-def test_entries_a_caller_set_in_todays_form(way: str) -> None:
+def test_entries_a_caller_set_in_todays_form() -> None:
     """A library caller's strings are copied: no claims to take from."""
-    entries = dependency_entries(_group(way), "Source: my list", "Source: lock file")
+    entries = dependency_entries(_group("pin"), "Source: my list", "Source: lock file")
+    assert entries == {"dependency": "Source: my list"}
+
+
+@pytest.mark.parametrize("words", ["Source: lock file", ""])
+def test_a_version_of_a_lock_a_caller_describes_names_the_caller(words: str) -> None:
+    """No reader wrote such an entry; its words are not repeated."""
+    entries = dependency_entries(_group("lock"), "Source: my list", words)
     assert entries["dependency"] == "Source: my list"
-    expected = {"pin": None, "lock": "Version resolved: Project lock file"}[way]
-    assert entries.get("version") == expected
+    (claim,) = _claims(entries["version"])
+    assert claim.source is not None
+    assert (claim.source.kind, claim.package) == (cm.KIND_CALLER, "idna")
+    assert (claim.asserter, claim.basis) == (cm.ORIGINATOR, cm.DECLARED)
+    assert claim.note is None
 
 
 @pytest.mark.parametrize(
