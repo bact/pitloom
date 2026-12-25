@@ -243,15 +243,13 @@ the one list.
   Annotation's own evidence, or drop the field from every such Annotation
   whose value equals the replaced one.
   *Found 2026-12-01, round-2 review of #596.*
-- [ ] **`promote` leaves the fragment's `id_map` stale (S, on `main`).** One
-  fragment with two sha256 duplicates of a base model: the first-sorted
-  does not outrank the base (`urn:aa#B`), the second does (`urn:pin#P`,
-  its namespace held by two fragments). `_fragments_unify._resolve_ids`
-  maps `B` to the base's id, then `promote` gives the base the id `P`;
-  `id_map[B]` still holds the old id, so the merge ends in
-  `FragmentMergeError: 1 reference(s) to elements not in the merged
-  document`. Fix idea: `promote` rewrites `id_map` values too.
-  *Found 2026-12-01, round-2 review of #596.*
+- [ ] **A digest gained late unifies in some orders only (S, on `main`).**
+  `s#P` (SHA-1), `b#P` (SHA-256), then `s#P` (both): `s#P` gains the digest
+  `b#P` has, and both stay. *Found 2026-12-24, review of #876.*
+- [ ] **A merge is quadratic in the elements that take a later id (S-M, on
+  `main`).** Each `_MergeIndex.promote` rewrites the whole document: 1,000
+  files of 3 inputs take 128 s. Fix idea: one rewrite per fragment.
+  *Found 2026-12-24, review of #876.*
 - [ ] **The merged model SBOM may be rooted at a base-model stub (S, on
   `main`).** `_add_model_sbom` (`assemble/spdx3/fragments.py`) roots the
   second `software_Sbom` at the `ai_AIPackage` with the smallest spdxId,
@@ -425,6 +423,10 @@ release ships.
 
 ### Fixed, Found in review rounds, not yet prioritised
 
+- [x] **A merge failed with `reference-not-found` once an element took a later
+  id (S; 0.25.2 too).** Fixed by #876: `_MergeIndex` keeps every id dropped in
+  the merge, so a root, a fragment's map and an overlay follow it.
+  *Found 2026-12-01, round-2 review of #596.*
 - [x] **Two fragments' Annotations of one spdxId merge by fragment order
   (S).** Fixed by #834 and #835: two that say different things both stay
   (`_fragments_annotations.py`), and a field of one they share goes only when

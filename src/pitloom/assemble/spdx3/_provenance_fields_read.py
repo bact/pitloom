@@ -62,13 +62,16 @@ class FieldsAnnotation:
                 found.append((self.version == 2 and name == _CLAIMS, value))
         return found
 
-    def entries(self) -> dict[str, dict[str, Any] | ParsedClaim]:
+    def entries(
+        self, *, keep_unread: bool = False
+    ) -> dict[str, dict[str, Any] | ParsedClaim]:
         """Each field with its entry: an entry of today's form as given (an
         object only), a claim record parsed
         (:func:`pitloom.core.claim.parse_claim_record`). A field in both
         maps of a version 2 statement is in neither, as
         :func:`pitloom.core.claim.parse_fields_statement_v2` reads it
-        (``key-in-both-maps``): two forms of one field say nothing sure."""
+        (``key-in-both-maps``): two forms of one field say nothing sure.
+        *keep_unread*: as :func:`~pitloom.core.claim.parse_claim_record`."""
         maps = self._maps()
         both = set.intersection(*(set(m) for _, m in maps)) if len(maps) == 2 else set()
         found: dict[str, dict[str, Any] | ParsedClaim] = {}
@@ -76,7 +79,11 @@ class FieldsAnnotation:
             for name, entry in entries.items():
                 if not isinstance(entry, dict) or name in both:
                     continue  # anything else says nothing
-                found[name] = parse_claim_record(entry, field=name) if claims else entry
+                found[name] = (
+                    parse_claim_record(entry, field=name, keep_unread=keep_unread)
+                    if claims
+                    else entry
+                )
         return found
 
     def methods(self) -> dict[str, str | None]:

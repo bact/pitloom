@@ -23,7 +23,7 @@ from typing import Any
 
 import pytest
 
-from pitloom.core.claim import _check
+from pitloom.core.claim import _check_vocabulary
 from pitloom.core.claim import _vocab as v
 from pitloom.core.claim import _vocab_outcome as vo
 from pitloom.core.claim._check import (
@@ -470,7 +470,7 @@ def test_every_shared_word_is_needed(
 ) -> None:
     """R2: the allow-list holds no word the vocabularies do not share."""
     rest = {key: note for key, note in SHARED_WORDS.items() if key != word}
-    monkeypatch.setattr(_check, "SHARED_WORDS", rest)
+    monkeypatch.setattr(_check_vocabulary, "SHARED_WORDS", rest)
     problems = vocabulary_problems()
     assert codes_of(problems) == ("value-is-word-of-other",)
     name, index = problems[0].place.rstrip("]").split("[")

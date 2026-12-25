@@ -130,11 +130,11 @@ def test_a_difference_keeps_pkg_info_and_is_recorded(
         ),
         # One leaves the variant open, the other states it.
         ("License: GPLv3\n", 'license = "GPL-3.0-or-later"\n', "GPL-3.0-or-later"),
-        # Several classifiers, one of them the field's: each is declared.
+        # Several classifiers: PKG-INFO holds the same ones.
         (
             "License: ISC\n",
             f'classifiers = ["{_TROVE}MIT License", "{_TROVE}ISC License (ISCL)"]\n',
-            None,
+            "ISC",
         ),
         ("License: ISC\n", f'classifiers = ["{_TROVE[:-4]}"]\n', "ISC"),
     ],
@@ -227,12 +227,10 @@ def test_a_value_that_names_none_is_no_difference(
 def test_values_that_cannot_be_compared_are_a_difference(
     tmp_path: Path, header: str, text: str
 ) -> None:
-    """Two that name none, compared when the licence is read, and a broken
-    expression."""
+    """Two that name none, and a broken expression."""
     table = f'license = {{text = "{text}"}}\n'
     metadata = _read(tmp_path, f"License: {header}\n", table)
-    found = read_root_licences(metadata).conflicts_in(metadata)
-    assert len(found.field_conflicts["license"]) == 1
+    assert list(metadata.field_conflicts) == ["license"]
     assert metadata.license_name == header
 
 
@@ -254,22 +252,6 @@ def test_a_placeholder_of_pkg_info_is_said(
         (
             f"License: see LICENSE\nClassifier: {_TROVE}MIT License\n",
             'license = "Apache-2.0"\n',
-            "Apache-2.0",
-            "Apache-2.0",
-            False,
-        ),
-        (
-            "License: GPL-3.0\n"
-            f"Classifier: {_TROVE}GNU General Public License v3 or later (GPLv3+)\n",
-            'license = "GPL-3.0-only"\n',
-            "GPL-3.0-only",
-            "GPL-3.0-only",
-            False,
-        ),
-        # The same beside free text, which does not replace them.
-        (
-            f"License: see LICENSE\nClassifier: {_TROVE}MIT License\n",
-            'license = {text = "Apache-2.0"}\n',
             "MIT License",
             None,
             True,
@@ -277,7 +259,7 @@ def test_a_placeholder_of_pkg_info_is_said(
         (
             "License: GPL-3.0\n"
             f"Classifier: {_TROVE}GNU General Public License v3 or later (GPLv3+)\n",
-            'license = {text = "GPL-3.0-only"}\n',
+            'license = "GPL-3.0-only"\n',
             "GPL-3.0",
             None,
             True,
@@ -307,27 +289,25 @@ def test_a_placeholder_of_pkg_info_is_said(
             f"License: see LICENSE\nClassifier: {_TROVE}BSD License\n",
             'license = "MIT"\n',
             "MIT",
-            "MIT",
-            False,
+            None,
+            True,
         ),
         (
             f"Classifier: {_TROVE}GNU Lesser General Public License v2 or later "
             "(LGPLv2+)\n",
             'license = "LGPL-2.1-or-later"\n',
-            "LGPL-2.1-or-later",
+            "GNU Lesser General Public License v2 or later (LGPLv2+)",
             "LGPL-2.1-or-later",
             False,
         ),
     ],
     ids=[
-        "expression-beside-a-classifier",
-        "expression-beside-another-variant",
-        "text-beside-a-classifier",
+        "first-names-none",
         "two-variants",
         "member-after-its-family",
         "choice-after-a-family",
         "unlisted-after-a-family",
-        "expression-beside-a-family",
+        "licence-kept-before-a-family",
         "lgpl-2.1",
     ],
 )
@@ -339,13 +319,11 @@ def test_every_two_statements_are_compared(
     concluded: str | None,
     conflict: bool,
 ) -> None:
-    metadata = _read(tmp_path, headers, table)
-    found = read_root_licences(metadata)
+    found = read_root_licences(_read(tmp_path, headers, table))
     assert [licence.value for licence in found.declared] == [declared]
     assert (found.concluded and found.concluded.value) == concluded
-    conflicts = metadata.field_conflicts.get("license", ())
-    assert bool(conflicts) == conflict
-    if conflicts:
-        kept = next(iter(conflict_candidates(conflicts)))
+    assert (found.metadata_conflict is not None) == conflict
+    if found.metadata_conflict is not None:
+        kept = next(iter(conflict_candidates([found.metadata_conflict])))
         # ``GPL-3.0`` is no side: the two others differ on its variant.
         assert declared in (kept["value"], "GPL-3.0")

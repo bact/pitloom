@@ -146,6 +146,16 @@ _ISC = {"COPYING": b"ISC\n"}
             "",
             {"LICENSE": b"BSD-3-Clause\n"},
         ),
+        Sources(
+            _text("Zlib")[0] + _classified("MIT License", "ISC License (ISCL)")[0],
+            "",
+            {"LICENSE": MIT_TEXT},
+        ),
+        Sources(
+            _text("GPL")[0] + _classified("MIT License")[0],
+            "",
+            {"COPYING": b"GPL License\n"},
+        ),
     ],
     ids=[
         "same",
@@ -155,6 +165,8 @@ _ISC = {"COPYING": b"ISC\n"}
         "metadata",
         "metadata-less-precise",
         "metadata-a-family",
+        "metadata-a-list",
+        "metadata-one-name",
     ],
 )
 def test_no_line(

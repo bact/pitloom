@@ -14,7 +14,7 @@ too, whatever the rule says of it. So is a plain one of
 of a dependency names its lock, whose claim is the main package's
 ``locked_dependency``: no entry of its own package holds it.
 
-See also: :func:`pitloom.assemble.spdx3._provenance_encoders.filter_high_signal`
+See also: :func:`pitloom.assemble.spdx3._provenance_minimal.filter_high_signal`
 (its caller) and :mod:`pitloom.core.claim._agrees` (``Agrees`` itself).
 """
 

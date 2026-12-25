@@ -21,7 +21,6 @@ from pathlib import Path
 import pytest
 
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.provenance import parse_provenance_value
 from pitloom.enrich.readme import ReadmeEnricher
 from pitloom.extract.ai_model.gguf import read_gguf
 from pitloom.extract.remote._hub_claims import HubRepo
@@ -70,6 +69,17 @@ def _enriched(
     return model
 
 
+def _listed_at(place: int, container: str = "", *, picked_out: bool = False) -> str:
+    """The entry of a value from the card's list at *place*, *picked_out* of
+    a page's URL."""
+    held = f" | Container: {container}" if container else ""
+    how = " | Method: parsed | Technique: url-path" if picked_out else ""
+    return (
+        f"Source: README.md | Kind: card | Location: #/datasets/{place}{held}"
+        f" | Asserter: originator{how} | Basis: declared"
+    )
+
+
 def _found(model: AiModelMetadata) -> list[tuple[str, str | None]]:
     return [(r.metadata.name, r.metadata.download_url) for r in model.datasets]
 
@@ -90,21 +100,14 @@ def test_each_route_names_and_locates_a_page_and_its_id_alike(
         "enrich": _found(enriched),
     }
     assert routes == dict.fromkeys(routes, [("o/d", _PAGE)])
-    # Each route records its own provenance: the Hub route in the claim
-    # form, the local card route in the older one.
-    located = (
-        f"Source: README.md | Kind: card | Location: #/datasets/0 | Container: {_REPO}"
-    )
-    says = " | Asserter: originator"
+    # The two card routes say the same, but that the Hub's names its page.
     assert card[0].metadata.provenance == {
-        "name": f"{located}{says} | Method: parsed | Technique: url-path"
-        " | Basis: declared",
-        "download_url": f"{located}{says} | Basis: declared",
+        "name": _listed_at(0, _REPO, picked_out=True),
+        "download_url": _listed_at(0, _REPO),
     }
     assert enriched.datasets[0].metadata.provenance == {
-        "name": "Source: README.md | Field: model card YAML (datasets)"
-        " | Method: hub_dataset_id",
-        "download_url": "Source: README.md | Method: yaml_frontmatter",
+        "name": _listed_at(0, picked_out=True),
+        "download_url": _listed_at(0),
     }
 
 
@@ -121,7 +124,7 @@ def test_a_gguf_dataset_takes_the_location_only_its_card_states(
     model = _enriched(tmp_path, _gguf(tmp_path, ["O/D"]), ["o/d", _PAGE])
     assert _found(model) == [("O/D", _PAGE)]
     located = model.datasets[0].metadata.provenance["download_url"]
-    assert located == "Source: README.md | Method: yaml_frontmatter"
+    assert located == _listed_at(1)
 
 
 def test_a_later_page_locates_an_earlier_bare_entry_with_its_record(
@@ -130,8 +133,8 @@ def test_a_later_page_locates_an_earlier_bare_entry_with_its_record(
     (ref,) = _enriched(tmp_path, AiModelMetadata(name="m"), ["o/d", _PAGE]).datasets
     assert (ref.metadata.name, ref.metadata.download_url) == ("o/d", _PAGE)
     assert ref.metadata.provenance == {
-        "name": "Source: README.md | Method: yaml_frontmatter",
-        "download_url": "Source: README.md | Method: yaml_frontmatter",
+        "name": _listed_at(0),
+        "download_url": _listed_at(1),
     }
 
 
@@ -184,16 +187,11 @@ def test_a_local_card_s_bare_name_gets_no_location(tmp_path: Path, name: str) ->
     assert _found(model) == [(name, None)]
 
 
-def test_a_local_page_entry_has_one_method_per_record(tmp_path: Path) -> None:
+def test_a_local_page_is_the_location_and_gives_the_name(tmp_path: Path) -> None:
     (ref,) = _enriched(tmp_path, AiModelMetadata(name="m"), [_PAGE]).datasets
     named, located = (
         ref.metadata.provenance["name"],
         ref.metadata.provenance["download_url"],
     )
-    assert named == (
-        "Source: README.md | Field: model card YAML (datasets) | Method: hub_dataset_id"
-    )
-    assert located == "Source: README.md | Method: yaml_frontmatter"
-    for record in (named, located):
-        assert record.count("Method:") == 1
-    assert parse_provenance_value(named)["method"] == "hub_dataset_id"
+    assert named == _listed_at(0, picked_out=True)
+    assert located == _listed_at(0)

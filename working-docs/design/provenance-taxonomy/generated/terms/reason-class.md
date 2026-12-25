@@ -20,4 +20,4 @@ See also: [../README.md](../README.md) (every generated file) and
 | `policy` | none in the code |
 | `denied` | none in the code |
 | `reference` | none in the code |
-| `not-able` | none in the code |
+| `unable` | none in the code |

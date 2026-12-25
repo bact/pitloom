@@ -160,6 +160,12 @@ drawn (no `slot` key); a licence record reads
 `"slot": "declared_license"` and
 `"rule": {"concluded_license": "statements-agree"}`.
 
+Replaced since (owner, 2026-12-24,
+[name-ledger](../name-ledger/README.md)): the slot words are
+`license_declared` and `license_concluded`, and the constants
+`LICENSE_DECLARED_SLOT` and `LICENSE_CONCLUDED_SLOT`. The text around this
+paragraph keeps the words of 2026-12-09.
+
 Built since (2026-12-09, [pull-requests.md](pull-requests.md), row
 8.0a): the slot constants `DECLARED_LICENSE_SLOT` and
 `CONCLUDED_LICENSE_SLOT` hold `declared_license` and

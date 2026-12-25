@@ -7,7 +7,7 @@
 that differ (``license-conflict/license-file``).
 
 See also: :mod:`pitloom.messages.licences` (the public names) and
-:mod:`pitloom.extract._license_root_conflict` (what says it).
+:mod:`pitloom.extract._license_root_file` (what says it).
 """
 
 from __future__ import annotations

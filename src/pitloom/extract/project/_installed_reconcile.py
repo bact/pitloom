@@ -30,6 +30,8 @@ from pitloom.core.stated_licence import joined_licences
 from pitloom.core.url_table import filled_urls
 from pitloom.core.value_strength import Stated, Strength
 from pitloom.extract._extract_utils import field_declared
+from pitloom.extract._license_root_conflict import statements_differ
+from pitloom.extract._license_root_read import settled_licence
 from pitloom.extract.project._field_agreement import (
     CONFLICT_CHECKED_FIELDS,
     GAP_FILL_ONLY_FIELDS,
@@ -39,10 +41,6 @@ from pitloom.extract.project._field_agreement import (
     stated,
 )
 from pitloom.extract.project._licence_family import settle_family
-from pitloom.extract.project._licence_sides import (
-    differing_sides,
-    metadata_licences,
-)
 from pitloom.messages import emit
 from pitloom.messages.metadata import (
     INSTALLED_LINE,
@@ -104,18 +102,14 @@ def _say_declared_empty(
     )
 
 
-def _licence_sides(
-    static: ProjectMetadata,
-    installed: ProjectMetadata,
-    sides: tuple[ConflictSide, ConflictSide],
-) -> tuple[ConflictSide, ConflictSide] | None:
-    """The two sides the licences of *static* and *installed* conflict on;
-    ``None`` when they agree. *sides*, their settled ones, when what one
-    states was not carried."""
-    ours, theirs = metadata_licences(static), metadata_licences(installed)
-    if not (ours and theirs):
-        return sides
-    return differing_sides(static, ours, theirs, installed)
+def _licences_differ(static: ProjectMetadata, installed: ProjectMetadata) -> bool:
+    """Whether the settled licences of *static* and *installed* are two,
+    each read as stated: the header a build wrote from the manifest's
+    ``file`` table is not
+    (:func:`~pitloom.extract._license_root_conflict.statements_differ`).
+    ``True`` when what one states was not carried."""
+    first, second = settled_licence(static), settled_licence(installed)
+    return first is None or second is None or statements_differ(first, second)
 
 
 def _reconcile_conflict_checked_field(
@@ -162,12 +156,9 @@ def _reconcile_conflict_checked_field(
         merged, sides, str(project_dir), quiet=quiet
     ):
         return
-    agree = not disagree(field_name, static_side.value, installed_side.value)
-    if field_name == "license_name":
-        found = _licence_sides(static, installed, sides)
-        agree = found is None or (agree and found == sides)
-        sides = found or sides
-    if agree:
+    if not disagree(field_name, static_side.value, installed_side.value):
+        return
+    if field_name == "license_name" and not _licences_differ(static, installed):
         return
 
     # Keyed by provenance_key, not field_name, so license_name's conflict
@@ -188,8 +179,8 @@ def _reconcile_conflict_checked_field(
             line=INSTALLED_LINE,
             dir=project_dir,
             field=provenance_key,
-            kept=sides[0].value,
-            dropped=sides[1].value,
+            kept=static_side.value,
+            dropped=installed_side.value,
         )
 
 

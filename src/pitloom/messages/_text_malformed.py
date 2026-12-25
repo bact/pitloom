@@ -36,6 +36,14 @@ MODEL_LINE: Final = Line(
     level="WARNING", template=f"FORMAT=%(format)s FILE=%(file)s: {_WRITTEN}"
 )
 
+#: A file whose name, written as text, is that of another in the SBOM.
+SAME_SPELLING_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s ELEMENT=%(spdx_id)s: written as another element's "
+    "name; both listed",
+    since="0.26.0",
+)
+
 #: A licence value, its lone surrogates replaced (the value is all the line
 #: can name: a licence is read from many sources).
 LICENSE_LINE: Final = Line(
@@ -47,7 +55,13 @@ LICENSE_LINE: Final = Line(
 TEXT_MALFORMED: Final = Message(
     code="text-malformed",
     condition="malformed",
-    lines=(FILE_LINE, ELEMENT_LINE, MODEL_LINE, LICENSE_LINE),
+    lines=(
+        FILE_LINE,
+        ELEMENT_LINE,
+        MODEL_LINE,
+        SAME_SPELLING_LINE,
+        LICENSE_LINE,
+    ),
     summary="Text Pitloom read holds lone surrogates (U+D800 to U+DFFF), which "
     "UTF-8 cannot hold: a JSON or YAML \\ud800 escape in a file (a model's "
     "metadata, a model or dataset card, a Croissant document, an SBOM "
@@ -55,11 +69,13 @@ TEXT_MALFORMED: Final = Message(
     "SBOM itself, the line names the first element holding one: a file by "
     "its name (FILE=), any other element by its spdxId (ELEMENT=; a blank "
     "node by its @id as read, else its type); for a licence value, the "
-    "value (LICENSE=).",
+    "value (LICENSE=). A second line says that a name written so is also the "
+    "name of another element of the SBOM (a file literally named \\udcXX).",
     did="Wrote each lone surrogate as the six characters \\udXXX, in the SBOM "
     "and in its provenance, and went on; said once per file (once per SBOM "
     "for element names). In a licence value (the LICENSE= line), replaced "
-    "each with U+FFFD instead, said once per value.",
+    "each with U+FFFD instead, said once per value. Two elements whose names "
+    "read alike stay two elements, each with its own spdxId and digests.",
     effect="weaker",
     actor="user",
     advice="Tell the user which file (or element, or licence value) holds "

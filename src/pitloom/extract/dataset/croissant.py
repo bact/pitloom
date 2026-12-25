@@ -25,14 +25,23 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
-from pitloom.core.dataset_metadata import DATASET_TYPE_KEY, DatasetMetadata
+from pitloom.core.dataset_metadata import (
+    DATASET_CREATOR_KEY,
+    DATASET_TYPE_KEY,
+    DatasetMetadata,
+)
 from pitloom.core.internal_error import InternalError
 from pitloom.core.quote_source import quote_source
 from pitloom.core.source_path import single_file_source
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
-from pitloom.extract._extract_utils import fetch_json, get_first
+from pitloom.extract._extract_utils import fetch_json, first_key, get_first
+from pitloom.extract.dataset._claims import (
+    ValuePath,
+    record_dataset_claim,
+    record_dataset_word,
+)
 from pitloom.extract.dataset.croissant_key import (
     CREATOR_KEYS,
     DATA_TYPE_KEYS,
@@ -53,12 +62,13 @@ from pitloom.extract.dataset.licence import (
     DatasetLicence,
     apply_dataset_licence,
     dataset_licence,
-    field_provenance,
 )
 from pitloom.extract.dataset.values import (
-    stated_name,
+    stated_items,
+    stated_name_at,
     stated_text,
     stated_texts,
+    stated_texts_split,
     stated_url,
     stated_version,
     text_of,
@@ -82,163 +92,174 @@ CROISSANT_MAX_NESTING = 64
 CROISSANT_NESTING_CAP = Cap(CROISSANT_MAX_NESTING, "level", "Croissant-nesting")
 
 
-def _extract_creator_name(value: Any, source: str = "Croissant") -> str | None:
-    """A plain name from a ``schema:creator`` value: a ``Person`` or
-    ``Organization`` node's ``name``, the first of a list, or a string
-    (:func:`~pitloom.extract.dataset.values.stated_name`)."""
-    return stated_name(value, source, "creator")
+def _sensitivity(value: Any, source: str = "Croissant") -> tuple[str | None, bool]:
+    """A RAI sensitivity value (text, a boolean, ``0`` or ``1``) as
+    ``"yes"``, ``"no"``, or ``"noAssertion"`` (other text), and whether
+    *value* writes that word itself (in any case).
 
-
-def _normalize_sensitivity(value: Any, source: str = "Croissant") -> str | None:
-    """Map a RAI sensitivity value (text, a boolean, ``0`` or ``1``) to
-    ``"yes"``, ``"no"``, or ``"noAssertion"`` (other text).
-
-    Returns ``None`` when *value* is ``None`` or blank, and, with one
+    The word is ``None`` when *value* is ``None`` or blank, and, with one
     ``WARNING:``, when it is of another type.
     """
     if isinstance(value, bool) or (isinstance(value, int) and value in (0, 1)):
         value = str(value)
     s = stated_text(value, source, "rai:personalSensitiveInformation")
     if s is None:
-        return None
+        return None, False
     s = s.lower()
-    if s in ("yes", "true", "1"):
-        return "yes"
-    if s in ("no", "false", "0"):
-        return "no"
-    return "noAssertion"
+    if s in ("yes", "no"):
+        return s, True
+    if s in ("true", "1"):
+        return "yes", False
+    if s in ("false", "0"):
+        return "no", False
+    return "noAssertion", False
 
 
-def _data_type_values(obj: Any) -> list[Any]:
-    """Every ``dataType`` value in *obj*, in document order, a list's items
-    one by one. Walked with an explicit stack, so no nesting depth the JSON
-    parser accepts can exhaust Python's recursion limit."""
-    found: list[Any] = []
-    stack: list[Any] = [obj]
+class _At(NamedTuple):
+    """The place of a node of the document: its *key* (or place in a list)
+    in the node *above* it; the top has no place."""
+
+    above: _At | None
+    key: str | int
+
+    def path(self) -> ValuePath:
+        """The keys from the top to here."""
+        keys: list[str | int] = []
+        at: _At | None = self
+        while at is not None:
+            keys.append(at.key)
+            at = at.above
+        return tuple(reversed(keys))
+
+
+def _data_type_values(obj: Any) -> list[tuple[Any, _At]]:
+    """Every ``dataType`` value in *obj* and its place, in document order,
+    a list's items one by one. Walked with an explicit stack, so no nesting
+    depth the JSON parser accepts can exhaust Python's recursion limit."""
+    found: list[tuple[Any, _At]] = []
+    stack: list[tuple[Any, _At | None]] = [(obj, None)]
     while stack:
-        node = stack.pop()
-        children: list[Any] = []
+        node, at = stack.pop()
+        children: list[tuple[Any, _At | None]] = []
         if isinstance(node, dict):
             for key, val in node.items():
-                if key in DATA_TYPE_KEYS:
-                    found += val if isinstance(val, list) else [val]
+                here = _At(at, key)
+                if key not in DATA_TYPE_KEYS:
+                    children.append((val, here))
+                elif isinstance(val, list):
+                    found += ((item, _At(here, n)) for n, item in enumerate(val))
                 else:
-                    children.append(val)
+                    found.append((val, here))
         elif isinstance(node, list):
-            children = node
+            children = [(item, _At(at, n)) for n, item in enumerate(node)]
         stack.extend(reversed(children))
     return found
 
 
-def _collect_data_types(obj: Any, source: str = "Croissant") -> list[str]:
-    """All ``dataType`` texts in a nested structure (each item read as
-    :func:`~pitloom.extract.dataset.values.stated_texts` reads it: one
-    ``WARNING:`` for those of no text)."""
-    return stated_texts(_data_type_values(obj), source, "dataType", split=False)
+def _dataset_types(
+    data: dict[str, Any], source: str = "Croissant"
+) -> dict[str, ValuePath]:
+    """The ``dataset_types`` of *data*: each ``dataType`` text in it (an item
+    of another shape left out, with one ``WARNING:`` for them all) mapped
+    from its schema.org type to an SPDX ``dataset_DatasetType`` name
+    (``"text"``, ``"image"``; ``"other"`` for a type not known), once each
+    in the order first seen, with the first place that states it."""
+    values = _data_type_values(data)
+    texts = stated_items([value for value, _ in values], source, "dataType")
+    found: dict[str, ValuePath] = {}
+    for place, text in texts:
+        mapped = SCHEMA_TYPE_TO_DATASET_TYPE.get(text, "other")
+        if mapped not in found:
+            found[mapped] = values[place][1].path()
+    return found
 
 
-def _infer_dataset_types(data: dict[str, Any], source: str = "Croissant") -> list[str]:
-    """Infer ``dataset_types`` by walking all ``dataType`` values in *data*.
+class _Reader(NamedTuple):
+    """A Croissant document (*data*) named *label*, whose fields are read
+    with their claims, kept in *provenance*."""
 
-    Maps schema.org type references to SPDX ``dataset_DatasetType`` enum name
-    strings (e.g. ``"text"``, ``"image"``).  Falls back to ``"other"`` for
-    unrecognised types.  Returns a deduplicated list preserving first-seen order.
-    """
-    raw_types = _collect_data_types(data, source)
-    seen: set[str] = set()
-    result: list[str] = []
-    for raw in raw_types:
-        mapped = SCHEMA_TYPE_TO_DATASET_TYPE.get(raw, "other")
-        if mapped not in seen:
-            seen.add(mapped)
-            result.append(mapped)
-    return result
+    data: dict[str, Any]
+    label: str
+    provenance: dict[str, str]
+
+    def at(self, keys: tuple[str, ...]) -> tuple[Any, str]:
+        """The value of the first of *keys* (one name's spellings) the
+        document has, and that key."""
+        return get_first(self.data, *keys), first_key(self.data, *keys)
+
+    def stated(self, field: str, value: Any, *path: str | int) -> None:
+        """Record that the document states *field* at *path*, when *value*,
+        as read, states something."""
+        if value:
+            record_dataset_claim(self.provenance, field, self.label, path)
+
+    def text(self, field: str, keys: tuple[str, ...], said: str) -> str | None:
+        """The text of *field* at *keys*; a warning names the field *said*."""
+        value, key = self.at(keys)
+        text = stated_text(value, self.label, said)
+        self.stated(field, text, key)
+        return text
+
+    def texts(self, field: str, keys: tuple[str, ...], said: str) -> list[str]:
+        """The texts of *field* at *keys*, a list or one text split at its
+        commas; a warning names the field *said*."""
+        value, key = self.at(keys)
+        texts, split = stated_texts_split(value, self.label, said)
+        if texts:
+            record_dataset_claim(
+                self.provenance, field, self.label, (key,), split=split
+            )
+        return texts
 
 
-def _extract_croissant_core_fields(
-    data: dict[str, Any], src_label: str, provenance: dict[str, str]
-) -> tuple[
-    str | None,
-    str | None,
-    str | None,
-    DatasetLicence | None,
-    list[str],
-    str | None,
-]:
-    """Extract version, description, download_url, license, keywords, creator."""
-    version = stated_version(get_first(data, *VERSION_KEYS), src_label, numbers=True)
-    if version:
-        provenance["version"] = field_provenance(src_label, "version")
+def _read_core_fields(doc: _Reader, meta: DatasetMetadata) -> DatasetLicence | None:
+    """Set on *meta* the version, description, download URL, keywords and
+    creator *doc* states; return its licence."""
+    value, key = doc.at(VERSION_KEYS)
+    meta.version = stated_version(value, doc.label, numbers=True)
+    doc.stated("version", meta.version, key)
 
-    description = stated_text(
-        get_first(data, *DESCRIPTION_KEYS), src_label, "description"
-    )
-    if description:
-        provenance["description"] = field_provenance(src_label, "description")
+    meta.description = doc.text("description", DESCRIPTION_KEYS, "description")
 
-    download_url = stated_url(get_first(data, *URL_KEYS), src_label, "url")
-    if download_url:
-        provenance["download_url"] = field_provenance(src_label, "url")
+    value, key = doc.at(URL_KEYS)
+    meta.download_url = stated_url(value, doc.label, "url")
+    doc.stated("download_url", meta.download_url, key)
 
     licence = dataset_licence(
-        get_first(data, *LICENSE_KEYS), source=src_label, lister=CROISSANT_FILE
+        get_first(doc.data, *LICENSE_KEYS), source=doc.label, lister=CROISSANT_FILE
     )
     if licence is not None:  # set again, in place, by apply_dataset_licence
-        provenance["license"] = licence.provenance
+        doc.provenance["license"] = licence.provenance
 
-    keywords = stated_texts(get_first(data, *KEYWORDS_KEYS), src_label, "keywords")
-    if keywords:
-        provenance["keywords"] = field_provenance(src_label, "keywords")
+    # No SBOM property holds the keywords, so they have no entry.
+    meta.keywords = stated_texts(doc.at(KEYWORDS_KEYS)[0], doc.label, "keywords")
 
-    creator = _extract_creator_name(get_first(data, *CREATOR_KEYS), src_label)
-    if creator:
-        provenance["creator"] = field_provenance(src_label, "creator")
-
-    return version, description, download_url, licence, keywords, creator
+    value, key = doc.at(CREATOR_KEYS)
+    meta.creator, where = stated_name_at(value, doc.label, "creator")
+    doc.stated(DATASET_CREATOR_KEY, meta.creator, key, *where)
+    return licence
 
 
-def _extract_croissant_rai_fields(
-    data: dict[str, Any], src_label: str, provenance: dict[str, str]
-) -> tuple[str | None, list[str], list[str], str | None]:
-    """Extract RAI collection, preprocessing, bias, and sensitivity fields."""
-    data_collection_process = stated_text(
-        get_first(data, *RAI_COLLECTION_KEYS), src_label, "rai:dataCollection"
+def _read_rai_fields(doc: _Reader, meta: DatasetMetadata) -> None:
+    """Set on *meta* the RAI collection, preprocessing, bias and sensitivity
+    fields *doc* states."""
+    meta.data_collection_process = doc.text(
+        "data_collection_process", RAI_COLLECTION_KEYS, "rai:dataCollection"
     )
-    if data_collection_process:
-        provenance["data_collection_process"] = field_provenance(
-            src_label, "rai:dataCollection"
-        )
-
-    data_preprocessing = stated_texts(
-        get_first(data, *RAI_PREPROCESSING_KEYS),
-        src_label,
-        "rai:dataPreprocessingProtocol",
+    meta.data_preprocessing = doc.texts(
+        "data_preprocessing", RAI_PREPROCESSING_KEYS, "rai:dataPreprocessingProtocol"
     )
-    if data_preprocessing:
-        provenance["data_preprocessing"] = field_provenance(
-            src_label, "rai:dataPreprocessingProtocol"
-        )
+    meta.known_bias = doc.texts("known_bias", RAI_BIASES_KEYS, "rai:dataBiases")
 
-    known_bias = stated_texts(
-        get_first(data, *RAI_BIASES_KEYS), src_label, "rai:dataBiases"
-    )
-    if known_bias:
-        provenance["known_bias"] = field_provenance(src_label, "rai:dataBiases")
-
-    has_sensitive = _normalize_sensitivity(
-        get_first(data, *RAI_SENSITIVITY_KEYS), src_label
-    )
-    if has_sensitive is not None:
-        provenance["has_sensitive_personal_information"] = field_provenance(
-            src_label, "rai:personalSensitiveInformation"
-        )
-
-    return (
-        data_collection_process,
-        data_preprocessing,
-        known_bias,
-        has_sensitive,
-    )
+    value, key = doc.at(RAI_SENSITIVITY_KEYS)
+    word, as_written = _sensitivity(value, doc.label)
+    meta.has_sensitive_personal_information = word
+    if word is not None:
+        field = "has_sensitive_personal_information"
+        if as_written:
+            doc.stated(field, word, key)
+        else:
+            record_dataset_word(doc.provenance, field, doc.label, [(key,)])
 
 
 def read_croissant(source: str | Path, *, label: str | None = None) -> DatasetMetadata:
@@ -314,56 +335,23 @@ def _name(data: dict[str, Any], source: str | Path) -> str:
     return name
 
 
-# pylint: disable-next=too-many-locals
 def _metadata(
     data: dict[str, Any], source: str | Path, src_label: str
 ) -> DatasetMetadata:
     """The :class:`DatasetMetadata` the Croissant *data* read from *source*
     states."""
-    name = _name(data, source)
-    provenance: dict[str, str] = {"name": field_provenance(src_label, "name")}
-
-    (
-        version,
-        description,
-        download_url,
-        licence,
-        keywords,
-        creator,
-    ) = _extract_croissant_core_fields(data, src_label, provenance)
-
-    dataset_types = _infer_dataset_types(data, src_label)
-    if dataset_types:
-        provenance[DATASET_TYPE_KEY] = field_provenance(
-            src_label, "cr:recordSet, sc:dataType"
+    meta = DatasetMetadata(name=_name(data, source))
+    doc = _Reader(data, src_label, meta.provenance)
+    doc.stated("name", meta.name, first_key(data, *NAME_KEYS))
+    licence = _read_core_fields(doc, meta)
+    types = _dataset_types(data, src_label)
+    if types:
+        meta.dataset_types = list(types)
+        record_dataset_word(
+            meta.provenance, DATASET_TYPE_KEY, src_label, types.values()
         )
-
-    (
-        data_collection_process,
-        data_preprocessing,
-        known_bias,
-        has_sensitive,
-    ) = _extract_croissant_rai_fields(data, src_label, provenance)
-
-    croissant_url = str(source) if _is_url(source) else None
-
-    meta = DatasetMetadata(
-        name=name,
-        version=version,
-        description=description,
-        download_url=download_url,
-        keywords=keywords,
-        creator=creator,
-        dataset_types=dataset_types,
-        data_collection_process=data_collection_process,
-        data_preprocessing=data_preprocessing,
-        known_bias=known_bias,
-        intended_use=None,
-        has_sensitive_personal_information=has_sensitive,
-        anonymization_methods=[],
-        croissant_url=croissant_url,
-        provenance=provenance,
-    )
+    _read_rai_fields(doc, meta)
+    meta.croissant_url = str(source) if _is_url(source) else None
     apply_dataset_licence(meta, licence)
     if escape_lone_surrogates_in(meta)[1]:
         warn_lone_surrogates(log, file=src_label or str(source))

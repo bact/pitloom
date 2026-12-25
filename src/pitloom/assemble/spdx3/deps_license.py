@@ -268,8 +268,8 @@ def apply_dependency_license(
         provenance_config=provenance_config,
         encoder=encoder,
     )
-    if licences.metadata_conflicts:
-        conflicts = {DECLARED_KEY: licences.metadata_conflicts}
+    if licences.metadata_conflict is not None:
+        conflicts = {DECLARED_KEY: (licences.metadata_conflict,)}
         attach_field_conflicts(conflicts, dep_package, doc, exporter)
     if entries is not None and licences.concluded is not None:
         entries[CONCLUDED_KEY] = licences.concluded.entry

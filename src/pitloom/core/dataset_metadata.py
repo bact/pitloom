@@ -40,8 +40,13 @@ FOLLOWER_FIELDS: dict[str, str] = {"license": "further_licenses"}
 #: The provenance key of :attr:`DatasetMetadata.dataset_types`, singular as
 #: every key Pitloom writes.
 DATASET_TYPE_KEY: Final = "dataset_type"
-#: A :class:`DatasetMetadata` field whose provenance key is not its name.
-_PROVENANCE_KEYS: Final[dict[str, str]] = {"dataset_types": DATASET_TYPE_KEY}
+#: The provenance key of :attr:`DatasetMetadata.creator`.
+DATASET_CREATOR_KEY: Final = "creator"
+#: The :class:`DatasetMetadata` fields whose provenance key is spelt here.
+_PROVENANCE_KEYS: Final[dict[str, str]] = {
+    "dataset_types": DATASET_TYPE_KEY,
+    "creator": DATASET_CREATOR_KEY,
+}
 
 
 def provenance_key(field_name: str) -> str:

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-08
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -39,7 +39,8 @@ facets, `source` (`label`, `kind`, `location`) and `ref`; `rule` per
 slot; `grades`, one entry per graded pair (as that page had it;
 ruled 2026-12-09, [step 8, Q2](../wiring-step-8/questions.md): the
 facets flat with no nested `source`, the list keys `candidate` and
-`grade`, the slot words `declared_license` and `concluded_license`,
+`grade`, the slot words `license_declared` and `license_concluded`
+(in this order since 2026-12-24),
 the key `no_conclusion`). Also from "What is
 recorded": every candidate is listed (item 1), a conflict also warns
 with a catalogue code (item 6), differing declared licences are all

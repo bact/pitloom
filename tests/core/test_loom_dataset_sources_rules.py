@@ -79,11 +79,11 @@ def test_a_caller_placeholder_is_no_licence(
         graph = run_graph(
             project / "out.json",
             lambda: loom.add_dataset(
-                "t.txt", croissant="c.json", declared_license=value
+                "t.txt", croissant="c.json", license_declared=value
             ),
         )
     assert declared(graph, "t.txt") == [(EXPRESSION, "MIT")]
-    assert "declared_license" not in package_of(graph, "t.txt")["comment"]
+    assert "license_declared" not in package_of(graph, "t.txt")["comment"]
     assert not warnings_of(caplog)
 
 
@@ -100,7 +100,7 @@ def test_a_caller_placeholder_is_no_licence(
 def test_precedence_across_declarations(
     project: Path, calls: list[tuple[str | None, str | None]]
 ) -> None:
-    """A ``declared_license=`` on any declaration beats every Croissant
+    """A ``license_declared=`` on any declaration beats every Croissant
     file, whichever came first; of two of a kind, the first declaration's
     wins. Each call is ``(Croissant licence, declared licence)``."""
     adders = (loom.add_dataset, loom.add_validation_dataset)
@@ -110,7 +110,7 @@ def test_precedence_across_declarations(
             croissant = None
             if licence is not None:
                 croissant = croissant_file(project / f"c{index}.json", license=licence)
-            adders[index]("t.txt", croissant=croissant, declared_license=stated)
+            adders[index]("t.txt", croissant=croissant, license_declared=stated)
 
     graph = run_graph(project / "out.json", body)
     assert declared(graph, "t.txt") == [(EXPRESSION, "MIT")]
@@ -118,9 +118,9 @@ def test_precedence_across_declarations(
 
 @pytest.mark.parametrize("value", [123, True, b"MIT", ["MIT"]], ids=repr)
 def test_a_declared_licence_not_a_string_raises(project: Path, value: object) -> None:
-    with pytest.raises(TypeError, match="^loom SDK: declared_license: must be a str"):
+    with pytest.raises(TypeError, match="^loom SDK: license_declared: must be a str"):
         with loom.run(project / "out.json"):
-            loom.add_dataset("t.txt", declared_license=value)  # type: ignore[arg-type]
+            loom.add_dataset("t.txt", license_declared=value)  # type: ignore[arg-type]
 
 
 def test_each_field_from_the_first_source_stating_it(project: Path) -> None:
@@ -129,7 +129,7 @@ def test_each_field_from_the_first_source_stating_it(project: Path) -> None:
     croissant_file(project / "c.json", **{"rai:dataBiases": ["biased"]})
     graph = run_graph(
         project / "out.json",
-        lambda: loom.add_dataset("t.txt", croissant="c.json", declared_license="MIT"),
+        lambda: loom.add_dataset("t.txt", croissant="c.json", license_declared="MIT"),
     )
     package = package_of(graph, "t.txt")
     assert package["dataset_knownBias"] == ["biased"]
@@ -416,7 +416,7 @@ def test_any_croissant_failure_is_a_value_error_naming_it(project: Path) -> None
     text."""
     croissant_file(project / "c.json", license="MIT")
     with patch(
-        "pitloom.extract.dataset.croissant._extract_croissant_rai_fields",
+        "pitloom.extract.dataset.croissant._read_rai_fields",
         side_effect=RecursionError("deep"),
     ):
         with pytest.raises(
@@ -438,7 +438,7 @@ def test_a_card_reader_bug_is_not_skipped_as_unreadable(project: Path) -> None:
     with patch("pitloom._loom_dataset_meta.read_dataset_card", side_effect=bug):
         with pytest.raises(InternalError) as raised:
             read_sources(
-                "corpus", croissant=None, declared_license=None, caller_info="c"
+                "corpus", croissant=None, license_declared=None, caller_info="c"
             )
     assert raised.value is bug
 

@@ -278,35 +278,6 @@ def _against_family(family: str, other: LicenseStatement, side: Side) -> Relatio
     return Relation(UNKNOWN, reason=MEMBER_NOT_TOLD if terms else NO_LICENCE_NAMED)
 
 
-def _shape(expression: str | None, terms: Sequence[_Term]) -> str:
-    """*expression* without its *terms*: how it joins them."""
-    shape = expression or ""
-    for term in terms:
-        shape = shape.replace(term.text, "", 1)
-    return shape
-
-
-def _by_variants(left: LicenseStatement, right: LicenseStatement) -> Relation | None:
-    """How two expressions of several terms relate when they join the same
-    ones alike, some with a variant only one side states (``MIT OR GPL-3.0``
-    beside ``MIT OR GPL-3.0-or-later``); ``None`` for any other two."""
-    ours, theirs = _terms(left), _terms(right)
-    if len(ours) < 2 or len(ours) != len(theirs):
-        return None
-    if _shape(left.expression, ours) != _shape(right.expression, theirs):
-        return None
-    sides: set[Side | None] = set()
-    for one, other in zip(ours, theirs, strict=True):
-        found = _compare(one, other)
-        if found.kind != SAME and (found.kind, found.levels) != (SILENT, (VARIANT,)):
-            return None
-        if found.kind != SAME:
-            sides.add(found.specific)
-    if len(sides) != 1:
-        return None
-    return Relation(SILENT, (VARIANT,), sides.pop())
-
-
 def _relate_terms(ours: Sequence[_Term], theirs: Sequence[_Term]) -> Relation:
     """How two expressions relate, by their terms *ours* (left) and *theirs*."""
     if not ours or not theirs:
@@ -331,9 +302,8 @@ def relate(left: LicenseStatement, right: LicenseStatement) -> Relation:
     compared level by level. A single term is compared with each term of
     an expression of several (``MIT OR Apache-2.0``) and relates as the
     nearest does: a file whose id is one term corroborates it. Two
-    expressions of several terms are ``same`` when equal, ``silent``
-    when one only adds a variant (:func:`_by_variants`), else ``unknown``:
-    they are not compared further."""
+    expressions of several terms are ``same`` when equal, else
+    ``unknown``: they are not compared further."""
     if (
         left.expression is not None
         and left.expression == right.expression
@@ -348,9 +318,7 @@ def relate(left: LicenseStatement, right: LicenseStatement) -> Relation:
         return _between(_against_family(family, right, RIGHT), left, right)
     if (family := statement_family(right)) is not None:
         return _between(_against_family(family, left, LEFT), left, right)
-    by_variants = _by_variants(left, right)
-    found = by_variants or _relate_terms(_terms(left), _terms(right))
-    return _between(found, left, right)
+    return _between(_relate_terms(_terms(left), _terms(right)), left, right)
 
 
 def holds_licence(expression: str, licence: str) -> bool:
