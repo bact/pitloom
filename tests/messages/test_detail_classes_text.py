@@ -245,9 +245,9 @@ _REQUIREMENT_CASES = [
         "signal",
         _pipfile,
     ),
-    _over_cap("_Expansion._walk", _self_reference, "nesting"),
-    _over_cap("_Expansion._walk", _expansion_markers, "markers"),
-    _over_cap("_Expansion._count", _expansion_entries, "entries"),
+    _over_cap("Expansion._walk", _self_reference, "nesting"),
+    _over_cap("Expansion._walk", _expansion_markers, "markers"),
+    _over_cap("Expansion._count", _expansion_entries, "entries"),
 ]
 
 # -- extra gates ---------------------------------------------------------------

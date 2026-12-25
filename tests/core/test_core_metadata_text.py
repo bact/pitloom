@@ -7,11 +7,12 @@
 
 from __future__ import annotations
 
+import errno
 import io
 import json
 import sys
 import tarfile
-from importlib.metadata import distribution
+from importlib.metadata import PathDistribution, distribution
 from pathlib import Path
 from typing import Any
 
@@ -223,3 +224,16 @@ def test_a_list_of_files_that_does_not_decode_ends_nothing(
     package = _package(generate_project_sbom(tmp_path, offline=True))
     copyright_text = package.get("software_copyrightText")
     assert copyright_text == ("Copyright 2020 Ann" if record else "NOASSERTION")
+
+
+def test_a_list_of_files_that_cannot_be_opened_is_empty(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """``importlib.metadata`` raises what is neither missing nor refused, such
+    as a loop of links."""
+
+    def fails(_self: PathDistribution, _name: str) -> str:
+        raise OSError(errno.ELOOP, "loop")
+
+    monkeypatch.setattr(PathDistribution, "read_text", fails)
+    assert not installed_files(PathDistribution(Path("x-1.dist-info")))
