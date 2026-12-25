@@ -3,211 +3,325 @@ applies-to	dataset	ruled	wiring-step-2/flip-rulings.md	2026-12-09	what it lacks:
 applies-to	file	ruled	wiring-step-2/flip-rulings.md	2026-12-09	what it lacks: `file`, `model`, `dataset`, `package`		
 applies-to	model	ruled	wiring-step-2/flip-rulings.md	2026-12-09	what it lacks: `file`, `model`, `dataset`, `package`		
 applies-to	package	ruled	wiring-step-2/flip-rulings.md	2026-12-09	what it lacks: `file`, `model`, `dataset`, `package`		
-claim-key	Agrees	taken	wiring-step-7/questions.md				a page rules what an entry of it holds, not its name
+claim-key	Agrees	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-7/questions.md`: a page rules what an entry of it holds, not its name; the quote is of all
 claim-key	Asserter	ruled	README.md	2026-11-23	names stand. They are the facet `Asserter` and its five values		
 claim-key	Basis	ruled	README.md	2026-11-23	names stand. They are the facet `Asserter` and its five values; `Basis`		
-claim-key	Budget	taken	README.md				in the table of keys
-claim-key	Change	taken	change.md				the singular key `change` of a JSON record is ruled
-claim-key	Container	taken	README.md				in the table of keys
-claim-key	Count	taken	README.md				in the table of keys
-claim-key	Expansion-<n>	taken	README.md				in the table of keys
-claim-key	Kind	taken	README.md				in the table of keys
+claim-key	Budget	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys; the quote is of all
+claim-key	Change	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `change.md`: the singular key `change` of a JSON record is ruled; the quote is of all
+claim-key	Container	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys; the quote is of all
+claim-key	Count	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys; the quote is of all
+claim-key	Expansion-<n>	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys; the quote is of all
+claim-key	Kind	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys; the quote is of all
 claim-key	Listed	ruled	source-paths.md	2026-12-10	It is a new source part named `Listed`		
-claim-key	Location	taken	README.md				in the table of keys
-claim-key	Method	taken	README.md				in the table of keys
-claim-key	Note	taken	README.md				in the table of keys
+claim-key	Location	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys; the quote is of all
+claim-key	Method	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys; the quote is of all
+claim-key	Note	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys; the quote is of all
 claim-key	Outcome	ruled	wiring-step-2/flip-rulings.md	2026-12-08	one string in the grammar of a claim with the key `Outcome`		
-claim-key	Package	taken	README.md				in the table of keys
-claim-key	Reason	taken	README.md				in the table of keys
+claim-key	Package	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys; the quote is of all
+claim-key	Reason	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys; the quote is of all
+claim-key	Reason-Class	ruled	README.md	2026-12-09	(ruled 2026-12-09, step 9 Q12; JSON key `reason_class`; names ruled, Q17		the quote is of its row in the table of keys
 claim-key	Reference	ruled	basis.md	2026-12-17	so `Reference` is a claim key again		
-claim-key	Resolution-<n>	taken	README.md				in the table of keys
-claim-key	Rule	taken	README.md				a page rules what the key holds (2026-12-08), not its name
-claim-key	Source	taken	README.md				in the table of keys
-claim-key	Superseded	taken	README.md				in the table of keys
-claim-key	Technique	taken	README.md				in the table of keys
-claim-key	Tool	taken	README.md				in the table of keys
-claim-key	Value	taken	README.md				in the table of keys
-claim-key	Written	taken	README.md				in the table of keys
+claim-key	Resolution-<n>	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys; the quote is of all
+claim-key	Rule	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: a page rules what the key holds (2026-12-08), not its name; the quote is of all
+claim-key	Source	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys; the quote is of all
+claim-key	Superseded	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys; the quote is of all
+claim-key	Technique	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys; the quote is of all
+claim-key	Tool	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys; the quote is of all
+claim-key	Value	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys; the quote is of all
+claim-key	Written	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys; the quote is of all
 comment-prefix	Metadata provenance/2:	to-change	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		becomes `Metadata provenance/1:` in PR 9.4c; the quote is of every comment line
-comment-prefix	Metadata provenance:	taken	wiring-step-9/questions-12-to-18.md				the line of the old form
-comment-prefix	Source outcome/1:	taken	wiring-step-9/questions-12-to-18.md				
-criterion	license	taken	wiring-step-8/inventory.md				
-criterion	sha256	taken	wiring-step-8/inventory.md				
+comment-prefix	Metadata provenance:	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-9/questions-12-to-18.md`: the line of the old form; the quote is of all
+comment-prefix	Source outcome/1:	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-9/questions-12-to-18.md`; the quote is of all
+criterion	id	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+criterion	license	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-8/inventory.md`; the quote is of all
+criterion	sha256	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-8/inventory.md`; the quote is of all
+criterion	structural	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
 default	verified_using	ruled	wiring-step-2/flip-rulings.md	2026-12-08	defaults: one entry by field, `verified_using`		
+field	architecture	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
 field	attribution_text	ruled	wiring-step-5/questions.md	2026-12-09	The renamed fields are `author`, `attribution_text`, and `package` split into `name` and `version`		
 field	author	ruled	wiring-step-5/questions.md	2026-12-09	The renamed fields are `author`, `attribution_text`, and `package` split into `name` and `version`		
-field	base_model_match	taken	method-model-techniques.md				
-field	dataset.<name>	taken	steps-8-and-9-remaining/questions.md				the field of a dataset a card names
+field	base_model	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	base_model_match	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `method-model-techniques.md`; the quote is of all
+field	base_model_relation	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	byte_size	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	content_type	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	copyright_text	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	creator	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	data_collection_process	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	data_preprocessing	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	dataset	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	dataset.<name>	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `steps-8-and-9-remaining/questions.md`: the field of a dataset a card names; the quote is of all
 field	dataset_type	ruled	name-ledger/README.md	2026-12-24	`dataset_types` becomes `dataset_type`		
+field	dependency	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
 field	dependency_version	to-change	wiring-step-8/questions.md	2026-12-09	the field is `version`, not `dependency_version`		in `conflict/1` only; `version` in `conflict/2`
+field	description	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	doi	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	domain	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
 field	download_url	ruled	name-ledger/README.md	2026-12-24	`download_location` becomes `download_url`		
-field	extra_list.hf.tags	taken				open	keep: the Hub's own key
+field	extra_data	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	extra_data.hf.author	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	extra_data.hf.base_model	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	extra_data.hf.base_model_relation	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	extra_data.hf.created_at	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	extra_data.hf.doi	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	extra_data.hf.last_modified	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	extra_data.hf.library_name	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	extra_data.hf.model_id	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	extra_data.hf.model_index	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	extra_data.hf.sha	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	extra_data.hf.tokenizer_class	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	extra_data.hf.tokenizer_max_length	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	extra_list.hf.arxiv	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	extra_list.hf.language	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	extra_list.hf.tags	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken	kept	keep: the Hub's own key; the quote is of all
 field	file_contributor	ruled	name-ledger/README.md	2026-12-24	`file_contributors` becomes `file_contributor`		
-field	format_version	taken	../../implementation/model-claims-replay/format-fact.md				
-field	hyperparameter.<name>	taken	README.md				singular in the SBOM
-field	hyperparameter.generation.max_new_tokens	taken				open	keep: the file's own key (`generation_config.json`)
-field	hyperparameter.max_position_embeddings	taken				open	keep: the file's own key (`config.json`)
-field	hyperparameter.minCount	taken				open	keep: fastText's own name
-field	hyperparameter.num_attention_heads	taken				open	keep: the file's own key (`config.json`)
-field	hyperparameter.num_hidden_layers	taken				open	keep: the file's own key (`config.json`)
-field	hyperparameter.num_key_value_heads	taken				open	keep: the file's own key (`config.json`)
-field	hyperparameter.wordNgrams	taken				open	keep: fastText's own name
-field	hyperparameter.ws	taken				open	keep: fastText's own name
-field	input	taken	wiring-step-2/flip-rulings.md				ruled as the keys inside the value the field is of
+field	file_type	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	format_version	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `../../implementation/model-claims-replay/format-fact.md`; the quote is of all
+field	has_sensitive_personal_information	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	hyperparameter.<name>	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: singular in the SBOM; the quote is of all
+field	hyperparameter.bucket	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	hyperparameter.dim	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	hyperparameter.epoch	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	hyperparameter.generation.max_new_tokens	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken	kept	keep: the file's own key (`generation_config.json`); the quote is of all
+field	hyperparameter.generation.repetition_penalty	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	hyperparameter.generation.temperature	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	hyperparameter.generation.top_k	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	hyperparameter.generation.top_p	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	hyperparameter.head_dim	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	hyperparameter.hidden_size	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	hyperparameter.intermediate_size	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	hyperparameter.max_position_embeddings	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken	kept	keep: the file's own key (`config.json`); the quote is of all
+field	hyperparameter.maxn	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	hyperparameter.minCount	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken	kept	keep: fastText's own name; the quote is of all
+field	hyperparameter.minn	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	hyperparameter.neg	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	hyperparameter.num_attention_heads	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken	kept	keep: the file's own key (`config.json`); the quote is of all
+field	hyperparameter.num_hidden_layers	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken	kept	keep: the file's own key (`config.json`); the quote is of all
+field	hyperparameter.num_key_value_heads	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken	kept	keep: the file's own key (`config.json`); the quote is of all
+field	hyperparameter.qout	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	hyperparameter.rope_theta	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	hyperparameter.seq_length	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	hyperparameter.sliding_window	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	hyperparameter.torch_dtype	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	hyperparameter.vocab_size	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	hyperparameter.wordNgrams	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken	kept	keep: fastText's own name; the quote is of all
+field	hyperparameter.ws	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken	kept	keep: fastText's own name; the quote is of all
+field	input	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-2/flip-rulings.md`: ruled as the keys inside the value the field is of; the quote is of all
+field	known_bias	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	license	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
 field	license_concluded	ruled	name-ledger/README.md	2026-12-24	the field `license_concluded` stays		
-field	model_format	taken	../../implementation/model-claims-replay/format-fact.md				
+field	locked_dependency	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	model_format	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `../../implementation/model-claims-replay/format-fact.md`; the quote is of all
 field	name	ruled	wiring-step-5/questions.md	2026-12-09	The renamed fields are `author`, `attribution_text`, and `package` split into `name` and `version`		
-field	output	taken	wiring-step-2/flip-rulings.md				ruled as the keys inside the value the field is of
-field	package	taken	wiring-step-9/loom-entries-as-built.md				the entry of a loom caller
-field	primary_purpose	taken	wiring-step-5/output-change-rulings.md				the ruling there is of a technique
-field	project_url.<name>	proposed	wiring-step-5/questions.md				from `urls`
-field	property.<name>	proposed	wiring-step-5/questions.md				from `properties.*`, the file's own sub-keys as read
-field	property.TFLITE_METADATA.<name>	taken				open	keep: the file's own name
+field	other_serialization	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	output	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-2/flip-rulings.md`: ruled as the keys inside the value the field is of; the quote is of all
+field	package	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-9/loom-entries-as-built.md`: the entry of a loom caller; the quote is of all
+field	parameter_count	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	primary_purpose	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-5/output-change-rulings.md`: the ruling there is of a technique; the quote is of all
+field	project_url.<name>	ruled	name-ledger/README.md	2026-12-25	each of the 7 names proposed		before that, `wiring-step-5/questions.md`: from `urls`; the quote is of all
+field	property.<name>	ruled	name-ledger/README.md	2026-12-25	each of the 7 names proposed		before that, `wiring-step-5/questions.md`: from `properties.*`, the file's own sub-keys as read; the quote is of all
+field	property.TFLITE_METADATA.<name>	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken	kept	keep: the file's own name; the quote is of all
 field	property.archive_content	ruled	wiring-step-2/flip-rulings.md	2026-12-09	the property names `labels` and `archive_contents` are `label` and `archive_content`, in the artifact-metadata record and the matching provenance sub-keys together		the quote names the property; `property.` is before each
+field	property.archive_member_count	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	property.array_count	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	property.array_dtype	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	property.array_shape	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
 field	property.attribute_count	ruled	name-ledger/README.md	2026-12-24	`property.num_attributes` becomes `property.attribute_count`		
+field	property.author	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	property.backend	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	property.buffer_count	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
 field	property.custom_operator	ruled	name-ledger/README.md	2026-12-24	`property.custom_operators` becomes `property.custom_operator`		
+field	property.date_saved	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	property.default_function_name	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	property.description	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	property.domain	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
 field	property.feature_count	ruled	name-ledger/README.md	2026-12-24	`property.num_features` becomes `property.feature_count`		
+field	property.format_detail	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
 field	property.function	ruled	name-ledger/README.md	2026-12-24	`property.functions` becomes `property.function`		
+field	property.header_encoding	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	property.is_updatable	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
 field	property.label	ruled	wiring-step-2/flip-rulings.md	2026-12-09	the property names `labels` and `archive_contents` are `label` and `archive_content`, in the artifact-metadata record and the matching provenance sub-keys together		the quote names the property; `property.` is before each
+field	property.layer_count	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	property.loader_model_type	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	property.loss	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
 field	property.loss_name	ruled	name-ledger/README.md	2026-12-24	`property.lossName` becomes `property.loss_name`		
 field	property.metadata_name	ruled	name-ledger/README.md	2026-12-24	`property.metadata_names` becomes `property.metadata_name`		
-field	property.metadata_props.<name>	taken				open	keep: ONNX's own name
-field	property.metrics	taken				open	keep: the key of Keras's own training configuration
+field	property.metadata_props.<name>	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken	kept	keep: ONNX's own name; the quote is of all
+field	property.metrics	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken	kept	keep: the key of Keras's own training configuration; the quote is of all
+field	property.min_runtime_version	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	property.model_config_raw	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	property.model_type	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	property.model_type_field	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
 field	property.num_labels	ruled	wiring-step-2/flip-rulings.md	2026-12-09	`num_labels` and the PT2 `tags` stay as the file's own names	kept	the file's own name; the quote names the property, `property.` is before each
 field	property.operator	ruled	name-ledger/README.md	2026-12-24	`property.operators` becomes `property.operator`		
+field	property.opset.<name>	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	property.opset.ai.onnx	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	property.optimizer	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	property.package_format_version	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	property.predicted_feature_name	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	property.predicted_probabilities_name	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	property.producer_name	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	property.producer_version	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	property.schema_version	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
 field	property.signature_def	ruled	name-ledger/README.md	2026-12-24	`property.signature_defs` becomes `property.signature_def`		
+field	property.specification_version	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
 field	property.state	ruled	name-ledger/README.md	2026-12-24	`property.states` becomes `property.state`		
+field	property.subgraph_count	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
 field	property.tags	ruled	wiring-step-2/flip-rulings.md	2026-12-09	`num_labels` and the PT2 `tags` stay as the file's own names	kept	the file's own name; the quote names the property, `property.` is before each
+field	property.tensor_count	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
 field	property.tensor_type	ruled	name-ledger/README.md	2026-12-24	`property.tensor_types` becomes `property.tensor_type`		
+field	property.tokenizer_class	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	property.tokenizer_max_length	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	property.tokenizer_vocabulary_size	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
 field	property.training_input	ruled	name-ledger/README.md	2026-12-24	`property.training_inputs` becomes `property.training_input`		
-field	property.type_member	proposed	name-ledger/README.md				the owner was told of it on 2026-12-24 and had no objection
+field	property.type_member	ruled	name-ledger/README.md	2026-12-25	each of the 7 names proposed		before that, the owner was told of it on 2026-12-24 and had no objection; the quote is of all
 field	property.undeclared_field	ruled	name-ledger/README.md	2026-12-24	`property.undeclared_fields` becomes `property.undeclared_field`		
+field	property.user_defined.<name>	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	property.weight_buffer_count	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	quantization	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
 field	relationship_type	ruled	wiring-step-9/questions-7-to-11.md	2026-11-23	`DatasetReference.role` becomes `relationship_type`		
-field	swhid	taken	wiring-step-6/git-and-pypi.md				
-field	verified_using	taken	wiring-step-2/flip-rulings.md				ruled as the key of a default
+field	release_time	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	supplier	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	swhid	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-6/git-and-pypi.md`; the quote is of all
+field	type_of_model	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	variant_of	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	verified_using	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-2/flip-rulings.md`: ruled as the key of a default; the quote is of all
 field	version	ruled	wiring-step-5/questions.md	2026-12-09	The renamed fields are `author`, `attribution_text`, and `package` split into `name` and `version`		
+field	writing_tool	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+field	writing_tool_version	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
 marker	https://bact.github.io/pitloom/provenance/artifact-metadata/3	to-change	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		becomes `artifact-metadata/1` in PR 9.4c; the quote is of every marker
-marker	https://bact.github.io/pitloom/provenance/conflict/1	taken	wiring-step-9/questions-12-to-18.md				the old record; the address becomes that of `conflict/2` in PR 9.4c
+marker	https://bact.github.io/pitloom/provenance/conflict/1	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-9/questions-12-to-18.md`: the old record; the address becomes that of `conflict/2` in PR 9.4c; the quote is of all
 marker	https://bact.github.io/pitloom/provenance/conflict/2	to-change	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		becomes `conflict/1` in PR 9.4c; the quote is of every marker
 marker	https://bact.github.io/pitloom/provenance/enrichment/2	to-change	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		becomes `enrichment/1` in PR 9.4c; the quote is of every marker
 marker	https://bact.github.io/pitloom/provenance/fields/2	to-change	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		becomes `fields/1` in PR 9.4c; the quote is of every marker
 marker	https://bact.github.io/pitloom/provenance/run/1	ruled	wiring-step-2/flip-rulings.md	2026-12-08	A marker is `https://bact.github.io/pitloom/provenance/<kind>/<version>`		the quote gives the form of every address; the kind `run` is ruled on the same page
 marker	https://bact.github.io/pitloom/provenance/unification/2	to-change	wiring-step-9/questions-12-to-18.md	2026-12-09	Every marker and comment-line kind goes to version 1		becomes `unification/1` in PR 9.4c; the quote is of every marker
-record-key	agrees	taken	wiring-step-7/questions.md				a page rules what an entry of it holds, not its name
-record-key	applies_to	taken	wiring-step-2/flip-rulings.md				its words are ruled, not the key
+record-key	agrees	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-7/questions.md`: a page rules what an entry of it holds, not its name; the quote is of all
+record-key	applies_to	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-2/flip-rulings.md`: its words are ruled, not the key; the quote is of all
 record-key	asked	ruled	wiring-step-6/questions-9-to-11.md	2026-12-09	The run record has one key `asked`		
 record-key	asserter	ruled	README.md	2026-11-23	names stand. They are the facet `Asserter` and its five values		the quote has the same key in its one-line form, `Asserter`
 record-key	basis	ruled	README.md	2026-11-23	names stand. They are the facet `Asserter` and its five values; `Basis`		the quote has the same key in its one-line form, `Basis`
-record-key	budget	taken	README.md				in the table of keys, in its one-line form
+record-key	budget	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys, in its one-line form; the quote is of all
 record-key	candidate	ruled	wiring-step-5/questions.md	2026-12-09	(`field`, `setting`, `default`, `element`, `candidate`, `change`, `fragment`, `stand_in`)		
 record-key	candidates	to-change	wiring-step-5/questions.md	2026-12-09	(`field`, `setting`, `default`, `element`, `candidate`, `change`, `fragment`, `stand_in`)		the quote gives the new name, `candidate`, as `conflict/2` has it
 record-key	change	ruled	wiring-step-5/questions.md	2026-12-09	(`field`, `setting`, `default`, `element`, `candidate`, `change`, `fragment`, `stand_in`)		
-record-key	container	taken	README.md				in the table of keys, in its one-line form
-record-key	count	taken	README.md				in the table of keys, in its one-line form
-record-key	criterion	taken	wiring-step-8/inventory.md				in `unification/2`
+record-key	container	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys, in its one-line form; the quote is of all
+record-key	count	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys, in its one-line form; the quote is of all
+record-key	criterion	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-8/inventory.md`: in `unification/2`; the quote is of all
 record-key	default	ruled	wiring-step-5/questions.md	2026-12-09	(`field`, `setting`, `default`, `element`, `candidate`, `change`, `fragment`, `stand_in`)		
 record-key	element	ruled	wiring-step-5/questions.md	2026-12-09	(`field`, `setting`, `default`, `element`, `candidate`, `change`, `fragment`, `stand_in`)		
-record-key	eligibility_rule	taken	conflict.md				the page says "taken, owner to confirm"
-record-key	expansion	taken	change.md				
+record-key	eligibility_rule	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `conflict.md`: the page says "taken, owner to confirm"; the quote is of all
+record-key	expansion	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `change.md`; the quote is of all
 record-key	field	ruled	wiring-step-5/questions.md	2026-12-09	(`field`, `setting`, `default`, `element`, `candidate`, `change`, `fragment`, `stand_in`)		
-record-key	format	taken	wiring-step-8/questions-7-to-12.md				in the artifact metadata record
+record-key	format	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-8/questions-7-to-12.md`: in the artifact metadata record; the quote is of all
 record-key	fragment	ruled	wiring-step-8/questions-7-to-12.md	2026-12-09	the key `fragment`.** A candidate of a record the merge makes		
 record-key	grade	ruled	wiring-step-8/questions.md	2026-12-09	an entry keeps `pair` and `grade`		
-record-key	kind	taken	README.md				in the table of keys, in its one-line form
-record-key	legacy	taken	wiring-step-2/flip-rulings.md				"not renamed" when the names became singular
+record-key	kind	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys, in its one-line form; the quote is of all
+record-key	legacy	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-2/flip-rulings.md`: "not renamed" when the names became singular; the quote is of all
 record-key	listed	ruled	source-paths.md	2026-12-10	It is a new source part named `Listed`		the quote has the same key in its one-line form, `Listed`
-record-key	location	taken	README.md				in the table of keys, in its one-line form
-record-key	metadata	taken	wiring-step-8/questions-7-to-12.md				in the artifact metadata record
-record-key	method	taken	README.md				in the table of keys, in its one-line form
-record-key	namespace	taken	wiring-step-2/flip-rulings.md				the content is ruled, the shape is not
+record-key	location	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys, in its one-line form; the quote is of all
+record-key	metadata	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-8/questions-7-to-12.md`: in the artifact metadata record; the quote is of all
+record-key	method	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys, in its one-line form; the quote is of all
+record-key	namespace	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-2/flip-rulings.md`: the content is ruled, the shape is not; the quote is of all
 record-key	no_conclusion	ruled	wiring-step-8/questions.md	2026-12-09	`no_conclusion`. Not chosen: `reason` at the		
-record-key	note	taken	README.md				in the table of keys, in its one-line form
-record-key	package	taken	README.md				in the table of keys, in its one-line form
+record-key	note	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys, in its one-line form; the quote is of all
+record-key	package	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys, in its one-line form; the quote is of all
 record-key	pair	ruled	wiring-step-8/questions.md	2026-12-09	an entry keeps `pair` and `grade`		
-record-key	reason	taken	README.md				in the table of keys, in its one-line form
-record-key	ref	taken	wiring-step-8/questions-7-to-12.md				named inside an option on what a candidate holds
+record-key	reason	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys, in its one-line form; the quote is of all
+record-key	reason_class	ruled	README.md	2026-12-09	(ruled 2026-12-09, step 9 Q12; JSON key `reason_class`; names ruled, Q17		
+record-key	ref	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-8/questions-7-to-12.md`: named inside an option on what a candidate holds; the quote is of all
 record-key	reference	ruled	basis.md	2026-12-17	so `Reference` is a claim key again		the quote has the same key in its one-line form, `Reference`
-record-key	resolution	taken	change.md				
-record-key	revision	proposed	wiring-step-6/questions-9-to-11.md				the session's names in `asked`, shown to the owner
-record-key	role	taken	renames-and-migration.md				in `conflict/1` only; `conflict/2` has `asserter`
-record-key	rule	taken	README.md				a page rules what the key holds (2026-12-08), not its name
-record-key	scope	taken	wiring-step-2/flip-rulings.md				the content is ruled, the shape is not
+record-key	resolution	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `change.md`; the quote is of all
+record-key	revision	ruled	name-ledger/README.md	2026-12-25	each of the 7 names proposed		before that, `wiring-step-6/questions-9-to-11.md`: the session's names in `asked`, shown to the owner; the quote is of all
+record-key	role	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `renames-and-migration.md`: in `conflict/1` only; `conflict/2` has `asserter`; the quote is of all
+record-key	rule	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: a page rules what the key holds (2026-12-08), not its name; the quote is of all
+record-key	schema	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+record-key	scope	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-2/flip-rulings.md`: the content is ruled, the shape is not; the quote is of all
 record-key	setting	ruled	wiring-step-5/questions.md	2026-12-09	(`field`, `setting`, `default`, `element`, `candidate`, `change`, `fragment`, `stand_in`)		
-record-key	slot	taken	wiring-step-8/questions-7-to-12.md				named inside an option on what a candidate holds
-record-key	source	taken	README.md				in the table of keys, in its one-line form
+record-key	slot	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-8/questions-7-to-12.md`: named inside an option on what a candidate holds; the quote is of all
+record-key	source	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys, in its one-line form; the quote is of all
 record-key	source_outcome	ruled	wiring-step-2/flip-rulings.md	2026-12-09	`source_outcome` stays, singular; no rename		
 record-key	stand_in	ruled	wiring-step-5/questions.md	2026-12-09	(`field`, `setting`, `default`, `element`, `candidate`, `change`, `fragment`, `stand_in`)		
-record-key	status	taken	wiring-step-8/questions-7-to-12.md				named inside an option on what a candidate holds
-record-key	superseded	taken	README.md				in the table of keys, in its one-line form
+record-key	status	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-8/questions-7-to-12.md`: named inside an option on what a candidate holds; the quote is of all
+record-key	superseded	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys, in its one-line form; the quote is of all
 record-key	target	ruled	wiring-step-6/questions-9-to-11.md	2026-12-09	C with single `asked` key + `target`		
-record-key	technique	taken	README.md				in the table of keys, in its one-line form
-record-key	tool	taken	README.md				in the table of keys, in its one-line form
+record-key	technique	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys, in its one-line form; the quote is of all
+record-key	tool	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys, in its one-line form; the quote is of all
 record-key	truncated	ruled	wiring-step-8/questions-7-to-12.md	2026-12-09	`value_type`, `truncated`, `truncated_key_count`, `truncated_key`. `maxEntries`		
 record-key	truncated_key	ruled	wiring-step-8/questions-7-to-12.md	2026-12-09	`value_type`, `truncated`, `truncated_key_count`, `truncated_key`. `maxEntries`		
 record-key	truncated_key_count	ruled	wiring-step-8/questions-7-to-12.md	2026-12-09	`value_type`, `truncated`, `truncated_key_count`, `truncated_key`. `maxEntries`		
-record-key	unified	taken	wiring-step-8/inventory.md				in `unification/2`
-record-key	value	taken	README.md				in the table of keys, in its one-line form
+record-key	unified	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-8/inventory.md`: in `unification/2`; the quote is of all
+record-key	value	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys, in its one-line form; the quote is of all
 record-key	value_type	ruled	wiring-step-8/questions.md	2026-12-09	carries `value_type: specifier` (the key in snake_case)		
-record-key	version	proposed	wiring-step-6/questions-9-to-11.md				the session's names in `asked`, shown to the owner
-record-key	written	taken	README.md				in the table of keys, in its one-line form
-record-kind	artifact-metadata	taken	wiring-step-9/questions-12-to-18.md				in the list of markers
-record-kind	conflict	taken	wiring-step-9/questions-12-to-18.md				in the list of markers
-record-kind	enrichment	taken	wiring-step-8/questions-7-to-12.md				in an example of the ruled shape
-record-kind	fields	taken	wiring-step-9/questions-12-to-18.md				in the list of markers
+record-key	version	ruled	name-ledger/README.md	2026-12-25	each of the 7 names proposed		before that, `wiring-step-6/questions-9-to-11.md`: the session's names in `asked`, shown to the owner; the quote is of all
+record-key	written	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys, in its one-line form; the quote is of all
+record-kind	artifact-metadata	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-9/questions-12-to-18.md`: in the list of markers; the quote is of all
+record-kind	conflict	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-9/questions-12-to-18.md`: in the list of markers; the quote is of all
+record-kind	enrichment	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-8/questions-7-to-12.md`: in an example of the ruled shape; the quote is of all
+record-kind	fields	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-9/questions-12-to-18.md`: in the list of markers; the quote is of all
 record-kind	run	ruled	wiring-step-2/flip-rulings.md	2026-12-08	with `kind` `run` and its own schema marker		
-record-kind	unification	taken	wiring-step-9/questions-12-to-18.md				in the list of markers
-role	declared	taken	renames-and-migration.md				in `conflict/1` only
-role	detected	taken	renames-and-migration.md				in `conflict/1` only
-role	externalReported	taken	renames-and-migration.md			open	goes with `conflict/1`: nothing to rule
-role	inferred	taken	renames-and-migration.md				in `conflict/1` only
-role	sbomAuthorSupplied	taken	renames-and-migration.md			open	goes with `conflict/1`: nothing to rule
-setting	content_type_detection	taken	steps-8-and-9-remaining/run-record-settings.md				"taken, owner to confirm"
-setting	content_type_detector	taken	steps-8-and-9-remaining/run-record-settings.md				"taken, owner to confirm"
+record-kind	unification	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-9/questions-12-to-18.md`: in the list of markers; the quote is of all
+role	declared	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `renames-and-migration.md`: in `conflict/1` only; the quote is of all
+role	detected	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `renames-and-migration.md`: in `conflict/1` only; the quote is of all
+role	externalReported	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken	kept	before that, `renames-and-migration.md`: goes with `conflict/1`: nothing to rule; the quote is of all
+role	inferred	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `renames-and-migration.md`: in `conflict/1` only; the quote is of all
+role	sbomAuthorSupplied	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken	kept	before that, `renames-and-migration.md`: goes with `conflict/1`: nothing to rule; the quote is of all
+setting	content_type_detection	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all
+setting	content_type_detector	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all
 setting	dataset_hash_size	ruled	wiring-step-2/flip-rulings.md	2026-12-08	settings: `dataset_hash_size` (flag `--max-dataset-hash-bytes`		
-setting	download_size	proposed	steps-8-and-9-remaining/run-record-settings.md				
-setting	file_header_read	taken	steps-8-and-9-remaining/run-record-settings.md				"taken, owner to confirm"
+setting	dependency_license_file_read	ruled	name-ledger/README.md	2026-12-25	the settings `dependency_license_file_read` and `license_variant`		
+setting	download_size	ruled	name-ledger/README.md	2026-12-25	each of the 7 names proposed		before that, `steps-8-and-9-remaining/run-record-settings.md`; the quote is of all
+setting	file_header_read	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all
 setting	hub_fetch_limit	ruled	wiring-step-6/questions.md	2026-12-09	go under a new setting, `hub_fetch_limit: fixed`		
 setting	hub_timeout	ruled	wiring-step-2/flip-rulings.md	2026-12-09	setting like a size limit (`hub_timeout`)		
-setting	id_registry	taken	steps-8-and-9-remaining/run-record-settings.md				"taken, owner to confirm"
-setting	local_enrichment	taken	steps-8-and-9-remaining/run-record-settings.md				"taken, owner to confirm"
-setting	lock_file_use	taken	steps-8-and-9-remaining/run-record-settings.md				"taken, owner to confirm"
+setting	id_registry	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all
+setting	license_variant	ruled	name-ledger/README.md	2026-12-25	the settings `dependency_license_file_read` and `license_variant`		
+setting	local_enrichment	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all
+setting	lock_file_use	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all
 setting	model_extract_size	ruled	wiring-step-2/flip-rulings.md	2026-12-08	`over-dataset-hash-size`), `model_extract_size`		
 setting	model_reader	ruled	README.md	2026-12-09	`default`, `model_reader`, `scope.element`		
-setting	model_usage_scan	taken	steps-8-and-9-remaining/run-record-settings.md				"taken, owner to confirm"
+setting	model_usage_scan	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all
 setting	network_access	ruled	wiring-steps-3-to-6-measured.md	2026-12-08	the run record lists the setting `network_access` (`on` or `off`)		
-setting	project_build	taken	steps-8-and-9-remaining/run-record-settings.md				"taken, owner to confirm"
-setting	provenance_detail	taken	steps-8-and-9-remaining/run-record-settings.md				"taken, owner to confirm"
-setting	provenance_format	taken	steps-8-and-9-remaining/run-record-settings.md				"taken, owner to confirm"
-setting	provenance_scan	taken	steps-8-and-9-remaining/run-record-settings.md				"taken, owner to confirm"
-setting	provenance_scan_timeout	taken	steps-8-and-9-remaining/run-record-settings.md				"taken, owner to confirm"
+setting	project_build	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all
+setting	provenance_detail	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all
+setting	provenance_format	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all
+setting	provenance_scan	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all
+setting	provenance_scan_timeout	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all
 setting	reader_field_limit	ruled	wiring-step-3/limits.md	2026-12-08	Run-record settings `reader_field_limit` and `reader_model_limit`		
 setting	reader_model_limit	ruled	wiring-step-3/limits.md	2026-12-08	Run-record settings `reader_field_limit` and `reader_model_limit`		
-setting	relationship_description	taken	steps-8-and-9-remaining/run-record-settings.md				"taken, owner to confirm"
+setting	relationship_description	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all
 setting	size_number_limit	ruled	wiring-step-2/flip.md	2026-12-08	the run record lists the setting `size_number_limit` with the value `fixed`		
-setting	source_metadata	taken	steps-8-and-9-remaining/run-record-settings.md				"taken, owner to confirm"
-setting	source_metadata_size	proposed	steps-8-and-9-remaining/run-record-settings.md				
+setting	source_metadata	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all
+setting	source_metadata_size	ruled	name-ledger/README.md	2026-12-25	each of the 7 names proposed		before that, `steps-8-and-9-remaining/run-record-settings.md`; the quote is of all
 setting-value	all	ruled	wiring-step-2/flip-rulings.md	2026-12-08	`model_readers` is `safe-only` or `all`		
-setting-value	always	taken	steps-8-and-9-remaining/run-record-settings.md				"taken, owner to confirm"
-setting-value	annotation	taken	steps-8-and-9-remaining/run-record-settings.md				"taken, owner to confirm"
-setting-value	auto	taken	steps-8-and-9-remaining/run-record-settings.md				"taken, owner to confirm"
-setting-value	both	taken	steps-8-and-9-remaining/run-record-settings.md				"taken, owner to confirm"
-setting-value	comment	taken	steps-8-and-9-remaining/run-record-settings.md				"taken, owner to confirm"
-setting-value	environment	taken	steps-8-and-9-remaining/run-record-settings.md				"taken, owner to confirm"
-setting-value	extension	taken	steps-8-and-9-remaining/run-record-settings.md				"taken, owner to confirm"
+setting-value	always	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all
+setting-value	annotation	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all
+setting-value	auto	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all
+setting-value	both	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all
+setting-value	comment	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all
+setting-value	environment	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all
+setting-value	extension	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all
 setting-value	fixed	ruled	wiring-step-3/limits.md	2026-12-08	Run-record settings `reader_field_limit` and `reader_model_limit`, value `fixed`		
-setting-value	full	taken	steps-8-and-9-remaining/run-record-settings.md				"taken, owner to confirm"
-setting-value	isolated	taken	steps-8-and-9-remaining/run-record-settings.md				"taken, owner to confirm"
-setting-value	magika	taken	steps-8-and-9-remaining/run-record-settings.md				"taken, owner to confirm"
-setting-value	minimal	taken	steps-8-and-9-remaining/run-record-settings.md				"taken, owner to confirm"
-setting-value	never	taken	steps-8-and-9-remaining/run-record-settings.md				"taken, owner to confirm"
+setting-value	full	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all
+setting-value	isolated	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all
+setting-value	magika	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all
+setting-value	minimal	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all
+setting-value	never	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all
+setting-value	none	ruled	name-ledger/README.md	2026-12-25	the values of a setting `none`, `only` and `or-later`		
 setting-value	off	ruled	wiring-steps-3-to-6-measured.md	2026-12-08	the run record lists the setting `network_access` (`on` or `off`)		
 setting-value	on	ruled	wiring-steps-3-to-6-measured.md	2026-12-08	the run record lists the setting `network_access` (`on` or `off`)		
+setting-value	only	ruled	name-ledger/README.md	2026-12-25	the values of a setting `none`, `only` and `or-later`		
+setting-value	or-later	ruled	name-ledger/README.md	2026-12-25	the values of a setting `none`, `only` and `or-later`		
 setting-value	safe-only	ruled	wiring-step-2/flip-rulings.md	2026-12-08	`model_readers` is `safe-only` or `all`		
-setting-value	unbounded	taken	steps-8-and-9-remaining/run-record-settings.md				"taken, owner to confirm"
+setting-value	unbounded	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `steps-8-and-9-remaining/run-record-settings.md`: "taken, owner to confirm"; the quote is of all
 slot	license_concluded	ruled	name-ledger/README.md	2026-12-24	the slot `concluded_license` becomes `license_concluded`		
 slot	license_declared	ruled	name-ledger/README.md	2026-12-24	the slot `declared_license` becomes `license_declared`		
+value-type	boolean	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+value-type	empty-list	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+value-type	float	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
+value-type	integer	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		the quote is of all
 value-type	specifier	ruled	wiring-step-8/questions.md	2026-12-09	a range candidate carries `value_type: specifier`		
-value-type	version	taken	wiring-step-8/questions-17-to-18.md				in an example of what a candidate holds
+value-type	version	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-8/questions-17-to-18.md`: in an example of what a candidate holds; the quote is of all
 word-asserter	ai-agent	ruled	README.md	2026-11-23	names stand. They are the facet `Asserter` and its five values		one of the five values the quote counts; [asserter.md](../asserter.md) lists them
 word-asserter	originator	ruled	README.md	2026-11-23	names stand. They are the facet `Asserter` and its five values		one of the five values the quote counts; [asserter.md](../asserter.md) lists them
 word-asserter	other-party	ruled	README.md	2026-11-23	names stand. They are the facet `Asserter` and its five values		one of the five values the quote counts; [asserter.md](../asserter.md) lists them
@@ -219,31 +333,31 @@ word-basis	inferred	ruled	README.md	2026-11-23	with six values; the conflict rul
 word-basis	lower-bound	ruled	README.md	2026-11-23	with six values; the conflict rule `basis-order` and the grades `compatible` and `incompatible`		one of the six values the quote counts; [basis.md](../basis.md) lists them
 word-basis	measured	ruled	README.md	2026-11-23	with six values; the conflict rule `basis-order` and the grades `compatible` and `incompatible`		one of the six values the quote counts; [basis.md](../basis.md) lists them
 word-basis	not-measured	ruled	README.md	2026-11-23	with six values; the conflict rule `basis-order` and the grades `compatible` and `incompatible`		one of the six values the quote counts; [basis.md](../basis.md) lists them
-word-candidate-status	coexisting	taken	conflict.md				
-word-candidate-status	passed-over	taken	conflict.md				
-word-candidate-status	selected	taken	conflict.md				
-word-change-kind	cut	taken	change.md				
+word-candidate-status	coexisting	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `conflict.md`; the quote is of all
+word-candidate-status	passed-over	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `conflict.md`; the quote is of all
+word-candidate-status	selected	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `conflict.md`; the quote is of all
+word-change-kind	cut	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `change.md`; the quote is of all
 word-change-kind	escaped	ruled	resweep-rulings.md	2026-11-28	**A fifth kind, `escaped`:**		
-word-change-kind	expanded	taken	change.md				
-word-change-kind	form	taken	change.md				
-word-change-kind	respelled	taken	change.md				
+word-change-kind	expanded	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `change.md`; the quote is of all
+word-change-kind	form	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `change.md`; the quote is of all
+word-change-kind	respelled	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `change.md`; the quote is of all
 word-change-kind	split	ruled	reason.md	2026-12-23	the change kind `split` are final		
-word-conclusion-rule	narrowed	taken	reconcile-0-25-2.md				a page says "their words are final" (2026-12-23) of the licence points as a whole
-word-conclusion-rule	sole-statement	taken	reconcile-0-25-2.md				a page says "their words are final" (2026-12-23) of the licence points as a whole
-word-conclusion-rule	stated-agrees	taken	reconcile-0-25-2.md				a page says "their words are final" (2026-12-23) of the licence points as a whole
-word-conclusion-rule	stated-tie	taken	reconcile-0-25-2.md				a page says "their words are final" (2026-12-23) of the licence points as a whole
-word-conclusion-rule	stated-twin	taken	reconcile-0-25-2.md				a page says "their words are final" (2026-12-23) of the licence points as a whole
-word-conclusion-rule	statements-agree	taken	reconcile-0-25-2.md				a page says "their words are final" (2026-12-23) of the licence points as a whole
-word-conclusion-rule	text-variant	taken	reconcile-0-25-2.md				a page says "their words are final" (2026-12-23) of the licence points as a whole
-word-conclusion-rule	variant-default	taken	reconcile-0-25-2.md				a page says "their words are final" (2026-12-23) of the licence points as a whole
+word-conclusion-rule	narrowed	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `reconcile-0-25-2.md`: a page says "their words are final" (2026-12-23) of the licence points as a whole; the quote is of all
+word-conclusion-rule	sole-statement	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `reconcile-0-25-2.md`: a page says "their words are final" (2026-12-23) of the licence points as a whole; the quote is of all
+word-conclusion-rule	stated-agrees	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `reconcile-0-25-2.md`: a page says "their words are final" (2026-12-23) of the licence points as a whole; the quote is of all
+word-conclusion-rule	stated-tie	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `reconcile-0-25-2.md`: a page says "their words are final" (2026-12-23) of the licence points as a whole; the quote is of all
+word-conclusion-rule	stated-twin	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `reconcile-0-25-2.md`: a page says "their words are final" (2026-12-23) of the licence points as a whole; the quote is of all
+word-conclusion-rule	statements-agree	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `reconcile-0-25-2.md`: a page says "their words are final" (2026-12-23) of the licence points as a whole; the quote is of all
+word-conclusion-rule	text-variant	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `reconcile-0-25-2.md`: a page says "their words are final" (2026-12-23) of the licence points as a whole; the quote is of all
+word-conclusion-rule	variant-default	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `reconcile-0-25-2.md`: a page says "their words are final" (2026-12-23) of the licence points as a whole; the quote is of all
 word-eligibility-rule	not-comparable	ruled	reason.md	2026-12-23	`not-comparable`, `license-name` and the change kind `split` are final		
 word-grade	compatible	ruled	README.md	2026-11-23	with six values; the conflict rule `basis-order` and the grades `compatible` and `incompatible`		
 word-grade	incompatible	ruled	README.md	2026-11-23	with six values; the conflict rule `basis-order` and the grades `compatible` and `incompatible`		
-word-method-class	derived	taken	method.md				the two levels are ruled (2026-11-14), not the words
-word-method-class	matched	taken	method.md				the two levels are ruled (2026-11-14), not the words
-word-method-class	parsed	taken	method.md				the two levels are ruled (2026-11-14), not the words
-word-method-class	read	taken	method.md				the two levels are ruled (2026-11-14), not the words
-word-method-class	synthesized	taken	method.md				the two levels are ruled (2026-11-14), not the words
+word-method-class	derived	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `method.md`: the two levels are ruled (2026-11-14), not the words; the quote is of all
+word-method-class	matched	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `method.md`: the two levels are ruled (2026-11-14), not the words; the quote is of all
+word-method-class	parsed	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `method.md`: the two levels are ruled (2026-11-14), not the words; the quote is of all
+word-method-class	read	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `method.md`: the two levels are ruled (2026-11-14), not the words; the quote is of all
+word-method-class	synthesized	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `method.md`: the two levels are ruled (2026-11-14), not the words; the quote is of all
 word-no-claim-reason	names-no-license	ruled	reason.md	2026-12-08	its reasons are `several-texts`, `partial-notice`, `near-miss`, `tie-unbroken`, `no-match` and `names-no-license`		
 word-no-claim-reason	near-miss	ruled	reason.md	2026-12-08	its reasons are `several-texts`, `partial-notice`, `near-miss`, `tie-unbroken`, `no-match` and `names-no-license`		
 word-no-claim-reason	no-match	ruled	reason.md	2026-12-08	its reasons are `several-texts`, `partial-notice`, `near-miss`, `tie-unbroken`, `no-match` and `names-no-license`		
@@ -257,14 +371,14 @@ word-no-conclusion-reason	not-combined	ruled	reason.md	2026-12-08	`no-statement`
 word-no-conclusion-reason	notice-not-agreed	ruled	reason.md	2026-12-08	`no-statement`, `differs`, `notice-not-agreed`, `not-combined`, `statement-blocks` and `relation-unknown`		
 word-no-conclusion-reason	relation-unknown	ruled	reason.md	2026-12-08	`no-statement`, `differs`, `notice-not-agreed`, `not-combined`, `statement-blocks` and `relation-unknown`		
 word-no-conclusion-reason	statement-blocks	ruled	reason.md	2026-12-08	`no-statement`, `differs`, `notice-not-agreed`, `not-combined`, `statement-blocks` and `relation-unknown`		
-word-outcome	failed	taken	basis.md				the outcome of a source is ruled (2026-11-28), not the words
+word-outcome	failed	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `basis.md`: the outcome of a source is ruled (2026-11-28), not the words; the quote is of all
 word-outcome	inconclusive	ruled	../../implementation/model-claims-replay/open-rulings/vocabulary-and-schema.md	2026-12-23	final as `inconclusive` (owner, 2026-12-23)		
 word-outcome	partial	ruled	wiring-step-3/rulings.md	2026-12-08	Ruled (owner, 2026-12-08): a sixth outcome, `partial`		
-word-outcome	refused	taken	basis.md				the outcome of a source is ruled (2026-11-28), not the words
-word-outcome	unavailable	taken	basis.md				the outcome of a source is ruled (2026-11-28), not the words
-word-outcome	used	taken	basis.md				the outcome of a source is ruled (2026-11-28), not the words
+word-outcome	refused	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `basis.md`: the outcome of a source is ruled (2026-11-28), not the words; the quote is of all
+word-outcome	unavailable	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `basis.md`: the outcome of a source is ruled (2026-11-28), not the words; the quote is of all
+word-outcome	used	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `basis.md`: the outcome of a source is ruled (2026-11-28), not the words; the quote is of all
 word-reason	access-denied	ruled	reason.md	2026-12-23	`reader-not-run`, `tool-missing` and `access-denied` are final		
-word-reason	address-refused	taken	reason.md				its class is ruled (2026-12-09, Q18), not the word
+word-reason	address-refused	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `reason.md`: its class is ruled (2026-12-09, Q18), not the word; the quote is of all
 word-reason	dir-unlistable	ruled	reason.md	2026-12-05	`lfs-pointer`, `download-network-failed`, `file-unreadable` and `dir-unlistable` keep their spelling		
 word-reason	download-network-failed	ruled	reason.md	2026-12-05	`lfs-pointer`, `download-network-failed`, `file-unreadable` and `dir-unlistable` keep their spelling		
 word-reason	download-timeout	to-change	reason.md	2026-12-09	`download-timeout` is to be retired		to be retired; a time limit is `over-` and its setting
@@ -290,39 +404,40 @@ word-reason	tool-not-applicable	ruled	../../implementation/model-claims-replay/o
 word-reason	weights-undecoded	ruled	reason-model-provenance.md	2026-12-17	ruled both names final on 2026-12-17		the quote is of the two words the heading above it names
 word-reason-class	denied	ruled	reason.md	2026-12-09	`fault`, `limit`, `policy`, `denied`, `reference`, `unable`		
 word-reason-class	fault	ruled	reason.md	2026-12-09	`fault`, `limit`, `policy`, `denied`, `reference`, `unable`		
+word-reason-class	inconclusive	ruled	reason.md	2026-12-24	a no-claim reason has the class `inconclusive`		
 word-reason-class	limit	ruled	reason.md	2026-12-09	`fault`, `limit`, `policy`, `denied`, `reference`, `unable`		
 word-reason-class	policy	ruled	reason.md	2026-12-09	`fault`, `limit`, `policy`, `denied`, `reference`, `unable`		
 word-reason-class	reference	ruled	reason.md	2026-12-09	`fault`, `limit`, `policy`, `denied`, `reference`, `unable`		
 word-reason-class	unable	ruled	reason.md	2026-12-09	`fault`, `limit`, `policy`, `denied`, `reference`, `unable`		
 word-selection-rule	basis-order	ruled	README.md	2026-11-23	with six values; the conflict rule `basis-order` and the grades `compatible` and `incompatible`		
-word-selection-rule	default-branch	taken	conflict.md				
-word-selection-rule	explicit-pin	taken	conflict.md				
-word-selection-rule	latest	taken	conflict.md				
+word-selection-rule	default-branch	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `conflict.md`; the quote is of all
+word-selection-rule	explicit-pin	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `conflict.md`; the quote is of all
+word-selection-rule	latest	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `conflict.md`; the quote is of all
 word-selection-rule	no-rule	ruled	resweep-rulings.md	2026-11-28	**A new rule `tie-break`:** the tool's fixed order chose, with no judgement of the values. `no-rule` stays		
-word-selection-rule	running-environment	taken	conflict.md				
-word-selection-rule	source-order	taken	conflict.md				
-word-selection-rule	strength	taken	conflict.md				
-word-selection-rule	synthesized-yields	taken	conflict.md				
+word-selection-rule	running-environment	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `conflict.md`; the quote is of all
+word-selection-rule	source-order	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `conflict.md`; the quote is of all
+word-selection-rule	strength	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `conflict.md`; the quote is of all
+word-selection-rule	synthesized-yields	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `conflict.md`; the quote is of all
 word-selection-rule	tie-break	ruled	resweep-rulings.md	2026-11-28	**A new rule `tie-break`:** the tool's fixed order chose, with no judgement of the values. `no-rule` stays		
-word-source-kind	artifact-content	taken	source.md				
-word-source-kind	artifact-name	taken	source.md				
-word-source-kind	build-backend	taken	source.md				
-word-source-kind	caller	taken	source.md				
-word-source-kind	card	taken	source.md				
+word-source-kind	artifact-content	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `source.md`; the quote is of all
+word-source-kind	artifact-name	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `source.md`; the quote is of all
+word-source-kind	build-backend	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `source.md`; the quote is of all
+word-source-kind	caller	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `source.md`; the quote is of all
+word-source-kind	card	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `source.md`; the quote is of all
 word-source-kind	companion-file	ruled	source.md	2026-12-17	The kind `companion-file` (final, 2026-12-17)		
-word-source-kind	config	taken	source.md				
-word-source-kind	core-metadata	taken	source.md				
-word-source-kind	environment	taken	source.md				
-word-source-kind	fragment	taken	source.md				
-word-source-kind	linked-document	taken	source.md				
-word-source-kind	lock-file	taken	source.md				
-word-source-kind	manifest	taken	source.md				
-word-source-kind	package-file	taken	source.md				
-word-source-kind	pin-file	taken	source.md				
-word-source-kind	pointer	taken	source.md				
-word-source-kind	registry	taken	source.md				
-word-source-kind	repository	taken	source.md				
-word-source-kind	session	taken	source.md				
+word-source-kind	config	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `source.md`; the quote is of all
+word-source-kind	core-metadata	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `source.md`; the quote is of all
+word-source-kind	environment	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `source.md`; the quote is of all
+word-source-kind	fragment	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `source.md`; the quote is of all
+word-source-kind	linked-document	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `source.md`; the quote is of all
+word-source-kind	lock-file	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `source.md`; the quote is of all
+word-source-kind	manifest	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `source.md`; the quote is of all
+word-source-kind	package-file	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `source.md`; the quote is of all
+word-source-kind	pin-file	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `source.md`; the quote is of all
+word-source-kind	pointer	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `source.md`; the quote is of all
+word-source-kind	registry	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `source.md`; the quote is of all
+word-source-kind	repository	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `source.md`; the quote is of all
+word-source-kind	session	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `source.md`; the quote is of all
 word-stand-in-technique	stand-in-created	ruled	method.md	2026-12-08	the names are these; `placeholder` stays only as a value strength		the quote points to the list of names just above it on the page
 word-stand-in-technique	stand-in-name	ruled	method.md	2026-12-08	the names are these; `placeholder` stays only as a value strength		the quote points to the list of names just above it on the page
 word-stand-in-technique	stand-in-root	ruled	method.md	2026-12-08	the names are these; `placeholder` stays only as a value strength		the quote points to the list of names just above it on the page
@@ -330,40 +445,40 @@ word-stand-in-technique	stand-in-version	to-change	method.md	2026-12-08	`stand-i
 word-technique	architecture-comparison	ruled	method.md	2026-12-21	the two comparisons too (owner, 2026-12-21)		the quote is of `weight-comparison` and `architecture-comparison`, named just above it
 word-technique	bundled-library	ruled	wiring-step-5/output-change-rulings.md	2026-12-09	`bundled-library` (a library found vendored inside another package), `template-composition` (text built from values by a fixed template;		
 word-technique	byte-count	ruled	wiring-step-2/content-facts.md	2026-12-08	Ruled (owner, 2026-12-08): a size counted from the bytes read has the technique `byte-count`		
-word-technique	call-keyword	taken	method.md				
-word-technique	caller-frame	taken	method.md				
-word-technique	code-lookup	taken	method.md				
-word-technique	content-hash	taken	method.md				
-word-technique	content-type	taken	method.md			open	keep: it names the match, though a field is `content_type`
+word-technique	call-keyword	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `method.md`; the quote is of all
+word-technique	caller-frame	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `method.md`; the quote is of all
+word-technique	code-lookup	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `method.md`; the quote is of all
+word-technique	content-hash	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `method.md`; the quote is of all
+word-technique	content-type	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken	kept	before that, `method.md`: keep: it names the match, though a field is `content_type`; the quote is of all
 word-technique	conventional-file-name	ruled	method.md	2026-12-23	| `conventional-file-name` | a file's format told from the exact file name its format's convention gives it (`flax_model.msgpack`, `rust_model.ot`). Final (owner, 2026-12-23;		
-word-technique	copyright-lines	taken	method.md				
-word-technique	element-count	taken	method.md				
+word-technique	copyright-lines	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `method.md`; the quote is of all
+word-technique	element-count	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `method.md`; the quote is of all
 word-technique	environment-inspection	ruled	wiring-step-5/output-change-rulings.md	2026-12-09	`environment-inspection` (a value read from an installed environment; in place of the proposed `installed-version`		
-word-technique	file-directive	taken	method.md				
+word-technique	file-directive	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `method.md`; the quote is of all
 word-technique	file-extension	ruled	../../implementation/model-claims-replay/open-rulings/vocabulary-and-schema.md	2026-12-23	keep `file-extension` (owner, 2026-12-23)		ruled for a model format; also used for a content type
-word-technique	file-name-stem	taken	method.md				
-word-technique	file-stat	taken	method.md				
+word-technique	file-name-stem	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `method.md`; the quote is of all
+word-technique	file-stat	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `method.md`; the quote is of all
 word-technique	first-paragraph	ruled	wiring-step-6/claims.md	2026-12-09	`tag-prefix` and `first-paragraph`. `identifier-composition` is still proposed		
-word-technique	format-implied	taken	method.md				
+word-technique	format-implied	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `method.md`; the quote is of all
 word-technique	format-signature	ruled	method.md	2026-12-23	| `format-signature` | a file's format or container told from its signature bytes (taken for wiring step 3; final, owner, 2026-12-23, R-72		
 word-technique	identifier-composition	ruled	default-lookup.md	2026-12-09	`identifier-composition` (ruled 2026-12-09		
 word-technique	installed-requirement-match	ruled	wiring-step-5/output-change-rulings.md	2026-12-09	a new technique `installed-requirement-match`		
-word-technique	label-summary	taken	method.md				
+word-technique	label-summary	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `method.md`; the quote is of all
 word-technique	library-file-suffix	ruled	wiring-step-5/output-change-rulings.md	2026-12-09	(owner, 2026-12-09, words "A: primary_purpose"): `library-file-suffix`		
 word-technique	license-name	ruled	reason.md	2026-12-23	`not-comparable`, `license-name` and the change kind `split` are final		
-word-technique	license-text	taken	method.md				
+word-technique	license-text	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `method.md`; the quote is of all
 word-technique	list-split	ruled	method.md	2026-12-08	the technique is `list-split` for every such split		
 word-technique	merkle-root	ruled	wiring-step-5/questions.md	2026-12-09	technique `merkle-root` (new)		
 word-technique	module-attribute	ruled	wiring-step-4/questions.md	2026-12-08	`assignment-scan` is renamed `module-attribute`		
 word-technique	module-docstring	ruled	wiring-step-4/claims.md	2026-12-08	| `module-docstring` | `parsed` | the first line of a module's docstring, found in its source without running it | name ruled 2026-12-08		
-word-technique	packed-version	taken	method.md				
+word-technique	packed-version	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `method.md`; the quote is of all
 word-technique	pointer-oid	ruled	method.md	2026-12-08	| `pointer-oid` | the digest a pointer file (a Git LFS pointer) states for the content it stands for, from `Kind: pointer`, `Location: oid`, `Asserter: originator` (name ruled 2026-12-08		
 word-technique	relation-implied	ruled	method.md	2026-12-20	`relation-implied` too (owner, 2026-12-20)		
 word-technique	same-folder-grouping	ruled	method.md	2026-12-17	`same-folder-grouping` is final (owner, 2026-12-17)		
 word-technique	stated-count	ruled	method.md	2026-12-17	`stated-count` (ruled 2026-12-17)		
 word-technique	tag-prefix	ruled	wiring-step-6/claims.md	2026-12-09	`tag-prefix` and `first-paragraph`. `identifier-composition` is still proposed		
 word-technique	template-composition	ruled	wiring-step-5/output-change-rulings.md	2026-12-09	`bundled-library` (a library found vendored inside another package), `template-composition` (text built from values by a fixed template;		
-word-technique	tensor-element-sum	taken	method.md				
-word-technique	url-path	taken	method.md				
+word-technique	tensor-element-sum	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `method.md`; the quote is of all
+word-technique	url-path	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `method.md`; the quote is of all
 word-technique	vcs-tag	ruled	wiring-step-4/claims.md	2026-12-08	| `vcs-tag` | `synthesized` (ruled, Q2) | a version made from the nearest tag of the project's repository | name ruled 2026-12-08		
 word-technique	weight-comparison	ruled	method.md	2026-12-21	the two comparisons too (owner, 2026-12-21)		the quote is of `weight-comparison` and `architecture-comparison`, named just above it

@@ -16,11 +16,12 @@ Every name the provenance records of Pitloom write, read from the code by
 name is written by hand here or in the script.
 
 The rulings are the rows of `scripts/name_ledger/rulings.tsv`, kept by hand. A
-name is ruled only where a page says that the owner ruled the name itself; a
-name a page only uses, or a page agreed as a whole, does not rule it. "Taken,
-not ruled": the code took the name and no such words were found; its page, if
-one is given, uses or defines the name. "Ruled, to change": a ruling renames or
-retires it, and the code has not followed yet.
+name is ruled only where a page says that the owner ruled the name itself, or
+accepted a list the name is on (2026-12-25, below); a name a page only uses, or
+a page agreed as a whole, does not rule it. "Taken, not ruled": the code took
+the name and no such words were found; its page, if one is given, uses or
+defines the name. "Ruled, to change": a ruling renames or retires it, and the
+code has not followed yet.
 
 ## Rulings of 2026-12-24
 
@@ -62,9 +63,28 @@ Later the same day, some in place of an earlier ruling:
 - a seventh class of reason, `inconclusive`, is for the seven reasons of no
   claim, and the class `not-able` becomes `unable`.
 
-Not ruled: the owner was told of it that day and had no objection.
+## Rulings of 2026-12-25
 
-- `property.type_members` to `property.type_member`.
+Accepted by the owner on 2026-12-25, as the ledger then stood:
+
+- each of the 291 names taken, those that break the naming rule too
+  (`extra_data.hf.license_raw`, listed by mistake then, is none);
+- each of the 7 names proposed (`property.type_members` as
+  `property.type_member` is one).
+
+Names the ledger does not list, to another word, the same day:
+
+- the field `home_page` of a conflict record becomes `home_page_url`: its value
+  is a URL;
+- in the value of `property.signature_def`, the keys `inputs` and `outputs`
+  become `input` and `output`.
+
+Accepted by the owner later on 2026-12-25:
+
+- the settings `dependency_license_file_read` and `license_variant`;
+- the values of a setting `none`, `only` and `or-later`;
+- the rule for the field of a conflict record a merge writes: it may be the name
+  of any SPDX property, in snake_case.
 
 ## The check
 
@@ -90,60 +110,42 @@ then run it by hand.
 
 | Names | Page | In all | ruled | ruled, to change | proposed | taken, not ruled |
 | --- | --- | --- | --- | --- | --- | --- |
-| Key of a claim string | [keys.md](keys.md) | 26 | 5 | 0 | 0 | 21 |
-| Key of a JSON record | [keys.md](keys.md) | 59 | 22 | 1 | 2 | 34 |
+| Key of a claim string | [keys.md](keys.md) | 26 | 26 | 0 | 0 | 0 |
+| Key of a JSON record | [keys.md](keys.md) | 59 | 58 | 1 | 0 | 0 |
 | Slot of a conflict record | [keys.md](keys.md) | 2 | 2 | 0 | 0 | 0 |
-| Schema marker | [keys.md](keys.md) | 7 | 1 | 5 | 0 | 1 |
-| Prefix of a comment line | [keys.md](keys.md) | 3 | 0 | 1 | 0 | 2 |
-| Kind of a record | [keys.md](keys.md) | 6 | 1 | 0 | 0 | 5 |
-| Criterion of a unification | [keys.md](keys.md) | 4 | 0 | 0 | 0 | 4 |
-| Word of `value_type` | [keys.md](keys.md) | 6 | 1 | 0 | 0 | 5 |
-| Word of `role` in `conflict/1` | [keys.md](keys.md) | 5 | 0 | 0 | 0 | 5 |
-| Setting | [settings.md](settings.md) | 27 | 9 | 0 | 2 | 16 |
-| Word of a setting's value | [settings.md](settings.md) | 21 | 5 | 0 | 0 | 16 |
+| Schema marker | [keys.md](keys.md) | 7 | 2 | 5 | 0 | 0 |
+| Prefix of a comment line | [keys.md](keys.md) | 3 | 2 | 1 | 0 | 0 |
+| Kind of a record | [keys.md](keys.md) | 6 | 6 | 0 | 0 | 0 |
+| Criterion of a unification | [keys.md](keys.md) | 4 | 4 | 0 | 0 | 0 |
+| Word of `value_type` | [keys.md](keys.md) | 6 | 6 | 0 | 0 | 0 |
+| Word of `role` in `conflict/1` | [keys.md](keys.md) | 5 | 5 | 0 | 0 | 0 |
+| Setting | [settings.md](settings.md) | 27 | 27 | 0 | 0 | 0 |
+| Word of a setting's value | [settings.md](settings.md) | 21 | 21 | 0 | 0 | 0 |
 | Field of a default | [settings.md](settings.md) | 1 | 1 | 0 | 0 | 0 |
 | Word of `applies_to` | [settings.md](settings.md) | 4 | 4 | 0 | 0 | 0 |
-| Field name | [fields.md](fields.md) | 153 | 25 | 1 | 3 | 124 |
+| Field name | [fields.md](fields.md) | 152 | 151 | 1 | 0 | 0 |
 | Word of `asserter` | [words.md](words.md) | 5 | 5 | 0 | 0 | 0 |
 | Word of `basis` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
-| Word of `candidate-status` | [words.md](words.md) | 3 | 0 | 0 | 0 | 3 |
-| Word of `change-kind` | [words.md](words.md) | 6 | 2 | 0 | 0 | 4 |
-| Word of `conclusion-rule` | [words.md](words.md) | 8 | 0 | 0 | 0 | 8 |
+| Word of `candidate-status` | [words.md](words.md) | 3 | 3 | 0 | 0 | 0 |
+| Word of `change-kind` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
+| Word of `conclusion-rule` | [words.md](words.md) | 8 | 8 | 0 | 0 | 0 |
 | Word of `eligibility-rule` | [words.md](words.md) | 1 | 1 | 0 | 0 | 0 |
 | Word of `grade` | [words.md](words.md) | 2 | 2 | 0 | 0 | 0 |
-| Word of `method-class` | [words.md](words.md) | 5 | 0 | 0 | 0 | 5 |
+| Word of `method-class` | [words.md](words.md) | 5 | 5 | 0 | 0 | 0 |
 | Word of `no-claim-reason` | [words.md](words.md) | 7 | 7 | 0 | 0 | 0 |
 | Word of `no-conclusion-reason` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
-| Word of `outcome` | [words.md](words.md) | 6 | 2 | 0 | 0 | 4 |
-| Word of `reason` | [words.md](words.md) | 25 | 23 | 1 | 0 | 1 |
-| Word of `reason-class` | [words.md](words.md) | 7 | 6 | 0 | 0 | 1 |
-| Word of `selection-rule` | [words.md](words.md) | 10 | 3 | 0 | 0 | 7 |
-| Word of `source-kind` | [words.md](words.md) | 19 | 1 | 0 | 0 | 18 |
+| Word of `outcome` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
+| Word of `reason` | [words.md](words.md) | 25 | 24 | 1 | 0 | 0 |
+| Word of `reason-class` | [words.md](words.md) | 7 | 7 | 0 | 0 | 0 |
+| Word of `selection-rule` | [words.md](words.md) | 10 | 10 | 0 | 0 | 0 |
+| Word of `source-kind` | [words.md](words.md) | 19 | 19 | 0 | 0 | 0 |
 | Word of `stand-in-technique` | [words.md](words.md) | 4 | 3 | 1 | 0 | 0 |
-| Word of `technique` | [words.md](words.md) | 40 | 24 | 0 | 0 | 16 |
-| Every name |  | 484 | 167 | 10 | 7 | 300 |
+| Word of `technique` | [words.md](words.md) | 40 | 40 | 0 | 0 | 0 |
+| Every name |  | 483 | 473 | 10 | 0 | 0 |
 
 ## Names that break the naming rule
 
-Open: the owner has yet to rule on each.
-
-| Name | What it is | Breaks the rule | Recommended |
-| --- | --- | --- | --- |
-| `extra_list.hf.tags` | Field name | tags is a plural | keep: the Hub's own key |
-| `hyperparameter.generation.max_new_tokens` | Field name | tokens is a plural | keep: the file's own key (`generation_config.json`) |
-| `hyperparameter.max_position_embeddings` | Field name | embeddings is a plural | keep: the file's own key (`config.json`) |
-| `hyperparameter.minCount` | Field name | minCount is not snake_case | keep: fastText's own name |
-| `hyperparameter.num_attention_heads` | Field name | heads is a plural | keep: the file's own key (`config.json`) |
-| `hyperparameter.num_hidden_layers` | Field name | layers is a plural | keep: the file's own key (`config.json`) |
-| `hyperparameter.num_key_value_heads` | Field name | heads is a plural | keep: the file's own key (`config.json`) |
-| `hyperparameter.wordNgrams` | Field name | wordNgrams is not snake_case | keep: fastText's own name |
-| `hyperparameter.ws` | Field name | ws is a plural | keep: fastText's own name |
-| `property.TFLITE_METADATA.<name>` | Field name | TFLITE_METADATA is not snake_case | keep: the file's own name |
-| `property.metadata_props.<name>` | Field name | props is a plural | keep: ONNX's own name |
-| `property.metrics` | Field name | metrics is a plural | keep: the key of Keras's own training configuration |
-| `externalReported` | Word of `role` in `conflict/1` | externalReported is not kebab-case | goes with `conflict/1`: nothing to rule |
-| `sbomAuthorSupplied` | Word of `role` in `conflict/1` | sbomAuthorSupplied is not kebab-case | goes with `conflict/1`: nothing to rule |
-| `content-type` | Word of `technique` | it names the key content_type, so it is spelt as the key | keep: it names the match, though a field is `content_type` |
+None is open: a ruling keeps each that breaks it, or is to change it.
 
 ## What the ledger does not say
 
@@ -169,6 +171,11 @@ Open: the owner has yet to rule on each.
   `extra_data.hf.license_name`, `extra_data.hf.license_raw`,
   `property.keras_version`. The check fails when the code no longer leaves one
   out.
+- By the rule accepted on 2026-12-25 (above), the field of a conflict record a
+  merge writes is the name of the SPDX property in snake_case, but for the few
+  the code names (`version`, `download_url`). So it can be the name of any
+  property, such as `package_url`, `file_kind` or `supplied_by`, and is not
+  listed.
 - Known limit: a map of entries written through a function held as a value or
   through `__setitem__` is neither read nor said under the places not read.
 - Not listed, as no name of a record: the words of a value's strength (never

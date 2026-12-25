@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-24
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -36,7 +36,12 @@ loom model ./my-model --enrich --provenance-scan -o sbom.spdx3.json
 - `--provenance-scan` is newer than Pitloom 0.25.2: if `loom model --help`
   does not list it, say the installed release cannot check weights.
 - The kit (`provenancekit`) is installed separately; never install it
-  yourself. Missing: `ERROR:` `[provenance-kit-missing]`, exit 1, no SBOM.
+  yourself. Missing: `ERROR:` `[provenance-kit-missing]`, exit 1, no SBOM (so
+  is a kit that cannot be run: `[provenance-scan-unusable/kit-command]`,
+  `/start`). Report it and offer the command without `--provenance-scan`.
+- A kit run that starts and fails is a `WARNING:`
+  `[provenance-scan-unusable]`, exit 0: the SBOM is written, the weights were
+  not checked. Say so; do not run it again unasked.
 - It scans a local model folder holding `config.json` and one whole weight
   file, `model.safetensors`. Sharded weights, another file name or
   `adapter_config.json` get no scan (`[provenance-scan-no-effect]`), and

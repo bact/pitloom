@@ -32,6 +32,8 @@ property, kept as the property is named), `input`, `output`,
 field names (`properties`,
 `inputs`, ...) and the warnings that name a field keep their spelling.
 
+## Techniques
+
 A value read as the file states it is `Asserter: originator`, `Basis:
 declared`, with no `Method`; a count a header states has `Technique:
 stated-count` too. A value Pitloom made has `Asserter:
