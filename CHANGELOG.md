@@ -359,6 +359,8 @@ and this project adheres to
   run, the smallest of several ([#000])
 - A merge whose `suppliedBy`, `createdBy` or other typed property names an
   object of the wrong type fails, `[reference-type-invalid]` ([#000])
+- A merge no longer stops with a `TypeError` at a custom licence id mapped to
+  nothing (`customIdToUri` without `value`) ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

@@ -165,6 +165,13 @@ the one list.
   `"suppliedBy": {"type": "Organization", ...}`: the organisation is
   not written, `suppliedBy` names a missing id, and no line says it.
   *Found 2026-12-25, a review.*
+- [ ] **A merge keeps an element and an object that is none under one id
+  (low).** A `Hash` with the `@id` of a package of another file: `keep_apart`
+  looks at `spdxId` only, and the SBOM cannot be read back.
+  *Found 2026-12-25, a review.*
+- [ ] **An extension of a custom type held inline with an `@id` makes the
+  SBOM unreadable (low).** One valid fragment is enough: it is written at the
+  top level, where the bindings refuse it. *Found 2026-12-25, a review.*
 - [ ] **Of two elements with one id, the first file's is the one a third file
   names (low).** An organisation first merges; a package first fails with
   `reference-type-invalid`.
@@ -394,14 +401,7 @@ release ships.
   parse; a lock entry, pin or requirement holding one is unusable as any
   invalid one, the project's own `version`/`requires-python` an `ERROR:`.
   `packaging` 25 also failed building a specifier set, 26 printing one of
-  several clauses. Was:
-  `packaging.Version("1." + "9" * 5000)` raises a plain `ValueError`
-  (int digit limit), not `InvalidVersion`; `version_key`,
-  `is_usable_version` and `is_same_version` in `extract/lock/common.py`
-  catch only the latter. #266 fixed the same class in `verify-wheel`.
-  #287 adds a caller: the setuptools `version` conflict check
-  (`_field_agreement.values_agree`) crashes the directory read on
-  `setup(version='9' * 5000)` beside a `setup.cfg` version.
+  several clauses.
   Open: the cap is not applied to a `setup.cfg` `version`, a Poetry
   `version` and a wheel `METADATA` `Version`: none is checked for an
   over-long number (not probed).

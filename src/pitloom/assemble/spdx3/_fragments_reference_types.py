@@ -99,11 +99,16 @@ class _Search:
     :meth:`run`."""
 
     def __init__(self, objects: spdx3.SHACLObjectSet) -> None:
-        #: Every object by id, those an object holds included: the index of
-        #: *objects* itself has not all of them.
-        #: One of its own comes before one held inline under the same id.
-        self._by_id = {_id_of(obj): obj for obj in self._ordered(objects.foreach())}
-        self._by_id.update((_id_of(obj), obj) for obj in objects.objects)
+        own = {id(obj) for obj in objects.objects}
+        #: The objects of each id, those an object holds included: the index
+        #: of *objects* itself has not all of them. Should several share one
+        #: id, an object of the document comes first, then one held inline.
+        self._by_id: dict[str, list[spdx3.SHACLObject]] = {}
+        for obj in sorted(
+            self._ordered(objects.foreach()), key=lambda o: id(o) not in own
+        ):
+            if getattr(obj, "_id", None):
+                self._by_id.setdefault(_id_of(obj), []).append(obj)
         #: The names of :data:`REFERENCE_TYPES` that each class has.
         self._names: dict[type, tuple[str, ...]] = {}
         #: The objects of no element of their own that were looked at.
@@ -133,17 +138,17 @@ class _Search:
         it has that are no elements, inline or by id."""
         self._seen.add(id(holder))
         for name, value in self._values_of(holder):
-            named = value
+            named = [value]
             if isinstance(value, (str, spdx3.Element)):  # written as an id
-                named = self._by_id.get(str(_endpoint_id(value)))
+                named = self._by_id.get(str(_endpoint_id(value)), [])
             expected = REFERENCE_TYPES[name]
-            if named is None:
+            if named and not isinstance(named[0], expected):
+                actual = _type_of(named[0])
+                yield owner, name, _id_of(named[0]), actual, expected.__name__
                 continue
-            if not isinstance(named, expected):
-                actual = _type_of(named)
-                yield owner, name, _id_of(named), actual, expected.__name__
-            elif not isinstance(named, spdx3.Element) and id(named) not in self._seen:
-                yield from self._wrong_of(named, owner)
+            for obj in named:
+                if not isinstance(obj, spdx3.Element) and id(obj) not in self._seen:
+                    yield from self._wrong_of(obj, owner)
 
     def _values_of(self, holder: spdx3.SHACLObject) -> Iterator[tuple[str, Any]]:
         """Each value of a property of :data:`REFERENCE_TYPES` *holder* has."""

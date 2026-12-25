@@ -237,7 +237,7 @@ def test_a_reference_is_that_of_the_element_that_has_it(
     exporter = Spdx3JsonExporter()
     package = spdx3.software_Package
     for element in (
-        spdx3.Bom(spdxId="urn:t#Q"),
+        package(spdxId="urn:t#Q"),
         package(spdxId="urn:t#P", originatedBy=["urn:t#none"], suppliedBy="urn:t#Q"),
         spdx3.Relationship(spdxId="urn:t#A", from_="urn:t#P"),
         package(spdxId="urn:t#B", suppliedBy=spdx3.Organization(spdxId="urn:t#Q")),
@@ -248,6 +248,51 @@ def test_a_reference_is_that_of_the_element_that_has_it(
     assert [line.split(" names ")[0] for line in _said(caplog)] == [
         "Merge: ELEMENT=urn:t#B: suppliedBy",
         "Merge: ELEMENT=urn:t#P: suppliedBy",
+    ]
+
+
+def test_a_type_name_is_no_id(tmp_path: Path) -> None:
+    """The hash has no id, so a reference spelt ``Hash`` does not name it."""
+    package = _element(f"{_ONE}#P", suppliedBy="Hash", verifiedUsing=[_HASH])
+    assert '"suppliedBy": "Hash"' in _merge(tmp_path, _graph(_ONE, [package]))
+
+
+def test_a_custom_licence_id_that_maps_to_nothing_is_kept(tmp_path: Path) -> None:
+    """``value`` of a ``DictionaryEntry`` is optional."""
+    kind = "simplelicensing_LicenseExpression"
+    entry = {"type": "DictionaryEntry", "key": "LicenseRef-x"}
+    more = {
+        "simplelicensing_licenseExpression": "LicenseRef-x",
+        "simplelicensing_customIdToUri": [entry],
+    }
+    found = _merge(tmp_path, _graph(_ONE, [_element(f"{_ONE}#L", kind, **more)]))
+    assert '"key": "LicenseRef-x"' in found
+
+
+def test_the_objects_of_one_id_are_searched_alike_on_every_run(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The document is a set: of a package and hashes under one id the package
+    is named; of two creation infos of one id both are looked in."""
+    exporter = Spdx3JsonExporter()
+    for number in range(20):
+        ident = f"urn:t#{number:02}"
+        for digit in "ab":
+            twin = spdx3.Hash(algorithm=spdx3.HashAlgorithm.sha256, hashValue=digit)
+            twin._id = ident  # pylint: disable=protected-access
+            exporter.object_set.add(twin)
+        exporter.object_set.add(spdx3.software_Package(spdxId=ident))
+        note = spdx3.Annotation(spdxId=f"urn:t#N{number:02}", subject=ident)
+        exporter.object_set.add(note)
+    for wrong in ("urn:t#00", "urn:t#01"):
+        info = spdx3.CreationInfo(createdBy=[wrong])
+        info._id = "urn:t#CI"  # pylint: disable=protected-access
+        exporter.object_set.add(info)
+    exporter.object_set.add(spdx3.Bom(spdxId="urn:t#B", creationInfo="urn:t#CI"))
+    with pytest.raises(FragmentMergeError, match=r"^2 reference\(s\) "):
+        raise_on_reference_types(exporter)
+    assert [line.split(", which")[0] for line in _said(caplog)] == [
+        f"Merge: ELEMENT=urn:t#B: createdBy names urn:t#0{n}" for n in "01"
     ]
 
 
