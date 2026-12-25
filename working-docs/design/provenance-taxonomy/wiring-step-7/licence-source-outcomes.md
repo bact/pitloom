@@ -1,0 +1,84 @@
+---
+Created: 2026-12-25
+Last-Modified: 2026-12-25
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# Wiring step 7: the source outcomes of a licence reading, as built
+
+See also: [output-plan-form.md](output-plan-form.md) (the plan, 7.3c),
+[no-record.md](no-record.md) (the cases, 7a to 7d),
+[../reason.md](../reason.md) (the reasons) and
+[licence-claim-form.md](licence-claim-form.md) (the claims beside them).
+
+**Status:** built, slice 7.3c. The choices below are **taken, owner to
+confirm**. No licence, relationship, conflict record, claim or stderr line
+changed: records are added, and one setting to the run record.
+
+## What was built
+
+- A licence file that gave no claim, and a stated value passed over, leave one
+  `source_outcome` on the package. `extract/_license_root_outcomes.py` makes the
+  records from the reading the stderr lines are made from
+  (`_license_root_files.say_files`); one function, for the project and for a
+  dependency.
+- A file not read is told to the caller, not only said:
+  `extract/_license_outcomes.py` (`Unread`, `tried_files`), returned by
+  `_license_detect.py` and by the sdist, wheel and installed-package readers,
+  and carried by `ProjectMetadata.licence_files_tried`.
+- Reasons `over-license-file-limit` and `outside-project`; the setting
+  `license_file_limit`, `fixed`, in every run record (question 7).
+- The records are compared with the lines, not with the candidates of the
+  conflict record; `tests/assemble/test_licence_source_outcomes.py` checks that
+  a passed-over candidate of the same file carries the same reason.
+
+## Two rulings that contradict each other
+
+[reason.md](../reason.md) (2026-12-08) records the file of a dependency "only
+when the file acted, that is, when it stopped a conclusion", with an option for
+the rest later. The plan of 7.3c says "a dependency's outcomes are written as for
+the root". Built: the plan. To go back, filter `RootLicences.outcomes` by the
+files in `Outcome.blocking` in `extract/_dependency_licences.py`.
+
+## Taken, owner to confirm
+
+1. **The files past the 32-file cap are one record**, under the first of them,
+   with the count in its `Note` (`license files, file limit 32; 8 of 40 not
+   read`), as they are one `WARNING:`. A file over the byte cap has its own.
+2. **One reason for both caps**, `over-license-file-limit`; the `Note` tells
+   which. stderr keeps the bare `[over-cap]`: no line may change here.
+3. **`tool-missing` is `failed`** with `Note: LicenseID database`, also for a
+   database that is there and cannot be used. A file that is no plain UTF-8 text
+   is `failed`, `format-unsupported`; one that cannot be opened is `failed`,
+   `file-unreadable`. The plan names neither of the last two.
+4. **`no-match` or `names-no-license`** follows the line: a text matched against
+   the database that is no licence's, or one that names licences and holds the
+   text of none, is `no-match`; a text too short to match that names none is
+   `names-no-license`. The line says "names no licence" of both when a licence
+   is stated.
+5. **A notice, a tie or a near miss of the licence concluded has its outcome
+   too**: the file is not declared, and no claim names it in `agrees`.
+6. **A placeholder** (`UNKNOWN`) the metadata states leaves none: it is no
+   statement. One a file holds beside a stated licence is
+   `names-no-license`; alone it is the claim `NOASSERTION`.
+7. **A blank file has none**: it has no line either.
+8. **A file outside the project that `license.file` names** is the source as the
+   manifest spells it (`../LICENSE`). An absolute path differs between machines,
+   so the source is then the key, `project.license.file`.
+9. **On the Hatchling route** the file that `license.file` names is read by
+   Hatchling, before Pitloom: it is never refused there.
+10. **A wheel's licence files** are not read for a licence until 7.2f, so a wheel
+    records only those refused (a cap).
+11. **A dependency's file not read because its metadata states a licence** has
+    none: nothing was tried. One refused when it was opened for its copyright
+    notices has one.
+12. **Order**: the stated values, then the files as they are read; a refused
+    one stands where it was tried.
+
+## Not done here
+
+- Models, Hub cards and datasets, and a `CITATION.cff` or `codemeta.json` that
+  cannot be parsed (no line names a licence for it).
+- `scripts/content_sweep` rule tables describe earlier runs and are unchanged.

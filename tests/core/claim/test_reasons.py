@@ -159,6 +159,7 @@ def test_no_claim_reasons_are_separate_from_the_reasons() -> None:
                 "over-hub-fetch-limit",
                 "over-reader-field-limit",
                 "over-reader-model-limit",
+                "over-license-file-limit",
                 "entry-unsupported",
                 "format-unsupported",
                 "weights-undecoded",
@@ -188,8 +189,7 @@ def test_catalogue_covers_every_reason_written_today() -> None:
         assert code in keys or keys == [f"over-cap/{code[len('over-') :]}"]
 
 
-def test_a_message_with_no_source_outcome_has_no_reason() -> None:
+def test_a_file_outside_its_project_has_a_reason_of_its_own() -> None:
     assert CATALOGUE_TO_REASON["file-unreadable"] == "file-unreadable"
-    # No source outcome stands behind this message, so it has no reason.
-    assert "file-unreadable/outside-project" not in CATALOGUE_TO_REASON
-    assert "outside-project" not in REASON_TO_CLASS
+    assert CATALOGUE_TO_REASON["file-unreadable/outside-project"] == "outside-project"
+    assert REASON_TO_CLASS["outside-project"] == "policy"

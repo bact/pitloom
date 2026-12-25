@@ -14,8 +14,8 @@ dependency's are).
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from dataclasses import dataclass
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass, field
 from functools import partial
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -36,9 +36,15 @@ from pitloom.assemble.spdx3.provenance import (
     is_license_concluded,
     parse_provenance_value,
 )
+from pitloom.core.claim import SourceOutcome, SourceRef
+from pitloom.core.claim.entry import LegacyEntry
 from pitloom.core.licence_settings import DEFAULT_LICENSE_VARIANT, LicenseVariant
 from pitloom.core.provenance import ProvenanceConfig
-from pitloom.core.stated_licence import StatedLicence, joined_licences
+from pitloom.core.stated_licence import (
+    LicenceFilesTried,
+    StatedLicence,
+    joined_licences,
+)
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract._dependency_licences import (
     DependencyLicence,
@@ -238,6 +244,13 @@ class WeakLicense:
     #: What the sources asked so far stated beside them, naming no licence
     #: (``Dual``).
     beside: DependencyLicence = DependencyLicence(None, "")
+    #: The source outcome of each source of the licence that gave no claim,
+    #: in the order asked (:meth:`note`).
+    outcomes: dict[SourceRef, SourceOutcome] = field(default_factory=dict)
+
+    def note(self, outcomes: Iterable[SourceOutcome]) -> None:
+        """Keep each of *outcomes*, the later one of a source read twice."""
+        self.outcomes.update({one.source: one for one in outcomes})
 
     def hold(self, licence: RootLicence | None) -> None:
         """Keep the first one stated; a later one adds nothing."""
@@ -267,6 +280,8 @@ def apply_dependency_license(
     variant: LicenseVariant = DEFAULT_LICENSE_VARIANT,
     weak: WeakLicense | None = None,
     entries: dict[str, str] | None = None,
+    tried: LicenceFilesTried | None = None,
+    last: bool = False,
 ) -> bool:
     """Declare for *dep_package* each licence its *metadata* record and its
     installed licence *files* state, and conclude one, by the rules of the
@@ -277,10 +292,12 @@ def apply_dependency_license(
     ``False`` lets the caller ask the next source, an
     ``UNKNOWN``/``NOASSERTION`` held in *weak*, and so are files whose own
     words are the licence only when no source names one. *entries*, the
-    package's own provenance entries, takes that of its licences.
+    package's own provenance entries, takes that of its licences; *weak* also
+    the outcome of each source that gave no claim, of the files *tried* and
+    of the values. *last*: no later source is asked, so nothing is held.
     *doc* is the creation info, document name and uuid."""
     asked = metadata
-    if weak is not None and weak.own_text:
+    if weak is not None and weak.own_text and not last:
         metadata = weak.with_earlier(metadata)
         files = joined_licences(files, weak.own_text)
     licences = read_dependency_licences(
@@ -288,8 +305,11 @@ def apply_dependency_license(
         metadata,
         files,
         variant,
-        hold_own_text=weak is not None,
+        hold_own_text=weak is not None and not last,
+        tried=tried,
     )
+    if weak is not None:
+        weak.note(licences.outcomes)
     if weak is not None and licences.held:
         weak.own_text, weak.beside = licences.held, metadata
     added = attach_package_licenses(
@@ -300,7 +320,7 @@ def apply_dependency_license(
     )
     if entries is not None:
         entries.update(with_licence_claims(entries, licences))
-    if weak is not None and not added:
+    if weak is not None and not added and not last:
         weak.hold(placeholder_of(asked, files))
     return added
 
@@ -317,16 +337,24 @@ def emit_weak_license(
     provenance entries; nothing when no source stated one. Nothing is
     concluded."""
     if weak.own_text:
+        for file in weak.own_text:
+            weak.outcomes.pop(file.source, None)
         apply_dependency_license(
             weak.beside,
             weak.own_text,
             dep_package,
             doc,
             exporter,
+            weak=weak,
             entries=entries,
+            last=True,
         )
     elif weak.licence is not None:
         licences = RootLicences((weak.licence,))
+        entry = weak.licence.entry
+        if isinstance(entry, LegacyEntry) and entry.claim.source is not None:
+            # a file's placeholder is now the claim
+            weak.outcomes.pop(entry.claim.source, None)
         attach_package_licenses(licences, dep_package, doc, exporter)
         if entries is not None:
             entries.update(with_licence_claims(entries, licences))

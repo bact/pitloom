@@ -35,7 +35,7 @@ from pitloom.assemble.spdx3._deps_authors_file import (
 )
 from pitloom.assemble.spdx3._deps_license_files import (
     dist_license_files,
-    read_dist_info_text,
+    read_dist_info_file,
 )
 from pitloom.assemble.spdx3.provenance import (
     DEPLOYED_PACKAGE_SOURCE,
@@ -58,12 +58,14 @@ from pitloom.export.spdx3_json import (
 from pitloom.extract._core_metadata import parse_project_urls
 from pitloom.extract._extract_utils import pkg_meta_get
 from pitloom.extract._license_entries import LicenceOrigin
+from pitloom.extract._license_outcomes import Unread, tried_files
 from pitloom.extract.authors import is_contributor_group
 from pitloom.extract.copyright_notices import join_copyright_notices
 from pitloom.extract.dependency_authors import dependency_originator_pairs
 from pitloom.extract.remote.pypi_url import PYPI_JSON_API
 
 if TYPE_CHECKING:
+    from pitloom.assemble.spdx3.deps_license import WeakLicense
     from pitloom.extract._extract_utils import CoreMetadata
 
 #: The kind of each record a dependency's metadata is read from.
@@ -140,14 +142,17 @@ def _resolve_author_or_maintainer(
     )
 
 
-def _find_license_copyright(dist_name: str, pkg_meta: CoreMetadata) -> str | None:
+def _find_license_copyright(
+    dist_name: str, pkg_meta: CoreMetadata, weak: WeakLicense | None = None
+) -> str | None:
     """The copyright notices in the dependency's installed ``License-File``
     files, found by exact path as the licence reader finds them
     (:func:`~pitloom.assemble.spdx3._deps_license_files.dist_license_files`),
     joined in ``License-File`` order
     (:func:`~pitloom.extract.copyright_notices.join_copyright_notices`);
     ``None`` when none holds one, or the package lists no ``License-File``
-    (its root licence files are not searched)."""
+    (its root licence files are not searched). *weak* takes the source outcome
+    of each file that was not read."""
     license_files = pkg_meta.get_all("License-File") or []
     if not license_files:
         return None
@@ -156,11 +161,14 @@ def _find_license_copyright(dist_name: str, pkg_meta: CoreMetadata) -> str | Non
     except PackageNotFoundError:
         return None
 
-    texts = (
-        (str(path), text)
+    read = {
+        str(path): read_dist_info_file(path, dist)
         for path in dist_license_files(dist, license_files)
-        if (text := read_dist_info_text(path, dist)) is not None
-    )
+    }
+    if weak is not None:
+        unread = {name: text for name, text in read.items() if isinstance(text, Unread)}
+        weak.note(tried_files((), unread).outcomes)
+    texts = ((name, text) for name, text in read.items() if isinstance(text, str))
     found = join_copyright_notices(texts)
     return None if found is None else found[0]
 

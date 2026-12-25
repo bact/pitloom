@@ -167,7 +167,7 @@ def _build_deployed_package(
         dep_version,
         required=required,
     )
-    _finish_dependency_enrichment(
+    outcomes = _finish_dependency_enrichment(
         dep_name,
         dep_version,
         dep_package,
@@ -189,6 +189,7 @@ def _build_deployed_package(
     emit_provenance(
         subject=dep_package,
         provenance=entries,
+        source_outcome=outcomes,
         creation_info=spdx_ci,
         doc_name=metadata_name,
         doc_uuid=doc_uuid,

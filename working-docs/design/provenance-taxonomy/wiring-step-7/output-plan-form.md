@@ -154,6 +154,8 @@ repeats the card's entry).
 
 ## 7.3c: the source outcomes (about 350)
 
+**Built:** [licence-source-outcomes.md](licence-source-outcomes.md).
+
 **What.** A licence file that gave no licence leaves a record on the element:
 `inconclusive` with `several-texts`, `partial-notice`, `near-miss`,
 `tie-unbroken`, `no-match` or `names-no-license`; `refused` with

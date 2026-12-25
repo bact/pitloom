@@ -358,7 +358,7 @@ def _enrich_from_installed(
     ):
         filled.add("originator")
 
-    copyright_text = _find_license_copyright(dep_name, pkg_meta)
+    copyright_text = _find_license_copyright(dep_name, pkg_meta, weak)
     if copyright_text:
         dep_package.software_copyrightText = copyright_text
         filled.add("copyright")
@@ -368,21 +368,23 @@ def _enrich_from_installed(
         *core_metadata_license_with_source(pkg_meta, origin),
         core_metadata_licences(pkg_meta, origin),
     )
+    own = dist_licences(
+        dep_name,
+        pkg_meta,
+        metadata.value,
+        installed_source,
+        beside_stated=licence_settings.read_dependency_files,
+    )
     if apply_dependency_license(
         metadata,
-        dist_licences(
-            dep_name,
-            pkg_meta,
-            metadata.value,
-            installed_source,
-            beside_stated=licence_settings.read_dependency_files,
-        ),
+        own.files,
         dep_package,
         (creation_info, doc_name, doc_uuid),
         exporter,
         variant=licence_settings.variant,
         weak=weak,
         entries=entries,
+        tried=own.tried,
     ):
         filled.add("license")
 

@@ -31,7 +31,10 @@ from pitloom.core.project import (
     project_relative_or_fallback,
 )
 from pitloom.extract._license import apply_in_package_license
-from pitloom.extract._license_detect import collect_license_candidates
+from pitloom.extract._license_detect import (
+    license_candidates_from_members,
+    read_license_sources,
+)
 from pitloom.extract.authors import warn_project_authors_unread
 from pitloom.extract.project import read_project
 from pitloom.messages import emit
@@ -124,8 +127,9 @@ def add_project_licences(metadata: ProjectMetadata, project_dir: Path) -> None:
     none, though ``loom project`` on that sdist reads its licence files.
     """
     if project_dir.is_dir():
-        candidates = collect_license_candidates(project_dir)
-        apply_in_package_license(metadata, candidates, project_dir)
+        found = read_license_sources(project_dir)
+        candidates = license_candidates_from_members(found.members)
+        apply_in_package_license(metadata, candidates, project_dir, found.tried)
 
 
 def adopt_project_authors(

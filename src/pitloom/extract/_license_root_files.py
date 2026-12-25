@@ -78,6 +78,7 @@ log = logging.getLogger(__name__)
 
 __all__ = [
     "NAMING",
+    "NOTHING_HELD",
     "Outcome",
     "custom_texts",
     "is_own_text",
@@ -108,6 +109,10 @@ class Outcome(NamedTuple):
     blocking: tuple[RootRead, ...] = ()
     #: The licence that would be concluded without those.
     without_them: str | None = None
+
+
+#: Nothing is declared yet, nor concluded.
+NOTHING_HELD: Final = Outcome()
 
 
 def outcome_of(

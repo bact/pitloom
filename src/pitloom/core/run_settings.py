@@ -13,7 +13,8 @@ with what was in force). A limit is named for what it limits,
 ``<what>_<dimension>`` in snake_case (a property name); a size is written
 exactly, in bytes, with its unit (``4294967296 B``); a limit no flag
 changes is ``fixed`` (the many limits of the model readers are two such
-settings, by what a limit stops: one field, or the whole model); a value
+settings, by what a limit stops: one field, or the whole model; those on
+the licence files are one); a value
 is kebab-case. The reason a limit leaves is ``over-`` and the setting's
 name with ``_`` as ``-`` (:func:`setting_reason`).
 
@@ -56,6 +57,7 @@ __all__ = [
     "SETTING_FIXED",
     "SETTING_HUB_FETCH_LIMIT",
     "SETTING_HUB_TIMEOUT",
+    "SETTING_LICENSE_FILE_LIMIT",
     "SETTING_MODEL_EXTRACT_SIZE",
     "SETTING_MODEL_READER",
     "SETTING_READER_FIELD_LIMIT",
@@ -143,6 +145,9 @@ SETTING_HUB_TIMEOUT: Final = "hub_timeout"
 #: a request, the dependency lookups' and the Git redirect check's, and the
 #: Croissant fetch's 30 seconds (``fetch_json``), a whole read of one file.
 SOCKET_TIMEOUT_SECONDS: float = 30.0
+#: The fixed limits on the licence files of one package: the size read of
+#: each, and how many are read.
+SETTING_LICENSE_FILE_LIMIT: Final = "license_file_limit"
 #: The model extract cap (``max-model-extract-bytes``).
 SETTING_MODEL_EXTRACT_SIZE: Final = "model_extract_size"
 #: Which model readers may run (``--trust-model-files``).
@@ -162,6 +167,7 @@ LIMIT_SETTINGS: Final[frozenset[str]] = frozenset(
         SETTING_DATASET_HASH_SIZE,
         SETTING_HUB_FETCH_LIMIT,
         SETTING_HUB_TIMEOUT,
+        SETTING_LICENSE_FILE_LIMIT,
         SETTING_MODEL_EXTRACT_SIZE,
         SETTING_READER_FIELD_LIMIT,
         SETTING_READER_MODEL_LIMIT,
@@ -253,6 +259,7 @@ class RunSettings:
         order."""
         written = {
             SETTING_DATASET_HASH_SIZE: size_text(self.dataset_hash_size),
+            SETTING_LICENSE_FILE_LIMIT: SETTING_FIXED,
             SETTING_MODEL_EXTRACT_SIZE: size_text(self.model_extract_size),
             SETTING_MODEL_READER: self.model_readers,
             SETTING_READER_FIELD_LIMIT: SETTING_FIXED,

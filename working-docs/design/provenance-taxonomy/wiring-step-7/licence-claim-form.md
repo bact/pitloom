@@ -142,5 +142,6 @@ has no licence default.
 - The readers still build today's strings beside each claim. No conflict record
   of a licence copies them any more (slice 10), so 7.3b can delete them.
 - `license_from_candidates()` stays: tests compare the readers with it.
-- 7.3b (models, Hub cards, datasets, source-file tags, copyright notices), 7.3c
-  (source outcomes, a value passed over) and 7.3d (steps for each operand).
+- 7.3b (models, Hub cards, datasets, source-file tags, copyright notices) and
+  7.3d (steps for each operand). 7.3c is
+  [licence-source-outcomes.md](licence-source-outcomes.md).

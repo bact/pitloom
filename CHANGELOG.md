@@ -78,6 +78,8 @@ and this project adheres to
 - Every provenance reason is written with its class: `reason_class` in a JSON
   record, `Reason-Class` in a comment line; a bad class in a fragment is
   ignored, with a `WARNING:` ([#901])
+- A licence file read or refused that gave no licence, and a stated value passed
+  over, leave a source outcome with its reason on the package ([#000])
 
 ### Changed
 

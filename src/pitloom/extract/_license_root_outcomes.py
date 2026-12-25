@@ -1,0 +1,162 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""The source outcomes of a package's licence: each of its licence files that
+gave no licence claim, read or not, and each stated value passed over.
+
+One record per source, true to the stderr line of the same file
+(:func:`~pitloom.extract._license_root_files.say_files`). A file that
+declares a licence, or whose words are declared as they are written, has a
+claim and no outcome. A blank one says nothing and has none either.
+
+See also: :mod:`pitloom.extract._license_root` (the caller),
+:mod:`pitloom.extract._license_outcomes` (a file not read) and
+:data:`pitloom.extract._license_claims.NAMING_REASONS` (the reasons the
+candidates of the conflict record carry too).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Sequence
+
+from pitloom.core import claim as cm
+from pitloom.core.claim.outcome_names import REASON_FORMAT_UNSUPPORTED
+from pitloom.core.lfs_pointer import is_pointer_text
+from pitloom.core.license_text_ref import is_plain_text
+from pitloom.core.stated_licence import LicenceFilesTried, StatedLicence
+from pitloom.extract._license_claims import NAMING_REASONS
+from pitloom.extract._license_classify import is_weak_licence
+from pitloom.extract._license_file_name import pick_license_names
+from pitloom.extract._license_outcomes import POINTER, tried_files
+from pitloom.extract._license_root_files import NOTHING_HELD, Outcome
+from pitloom.extract._license_root_read import RootRead, read_alone, same_words
+from pitloom.extract._license_statement import MATCHED, NO_MATCH, NOT_READ
+from pitloom.extract._license_words import names_a_licence
+
+__all__ = ["file_outcome", "licence_outcomes"]
+
+#: The ``Note`` of a text not matched because the LicenseID database is
+#: missing or cannot be used.
+_DATABASE_NOTE = "LicenseID database"
+
+
+def _reason(read: RootRead) -> str:
+    """Why *read*, which was read and declares nothing, gave no claim."""
+    found = read.statement
+    if found.outcome in NAMING_REASONS:
+        return NAMING_REASONS[found.outcome]
+    matched = found.outcome == NO_MATCH and found.method == MATCHED
+    # a file's words may name licences; a value passed over is said to name none
+    if matched or (found.path is not None and names_a_licence(read.text)):
+        return cm.NO_CLAIM_NO_MATCH
+    return cm.NO_CLAIM_NAMES_NO_LICENSE
+
+
+def file_outcome(
+    read: RootRead, held: Outcome = NOTHING_HELD
+) -> cm.SourceOutcome | None:
+    """The record of the licence file *read*, true to what the SBOM *held* of
+    its package; ``None`` when it gave a claim."""
+    found, source = read.statement, read.source
+    if source is None or read.declares or same_words(read.text) in held.written:
+        return None
+    if (found.outcome, found.method) == (NOT_READ, MATCHED):
+        return cm.SourceOutcome(
+            source=source,
+            outcome=cm.OUTCOME_FAILED,
+            reason=cm.REASON_TOOL_MISSING,
+            note=_DATABASE_NOTE,
+        )
+    if not is_plain_text(read.text):
+        return cm.SourceOutcome(
+            source=source,
+            outcome=cm.OUTCOME_FAILED,
+            reason=REASON_FORMAT_UNSUPPORTED,
+        )
+    return cm.SourceOutcome(
+        source=source, outcome=cm.OUTCOME_INCONCLUSIVE, reason=_reason(read)
+    )
+
+
+def _value_outcomes(
+    passed: Iterable[RootRead], files: Sequence[RootRead]
+) -> list[cm.SourceOutcome]:
+    """The record of each value *passed* over, said by its ``INFO:`` line. A
+    placeholder is no statement; the text of a file that a ``license.file``
+    table names is that file's, which is among *files*."""
+    words = {same_words(read.text) for read in files}
+    return [
+        cm.SourceOutcome(
+            source=read.source, outcome=cm.OUTCOME_INCONCLUSIVE, reason=_reason(read)
+        )
+        for read in passed
+        if read.source is not None
+        and read.statement.path is None
+        and not is_weak_licence(read.licence.value)
+        and not (_is_table(read.source) and same_words(read.text) in words)
+    ]
+
+
+def _is_table(source: cm.SourceRef) -> bool:
+    """Whether *source* is the key of a table that names a licence file."""
+    return isinstance(source.location, str) and source.location.endswith("license.file")
+
+
+def _named_file(
+    named: StatedLicence | None, files: Sequence[RootRead]
+) -> tuple[list[RootRead], tuple[cm.SourceOutcome, ...]]:
+    """The file *named* by a ``license.file`` table, read, when it is none of
+    *files*; or the record of the Git LFS pointer it is, when it is not read
+    with the project's files."""
+    if named is None or named.source in [read.source for read in files]:
+        return [], ()
+    if is_pointer_text(str(named.text)):
+        label, container = named.source.label, named.source.container
+        if pick_license_names([label]):
+            return [], ()
+        return [], tried_files([], {label: POINTER}, container).outcomes
+    read = read_alone(named, beside_stated=False)
+    return ([] if read is None else [read]), ()
+
+
+def _place(source: cm.SourceRef) -> tuple[str, str | None]:
+    """The file *source* is, whatever its kind (a pointer's is another)."""
+    return source.label, source.container
+
+
+def licence_outcomes(
+    passed: Iterable[RootRead],
+    files: Sequence[RootRead],
+    held: Outcome,
+    tried: LicenceFilesTried | None,
+    named: StatedLicence | None = None,
+) -> tuple[cm.SourceOutcome, ...]:
+    """The source outcomes of one package's licence, one per source: the
+    values *passed* over by its metadata, then its licence files in the order
+    *tried*, those of *files* that gave no claim (true to what the SBOM
+    *held*) and those not read, then the one *named* by a ``license.file``
+    table alone."""
+    apart, pointer = _named_file(named, files)
+    whole = [r for r in (*files, *apart) if r.statement.path is not None]
+    unread = () if tried is None else tried.outcomes
+    order = () if tried is None else tried.labels
+    given = {
+        _place(read.source): file_outcome(read, held)
+        for read in whole
+        if read.source is not None
+    }
+    for one in (*unread, *pointer):
+        given.setdefault(_place(one.source), one)
+    values = _value_outcomes(passed, whole)
+    found = [one for one in given.values() if one is not None]
+    of_files = [o for o in values if o.source.kind == cm.KIND_PACKAGE_FILE]
+    ranked = sorted(
+        [*of_files, *found],
+        key=lambda o: (
+            order.index(o.source.label) if o.source.label in order else len(order)
+        ),
+    )
+    first = [one for one in values if one not in of_files]
+    return tuple(dict.fromkeys((*first, *ranked)))
