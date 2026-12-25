@@ -28,6 +28,7 @@ from pitloom.assemble import generate_wheel_sbom
 from pitloom.core.models import archive_base_name, compute_doc_uuid
 from pitloom.embed import embed_wheel_sbom
 from pitloom.id_registry import PACKAGE_TYPE
+from tests._raw_archive import write_raw_zip
 from tests.registry_helpers import entries_of, make_registry
 
 _PINNED = "https://example.org/pinned#Package-1"
@@ -175,11 +176,9 @@ def test_identity_seed_leaves_unseeded_uuid_unchanged() -> None:
 
 def test_named_wheel_unaffected_by_file_name(tmp_path: Path) -> None:
     def wheel(name: str) -> Path:
-        path = tmp_path / name
-        with zipfile.ZipFile(path, "w") as zf:
-            zf.writestr("a-1.0.dist-info/METADATA", "Name: a\nVersion: 1.0\n")
-            zf.writestr("a/__init__.py", "")
-        return path
+        metadata = b"Name: a\nVersion: 1.0\n"
+        members = {"a-1.0.dist-info/METADATA": metadata, "a/__init__.py": b""}
+        return write_raw_zip(tmp_path / name, members)
 
     assert generate_wheel_sbom(wheel("a-1.0-py3-none-any.whl")) == generate_wheel_sbom(
         wheel("a-1.0-py3-none-any.whl").rename(tmp_path / "renamed.whl")
@@ -191,9 +190,7 @@ def test_unknown_wheel_ids_follow_file_name(tmp_path: Path) -> None:
         folder = tmp_path / directory
         folder.mkdir(exist_ok=True)
         path = folder / f"{stem}-1.0-py3-none-any.whl"
-        with zipfile.ZipFile(path, "w") as zf:
-            zf.writestr("pkg/__init__.py", "")
-        return generate_wheel_sbom(path)
+        return generate_wheel_sbom(write_raw_zip(path, {"pkg/__init__.py": b""}))
 
     assert sbom("x", "a") == sbom("y", "a")
     assert _main_id(sbom("x", "a")) != _main_id(sbom("x", "b"))
