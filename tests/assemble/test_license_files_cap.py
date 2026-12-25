@@ -77,16 +77,16 @@ def test_the_files_over_the_cap_are_counted_in_one_warning(
     count = LICENSE_FILES_MAX + over
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         graph = _BY_ROUTE[route](tmp_path, _files(count))
-    said = [
+    warned = [
         r.getMessage()
         for r in caplog.records
         if getattr(r, "pitloom_code", None) == "over-cap"
     ]
-    assert len(said) == bool(over)
+    assert len(warned) == bool(over)
     if over:
-        assert f"{over} of its {count} licence files not read" in said[0]
-        assert said[0].startswith("PACKAGE=loomdep ") == (route == "dependency")
-        assert (INFO in said[0]) == (route == "dependency")
+        assert f"{over} of its {count} licence files not read" in warned[0]
+        assert warned[0].startswith("PACKAGE=loomdep ") == (route == "dependency")
+        assert (INFO in warned[0]) == (route == "dependency")
     if route != "wheel":  # its files give no licence, only a copyright text
         assert "'MIT'" in str(graph)
 

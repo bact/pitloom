@@ -395,5 +395,9 @@ custom_texts`). *hold_own_text*: another source is to be asked first, so
     if not declared and metadata.license_name:
         return RootLicences(_alone(metadata), caller)
     licences, concluded = _noted(declared, caller or concluded, heard.left_out, caller)
-    conflict = _in_conflict(declared, caller, heard.listed, recorded, metadata.name)
-    return RootLicences(licences, concluded, conflict, found)
+    return RootLicences(
+        licences,
+        concluded,
+        _in_conflict(declared, caller, heard.listed, recorded, metadata.name),
+        found,
+    )
