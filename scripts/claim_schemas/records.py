@@ -32,6 +32,8 @@ from pitloom.assemble.spdx3.provenance import (
 from pitloom.assemble.spdx3.run_record_check import (
     ASKED_KEY,
     ASKED_KEYS,
+    DEFAULT_FIELD_MAX,
+    DEFAULT_FIELD_PATTERN,
     DEFAULT_FIELDS,
     RUN_RECORD_KEYS,
     SCOPE_KEYS,
@@ -213,7 +215,15 @@ def _run() -> Schema:
             },
             "additionalProperties": one_text,
         },
-        "default": closed(defaults, []),
+        "default": {  # open too: a reader leaves out an unknown field's
+            "type": "object",
+            "properties": defaults,
+            "propertyNames": {
+                **spelt(DEFAULT_FIELD_PATTERN),
+                "maxLength": DEFAULT_FIELD_MAX,
+            },
+            "additionalProperties": {"type": "object"},
+        },
         "scope": closed(scope, []),
         ASKED_KEY: closed(asked, ["target"]),
     }

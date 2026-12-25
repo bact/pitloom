@@ -78,6 +78,7 @@ from pitloom.assemble.spdx3._run_record import (
 )
 from pitloom.assemble.spdx3._run_record_check import (
     default_words,
+    known_defaults,
     run_record_is_valid,
     unknown_settings,
 )
@@ -92,6 +93,7 @@ from pitloom.core.claim import FIELDS_SCHEMA_V2, RUN_KIND
 from pitloom.core.internal_error import reraise_internal
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.messages.fragment_merges import (
+    say_defaults_unknown,
     say_run_records_differ,
     say_settings_unknown,
 )
@@ -141,6 +143,22 @@ def _records(
             if statement is not None:
                 found.append((obj, statement))
     return sorted(found, key=lambda r: str(r[0].spdxId))
+
+
+def _leave_out_unknown(objects: list[spdx3.SHACLObject], file: str) -> None:
+    """Leave unknown defaults out of *file*'s valid run records, and say it: a
+    merge can keep a default true only for a field it knows."""
+    left_out: dict[str, str] = {}  # field -> the first record with it
+    for annotation, statement in _records(objects):
+        if run_record_is_valid(statement):
+            known, unknown = known_defaults(statement)
+            for name in unknown:
+                left_out.setdefault(name, str(annotation.spdxId))
+            if unknown:
+                annotation.statement = canonical_json(known)
+    if left_out:
+        names = tuple(sorted(left_out))
+        say_defaults_unknown(log, file, min(left_out.values()), names)
 
 
 def _scope_parts(statement: Mapping[str, Any]) -> tuple[str | None, set[str]]:
@@ -233,6 +251,7 @@ class RunReach:
         note which words of a closed list are not known, for
         :meth:`~pitloom.assemble.spdx3._fragments_later_words.LaterWords.say`."""
         objects = list(fragment_set.objects)
+        _leave_out_unknown(objects, file)
         self.scoped = {}
         self.readable = set()
         given = {id(a): str(a.spdxId) for a, _ in _records(objects)}

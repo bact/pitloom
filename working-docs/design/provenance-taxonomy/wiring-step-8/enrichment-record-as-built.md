@@ -40,12 +40,6 @@ has its `value`. `changes`, `before`, `after` and `role` are gone.
   default detail (`minimal`) the element's `fields` statement leaves out a
   plain declared claim (`filter_high_signal`), so there the enrichment
   record is the only one that shows it.
-- A merge that leaves out the base models of one of several models of a name
-  (`_fragments_same_name.py`) knows the record by its schema of any version:
-  a fragment with an `enrichment/1` record is one too. The record itself
-  stays, on the first model of the name, and still names the base model left
-  out: the known gap of
-  [fragment-relationship-amend.md](../../../implementation/fragment-relationship-amend.md).
 
 ## Taken, owner to confirm
 

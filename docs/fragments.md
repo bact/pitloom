@@ -51,7 +51,7 @@ its schema lacks is unreadable (no entry is read from it); each gives a
 not know is kept as written when its name is snake_case (at most 64
 characters) and its value printable text (at most 2048), with
 `INFO: Merge: FILE=<file> ELEMENT=<spdx-id>: run record adopted; kept as written <number> setting(s) this version does not know: <entries> [fragment-unsupported/setting]`.
-So is [a word this version does not know](#a-word-of-a-later-pitloom). A valid record whose scope
+So is [a word this version does not know](#from-a-later-pitloom). A valid record whose scope
 reaches none of its fragment's hashed files or models, those with no entry of their hashes (an empty scope, or one
 naming only packages) is adopted, but warned the same way when no record of
 the fragment reaches one. Every such line
@@ -69,32 +69,10 @@ naming the dropped one. A value is cut to its first 120 characters in the line.
 A [conflict record](#a-field-two-files-state-differently) on the element lists
 each value whole, but for a placeholder such as `UNKNOWN`.
 
-### A word of a later Pitloom
+### From a later Pitloom
 
-A later Pitloom may add a word to a closed list: a reason, a technique, a
-candidate status, an asserter, a basis or another. A merge keeps the word as
-written, and says once for each fragment:
-
-```text
-INFO: Merge: FILE=<file> ELEMENT=<spdx-id>: provenance merged; kept as written <number> word(s) this version does not know: <key>=<word>, ... [fragment-unsupported/word]
-```
-
-What the merged document supersedes goes, whatever its words: once a fragment
-concludes a licence, a reason for having no conclusion, or Pitloom's own
-conclusion with its rule. If such a word went with it, a line of the same code
-says `provenance superseded in the merge` and names it.
-
-Such a word is kebab-case, at most 64 characters and in no list this version
-has. Any other wrong word, and any second fault, is treated as before. A
-[reason class](metadata-provenance-reasons.md#reason-classes) beside an
-unknown reason is not checked. A record of
-[a difference](#a-field-two-files-state-differently) that an earlier merge wrote
-stays as it is if this version cannot write its words back. No entry is written
-out for hashes that only a run record whose default holds one stood for.
-
-`loom fragment validate` is not so lenient: it warns about a claim string
-with an unknown asserter, basis, method or source kind, so that a misspelt
-word in a hand-written fragment is seen. Its exit status is unchanged.
+A merge keeps [a word it does not know](fragments-later-pitloom.md#a-word-of-a-later-pitloom)
+and leaves out [a default it does not know](fragments-later-pitloom.md#a-default-of-a-later-pitloom).
 
 ### A field two files state differently
 
@@ -206,7 +184,15 @@ earlier fragment's name is kept.
 A `loom enrich` fragment names a base model of its model by a package of its
 own; the merge joins it to the one the SBOM already links that model to, if
 exactly one is it ([Enrichment fragments](ai-model-formats-base-models.md#enrichment-fragments)).
-Of a model that is one of several of its name, this needs an ID registry.
+With `--project-dir`, the fragment names the model the project's SBOM lists the
+file or directory under, also when several have its name. A file that is none of
+them but has the bytes of just one is taken as that one, with an `INFO:`; so is
+a file the project packages at several places, as the first of them, unless its
+path in the project (without a leading `src/`) is one of those packaged.
+Any other is an `ERROR:` where one of them has its bytes or its name, a hard link
+of two model files included. Give both the same [ID registry](id-registry.md),
+or none: with one on one side only, a fragment can name another of the models,
+and the merge cannot tell.
 
 A fragment element whose `spdxId` an element of another type
 already holds is not unified with it: both are kept, and the fragment's

@@ -287,11 +287,6 @@ relationship stay. For several, and for a described model that says otherwise,
 one `INFO:`
 ([`relationship-conflict`](message-codes-fragment-merges.md#relationship-conflict)).
 
-When the merged SBOM describes several models of one name, a fragment made
-without an [ID registry](id-registry.md) does not say which it is of. Its base
-models are then left out, with one `WARNING:` (`field-not-recordable/fragment-merge`
-too): use an ID registry for both the SBOM and the fragment, or `--enrich`
-when generating the SBOM.
 The ids of a fragment's packages and relationships are made of what they
 state, so merging it again into the merged SBOM adds nothing.
 A base model only the card names is drawn in the fragment, with the
