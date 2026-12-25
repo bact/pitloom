@@ -194,6 +194,8 @@ no `names-no-license` beside it.
 
 ## 7.3d: the steps for each operand (about 250)
 
+**Built** 2026-12-25: [licence-operand-steps.md](licence-operand-steps.md).
+
 **What.** One `Resolution-<n>` for each operand LicenseID decided beyond its
 form, `n` the operand's place as written; `Expansion-<n>` with the same shape.
 

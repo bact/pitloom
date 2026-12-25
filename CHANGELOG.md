@@ -311,6 +311,8 @@ and this project adheres to
 - The licences of a project or dependency are claims in one provenance field,
   `license`, on the package; none on the licence element, no `license_concluded`
   ([#000])
+- Its `resolution` and `expansion` say what LicenseID changed in each licence of
+  an expression, by its place as written, not in the whole value ([#000])
 
 ### Fixed
 

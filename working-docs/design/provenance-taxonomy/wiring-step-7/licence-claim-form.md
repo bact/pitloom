@@ -120,4 +120,5 @@ has no licence default.
   so the readers still build those strings beside each claim.
 - `license_from_candidates()` stays: tests compare the readers with it.
 - 7.3b (models, Hub cards, datasets, source-file tags, copyright notices), 7.3c
-  (source outcomes, a value passed over) and 7.3d (steps for each operand).
+  (source outcomes, a value passed over). 7.3d (steps for each operand) is
+  built: [licence-operand-steps.md](licence-operand-steps.md).
