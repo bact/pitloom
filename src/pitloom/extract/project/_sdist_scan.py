@@ -277,9 +277,8 @@ def _scan(
                     **digest_fields(digest, bytes_as_is=True),
                 )
             )
-    if not root_only:
-        _warn_shared_paths(members.files, archive)
-        _say_unread_links(licence_names, links, set(names), archive)
+    _warn_shared_paths(members.files, archive)
+    _say_unread_links(licence_names, links, set(names), archive)
     return members
 
 
@@ -290,7 +289,7 @@ def _say_unread_links(
     of its *links* and leads to no member
     (:func:`~pitloom.extract._license_link.say_unread`)."""
     for name in names:
-        if name in files or name not in links.links:
+        if name not in links.links:
             continue
         try:
             links.follow(name, files)

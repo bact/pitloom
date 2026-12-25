@@ -1,0 +1,35 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""What the tests of a licence file that is a link to nothing share: its
+``file-unreadable`` line and the reasons.
+
+See also: tests/extract/test_license_link.py and
+tests/extract/test_license_link_archive.py.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from tests._code_records import coded
+
+#: The most licence files of a package that are read.
+CAP = 32
+GONE, LOOP = "dangling link", "loop of links"
+LONG, OUT = "link target too long", "outside the project directory"
+
+
+def line(file: str, why: str = GONE) -> str:
+    return f"FILE={file}: could not read for license files; {why}"
+
+
+def said(caplog: pytest.LogCaptureFixture) -> list[str]:
+    found = coded(caplog)
+    return [text for code, text in found if (code or "").startswith("file-unreadable")]
+
+
+def over_cap(caplog: pytest.LogCaptureFixture) -> list[str]:
+    return [text for code, text in coded(caplog) if code == "over-cap"]

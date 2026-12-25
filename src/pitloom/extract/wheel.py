@@ -146,8 +146,6 @@ def _say_unread_links(
     archive = zip_links(zf)
     files = {name for name, info in members if not is_zip_link(info)}
     for name in names:
-        if name in files:
-            continue
         try:
             archive.follow(name, files)
         except OSError as failure:

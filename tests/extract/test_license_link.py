@@ -8,7 +8,8 @@
 a project directory (command line, library, build hook), an sdist, a wheel and
 an installed dependency.
 
-See also: tests/extract/test_license_detect.py (the files that are read),
+See also: tests/extract/test_license_link_archive.py (the links of an
+archive), tests/extract/test_license_detect.py (the files that are read),
 tests/extract/project/test_sdist_license.py (an sdist's).
 """
 
@@ -16,49 +17,27 @@ from __future__ import annotations
 
 import errno
 import importlib
-import io
 import os
 import shutil
 import sys
-import tarfile
-import zipfile
-from pathlib import Path
-from typing import Any, NamedTuple
+from pathlib import Path, PurePosixPath
+from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
 from pitloom.__main__ import main
-from pitloom.core.path_confine import UnreadLinkError
+from pitloom.assemble.spdx3._deps_license_files import dist_license_files
 from pitloom.extract._license_detect import read_license_members
-from pitloom.extract._license_link import tar_links
 from pitloom.extract.project import read_project
-from pitloom.extract.project._sdist_scan import read_named_member, scan_archive
-from pitloom.extract.project.sdist import read_sdist
-from pitloom.extract.wheel import read_wheel
-from tests._code_records import coded
 from tests._installed_dependency import INFO, LICENSE, ROUTES, install
 from tests._license_graph import hook_metadata
+from tests._license_links import CAP, GONE, LOOP, line, over_cap, said
 from tests._symlink import CAN_SYMLINK
 
 pytestmark = pytest.mark.platform
 _needs_link = pytest.mark.skipif(not CAN_SYMLINK, reason="needs a symlink")
 _CODE = "file-unreadable"
-_PKG_INFO = b"Metadata-Version: 2.1\nName: demo\nVersion: 1.0\n"
-
-
-_CAP = 32
-
-
-def _line(file: str, why: str = "dangling link") -> str:
-    return f"FILE={file}: could not read for license files; {why}"
-
-
-def _said(caplog: pytest.LogCaptureFixture) -> list[str]:
-    return [text for code, text in coded(caplog) if (code or "").startswith(_CODE)]
-
-
-def _over_cap(caplog: pytest.LogCaptureFixture) -> list[str]:
-    return [text for code, text in coded(caplog) if code == "over-cap"]
 
 
 def _project(root: Path) -> Path:
@@ -92,8 +71,8 @@ def test_each_dangling_licence_file_of_a_project_is_said(
     assert callable(read)
     read(root)
     read(root)
-    named = [_line(one) for one in ("CITATION.cff", "LICENSE", "LICENSE-MIT")]
-    assert sorted(_said(caplog)) == sorted([*named, _line("COPYING", "loop of links")])
+    named = [line(one) for one in ("CITATION.cff", "LICENSE", "LICENSE-MIT")]
+    assert sorted(said(caplog)) == sorted([*named, line("COPYING", "loop of links")])
 
 
 @_needs_link
@@ -113,7 +92,7 @@ def test_a_link_whose_target_may_not_be_read_is_not_called_dangling(
     with monkeypatch.context() as patched:
         patched.setattr("pitloom.extract._license_link.os.stat", stat)
         read_license_members(root)
-    assert _said(caplog) == [_line("LICENSE", "Permission denied")]
+    assert said(caplog) == [line("LICENSE", "Permission denied")]
 
 
 @_needs_link
@@ -128,10 +107,10 @@ def test_links_count_in_the_cap_after_the_files(
     for number in range(100, 145):
         os.symlink("gone", root / f"LICENSE-{number}")
     read = read_license_members(root)
-    assert len(read) == min(files, _CAP)
-    assert len(_said(caplog)) == _CAP - len(read)
-    (line,) = _over_cap(caplog)
-    assert f"{files + 45 - _CAP} of its {files + 45} licence files not read" in line
+    assert len(read) == min(files, CAP)
+    assert len(said(caplog)) == CAP - len(read)
+    (told,) = over_cap(caplog)
+    assert f"{files + 45 - CAP} of its {files + 45} licence files not read" in told
 
 
 @_needs_link
@@ -146,232 +125,9 @@ def test_loom_project_prints_the_line_beside_the_file_it_reads(
     assert main() == 0
     err = capsys.readouterr().err.splitlines()
     assert [one for one in err if one.endswith(f"[{_CODE}]")] == [
-        f"WARNING: {_line('LICENSE')} [{_CODE}]"
+        f"WARNING: {line('LICENSE')} [{_CODE}]"
     ]
     assert "INFO: FILE=COPYING: licence file read as MIT" in err
-
-
-class _Member(NamedTuple):
-    """A member of an sdist: a file of *data*, else of *kind* to *link*."""
-
-    name: str
-    data: bytes = b""
-    kind: bytes = tarfile.REGTYPE
-    link: str = ""
-
-
-def _symlink(name: str, link: str) -> _Member:
-    return _Member(name, kind=tarfile.SYMTYPE, link=link)
-
-
-def _hard(name: str, link: str) -> _Member:
-    return _Member(name, kind=tarfile.LNKTYPE, link=f"{_TOP}{link}")
-
-
-_TOP = "demo-1.0/"
-
-
-def _sdist(directory: Path, *members: _Member) -> Path:
-    sdist = directory / "demo-1.0.tar.gz"
-    held = (_Member("PKG-INFO", _PKG_INFO), _Member("docs/terms", b"MIT\n"), *members)
-    with tarfile.open(sdist, "w:gz") as tf:
-        for one in held:
-            # a name that starts with a dot is spelled whole
-            info = tarfile.TarInfo(one.name if one.name[0] == "." else _TOP + one.name)
-            info.type, info.linkname, info.size = one.kind, one.link, len(one.data)
-            tf.addfile(info, io.BytesIO(one.data))
-    return sdist
-
-
-_GONE, _LOOP = "dangling link", "loop of links"
-_LONG, _OUT = "link target too long", "outside the project directory"
-
-
-@pytest.mark.parametrize(
-    ("members", "said"),
-    [
-        ([_symlink("LICENSE", "missing.txt")], {"LICENSE": _GONE}),
-        ([_symlink("LICENSE", "../missing")], {"LICENSE": _GONE}),
-        ([_symlink("LICENSE", "../../out")], {"LICENSE": _OUT}),
-        ([_symlink("LICENSE", "/etc/x")], {"LICENSE": _OUT}),
-        ([_symlink("LICENSE", "")], {"LICENSE": _GONE}),
-        ([_symlink("LICENSE", "a/" * 512 + "x")], {"LICENSE": _LONG}),
-        (
-            [_symlink("LICENSE", "COPYING"), _symlink("COPYING", "LICENSE")],
-            {"LICENSE": _LOOP, "COPYING": _LOOP},
-        ),
-        ([_hard("LICENSE", "missing")], {"LICENSE": _GONE}),
-        ([_hard("LICENSE", "./docs//terms")], {}),
-        ([_symlink("LICENSE", "docs/terms")], {}),
-        ([_symlink("LICENSE", "docs")], {}),
-        ([_symlink("LICENSE", "./docs/../docs//terms")], {}),
-        ([_symlink("LICENSE", "void"), _Member("void", kind=tarfile.DIRTYPE)], {}),
-        ([_symlink("LICENSE", "more/terms"), _symlink("more", "docs")], {}),
-        (
-            [_symlink("LICENSE", "more/gone"), _symlink("more", "docs")],
-            {"LICENSE": _GONE},
-        ),
-        # a directory that holds a link only
-        ([_symlink("LICENSE", "x"), _symlink("x/y", "../docs/terms")], {}),
-        # ".." is above where the link leads: docs/deep/.. is docs
-        (
-            [
-                _symlink("LICENSE", "more/../terms"),
-                _symlink("more", "docs/deep"),
-                _Member("docs/deep/x"),
-            ],
-            {},
-        ),
-        # the regular file is read, wherever the link of its name stands
-        ([_Member("LICENSE", b"MIT\n"), _symlink("LICENSE", "gone")], {}),
-        ([_symlink("LICENSE", "gone"), _Member("LICENSE", b"MIT\n")], {}),
-        ([_symlink("LICENSE.old", "gone"), _symlink("docs/LICENSE", "gone")], {}),
-        # a member's name is normalised; another top directory is not the project
-        ([_symlink("./demo-1.0//LICENSE", "gone")], {"LICENSE": _GONE}),
-        ([_symlink("./other/LICENSE", "gone")], {}),
-    ],
-    ids=[
-        "missing",
-        "missing-above",
-        "out",
-        "absolute",
-        "empty",
-        "long",
-        "loop",
-        "hard-missing",
-        "hard",
-        "file",
-        "directory",
-        "spelling",
-        "empty-directory",
-        "through-a-link",
-        "missing-through-a-link",
-        "directory-of-a-link",
-        "above-a-link",
-        "file-first",
-        "file-last",
-        "no-licence",
-        "member-name",
-        "other-top",
-    ],
-)
-def test_a_link_of_an_sdist_that_leads_to_no_member_is_said(
-    members: list[_Member],
-    said: dict[str, str],
-    tmp_path: Path,
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    sdist = _sdist(tmp_path, *members)
-    read_sdist(sdist)
-    want = [_line(f"{sdist.name}:{name}", why) for name, why in said.items()]
-    assert sorted(_said(caplog)) == sorted(want)
-
-
-def test_a_read_of_the_root_members_only_says_no_link(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
-) -> None:
-    scan_archive(_sdist(tmp_path, _symlink("LICENSE", "gone")), root_only=True)
-    assert _said(caplog) == []
-
-
-def test_a_named_licence_file_that_is_a_link_is_said(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
-) -> None:
-    sdist = _sdist(tmp_path, _symlink("docs/own.txt", "gone"))
-    assert read_named_member(sdist, "docs/own.txt") is None
-    assert read_named_member(sdist, "docs/none.txt") is None
-    assert _said(caplog) == [_line(f"{sdist.name}:docs/own.txt")]
-
-
-def test_the_links_of_an_sdist_count_in_the_cap(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
-) -> None:
-    links = [_symlink(f"LICENSE-{number}", "gone") for number in range(45)]
-    read_sdist(_sdist(tmp_path, _Member("COPYING", b"MIT\n"), *links))
-    assert len(_said(caplog)) == _CAP - 1
-    (line,) = _over_cap(caplog)
-    assert "14 of its 46 licence files not read" in line
-
-
-class _Counting(dict[str, Any]):
-    """The links of an archive, counting how often one is looked up."""
-
-    asked = 0
-
-    def get(self, key: str, default: Any = None) -> Any:
-        self.asked += 1
-        return super().get(key, default)
-
-
-@pytest.mark.parametrize(
-    "target", ["a/" * 40_000 + "x", "a/../" * 200 + "LICENSE"], ids=["long", "loop"]
-)
-def test_the_work_for_one_link_is_bounded(target: str, tmp_path: Path) -> None:
-    """Neither a target of 40,000 parts nor a loop is followed without end."""
-    with tarfile.open(_sdist(tmp_path, _symlink("LICENSE", target))) as tf:
-        found = tar_links(tf)
-    links = _Counting(found.links)
-    with pytest.raises(UnreadLinkError):
-        found._replace(links=links).follow(f"{_TOP}LICENSE", ())
-    assert 0 < links.asked < 10_000
-
-
-def _wheel(directory: Path, links: dict[str, bytes], *files: str) -> Path:
-    wheel, info = directory / "demo-1.0-py3-none-any.whl", "demo-1.0.dist-info"
-    with zipfile.ZipFile(wheel, "w") as zf:
-        for name in ("METADATA", "WHEEL", "RECORD", *files):
-            zf.writestr(f"{info}/{name}", b"" if name.endswith("/") else _PKG_INFO)
-        for name, target in links.items():
-            link = zipfile.ZipInfo(f"{info}/{name}")
-            link.create_system, link.external_attr = 3, 0o120777 << 16
-            zf.writestr(link, target)
-    return wheel
-
-
-@pytest.mark.parametrize(
-    ("link", "target", "files", "why"),
-    [
-        ("licenses/LICENSE", b"gone", (), _GONE),
-        ("licenses/LICENSE", b"../WHEEL", (), None),
-        ("licenses/LICENSE", b"../WHEEL\xff", (), _GONE),
-        ("licenses/LICENSE", b"../void", ("void/",), None),
-        ("licenses/LICENSE", b"a/" * 512 + b"x", (), _LONG),
-        ("licenses/LICENSE", b"a/" * 511 + b"x", (), _LONG),
-        ("licenses/LICENSE", b"../" + b"a" * 900, (), _GONE),
-        # the file in licenses/ is the one read
-        ("LICENSE", b"gone", ("licenses/LICENSE",), None),
-    ],
-    ids=[
-        "missing",
-        "file",
-        "not-utf8",
-        "directory",
-        "long",
-        "long-in-all",
-        "short",
-        "not-read",
-    ],
-)
-def test_a_link_of_a_wheel_that_leads_to_no_member_is_said(
-    link: str,
-    target: bytes,
-    files: tuple[str, ...],
-    why: str | None,
-    tmp_path: Path,
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    wheel = _wheel(tmp_path, {link: target}, *files)
-    read_wheel(wheel)
-    shown = f"{wheel.name}:demo-1.0.dist-info/{link}"
-    assert _said(caplog) == ([_line(shown, why)] if why else [])
-
-
-def test_the_links_of_a_wheel_count_in_the_cap(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
-) -> None:
-    links = {f"licenses/LICENSE-{number}": b"gone" for number in range(45)}
-    read_wheel(_wheel(tmp_path, links))
-    assert (len(_said(caplog)), len(_over_cap(caplog))) == (_CAP, 1)
 
 
 @_needs_link
@@ -391,7 +147,7 @@ def test_a_dangling_licence_file_of_a_dependency_is_said(
     os.symlink("missing.txt", site / INFO / name)
     monkeypatch.syspath_prepend(str(site))
     ROUTES[route](tmp_path)
-    assert _said(caplog) == [_line(f"{INFO}/{name}")]
+    assert said(caplog) == [line(f"{INFO}/{name}")]
 
 
 def _linked(tmp_path: Path, headers: str, links: dict[str, str]) -> Path:
@@ -406,7 +162,7 @@ def _linked(tmp_path: Path, headers: str, links: dict[str, str]) -> Path:
 
 @_needs_link
 @pytest.mark.parametrize(
-    ("listed", "links", "said"),
+    ("listed", "links", "named"),
     [
         (["LICENSE"], {"LICENSE": "gone"}, ["LICENSE"]),
         (
@@ -418,14 +174,24 @@ def _linked(tmp_path: Path, headers: str, links: dict[str, str]) -> Path:
         (["LICENSE"], {"licenses/LICENSE": "gone", "LICENSE": "METADATA"}, []),
         (["../../../secret", "../secret"], {"../secret": "gone"}, []),
         (["in/secret"], {"in": "../..", "../../secret": "gone"}, []),
+        (["x\x00/LICENSE"], {"LICENSE": "gone"}, []),
         (["LICENSE", "MISSING"], {"LICENSE": "LICENSE"}, ["LICENSE"]),
     ],
-    ids=["root", "both", "root-unused", "root-read", "outside", "through", "loop"],
+    ids=[
+        "root",
+        "both",
+        "root-unused",
+        "root-read",
+        "outside",
+        "through",
+        "nul",
+        "loop",
+    ],
 )
 def test_a_listed_link_of_a_dependency(
     listed: list[str],
     links: dict[str, str],
-    said: list[str],
+    named: list[str],
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
@@ -438,8 +204,8 @@ def test_a_listed_link_of_a_dependency(
         record.writelines(f"{INFO}/{name},,\n" for name in links)
     monkeypatch.syspath_prepend(str(site))
     ROUTES["library"](tmp_path)
-    why = _LOOP if "LICENSE" in links.values() else _GONE
-    assert _said(caplog) == [_line(f"{INFO}/{name}", why) for name in said]
+    why = LOOP if "LICENSE" in links.values() else GONE
+    assert said(caplog) == [line(f"{INFO}/{name}", why) for name in named]
 
 
 @_needs_link
@@ -455,9 +221,28 @@ def test_the_links_of_a_dependency_count_in_the_cap(
     site = _linked(tmp_path, headers, dict.fromkeys(names, "gone"))
     monkeypatch.syspath_prepend(str(site))
     ROUTES["library"](tmp_path)
-    assert len(_said(caplog)) == _CAP
-    (line,) = _over_cap(caplog)
-    assert line.startswith("PACKAGE=") and "13 of its 45 licence files" in line
+    assert len(said(caplog)) == CAP
+    (told,) = over_cap(caplog)
+    assert told.startswith("PACKAGE=") and "13 of its 45 licence files" in told
+
+
+@_needs_link
+def test_a_link_that_a_distribution_lists_is_not_a_file_of_it(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Python 3.11 and earlier list it. The files of bundled code, read for
+    their copyright, do not count in the cap."""
+    site = _linked(tmp_path, "", {"LICENSE": "gone", "COPYING": "METADATA"})
+    names = ["LICENSE", "COPYING", *(f"vendor/LICENSE-{n}" for n in range(40))]
+    dist = SimpleNamespace(
+        files=[PurePosixPath(INFO, name) for name in names],
+        locate_file=lambda entry: site / entry,
+        metadata={"Name": "loomdep"},
+    )
+    found = dist_license_files(dist, names)
+    assert [str(one) for one in found] == [f"{INFO}/{name}" for name in names[1:]]
+    assert said(caplog) == [line(f"{INFO}/LICENSE")]
+    assert over_cap(caplog) == []
 
 
 @pytest.mark.parametrize("has_licence", [True, False])
@@ -474,8 +259,8 @@ def test_a_dependency_in_a_zip_archive_gives_an_sbom(
     monkeypatch.syspath_prepend(packed)
     importlib.invalidate_caches()
     ROUTES["library"](tmp_path)
-    said = [_line(f"{INFO}/{LICENSE}", "not a file on disk")] if has_licence else []
-    assert _said(caplog) == said
+    told = [line(f"{INFO}/{LICENSE}", "not a file on disk")] if has_licence else []
+    assert said(caplog) == told
 
 
 @_needs_link
@@ -488,5 +273,5 @@ def test_only_a_licence_files_name_has_a_line_and_it_is_escaped(
     for name in ("LICENSE\nX", "LICENSE-MIT\n"):
         os.symlink("gone", tmp_path / name)
     read_license_members(tmp_path)
-    (line,) = _said(caplog)
-    assert "\n" not in line and "LICENSE-MIT\\n" in line
+    (told,) = said(caplog)
+    assert "\n" not in told and "LICENSE-MIT\\n" in told

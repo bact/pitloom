@@ -168,7 +168,7 @@ def _say_unread_links(
     looked for the ones it *found*; up to the cap, with those."""
     held = set(found)
     if license_files:
-        paths = [(f"licenses/{one}", one) for one in dict.fromkeys(license_files)]
+        paths = [(f"licenses/{one}", one) for one in license_files]
         missing = [pair for pair in paths if not held.intersection(pair)]
         first = (_first_failure(directory, pair) for pair in missing)
         failures = dict(one for one in first if one is not None)
