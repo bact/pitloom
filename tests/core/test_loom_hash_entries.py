@@ -211,3 +211,45 @@ def test_a_merge_of_runs_takes_no_file_out_of_a_scope(
         assert (entry["tool"], entry["value"]) == ("pitloom.loom", _named(file))
     assert "fragment-conflict/run-record" not in caplog.text
     assert "taken out of a scope" not in caplog.text
+
+
+def _in_form(graph: list[Any], form: str) -> list[Any]:
+    """*graph* with its claims in Annotations only, or in comments only."""
+    kept = []
+    for element in json.loads(json.dumps(graph)):
+        if form == "annotation" and "Metadata provenance" in element.get("comment", ""):
+            del element["comment"]
+        if form == "comment" and '"kind":"fields"' in element.get("statement", ""):
+            continue
+        kept.append(element)
+    return kept
+
+
+@pytest.mark.parametrize("form", ["annotation", "comment", "both"])
+@pytest.mark.parametrize("host", ["a.example", "z.example"])
+def test_a_file_of_two_differing_runs_stays_out_of_their_scopes(
+    wheel: list[Any], tmp_path: Path, form: str, host: str
+) -> None:
+    """A loom entry beside it, of a lower or a higher id, never hides that a
+    merge took the file out of a scope, nor keeps the merge from saying so."""
+    file = _package_file(wheel)
+    out = tmp_path / "trusted.json"
+    path = tmp_path / "demo-1.0-py3-none-any.whl"
+    generate_wheel_sbom(path, output_path=out, trust_model_files=True)
+    trusted: list[Any] = json.loads(out.read_text("utf-8"))["@graph"]
+    run = _loom_of(tmp_path / "run", b'"""d"""\n', file)
+    for element in run:
+        if element["type"] == "Annotation":
+            element["spdxId"] = element["spdxId"].replace("spdx.org", host)
+    sides = [_in_form(graph, form) for graph in (wheel, trusted, run)]
+    two = _merge(tmp_path / "two", a=sides[0], b=sides[1])
+    merges = {
+        "steps": _merge(tmp_path / "steps", a=two, b=sides[2]),
+        "once": _merge(tmp_path / "once", a=sides[0], b=sides[1], c=sides[2]),
+    }
+    for name, merged in merges.items():
+        assert file["spdxId"] not in _reached(merged)
+        for number, side in enumerate(sides[:2]):
+            again = _merge(tmp_path / f"{name}{number}", a=merged, b=side)
+            assert file["spdxId"] not in _reached(again), (name, number)
+            assert len(_reached(again)) > 0

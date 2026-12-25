@@ -388,7 +388,7 @@ def hash_provenance(label: str, digests: HexDigests, pointer: LfsPointer | None)
     :data:`HASH_PROVENANCE_FIELD`: measured, each named in the ``Value``, or
     copied from *pointer* when the file is a Git LFS pointer. A loom
     fragment has no run record, whose default would say the hash is
-    measured, so each hash has its entry."""
+    measured, so its own entry says it."""
     if pointer is not None:
         return pointer_entry(label)
     return claim_entry(hash_claim(label, digests))

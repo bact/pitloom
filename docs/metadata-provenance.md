@@ -266,7 +266,7 @@ version can write, with the run-record setting that caused it.
 
 For a dataset in `loom` (a file or a directory; the
 [Python API](python-api-tracking.md)), a fact is written as follows. The
-fragment of a run has no run record, so each hash has an entry:
+fragment of a run has no run record, so each hash it measured has an entry:
 
 - A file over `max-dataset-hash-bytes` has no hash, and its `verified_using`
   entry reads `Source: data.csv | Kind: artifact-content | Asserter:
@@ -277,10 +277,10 @@ fragment of a run has no run record, so each hash has an entry:
 - A dataset file hashed in full: its `verified_using` entry reads `Source:
   data.csv | Kind: artifact-content | Asserter: sbom-tool | Method: derived |
   Technique: content-hash | Tool: pitloom.loom | Basis: measured | Value:
-  sha256:<hex>, sha512:<hex>` (a hash another tool adds in a merge is not among them),
-  and so do those of its `software_File`, the run's script and a model's
-  `path=`. Its size is
-  counted from the bytes read, with `Technique: byte-count`.
+  sha256:<hex>, sha512:<hex>` (a hash another tool adds in a merge is not
+  among them), and so do those of its `software_File`, the run's script and a
+  model's `path=`. Its size is counted from the bytes read, with `Technique:
+  byte-count`.
 - A directory hashed in full: the same with `Technique: merkle-root`, and
   no size. With a Git LFS pointer among its files the root rests on a hash
   Pitloom did not check: `Basis: declared`.
@@ -306,8 +306,8 @@ fragment of a run has no run record, so each hash has an entry:
 - A file or directory gone while it was read is absent: no entry.
 
 A `byte_size` above 2^53-1 that a library caller states is not written; its
-entry names the caller (or the source a typed claim gives) and reads `Basis: not-measured | Reason:
-over-size-number-limit`, with the caller's own provenance text as `Note`.
+entry names the caller (or the source a typed claim gives) and reads `Basis:
+not-measured | Reason: over-size-number-limit`, with the caller's own provenance text as `Note`.
 
 `detail = "minimal"` (the default) filters both forms of an entry. It leaves
 out an entry only when it is a plain statement of a transparent source (a

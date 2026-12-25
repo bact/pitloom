@@ -121,8 +121,8 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   no default applies to any element (a `loom merge` of fragments none of
   which has a record writes its own record with `"scope":{}`). A record read
   from a fragment without `scope` is malformed and not read. An element from
-  a fragment with no run record (a `loom` run's, whose hashes have entries of
-  their own, another tool's, or a 0.25.x fragment) is in no scope and gets no
+  a fragment with no run record (a `loom` run's, where each hash it measured
+  has an entry of its own, another tool's, or a 0.25.x fragment) is in no scope and gets no
   default.
 - A [merge](fragments.md) puts each fragment's record on the merged
   document, under the id `<document>#RunRecord-<16 hex>`, the start of the
@@ -170,7 +170,8 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   the same id), the element leaves every scope. The hashes a default stood
   for get their entry written out, a claim whose `Value` names each
   (`sha256:<hex>, sha512:<hex>`); a hash from a fragment with no run record
-  gets none: what is not known stays unknown. The entry is written in the
+  gets none: what is not known stays unknown. An entry the `loom` SDK wrote
+  (`Tool: pitloom.loom`) stays beside the one written out. The entry is written in the
   forms the element's provenance already takes (a `fields` Annotation, a
   `Metadata provenance/2:` comment line, or both), in an Annotation and on a
   line of its own; an element with neither
