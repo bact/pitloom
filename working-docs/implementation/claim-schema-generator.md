@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -225,14 +225,15 @@ With no code:
 - Narrower than the reader: an empty `resolution` or `expansion` list
   is refused; `1.0` is an integer to JSON Schema.
 
-## Terms without a definition (gate G6)
+## Term definitions (gates G6, RG-N3)
 
-[generated/README.md](../design/provenance-taxonomy/generated/README.md)
-counts the terms of each vocabulary and those with no definition in the
-code; the page of each vocabulary marks them. Only the techniques and
-their stand-ins have a definition (`Technique.definition`), copied
-verbatim. No registry holds a since-version, so no page has one. No
-definition was written here.
+A technique and a stand-in define themselves (`Technique.definition`);
+every other word has one sentence in
+`pitloom.core.claim.definitions.DEFINITIONS`, held complete and of one
+sentence by `tests/core/claim/test_definitions.py`, which also holds the
+rows of `docs/metadata-provenance-terms.md` to the same first sentence.
+The wording is **taken, not ruled**. No registry holds a since-version,
+so no page has one.
 
 ## Left as found (not ruled here)
 

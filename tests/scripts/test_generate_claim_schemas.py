@@ -315,19 +315,27 @@ def test_an_outcome_is_refused_only_what_the_check_refuses(
     assert outcome.source_outcome()["not"] == {"anyOf": [{"pattern": "[\\n\\r]"}]}
 
 
-def test_the_terms_with_no_definition_are_counted_on_the_page() -> None:
+def test_no_term_is_left_with_no_definition() -> None:
     terms = cs.part("terms")
+    found = terms.vocabularies()
+    assert terms.undefined() == []
+    total = sum(len(vocabulary.terms) for vocabulary in found)
+    page = _FILES["terms/README.md"].decode("ascii")
+    assert f"{total} terms of {len(found)} vocabularies" in page
+    front = _FILES["README.md"].decode("ascii")
+    assert f"{total} terms; 0 with no definition in the code." in front
+
+
+def test_a_term_with_no_definition_is_counted(monkeypatch: pytest.MonkeyPatch) -> None:
+    terms = cs.part("terms")
+    monkeypatch.setattr(terms, "DEFINITIONS", {})
     missing = terms.undefined()
     found = terms.vocabularies()
     assert len(missing) == sum(len(vocabulary.undefined) for vocabulary in found)
     assert {name for name, _ in missing}.isdisjoint({"technique"})
     assert ("basis", cm.BASES[0]) in missing
-    total = sum(len(vocabulary.terms) for vocabulary in found)
-    page = _FILES["terms/README.md"].decode("ascii")
-    assert f"{total} terms of {len(found)} vocabularies" in page
-    front = _FILES["README.md"].decode("ascii")
-    assert f"{total} terms; {len(missing)} with no definition in the code." in front
-    assert 0 < len(missing) < total
+    page = gen.expected_files()["terms/basis.md"].decode("ascii")
+    assert f"{len(cm.BASES)} with no definition in the code." in " ".join(page.split())
 
 
 def test_the_script_runs_as_a_program(
