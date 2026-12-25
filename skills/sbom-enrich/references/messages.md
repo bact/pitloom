@@ -171,7 +171,7 @@ the table of prefixes.
   `fragment-invalid/claim-string`, `fragment-invalid/provenance`,
   `fragment-missing`, `fragment-unreadable`, `fragment-unsupported/setting`,
   `fragment-unusable`, `reference-not-found`, `reference-not-found/dataset`,
-  `sbom-invalid`, `sbom-wrong-format`
+  `reference-type-invalid`, `sbom-invalid`, `sbom-wrong-format`
 - [SBOM fragment merges](messages-fragment-merges.md): `fragment-conflict`,
   `fragment-conflict/run-record`, `fragment-hash-conflict`,
   `fragment-id-conflict`, `fragment-id-conflict/reference`,
