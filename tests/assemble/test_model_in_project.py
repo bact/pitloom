@@ -202,6 +202,13 @@ def test_a_file_listed_twice_through_a_linked_folder(
     assert len(set(ids.values())) == 2
     got = {f: subject_of(package / f / "m.safetensors", project) for f in "ac"}
     assert got == {folder: ids[f"demo/{folder}/m.safetensors"] for folder in "ac"}
+    # through a link to the project, and with a ``..`` in the path
+    (tmp_path / "far").symlink_to(project, True)
+    away = tmp_path / "far" / package.relative_to(project)
+    for root in (project, tmp_path / "far"):
+        assert subject_of(away / "c" / "m.safetensors", root) == got["c"]
+    dots = project / ".." / away.relative_to(tmp_path) / "c" / "m.safetensors"
+    assert subject_of(dots, project) == got["c"]
     capfd.readouterr()
     # by a path that is neither, it is the first, and that is said
     (tmp_path / "m.safetensors").symlink_to(package / "a" / "m.safetensors")

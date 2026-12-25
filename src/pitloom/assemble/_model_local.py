@@ -164,6 +164,12 @@ def say_alias_hit(
     """The one ``INFO:`` of :func:`model_registry_id` when *spdx_id*, the id a
     project's SBOM gives the model, is the one *registry* holds for it under a
     layout alias."""
+    with unsaid_lines():
+        lookup = artifact_key(
+            registry, path=model_path, name=model_path.stem, alias=Alias.CANONICAL
+        )
+    if not lookup.path:
+        return  # outside its root: a name key has no alias
     digest()  # a file that cannot be read is said
     session = IdRegistrySession(registry)
     with unsaid_lines():
