@@ -25,21 +25,26 @@ See also: :mod:`pitloom.extract.remote.huggingface_fetch` and
 from __future__ import annotations
 
 import logging
+import os
 import sys
 from collections.abc import Mapping
 from typing import Any, Final
 
 from pitloom.core import claim as cm
-from pitloom.core.http_status import DENIED_STATUSES
+from pitloom.core.ai_metadata import model_file_suffixes
+from pitloom.core.claim.outcome_names import REASON_SOURCE_MALFORMED
+from pitloom.core.http_status import is_denied
 from pitloom.core.hub_areas import is_hub_model_id
 from pitloom.core.hub_repo_id import hub_repo_key
 from pitloom.core.internal_error import InternalError
 from pitloom.extract.remote._http_errors import remote_error, shown_url
 from pitloom.extract.remote._hub_files import ROUTE, hub_endpoint
-from pitloom.extract.remote._hub_outcomes import api_outcome
+from pitloom.extract.remote._hub_outcomes import FAILURE_KEY, api_outcome
+from pitloom.extract.remote._hub_url import CANONICAL_PREFIX
 from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.messages import emit, whole_seconds
 from pitloom.messages.network import (
+    ACCESS_DENIED,
     DOWNLOAD_FAILED,
     DOWNLOAD_TIMEOUT,
     HUB_RESPONSE_INVALID,
@@ -47,16 +52,19 @@ from pitloom.messages.network import (
 )
 from pitloom.messages.targets import (
     HUB_ID_NOT_FOUND_LINE,
+    HUB_ID_UNCONFIRMED_LINE,
     HUB_URL_NOT_FOUND_LINE,
     INPUT_NOT_FOUND_HUB,
 )
 
 __all__ = [
     "REPOSITORY_NOT_FOUND",
+    "TARGET_UNCONFIRMED",
     "hub_model_name",
     "hub_named_id",
     "is_repository_not_found",
     "model_not_found",
+    "refuse_unconfirmed",
     "repo_page_url",
     "say_hub_failure",
 ]
@@ -64,6 +72,10 @@ __all__ = [
 #: The :attr:`~pitloom.extract.remote.errors.RemoteSourceError.code` of a
 #: model the Hub knows no repository for (``input-not-found/hub``).
 REPOSITORY_NOT_FOUND: Final = f"{ROUTE}.repository-not-found"
+
+#: The same of a target spelt as an id that reads as a path, when the Hub
+#: gave no answer (``input-not-found/hub``).
+TARGET_UNCONFIRMED: Final = f"{ROUTE}.target-unconfirmed"
 
 #: The HTTP clients ``huggingface_hub`` sends its API requests through.
 _HTTP_CLIENTS: Final = ("httpx", "httpx2")
@@ -149,6 +161,38 @@ def model_not_found(model_id: str, *, as_id: bool) -> RemoteSourceError:
     )
 
 
+def _reads_as_path(model_id: str) -> bool:
+    """Whether *model_id*, typed as a target, is as likely the path of a
+    file that is not there: its name ends in a model file's suffix, or its
+    owner is a folder here."""
+    owner, _, name = model_id.partition("/")
+    suffix = os.path.splitext(name)[1].lower()
+    return suffix in model_file_suffixes() or os.path.isdir(owner)
+
+
+def refuse_unconfirmed(model_id: str, info: Mapping[str, Any]) -> None:
+    """Refuse *model_id*, a target spelt as an id, when it reads as a path
+    (:func:`_reads_as_path`) and *info*, the Hub's answer about it, holds
+    none: a mistyped path must not become a model nobody confirmed. A Hub
+    that denied access answered: there is a model.
+
+    Raises:
+        pitloom.extract.remote.errors.RemoteSourceError:
+            :data:`TARGET_UNCONFIRMED`, ``input-not-found/hub``.
+    """
+    failure = info.get(FAILURE_KEY)
+    denied = getattr(failure, "reason", None) == cm.REASON_ACCESS_DENIED
+    if denied or not info.keys() <= {FAILURE_KEY} or not _reads_as_path(model_id):
+        return
+    raise remote_error(
+        TARGET_UNCONFIRMED,
+        INPUT_NOT_FOUND_HUB,
+        HUB_ID_UNCONFIRMED_LINE,
+        path=model_id,
+        url=f"{CANONICAL_PREFIX}{model_id}",
+    )
+
+
 def _client_errors(name: str) -> tuple[type[BaseException], ...]:
     """The exception class *name* of each HTTP client imported."""
     found: list[type[BaseException]] = []
@@ -157,11 +201,6 @@ def _client_errors(name: str) -> tuple[type[BaseException], ...]:
         if isinstance(cls, type) and issubclass(cls, BaseException):
             found.append(cls)
     return tuple(found)
-
-
-def _status(exc: Exception) -> object:
-    """The HTTP status of the response *exc* holds, or ``None``."""
-    return getattr(getattr(exc, "response", None), "status_code", None)
 
 
 def say_hub_failure(
@@ -177,7 +216,8 @@ def say_hub_failure(
     *outcome* (what is not recorded): ``offline-unusable`` under
     ``HF_HUB_OFFLINE``; ``download-timeout`` (*seconds*, the timeout the
     request was given) for a request that did not finish;
-    ``download-network-failed`` for an HTTP error status, a connection
+    ``access-denied`` for an HTTP 401 or 403;
+    ``download-network-failed`` for another HTTP error status, a connection
     that failed or any other :class:`OSError`; else
     ``hub-response-invalid`` (an answer that is not JSON, or not of the
     API's shape). The text of *exc* holds the server's: it is masked, then
@@ -186,10 +226,10 @@ def say_hub_failure(
     Returns:
         The source outcome of the request, for the element's provenance:
         ``failed``, past the time limit (``over-hub-timeout``), denied (an
-        HTTP 401 or 403: ``access-denied``) or for any other network
-        failure (``download-network-failed``); ``None`` under
-        ``HF_HUB_OFFLINE`` (no request was made) and for an answer that is
-        not of the API's shape (no reason of the list fits yet).
+        HTTP 401 or 403: ``access-denied``), an answer that is not of the
+        API's shape (``source-malformed``) or any other network failure
+        (``download-network-failed``); ``None`` under ``HF_HUB_OFFLINE``
+        (no request was made, and no reason of the list fits yet).
 
     Raises:
         InternalError: *exc* is one, unchanged.
@@ -207,6 +247,9 @@ def say_hub_failure(
         shown = whole_seconds(seconds)
         emit(log, DOWNLOAD_TIMEOUT, level, url=url, duration=shown, outcome=outcome)
         return api_outcome(cm.REASON_OVER_HUB_TIMEOUT)
+    if is_denied(exc):
+        emit(log, ACCESS_DENIED, level, url=url, failure=exc, outcome=outcome)
+        return api_outcome(cm.REASON_ACCESS_DENIED)
     if isinstance(
         exc,
         (
@@ -217,8 +260,6 @@ def say_hub_failure(
         ),
     ):
         emit(log, DOWNLOAD_FAILED, level, url=url, failure=exc, outcome=outcome)
-        if _status(exc) in DENIED_STATUSES:
-            return api_outcome(cm.REASON_ACCESS_DENIED)
         return api_outcome(cm.REASON_DOWNLOAD_NETWORK_FAILED)
     emit(log, HUB_RESPONSE_INVALID, level, url=url, failure=exc, outcome=outcome)
-    return None
+    return api_outcome(REASON_SOURCE_MALFORMED)

@@ -45,6 +45,7 @@ from pitloom.extract.remote._hub_api import (
     hub_named_id,
     is_repository_not_found,
     model_not_found,
+    refuse_unconfirmed,
     repo_page_url,
     say_hub_failure,
 )
@@ -373,8 +374,12 @@ def _fetch_all_hf_data(
     With the Hub refused (:attr:`HubFiles.asks_hub`), nothing is asked of
     it: every source is absent, said by nothing more (the refusal was said
     once). A model the Hub knows no repository for raises before any file
-    is fetched (:func:`_load_model_info`, *as_id* as there)."""
+    is fetched (:func:`_load_model_info`, *as_id* as there); so does an id
+    that reads as a path, when the Hub gave no answer
+    (:func:`~pitloom.extract.remote._hub_api.refuse_unconfirmed`)."""
     if not hub.asks_hub:
+        if as_id:
+            refuse_unconfirmed(model_id, {})
         return {
             "config": None,
             "tokenizer_config": None,
@@ -384,6 +389,8 @@ def _fetch_all_hf_data(
             "hub_info": {},
         }
     hub_info = _load_model_info(model_id, as_id=as_id)
+    if as_id:
+        refuse_unconfirmed(model_id, hub_info)
     typed, model_id = model_id, hub_named_id(model_id, hub_info)
     if model_id != typed:
         _say_hub_named(typed, model_id)

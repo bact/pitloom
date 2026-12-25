@@ -204,6 +204,7 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "release-unusable",
         ),
         "network": (
+            "access-denied",
             "download-network-failed",
             "download-timeout",
             "hub-response-invalid",

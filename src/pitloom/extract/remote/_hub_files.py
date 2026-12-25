@@ -70,6 +70,7 @@ from pitloom.extract.remote._http_fetch import (
     JSON_DEADLINE_SECONDS,
     Policy,
     fetch_capped,
+    under_domain,
     url_refusal,
 )
 from pitloom.extract.remote._hub_outcomes import file_outcome
@@ -119,6 +120,8 @@ DEFAULT_HUB_BASE: Final = HUB_BASE_URL
 #: there too: every LFS file probed that day was Xet-backed, and none was
 #: sent to a ``cdn-lfs`` or ``cas-bridge`` host.
 CDN_DOMAINS: frozenset[str] = frozenset({"cdn.hf.co"})
+#: Where the Hub serves a file kept in Git from.
+_CACHE_PATH: Final = "/api/resolve-cache/"
 
 #: What starts each error's code and the ``User-Agent``.
 ROUTE: Final = "huggingface"
@@ -250,6 +253,17 @@ def hub_base() -> str | None:
     return base
 
 
+def _is_file_store(url: str) -> bool:
+    """Whether *url*, where the Hub sends a request for a file, is where it
+    keeps the file (its own :data:`_CACHE_PATH`, a CDN host): every file
+    is answered so, and only another repository's page is a move."""
+    parts = urlsplit(url)
+    host = parts.hostname or ""
+    return parts.path.startswith(_CACHE_PATH) or any(
+        under_domain(host, domain) for domain in CDN_DOMAINS
+    )
+
+
 def file_policy(
     base: str, credential: Credential | None, policy: RemoteFetchPolicy
 ) -> Policy:
@@ -263,7 +277,14 @@ def file_policy(
     host = _host_entry(base)
     if host is None:
         raise InternalError(f"not a Hub to fetch from: {shown_url(base)}")
-    return Policy(frozenset({host}), policy.check_url, ROUTE, credential, CDN_DOMAINS)
+    return Policy(
+        frozenset({host}),
+        policy.check_url,
+        ROUTE,
+        credential,
+        CDN_DOMAINS,
+        is_store=_is_file_store,
+    )
 
 
 def hub_token() -> str | None:

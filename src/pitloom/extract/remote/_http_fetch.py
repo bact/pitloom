@@ -153,6 +153,9 @@ class Policy:
     route: str = "pypi"
     credential: Credential | None = None
     domains: frozenset[str] = frozenset()
+    #: Whether a redirect target is only where the route keeps its files:
+    #: following it is no move, and is not said.
+    is_store: Callable[[str], bool] | None = None
 
 
 def under_domain(host: str, domain: str) -> bool:
@@ -306,13 +309,14 @@ def _open(url: str, policy: Policy, watch: Watch) -> http.client.HTTPResponse:
                 number=MAX_REDIRECTS,
             )
         _checked(target, policy)
-        emit(
-            log,
-            URL_MOVED,
-            logging.INFO,
-            url=shown_url(current),
-            target=shown_url(target),
-        )
+        if policy.is_store is None or not policy.is_store(target):
+            emit(
+                log,
+                URL_MOVED,
+                logging.INFO,
+                url=shown_url(current),
+                target=shown_url(target),
+            )
         current = target
         hop += 1
 

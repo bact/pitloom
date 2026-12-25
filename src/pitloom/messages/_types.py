@@ -44,6 +44,7 @@ CONDITIONS: Final = frozenset(
         "ambiguous",
         "build-failed",
         "conflict",
+        "denied",
         "interrupted",
         "invalid",
         "lfs-pointer",

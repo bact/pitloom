@@ -113,10 +113,10 @@ the table of prefixes.
   `release-file-not-found`, `release-file-not-found/compatible-wheel`,
   `release-file-not-found/sdist`, `release-not-found`, `release-unpinned`,
   `release-unpinned/prerelease`, `release-unpinned/yanked`, `release-unusable`
-- [Network](message-codes-network.md): `download-network-failed`,
-  `download-timeout`, `hub-response-invalid`, `hub-revision-unpinned`,
-  `hub-revision-unpinned/url`, `offline-unusable`, `query-no-effect`,
-  `url-moved`, `url-moved/hf-endpoint`, `url-moved/hub-id`,
+- [Network](message-codes-network.md): `access-denied`,
+  `download-network-failed`, `download-timeout`, `hub-response-invalid`,
+  `hub-revision-unpinned`, `hub-revision-unpinned/url`, `offline-unusable`,
+  `query-no-effect`, `url-moved`, `url-moved/hf-endpoint`, `url-moved/hub-id`,
   `url-moved/hub-id-case`, `url-unsafe`, `url-unsafe/hf-endpoint`,
   `url-unsafe/host-spelling`, `validation-network-failed`
 - [Git URLs](message-codes-git.md): `git-filter-unusable`, `git-link-unsafe`,

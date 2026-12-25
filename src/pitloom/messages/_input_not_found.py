@@ -179,6 +179,15 @@ HUB_ID_NOT_FOUND_LINE: Final = Line(
     template="target not found: %(path)s is no local path, and the Hugging "
     f"Face Hub knows no model %(url)s; {_HUB_TOKEN_ACTION}",
 )
+#: A target spelt as a model id that reads as the path of a file (*path*)
+#: while the Hub gave no answer that would tell.
+HUB_ID_UNCONFIRMED_LINE: Final = Line(
+    level="ERROR",
+    template="target not found: %(path)s is no local path, and the Hugging "
+    "Face Hub gave no answer about a model of that id; check the path, or give "
+    "the model as its URL, %(url)s",
+    since="0.26.0",
+)
 #: A Hugging Face model URL the Hub knows no model at.
 HUB_URL_NOT_FOUND_LINE: Final = Line(
     level="ERROR",
@@ -189,15 +198,20 @@ HUB_URL_NOT_FOUND_LINE: Final = Line(
 INPUT_NOT_FOUND_HUB: Final = Message(
     code="input-not-found/hub",
     condition="not-found",
-    lines=(HUB_ID_NOT_FOUND_LINE, HUB_URL_NOT_FOUND_LINE),
+    lines=(HUB_ID_NOT_FOUND_LINE, HUB_ID_UNCONFIRMED_LINE, HUB_URL_NOT_FOUND_LINE),
     summary="A Hugging Face model id (owner/name, no local path) or Hub "
     "model URL names no model the Hub lets this run read: model_info() "
     "said not found, or no model can have the id. Without a token the Hub "
-    "answers so for a private model too; a gated model is found.",
+    "answers so for a private model too; a gated model is found. Or the "
+    "target reads as the path of a file (it ends in a model file's suffix, or "
+    "its first part is a local folder), nothing is there, and the Hub could not "
+    "be asked (HF_HUB_OFFLINE, no network, a timeout), so Pitloom does not "
+    "take it for a model.",
     did="Fetched no file and wrote no SBOM: the command exits 1 (the Action "
     "step fails); generate and generate_model_sbom raise RemoteSourceError "
-    "(huggingface.repository-not-found) carrying the code. Other Hub "
-    "failures warn (download-network-failed, download-timeout).",
+    "(huggingface.repository-not-found, or huggingface.target-unconfirmed) "
+    "carrying the code. Other Hub failures warn (access-denied, "
+    "download-network-failed, download-timeout).",
     effect="not-written",
     actor="user",
     advice="Tell the user no local path or Hugging Face model was found, "

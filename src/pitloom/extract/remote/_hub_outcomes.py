@@ -10,10 +10,9 @@ A source that the repository does not hold is silent (``unavailable``). A
 request or a download that was tried and failed is ``failed``; one a rule
 of this route stopped is ``refused``. Each has a reason of the claim
 model's list; a failure whose reason that list does not hold yet leaves no
-record (``None``), and its ``WARNING:`` is all that says it: an API answer
-of the wrong shape, a file past a time limit (one socket operation's or the
-whole download's: the error does not tell which), a file over the cap of
-``max-download-bytes``, too many redirects, a copy that could not be saved.
+record (``None``), and its ``WARNING:`` is all that says it: a file
+past a time limit (one socket operation's or the whole download's: the error
+does not tell which), a file over the cap of ``max-download-bytes``, too many redirects, a copy that could not be saved.
 
 See also: :mod:`pitloom.extract.remote._hub_api` (the API request's
 failure), :mod:`pitloom.extract.remote._hub_files` (a file's) and
@@ -43,6 +42,7 @@ FAILURE_KEY: Final = "failure"
 #: The outcome and reason behind the last part of a file download's error
 #: code (``huggingface.<part>``).
 _FILE_FAILURES: Final[Mapping[str, tuple[cm.Outcome, str]]] = {
+    "access-denied": (cm.OUTCOME_FAILED, cm.REASON_ACCESS_DENIED),
     "download-failed": (cm.OUTCOME_FAILED, cm.REASON_DOWNLOAD_NETWORK_FAILED),
     "url-refused": (cm.OUTCOME_REFUSED, cm.REASON_ADDRESS_REFUSED),
 }

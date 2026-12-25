@@ -166,15 +166,15 @@ DOWNLOAD_FAILED: Final = Message(
     condition="network-failed",
     lines=(DOWNLOAD_FAILED_LINE, GIT_NETWORK_FAILED_LINE, DOWNLOAD_FAILED_WARNING_LINE),
     summary="A request to a remote source failed. PyPI, a Hugging Face "
-    "file: an HTTP status other than 404 (a 401 or 403 for a private or "
-    "gated repository read without access), a refused or reset connection, "
+    "file: an HTTP status other than 404 (a 401 or 403 is "
+    "access-denied), a refused or reset connection, "
     "a name that did not resolve, or an answer cut short. A Croissant "
     "document a library caller names by URL (read_croissant): the same, any "
-    "HTTP error status, a 404 included. A dependency's authors file "
+    "HTTP error status but 401 and 403, a 404 included. A dependency's authors file "
     "(github.com, gitlab.com): the same as a Hugging Face file, or an HTML "
     "page answered in its place. The "
     "Hugging Face Hub API "
-    "(model_info(), dataset_info()): any HTTP error status, or a connection "
+    "(model_info(), dataset_info()): any other HTTP error status, or a connection "
     "that failed; for a dataset, a repository that does not exist or is "
     "private included (for the model a run reads, that is "
     "input-not-found/hub, an error). Git: git could not reach "
@@ -190,12 +190,47 @@ DOWNLOAD_FAILED: Final = Message(
     effect="not-written",
     actor="user",
     advice="Tell the user the request failed, with the reason the line gives. "
-    "They check the network and run again; for a private or gated Hugging "
-    "Face repository (HTTP 401 or 403) they sign in with an account that has "
-    "access (HF_TOKEN, or 'hf auth login'). Do not retry in a loop or sign "
-    f"in for them; {ASK_FIRST}",
+    "They check the network and run again. Do not retry in a loop; "
+    f"{ASK_FIRST}",
     subject_key="URL",
     since=_SINCE,
+)
+
+#: The host answered, and refused the request: HTTP 401 or 403.
+ACCESS_DENIED_LINE: Final = Line(
+    level="ERROR", template="URL=%(url)s: access denied: %(failure)s; not read"
+)
+#: The same for a file or an answer the run goes on without.
+ACCESS_DENIED_WARNING_LINE: Final = Line(
+    level="WARNING",
+    template="URL=%(url)s: access denied: %(failure)s; %(outcome)s",
+)
+
+ACCESS_DENIED: Final = Message(
+    code="access-denied",
+    condition="denied",
+    lines=(ACCESS_DENIED_LINE, ACCESS_DENIED_WARNING_LINE),
+    summary="A remote host answered and refused the request (HTTP 401 or 403): "
+    "the Hugging Face Hub, for a file or the API's answer about a private or "
+    "gated repository read without access; PyPI; the host of a dependency's "
+    "authors file; or that of a Croissant document a library caller names by "
+    "URL (read_croissant). A proxy on the way can answer so too. A model the "
+    "Hub hides from this run is input-not-found/hub, and git's own refusal "
+    "git-repository-unusable.",
+    did="Wrote no SBOM (the error: pypi.access-denied; read_croissant raises "
+    "ValueError carrying the code); for a Hugging Face file or API request, or "
+    "an authors file, recorded none of what it states, as the line's outcome "
+    "names, and read the rest (the warning). The source outcome of a Hub "
+    "request in the SBOM says access-denied.",
+    effect="not-written",
+    actor="user",
+    advice="Tell the user which address refused the run. For a private or gated "
+    "Hugging Face repository they ask for access on its page if they have none, "
+    "set HF_TOKEN to a token of that account or run 'hf auth login', and run "
+    "again; for another host they check what stands between (a proxy, a "
+    f"mirror). Do not sign in or retry in a loop for them; {ASK_FIRST}",
+    subject_key="URL",
+    since="0.26.0",
 )
 
 #: A request that did not finish in time.
@@ -353,6 +388,7 @@ URL_HOST_SPELLING: Final = Message(
 )
 
 ENTRIES: Final = (
+    ACCESS_DENIED,
     URL_REFUSED,
     URL_HOST_SPELLING,
     ENDPOINT_REFUSED,
