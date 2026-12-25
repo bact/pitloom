@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-23
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -44,8 +44,9 @@ are not detected, so keep such credentials out of URLs:
 - `state=` (OAuth's anti-forgery value) and CloudFront's `Policy=` and
   `Key-Pair-Id=` are no secret by decision: the `Signature=` beside them is
   found.
-- A value wrapped in `<>` twice (`<<https://u:pw@host/x>>`), or a direct
-  reference's URL wrapped in `<>` (`foo @ <https://u:pw@host/x>`).
+- A PURL or an scp-style address after a direct reference's `@`
+  (`foo @ pkg:pypi/x?token=abc`, `foo @ alice:pw@host:o/r`); a URL there is
+  found.
 - An access token followed by `;` or `#` in a PURL qualifier, and a token with
   a variation selector (U+FE0F) inside it.
 - An old Slack workspace or bot token without the digit groups (`xoxa-`,
@@ -81,7 +82,8 @@ are not detected, so keep such credentials out of URLs:
   letters; a `Basic` value that is not base64; a `Digest` or `AWS4-HMAC-SHA256`
   header spread over lines; a header name not in the list above
   (`X-Custom-Token:`), a second word of a listed header's value, or its value
-  on the next line; a credential after a terminal colour sequence of more than
+  on the next line (masked where the text is put on one line, as an
+  exception's is); a credential after a terminal colour sequence of more than
   16 parameter characters, or after another kind of terminal sequence; a
   credential after a control character that is no white space or line break
   (`Authorization: Bearer\x00...`). A known token shape is masked anywhere.
