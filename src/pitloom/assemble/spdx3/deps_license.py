@@ -14,8 +14,8 @@ dependency's are).
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from dataclasses import dataclass
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass, field
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -24,8 +24,14 @@ from pitloom.assemble.spdx3._license_conclusion import attach_package_licenses
 from pitloom.assemble.spdx3._license_elements import LicenceDoc, license_element
 from pitloom.assemble.spdx3._license_package_claims import with_licence_claims
 from pitloom.assemble.spdx3._license_relationship import build_license_relationship
+from pitloom.core import claim as cm
+from pitloom.core.claim import SourceOutcome
 from pitloom.core.licence_settings import DEFAULT_LICENSE_VARIANT, LicenseVariant
-from pitloom.core.stated_licence import StatedLicence, joined_licences
+from pitloom.core.stated_licence import (
+    LicenceFilesTried,
+    StatedLicence,
+    joined_licences,
+)
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract._dependency_licences import (
     DependencyLicence,
@@ -125,6 +131,22 @@ class WeakLicense:
     #: What the sources asked so far stated beside them, naming no licence
     #: (``Dual``).
     beside: DependencyLicence = DependencyLicence(None, "")
+    #: The source outcome of each source of the licence that gave no claim,
+    #: in the order asked, each once (:meth:`note`).
+    outcomes: dict[SourceOutcome, None] = field(default_factory=dict)
+
+    def note(self, outcomes: Iterable[SourceOutcome]) -> None:
+        """Keep each of *outcomes* not kept yet."""
+        self.outcomes.update(dict.fromkeys(outcomes))
+
+    def recorded(self) -> tuple[SourceOutcome, ...]:
+        """The outcomes as the SBOM lists them: the stated values, the
+        installed record's before PyPI's, which is asked after it, then the
+        licence files in the order read."""
+        files = (cm.KIND_PACKAGE_FILE, cm.KIND_POINTER)
+        kinds = [(one.source.kind, one) for one in self.outcomes]
+        kinds.sort(key=lambda k: (k[0] in files, k[0] == cm.KIND_REGISTRY))
+        return tuple(one for _, one in kinds)
 
     def hold(self, licence: RootLicence | None) -> None:
         """Keep the first one stated; a later one adds nothing."""
@@ -154,6 +176,8 @@ def apply_dependency_license(
     variant: LicenseVariant = DEFAULT_LICENSE_VARIANT,
     weak: WeakLicense | None = None,
     entries: dict[str, str] | None = None,
+    tried: LicenceFilesTried | None = None,
+    last: bool = False,
 ) -> bool:
     """Declare for *dep_package* each licence its *metadata* record and its
     installed licence *files* state, and conclude one, by the rules of the
@@ -164,10 +188,12 @@ def apply_dependency_license(
     ``False`` lets the caller ask the next source, an
     ``UNKNOWN``/``NOASSERTION`` held in *weak*, and so are files whose own
     words are the licence only when no source names one. *entries*, the
-    package's own provenance entries, takes that of its licences.
+    package's own provenance entries, takes that of its licences; *weak* also
+    the outcome of each source that gave no claim, of the files *tried* and
+    of the values. *last*: no later source is asked, so nothing is held.
     *doc* is the creation info, document name and uuid."""
     asked = metadata
-    if weak is not None and weak.own_text:
+    if weak is not None and weak.own_text and not last:
         metadata = weak.with_earlier(metadata)
         files = joined_licences(files, weak.own_text)
     licences = read_dependency_licences(
@@ -175,8 +201,11 @@ def apply_dependency_license(
         metadata,
         files,
         variant,
-        hold_own_text=weak is not None,
+        hold_own_text=weak is not None and not last,
+        tried=tried,
     )
+    if weak is not None:
+        weak.note(licences.outcomes)
     if weak is not None and licences.held:
         weak.own_text, weak.beside = licences.held, metadata
     added = attach_package_licenses(
@@ -187,7 +216,7 @@ def apply_dependency_license(
     )
     if entries is not None:
         entries.update(with_licence_claims(entries, licences))
-    if weak is not None and not added:
+    if weak is not None and not added and not last:
         weak.hold(placeholder_of(asked, files))
     return added
 
@@ -210,7 +239,9 @@ def emit_weak_license(
             dep_package,
             doc,
             exporter,
+            weak=weak,
             entries=entries,
+            last=True,
         )
     elif weak.licence is not None:
         licences = RootLicences((weak.licence,))

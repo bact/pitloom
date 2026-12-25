@@ -44,7 +44,7 @@ namespace the most inputs (the project and fragments) use, since a minted
 id's namespace belongs to its one fragment. A tie keeps the earlier. An
 `Annotation` records each unification: a JSON statement of schema `https://bact.github.io/pitloom/provenance/unification/2` on the kept element, with `criterion` (why they are one), `unified` (the ids dropped) and `fragment` (the paths, as configured, of the fragments they came from), both lists sorted. The run records fold as [the run record](metadata-provenance-run-record.md#the-run-record) says: records equal, their scope aside, become one, a differing one stays with its scope, an element that differing ones reach leaves the scope of each (`INFO:` with `[fragment-conflict/run-record]`), and an element from a fragment with no record gets no default. A run record is checked when its fragment is opened, and
 it reaches only the elements of that fragment. A record that is not well
-formed (an unknown key, a wrong value, a forged default, an old
+formed (an unknown key, a wrong value, a known default that breaks its rules, an old
 plural key, no `scope`) is not adopted, and a `fields/2` statement with a key
 its schema lacks is unreadable (no entry is read from it); each gives a
 `WARNING:` with `[fragment-invalid/provenance]`. A setting this version does

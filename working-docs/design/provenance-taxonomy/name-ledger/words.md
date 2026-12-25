@@ -142,7 +142,7 @@ Spelt: kebab-case.
 | `unavailable` | `core.claim._vocab_outcome` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `basis.md`: the outcome of a source is ruled (2026-11-28), not the words; the quote is of all |
 | `used` | `core.claim._vocab_outcome` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `basis.md`: the outcome of a source is ruled (2026-11-28), not the words; the quote is of all |
 
-## Word of `reason` (25)
+## Word of `reason` (27)
 
 Spelt: kebab-case.
 
@@ -159,9 +159,11 @@ Spelt: kebab-case.
 | `lfs-pointer` | `reference` | `core.claim._vocab_outcome` | ruled, 2026-12-05 | [reason.md](../reason.md) |  |
 | `no-reader` | `unable` | `core.claim._vocab_outcome` | ruled, 2026-12-17 | [reason-model-provenance.md](../reason-model-provenance.md) | the quote is of the two words the heading above it names |
 | `not-cached` | `policy` | `core.claim._vocab_outcome` | ruled, 2026-12-21 | [model-claims-replay/slice-8-owner-points.md](../../../implementation/model-claims-replay/slice-8-owner-points.md) |  |
+| `outside-project` | `policy` | `core.claim._vocab_outcome` | ruled, 2026-12-08 | [reason.md](../reason.md) |  |
 | `over-dataset-hash-size` | `limit` | `core.claim._vocab_outcome` | ruled, 2026-12-08 | [wiring-step-2/flip-rulings.md](../wiring-step-2/flip-rulings.md) |  |
 | `over-hub-fetch-limit` | `limit` | `core.claim._vocab_outcome` | ruled, 2026-12-09 | [wiring-step-6/questions.md](../wiring-step-6/questions.md) |  |
 | `over-hub-timeout` | `limit` | `core.claim._vocab_outcome` | ruled, 2026-12-09 | [wiring-step-2/flip-rulings.md](../wiring-step-2/flip-rulings.md) |  |
+| `over-license-file-limit` | `limit` | `core.claim._vocab_outcome` | proposed, 2026-12-23 | [wiring-step-7/output-plan.md](../wiring-step-7/output-plan.md) |  |
 | `over-model-extract-size` | `limit` | `core.claim._vocab_outcome` | ruled, 2026-12-08 | [wiring-step-2/flip-rulings.md](../wiring-step-2/flip-rulings.md) |  |
 | `over-reader-field-limit` | `limit` | `core.claim._vocab_outcome` | ruled, 2026-12-08 | [wiring-step-3/limits.md](../wiring-step-3/limits.md) |  |
 | `over-reader-model-limit` | `limit` | `core.claim._vocab_outcome` | ruled, 2026-12-08 | [wiring-step-3/limits.md](../wiring-step-3/limits.md) |  |
