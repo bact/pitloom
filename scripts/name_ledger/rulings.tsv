@@ -397,6 +397,7 @@ word-reason	tool-not-applicable	ruled	../../implementation/model-claims-replay/o
 word-reason	weights-undecoded	ruled	reason-model-provenance.md	2026-12-17	ruled both names final on 2026-12-17		the quote is of the two words the heading above it names
 word-reason-class	denied	ruled	reason.md	2026-12-09	`fault`, `limit`, `policy`, `denied`, `reference`, `unable`		
 word-reason-class	fault	ruled	reason.md	2026-12-09	`fault`, `limit`, `policy`, `denied`, `reference`, `unable`		
+word-reason-class	inconclusive	ruled	reason.md	2026-12-24	a no-claim reason has the class `inconclusive`		
 word-reason-class	limit	ruled	reason.md	2026-12-09	`fault`, `limit`, `policy`, `denied`, `reference`, `unable`		
 word-reason-class	policy	ruled	reason.md	2026-12-09	`fault`, `limit`, `policy`, `denied`, `reference`, `unable`		
 word-reason-class	reference	ruled	reason.md	2026-12-09	`fault`, `limit`, `policy`, `denied`, `reference`, `unable`		

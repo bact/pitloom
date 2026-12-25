@@ -182,7 +182,7 @@ Spelt: kebab-case.
 | --- | --- | --- | --- | --- |
 | `denied` | `core.claim` | ruled, 2026-12-09 | [reason.md](../reason.md) |  |
 | `fault` | `core.claim` | ruled, 2026-12-09 | [reason.md](../reason.md) |  |
-| `inconclusive` | `core.claim._vocab_outcome` | taken, not ruled | - |  |
+| `inconclusive` | `core.claim._vocab_outcome` | ruled, 2026-12-24 | [reason.md](../reason.md) |  |
 | `limit` | `core.claim` | ruled, 2026-12-09 | [reason.md](../reason.md) |  |
 | `policy` | `core.claim` | ruled, 2026-12-09 | [reason.md](../reason.md) |  |
 | `reference` | `core.claim` | ruled, 2026-12-09 | [reason.md](../reason.md) |  |
