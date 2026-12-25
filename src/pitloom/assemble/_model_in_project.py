@@ -18,7 +18,9 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from pathlib import Path, PurePath, PurePosixPath
 from typing import NamedTuple
 
+from pitloom.assemble._model_weight_files import same_weights
 from pitloom.assemble.spdx3._project_model_ids import project_model_ids
+from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.file_identity import file_id, fold_name, on_disk_name
 from pitloom.core.path_below import below_root, on_disk_parts
@@ -85,8 +87,9 @@ def _listed(doc: DocumentModel, project_dir: Path) -> list[_Listed]:
 
 def _as_written(path: str) -> str:
     """*path*'s absolute spelling; its part up to a ``..`` is the file
-    system's, which alone can follow that (the folder before it can be a
-    link)."""
+    system's, which alone can follow that: the folder before it can be a link,
+    which POSIX follows first, while Windows takes ``link/..`` off by its text,
+    as its ``realpath`` does, so this is the file that is opened on both."""
     parts = PurePath(path).parts
     after = len(parts) - parts[::-1].index("..") if ".." in parts else 0
     above = os.path.realpath(os.path.join(*parts[:after])) if after else ""
@@ -118,11 +121,6 @@ def _is_one_file(path: str, given: str) -> bool:
     return _is_entry(os.path.realpath(path), os.path.realpath(given))
 
 
-def _is_hard_link(path: str, given: str) -> bool:
-    identity = file_id(given)
-    return identity is not None and file_id(path) == identity
-
-
 def _marker_of(directory: Path) -> str | None:
     """The name of the file in the model directory *directory* that shows its
     format; ``None`` for no directory."""
@@ -132,10 +130,12 @@ def _marker_of(directory: Path) -> str | None:
     return next((n for n in names if os.path.isfile(directory / n)), None)
 
 
-def _at_path(models: Sequence[_Listed], model_path: Path) -> dict[int, _Place]:
-    """Which of *models* list the file at *model_path*, by its path or as the
-    same file on disk (a link), and where; for a directory, its marker file,
-    not a model file beside that in it."""
+def _at_path(
+    models: Sequence[_Listed], model_path: Path
+) -> tuple[dict[int, _Place], bool]:
+    """Which of *models* list the file at *model_path* and where, and whether
+    only through a link to the file, from beside a card of its own; for a
+    directory, its marker file, not a model file beside that in it."""
     marker = _marker_of(model_path)
 
     def places(model: _Listed) -> Iterator[_Place]:
@@ -146,7 +146,8 @@ def _at_path(models: Sequence[_Listed], model_path: Path) -> dict[int, _Place]:
             elif listed.name == marker:
                 yield _Place(os.path.dirname(file.path), listed.parent)
 
-    for is_same in (_is_spelt, _is_entry, _is_one_file, _is_hard_link):
+    found: dict[int, _Place] = {}
+    for is_same in (_is_spelt, _is_entry, _is_one_file):
         found = {
             index: place
             for index, model in enumerate(models)
@@ -154,21 +155,17 @@ def _at_path(models: Sequence[_Listed], model_path: Path) -> dict[int, _Place]:
             if is_same(place.path, str(model_path))
         }
         if found:
-            return found
-    return {}
+            return found, is_same is _is_one_file
+    return found, False
 
 
 def _packaged_twice(
     found: Mapping[int, _Place], model_path: Path, project_dir: Path
 ) -> list[int]:
-    """Of *found*, several models at one place on disk: the one listed by the
+    """Of *found*, several models of one file on disk: the one listed by the
     path that *model_path* is in the project (without a ``src/`` first), else
     all in order, as nothing tells them apart: the end of a path, a file name
-    above all, is no evidence. ``[]`` for several places: hard links, each a
-    file of its own."""
-    first, *others = (place.path for place in found.values())
-    if not all(_is_one_file(path, first) for path in others):
-        return []
+    above all, is no evidence."""
     root = PurePath(_as_written(str(project_dir)))
     inside = below_root(root, _as_written(str(model_path)), resolve=False)
     parts = tuple(on_disk_parts(*inside)) if inside else ()
@@ -179,13 +176,36 @@ def _packaged_twice(
     return list(found)
 
 
-def _of_bytes(models: Sequence[_Listed], sha256: str | None) -> list[int]:
-    """Which of *models* list a file of *sha256*."""
-    return [
+def _of_bytes(
+    models: Sequence[_Listed], sha256: str | None
+) -> Iterator[tuple[int, _Place]]:
+    """Which of *models* list a file of *sha256*, and where."""
+    for index, model in enumerate(models):
+        for name, file in model.files.items():
+            if sha256 is not None and file.sha256 == sha256:
+                yield (
+                    index,
+                    _Place(file.path, PurePosixPath(model.listed).parent / name),
+                )
+
+
+def _whole(
+    models: Sequence[_Listed],
+    same: Sequence[tuple[int, _Place]],
+    given: Path,
+    fmt: AiModelFormat,
+) -> tuple[list[int], bool]:
+    """Of *same*, the models with a file of the bytes of the file *given*, of
+    *fmt*, those it is shown to be, and ``True``: it is no file of a model
+    directory, and its weights in other files are the same; else all, and
+    ``False``."""
+    whole = [
         index
-        for index, listed in enumerate(models)
-        if sha256 is not None and sha256 in [f.sha256 for f in listed.files.values()]
+        for index, place in same
+        if place.listed.parent == PurePosixPath(models[index].listed).parent
+        and same_weights(given, Path(place.path), fmt)
     ]
+    return list(dict.fromkeys(whole or [index for index, _ in same])), bool(whole)
 
 
 def model_id_in_project(
@@ -193,15 +213,18 @@ def model_id_in_project(
     doc_uuid: str,
     project_dir: Path,
     registry: IdRegistry | None,
-    model: tuple[Path, str, Callable[[], str | None]],
+    model: tuple[Path, AiModelMetadata, Callable[[], str | None]],
 ) -> str | None:
     """The id the SBOM of the project at *project_dir* (*doc*, its files
     listed, under *doc_uuid*, made with *registry*) gives a model: *model* is
-    its path, its name and what reads its SHA-256. It is the model that lists
-    that file or directory (of a file packaged at several places, the one its
-    path in the project is, else the first, with one ``INFO:``), else, for a
-    file, the only one that lists a file of the same bytes, with one ``INFO:``.
-    ``None`` where none has its bytes or its name.
+    its path, what was read of it and what reads its SHA-256. It is the model
+    that lists that file or directory (of a file packaged at several places, the
+    one its path in the project is, else the first, with one ``INFO:``), else,
+    for a file, the only one that lists a file of the same bytes, whose weights
+    in other files are the same too
+    (:func:`~pitloom.assemble._model_weight_files.same_weights`), with one
+    ``INFO:``: a copy or a hard link, as a link to the file, is beside a card of
+    its own. ``None`` where none has its bytes or its name.
 
     The project's models are read as for its SBOM, whose run says what there
     is to say of them: only what is of the given one is said here.
@@ -212,23 +235,27 @@ def model_id_in_project(
             its name (``input-not-found/project-model``): the fragment would
             say of that one what it found of this.
     """
-    model_path, name, sha256 = model
+    model_path, metadata, sha256 = model
     with unsaid_lines():
         doc.ai_models = scan_project_for_ai_models(
             project_dir, doc.project.files, scan_usage=False, usage_hint=lambda: False
         )
     models = _listed(doc, project_dir)
-    at_path = _at_path(models, model_path)
-    found, said = list(at_path), None
-    if len(found) > 1 and (
-        packaged := _packaged_twice(at_path, model_path, project_dir)
-    ):
-        said = PROJECT_MODEL_SEVERAL_LINE if len(packaged) > 1 else None
-        found = packaged[:1]  # one file on disk: what is found is of each
-    if models and not found and not model_path.is_dir():
-        found = _of_bytes(models, sha256())
-        said = PROJECT_MODEL_COPY_LINE
-    if len(found) == 1:
+    at_path, linked = _at_path(models, model_path)
+    found, said = list(at_path), PROJECT_MODEL_COPY_LINE if linked else None
+    if len(found) > 1:
+        found = _packaged_twice(at_path, model_path, project_dir)
+        said = PROJECT_MODEL_SEVERAL_LINE if len(found) > 1 else said
+        found = found[:1]  # one file on disk: what is found is of each
+    is_one = bool(found)
+    if models and not os.path.isdir(model_path) and (linked or not found):
+        same = [(index, at_path[index]) for index in found]
+        if not found:
+            same, said = list(_of_bytes(models, sha256())), PROJECT_MODEL_COPY_LINE
+        found, is_one = _whole(
+            models, same, model_path, metadata.format_info.model_format
+        )
+    if is_one and len(found) == 1:
         if said:
             file = models[found[0]].listed
             emit(
@@ -242,6 +269,7 @@ def model_id_in_project(
             )
         with unsaid_lines():
             return project_model_ids(doc, doc_uuid, registry)[found[0]]
+    name = metadata.resolve_name()[0]
     found = found or [i for i, listed in enumerate(models) if listed.name == name]
     if not found:
         return None

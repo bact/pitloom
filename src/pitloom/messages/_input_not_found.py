@@ -238,7 +238,8 @@ INPUT_NOT_FOUND_MODEL: Final = Message(
     summary="The project's SBOM does not list the model given to 'loom enrich "
     "--project-dir' under one model. INFO: one model there has a file of the same "
     "bytes, or the SBOM lists the file as several models. ERROR: several have its "
-    "bytes, or one has its name.",
+    "bytes, or one has them but not those of its other weight files, or one has "
+    "its name.",
     did="INFO: wrote the fragment of that model. ERROR: wrote none; the command "
     "exits 1, enrich_model raises FileNotFoundError carrying the code.",
     effect="not-written",

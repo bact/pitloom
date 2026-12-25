@@ -61,8 +61,8 @@ def test_the_folder_a_project_is_in_says_nothing(
 def test_dots_after_a_link_are_the_file_systems(
     tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    """``b/lk/..`` is not ``b``: the path does not say that the file is the one
-    packaged in ``b``."""
+    """``b/lk/..`` is not ``b`` on POSIX: the path does not say that the file is
+    the one packaged in ``b``. On Windows it is ``b``, whose file is another."""
     project = twin_project(tmp_path / "p", "c")
     data = tmp_path / "data" / "a"
     write_safetensors(data / "m.safetensors", "one")
@@ -76,8 +76,15 @@ def test_dots_after_a_link_are_the_file_systems(
     assert ids["a/m.safetensors"] != ids["b/m.safetensors"]
     (tmp_path / "b").mkdir()
     (tmp_path / "b" / "lk").symlink_to(data / "sub", True)
+    write_safetensors(tmp_path / "b" / "m.safetensors", "beside the link")
     capfd.readouterr()
     given = tmp_path / "b" / "lk" / ".." / "m.safetensors"
+    if os.name == "nt":  # takes ``lk\\..`` off by its text
+        assert b"beside the link" in given.read_bytes()
+        with pytest.raises(CodedFileNotFoundError, match="one of the models there"):
+            enrich_model(given, project_target=project)
+        return
+    assert b"beside the link" not in given.read_bytes()
     assert subject_of(given, project) in ids.values()
     assert "as just one model" in capfd.readouterr().err
 

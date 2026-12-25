@@ -18,10 +18,12 @@ from pitloom.assemble.spdx3._ai_registry_hits import resolve_ai_model_entity_hit
 from pitloom.assemble.spdx3._document_file_hits import resolve_file_hits
 from pitloom.assemble.spdx3._reserved_ids import model_dataset_keys, reserve_held_ids
 from pitloom.core.document import DocumentModel
+from pitloom.core.iri import doc_namespace, iri_segment
 from pitloom.core.models import _clear_doc_counters
+from pitloom.core.unkept_params import mask_value
 from pitloom.id_registry import IdRegistry, IdRegistrySession
 
-__all__ = ["project_model_ids"]
+__all__ = ["project_model_ids", "unlisted_model_id"]
 
 
 def project_model_ids(
@@ -45,3 +47,12 @@ def project_model_ids(
     ids = settled_model_ids(doc.ai_models, hits.ids, doc.project.name, doc_uuid)
     _clear_doc_counters(doc_uuid)
     return [spdx_id for spdx_id in ids if spdx_id is not None]
+
+
+def unlisted_model_id(name: str, doc_name: str, doc_uuid: str) -> str:
+    """The id for a model *name* that the project of *doc_name* and *doc_uuid*
+    does not list: one no element of its SBOM has, as ids are numbered from 1.
+    The SBOM can hold a package of that name that is another model, a base
+    model above all; a fragment of this one is refused by the merge."""
+    segment = iri_segment(mask_value(f"AIPackage-{name}"))
+    return f"{doc_namespace(doc_name, doc_uuid)}#{segment}-0"

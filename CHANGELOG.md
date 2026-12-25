@@ -465,7 +465,8 @@ and this project adheres to
   ([#924])
 - `loom enrich --project-dir` of one of several models of one name is of that one,
   its base models too; before, of the first. One that may be another is
-  refused, `[input-not-found/project-model]` ([#928])
+  refused, `[input-not-found/project-model]`; one the project has not is never
+  taken for a base model of its name ([#928])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

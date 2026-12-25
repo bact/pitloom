@@ -108,7 +108,7 @@ def test_a_number_the_registry_holds_is_skipped(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("linked", [False, True], ids=["equal-bytes", "hard-link"])
 def test_two_models_of_the_same_bytes(tmp_path: Path, linked: bool) -> None:
-    """Told apart by the path given; a link to one is that one."""
+    """Told apart by the path given."""
     project = twin_project(tmp_path / "p", "a", "b")
     first, second = (project / "demo" / f / "m.safetensors" for f in "ab")
     second.unlink()
@@ -126,25 +126,31 @@ def test_two_models_of_the_same_bytes(tmp_path: Path, linked: bool) -> None:
         away = tmp_path / "away"
         away.mkdir()
         (away / "README.md").write_bytes(CARD.format("x").encode())
-        os.link(second, away / "m.safetensors")
-        assert subject_of(away / "m.safetensors", project) == want
+        os.link(second, away / "m.safetensors")  # is of the bytes of both
+        with pytest.raises(CodedFileNotFoundError):
+            enrich_model(away / "m.safetensors", project_target=project)
 
 
-def test_a_link_is_the_model_and_a_copy_is_said_to_be(
-    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+@pytest.mark.parametrize("kind", ["hard-link", "copy", "symlink"])
+def test_a_link_or_a_copy_is_said_to_be_the_model(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str], kind: str
 ) -> None:
+    """The card beside it is another than the model's."""
     project = twin_project(tmp_path / "p", "a", "b")
     want = model_ids(project)["demo/b/m.safetensors"]
     model = project / "demo" / "b" / "m.safetensors"
     away = tmp_path / "away"
     away.mkdir()
     (away / "README.md").write_bytes(CARD.format("x").encode())
-    os.link(model, away / "n.safetensors")
+    if kind == "hard-link":
+        os.link(model, away / "n.safetensors")
+    elif kind == "copy":
+        (away / "n.safetensors").write_bytes(model.read_bytes())
+    elif CAN_SYMLINK:
+        (away / "n.safetensors").symlink_to(model)
+    else:
+        pytest.skip("needs the right to make a symlink")
     capfd.readouterr()
-    assert subject_of(away / "n.safetensors", project) == want
-    assert capfd.readouterr().err == ""
-    (away / "n.safetensors").unlink()
-    (away / "n.safetensors").write_bytes(model.read_bytes())
     assert subject_of(away / "n.safetensors", project) == want
     (line,) = capfd.readouterr().err.splitlines()
     assert line.startswith("INFO: model file not found in the project")
@@ -172,7 +178,13 @@ def test_a_folder_above_a_linked_one_is_the_file_systems(tmp_path: Path) -> None
     (tmp_path / "far" / "deep").mkdir(parents=True)
     write_safetensors(tmp_path / "far" / "m.safetensors", "far")
     (project / "demo" / "b" / "lk").symlink_to(tmp_path / "far" / "deep", True)
-    given = os.path.join(project, "demo", "b", "lk", "..", "m.safetensors")
+    given = Path(project, "demo", "b", "lk", "..", "m.safetensors")
+    own = project / "demo" / "b" / "m.safetensors"
+    if os.name == "nt":  # takes ``lk\\..`` off by its text: opens the project's
+        assert given.read_bytes() == own.read_bytes()
+        assert subject_of(given, project) == model_ids(project)["demo/b/m.safetensors"]
+        return
+    assert given.read_bytes() != own.read_bytes()
     with pytest.raises(CodedFileNotFoundError):
         enrich_model(given, project_target=project)
 
@@ -384,7 +396,7 @@ def test_a_file_of_a_name_the_project_has_not_is_not_refused(tmp_path: Path) -> 
     other = tmp_path / "n.safetensors"
     write_safetensors(other, "other")
     (tmp_path / "README.md").write_bytes(CARD.format("x").encode())
-    assert subject_of(other, project).endswith("#AIPackage-n-1")
+    assert subject_of(other, project).endswith("#AIPackage-n-0")
 
 
 def test_the_models_beside_it_are_read_in_silence(

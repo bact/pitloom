@@ -78,7 +78,7 @@ def test_a_model_directory_that_holds_model_files(tmp_path: Path) -> None:
     (saved.parent / "README.md").write_bytes(CARD.format("saved").encode())
     write_safetensors(saved / "a.safetensors", "inner")
     alone = subject_of(saved, project)  # the SBOM lists the files in it only
-    assert alone.endswith(f"#AIPackage-{saved.name}-1")
+    assert alone.endswith(f"#AIPackage-{saved.name}-0")
     assert alone not in model_ids(project).values()
     (saved / "a.safetensors").unlink()
     shutil.copy(fixture_path(AiModelFormat.ONNX), saved / "a.onnx")
@@ -108,4 +108,4 @@ def test_a_directory_the_project_lists_is_no_copy_of_another(tmp_path: Path) -> 
     assert f"demo/a/{saved.name}/saved_model.pb" not in ids
     listed = ids[f"demo/b/{saved.name}/saved_model.pb"]
     assert subject_of(saved, project) == listed
-    assert subject_of(unlisted, project).endswith(f"#AIPackage-{saved.name}-1")
+    assert subject_of(unlisted, project).endswith(f"#AIPackage-{saved.name}-0")

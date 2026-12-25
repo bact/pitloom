@@ -26,9 +26,11 @@ from pitloom.assemble._model_local import (
     model_file_sha256,
     model_folder,
     model_registry_id,
+    model_registry_id_by_content,
     read_local_model,
     say_alias_hit,
 )
+from pitloom.assemble.spdx3._project_model_ids import unlisted_model_id
 from pitloom.assemble.spdx3.document import build_enrichment_fragment
 from pitloom.core.bool_arguments import checked_bools
 from pitloom.core.config import PitloomConfig
@@ -256,9 +258,13 @@ def enrich_model(
     # directory, the key from the registry's root (with --project-dir, the
     # project's registry).
     read_sha256 = functools.cache(functools.partial(model_file_sha256, model_path))
-    entity_spdx_id = None
     base_doc_identity = None
-    if base is not None:
+    if base is None:
+        entity_spdx_id = model_registry_id(
+            resolved_registry, model, model_path, read_sha256
+        )
+    else:
+        entity_spdx_id = None
         with project_document(*base, resolved_registry) as (doc, doc_uuid):
             base_doc_identity = doc.project.name, doc_uuid
             # An sdist's SBOM reads no model.
@@ -268,16 +274,17 @@ def enrich_model(
                     doc_uuid,
                     base[0],
                     resolved_registry,
-                    (model_path, model.resolve_name()[0], read_sha256),
+                    (model_path, model, read_sha256),
                 )
-    # The id its SBOM gives the file is the project's to say; a registry can
-    # hold a model that the project leaves out, or one id for two.
-    if entity_spdx_id is None:
-        entity_spdx_id = model_registry_id(
-            resolved_registry, model, model_path, read_sha256
-        )
-    elif resolved_registry is not None:
-        say_alias_hit(resolved_registry, model, model_path, read_sha256, entity_spdx_id)
+        # The project's to say first: a registry can hold one id for two.
+        if entity_spdx_id is None:
+            entity_spdx_id = model_registry_id_by_content(
+                resolved_registry, model, model_path, read_sha256
+            ) or unlisted_model_id(model.resolve_name()[0], *base_doc_identity)
+        elif resolved_registry is not None:
+            say_alias_hit(
+                resolved_registry, model, model_path, read_sha256, entity_spdx_id
+            )
 
     # Calling enrich_model() is itself the opt-in, so the config's enrich
     # setting is no gate here; only an explicit enrich=False turns it off.
