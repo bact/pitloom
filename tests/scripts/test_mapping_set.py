@@ -29,6 +29,30 @@ _TEXT = _SET.read_text(encoding="utf-8")
 _NAMESPACE = cm.SCHEMA_BASE + "terms/"
 _ROWS = [line.split("\t") for line in _TEXT.splitlines() if line.startswith("loom:")]
 _WORDS = {word for words in cm.VOCABULARIES.values() for word in words}
+_TERMS = _WORDS | {one.name for one in cm.TECHNIQUES} | set(cm.REASON_CLASSES)
+#: The subjects that are no term: a key, a part of a record or a reserved
+#: facet. A subject in neither set is a misspelling.
+_NOT_TERMS = frozenset(
+    {
+        "asserter",
+        "change",
+        "claim",
+        "conflict",
+        "conflict/agreement",
+        "conflict/candidates",
+        "conflict/concluded-licence",
+        "conflict/note",
+        "conflict/rule",
+        "method",
+        "method/act",
+        "source",
+        "source/location",
+        "stage/distribution",
+        "stage/effective",
+        "stage/original",
+        "tool",
+    }
+)
 
 
 def test_the_prefixes_are_under_the_ruled_address() -> None:
@@ -36,7 +60,13 @@ def test_the_prefixes_are_under_the_ruled_address() -> None:
     assert "pitloom.dev" not in _TEXT
     ours = re.findall(r"(?m)^#(?:  \w+|mapping_set_id): (https://bact\S+)", _TEXT)
     assert len(ours) > 3
+    assert f"\n#mapping_set_id: {_NAMESPACE}" in _TEXT
     assert all(url.startswith(cm.SCHEMA_BASE) for url in ours)
+
+
+def test_every_subject_is_a_term_or_listed_as_none() -> None:
+    subjects = {row[0].removeprefix("loom:") for row in _ROWS}
+    assert subjects - _TERMS == _NOT_TERMS
 
 
 def test_a_term_is_named_by_itself() -> None:

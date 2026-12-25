@@ -25,6 +25,7 @@ import yaml
 from pitloom.core import claim as cm
 from tests._docs_scan import REPO_ROOT
 from tests.scripts import _claim_schemas as cs
+from tests.test_docs_links import _anchors
 
 pytestmark = pytest.mark.platform  # paths and line ends
 
@@ -41,13 +42,33 @@ _NOT_PUBLISHED = {
 }
 
 
+def _is_base(node: ast.AST) -> bool:
+    """Whether *node* is ``SCHEMA_BASE`` or ``<module>.SCHEMA_BASE``."""
+    match node:
+        case ast.Name(id="SCHEMA_BASE") | ast.Attribute(attr="SCHEMA_BASE"):
+            return True
+    return False
+
+
 def _marker_of(node: ast.AST) -> str | None:
-    """The ``kind/version`` of a ``SCHEMA_BASE + "..."`` expression."""
+    """The ``kind/version`` of ``SCHEMA_BASE + "..."`` or
+    ``f"{SCHEMA_BASE}..."``."""
     match node:
         case ast.BinOp(
-            left=ast.Name(id="SCHEMA_BASE"), right=ast.Constant(value=str() as tail)
-        ) if re.fullmatch(r"[a-z-]+/[0-9]+", tail):
-            return tail
+            left=base, op=ast.Add(), right=ast.Constant(value=str() as tail)
+        ):
+            pass
+        case ast.JoinedStr(
+            values=[
+                ast.FormattedValue(value=base),
+                ast.Constant(value=str() as tail),
+            ]
+        ):
+            pass
+        case _:
+            return None
+    if _is_base(base) and re.fullmatch(r"[a-z-]+/[0-9]+", tail):
+        return tail
     return None
 
 
@@ -78,6 +99,21 @@ def _site_url() -> str:
 
 def test_the_published_files_are_the_generated_ones() -> None:
     assert gen.run(gen.PUBLISHED, check=True, files=_FILES) == 0
+
+
+@pytest.mark.parametrize(
+    "written",
+    [
+        'SCHEMA_BASE + "x/1"',
+        'cm.SCHEMA_BASE + "x/1"',
+        'f"{SCHEMA_BASE}x/1"',
+        'f"{cm.SCHEMA_BASE}x/1"',
+    ],
+    ids=["name", "attribute", "f-string", "f-string-attribute"],
+)
+def test_a_marker_is_found_however_it_is_written(written: str) -> None:
+    found = [_marker_of(node) for node in ast.walk(ast.parse(written))]
+    assert [marker for marker in found if marker] == ["x/1"]
 
 
 def test_every_marker_of_the_code_is_published_or_excepted() -> None:
@@ -111,18 +147,36 @@ def test_every_term_has_a_page_at_its_address() -> None:
 
 
 def test_a_page_links_only_to_pages_of_the_site() -> None:
-    """Never into ``working-docs/``, and nowhere that is not there
-    (``mkdocs build --strict`` does not check a page outside the nav
-    against its anchors)."""
+    """Never into ``working-docs/``, and nowhere that is not there, nor to
+    an anchor no heading has (``mkdocs build --strict`` does not check the
+    anchors of a page outside the nav)."""
     links = 0
     for name, data in _FILES.items():
         if not name.endswith(".md"):
             continue
         source = _DOCS / "provenance" / name
         for target in re.findall(r"\]\(([^)\s]+)\)", data.decode("ascii")):
-            path, _, _anchor = target.partition("#")
+            path, _, anchor = target.partition("#")
             resolved = Path(source.parent / path).resolve()
             assert resolved.is_relative_to(_DOCS), (name, target)
             assert resolved.is_file(), (name, target)
+            assert not anchor or anchor in _anchors(resolved), (name, target)
             links += 1
     assert links > 500
+
+
+@pytest.mark.parametrize(
+    ("module", "name", "said"),
+    [
+        ("publish", "_EXPLAINED", "no user page is named"),
+        ("publish", "_ABOUT", "no definition or no subject"),
+        ("terms", "DEFINITIONS", "no definition or no subject"),
+    ],
+    ids=["explained", "about", "definitions"],
+)
+def test_the_site_is_not_written_with_a_text_missing(
+    module: str, name: str, said: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(cs.part(module), name, {})
+    with pytest.raises(ValueError, match=said):
+        gen.published_files()

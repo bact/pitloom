@@ -13,9 +13,13 @@ from __future__ import annotations
 
 import re
 
+import pytest
+
 from pitloom.core import claim as cm
 from pitloom.core.claim.definitions import DEFINITIONS
 from tests._docs_scan import REPO_ROOT
+
+pytestmark = pytest.mark.platform  # it reads a page
 
 #: Every vocabulary but the technique registry and the stand-ins, whose
 #: entries define themselves.
@@ -39,6 +43,13 @@ def test_a_definition_is_one_sentence() -> None:
             assert text == text.strip() and text.endswith("."), (vocabulary, word)
             assert not _BREAK.search(text), (vocabulary, word)
             assert text.isascii() and "\n" not in text, (vocabulary, word)
+
+
+def test_a_definition_says_something_and_no_two_say_the_same() -> None:
+    texts = [text for words in DEFINITIONS.values() for text in words.values()]
+    texts += [technique.definition for technique in cm.TECHNIQUES]
+    assert [text for text in texts if len(text.split()) < 3] == []
+    assert sorted({text for text in texts if texts.count(text) > 1}) == []
 
 
 def test_a_technique_has_a_definition_of_one_sentence() -> None:
