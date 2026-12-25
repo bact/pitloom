@@ -289,21 +289,33 @@ Built for RG-S1 (9.6): `scripts/claim_schemas/publish.py` writes
 
 ## The validator of the tests
 
-`jsonschema` is installed only through `spdx3-validate` and is not named
-in `pyproject.toml`, so the tests do not import it (gate RG-S2: ask
-first). `tests/scripts/_json_schema_subset.py` reads the keywords the
-generator writes and raises on any other, with its own tests. Once, by
-hand, the first five schemas (and `artifact-metadata-3`, 2026-12-24) passed `jsonschema` 4.26.0's
-`Draft202012Validator.check_schema`; that run is not repeated by a test.
-Declaring `jsonschema` in the `test` group would replace the subset
-validator: the owner's call.
+Ruled 2026-12-25: a JSON validator is a test dependency. `jsonschema`
+(and `referencing`, `types-jsonschema`) are in the `test` and `typecheck`
+groups, never a runtime dependency. `pyshacl` is not named: no test
+imports it. What each validator misses:
+[validator-limits.md](validator-limits.md).
+
+`tests/scripts/test_published_schemas_corpus.py` is RG-S2: with
+`Draft202012Validator`, named and not chosen by the library, each schema
+of `docs/provenance/` passes `check_schema`; every record of the content
+sweep's corpus (both details, annotation records) and of the extra
+fixtures (`conflict/2`, `unification/2`, `enrichment/2`) is accepted; one
+seeded fault per record kind is refused. `_json_schema_subset.py` stays
+for the generator's tests: it raises on a keyword it does not know,
+which `jsonschema` ignores.
+
+Also run by hand, 2026-12-25: the other modes of the sweep (`--project`,
+`--dependencies`, `--outcome`, `--remote`), one tree as both sides, with
+the default mode 1,020 SBOM files and 7,814 statements, none refused. The
+`--network` cases and comment-line provenance were not checked.
 
 ## Not checked
 
-- No statement of a real SBOM corpus (gate RG-S2): the tests use
-  synthetic claims and one offline SBOM of a small project.
+- The sweep's other modes in CI.
 - The schemas against a second JSON Schema implementation, in CI.
 - `--check` in a workflow step of its own: no workflow runs
   `generate_message_reference.py --check` either; both are held by a
   test (`tests/scripts/test_generate_claim_schemas.py`, marked
   `platform`, so every OS runs it). A step would fit `lint.yml`.
+  `test.yml` ignores `docs/**` and `**/*.md`, so a change to the
+  published files alone runs no test.
