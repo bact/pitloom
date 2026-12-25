@@ -147,7 +147,10 @@ IN_PART: Final[Mapping[str, str]] = {
         "two places that differ, none below 0; a place past the last "
         "candidate is not said"
     ),
-    "empty-string": _ONE_LINE,
+    "empty-string": (
+        "`minLength` 1 of a value of `resolution` or `expansion`; elsewhere "
+        f"{_ONE_LINE}"
+    ),
     "bad-separator": _ONE_LINE,
     "no-key": _ONE_LINE,
     "repeated-key": _ONE_LINE,
@@ -165,7 +168,6 @@ NOT_SAID: Final[Mapping[str, str]] = {
     "candidate-names-element": "no key of a candidate names the element",
     "grade-pair-repeated": "compares the pairs of two grades, in either order",
     "key-in-both-maps": "compares the keys of two maps",
-    "numbering-gap": "the one-line string of a claim has no schema",
     "listed-same-as-source": "compares `listed` with `source`",
     "listed-not-of-source": "compares the NFC form of `listed` with `source`",
 }
@@ -191,8 +193,6 @@ OTHER_LIMITS: Final[tuple[str, ...]] = (
     "version does not know, is any string of its length: the check also "
     "refuses one with a character that is not printable "
     "(`str.isprintable`), which JSON Schema has no keyword for.",
-    "Narrower than the reader: an empty `resolution` or `expansion` list is "
-    "refused (the reader takes it; none is written).",
     "Narrower than the reader: a number such as `1.0` is an integer to "
     "JSON Schema and no place of a `pair` to the reader.",
 )

@@ -294,7 +294,7 @@ _RESOLVED = {
     "location": "Classifier",
     "written": "MIT License",
     "change": ["respelled"],
-    "resolution": ["MIT License -> MIT (listed_name)"],
+    "resolution": {"1": "MIT License -> MIT (listed_name)"},
     "tool": _CLAIM_TOOL,
 }
 _IN_EXPRESSION = {"location": "License-Expression"}
