@@ -39,6 +39,7 @@ from __future__ import annotations
 from pitloom.export._spdx3_credentials._check import check_graph_credentials
 from pitloom.export._spdx3_credentials._conflicts import masked_record_value
 from pitloom.export._spdx3_credentials._fields import (
+    CHECKED_SCHEMA_PREFIXES,
     NOT_READ,
     PITLOOM_SCHEMA_PREFIX,
     PROVENANCE_COMMENT_PREFIX,
@@ -56,6 +57,7 @@ from pitloom.export._spdx3_credentials._mask import (
 )
 
 __all__ = [
+    "CHECKED_SCHEMA_PREFIXES",
     "NOT_READ",
     "PITLOOM_SCHEMA_PREFIX",
     "PROVENANCE_COMMENT_PREFIX",
