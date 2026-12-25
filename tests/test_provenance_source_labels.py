@@ -17,7 +17,9 @@ tests/core/test_loom_claims.py (the entries of a ``loom`` run).
 from __future__ import annotations
 
 import json
+import re
 import shutil
+import threading
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -26,15 +28,17 @@ from unittest.mock import patch
 import pytest
 
 from pitloom import loom
+from pitloom._loom_dataset_meta import read_sources
 from pitloom.assemble import generate_model_sbom, generate_project_sbom
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
 from pitloom.core.document import DocumentModel
+from pitloom.core.phantom_dependency import PhantomDependency
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import ProvenanceConfig
 from tests._assembling import build, build_model
 from tests._author_routes import CREATED, isolate
-from tests.provenance_helpers import provenance_texts, statement_entries
+from tests.provenance_helpers import provenance_texts
 
 pytestmark = pytest.mark.platform  # it copies and reads projects
 
@@ -59,6 +63,12 @@ _MADE_UP = {
     "Version resolved: Build-time environment (importlib.metadata)",
     "Phantom dependency bundled in distribution artifact",
 }
+#: The made-up texts written with no key, as a note or a whole entry.
+_NOTES = {
+    "Version resolved: Project lock file",
+    "Version resolved: Build-time environment (importlib.metadata)",
+    "Phantom dependency bundled in distribution artifact",
+}
 #: The ones left, each with where it is still written. Take a label out of
 #: here, into the set above, with its last writer.
 _LEFT = {
@@ -69,33 +79,43 @@ _LEFT = {
 }
 
 
-def _entries(element: dict[str, Any]) -> list[Any]:
-    statement = json.loads(element.get("statement", "null"))
-    return list(statement_entries(statement).values())
+def _stated(value: Any) -> Iterator[str]:
+    """Each ``source`` and ``note`` text at any depth of the record *value*."""
+    if isinstance(value, list):
+        for item in value:
+            yield from _stated(item)
+    elif isinstance(value, dict):
+        for key, held in value.items():
+            if key in {"source", "note"}:
+                yield from [held] if isinstance(held, str) else map(str, held)
+            yield from _stated(held)
 
 
 def _made_up(sbom: str) -> set[str]:
-    """The default labels in the provenance entries of *sbom*: the source of
-    an Annotation entry, a segment of a comment entry or a note."""
-    texts = provenance_texts(sbom)
-    for element in json.loads(sbom)["@graph"]:
-        for entry in _entries(element):
-            texts += entry.get("note", [])
+    """The default labels of *sbom*: a source or a note in a record of any
+    kind, the source or a note of a comment's entry (``key: Source: <label>``,
+    parts at ``|``, ``;`` or a line end)."""
+    labels = _MADE_UP | set(_LEFT)
     found = set()
-    for text in texts:
-        parts = {part.removeprefix("Source: ") for part in text.split(" | ")}
-        found |= parts & (_MADE_UP | set(_LEFT))
+    for element in json.loads(sbom)["@graph"]:
+        record = json.loads(element.get("statement", "null"))
+        texts = {text.removeprefix("Source: ") for text in _stated(record)}
+        for part in re.split(r"[|;\n]", element.get("comment", "")):
+            texts.add(part.rpartition("Source: ")[2].strip())
+            texts |= {label for label in _NOTES if part.strip().endswith(label)}
+        found |= texts & labels
     return found
 
 
 def _model_files() -> Iterator[Path]:
-    """The first model file of each format folder; ``hostile`` is not one."""
+    """The first model of each format folder; ``hostile`` is not one."""
     for folder in sorted(_MODELS.iterdir()):
         if folder.is_dir() and folder.name not in {"hostile", "details", "hf-folder"}:
             files = [
                 path
                 for path in sorted(folder.iterdir())
-                if path.suffix and path.suffix not in {".md", ".py", ".json", ".bin"}
+                if path.name[0] != "."
+                and path.suffix not in {".md", ".py", ".json", ".bin"}
             ]
             yield from files[:1]
 
@@ -172,6 +192,9 @@ def test_a_declared_licence_with_no_loom_caller_names_the_script_or_nothing(
     assert any(e.get("simplelicensing_licenseExpression") == "MIT" for e in graph)
 
 
+_ROUTES = ["model", "dataset", "project-model", "lock", "library"]
+
+
 def _of_a_caller(route: str) -> Any:
     """What a library caller gives with no origin recorded, assembled."""
     model = AiModelMetadata(name="m", license="MIT")
@@ -188,31 +211,69 @@ def _of_a_caller(route: str) -> Any:
     document = DocumentModel(
         project=project, ai_models=[model], creation_metadata=CREATED
     )
+    if route == "library":
+        library = PhantomDependency("libfoo", "demo.libs/libfoo.so", vendored=True)
+        document.phantom_dependencies = [library]
     return build(document, offline=True)
 
 
-@pytest.mark.parametrize("route", ["model", "dataset", "project-model", "lock"])
+@pytest.mark.parametrize(
+    "route", ["model", "dataset", "project-model", "lock", "library"]
+)
 def test_what_a_caller_gives_with_no_origin_names_no_new_made_up_source(
     route: str,
 ) -> None:
     sbom = _of_a_caller(route).to_json()
-    assert provenance_texts(sbom)
+    given = {"lock": '"3.6"', "library": '"libfoo"'}.get(route, '"MIT"')
+    assert given in sbom
     assert _made_up(sbom) <= set(_LEFT)
 
 
-def test_a_made_up_source_is_seen_in_either_form() -> None:
-    """The search itself: the entry of an Annotation and of a comment."""
-    statement = {"kind": "fields", "legacy": {"license": {"source": "unknown"}}}
-    noted = {"kind": "fields", "legacy": {"version": {"note": ["lock file"]}}}
-    comment = "Metadata provenance: a: Source: Unknown source | Field: license"
-    graph = [
-        {"type": "Annotation", "statement": json.dumps(statement)},
-        {"type": "Annotation", "statement": json.dumps(noted)},
-        {"type": "software_Package", "comment": comment},
-    ]
-    for elements, label in (
-        (graph[:1], "unknown"),
-        (graph[1:2], "lock file"),
-        (graph[2:], "Unknown source"),
-    ):
-        assert _made_up(json.dumps({"@graph": elements})) == {label}
+def _record(**held: Any) -> dict[str, str]:
+    return {"type": "Annotation", "statement": json.dumps(held)}
+
+
+def _comment(entries: str) -> dict[str, str]:
+    return {"comment": f"Notes.\nMetadata provenance: {entries}"}
+
+
+@pytest.mark.parametrize(
+    ("element", "label"),
+    [
+        (_record(legacy={"license": {"source": "unknown"}}), "unknown"),
+        (_record(legacy={"version": {"note": ["lock file"]}}), "lock file"),
+        (_record(field={"name": [{"source": "a"}, {"source": "unknown"}]}), "unknown"),
+        (_record(candidates=[{"source": "Source: lock file"}]), "lock file"),
+        (_record(field={"v": {"agrees": [{"source": "unknown"}]}}), "unknown"),
+        (
+            _comment("a: Source: unknown | B: c"),
+            "unknown",
+        ),
+        (
+            _comment("a: Source: b; c: Source: unknown"),
+            "unknown",
+        ),
+        (
+            _comment("version: Version resolved: Project lock file"),
+            "Version resolved: Project lock file",
+        ),
+    ],
+)
+def test_a_made_up_source_is_seen_wherever_it_is_written(
+    element: dict[str, str], label: str
+) -> None:
+    """The search itself."""
+    assert _made_up(json.dumps({"@graph": [element]})) == {label}
+
+
+@pytest.mark.parametrize(
+    "file", ["<frozen importlib._bootstrap>", threading.__file__], ids=["frozen", "lib"]
+)
+def test_the_interpreters_own_code_is_no_script(
+    file: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("pitloom.core.invocation.caller_file", lambda: file)
+    sources = read_sources("d", croissant=None, license_declared="MIT", caller_info="")
+    (stated,) = sources.declared
+    assert stated.license == "MIT"
+    assert not stated.provenance

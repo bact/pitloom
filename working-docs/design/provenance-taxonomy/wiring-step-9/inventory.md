@@ -157,9 +157,9 @@ that page lists beside them, read again at 75c83e99:
 | Id | Label | Writer (read) | Which page takes it |
 | --- | --- | --- | --- |
 | N1 | `unknown` (`Source: unknown \| Method: inspect_caller ...`) | **gone** ([loom-entries-as-built.md](loom-entries-as-built.md)) | none; with U4, the last with slice 11 |
-| N2 | `Unknown source` | `assemble/spdx3/_dep_groups.py:110`, `:176`; `document.py:297` | step 4, claims.md:139: "a fault to fix at the reader"; no PR named |
+| N2 | `Unknown source` | **gone**: a list with no entry names the library caller (`caller_list_entry`) | step 4 |
 | N3 | `Version resolved: Project lock file`, `... Build-time environment (importlib.metadata)` | `assemble/spdx3/deps_installed.py:367`, `:371` | step 5 (versions.md:42-44), PR 5.2 |
-| N4 | `Phantom dependency bundled in distribution artifact` | `assemble/spdx3/deps_phantom.py:92` | step 5 (stand-ins-and-silent-fields.md:42); the PR not read |
+| N4 | `Phantom dependency bundled in distribution artifact` | **gone**: claims, `bundled_library_entries` | step 5 |
 | N5 | `SBOM author`, `AI agent`, the agent-with-vendor label | no code; `skills/sbom-enrich/SKILL.md:83-87`, `references/provenance-roles.md`, `references/examples.md` (18 lines with `Role: ` in 4 skill files) | step 9 (conflicts.md of step 8, "Not in step 8"); Q3 |
 | N6 | `Source: AI model metadata` | `assemble/spdx3/_document_model.py:416` (the default label of `add_model_license`) | no step page names it (`grep`); inferred: step 7 (a licence label) |
 | N7 | `Source: model file / Hugging Face Hub` | `assemble/spdx3/ai.py:407` | step 6, inventory.md:105 (L5), "a fault", passed to step 7 (step 6, claims.md:176) |

@@ -61,8 +61,8 @@ CALLER_INFO_UNREADABLE: Final = Message(
     "Said once per process.",
     did="Recorded what the call declared with no provenance entry for its "
     "caller or its hyperparameters (the entry of a dataset's license_declared= "
-    "names the script alone, or is left out when the interpreter hides its "
-    "frames), or the fragment without the calling script's file "
+    "names the script alone, or is left out when no script is found), or the "
+    "fragment without the calling script's file "
     "and its relationships to the model and output datasets; "
     "the fragment is written.",
     effect="thinner",

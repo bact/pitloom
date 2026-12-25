@@ -37,6 +37,7 @@ from pitloom.assemble.spdx3.dataset import (
     set_dataset_fields,
     written_provenance,
 )
+from pitloom.core import invocation
 from pitloom.core.claim import ORIGINATOR
 from pitloom.core.dataset_metadata import (
     FOLLOWER_FIELDS,
@@ -44,7 +45,6 @@ from pitloom.core.dataset_metadata import (
     provenance_key,
 )
 from pitloom.core.internal_error import InternalError, reraise_internal
-from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import NO_FIELD, LegacyForm, legacy_claim_entry
 from pitloom.core.model_name_cap import (
     MODEL_NAME_CAP,
@@ -80,6 +80,8 @@ _FOLLOWERS = frozenset(FOLLOWER_FIELDS.values())
 
 #: A URL of any scheme, also as a ``Path`` writes it (not a Windows drive).
 _URL_RE = URL_AS_PATH_RE
+#: The folder of the standard library.
+_STDLIB = Path(os.__file__).resolve().parent
 
 
 @dataclasses.dataclass(frozen=True)
@@ -130,10 +132,15 @@ def _script_text() -> str:
     found, printed as every licence entry is: the script that called
     Pitloom, told from the package's own files by its folder, so a script
     named as a loom module (``loom.py``) is found; no function is named.
-    Empty when the interpreter hides its frames: no entry."""
+    Empty, no entry, when only the interpreter's or the standard library's
+    own code called (the import system, a thread's runner), or the
+    interpreter hides its frames."""
     try:
-        claim = caller_claim("license", asserter=ORIGINATOR)
+        path = invocation.caller_file()
+        claim = invocation.caller_claim("license", asserter=ORIGINATOR)
     except InternalError:
+        return ""
+    if path.startswith("<frozen ") or invocation.under(Path(path).resolve(), _STDLIB):
         return ""
     return legacy_claim_entry(claim, LegacyForm(field=NO_FIELD))
 
