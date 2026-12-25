@@ -120,6 +120,8 @@ def _new_group(package: spdx3.software_Package, number: int) -> _Group:
     return _Group(key, {number}, values)
 
 
+# One question, one answer.
+# pylint: disable-next=too-few-public-methods
 class PackageGroups:
     """The group of each package of *inputs* that states a digest: the elements
     of the base document, then of each fragment."""

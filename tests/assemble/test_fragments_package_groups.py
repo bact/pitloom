@@ -136,13 +136,15 @@ def test_a_digest_of_many_packages_that_are_not_one_is_bounded(
     """Each is compared with a bounded number of the others."""
     monkeypatch.setattr(groups_module, "_MAX_APART", 3)
     asked: list[object] = []
-    may_join = groups_module._Group.may_join
+    # pylint: disable-next=protected-access
+    group = groups_module._Group
+    may_join = group.may_join
 
-    def spied(one: groups_module._Group, other: groups_module._Group) -> bool:
+    def spied(one: Any, other: Any) -> bool:
         asked.append(other)
         return may_join(one, other)
 
-    monkeypatch.setattr(groups_module._Group, "may_join", spied)
+    monkeypatch.setattr(group, "may_join", spied)
     packages = [_package(f"p{digit}:r{digit} 0") for digit in "123456789"]
     groups = PackageGroups([[package] for package in packages])
     assert len({groups.of(package) for package in packages}) == 9
