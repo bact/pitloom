@@ -285,7 +285,7 @@ _REASON: Final = {
         "`HF_ENDPOINT` set for a model comparison, which then was not started."
     ),
     "over-reader-field-limit": (
-        "A built-in limit of a model reader on one field or part of the file "
+        "A built-in limit of a Pitloom reader on one field or part of the file "
         "was passed."
     ),
     "over-reader-model-limit": (

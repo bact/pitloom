@@ -30,7 +30,7 @@ See also: [../README.md](../README.md) (every generated file) and
 | `over-hub-timeout` | `limit` | A request to the Hugging Face Hub passed the time limit for one request. |
 | `over-hub-fetch-limit` | `limit` | A fixed limit on what is fetched from the Hugging Face Hub was passed. |
 | `address-refused` | `policy` | An address was not allowed: that of a download, one it led to, or the `HF_ENDPOINT` set for a model comparison, which then was not started. |
-| `over-reader-field-limit` | `limit` | A built-in limit of a model reader on one field or part of the file was passed. |
+| `over-reader-field-limit` | `limit` | A built-in limit of a Pitloom reader on one field or part of the file was passed. |
 | `over-reader-model-limit` | `limit` | A built-in limit of a model reader on the whole file was passed. |
 | `source-malformed` | `fault` | The content was read and is not what its format requires. |
 | `format-unsupported` | `unable` | Pitloom cannot read this version or feature of the format. |

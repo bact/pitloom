@@ -29,13 +29,13 @@ import re
 import subprocess  # nosec B404
 from collections.abc import Iterable, Iterator
 from pathlib import Path
-from typing import Any, Final
+from typing import Any, Final, NamedTuple
 
 from packaging.utils import canonicalize_name
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.outcome_names import (
-    REASON_FORMAT_UNSUPPORTED,
+    REASON_OVER_READER_FIELD_LIMIT,
     REASON_SOURCE_MALFORMED,
 )
 from pitloom.core.internal_error import reraise_internal
@@ -97,36 +97,43 @@ def _metadata_files(folders: Iterable[str]) -> Iterator[Path]:
                 yield path / file if os.path.isdir(path) else path
 
 
-#: What is read of a header block over the cap, for the ``Name``.
-_FIRST_BYTES: Final = 64 * 1024
 #: The reason of the outcome of each problem that is not of the content.
 _REASONS: Final = {
     METADATA_REFUSED: cm.REASON_FILE_UNREADABLE,
     METADATA_ABSENT: cm.REASON_FILE_UNREADABLE,
-    METADATA_OVER_CAP: REASON_FORMAT_UNSUPPORTED,
+    METADATA_OVER_CAP: REASON_OVER_READER_FIELD_LIMIT,
 }
 
 
-def _headers(path: Path) -> tuple[bytes, str | None]:
+class _Problem(NamedTuple):
+    """What keeps a package out of the list: a word of the ``WARNING:``, and
+    the outcome's note where that says more."""
+
+    why: str
+    note: str
+
+
+def _headers(path: Path) -> tuple[bytes, _Problem | None]:
     """The header block of the metadata file *path*, and what is wrong with
-    the file when ``pipdeptree`` cannot read it. It reads no further. Of a
-    block over the cap, its start: nothing else is known to be wrong."""
+    the file when ``pipdeptree`` cannot read it. It reads no further. A
+    block over the cap is judged by its part up to there; with nothing wrong
+    in that, what is wrong is not known, and the note names the cap."""
+    over_cap = None
     try:
         with path.open("rb") as stream:
-            try:
-                block = read_header_block(stream)
-            except HeaderBlockOverCap:
-                stream.seek(0)
-                return stream.read(_FIRST_BYTES), METADATA_OVER_CAP
+            block = read_header_block(stream)
     except FileNotFoundError:
-        return b"", METADATA_ABSENT
+        return b"", _Problem(METADATA_ABSENT, METADATA_ABSENT)
     except OSError:
-        return b"", METADATA_REFUSED
+        return b"", _Problem(METADATA_REFUSED, METADATA_REFUSED)
+    except HeaderBlockOverCap as over:
+        block = over.read
+        over_cap = _Problem(METADATA_OVER_CAP, f"cause not known, {over}")
     try:
         block.decode("utf-8")
     except UnicodeDecodeError:
-        return block, METADATA_NOT_UTF8
-    return block, None
+        return block, _Problem(METADATA_NOT_UTF8, METADATA_NOT_UTF8)
+    return block, over_cap
 
 
 def _folder_name(path: Path) -> str:
@@ -135,7 +142,7 @@ def _folder_name(path: Path) -> str:
     return path.name if path.suffix in _METADATA_FILE else path.parent.name
 
 
-def _left_out(path: Path, listed: set[str]) -> str | None:
+def _left_out(path: Path, listed: set[str]) -> _Problem | None:
     """Why the package of the metadata file *path* is not in *listed*;
     ``None`` when it is, or when nothing is wrong with the file. Its ``Name``
     says which package it is, else its folder does."""
@@ -145,7 +152,7 @@ def _left_out(path: Path, listed: set[str]) -> str | None:
     headers = email.parser.HeaderParser().parsestr(text.removeprefix("\ufeff"))
     name = (headers.get("Name") or "").strip()
     if problem is None and not name:
-        problem = METADATA_NO_NAME
+        problem = _Problem(METADATA_NO_NAME, METADATA_NO_NAME)
     if problem is None:
         return None
     stem = _folder_name(path).rpartition(".")[0]
@@ -167,15 +174,15 @@ def packages_left_out(
         problem = _left_out(path, listed)
         if problem is None:
             continue
-        warn_package_left_out(log, file=path, problem=problem)
+        warn_package_left_out(log, file=path, problem=problem.why)
         folder = _folder_name(path)
         label = folder if path.name == folder else f"{folder}/{path.name}"
         outcomes.append(
             cm.SourceOutcome(
                 source=cm.SourceRef(label=label, kind=cm.KIND_ENVIRONMENT),
                 outcome=cm.OUTCOME_FAILED,
-                reason=_REASONS.get(problem, REASON_SOURCE_MALFORMED),
-                note=problem,
+                reason=_REASONS.get(problem.why, REASON_SOURCE_MALFORMED),
+                note=problem.note,
             )
         )
     return tuple(outcomes)

@@ -127,15 +127,22 @@ def test_a_file_the_system_refuses_is_said(site: Path) -> None:
 
 
 def test_headers_over_the_cap_are_said_when_the_package_is_not_listed(
-    site: Path,
+    site: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """The cap bounds what is read: the package is named all the same, and
-    its ``Name``, at the start, says whether another folder's is listed."""
-    _install(site, INFO, b"Name: Other\n" + b"X: y\n" * MAX_METADATA_HEADERS)
-    outcomes = packages_left_out([], sys.executable)
-    assert [(one.reason, one.note) for one in outcomes] == [
-        ("format-unsupported", "headers over the cap, not read")
-    ]
+    """The cap bounds what is read: the package is named all the same. A
+    byte in the part read that does not decode is the cause; one after it is
+    not seen. Its ``Name`` says whether another folder's is listed."""
+    rest = b"X: y\n" * MAX_METADATA_HEADERS + b"Z: \xe9\n"
+    _install(site, INFO, b"Name: Other\n" + rest)
+    (outcome,) = packages_left_out([], sys.executable)
+    assert (outcome.outcome, outcome.reason) == ("failed", "over-reader-field-limit")
+    cap = f"larger than the {MAX_METADATA_HEADERS}-header header-block cap"
+    assert outcome.note == f"cause not known, {cap}"
+    (line,) = _said(caplog)
+    assert "cause not known, headers read up to the cap only" in line
+    _install(site, INFO, b"Name: Other\nY: \xe9\n" + rest)
+    (outcome,) = packages_left_out([], sys.executable)
+    assert (outcome.reason, outcome.note) == ("source-malformed", "not UTF-8")
     assert not _left_out("other")
     assert not _left_out("acme")
 

@@ -77,7 +77,9 @@ REASON_OVER_HUB_FETCH_LIMIT: Final = "over-hub-fetch-limit"
 #: A download redirected to a host that is not allowed (ruled 2026-12-09),
 #: or away from the file asked for (an authors file's; ruled 2026-12-23).
 REASON_ADDRESS_REFUSED: Final = "address-refused"
-#: A fixed limit of a model reader on one field or part; the model is kept.
+#: A fixed limit of a Pitloom reader on one field or part of a file: a model
+#: reader's (the model is kept), or that on the metadata headers of a package
+#: ``loom env`` finds and ``pipdeptree`` does not list.
 REASON_OVER_READER_FIELD_LIMIT: Final = "over-reader-field-limit"
 #: A fixed limit of a model reader on the whole model.
 REASON_OVER_READER_MODEL_LIMIT: Final = "over-reader-model-limit"

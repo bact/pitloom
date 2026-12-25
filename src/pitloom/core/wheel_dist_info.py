@@ -408,11 +408,13 @@ def resolve_own_dist_info(
 
 
 class HeaderBlockOverCap(Exception):
-    """A header block over *cap*."""
+    """A header block over *cap*; :attr:`read` is its whole lines before
+    that."""
 
     def __init__(self, cap: Cap) -> None:
         super().__init__(cap.reason)
         self.cap = cap
+        self.read = b""
 
 
 def _bytes_cap() -> Cap:
@@ -467,12 +469,23 @@ def read_header_block(stream: ByteReader) -> bytes:
             :data:`MAX_METADATA_HEADERS`.
     """
     kept: list[bytes] = []
+    try:
+        for line in _header_lines(stream):
+            kept.append(line)
+    except HeaderBlockOverCap as over:
+        over.read = b"".join(kept)
+        raise
+    return b"".join(kept)
+
+
+def _header_lines(stream: ByteReader) -> Iterator[bytes]:
+    """The lines :func:`read_header_block` returns, raising as it does."""
     total = headers = 0
     for line in _lines(stream):
         if line in _BLANK_LINES:
-            if not kept:
-                kept.append(line)
-            break
+            if not total:
+                yield line
+            return
         total += len(line)
         if total > MAX_METADATA_BYTES:
             raise HeaderBlockOverCap(_bytes_cap())
@@ -481,5 +494,4 @@ def read_header_block(stream: ByteReader) -> bytes:
             if headers > MAX_METADATA_HEADERS:
                 cap = Cap(MAX_METADATA_HEADERS, "header", "header-block")
                 raise HeaderBlockOverCap(cap)
-        kept.append(line)
-    return b"".join(kept)
+        yield line

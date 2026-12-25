@@ -19,7 +19,7 @@ reasons:
   over-hub-fetch-limit: {class: limit, codes: [over-cap]}
   over-hub-timeout: {class: limit, codes: [download-timeout]}
   over-model-extract-size: {class: limit, codes: [over-cap/model-extract-size]}
-  over-reader-field-limit: {class: limit, codes: [over-cap/reader-field-limit]}
+  over-reader-field-limit: {class: limit, codes: [over-cap/reader-field-limit, installed-metadata-unusable/package]}
   over-reader-model-limit: {class: limit, codes: [over-cap/reader-model-limit]}
   reader-not-run: {class: policy, codes: [reader-unsafe, reader-unsafe/remote]}
   source-malformed: {class: fault, codes: [model-unreadable, json-malformed, installed-metadata-unusable/package]}

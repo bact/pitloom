@@ -199,8 +199,10 @@ entry, as for a project; unlike there, no line says so.
 A package whose metadata headers are not UTF-8 or name no package, or whose
 metadata file cannot be opened or is not there, is not in the SBOM: pipdeptree
 gives nothing to state of it (tried with 4.2.3 and 4.2.23), so its dependencies
-are not known. Nor is one it does not list whose headers are over Pitloom's cap
-(16 MiB, 10000 headers), so not read (`Reason: format-unsupported`). A `WARNING:` names the file
+are not known. Pitloom
+reads the headers up to a cap (16 MiB, 10000 headers): when they go on and
+nothing is wrong up to there, the cause is not known, and the outcome says so
+(`Reason: over-reader-field-limit`, the cap in the `Note`). A `WARNING:` names the file
 ([`installed-metadata-unusable/package`](message-codes-metadata.md#installed-metadata-unusablepackage)),
 and the root package has a source outcome for it:
 
