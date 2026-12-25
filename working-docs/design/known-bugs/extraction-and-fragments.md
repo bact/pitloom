@@ -78,7 +78,7 @@ the one list.
   `deps_installed.get_pkg_metadata` reads text through `importlib.metadata`
   (newlines translated): a CRLF `METADATA` gives a licence text without CR,
   unlike a wheel's. No metadata file at all stays silent for a project's
-  dependency. The bytes need a public route (not the private `_path`).
+  dependency. The bytes need a public route.
 - [ ] **A `RECORD` field over 131,072 characters: uncoded `_csv.Error` (S).**
   The limit of `csv` is global to the process.
 - [ ] **`loom env` states Pitloom's own copy of a package's metadata for
