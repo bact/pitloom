@@ -24,7 +24,7 @@ values pages.
 | [`license-ambiguous/custom-text`](#license-ambiguouscustom-text) | INFO | A licence file holds a text of its own, no licence LicenseID knows (a company's terms). It is the licence when license.file names it or nothing else states one: no metadata, no other file, not the PyPI record of a dependency. | 0.26.0 |
 | [`license-ambiguous/family`](#license-ambiguousfamily) | INFO | One source of a project's or a dataset's licence names only a family of licences (BSD License, the trove classifier's name) and another names a licence of it (BSD-3-Clause), by LicenseID's families: setup.py and setup.cfg, the declared metadata and an installed .dist-info or .egg-info, or two references of a model to one dataset. | 0.26.0 |
 | [`license-ambiguous/near-miss`](#license-ambiguousnear-miss) | INFO | The text of a licence file is close to a listed licence, but too much of it differs to be that licence: words changed, added or left out. The line names the closest one, also when the package states it. | 0.26.0 |
-| [`license-ambiguous/notice`](#license-ambiguousnotice) | INFO | A licence file holds only a notice or a fragment of the licence LicenseID ranks first (under 0.8 of that licence's text): a header that points to the licence (the Apache 2.0 notice) or a sentence of it, beside other words (a project's or a dependency's file that holds nothing more, but for copyright lines, declares the licence). Such a file names that licence only when the package states it or a licence with the same text; here it states none, or another. | 0.25.2 |
+| [`license-ambiguous/notice`](#license-ambiguousnotice) | INFO | A licence file holds only a notice or a fragment of the licence LicenseID ranks first (under 0.8 of that licence's text): a header that points to the licence (the Apache 2.0 notice) or a sentence of it, beside other words (the whole notice, or a part of it that names the licence, declares it when a project's or a dependency's file holds nothing more but copyright lines). Such a file names that licence only when the package states it or a licence with the same text; here it states none, or another. | 0.25.2 |
 | [`license-ambiguous/several-texts`](#license-ambiguousseveral-texts) | INFO | A licence file holds the whole texts of several licences (the project's own, then a bundled library's), or a notice of the licence LicenseID ranks first beside the whole text of another (python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text). Its closest match is only one of them, and the texts do not say whether they combine with AND or OR. | 0.25.2 |
 | [`license-ambiguous/tie`](#license-ambiguoustie) | INFO | The text of a licence file matches several licences equally well, and no licence that the package states tells which. | 0.26.0 |
 | [`license-db-missing`](#license-db-missing) | WARNING, INFO | LicenseID's licence database is not built at the path it looks in (~/.local/share/licenseid/licenses.db). Matching a licence text to an SPDX id needs it; reading a declared expression does not. INFO when the package states a licence (only the licence-file second opinion is lost), WARNING when it states none or states a licence text, which only the database can read. | 0.25.0 |
@@ -135,10 +135,10 @@ values pages.
 - **Means**: A licence file holds only a notice or a fragment of the licence
   LicenseID ranks first (under 0.8 of that licence's text): a header that points
   to the licence (the Apache 2.0 notice) or a sentence of it, beside other words
-  (a project's or a dependency's file that holds nothing more, but for copyright
-  lines, declares the licence). Such a file names that licence only when the
-  package states it or a licence with the same text; here it states none, or
-  another.
+  (the whole notice, or a part of it that names the licence, declares it when a
+  project's or a dependency's file holds nothing more but copyright lines). Such
+  a file names that licence only when the package states it or a licence with
+  the same text; here it states none, or another.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Concluded no licence from the file; read the next licence
   file. A line that says so concluded none beside the stated licence either: the

@@ -73,9 +73,10 @@ a bundled library's; or a notice that LicenseID ranks first beside another
 licence's whole text, as in python-dateutil's; when the other text ranks
 first, it is read as that text alone) declares no licence and none is
 concluded for the project: no single id is its licence
-(`[license-ambiguous/several-texts]`). A licence's notice, or a part of it, that is
-the whole file but for copyright lines declares that licence; with other
-words, in a text of 30 words or more, it declares none
+(`[license-ambiguous/several-texts]`). A licence's notice, or a part of it that names
+the licence, that is the whole file but for copyright lines declares that
+licence; its last sentences alone, or a notice with other words in a text of 30
+words or more, declare none
 (`[license-ambiguous/notice]`). Both are `INFO:`, not
 failures; relay the advice. A stated value that names only a family of licences (`BSD License`)
 is no conflict with a licence of it (`BSD-3-Clause`), which the SBOM concludes.
