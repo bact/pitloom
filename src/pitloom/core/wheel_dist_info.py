@@ -22,8 +22,6 @@ See also: :mod:`pitloom.extract.wheel` (``read_wheel``),
 from __future__ import annotations
 
 import contextlib
-import email.message
-import email.parser
 import importlib
 import logging
 import lzma
@@ -47,7 +45,6 @@ from pitloom.messages.files import (
     SBOM_USE,
     Cap,
     file_unreadable_error,
-    warn_over_cap,
 )
 from pitloom.messages.targets import (
     NOT_A_WHEEL_LINE,
@@ -66,7 +63,6 @@ from pitloom.messages.wheels import (
     refuse_nul_name,
     refuse_unopenable,
     refuse_unreadable_member,
-    warn_metadata_missing,
 )
 
 # Re-exported (``as``): every wheel reader's caller imports it from here.
@@ -484,41 +480,3 @@ def read_header_block(stream: ByteReader) -> bytes:
                 raise HeaderBlockOverCap(cap)
         kept.append(line)
     return b"".join(kept)
-
-
-def read_metadata_headers(
-    zf: zipfile.ZipFile,
-    members: Iterable[tuple[str, zipfile.ZipInfo]],
-    prefix: str,
-    archive: str,
-    *,
-    report: bool = True,
-) -> email.message.Message | None:
-    """The headers of the ``METADATA`` in the ``.dist-info`` *prefix*
-    (``"<dir>/"``), parsed, or ``None``: the wheel's identity is unknown.
-
-    The one place every reader of a wheel's ``METADATA`` goes through, so
-    that none can parse more than the headers or read more than the caps
-    allow, and each says why it found nothing in the same words. One
-    ``WARNING:`` where the member is absent, or its header block is over
-    :data:`MAX_METADATA_BYTES` or :data:`MAX_METADATA_HEADERS`; none with
-    *report* false, for a caller whose own message says so.
-
-    Raises:
-        WheelRefused: The member cannot be read.
-    """
-    target = f"{prefix}METADATA"
-    info = next((i for name, i in members if name == target), None)
-    if info is None:
-        if report:
-            warn_metadata_missing(log, archive, target)
-        return None
-    try:
-        with refuse_unreadable(archive, info.orig_filename), zf.open(info) as member:
-            block = read_header_block(member)
-    except HeaderBlockOverCap as over:
-        if report:
-            where = f"{archive}:{info.orig_filename}"
-            warn_over_cap(log, over.cap, where, "identity unknown")
-        return None
-    return email.parser.HeaderParser().parsestr(block.decode("utf-8", "replace"))

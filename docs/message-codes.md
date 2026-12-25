@@ -77,11 +77,11 @@ the table of prefixes.
   `source-date-epoch-invalid`
 - [Project metadata](message-codes-metadata.md): `dynamic-field-needs-build`,
   `dynamic-field-unusable`, `installed-metadata-ambiguous`,
-  `installed-metadata-unusable`, `metadata-conflict`, `metadata-invalid`,
-  `metadata-invalid/kept`, `metadata-malformed`, `metadata-no-effect`,
-  `metadata-no-effect/empty`, `metadata-no-effect/no-license-named`,
-  `metadata-no-effect/placeholder`, `project-name-missing`,
-  `project-version-missing`
+  `installed-metadata-unusable`, `installed-metadata-unusable/package`,
+  `metadata-conflict`, `metadata-invalid`, `metadata-invalid/kept`,
+  `metadata-malformed`, `metadata-no-effect`, `metadata-no-effect/empty`,
+  `metadata-no-effect/no-license-named`, `metadata-no-effect/placeholder`,
+  `project-name-missing`, `project-version-missing`
 - [Authors](message-codes-authors.md): `author-ambiguous`, `author-invalid`,
   `project-unreadable`
 - [File discovery](message-codes-file-discovery.md): `file-discovery-conflict`,
@@ -100,7 +100,7 @@ the table of prefixes.
   `over-cap/size-number-limit`
 - [Text and documents](message-codes-text.md): `card-malformed`,
   `json-malformed`, `json-malformed/bom`, `text-malformed`,
-  `text-malformed/registry`, `text-unsafe`
+  `text-malformed/not-utf8`, `text-malformed/registry`, `text-unsafe`
 - [Lock files](message-codes-lock-files.md): `lock-entry-conflict`,
   `lock-entry-malformed`, `lock-entry-unsupported`, `lock-file-conflict`,
   `lock-file-malformed`, `lock-file-unusable`, `lock-file-wrong-format`

@@ -27,6 +27,7 @@ from typing import TYPE_CHECKING, Any
 
 from pitloom.core._models_wheel_types import is_dist_info_path
 from pitloom.core.claim import KIND_PACKAGE_FILE, SourceRef
+from pitloom.core.core_metadata_text import installed_files
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._core_metadata import (
     licence_classifier_names,
@@ -94,7 +95,7 @@ def dist_license_files(dist: Any, license_files: list[str]) -> list[Any]:
     none, the licence files at the ``<dist-info>`` root by name
     (:func:`~pitloom.extract._license_file_name.pick_license_names`). Only
     entries of its ``RECORD`` count; ``[]`` without a ``.dist-info``."""
-    by_entry = {str(f): f for f in dist.files or () if is_dist_info_path(str(f))}
+    by_entry = {str(f): f for f in installed_files(dist) if is_dist_info_path(str(f))}
     tops = sorted({entry.split("/", 1)[0] for entry in by_entry})
     if not tops:
         return []

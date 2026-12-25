@@ -32,11 +32,11 @@ from pitloom.core.internal_error import InternalError
 from pitloom.core.wheel_dist_info import (
     NotAWheelError,
     open_wheel_zip,
-    read_metadata_headers,
     refuse_unreadable,
     resolve_own_dist_info,
     wheel_members,
 )
+from pitloom.core.wheel_metadata import read_metadata_headers
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages import (
     BUILD_FRAME,

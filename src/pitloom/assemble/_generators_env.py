@@ -30,6 +30,7 @@ from pitloom.core.inert_options import ENV
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.run_route import run_settings_of
 from pitloom.extract.env import read_environment
+from pitloom.extract.env_left_out import packages_left_out
 from pitloom.id_registry import IdRegistry, resolve_registry
 from pitloom.logging_config import configure_logging
 
@@ -99,7 +100,7 @@ def generate_env_sbom(
         None,
         refuse_credentials=cfg.credential_policy.refuse,
     )
-    project_metadata, env_tree = read_environment()
+    project_metadata, env_tree, python = read_environment()
 
     doc = DocumentModel(
         project=project_metadata,
@@ -109,6 +110,7 @@ def generate_env_sbom(
     exporter = build_deployed(
         doc,
         env_tree=env_tree,
+        left_out=packages_left_out(env_tree, python),
         registry=resolved_registry,
         **cfg.assemble_options,
         run_settings=run_settings_of(

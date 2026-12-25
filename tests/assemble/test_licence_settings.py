@@ -127,7 +127,7 @@ def test_the_settings_reach_an_environment(
     tree = [{"package": {"key": DEP, "package_name": DEP, "installed_version": "1.0"}}]
     monkeypatch.setattr(
         "pitloom.assemble._generators_env.read_environment",
-        lambda: (ProjectMetadata(name="env", version="0"), tree),
+        lambda: (ProjectMetadata(name="env", version="0"), tree, ""),
     )
     graph = graph_of_sbom(
         generate_env_sbom(

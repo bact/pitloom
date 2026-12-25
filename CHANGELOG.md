@@ -467,26 +467,21 @@ and this project adheres to
   its base models too; before, of the first. One that may be another is
   refused, `[input-not-found/project-model]`; one the project has not is never
   taken for a base model of its name ([#928])
-- A project, sdist, wheel, model file or directory named for Pitloom that the
-  system refuses is `[file-unreadable]` or `[dir-unlistable]`, exit 1, no longer
-  an uncoded errno or a Hugging Face request ([#000])
-- A folder whose only model is refused or a link out of it ends with that cause,
-  not "not a model" ([#000])
-- An installed package whose `METADATA` is missing or unreadable no longer stops
-  `loom project`: kept without a version, or left out by `loom env`, with an
-  `[installed-metadata-unusable]` `WARNING:` ([#000])
-- A directory above a Hatchling `packages` path that cannot be listed is said
-  (`dir-unlistable`), no longer silence ([#000])
-- A dependency over a size or nesting cap is no longer also called an invalid
-  requirement ([#000])
-- `loom verify-wheel` fails a `.spdx3.json` entry saved as UTF-16 or UTF-32, as
-  `validate-wheel` does; both and `embed-wheel --sbom` say it is not UTF-8
-  (`file-unreadable/not-utf8`) and to save it as UTF-8 ([#000])
-- A local Croissant file, or a `config.json` or `tokenizer.json` beside a model,
-  that is not UTF-8 is `file-unreadable/not-utf8`, no longer `json-malformed`
-  ([#000])
-- A line about a model card or a Croissant file is said once, not once per model
-  that reads it ([#000])
+- One byte that is not UTF-8 in an installed dependency's `METADATA` or `RECORD`
+  no longer ends the run; `METADATA`, also a wheel's or an sdist's, is read with
+  U+FFFD and a `WARNING:` ([#933])
+- `loom env` says which installed package pipdeptree passed over, and records it;
+  a package with no version has none, no longer an empty one ([#933])
+- A named file or folder that is refused, or a model folder with only such a file,
+  is `[file-unreadable]` or `[dir-unlistable]`, not an errno ([#000])
+- A dependency whose installed `METADATA` cannot be read no longer stops `loom
+  project`; a `WARNING:` names the file ([#000])
+- A Hatchling project's `src` or package parent that cannot be listed is said:
+  `[dir-unlistable]` ([#000])
+- JSON not in UTF-8 is `[file-unreadable/not-utf8]`: an SBOM in a wheel, which
+  `loom verify-wheel` fails, Croissant, `config.json` ([#000])
+- A line about a dependency over a cap, or a model card or Croissant file several
+  models share, is said once ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -612,6 +607,7 @@ and this project adheres to
 [#924]: https://github.com/bact/pitloom/pull/924
 [#926]: https://github.com/bact/pitloom/pull/926
 [#928]: https://github.com/bact/pitloom/pull/928
+[#933]: https://github.com/bact/pitloom/pull/933
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

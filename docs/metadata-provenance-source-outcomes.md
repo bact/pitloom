@@ -252,6 +252,10 @@ A dependency's authors file fetched for its attribution text (see
 `download-network-failed`; one whose address redirects away from the file
 is `refused`, with `address-refused`. One `WARNING:` says each.
 
+The root package of `loom env` has an outcome for each installed package that
+[is not in the SBOM](metadata-provenance-dependencies.md) because its metadata
+could not be read.
+
 A source outcome
 is written at every `detail` (`minimal` keeps it) and in either form; a merge
 keeps it with the model's provenance. A merge drops a fragment's

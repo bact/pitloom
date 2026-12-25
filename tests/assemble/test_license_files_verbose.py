@@ -78,7 +78,7 @@ def test_verbose_says_what_a_dependency_file_gave(
         # the environment is the one package, not the test run's own
         monkeypatch.setattr(
             "pitloom.assemble._generators_env.read_environment",
-            lambda: (ProjectMetadata(name="env", version="0"), [_PACKAGE]),
+            lambda: (ProjectMetadata(name="env", version="0"), [_PACKAGE], ""),
         )
         name = command
     else:

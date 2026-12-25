@@ -5,6 +5,7 @@
 
 """``text-malformed``: text Pitloom read holds lone surrogates, which no
 UTF-8 output can hold (in a licence value, each is replaced with U+FFFD).
+``text-malformed/not-utf8``: Core Metadata Pitloom read is not UTF-8.
 ``text-malformed/registry``: a name the ID registry is to hold does, so it
 is left out (``WARNING``) or refused (``ERROR``).
 
@@ -88,6 +89,43 @@ TEXT_MALFORMED: Final = Message(
     since="0.23.0",
 )
 
+#: What each line of a Core Metadata file that is not UTF-8 says was done.
+_REPLACED: Final = "not UTF-8; what does not decode was read as U+FFFD"
+#: The Core Metadata of a project, wheel or sdist.
+METADATA_FILE_LINE: Final = Line(
+    level="WARNING", template=f"FILE=%(file)s: {_REPLACED}"
+)
+#: The installed Core Metadata of a dependency, or of a package of ``loom env``
+#: that a second folder installs too.
+METADATA_PACKAGE_LINE: Final = Line(
+    level="WARNING", template=f"PACKAGE=%(package)s: installed metadata: {_REPLACED}"
+)
+
+TEXT_MALFORMED_NOT_UTF8: Final = Message(
+    code="text-malformed/not-utf8",
+    condition="malformed",
+    lines=(METADATA_FILE_LINE, METADATA_PACKAGE_LINE),
+    summary="The Core Metadata Pitloom read is not UTF-8, the encoding it must "
+    "be in: a wheel's METADATA, an sdist's PKG-INFO or that of a .dist-info or "
+    ".egg-info beside the project (FILE=), or the installed metadata of a "
+    "dependency (PACKAGE=). Most often an old build wrote it as Latin-1. The "
+    "long description is not counted: no SBOM holds it.",
+    did="Read what is not UTF-8 as U+FFFD, the replacement character, and "
+    "went on: a value that held it (a summary, an author's name) is in the "
+    "SBOM with U+FFFD in its place, and its claim does not say so. A name or a "
+    "version that held it is taken as not stated. The other values are as the "
+    "file states them.",
+    effect="weaker",
+    actor="user",
+    advice="Tell the user which file or package it is, and that a U+FFFD in "
+    "its values stands for a character Pitloom could not read. If the exact "
+    "text matters, the project that built it builds it again with UTF-8 "
+    f"metadata, or they install a release that is. Do not edit it for "
+    f"them; {ASK_FIRST}",
+    subject_key="FILE",
+    since="0.26.0",
+)
+
 #: A name ``IdRegistry.register`` is given (a ``-e`` NAME, a library call).
 REGISTRY_NAME_LINE: Final = Line(
     level="ERROR",
@@ -126,4 +164,4 @@ TEXT_MALFORMED_REGISTRY: Final = Message(
     since="0.25.0",
 )
 
-ENTRIES: Final = (TEXT_MALFORMED, TEXT_MALFORMED_REGISTRY)
+ENTRIES: Final = (TEXT_MALFORMED, TEXT_MALFORMED_NOT_UTF8, TEXT_MALFORMED_REGISTRY)

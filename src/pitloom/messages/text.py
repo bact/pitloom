@@ -31,13 +31,16 @@ from pitloom.messages._json_malformed import (
 )
 from pitloom.messages._text_malformed import (
     TEXT_MALFORMED,
+    TEXT_MALFORMED_NOT_UTF8,
     TEXT_MALFORMED_REGISTRY,
 )
 from pitloom.messages._text_malformed_warning import (
     registry_name_error,
     warn_element_surrogates,
+    warn_installed_metadata_not_utf8,
     warn_license_surrogates,
     warn_lone_surrogates,
+    warn_metadata_not_utf8,
     warn_registry_file_name,
     warn_registry_name_skipped,
     warn_same_spelling,
@@ -66,12 +69,15 @@ __all__ = [
     "NOT_JSON_LINE",
     "NOT_OBJECT_LINE",
     "TEXT_MALFORMED",
+    "TEXT_MALFORMED_NOT_UTF8",
     "TEXT_MALFORMED_REGISTRY",
     "TEXT_UNSAFE",
     "registry_name_error",
     "warn_element_surrogates",
+    "warn_installed_metadata_not_utf8",
     "warn_license_surrogates",
     "warn_lone_surrogates",
+    "warn_metadata_not_utf8",
     "warn_registry_file_name",
     "warn_registry_name_skipped",
     "warn_same_spelling",

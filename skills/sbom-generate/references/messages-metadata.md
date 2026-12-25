@@ -22,7 +22,8 @@ values pages.
 | [`dynamic-field-needs-build`](#dynamic-field-needs-build) | WARNING | A [project] field is dynamic and only a build computes it: a PDM version source other than a file or SCM tag (a call into the project's code), or an sdist's dynamic fields when the archive holds no PKG-INFO to state them. Pitloom never runs project code to read metadata. | 0.25.0 |
 | [`dynamic-field-unusable`](#dynamic-field-unusable) | WARNING | A dynamic [project] field's backend resolver failed: pdm-backend reading the version from a file or SCM tag, or flit-core reading the version and description from the module without importing it. The failure is the resolver's. | 0.25.0 |
 | [`installed-metadata-ambiguous`](#installed-metadata-ambiguous) | WARNING | More than one .dist-info or .egg-info directory in the project directory names the project (an old install left beside a new one). | 0.25.0 |
-| [`installed-metadata-unusable`](#installed-metadata-unusable) | WARNING | A .dist-info or .egg-info directory in the project directory, read to complete the declared metadata, is not this project's: it has no METADATA (or PKG-INFO), or names no project or another one (a renamed project, a stale install). One whose file cannot be read says file-unreadable, for the project metadata. Or the METADATA (or PKG-INFO) of a package installed where Pitloom runs, asked for a dependency's version or listed by 'loom env', is missing, not readable or not UTF-8, or states no version (for 'loom env', no name). | 0.25.0 |
+| [`installed-metadata-unusable`](#installed-metadata-unusable) | WARNING | A .dist-info or .egg-info directory in the project directory, read to complete the declared metadata, is not this project's: it has no METADATA (or PKG-INFO), or names no project or another one (a renamed project, a stale install). One whose file cannot be read says file-unreadable, for the project metadata. | 0.25.0 |
+| [`installed-metadata-unusable/package`](#installed-metadata-unusablepackage) | WARNING | A package installed in the environment 'loom env' describes has a metadata file (METADATA of its .dist-info, PKG-INFO of its .egg-info) whose headers are not UTF-8 or name no package, that could not be opened, or that is not there. pipdeptree, which lists the environment, passes over such a package and does not say so. Or the file of a dependency installed where Pitloom runs, which completes a project's SBOM, could not be opened or is not there. | 0.26.0 |
 | [`metadata-conflict`](#metadata-conflict) | WARNING | Two sources of the project's metadata give one field two real values: setup.py and setup.cfg (a setup() keyword overrides the setup.cfg option, as setuptools does), the declared metadata and an installed .dist-info or .egg-info (a stale install), an sdist's PKG-INFO and its pyproject.toml, or one source's licence field and its License :: classifiers (the FILE= line; PACKAGE= for a dependency's metadata). The DIR= line with 'names project' is an embed with a project directory (embed-wheel --project-dir) whose project is not the wheel's, by PEP 503 name; it prints since 0.25.0. | 0.25.0 |
 | [`metadata-invalid`](#metadata-invalid) | ERROR, WARNING | A project metadata value is not what its format allows: a [project] that pyproject-metadata refuses (its words), a [project] or [tool.poetry] that is no table, a name that is no string, a version with a number too long to parse, a [project] with no name, a value of the wrong type, a setup() keyword Pitloom cannot read statically, a tool.setuptools.dynamic entry that is no {file = ...} table, or a requirements file a setting lists that is not there. | 0.25.0 |
 | [`metadata-invalid/kept`](#metadata-invalidkept) | WARNING | pyproject-metadata warns about a [project] value it still accepts (its words): any warning it gives while reading pyproject.toml, such as a description of several lines, an invalid extra name, or License :: classifiers beside license-files. | 0.26.0 |
@@ -100,32 +101,49 @@ values pages.
   to complete the declared metadata, is not this project's: it has no METADATA
   (or PKG-INFO), or names no project or another one (a renamed project, a stale
   install). One whose file cannot be read says file-unreadable, for the project
-  metadata. Or the METADATA (or PKG-INFO) of a package installed where Pitloom
-  runs, asked for a dependency's version or listed by 'loom env', is missing,
-  not readable or not UTF-8, or states no version (for 'loom env', no name).
+  metadata.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
-- **Pitloom did**: Ignored that directory: the SBOM takes nothing from it. An
-  installed dependency stays in the SBOM without a version, as one that is not
-  installed; 'loom env' leaves the package out, since pipdeptree lists no
-  package without a name. The line says which.
+- **Pitloom did**: Ignored that directory: the SBOM takes nothing from it.
 - **Tell the user**: which directory was ignored and why, as the line says. A
   stale one is removed, or the project reinstalled (pip install -e .), and the
-  SBOM generated again; a package whose metadata file is named is given read
-  access or reinstalled (pip install --force-reinstall). Do not delete or
-  install anything for them; ask first, and with nobody to ask, report it only.
+  SBOM generated again. Do not delete or install anything for them; ask first,
+  and with nobody to ask, report it only.
 - **Lines**:
 
   ```text
   WARNING: DIR=<dir>: <entry> has no <file>; ignored [installed-metadata-unusable]
   WARNING: DIR=<dir>: <entry> declares name <name>, not the project's; ignored [installed-metadata-unusable]
   WARNING: DIR=<dir>: <entry> declares no name; ignored [installed-metadata-unusable]
-  WARNING: FILE=<file>: could not read (<failure>); package <package> kept without a version [installed-metadata-unusable]
-  WARNING: FILE=<file>: declares no version; package <package> kept without a version [installed-metadata-unusable]
-  WARNING: FILE=<file>: could not read (<failure>); package <package> left out of the SBOM [installed-metadata-unusable]
-  WARNING: FILE=<file>: declares no name; package <package> left out of the SBOM [installed-metadata-unusable]
   ```
 
-- **Since**: 0.25.0; lines 4-7: 0.26.0
+### `installed-metadata-unusable/package`
+
+- **Level**: WARNING.
+- **Means**: A package installed in the environment 'loom env' describes has a
+  metadata file (METADATA of its .dist-info, PKG-INFO of its .egg-info) whose
+  headers are not UTF-8 or name no package, that could not be opened, or that is
+  not there. pipdeptree, which lists the environment, passes over such a package
+  and does not say so. Or the file of a dependency installed where Pitloom runs,
+  which completes a project's SBOM, could not be opened or is not there.
+- **SBOM effect**: thinner: the SBOM says less than reading the input would.
+- **Pitloom did**: Left the package and its dependency relationships out of the
+  SBOM, and went on: a package that only it requires is listed under the root.
+  The root package's provenance has a source outcome (failed) for each such
+  file. A project's dependency stays in the SBOM: with the version a pin or a
+  lock gives, or with none, and without what only that file states.
+- **Tell the user**: which installed package is not in the SBOM, or is in it
+  without its version, licence or authors, as the line says: the directory in
+  the line names it. They give read access to the file or reinstall the package,
+  or remove that one if it is left from an uninstall, and run again. Do not
+  reinstall or delete it for them; ask first, and with nobody to ask, report it
+  only.
+- **Lines**:
+
+  ```text
+  WARNING: FILE=<file>: metadata of an installed package: <why>; the package is left out [installed-metadata-unusable/package]
+  WARNING: FILE=<file>: metadata of an installed package: <why>; the package is kept without a version [installed-metadata-unusable/package]
+  WARNING: FILE=<file>: metadata of an installed package: <why>; the package is kept without the licence and authors it states [installed-metadata-unusable/package]
+  ```
 
 ### `metadata-conflict`
 

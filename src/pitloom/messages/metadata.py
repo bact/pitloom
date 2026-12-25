@@ -14,16 +14,23 @@ See also: :mod:`pitloom.messages` (the mechanism) and
 from __future__ import annotations
 
 from pitloom.messages._field_tables import METADATA_USE
+from pitloom.messages._installed_package import (
+    INSTALLED_METADATA_UNUSABLE_PACKAGE,
+    METADATA_ABSENT,
+    METADATA_NO_NAME,
+    METADATA_NOT_UTF8,
+    METADATA_REFUSED,
+)
+from pitloom.messages._installed_package_say import (
+    warn_dependency_metadata_unread,
+    warn_package_left_out,
+)
 from pitloom.messages._metadata_dynamic import (
     CANDIDATES_LINE,
     DECLARED_EMPTY_LINE,
-    DEPENDENCY_NO_VERSION_LINE,
-    DEPENDENCY_UNREAD_LINE,
     DYNAMIC_FIELD_NEEDS_BUILD,
     DYNAMIC_FIELD_UNUSABLE,
     EMBED_PROJECT_LINE,
-    ENV_NO_NAME_LINE,
-    ENV_UNREAD_LINE,
     FLIT_FAILED_LINE,
     INSTALLED_LINE,
     INSTALLED_METADATA_AMBIGUOUS,
@@ -84,7 +91,7 @@ from pitloom.messages._metadata_read import (
     TYPE_ERROR_LINE,
     TYPE_LINE,
 )
-from pitloom.messages._metadata_say import relay_coded_warning, warn_installed_unusable
+from pitloom.messages._metadata_say import relay_coded_warning
 
 __all__ = [
     "CANDIDATES_LINE",
@@ -93,15 +100,12 @@ __all__ = [
     "DIRECTIVE_NOT_FILE_LINE",
     "DYNAMIC_FIELD_NEEDS_BUILD",
     "DYNAMIC_FIELD_UNUSABLE",
-    "FLIT_FAILED_LINE",
     "EMBED_PROJECT_LINE",
+    "FLIT_FAILED_LINE",
     "INSTALLED_LINE",
-    "DEPENDENCY_NO_VERSION_LINE",
-    "DEPENDENCY_UNREAD_LINE",
-    "ENV_NO_NAME_LINE",
-    "ENV_UNREAD_LINE",
     "INSTALLED_METADATA_AMBIGUOUS",
     "INSTALLED_METADATA_UNUSABLE",
+    "INSTALLED_METADATA_UNUSABLE_PACKAGE",
     "INSTALLED_NO_NAME_LINE",
     "KEYWORD_BLANK_LINE",
     "KEYWORD_NOT_LITERAL_LINE",
@@ -112,14 +116,18 @@ __all__ = [
     "LICENCE_PLACEHOLDER_LINE",
     "LISTED_NOT_FOUND_LINE",
     "LISTED_NO_FILE_LINE",
+    "METADATA_ABSENT",
     "METADATA_CONFLICT",
     "METADATA_INVALID",
     "METADATA_INVALID_KEPT",
     "METADATA_MALFORMED",
+    "METADATA_NOT_UTF8",
     "METADATA_NO_EFFECT",
     "METADATA_NO_EFFECT_EMPTY",
     "METADATA_NO_EFFECT_NO_LICENSE_NAMED",
     "METADATA_NO_EFFECT_PLACEHOLDER",
+    "METADATA_NO_NAME",
+    "METADATA_REFUSED",
     "METADATA_USE",
     "NESTED_LINE",
     "NO_MARKER_LINE",
@@ -131,12 +139,12 @@ __all__ = [
     "PDM_SOURCE_LINE",
     "PIP_OPTIONS_LINE",
     "POETRY_BACKEND_LINE",
-    "POETRY_TABLE_LINE",
     "POETRY_NAME_LINE",
+    "POETRY_TABLE_LINE",
     "PROJECT_LINE",
     "PROJECT_NAME_MISSING",
-    "PROJECT_VERSION_MISSING",
     "PROJECT_NO_NAME_LINE",
+    "PROJECT_VERSION_MISSING",
     "PROJECT_WARNED_LINE",
     "PROJECT_WARNED_REFUSED_LINE",
     "PYPROJECT_NAME_LINE",
@@ -147,11 +155,12 @@ __all__ = [
     "SETUP_CFG_KEPT_LINE",
     "SETUP_CFG_NAME_LINE",
     "SETUP_PY_KEPT_LINE",
-    "TWO_STATEMENTS_LINE",
     "SETUP_PY_NAME_LINE",
+    "TWO_STATEMENTS_LINE",
     "TYPE_ERROR_LINE",
     "TYPE_LINE",
     "VERSION_PLACEHOLDER_LINE",
     "relay_coded_warning",
-    "warn_installed_unusable",
+    "warn_dependency_metadata_unread",
+    "warn_package_left_out",
 ]

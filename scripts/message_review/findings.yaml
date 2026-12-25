@@ -141,33 +141,6 @@
     notice get other answers: its first line alone names no text, its last sentences
     are declared as a custom licence.
 
-- id: F4
-  title: loom env leaves out a package whose METADATA cannot be read, without a line
-  kind: missing-line
-  seen:
-    - scenario: env-metadata-broken
-      on: [cli, library]
-      key: "line-missing:any"
-      text: "expected 1 time(s), said 0"
-  repro: a dist-info whose METADATA is the bytes ff fe 00 01 ff
-  detail: >-
-    pipdeptree lists no such package and is run without --warn, so neither it nor Pitloom
-    says that an installed package is not in the SBOM. The docs do not cover it.
-
-- id: F5
-  title: METADATA that is not UTF-8 is changed without a line
-  kind: silent
-  seen:
-    - scenario: wheel-metadata-broken
-      on: [cli, library]
-      key: "line-missing:any"
-      text: "expected 1 time(s), said 0"
-  repro: loom wheel on a wheel whose Summary holds the byte E9
-  detail: >-
-    The byte is replaced with U+FFFD in the description, whose claim still says
-    "declared" by METADATA. No line, no note. file-unreadable/not-utf8 and
-    text-malformed cover the like in other files.
-
 - id: F6
   title: A card licence that contradicts the model file is neither said nor recorded
   kind: missing-line
@@ -178,20 +151,6 @@
     difference in a base model has a WARNING and a conflict record
     (model-field-conflict/card-base-models). cli.md says that the card's licence appears
     in the enrichment annotation.
-
-- id: F7
-  title: A package with no version gets an empty version, claimed as measured
-  kind: wrong-record
-  seen:
-    - scenario: env-no-version
-      on: [cli, library]
-      key: "value:acme-two:version"
-      text: "expected None, states ''"
-  repro: scenario env-no-version
-  detail: >-
-    pipdeptree gives an empty installed_version. The SBOM of loom env states
-    software_packageVersion "" with a version claim of basis measured. The package URL
-    leaves the version out.
 
 - id: F8
   title: Two licence files that differ are recorded as a conflict without a line
@@ -356,6 +315,8 @@
   detail: >-
     The code is release-unusable and its text says "reading it anyway". With only the
     SBOM, nobody can tell that the release was withdrawn.
+    No change, as ruled with #715: no element holds the status, and a claim with no
+    value in the SBOM is not written. The line says it (pypi-urls.md, provenance).
 
 - id: F20
   title: The line of an unknown build backend cuts its name
