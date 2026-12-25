@@ -13,11 +13,13 @@ the page links to).
 
 from __future__ import annotations
 
+import importlib.util
 import os
 import subprocess  # nosec B404
 import sys
 from dataclasses import replace
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 
@@ -36,7 +38,20 @@ from pitloom.core.licence_list import (
     Reading,
     Spec,
 )
-from scripts import generate_licence_lists as gen
+
+
+def _load() -> ModuleType:
+    """The generator, by its path: ``scripts`` need not be importable."""
+    path = Path(__file__).resolve().parents[2] / "scripts/generate_licence_lists.py"
+    spec = importlib.util.spec_from_file_location(path.stem, path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[path.stem] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+gen = _load()
 
 pytestmark = pytest.mark.platform  # line ends, a subprocess
 

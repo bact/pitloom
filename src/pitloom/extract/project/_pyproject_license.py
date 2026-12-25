@@ -18,6 +18,7 @@ from typing import Any
 
 from pyproject_metadata import License
 
+from pitloom.core.claim import KIND_PACKAGE_FILE, SourceRef
 from pitloom.core.legacy_entry import NO_FIELD
 from pitloom.core.lfs_pointer import is_pointer_text
 from pitloom.core.project import project_relative_or_fallback
@@ -26,7 +27,11 @@ from pitloom.extract._core_metadata import (
     license_or_classifier,
     stated_licence_classifiers,
 )
-from pitloom.extract._license import stated_license_entry, warn_unless_expression
+from pitloom.extract._license import (
+    licence_file_text,
+    stated_license_entry,
+    warn_unless_expression,
+)
 from pitloom.extract._license_detect import decode_text, read_license_file
 from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
 from pitloom.extract.project._pyproject_fields import (
@@ -66,7 +71,8 @@ def _resolve_license_hint(
     the manifest states it. *fallback* is the licence to return when
     detection finds nothing new: the ``text`` itself, never a file's name.
     Returns ``hint=None`` when the object format is unrecognised or the
-    referenced file cannot be read (or there is no *project_dir*): the
+    referenced file cannot be read or is no text (or there is no
+    *project_dir*): the
     licence is then unstated. A ``text`` that is a whole Git LFS pointer is
     the unpulled ``file`` that ``pyproject-metadata`` read, so it is
     treated as that unreadable file.
@@ -84,6 +90,7 @@ def _resolve_license_hint(
         # pyproject-metadata reads a ``file`` table's content into ``text``:
         # only a ``{text = ...}`` table is ``project.license.text``.
         if getattr(license_obj, "file", None):
+            text = licence_file_text(text)
             origin = pyproject_licence_origin(
                 _LICENSE_FILE_FIELD, container, field=PEP_639_LICENSE_FIELD
             )
@@ -102,7 +109,7 @@ def _resolve_license_hint(
         origin = pyproject_licence_origin(
             _LICENSE_FILE_FIELD, container, label=fname, field=NO_FIELD
         )
-        return decode_text(raw, "replace"), origin, None
+        return licence_file_text(decode_text(raw, "replace")), origin, None
     return None, base, str(license_obj)
 
 
@@ -168,6 +175,7 @@ def pyproject_licences(
         value = getattr(license_obj, "text", None)
         named = getattr(license_obj, "file", None)
         key = _LICENSE_FILE_FIELD if named else _LICENSE_TEXT_FIELD
+        value = licence_file_text(value) if named else value
     return stated_licences(
         (value, pyproject_source(key, container)),
         (
@@ -175,6 +183,20 @@ def pyproject_licences(
             pyproject_source(_CLASSIFIERS_FIELD, container),
         ),
     )
+
+
+def license_table_file(
+    text: object, file: object, project_dir: Path, container: str | None = None
+) -> StatedLicence | None:
+    """The file *file* that a ``license`` table names, holding *text*, below
+    *project_dir* or in *container* (an sdist); ``None`` when the table names
+    none or it was not read."""
+    if not isinstance(text, str) or not isinstance(file, (str, Path)) or not text:
+        return None
+    path = _as_written(Path(file), project_dir)
+    label = project_relative_or_fallback(path.as_posix(), path.name)
+    source = SourceRef(label=label, kind=KIND_PACKAGE_FILE, container=container)
+    return StatedLicence(text, source, is_file=True)
 
 
 def _license_from_field(

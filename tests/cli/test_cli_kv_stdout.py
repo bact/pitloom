@@ -121,7 +121,7 @@ _CASES: dict[str, tuple[_Argv, tuple[str, ...], bool]] = {
     "embed-wheel": (
         lambda t, _: ["embed-wheel", str(_wheel(t)), "-v", "--offline"],
         ("WHEEL", "SBOM"),
-        False,  # -v has no effect there: a WARNING, no details
+        False,  # -v says what a dependency's licence files gave, no more
     ),
     "verify-wheel": (
         lambda t, _: [
