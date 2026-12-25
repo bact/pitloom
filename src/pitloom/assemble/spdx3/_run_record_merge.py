@@ -31,9 +31,14 @@ the merge (:class:`RunReach`):
   hashes neither side wrote alone leaves every set, and the hashes a
   default stood for get their entry written out
   (:mod:`~pitloom.assemble.spdx3._run_record_write_out`); a hash from a
-  fragment with no record gets none.
+  fragment with no record gets none. A composed identifier (a Package URL, a
+  Hub model's page) is the same: a fold that gives the survivor one that
+  *obj*'s record does not cover takes it out of every scope
+  (:mod:`~pitloom.assemble.spdx3._run_record_values`). Each default covers
+  only the elements of its own ``applies_to``.
 - At the end, an element that records not equal (their scopes aside) reach
-  leaves the scope of each, and the entry of its hashes is written out in
+  leaves the scope of each, and the entry of each value a default stood for
+  (its hashes, its composed identifiers) is written out in
   the same way: an element lies in at most one scope. So does one that a
   merged SBOM among the fragments brought out of every scope, which its
   written-out entry tells: merging in two steps ends as merging in one
@@ -59,17 +64,19 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
 from typing import Any
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._fragments_later_words import LaterWords
 from pitloom.assemble.spdx3._fragments_model_names import remove_annotations
-from pitloom.assemble.spdx3._fragments_outcomes import drop_malformed_outcomes
+from pitloom.assemble.spdx3._fragments_outcomes import (
+    drop_malformed_outcomes,
+    warn_unreadable_statements,
+)
 from pitloom.assemble.spdx3._fragments_reason_class import warn_bad_reason_class
-from pitloom.assemble.spdx3._provenance_fields_read import fields_annotation
 from pitloom.assemble.spdx3._run_record import (
+    DEFAULTS,
     SCOPE_KEY,
     default_kinds,
     run_record_statement,
@@ -81,53 +88,34 @@ from pitloom.assemble.spdx3._run_record_check import (
     run_record_is_valid,
     unknown_settings,
 )
+from pitloom.assemble.spdx3._run_record_values import (
+    Touched,
+    Value,
+    covered_fields,
+    fold_effect,
+    held_values,
+    present_values,
+    worth_leaving,
+)
 from pitloom.assemble.spdx3._run_record_write_out import (
     fold_written_out,
     own_entries,
-    write_out_hashes,
+    write_out_values,
 )
 from pitloom.core.annotation_id import content_annotation_id
 from pitloom.core.canonical_json import canonical_json
-from pitloom.core.claim import FIELDS_SCHEMA_V2, RUN_KIND
-from pitloom.core.internal_error import reraise_internal
+from pitloom.core.claim import RUN_KIND
+from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.messages.fragment_merges import (
     say_run_records_differ,
     say_settings_unknown,
 )
-from pitloom.messages.fragments import (
-    warn_run_record,
-    warn_statement_key_unknown,
-)
+from pitloom.messages.fragments import warn_run_record
 
-__all__ = ["RunReach", "Touched", "element_hashes", "fold_run_records"]
+__all__ = ["RunReach", "fold_run_records"]
 
 log = logging.getLogger(__name__)
-
-
-@dataclass
-class Touched:
-    """An element a fold gave hashes its own run did not write (on either
-    side): *before*, the hashes it held before the first such fold when a
-    record of their run reached it (else none), and *covered*, those a
-    folded element brought from a run whose record reached it: the hashes
-    a default stood for."""
-
-    element: spdx3.Element
-    before: frozenset[tuple[str, str]]
-    covered: set[tuple[str, str]] = field(default_factory=set)
-
-
-def element_hashes(element: object) -> frozenset[tuple[str, str]]:
-    """``(algorithm, value)`` of each hash in *element*'s ``verifiedUsing``,
-    the algorithm as the last part of its IRI."""
-    found = set()
-    for digest in getattr(element, "verifiedUsing", None) or ():
-        algorithm = str(getattr(digest, "algorithm", "")).rsplit("/", 1)[-1]
-        value = getattr(digest, "hashValue", None)
-        if algorithm and isinstance(value, str):
-            found.add((algorithm, value))
-    return frozenset(found)
 
 
 def _records(
@@ -199,15 +187,17 @@ class RunReach:
         self.words = LaterWords()
         #: Record id -> the elements it reaches, by object id.
         self.members: dict[str, dict[int, spdx3.Element]] = {}
-        #: The elements whose values came from a run reaching them with a
-        #: default read whole.
-        self.covered: set[int] = set()
-        #: The elements a fold mixed hashes into, by object id.
+        #: ``(object id, field)`` of the values that came from a run reaching
+        #: them with that field's default read whole.
+        self.covered: set[tuple[int, str]] = set()
+        #: As :attr:`covered`, of every default, read whole or not.
+        self.defaulted: set[tuple[int, str]] = set()
+        #: The elements a fold mixed values into, by object id.
         self.touched: dict[int, Touched] = {}
         #: Of the fragment being merged: element -> the records reaching it.
         self.scoped: dict[int, set[str]] = {}
-        #: Of the fragment being merged: those a default read whole reaches.
-        self.readable: set[int] = set()
+        #: Of the fragment being merged: as :attr:`covered`.
+        self.readable: set[tuple[int, str]] = set()
         #: Of the fragment being merged: the elements an earlier merge took
         #: out of every scope.
         self.left_before: set[int] = set()
@@ -216,8 +206,10 @@ class RunReach:
         for annotation, statement in _records(objects):
             reached, _ = _reach(statement, objects)
             self.members[str(annotation.spdxId)] = {id(e): e for e in reached}
+            covers = {(id(e), f) for e in reached for f in covered_fields(statement, e)}
+            self.defaulted |= covers
             if not default_words(statement):
-                self.covered |= {id(e) for e in reached}
+                self.covered |= covers
         #: The records of the merged document itself, by id.
         self.own: frozenset[str] = frozenset(self.members)
 
@@ -236,7 +228,8 @@ class RunReach:
         self.scoped = {}
         self.readable = set()
         given = {id(a): str(a.spdxId) for a, _ in _records(objects)}
-        stated, written = own_entries(objects)
+        entries, written = own_entries(objects)
+        stated = {key for key, field in entries if field == VERIFIED_USING_FIELD}
         dropped = []
         adopted = False
         unreached: list[tuple[str, int]] = []
@@ -261,7 +254,7 @@ class RunReach:
         if dropped:
             fragment_set.create_index()
         drop_malformed_outcomes(objects, file)
-        _warn_unreadable_statements(objects, file)
+        warn_unreadable_statements(objects, file)
         warn_bad_reason_class(objects, file)
         self.words.open_fragment(fragment_set.objects, file, given)
 
@@ -286,7 +279,7 @@ class RunReach:
         reached, outside = _reach(statement, objects)
         if outside:
             warn_run_record(log, file, record_id, outside=outside)
-        kinds = default_kinds(statement)
+        kinds = default_kinds(statement, VERIFIED_USING_FIELD)
         hashed = {
             id(o)
             for o in objects
@@ -301,14 +294,17 @@ class RunReach:
         for element in reached:
             members[id(element)] = element
             self.scoped.setdefault(id(element), set()).add(str(annotation.spdxId))
+        covers = {(id(e), f) for e in reached for f in covered_fields(statement, e)}
+        self.defaulted |= covers
         if not default_words(statement):
-            self.readable |= {id(e) for e in reached}
+            self.readable |= covers
         return len(hashed - stated), len(hashed & {id(e) for e in reached})
 
     def kept(self, obj: spdx3.SHACLObject) -> None:
         """*obj* joins the document: its values are its run's."""
-        if id(obj) in self.readable:
-            self.covered.add(id(obj))
+        self.covered |= {
+            (id(obj), f) for f in DEFAULTS if (id(obj), f) in self.readable
+        }
         if id(obj) in self.left_before and isinstance(obj, spdx3.Element):
             self.out[id(obj)] = obj
 
@@ -316,33 +312,41 @@ class RunReach:
         self,
         survivor: spdx3.Element,
         obj: spdx3.Element,
-        before: frozenset[tuple[str, str]],
-        incoming: frozenset[tuple[str, str]],
+        before: frozenset[Value],
+        incoming: frozenset[Value],
     ) -> None:
-        """After *obj* folded into *survivor* (their hashes *before* and
-        *incoming*): join *obj*'s records when the survivor holds what both
-        held, else mark it touched (see the module)."""
+        """After *obj* folded into *survivor* (their values *before* and
+        *incoming*): join *obj*'s records when the survivor's values are
+        those both runs wrote, or mark it touched (see the module)."""
         if id(obj) in self.left_before:
             self.out[id(survivor)] = survivor
-        after = element_hashes(survivor)
-        if after in (before, incoming) and before == incoming:
-            for record in self.scoped.get(id(obj), ()):
-                self.members[record][id(survivor)] = survivor
-            if id(obj) in self.readable:
-                self.covered.add(id(survivor))
-                if id(survivor) in self.touched:
-                    self.touched[id(survivor)].covered |= incoming
-            return
-        found = self.touched.setdefault(
-            id(survivor),
-            Touched(survivor, before if id(survivor) in self.covered else frozenset()),
+        theirs = {f for f in DEFAULTS if (id(obj), f) in self.readable}
+        mixed, join = fold_effect(survivor, before, incoming, theirs)
+        # A value only the folded element's run covers, which its records may
+        # not reach: written out, so it is not lost.
+        unheld = not join and any(
+            name in theirs and (id(survivor), name) not in self.covered
+            for name, _ in incoming
         )
-        if id(obj) in self.readable:
-            found.covered |= incoming
+        if not (mixed or unheld):
+            if join:
+                for record in self.scoped.get(id(obj), ()):
+                    self.members[record][id(survivor)] = survivor
+                self.covered |= {(id(survivor), f) for f in theirs}
+                if id(survivor) in self.touched:
+                    self.touched[id(survivor)].covered |= {
+                        v for v in incoming if v[0] in theirs
+                    }
+            return
+        found = self.touched.get(id(survivor))
+        if found is None:
+            stood = {v for v in before if (id(survivor), v[0]) in self.covered}
+            found = self.touched[id(survivor)] = Touched(survivor, frozenset(stood))
+        found.covered |= {v for v in incoming if v[0] in theirs}
 
     def finish(self, exporter: Spdx3JsonExporter) -> None:
         """Take the elements of differing records out of every scope, write
-        out the hashes of those and of the touched elements, fold the
+        out the values of those and of the touched elements, fold the
         records, and write each scope from its set (see the module)."""
         present = {id(o) for o in exporter.object_set.objects}
         root = str(self.root_id)
@@ -350,22 +354,32 @@ class RunReach:
             (annotation, statement, _unscoped(statement))
             for annotation, statement in _records(exporter.object_set.objects)
         ]
-        apart = self._reached_by_differing(records, present)
-        _say_differing(apart, self.covered, exporter.object_set.objects)
+        apart = [
+            element
+            for element in self._reached_by_differing(records, present)
+            if id(element) in self.out or worth_leaving(element)
+        ]
+        self._say_differing(apart, exporter.object_set.objects)
         left = {
             **{key: touched.element for key, touched in self.touched.items()},
             **{id(element): element for element in apart},
             **self.out,
         }
-        write_out_hashes(
+        write_out_values(
             exporter,
             root,
             [
-                (t.element, set(t.covered) | t.before)
+                (t.element, present_values(t.element, t.covered | t.before))
                 for key, t in self.touched.items()
                 if key in present
             ]
-            + [(e, set(element_hashes(e))) for e in apart if id(e) in self.covered],
+            + [
+                (
+                    e,
+                    {v for v in held_values(e) if (id(e), v[0]) in self.covered},
+                )
+                for e in apart
+            ],
         )
         groups: dict[str, list[tuple[spdx3.Annotation, dict[str, Any]]]] = {}
         for annotation, statement, unscoped in sorted(
@@ -392,6 +406,24 @@ class RunReach:
             self._write_scope(exporter, key, group, ids)
             gone.update(annotation for annotation, _ in group[1:])
         remove_annotations(exporter, gone)
+
+    def _say_differing(
+        self,
+        apart: list[spdx3.Element],
+        objects: Iterable[spdx3.SHACLObject],
+    ) -> None:
+        """Say which of the elements *apart*, taken out of their scopes, have
+        what a default stood for in an entry, and which do not: a default of
+        a value they hold was not read whole and they had no entry."""
+        stated = own_entries(objects)[0] if apart else set()
+        lost = self.defaulted - self.covered - stated
+        none = [e for e in apart if any((id(e), v[0]) in lost for v in held_values(e))]
+        for found, written in (
+            ([e for e in apart if e not in none], True),
+            (none, False),
+        ):
+            if found:
+                say_run_records_differ(log, str(found[0].spdxId), len(found), written)
 
     def _reached_by_differing(
         self,
@@ -437,43 +469,6 @@ class RunReach:
         # Always written (O-18): an empty scope reaches nothing.
         statement[SCOPE_KEY] = scope_of(namespace, ids, of_kinds)
         survivor.statement = canonical_json(statement)
-
-
-def _say_differing(
-    apart: list[spdx3.Element],
-    covered: set[int],
-    objects: Iterable[spdx3.SHACLObject],
-) -> None:
-    """Say which of the elements *apart*, taken out of their scopes, have
-    their hashes in an entry, and which get none: no default read whole
-    covers them (*covered*) and they had no entry."""
-    stated = own_entries(objects)[0] if apart else set()
-    none = [e for e in apart if id(e) not in covered | stated and element_hashes(e)]
-    entered = [e for e in apart if e not in none]
-    for found, written in ((entered, True), (none, False)):
-        if found:
-            say_run_records_differ(log, str(found[0].spdxId), len(found), written)
-
-
-def _warn_unreadable_statements(
-    objects: Iterable[spdx3.SHACLObject], file: str
-) -> None:
-    """Warn of each ``fields/2`` statement this schema cannot read (a key it
-    has not), by Annotation id, in id order."""
-    for obj in sorted(
-        (o for o in objects if isinstance(o, spdx3.Annotation)),
-        key=lambda a: str(a.spdxId),
-    ):
-        try:
-            statement = json.loads(obj.statement or "")
-        except (ValueError, RecursionError) as exc:
-            reraise_internal(exc)
-            continue
-        is_v2 = (
-            isinstance(statement, dict) and statement.get("schema") == FIELDS_SCHEMA_V2
-        )
-        if is_v2 and fields_annotation(statement) is None:
-            warn_statement_key_unknown(log, file, str(obj.spdxId))
 
 
 def fold_run_records(exporter: Spdx3JsonExporter, reach: RunReach) -> None:

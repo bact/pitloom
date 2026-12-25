@@ -8,9 +8,10 @@ adopts it: the keys of ``run/1`` and no other (an old plural key, such as
 ``settings``, is malformed: the schema is unreleased, so no alias), each
 setting of a known name with a value of its shape, each default a known
 field's claim that the default check passes with ``applies_to`` from the
-closed list, a scope (always: a record without one is malformed, O-18) of
-a namespace and a list of ids, and, when given, what was asked for and not
-written (``asked``): an address, with the version or revision asked for.
+words that field's default may name, a scope (always: a record without one
+is malformed, O-18) of a namespace and a list of ids, and, when given, what
+was asked for and not written (``asked``): an address, with the version or
+revision asked for.
 
 A word of a closed list that a later Pitloom added
 (:mod:`pitloom.core.claim.later_words`) does not make a default malformed.
@@ -30,6 +31,7 @@ import re
 from collections.abc import Mapping
 from typing import Any, Final
 
+from pitloom.assemble.spdx3._run_record import DEFAULTS
 from pitloom.core import claim as cm
 from pitloom.core.claim.class_problems import blocking
 from pitloom.core.claim.later_words import (
@@ -39,10 +41,8 @@ from pitloom.core.claim.later_words import (
     made_in_claim,
     standing,
 )
-from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.output_settings import OUTPUT_SETTING_SHAPES
 from pitloom.core.run_settings import (
-    APPLIES_TO_WORDS,
     MODEL_READERS_ALL,
     MODEL_READERS_SAFE_ONLY,
     SECONDS_PATTERN,
@@ -101,7 +101,7 @@ UNKNOWN_SETTING_PATTERN: Final = r"[a-z][a-z0-9]*(?:_[a-z0-9]+)*"
 UNKNOWN_SETTING_MAX: Final = 64
 _UNKNOWN_SETTING: Final = re.compile(UNKNOWN_SETTING_PATTERN)
 #: The fields a default may be written for.
-DEFAULT_FIELDS: Final = frozenset({VERIFIED_USING_FIELD})
+DEFAULT_FIELDS: Final = frozenset(DEFAULTS)
 
 
 def _setting_valid(name: str, value: object) -> bool:
@@ -128,7 +128,7 @@ def unknown_settings(statement: Mapping[str, Any]) -> tuple[str, ...]:
     return tuple(sorted(set(statement["setting"]) - set(SETTING_VALUE_SHAPES)))
 
 
-def _default_valid(name: object, record: object) -> bool:
+def _default_valid(name: str, record: object) -> bool:
     if name not in DEFAULT_FIELDS or not isinstance(record, dict):
         return False
     words = record.get("applies_to")
@@ -137,11 +137,11 @@ def _default_valid(name: object, record: object) -> bool:
         and words
         and all(isinstance(w, str) for w in words)
         and words == sorted(set(words))
-        and all(w in APPLIES_TO_WORDS or is_later_word(w) for w in words)
+        and all(w in DEFAULTS[name].applies_to or is_later_word(w) for w in words)
     ):
         return False
     rest = _claim_part(record)
-    parsed = cm.parse_claim_record(rest, field=str(name))
+    parsed = cm.parse_claim_record(rest, field=name)
     words = claim_record_words(rest)
     found = made_in_claim(cm.default_problems(parsed.claim), rest, words)
     return not blocking(standing((*parsed.problems, *found), words))

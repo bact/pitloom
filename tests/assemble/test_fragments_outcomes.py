@@ -192,16 +192,18 @@ def test_a_written_out_hash_goes_before_the_outcomes() -> None:
     (fields lines, then outcomes); with none, last."""
     outcome = f"Source outcome/1: {_GATED}"
     line = "Metadata provenance/2: a: Source: x"
-    found = _with_comment_claim(f"{line}\n{outcome}", "Source: y")
+    found = _with_comment_claim(f"{line}\n{outcome}", "verified_using", "Source: y")
     assert found == (
         f"{line}\nMetadata provenance/2: verified_using: Source: y\n{outcome}"
     )
     old = "Metadata provenance: b: Source: z"
-    added = _with_comment_claim(f"{old}\n{outcome}\n{outcome}", "Source: y")
+    added = _with_comment_claim(
+        f"{old}\n{outcome}\n{outcome}", "verified_using", "Source: y"
+    )
     assert added == (
         f"{old}\nMetadata provenance/2: verified_using: Source: y\n{outcome}\n{outcome}"
     )
-    assert _with_comment_claim(old, "Source: y") == (
+    assert _with_comment_claim(old, "verified_using", "Source: y") == (
         f"{old}\nMetadata provenance/2: verified_using: Source: y"
     )
 

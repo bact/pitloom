@@ -50,7 +50,8 @@ from pitloom.assemble.spdx3._fragments_rewrite import (
     move_id,
     rewrite_references,
 )
-from pitloom.assemble.spdx3._run_record_merge import RunReach, element_hashes
+from pitloom.assemble.spdx3._run_record_merge import RunReach
+from pitloom.assemble.spdx3._run_record_values import held_values
 from pitloom.export.hashes import sha256_of
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 
@@ -172,7 +173,7 @@ class _MergeIndex:
         fold = self.conflicts.fold(_as_element(survivor), _as_element(obj))
         for pyname in self.generated.replace(survivor, obj):
             fold.filled(pyname)
-        before, incoming = element_hashes(survivor), element_hashes(obj)
+        before, incoming = held_values(survivor), held_values(obj)
         _merge_properties(_as_element(survivor), _as_element(obj), skip, fold)
         self._index_hash(survivor)
         self.run_reach.fold(_as_element(survivor), _as_element(obj), before, incoming)

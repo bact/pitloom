@@ -92,6 +92,8 @@ and this project adheres to
   with a run record in every SBOM; `schema = "pitloom/1"` is refused. Claims
   are on `Metadata provenance/2:`, source outcomes on `Source outcome/1:`;
   renamed keys: [changes since 0.25.2] ([#694], [#705])
+- Composed package URLs and a Hub model's page are stated once, as run-record
+  defaults; the Hub `extra_data` table entry is gone ([#000])
 - `loom merge` checks fragments' run records, warning
   `[fragment-invalid/provenance]`; at `detail = "full"` the comment line holds
   only the entries `minimal` keeps ([#694])
@@ -589,6 +591,7 @@ and this project adheres to
 [#923]: https://github.com/bact/pitloom/pull/923
 [#924]: https://github.com/bact/pitloom/pull/924
 [#926]: https://github.com/bact/pitloom/pull/926
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

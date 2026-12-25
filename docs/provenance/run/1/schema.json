@@ -308,7 +308,12 @@
       "required": ["target"],
       "type": "object"
     },
-    "default": {"additionalProperties": false, "properties": {"verified_using": {"$ref": "#/$defs/default"}}, "required": [], "type": "object"},
+    "default": {
+      "additionalProperties": false,
+      "properties": {"extra_data.hf.url": {"$ref": "#/$defs/default"}, "package_url": {"$ref": "#/$defs/default"}, "verified_using": {"$ref": "#/$defs/default"}},
+      "required": [],
+      "type": "object"
+    },
     "kind": {"const": "run"},
     "schema": {"const": "https://bact.github.io/pitloom/provenance/run/1"},
     "scope": {

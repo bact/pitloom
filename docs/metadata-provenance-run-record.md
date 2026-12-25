@@ -25,6 +25,20 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
 ```json
 {
   "default": {
+    "extra_data.hf.url": {
+      "applies_to": ["model"],
+      "asserter": "sbom-tool",
+      "basis": "inferred",
+      "method": "synthesized",
+      "technique": "identifier-composition"
+    },
+    "package_url": {
+      "applies_to": ["dataset", "model", "package"],
+      "asserter": "sbom-tool",
+      "basis": "inferred",
+      "method": "synthesized",
+      "technique": "identifier-composition"
+    },
     "verified_using": {
       "applies_to": ["file", "model"],
       "asserter": "sbom-tool",
@@ -97,13 +111,20 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
     is not read yet (files are read at the default branch); no key when that is
     the commit read.
 - `default` says what a value has when its field has no entry of its own.
-  `verified_using`: a hash with no entry was measured by Pitloom (asserter
-  `sbom-tool`, method `derived`, technique `content-hash`, basis `measured`).
+  Every run record lists all three:
+
+  | Field | A value with no entry | `applies_to` |
+  | --- | --- | --- |
+  | `verified_using` | a hash Pitloom measured (`derived`, `content-hash`, `measured`) | `file`, `model` |
+  | `package_url` | a Package URL Pitloom composed from a name, version, checksum or address (`synthesized`, `identifier-composition`, `inferred`) | `dataset`, `model`, `package` |
+  | `extra_data.hf.url` | a Hub model's page, composed from its id (the same words as `package_url`) | `model` |
+
+  Each has asserter `sbom-tool`. A default never says that a value exists.
   `applies_to` names the element kinds the default holds for: the words of
   the ID registry's element kinds, plus those it lacks (`file`, `model`,
   `dataset`, `package`); a word is added only when a default needs it. They
-  are Pitloom's own words, not a format's type names. Today's default names
-  `file` and `model` only; a package's hash has an entry of its own
+  are Pitloom's own words, not a format's type names. A package's hash has
+  an entry of its own
   ([a dependency's](metadata-provenance-dependencies.md#a-packages-hash)):
 
   | `applies_to` | SPDX 3 type |
@@ -116,8 +137,8 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
 - `scope` says which elements the record reaches, so a default holds only for
   the elements of the run that wrote it. `namespace` is the id of the
   document; `element` lists the run's element ids outside it, only elements
-  of the kinds the default applies to (files and models today), not
-  Annotations or Relationships. A key is left out when empty. Every run
+  of the kinds a default applies to (files, models, datasets and packages),
+  not Annotations or Relationships. A key is left out when empty. Every run
   record carries `scope`: an empty `{}` means the record reaches nothing, so
   no default applies to any element (a `loom merge` of fragments none of
   which has a record writes its own record with `"scope":{}`). A record read
@@ -135,12 +156,13 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   aside fold into one, whose scope reaches the elements of each run; a record
   that differs stays, with its scope, so two runs with different settings keep
   both values. An element is in the scope of one record at most: one that
-  differing records reach (a file or model that two runs with different
-  settings wrote) leaves the scope of each, its hashes get their entry written
-  out as below, and one `INFO:` per merge with `[fragment-conflict/run-record]`
-  says how many. It stays out in a later merge of the merged SBOM, unless it
-  has no hash or its hashes had an entry before (a Git LFS pointer file): a
-  later merge can then put it in one record's scope again. A record reaches
+  differing records reach (a file, model or package that two runs with
+  different settings wrote) leaves the scope of each, the values a default
+  stood for get their entry written out as below, and one `INFO:` per merge with `[fragment-conflict/run-record]`
+  says how many. It stays out in a later merge of the merged SBOM, unless no
+  entry was written on it (it had no value a default stood for, or its hashes
+  had an entry before, as a Git LFS pointer file's): a later merge can then
+  put it in one record's scope again. A record reaches
   only the elements that came in with it: a scope naming an element outside its
   own fragment reaches none of it. A record that is not well formed (an unknown
   key, a setting's value of the wrong shape, a forged default, an old plural
@@ -165,22 +187,24 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   each gets a `WARNING:` of the same code (a merged SBOM's own record reaches
   nothing by design, beside those that do). Each such line names the fragment's
   file (`FILE=`) before `ELEMENT=`.
-- A default reaches a hash only if the run that wrote the record wrote it.
-  When a merge folds two elements into one and the hashes of the result are
-  not those either run wrote (another tool adds a SHA-1 to a file, under
-  the same id), the element leaves every scope. The hashes a default stood
-  for get their entry written out, a claim whose `Value` names each
-  (`sha256:<hex>, sha512:<hex>`); a hash from a fragment with no run record
-  gets none: what is not known stays unknown. An entry the `loom` SDK wrote
-  (`Tool: pitloom.loom`) stays beside the one written out. The entry is written in the
-  forms the element's provenance already takes (a `fields` Annotation, a
-  `Metadata provenance/2:` comment line, or both), in an Annotation and on a
-  line of its own; an element with neither
-  takes the forms of the merged document's provenance, and with none there,
-  both. A merge of SBOMs written with `format = "comment"` adds no
-  Annotation: a merge reads no configuration, so the format comes from the
-  SBOMs. Only hashes are compared: a merge that fills in or joins another
-  field of an element leaves it in its scope.
+- A default reaches a value only if the run that wrote the record wrote it.
+  When a merge folds two elements into one and the hashes of a file or model
+  are not those either run wrote (another tool adds a SHA-1 to a file, under
+  the same id), or it gains a Package URL or Hub page from a run whose record
+  has no default for it, the element leaves every scope. The values a default
+  stood for get their entry written out, a claim with the default's words and
+  a `Value`: each hash (`sha256:<hex>, sha512:<hex>`), the Package URL, the
+  page. A value from a fragment with no run record, or with no default for it
+  (an SBOM of an earlier release), gets none: what is not known stays
+  unknown. An entry the `loom` SDK wrote (`Tool: pitloom.loom`) stays beside
+  the one written out. The entry is written in the forms the element's
+  provenance already takes (a `fields` Annotation, a `Metadata
+  provenance/2:` comment line, or both), one Annotation and line per field;
+  an element with neither takes the forms of the merged document's
+  provenance, and with none there, both. A merge of SBOMs written with
+  `format = "comment"` adds no Annotation: a merge reads no configuration, so
+  the format comes from the SBOMs. Only these values are compared: a merge
+  that fills in or joins another field of an element leaves it in its scope.
 
 ## The settings that shape the SBOM
 

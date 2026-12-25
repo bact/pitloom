@@ -262,8 +262,8 @@ def _sbom(tmp_path: Path) -> list[Any]:
     return graph
 
 
-_UNWRITTEN = "no entry written for their hashes"
-_HAS_ENTRY = "any hash has an entry of its own"
+_UNWRITTEN = "no entry written for some of their values"
+_HAS_ENTRY = "any value a default stood for has an entry of its own"
 
 
 @pytest.mark.parametrize(
@@ -325,7 +325,7 @@ def _run_of(technique: str) -> dict[str, Any]:
         "scope": {"element": [ELEMENT]},
         "default": {
             "verified_using": {
-                "applies_to": ["package"],
+                "applies_to": ["file"],
                 "asserter": "sbom-tool",
                 "basis": "measured",
                 "method": "derived",
@@ -349,8 +349,8 @@ def test_a_fold_writes_out_the_hash_the_readable_default_stood_for(
     for technique in order:
         algorithm, value = held[technique]
         digest = {"type": "Hash", "algorithm": algorithm, "hashValue": value}
-        package = element(verifiedUsing=[digest])
-        fragments.append((f"{technique}.json", [package, _run_of(technique)]))
+        held_file = element("software_File", verifiedUsing=[digest])
+        fragments.append((f"{technique}.json", [held_file, _run_of(technique)]))
     merged = merge(tmp_path, document("base"), fragments)
     (written,) = _written_out(merged.text)
     assert "a" * 64 in written
