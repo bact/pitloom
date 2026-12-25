@@ -38,8 +38,9 @@ version_spelling)` and `Expansion-2: gpl-2.0+ -> GPL-2.0-or-later
    released, held an empty string there; it is not read, and no shim is kept.
    RFC 8785 sorts `"10"` before `"2"`: the key gives the place, not the order.
    The comment is in the order of the numbers.
-3. **A bad key or value is left out and reported**, the rest of the object is
-   read: `map-not-object`, `map-empty`, `unknown-key` (`"0"`, `"01"`, a word,
+3. **A bad key or value is left out as a problem of the parser** (a code, which
+   a merge does not print), the rest of the object is read; a conflict record
+   with one is passed over whole, as with any problem of a candidate: `map-not-object`, `map-empty`, `unknown-key` (`"0"`, `"01"`, a word,
    seven digits), `value-not-string`, and `empty-string` for an empty value, also
    in the comment (`Resolution-1: ` with nothing after it). With no places to
    fill, `numbering-gap` and the limit of 100 are gone.
