@@ -22,8 +22,8 @@ __all__ = ["provenance_key_for"]
 #:   sharing its ``provenance["locked_dependencies"]`` record so hashes stay
 #:   bound to the winning lock-derived dependency set and never drift.
 #: - ``locked_dependencies_origin``: the same record as typed facts.
-#: - ``dependencies_origin``, ``dependencies_kind``, ``dependencies_claims``:
-#:   ``provenance["dependencies"]`` as typed facts.
+#: - ``dependencies_origin``, ``dependencies_kind``, ``dependencies_claims``,
+#:   ``dependency_claims``: ``provenance["dependencies"]`` as typed facts.
 #:
 #: Consulted by :func:`~pitloom.core.project.merge_project_metadata`'s
 #: "explicitly declared" check, so it looks up the key extractors use
@@ -35,6 +35,7 @@ _PROVENANCE_KEY_ALIASES: dict[str, str] = {
     "dependencies_origin": "dependencies",
     "dependencies_kind": "dependencies",
     "dependencies_claims": "dependencies",
+    "dependency_claims": "dependencies",
 }
 
 

@@ -268,6 +268,11 @@ class ProjectMetadata:
     #: :attr:`dependencies_origin` (one per file, its keys a location);
     #: empty when none was recorded.
     dependencies_claims: tuple[Claim, ...] = ()
+    #: The claims of each requirement of ``dependencies``, by its canonical
+    #: spelling, when the list is read from two files
+    #: (:mod:`pitloom.core.dependency_statements`); empty when one claim
+    #: is every requirement's, or no reader set it.
+    dependency_claims: dict[str, tuple[Claim, ...]] = field(default_factory=dict)
     #: The files, relative to the project directory as the project lists
     #: them, the dependencies were read from (a requirements file
     #: ``[tool.setuptools.dynamic]`` or ``setup.cfg``'s ``file:`` names):
@@ -296,6 +301,7 @@ class ProjectMetadata:
         "authors",
         "urls",
         "dependencies",
+        "dependency_claims",
         "dependency_files",
         "locked_dependencies",
         "locked_dependency_hashes",

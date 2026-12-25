@@ -47,13 +47,12 @@ _SCANNED = [
     "copyright_notice_lines",
     "licenseid_detection",
     "licenseid_resolution",
-    "resolved_lockfile",
     "yaml_frontmatter",
 ]
 #: Tags the scan cannot see: ``extract/lock/cascade.py`` passes
-#: ``pinned_requirements`` in a record; ``_loom_claims.py`` passes
-#: ``inspect_caller`` in a :class:`LegacyForm`.
-_DYNAMIC = {"inspect_caller", "pinned_requirements"}
+#: ``pinned_requirements`` and ``resolved_lockfile`` in a record;
+#: ``_loom_claims.py`` passes ``inspect_caller`` in a :class:`LegacyForm`.
+_DYNAMIC = {"inspect_caller", "pinned_requirements", "resolved_lockfile"}
 
 
 def _documented_methods() -> set[str]:

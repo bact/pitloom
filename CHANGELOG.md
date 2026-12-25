@@ -240,8 +240,9 @@ and this project adheres to
   Annotation, whose candidates name their `fragment` ([#873])
 - The `sbom-enrich` skill writes claim strings, not `Role:` lines; `loom fragment
   validate` warns of a claim string it cannot read ([#875])
-- A library caller's dependency list with no recorded source gets no `dependency`
-  entry or conflict `source`, no longer `Unknown source` or an empty one ([#875])
+- A library caller's dependency or locked list with no provenance names the
+  calling script (`Kind: caller`), not `Unknown source` or `lock file` ([#875],
+  [#889])
 - Provenance names: `file_contributor`, `dataset_type`, `download_url` (was
   `download_location`); CRFsuite `attribute_count`, `feature_count` and fastText
   `loss_name`, in the artifact metadata too ([#879])
@@ -355,6 +356,8 @@ and this project adheres to
   line whose first entry both have ([#886])
 - The `sbom-enrich` skill writes a licence relationship for a licence the agent
   infers only once the SBOM author confirms it ([#888])
+- A version pinned in a dependency list split between `setup.py` and `setup.cfg`
+  has a `version` entry, and a conflict with a lock names its file ([#889])
 - A merge names the same other digest in `[fragment-hash-conflict]` on every
   run, the smallest of several ([#000])
 - A merge whose `suppliedBy`, `createdBy` or other typed property names an
@@ -458,6 +461,7 @@ and this project adheres to
 [#886]: https://github.com/bact/pitloom/pull/886
 [#887]: https://github.com/bact/pitloom/pull/887
 [#888]: https://github.com/bact/pitloom/pull/888
+[#889]: https://github.com/bact/pitloom/pull/889
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
