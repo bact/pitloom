@@ -255,7 +255,7 @@ _BOTH_KEPT: Final = (
 )
 #: Why two relationships of the type ``other`` are both kept, when no
 #: property of theirs differs: neither says what it is, or the
-#: ``Annotation``\\ s of both say different things.
+#: ``Annotation``\\ s of the two differ.
 RELATIONSHIP_UNSAID: Final = "neither says what it is"
 RELATIONSHIP_NOTES: Final = "the Annotations of the two differ"
 _BOTH_KEPT_WHY: Final = {
@@ -304,7 +304,7 @@ RELATIONSHIP_CONFLICT: Final = Message(
     "type other, a comment, name, description, summary, extension or list "
     "of external references, identifiers or integrity methods that differs, "
     "or is stated by one only, is such a property; two that state none of "
-    "these, and two whose Annotations say different things (where a fact "
+    "these, and two whose Annotations differ (where a fact "
     "comes from apart), are two as well. Or a fragment relates "
     "a model to a base model that two of the model's own base models are, "
     "or that a model the document describes is while the fragment states "

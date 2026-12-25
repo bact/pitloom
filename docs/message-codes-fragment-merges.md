@@ -26,7 +26,7 @@ values pages.
 | [`fragment-id-conflict`](#fragment-id-conflict) | WARNING | An element a fragment brings has the spdxId of an element already merged but is not that element: one of another type holds the id, or one of the same type whose digests of one algorithm share no value (two artefacts). | 0.25.0 |
 | [`fragment-id-conflict/reference`](#fragment-id-conflictreference) | WARNING | Two inputs of a merge (the project's SBOM, or a fragment) give one spdxId to two different elements, and another input, which holds neither, refers to that id: which of the two it means cannot be told. Not said when nothing refers to the id, or when the two ended as one element. | 0.26.0 |
 | [`generated-value-conflict`](#generated-value-conflict) | INFO | A fragment states a value Pitloom generated itself, and the fragment's statement wins, by design: in a project build, a base model's value generated from the model file, or its name, replaced by the one the fragments agree on; a merged element now holds a value its not-measured provenance entry says was not measured; or a fragment concludes another licence for a package than Pitloom did. | 0.25.0 |
-| [`relationship-conflict`](#relationship-conflict) | INFO | Two sources state one relationship (the same class, from, type, to and scope) under two ids: the project's own and a fragment's, two fragments', or two parts of one build (a library caller's model listing one member file under two roles, or using one file with two accesses). Their comments differ, or another property (such as completeness, startTime or endTime) holds two values. For the type other, a comment, name, description, summary, extension or list of external references, identifiers or integrity methods that differs, or is stated by one only, is such a property; two that state none of these, and two whose Annotations say different things (where a fact comes from apart), are two as well. Or a fragment relates a model to a base model that two of the model's own base models are, or that a model the document describes is while the fragment states another value of a property of it, or gives another relationship to a base model the same id, so it gets a new one (the property to). | 0.26.0 |
+| [`relationship-conflict`](#relationship-conflict) | INFO | Two sources state one relationship (the same class, from, type, to and scope) under two ids: the project's own and a fragment's, two fragments', or two parts of one build (a library caller's model listing one member file under two roles, or using one file with two accesses). Their comments differ, or another property (such as completeness, startTime or endTime) holds two values. For the type other, a comment, name, description, summary, extension or list of external references, identifiers or integrity methods that differs, or is stated by one only, is such a property; two that state none of these, and two whose Annotations differ (where a fact comes from apart), are two as well. Or a fragment relates a model to a base model that two of the model's own base models are, or that a model the document describes is while the fragment states another value of a property of it, or gives another relationship to a base model the same id, so it gets a new one (the property to). | 0.26.0 |
 
 ### `fragment-conflict`
 
@@ -178,12 +178,12 @@ values pages.
   values. For the type other, a comment, name, description, summary, extension
   or list of external references, identifiers or integrity methods that differs,
   or is stated by one only, is such a property; two that state none of these,
-  and two whose Annotations say different things (where a fact comes from
-  apart), are two as well. Or a fragment relates a model to a base model that
-  two of the model's own base models are, or that a model the document describes
-  is while the fragment states another value of a property of it, or gives
-  another relationship to a base model the same id, so it gets a new one (the
-  property to).
+  and two whose Annotations differ (where a fact comes from apart), are two as
+  well. Or a fragment relates a model to a base model that two of the model's
+  own base models are, or that a model the document describes is while the
+  fragment states another value of a property of it, or gives another
+  relationship to a base model the same id, so it gets a new one (the property
+  to).
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Kept one relationship, the project's own, else the lowest id
   (a trailing number compared as a number), with the other's comment joined to

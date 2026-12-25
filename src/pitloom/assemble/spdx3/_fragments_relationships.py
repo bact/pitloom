@@ -184,7 +184,6 @@ def _amend_group(
             continue
         _fold(target, rel, merge)
         id_map[require_spdx_id(rel)] = require_spdx_id(target)
-        notes.move(require_spdx_id(rel), require_spdx_id(target))
 
 
 def _amend_once(

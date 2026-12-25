@@ -12,9 +12,9 @@ ends are one statement only when they say what they are, and say the same:
   or a list (``extension``, ``externalIdentifier``, ``externalRef``,
   ``verifiedUsing``): two;
 - one of these differs, or one side alone has it: two;
-- the ``Annotation``\\ s of both say different things: two. One that only
-  records where a fact comes from (a Pitloom provenance statement) says
-  nothing of the relationship. Notes on one side alone add to the other;
+- their ``Annotation``\\ s do not say the same, or one side alone has some:
+  two. One that only records where a fact comes from (a Pitloom provenance
+  statement) says nothing of the relationship, and does not count;
 - else: one.
 
 See also: :mod:`pitloom.assemble.spdx3._fragments_relationships`, the rule
@@ -97,16 +97,9 @@ class Notes:
                     self._said.setdefault(subject, set()).add(said)
 
     def differ(self, first: str, second: str) -> bool:
-        """Whether the elements *first* and *second* both have notes, and
-        not the same."""
-        a, b = self._said.get(first), self._said.get(second)
-        return bool(a and b) and a != b
-
-    def move(self, old: str, new: str) -> None:
-        """The notes of the element *old* are on *new* from now on."""
-        said = self._said.pop(old, None)
-        if said:
-            self._said.setdefault(new, set()).update(said)
+        """Whether the notes on the elements *first* and *second* do not say
+        the same, one with none included."""
+        return self._said.get(first) != self._said.get(second)
 
 
 def other_differs(

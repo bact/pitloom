@@ -5,7 +5,8 @@
 
 """Two relationships of the type ``other`` whose texts and lists are equal:
 two statements when neither says what it is, or when the notes on them
-(``Annotation``) say different things; merged in both file orders.
+(``Annotation``) do not say the
+same; merged in both file orders.
 
 See also: tests/assemble/test_fragments_relationships_other.py (the texts
 and lists) and :mod:`pitloom.assemble.spdx3._fragments_relationships_other`.
@@ -120,11 +121,11 @@ _WHERE = _record(f"{SCHEMA_BASE}fields/2", fields={"a": 1})
         (_SAID, {"statement": "pruned"}, True),
         (_SAID, _SAID, False),
         (_SAID, _SAID | {"comment": "c"}, True),
-        (_SAID, None, False),
-        (None, _SAID, False),
+        (_SAID, None, True),
+        (None, _SAID, True),
         ({"comment": "a"}, {"comment": "b"}, True),
-        ({"comment": "a"}, {}, False),
-        (_record("https://o.example/1", a=1, b=2), None, False),
+        ({"comment": "a"}, {}, True),
+        (_record("https://o.example/1", a=1, b=2), None, True),
         (
             _record("https://o.example/1", a=1, b=2),
             _JSON | {"statement": '{"b":2, "a":1,"schema":"https://o.example/1"}'},
@@ -132,7 +133,9 @@ _WHERE = _record(f"{SCHEMA_BASE}fields/2", fields={"a": 1})
         ),
         (_record("https://o.example/1"), _record("https://o.example/2"), True),
         (_WHERE, _record(f"{SCHEMA_BASE}fields/2", fields={"b": 2}), False),
-        (_WHERE, _SAID, False),
+        (_WHERE, _SAID, True),
+        (_WHERE, None, False),
+        ({}, None, False),
         ({"statement": f'["{SCHEMA_BASE}"]'}, _SAID, True),
         ({"statement": '{"schema": 1}'}, _SAID, True),
         ({"statement": f"see {SCHEMA_BASE}"}, _SAID, True),
@@ -150,6 +153,8 @@ _WHERE = _record(f"{SCHEMA_BASE}fields/2", fields={"a": 1})
         "other-schemas",
         "provenance",
         "provenance-and-note",
+        "provenance-alone",
+        "empty-alone",
         "array",
         "schema-no-text",
         "text-with-the-address",
@@ -175,18 +180,27 @@ def test_two_that_say_the_same_are_two_when_their_notes_differ(
     assert _subjects(sbom) == {note["spdxId"]: _KEPT for note in held} | moved
 
 
-def test_the_notes_a_fold_brought_count_for_the_next(
+def test_three_with_two_notes_are_two_whatever_the_order(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The kept one has no note of its own: it takes the first one's, so a
-    third with another note stays."""
     edges = [_other(i, comment="a") for i in (_OTHER, _THIRD)]
-    notes = [_on(_OTHER, 1, statement="x"), _on(_THIRD, 1, statement="y")]
+    notes = [_on(_OTHER, 1, statement="x"), _on(_THIRD, 1, statement="x")]
     fragment = fragment_graph([*edges, *notes], _FRAG)
     base = _base(_other(_KEPT, comment="a"))
     sbom = _same(_merged(tmp_path, base, fragment, monkeypatch))
-    assert sorted(_ids(sbom)) == sorted([_KEPT, _THIRD])
-    assert _subjects(sbom) == {f"{_OTHER}-note-1": _KEPT, f"{_THIRD}-note-1": _THIRD}
+    assert sorted(_ids(sbom)) == sorted([_KEPT, _OTHER])
+    assert set(_subjects(sbom).values()) == {_OTHER}
+
+
+def test_a_note_on_the_base_s_own_id_adds_to_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    said = _other(_KEPT, comment="a")
+    note = _on(_KEPT, 1, statement="x")
+    fragment = fragment_graph([said, note], _FRAG)
+    sbom = _same(_merged(tmp_path, _base(said), fragment, monkeypatch))
+    assert _ids(sbom) == [_KEPT]
+    assert _subjects(sbom) == {note["spdxId"]: _KEPT}
 
 
 def test_another_type_is_one_whatever_its_notes(

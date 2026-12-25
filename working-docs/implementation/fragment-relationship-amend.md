@@ -52,17 +52,13 @@ add elements, so the relation had no way onto that edge.
   - neither states a text or list above: two, whatever else is equal
     (`completeness`, times and notes do not say what the relationship is);
   - both state the same: one, as before;
-  - the `Annotation`s of both say different things (`_note`: all but the
-    subject; JSON by content): two. A statement whose `schema` is Pitloom's
-    provenance says where a fact comes from only, and does not count.
-  - Taken, owner to confirm: `Annotation`s on one side only do not keep two
-    apart. The texts are equal and nothing differs: restating the edge is how a
-    fragment adds a note under an id of its own. Reversible: `Notes.differ`.
+  - the `Annotation`s do not say the same, or one side alone has some
+    (`_note`: all but the subject; JSON by content): two. A statement whose
+    `schema` is Pitloom's provenance says where a fact comes from only, and
+    does not count. A fragment adds a note to such an edge under the base's own
+    `spdxId`.
   - Taken, owner to confirm: a comment that holds only a provenance line counts
     as a text. No builder writes one on an `other` edge.
-  - Each fold moves the notes, so a third statement is compared with all the
-    kept one has by then. As with `completeness`, which of two notes an edge
-    without one takes is decided by the ids, never by the file order.
   - Pitloom's own `other` edges always have a comment that names the role or
     the match (`dataset_roles.NO_ROLE_COMMENT` for no role), so no builder's
     output changes.

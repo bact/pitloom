@@ -34,12 +34,10 @@ from tests.assemble.test_fragments_relationships import (
     _MERGES,
     _OTHER,
     _PROJECT_SURFACES,
-    _annotation,
     _base,
     _coded,
     _edge,
     _merged,
-    _note,
     _relationships,
     _same,
 )
@@ -304,16 +302,6 @@ def test_one_build_keeps_two_other_statements_apart(
         f"{doc}Relationship-{n} with another comment; both kept"
         for n in (2, 4)
     ]
-
-
-def test_an_annotation_on_one_side_moves(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    fragment = fragment_graph([_other(_OTHER, comment=_A), _note(_OTHER)], _FRAG)
-    base = _base(_other(_KEPT, comment=_A))
-    sbom = _same(_merged(tmp_path, base, fragment, monkeypatch))
-    assert _statements(sbom) == [(_KEPT, {"comment": _A})]
-    assert _annotation(sbom)["subject"] == _KEPT
 
 
 def test_a_union_keeps_both_extensions_of_an_unknown_type(

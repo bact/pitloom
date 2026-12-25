@@ -280,7 +280,7 @@ and this project adheres to
 - Each hash the `loom` SDK measures has a `verified_using` entry; a stated dataset
   size over 2^53-1 has a `byte_size` one, `Basis: not-measured` ([#891])
 - `loom merge` keeps two `other` relationships that state no text or list, or
-  whose `Annotation`s say different things ([#000])
+  whose `Annotation`s differ ([#000])
 
 ### Fixed
 
