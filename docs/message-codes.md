@@ -64,7 +64,8 @@ the table of prefixes.
   `provenance-report-malformed`
 - [Targets](message-codes-targets.md): `config-unsafe`,
   `config-unsafe/build-code`, `hf-url-invalid`, `input-not-found`,
-  `input-not-found/fragment`, `input-not-found/hub`, `project-not-found`,
+  `input-not-found/fragment`, `input-not-found/hub`,
+  `input-not-found/project-model`, `project-not-found`,
   `project-not-found/model-files`, `project-or-model-not-found`,
   `target-ambiguous`, `target-ambiguous/git-page`, `target-ambiguous/hf-url`,
   `target-ambiguous/hf-url-path`, `target-wrong-format`

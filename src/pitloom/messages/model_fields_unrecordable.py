@@ -23,7 +23,6 @@ from pitloom.messages._model_field_fragment import (
     FRAGMENT_BASE_NAME_LINES,
     FRAGMENT_BASE_RENAME_LINES,
     FRAGMENT_DATASET_FILL_LINES,
-    LINEAGE_NOT_RECORDED_LINE,
 )
 
 __all__ = [
@@ -36,5 +35,4 @@ __all__ = [
     "FRAGMENT_BASE_NAME_LINES",
     "FRAGMENT_BASE_RENAME_LINES",
     "FRAGMENT_DATASET_FILL_LINES",
-    "LINEAGE_NOT_RECORDED_LINE",
 ]
