@@ -14,9 +14,12 @@ sources a reader compares).
 from __future__ import annotations
 
 import logging
+import re
 from dataclasses import replace
 from itertools import combinations, product
+from typing import Final
 
+from pitloom.core.claim import SourceRef
 from pitloom.core.field_conflict import (
     ConflictSide,
     FieldConflict,
@@ -25,10 +28,20 @@ from pitloom.core.field_conflict import (
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license_classify import is_broken_expression, is_weak_licence
-from pitloom.extract._license_reading import statement_of
+from pitloom.extract._license_compare import (
+    as_classified,
+    differing_within,
+    each_statement,
+    same_place,
+    source_licences,
+)
+from pitloom.extract._license_reading import is_classifier_list, statement_of
 from pitloom.extract._license_relation import (
     DIFFERS,
+    SAME,
+    SILENT,
     UNKNOWN,
+    each_term,
     names_no_licence,
     relate,
     statement_family,
@@ -36,7 +49,6 @@ from pitloom.extract._license_relation import (
 from pitloom.extract._license_root_read import (
     DECLARED_KEY,
     RootRead,
-    as_classified,
     is_project_file,
     read_alone,
     subject_of,
@@ -44,6 +56,8 @@ from pitloom.extract._license_root_read import (
 from pitloom.extract._license_statement import NO_MATCH, NOTICE, LicenseStatement
 from pitloom.extract._license_words import (
     names_another_licence,
+    names_licence_of,
+    tells_a_licence,
     tells_another_licence,
 )
 from pitloom.messages import emit
@@ -56,6 +70,9 @@ from pitloom.messages.metadata import (
 __all__ = ["differ", "metadata_conflict", "statements_differ"]
 
 log = logging.getLogger(__name__)
+
+#: An expression that offers a choice of licences.
+_CHOICE: Final = re.compile(r"\bOR\b")
 
 
 def _as_noticed(statement: LicenseStatement) -> LicenseStatement:
@@ -90,6 +107,8 @@ def differ(first: LicenseStatement, second: LicenseStatement) -> bool:
 def statements_differ(first: StatedLicence, second: StatedLicence) -> bool:
     """:func:`differ` for two licences as carried. The header a build wrote
     from the manifest's text or ``file`` table is that text, folded."""
+    if is_classifier_list(first) or is_classifier_list(second):
+        return _list_differs(first, second)
     if isinstance(first.text, str) and isinstance(second.text, str):
         if first.text.split() == second.text.split():
             return False
@@ -100,13 +119,31 @@ def statements_differ(first: StatedLicence, second: StatedLicence) -> bool:
     return differ(_told(first, one, other), _told(second, other, one))
 
 
-def _each(licence: StatedLicence) -> list[LicenseStatement]:
-    """What *licence* states: each classifier of several is one statement."""
-    texts: list[str | tuple[str, ...]] = [licence.text]
-    if not isinstance(licence.text, str):
-        texts = [(text,) for text in licence.text]
-    read = (statement_of(licence._replace(text=t), beside_stated=True) for t in texts)
-    return [s for s in read if s is not None]
+def _list_differs(first: StatedLicence, second: StatedLicence) -> bool:
+    """:func:`statements_differ` when either is a list of classifiers. One
+    licence agrees with a list that names it; of two that each name several,
+    only the same ones do, joined by no ``OR``."""
+    ones, others = each_statement(first), each_statement(second)
+    for side, facing in ((ones, others), (others, ones)):
+        if len(side) == 1 and names_no_licence(side[0]):
+            word = side[0].written or ""
+            unnamed = (not names_licence_of(word, one) for one in facing)
+            return tells_a_licence(side[0]) and any(unnamed)
+    terms = [[t for s in side for t in each_term(s)] for side in (ones, others)]
+    if min(map(len, terms)) > 1:
+        named = [{t.expression or t.written for t in side} for side in terms]
+        choice = any(_CHOICE.search(s.expression or "") for s in ones + others)
+        return choice or named[0] != named[1]
+    # a family that a list names (``BSD License``) tells of no one licence
+    alone = ones if len(ones) == 1 else others
+    if statement_family(alone[0]) is not None:
+        return _two_licences(first, second)
+    return all(
+        relate(_told(first, one, other), _told(second, other, one)).kind
+        not in (SAME, SILENT)
+        for one, other in product(ones, others)
+        if one.expression is not None and other.expression is not None
+    )
 
 
 def _told(
@@ -120,7 +157,7 @@ def _two_licences(first: StatedLicence, second: StatedLicence) -> bool:
     """Whether *first* and *second* differ, whichever of several classifiers
     is taken: that all of them apply is assumed. Two that name no licence
     are no difference here: neither is a licence to keep."""
-    ones, others = _each(first), _each(second)
+    ones, others = each_statement(first), each_statement(second)
     for side, facing in ((ones, others), (others, ones)):
         if len(side) == 1 and names_no_licence(side[0]):
             named = [s for s in facing if not names_no_licence(s)]
@@ -140,6 +177,16 @@ def _two_licences(first: StatedLicence, second: StatedLicence) -> bool:
     )
 
 
+def _are_apart(first: StatedLicence, second: StatedLicence, settled: SourceRef) -> bool:
+    """:func:`_two_licences`, but for a field and a list of classifiers of the
+    source of the *settled* licence, which are compared by the licences each
+    names."""
+    own = all(same_place(s.source, settled) for s in (first, second))
+    if own and any(is_classifier_list(one) for one in (first, second)):
+        return differing_within(source_licences([first, second]))
+    return _two_licences(first, second)
+
+
 def metadata_conflict(
     main: RootRead, beside: RootRead | None, metadata: ProjectMetadata
 ) -> FieldConflict | None:
@@ -153,7 +200,8 @@ def metadata_conflict(
     stated = [s for s in metadata.stated_licences if not is_project_file(s)]
     first = [main.source, None if beside is None else beside.source]
     stated.sort(key=lambda s: first.index(s.source) if s.source in first else 2)
-    pair = next((p for p in combinations(stated, 2) if _two_licences(*p)), ())
+    pairs = combinations(stated, 2)
+    pair = next((p for p in pairs if _are_apart(*p, main.source)), ())
     sides = [s for s in (_side(one, main) for one in pair) if s is not None]
     if not sides:
         return None

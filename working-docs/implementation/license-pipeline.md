@@ -310,8 +310,7 @@ relationship(s):
    text as written less leading blank space and final line breaks, first
    seen; deduplicated on the stripped text) is created, with `name` (first
    line, at most 60 characters). Several `License ::` classifiers give one
-   `LicenseExpression` whose `customIdToUri` maps each
-   `LicenseRef-loom-classifier-` term to its name's text element. Its
+   element each. Its
    provenance (`comment`, `"Metadata provenance: license: <provenance>"`,
    and an Annotation) is written only when high-signal at the
    default `detail = "minimal"` -- a non-manifest source, a `Method`, a
@@ -455,7 +454,8 @@ file, so the surviving header path is proven untouched.
 | `src/pitloom/extract/wheel.py`, `src/pitloom/extract/project/sdist.py`, `src/pitloom/extract/project/installed.py` | Core Metadata readers (wheel, sdist `PKG-INFO`, installed metadata) via `core_metadata_license_with_source()` |
 | `src/pitloom/extract/project/_installed_reconcile.py` | static vs installed licence check by `values_agree()`; a weak static value gives way |
 | `src/pitloom/extract/project/_setup_cfg_directives.py` | `setup.cfg` `file:`/`attr:` directives; `file:` lists as setuptools reads them (wrapped, blank entries dropped), missing classified by `path_probe`, an unreadable file (a `version` file too) one `file-unreadable` warning per run |
-| `src/pitloom/extract/license_refs.py` | several classifiers as an AND of `LicenseRef-loom-classifier-` terms |
+| `src/pitloom/extract/_license_root_list.py` | several classifiers, each a declared licence of its own |
+| `src/pitloom/extract/card_licence.py` | the `license` of a model card, a list too |
 | `src/pitloom/extract/project/_pyproject_license.py` | `pyproject.toml` licence and classifiers |
 | `src/pitloom/extract/project/pyproject.py` | Python project licence extraction and detection |
 | `src/pitloom/extract/project/_sdist_scan.py` | sdist single pass: root members, licence sources (capped) |

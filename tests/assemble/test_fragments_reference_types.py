@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import inspect
 import io
+import json
 from pathlib import Path
 from typing import Any
 
@@ -255,6 +256,27 @@ def test_a_type_name_is_no_id(tmp_path: Path) -> None:
     """The hash has no id, so a reference spelt ``Hash`` does not name it."""
     package = _element(f"{_ONE}#P", suppliedBy="Hash", verifiedUsing=[_HASH])
     assert '"suppliedBy": "Hash"' in _merge(tmp_path, _graph(_ONE, [package]))
+
+
+@pytest.mark.parametrize("prop", ["creationInfo", "suppliedBy"])
+def test_a_creation_info_the_writer_folds(
+    prop: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """It is written once with its equal, and ``creationInfo`` follows. No
+    other property may name it, nor would follow: it would name nothing."""
+    info = {**_INFO, "createdBy": [f"{_ONE}#A"]}
+    one = _graph(_ONE, [_element(f"{_ONE}#P", **{prop: f"{_TWO}#CI"})])
+    two = _graph(_TWO, [info, _element(f"{_TWO}#Q", creationInfo=f"{_TWO}#CI")])
+    if prop == "suppliedBy":
+        with pytest.raises(FragmentMergeError, match=r"^1 reference\(s\) "):
+            _merge(tmp_path, one, two)
+        assert "which is of the type CreationInfo, not Agent" in _said(caplog)[0]
+        return
+    graph = json.loads(_merge(tmp_path, one, two))["@graph"]
+    infos = {e["@id"]: e for e in graph if e["type"] == "CreationInfo"}
+    (package,) = [e for e in graph if e.get("spdxId") == f"{_ONE}#P"]
+    assert infos[package["creationInfo"]]["createdBy"] == [f"{_ONE}#A"]
+    assert len([i for i in infos.values() if i["createdBy"] == [f"{_ONE}#A"]]) == 1
 
 
 def test_a_custom_licence_id_that_maps_to_nothing_is_kept(tmp_path: Path) -> None:

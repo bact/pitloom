@@ -23,15 +23,24 @@ from pitloom.assemble.spdx3._display_text import (
 from pitloom.assemble.spdx3.dataset_roles import is_blank_role, role_relationships
 from pitloom.assemble.spdx3.deps_license import add_license_relationships
 from pitloom.assemble.spdx3.provenance import ProvenanceEncoder, emit_provenance
+from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.claim.entry import entry_claims
 from pitloom.core.dataset_merge import dataset_model, merge_dataset_references
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
 from pitloom.core.evidence import BYTE_SIZE_FIELD
+from pitloom.core.invalid_claim import caller_entry
+from pitloom.core.invocation import caller_claim
+from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.models import build_relationship, generate_spdx_id
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.purl import build_generic_purl
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
-from pitloom.extract.dataset.values import is_stated_count, stated_count
+from pitloom.extract.dataset.values import (
+    is_over_count_cap,
+    is_stated_count,
+    stated_count,
+)
 from pitloom.messages.datasets import (
     BLANK_ROLE,
     NOT_TEXT_ROLE,
@@ -118,11 +127,49 @@ UNWRITTEN_DATASET_FIELDS = frozenset({"keywords"})
 
 def written_provenance(meta: DatasetMetadata) -> dict[str, str]:
     """*meta*'s provenance without the fields that are not written, nor the
-    size when it is not a count."""
-    unwritten = UNWRITTEN_DATASET_FIELDS
-    if not is_stated_count(meta.byte_size):
-        unwritten = unwritten | {BYTE_SIZE_FIELD}
-    return {k: v for k, v in meta.provenance.items() if k not in unwritten}
+    size when it is not a count; a size over the largest number the SBOM
+    can hold is ``not-measured`` (:func:`_unwritten_size`)."""
+    written = {
+        k: v for k, v in meta.provenance.items() if k not in UNWRITTEN_DATASET_FIELDS
+    }
+    if is_stated_count(meta.byte_size):
+        return written
+    stated = written.pop(BYTE_SIZE_FIELD, "")
+    if is_over_count_cap(meta.byte_size):
+        written[BYTE_SIZE_FIELD] = _unwritten_size(stated)
+    return written
+
+
+def _unwritten_size(stated: object) -> str:
+    """The entry of a size whose source states a number too large to write,
+    *stated* that size's own entry: ``not-measured``,
+    ``over-size-number-limit``, as a measured size of that kind has. Its
+    source is that of each claim of *stated*, once. For an entry that is no
+    claim it is the library caller (no reader gives a size), whose own words
+    are the ``Note``.
+
+    Raises:
+        pitloom.messages.CodedValueError: What is left of a claim of
+            *stated* breaks a rule (``claim-invalid/entry``).
+    """
+    claims = entry_claims(stated) if isinstance(stated, cm.ClaimText) else None
+    if claims:
+        left = dict.fromkeys(_not_written(claim) for claim in claims)
+        return caller_entry(*left)
+    own_words = str(stated) if isinstance(stated, str) and stated else None
+    return claims_entry(_not_written(caller_claim(BYTE_SIZE_FIELD, own_words)))
+
+
+def _not_written(claim: cm.Claim) -> cm.Claim:
+    """What is left of *claim*, of a size, when its number is not written."""
+    return cm.Claim(
+        field=BYTE_SIZE_FIELD,
+        source=claim.source,
+        asserter=cm.SBOM_TOOL,
+        basis=cm.NOT_MEASURED,
+        reason=cm.REASON_OVER_SIZE_NUMBER_LIMIT,
+        note=claim.note,
+    )
 
 
 #: A dataset's licence provenance when its metadata records none.

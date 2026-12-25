@@ -22,10 +22,11 @@ import logging
 
 import pytest
 
-from pitloom.extract._core_metadata import license_cascade, license_from_classifiers
+from pitloom.extract._core_metadata import license_from_classifiers
 from pitloom.extract._license import classify_license, warn_unless_expression
 from pitloom.logging_config import CODE_ATTR
 from tests._code_records import coded
+from tests._license_graph import dependency_graph, license_targets
 
 _MALFORMED = "license-expression-malformed"
 _INVALID = "license-expression-invalid"
@@ -165,21 +166,50 @@ def test_a_reading_is_said_once_through_both_helpers(
 def test_several_classifiers_are_ambiguous_once_per_set(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    classifiers = [
-        "License :: OSI Approved :: MIT License",
-        "License :: OSI Approved :: BSD License",
-    ]
-    with caplog.at_level(logging.WARNING, logger="pitloom.extract._core_metadata"):
-        _, licence = license_cascade([None], classifiers)
-        license_cascade([None], classifiers)
-        license_cascade([None], classifiers[:1])  # one licence: no choice
+    mit = "License :: OSI Approved :: MIT License"
+    bsd = "License :: OSI Approved :: BSD License"
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        for classifiers in ([mit, bsd], [bsd, mit], [mit]):
+            dependency_graph({}, classifiers=classifiers, offline=True)
     ((code, message),) = coded(caplog)
     assert code == "license-ambiguous"
-    assert message.startswith(
-        "CLASSIFIERS='License :: OSI Approved :: BSD License', "
-        "'License :: OSI Approved :: MIT License': several licence classifiers"
+    assert message == (
+        f"CLASSIFIERS={bsd!r}, {mit!r}: several licence classifiers, which do not "
+        "say whether all apply or one may be chosen; each declared, none concluded"
     )
-    assert f"recorded as {licence}, assuming AND" in message
+
+
+def test_a_field_that_names_only_one_of_the_classifiers_is_said(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    listed = [f"License :: OSI Approved :: {n} License" for n in ("MIT", "BSD")]
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        dependency_graph({"License": "MIT"}, classifiers=listed, offline=True)
+    ((code, message),) = coded(caplog)
+    assert code == "license-ambiguous"
+    assert message == (
+        f"CLASSIFIERS={listed[1]!r}, {listed[0]!r}: several licence classifiers, of "
+        "which the licence field names only MIT; each declared, none concluded"
+    )
+
+
+def test_a_dependencys_expression_beside_other_classifiers_is_said(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    listed = [f"License :: OSI Approved :: {n} License" for n in ("MIT", "BSD")]
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        for _ in range(2):
+            dependency_graph(
+                {"License-Expression": "MIT"}, classifiers=listed, offline=True
+            )
+    assert coded(caplog) == [
+        (
+            "license-conflict",
+            "PACKAGE=dep: an SPDX license expression and License :: classifiers both "
+            "state a licence; kept the expression, dropped the classifiers (PEP 639 "
+            "transitional state)",
+        )
+    ]
 
 
 @pytest.mark.parametrize("warn", [True, False], ids=["warn", "quiet"])
@@ -210,8 +240,9 @@ def test_each_value_with_a_lone_surrogate_is_said(
 def test_two_classifiers_naming_one_licence_are_not_ambiguous(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Two classifiers, one licence name: no choice to assume AND over."""
+    """Two classifiers, one licence name: not a list of licences."""
     classifiers = ["License :: OSI Approved :: MIT License", "License :: MIT License"]
-    with caplog.at_level(logging.WARNING, logger="pitloom.extract._core_metadata"):
-        license_cascade([None], classifiers)
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        graph = dependency_graph({}, classifiers=classifiers, offline=True)
+    assert license_targets(graph, ("hasConcludedLicense",)) == ["MIT"]
     assert not coded(caplog)

@@ -101,7 +101,7 @@ def _setuptools(root: Path) -> AbstractContextManager[Any]:
     """``setup.py`` and ``setup.cfg`` stating different licences,
     ``setup.py``'s with the controls (the document's field conflicts)."""
     (root / "setup.cfg").write_bytes(
-        b"[metadata]\nname = p\nversion = 1.0\nlicense = MIT\n"
+        b"[metadata]\nname = p\nversion = 1.0\nlicense = Internal\n"
     )
     (root / "setup.py").write_bytes(
         b"from setuptools import setup\nsetup(name='p', version='1.0', "

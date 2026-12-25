@@ -40,7 +40,7 @@ def _make_card_data(
     *,
     # `license` mirrors the Hugging Face card key.
     # pylint: disable-next=redefined-builtin
-    license: str | None = "apache-2.0",
+    license: str | list[str] | None = "apache-2.0",
     pipeline_tag: str | None = "text-generation",
     tags: list[str] | None = None,
     language: Any = None,  # str scalar or list[str]
