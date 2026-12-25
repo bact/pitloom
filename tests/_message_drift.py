@@ -102,6 +102,7 @@ SAMPLES: dict[str, object] = {
     "failure": PermissionError(13, "Permission denied", "/abs/m/a.bin"),
     "field": "project.readme",
     "file": "m/a.bin",
+    "file_license": "MIT",
     "files": "a.gguf, b.bin and 3 more",
     "fingerprint": "sha256:0123456789abcdef",
     "format": "gguf",

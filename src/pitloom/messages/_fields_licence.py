@@ -55,6 +55,13 @@ LICENCE_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             "escaped when it holds a control character",
             free=True,
         ),
+        "file_license": Field(
+            r".+",
+            excerpt_text,
+            "<file-license>",
+            f"the licence a file of the package states, {EXCERPT_MEANING}",
+            free=True,
+        ),
         "licences": Field(
             r".+",
             masked_free_text,
