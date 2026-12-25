@@ -300,10 +300,15 @@ fragment unregistered in the build and give the wheel the merged SBOM
 (`embed-wheel --sbom`): the only way for a fragment about a package that only
 the lock file names.
 
-The ids of a model file's SBOM (`loom model FILE`, and `loom enrich FILE` without
-`--project-dir`) derive from the model's name, version and SHA-256. A fragment of
+The ids of a model file's own SBOM (`loom model`, `loom generate`, and `loom
+enrich` without `--project-dir`; also for a folder with one model file, or a model
+at a Git URL) derive from the model's name, version and SHA-256. A fragment of
 another file, or one from Pitloom 0.25.2 or older, does not match them: run
-`loom enrich` again.
+`loom enrich` again. Only the file named is hashed: two ONNX or OpenVINO models of
+one name and one graph file, whose weights are in another file, have the same ids,
+and a fragment of one merges onto the other. A model directory (`.mlpackage`), a
+Hub model and a file that cannot be read for its hash get their ids from name and
+version alone.
 
 A property that must name an object of one type (`suppliedBy` an agent,
 `createdUsing` a tool) and names one of another type fails

@@ -37,7 +37,9 @@ stays as it was, out of date. In this order:
 
 If Pitloom was upgraded since the base SBOM was generated, regenerate the base
 before merging when the upgrade could have changed file discovery for this
-project's build backend (check the CHANGELOG).
+project's build backend (check the CHANGELOG). A fragment for a model file's own
+SBOM (`loom enrich` without `--project-dir`) made before 0.26.0 never matches: run
+`loom enrich` again.
 
 An `ERROR: loom <command>: ID registry: FILE=...: version 3, expected 4 ...
 [registry-wrong-format]` means the declared

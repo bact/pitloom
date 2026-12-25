@@ -65,6 +65,22 @@ entries stay in the last section for history.
     SBOM does not use (against "no source-only artefact leaks into the build"),
     with B's miscount.
   *Found 2026-12-25, fresh read of the skills.*
+- [ ] **Two models whose weights are in a second file share one id (S-M).**
+  The id of a model file's own SBOM takes the SHA-256 of the file named only.
+  Repro: two folders with one `m.onnx` (external data) and other `m.onnx.data`:
+  `loom model a/m.onnx`, `loom enrich b/m.onnx` and a merge of both end with
+  b's facts on a, exit 0, no line. The same for OpenVINO `.xml` and `.bin`.
+  Fix: add the sorted digests of the companion files to the seed; `enrich`
+  reads the model ungrouped, so it would have to find them too. It changes the
+  ids of those models once more. *Found 2026-12-25, identity review.*
+- [ ] **A registry entry found by a model's name is used for other bytes (S).**
+  A model outside the registry's root has no path key and is looked up by its
+  stem with no SHA-256 (`_package_hit`), though an imported entry records one.
+  Repro: `loom id import` an SBOM of `a/m.safetensors` into `root/r.json`, then
+  `loom model elsewhere/b/m.safetensors --id-registry root/r.json`: the id of
+  a, with only the `INFO:` `keyed by its name`. Against D3 and
+  `docs/id-registry-keys.md`, "Content gates". Fix: refuse a recorded hash that
+  differs. *Found 2026-12-25, identity review.*
 - [ ] **A loom fragment's pointer does not unify with the hook's or an
   `--allow-build` run's (S-M).** The fragment's element states the `oid`,
   the archive's the text's digest: the merge keeps two `software_File`
@@ -409,8 +425,9 @@ release ships.
 
 - [x] **Two local models of one name and version share one document id (S).**
   Fixed in 0.26.0 (owner ruling, 2026-12-25): the file's SHA-256 joins the seed (`_ai_model_identity`), so
-  a fragment of one no longer merges onto the other in silence; the ids of
-  `loom model FILE` and `loom enrich FILE` change once. A model directory and a
+  a fragment of one no longer merges onto the other in silence (but see the
+  open entry on weights in a second file); the ids of a model file's own SBOM
+  change once. A model directory and a
   Hub model keep name and version alone (D3,
   [id-registry-v3.md](../../implementation/id-registry-v3.md)).
   *Found 2026-12-25, fresh read of the skills.*

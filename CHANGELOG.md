@@ -297,8 +297,8 @@ and this project adheres to
   has no made-up `Source:` entry; it stays declared ([#898])
 - `variant not stated` names the variant concluded, or none; a file of several
   licences is said with `GPL-2.0` where LicenseID tells no variant ([#899])
-- The ids of a model file's own SBOM (`loom model`, `loom enrich`) take in its
-  SHA-256: two files of one name differ; ids change once ([#000])
+- The ids of a model file's own SBOM (`loom model`, `loom generate`, `loom
+  enrich`) take in its SHA-256: ids change once ([#000])
 
 ### Fixed
 
