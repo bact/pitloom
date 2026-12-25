@@ -351,6 +351,8 @@ and this project adheres to
   and a model stays linked to its file; such names are written as `\udcXX` with a warning ([#883])
 - A merge of two fragments' comments no longer drops the prefix of a provenance
   line whose first entry both have ([#886])
+- The `sbom-enrich` skill writes a licence relationship for a licence the agent
+  infers only once the SBOM author confirms it ([#888])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -447,6 +449,7 @@ and this project adheres to
 [#884]: https://github.com/bact/pitloom/pull/884
 [#886]: https://github.com/bact/pitloom/pull/886
 [#887]: https://github.com/bact/pitloom/pull/887
+[#888]: https://github.com/bact/pitloom/pull/888
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-29
-Last-Modified: 2026-11-26
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -61,11 +61,14 @@ Information" practice: a stated unknown is a decision, a missing field
 is indistinguishable from an oversight.
 
 For a licence the user says is unknown, write a `Relationship` with
-`relationshipType` `hasDeclaredLicense` (or `hasConcludedLicense`), `from`
-the package's id and `"to": ["expandedlicensing_NoAssertionLicense"]`. No
+`relationshipType` `hasConcludedLicense`, `from`
+the package's id and `"to": ["expandedlicensing_NoAssertionLicense"]`, its
+claim `Asserter: sbom-author`. No
 licence element is created, and never a `SimpleLicensingText` reading
 "NOASSERTION". Pitloom itself writes no licence relationship for a licence
-nobody stated. Whatever licence relationship you write, keep its ends in range:
+nobody stated, and neither do you: with no user to say it, leave the gap open.
+A licence you found yourself becomes a relationship only when the user confirms
+it (`provenance-roles.md`, "A licence"). Keep a licence relationship's ends in range:
 `from` a package, file or snippet, `to` an `AnyLicenseInfo` or one of its
 subclasses (see `examples.md`), never a bare `SimpleLicensingText`.
 
@@ -133,7 +136,8 @@ that fits:
    consent) and regenerate.
 2. **A fragment can carry it** (project-directory base only): draft it from a
    local source or the user's answer (steps 6-10, step d's question bank),
-   e.g. a `hasConcludedLicense`, a `dependsOn` with `completeness`, a
+   e.g. a `hasConcludedLicense` the user states or confirms (never one on your
+   reading alone), a `dependsOn` with `completeness`, a
    distribution `software_File` with its SHA-512. Then re-run the checker.
 3. **Otherwise report it as an open gap**, saying why: the user declined or
    could not answer; the base cannot merge a fragment (`loom model`, a wheel);
