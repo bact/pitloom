@@ -11,6 +11,7 @@ See also: tests/assemble/test_fragments_same_name.py (the merge).
 
 from __future__ import annotations
 
+import errno
 import json
 import logging
 import os
@@ -23,16 +24,18 @@ import pytest
 from pitloom.assemble import (
     _model_enrich,
     _model_in_project,
+    _model_local,
     enrich_model,
     generate_project_sbom,
 )
 from pitloom.core.ai_metadata import AiModelFormat
+from pitloom.core.file_hash import sha256_digest
 from pitloom.core.models import get_wheel_files
 from pitloom.id_registry import AI_PACKAGE_TYPE, IdRegistry, RegistryEntry
 from pitloom.logging_config import configure_logging, unsaid_lines, warn_once
 from pitloom.messages import CodedFileNotFoundError, code_of
 from pitloom.messages.fragments import warn_reference_not_found
-from tests._model_fixtures import copy_directory_fixture, unread_files
+from tests._model_fixtures import copy_directory_fixture, fixture_path, unread_files
 from tests._symlink import CAN_SYMLINK
 
 pytestmark = pytest.mark.platform  # files written, linked and compared
@@ -197,6 +200,8 @@ def test_a_model_directory_and_a_copy_of_one(tmp_path: Path) -> None:
     project = _project(tmp_path / "p", "c")
     for folder in "ab":
         package = _package(project / "demo" / folder)
+    ids = _models(project)  # of the same bytes: told apart by the place
+    assert _subject(package, project) == ids[f"demo/b/{package.name}/Manifest.json"]
     with (package / "Manifest.json").open("ab") as manifest:
         manifest.write(b" ")
     ids = _models(project)
@@ -226,6 +231,10 @@ def test_a_model_directory_that_is_another_serialisation(tmp_path: Path) -> None
     # ``..`` in the paths: the file system is asked
     given = folder / ".." / "b" / package.name
     assert _subject(given, folder / ".." / "..") == want
+    copied = tmp_path / "away" / package.name
+    shutil.copytree(package, copied)
+    shutil.copy(folder / "README.md", copied.parent)
+    assert _subject(copied, project) == want
 
 
 def test_a_copy_of_two_models_of_the_same_bytes(tmp_path: Path) -> None:
@@ -285,17 +294,83 @@ def test_a_file_listed_twice_through_a_linked_folder(tmp_path: Path, src: bool) 
     assert got == {"a": first, "c": first if src else ids["demo/c/m.safetensors"]}
 
 
-def test_a_model_directory_whose_file_is_the_projects_model(tmp_path: Path) -> None:
-    """The project's SBOM lists the readable file in the directory, not the
-    directory."""
+def test_a_model_directory_that_holds_model_files(tmp_path: Path) -> None:
+    """It is the model that lists its marker file, never one of a model file
+    beside that in it."""
     project = _project(tmp_path / "p", "a")
     saved = copy_directory_fixture(AiModelFormat.TF_SAVEDMODEL, project / "demo" / "b")
-    _safetensors(saved / "m.safetensors", "saved")
     (saved.parent / "README.md").write_bytes(_CARD.format("saved").encode())
+    _safetensors(saved / "a.safetensors", "inner")
+    alone = _subject(saved, project)  # the SBOM lists the files in it only
+    assert alone.endswith(f"#AIPackage-{saved.name}-1")
+    assert alone not in _models(project).values()
+    (saved / "a.safetensors").unlink()
+    shutil.copy(fixture_path(AiModelFormat.ONNX), saved / "a.onnx")
+    _safetensors(saved / "model.safetensors", "whole")
+    (saved / "config.json").write_bytes(b'{"model_type": "bert"}')
     ids = _models(project)
-    held = [name for name in ids if name.startswith(f"demo/b/{saved.name}/")]
-    assert len({ids[name] for name in held}) == 1
-    assert _subject(saved, project) == ids[held[0]]
+    want = ids[f"demo/b/{saved.name}/saved_model.pb"]
+    assert want == ids[f"demo/b/{saved.name}/model.safetensors"]
+    assert want != ids[f"demo/b/{saved.name}/a.onnx"]
+    assert _subject(saved, project) == want
+    copied = tmp_path / "away" / saved.name
+    shutil.copytree(saved, copied)
+    shutil.copy(saved.parent / "README.md", copied.parent)
+    assert _subject(copied, project) == want
+
+
+def test_a_file_the_build_takes_from_elsewhere(tmp_path: Path) -> None:
+    """Hatchling's ``force-include``: equal bytes, told apart by the place."""
+    project = _project(tmp_path / "p", "c")
+    include = "[tool.hatch.build.targets.wheel.force-include]\n"
+    for folder in "ab":
+        model = tmp_path / "out" / folder / "m.safetensors"
+        _safetensors(model, "one")
+        (model.parent / "README.md").write_bytes(_CARD.format(folder).encode())
+        include += f"'../out/{folder}/m.safetensors' = 'demo/{folder}/m.safetensors'\n"
+    with (project / "pyproject.toml").open("ab") as config:
+        config.write(include.encode())
+    ids = _models(project)
+    for folder in "ab":
+        model = tmp_path / "out" / folder / "m.safetensors"
+        assert _subject(model, project) == ids[f"demo/{folder}/m.safetensors"]
+
+
+def test_a_file_that_cannot_be_read_for_its_hash_is_said(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
+) -> None:
+    project = _project(tmp_path / "p", "a")
+    other = tmp_path / "n.safetensors"
+    _safetensors(other, "other")
+
+    def refuse(path: Path) -> bytes:
+        raise OSError(errno.EIO, os.strerror(errno.EIO), str(path))
+
+    monkeypatch.setattr(_model_local, "sha256_digest", refuse)
+    enrich_model(other, project_target=project)
+    assert "[file-unreadable]" in capfd.readouterr().err
+
+
+def test_a_copied_directorys_file_is_hashed_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Also where several models of the project share the others."""
+    project = _project(tmp_path / "p", "c")
+    for folder in "ab":
+        package = _package(project / "demo" / folder)
+    copied = tmp_path / "away" / package.name
+    shutil.copytree(package, copied)
+    hashed: list[str] = []
+
+    def spy(path: Path) -> bytes:
+        hashed.append(Path(path).relative_to(copied).as_posix())
+        return sha256_digest(path)
+
+    monkeypatch.setattr(_model_local, "sha256_digest", spy)
+    with pytest.raises(CodedFileNotFoundError):  # a copy of two
+        enrich_model(copied, project_target=project)
+    assert "Manifest.json" in hashed
+    assert len(hashed) == len(set(hashed))
 
 
 def test_a_registry_does_not_overrule_the_projects_sbom(tmp_path: Path) -> None:
@@ -339,7 +414,12 @@ def test_the_projects_files_are_there_until_its_models_are_read(
 
     def files(*args: Any, **kwargs: Any) -> Any:
         root, listed, cleanup = get_wheel_files(*args, **kwargs)
-        return root, listed, lambda: (calls.append("cleanup"), cleanup())
+
+        def cleaned() -> None:
+            calls.append("cleanup")
+            cleanup()
+
+        return root, listed, cleaned
 
     monkeypatch.setattr(_model_enrich, "get_wheel_files", files)
     spied(_model_in_project, "scan_project_for_ai_models", "scan")

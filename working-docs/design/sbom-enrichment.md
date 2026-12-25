@@ -161,7 +161,7 @@ merge past. **Always pass `loom enrich --project-dir
 <dir>` (or `enrich_model(..., project_target=<dir>)`)** when the
 fragment is meant to merge into a project-level base document -- this
 resolves the project's own identity (see `project_document()` in
-`assemble/_model_generator.py`, called by `enrich_model()`) so the two
+`assemble/_model_enrich.py`, called by `enrich_model()`) so the two
 agree. Covered by
 `tests/core/generator/test_generator_model_fragments.py::test_enrich_model_project_target_merges_correctly_end_to_end`
 (the real regression test -- verifies attachment survives an actual

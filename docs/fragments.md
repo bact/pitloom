@@ -180,7 +180,7 @@ own; the merge joins it to the one the SBOM already links that model to, if
 exactly one is it ([Enrichment fragments](ai-model-formats-base-models.md#enrichment-fragments)).
 With `--project-dir`, the fragment names the model the project's SBOM lists the
 file as, also when several have its name. A file that is none of them, nor a
-copy of one, is an `ERROR:` where one of them has its name. Give both the same
+copy of just one, is an `ERROR:` where one of them has its name. Give both the same
 [ID registry](id-registry.md), or none: with one on one side only, a fragment
 can name another of the models, and the merge cannot tell.
 

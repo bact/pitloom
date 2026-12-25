@@ -77,7 +77,7 @@ read once. Every other target (env/wheel/model file/Hugging Face) goes
 through the shared `generate()` dispatcher and reads no project config
 at all (see `config-sources.md`).
 
-`loom enrich`'s `enrich_model()` (`_model_generator.py`, via
+`loom enrich`'s `enrich_model()` (`_model_enrich.py`, via
 `project_document()`) also threads this setting: it must match whatever
 value produced the *base* document being merged into, or the fragment's
 `doc_uuid` reference diverges (see `test_model_generator_doc_identity.py`'s

@@ -12,6 +12,7 @@ See also: :mod:`pitloom.assemble._model_enrich` (the caller) and
 
 from __future__ import annotations
 
+import functools
 import os
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path, PurePosixPath
@@ -22,6 +23,8 @@ from pitloom.assemble.spdx3._project_model_ids import project_model_ids
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.file_identity import file_id
+from pitloom.extract._model_directory_disk import model_directory_name
+from pitloom.extract.ai_model.directory_formats import markers_of
 from pitloom.extract.scanner_project import scan_project_for_ai_models
 from pitloom.id_registry import IdRegistry
 from pitloom.logging_config import unsaid_lines
@@ -33,52 +36,43 @@ __all__ = ["model_id_in_project"]
 _Test: TypeAlias = "Callable[[_Listed], bool]"
 
 
+class _File(NamedTuple):
+    """A file of a model of the project: its *path* on disk and its SHA-256
+    (``None``: not measured)."""
+
+    path: str
+    sha256: str | None
+
+
 class _Listed(NamedTuple):
-    """A model of the project as its files are listed: its *name*, the
-    *folder* its file or directory is in, that *own* one's name there, and
-    the SHA-256 (``None``: not measured) of each of its files, by path from
-    *folder*; *listed* is the path the project lists it by, which differs
-    where a build backend follows a linked folder."""
+    """A model of the project as the project's files list it: its *name*, the
+    path it is *listed* by (its place on disk can be another: a linked folder,
+    a file taken in from elsewhere) and its *files*, by path from the folder
+    its own file or directory is in."""
 
     name: str
-    folder: str
-    own: str
-    files: Mapping[str, str | None]
     listed: str
-
-    def paths(self) -> list[str]:
-        """Each file of the model, and its directory if it is one."""
-        return [os.path.join(self.folder, name) for name in (self.own, *self.files)]
-
-    def folders(self) -> list[str]:
-        """The directories that hold a file of the model: each is one a model
-        directory given can be (a serialisation, or one that holds a model
-        file the project's SBOM lists by itself)."""
-        parents = {
-            str(parent) for name in self.files for parent in PurePosixPath(name).parents
-        }
-        return [
-            os.path.join(self.folder, *PurePosixPath(parent).parts)
-            for parent in sorted(parents)
-        ]
+    files: Mapping[str, _File]
 
 
 def _listed(doc: DocumentModel, project_dir: Path) -> list[_Listed]:
-    digests = {f.distribution_path: f.digest_sha256 for f in doc.project.files}
+    held = {f.distribution_path: f for f in doc.project.files}
     found = []
     for model in doc.ai_models:
-        info = model.format_info
-        folder, own = os.path.split(os.path.join(project_dir, info.physical_path or ""))
-        files = {member.name: member.sha256 for member in model.member_files}
-        relative = info.file_path_relative or ""
-        if relative in digests:
-            files[own] = digests[relative]
-        listed = os.path.join(project_dir, relative)
-        found.append(_Listed(model.resolve_name()[0], folder, own, files, listed))
+        relative = PurePosixPath(model.format_info.file_path_relative or "")
+        names = {member.name: member.sha256 for member in model.member_files}
+        files = {}
+        for name, sha256 in {relative.name: None, **names}.items():
+            file = held.get((relative.parent / name).as_posix())
+            if file is not None:
+                path = os.path.join(project_dir, file.physical_path)
+                files[name] = _File(path, sha256 or file.digest_sha256)
+        listed = os.path.join(project_dir, *relative.parts)
+        found.append(_Listed(model.resolve_name()[0], listed, files))
     return found
 
 
-def _as_written(path: Path | str) -> str | None:
+def _as_written(path: str) -> str | None:
     """*path*'s absolute spelling; ``None`` with a ``..``, which only the
     file system can follow (the folder before it can be a link)."""
     if ".." in Path(path).parts:
@@ -86,30 +80,40 @@ def _as_written(path: Path | str) -> str | None:
     return os.path.normcase(os.path.abspath(path))
 
 
-def _in_real_folder(path: Path | str) -> str:
+def _in_real_folder(path: str) -> str:
     """*path* with the links of its folder followed, not its own."""
-    folder, name = os.path.split(os.path.abspath(path))
-    if ".." in Path(path).parts:
-        folder, name = os.path.split(path)
+    folder, name = os.path.split(path)
     return os.path.normcase(os.path.join(os.path.realpath(folder), name))
 
 
-def _is_copy(model_path: Path, digest: str | None, listed: _Listed) -> bool:
-    """Whether the file (of *digest*) or directory at *model_path* holds the
-    bytes of a file, or of all the files of a directory, of *listed*."""
-    if not os.path.isdir(model_path):
-        return digest is not None and digest in listed.files.values()
-    trees: dict[str, dict[str, str | None]] = {}
-    for name, sha256 in listed.files.items():
-        top, _, rest = name.partition("/")
-        if rest:
-            trees.setdefault(top, {})[rest] = sha256
+def _marker_of(directory: Path) -> str | None:
+    """The name of the file in the model directory *directory* that shows its
+    format; ``None`` for no directory."""
+    if not os.path.isdir(directory):
+        return None
+    names = [marker.name for marker, _ in markers_of(model_directory_name(directory))]
+    return next((n for n in names if os.path.isfile(directory / n)), None)
+
+
+def _is_copy(
+    listed: _Listed, marker: str, sha256_of: Callable[[str], str | None]
+) -> bool:
+    """Whether a directory with the file *marker*, whose files *sha256_of*
+    reads (``None``: not there), holds the bytes of each file of one of
+    *listed*."""
+    folders = [
+        name.removesuffix(marker)
+        for name in listed.files
+        if PurePosixPath(name).name == marker
+    ]
     return any(
         all(
-            sha256 is not None and model_file_sha256(model_path / name) == sha256
-            for name, sha256 in tree.items()
+            file.sha256 is not None
+            and sha256_of(name.removeprefix(folder)) == file.sha256
+            for name, file in listed.files.items()
+            if name.startswith(folder)
         )
-        for tree in trees.values()
+        for folder in folders
     )
 
 
@@ -127,33 +131,43 @@ def _index_of(
 ) -> int | None:
     """Which of *models* the file or directory at *model_path* is: the one
     with a file of that path, else of that identity (a link, another letter
-    case), else with a file in that directory, else with the same bytes (a
-    copy outside the project). Where several are, the one of the *name*, then
-    the one listed by that path, then the first: they are one file on disk.
-    ``None``: none, or a copy of several, which is not said to be of one."""
+    case), else with the same bytes (a copy outside the project). A directory
+    is the model that lists its marker file, not one of a model file beside
+    that in it. Where several are, the one of the *name*, then the one listed
+    by that path, then the first: they are one file on disk. ``None``: none,
+    or a copy of several, which is not said to be of one."""
+    marker = _marker_of(model_path)
+    wanted = str(model_path if marker is None else model_path / marker)
 
-    def same(
-        key: Callable[[str], object], paths: Callable[[_Listed], list[str]]
-    ) -> _Test:
-        def test(listed: _Listed) -> bool:
-            wanted = key(str(model_path))
-            return wanted is not None and wanted in map(key, paths(listed))
+    def there(key: Callable[[str], object]) -> _Test:
+        place = key(wanted)
+        return lambda listed: (
+            place is not None
+            and any(key(file.path) == place for file in listed.files.values())
+        )
 
-        return test
-
-    tests = [
-        same(key, paths)
-        for paths in (_Listed.paths, _Listed.folders)
-        for key in (_as_written, _in_real_folder, file_id)
-    ]
-    for test in tests:
-        found = _named(models, name, test)
+    for key in (_as_written, _in_real_folder, file_id):
+        found = _named(models, name, there(key))
         if found:
-            wanted = _as_written(model_path)
-            listed_so = [i for i in found if _as_written(models[i].listed) == wanted]
+            spelt = _as_written(str(model_path))
+            listed_so = [i for i in found if _as_written(models[i].listed) == spelt]
             return (listed_so or found)[0]
-    copied = _named(models, name, lambda m: _is_copy(model_path, sha256(), m))
-    return copied[0] if len(copied) == 1 else None
+
+    @functools.cache
+    def inner(file: str) -> str | None:
+        path = model_path / file
+        return model_file_sha256(path) if os.path.isfile(path) else None
+
+    def copied(listed: _Listed) -> bool:
+        if marker is not None:
+            return _is_copy(listed, marker, inner)
+        digest = sha256()
+        return digest is not None and digest in [
+            f.sha256 for f in listed.files.values()
+        ]
+
+    found = _named(models, name, copied)
+    return found[0] if len(found) == 1 else None
 
 
 def _same_named(models: Sequence[AiModelMetadata], name: str) -> AiModelMetadata | None:
@@ -173,7 +187,7 @@ def model_id_in_project(
     no model of the project, none of which has its name.
 
     The project's models are read as for its SBOM, whose run says what there
-    is to say of them: nothing is written to stderr here.
+    is to say of them: only what cannot be read of the given one is said here.
 
     Raises:
         pitloom.messages.CodedFileNotFoundError: The file is no model of the
@@ -186,8 +200,10 @@ def model_id_in_project(
         doc.ai_models = scan_project_for_ai_models(
             project_dir, doc.project.files, scan_usage=False, usage_hint=lambda: False
         )
-        index = _index_of(_listed(doc, project_dir), model_path, name, sha256)
-        if index is not None:
+    # Said: the given file could not be read.
+    index = _index_of(_listed(doc, project_dir), model_path, name, sha256)
+    if index is not None:
+        with unsaid_lines():
             return project_model_ids(doc, doc_uuid, registry)[index]
     namesake = _same_named(doc.ai_models, name)
     if namesake is None:
