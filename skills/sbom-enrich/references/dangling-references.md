@@ -20,6 +20,9 @@ WARNING: Merge: ELEMENT=<spdx-id>: <property> names <reference>, which is not in
 ERROR: loom <command>: <number> reference(s) to elements not in the merged document; take the fragment out, regenerate the base SBOM, then run the enrichment again; for a wheel's own SBOM (build hook, embed-wheel --project-dir) of a project with a lock or pin file, set use-lockfile = false in [tool.pitloom] first [reference-not-found]
 ```
 
+`loom merge`, which has no base to regenerate, ends in `add or repair the file that
+holds them, or take out the one that names them`: do that instead of the order below.
+
 The merge runs in the same command that generates the base, so with your
 fragments registered the regeneration fails too, and an SBOM at the `-o` path
 stays as it was, out of date. In this order:

@@ -156,7 +156,7 @@ SBOM_INVALID: Final = Message(
     "SPDX 3 reader refuses. As a "
     "WARNING, the import goes on and the registry keeps the namespace it was "
     "created with.",
-    effect="not-written",
+    effect="weaker",
     actor="user",
     advice="Tell the user which SBOM is not valid, and what the validator "
     "reported. They fix or regenerate it and run again. Do not edit the SBOM "

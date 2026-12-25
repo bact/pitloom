@@ -330,7 +330,7 @@ def _discover_with_registered_backend(
     # already worked.
     if build is not None:
         build_result = _try_build_and_read(
-            backend,
+            _declared(backend, pyproject_data),
             project_dir,
             build=build,
             static_failed=True,

@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import argparse
 import logging
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Final, NamedTuple
+from typing import Any
 
 from pitloom._sbom_format import check_spdx3_name_version
 from pitloom._wheel_sbom_location import read_wheel_name_version_from_path
@@ -37,15 +39,32 @@ from pitloom.messages.wheel_sboms import (
 log = logging.getLogger(__name__)
 
 
-class _Checked(NamedTuple):
-    """What a check found: whether the wheel passed, and whether a
-    ``WARNING:`` said something of it."""
+class _WarningCount(logging.Handler):
+    """Counts Pitloom's ``WARNING:`` records, prints none."""
 
-    ok: bool
-    warned: bool = False
+    def __init__(self) -> None:
+        super().__init__(logging.WARNING)
+        self.number = 0
+
+    def emit(self, record: logging.LogRecord) -> None:
+        self.number += record.levelno == logging.WARNING and (
+            record.name.split(".", 1)[0] == "pitloom"
+        )
 
 
-_FAILED: Final = _Checked(False)
+@contextmanager
+def _warnings_said() -> Iterator[Callable[[], bool]]:
+    """While open, whether Pitloom said a ``WARNING:``, whichever check or
+    read of the wheel said it. On the root logger, as a read may call
+    :func:`~pitloom.logging_config.configure_logging`, which replaces the
+    handlers of ``pitloom``."""
+    counter = _WarningCount()
+    logger = logging.getLogger()
+    logger.addHandler(counter)
+    try:
+        yield lambda: counter.number > 0
+    finally:
+        logger.removeHandler(counter)
 
 
 def _check_location(
@@ -53,9 +72,9 @@ def _check_location(
     location: EmbeddedSbomLocation,
     sbom_format: str | None,
 ) -> bool:
-    """Check that the embedded SBOM's extension is the one recommended for
-    its format; whether a ``WARNING:`` was said: a mismatch or an
-    unrecognised format is one.
+    """Check that the embedded SBOM's extension is the one recommended for its
+    format; a mismatch or an unrecognised format is a ``WARNING:``. Returns
+    ``True`` always.
 
     *location* and *sbom_format* (``None`` for an unrecognised format) come
     from :func:`~pitloom.cli.commands.utils._locate_and_detect`, run once
@@ -67,8 +86,6 @@ def _check_location(
         warn_format_unknown(log, wheel_path.name, location.arcname)
     elif not location.arcname.endswith(recommended):
         warn_wrong_extension(log, wheel_path.name, location.arcname, recommended)
-    else:
-        return False
     return True
 
 
@@ -80,12 +97,12 @@ def _check_name_version(
     sbom_format: str | None,
     *,
     fail_on_mismatch: bool,
-) -> _Checked:
+) -> bool:
     """Cross-check the embedded SBOM's declared subject name/version
     against the wheel's own ``.dist-info/METADATA`` name/version (see
     :func:`pitloom._sbom_format.check_spdx3_name_version`).
 
-    Non-fatal (`WARNING:`, passed) unless *fail_on_mismatch* --
+    Non-fatal (`WARNING:`, returns ``True``) unless *fail_on_mismatch* --
     matches `_check_location`'s severity convention. Extraction failures
     (unsupported SBOM format, or SPDX3 with an unexpected graph shape) are
     always non-fatal `WARNING:`s regardless of *fail_on_mismatch* --
@@ -107,26 +124,27 @@ def _check_name_version(
     warn_cross_check_gaps(log, wheel_path.name, gaps)
 
     if not mismatches:
-        return _Checked(True, warned=bool(gaps))
+        return True
 
     if fail_on_mismatch:
         say_identity_mismatches(log, wheel_path.name, mismatches, level=logging.ERROR)
-        return _FAILED
+        return False
     say_identity_mismatches(log, wheel_path.name, mismatches)
-    return _Checked(True, warned=True)
+    return True
 
 
 def _check_one_wheel(
     wheel_path: Path, sbom_filename: str | None, *, fail_on_mismatch: bool
-) -> _Checked:
+) -> bool:
     """Verify one wheel's embedded SBOM location/extension and cross-check
-    its declared name/version against the wheel's own METADATA. A
-    wheel Pitloom refuses is reported as one ``ERROR:`` and fails alone."""
+    its declared name/version against the wheel's own METADATA. Returns
+    success; a wheel Pitloom refuses is reported as one ``ERROR:`` and fails
+    alone."""
     located = _locate_and_detect(wheel_path, sbom_filename)
     if located is None:
-        return _FAILED
+        return False
     location, sbom_format = located
-    odd_location = _check_location(wheel_path, location, sbom_format)
+    location_ok = _check_location(wheel_path, location, sbom_format)
     try:
         wheel_name, wheel_version = read_wheel_name_version_from_path(
             wheel_path, report=True
@@ -134,9 +152,9 @@ def _check_one_wheel(
     except (ValueError, OSError) as exc:
         reraise_internal(exc)
         report_wheel_failure(exc, wheel_path)
-        return _FAILED
+        return False
 
-    named = _check_name_version(
+    version_ok = _check_name_version(
         wheel_path,
         wheel_name,
         wheel_version,
@@ -144,7 +162,7 @@ def _check_one_wheel(
         sbom_format,
         fail_on_mismatch=fail_on_mismatch,
     )
-    return named._replace(warned=odd_location or named.warned)
+    return location_ok and version_ok
 
 
 @cli_error_handler
@@ -166,12 +184,13 @@ def _run_verify_wheel_command(args: argparse.Namespace) -> int:
     all_ok = True
     warned = 0
     for wheel_path in wheel_paths:
-        checked = _check_one_wheel(
-            wheel_path, args.sbom_filename, fail_on_mismatch=args.fail_on_mismatch
-        )
-        print_kv(WHEEL=wheel_path.name, STATUS="ok" if checked.ok else "failed")
-        all_ok = all_ok and checked.ok
-        warned += checked.warned
+        with _warnings_said() as said:
+            ok = _check_one_wheel(
+                wheel_path, args.sbom_filename, fail_on_mismatch=args.fail_on_mismatch
+            )
+        warned += said()
+        print_kv(WHEEL=wheel_path.name, STATUS="ok" if ok else "failed")
+        all_ok = all_ok and ok
 
     if all_ok and warned:
         say_summary(log, VERIFY_WHEEL_WARNED, number=len(wheel_paths), warned=warned)

@@ -233,7 +233,7 @@ REFERENCES_LINE: Final = Line(
 MERGE_REFERENCES_LINE: Final = Line(
     level="ERROR",
     template="%(number)s reference(s) to elements not in the merged "
-    "document; add the file that holds them to the directory, or take out the "
+    "document; add or repair the file that holds them, or take out the "
     "one that names them",
     since="0.26.0",
 )

@@ -266,7 +266,7 @@ values pages.
   ```text
   WARNING: Merge: ELEMENT=<spdx-id>: <property> names <reference>, which is not in the merged document [reference-not-found]
   ERROR: <number> reference(s) to elements not in the merged document; take the fragment out, regenerate the base SBOM, then run the enrichment again; for a wheel's own SBOM (build hook, embed-wheel --project-dir) of a project with a lock or pin file, set use-lockfile = false in [tool.pitloom] first [reference-not-found]
-  ERROR: <number> reference(s) to elements not in the merged document; add the file that holds them to the directory, or take out the one that names them [reference-not-found]
+  ERROR: <number> reference(s) to elements not in the merged document; add or repair the file that holds them, or take out the one that names them [reference-not-found]
   ```
 
 - **Since**: 0.25.0; lines 1-3: 0.26.0
@@ -331,7 +331,7 @@ values pages.
   As a WARNING: 'loom id import' into an empty registry finds a document id that
   cannot be a namespace: not an absolute IRI, holding '#', or holding a
   character an IRI cannot hold (a space).
-- **SBOM effect**: not-written: no SBOM is written for the input.
+- **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Embedded no SBOM given (--sbom) and imported no ID; the wheel
   with an SBOM that 'embed-wheel --validate' generated is already written. The
   command exits 1 ('loom validate-wheel' reports the wheel failed and goes on

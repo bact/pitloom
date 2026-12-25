@@ -322,7 +322,7 @@ one per reference in sorted order, then
 `ERROR: <number> reference(s) to elements not in the merged document; take the fragment out, regenerate the base SBOM, then run the enrichment again; for a wheel's own SBOM (build hook, embed-wheel --project-dir) of a project with a lock or pin file, set use-lockfile = false in [tool.pitloom] first [reference-not-found]`.
 Take the fragment out, regenerate the base SBOM and re-run the fragment-producing
 step before merging again. `loom merge`, which has no base SBOM, ends the line
-with `add the file that holds them to the directory, or take out the one that names them`.
+with `add or repair the file that holds them, or take out the one that names them`.
 
 The SBOM of a wheel (the [build hook](hatchling-build-hook.md), `embed-wheel
 --project-dir`) reads no lock or pin file, so its ids are not those of a `loom
