@@ -8,7 +8,8 @@ names one, whatever the others say; and what that source says is what it says
 alone, its list of classifiers and its SPDX expression read by their own rules.
 
 ``licence-between-sources.json`` holds drawn projects whose first source has no
-list, each with the licences declared and concluded before lists were read:
+list, or has one beside a field that names no licence or a family and another
+source that names one, each with the licences to be declared and concluded:
 ``[surface, [[field, classifier, ...], ...], declared, concluded]``, an SPDX
 license expression field marked ``X:``.
 
@@ -22,7 +23,6 @@ from pathlib import Path
 
 import pytest
 
-from pitloom.core.field_conflict import conflict_candidates
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract._license_root import read_root_licences
 from pitloom.extract.project import read_project
@@ -133,8 +133,6 @@ _LISTS = {
     "list": ["", _MIT, _ISC],
     "field-of-the-list": ["MIT", _MIT, _ISC],
     "field-that-differs": ["Zlib", _MIT, _ISC],
-    "no-licence-and-a-list": ["Dual", _MIT, _ISC],
-    "word-and-its-list": ["GPL", _MIT, "GNU General Public License v3 (GPLv3)"],
     "expression": ["X:MIT", _ISC, "BSD License"],
     "one-licence-twice": ["", _MIT, "MIT"],
 }
@@ -194,33 +192,53 @@ def test_a_list_passed_over_is_named(
     assert [r.levelname for r in lines] == [level for level, _ in said]
     for record, (_, declared) in zip(lines, said, strict=True):
         assert _ISC in record.getMessage()
-        assert declared is None or f"declared {declared}," in record.getMessage()
+        assert declared is None or f"beside {declared}," in record.getMessage()
 
 
 @pytest.mark.parametrize("surface", ["inst", "sdist"])
+@pytest.mark.parametrize("field", ["Dual", "See LICENSE", "Foo License"])
 @pytest.mark.parametrize(
-    ("listed", "second", "dropped"),
-    [
-        ([_ISC, "Public Domain"], ["MIT"], "MIT"),
-        ([_ISC, "Public Domain"], ["X:MIT OR ISC"], "MIT OR ISC"),
-        ([_ISC, "Apache Software License"], ["LicenseRef-Acme"], "LicenseRef-Acme"),
-        ([_ISC, _MIT], ["MIT"], None),
-        ([_ISC, "BSD License"], ["BSD-3-Clause"], None),
-    ],
+    "second", [["MIT"], ["X:MIT OR Apache-2.0"], ["LicenseRef-Acme"], ["Zlib", _MIT]]
 )
-def test_a_licence_beside_the_list_declared_is_named(
-    surface: str, listed: list[str], second: Source, dropped: str | None, tmp_path: Path
+def test_a_licence_goes_before_the_list_beside_no_licence(
+    surface: str,
+    field: str,
+    second: Source,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """``Dual`` gives way to its own list, which another source's licence
-    then differs from, whatever else the list holds."""
-    metadata = _read(surface, [["Dual", *listed], second], tmp_path)
-    found = read_root_licences(metadata)
-    assert {one.value for one in found.declared} == set(listed)
-    assert found.concluded is None
-    held = found.conflicts_in(metadata).field_conflicts.get("license", ())
-    values = [str(one["value"]) for one in conflict_candidates(held)]
-    expected = [] if dropped is None else [", ".join(sorted(listed)), dropped]
-    assert values == expected
+    """The list stands only when no other source names a licence; left out,
+    it is still named: by a conflict, or by a line."""
+    first = [field, _ISC, "Apache Software License"]
+    metadata = _read(surface, [first, second], tmp_path)
+    with caplog.at_level("INFO", logger="pitloom"):
+        found = read_root_licences(metadata)
+        found.conflicts_in(metadata)
+    assert [one.value for one in found.declared] == [second[0].removeprefix("X:")]
+    assert _ISC in caplog.text
+    alone = _said(surface, [first, [""]], tmp_path / "alone")
+    assert (sorted(alone[0]), alone[1]) == (sorted(first[1:]), None)
+
+
+@pytest.mark.parametrize("surface", ["inst", "sdist"])
+@pytest.mark.parametrize("claim", ["Proprietary", "Zlib"])
+@pytest.mark.parametrize("listed", [[], ["BSD License"], [_ISC, _MIT]])
+def test_proprietary_goes_before_a_text_that_names_none(
+    surface: str,
+    claim: str,
+    listed: list[str],
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A bare ``Proprietary`` is a claim: ``see LICENSE`` gives way to it, in
+    a line, as it does to a licence."""
+    metadata = _read(surface, [["see LICENSE", *listed], [claim]], tmp_path)
+    with caplog.at_level("INFO", logger="pitloom"):
+        found = read_root_licences(metadata)
+    assert [one.value for one in found.declared] == [claim]
+    assert f"'see LICENSE' names no SPDX licence; passed over for {claim}" in (
+        caplog.text
+    )
 
 
 def test_a_list_that_names_none_gives_way(tmp_path: Path) -> None:

@@ -21,7 +21,6 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._core_metadata import folder_metadata_source
 from pitloom.extract._license import license_from_candidates
-from pitloom.extract._license_compare import differing, source_licences
 from pitloom.extract._license_detect import license_candidates_from_members
 from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
 from pitloom.extract._license_root import RootLicences, read_root_licences
@@ -114,13 +113,34 @@ def test_a_conflicting_value_is_not_also_said_to_be_passed_over(
     assert [code for code, _ in coded(caplog)] == ["metadata-conflict"]
 
 
+def test_one_list_in_two_sources_passed_over_is_named(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Neither copy of the list is where the other's licence is named."""
+    listed = tuple(f"License :: OSI Approved :: {one}" for one in ("MIT", "ISC"))
+    texts: tuple[str | tuple[str, ...], ...] = ("MIT", listed, listed)
+    stated = tuple(
+        StatedLicence(text, folder_metadata_source("METADATA", folder).at("License"))
+        for text, folder in zip(texts, "abc", strict=True)
+    )
+    metadata = ProjectMetadata(name="p", stated_licences=stated)
+    metadata.license_name = "MIT"
+    metadata.provenance["license"] = stated_licence_entry(
+        LicenceOrigin(stated[0].source)
+    )
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        found = read_root_licences(metadata)
+    assert [licence.value for licence in found.declared] == ["MIT"]
+    assert [code for code, _ in coded(caplog)] == ["license-ambiguous"]
+    assert ":: ISC" in caplog.text
+
+
 def test_a_source_that_says_nothing_is_no_side() -> None:
     """A category alone (``License :: OSI Approved``) states no licence."""
     first, second = (
         StatedLicence(text, folder_metadata_source("METADATA", folder).at("License"))
         for text, folder in (("MIT", "a"), (("License :: OSI Approved",), "b"))
     )
-    assert differing(source_licences([first]), source_licences([second])) is None
     metadata = ProjectMetadata(name="p", stated_licences=(first, second))
     metadata.license_name = "MIT"
     metadata.provenance["license"] = stated_licence_entry(LicenceOrigin(first.source))

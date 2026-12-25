@@ -44,8 +44,8 @@ values pages.
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Declared each licence on its own, a name LicenseID reads as
   one id as that id, and concluded none; said once per set of classifiers per
-  process. The INFO line: a source read before these classifiers states the
-  licence, which stays declared and can be concluded.
+  process. The INFO line: another statement gives the licence, which stays
+  declared and can be concluded.
 - **Tell the user**: that the SBOM lists each licence and does not say how they
   combine. The project states its licence as an SPDX license expression in
   project.license (PEP 639) and generates again; for a dependency, its
@@ -56,7 +56,7 @@ values pages.
   ```text
   WARNING: CLASSIFIERS=<classifiers>: several licence classifiers, which do not say whether all apply or one may be chosen; each declared, none concluded [license-ambiguous]
   WARNING: CLASSIFIERS=<classifiers>: several licence classifiers, of which the licence field names only <expression>; each declared, none concluded [license-ambiguous]
-  INFO: CLASSIFIERS=<classifiers>: several licence classifiers of a source read after another; declared <expression>, which does not name all of them [license-ambiguous]
+  INFO: CLASSIFIERS=<classifiers>: several licence classifiers, left out beside <expression>, which does not name all of them [license-ambiguous]
   ```
 
 - **Since**: 0.25.0; lines 1-3: 0.26.0

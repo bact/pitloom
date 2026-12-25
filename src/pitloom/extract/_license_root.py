@@ -157,7 +157,11 @@ def _declaring_beside(
     if not is_family and not names_no_licence(main.statement):
         return None
     found = [r for r in other_metadata(main, metadata) if r.declares]
-    named = (r for r in found if r.statement.expression is not None)
+    named = (
+        r
+        for r in found
+        if r.statement.expression is not None or states_proprietary(r.statement)
+    )
     return next(named, found[0] if found and not is_family else None)
 
 
@@ -332,11 +336,6 @@ def _conclude_from(
     return _concluded_licence(statements, conclude(statements))
 
 
-def _names(read: RootRead) -> bool:
-    """Whether *read* names a licence, a family or a broken expression."""
-    return read.declares or not names_no_licence(read.statement)
-
-
 class _Heard(NamedTuple):
     """The statements that stand for a package's licence."""
 
@@ -365,11 +364,10 @@ def _declared_of(
     main, listed, stated = heard.main, heard.listed, heard.stated
     # a licence before a family (``BSD License``), which is none
     names = [r.statement.expression for r in stated if r.statement.expression]
-    names += [
-        r.licence.value
-        for r in stated
-        if r.declares and not states_proprietary(r.statement)
-    ]
+    others = sorted(
+        (r for r in stated if r.declares), key=lambda r: states_proprietary(r.statement)
+    )
+    names += [r.licence.value for r in others]
     named = next(iter(names), None)
     if listed:
         named = ", ".join(r.licence.value for r in listed)
@@ -428,13 +426,13 @@ def _heard(
     if not conflicts:
         found = metadata_conflict(main, beside, metadata)
     recorded = _recorded(conflicts if found is None else (found,))
+    own = Standing()
+    # another source that names a licence goes before the list
+    if beside is None or main.classified:
+        own = own_standing(main, said) or own
     if _licence_of(main.licence.value) in recorded:
         beside = None
-    own = own_standing(main, said) or Standing()
-    if beside is not None and not any(map(_names, own.listed)):
-        # classifiers that name none give way as the settled value does
-        own = own._replace(listed=())
-    elif own == Standing():
+    if beside is None and own == Standing():
         own = _list_beside(main, metadata, recorded)
     others = tuple(other_metadata(main, metadata))
     held = {(r.source, r.text) for r in others}

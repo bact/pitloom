@@ -263,10 +263,10 @@ _STATED: dict[str, tuple[Sources, Said]] = {
     ),
     "two-name-none": (
         Sources(
-            *_text("Proprietary"),
+            *_text("Own"),
             {"CITATION.cff": b"cff-version: 1.2.0\nlicense: Commercial\n"},
         ),
-        Said(["Commercial", "Proprietary"], [], None, [["Commercial", "Proprietary"]]),
+        Said(["Commercial", "Own"], [], None, [["Commercial", "Own"]]),
     ),
     "none": (Sources(), Said([], [], None, [])),
 }

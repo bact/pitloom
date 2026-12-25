@@ -4,7 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """What the source of a project's settled licence says of it: one licence, or
-several each on its own. Another source changes nothing of it.
+several each on its own. A list of another source stands only when no
+statement names a licence (:func:`other_list`).
 
 A licence field that names a licence speaks. When
 the classifiers beside it name more, a field of free text (``License``) gives each,
@@ -218,7 +219,7 @@ def _of_one_source(
     # a list that a reader took before a field (beside a placeholder) stands
     whole = [one.whole.source for one in source.classifiers]
     listed = several and main.source in whole
-    if differing_within(source) is not None and not listed:
+    if differing_within(source) and not listed:
         return None
     if not naming or listed:
         reads = _listed(source, main)
@@ -258,7 +259,7 @@ def without_replaced(main: RootRead, metadata: ProjectMetadata) -> ProjectMetada
     the source of *main*, its settled licence, replaces (PEP 639), but for a
     variant that it leaves open."""
     own = _statements_at(main.source, metadata)
-    kept = source_licences(own, main.source).beside().classifiers
+    kept = source_licences(own, main.source).counting
     texts = [text for one in kept for text in one.licence.text]
     stated = (
         s._replace(text=tuple(t for t in s.text if t in texts))
@@ -276,16 +277,22 @@ def say_passed_lists(
     recorded: Container[str],
 ) -> None:
     """One ``INFO:`` (``license-ambiguous``) for each list of classifiers of
-    the project's *metadata* that names a licence no other statement does,
-    when the source of *main*, its settled licence, goes before it. One in a
-    conflict (*recorded*) is named there. *declared* is what is declared."""
+    the project's *metadata* that is neither *declared* nor in a conflict
+    (*recorded*), and names a licence that no statement in either does. The one
+    beside a licence field of *main*, the settled licence, was compared."""
+    sources = {one.source for one in declared}
     own = _statements_at(None if main is None else main.source, metadata)
+    if any(isinstance(one.text, str) and one.source in sources for one in own):
+        sources |= {one.source for one in own}
     for carried in metadata.stated_licences:
-        used = carried in own or any(one.source == carried.source for one in declared)
-        known = used or licence_text(carried) in recorded
-        if known or not is_classifier_list(carried):
+        known = (licence_text(carried) or "") in recorded
+        if known or carried.source in sources or not is_classifier_list(carried):
             continue
-        rest = source_licences(s for s in metadata.stated_licences if s != carried)
+        rest = source_licences(
+            one
+            for one in metadata.stated_licences
+            if one.source in sources or (licence_text(one) or "") in recorded
+        )
         items = source_licences([carried]).classifiers
         if unnamed_of(items, [*rest.fields, *rest.classifiers]):
             emit(

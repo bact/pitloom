@@ -94,7 +94,7 @@ A field of free text is `License` in core metadata, `project.license.text`,
 | Each names a licence that the other does not: `MIT OR Zlib` | the first | none, with a `conflict` and a `WARNING:` |
 | It names all that they do: `ISC AND MIT AND Zlib` | it | the same |
 | It names only part: `MIT` | `MIT` and `ISC` | none, with a `WARNING:` ([`license-ambiguous`](message-codes-licences.md#license-ambiguous)) |
-| It names no licence: `Dual`, `see LICENSE` | `MIT` and `ISC` | none; an `INFO:` names the value passed over |
+| It names no licence: `Dual`, `see LICENSE` | `MIT` and `ISC` | none; an `INFO:` names the value passed over; another source that names a licence goes first |
 | `Proprietary`, that word alone | the first | none, with a `conflict` and a `WARNING:` |
 
 `Proprietary` is a claim, so it differs from any open licence. The classifier
@@ -129,13 +129,15 @@ beside a classifier that Pitloom cannot tell is the same.
   `GPL-3.0-or-later`.
 
 When two sources state a licence, the first by order that names one is
-declared, read as above as if it were alone. Another source adds only a
+declared, read as above as if it were alone; a source of which only the
+classifiers name one, beside a field that names none, waits for a later source
+that does. Another source adds only a
 variant of that licence or the member of its family. When it states another
 licence, or more or fewer, that is a `conflict` with a `WARNING:`, and nothing
 is concluded; its classifiers are not declared, and an expression in it does
 not replace the first source's. One licence agrees with a list that names it;
-two lists agree when they name the same licences. A list that agrees and names
-more is named in an `INFO:`
+two lists agree when they name the same licences. A list that is neither
+declared nor in a conflict, and names more, is named in an `INFO:`
 ([`license-ambiguous`](message-codes-licences.md#license-ambiguous)).
 
 ### A model card

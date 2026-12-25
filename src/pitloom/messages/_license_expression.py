@@ -168,9 +168,8 @@ AMBIGUOUS_FIELD_LINE: Final = Line(
 #: declared, *expression*.
 AMBIGUOUS_PASSED_LINE: Final = Line(
     level="INFO",
-    template="CLASSIFIERS=%(classifiers)s: several licence classifiers of a "
-    "source read after another; declared %(expression)s, which does not name "
-    "all of them",
+    template="CLASSIFIERS=%(classifiers)s: several licence classifiers, left out "
+    "beside %(expression)s, which does not name all of them",
     since="0.26.0",
 )
 
@@ -186,8 +185,8 @@ LICENSE_AMBIGUOUS: Final = Message(
     "or the licences offer a choice (OR).",
     did="Declared each licence on its own, a name LicenseID reads as one id "
     "as that id, and concluded none; said once per set of classifiers per "
-    "process. The INFO line: a source read before these classifiers states "
-    "the licence, which stays declared and can be concluded.",
+    "process. The INFO line: another statement gives the licence, which "
+    "stays declared and can be concluded.",
     effect="weaker",
     actor="user",
     advice="Tell the user that the SBOM lists each licence and does not say "
