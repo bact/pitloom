@@ -234,8 +234,9 @@ def test_a_file_of_two_differing_runs_stays_out_of_their_scopes(
     merge took the file out of a scope, nor keeps the merge from saying so."""
     file = _package_file(wheel)
     out = tmp_path / "trusted.json"
-    path = tmp_path / "demo-1.0-py3-none-any.whl"
-    generate_wheel_sbom(path, output_path=out, trust_model_files=True)
+    generate_wheel_sbom(
+        tmp_path / "demo-1.0-py3-none-any.whl", output_path=out, trust_model_files=True
+    )
     trusted: list[Any] = json.loads(out.read_text("utf-8"))["@graph"]
     run = _loom_of(tmp_path / "run", b'"""d"""\n', file)
     for element in run:
@@ -250,6 +251,6 @@ def test_a_file_of_two_differing_runs_stays_out_of_their_scopes(
     for name, merged in merges.items():
         assert file["spdxId"] not in _reached(merged)
         for number, side in enumerate(sides[:2]):
-            again = _merge(tmp_path / f"{name}{number}", a=merged, b=side)
-            assert file["spdxId"] not in _reached(again), (name, number)
-            assert len(_reached(again)) > 0
+            reached = _reached(_merge(tmp_path / f"{name}{number}", a=merged, b=side))
+            assert file["spdxId"] not in reached, (name, number)
+            assert len(reached) > 0

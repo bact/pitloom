@@ -148,8 +148,8 @@ def test_over_the_cap_the_size_is_from_stat_and_the_hash_says_why(
     assert fields["verified_using"] == _unread("content-hash", name)
     assert fields["byte_size"] == {"source": name, **_record("file-stat", "measured")}
     comment = package["comment"]
-    hash_claim = f"Source: {name} | {_unread_claim('content-hash')}"
-    assert f"verified_using: {hash_claim}" in comment
+    written = f"Source: {name} | {_unread_claim('content-hash')}"
+    assert f"verified_using: {written}" in comment
     assert f"byte_size: Source: {name} | {_FROM}{_STAT}" in comment
     assert_spdx3_valid(project / "o.json")
 
@@ -369,8 +369,8 @@ def test_a_refused_read_is_not_measured_with_its_own_reason(
     ``not_measured`` with the same reason when none is known."""
     assert found.omitted is not None
     evidence = digest_evidence(found, "x")
-    hash_claim = "Source: x | " + _unread_claim("content-hash", found.omitted)
-    assert evidence.hash_provenance == hash_claim
+    written = "Source: x | " + _unread_claim("content-hash", found.omitted)
+    assert evidence.hash_provenance == written
     expected = {
         "stat": f"Source: x | {_FROM}{_STAT}",
         "not_measured": "Source: x | " + _unread_claim("file-stat", found.omitted),
