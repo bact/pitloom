@@ -29,10 +29,10 @@ from dataclasses import replace
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._hash_comments import ARCHIVE_HASH_COMMENT
 from pitloom.core import claim as cm
 from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.file_hash import HexDigests, hashes_text
+from pitloom.core.hash_comments import ARCHIVE_HASH_COMMENT
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.export.spdx3_json import sha256_hash
 
@@ -47,21 +47,23 @@ def add_archive_hash(package: spdx3.software_Package, sha256: str) -> None:
 
 
 def archive_hash_entry(
-    filename: str, sha256: str, stated: cm.SourceRef | None = None
+    archive: str, sha256: str, stated: cm.SourceRef | None = None
 ) -> str:
     """The ``verified_using`` entry of *sha256*, which Pitloom computed from
-    the archive *filename*. *stated*: where another party's record holds the
+    *archive* (its name on an index, else its kind), with a ``Note`` that says
+    what the hash is of. *stated*: where another party's record holds the
     same digest, which *sha256* was checked against (the index computed it
     from the file it holds); its claim follows, and the first names it in
     ``Agrees``. ``None`` for a local file, which no one vouches for."""
     value = hashes_text(HexDigests(sha256).named())
     measured = cm.Claim(
         field=VERIFIED_USING_FIELD,
-        source=cm.SourceRef(label=filename, kind=cm.KIND_ARTIFACT_CONTENT),
+        source=cm.SourceRef(label=archive, kind=cm.KIND_ARTIFACT_CONTENT),
         asserter=cm.SBOM_TOOL,
         method=cm.DERIVED,
         technique=cm.TECHNIQUE_CONTENT_HASH,
         basis=cm.MEASURED,
+        note=ARCHIVE_HASH_COMMENT,
         value=value,
     )
     if stated is None:

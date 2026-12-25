@@ -234,8 +234,10 @@ asked for `embed-wheel --allow-build`, always pass an explicit
 0.24.0 or later) writes an ordinary SPDX 3 file: `loom fragment validate
 <sbom-file>` applies, and a clean generated file passes. Its provenance record
 on the main package (`download_url`, `version` and `verified_using` claims, as
-an `Annotation` and as `Metadata provenance/2:` comment text) is nothing to fix; nor is a run record's `asked`, nor two SHA-256 hashes on that
-package (a Merkle root and the archive's, told apart by `comment`). `verify-wheel`, `validate-wheel` and
+an `Annotation` and as `Metadata provenance/2:` comment text) is nothing to fix; nor is a run record's `asked`, nor a yank in
+`software_sourceInfo` (claim `source_info`), nor, for a local wheel too, two
+SHA-256 hashes on that package (a Merkle root and the archive's, told apart by
+`comment`). `verify-wheel`, `validate-wheel` and
 `embed-wheel` take a local `.whl` file, never a URL (`ERROR: loom <command>: FILE=<file>: not a .whl file [target-wrong-format]`):
 a wheel's own embedded SBOM is a different document from the one Pitloom writes
 for the URL, and checking it needs the wheel on disk (do not download it

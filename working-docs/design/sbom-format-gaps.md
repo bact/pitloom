@@ -326,25 +326,23 @@ declined or fixed entry with its outcome.
 - Format and version: SPDX 3.0.1, Core and Software profiles
 - Element or property: the main `software_Package`; nearest are
   `software_downloadLocation` (a URL, with no digest or how it was chosen)
-  and `verifiedUsing` (the Merkle root over the package's files and the hash
-  of the archive: two `Hash` objects only their `comment` tells apart)
-- Fact to record: for a wheel or sdist downloaded from a PyPI URL: the
-  release page and the file URL it was obtained from, the archive's file
-  name, its SHA-256 measured from the bytes and the SHA-256 the index
-  declared that it was verified against, why this file was chosen (the
-  wheel best matching the running environment, with how many other
-  compatible wheels were skipped; the latest release when the URL named
-  none), and the release's status (a pre-release, yanked and why)
+  and `verifiedUsing` (the files' Merkle root and the archive's hash: two
+  `Hash` objects only their `comment` tells apart)
+- Fact to record: for a wheel or sdist downloaded from a PyPI URL: the release
+  page and the file URL it was obtained from, the archive's file name, its
+  SHA-256 measured from the bytes and the SHA-256 the index declared that it was
+  verified against, why this file was chosen (the wheel best matching the
+  running environment, of how many compatible; the latest release when the URL
+  named none), and the release's status (a pre-release, yanked and why)
 - Pitloom today: a yanked file's status and reason are a sentence in
   `software_sourceInfo` (free text), with a `source_info` claim; the file URL is
-  `software_downloadLocation` and the archive's
-  SHA-256 a second `Hash`, with claims of both and of the version (`Rule:
-  latest`, `Rule: running-environment`); a version the URL spelled otherwise is
-  the run record's `asked`. Not recorded, as no element holds the value: the
-  release page, the wheel's tags, the count of wheels passed over, a
-  pre-release status (the version says it)
-- Why imprecise: no property for a digest's evidence level (FG-10, FG-13), why
-  a file was selected or a release's status. Looked at for "yanked" and
+  `software_downloadLocation` and the archive's SHA-256 a second `Hash`, with
+  claims of both and of the version (`Rule: latest`, `Rule:
+  running-environment`); a version the URL spelled otherwise is the run
+  record's `asked`. Not recorded (no element holds it): the release page, the
+  wheel's tags, the wheels passed over, a pre-release status
+- Why imprecise: no property for a digest's evidence level (FG-10, FG-13), why a
+  file was selected or a release's status. Looked at for "yanked" and
   "pre-release" (2026-12-25), none fits: `supportLevel` (`development`,
   `noSupport`) and `validUntilTime` are the supplier's statements, which the
   index does not make; `withdrawnTime` is of a vulnerability;

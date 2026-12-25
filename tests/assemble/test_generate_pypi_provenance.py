@@ -28,6 +28,7 @@ import pytest
 
 from pitloom.assemble import generate_pypi_sbom
 from pitloom.assemble.spdx3._run_record_check import _asked_valid
+from pitloom.core.hash_comments import ARCHIVE_HASH_COMMENT
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.extract.remote.pypi import SDIST
 from tests._fake_pypi_server import Dist, FakePypi
@@ -93,6 +94,7 @@ def _hash_claims(filename: str, index: int, data: bytes) -> dict[str, Any]:
                 "technique": "content-hash",
                 "basis": "measured",
                 "agrees": [{**_REGISTRY, **says}],
+                "note": ARCHIVE_HASH_COMMENT,
                 "value": value,
             },
             {
@@ -301,6 +303,7 @@ def test_the_record_follows_the_provenance_format(
             f"; verified_using: Source: {WHEEL_NAME} | Kind: artifact-content"
             " | Asserter: sbom-tool | Method: derived | Technique: content-hash"
             f" | Basis: measured | Agrees: PyPI JSON API | Value: sha256:{digest}"
+            f" | Note: {ARCHIVE_HASH_COMMENT}"
             "; verified_using: Source: PyPI JSON API | Kind: registry"
             " | Location: #/urls/0/digests/sha256 | Asserter: other-party"
             f" | Basis: detected | Value: sha256:{digest}"

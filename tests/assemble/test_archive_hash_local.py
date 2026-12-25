@@ -30,7 +30,7 @@ from pitloom.assemble import (
     generate_wheel_sbom,
 )
 from pitloom.assemble.spdx3 import document
-from pitloom.assemble.spdx3._hash_comments import (
+from pitloom.core.hash_comments import (
     ARCHIVE_HASH_COMMENT,
     PAYLOAD_ROOT_COMMENT,
 )
@@ -128,12 +128,13 @@ def test_the_file_hash_is_after_the_root_with_its_claim(
         [PAYLOAD_ROOT_COMMENT] if name == WHEEL_NAME else []
     )
     claim = {
-        "source": name,
+        "source": "wheel" if name == WHEEL_NAME else "sdist",
         "kind": "artifact-content",
         "asserter": "sbom-tool",
         "method": "derived",
         "technique": "content-hash",
         "basis": "measured",
+        "note": ARCHIVE_HASH_COMMENT,
         "value": f"sha256:{digest}",
     }
     assert {"verified_using": claim} in _claims(sbom)

@@ -117,7 +117,7 @@ def _yanked(acquisition: Acquisition) -> claim.Claim:
 def archive_file_provenance(archive: ArchiveFile) -> dict[str, str]:
     """The provenance record of the local *archive*: the claim of its
     SHA-256."""
-    return {VERIFIED_USING_FIELD: archive_hash_entry(archive.filename, archive.sha256)}
+    return {VERIFIED_USING_FIELD: archive_hash_entry(archive.kind, archive.sha256)}
 
 
 def _release_version(acquisition: Acquisition) -> claim.Claim:

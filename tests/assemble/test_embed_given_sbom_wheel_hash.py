@@ -20,7 +20,7 @@ from typing import Any
 import pytest
 
 from pitloom._sbom_file_hashes import wheel_hash_before_embed
-from pitloom.assemble.spdx3._hash_comments import (
+from pitloom.core.hash_comments import (
     ARCHIVE_HASH_COMMENT,
     PAYLOAD_ROOT_COMMENT,
 )

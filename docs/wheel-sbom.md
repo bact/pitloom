@@ -352,7 +352,9 @@ wheel's payload, with a comment that says so. What it covers follows the SBOM ty
 The SBOM of a wheel or sdist file, local or from a [PyPI
 URL](pypi-urls.md#what-the-sbom-records), also has the SHA-256 of the file
 itself, after the root, with the comment `SHA-256 of the archive file`: the one
-to compare with `sha256sum`. Embedding changes the wheel, so:
+to compare with `sha256sum`. Its provenance entry names a local file by its
+kind (`Source: wheel` or `sdist`), as a renamed file gives the same SBOM.
+Embedding changes the wheel, so:
 
 - the SBOM `embed-wheel` (without `--sbom`) or `wheel --embed` makes, and its
   `-o` copy, have no such hash;

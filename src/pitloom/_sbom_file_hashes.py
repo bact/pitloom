@@ -17,7 +17,7 @@ from typing import Any
 from packaging.utils import canonicalize_name
 
 from pitloom._sbom_document import sbom_graph
-from pitloom.assemble.spdx3._hash_comments import (
+from pitloom.core.hash_comments import (
     ARCHIVE_HASH_COMMENT,
     PAYLOAD_ROOT_COMMENT,
 )

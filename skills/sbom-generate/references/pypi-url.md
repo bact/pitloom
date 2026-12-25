@@ -59,7 +59,7 @@ Rules to state to the user:
   (`[release-not-found]`, exit 1): ask the user for the right name or version;
   do not guess another (non-interactively, report only).
 - A yanked file is read with an `INFO:` giving PyPI's reason
-  (`[release-unusable]`); relay it, and say the choice to rely on it is the
+  (`[release-unusable]`), also in the SBOM's `software_sourceInfo`; relay it, and say the choice to rely on it is the
   user's.
 - Only `https`, only `pypi.org` for the URL and API and
   `files.pythonhosted.org` for files. Every redirect hop is checked.

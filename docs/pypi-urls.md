@@ -231,7 +231,7 @@ For example, for the latest release of a pure-Python project:
 ```text
 download_url: Source: PyPI JSON API | Kind: registry | Location: #/urls/0/url | Asserter: other-party | Basis: declared
 version: Source: PyPI JSON API | Kind: registry | Location: #/info/version | Asserter: originator | Basis: declared | Rule: latest
-verified_using: Source: demo-1.0.0-py3-none-any.whl | Kind: artifact-content | Asserter: sbom-tool | Method: derived | Technique: content-hash | Basis: measured | Agrees: PyPI JSON API | Value: sha256:<hex>
+verified_using: Source: demo-1.0.0-py3-none-any.whl | Kind: artifact-content | Asserter: sbom-tool | Method: derived | Technique: content-hash | Basis: measured | Agrees: PyPI JSON API | Value: sha256:<hex> | Note: SHA-256 of the archive file
 verified_using: Source: PyPI JSON API | Kind: registry | Location: #/urls/0/digests/sha256 | Asserter: other-party | Basis: detected | Value: sha256:<hex>
 ```
 

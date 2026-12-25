@@ -43,8 +43,9 @@ SHA-256, plus one provenance record on the main package: PyPI's claims
   payload. An sdist SBOM does not depend on the platform.
 - **Pins and status.** `Rule: latest` on `version` means the URL named no
   version: for a repeatable base and a repeatable fragment match, regenerate
-  from the versioned URL. The SBOM does not record a pre-release or yanked
-  status; either is a fact about the release, not a gap to fill.
+  from the versioned URL. A yanked file's `software_sourceInfo` says so and
+  why; a pre-release shows in its version only. Either is a fact about the
+  release, not a gap to fill: never overwrite that sentence.
 - **Prose and outside sources.** The file was downloaded into a temporary
   directory that is removed, so a README or model card is not on disk. The
   PyPI page, the project's repository and the file's URL are outside sources:

@@ -30,6 +30,7 @@ from pitloom.assemble import (
     generate_pypi_sbom,
 )
 from pitloom.assemble.spdx3._archive_hash import archive_hash_entry
+from pitloom.core.hash_comments import ARCHIVE_HASH_COMMENT
 from tests._fake_pypi_server import Dist, FakePypi
 from tests._spdx3_validate import assert_spdx3_valid
 from tests.assemble._pypi_dists import (
@@ -87,7 +88,7 @@ def test_a_file_no_index_vouches_for_has_one_claim() -> None:
     assert entry == (
         "Source: demo.whl | Kind: artifact-content | Asserter: sbom-tool"
         " | Method: derived | Technique: content-hash | Basis: measured"
-        f" | Value: sha256:{'a' * 64}"
+        f" | Value: sha256:{'a' * 64} | Note: {ARCHIVE_HASH_COMMENT}"
     )
 
 

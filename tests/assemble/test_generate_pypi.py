@@ -38,9 +38,9 @@ from pitloom.assemble import (
     target_is_pypi_url,
     target_resolves_to_project,
 )
-from pitloom.assemble.spdx3._archive_hash import ARCHIVE_HASH_COMMENT
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.config import PitloomConfig
+from pitloom.core.hash_comments import ARCHIVE_HASH_COMMENT
 from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.extract.remote.pypi import SDIST, WHEEL
 from pitloom.id_registry import IdRegistry
@@ -118,12 +118,20 @@ def _without_record(sbom: str, file_name: str, fake: FakePypi) -> list[Any]:
                 del element["comment"]
         kept.append(element)
     assert removed == 2  # the Annotation and the comment line
+    location = _take_archive_facts(kept)
+    assert location == fake.url(f"/files/{file_name}")
+    return kept
+
+
+def _take_archive_facts(kept: list[dict[str, Any]]) -> str | None:
+    """Take the archive's hash, its last, and the download location out of the
+    main package of *kept*; return the location."""
     package = _main_package(kept)
-    assert package.pop("software_downloadLocation") == fake.url(f"/files/{file_name}")
     assert package["verifiedUsing"].pop()["comment"] == ARCHIVE_HASH_COMMENT
     if not package["verifiedUsing"]:  # an sdist has no Merkle root
         del package["verifiedUsing"]
-    return kept
+    location: str | None = package.pop("software_downloadLocation", None)
+    return location
 
 
 @pytest.fixture(name="fake")
@@ -241,6 +249,21 @@ def test_generate_forwards_every_option_to_the_pypi_generator(
 # --- the SBOM: the local file's, plus the record ------------------------
 
 
+def _local_graph(sbom: str) -> list[Any]:
+    """The graph of the *sbom* of a local file, less the claim of its hash (the
+    last Annotation of the main package and line of its comment) and the facts
+    a download has."""
+    note = f'"note":"{ARCHIVE_HASH_COMMENT}"'
+    kept = [e for e in graph(sbom) if note not in e.get("statement", "")]
+    assert len(kept) == len(graph(sbom)) - 1
+    package = _main_package(kept)
+    rest, _, line = package["comment"].rpartition("\n")
+    assert line.endswith(f"Note: {ARCHIVE_HASH_COMMENT}")
+    package["comment"] = rest
+    _take_archive_facts(kept)
+    return kept
+
+
 def _local_sbom(kind: str, tmp_path: Path) -> str:
     """The SBOM of the same bytes given as a local file."""
     folder = tmp_path / "local"
@@ -262,17 +285,15 @@ def test_the_download_sbom_is_the_local_one_but_for_the_record(
 ) -> None:
     """Drift guard: a downloaded file and the same file given locally give
     the same SBOM, element for element, once the record (its Annotation
-    and its comment line), the main package's download location (the
-    file URL fetched) and the archive's hash are taken out: no other id or
-    value changes for them."""
+    and its comment line; a local file's claims its hash alone), the main
+    package's download location (the file URL fetched) and the archive's hash
+    are taken out: no other id or value changes for them."""
     downloaded = generate_pypi_sbom(URL, kind=kind, creation_metadata=CREATION)
     local = _local_sbom(kind, tmp_path)
     name = WHEEL_NAME if kind == WHEEL else SDIST_NAME
     kept = _without_record(downloaded, name, fake)
-    expected = graph(local)
-    _main_package(expected).pop("software_downloadLocation", None)
-    assert kept == expected
-    assert len(graph(downloaded)) == len(graph(local)) + 1
+    assert kept == _local_graph(local)
+    assert len(graph(downloaded)) == len(graph(local))
 
 
 @pytest.mark.parametrize("trust", [False, True], ids=["gated", "trusted"])
@@ -302,9 +323,7 @@ def test_a_downloaded_wheels_models_are_the_local_ones_but_for_the_record(
         )
     assert len(runs) == 1
     kept = _without_record(runs[0], WHEEL_NAME, fakes[0])
-    expected = graph(local)
-    _main_package(expected).pop("software_downloadLocation", None)
-    assert kept == expected
+    assert kept == _local_graph(local)
     packages = {e["name"]: e for e in graph(local) if e["type"] == "ai_AIPackage"}
     assert len(packages) == 2
     # Only a trusted read gives the fastText model its hyperparameters.

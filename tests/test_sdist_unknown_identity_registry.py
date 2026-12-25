@@ -201,8 +201,9 @@ def test_real_name_still_uses_registry(
 
 
 def test_named_sdist_unaffected_by_file_name(tmp_path: Path) -> None:
-    first = generate_project_sbom(_sdist(tmp_path, "a", _NAMED))
-    renamed = _sdist(tmp_path, "a", _NAMED).rename(tmp_path / "renamed.tar.gz")
+    sdist = _sdist(tmp_path, "a", _NAMED)
+    first = generate_project_sbom(sdist)
+    renamed = sdist.rename(tmp_path / "renamed.tar.gz")
     assert renamed.name != "a-1.0.tar.gz"
     assert generate_project_sbom(renamed) == first
 

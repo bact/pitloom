@@ -33,11 +33,12 @@ class ArchiveFile:
     """A local wheel or sdist read for the SBOM.
 
     Attributes:
-        filename: Its name on disk, without the directory.
+        kind: What it is, ``wheel`` or ``sdist``: not its name on disk, which
+            is no part of what the SBOM describes.
         sha256: The SHA-256 (lower-case hex) measured from its bytes.
     """
 
-    filename: str
+    kind: str
     sha256: str
 
 

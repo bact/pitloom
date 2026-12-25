@@ -243,15 +243,15 @@ They read, for example:
 ```text
 download_url: Source: PyPI JSON API | Kind: registry | Location: #/urls/0/url | Asserter: other-party | Basis: declared
 version: Source: PyPI JSON API | Kind: registry | Location: #/info/version | Asserter: originator | Basis: declared | Rule: latest
-verified_using: Source: demo-1.0.0-py3-none-any.whl | Kind: artifact-content | Asserter: sbom-tool | Method: derived | Technique: content-hash | Basis: measured | Agrees: PyPI JSON API | Value: sha256:<hex>
+verified_using: Source: demo-1.0.0-py3-none-any.whl | Kind: artifact-content | Asserter: sbom-tool | Method: derived | Technique: content-hash | Basis: measured | Agrees: PyPI JSON API | Value: sha256:<hex> | Note: SHA-256 of the archive file
 verified_using: Source: PyPI JSON API | Kind: registry | Location: #/urls/0/digests/sha256 | Asserter: other-party | Basis: detected | Value: sha256:<hex>
 ```
 
 - `Rule: running-environment`: the wheel was picked for the running
   environment over at least one other compatible wheel; `Rule: latest`: the
   URL named no version.
-- `Value` tells the file's hash from a wheel's Merkle root, which is in
-  `verifiedUsing` too. PyPI's is always the same: a mismatch is refused.
+- `Note` and `Value` tell the file's hash from a wheel's Merkle root, which is
+  in `verifiedUsing` too. PyPI's is always the same: a mismatch is refused.
 - A yanked file: `software_sourceInfo` says so and why, with the entry
   `source_info: Source: PyPI JSON API | Kind: registry | Location:
   #/urls/0/yanked | Asserter: originator | Basis: declared`.
