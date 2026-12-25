@@ -44,7 +44,7 @@ from pitloom.messages.model_fields_unrecordable import (
 log = logging.getLogger(__name__)
 
 
-# pylint: disable-next=too-many-locals
+# pylint: disable-next=too-many-arguments,too-many-locals
 def build_enrichment_fragment(
     model: AiModelMetadata,
     enrichment_results: list[EnrichmentResult],
