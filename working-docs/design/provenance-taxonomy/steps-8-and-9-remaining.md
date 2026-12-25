@@ -74,7 +74,8 @@ ruling pages: corrections are made in place; what it added is marked
 | 9.4b record ids | built, branch `annotation-ids-by-kind` | [ids-once.md](wiring-step-9/ids-once.md) |
 | 9.4c markers to version 1 | left | |
 | 9.5a ledger, definitions, term namespace | left | five lines of `mappings/` still name `pitloom.dev` (measured) |
-| 9.5b P1, P4, P9 | left | |
+| 9.5b P1, P4 | built (branch `run-record-points`) | what was taken: [deferred.md](wiring-step-9/deferred.md#built-in-pr-95b) |
+| 9.5b P5 to P9 | left | with the second default, that is with `hf.url`, which waits for 7.3b |
 | 9.6 publish; 9.7 release | left | version is 0.25.2 (`__about__.py:8`) |
 
 Step 9's inventory, deferred and gate ids (L, V, C, K, U, N, M, X, T, S, D, A,

@@ -84,7 +84,8 @@ def generate_merged_sbom(
         pitloom.assemble.FragmentMergeError: the merge left a dangling
             reference, a root included, or a licence relationship end of the
             wrong type (a ``pitloom.assemble.spdx3.fragments.
-            FragmentLicenseRangeError``, code ``license-relationship-invalid``).
+            FragmentLicenseRangeError``, code ``license-relationship-invalid``)
+            or another reference to one (``reference-type-invalid``).
         pitloom.messages.CodedOSError: The system refused a write
             (``file-unwritable``): the ``-o`` copy at *output_path* (as
             given).

@@ -32,6 +32,10 @@ from pathlib import Path
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._fragments_base_stubs import join_base_stubs
+from pitloom.assemble.spdx3._fragments_errors import (
+    FragmentLicenseRangeError,
+    FragmentMergeError,
+)
 from pitloom.assemble.spdx3._fragments_ids import mint_extra_id
 from pitloom.assemble.spdx3._fragments_license_ranges import (
     find_license_range_violations,
@@ -56,6 +60,7 @@ from pitloom.assemble.spdx3._fragments_props import (
     _signature,
 )
 from pitloom.assemble.spdx3._fragments_read import escaped_fragment, read_fragment_set
+from pitloom.assemble.spdx3._fragments_reference_types import raise_on_reference_types
 from pitloom.assemble.spdx3._fragments_refs import (
     _dangling_refs_for_object,
     _declared_external_ids,
@@ -85,7 +90,7 @@ from pitloom.core.path_probe import is_missing_errno
 from pitloom.export._spdx3_credentials import mask_object_values
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.logging_config import configure_logging
-from pitloom.messages import CodedValueError, emit
+from pitloom.messages import emit
 from pitloom.messages.fragments import (
     FRAGMENT_MISSING,
     REFERENCE_NOT_FOUND,
@@ -145,20 +150,6 @@ __all__ = [
     "fragment_files",
     "merge_fragments",
 ]
-
-
-class FragmentMergeError(CodedValueError):
-    """A merge of fragments that must not succeed, a :class:`ValueError`
-    carrying its code: a required fragment not merged, or none of ``loom
-    merge``'s (``fragment-missing``), or a merged graph left referentially
-    broken (``reference-not-found``: see
-    :func:`_raise_on_dangling_references`)."""
-
-
-class FragmentLicenseRangeError(FragmentMergeError):
-    """A merged licence relationship has an end of the wrong type (the
-    ``license-relationship-invalid`` message); a :class:`FragmentMergeError`,
-    so a caller that catches one catches this too."""
 
 
 def _fragment_is_missing(fragment_path: Path) -> bool:
@@ -417,12 +408,13 @@ def merge_fragments(
     (see :class:`~pitloom.core.config.FragmentConfig`) is missing, couldn't
     be read or is the document itself, or if the merge leaves the graph
     referentially broken (``reference-not-found``, see
-    :func:`_raise_on_dangling_references`) or has a
-    licence relationship end of the wrong type (see
-    :func:`_raise_on_license_range_violations`) -- the
-    latter two are skipped when *fragments* is empty or none of it could be
+    :func:`_raise_on_dangling_references`), has a licence relationship end of
+    the wrong type (see :func:`_raise_on_license_range_violations`) or a
+    reference to an element of the wrong type (``reference-type-invalid``, see
+    :mod:`pitloom.assemble.spdx3._fragments_reference_types`) -- all but the
+    first are skipped when *fragments* is empty or none of it could be
     ingested, since there is then nothing new whose references could be
-    dangling.
+    wrong.
     """
     configure_logging()
     main_doc = _find_main_document(exporter.object_set)
@@ -493,4 +485,5 @@ def merge_fragments(
     if loaded_fragments:
         _raise_on_dangling_references(exporter)
         _raise_on_license_range_violations(exporter)
+        raise_on_reference_types(exporter)
     return len(loaded_fragments)

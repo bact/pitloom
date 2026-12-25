@@ -30,8 +30,8 @@ from pitloom.assemble.spdx3._fragments_conflicts import MergeConflicts
 from pitloom.assemble.spdx3._fragments_evidence import drop_superseded_absences
 from pitloom.assemble.spdx3._fragments_generated import GeneratedValues
 from pitloom.assemble.spdx3._fragments_hashes import (
+    NamedDigests,
     hash_conflict,
-    warn_if_same_name_different_hash,
 )
 from pitloom.assemble.spdx3._fragments_id_owners import IdOwners
 from pitloom.assemble.spdx3._fragments_ids import rename_id_clash
@@ -46,6 +46,7 @@ from pitloom.assemble.spdx3._fragments_props import _merge_properties, _signatur
 from pitloom.assemble.spdx3._fragments_refs import same_lineage
 from pitloom.assemble.spdx3._fragments_rewrite import (
     envelope_roots,
+    move_id,
     rewrite_references,
 )
 from pitloom.assemble.spdx3._run_record_merge import RunReach, element_hashes
@@ -115,6 +116,7 @@ class _MergeIndex:
         self.owners = IdOwners(self.own_objects, self.find_by_id)
         self.adopts_roots = ties
         self.by_hash: dict[tuple[str, str], spdx3.Element] = {}
+        self.names = NamedDigests()
         self.sources: dict[str, set[str]] = {}
         self.note_source("", exporter.object_set.objects)
         self.structural: dict[type, list[spdx3.SHACLObject]] = {}
@@ -126,12 +128,10 @@ class _MergeIndex:
         self.conclusions = PitloomConclusions(exporter)
         #: The fields two documents of the merge state differently.
         self.conflicts = MergeConflicts(self.own_objects, ties=ties)
-        #: Every element a fragment folded into, by object id: the only ones
-        #: whose ``not_measured`` provenance a merge can supersede.
+        #: Each element folded into, by object id (:meth:`finish`).
         self.folded: dict[int, spdx3.SHACLObject] = {}
-        #: The ids of the relationships the document holds before any
-        #: fragment: kept first when a fragment restates one (see
-        #: :mod:`pitloom.assemble.spdx3._fragments_relationships`).
+        #: The ids of the document's own relationships, kept first
+        #: (:mod:`pitloom.assemble.spdx3._fragments_relationships`).
         self.own_relationships = frozenset(
             require_spdx_id(o)
             for o in exporter.object_set.objects
@@ -158,6 +158,7 @@ class _MergeIndex:
             digest = sha256_of(element)
             if digest:
                 self.by_hash.setdefault((type(obj).__name__, digest), element)
+                self.names.note(element, digest)
 
     def _index(self, obj: spdx3.SHACLObject) -> None:
         self._index_hash(obj)
@@ -275,8 +276,7 @@ class _MergeIndex:
         one: the fragment's references to that id stay."""
         old_id = require_spdx_id(survivor)
         self.owners.promoted(old_id, survivor)
-        survivor.spdxId = new_id
-        self.exporter.object_set.create_index()
+        move_id(self.exporter.object_set, survivor, new_id)
         rewrite_references(self.exporter.object_set.objects, {old_id: new_id})
         for ids in (self.id_map, self.dropped):
             ids.update({gone: new_id for gone, kept in ids.items() if kept == old_id})
@@ -399,7 +399,7 @@ def _find_survivor(
         if by_hash is not None:
             return by_hash, "sha256"
         if not id_conflict:
-            warn_if_same_name_different_hash(element, index.exporter.object_set)
+            index.names.warn_if_other(element)
     if isinstance(obj, _STRUCTURAL_TYPES):
         structural_dup = index.find_structural_duplicate(obj)
         if structural_dup is not None:

@@ -278,6 +278,8 @@ and this project adheres to
   candidate ([#887])
 - The id of a provenance annotation says its kind: `Annotation-fields-1`,
   `Annotation-run-1` (was `Annotation-1`, `RunRecord-1`) ([#890])
+- Each hash the `loom` SDK measures has a `verified_using` entry; a stated dataset
+  size over 2^53-1 has a `byte_size` one, `Basis: not-measured` ([#891])
 
 ### Fixed
 
@@ -380,6 +382,14 @@ and this project adheres to
   infers only once the SBOM author confirms it ([#888])
 - A version pinned in a dependency list split between `setup.py` and `setup.cfg`
   has a `version` entry, and a conflict with a lock names its file ([#889])
+- A merge names the same other digest in `[fragment-hash-conflict]` on every
+  run, the smallest of several ([#892])
+- A merge whose `suppliedBy`, `createdBy` or other typed property names an
+  object of the wrong type fails, `[reference-type-invalid]` ([#892])
+- A merge no longer stops with a `TypeError` at a custom licence id mapped to
+  nothing (`customIdToUri` without `value`) ([#892])
+- A merge in which many elements take the id of a later file is much faster
+  ([#893])
 
 [#000]: https://github.com/bact/pitloom/pull/000
 [#683]: https://github.com/bact/pitloom/pull/683
@@ -481,6 +491,9 @@ and this project adheres to
 [#888]: https://github.com/bact/pitloom/pull/888
 [#889]: https://github.com/bact/pitloom/pull/889
 [#890]: https://github.com/bact/pitloom/pull/890
+[#891]: https://github.com/bact/pitloom/pull/891
+[#892]: https://github.com/bact/pitloom/pull/892
+[#893]: https://github.com/bact/pitloom/pull/893
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
