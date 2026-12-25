@@ -140,7 +140,7 @@ and this project adheres to
 - A conflict within a project's metadata, of a package's licence or of a model's
   base models or its relation to one, is a `conflict/2` record (find it by
   `schema`, not id) with a `status` and `rule`; that of a licence lists every
-  source, its files' too ([#725], [#863], [#877], [#000])
+  source, its files' too ([#725], [#863], [#877], [#916])
 - A model's `ai_typeOfModel` is written only when observed: none for NumPy;
   for ONNX only a graph that is one ONNX-ML linear, SVM or tree model ([#726])
 - A dependency-version conflict is a `conflict/2` record of `version`; a package
@@ -309,6 +309,10 @@ and this project adheres to
 - `LICENSE-MIT`, `COPYING.LESSER` and the like are read as licence files, not
   only `LICENSE`, `COPYING` with `.txt`, `.rst`, `.md`; at most 32 per package.
   One of another licence (`FONT-LICENSE.txt`) leaves none concluded ([#910])
+- `loom merge` keeps two `other` relationships that state no text or list, or
+  whose `Annotation`s differ ([#912])
+- The ids of a model file's own SBOM (`loom model`, `loom generate`, `loom
+  enrich`) take in its SHA-256: ids change once ([#915])
 - The licences of a project or dependency are claims in one provenance field,
   `license`, on the package; none on the licence element, no `license_concluded`
   ([#000])
@@ -431,8 +435,17 @@ and this project adheres to
 - `loom fragment list` counts one element without `@graph` as `ELEMENTS=1` ([#908])
 - A bundled library with an ABI version (named `libz.so.1`) or `.DLL` is a
   package; an `.abi3.so`, PyPy or GraalPy extension module is not ([#909])
+- `verify-wheel` and `validate-wheel` fail a wheel whose `.spdx3.json` is cut short,
+  holds `NaN` or is no JSON object (`json-malformed`, exit 1); before, exit 0 ([#913])
+- `validate-wheel` validates an SPDX 3 document with no `@graph`, or a broken one,
+  in place of skipping it; `embed-wheel --sbom` takes the first ([#913])
+- `embed-wheel --sbom` warns when a file hash the SBOM lists is not the wheel's,
+  and stores CycloneDX as `.cdx.json`, SPDX 2 as `.spdx.json` ([#913])
+- A merge's dangling-reference error says to take the fragment out; for a
+  wheel of a project with a lock file, to set `use-lockfile = false` ([#914])
+- The error for a registry of another namespace or root says deleting it loses
+  its ids ([#914])
 
-[#000]: https://github.com/bact/pitloom/pull/000
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
 [#702]: https://github.com/bact/pitloom/pull/702
@@ -545,6 +558,11 @@ and this project adheres to
 [#908]: https://github.com/bact/pitloom/pull/908
 [#909]: https://github.com/bact/pitloom/pull/909
 [#910]: https://github.com/bact/pitloom/pull/910
+[#912]: https://github.com/bact/pitloom/pull/912
+[#913]: https://github.com/bact/pitloom/pull/913
+[#914]: https://github.com/bact/pitloom/pull/914
+[#915]: https://github.com/bact/pitloom/pull/915
+[#916]: https://github.com/bact/pitloom/pull/916
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

@@ -257,8 +257,8 @@ text says it once at `WARNING:`, as it is kept as written, and so does a
 database warns `licenseid database cannot be used` (`license-db-unusable`)
 whenever a lookup is needed (a `LICENSE` file, a long text, or no declared
 licence). A warning of LicenseID itself is
-said once, after `licenseid: ` (`WARNING: licenseid: database: build v11
-newer: current v10`; `INFO:` for `variant not
+said once, after `licenseid: ` (`WARNING: licenseid: database: build v13
+newer: current v12`; `INFO:` for `variant not
 stated`, with the variant [concluded](licence-decision-rules.md#the-variant-nothing-states)
 or, for a Hub model, declared). `too few words for text`
 (a text too short to match has no licence) is `DEBUG` only.

@@ -141,7 +141,8 @@ different inputs, each keeps its record, as `conflict/1` did; two then have one
 package as their subject. When the two builds gave one licence id to different
 licences, the merge keeps the first element, with its `fragment-conflict`
 line, and a `ref` of the second record then names a licence of another value
-than its candidate; the `value` is what that build read.
+than its candidate; the `value` is what that build read. The merge can also drop
+the second build's concluded licence there, which its record still lists.
 
 ## Ruled by the owner, 2026-12-25
 
@@ -196,6 +197,13 @@ than its candidate; the `value` is what that build read.
     `setup.cfg` the BSD classifier, `LICENSE` MIT): the MIT that stands has
     `source-order` and names `setup.py` in `agrees`; `MIT/X11` is in the record
     as written, `not-comparable`.
+12. **A credential of a form the masking does not know can be in the record
+    only.** `license = {text = "password=Zx9Qv7Lm2Kp4Rt8W"}` with the BSD
+    classifier and a `LICENSE` of Apache-2.0: the text is `passed-over`, and no
+    other part of the SBOM has it. So for `api_key=...`, a `?session=` value
+    and the second word of a pass phrase; known token shapes (`ghp_...`,
+    `glpat-...`) are masked. The user docs say so. *The other option*: mask
+    `key=value` pairs with a name of a credential in the record's own copy.
 
 ## A credential in a licence text
 

@@ -208,8 +208,11 @@ and a plain `Relationship`). The type `other` does not say what the
 relationship is, so two `other` relationships are one statement only when their
 `comment`, `name`, `description`, `summary`, `extension`, `externalIdentifier`,
 `externalRef` and `verifiedUsing` are also equal (a list in any order); one that
-states a value and one that does not are two. `Annotation`s do not keep them
-apart. One is kept: the project's own, else the lowest
+states a value and one that does not are two. So are two whose `Annotation`s do
+not say the same, or of which one alone has some; one that only records where a
+fact comes from (a Pitloom provenance statement) does not count. Two that have
+none of all these are two, as nothing says that they are the same. One is kept:
+the project's own, else the lowest
 `spdxId` (a trailing number compared as a number: `Relationship-9` before
 `Relationship-10`), whatever the order of the fragments. It takes the other's
 fields as a unified element does: each part of its `comment` the kept one
@@ -226,7 +229,9 @@ it, and when) is not kept. Two values of another property (`complete` and
 `incomplete`, two `startTime` or `endTime`, two names; for `other`, also
 any property named above that differs or that one alone states) are two
 statements, and both stay, with
-`INFO: Merge: ELEMENT=<spdx-id>: relationship also stated as <reference> with another <property>; both kept [relationship-conflict]`.
+`INFO: Merge: ELEMENT=<spdx-id>: relationship also stated as <reference> with another <property>; both kept [relationship-conflict]`,
+or, for `other`, with `; neither says what it is; both kept` or
+`; the Annotations of the two differ; both kept` after the `<reference>`.
 Within one build (`loom project`, `loom model`, `loom env`, `loom enrich`'s
 fragment, the build hook and the library) the same lines start
 `ELEMENT=<spdx-id>:`, without `Merge:`.
@@ -234,8 +239,8 @@ fragment, the build hook and the library) the same lines start
 So a fragment amends a relationship of the base SBOM by stating it again: the
 same `from`, `relationshipType` and `to` (and `scope`), any id of its own, and
 the `comment` (and `Annotation`s on it) to add. Under an id of its own, an
-`other` relationship takes no added comment: restate its properties exactly and
-add an `Annotation`, or both stay. A fragment
+`other` relationship takes no added comment or `Annotation`: both stay. Restate
+it under the base's own `spdxId` to add to it. A fragment
 cannot remove or replace what the base states. A fragment that restates a relationship under
 the base's own `spdxId` states one element, not two: its comment joins and
 `noAssertion` gives way as above, but a second `completeness`, `startTime` or
@@ -284,11 +289,35 @@ references an id absent from the merge and not imported by the merged
 document (a fragment's own `import` is not carried over) -- most
 commonly a fragment merged against a stale base SBOM (see the note in
 [Enrich an SBOM](cli.md#enrich-an-sbom)):
-`WARNING: Merge: ELEMENT=<spdx-id>: <property> names <reference>, which is not in the merged document; regenerate the base SBOM, then run the enrichment again [reference-not-found]`,
+`WARNING: Merge: ELEMENT=<spdx-id>: <property> names <reference>, which is not in the merged document [reference-not-found]`,
 one per reference in sorted order, then
-`ERROR: <number> reference(s) to elements not in the merged document; regenerate the base SBOM, then run the enrichment again [reference-not-found]`.
-Regenerate the base SBOM and re-run the fragment-producing step before merging
-again. A property that must name an object of one type (`suppliedBy` an agent,
+`ERROR: <number> reference(s) to elements not in the merged document; take the fragment out, regenerate the base SBOM, then run the enrichment again; for a wheel of a project with a lock or pin file, set use-lockfile = false in [tool.pitloom] first (a wheel's SBOM does not read that file) [reference-not-found]`.
+Take the fragment out, regenerate the base SBOM and re-run the fragment-producing
+step before merging again.
+
+The SBOM of a wheel (the [build hook](hatchling-build-hook.md), `embed-wheel
+--project-dir`) reads no lock or pin file, so its ids are not those of a `loom
+project` SBOM that took pins from one. `use-lockfile = false` in `[tool.pitloom]` gives
+both the same ids (for `embed-wheel`, where the project states its version in
+normal form, as the wheel does: `1.0`, not `v1.0`). It is needed too for a wheel
+built from an sdist that leaves the lock file out. Its cost: the project's SBOM
+then lists only the direct dependencies, at the version installed where `loom`
+runs, not the locked ones. To keep the lock, leave the fragment unregistered in
+the build and give the wheel the merged SBOM (`embed-wheel --sbom`): the only
+way for a fragment about a package that only the lock file names.
+
+The ids of a model file's own SBOM (`loom model` and `loom generate`, also of a
+folder with one model file or a model at a Git URL; `loom enrich` of a file,
+without `--project-dir`) derive from the model's name, version and SHA-256. A fragment of
+another file, or one from Pitloom 0.25.2 or older, does not match them, unless an ID registry
+gives the model its id: run `loom enrich` again, which reads the whole file for
+its hash. Only the file named is hashed: two models of one name and one graph file
+or first shard, whose other weights are in another file (ONNX, OpenVINO, a sharded
+model), have the same ids, and a fragment of one merges onto the other. A model directory (`.mlpackage`), a
+Hub model and a file that cannot be read for its hash get their ids from name and
+version alone.
+
+A property that must name an object of one type (`suppliedBy` an agent,
 `createdUsing` a tool) and names one of another type fails
 the merge likewise:
 `WARNING: Merge: ELEMENT=<spdx-id>: <property> names <reference>, which is of the type <actual-type>, not <reference-type>; correct the fragment [reference-type-invalid]`,

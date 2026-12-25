@@ -12,9 +12,11 @@ See also: ``docs/licence-lists.md`` (generated from the table).
 
 from __future__ import annotations
 
+import gzip
 import html
 import re
 import urllib.request
+from collections.abc import Callable
 
 import pytest
 
@@ -41,6 +43,13 @@ def _flat(text: str) -> str:
     """*text* on one line: no comment marks, emphasis or curly quotes."""
     text = re.sub(r"\n\s*(?:#|//)+", " ", text).translate(_PLAIN)
     return " ".join(text.split())
+
+
+def _decoded(body: bytes) -> str:
+    """The text of *body*, which a host may send in gzip unasked."""
+    if body.startswith(b"\x1f\x8b"):
+        body = gzip.decompress(body)
+    return body.decode("utf-8", errors="replace")
 
 
 def _words_of(body: str, *, is_page: bool) -> str:
@@ -76,6 +85,11 @@ def test_the_words_of_a_page_and_of_a_file(
     body: str, is_page: bool, words: str
 ) -> None:
     assert _words_of(body, is_page=is_page) == words
+
+
+@pytest.mark.parametrize("pack", [bytes, gzip.compress], ids=["plain", "gzip"])
+def test_a_page_sent_in_gzip_is_read(pack: Callable[[bytes], bytes]) -> None:
+    assert _decoded(pack("a \u2019 b".encode())) == "a \u2019 b"
 
 
 @pytest.mark.parametrize(
@@ -116,6 +130,6 @@ def test_the_specification_still_says_it(kind: str) -> None:
         # URL is a fixed https literal of the table.
         with urllib.request.urlopen(request, timeout=60.0) as answer:  # nosec B310
             assert answer.status == 200
-            body = answer.read().decode("utf-8", "replace")
+            body = _decoded(answer.read())
     is_page = not source.startswith("https://raw.githubusercontent.com/")
     assert _quoted_in(spec.words, _words_of(body, is_page=is_page))

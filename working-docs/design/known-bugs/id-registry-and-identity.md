@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -38,6 +38,40 @@ entries stay in the last section for history.
 
 ### Found in review rounds, not yet prioritised
 
+- [ ] **`embed-wheel --project-dir` seeds the document id with the wheel's
+  version, `loom project` with the project's as written (S).** A project of
+  version `2024.01.05`, `1.0.0-rc1`, `v1.0` or `1.0-1` has other ids in the two
+  (the wheel says `2024.1.5`), so a fragment of the project's SBOM fails to
+  merge, `reference-not-found`, with `use-lockfile = false` too. The build hook
+  takes the project's version and merges. Fix: seed both with the PEP 440 normal
+  form; the ids of such projects then change once. *Found 2026-12-25, #914.*
+- [ ] **A merge keeps one of two objects of one `spdxId` in a fragment, in
+  silence (S).** The binding's reader, `spdx3.JSONLDDeserializer`, keeps one
+  object per id, so the merge never sees the other. Repro: a fragment with two
+  `software_Package` of `spdxId` `https://e.org/p`, named `one` and `two`; `loom
+  merge DIR` exits 0 with one of them and no line. `loom fragment validate`
+  fails the file. Fix: compare the ids of the raw `@graph` in `parse_fragment`
+  (`_fragments_read.py`) and say one `WARNING:` (`fragment-conflict`) for a
+  repeat with other content. *Found 2026-12-25, fresh read of the skills.*
+- [ ] **Two models whose weights are in a second file share one id (S-M).**
+  The id of a model file's own SBOM takes the SHA-256 of the file named only.
+  Repro: two folders with one `m.onnx` (external data) and other `m.onnx.data`:
+  `loom model a/m.onnx`, `loom enrich b/m.onnx` and a merge of both end with
+  b's facts on a, exit 0, no line. The same for OpenVINO `.xml` and `.bin`,
+  and for a sharded model whose first shard is the same.
+  Fix: add the sorted digests of the companion files to the seed; `enrich`
+  reads the model ungrouped, so it would have to find them too. It changes the
+  ids of those models once more. The SBOM of an ONNX model does not list its
+  external data file at all, with no line: list and hash it first, its name kept
+  inside the model's folder. *Found 2026-12-25, identity review.*
+- [ ] **A registry entry found by a model's name is used for other bytes (S).**
+  A model outside the registry's root has no path key and is looked up by its
+  stem with no SHA-256 (`_package_hit`), though an imported entry records one.
+  Repro: `loom id import` an SBOM of `a/m.safetensors` into `root/r.json`, then
+  `loom model elsewhere/b/m.safetensors --id-registry root/r.json`: the id of
+  a, with only the `INFO:` `keyed by its name`. Against D3 and
+  `docs/id-registry-keys.md`, "Content gates". Fix: refuse a recorded hash that
+  differs. *Found 2026-12-25, identity review.*
 - [ ] **A loom fragment's pointer does not unify with the hook's or an
   `--allow-build` run's (S-M).** The fragment's element states the `oid`,
   the archive's the text's digest: the merge keeps two `software_File`
@@ -380,6 +414,29 @@ release ships.
 
 ### Fixed, Found in review rounds, not yet prioritised
 
+- [x] **Two local models of one name and version share one document id (S).**
+  Fixed in 0.26.0 (owner ruling, 2026-12-25): the file's SHA-256 joins the seed
+  (`_ai_model_identity`), so a fragment of one no longer merges onto the other
+  in silence (but see the open entry on weights in a second file); the ids of a
+  model file's own SBOM change once. A model directory and a Hub model keep name
+  and version alone (D3,
+  [id-registry-v3.md](../../implementation/id-registry-v3.md)).
+  *Found 2026-12-25, fresh read of the skills.*
+- [x] **A fragment drafted on a `loom project` SBOM fails the wheel build when
+  the project has a lock file.** Owner ruling, 2026-12-25: the ids stay, and
+  the error names the cause and the way out (0.26.0), in one line for every merge:
+  the build cannot know of a lock an sdist left out. The document id takes the
+  lock ([lock-file-cascade.md](../../implementation/lock-file-cascade.md),
+  "Document UUID seeding"); the Hatchling hook and `embed-wheel --project-dir`
+  read none, so every id under it differs. With `use-lockfile = false` in
+  `[tool.pitloom]` both SBOMs have the same ids; the project's then lists only
+  the direct dependencies, at the version installed where `loom` runs. A base
+  made with `--no-use-lockfile` alone merges in the build, but not in a later
+  plain `loom project`; pinned ids help only a fragment about the project's own
+  package. Rejected: the lock left out of the id (two documents of other content
+  share it, and `Package-<n>` can name another package), and a hook that reads
+  the lock for the id only (a build SBOM states a source-only artefact).
+  *Found 2026-12-25, fresh read of the skills.*
 - [x] **A registry file name within 22 bytes of the name limit cannot be saved
   (S).**
   Fixed by #591: the temporary name beside the target keeps only the first

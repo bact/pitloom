@@ -38,6 +38,7 @@ from pitloom.assemble import (
 )
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.document import DocumentModel
+from pitloom.core.file_hash import sha256_digest
 from pitloom.core.project import ProjectFile, ProjectMetadata
 from pitloom.export.hashes import sha256_of
 from pitloom.id_registry import AI_PACKAGE_TYPE, IdRegistry
@@ -280,12 +281,30 @@ def test_an_unreadable_model_file_is_neither_hashed_nor_gated(
     assert "verifiedUsing" in MESSAGES["file-unreadable"].did
 
 
-def test_enrich_without_a_registry_hashes_nothing(tmp_path: Path) -> None:
-    """The fragment has no package to verify: the hash only gates a lookup."""
+@pytest.mark.parametrize("for_project", [False, True])
+@pytest.mark.parametrize("pinned", [False, True])
+def test_enrich_hashes_the_model_once_and_only_when_used(
+    for_project: bool, pinned: bool, tmp_path: Path
+) -> None:
+    """The hash gates a lookup and is part of the ids of the model's own SBOM:
+    with neither, for a project's SBOM and no registry, the file is not read."""
+    registry = make_registry({}, path=tmp_path / "ids.json") if pinned else None
+    project = tmp_path / "p"
+    project.mkdir()
+    (project / "pyproject.toml").write_text(
+        '[project]\nname = "demo"\nversion = "1.0"\n', encoding="utf-8"
+    )
+    model = _model_file(tmp_path, _OLD)
     with (
-        patch("pitloom.assemble._model_local.sha256_digest", autospec=True) as digest,
+        patch(
+            "pitloom.assemble._model_local.sha256_digest",
+            autospec=True,
+            side_effect=sha256_digest,
+        ) as digest,
         patch("pitloom.assemble._model_local.file_digests", autospec=True) as digests,
     ):
-        enrich_model(_model_file(tmp_path, _OLD))
-    digest.assert_not_called()
+        enrich_model(
+            model, project_target=project if for_project else None, id_registry=registry
+        )
+    assert digest.call_count == (0 if for_project and not pinned else 1)
     digests.assert_not_called()

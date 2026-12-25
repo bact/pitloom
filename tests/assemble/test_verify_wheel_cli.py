@@ -155,7 +155,7 @@ def test_verify_wheel_unrecognized_format_warns(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """A non-JSON-LD embedded file has no detected format -> WARNING,
+    """An embedded file of another format has no detected format -> WARNING,
     not ERROR -- unrecognised isn't the same as a location problem."""
     wheel_path = _make_dummy_wheel(tmp_path, "otherpkg", "1.0.0")
     with zipfile.ZipFile(wheel_path) as zf:
@@ -163,7 +163,7 @@ def test_verify_wheel_unrecognized_format_warns(
             n.split("/")[0] for n in zf.namelist() if n.endswith(".dist-info/METADATA")
         )
     with zipfile.ZipFile(wheel_path, "a") as zf:
-        zf.writestr(f"{dist_info}/sboms/otherpkg-1.0.0.spdx3.json", "not valid json")
+        zf.writestr(f"{dist_info}/sboms/otherpkg-1.0.0.cdx.json", '{"bomFormat": "x"}')
 
     monkeypatch.setattr(sys, "argv", ["loom", "verify-wheel", str(wheel_path)])
     assert __main__.main() == 0

@@ -236,7 +236,9 @@ CONFLICT_ARGUMENT_LINE: Final = Line(
 NAMESPACE_CONFLICT_LINE: Final = Line(
     level="ERROR",
     template=f"{REGISTRY_PREFIX}FILE=%(file)s: namespace %(namespace)s is not "
-    "--namespace %(given_namespace)s; delete it to change the namespace",
+    "--namespace %(given_namespace)s; delete it, and the ids it pins, to "
+    "change the namespace",
+    since="0.26.0",
 )
 #: The same, when the two read alike once masked: a namespace holds no
 #: credential, but a ``code`` or ``session`` value it keeps is masked in a
@@ -245,7 +247,8 @@ NAMESPACE_CONFLICT_MASKED_LINE: Final = Line(
     level="ERROR",
     template=f"{REGISTRY_PREFIX}FILE=%(file)s: namespace %(namespace)s is not "
     "--namespace %(given_namespace)s (they differ in masked credentials); "
-    "delete it to change the namespace",
+    "delete it, and the ids it pins, to change the namespace",
+    since="0.26.0",
 )
 
 
@@ -261,7 +264,8 @@ def namespace_conflict_line(held: str, given: str) -> Line:
 PROJECT_ROOT_CONFLICT_LINE: Final = Line(
     level="ERROR",
     template=f"{REGISTRY_PREFIX}FILE=%(file)s: project root %(path)s is not "
-    "%(root)s; delete it to change the project root",
+    "%(root)s; delete it, and the ids it pins, to change the project root",
+    since="0.26.0",
 )
 
 OPTION_CONFLICT: Final = Message(

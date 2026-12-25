@@ -261,7 +261,8 @@ def test_generate_into_a_registry_with_another_root_is_one_error(
     (error,) = _errors(capsys)
     assert error == (
         f"ERROR: loom id generate: ID registry: FILE={registry}: project root "
-        f"'{project.resolve()}' is not '{project / 'src'}'; delete it to change "
+        f"'{project.resolve()}' is not '{project / 'src'}'; delete it, "
+        "and the ids it pins, to change "
         "the project root [option-conflict]"
     )
     assert registry.read_bytes() == before

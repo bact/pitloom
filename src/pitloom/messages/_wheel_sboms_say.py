@@ -34,7 +34,6 @@ from pitloom.messages._wheel_sboms import (
     CEILED_LINE,
     DATETIME_NOT_RECORDABLE,
     FLOORED_LINE,
-    KEPT_LINE,
     MISMATCH_ERROR_LINE,
     MISMATCH_LINE,
     NAME_CLASH_LINE,
@@ -46,6 +45,7 @@ from pitloom.messages._wheel_sboms import (
     NO_VALIDATOR_LINE,
     NO_WHEEL_IDENTITY_LINE,
     NOT_SPDX3_LINE,
+    OTHER_HASHES_LINE,
     REMOVED_LINE,
     SBOM_NAME_CONFLICT,
     SBOM_PART_MISSING_LINE,
@@ -241,6 +241,24 @@ def identity_mismatch_error(
     )
 
 
+def warn_other_hashes(
+    log: logging.Logger, archive: Archive, members: Sequence[str]
+) -> None:
+    """The one ``WARNING:`` on *log* for *members*, files of the wheel
+    *archive* the SBOM given to embed states another hash for; none for no
+    member (``wheel-sbom-conflict``)."""
+    if members:
+        emit(
+            log,
+            WHEEL_SBOM_CONFLICT,
+            logging.WARNING,
+            line=OTHER_HASHES_LINE,
+            archive=archive,
+            number=len(members),
+            member=members[0],
+        )
+
+
 def wheel_sbom_missing(
     archive: Archive, sbom_filename: str | None = None
 ) -> CodedValueError:
@@ -314,14 +332,12 @@ def warn_no_validator(log: logging.Logger, archive: Archive, member: str) -> Non
 
 
 def say_held_sbom(
-    log: logging.Logger, archive: Archive, member: str, *, removed: bool
+    log: logging.Logger, archive: Archive, member: str, line: Line
 ) -> None:
-    """The one line on *log* for another Pitloom SBOM *member* an embed
-    found in *archive*: ``INFO`` when *removed* (the earlier SBOM of this
-    wheel), else ``WARNING`` (kept; ``wheel-sbom-conflict/held``)."""
-    level, line = (
-        (logging.INFO, REMOVED_LINE) if removed else (logging.WARNING, KEPT_LINE)
-    )
+    """The one line on *log* for another SBOM *member* an embed found in
+    *archive* (``wheel-sbom-conflict/held``): *line* is ``REMOVED_LINE``
+    (``INFO``), ``KEPT_LINE`` or ``SAME_NAME_LINE`` (``WARNING``)."""
+    level = logging.INFO if line is REMOVED_LINE else logging.WARNING
     emit(
         log, WHEEL_SBOM_CONFLICT_HELD, level, line=line, archive=archive, member=member
     )
