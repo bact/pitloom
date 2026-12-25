@@ -78,9 +78,22 @@ Each half misses what the other finds:
 
 `pyshacl` is not a direct dependency: no test imports it.
 
-## Which SBOM tests run `assert_spdx3_valid`
-
-See [the list below](#kinds-written-and-not-validated).
-
 ## Kinds written and not validated
 
+Measured 2026-12-25 by recording every `spdx3-validate` call made in the
+test process during the whole suite (without `tests/scripts/action`;
+runs in a subprocess are not seen): the element types, relationship types
+and record kinds of the files checked.
+
+- One kind `src/pitloom` writes was in no checked file: a
+  `hasOptionalDependency` relationship. Its tests
+  (`test_dep_scope.py`, `test_deps_extras_edges.py`,
+  `test_deps_enrichment_purl_license.py`, `lock/test_extra_pins.py`,
+  `test_author_surfaces.py`, `test_requirements_file_surfaces.py`,
+  `test_dependency_spelling_surfaces.py`, `test_joined_extra_surfaces.py`)
+  did not call `assert_spdx3_valid`; the last now does, on each route.
+- Every other relationship type, element type and record kind written was
+  in at least one checked file.
+- Not measured: a nested object (`Hash`, `ExternalRef`,
+  `ExternalIdentifier`, `DictionaryEntry`) kind by kind, and a property
+  on a kind already seen.
