@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -32,6 +32,45 @@ entries stay in the last section for history.
 
 ### Found in review rounds, not yet prioritised
 
+- [ ] **A fragment drafted on a `loom project` SBOM fails the wheel build when
+  the project has a lock file (owner's question; the ids change with some
+  options).** The document id takes the lock (`compute_doc_uuid`, decided:
+  [lock-file-cascade.md](../../implementation/lock-file-cascade.md), "Document
+  UUID seeding"); the Hatchling hook and `embed-wheel --project-dir` read no
+  lock, so every id under it differs. Repro: a Hatchling project with the hook,
+  a `uv.lock` and a registered fragment whose `subject` is the main package's id
+  in `loom project . -o base.json`; `loom project .` merges it, `hatchling build
+  -t wheel` ends in `FragmentMergeError: 1 reference(s) to elements not in the
+  merged document`, exit 1. v0.25.2 does the same. With a base made with
+  `--no-use-lockfile`, or with the base's ids pinned (`loom id import base.json`
+  and `id-registry`), the build merges it.
+  - **A (recommended):** keep the ids; the error names the cause and the two
+    ways that work. No id changes.
+  - B: leave the lock out of the document id. Two documents of other content
+    share an id, and `Package-<n>` can count differently in them, so a
+    reference can land on another package with no message.
+  - C: the hook reads the lock for the id only. The id then states a lock the
+    SBOM does not use (against "no source-only artefact leaks into the build"),
+    with B's miscount.
+  *Found 2026-12-25, fresh read of the skills.*
+- [ ] **Two local models of one name and version share one document id (owner's
+  question; the fix changes the ids of every `loom model` SBOM of a file).**
+  `_document_model.py` calls `compute_doc_uuid(name, version, [],
+  merkle_root=None)` though the file's SHA-256 is known. Repro: copy a
+  `.safetensors` file to `a/m.safetensors` and `b/m.safetensors`, change one
+  byte of the second, run `loom model` on each: both SBOMs have
+  `m-5bbe9b6c-c9e8-5d87-8467-b4b007b5b11f#AIPackage-m-1`. v0.25.2 gives the same
+  id. The owner's ruling D3
+  ([id-registry-v3.md](../../implementation/id-registry-v3.md)), a retrained
+  model is a new model, holds only with a registry.
+  - **A (recommended):** the model file's SHA-256 joins the seed. Only
+    documents of a hashed model change id; project, wheel and hook SBOMs, and a
+    model with no file, keep theirs. 0.26.0 already moves the ids of documents
+    with a lock, so one release carries both. `loom enrich` on a model takes
+    its id from the same function and follows.
+  - B: keep the ids, and say in the docs that a model file's SBOM needs a
+    registry to tell two builds apart.
+  *Found 2026-12-25, fresh read of the skills.*
 - [ ] **A loom fragment's pointer does not unify with the hook's or an
   `--allow-build` run's (S-M).** The fragment's element states the `oid`,
   the archive's the text's digest: the merge keeps two `software_File`
