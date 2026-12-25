@@ -48,6 +48,7 @@ _MAX_APART: Final = 64
 def is_grouped(obj: spdx3.SHACLObject) -> TypeGuard[spdx3.software_Package]:
     """Whether *obj* is a package: not of a subclass, as a model or a dataset
     is, whose digest is of its file."""
+    # pylint: disable-next=unidiomatic-typecheck
     return type(obj) is spdx3.software_Package
 
 
