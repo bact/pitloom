@@ -5,7 +5,7 @@
 
 """Where a project's dependencies are stated is a typed fact on
 :class:`pitloom.core.project.ProjectMetadata`; the extras note is built
-from it, and reads a provenance string only for a caller that set none.
+from it, and reads no provenance string.
 
 See also: tests/extract/project/test_optional_dependencies.py (the lists
 and the provenance each route gives).
@@ -24,9 +24,10 @@ import hatchling.metadata.core as hatchling_metadata_core
 import pytest
 from hatchling.plugin.manager import PluginManager
 
-from pitloom.core.field_origin import FieldOrigin
+from pitloom.core.claim import SourceRef
+from pitloom.core.field_origin import FieldOrigin, stated_claim
+from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.project import ProjectMetadata, merge_project_metadata
-from pitloom.extract.project import _optional_dependencies
 from pitloom.extract.project._optional_dependencies import (
     add_optional_dependencies,
     extras_table,
@@ -54,9 +55,14 @@ def test_the_origin_and_its_string_are_recorded_together() -> None:
     assert metadata.stated_dependencies_origin() == _ORIGIN
 
 
-@pytest.mark.parametrize("later", ["Source: wheel metadata", None])
-def test_an_origin_is_not_used_once_its_string_changed(later: str | None) -> None:
-    """A string set or removed after the origin was recorded is the newer
+_LATER = claim_entry(
+    stated_claim("dependencies", SourceRef(label="wheel metadata", kind="manifest"))
+)
+
+
+@pytest.mark.parametrize("later", [_LATER, None], ids=["changed", "removed"])
+def test_an_origin_is_not_used_once_its_entry_changed(later: str | None) -> None:
+    """An entry set or removed after the origin was recorded is the newer
     statement: the origin no longer stands for it."""
     metadata = ProjectMetadata(name="demo")
     metadata.record_dependencies_origin(_ORIGIN)
@@ -68,11 +74,10 @@ def test_an_origin_is_not_used_once_its_string_changed(later: str | None) -> Non
     add_optional_dependencies(
         metadata, {}, declared=True, own=extras_table("setup.cfg", "x")
     )
-    # A string a caller set names a source of its own: one claim each.
+    # The later entry names a source of its own: one claim each.
     texts = [stated_text("setup.cfg", "x")]
     if later is not None:
-        wheel = "Source: wheel metadata | Kind: manifest | Asserter: originator"
-        texts.insert(0, wheel + " | Basis: declared")
+        texts.insert(0, later)
     assert metadata.provenance["dependencies"] == "\n".join(texts)
 
 
@@ -172,20 +177,15 @@ def _poetry_lists_setuptools_extras(tmp_path: Path) -> ProjectMetadata:
     ],
     ids=["static", "hook", "sdist", "poetry", "setuptools-dynamic", "poetry-lists"],
 )
-def test_no_reader_route_reads_the_string_back(
+def test_each_reader_route_joins_the_extras_to_its_claims(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
     route: Callable[[Path], ProjectMetadata],
     source: str,
     fields: str,
 ) -> None:
-    """With extras after a stated base list, each route builds the note
-    from the origin its reader recorded."""
-
-    def refuse(value: str) -> dict[str, str]:
-        raise AssertionError(f"provenance string read back: {value}")
-
-    monkeypatch.setattr(_optional_dependencies, "parse_provenance_value", refuse)
+    """With extras after a stated base list, each route's reader has
+    recorded the claims the extras are joined to: an entry with none is an
+    internal error."""
     metadata = route(tmp_path)
     assert len(metadata.dependencies) == 2  # the base list and the extra
     text = metadata.provenance["dependencies"]
