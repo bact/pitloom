@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -196,7 +196,8 @@ and this project adheres to
 - `loom merge` keeps a run record setting it does not know, with one `INFO:`
   `[fragment-unsupported/setting]`, instead of dropping the record ([#825])
 - A `loom` run's caller and `hyperparameter.<key>` provenance is written as
-  claims, none when no caller is found, but for `license_declared=` ([#836])
+  claims, but for `license_declared=`; none when no caller is found ([#836],
+  [#000])
 - The run record lists the settings that shape the SBOM (`provenance_detail`,
   `network_access` and 15 more); a merge's own record, its limits only ([#837])
 - The record of what an enrichment run added is `enrichment/2`: a `field` map of
@@ -482,6 +483,7 @@ and this project adheres to
 [#889]: https://github.com/bact/pitloom/pull/889
 [#890]: https://github.com/bact/pitloom/pull/890
 [#891]: https://github.com/bact/pitloom/pull/891
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

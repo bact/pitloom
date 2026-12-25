@@ -132,6 +132,8 @@ def read_sources(
     """What the sources of the loom dataset *name* state, unmerged. Each
     file is opened as given; its provenance names it from the current
     directory (:func:`~pitloom._loom_caller.cwd_relative_label`).
+    *caller_info* starts the entry of *license_declared*
+    (:func:`~pitloom._loom_claims.licence_caller_text`): empty, no entry.
 
     Raises:
         ValueError: *croissant* is a URL (``option-invalid``), or cannot be
@@ -140,9 +142,10 @@ def read_sources(
     sources = DatasetSources()
     licence = _declared_licence(license_declared)
     if licence is not None:
-        provenance = {
-            "license": provenance_segment(caller_info, "Field", "license_declared")
-        }
+        provenance = {}
+        if caller_info:
+            entry = provenance_segment(caller_info, "Field", "license_declared")
+            provenance["license"] = entry
         sources.declared.append(
             DatasetMetadata(name, license=licence, provenance=provenance)
         )

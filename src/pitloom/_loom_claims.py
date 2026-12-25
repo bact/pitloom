@@ -33,7 +33,6 @@ from pitloom.core.legacy_entry import (
     legacy_claim_entry,
 )
 from pitloom.core.model_keys import HYPERPARAMETER_PREFIX
-from pitloom.core.provenance import provenance_segment, provenance_source
 
 __all__ = [
     "CALLER_FIELD",
@@ -116,12 +115,9 @@ def hyperparameter_entries(
 def licence_caller_text(caller: LoomCaller | None) -> str:
     """The start of the entry of a dataset's ``license_declared=``, whose
     writer (:func:`pitloom._loom_dataset_meta.read_sources`) still takes
-    the string form."""
+    the string form; empty with no caller found: no entry."""
     if caller is None:
-        source = provenance_source("unknown")
-        return provenance_segment(
-            source, "Method", f"inspect_caller (tool: {LOOM_TOOL})"
-        )
+        return ""
     method = f"inspect_caller (tool: {LOOM_TOOL}, function: {caller.function})"
     return legacy_claim_entry(
         caller_claim(caller), LegacyForm(method=method, field=NO_FIELD)

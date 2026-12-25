@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-27
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -261,10 +261,10 @@ runs or imports, or the call runs as `loom.py` is imported) has no caller;
 rename the file.
 
 When no caller is found, for that reason or because the interpreter hides its
-call stack, neither entry is written and a `WARNING:` says so
-(`caller-info-unreadable`; a hidden stack gives a second one, for the script).
-The entry of a dataset's `license_declared=` is not one of these claims yet:
-it keeps the older form, `Source: unknown` in that case.
+call stack, neither entry is written, nor one for a dataset's
+`license_declared=`, and a `WARNING:` says so (`caller-info-unreadable`; a
+hidden stack gives a second one, for the script). The entry of
+`license_declared=` is not one of these claims yet: it keeps the older form.
 
 ### Where a dataset's values come from
 

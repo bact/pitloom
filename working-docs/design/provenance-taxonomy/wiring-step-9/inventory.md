@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -156,7 +156,7 @@ that page lists beside them, read again at 75c83e99:
 
 | Id | Label | Writer (read) | Which page takes it |
 | --- | --- | --- | --- |
-| N1 | `unknown` (`Source: unknown \| Method: inspect_caller ...`) | **gone** ([loom-entries-as-built.md](loom-entries-as-built.md)); W19 still writes it for a dataset's `license_declared=` | none; with U4 |
+| N1 | `unknown` (`Source: unknown \| Method: inspect_caller ...`) | **gone** ([loom-entries-as-built.md](loom-entries-as-built.md)) | none; with U4, the last with slice 11 |
 | N2 | `Unknown source` | `assemble/spdx3/_dep_groups.py:110`, `:176`; `document.py:297` | step 4, claims.md:139: "a fault to fix at the reader"; no PR named |
 | N3 | `Version resolved: Project lock file`, `... Build-time environment (importlib.metadata)` | `assemble/spdx3/deps_installed.py:367`, `:371` | step 5 (versions.md:42-44), PR 5.2 |
 | N4 | `Phantom dependency bundled in distribution artifact` | `assemble/spdx3/deps_phantom.py:92` | step 5 (stand-ins-and-silent-fields.md:42); the PR not read |
@@ -203,7 +203,7 @@ the CLI, not in the SBOM's provenance; X4 to X6 are in the SBOM.
 
 | Id | Where (measured or read) | Old term | Planned to go with |
 | --- | --- | --- | --- |
-| T1 | `messages/_file_unreadable.py:102`, `:305-306` | "Evidence: not_measured \| Reason: ..." in two `did` texts | hazard 17 names it; no step page gives a PR; step 9 if still there |
+| T1 | `messages/_file_unreadable.py:102`, `:305-306` | "Evidence: not_measured \| Reason: ..." in two `did` texts | **gone**: both texts say `Basis: not-measured` |
 | T2 | `messages/_loom_sdk.py:38`, `:57-58` | "Source 'unknown'; Method: inspect_caller" | **done** with U4 and N1 ([loom-entries-as-built.md](loom-entries-as-built.md)) |
 | T3 | `messages/_license_expression.py:139` | "Method: licenseid_resolution, Resolution-1" | step 7 (7.3; licences.md, "Docs and skills") |
 | T4 | `core/evidence.py:76`; `download-timeout` on 19 lines in 15 files of `src`, 17 lines in 10 pages of `docs/`, 19 lines in 9 files of `skills/` | the reason `download-timeout`, "to be retired" (ruled 2026-12-09, O-17) | step 6 (failures-and-limits.md:29); whether the message code of the same spelling stays is not said there |
