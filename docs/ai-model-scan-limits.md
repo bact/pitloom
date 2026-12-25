@@ -55,8 +55,8 @@ property and no claim `Source: <model file> | Kind: artifact-content |
 a `contains` relationship to the model's `software_File`, and that file's
 SHA-256 and SHA-512 hashes. The hash comes from the file list and does not depend on the
 model being read. With `--enrich` (project scans) a stub can also carry
-the licence (`Source: README.md | Method: yaml_frontmatter` in its
-`comment`) and the datasets its README or model card names; it is still a
+the licence (`Source: README.md | Kind: card | Location: #/license` in its
+provenance) and the datasets its README or model card names; it is still a
 stub. So is one on disk whose library is missing or whose reader is not run
 on a Git URL's file, which also has the facts of the
 [files beside it](ai-model-formats-companion-files.md) (`ai_*` properties

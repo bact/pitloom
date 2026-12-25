@@ -163,16 +163,15 @@ def test_texts_equal_when_stripped_share_the_first_seen_element() -> None:
         ("Apache-2.0+  OR  MIT", "Apache-2.0+ OR MIT"),
     ],
 )
-def test_a_rewritten_expression_records_what_it_was(raw: str, value: str) -> None:
+def test_a_rewritten_expression_records_its_change(raw: str, value: str) -> None:
     graph = two_packages([raw])
     (element,) = license_elements(graph)
     assert license_value(element) == value
-    notes = [
-        f
-        for subject in [element["spdxId"], *(r["spdxId"] for r in graph if "from" in r)]
-        for f in provenance_fields(graph, subject)
-    ]
-    assert any(json.loads(f).get("normalized-from") == raw for f in notes)
+    (package,) = [e["spdxId"] for e in graph if e["type"] == "software_Package"]
+    (claim,) = map(json.loads, provenance_fields(graph, package))
+    # A change of form alone, which has no ``written``.
+    assert claim["change"] == ["form"] and "written" not in claim
+    assert claim["value"] == value
 
 
 def test_a_lone_surrogate_in_a_licence_still_serialises() -> None:
@@ -182,18 +181,16 @@ def test_a_lone_surrogate_in_a_licence_still_serialises() -> None:
 
 
 @pytest.mark.parametrize(
-    ("source", "relationship"),
+    "source",
     [
-        ("Field: license", "hasConcludedLicense"),  # an entry with no source
-        ("", "hasDeclaredLicense"),  # no entry: stated, its place not recorded
-        ("Source: PyPI JSON API", "hasDeclaredLicense"),  # the originator's
-        ("Source: model file", "hasDeclaredLicense"),  # the model's own statement
+        "Field: license",  # an entry with no source: a library caller's
+        "",  # no entry: stated, its place not recorded
+        "Source: PyPI JSON API",  # the originator's
+        "Source: model file",  # the model's own statement
     ],
     ids=["no-source", "no-entry", "pypi", "own-file"],
 )
-def test_ai_model_licence_is_concluded_only_when_its_entry_has_no_source(
-    source: str, relationship: str
-) -> None:
+def test_ai_model_licence_is_declared_whatever_its_entry(source: str) -> None:
     exporter = Spdx3JsonExporter()
     creation_info = _make_ci()
     main_pkg = spdx3.software_Package(
@@ -219,4 +216,6 @@ def test_ai_model_licence_is_concluded_only_when_its_entry_has_no_source(
         for obj in exporter.object_set.objects
         if isinstance(obj, spdx3.Relationship)
     }
-    assert {"hasConcludedLicense", "hasDeclaredLicense"} & kinds == {relationship}
+    assert {"hasConcludedLicense", "hasDeclaredLicense"} & kinds == {
+        "hasDeclaredLicense"
+    }

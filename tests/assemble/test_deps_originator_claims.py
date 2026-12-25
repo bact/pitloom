@@ -15,6 +15,7 @@ are), tests/core/test_legacy_entry.py (the printer).
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, patch
 
@@ -37,7 +38,7 @@ from pitloom.core.models import _clear_doc_counters, compute_doc_uuid, generate_
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract.remote.pypi_url import PYPI_JSON_API
 
-from .conftest import _FakeMetadata, _make_ci
+from .conftest import _FakeDistribution, _FakeMetadata, _FakePackagePath, _make_ci
 
 _ONE = "Ada Lovelace <ada@example.com>"
 _TWO = "Ada Lovelace <ada@example.com>, Bob Smith <bob@example.com>"
@@ -171,3 +172,37 @@ def test_no_claim_writes_no_entry() -> None:
 def test_an_unknown_source_is_an_internal_error() -> None:
     with pytest.raises(InternalError, match="authors"):
         deps_originator.dependency_author_claim("lock file", "tomli")
+
+
+def test_a_dependencys_copyright_has_a_claim_for_each_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The files a notice is from, not the one that repeats one."""
+    names = [f"mypkg-1.0.dist-info/licenses/{name}" for name in ("A", "B", "C")]
+    texts = ["Copyright 2020 A\n", "Copyright 2020 A\n", "Copyright 2021 C\n"]
+    pairs = zip(names, texts, strict=True)
+    dist = _FakeDistribution(
+        tmp_path, [_FakePackagePath(tmp_path, name, text) for name, text in pairs]
+    )
+    monkeypatch.setattr(deps_originator, "get_pkg_distribution", lambda name: dist)
+    meta = _FakeMetadata({}, license_files=["A", "B", "C"])
+    found = deps_originator._find_license_copyright("mypkg", meta)
+    assert found is not None
+    assert found[1].splitlines() == [
+        f"Source: {name} | Kind: package-file | Package: mypkg"
+        " | Asserter: originator | Method: parsed | Technique: copyright-lines"
+        " | Basis: declared"
+        for name in (names[0], names[2])
+    ]
+    # The package takes the claims where its entries are collected, and the
+    # text with or without them.
+    monkeypatch.setattr(deps_mod, "get_pkg_metadata", lambda _name: meta)
+    entries: dict[str, str] = {}
+    for given in (entries, None):
+        package, ci, doc_uuid, exporter = _package()
+        _enrich_from_installed(
+            "mypkg", package, ci, "claimtest", doc_uuid, exporter,
+            offline=True, entries=given,
+        )  # fmt: skip
+        assert package.software_copyrightText == found[0]
+    assert entries["copyright_text"] == found[1]

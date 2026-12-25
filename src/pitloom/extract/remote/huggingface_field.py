@@ -333,8 +333,7 @@ def _build_extra_data(
     """Build the ``extra_data`` mapping with HF-specific fields. Each part
     has its own claim and entry
     (:func:`~pitloom.extract.remote._hub_part_claims.extra_data_claims`),
-    but ``hf.url``, which Pitloom composes, and the licence's parts, kept
-    under today's one entry for the table
+    but ``hf.url``, which Pitloom composes, kept under today's one entry for the table
     (:func:`~pitloom.extract.remote._hub_part_claims.table_entry`)."""
     card_data: dict[str, Any] = hf_data.get("card_data") or {}
     hub_info: dict[str, Any] = hf_data.get("hub_info") or {}

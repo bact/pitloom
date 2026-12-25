@@ -16,13 +16,17 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
 from pitloom import loom
+from pitloom._loom_dataset_meta import read_sources
 from pitloom.assemble.spdx3._provenance_comment import read_provenance_comment_line
 from pitloom.assemble.spdx3.fragments import merge_fragments
+from pitloom.core import invocation
+from pitloom.core.claim import ClaimText
+from pitloom.core.claim.entry import entry_claims
 from pitloom.core.config import FragmentConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests.core._loom_dataset_sources_shared import (
@@ -59,7 +63,7 @@ def _maps(graph: Graph, name: str) -> tuple[dict[str, Any], dict[str, Any]]:
 
 
 def test_each_value_keeps_the_claim_of_its_source(project: Path) -> None:
-    """The Croissant file's before the card's; the licence alone is left in
+    """The Croissant file's before the card's; none is left in
     the older form, and the keywords, which are not written, have none."""
     dir_dataset(project / "corpus", "license: mit\nversion: '3'\ntags: [x]\n")
     croissant_file(
@@ -91,6 +95,7 @@ def test_each_value_keeps_the_claim_of_its_source(project: Path) -> None:
     }
     want = {
         "version": read("corpus/README.md", "#/version"),
+        "license": read("corpus/README.md", "#/license", value="MIT", change=["form"]),
         "description": read("c.json", "#/description"),
         "download_url": read("c.json", "#/url"),
         "creator": read("c.json", "#/creator/0/name"),
@@ -109,7 +114,7 @@ def test_each_value_keeps_the_claim_of_its_source(project: Path) -> None:
     }
     assert {key: field[key] for key in want if key in field} == want
     assert package["dataset_knownBias"] == ["one", "two"]
-    assert set(legacy) == {"license"} and "keywords" not in field
+    assert not legacy and "keywords" not in field
     for key in want:  # the comment line says them too
         assert f"{key}: Source: " in package["comment"]
 
@@ -152,3 +157,26 @@ def test_a_merge_of_two_runs_of_one_function_keeps_each_claim_readable(
     assert len(parts) == len(set(parts))
     for name in "ab":
         assert any(p.startswith(f"description: Source: {name}.json") for p in parts)
+
+
+@pytest.mark.parametrize("script", [True, False], ids=["script", "no-script"])
+def test_a_licence_with_no_caller_found_is_of_the_calling_script(
+    monkeypatch: pytest.MonkeyPatch, script: bool
+) -> None:
+    """No function is named; no claim is made up where no script called."""
+    if not script:
+        monkeypatch.setattr(invocation, "find_caller_file", lambda: "<frozen x>")
+    (declared,) = read_sources(
+        "d", croissant=None, license_declared="MIT", caller=None
+    ).declared
+    assert declared.license == "MIT"
+    if not script:
+        assert not declared.provenance
+        return
+    (claim,) = entry_claims(cast(ClaimText, declared.provenance["license"])) or ()
+    assert claim.source is not None
+    assert (claim.source.label, claim.source.location, claim.note) == (
+        "tests/core/test_loom_dataset_claims.py",
+        "license_declared",
+        None,
+    )
