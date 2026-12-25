@@ -121,10 +121,12 @@ validated ...`) stops the run before any is checked: run the others without it.
 CycloneDX file, say), `has unknown version @context` a version the validator
 does not know: report "not checked, not SPDX 3.0", never "invalid SBOM".
 `Failed to read @context https://spdx.org/... <urlopen error ...>` means the
-validator could not reach `spdx.org`, which it needs on every run. The line
-after it is still coded `[sbom-invalid]` (`could not be validated`), for a valid
-SBOM too, and no file is at fault: leaving one out does not help. Report "not
-checked, no network access to spdx.org", never "invalid SBOM".
+validator could not reach `spdx.org` (it redirects to `spdx.github.io`), which
+it needs on every run. The line
+after it ends `[validation-network-failed]` (exit 1; `validate-wheel` prints
+`STATUS=failed`) and says nothing about the SBOM, and no file is at fault:
+leaving one out does not help. Report "not checked, no network access to
+spdx.org and spdx.github.io", never "invalid SBOM".
 
 To validate several related documents (e.g. a base SBOM plus a fragment
 that declares an `ExternalMap` for the base ids it uses) and additionally
