@@ -214,17 +214,23 @@ def _declared_of(
     main_text = "" if main is None else same_words(main.text)
     declared = [r for r in stated if r.declares]
     kept = [r for r in stated if r.declares or r is main or r.is_value or r in listed]
-    if named is None:
+    # nothing gives way when none names a licence, but the value taken is said
+    instead = main.licence.value if named is None and main and main.is_value else named
+    if instead is None:
         return kept
-    passed = [
-        r
-        for r in stated
-        if r not in listed
-        # the text of a file the metadata names gives no way to a file
-        and not (r.is_named_text and r is heard.settled)
-        and not is_unsettled(r, stated)
-        and _passed_over(r, concluded=concluded)
-    ]
+    passed = (
+        []
+        if named is None
+        else [
+            r
+            for r in stated
+            if r not in listed
+            # the text of a file the metadata names gives no way to a file
+            and not (r.is_named_text and r is heard.settled)
+            and not is_unsettled(r, stated)
+            and _passed_over(r, concluded=concluded)
+        ]
+    )
     unheard = [
         r
         for r in heard.others
@@ -236,7 +242,7 @@ def _declared_of(
     # a value one of the classifiers states too is declared by it
     values = {r.licence.value.casefold() for r in listed}
     said = (r for r in [*passed, *unheard] if r.licence.value.casefold() not in values)
-    say_passed_over(said, named, project)
+    say_passed_over(said, instead, project)
     return [r for r in kept if r not in passed]
 
 

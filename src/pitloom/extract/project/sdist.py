@@ -403,7 +403,9 @@ def read_sdist(
 
     container = sdist_container(raw_pkg_info, pyproject, sdist_path.name)
     authors = declared_authors(pyproject, container)
-    named, table_file = named_licence_file(pyproject, sdist_path, container)
+    named, table_file = named_licence_file(
+        pyproject, sdist_path, container, members.licence_names
+    )
     licence = {**members.licence, **named}
     if isinstance(raw_pkg_info, bytes):
         metadata = _parse_pkg_info(

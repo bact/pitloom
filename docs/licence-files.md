@@ -49,7 +49,7 @@ A dependency's files have these lines with `-v` only.
 | holds only `UNKNOWN` or `NOASSERTION` | `FILE=LICENSE: licence file holds the placeholder 'UNKNOWN'; NOASSERTION unless another source states a licence` | `NOASSERTION`, if nothing states a licence |
 | holds a text no known licence has (a company's own terms), and nothing else names a licence | [`license-ambiguous/custom-text`](message-codes-licences.md#license-ambiguouscustom-text) | the text, as a custom licence `LicenseRef-loom-text-...`; none is concluded |
 | holds such a text, in a licence file, beside another file that is read, and no metadata states a licence | the same code: `..., and none concluded beside Apache-2.0` | nothing: the package's licence may be either |
-| names licences in its own words (`Licensed under either of ...`) and is no licence's text | `FILE=LICENSE: licence file names licences but holds the text of none; none read from it`, with `, and none concluded` when none is | nothing |
+| names licences in its own words (`Licensed under either of ...`), is no licence's text, and is under 100 characters or beside a licence that is declared | `FILE=LICENSE: licence file names licences but holds the text of none; none read from it`, for a project with `, and none concluded` when none is | nothing |
 | holds other such text beside a licence that the metadata states, is under 100 characters, or holds copyright lines only | `FILE=LICENSE: licence file names no licence; none read from it` | nothing |
 | is no plain UTF-8 text: a PDF, an RTF, an archive, UTF-16 | `FILE=EULA.rtf: licence file is not plain UTF-8 text; no licence read from it` | nothing |
 | is a Git LFS pointer, in a directory, an sdist or an installed dependency | [`license-lfs-pointer`](message-codes-licences.md#license-lfs-pointer) | nothing |
@@ -68,7 +68,8 @@ way to such a text, with an `INFO:`; one that tells of a licence (`GPL`, `BSD`,
 `GPL or commercial`) stays declared, and the text is not. For a dependency, the
 PyPI record is asked first: a licence it states is the one declared.
 
-The file that `license = {file = "..."}` names has its line whatever its name,
-and its text is declared, also beside a licence file that states another. In
-words of its own, it leaves none concluded. Only a licence that a classifier or
-another source of the metadata names is taken instead of it.
+In a project directory and an sdist, the file that `license = {file = "..."}`
+names has its line whatever its name, also past the 32 files. Its text is
+declared, whatever its line says, also beside a licence file that states
+another. In words of its own, it leaves none concluded. Only a licence that a
+classifier or another source of the metadata names is taken instead of it.

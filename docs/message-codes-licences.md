@@ -404,7 +404,8 @@ there is nothing to do.
   ```
 
 - A licence file that says in its own words which licences apply (Licensed under
-  either of ...). The licence concluded is from another source.
+  either of ...). The licence concluded, if any, is from another source; the
+  line of a dependency does not say whether there is one.
 
   ```text
   INFO: FILE=<file>: licence file names licences but holds the text of none; none read from it

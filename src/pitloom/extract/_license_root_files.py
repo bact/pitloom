@@ -141,7 +141,9 @@ def with_blocking(
     if without is None:
         return given
     blocking = tuple(r for r in unread if conclude([*rest, r]) is None)
-    return given._replace(blocking=blocking, without_them=without.value)
+    # as stated (``GPL-2.0``), whichever variant would be concluded
+    beside = given.stated[0] if len(set(given.stated)) == 1 else without.value
+    return given._replace(blocking=blocking, without_them=beside)
 
 
 def _is_licence_file(read: RootRead) -> bool:
@@ -180,14 +182,18 @@ def custom_texts(
     return [read for read in files if is_own_text(read)]
 
 
-def _say_named_file(named: StatedLicence | None, given: Outcome) -> None:
+def _say_named_file(
+    named: StatedLicence | None, files: Sequence[RootRead], given: Outcome
+) -> None:
     """The line (:func:`say_files`) of the file *named* by the project's
-    ``license.file`` table, when its name is not that of a licence file, which
-    has one already."""
-    if named is None or pick_license_names([named.source.label]):
+    ``license.file`` table, when it is none of *files*, which have one
+    already."""
+    if named is None or named.source in [read.source for read in files]:
         return
     text = str(named.text)
     if is_pointer_text(text):
+        if pick_license_names([named.source.label]):
+            return  # said where the project's files are read
         archive = named.source.container
         file = member_file(named.source.label, archive)
         shipped = archive is not None
@@ -208,7 +214,7 @@ def say_files(
     for read in files:
         if _is_licence_file(read) and (read.package is None or details_wanted()):
             _say_file(read, files, given)
-    _say_named_file(named, given)
+    _say_named_file(named, files, given)
 
 
 def _say_file(read: RootRead, files: Sequence[RootRead], given: Outcome) -> None:
@@ -245,7 +251,10 @@ def _say_no_licence(read: RootRead, given: Outcome, once: str) -> None:
     file, beside = read.shown, _blocked_by(read, given)
     if not is_plain_text(read.text):
         say_summary(log, LICENSE_FILE_NOT_TEXT, once=once, file=file)
-    elif names_a_licence(read.text) and given.concluded is not None:
+    elif names_a_licence(read.text) and (
+        given.concluded is not None or read.package is not None
+    ):
+        # of a dependency, another source may be asked yet
         once += "|names"
         say_summary(log, LICENSE_FILE_NAMES_LICENSES, once=once, file=file)
     elif names_a_licence(read.text):

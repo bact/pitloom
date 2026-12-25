@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import logging
 import posixpath
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -34,7 +34,6 @@ from pitloom.extract._license import (
 )
 from pitloom.extract._license_detect import decode_text
 from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
-from pitloom.extract._license_file_name import pick_license_names
 from pitloom.extract._license_root_conflict import statements_differ
 from pitloom.extract.project._field_agreement import add_conflict, disagree
 from pitloom.extract.project._licence_family import settle_family
@@ -73,15 +72,15 @@ def _side(licence: StatedLicence) -> ConflictSide | None:
 
 
 def named_licence_file(
-    pyproject: object, sdist_path: Path, container: str
+    pyproject: object, sdist_path: Path, container: str, picked: Collection[str]
 ) -> tuple[dict[str, bytes], StatedLicence | None]:
     """The file that the ``license.file`` table of the archive's *pyproject*
-    names, when its name is not that of a licence file, which is read with the
+    names, when it is not one of the *picked* licence files, read with the
     others: its bytes by the path as the table spells it, and what it holds."""
     project = pyproject.get("project") if isinstance(pyproject, dict) else None
     table = project.get("license") if isinstance(project, dict) else None
     file = table.get("file") if isinstance(table, dict) else None
-    if not isinstance(file, str) or pick_license_names([posixpath.normpath(file)]):
+    if not isinstance(file, str) or posixpath.normpath(file) in picked:
         return {}, None
     raw = read_named_member(sdist_path, file)
     if raw is None:
