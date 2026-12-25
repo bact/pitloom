@@ -27,6 +27,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.claim import LICENSE_FIELD
+from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.dataset_metadata import (
     FOLLOWER_FIELDS,
     DatasetMetadata,
@@ -35,6 +37,7 @@ from pitloom.core.dataset_metadata import (
 )
 from pitloom.core.dataset_names import dataset_key, log_one_dataset
 from pitloom.core.hub_dataset_id import hub_dataset_page
+from pitloom.core.licence_claims import licence_claims
 from pitloom.core.value_strength import Strength, strength_of
 from pitloom.messages.datasets import DatasetModel, warn_dataset_conflict
 from pitloom.messages.licences import say_dataset_family
@@ -121,6 +124,20 @@ def _drops_licences(target: DatasetMetadata, other: DatasetMetadata) -> bool:
     return not dropped <= kept
 
 
+def _with_family(member: str, stated: str, family: str) -> str:
+    """*member*, the entry of a licence, with the claim of *family*, the name
+    another reference to the dataset gives its family, beside its own:
+    *stated* is that reference's entry; *member* alone when it has none, or
+    has that claim."""
+    if not stated.strip():
+        return member
+    own = licence_claims(member, LICENSE_FIELD)
+    beside = dataclasses.replace(
+        licence_claims(stated, LICENSE_FIELD)[0], field=LICENSE_FIELD, value=family
+    )
+    return member if beside in own else ClaimEntry.of((*own, beside))
+
+
 def _settle_family(
     target: DatasetMetadata,
     other: DatasetMetadata,
@@ -130,25 +147,27 @@ def _settle_family(
     """Whether one of the two licences names only a family (``BSD
     License``) the other is a licence of
     (:func:`~pitloom.extract._license_family.narrowing`). When so, *target*
-    states the member, its provenance with the family's name as
-    ``Narrowed-From``, and one ``INFO:`` (``license-ambiguous/family``) says it.
-    Not when either reference lists further licences: the family is then
-    one of several, and which one the other narrows is not known."""
+    states the member, its provenance with the claim of the family's name
+    after the member's (:func:`_with_family`), and one ``INFO:``
+    (``license-ambiguous/family``) says it. Not when either
+    reference lists further licences: the family is then one of several, and
+    which one the other narrows is not known."""
     if target.further_licenses or other.further_licenses:
         return False
     # Lazy: the import is circular at the top level, as in _differ.
     # pylint: disable-next=import-outside-toplevel
-    from pitloom.extract._license_family import narrowing, tag_narrowed_from
+    from pitloom.extract._license_family import narrowing
 
     found = narrowing(target.license, other.license)
     if found is None:
         return False
+    family = target if found.family_first else other
+    stated = family.provenance.get(LICENSE_FIELD, "")
     if found.family_first:
         _fill(target, other, "license")
-    if "license" in target.provenance:
-        target.provenance["license"] = tag_narrowed_from(
-            target.provenance["license"], found.family
-        )
+    member = target.provenance.get(LICENSE_FIELD)
+    if member is not None:
+        target.provenance[LICENSE_FIELD] = _with_family(member, stated, found.family)
     say_dataset_family(say_on, model, target.name, found.family, found.member)
     return True
 

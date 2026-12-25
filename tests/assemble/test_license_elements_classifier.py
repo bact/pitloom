@@ -163,16 +163,15 @@ def test_texts_equal_when_stripped_share_the_first_seen_element() -> None:
         ("Apache-2.0+  OR  MIT", "Apache-2.0+ OR MIT"),
     ],
 )
-def test_a_rewritten_expression_records_what_it_was(raw: str, value: str) -> None:
+def test_a_rewritten_expression_records_its_change(raw: str, value: str) -> None:
     graph = two_packages([raw])
     (element,) = license_elements(graph)
     assert license_value(element) == value
-    notes = [
-        f
-        for subject in [element["spdxId"], *(r["spdxId"] for r in graph if "from" in r)]
-        for f in provenance_fields(graph, subject)
-    ]
-    assert any(json.loads(f).get("normalized-from") == raw for f in notes)
+    (package,) = [e["spdxId"] for e in graph if e["type"] == "software_Package"]
+    (claim,) = map(json.loads, provenance_fields(graph, package))
+    # A change of form alone, which has no ``written``.
+    assert claim["change"] == ["form"] and "written" not in claim
+    assert claim["value"] == value
 
 
 def test_a_lone_surrogate_in_a_licence_still_serialises() -> None:

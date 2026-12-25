@@ -247,9 +247,8 @@ def test_a_card_field_names_its_key(tmp_path: Path) -> None:
     assert meta is not None
     card = "Source: corpus/README.md | Kind: card | Location: #/"
     stated = " | Asserter: originator | Basis: declared"
-    assert (meta.provenance["name"], meta.provenance["version"]) == (
-        f"{card}pretty_name{stated}",
-        f"{card}version{stated}",
-    )
-    # The licence keeps the older form.
-    assert meta.provenance["license"] == ("Source: corpus/README.md | Field: license")
+    assert meta.provenance == {
+        "name": f"{card}pretty_name{stated}",
+        "version": f"{card}version{stated}",
+        "license": f"{card}license{stated}",
+    }

@@ -25,13 +25,9 @@ from dataclasses import dataclass
 from typing import Final
 
 from pitloom.core import claim as cm
+from pitloom.core import invocation
 from pitloom.core.claim.technique_names import TECHNIQUE_CALLER_FRAME
-from pitloom.core.legacy_entry import (
-    NO_FIELD,
-    LegacyForm,
-    claim_entry,
-    legacy_claim_entry,
-)
+from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.model_keys import HYPERPARAMETER_PREFIX
 
 __all__ = [
@@ -41,13 +37,15 @@ __all__ = [
     "caller_entries",
     "hyperparameter_claim",
     "hyperparameter_entries",
-    "licence_caller_text",
+    "licence_claim",
 ]
 
 #: The provenance field of an element's caller entry.
 CALLER_FIELD: Final = "package"
 #: The ``Tool`` of a caller entry.
 LOOM_TOOL: Final = "pitloom.loom"
+#: The argument of a loom call that gives a dataset's licence.
+LICENSE_ARGUMENT: Final = "license_declared"
 
 
 @dataclass(frozen=True)
@@ -84,9 +82,14 @@ def caller_claim(caller: LoomCaller) -> cm.Claim:
 
 def hyperparameter_claim(key: str, caller: LoomCaller) -> cm.Claim:
     """The claim that *caller* gave the hyperparameter *key*."""
+    return given_claim(f"{HYPERPARAMETER_PREFIX}.{key}", key, caller)
+
+
+def given_claim(field: str, argument: str, caller: LoomCaller) -> cm.Claim:
+    """The claim that *caller* gave the value of *field* as *argument*."""
     return cm.Claim(
-        field=f"{HYPERPARAMETER_PREFIX}.{key}",
-        source=caller.source(key),
+        field=field,
+        source=caller.source(argument),
         asserter=cm.ORIGINATOR,
         basis=cm.DECLARED,
         note=f"function {caller.function}",
@@ -112,13 +115,18 @@ def hyperparameter_entries(
     return {claim.field: claim_entry(claim) for claim in claims}
 
 
-def licence_caller_text(caller: LoomCaller | None) -> str:
-    """The start of the entry of a dataset's ``license_declared=``, whose
-    writer (:func:`pitloom._loom_dataset_meta.read_sources`) still takes
-    the string form; empty with no caller found."""
-    if caller is None:
-        return ""
-    method = f"inspect_caller (tool: {LOOM_TOOL}, function: {caller.function})"
-    return legacy_claim_entry(
-        caller_claim(caller), LegacyForm(method=method, field=NO_FIELD)
+def licence_claim(caller: LoomCaller | None) -> cm.Claim | None:
+    """The claim that the code that made the loom call gave a dataset's
+    ``license_declared=``: *caller*, or, when that was not found, the script
+    that called Pitloom, told from the package's own files by its folder, so
+    a script named as a loom module (``loom.py``) is found; no function is
+    named. ``None`` when only the interpreter's or the standard library's own
+    code called (the import system, a thread's runner), or the interpreter
+    hides its frames."""
+    if caller is not None:
+        return given_claim(cm.LICENSE_FIELD, LICENSE_ARGUMENT, caller)
+    if not invocation.called_by_script():
+        return None
+    return invocation.caller_claim(
+        cm.LICENSE_FIELD, asserter=cm.ORIGINATOR, argument=LICENSE_ARGUMENT
     )

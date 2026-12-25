@@ -59,7 +59,7 @@ def _maps(graph: Graph, name: str) -> tuple[dict[str, Any], dict[str, Any]]:
 
 
 def test_each_value_keeps_the_claim_of_its_source(project: Path) -> None:
-    """The Croissant file's before the card's; the licence alone is left in
+    """The Croissant file's before the card's; none is left in
     the older form, and the keywords, which are not written, have none."""
     dir_dataset(project / "corpus", "license: mit\nversion: '3'\ntags: [x]\n")
     croissant_file(
@@ -91,6 +91,7 @@ def test_each_value_keeps_the_claim_of_its_source(project: Path) -> None:
     }
     want = {
         "version": read("corpus/README.md", "#/version"),
+        "license": read("corpus/README.md", "#/license", value="MIT", change=["form"]),
         "description": read("c.json", "#/description"),
         "download_url": read("c.json", "#/url"),
         "creator": read("c.json", "#/creator/0/name"),
@@ -109,7 +110,7 @@ def test_each_value_keeps_the_claim_of_its_source(project: Path) -> None:
     }
     assert {key: field[key] for key in want if key in field} == want
     assert package["dataset_knownBias"] == ["one", "two"]
-    assert set(legacy) == {"license"} and "keywords" not in field
+    assert not legacy and "keywords" not in field
     for key in want:  # the comment line says them too
         assert f"{key}: Source: " in package["comment"]
 

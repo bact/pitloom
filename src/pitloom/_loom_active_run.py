@@ -28,7 +28,6 @@ from pitloom._loom_caller import (
     _get_caller_script_path,
     cwd_relative_label,
 )
-from pitloom._loom_claims import licence_caller_text
 from pitloom._loom_dataset import LoomElements
 from pitloom._loom_dataset_meta import read_sources
 from pitloom._loom_model import LoomModels
@@ -247,7 +246,7 @@ class _ActiveRun:
             name,
             croissant=croissant,
             license_declared=license_declared,
-            caller_info=licence_caller_text(caller),
+            caller=caller,
         )
         return self.elements.dataset(name, dataset_type, caller, sources)
 

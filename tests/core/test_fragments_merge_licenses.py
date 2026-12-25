@@ -26,7 +26,7 @@ from pitloom.assemble.spdx3._fragments_licenses import LICENSE_TYPES
 from pitloom.assemble.spdx3._license_elements import (
     license_key,
 )
-from pitloom.assemble.spdx3.deps_license import add_license_relationships
+from pitloom.assemble.spdx3.deps_license import add_stated_license
 from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core.config import FragmentConfig
 from pitloom.core.creation import CreationMetadata
@@ -255,14 +255,12 @@ def test_license_key_matches_what_a_build_indexes() -> None:
             spdxId=f"https://x/1#Package-{i}", name=f"p{i}", creationInfo=ci
         )
         exporter.add_package(package)
-        add_license_relationships(
+        add_stated_license(
             value,
             f"https://x/1#Package-{i}",
             "Source: x",
             (ci, "drift", doc_uuid),
             exporter,
-            None,
-            None,
         )
     # pylint: disable-next=protected-access
     index = exporter._license_index

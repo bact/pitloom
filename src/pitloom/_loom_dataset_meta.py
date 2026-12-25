@@ -30,6 +30,7 @@ from pathlib import Path
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom._loom_caller import cwd_relative_label
+from pitloom._loom_claims import LICENSE_ARGUMENT, LoomCaller, licence_claim
 from pitloom.assemble.spdx3._display_text import DATASET, escaped_properties
 from pitloom.assemble.spdx3.dataset import (
     add_dataset_creator_agent,
@@ -37,20 +38,18 @@ from pitloom.assemble.spdx3.dataset import (
     set_dataset_fields,
     written_provenance,
 )
-from pitloom.core import invocation
-from pitloom.core.claim import ORIGINATOR
 from pitloom.core.dataset_metadata import (
     FOLLOWER_FIELDS,
     DatasetMetadata,
     provenance_key,
 )
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import NO_FIELD, LegacyForm, legacy_claim_entry
+from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.model_name_cap import (
     MODEL_NAME_CAP,
     cap_model_name,
 )
-from pitloom.core.provenance import ProvenanceConfig, provenance_segment
+from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.url_masking import URL_AS_PATH_RE
 from pitloom.core.value_strength import LICENCE_NOASSERTION
 from pitloom.enrich.readme import DATASET_CARD
@@ -121,36 +120,8 @@ def _declared_licence(value: str | None) -> str | None:
         return None
     if value.strip().upper() == LICENCE_NOASSERTION:
         return value.strip()
-    licence = dataset_licence(value, source="license_declared")
+    licence = dataset_licence(value, where=LICENSE_ARGUMENT)
     return None if licence is None else licence.text
-
-
-def _is_stdlib_file(path: str) -> bool:
-    """Whether *path* is a file of the standard library, not of a package
-    installed below it (``site-packages``, ``dist-packages``). An
-    interpreter whose ``os`` has no file shows none."""
-    library = getattr(os, "__file__", None)
-    if library is None:
-        return False
-    root, file = Path(library).resolve().parent, Path(path).resolve()
-    return invocation.under(file, root) and not (
-        {"site-packages", "dist-packages"} & set(file.parts[len(root.parts) :])
-    )
-
-
-def _script_text() -> str:
-    """The start of a declared licence's entry when the loom caller was not
-    found, printed as every licence entry is: the script that called
-    Pitloom, told from the package's own files by its folder, so a script
-    named as a loom module (``loom.py``) is found; no function is named.
-    Empty, no entry, when only the interpreter's or the standard library's
-    own code called (the import system, a thread's runner), or the
-    interpreter hides its frames."""
-    path = invocation.find_caller_file()
-    if path is None or path.startswith("<frozen ") or _is_stdlib_file(path):
-        return ""
-    claim = invocation.caller_claim("license", asserter=ORIGINATOR)
-    return legacy_claim_entry(claim, LegacyForm(field=NO_FIELD))
 
 
 def read_sources(
@@ -158,14 +129,13 @@ def read_sources(
     *,
     croissant: str | os.PathLike[str] | None,
     license_declared: str | None,
-    caller_info: str,
+    caller: LoomCaller | None,
 ) -> DatasetSources:
     """What the sources of the loom dataset *name* state, unmerged. Each
     file is opened as given; its provenance names it from the current
     directory (:func:`~pitloom._loom_caller.cwd_relative_label`).
-    *caller_info* starts the entry of *license_declared*
-    (:func:`~pitloom._loom_claims.licence_caller_text`); empty, the entry
-    names the calling script alone (:func:`_script_text`).
+    *caller* gave *license_declared*
+    (:func:`~pitloom._loom_claims.licence_claim`).
 
     Raises:
         ValueError: *croissant* is a URL (``option-invalid``), or cannot be
@@ -174,11 +144,10 @@ def read_sources(
     sources = DatasetSources()
     licence = _declared_licence(license_declared)
     if licence is not None:
-        provenance = {}
-        started = caller_info or _script_text()
-        if started:
-            entry = provenance_segment(started, "Field", "license_declared")
-            provenance["license"] = entry
+        claim = licence_claim(caller)
+        provenance: dict[str, str] = {}
+        if claim is not None:
+            provenance[claim.field] = claim_entry(claim)
         sources.declared.append(
             DatasetMetadata(name, license=licence, provenance=provenance)
         )
@@ -286,9 +255,7 @@ def write_metadata(
         elements += add_dataset_creator_agent(
             require_spdx_id(package), creator, *context, doc.exporter
         )
-    elements += add_dataset_license(
-        package, meta, context, doc.exporter, doc.provenance_config
-    )
+    elements += add_dataset_license(package, meta, context, doc.exporter)
     return meta.provenance, elements
 
 

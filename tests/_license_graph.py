@@ -24,17 +24,22 @@ from hatchling.plugin.manager import PluginManager
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3 import deps_installed, deps_pypi
+from pitloom.assemble.spdx3._license_package_claims import with_stated_licences
 from pitloom.assemble.spdx3.deps import add_dependencies
-from pitloom.assemble.spdx3.deps_license import add_license_relationships
+from pitloom.assemble.spdx3.deps_license import add_stated_license
 from pitloom.assemble.spdx3.fragments import merge_fragments
+from pitloom.assemble.spdx3.provenance import emit_provenance
+from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.config import FragmentConfig
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
+from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.license_individuals import INDIVIDUAL_BY_REFERENCE
 from pitloom.core.license_text_ref import text_ref
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid
 from pitloom.core.project import ProjectMetadata
+from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract.project.hatchling import metadata_from_hatchling
 from tests._assembling import build, build_deployed
@@ -174,24 +179,44 @@ def new_document(
     return exporter, ci, doc_uuid
 
 
+def stated_in(source: str, kind: cm.SourceKind = cm.KIND_MANIFEST) -> cm.ClaimText:
+    """The entry of a licence *source* states, as a reader records it."""
+    return claim_entry(
+        cm.Claim(
+            field=cm.LICENSE_FIELD,
+            source=cm.SourceRef(label=source, kind=kind),
+            asserter=cm.ORIGINATOR,
+            basis=cm.DECLARED,
+        )
+    )
+
+
 def two_packages(
-    values: list[str], provenance: str = "Source: pyproject.toml | Field: x"
+    values: list[str], entry: str = stated_in("pyproject.toml")
 ) -> list[dict[str, Any]]:
-    """One package per value, each declaring it, sharing one document."""
+    """One package per value, each declaring it with *entry*, sharing one
+    document, as a model or a dataset does."""
     exporter, ci, doc_uuid = new_document("pkgs")
     for i, value in enumerate(values):
         package = spdx3.software_Package(
             spdxId=f"https://x/1#Package-{i}", name=f"dep{i}", creationInfo=ci
         )
         exporter.add_package(package)
-        add_license_relationships(
+        add_stated_license(
             value,
             require_spdx_id(package),
-            provenance,
+            entry,
             (ci, "pkgs", doc_uuid),
             exporter,
-            None,
-            None,
+        )
+        emit_provenance(
+            subject=package,
+            provenance=with_stated_licences({"license": entry}, value),
+            creation_info=ci,
+            doc_name="pkgs",
+            doc_uuid=doc_uuid,
+            exporter=exporter,
+            provenance_config=ProvenanceConfig(),
         )
     return graph_of(exporter)
 

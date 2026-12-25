@@ -20,8 +20,10 @@ from pitloom.assemble.spdx3._display_text import (
     DATASET_RELATIONSHIP,
     StatementEscapes,
 )
+from pitloom.assemble.spdx3._license_elements import LicenceDoc
+from pitloom.assemble.spdx3._license_package_claims import with_stated_licences
 from pitloom.assemble.spdx3.dataset_roles import is_blank_role, role_relationships
-from pitloom.assemble.spdx3.deps_license import add_license_relationships
+from pitloom.assemble.spdx3.deps_license import add_stated_license
 from pitloom.assemble.spdx3.provenance import ProvenanceEncoder, emit_provenance
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
@@ -127,11 +129,14 @@ UNWRITTEN_DATASET_FIELDS = frozenset({"keywords"})
 
 def written_provenance(meta: DatasetMetadata) -> dict[str, str]:
     """*meta*'s provenance without the fields that are not written, nor the
-    size when it is not a count; a size over the largest number the SBOM
+    size when it is not a count, and with the claim of each licence
+    (:func:`~pitloom.assemble.spdx3._license_package_claims.\
+with_stated_licences`); a size over the largest number the SBOM
     can hold is ``not-measured`` (:func:`_unwritten_size`)."""
     written = {
         k: v for k, v in meta.provenance.items() if k not in UNWRITTEN_DATASET_FIELDS
     }
+    written = with_stated_licences(written, meta.license, meta.further_licenses)
     if is_stated_count(meta.byte_size):
         return written
     stated = written.pop(BYTE_SIZE_FIELD, "")
@@ -230,40 +235,27 @@ def add_dataset_creator_agent(
     return [] if creator_agent is None else [(DATASET_CREATOR, creator_agent)]
 
 
-# pylint: disable-next=too-many-arguments
 def add_dataset_license(
     dataset_pkg: spdx3.dataset_DatasetPackage,
     meta: DatasetMetadata,
-    doc: tuple[spdx3.CreationInfo, str, str],
+    doc: LicenceDoc,
     exporter: Spdx3JsonExporter,
-    provenance_config: ProvenanceConfig | None = None,
-    encoder: ProvenanceEncoder | None = None,
-    *,
-    escapes: StatementEscapes | None = None,
 ) -> list[tuple[str, spdx3.Element]]:
     """The ``hasDeclaredLicense`` (``hasConcludedLicense`` for an entry
     with no source) from *dataset_pkg* to each licence *meta* states,
-    in order, with the provenance its reader recorded; the licence
-    elements and relationships, labelled for the display-text warning.
-    Nothing when *meta* states no licence. *doc* is the creation info,
-    document name and uuid; *escapes* the collector of the model citing
-    the dataset."""
+    in order; the licence elements and relationships, labelled for the
+    display-text warning. Their claims are the dataset's
+    (:func:`written_provenance`). Nothing when *meta* states no licence.
+    *doc* is the creation info, document name and uuid."""
     if not meta.license:
         return []
     further = meta.further_licenses.texts if meta.further_licenses else ()
+    dataset_id = require_spdx_id(dataset_pkg)
+    entry = meta.provenance.get(cm.LICENSE_FIELD, "")
     return [
         labelled
         for licence in (meta.license, *further)
-        for labelled in add_license_relationships(
-            licence,
-            require_spdx_id(dataset_pkg),
-            meta.provenance.get("license", ""),
-            doc,
-            exporter,
-            provenance_config,
-            encoder,
-            escapes=escapes,
-        )
+        for labelled in add_stated_license(licence, dataset_id, entry, doc, exporter)
     ]
 
 
@@ -393,9 +385,6 @@ def add_datasets_for_model(
             meta,
             (element_creation_info, doc_name, doc_uuid),
             exporter,
-            provenance_config,
-            encoder,
-            escapes=escapes,
         )
         _warn_unstated_roles(dataset.relationship_types, meta.name)
         created += _add_dataset_relationships(

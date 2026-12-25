@@ -25,8 +25,6 @@ import pytest
 from pitloom.core.dataset_metadata import FurtherLicences
 from pitloom.core.provenance import (
     parse_provenance_value,
-    provenance_segment,
-    provenance_source,
 )
 from pitloom.core.source_path import single_file_source
 from pitloom.extract._extract_utils import to_str_list as _to_str_list
@@ -378,8 +376,9 @@ def test_read_croissant_license_list(tmp_path: Path) -> None:
     label = single_file_source(path)
     assert label.endswith("ds.json") and not Path(label).is_absolute()
     assert "\\" not in label and label != str(path)
-    assert meta.provenance["license"] == provenance_segment(
-        provenance_source(label), "Field", "license"
+    assert meta.provenance["license"] == (
+        f"Source: {label} | Kind: card | Location: #/license"
+        " | Asserter: originator | Basis: declared"
     )
     assert parse_provenance_value(meta.provenance["license"])["source"] == label
 

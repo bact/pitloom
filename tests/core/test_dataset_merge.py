@@ -15,6 +15,7 @@ from typing import Any
 
 import pytest
 
+from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.dataset_merge import MergedDataset, merge_dataset_references
 from pitloom.core.dataset_metadata import (
     DatasetMetadata,
@@ -298,9 +299,12 @@ def test_a_family_gives_way_to_its_licence(
     ]
     metadata = _one([*refs, refs[0]]).metadata
     assert metadata.license == "BSD-3-Clause"
-    assert metadata.provenance == {
-        "license": f"{entries[kept]} | Narrowed-From: BSD License"
-    }
+    entry = metadata.provenance["license"]
+    assert isinstance(entry, ClaimEntry)
+    assert [(c.note, c.value) for c in entry.claims] == [
+        (entries[kept], None),
+        (entries[1 - kept], "BSD License"),
+    ]
     assert [getattr(r, CODE_ATTR) for r in caplog.records] == [
         "license-ambiguous/family"
     ]
