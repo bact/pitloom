@@ -13,4 +13,5 @@ terms](../../metadata-provenance-terms.md).
 
 A word of `selection-rule`: the rule by which one candidate was selected.
 
-A placeholder gave way to a real value, or to a stated none.
+A placeholder gave way to a real value or to a stated none, or a stated none
+gave way to a real value.

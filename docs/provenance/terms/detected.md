@@ -13,5 +13,5 @@ terms](../../metadata-provenance-terms.md).
 
 A word of `basis`: what a value rests on.
 
-A procedure found it, and the result can depend on the tool: a best match, or a
-value another party's service computed.
+A procedure found the value, and the result can depend on the tool: a best
+match, or a value another party's service computed.

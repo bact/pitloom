@@ -15,9 +15,9 @@ See also: [../README.md](../README.md) (every generated file) and
 
 | Term | Definition |
 | --- | --- |
-| `declared` | Somebody states it, and nobody checked it; or Pitloom computed it from such a statement. |
+| `declared` | Somebody states the value, and nobody checked it; or Pitloom computed it from such a statement. |
 | `measured` | Pitloom read or counted the thing itself, such as its bytes, its entries or its size on disk. |
-| `detected` | A procedure found it, and the result can depend on the tool: a best match, or a value another party's service computed. |
-| `inferred` | It was concluded from something else, such as a file's type from its name, or a model's relation to another from a Hub tag. |
+| `detected` | A procedure found the value, and the result can depend on the tool: a best match, or a value another party's service computed. |
+| `inferred` | The value was concluded from something else, such as a file's type from its name, or a model's relation to another from a Hub tag. |
 | `lower-bound` | A read stopped at its limit: "at least this many". |
 | `not-measured` | There is no value, and `Reason` says why. |

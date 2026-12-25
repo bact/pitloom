@@ -13,7 +13,7 @@ terms](../../metadata-provenance-terms.md).
 
 A word of `outcome`: what happened when Pitloom went to a source.
 
-Pitloom read it, and no value came of it.
+Pitloom read the source, and no value came of it.
 
 A word of `reason-class`: the group a reason belongs to.
 

@@ -74,6 +74,7 @@ The provenance reference is split by topic:
   licence source is chosen, how a licence value is recorded, and how the
   copyright text is found; the rules that decide a licence from a licence
   file are in [Licence decision rules](licence-decision-rules.md).
+- [The licence claims of a package](metadata-provenance-licence-claims.md).
 - [Authors](metadata-provenance-authors.md) -- how authors and a
   dependency's originators are read.
 - [Project metadata](metadata-provenance-project.md) -- the claims of the
@@ -88,16 +89,15 @@ The provenance reference is split by topic:
 
 ## Provenance examples
 
-An `Annotation` on a package whose licence was detected (not
-author-declared), its `field` map left out:
+On a dataset whose licence its card states:
 
 ```json
 {
   "type": "Annotation",
   "annotationType": "other",
   "contentType": "application/json",
-  "subject": "https://spdx.org/spdxdocs/mypackage-.../#Package-1",
-  "statement": "{\"kind\":\"fields\",\"legacy\":{\"license\":{\"method\":\"licenseid_detection\",\"source\":\"LICENSE\",\"tool\":\"licenseid==0.10.5\"}},\"schema\":\"https://bact.github.io/pitloom/provenance/fields/2\"}"
+  "subject": "https://spdx.org/spdxdocs/mymodel-.../#Package-2",
+  "statement": "{\"kind\":\"fields\",\"legacy\":{\"license\":{\"location\":\"license\",\"source\":\"README.md\"}},\"schema\":\"https://bact.github.io/pitloom/provenance/fields/2\"}"
 }
 ```
 
@@ -116,11 +116,12 @@ parameter count, an array length, an archive's member count, a hash or
 size of a dataset), of [a file's header and content
 type](metadata-provenance-project.md#files), of the main package's
 [project metadata](metadata-provenance-project.md) (name, version,
-description, authors, URLs), of the dependencies, of the Hub and PyPI URL
+description, authors, URLs) and [licences](metadata-provenance-licence-claims.md),
+of the dependencies, of the Hub and PyPI URL
 routes' entries and of
 [a dataset](python-api-tracking.md#where-a-datasets-values-come-from) but its
-licence; a field two files state has a list of two records. `legacy` holds
-the entries that have no claim record yet (a licence, a copyright text) in
+licence; a field of several claims has a list of them. `legacy` holds the
+entries with no claim record yet (a model's licence, a copyright text), in
 the form above.
 `stand_in` marks a value Pitloom made up where the format wants one
 ([stand-ins](metadata-provenance-project.md#stand-ins)). A source that
@@ -158,15 +159,15 @@ includes `"comment"`, the default `"both"` does):
   "type": "software_Package",
   "name": "mypackage",
   "software_packageVersion": "1.2.3",
-  "comment": "Metadata provenance: license: Source: LICENSE | Method: licenseid_detection | Tool: licenseid==0.10.5"
+  "comment": "Metadata provenance: copyright_text: Source: LICENSE | Method: copyright_notice_lines"
 }
 ```
 
 Both one-line forms, this one and the claim string below, write a value
 the same way: a backslash as `\\` first, then a `|` as `\u007c`, a
 line break as `\u000a` or `\u000d`, and white space at either end
-of a value as its `\uXXXX`. So no value adds a segment, the text is
-one line, and two names never read alike: the files `src/a|b.py` and
+of a value as its `\uXXXX`. So no value adds a segment and two names never
+read alike: the files `src/a|b.py` and
 `src/a/b.py` are written `Source: src/a\u007cb.py` and
 `Source: src/a/b.py`. The JSON form (the `legacy` map, a claim record,
 a conflict candidate) holds each value as named (`src/a|b.py`); the
@@ -258,7 +259,7 @@ Both say the same things, in this order of segments:
 | `Reason` | Only with `Basis: not-measured`: why. |
 | `Reason-Class` | With `Reason`: its [class](metadata-provenance-reasons.md#reason-classes). |
 | `Rule` | The rule that chose the value: `latest` (the URL named no version), `running-environment` (a wheel picked for the running environment), `default-branch` (the Hub repository's default branch: its commit, or a file read there when no commit is known), `source-order` ([project metadata](metadata-provenance-project.md#conflicts)), `explicit-pin` ([a dependency's version](metadata-provenance-dependencies.md#version-conflicts)). |
-| `Value` | The value itself, where the claim has to say it: a fact no SPDX property holds, such as the hashes a merge writes out, or those the `loom` library measured. |
+| `Value` | The value itself, where the claim has to say it: a fact no SPDX property holds, such as the hashes a merge writes out or the `loom` library measured, or [which licence](metadata-provenance-licence-claims.md) a claim is of. |
 
 `Technique` values of the content facts:
 

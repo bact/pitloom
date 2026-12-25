@@ -13,4 +13,4 @@ terms](../../metadata-provenance-terms.md).
 
 A word of `source-kind`: what kind of thing a source is.
 
-The name of that file, not its content.
+The name of the very file or model the claim is about, not its content.

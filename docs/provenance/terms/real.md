@@ -14,4 +14,5 @@ terms](../../metadata-provenance-terms.md).
 A word of `value-strength`: what kind of statement a source makes; never
 written.
 
-The source has a value: anything but the three other strengths.
+The source has a value, one that is not blank, a placeholder or a statement that
+there is none.

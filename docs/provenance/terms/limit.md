@@ -13,4 +13,4 @@ terms](../../metadata-provenance-terms.md).
 
 A word of `reason-class`: the group a reason belongs to.
 
-A limit of Pitloom on size, number or time stopped it.
+A limit of Pitloom on size, number or time stopped the read.

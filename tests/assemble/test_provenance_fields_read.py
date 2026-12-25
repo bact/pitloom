@@ -242,3 +242,50 @@ def test_the_two_readers_of_a_v2_statement_agree(make: Any) -> None:
         assert "parameter_count" not in entries
     expect_problems = make in (_with_bad_record, _empty_maps, _numbered, _in_both_maps)
     assert bool(parsed.problems) is expect_problems
+
+
+_DECLARED = {"asserter": "originator", "source": "p", "value": "MIT"}
+_CONCLUDED = {"asserter": "sbom-tool", "method": "synthesized", "value": "MIT"}
+
+
+def _of_licence(version: int, licence: object, **more: Any) -> dict[str, Any]:
+    if version == 1:
+        return {
+            "schema": cm.FIELDS_SCHEMA_V1,
+            "kind": "fields",
+            "fields": {"license": licence},
+        }
+    held = {"field": {"license": licence}, **more}
+    return {"schema": cm.FIELDS_SCHEMA_V2, "kind": "fields", **held}
+
+
+@pytest.mark.parametrize(
+    ("statement", "asserters", "left", "empty"),
+    [
+        (_of_licence(2, [_DECLARED, _CONCLUDED]), 2, _DECLARED, False),
+        (
+            _of_licence(2, [_DECLARED, _CONCLUDED, _DECLARED]),
+            3,
+            [_DECLARED, _DECLARED],
+            False,
+        ),
+        (_of_licence(2, _DECLARED), 1, _DECLARED, False),
+        (_of_licence(2, _CONCLUDED), 1, None, True),
+        (_of_licence(2, _CONCLUDED, legacy={"x": {"source": "a"}}), 1, None, False),
+        # a record that cannot be read is kept as it is
+        (_of_licence(2, ["x", _CONCLUDED]), 1, "x", False),
+        (_of_licence(1, {"source": "p"}), 0, {"source": "p"}, False),
+    ],
+    ids=["two", "three", "kept", "last", "last-claim", "unread", "version-1"],
+)
+def test_a_claim_of_a_list_is_dropped_alone(
+    statement: dict[str, Any], asserters: int, left: object, empty: bool
+) -> None:
+    found = fields_annotation(statement)
+    assert found is not None
+    assert len(found.claims("license")) == asserters
+    assert found.claims("no-such-field") == []
+    gone = found.drop_claims("license", lambda c: c.claim.asserter == cm.SBOM_TOOL)
+    assert gone is empty
+    held = statement.get("fields") or statement.get("field") or {}
+    assert held.get("license") == left

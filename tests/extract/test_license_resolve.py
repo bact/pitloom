@@ -608,7 +608,7 @@ def test_end_to_end_a_respelt_licence_is_declared_as_the_id_with_one_info(
     (element,) = license_elements(sbom["@graph"])
     assert element["simplelicensing_licenseExpression"] == "Apache-2.0"
     statements = [e.get("statement", "") for e in sbom["@graph"]]
-    assert any("licenseid_resolution" in s for s in statements)
+    assert any('"written":"Apache2"' in s for s in statements)
 
 
 def test_a_value_is_resolved_once_and_a_failure_is_not_remembered() -> None:

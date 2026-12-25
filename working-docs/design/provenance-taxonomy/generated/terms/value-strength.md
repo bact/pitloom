@@ -18,4 +18,4 @@ See also: [../README.md](../README.md) (every generated file) and
 | `absent` | The source has no value: the key is missing, empty or blank. |
 | `placeholder` | The source has text that says "no information" and is not a value. |
 | `none` | The source states that there is no value. |
-| `real` | The source has a value: anything but the three other strengths. |
+| `real` | The source has a value, one that is not blank, a placeholder or a statement that there is none. |

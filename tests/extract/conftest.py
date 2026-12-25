@@ -22,6 +22,7 @@ import pytest
 from hatchling.plugin.manager import PluginManager
 
 from pitloom.core import claim as cm
+from pitloom.core.claim.entry import LegacyEntry
 from pitloom.core.legacy_licence_entry import LicenceForm, legacy_licence_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract import _license_entries as entries_mod
@@ -307,16 +308,27 @@ def static_metadata(**overrides: object) -> ProjectMetadata:
     return base
 
 
+def _licence_entry(source: str) -> LegacyEntry:
+    """The entry of a licence *source* states, with its claim."""
+    claim = cm.Claim(
+        field=cm.LICENSE_FIELD,
+        source=cm.SourceRef(label=source, kind=cm.KIND_MANIFEST),
+        asserter=cm.ORIGINATOR,
+        basis=cm.DECLARED,
+    )
+    return LegacyEntry.of(f"Source: {source}", claim)
+
+
 def licence_pair(
     static_licence: str | None, installed_licence: str | None
 ) -> tuple[ProjectMetadata, ProjectMetadata]:
     """``(static, installed)`` metadata for ``pkg`` 1.0.0, each declaring
     its licence (``None`` is declared but blank)."""
     static = static_metadata(license_name=static_licence)
-    static.provenance["license"] = "Source: pyproject.toml"
+    static.provenance["license"] = _licence_entry("pyproject.toml")
     installed = ProjectMetadata(
         name="pkg", version="1.0.0", license_name=installed_licence
     )
     installed.provenance["version"] = "Source: pkg.egg-info"
-    installed.provenance["license"] = "Source: pkg.egg-info"
+    installed.provenance["license"] = _licence_entry("pkg.egg-info")
     return static, installed

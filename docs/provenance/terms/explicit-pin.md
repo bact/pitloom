@@ -13,4 +13,5 @@ terms](../../metadata-provenance-terms.md).
 
 A word of `selection-rule`: the rule by which one candidate was selected.
 
-A version the project pinned stands over a resolved or installed one.
+A version the project pinned, in its list of dependencies or its lock file,
+stands over a range or another version that disagrees with it.

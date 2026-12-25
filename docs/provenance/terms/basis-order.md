@@ -13,4 +13,5 @@ terms](../../metadata-provenance-terms.md).
 
 A word of `selection-rule`: the rule by which one candidate was selected.
 
-For a content fact, the value Pitloom measured stands over another party's.
+The claim whose basis ranks first for the fact stands, such as a declared base
+model over a detected one.

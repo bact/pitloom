@@ -15,13 +15,13 @@ See also: [../README.md](../README.md) (every generated file) and
 
 | Term | Definition |
 | --- | --- |
-| `strength` | A placeholder gave way to a real value, or to a stated none. |
+| `strength` | A placeholder gave way to a real value or to a stated none, or a stated none gave way to a real value. |
 | `synthesized-yields` | A synthesized value gave way to another claim. |
-| `basis-order` | For a content fact, the value Pitloom measured stands over another party's. |
-| `explicit-pin` | A version the project pinned stands over a resolved or installed one. |
-| `source-order` | The source that comes first in the documented order for the field stands. |
+| `basis-order` | The claim whose basis ranks first for the fact stands, such as a declared base model over a detected one. |
+| `explicit-pin` | A version the project pinned, in its list of dependencies or its lock file, stands over a range or another version that disagrees with it. |
+| `source-order` | The source that comes first in the documented order for the field stands; also named where a value gave way and no other rule fits, such as a model named as its own base model. |
 | `latest` | Of several releases, the newest, when none was asked for. |
 | `running-environment` | Of several files, the one compatible with the running interpreter and platform. |
 | `default-branch` | Of several branches, the one the repository names as its default, when none was asked for. |
 | `tie-break` | Nothing else told the candidates apart, and Pitloom's fixed order chose one without judging the values. |
-| `no-rule` | Nothing tells the candidates apart, so no one of them is chosen. |
+| `no-rule` | No rule chose between the candidates: none was passed over, or no one of them is chosen. |

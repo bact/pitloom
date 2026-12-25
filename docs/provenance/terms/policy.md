@@ -13,4 +13,4 @@ terms](../../metadata-provenance-terms.md).
 
 A word of `reason-class`: the group a reason belongs to.
 
-A rule of Pitloom did not allow it.
+A rule of Pitloom did not allow the read.

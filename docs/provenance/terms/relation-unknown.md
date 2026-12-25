@@ -13,4 +13,5 @@ terms](../../metadata-provenance-terms.md).
 
 A word of `no-conclusion-reason`: why nothing was concluded.
 
-Pitloom cannot compare two of the stated licences.
+A stated value names no licence that Pitloom can compare, or two of the stated
+licences cannot be compared.

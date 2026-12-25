@@ -13,4 +13,4 @@ terms](../../metadata-provenance-terms.md).
 
 A word of `outcome`: what happened when Pitloom went to a source.
 
-Pitloom used it, but not all of it.
+Pitloom used the source, but not all of it.

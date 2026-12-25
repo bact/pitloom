@@ -79,7 +79,7 @@ What kind of thing the source is.
 | `pin-file` | A `requirements.txt` with an exact version for each package. | [dependencies](metadata-provenance-dependencies.md#fields) |
 | `package-file` | Any other file of the project or package, such as the one that holds its version. | [project metadata](metadata-provenance-project.md#claims) |
 | `artifact-content` | The content of the very file or model the claim is about. | [AI model readers](metadata-provenance-model-claims.md) |
-| `artifact-name` | The name of that file, not its content. | [files](metadata-provenance-project.md#files) |
+| `artifact-name` | The name of the very file or model the claim is about, not its content. | [files](metadata-provenance-project.md#files) |
 | `pointer` | A small file that stands in for content stored elsewhere (Git LFS). | [Git URLs](git-urls-behaviour.md#what-it-does-and-does-not-do) |
 | `card` | A model card, a dataset card or a Croissant file (a description of a dataset). | [content facts](metadata-provenance.md#content-facts-the-claim-form) |
 | `repository` | The repository that hosts the thing: another file in it, or a tag or branch. | [content facts](metadata-provenance.md#content-facts-the-claim-form) |
@@ -126,10 +126,10 @@ What the value rests on. It helps you judge how far to trust the value.
 
 | Word | Meaning | More |
 | --- | --- | --- |
-| `declared` | Somebody states it, and nobody checked it; or Pitloom computed it from such a statement. | [measured or declared](metadata-provenance-model-claims.md#measured-or-declared) |
+| `declared` | Somebody states the value, and nobody checked it; or Pitloom computed it from such a statement. | [measured or declared](metadata-provenance-model-claims.md#measured-or-declared) |
 | `measured` | Pitloom read or counted the thing itself, such as its bytes, its entries or its size on disk. | [measured or declared](metadata-provenance-model-claims.md#measured-or-declared) |
-| `detected` | A procedure found it, and the result can depend on the tool: a best match, or a value another party's service computed. | [files](metadata-provenance-project.md#files), [a package's hash](metadata-provenance-dependencies.md#a-packages-hash) |
-| `inferred` | It was concluded from something else, such as a file's type from its name, or a model's relation to another from a Hub tag. | [files](metadata-provenance-project.md#files) |
+| `detected` | A procedure found the value, and the result can depend on the tool: a best match, or a value another party's service computed. | [files](metadata-provenance-project.md#files), [a package's hash](metadata-provenance-dependencies.md#a-packages-hash) |
+| `inferred` | The value was concluded from something else, such as a file's type from its name, or a model's relation to another from a Hub tag. | [files](metadata-provenance-project.md#files) |
 | `lower-bound` | A read stopped at its limit: "at least this many". *Not written by Pitloom.* | - |
 | `not-measured` | There is no value, and `Reason` says why. | [all reasons](metadata-provenance-reasons.md) |
 
@@ -145,10 +145,10 @@ recorded.
 | --- | --- | --- |
 | `used` | The source gave its values. Not recorded: the claims show it. | [source outcomes](metadata-provenance-source-outcomes.md) |
 | `unavailable` | There is no such source. Not recorded: that is no problem. | [source outcomes](metadata-provenance-source-outcomes.md) |
-| `refused` | Pitloom chose not to read it, by a limit or a rule. | [source outcomes](metadata-provenance-source-outcomes.md) |
-| `failed` | Pitloom tried to read it, and the read failed. | [source outcomes](metadata-provenance-source-outcomes.md) |
-| `inconclusive` | Pitloom read it, and no value came of it. | [source outcomes](metadata-provenance-source-outcomes.md) |
-| `partial` | Pitloom used it, but not all of it. | [source outcomes](metadata-provenance-source-outcomes.md) |
+| `refused` | Pitloom chose not to read the source, by a limit or a rule. | [source outcomes](metadata-provenance-source-outcomes.md) |
+| `failed` | Pitloom tried to read the source, and the read failed. | [source outcomes](metadata-provenance-source-outcomes.md) |
+| `inconclusive` | Pitloom read the source, and no value came of it. | [source outcomes](metadata-provenance-source-outcomes.md) |
+| `partial` | Pitloom used the source, but not all of it. | [source outcomes](metadata-provenance-source-outcomes.md) |
 
 ## `Reason-Class`
 
@@ -159,8 +159,8 @@ say which reason is in which class.
 | Word | Meaning | More |
 | --- | --- | --- |
 | `fault` | The read was tried and broke. | [classes](metadata-provenance-reasons.md#reason-classes) |
-| `limit` | A limit of Pitloom on size, number or time stopped it. | [classes](metadata-provenance-reasons.md#reason-classes) |
-| `policy` | A rule of Pitloom did not allow it. | [classes](metadata-provenance-reasons.md#reason-classes) |
+| `limit` | A limit of Pitloom on size, number or time stopped the read. | [classes](metadata-provenance-reasons.md#reason-classes) |
+| `policy` | A rule of Pitloom did not allow the read. | [classes](metadata-provenance-reasons.md#reason-classes) |
 | `denied` | The server did not give access (HTTP 401 or 403). | [classes](metadata-provenance-reasons.md#reason-classes) |
 | `reference` | What was read only points to the content (a Git LFS pointer). | [classes](metadata-provenance-reasons.md#reason-classes) |
 | `unable` | Pitloom lacks the means: a tool, or support for this input. | [classes](metadata-provenance-reasons.md#reason-classes) |

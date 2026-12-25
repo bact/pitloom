@@ -57,6 +57,7 @@ from pitloom.extract._license_root_list import noted, say_passed_lists
 from pitloom.extract._license_root_read import (
     CONCLUDED_KEY,
     DECLARED_KEY,
+    LICENCE_ARGUMENTS,
     RootLicence,
     RootRead,
     is_project_file,
@@ -65,7 +66,11 @@ from pitloom.extract._license_root_read import (
     same_words,
 )
 from pitloom.extract._license_root_record import Statements, licence_record
-from pitloom.extract._license_root_statements import disputed_texts, with_metadata
+from pitloom.extract._license_root_statements import (
+    disputed_texts,
+    settled_entry,
+    with_metadata,
+)
 from pitloom.extract._license_root_values import (
     licence_of,
     licences_recorded,
@@ -79,8 +84,8 @@ from pitloom.extract._license_statement import (
     read_statement,
 )
 
-__all__ = ["CONCLUDED_KEY", "DECLARED_KEY", "RootLicence", "RootLicences"]
-__all__ += ["read_root_licences"]
+__all__ = ["CONCLUDED_KEY", "DECLARED_KEY", "LICENCE_ARGUMENTS", "RootLicence"]
+__all__ += ["RootLicences", "read_root_licences"]
 
 
 class RootLicences(NamedTuple):
@@ -99,17 +104,6 @@ class RootLicences(NamedTuple):
     #: in *record* alone.
     disputed: tuple[str, ...] = ()
     held: tuple[StatedLicence, ...] = ()
-
-    def recorded_in(self, provenance: dict[str, str]) -> dict[str, str]:
-        """*provenance*, the main package's, with the entry of the first
-        licence declared and of the one concluded; an entry of a licence
-        that is neither is left as it is."""
-        held = dict(provenance)
-        if self.declared:
-            held[DECLARED_KEY] = self.declared[0].entry
-        if self.concluded is not None:
-            held[CONCLUDED_KEY] = self.concluded.entry
-        return held
 
 
 def _passed_over(read: RootRead, *, concluded: bool) -> bool:
@@ -130,7 +124,10 @@ def _caller_concluded(metadata: ProjectMetadata) -> RootLicence | None:
     if value is None or classify_license(value, warn=False) is None:
         return None
     entry = metadata.provenance.get(CONCLUDED_KEY)
-    return RootLicence(value, entry or claims_entry(caller_claim(CONCLUDED_KEY)))
+    if not entry:
+        argument = LICENCE_ARGUMENTS[CONCLUDED_KEY]
+        entry = claims_entry(caller_claim(CONCLUDED_KEY, argument=argument))
+    return RootLicence(value, entry)
 
 
 def _names_no_one(statement: LicenseStatement) -> bool:
@@ -266,7 +263,7 @@ def _beside_custom(
 def _alone(metadata: ProjectMetadata) -> tuple[RootLicence, ...]:
     """The licence of *metadata* that no statement gives: a file's own text
     or placeholder, with nothing beside it."""
-    name, entry = metadata.license_name, metadata.provenance.get(DECLARED_KEY)
+    name, entry = metadata.license_name, settled_entry(metadata)
     return (RootLicence(name, entry),) if entry and name and name.strip() else ()
 
 
@@ -356,17 +353,16 @@ def _reads_of(main: RootRead | None, heard: Heard) -> list[RootRead]:
 
 
 def _with_record(
-    declared: Sequence[RootRead],
     said: Statements,
     left_out: tuple[str, ...],
     metadata: ProjectMetadata,
     differ: Sequence[FieldConflict],
 ) -> RootLicences:
-    """The licences *declared* for *metadata*, with the conflict record of
+    """The licences declared for *metadata*, with the conflict record of
     all *said* of them; the classifiers *left_out* named, and what is of its
     conflicts (*differ*) or in dispute masked wherever it is stated."""
     caller = _caller_concluded(metadata)
-    licences, concluded = _noted(declared, said.concluded, left_out, caller)
+    licences, concluded = _noted(said.declared, said.concluded, left_out, caller)
     texts = [one.value for one in (*licences, concluded) if one is not None]
     disputed = disputed_texts(differ, texts if said.disagree else ())
     return RootLicences(licences, concluded, licence_record(said), disputed)
@@ -449,4 +445,4 @@ custom_texts`). *hold_own_text*: another source is to be asked first, so
     said = with_metadata(
         said, metadata, _reads_of(main, heard), differ, heard.left_out, passed
     )
-    return _with_record(declared, said, heard.left_out, metadata, differ)
+    return _with_record(said, heard.left_out, metadata, differ)

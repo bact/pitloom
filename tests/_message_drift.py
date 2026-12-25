@@ -50,6 +50,7 @@ SAMPLES: dict[str, object] = {
     "arity": "one argument",
     "backend": "mesonpy",
     "card": "model card",
+    "claimed_license": "Apache-2.0",
     "classifiers": ["License :: OSI Approved :: MIT License"],
     "claimant": "src/a.txt",
     "command": "clone",

@@ -13,5 +13,5 @@ terms](../../metadata-provenance-terms.md).
 
 A word of `basis`: what a value rests on.
 
-It was concluded from something else, such as a file's type from its name, or a
-model's relation to another from a Hub tag.
+The value was concluded from something else, such as a file's type from its
+name, or a model's relation to another from a Hub tag.
