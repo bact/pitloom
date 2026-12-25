@@ -173,6 +173,12 @@ def _nameless(
     return list(found.values())
 
 
+def _values_of_none(found: Statements, standing: Collection[Side]) -> list[RootRead]:
+    """Every value stated that names no licence, beside those *standing*."""
+    values = (read for group in found.metadata for read in group.reads)
+    return [*(v for v in values if names_none(v, standing)), *found.nameless]
+
+
 def _named_only(
     reads: Iterable[RootRead], beside: Sequence[str], only: Sequence[str] | None
 ) -> list[cm.Candidate]:
@@ -244,7 +250,7 @@ def _grades(standing: Iterable[Side]) -> tuple[cm.Grade, ...]:
 
 
 def _why_none(
-    found: Statements, conclusion: conclude.Conclusion, *, differ: bool
+    found: Statements, conclusion: conclude.Conclusion, differ: bool
 ) -> str | None:
     """Why nothing is concluded: two that *differ*; one declared that names
     no licence Pitloom can compare; else what *conclusion* says, and
@@ -328,6 +334,17 @@ def _passed_over(
     return passed + _named_only(texts, values, only)
 
 
+def _chosen(
+    kept: RootRead | None, standing: Licences
+) -> tuple[set[tuple[str, str]], list[cm.Candidate]]:
+    """Those *standing* that the order of sources chose, by *kept*; and *kept*
+    itself when it is only a less exact name of one."""
+    if kept is None:
+        return set(), []
+    chosen, by_name = standing.chosen_by(kept)
+    return chosen, _nameless([kept]) if by_name else []
+
+
 def licence_record(found: Statements) -> cm.ConflictRecord | None:
     """The conflict record of the licence of the package *found* is of, its
     candidates in the one order; ``None`` when its sources agree, none
@@ -337,11 +354,7 @@ def licence_record(found: Statements) -> cm.ConflictRecord | None:
     standing = _standing(found)
     gave_way, compared = _gave_way(found, standing)
     unread = bool(compared) and not any(read.declares for read in found.declared)
-    chosen: set[tuple[str, str]] = set()
-    named: list[cm.Candidate] = []
-    if found.kept is not None and (gave_way.sides or unread):
-        chosen, by_name = standing.chosen_by(found.kept)
-        named = _nameless([found.kept]) if by_name else []
+    chosen, named = _chosen(found.kept if gave_way.sides or unread else None, standing)
     sides = list(standing.sides.values())
     concluded = _concluded(found.concluded)
     beside = [side.claim for side in sides]
@@ -353,23 +366,14 @@ def licence_record(found: Statements) -> cm.ConflictRecord | None:
     passed = _passed_over(found, gave_way, beside, conclusion)
     if not sides or not (passed or found.disagree or unread):
         return None
-    values = [read for group in found.metadata for read in group.reads]
-    values = [read for read in values if names_none(read, sides)]
     passed += named + _nameless(
-        (*values, *found.nameless), sides, [*sides, *gave_way.sides.values()]
+        _values_of_none(found, sides), sides, [*sides, *gave_way.sides.values()]
     )
     candidates = _in_declared_slot(standing, chosen) + passed
     grades = _grades(sides)
     rules = [(cm.LICENSE_DECLARED_SLOT, cm.RULE_SOURCE_ORDER)] if chosen else []
-    why = None
-    if conclusion is not None:
-        why = _why_none(
-            found,
-            conclusion,
-            differ=bool(
-                (found.conflict and gave_way.sides) or (grades and found.disagree)
-            ),
-        )
+    differ = found.conflict and gave_way.sides or grades and found.disagree
+    why = None if conclusion is None else _why_none(found, conclusion, bool(differ))
     if concluded is not None:
         candidates.append(_in_concluded_slot(concluded))
         if concluded.rule is not None:

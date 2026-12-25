@@ -82,11 +82,16 @@ comparison of every source (branch `licence-source-comparison`), as is a
 - When the value the order of sources chose names no licence and the licences
   declared are a file's, a licence that gave way to it has no word that says
   why: no claim in the slot can have `source-order` (`setup.py` a custom
-  text, `setup.cfg` `BSD`, an MIT and an Apache-2.0 file). About 1 in 700
-  random projects.
+  text, `setup.cfg` `BSD`, an MIT and an Apache-2.0 file). 9 in 700 random
+  projects.
 - A licence text alone that holds a URL credential
   (`see https://user:secret@h/x`) is still written unmasked in its
   `simplelicensing_SimpleLicensingText`, with no conflict; so it was before.
+
+- The reader can say `metadata-conflict`, and conclude nothing, where there is
+  no record: what gave way names no licence (item 1 below), is the licence
+  declared in another form (a whole licence text and its id), or is declared
+  by another source of the same package. 8 in 700 random projects.
 
 ## Taken, owner to confirm
 
@@ -140,6 +145,7 @@ comparison of every source (branch `licence-source-comparison`), as is a
   existing rule of conflict records masks a credential it holds, in the text of
   the declared licence element too (`WARNING:`
   `credentials-unsafe/conflict-masked`). Without a record (the same text
-  alone) that element has the credential as written, and no line. The owner's
+  alone) that element has the credential as written, and no line. This is
+  the one message the record adds, and the one way it changes a declared text. The owner's
   ruling is to warn and never to rewrite prose, so either the rule of the
   records or this element is an exception.

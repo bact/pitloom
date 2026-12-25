@@ -35,11 +35,9 @@ _SRC = Path(__file__).parents[1] / "src" / "pitloom"
 #: record each gives it (``None``: that of the record it renames).
 _BARE: dict[str, list[str | None]] = {
     "_loom_dataset.py": ["fields"],
-    "assemble/spdx3/_document_conflicts.py": ["conflict"],
     "assemble/spdx3/_document_enrichment.py": ["enrichment"],
     "assemble/spdx3/_document_model.py": ["enrichment"],
     "assemble/spdx3/_fragments_ids.py": [None],
-    "assemble/spdx3/_license_conclusion.py": ["conflict"],
     "assemble/spdx3/_provenance_artifact_metadata.py": ["artifact-metadata"],
     "assemble/spdx3/_run_record.py": ["run"],
     "assemble/spdx3/_run_record_merge.py": ["run"],

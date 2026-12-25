@@ -44,9 +44,13 @@ from pitloom.extract._license_statement import StatementSource, read_statement
 __all__ = ["with_metadata"]
 
 
-def _each_alone(carried: StatedLicence) -> list[RootRead]:
+def _each_alone(carried: StatedLicence, heard: Iterable[RootRead]) -> list[RootRead]:
     """*carried*, a statement of the metadata, read alone; of a list of
-    classifiers, each."""
+    classifiers, each. One *heard* already is not read again: a missing
+    database is said for each way it is asked."""
+    for one in heard:
+        if (one.source, one.text) == (carried.source, carried.text):
+            return [one]
     if isinstance(carried.text, str):
         alone = [carried]
     else:
@@ -129,12 +133,12 @@ def _callers_own(
 
 def _groups(
     metadata: ProjectMetadata,
-    read: Sequence[RootRead],
+    heard: Sequence[RootRead],
     dropped: Sequence[tuple[ConflictCandidate, cm.Claim | None]],
     is_left_out: Callable[[RootRead], bool],
 ) -> list[Group]:
     """What each source of the *metadata* states, in order, as it reads beside
-    those *read*; then the sides *dropped* that no source carries."""
+    those *heard*; then the sides *dropped* that no source carries."""
     found: list[Group] = []
     sides = list(dropped)
     for carried in metadata.stated_licences:
@@ -142,7 +146,7 @@ def _groups(
             continue
         mine = [one for one in sides if _is_side(carried, *one)]
         sides = [one for one in sides if one not in mine]
-        reads = [one.beside(read) for one in _each_alone(carried)]
+        reads = [one.beside(heard) for one in _each_alone(carried, heard)]
         apart = [one for one in reads if not mine and is_left_out(one)]
         found.append(Group([r for r in reads if r not in apart], bool(mine)))
         found.append(Group(apart, True))
@@ -152,12 +156,14 @@ def _groups(
 def with_metadata(
     found: Statements,
     metadata: ProjectMetadata,
+    heard: Sequence[RootRead],
     conflicts: Collection[FieldConflict],
     left_out: Collection[str],
 ) -> Statements:
     """*found*, the statements that stand, with all that the sources of the
-    *metadata* state: what gave way in the *conflicts* its readers found, the
-    classifiers *left_out* for an expression, and every other statement."""
+    *metadata* state: what gave way in the *conflicts* its reader found, the
+    classifiers *left_out* for an expression, and every other statement. One
+    that the reader *heard* is as it was read then."""
     kept = None if found.kept is None else _callers_own([found.kept], metadata)[0]
     source = None if kept is None else kept.source
 
@@ -169,6 +175,7 @@ def with_metadata(
             return False
         return same_place(source, read.source)
 
+    own = _callers_own(heard, metadata)
     sides = _sides_of(conflicts)
     dropped = sides[1:]
     if kept is not None and source is None:
@@ -178,6 +185,6 @@ def with_metadata(
     return found._replace(
         declared=_callers_own(found.declared, metadata),
         kept=kept,
-        metadata=_groups(metadata, found.read, dropped, is_left_out),
+        metadata=_groups(metadata, own, dropped, is_left_out),
         conflict=bool(conflicts or left_out),
     )

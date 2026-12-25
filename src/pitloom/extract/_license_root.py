@@ -438,7 +438,8 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
     files, apart = _files_of(metadata, main)
     conflicts = metadata.field_conflicts.get(DECLARED_KEY, ())
     heard, found = _heard(main, apart, metadata, conflicts)
-    recorded = _recorded(conflicts if found is None else (found,))
+    conflicts = conflicts if found is None else (found,)
+    recorded = _recorded(conflicts)
     concluded = None
     if not recorded and not heard.listed:
         concluded = _conclude_from(heard.stated, heard.settled, metadata)
@@ -461,11 +462,11 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
         concluded=caller or concluded,
         disagree=_disagree_beside(heard.listed, declared, caller),
     )
-    differing = conflicts if found is None else (found,)
-    record = licence_record(with_metadata(said, metadata, differing, heard.left_out))
+    reads = [r for r in (main, *heard.stated, *heard.others) if r is not None]
+    said = with_metadata(said, metadata, reads, conflicts, heard.left_out)
     licences = [r.licence for r in declared]
     if heard.left_out and concluded is not None and caller is None:
         concluded = noted(concluded, heard.left_out)
     elif heard.left_out:
         licences[0] = noted(licences[0], heard.left_out)
-    return RootLicences(tuple(licences), caller or concluded, record)
+    return RootLicences(tuple(licences), caller or concluded, licence_record(said))
