@@ -23,6 +23,7 @@ import http.server
 import json
 import logging
 import threading
+import urllib.error
 import urllib.request
 import warnings
 from collections.abc import Callable, Iterator
@@ -66,7 +67,7 @@ _CAUSE = "not checked, what spdx.org returned is not the SPDX 3 file needed"
 _WHO = f"a sign-in or proxy page may have answered {_CODE}"
 
 
-class _Site:
+class _Site:  # pylint: disable=too-few-public-methods
     """What the server returns, and the files it was asked for."""
 
     def __init__(self) -> None:
@@ -76,6 +77,8 @@ class _Site:
         self.missing = ""
         #: Replace only this many answers of a file.
         self.times = 99
+        #: The errors raised for a 404, closed at the end.
+        self.errors: list[urllib.error.HTTPError] = []
 
     def answer(self, path: str) -> tuple[bytes, str]:
         name = next(k for k, (end, _) in _FILES.items() if path.endswith(end))
@@ -126,13 +129,27 @@ def site(monkeypatch: pytest.MonkeyPatch) -> Iterator[_Site]:
 
             return self.do_open(connect, req)
 
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), ToServer())
+    class Kept(urllib.request.HTTPDefaultErrorHandler):
+        """Keeps each error raised, so that its socket is closed."""
+
+        def http_error_default(self, req, fp, code, msg, hdrs):  # type: ignore[no-untyped-def]
+            """Raise it."""
+            made.errors.append(
+                urllib.error.HTTPError(req.full_url, code, msg, hdrs, fp)
+            )
+            raise made.errors[-1]
+
+    opener = urllib.request.build_opener(
+        urllib.request.ProxyHandler({}), ToServer(), Kept()
+    )
     monkeypatch.setattr(urllib.request, "_opener", opener)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
         yield made
     finally:
+        for error in made.errors:
+            error.close()
         server.shutdown()
         server.server_close()
         thread.join(30)
@@ -211,19 +228,20 @@ def _loom(
 
 @pytest.mark.usefixtures("_build")
 @pytest.mark.parametrize("kind", ["valid", "shacl"])
-@pytest.mark.parametrize("fault", _FAULTS)
-@pytest.mark.parametrize("name", _FILES)
+@pytest.mark.parametrize(
+    "replaced", [(n, f) for n in _FILES for f in _FAULTS], ids="-".join
+)
 def test_a_replaced_file_is_no_verdict(
     site: _Site,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
-    name: str,
-    fault: str,
+    replaced: tuple[str, str],
     kind: str,
 ) -> None:
     """One line, whatever the SBOM: nothing of the page, and no line of
     another library."""
+    name, fault = replaced
     site.faults[name] = fault
     file = _write(tmp_path, "a.spdx3.json", _document(kind))
     code, out, err = _loom(monkeypatch, capsys, "fragment", "validate", file)
