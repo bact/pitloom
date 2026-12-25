@@ -29,6 +29,7 @@ from pitloom.core.claim.entry import entry_claims
 from pitloom.core.dataset_merge import dataset_model, merge_dataset_references
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
 from pitloom.core.evidence import BYTE_SIZE_FIELD
+from pitloom.core.invalid_claim import caller_entry
 from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.models import build_relationship, generate_spdx_id
@@ -144,15 +145,19 @@ def _unwritten_size(stated: object) -> str:
     *stated* that size's own entry: ``not-measured``,
     ``over-size-number-limit``, as a measured size of that kind has. Its
     source is that of each claim of *stated*, once. For an entry that is no
-    claim, or whose claims name no source, it is the library caller (no
-    reader gives a size), whose own words are the ``Note``."""
+    claim it is the library caller (no reader gives a size), whose own words
+    are the ``Note``.
+
+    Raises:
+        pitloom.messages.CodedValueError: What is left of a claim of
+            *stated* breaks a rule (``claim-invalid/entry``).
+    """
     claims = entry_claims(stated) if isinstance(stated, cm.ClaimText) else None
-    found = [_not_written(c) for c in claims or ()]
-    sound = [c for c in dict.fromkeys(found) if not cm.claim_problems(c)]
-    if not sound:
-        own_words = str(stated) if isinstance(stated, str) and stated else None
-        sound = [_not_written(caller_claim(BYTE_SIZE_FIELD, own_words))]
-    return claims_entry(*sound)
+    if claims:
+        left = dict.fromkeys(_not_written(claim) for claim in claims)
+        return caller_entry(*left)
+    own_words = str(stated) if isinstance(stated, str) and stated else None
+    return claims_entry(_not_written(caller_claim(BYTE_SIZE_FIELD, own_words)))
 
 
 def _not_written(claim: cm.Claim) -> cm.Claim:

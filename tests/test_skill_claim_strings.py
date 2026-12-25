@@ -27,14 +27,17 @@ _SKILL = REPO_ROOT / "skills" / "sbom-enrich"
 #: Each file that shows lines an agent writes, with how many it shows.
 _FILES = {
     _SKILL / "SKILL.md": 1,
-    _SKILL / "references" / "provenance-roles.md": 5,
-    _SKILL / "references" / "examples.md": 8,
+    _SKILL / "references" / "provenance-roles.md": 6,
+    _SKILL / "references" / "examples.md": 9,
     REPO_ROOT / "docs" / "agent-skills.md": 1,
 }
 #: A line of a text block, the ``comment`` of a JSON example, or a code span.
 _SHOWN = (
-    re.compile(r"^(Source: .*\| Asserter: .*)$", re.MULTILINE),
-    re.compile(r'"comment": ("Source: (?:[^"\\]|\\.)*")'),
+    re.compile(r"^ *(Source: .*\| Asserter: .*)$", re.MULTILINE),
+    re.compile(
+        r'"comment": "(?:Metadata provenance/2: license: )?'
+        r'(Source: (?:[^"\\]|\\.)*)"'
+    ),
     re.compile(r"`(Source: [^`]*\|\s[^`]*Asserter: [^`]*)`"),
 )
 
@@ -42,7 +45,7 @@ _SHOWN = (
 def _lines(path: Path) -> list[str]:
     text = path.read_text(encoding="utf-8")
     lines = [m.group(1) for m in _SHOWN[0].finditer(text)]
-    lines += [json.loads(m.group(1)) for m in _SHOWN[1].finditer(text)]
+    lines += [json.loads(f'"{m.group(1)}"') for m in _SHOWN[1].finditer(text)]
     lines += [m.group(1) for m in _SHOWN[2].finditer(text)]
     return lines
 
@@ -68,3 +71,15 @@ def test_skill_claim_strings_read(path: Path) -> None:
 def test_skill_shows_no_old_marker(path: Path) -> None:
     text = path.read_text(encoding="utf-8")
     assert not re.search(r"Role: |Overrides: |sbomAuthorSupplied", text)
+
+
+def test_skill_licence_relationships_are_never_an_agents() -> None:
+    """No example links a licence on an agent's or another party's word."""
+    text = (_SKILL / "references" / "examples.md").read_text(encoding="utf-8")
+    comments = re.findall(
+        r'"comment": "((?:[^"\\]|\\.)*)",\s+"from": "[^"]*",\s+'
+        r'"relationshipType": "has(?:Concluded|Declared)License"',
+        text,
+    )
+    assert comments, "guard would pass vacuously"
+    assert not [c for c in comments if re.search("Asserter: (ai-agent|other)", c)]

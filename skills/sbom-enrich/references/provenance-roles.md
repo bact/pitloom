@@ -29,7 +29,9 @@ Source: README.md | Kind: card | Asserter: ai-agent | Tool: <agent> <version> | 
   `other-party` line: without it the line reads as Pitloom's own extraction.
 - No date: the fragment's `creationInfo.created` holds it.
 - Anything else to say goes in `Note:`, the last segment, never after the
-  string as free text. A value holds no `|` and no line break.
+  string as free text. A value holds no `|` and no line break. On a
+  `Metadata provenance/2:` comment line it also holds no `;`, which separates
+  the entries: validation does not catch one, so check the `Note:` yourself.
 - `loom fragment validate` on the merged SBOM warns of a claim string it
   cannot read.
 
@@ -51,7 +53,8 @@ service that relays a field unchanged does not change it. `Basis` is
 value out by its own procedure.
 
 - `ai-agent`, `Basis: inferred` -- your own reasoning, and any value you take
-  from prose, even one the prose states outright.
+  from prose, even one the prose states outright. So is a licence you
+  identify by reading a licence text, such as a `LICENSE` beside a model.
 - `originator`, `Basis: declared` -- the subject's own statement in a
   structured field: a file's own licence
   field, a card's front matter (also as the Hugging Face Hub API's
@@ -63,7 +66,7 @@ value out by its own procedure.
 - `other-party`, `Basis: detected` -- a value another party computed (the
   tags the Hub adds, `safetensors.total`).
 - `sbom-author`, `Basis: declared` -- the SBOM author stated the fact. No
-  `Tool`.
+  `Tool`. A value you inferred that the author confirms is another line (below).
 
 On an `originator` or `other-party` line `Tool` is you, who read it: never
 leave it out.
@@ -73,6 +76,37 @@ Source: pyproject.toml | Kind: manifest | Location: project.license | Asserter: 
 Source: Hugging Face Hub API | Kind: registry | Location: #/safetensors/total | Asserter: other-party | Tool: <agent> <version> | Basis: detected
 Source: SBOM author | Kind: session | Asserter: sbom-author | Basis: declared
 ```
+
+## A licence: who states it decides the relationship
+
+| `Asserter` | Licence relationship |
+| --- | --- |
+| `originator` | `hasDeclaredLicense` |
+| `sbom-author` | `hasConcludedLicense` |
+| `ai-agent`, `other-party` | none: record the claim only |
+
+A licence is `originator`'s for you only when a structured field names it. A
+licence text you read and name yourself is your judgement: `ai-agent`. (A
+licence file Pitloom matches is already in the SBOM, as the originator's.)
+
+So a licence you take from prose, or infer, is not written as a licence until
+the SBOM author confirms it. Show them the licence and what you read it from
+(file, place and the words), and ask whether that is the licence of that
+element. Only an explicit yes to that one licence confirms it: consent to read
+a source, a general "go on" or merging the fragment does not. No answer, a
+"no" or a run with no one to ask leaves it unconfirmed.
+
+- Confirmed: the asserter is now `sbom-author`; `Source` stays what you read,
+  `Basis` stays `inferred` and `Tool` stays you (`Tool: AI agent` if you know
+  neither name nor version: never leave it out here).
+
+  ```text
+  Source: README.md | Kind: card | Asserter: sbom-author | Tool: <agent> <version> | Basis: inferred
+  ```
+
+- Unconfirmed: no licence element or relationship. The claim goes on the
+  element, restated in your fragment, with the licence in `Value`
+  (`examples.md`, "Licence claims").
 
 ## Step 4: the answer decides the asserter
 
@@ -85,7 +119,8 @@ Is the answer the fact, or a pointer to the fact?
   the wiki page", "try the HF card", "infer it from the changelog"): go look.
   The asserter is *never* `sbom-author` here. It is whichever of
   `originator`/`other-party`/`ai-agent` says whose determination the value
-  is (above), not where you read it.
+  is (above), not where you read it. A licence you then read there as
+  `ai-agent` or `other-party` still needs the yes above to become a licence.
 - Using a source outside the project needs the consent of step 5 first. That
   gate is not an asserter: it never makes the result `sbom-author`.
 
@@ -101,8 +136,10 @@ when prose clearly contradicts it (e.g. a stale frontmatter `license:`): record
 Source: README.md | Kind: card | Asserter: ai-agent | Tool: <agent> <version> | Basis: inferred | Note: overrides <deterministic value>: <why>
 ```
 
-and say so in your final report (step 11) -- never silently. A complete
-override example is in `examples.md`.
+and say so in your final report (step 11) -- never silently. For a licence,
+ask first ("A licence", above): unconfirmed, the claim and its `Note:` are all
+you write, and the deterministic licence stands alone. A complete example is in
+`examples.md`.
 
 ## Step 6: a field with a conflict record
 

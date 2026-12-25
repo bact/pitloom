@@ -53,7 +53,7 @@ from pitloom.assemble.spdx3._dep_version_record import (
 from pitloom.assemble.spdx3.deps_installed import VERSION_FROM_PIN
 from pitloom.core import claim as cm
 from pitloom.core.dependency_claims import DEPENDENCY
-from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.invalid_claim import caller_entry
 from pitloom.core.lock_origin import LOCKED_DEPENDENCIES
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
 
@@ -106,9 +106,10 @@ def _edge(listing: str, group: DependencyGroup) -> str:
         return listing
     if not _is_locked_list(listing):
         stating = _stating(group)
-        return claims_entry(*stating) if stating else listing
-    return claims_entry(
-        *(dataclasses.replace(c, field=DEPENDENCY, package=group.name) for c in claims)
+        return caller_entry(*stating, of="dependencies") if stating else listing
+    return caller_entry(
+        *(dataclasses.replace(c, field=DEPENDENCY, package=group.name) for c in claims),
+        of=LOCKED_DEPENDENCIES,
     )
 
 

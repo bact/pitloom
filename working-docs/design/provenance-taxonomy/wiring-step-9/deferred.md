@@ -163,8 +163,9 @@ Taken, owner to confirm:
    was credited to the pointer's `oid`, which no such value is.
 3. P4: no reader gives a dataset's size, so only a library caller states
    one. The entry names the caller (`Kind: caller`), its free text as the
-   `Note`; the source of a typed claim is kept as it is, and a claim with
-   no source is taken as free text.
+   `Note`; the source of a typed claim is kept as it is. A broken one is
+   refused with `claim-invalid/entry`, as every entry written from a
+   caller's claim (`core/invalid_claim.py`).
 4. The label of a path that is `..` alone is `..`, not the name of the
    directory it leads to, which only says where the project lies.
 

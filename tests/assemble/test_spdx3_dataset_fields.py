@@ -18,7 +18,6 @@ import dataclasses
 import json
 import logging
 from pathlib import Path
-from typing import Any
 
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -36,6 +35,7 @@ from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.models import _clear_doc_counters, generate_spdx_id
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract.dataset.croissant import read_croissant
+from pitloom.messages import CodedValueError
 from tests._assembling import build_model
 from tests._author_routes import CREATED
 from tests._spdx3_validate import assert_spdx3_valid
@@ -204,27 +204,32 @@ def test_a_size_too_large_to_write_is_not_measured() -> None:
 
 
 @pytest.mark.parametrize(
-    "stated",
+    ("stated", "rule"),
     [
-        cm.ClaimText("Asserter: originator | Basis: declared"),
-        cm.ClaimText("Source: d.json | Asserter: originator | Basis: declared"),
-        cm.ClaimText("no claim at all"),
-        5,
+        ("Asserter: originator | Basis: declared", "source-missing"),
+        ("Source: d.json | Asserter: originator | Basis: declared", "kind"),
     ],
-    ids=["no-source", "no-kind", "unreadable", "not-text"],
+    ids=["no-source", "no-kind"],
 )
 @pytest.mark.parametrize(
     "size", [_MAX_SIZE + 1, str(_MAX_SIZE + 1), 1e300], ids=["int", "text", "float"]
 )
-def test_a_statement_that_is_no_sound_claim_never_stops_the_sbom(
-    stated: Any, size: object
+def test_a_broken_claim_of_a_size_too_large_is_refused(
+    stated: str, rule: str, size: object
 ) -> None:
-    """The caller is the source, its text the ``Note``."""
-    entry = _size_entry_of({"byte_size": stated}, size)
+    """As every entry written from a caller's claim: a coded error, never an
+    internal one, nor another source in silence."""
+    with pytest.raises(CodedValueError, match=rule) as caught:
+        _size_entry_of({"byte_size": cm.ClaimText(stated)}, size)
+    assert "byte_size" in str(caught.value)
+
+
+def test_an_entry_that_is_not_text_is_the_callers() -> None:
+    entry = _size_entry_of({"byte_size": 5}, _MAX_SIZE + 1)  # type: ignore[dict-item]
     assert entry is not None
     assert _CAP in entry
     assert "Kind: caller" in entry
-    assert ("Note: " in entry) is isinstance(stated, str)
+    assert "Note: " not in entry
 
 
 @pytest.mark.parametrize("value", [-1, None, "many"], ids=["negative", "none", "text"])
