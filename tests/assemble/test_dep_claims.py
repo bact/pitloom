@@ -23,9 +23,9 @@ from pitloom.assemble.spdx3._dep_groups import Declared, DependencyGroup
 from pitloom.assemble.spdx3._dep_version_conflict import VersionConflict
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry
-from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.lock_origin import LockOrigin, lock_provenance
+from pitloom.messages import CodedValueError
 
 _MANIFEST = claims_entry(
     cm.Claim(
@@ -187,10 +187,10 @@ def test_is_lock_listing(entry: str, expected: bool) -> None:
     assert is_lock_listing(entry) is expected
 
 
-def test_a_claim_with_no_source_is_an_internal_error() -> None:
+def test_a_claim_with_no_source_is_a_coded_error() -> None:
     entry = ClaimEntry("x")
     entry.claims = (cm.Claim(field="dependencies"),)
-    with pytest.raises(InternalError):
+    with pytest.raises(CodedValueError, match="source-missing"):
         is_lock_listing(entry)
 
 

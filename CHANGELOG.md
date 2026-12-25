@@ -242,18 +242,22 @@ and this project adheres to
   validate` warns of a claim string it cannot read ([#875])
 - A library caller's dependency or locked list with no provenance names the
   calling script (`Kind: caller`), not `Unknown source` or `lock file` ([#875],
-  [#000])
+  [#889])
 - Provenance names: `file_contributor`, `dataset_type`, `download_url` (was
   `download_location`); CRFsuite `attribute_count`, `feature_count` and fastText
   `loss_name`, in the artifact metadata too ([#879])
 - A bad `agrees` entry or source outcome handed in by a caller or fragment is
-  warned of (`claim-invalid/...`); the SBOM is still written ([#881])
+  warned of (`claim-invalid/...`); the SBOM is still written ([#881], [#887])
 - The `loom` SDK's `declared_license=` argument is `license_declared=`; the old
   one raises `TypeError` ([#882])
 - The document id of a project with a lock or pin file is made from that file's
   name and kind; its ids change once: run `loom enrich` again ([#884])
 - Dataset fields read from a Croissant file, a dataset card or a local model
   card's list are claims (`Kind: card`) but the licence; `keywords` has none ([#886])
+- A caller's invalid claim that other claims are written from stops the run with
+  `claim-invalid/entry`, not an internal error ([#887])
+- A fragment merge no longer loses the sources in `agrees` of a conflict record
+  candidate ([#887])
 
 ### Fixed
 
@@ -348,8 +352,10 @@ and this project adheres to
   and a model stays linked to its file; such names are written as `\udcXX` with a warning ([#883])
 - A merge of two fragments' comments no longer drops the prefix of a provenance
   line whose first entry both have ([#886])
+- The `sbom-enrich` skill writes a licence relationship for a licence the agent
+  infers only once the SBOM author confirms it ([#888])
 - A version pinned in a dependency list split between `setup.py` and `setup.cfg`
-  has a `version` entry, and a conflict with a lock names its file ([#000])
+  has a `version` entry, and a conflict with a lock names its file ([#889])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -445,7 +451,9 @@ and this project adheres to
 [#883]: https://github.com/bact/pitloom/pull/883
 [#884]: https://github.com/bact/pitloom/pull/884
 [#886]: https://github.com/bact/pitloom/pull/886
-[#000]: https://github.com/bact/pitloom/pull/000
+[#887]: https://github.com/bact/pitloom/pull/887
+[#888]: https://github.com/bact/pitloom/pull/888
+[#889]: https://github.com/bact/pitloom/pull/889
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
