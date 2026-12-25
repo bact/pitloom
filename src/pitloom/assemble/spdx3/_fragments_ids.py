@@ -19,7 +19,7 @@ from itertools import count
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._fragments_hashes import hash_conflict
+from pitloom.assemble.spdx3._fragments_hashes import digests_of, hash_conflict
 from pitloom.core.annotation_id import annotation_id_prefix, statement_kind
 from pitloom.export.spdx3_json import require_spdx_id
 from pitloom.id_registry import type_id_prefix
@@ -71,7 +71,9 @@ def rename_id_clash(
     new_id = mint_extra_id(namespace, prefix, *taken)
     algorithm = hash_conflict(obj, holder) if type(holder) is type(obj) else None
     if algorithm is None and type(holder) is type(obj) is spdx3.software_Package:
-        algorithm = "sha256"  # of one folded into *holder* since, or by the groups
+        # Another of their ids tells them apart: of what either states.
+        stated = digests_of(obj) or digests_of(holder)
+        algorithm = min((digest.algorithm for digest in stated), default=None)
     two_statements = algorithm is None and type(holder) is type(obj)
     if two_statements and isinstance(obj, spdx3.Annotation):
         obj.spdxId = new_id

@@ -17,7 +17,7 @@ import itertools
 import json
 import logging
 from pathlib import Path
-from typing import Any, Final
+from typing import Any, Final, cast
 
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -303,6 +303,14 @@ def test_what_a_digest_is_of(
     assert [digest.of for digest in found] == kinds
 
 
+def test_the_kind_of_an_archive_is_told_by_its_sha256_only() -> None:
+    """Its SHA-512 is no second archive."""
+    package = _package("a@1 a@2", "https://e.org/x.whl")
+    second = cast(spdx3.Hash, package.verifiedUsing[1])
+    second.algorithm = spdx3.HashAlgorithm.sha512
+    assert [digest.of for digest in hashes.digests_of(package)] == ["wheel"] * 2
+
+
 def _count(*packages: spdx3.software_Package) -> int:
     """How many packages the inputs that each hold one of *packages* list."""
     groups = PackageGroups([[one] for one in packages])
@@ -315,6 +323,8 @@ def test_one_archive_whose_root_was_computed_otherwise_is_one() -> None:
     one, two = _package("r@1 a@3"), _package("r@2 a@3")
     assert hashes.hash_conflict(one, two) is None
     assert _count(one, two) == 1
+    merged = _package("r@1 a@3 a@4"), _package("r@2 a@3 a@4")  # of no one kind
+    assert hashes.hash_conflict(*merged) is None
     listed = _package("r@2 3")
     assert hashes.hash_conflict(one, listed) == "sha256"
     assert _count(one, listed) == 2

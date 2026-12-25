@@ -14,8 +14,9 @@ does two files of one digest.) Two packages are never one when
 - one is of a wheel and the other of an sdist, unless they have one id (of an
   ID registry): what else joins them is a package of another tool that lists
   the hashes of a release's files, or
-- one input lists both, and they share only a digest beside others, or one of
-  them has the id, and the other only the digest, of a third.
+- one input lists both, and they share only a digest beside others, or none in
+  that input, or one of them has the id, and the other only the digest, of a
+  third.
 
 The packages of one id are grouped first, then those that share a digest of one
 thing, those that state the same digests, and those that share any.
@@ -56,11 +57,12 @@ _KINDS: Final = (CONTENT, ARCHIVE, SDIST, WHEEL, ROOT)
 
 @dataclass(eq=False)
 class _Group:
-    """Packages that are one: the inputs they are of, their SHA-256 digests by
-    what each is of, and their smallest sort key."""
+    """Packages that are one: the inputs they are of, each with the SHA-256
+    digests stated in it, all those by what each is of, and their smallest sort
+    key."""
 
     key: tuple[Hashable, ...]
-    inputs: set[int]
+    inputs: dict[int, set[str]]
     values: dict[str, set[str]]
     into: _Group | None = field(default=None, repr=False)
     #: Those it cannot be one with, and how many digests the two had then.
@@ -108,6 +110,11 @@ class _Group:
 
     def may_join(self, other: _Group) -> bool:
         """Whether the two, which share a digest, can be one (see the module)."""
+        if any(
+            self.inputs[number].isdisjoint(other.inputs[number])
+            for number in self.inputs.keys() & other.inputs.keys()
+        ):
+            return False
         if not self.archives().isdisjoint(other.archives()):
             return True
         if self._differs(other, ROOT) or self._differs(other, SDIST):
@@ -126,7 +133,8 @@ class _Group:
 
     def join(self, other: _Group) -> None:
         """Make *other*, of a greater key, part of this one."""
-        self.inputs |= other.inputs
+        for number, stated in other.inputs.items():
+            self.inputs.setdefault(number, set()).update(stated)
         for kind, values in other.values.items():
             self.values[kind] |= values
         other.into = self
@@ -145,7 +153,7 @@ def _new_group(package: spdx3.software_Package, number: int) -> _Group:
         tuple(sorted(digests)),
         str(package.spdxId),
     )
-    return _Group(key, {number}, values)
+    return _Group(key, {number: set().union(*values.values())}, values)
 
 
 # One question, one answer.
@@ -210,13 +218,18 @@ class PackageGroups:
     def _listed_apart(self, spdx_id: str, one: _Group, other: _Group) -> bool:
         """Whether an input of either, both of *spdx_id*, lists a package of
         another id with a digest of the other: a merged SBOM that gave one of
-        two of an id a new one. Not when the two share a digest."""
+        two of an id a new one. Not when the two share a digest, or one states
+        none."""
         values = one.all_values(), other.all_values()
-        return values[0].isdisjoint(values[1]) and any(
-            self._listed.get((number, value), set()) - {spdx_id}
-            for group, stated in ((one, values[1]), (other, values[0]))
-            for number in group.inputs
-            for value in stated
+        return (
+            all(values)
+            and values[0].isdisjoint(values[1])
+            and any(
+                self._listed.get((number, value), set()) - {spdx_id}
+                for group, stated in ((one, values[1]), (other, values[0]))
+                for number in group.inputs
+                for value in stated
+            )
         )
 
     def _join_by_digest(self) -> None:
@@ -249,7 +262,7 @@ def _join_bucket(groups: list[_Group], *, across: bool) -> None:
     apart: list[_Group] = []
     for group in sorted({one.last() for one in groups}, key=lambda one: one.key):
         for held in apart[:_MAX_APART]:
-            if across and not held.inputs.isdisjoint(group.inputs):
+            if across and held.inputs.keys() & group.inputs.keys():
                 continue
             if not held.refuses(group):
                 held.join(group)
