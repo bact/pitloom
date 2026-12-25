@@ -416,6 +416,6 @@ release ships.
   (`fetched from authors at https`) and the version note (`version
   resolved`). `parse_provenance_value` now reads only its closed key set
   (the segment keys, `Source`, `Evidence`, `Reason`, the numbered ones);
-  any other segment is a note. `provenance_note` writes requirement text
-  and the AUTHORS sentence after `Note:` when they hold a `:`.
+  any other segment is a note. The writer put requirement text and the
+  AUTHORS sentence after `Note:` when they hold a `:`.
   *Found 2026-10-29, Opus review of the provenance code against evidence-levels.md.*

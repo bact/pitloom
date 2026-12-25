@@ -156,6 +156,20 @@ the one list.
   required properties at read, as a `fragment-invalid` line "misses a
   required property" (catalogue PR 15, Q11: not in that PR).
   *Found 2026-11-23, PR 15 plan (S3).*
+- [ ] **A reference to a dropped run record may name another element (low).**
+  A malformed `run` record under a bare `Annotation-<n>` is dropped, but its
+  id is not kept from a later rename (`keep_apart`), so a relationship to it
+  can name an unrelated Annotation, not fail with `reference-not-found`.
+  *Found 2026-12-24, a fuzz of merges.*
+- [ ] **A merge loses an element written inside another (low).**
+  `"suppliedBy": {"type": "Organization", ...}`: the organisation is not in
+  the output and `suppliedBy` names a missing id, with no line. As a
+  relationship's `to` it fails, `reference-not-found`.
+  *Found 2026-12-25, review of the reference types.*
+- [ ] **Of two elements with one id, the first file's is the one a third file
+  names (low).** An organisation first merges; a package first fails with
+  `reference-type-invalid`. `fragment-id-conflict` says the clash.
+  *Found 2026-12-25, as above.*
 - [ ] **`loom fragment validate` has an uncoded `ERROR:` for bad JSON (low).**
   `ERROR: loom fragment validate: Invalid JSON in <file>: ...` carries no
   `[code]`; `fragment-invalid` (stage `json`) fits. Also the merge's count
@@ -470,6 +484,6 @@ release ships.
   Fixed: the smallest digest of the elements of that name.
   *Found 2026-11-23, review of catalogue PR 15.*
 - [x] **A merge wrote an agent that is no agent (S-M).** A property naming an
-  element of another fragment of the wrong type (`suppliedBy` a package), which
-  the bindings refuse to read back, fails the merge: `reference-type-invalid`.
+  object of another fragment of the wrong type, which the bindings refuse to
+  read back, fails the merge: `reference-type-invalid`.
   *Found 2026-12-24, review of #876.*
