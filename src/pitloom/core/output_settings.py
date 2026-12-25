@@ -31,6 +31,7 @@ from pitloom.core._setting_text import (
     seconds_text,
     size_text,
 )
+from pitloom.core.licence_settings import LICENSE_VARIANTS
 
 __all__ = [
     "OUTPUT_SETTING_NAMES",
@@ -62,9 +63,11 @@ OUTPUT_SETTING_SHAPES: Final[Mapping[str, str]] = MappingProxyType(
     {
         "content_type_detection": _ON_OFF,
         "content_type_detector": "auto|magika|extension",
+        "dependency_license_file_read": _ON_OFF,
         "download_size": SIZE_PATTERN,
         "file_header_read": _ON_OFF,
         "id_registry": _ON_OFF,
+        "license_variant": "|".join(LICENSE_VARIANTS),
         "local_enrichment": _ON_OFF,
         "lock_file_use": _ON_OFF,
         "model_usage_scan": _ON_OFF,
@@ -102,9 +105,11 @@ class OutputSettings:
         content_type_detector: ``content-type.detector``, the word asked
             for; also with no detection, as it steers whether and how a
             dependency's authors file is fetched and typed.
+        dependency_license_file_read: ``read-dependency-license-files``.
         download_size: ``max-download-bytes``, in bytes.
         file_header_read: ``extract-file-header``.
         id_registry: Whether the run has an ID registry (never its path).
+        license_variant: ``license-variant``.
         local_enrichment: ``enrich``.
         lock_file_use: ``use-lockfile``.
         model_usage_scan: ``scan-model-usage``.
@@ -124,9 +129,11 @@ class OutputSettings:
 
     content_type_detection: bool
     content_type_detector: str
+    dependency_license_file_read: bool
     download_size: int
     file_header_read: bool
     id_registry: bool
+    license_variant: str
     local_enrichment: bool
     lock_file_use: bool
     model_usage_scan: bool
@@ -146,9 +153,11 @@ class OutputSettings:
         written = {
             "content_type_detection": on_off(self.content_type_detection),
             "content_type_detector": self.content_type_detector,
+            "dependency_license_file_read": on_off(self.dependency_license_file_read),
             "download_size": size_text(self.download_size),
             "file_header_read": on_off(self.file_header_read),
             "id_registry": on_off(self.id_registry),
+            "license_variant": self.license_variant,
             "local_enrichment": on_off(self.local_enrichment),
             "lock_file_use": on_off(self.lock_file_use),
             "model_usage_scan": on_off(self.model_usage_scan),

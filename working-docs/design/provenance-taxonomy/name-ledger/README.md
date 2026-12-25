@@ -99,8 +99,8 @@ then run it by hand.
 | Criterion of a unification | [keys.md](keys.md) | 4 | 0 | 0 | 0 | 4 |
 | Word of `value_type` | [keys.md](keys.md) | 6 | 1 | 0 | 0 | 5 |
 | Word of `role` in `conflict/1` | [keys.md](keys.md) | 5 | 0 | 0 | 0 | 5 |
-| Setting | [settings.md](settings.md) | 25 | 9 | 0 | 2 | 14 |
-| Word of a setting's value | [settings.md](settings.md) | 18 | 5 | 0 | 0 | 13 |
+| Setting | [settings.md](settings.md) | 27 | 9 | 0 | 2 | 16 |
+| Word of a setting's value | [settings.md](settings.md) | 21 | 5 | 0 | 0 | 16 |
 | Field of a default | [settings.md](settings.md) | 1 | 1 | 0 | 0 | 0 |
 | Word of `applies_to` | [settings.md](settings.md) | 4 | 4 | 0 | 0 | 0 |
 | Field name | [fields.md](fields.md) | 153 | 25 | 1 | 3 | 124 |
@@ -121,7 +121,7 @@ then run it by hand.
 | Word of `source-kind` | [words.md](words.md) | 19 | 1 | 0 | 0 | 18 |
 | Word of `stand-in-technique` | [words.md](words.md) | 4 | 3 | 1 | 0 | 0 |
 | Word of `technique` | [words.md](words.md) | 40 | 24 | 0 | 0 | 16 |
-| Every name |  | 479 | 167 | 10 | 7 | 295 |
+| Every name |  | 484 | 167 | 10 | 7 | 300 |
 
 ## Names that break the naming rule
 

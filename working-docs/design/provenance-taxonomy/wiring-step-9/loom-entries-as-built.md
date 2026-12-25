@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-23
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -28,8 +28,11 @@ and the dataset licence entry (W19, step 7) are not touched.
 | either, no caller found | `Source: unknown \| Method: inspect_caller (tool: pitloom.loom)` | no entry; `WARNING:` `[caller-info-unreadable]` |
 
 A fragment has no `legacy` map for them. Only a dataset's
-`license_declared=` entry (W19) keeps the string form, `Source: unknown`
-included.
+`license_declared=` entry (W19) keeps the string form; with no caller found it
+names the calling script (`core/invocation.py`, which tells Pitloom's own files
+by their folder, so finds a user's `loom.py`), or has no entry when
+only the interpreter or the standard library called, or the frames are hidden
+(slice 11, branch `labels-of-no-area`).
 
 ## Proof
 
@@ -47,6 +50,15 @@ included.
   written (its text goes through a `LegacyForm`):
   `test_the_start_of_a_declared_licences_entry_is_the_older_text` pins it,
   for as long as W19 writes it.
+
+## The guard for made-up labels (slice 11)
+
+`tests/test_provenance_source_labels.py` builds the fixture projects and locks,
+a model of each format, a `loom` run with and without a caller, and what a
+library caller gives with no origin (a licence, a dataset, a lock, a bundled
+library), and looks in every record and comment for the default labels ever written: N1, N2 and N4 are gone. `_LEFT` there
+names the four that other branches take out (N3, N6 to N8), with the module
+that still writes each; move a label to `_MADE_UP` when its writer goes.
 
 ## Taken, owner to confirm
 

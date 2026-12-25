@@ -156,7 +156,9 @@ _STEPS: dict[str, Any] = {
     "describe_relationship": True,
     "enrich_local": True,
     "scan_model_usage": True,
+    "read_dependency_license_files": True,
 }
+_FILES = "dependency_license_file_read"
 _DETECTION, _ENRICH = "content_type_detection", "local_enrichment"
 _USAGE, _TEXT, _SCAN = "model_usage_scan", "relationship_description", "provenance_scan"
 #: The steps a route never takes, the Hub no registry either.
@@ -165,8 +167,8 @@ _NOT_TAKEN: dict[str, set[str]] = {
     "sdist": {_DETECTION, _ENRICH, _SCAN, _USAGE},
     "wheel": {_DETECTION, _ENRICH, _SCAN},
     "env": {_DETECTION, _ENRICH, _SCAN, _USAGE},
-    "model-file": {_DETECTION, _USAGE},
-    "hub": {_DETECTION, _ENRICH, _SCAN, _USAGE, "id_registry"},
+    "model-file": {_DETECTION, _USAGE, _FILES},
+    "hub": {_DETECTION, _ENRICH, _SCAN, _USAGE, _FILES, "id_registry"},
     "embed": {_DETECTION, _ENRICH, _SCAN, _TEXT},
     "embed-project": {_TEXT},
 }
@@ -275,6 +277,8 @@ extract-file-header = false
 enrich = true
 scan-model-usage = true
 describe-relationship = true
+license-variant = "or-later"
+read-dependency-license-files = true
 id-registry = "reg.json"
 
 [tool.pitloom.content-type]
@@ -286,7 +290,8 @@ max-source-metadata-bytes = 65536
 """
 _FLAGS = (
     "--offline --no-extract-file-header --enrich --scan-model-usage "
-    "--describe-relationship --content-type --content-type-detector extension "
+    "--describe-relationship --license-variant or-later "
+    "--read-dependency-license-files --content-type --content-type-detector extension "
     "--max-source-metadata-bytes 65536"
 ).split()
 _ARGUMENTS: dict[str, Any] = {
@@ -297,6 +302,8 @@ _ARGUMENTS: dict[str, Any] = {
     "describe_relationship": True,
     "content_type": True,
     "content_type_detector": "extension",
+    "license_variant": "or-later",
+    "read_dependency_license_files": True,
     "max_source_metadata_bytes": 65536,
 }
 _GIVEN = {
@@ -305,6 +312,7 @@ _GIVEN = {
     "download_size": "536870912 B",
     "file_header_read": "off",
     "id_registry": "on",
+    "license_variant": "or-later",
     "local_enrichment": "on",
     "lock_file_use": "off",
     "model_usage_scan": "on",
@@ -313,6 +321,7 @@ _GIVEN = {
     "provenance_detail": "minimal",
     "provenance_format": "both",
     "provenance_scan": "off",
+    "dependency_license_file_read": "on",
     "relationship_description": "on",
     "source_metadata": "auto",
     "source_metadata_size": "65536 B",
@@ -404,6 +413,8 @@ _ONE_SETTING_IDLE: dict[str, dict[str, Any]] = {
     "lock_file_use": {"use_lockfile": False},
     "file_header_read": {"extract_file_header": False},
     "content_type_detector": {"content_type_detector": "extension"},
+    "license_variant": {"license_variant": "none"},
+    "dependency_license_file_read": {"read_dependency_license_files": True},
     "local_enrichment": {"enrich": True},
     "model_usage_scan": {"scan_model_usage": True},
     "download_size": {"config": {"max_download_bytes": 7}},

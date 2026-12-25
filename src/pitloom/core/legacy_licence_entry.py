@@ -35,6 +35,7 @@ __all__ = [
     "legacy_change_notes",
     "legacy_licence_entry",
     "legacy_tool_text",
+    "with_segments",
 ]
 
 #: The old ``Method`` word of a value LicenseID re-spelt, written before
@@ -139,6 +140,13 @@ def legacy_change_notes(changed: ChangeFacets, form: LicenceForm) -> str:
     if changed.superseded is not None:
         notes = provenance_segment(notes, "Deprecated-License-Id", changed.superseded)
     return notes
+
+
+def with_segments(base: str, segments: str) -> str:
+    """*base*, a provenance string, with *segments*, each led by ``" | "``
+    (:func:`legacy_change_notes`); the first leads the string when
+    *base*, of a value whose origin was not recorded, is empty."""
+    return base + segments if base else segments.removeprefix(" | ")
 
 
 def _source_text(source: cm.SourceRef, form: LicenceForm) -> str:

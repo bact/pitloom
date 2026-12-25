@@ -69,6 +69,8 @@ _MODEL_REASON = (
     "steer"
 )
 
+_MODEL_LICENCE_REASON = "a model has no concluded licence and no dependencies"
+
 # (entry point, setting) -> why it cannot act on that setting. Declaring it
 # here is what keeps the missing parameter honest: the guard below fails if
 # such a parameter is ever added anyway, since accepting a setting the callee
@@ -80,7 +82,14 @@ _NOT_APPLICABLE: dict[tuple[str, str], str] = {
     ),
     ("build_model", "content_type_detector"): _MODEL_REASON,
     ("generate_model_sbom", "content_type_detector"): _MODEL_REASON,
+    ("build_model", "licence_settings"): _MODEL_LICENCE_REASON,
+    ("generate_model_sbom", "licence_settings"): _MODEL_LICENCE_REASON,
 }
+
+#: A setting that :func:`build` takes as one value and a generator as the
+#: keywords it is made of.
+_GROUPED = {"licence_settings": ("license_variant", "read_dependency_license_files")}
+_BUILDERS = {"build", "build_deployed"}
 
 _CASES = [
     (name, setting)
@@ -102,7 +111,8 @@ def test_entry_point_accepts_every_applicable_setting(
     """The config hand-off reaches this entry point, so it must name the
     setting as a keyword parameter."""
     parameters = inspect.signature(_ENTRY_POINTS[entry_point]).parameters
-    assert setting in parameters, (
+    grouped = _GROUPED.get(setting, ()) if entry_point not in _BUILDERS else ()
+    assert set(grouped or (setting,)) <= set(parameters), (
         f"{entry_point}() cannot receive {setting!r} from "
         f"PitloomConfig.assemble_options; add the parameter, or declare the "
         f"pair in _NOT_APPLICABLE with a reason"
@@ -151,5 +161,7 @@ def test_config_overrides_can_express_every_assemble_option() -> None:
     read, or a flag has no field to land in and the cascade stops one short
     of the surface that needs it."""
     fields = {f.name for f in dataclasses.fields(ConfigOverrides)}
-    assert set(AssembleOptions.__annotations__) <= fields
+    options = set(AssembleOptions.__annotations__)
+    options.difference_update(_GROUPED)
+    assert options.union(*_GROUPED.values()) <= fields
     assert "max_model_extract_bytes" in fields
