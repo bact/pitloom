@@ -467,8 +467,8 @@ and this project adheres to
   gives no usable answer, no longer written as a Hub model of that name
 - HTTP 401 and 403 are `[access-denied]` (`<route>.access-denied` in the library),
   no longer `[download-network-failed]`
-- A project whose file could not be read gets no package hash, and a source
-  outcome for the file; the hash was over the other files
+- A project whose file could not be read gets no package hash (it was over the
+  other files), a source outcome for the file and a document id of its own
 - A Hub API answer that could not be read leaves a source outcome
 - A Hub file's redirect to its own storage is no longer said (`[url-moved]`)
 
