@@ -275,7 +275,7 @@ def unnamed_of(
 
 def _operands(broken: Item) -> list[Item | None]:
     """What *broken*, an expression LicenseID cannot read, joins, each read
-    alone: ``None`` where a licence is missing or a placeholder."""
+    alone: ``None`` for a placeholder (``UNKNOWN``)."""
     texts = operands_of(broken.read.written or "")
     each = (broken.licence._replace(text=text) for text in texts)
     return [_item(one, one) for one in each]
@@ -310,7 +310,7 @@ def adds_variant(one: LicenseStatement, statements: Iterable[LicenseStatement]) 
 
 def _operand_apart(operand: Item | None, others: Sequence[Item]) -> bool:
     """Whether *operand*, one licence of a broken expression, is one that
-    none of *others* names, or is missing. The words of a name that is not
+    none of *others* names, or a placeholder. The words of a name that is not
     read are compared, on either side."""
     if operand is None:
         return True

@@ -210,6 +210,7 @@ _KEPT: Final[Mapping[str, frozenset[str]]] = MappingProxyType(
         "license-ambiguous/family": frozenset({"License"}),
         "license-ambiguous/notice": frozenset({"license"}),
         "license-ambiguous/several-texts": frozenset({"license"}),
+        "license-conflict/license-file": frozenset({"LICENSE", "license"}),
         "license-expression-invalid/resolved": frozenset({"License"}),
         "metadata-no-effect/no-license-named": frozenset({"LICENSE"}),
     }

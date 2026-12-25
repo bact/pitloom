@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -276,9 +276,8 @@ Not traced: whether `AiModelFormat.UNKNOWN` and `UsageAccess.UNKNOWN`
 reach the SBOM as values, and whether each is a stand-in or a finding
 ("the format was not recognised").
 
-Not a stand-in, and no longer written ([as built](wiring-step-9/loom-entries-as-built.md);
-a dataset's `license_declared=` entry still is, W19): `Source: unknown | Method:
-inspect_caller (tool: pitloom.loom)`, when the call stack cannot be read (`caller-info-unreadable`). The value is real (a caller
+Not a stand-in, and no longer written ([as built](wiring-step-9/loom-entries-as-built.md)):
+`Source: unknown | Method: inspect_caller (tool: pitloom.loom)`, when the call stack cannot be read (`caller-info-unreadable`). The value is real (a caller
 exists); its source label is a default, so rule 5 of
 [source.md](source.md) applies.
 

@@ -37,7 +37,6 @@ from pitloom.assemble.spdx3._dep_hashes import (
 from pitloom.assemble.spdx3._dep_version_record import version_conflict
 from pitloom.assemble.spdx3._package_ids import DependencyIdHits, dependency_package_id
 from pitloom.assemble.spdx3.deps_installed import (
-    _DOWNLOAD_LABELS,
     _HOMEPAGE_LABELS,
     _enrich_from_installed,
     _parse_dep_name,
@@ -66,6 +65,7 @@ from pitloom.assemble.spdx3.provenance import (
     ProvenanceEncoder,
     emit_provenance,
 )
+from pitloom.core.licence_settings import DEFAULT_LICENCE_SETTINGS, LicenceSettings
 from pitloom.core.lock_origin import LOCKED_DEPENDENCIES
 from pitloom.core.locked_hash import LockedHash
 from pitloom.core.models import build_pypi_purl, build_relationship, generate_spdx_id
@@ -79,7 +79,6 @@ from pitloom.messages.dependencies import say_direct_reference
 log = logging.getLogger(__name__)
 
 __all__ = [
-    "_DOWNLOAD_LABELS",
     "_HOMEPAGE_LABELS",
     "_VERSION_OPERATORS",
     "_enrich_from_installed",
@@ -108,6 +107,7 @@ def _enrich_from_pypi(
     encoder: ProvenanceEncoder | None = None,
     offline: bool = False,
     content_type_detector: str = "auto",
+    licence_settings: LicenceSettings = DEFAULT_LICENCE_SETTINGS,
     weak: WeakLicense | None = None,
     entries: dict[str, str] | None = None,
 ) -> set[str]:
@@ -169,6 +169,7 @@ def _enrich_from_pypi(
             dep_package,
             (creation_info, doc_name, doc_uuid),
             exporter,
+            variant=licence_settings.variant,
             weak=weak,
             entries=entries,
             provenance_config=provenance_config,
@@ -202,6 +203,7 @@ def _finish_dependency_enrichment(
     provenance_config: ProvenanceConfig | None = None,
     encoder: ProvenanceEncoder | None = None,
     content_type_detector: str = "auto",
+    licence_settings: LicenceSettings = DEFAULT_LICENCE_SETTINGS,
     locked_hashes: dict[str, LockedHash] | None = None,
     locked_versions: dict[str, str] | None = None,
     lock_entry: str = "",
@@ -235,6 +237,7 @@ def _finish_dependency_enrichment(
         encoder=encoder,
         offline=offline,
         content_type_detector=content_type_detector,
+        licence_settings=licence_settings,
         weak=weak,
         installed_source=installed_source,
         entries=entries,
@@ -264,6 +267,7 @@ def _finish_dependency_enrichment(
             encoder=encoder,
             offline=offline,
             content_type_detector=content_type_detector,
+            licence_settings=licence_settings,
             weak=weak,
             entries=entries,
         )
@@ -308,6 +312,7 @@ def add_dependencies(
     provenance_config: ProvenanceConfig | None = None,
     encoder: ProvenanceEncoder | None = None,
     content_type_detector: str = "auto",
+    licence_settings: LicenceSettings = DEFAULT_LICENCE_SETTINGS,
     completeness: str | None = None,
     release_info_cache: dict[tuple[str, str | None], dict[str, Any] | None]
     | None = None,
@@ -326,13 +331,11 @@ def add_dependencies(
     up on PyPI, and an online run says so with one ``INFO:``
     (:func:`~pitloom.messages.dependencies.say_direct_reference`): once per
     package in *direct_references_said*, the memo of the document (a call
-    of its own when ``None``). An offline run looks up no name, so says
-    nothing.
+    of its own when ``None``); an offline run says nothing.
 
     *groups*, when given, is *dependencies* already resolved and grouped
     (:func:`~pitloom.assemble.spdx3._dep_groups.group_dependencies`, with
-    *locked_versions*), the
-    groups *resolved_ids* were looked up for; else they are resolved here.
+    *locked_versions*), those *resolved_ids* were looked up for.
 
     Each edge's kind comes from
     :class:`~pitloom.assemble.spdx3._dep_scope.DependencyScopes`, which also
@@ -359,8 +362,8 @@ def add_dependencies(
 
     *release_info_cache*, when given, is used as-is instead of prefetching
     PyPI release info for this call's own *dependencies*: a document that
-    takes several calls (direct dependencies, then lock-resolved
-    transitive-only ones) prefetches one batch and shares it.
+    takes several calls prefetches one batch and shares it.
+    *licence_settings* steers each package's concluded licence.
 
     *locked_versions*, when given, maps PEP 503-canonicalized package names
     to exact version strings resolved from a project lock file. A direct
@@ -449,6 +452,7 @@ def add_dependencies(
             provenance_config=provenance_config,
             encoder=encoder,
             content_type_detector=content_type_detector,
+            licence_settings=licence_settings,
             locked_hashes=locked_hashes,
             locked_versions=locked_versions,
             lock_entry=lock_listing(dep_provenance, lock_entry),

@@ -6,8 +6,6 @@
 """A licence id and its variants: the bare id (``GPL-2.0``) beside its
 ``-only`` and ``-or-later`` forms, as LicenseID resolves them.
 
-Nothing Pitloom writes reads this module yet.
-
 See also: :mod:`pitloom.extract._license_statement` (a statement, which
 declares the bare id of a text that states no variant).
 """
@@ -61,6 +59,14 @@ def bare_id(licence_id: str) -> str | None:
     return stem if licence_id in variant_candidates(stem).get(stem, ()) else None
 
 
+def open_name(expression: str) -> str:
+    """*expression*, one id LicenseID gave a text that leaves its variant
+    open, as the text names it: the bare id (:func:`bare_id`), an addition
+    (``WITH``) kept; itself when no bare id names it."""
+    licence, with_, addition = expression.partition(" WITH ")
+    return (bare_id(licence) or licence) + with_ + addition
+
+
 def value_variant_stated(expression: str) -> bool | None:
     """LicenseID's ``variant_stated`` for a read *expression*: ``False``
     when an id of it is bare, ``True`` when one states ``-only`` or
@@ -78,6 +84,7 @@ def value_variant_stated(expression: str) -> bool | None:
 
 __all__ = [
     "bare_id",
+    "open_name",
     "value_variant_stated",
     "variant_candidates",
     "variant_twins",

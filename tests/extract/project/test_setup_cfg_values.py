@@ -42,6 +42,7 @@ _FIELD_KEYS: dict[str, tuple[str, str]] = {
     ),
     "enrich_local": ("", "enrich"),
     "extract_file_header": ("", "extract-file-header"),
+    "read_dependency_license_files": ("", "read-dependency-license-files"),
     "scan_model_usage": ("", "scan-model-usage"),
     "max_model_extract_bytes": ("", "max-model-extract-bytes"),
     "max_dataset_hash_bytes": ("", "max-dataset-hash-bytes"),

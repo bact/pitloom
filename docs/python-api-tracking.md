@@ -263,8 +263,9 @@ rename the file.
 When no caller is found, for that reason or because the interpreter hides its
 call stack, neither entry is written and a `WARNING:` says so
 (`caller-info-unreadable`; a hidden stack gives a second one, for the script).
-The entry of a dataset's `license_declared=` is not one of these claims yet:
-it keeps the older form, `Source: unknown` in that case.
+The entry of a dataset's `license_declared=` is not one of these claims yet: it
+keeps the older form, and in that case names the script without its function,
+or is left out when no script can be told.
 
 ### Where a dataset's values come from
 

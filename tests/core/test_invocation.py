@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path, PureWindowsPath
+from types import FunctionType
 
 import pytest
 
@@ -30,6 +31,7 @@ from pitloom.core.invocation import (
     TARGET_ARGUMENT,
     caller_claim,
     caller_file,
+    find_caller_file,
     invocation_claim,
     under,
 )
@@ -124,3 +126,21 @@ def test_a_windows_path_is_compared_the_windows_way(
     Windows does (a drive and a name in any case, either separator), and
     a name that only starts like the package's is not inside it."""
     assert under(PureWindowsPath(path), PureWindowsPath(root)) is inside
+
+
+def test_the_package_compiled_in_another_folder_is_not_the_caller(
+    tmp_path: Path,
+) -> None:
+    """Bytecode installed without its source names the folder it was compiled
+    in."""
+    old = tmp_path / "pitloom"
+    code = find_caller_file.__code__.replace(
+        co_filename=str(old / "core" / "invocation.py")
+    )
+    moved = FunctionType(
+        code, find_caller_file.__globals__, "f", find_caller_file.__defaults__
+    )
+    space: dict[str, object] = {"f": moved}
+    # pylint: disable-next=exec-used
+    exec(compile("found = f()", str(old / "loom.py"), "exec"), space)  # nosec B102
+    assert space["found"] == __file__
