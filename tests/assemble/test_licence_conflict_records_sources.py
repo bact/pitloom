@@ -95,6 +95,11 @@ _HEADERS: dict[str, tuple[str, str, Callable[[str], Wanted | None]]] = {
             passed("ISC", label),
         ),
     ),
+    "a-part-of-a-text-and-a-classifier-that-names-none": (
+        dep.header_text(_PART) + "Classifier: License :: Freeware\n",
+        _PART_VALUE,
+        _no_record,
+    ),
     "a-part-of-a-text": (dep.header_text(_PART), _PART_VALUE, _no_record),
     "an-expression-and-a-part-of-a-text": (
         "License-Expression: Proprietary\n" + dep.header_text(_PART),

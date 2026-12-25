@@ -370,6 +370,7 @@ def licence_record(found: Statements) -> cm.ConflictRecord | None:
     else:
         beside.append(concluded)
     passed, detected = _passed_over(found, gave_way, beside, conclusion)
+    detected = detected and len(sides) > 1  # else no other source differs
     if not sides or not (passed or detected or found.disagree or unread):
         return None
     passed += named + _nameless(
