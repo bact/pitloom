@@ -83,7 +83,7 @@ and this project adheres to
 - The docs site has the JSON Schema of each provenance statement at its marker
   and a page for each term, at `provenance/` ([#926])
 - A licence file that gave no licence and a stated value passed over leave a source
-  outcome; a dependency's file read, only if it stops a conclusion ([#000])
+  outcome; a dependency's file read, only if it stops a conclusion ([#932])
 
 ### Changed
 
@@ -591,6 +591,7 @@ and this project adheres to
 [#923]: https://github.com/bact/pitloom/pull/923
 [#924]: https://github.com/bact/pitloom/pull/924
 [#926]: https://github.com/bact/pitloom/pull/926
+[#932]: https://github.com/bact/pitloom/pull/932
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
