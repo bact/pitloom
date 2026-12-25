@@ -21,6 +21,7 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import generate_project_sbom
+from pitloom.assemble.spdx3.dataset import written_provenance
 from pitloom.core import claim as cm
 from pitloom.core.claim.conflict import conflict_statement, parse_conflict_statement
 from pitloom.core.claim.entry import entry_claims
@@ -30,6 +31,7 @@ from pitloom.core.claim.text_edit import (
     cut_claim_text,
 )
 from pitloom.core.config import PitloomConfig
+from pitloom.core.dataset_metadata import DatasetMetadata
 from pitloom.core.project import ProjectMetadata
 from pitloom.export._spdx3_credentials._find import find_graph_credentials
 from pitloom.logging_config import CODE_ATTR
@@ -259,3 +261,38 @@ def test_a_credential_written_as_a_class_is_found(comment: str) -> None:
     assert not find_graph_credentials(
         fragment_graph([element(comment=claim_line("name", _CLASSED))])["@graph"]
     )
+
+
+_SIZE = cm.Claim(
+    field="byte_size",
+    source=cm.SourceRef(label="a.json", kind="artifact-content"),
+    asserter="sbom-author",
+    basis="declared",
+)
+
+
+@pytest.mark.parametrize(
+    ("segment", "rule"),
+    [
+        ("Reason-Class: limit", "reason-class-without-reason"),
+        ("Reason-Class:limit", "reason-class-malformed"),
+    ],
+)
+def test_a_class_lost_as_an_entry_is_rebuilt_is_said_once(
+    caplog: pytest.LogCaptureFixture, segment: str, rule: str
+) -> None:
+    """A size too large to write gives its entry anew, from the claims of
+    the caller's string: the class goes with the string."""
+    text = cm.ClaimText(f"{cm.claim_string(_SIZE)} | {segment}")
+    meta = DatasetMetadata(name="d", byte_size=2**60, provenance={"byte_size": text})
+    first = written_provenance(meta)
+    assert written_provenance(meta) == first
+    assert "Reason-Class: limit" in first["byte_size"]
+    assert "over-size-number-limit" in first["byte_size"]
+    assert _codes(caplog) == ["claim-invalid/reason-class"]
+    assert rule in caplog.text
+
+
+def test_a_sound_entry_read_is_not_said(caplog: pytest.LogCaptureFixture) -> None:
+    assert entry_claims(cm.ClaimText(_CLASSED)) is not None
+    assert not _codes(caplog)

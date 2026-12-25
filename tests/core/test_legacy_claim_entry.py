@@ -27,7 +27,7 @@ from collections.abc import Callable
 import pytest
 
 from pitloom.core import claim as cm
-from pitloom.core.evidence import Fact, evidence_segment, record_fact
+from pitloom.core.evidence import evidence_segment
 from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import (
     NO_FIELD,
@@ -209,9 +209,9 @@ def _unread(label: str, technique: str, reason: str) -> cm.Claim:
 
 
 def _fact_entry(label: str, level: str, reason: str | None = None) -> str:
-    """W8's entries: ``_loom_dataset_keys.DigestEvidence.hash_provenance``
-    and ``size_provenance`` through ``evidence.Fact.provenance``, which
-    wrote ``f"{provenance_source(source)} | {evidence_segment(...)}"``."""
+    """W8's entries in the old form, the source and the evidence segment:
+    ``_loom_dataset_keys.DigestEvidence.hash_provenance`` and
+    ``size_provenance`` are claims."""
     return f"{provenance_source(label)} | {evidence_segment(level, reason)}"
 
 
@@ -438,23 +438,6 @@ def test_a_claim_with_no_source_is_an_internal_error() -> None:
     assert not cm.claim_problems(synthesized)
     with pytest.raises(InternalError, match="source"):
         legacy_claim_entry(synthesized, LegacyForm())
-
-
-def test_record_fact_takes_a_claim_entry_with_its_precedence() -> None:
-    """The seam of W8: a fact ranked by :func:`record_fact`, its entry from
-    a claim, gives what the fact's own entry gives."""
-    found, form, _expected = _w8_size_stat("d.csv")
-    fact = Fact.measured_stat(7, "d.csv")
-    by_fact = {"byte_size": "Source: card"}
-    by_claim = dict(by_fact)
-    record_fact(by_fact, "byte_size", fact)
-    record_fact(by_claim, "byte_size", fact, entry=legacy_claim_entry(found, form))
-    assert (
-        by_claim == by_fact == {"byte_size": "Source: d.csv | Evidence: measured_stat"}
-    )
-    unread = Fact[int].not_measured("d.csv", "over-size-number-limit")
-    record_fact(by_claim, "byte_size", unread, entry="never written")
-    assert by_claim == by_fact
 
 
 @pytest.mark.parametrize(

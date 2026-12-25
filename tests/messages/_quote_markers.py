@@ -432,6 +432,7 @@ MARKERS: dict[str, tuple[str, ...]] = {
         "not valid SPDX 3",
         "could not be validated",
     ),
+    "validation-network-failed": ("the check needs was not downloaded",),
     "sbom-name-conflict": ("also the name, ignoring case",),
     "sbom-wrong-format": ("named .spdx3.json but not SPDX 3",),
     "serialization-ambiguous": ("other serialisation(s) of this model",),

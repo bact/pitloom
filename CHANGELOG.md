@@ -78,6 +78,10 @@ and this project adheres to
 - Every provenance reason is written with its class: `reason_class` in a JSON
   record, `Reason-Class` in a comment line; a bad class in a fragment is
   ignored, with a `WARNING:` ([#901])
+- A merge keeps provenance holding a reason, technique, status or other word
+  of a later Pitloom, with an `INFO:` for each fragment ([#917])
+- The docs site has the JSON Schema of each provenance statement at its marker
+  and a page for each term, at `provenance/` ([#926])
 - A licence file that gave no licence and a stated value passed over leave a source
   outcome; a dependency's file read, only if it stops a conclusion ([#000])
 
@@ -324,11 +328,11 @@ and this project adheres to
   `license`, on the package; none on the licence element, no `license_concluded`
   ([#918])
 - The licence of a model, a dataset or a source file is a claim on it, and a
-  copyright text one for each licence file, of a dependency too ([#000])
+  copyright text one for each licence file, of a dependency too ([#923])
 - A model's or dataset's licence that a library caller gives is declared, not
-  concluded, when its provenance names no source ([#000])
+  concluded, when its provenance names no source ([#923])
 - A credential in a licence address that a claim of a model, a dataset or a file
-  states is warned of, and refused with `--refuse-url-credentials` ([#000])
+  states is warned of, and refused with `--refuse-url-credentials` ([#923])
 
 ### Fixed
 
@@ -458,6 +462,11 @@ and this project adheres to
   wheel of a project with a lock file, to set `use-lockfile = false` ([#914])
 - The error for a registry of another namespace or root says deleting it loses
   its ids ([#914])
+- A validation that could not reach `spdx.org` ends in
+  `[validation-network-failed]`, no longer `[sbom-invalid]` ([#921])
+- A setuptools project's link out of the project is no longer read into the SBOM
+  as a model or a file beside one: it gets the `WARNING:` other backends give
+  ([#924])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -576,7 +585,12 @@ and this project adheres to
 [#914]: https://github.com/bact/pitloom/pull/914
 [#915]: https://github.com/bact/pitloom/pull/915
 [#916]: https://github.com/bact/pitloom/pull/916
+[#917]: https://github.com/bact/pitloom/pull/917
 [#918]: https://github.com/bact/pitloom/pull/918
+[#921]: https://github.com/bact/pitloom/pull/921
+[#923]: https://github.com/bact/pitloom/pull/923
+[#924]: https://github.com/bact/pitloom/pull/924
+[#926]: https://github.com/bact/pitloom/pull/926
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

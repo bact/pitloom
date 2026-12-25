@@ -36,7 +36,7 @@ from pitloom.core.internal_error import reraise_internal
 from pitloom.messages import emit
 from pitloom.messages.claims import CLAIM_INVALID_REASON_CLASS
 
-__all__ = ["warn_bad_reason_class"]
+__all__ = ["comment_strings", "warn_bad_reason_class"]
 
 log = logging.getLogger(__name__)
 
@@ -63,21 +63,29 @@ def _statement_problems(statement: dict[str, Any]) -> Iterator[cm.ClaimProblem]:
             yield from cm.parse_claim_record(record, field="").problems
 
 
-def _comment_problems(comment: str) -> Iterator[cm.ClaimProblem]:
-    """The problems of the claims and source outcomes on the provenance
-    lines of *comment*, and of its bare claim lines."""
+def comment_strings(comment: str) -> Iterator[tuple[bool, str]]:
+    """``(is an outcome, string)`` of each claim or source outcome string of
+    *comment*: of its provenance lines and of its bare claim lines."""
     for text in claim_lines(comment):
-        yield from cm.parse_claim_string(text, field="").problems
+        yield False, text
     for line in comment.split("\n"):
         outcome = read_source_outcome_line(line)
         if outcome is not None:
-            yield from cm.parse_outcome_string(outcome).problems
+            yield True, outcome
             continue
         found = read_provenance_comment_line(line)
         if found is None or found.prefix != CLAIM_COMMENT_PREFIX:
             continue
         for part in found.parts:
-            text = unescape_comment_part(part.partition(": ")[2])
+            yield False, unescape_comment_part(part.partition(": ")[2])
+
+
+def _comment_problems(comment: str) -> Iterator[cm.ClaimProblem]:
+    """The problems of the strings of *comment* (:func:`comment_strings`)."""
+    for is_outcome, text in comment_strings(comment):
+        if is_outcome:
+            yield from cm.parse_outcome_string(text).problems
+        else:
             yield from cm.parse_claim_string(text, field="").problems
 
 

@@ -111,7 +111,7 @@ _MISSING_KIND = (
         [],
         [1],
         [_GATED, _GATED],
-        [_GATED.replace("reader-not-run", "over-cap")],
+        [_GATED.replace("reader-not-run", "over_cap")],
         [_GATED.replace("refused", "used")],
         [_MISSING_KIND],
         [_GATED + " | Basis: measured"],

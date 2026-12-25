@@ -50,11 +50,9 @@ from pitloom.messages._fragments_provenance import (
     CLAIM_UNREAD_LINE,
     FRAGMENT_INVALID_CLAIM,
     FRAGMENT_INVALID_PROVENANCE,
-    FRAGMENT_UNSUPPORTED_SETTING,
     RUN_RECORD_EMPTY_LINE,
     RUN_RECORD_MALFORMED_LINE,
     RUN_RECORD_OUTSIDE_LINE,
-    SETTINGS_UNKNOWN_LINE,
     SOURCE_OUTCOME_INVALID_LINE,
     STATEMENT_KEY_UNKNOWN_LINE,
 )
@@ -63,7 +61,6 @@ from pitloom.messages._fragments_say import (
     SHOWN_FILES,
     FragmentReadError,
     missing_files_text,
-    say_settings_unknown,
     warn_claim_unread,
     warn_fragment_unread,
     warn_reference_not_found,
@@ -103,6 +100,7 @@ from pitloom.messages._sbom_validation_say import (
     relay_validator_text,
     say_validation_findings,
     say_validator_failure,
+    was_not_downloaded,
 )
 
 __all__ = [
@@ -119,7 +117,6 @@ __all__ = [
     "FRAGMENT_LIST_NONE",
     "FRAGMENT_MISSING",
     "FRAGMENT_UNREADABLE",
-    "FRAGMENT_UNSUPPORTED_SETTING",
     "FRAGMENT_UNUSABLE",
     "FRAGMENT_VALIDATE_VALID",
     "MERGED_INVALID_LINE",
@@ -159,7 +156,6 @@ __all__ = [
     "SBOM_NOT_VALID_LINE",
     "SBOM_UNREADABLE_LINE",
     "SBOM_WRONG_FORMAT",
-    "SETTINGS_UNKNOWN_LINE",
     "SHOWN_FILES",
     "SOURCE_OUTCOME_INVALID_LINE",
     "STATEMENT_KEY_UNKNOWN_LINE",
@@ -169,7 +165,6 @@ __all__ = [
     "FragmentReadError",
     "missing_files_text",
     "relay_validator_text",
-    "say_settings_unknown",
     "say_validation_findings",
     "say_validator_failure",
     "warn_claim_unread",
@@ -180,4 +175,5 @@ __all__ = [
     "warn_same_document",
     "warn_source_outcome_dropped",
     "warn_statement_key_unknown",
+    "was_not_downloaded",
 ]

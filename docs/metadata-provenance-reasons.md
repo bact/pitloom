@@ -74,7 +74,7 @@ read, a claim Pitloom writes anew gets the right class, with one `WARNING:`
 | --- | --- | --- |
 | `fault` | The read was tried and broke. | `file-unreadable`, `dir-unlistable`, `download-network-failed`, `source-malformed`, `tool-failed` |
 | `limit` | A size or time bound of Pitloom stopped it. | `download-timeout` and every reason that starts `over-` |
-| `policy` | A rule of Pitloom did not allow it. | `reader-not-run`, `address-refused`, `not-cached`, `outside-project` |
+| `policy` | A rule of Pitloom did not allow the read. | `reader-not-run`, `address-refused`, `not-cached`, `outside-project` |
 | `denied` | The other side refused access. | `access-denied` |
 | `reference` | What was read points to the content and is not it. | `lfs-pointer` |
 | `unable` | Pitloom lacks the means: a tool, or support for this input. | `tool-missing`, `tool-incompatible`, `format-unsupported`, `weights-undecoded`, `no-reader`, `tool-not-applicable`, `entry-unsupported` |

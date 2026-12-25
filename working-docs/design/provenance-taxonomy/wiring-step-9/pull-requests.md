@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -54,7 +54,7 @@ removal (9.3a, 9.3b), which deletes what the unmerged PRs still call
 | 9.4a | the document id seeded from typed facts only (G1) | changes: ids, once | Q7 (ruled: typed facts of the lock source, before the release; the exact fields shown to the owner in the PR); 5.2 merged (`core/lock_origin.py` and the lock strings are step 5's) | no |
 | 9.4b | `Annotation-<kind>-<n>` for every record kind but the conflict record, in one PR (X4, D14) (also S1 (open for the owner) and S4 of [inventory.md](inventory.md#found-by-the-cross-pr-sweep-2026-12-09), found by the cross-PR sweep 2026-12-09, this plan's, not ruled) | changes: ids of Annotations, once | 8.2a to 8.2c merged (the conflict records' ids move there), 8.3a to 8.3c and 8.5 merged (they touch the same builders); Q14 (ruled: two PRs, the kind word as is, `Annotation-run-<16 hex>` for a moved run record) | no: `assemble/spdx3/provenance.py`, `_provenance_artifact_metadata.py`, `_document_model.py`, `ai.py`, `_run_record.py`, `_run_record_merge.py`, `_loom_dataset.py` |
 | 9.4c | every marker set to version 1 under the present host, and the comment prefix to `Metadata provenance/1: ` (M8, D17); mechanical; ruled (Q16, A) | changes: the markers only | 9.3b merged (no reader of the old `fields/1` left; this plan's order); step 8's record PRs merged; beside 9.4a and 9.4b, so that the forms change once | no: the files of M8, the docs and tests that name a marker |
-| 9.5a | the ledger of names (generated, `--check`); the term namespace in the mapping set (M6); definitions for every term (G6) | none | Q5, Q6 (both ruled); step 8 merged for the final run | **partly**: the ledger script (new files), built 2026-12-24 ([the ledger](../name-ledger/README.md)); the namespace and the definitions are left |
+| 9.5a | the ledger of names (generated, `--check`); the term namespace in the mapping set (M6); definitions for every term (G6) | none | Q5, Q6 (both ruled); step 8 merged for the final run | **built**: the ledger script, 2026-12-24 ([the ledger](../name-ledger/README.md)); the namespace and the definitions, 2026-12-25 (its final run after slice 14) |
 | 9.5b | the open points P1 to P12 that their answers settle in code (Q8) | by the answer: changes where a record or an entry changes (P1, P4), none where only a check is tightened | Q8 (ruled: the picks, with the checks of P5 to P8 in the brief of the PR that adds the second default); step 8 merged | no: `assemble/spdx3/_run_record*.py` (2.4, 3.4, 8.5) |
 | 9.6 | the schema files and term pages published under `docs/`; the user pages' last pass (gates RG-D1 to RG-D8); the skills' fresh read (RG-K1 to RG-K5); the message reference | none (docs, skills) | 9.0c, 9.3b, 9.5a | no |
 | 9.7 | the release commit (ruled 2026-12-09, Q9 c: no release candidate; 0.26.0): the cumulative sweep (RG-W1 to RG-W3), the mutation pass (RG-R3), the full manual CLI run, the full suite on every OS, the pre-release review, the CHANGELOG compaction, the version bump (also S6 of [inventory.md](inventory.md#found-by-the-cross-pr-sweep-2026-12-09), found by the cross-PR sweep 2026-12-09, this plan's, not ruled) | none | everything above | no |

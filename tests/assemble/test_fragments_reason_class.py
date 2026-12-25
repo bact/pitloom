@@ -171,6 +171,23 @@ def test_each_carrier_of_a_bad_class_is_said(
     assert codes == ["claim-invalid/reason-class"]
 
 
+@pytest.mark.parametrize(
+    "statement",
+    [
+        "not json",
+        "[1]",
+        json.dumps({"schema": "https://example.org/x", "field": {"a": _RECORD}}),
+    ],
+    ids=["not-json", "not-object", "other-schema"],
+)
+def test_an_annotation_of_no_claims_is_not_read(
+    statement: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.WARNING)
+    warn_bad_reason_class([spdx3.Annotation(statement=statement)], "f.json")
+    assert not caplog.records
+
+
 def test_each_fragment_with_a_bad_class_is_said(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
