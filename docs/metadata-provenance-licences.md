@@ -235,7 +235,8 @@ because a licence is not all it holds: a stray mark (`-MIT`, `.GPL-3.0-only`,
 (`REM MIT`) or a plus after a space (`GPLv3 +`). A reading that changed more
 than the case, white space, brackets, a zero-width character or a `+` is said
 once per value per run,
-and kept in the provenance:
+and kept in the provenance (a `License ::` classifier's name is not said: its
+licence is what the classifier means):
 
 ```text
 INFO: FIELD=project.license LICENSE='Apache2': read as Apache-2.0 (separator, version_spelling) [license-expression-invalid/resolved]

@@ -132,7 +132,8 @@ LICENSE_EXPRESSION_RESOLVED: Final = Message(
     'URL, a separator (MIT/Apache-2.0), a stated "or later", a deprecated '
     "id reached by a re-spelling (GPLv3). The steps in brackets are "
     "LicenseID's. A change of form only (case, spacing, a + written as "
-    "-or-later) is said at DEBUG, with no code.",
+    "-or-later) is said at DEBUG, with no code. The name of a License :: "
+    "classifier is not said: its licence is what the classifier means.",
     did="Read the value as that expression. When it is the licence the "
     "package states (not a classifier set that an earlier field beats), the "
     "SBOM records the expression and its provenance keeps the value as "

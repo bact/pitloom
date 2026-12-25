@@ -39,6 +39,7 @@ from pitloom.extract._license_text_match import detect_license_from_text
 from pitloom.extract.remote._hub_files import HubFiles
 from pitloom.extract.remote.huggingface_fetch import _detect_license_from_hf_files
 from tests._code_records import coded
+from tests._license_graph import dependency_graph
 from tests.extract.conftest import make_hook
 
 pytestmark = pytest.mark.platform
@@ -307,6 +308,48 @@ def test_the_library_says_a_notice_once(
             )
     said = [message for code, message in coded(caplog) if code == _NOTICE_CODE]
     assert said == [_NOTICE_BESIDE_MIT.removeprefix("INFO: ").rpartition(" [")[0]]
+
+
+@pytest.mark.parametrize("surface", ["cli", "library", "hook", "dependency"])
+@pytest.mark.parametrize(
+    ("table", "said"),
+    [
+        (f"classifiers = [{_MIT}]", 0),
+        ('license = {text = "MIT License"}', 1),
+        (f'license = {{text = "MIT License"}}\nclassifiers = [{_MIT}]', 1),
+    ],
+    ids=["classifier", "field", "both"],
+)
+def test_the_licence_a_classifier_means_is_not_said(
+    surface: str,
+    table: str,
+    said: int,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """``MIT License`` is what the trove classifier says; in a licence field
+    it is no SPDX license expression."""
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        if surface == "dependency":
+            fields = {"License": "MIT License"} if "text" in table else {}
+            trove = [_MIT.strip('"')] if "classifiers" in table else []
+            dependency_graph(fields, classifiers=trove, offline=True)
+        elif surface == "hook":
+            hook = make_hook(str(_project(tmp_path / "p", table)), {})
+            data: dict[str, Any] = {}
+            hook.initialize("standard", data)
+            hook.finalize("standard", data, "")
+        elif surface == "library":
+            _generate(_project(tmp_path / "p", table))
+        else:
+            root = _project(tmp_path / "p", table)
+            out = str(tmp_path / "o.json")
+            argv = ["loom", "project", str(root), "--offline", "-o", out]
+            monkeypatch.setattr(sys, "argv", argv)
+            assert main() == 0
+    codes = [code for code, _ in coded(caplog)]
+    assert codes.count("license-expression-invalid/resolved") == said
 
 
 def test_the_hook_says_a_notice_once(

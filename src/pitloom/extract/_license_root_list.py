@@ -116,7 +116,7 @@ def noted(licence: RootLicence, left_out: Sequence[str]) -> RootLicence:
         lambda claim: replace(claim, note=", ".join(filter(None, (claim.note, note)))),
         lambda text: provenance_segment(text, "Note", note),
     )
-    return RootLicence(licence.value, entry)
+    return licence._replace(entry=entry)
 
 
 def _say_left_out(read: RootRead, left_out: Sequence[Item], project: str) -> None:

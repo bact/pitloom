@@ -321,7 +321,7 @@ def _noted(
 ) -> tuple[tuple[RootLicence, ...], RootLicence | None]:
     """The licences *declared* and the one *settled*, the classifiers *left_out*
     named by the one Pitloom concludes, else by the first declared."""
-    licences = [r.licence for r in declared]
+    licences = [r.licence._replace(is_classifier=r.classified) for r in declared]
     if left_out and settled is not None and caller is None:
         settled = noted(settled, left_out)
     elif left_out:
