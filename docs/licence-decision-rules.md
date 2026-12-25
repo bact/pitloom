@@ -53,7 +53,7 @@ of those files that state licences that differ are a `conflict` too, with a
 ([`license-conflict/license-file`](message-codes-licence-conflicts.md#license-conflictlicense-file));
 a dependency's line names the package. When the metadata differs from none of
 them, the line names the first two files that differ from each other, but for two
-cases: the `COPYING.LESSER` (LGPL) and `COPYING` (GPL) of one folder, as the
+cases: the `COPYING.LESSER` (LGPL) and `COPYING` (GPL) of one package, as the
 LGPL 3.0 adds to the GPL (still a `conflict`; `project.license` states the
 LGPL), and files that all state licences which a `license-ambiguous` line named:
 

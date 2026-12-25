@@ -57,7 +57,7 @@ LICENSE_FILE_CONFLICT: Final = Message(
     "beside it. The line names the first such file. When the metadata differs "
     "from none, it names the first two files that differ from each other "
     "(LICENSE-GPL, LICENSE-MIT); not the COPYING.LESSER (LGPL) and COPYING "
-    "(GPL) of one directory, as the LGPL adds to the GPL, nor files that all state "
+    "(GPL) of one package, as the LGPL adds to the GPL, nor files that all state "
     "licences a license-ambiguous line named. The files of a dependency are "
     "read only when its metadata names no SPDX licence, or a list of which one "
     "name is only a family's.",

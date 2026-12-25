@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-24
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -80,9 +80,10 @@ differs from the sketch of the design where the sketch could not say what is:
 6. Every conflict between metadata and a licence file is a `WARNING:`, for the
    main package and a dependency. Built: `license-conflict/license-file`, once
    per package, not where `metadata-conflict` was said of the same licences.
-   Files that differ only from each other have a line of the same code, once
-   per package, that names the first two; none when the metadata has its own,
-   for `COPYING.LESSER` (LGPL) beside `COPYING` (GPL), or when each file states a
+   Files that differ only from each other, nothing else stating a licence, have
+   one line of the same code per package, that names the first two and their
+   licences (ruled 2026-12-25); none when the metadata has its own, for
+   `COPYING.LESSER` (LGPL) beside `COPYING` (GPL), or when each file states a
    licence that `license-ambiguous` named.
    Taken, owner to confirm: `CITATION.cff` and `codemeta.json` count as such
    files.
@@ -105,6 +106,9 @@ differs from the sketch of the design where the sketch could not say what is:
    stays an `INFO:`, said with `-v` only, as every line of a dependency's licence
    file: it is a detail, and another record may be asked yet. A licence that a
    merged fragment concludes comes later and does not change the level.
+10. `license-expression-invalid/resolved` is not said for a trove classifier: it
+    maps exactly to an id, and nothing was invalid. The code stays for a value
+    that is re-spelt (`Apache2`) (2026-12-25).
 
 Built, in `extract/_license_compare.py` (`SourceLicences`: the licences one
 source names), `_license_root_conflict.py` (what differs) and
