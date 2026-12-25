@@ -78,7 +78,9 @@
   says:
     - "FILE=LICENSE: licence file read as MIT"
   counts: {files: 1, packages: 1}
-  package: {version: "0.1", declared: [MIT], concluded: [MIT], licence_from: [LICENSE, pyproject.toml], hashed: true}
+  package: {version: "0.1", declared: [MIT], concluded: [MIT], concluded_by: [statements-agree], licence_from: [LICENSE, pyproject.toml], hashed: true, purl: "pkg:pypi/demo@0.1", copyright: "Copyright (c) 2010 - 2023 Holger Krekel and others"}
+  relationships: {contains: 2, hasDeclaredLicense: 1, hasConcludedLicense: 1}
+  repeat: true
   questions:
     - ask: Is anything wrong with this SBOM?
       given: [sbom, lines]
@@ -94,6 +96,8 @@
   run: model model/m.safetensors
   on: [cli, library]
   counts: {models: 1}
+  packages: {m: {hashed: true, purl: "pkg:generic/m.safetensors?checksum=sha256:6fbbc177683bcd0c8d694d552461d9dba3cd6e7f5a883cb8c6c6cce36ce6882e", hyperparameters: {parameters: "80074"}}}
+  repeat: true
 
 - id: clean-wheel
   problem: None.
@@ -103,4 +107,5 @@
   run: wheel demo-1.0-py3-none-any.whl
   on: [cli, library]
   counts: {files: 1, packages: 1}
-  package: {version: "1.0", declared: [MIT], concluded: [MIT], licence_from: [METADATA], hashed: true}
+  package: {version: "1.0", declared: [MIT], concluded: [MIT], concluded_by: [sole-statement], licence_from: [METADATA], hashed: true, purl: "pkg:pypi/demo@1.0", copyright: NOASSERTION}
+  relationships: {contains: 2, hasDeclaredLicense: 1, hasConcludedLicense: 1}

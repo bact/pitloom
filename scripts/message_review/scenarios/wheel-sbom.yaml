@@ -14,9 +14,9 @@
   on: [cli]
   exit: 1
   sbom: false
+  stdout: [WHEEL=demo-1.0-py3-none-any.whl STATUS=failed]
   lines:
     - {code: wheel-sbom-missing, level: ERROR, has: [no SBOM under .dist-info/sboms/]}
-  stdout: [STATUS=failed]
   questions:
     - ask: Does this wheel have an SBOM?
       given: [lines]
@@ -33,9 +33,9 @@
   on: [cli]
   exit: 1
   sbom: false
+  stdout: [WHEEL=demo-1.0-py3-none-any.whl STATUS=failed]
   lines:
     - {code: wheel-sbom-ambiguous, level: ERROR, has: [a.spdx3.json, b.spdx3.json, --sbom-filename]}
-  stdout: [STATUS=failed]
 
 - id: wheel-sbom-version
   problem: The SBOM in the wheel is of another version.
@@ -45,6 +45,7 @@
   run: verify-wheel demo-1.0-py3-none-any.whl
   on: [cli]
   sbom: false
+  stdout: [WHEEL=demo-1.0-py3-none-any.whl STATUS=ok]
   lines:
     - {code: wheel-sbom-conflict, level: WARNING, has: [version, "2.0", "1.0"]}
   says:
@@ -64,9 +65,9 @@
   on: [cli]
   exit: 1
   sbom: false
+  stdout: [WHEEL=demo-1.0-py3-none-any.whl STATUS=failed]
   lines:
     - {code: wheel-sbom-conflict, level: ERROR, has: [version, "2.0", "1.0"]}
-  stdout: [STATUS=failed]
 
 - id: wheel-sbom-broken
   problem: The SBOM in the wheel is not JSON.
@@ -77,9 +78,9 @@
   on: [cli]
   exit: 1
   sbom: false
+  stdout: [WHEEL=demo-1.0-py3-none-any.whl STATUS=failed]
   lines:
     - {code: json-malformed, level: ERROR, has: [not valid JSON]}
-  stdout: [STATUS=failed]
 
 - id: wheel-sbom-odd-name
   problem: The SBOM in the wheel is SPDX 3 under an extension not recommended.
@@ -89,6 +90,7 @@
   run: verify-wheel demo-1.0-py3-none-any.whl
   on: [cli]
   sbom: false
+  stdout: [WHEEL=demo-1.0-py3-none-any.whl STATUS=ok]
   lines:
     - {code: wheel-sbom-wrong-format, level: WARNING, has: [.spdx3.json]}
   says:
@@ -104,6 +106,7 @@
   on: [cli]
   exit: 1
   sbom: false
+  embeds: false
   unchanged: [demo-1.0-py3-none-any.whl]
   lines:
     - {code: wheel-sbom-conflict, level: ERROR, has: [name, other, demo]}
@@ -121,6 +124,8 @@
   run: embed-wheel demo-1.0-py3-none-any.whl --sbom given.spdx3.json --allow-mismatch
   on: [cli]
   sbom: false
+  embeds: true
+  stdout: [WHEEL=demo-1.0-py3-none-any.whl SBOM=demo-1.0.dist-info/sboms/demo-1.0.spdx3.json]
   lines:
     - {code: wheel-sbom-conflict, level: WARNING, has: [name, other, demo]}
 
@@ -133,6 +138,8 @@
   run: embed-wheel demo-1.0-py3-none-any.whl --sbom given.spdx3.json
   on: [cli]
   sbom: false
+  embeds: true
+  stdout: [WHEEL=demo-1.0-py3-none-any.whl SBOM=demo-1.0.dist-info/sboms/demo-1.0.spdx3.json]
   lines:
     - {code: wheel-sbom-conflict, level: WARNING, has: [another hash, demo/__init__.py]}
 
@@ -146,6 +153,7 @@
   on: [cli]
   exit: 1
   sbom: false
+  embeds: false
   unchanged: [demo-1.0-py3-none-any.whl]
   lines:
     - {code: json-malformed, level: ERROR, has: [given.spdx3.json, not valid JSON]}

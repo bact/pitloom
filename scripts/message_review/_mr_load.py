@@ -79,6 +79,8 @@ class Scenario:  # pylint: disable=too-many-instance-attributes
     stdout: list[str] = field(default_factory=list)
     unchanged: list[str] = field(default_factory=list)
     embeds: bool | None = None
+    relationships: dict[str, int] = field(default_factory=dict)
+    repeat: bool = False
     secret: str = ""
     secret_in: list[str] = field(default_factory=list)
     unsettled: list[str] = field(default_factory=list)
@@ -171,6 +173,8 @@ def _check_sbom(where: str, made: Scenario) -> None:
         "conflict": made.conflict,
         "outcome": made.outcome,
         "holds": made.holds,
+        "relationships": made.relationships,
+        "repeat": made.repeat,
     }
     if not made.writes_sbom:
         held = [key for key, value in about.items() if value]
@@ -193,6 +197,8 @@ def _scenario(kind: str, raw: Any) -> Scenario:
     _check_stand_in(where, made.stand_in)
     _check_lines(where, made)
     _check_sbom(where, made)
+    if (made.embeds is None) == (made.words[0] == "embed-wheel"):
+        raise ScenarioError(f"{where}: embeds is for embed-wheel, and stated there")
     if made.secret_in and not made.secret:
         raise ScenarioError(f"{where}: secret_in without a secret")
     if any(name in ("hook", "action") for name in made.on):

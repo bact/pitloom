@@ -11,13 +11,13 @@ See also: ``findings.yaml`` (the known ones), ``_mr_coverage.py``.
 from __future__ import annotations
 
 import json
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from _mr_check import Difference, against_expectation
-from _mr_load import HERE, Scenario, checked, read_yaml
+from _mr_load import HERE, Scenario, ScenarioError, checked, read_yaml
 from _mr_read import Said, facts_of, read_lines
 from _mr_rules import across_surfaces, on_run
 from _mr_run import Run
@@ -49,9 +49,17 @@ def findings(path: Path = FINDINGS) -> list[dict[str, Any]]:
     can show, ``seen``: each difference, whole.
 
     Raises:
-        ScenarioError: an entry does not follow ``format.yaml``.
+        ScenarioError: an entry does not follow ``format.yaml``, or an id or
+            a difference is named twice.
     """
-    return [checked(path.name, "finding", one) for one in read_yaml(path) or []]
+    made = [checked(path.name, "finding", one) for one in read_yaml(path) or []]
+    names = [one["id"] for one in made]
+    twice = sorted({name for name in names if names.count(name) > 1})
+    pins = Counter(pin for entry in made for pin, _ in _pinned(entry))
+    twice += [" ".join(pin[:3]) for pin, times in pins.items() if times > 1]
+    if twice:
+        raise ScenarioError(f"{path.name}: named twice: {'; '.join(twice)}")
+    return made
 
 
 def _judge_runs(scenarios: list[Scenario], runs: list[Run], jobs: int) -> Judged:
@@ -76,14 +84,17 @@ def _judge_runs(scenarios: list[Scenario], runs: list[Run], jobs: int) -> Judged
     return judged
 
 
-def _pins(known: list[dict[str, Any]]) -> dict[Pin, str]:
-    """Each difference the findings *known* name -> its finding."""
-    return {
-        (seen["scenario"], surface, seen["key"], seen["text"]): entry["id"]
-        for entry in known
+def _pinned(entry: dict[str, Any]) -> list[tuple[Pin, str]]:
+    return [
+        ((seen["scenario"], surface, seen["key"], seen["text"]), entry["id"])
         for seen in entry.get("seen", [])
         for surface in seen["on"]
-    }
+    ]
+
+
+def _pins(known: list[dict[str, Any]]) -> dict[Pin, str]:
+    """Each difference the findings *known* name -> its finding."""
+    return dict(pin for entry in known for pin in _pinned(entry))
 
 
 def idle_pins(scenarios: list[Scenario], known: list[dict[str, Any]]) -> list[str]:
@@ -188,6 +199,7 @@ def write(
         folder.mkdir(parents=True, exist_ok=True)
         stem = folder / run.surface
         stem.with_suffix(".stderr.txt").write_text(run.stderr, encoding="utf-8")
+        stem.with_suffix(".stdout.txt").write_text(run.stdout, encoding="utf-8")
         if run.raised is not None:
             text = json.dumps(run.raised, indent=1)
             stem.with_suffix(".raised.json").write_text(text, encoding="utf-8")

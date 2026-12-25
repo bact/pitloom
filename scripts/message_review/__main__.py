@@ -12,8 +12,8 @@ LicenseID database is built::
     python scripts/message_review --out OUT [--only GLOB] [--surface NAME]
     python scripts/message_review --out OUT --questions
 
-The first writes ``OUT/report.md`` and the runs into a folder that is new,
-empty or an earlier report's; it exits 1 when a run
+The first writes ``OUT/report.md`` and the runs into a folder that is new
+or its own from an earlier run; it exits 1 when a run
 differs from its expectation in a way ``findings.yaml`` does not name, or a
 finding named there is gone. The second also writes the scenarios' questions
 as cases ``claude plugin eval`` reads; it never runs them.
@@ -26,7 +26,6 @@ from __future__ import annotations
 
 import argparse
 import fnmatch
-import shutil
 import sys
 import time
 from pathlib import Path
@@ -39,7 +38,7 @@ from _mr_coverage import coverage_table  # noqa: E402
 from _mr_load import SURFACES, ScenarioError, load  # noqa: E402
 from _mr_questions import write_cases  # noqa: E402
 from _mr_report import findings, idle_pins, judge, write  # noqa: E402
-from _mr_run import run_all  # noqa: E402
+from _mr_run import fresh, run_all  # noqa: E402
 
 # pylint: enable=wrong-import-position
 
@@ -77,12 +76,11 @@ def main(argv: list[str] | None = None) -> int:
         sys.stderr.write(f"ERROR: none of these runs on {', '.join(surfaces)}\n")
         return 2
     out: Path = args.out.resolve()
-    out.mkdir(parents=True, exist_ok=True)
-    if any(out.iterdir()) and not (out / "report.md").is_file():
-        sys.stderr.write(f"ERROR: {out} is not empty and holds no report\n")
+    try:
+        fresh(out)
+    except ScenarioError as exc:
+        sys.stderr.write(f"ERROR: {exc}\n")
         return 2
-    for name in ("runs", "cases"):
-        shutil.rmtree(out / name, ignore_errors=True)
     runs = run_all(scenarios, out / "work", args.jobs, surfaces)
     judged = judge(scenarios, runs, known, args.jobs)
     write(out, scenarios, runs, judged, known)

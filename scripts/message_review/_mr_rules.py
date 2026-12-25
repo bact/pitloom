@@ -20,7 +20,7 @@ from collections.abc import Iterator
 from typing import Any
 
 from _mr_check import Difference
-from _mr_graph import on_graph
+from _mr_graph import on_disk, on_graph
 from _mr_load import HERE, Scenario, checked, read_yaml
 from _mr_read import Facts, Said, read_annotations, stray_text
 from _mr_run import Run
@@ -157,7 +157,12 @@ def on_run(
     found = [*_kinds(said), *_status(run, said), *_crash(scenario, run)]
     found += [*_secret(scenario, run), *_action(run, said)]
     found += [Difference("rule-network", name) for name in run.refused]
+    if run.same is False:
+        text = "a second run, on another day, writes another SBOM"
+        found.append(Difference("rule-repeat", text))
     if facts is not None:
+        if not scenario.network and scenario.words[0] not in ("merge", "enrich"):
+            found += on_disk(facts, run.disk)
         found += _outcomes(facts, {line.code for line in said if line.code})
         found += _conflicts(facts, said)
         found += on_graph(facts, PAIRS["claims"], scenario.words[0] == "merge")

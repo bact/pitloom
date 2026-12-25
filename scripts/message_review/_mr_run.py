@@ -22,17 +22,18 @@ import re
 import shutil
 import subprocess  # nosec B404
 import sys
+import tarfile
 import zipfile
 from collections.abc import Iterable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager, nullcontext
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from _mr_build import make, needs_root, write_root_fragment
 from _mr_driver import RAISED, SBOM
-from _mr_load import HERE, Scenario, read_yaml
+from _mr_load import HERE, Scenario, ScenarioError, read_yaml
 from _mr_read import root_id
 
 ROOT = HERE.parents[1]
@@ -46,12 +47,20 @@ from _sweep_run import Tree, child_env, mask  # noqa: E402
 
 # pylint: enable=wrong-import-position,wrong-import-order
 
-__all__ = ["ROOT", "Run", "run_all"]
+__all__ = ["ROOT", "Run", "fresh", "run_all"]
 
 _DRIVER = HERE / "_mr_driver.py"
 _HOOK_TABLE = "\n[tool.hatch.build.hooks.pitloom]\n"
 _GENERATE = ("project", "wheel", "model", "enrich", "env")
 _TIMEOUT = 300
+#: The file that says a folder was made here, so that it may be emptied.
+_MARK = ".message-review"
+_POINTER = re.compile(
+    rb"version https://git-lfs\.github\.com/spec/v1\noid sha256:([0-9a-f]{64})\n"
+)
+#: The creation time and the clock's move, in seconds, of a run made twice.
+_CREATED = "2026-01-15T10:00:00Z"
+_LATER = 400 * 24 * 3600 + 1
 _FENCE = re.compile(r"^::stop-commands::(\S+)$", re.M)
 
 
@@ -60,8 +69,9 @@ class Run:  # pylint: disable=too-many-instance-attributes
     """What one surface of one scenario did: its exit status, its text on
     both streams, the exception of a library or hook run, the SBOM, the files
     changed among those that must not be, the connections refused, whether
-    the wheel ``embed-wheel`` was given holds an SBOM, and why the run could
-    not be made (``broken``)."""
+    the wheel ``embed-wheel`` was given holds an SBOM, the SHA-256 of each
+    file it was given, whether a second run wrote
+    the same SBOM, and why the run could not be made (``broken``)."""
 
     scenario: str
     surface: str
@@ -73,6 +83,8 @@ class Run:  # pylint: disable=too-many-instance-attributes
     changed: list[str]
     refused: list[str]
     embedded: bool | None = None
+    disk: dict[str, str] = field(default_factory=dict)
+    same: bool | None = None
     broken: str = ""
 
 
@@ -82,6 +94,8 @@ def _command(scenario: Scenario) -> list[str]:
         words.append("--offline")
     if words[0] in (*_GENERATE, "merge"):
         words += ["-o", SBOM]
+    if scenario.repeat:
+        words += ["--creation-datetime", _CREATED]
     return words
 
 
@@ -135,6 +149,37 @@ def _digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def _known(raw: bytes, checkout: bool) -> str:
+    """The SHA-256 an SBOM states for the content *raw*: its own, and in a
+    *checkout* the one a Git LFS pointer names."""
+    found = _POINTER.match(raw) if checkout else None
+    return found[1].decode() if found else hashlib.sha256(raw).hexdigest()
+
+
+def _members(path: Path) -> Iterator[tuple[str, bytes]]:
+    if path.suffix == ".whl" and zipfile.is_zipfile(path):
+        with zipfile.ZipFile(path) as wheel:
+            yield from ((name, wheel.read(name)) for name in wheel.namelist())
+    elif path.name.endswith(".tar.gz") and tarfile.is_tarfile(path):
+        with tarfile.open(path) as sdist:
+            for one in sdist:
+                held = sdist.extractfile(one)
+                if held is not None:
+                    yield one.name, held.read()
+
+
+def _disk(folder: Path, checkout: bool) -> dict[str, str]:
+    """The SHA-256 of each file below *folder* and of each member of a wheel
+    or sdist there."""
+    found = {}
+    for path in folder.rglob("*"):
+        if path.is_file():
+            name = path.relative_to(folder).as_posix()
+            found[name] = _known(path.read_bytes(), checkout)
+            found |= {inner: _known(raw, False) for inner, raw in _members(path)}
+    return found
+
+
 def _prepare(scenario: Scenario, surface: str, folder: Path, env: Any) -> None:
     make(folder, scenario.input)
     if surface == "hook":
@@ -170,6 +215,20 @@ def _embedded(scenario: Scenario, folder: Path) -> bool | None:
         return any(".dist-info/sboms/" in name for name in archive.namelist())
 
 
+def _again(
+    scenario: Scenario, folder: Path, env: dict[str, str], given: dict[str, Any]
+) -> bool:
+    """Whether a second run, in another folder, on another day and with
+    another order of sets, writes the SBOM of the run in *folder*."""
+    other = folder.with_name(f"{folder.name}-again")
+    other.mkdir()
+    env = {**env, "PYTHONHASHSEED": "1"}
+    _prepare(scenario, "cli", other, env)
+    _start(_driver("cli", {**given, "clock": _LATER}), other, env)
+    first, second = folder / SBOM, other / SBOM
+    return second.is_file() and first.read_bytes() == second.read_bytes()
+
+
 def _one(scenario: Scenario, surface: str, work: Path, servers: Servers | None) -> Run:
     folder = work / scenario.id / surface
     folder.mkdir(parents=True)
@@ -181,11 +240,14 @@ def _one(scenario: Scenario, surface: str, work: Path, servers: Servers | None) 
         "library": scenario.library,
         "stand_in": scenario.stand_in,
     }
+    if scenario.repeat and surface == "cli":
+        del env["SOURCE_DATE_EPOCH"]
     if servers is not None:
         env = loopback_env(env, servers)
         given |= {"base": servers.base, "hub_timeout": scenario.hub_timeout}
         replaced += masks(servers)
     _prepare(scenario, surface, folder, env)
+    disk = _disk(folder, scenario.words[0] == "project" and surface != "hook")
     before = {name: _digest(folder / name) for name in scenario.unchanged}
     if surface == "action":
         done = _action(folder, env)
@@ -208,6 +270,10 @@ def _one(scenario: Scenario, surface: str, work: Path, servers: Servers | None) 
         if netlog.is_file()
         else [],
         embedded=_embedded(scenario, folder),
+        disk=disk,
+        same=_again(scenario, folder, env, given)
+        if scenario.repeat and surface == "cli" and sbom is not None
+        else None,
     )
 
 
@@ -227,13 +293,28 @@ def _servers(work: Path, wanted: bool) -> Iterator[Servers | None]:
         yield made
 
 
+def fresh(folder: Path) -> None:
+    """Make *folder*, or empty it when it was made here.
+
+    Raises:
+        ScenarioError: it holds files and was not made here.
+    """
+    if folder.exists():
+        if not folder.is_dir() or (
+            any(folder.iterdir()) and not (folder / _MARK).is_file()
+        ):
+            raise ScenarioError(f"{folder} is not empty and was not made by the review")
+        shutil.rmtree(folder)
+    folder.mkdir(parents=True)
+    (folder / _MARK).touch()
+
+
 def run_all(
     scenarios: Iterable[Scenario], work: Path, jobs: int, surfaces: tuple[str, ...]
 ) -> list[Run]:
     """Run each of *scenarios* on each of its surfaces that is one of
-    *surfaces*, *jobs* at once, below *work* (emptied first)."""
-    shutil.rmtree(work, ignore_errors=True)
-    work.mkdir(parents=True)
+    *surfaces*, *jobs* at once, below *work* (:func:`fresh`)."""
+    fresh(work)
     held = [(one, name) for one in scenarios for name in one.on if name in surfaces]
     with _servers(work, any(one.network for one, _ in held)) as servers:
         with ThreadPoolExecutor(jobs) as pool:

@@ -78,6 +78,7 @@
   on: [cli]
   exit: 1
   sbom: false
+  embeds: false
   unchanged: [demo-1.0-py3-none-any.whl]
   lines:
     - {code: sbom-wrong-format, level: ERROR, has: [not SPDX 3 JSON-LD]}

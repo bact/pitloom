@@ -192,6 +192,7 @@
   exit: 1
   sbom: false
   embeds: true
+  stdout: [WHEEL=demo-1.0-py3-none-any.whl SBOM=demo-1.0.dist-info/sboms/demo-1.0.spdx3.json]
   lines:
     - {code: validation-network-failed, level: ERROR, has: [not checked]}
   relays:
@@ -216,6 +217,7 @@
   exit: 1
   sbom: false
   embeds: true
+  stdout: [WHEEL=demo-1.0-py3-none-any.whl SBOM=demo-1.0.dist-info/sboms/demo-1.0.spdx3.json]
   lines:
     - {code: validation-network-failed, level: ERROR, has: [not checked]}
 

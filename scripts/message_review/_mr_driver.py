@@ -8,9 +8,10 @@ JSON``, in the folder of its input.
 *SURFACE* is ``cli`` (Pitloom's own command line), ``library`` (the public
 function of the command) or ``hook`` (a wheel built by Hatchling's own
 backend, which runs Pitloom's build hook). *JSON* holds ``words`` (the
-command), ``library`` (keyword arguments), ``stand_in`` and, for a server on
-127.0.0.1, ``base`` and ``hub_timeout``. ``_mr_driver.py loom WORD ...`` is
-the command line alone, the ``loom`` of the Action's step.
+command), ``library`` (keyword arguments), ``stand_in``, ``clock`` (seconds to
+move it by) and, for a server on 127.0.0.1, ``base`` and ``hub_timeout``.
+``_mr_driver.py loom WORD ...`` is the command line alone, the ``loom`` of the
+Action's step.
 
 The library and the hook report an error as an exception, which has no line
 of its own: its class, code and text are written to ``raised.json``.
@@ -26,7 +27,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from _mr_stand_in import stand_in
+from _mr_stand_in import move_clock, stand_in
 
 SBOM = "sbom.json"
 RAISED = "raised.json"
@@ -102,6 +103,8 @@ def main(argv: list[str]) -> int:
         return _cli(argv[2:])
     given = json.loads(argv[2])
     folder = Path.cwd()
+    if given.get("clock"):
+        move_clock(given["clock"])
     stand_in(given["stand_in"])
     if given.get("base"):
         _point_at(given["base"], given.get("hub_timeout", ""))

@@ -61,7 +61,9 @@ scenario, those with none and why, and the entries whose level to read again.
 `OUT/runs/` holds each run's lines, records and SBOM. Exit status 1: a new
 difference, or a known one that is gone. 2: nothing was run, since no scenario
 or surface is selected, a data file has an error, or a finding names a run that
-is not there.
+is not there, an id or a difference is named by two findings, or `OUT` holds
+files and was not made by the review (each folder it makes has a file
+`.message-review`, and only such a folder is emptied).
 
 A run that cannot be made (its setup fails, or it takes over the time limit) is a
 difference, `crash:setup`; the others are still run and reported.
@@ -87,10 +89,13 @@ scenario:
 | `network`, `hub_timeout` | `loopback`: the server of the remote sweep; its time limit |
 | `lines` | each expected line: `code`, `level`, `has` (texts in it), `times` (1), `on` (surfaces; all), `any_code`; `optional`, for one that depends on the machine |
 | `says`, `relays` | a text of each summary or detail line; a text of each line of another tool |
-| `exit`, `sbom`, `stdout`, `unchanged` | the exit status (0); whether an SBOM is written; texts on standard output; files that must stay as they are |
-| `embeds` | whether the wheel given to `embed-wheel` holds an SBOM afterwards |
+| `exit`, `sbom`, `unchanged` | the exit status (0); whether an SBOM is written; files that must stay as they are |
+| `stdout` | each line of standard output on the command line, whole and in order. `PITLOOM_SBOM_OUTPUT_PATH=...` is expected without it where an SBOM is written, and nothing else is; the other surfaces print nothing |
+| `embeds` | whether the wheel given to `embed-wheel` holds an SBOM afterwards; stated in each such scenario |
 | `counts` | the `files`, `packages`, `models` and `datasets` of the SBOM, the root package among them; one left out is 0. Of each SBOM but the fragment of `loom enrich` |
-| `package`, `packages` | the root package and others by name: `name`, `version`, `declared`, `concluded`, `licence_from` (the sources of the claims of its declared licence), `hashed`. For `loom project` and `loom wheel` all but the name are stated. On the hook, `pyproject.toml` stands for `Hatchling build backend` |
+| `package`, `packages` | the root package and others by name: `name`, `version`, `declared`, `concluded`, `licence_from` (the sources of the claims of its declared licence), `hashed`, `purl`, `copyright`, `hyperparameters`, `concluded_by` (the rule of each concluded licence). For `loom project` and `loom wheel` the version, the licences, their sources and `hashed` are stated. On the hook, `pyproject.toml` stands for `Hatchling build backend` |
+| `relationships` | how many relationships of each type; one left out is 0 |
+| `repeat` | on the command line, a second run in another folder, with the clock moved by 400 days, another hash seed and the same `--creation-datetime`, writes the same bytes |
 | `conflict` | each `conflict/2` record: `field`, `of` (the element's name; the root package), `rule`, `no_conclusion`, `candidates`, each `[value, status, source, basis, asserter]` |
 | `outcome` | each source outcome: `source`, `outcome`, `reason`, `class`, `note` |
 | `holds`, `never` | texts the SBOM holds; texts neither it nor a line holds |
@@ -98,8 +103,11 @@ scenario:
 | `unsettled` | what the docs do not settle |
 | `questions` | part 2: `ask`, `given` (`lines`, `sbom`), `grade` |
 
-A line of any kind, a conflict record or a source outcome that is not listed is
-a difference.
+The values from `purl` on, `relationships` and `repeat` are stated once, in
+`clean-project`, `clean-model`, `clean-wheel`, `pin-lock` and `range-lock`.
+
+A line of any kind, a line of standard output, a conflict record or a source
+outcome that is not listed is a difference.
 
 ## Checks
 
@@ -125,6 +133,8 @@ And on every SBOM:
 
 - it is valid SPDX 3, by the JSON schema and the SHACL shapes of the test
   suite's copy (`_mr_spdx.py`; equal documents once);
+- each file has a SHA-256, that of the file the run was given (in a checkout,
+  the one a Git LFS pointer names); so is that of a model;
 - each provenance statement follows the published schema of its marker
   (`provenance-taxonomy/generated/`);
 - each id that an element, a relationship or a record names is there, and each
@@ -161,9 +171,19 @@ is billed. Try one case first.
 | `more-project`, `more-artifact` | further codes, one problem each |
 | `more-surfaces` | `loom env`, `--allow-build`, `loom enrich`, a refused read |
 
-Not checked: the text of each claim and relationship beyond the counts, the
-licences, the conflict records and the rules above. A file or relationship taken
-out is seen; another description of a file is not.
+Not checked:
+
+- the PURL, the copyright text, the relationship counts and the rule of a
+  concluded licence outside the five scenarios named above;
+- in no scenario: which elements a relationship joins (its type and count are),
+  its comment, scope and completeness; the SHA-512; the digest of a package (the
+  Merkle root, only whether there is one); the authors, the URLs, the
+  description and the other metadata of a package, a model's format and its
+  other fields; free text in a comment, and the claims beyond source, kind,
+  asserter, basis and value;
+- the hashes of a file that came over the network, or of a merge or enrichment;
+- determinism on the library, the hook and the Action, and of an SBOM in a wheel;
+- `-o -`, `-v` and `--json`.
 
 The answers for spdx.org come from a server on 127.0.0.1 that the child's
 `urllib` is pointed at, not from a TLS proxy.

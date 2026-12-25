@@ -217,13 +217,22 @@ def test_a_run_against_its_expectation(mr: SimpleNamespace, tmp_path: Path) -> N
     """The command line and the library, each in a process of its own: the
     conflict of a licence and a LICENSE file is said and recorded."""
     scenarios = [one for one in mr.load.load() if one.id == "licence-text-differs"]
+    scenarios[0].repeat = True
     runs = mr.run.run_all(scenarios, tmp_path / "work", 2, ("cli", "library"))
-    assert [run.surface for run in runs] == ["cli", "library"]
+    assert [(run.surface, run.same) for run in runs] == [
+        ("cli", True),
+        ("library", None),
+    ]
     judged = mr.report.judge(scenarios, runs, [])
     assert not judged.new
     scenarios[0].conflict = []
+    scenarios[0].relationships = {"contains": 2, "dependsOn": 1}
     keys = {one.key for _, _, one in mr.report.judge(scenarios, runs, []).new}
-    assert keys == {"conflict-unexpected:license"}
+    assert keys == {
+        "conflict-unexpected:license",
+        "relationship:dependsOn",
+        "relationship:hasDeclaredLicense",
+    }
     mr.report.write(tmp_path, scenarios, runs, judged, [])
     report = (tmp_path / "report.md").read_text(encoding="utf-8")
     assert "[license-conflict/license-file]" in report

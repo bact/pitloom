@@ -66,8 +66,16 @@ def _outcome(reason: str, reason_class: str) -> dict[str, Any]:
 def _keys(mr: SimpleNamespace, run: dict[str, Any], **wanted: Any) -> set[str]:
     """The keys of the differences of a run, those of the SBOM's graph left
     out: these small ones are not whole."""
-    given = {"stderr": "", "exit": 0, "sbom": _sbom(), "stdout": "", "raised": None}
+    given: dict[str, Any] = {
+        "stderr": "",
+        "exit": 0,
+        "sbom": _sbom(),
+        "stdout": "",
+        "raised": None,
+    }
     given |= {"changed": [], "refused": [], "surface": "cli", **run}
+    if given["surface"] == "cli" and not wanted.get("exit") and wanted.get("sbom", 1):
+        given["stdout"] = "PITLOOM_SBOM_OUTPUT_PATH=sbom.json\n" + given["stdout"]
     scenario = mr.load.Scenario(
         id="a", problem="", docs=[], run="project demo", on=["cli"], **wanted
     )
@@ -75,6 +83,7 @@ def _keys(mr: SimpleNamespace, run: dict[str, Any], **wanted: Any) -> set[str]:
     with (
         patch.object(mr.report, "spdx_problems", autospec=True, return_value={}),
         patch.object(mr.rules, "on_graph", autospec=True, return_value=[]),
+        patch.object(mr.rules, "on_disk", autospec=True, return_value=[]),
     ):
         return {one.key for _, _, one in mr.report.judge([scenario], runs, []).new}
 
@@ -137,9 +146,9 @@ UNREAD = (
             {"never": ["m.bin", "n.bin"]},
             {"line-unexpected:WARNING:lfs-pointer", "text-present:m.bin"},
         ),
-        ({"stdout": "m.bin"}, {"never": ["m.bin"]}, {"text-present:m.bin"}),
+        ({"stdout": "m.bin"}, {"never": ["m.bin"]}, {"stdout", "text-present:m.bin"}),
         ({}, {"never": ["demo"]}, {"text-present:demo"}),
-        ({"stdout": "A=1"}, {"stdout": ["A=1", "B=2"]}, {"stdout:B=2"}),
+        ({"stdout": "A=1"}, {"stdout": ["A=1", "B=2"]}, {"stdout"}),
         ({"exit": 1, "sbom": None}, {"exit": 1}, {"rule-exit"}),
         (
             {"exit": 1, "stderr": FAILED},

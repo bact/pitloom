@@ -230,6 +230,11 @@ def _another_property(graph: Graph) -> None:
     next(one for one in graph if one["type"] == "software_Package")["extra"] = "x"
 
 
+def _another_digest(graph: Graph) -> None:
+    file = next(one for one in graph if one.get("software_fileKind") == "file")
+    file["verifiedUsing"][0]["hashValue"] = "0" * 64
+
+
 _CHANGES: dict[str, tuple[Callable[[Graph], None], str]] = {
     "sources": (
         lambda graph: _record(graph, "conflict", _swap_sources),
@@ -242,6 +247,7 @@ _CHANGES: dict[str, tuple[Callable[[Graph], None], str]] = {
     ),
     "basis": (lambda graph: _record(graph, "fields", _measured), "rule-mirror"),
     "basis-twice": (_measured_everywhere, "rule-claim"),
+    "digest": (_another_digest, "rule-hash"),
     "file": (_file_and_edge, "count:files"),
     "file-alone": (lambda graph: _without(graph, "software_File"), "rule-unresolved"),
     "relationship": (lambda graph: _without(graph, "Relationship"), "rule-alone"),

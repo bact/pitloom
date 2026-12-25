@@ -30,7 +30,7 @@ from _mr_load import HERE
 from _mr_read import Facts, claims_of
 from jsonschema import Draft202012Validator
 
-__all__ = ["on_graph"]
+__all__ = ["on_disk", "on_graph"]
 
 _SCHEMAS = (
     HERE.parents[1] / "working-docs" / "design" / "provenance-taxonomy" / "generated"
@@ -180,6 +180,38 @@ def _kept(facts: Facts) -> Iterator[Difference]:
                     f"{record.get('field')}: {[one.get(k) for k in ('value', *keys)]}"
                 )
                 yield Difference("rule-kept-claim", f"no such claim: {text}")
+
+
+def _sha256(one: dict[str, Any]) -> list[str]:
+    return [
+        str(held["hashValue"])
+        for held in one.get("verifiedUsing", [])
+        if held.get("algorithm") == "sha256"
+    ]
+
+
+def on_disk(facts: Facts, disk: dict[str, str]) -> Iterator[Difference]:
+    """The SHA-256 of each file and model against *disk*, the files the run
+    was given."""
+    for one in facts.elements.values():
+        name, held = str(one.get("name")), _sha256(one)
+        if one["type"] == "ai_AIPackage" and set(held) - set(disk.values()):
+            yield Difference("rule-hash", f"{name}: no file given has its SHA-256")
+        if (
+            one["type"] != "software_File"
+            or one.get("software_fileKind") == "directory"
+        ):
+            continue
+        known = {
+            digest
+            for path, digest in disk.items()
+            if f"/{path}".endswith(f"/{name}") or f"/{name}".endswith(f"/{path}")
+        }
+        if not known:
+            yield Difference("rule-hash", f"{name}: no such file was given")
+        elif not held or set(held) - known:
+            text = "another SHA-256 than the file" if held else "no SHA-256"
+            yield Difference("rule-hash", f"{name}: {text}")
 
 
 def on_graph(facts: Facts, known: dict[str, Any], merged: bool) -> list[Difference]:

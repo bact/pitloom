@@ -61,6 +61,10 @@
       on: [cli]
       key: "says-unexpected"
       text: "INFO: fragment validate: 1 document(s) valid"
+    - scenario: validate-portal-context
+      on: [cli]
+      key: "stdout"
+      text: "expected [], was ['FILE=in/a.json STATUS=valid']"
     - scenario: validate-portal-schema
       on: [cli]
       key: "line-missing:ERROR:validation-network-failed"

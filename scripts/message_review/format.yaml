@@ -52,6 +52,10 @@ $defs:
       concluded: {$ref: "#/$defs/licences"}
       licence_from: {$ref: "#/$defs/licences"}
       hashed: {type: boolean}
+      purl: {type: [string, "null"], minLength: 1}
+      copyright: {$ref: "#/$defs/text"}
+      concluded_by: {$ref: "#/$defs/licences"}
+      hyperparameters: {type: object, additionalProperties: {type: string}}
 
   conflict:
     type: object
@@ -189,6 +193,8 @@ $defs:
       stdout: {$ref: "#/$defs/texts"}
       unchanged: {$ref: "#/$defs/texts"}
       embeds: {type: boolean}
+      relationships: {type: object, minProperties: 1, additionalProperties: {type: integer, minimum: 1}}
+      repeat: {const: true}
       secret: {type: string, minLength: 8}
       secret_in: {$ref: "#/$defs/texts"}
       unsettled: {$ref: "#/$defs/texts"}

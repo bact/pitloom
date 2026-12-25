@@ -20,6 +20,7 @@ See also: ``_mr_driver.py`` (the run).
 from __future__ import annotations
 
 import builtins
+import datetime
 import errno
 import functools
 import http.client
@@ -31,12 +32,13 @@ import socket
 import subprocess  # nosec B404
 import sys
 import threading
+import time
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
-__all__ = ["FAULTS", "FILES", "stand_in"]
+__all__ = ["FAULTS", "FILES", "move_clock", "stand_in"]
 
 _MODEL = Path(__file__).resolve().parents[2] / "tests/fixtures/spdx-model"
 #: The files the validator downloads, by the end of their URL.
@@ -171,6 +173,37 @@ def _unreadable(name: str) -> None:
 
     builtins.open = io.open = guard(open)
     os.open = guard(os.open)
+
+
+class _Moved(type(datetime.datetime)):  # type: ignore[misc]
+    """Takes every datetime for one of the class it stands for."""
+
+    def __instancecheck__(self, instance: Any) -> bool:
+        return isinstance(instance, _DATETIME)
+
+
+_DATETIME = datetime.datetime
+
+
+def move_clock(seconds: int) -> None:
+    """Move the clock of this process by *seconds*. Called before Pitloom is
+    imported, so that no module holds the class it replaces."""
+    whole = time.time
+
+    # pylint: disable-next=missing-class-docstring,invalid-metaclass
+    class Later(datetime.datetime, metaclass=_Moved):
+        @classmethod
+        def now(cls, tz: Any = None) -> Any:
+            """The moved time, a plain datetime."""
+            return _DATETIME.fromtimestamp(time.time(), tz)
+
+        @classmethod
+        def utcnow(cls) -> Any:
+            """The same, with no zone."""
+            return cls.now(datetime.timezone.utc).replace(tzinfo=None)
+
+    time.time = lambda: whole() + seconds
+    datetime.datetime = Later  # type: ignore[misc]
 
 
 def stand_in(given: dict[str, str]) -> None:

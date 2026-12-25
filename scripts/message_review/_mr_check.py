@@ -19,6 +19,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, replace
 from typing import Any
 
+from _mr_driver import SBOM
 from _mr_load import HERE, Scenario, read_yaml
 from _mr_read import Facts, Said, claims_of
 from _mr_run import Run
@@ -125,6 +126,17 @@ def _package(
             for one in (claim, *claim.get("agrees", []))
         ),
         "hashed": bool(held.get("verifiedUsing")),
+        "purl": held.get("software_packageUrl"),
+        "copyright": held.get("software_copyrightText"),
+        "concluded_by": sorted(
+            str(claim.get("rule"))
+            for field, claim in claims_of(facts, held["spdxId"])
+            if field == "license" and claim.get("asserter") == "sbom-tool"
+        ),
+        "hyperparameters": {
+            one.get("key"): one.get("value")
+            for one in held.get("ai_hyperparameter", [])
+        },
     }
     for key, value in wanted.items():
         value = sorted(value) if isinstance(value, list) else value
@@ -160,6 +172,20 @@ def _counts(scenario: Scenario, facts: Facts) -> Iterator[Difference]:
         wanted = scenario.counts.get(name, 0)
         if held[kind] != wanted:
             yield Difference(f"count:{name}", f"expected {wanted}, holds {held[kind]}")
+
+
+def _relationships(scenario: Scenario, facts: Facts) -> Iterator[Difference]:
+    """How many relationships of each type, all types where any is stated."""
+    held = Counter(
+        str(one["relationshipType"])
+        for one in facts.elements.values()
+        if "relationshipType" in one
+    )
+    for kind in sorted({*held, *scenario.relationships}):
+        wanted = scenario.relationships.get(kind, 0)
+        if held[kind] != wanted:
+            text = f"expected {wanted}, holds {held[kind]}"
+            yield Difference(f"relationship:{kind}", text)
 
 
 def _candidates(record: dict[str, Any]) -> list[tuple[str, ...]]:
@@ -244,9 +270,18 @@ def _texts(scenario: Scenario, run: Run) -> Iterator[Difference]:
     for text in scenario.never:
         if text in whole:
             yield Difference(f"text-present:{text}", f"{text!r} is in the output")
-    for text in scenario.stdout:
-        if run.surface == "cli" and text not in run.stdout:
-            yield Difference(f"stdout:{text}", f"not on standard output: {run.stdout}")
+
+
+def _stdout(scenario: Scenario, run: Run) -> Iterator[Difference]:
+    """Standard output is data alone: on the command line the path of the SBOM
+    or the lines of ``stdout``, whole and in order; on the others nothing."""
+    wanted: list[str] = []
+    if run.surface == "cli":
+        written = [f"PITLOOM_SBOM_OUTPUT_PATH={SBOM}"] if scenario.writes_sbom else []
+        wanted = written + scenario.stdout
+    held = run.stdout.splitlines()
+    if held != wanted:
+        yield Difference("stdout", f"expected {wanted}, was {held}"[:300])
 
 
 def _by_the_hook(scenario: Scenario) -> Scenario:
@@ -293,8 +328,11 @@ def against_expectation(
         found += _packages(scenario, facts)
         if scenario.counts:
             found += _counts(scenario, facts)
+        if scenario.relationships:
+            found += _relationships(scenario, facts)
         found += _conflicts(scenario, facts)
         found += _outcomes(scenario, facts)
         found += _held(scenario, run.sbom or "")
     found += _texts(scenario, run)
+    found += _stdout(scenario, run)
     return found
