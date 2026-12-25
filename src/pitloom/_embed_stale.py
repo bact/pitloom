@@ -100,8 +100,8 @@ def stale_sboms(
     new embed removes: those :func:`_is_replaceable_sbom` accepts. Any other
     Pitloom SBOM stays, with one ``WARNING:`` each
     (``wheel-sbom-conflict/held``), naming the wheel by *archive*, its file
-    name as the caller was given it. So does an SBOM of *keep*'s name with
-    another format's extension."""
+    name as the caller was given it. So does an SBOM of *keep*'s name in
+    another letter case or with another format's extension."""
     candidates = [
         (name, info)
         for name, info in members.items()
@@ -125,8 +125,8 @@ def stale_sboms(
         else:
             say_held_sbom(log, archive, name, KEPT_LINE)
             said.add(name)
-    for name in members:
-        if name in stale | said | {keep} or _stem(name) != _stem(keep):
-            continue
-        say_held_sbom(log, archive, name, SAME_NAME_LINE)
+    stem = _stem(keep)  # with its folder, <dist_info>sboms/
+    for name in members if stem is not None else ():
+        if name not in stale | said | {keep} and _stem(name) == stem:
+            say_held_sbom(log, archive, name, SAME_NAME_LINE)
     return frozenset(stale)
