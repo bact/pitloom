@@ -322,7 +322,7 @@ and this project adheres to
 - The text of the file `license.file` names is declared beside any licence file, and
   the file has its line whatever its name, in an sdist too ([#910])
 - A licence file that is a Git LFS pointer is said, `[license-lfs-pointer]`: a
-  `WARNING:` for the project's own, else an `INFO:` ([#910], [#000])
+  `WARNING:` for the project's own, else an `INFO:` ([#910], [#939])
 - `LICENSE-MIT`, `COPYING.LESSER` and the like are read as licence files, not
   only `LICENSE`, `COPYING` with `.txt`, `.rst`, `.md`; at most 32 per package.
   One of another licence (`FONT-LICENSE.txt`) leaves none concluded ([#910])
@@ -344,14 +344,14 @@ and this project adheres to
 - `dependsOn`, `hasOptionalDependency` and `hasInput` are always
   `LifecycleScopedRelationship`; a merge joins one of an older SBOM ([#936])
 - `[license-ambiguous/several-texts]` is a `WARNING:` when the project or model
-  has no concluded licence ([#000])
+  has no concluded licence ([#939])
 - `[license-conflict]` names the expression and the classifiers when these name
-  another licence; the build hook also says it when the two agree ([#000])
+  another licence; the build hook also says it when the two agree ([#939])
 - Two licence files that differ from each other and not from the metadata: one
   `WARNING:` per package, `[license-conflict/license-file]`; none for the
-  LGPL's `COPYING.LESSER` beside `COPYING` ([#000])
+  LGPL's `COPYING.LESSER` beside `COPYING` ([#939])
 - No `[license-expression-invalid/resolved]` line for the licence that a `License ::`
-  classifier names ([#000])
+  classifier names ([#939])
 
 ### Fixed
 
@@ -506,11 +506,11 @@ and this project adheres to
   id but not their ends, or two relationship types; they became one ([#936])
 - A licence file that is a link to nothing has a `[file-unreadable]`
   `WARNING:` and a source outcome, in a project, an sdist, a wheel or a
-  dependency ([#000])
+  dependency ([#939])
 - A `LICENSE` of a `.zip` sdist that is a symbolic link is read as the member it
-  leads to; the name of its target is no longer declared ([#000])
+  leads to; the name of its target is no longer declared ([#939])
 - A dependency imported from a ZIP archive that holds a licence file no longer
-  stops the SBOM; the file has a `[file-unreadable]` `WARNING:` ([#000])
+  stops the SBOM; the file has a `[file-unreadable]` `WARNING:` ([#939])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -643,6 +643,7 @@ and this project adheres to
 [#935]: https://github.com/bact/pitloom/pull/935
 [#936]: https://github.com/bact/pitloom/pull/936
 [#937]: https://github.com/bact/pitloom/pull/937
+[#939]: https://github.com/bact/pitloom/pull/939
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
