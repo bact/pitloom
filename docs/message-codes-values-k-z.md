@@ -58,6 +58,7 @@ prefix uses.
 | `<other>` | the option given before, which the one named first cannot be given with, as argparse names it (`--pretty`) |
 | `<other-digest>` | the SHA-256 the other element of that name states, in hex, on one line, a URL's credentials masked, cut to 120 characters (`...` after it when cut), in quotes, escaped when it holds a control character |
 | `<other-id>` | the spdxId of an element another input gives the same id as the one named before it, a URL's credentials masked; in quotes, escaped, when it holds a control character |
+| `'<other-path>'` | the path of a second licence file, in quotes |
 | `<outcome>` | what Pitloom kept, and what it did not read or record |
 | `<output>` | the last line the program run (the build or pipdeptree) printed that is not blank, each control character a space, a URL credential or a known token masked, cut to 200 characters (then `...`); escaped when it holds a character a terminal would act on; `(no output)` when it printed none |
 | `<package>` | a package as the lock file or the declaration names it (a valid distribution name), a URL's credentials masked, cut to 500 characters (`...` after it when cut); escaped when it holds a control character |

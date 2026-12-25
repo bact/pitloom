@@ -19,11 +19,11 @@ import csv
 import email.message
 import email.parser
 import logging
-import os.path
+import os
 import re
 from collections.abc import Iterable
 from importlib.metadata import Distribution, PackagePath
-from typing import Final, NamedTuple
+from typing import Any, Final, NamedTuple
 
 from pitloom.core._models_wheel_types import is_dist_info_path
 from pitloom.core.internal_error import reraise_internal
@@ -214,6 +214,15 @@ def _record(dist: Distribution) -> str:
         return bytes(exc.object).decode("utf-8", errors="replace")
 
 
+def _is_there(located: Any) -> bool:
+    """Whether the file *located* is there: :meth:`pathlib.Path.exists` raises
+    for a name too long on some versions; a file of a ZIP archive on
+    ``sys.path`` (:class:`zipfile.Path`) is no path of the system."""
+    if isinstance(located, (str, os.PathLike)):
+        return os.path.exists(located)
+    return bool(located.exists())
+
+
 def _files_by_row(dist: Distribution) -> tuple[list[PackagePath], bool]:
     """:func:`installed_files`, each row of the ``RECORD`` on its own."""
     rows, partial = _rows(_record(dist))
@@ -222,7 +231,7 @@ def _files_by_row(dist: Distribution) -> tuple[list[PackagePath], bool]:
     for row in filter(None, rows):
         path = PackagePath(row[0])
         path.dist = dist
-        if os.path.exists(path.locate()):
+        if _is_there(path.locate()):
             found.append(path)
         elif REPLACEMENT in row[0] or len(row) > _COLUMNS:
             unread.append(path)

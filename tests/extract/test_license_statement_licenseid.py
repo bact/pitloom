@@ -234,6 +234,48 @@ def test_rule_x_with_the_real_reader(
     assert found.candidates == (named,)
 
 
+_SENTENCE, _URL, _DISCLAIMER = (
+    _APACHE_HEADER[: _APACHE_HEADER.index("You may obtain")],
+    _APACHE_HEADER[_APACHE_HEADER.index("You may obtain") :].partition("Unless")[0],
+    _APACHE_HEADER[_APACHE_HEADER.index("Unless") :],
+)
+
+
+@pytest.mark.parametrize(
+    ("part", "declared"),
+    [
+        (_SENTENCE, "Apache-2.0"),
+        (_SENTENCE + _URL, "Apache-2.0"),
+        (_SENTENCE.splitlines(keepends=True)[0], None),
+        (_DISCLAIMER, None),
+        (_SENTENCE + _DISCLAIMER, None),
+        (_SENTENCE + _URL + "Have a day.\n", None),
+        (_SENTENCE + "Have a day.\n", "Apache-2.0"),
+        (_APACHE_HEADER + "\nHave a day.\n", None),
+    ],
+    ids=[
+        "sentence",
+        "and-url",
+        "line",
+        "last",
+        "gap",
+        "url-more",
+        "short-more",
+        "more",
+    ],
+)
+def test_a_part_of_a_notice_that_is_the_whole_file(
+    part: str, declared: str | None
+) -> None:
+    """docs/licence-decision-rules.md, "Worked examples": the first sentences
+    of the Apache 2.0 notice declare it as the whole does; a line under 100
+    characters, a part that names no licence, a gap or three words more do
+    not. In under 30 words LicenseID goes by the licence's name, and other
+    words change nothing."""
+    for text in (part, _COPYRIGHT + part):
+        assert _read(text).expression == declared
+
+
 def test_a_notice_with_a_restriction_blocks_with_the_real_reader() -> None:
     """Ruled 2026-12-07: ``MIT`` stated, the file an Apache header with a
     restriction: nothing is concluded, where a header alone differs."""

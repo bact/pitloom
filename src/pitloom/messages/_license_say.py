@@ -36,8 +36,6 @@ from pitloom.messages._license_expression import (
     LICENSE_SEVERAL_TEXTS,
     NOTICE_BLOCKS_LINE,
     NOTICE_LINE,
-    SEVERAL_TEXTS_BLOCKS_LINE,
-    SEVERAL_TEXTS_LINE,
 )
 
 
@@ -141,23 +139,19 @@ def say_license_notice(
 def say_license_several_texts(
     log: logging.Logger,
     *,
+    is_open: bool,
     once: str,
     file: str,
     licences: str,
     beside: str | None = None,
 ) -> None:
-    """The one ``INFO:`` on *log* that the licence *file* holds several
-    *licences* (their ids, sorted, comma-separated), none concluded from
-    it, ``license-ambiguous/several-texts``; nor at all, *beside* the licence
-    the package states."""
-    named: dict[str, Any] = {} if beside is None else {"expression": beside}
-    emit(
-        log,
-        LICENSE_SEVERAL_TEXTS,
-        logging.INFO,
-        line=SEVERAL_TEXTS_LINE if beside is None else SEVERAL_TEXTS_BLOCKS_LINE,
-        once=once,
-        file=file,
-        licences=licences,
-        **named,
-    )
+    """The one line on *log* that the licence *file* holds several *licences*
+    (their ids, sorted, comma-separated), none concluded from it,
+    ``license-ambiguous/several-texts``; nor at all, *beside* the licence the
+    package states. ``WARNING:`` when the project or model has no concluded
+    licence (*is_open*), else ``INFO:``."""
+    level = logging.WARNING if is_open else logging.INFO
+    named: dict[str, Any] = {"file": file, "licences": licences}
+    if beside is not None:
+        named["expression"] = beside
+    emit(log, LICENSE_SEVERAL_TEXTS, level, once=once, **named)
