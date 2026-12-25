@@ -13,6 +13,6 @@ terms](../../metadata-provenance-terms.md).
 
 A word of `technique`: the exact procedure that got a value.
 
-Content type looked up from the file name's extension.
+A file's format or content type looked up from the file name's extension.
 
 Method: [`synthesized`](synthesized.md).
