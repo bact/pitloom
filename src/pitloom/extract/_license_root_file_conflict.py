@@ -4,7 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The line of a licence file that states another licence than the package's
-metadata does (``license-conflict/license-file``).
+metadata, or than another of its files, does
+(``license-conflict/license-file``).
 
 See also: :mod:`pitloom.extract._license_root` (what calls it),
 :mod:`pitloom.extract._license_root_files` (what each file gave) and
@@ -14,7 +15,8 @@ See also: :mod:`pitloom.extract._license_root` (what calls it),
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Collection, Sequence
+from collections.abc import Callable, Collection, Iterator, Sequence
+from itertools import combinations
 from typing import Any
 
 from pitloom.extract._license_classify import is_broken_expression
@@ -25,6 +27,7 @@ from pitloom.extract._license_relation import (
     relate,
 )
 from pitloom.extract._license_root_read import DECLARED_KEY, RootRead, same_words
+from pitloom.extract._license_root_record import conflict_grade
 from pitloom.extract._license_root_values import licence_of
 from pitloom.extract._license_statement import (
     LicenseStatement,
@@ -35,11 +38,13 @@ from pitloom.extract._license_words import names_another_licence, names_licence_
 from pitloom.messages import emit
 from pitloom.messages.licences import (
     FILE_DIFFERS_LINE,
+    FILES_DIFFER_LINE,
     LICENSE_FILE_CONFLICT,
     PACKAGE_FILE_DIFFERS_LINE,
+    PACKAGE_FILES_DIFFER_LINE,
 )
 
-__all__ = ["say_differing_file"]
+__all__ = ["say_differing_file", "say_differing_files"]
 
 log = logging.getLogger(__name__)
 
@@ -106,16 +111,17 @@ def say_differing_file(
     project: str,
     recorded: Collection[str],
     differ: Callable[[Sequence[RootRead]], bool],
-) -> None:
+) -> bool:
     """Say that the first file of *declared* whose licence differs from the
     metadata's, by *differ*, does; nothing when only files differ from each
     other, nor of a licence that a conflict within the metadata names
     (*recorded*), in a more or a less precise form, nor when it names each.
     A statement of the metadata that is the whole text of a file, one of
-    those *held*, says what that file does."""
+    those *held*, says what that file does. Whether the line is due, said now
+    or before (:func:`say_differing_files`)."""
     values = {licence_of(r.licence.value) for r in declared}
     if recorded and values <= set(recorded):
-        return
+        return False
     texts = {same_words(r.text) for r in held}
     declared = [r for r in declared if same_words(r.text) not in texts]
     stated = [r for r in declared if not r.is_of_file]
@@ -123,4 +129,53 @@ def say_differing_file(
     for read in files:
         if differ([*stated, read]) and not _is_said(read, recorded):
             _say(stated, read, project)
-            return
+            return True
+    return False
+
+
+def _files_among(
+    declared: Sequence[RootRead], held: Sequence[RootRead]
+) -> Iterator[RootRead]:
+    """The files that state what is *declared*: for a statement of the
+    metadata that is the whole text of a file, that one of those *held*."""
+    by_text = {same_words(r.text): r for r in reversed(held)}
+    for read in declared:
+        file = read if read.is_of_file else by_text.get(same_words(read.text))
+        if file is not None:
+            yield file
+
+
+def say_differing_files(
+    declared: Sequence[RootRead], held: Sequence[RootRead], project: str
+) -> None:
+    """One ``WARNING:`` (``license-conflict/license-file``) that names the
+    first two files of *project* whose licences are *declared* and differ, by
+    the grade the conflict record gives them (:func:`conflict_grade`); of the
+    files *held*, as :func:`say_differing_file`. For a package whose record
+    says that nothing is concluded as its licences differ, and of which no
+    line named a statement of the metadata."""
+    for left, right in combinations(_files_among(declared, held), 2):
+        if (
+            left.shown == right.shown
+            or conflict_grade(left.statement, right.statement) is None
+        ):
+            continue
+        line = FILES_DIFFER_LINE
+        subject: dict[str, Any] = {"file": left.shown}
+        if left.package is not None:
+            line = PACKAGE_FILES_DIFFER_LINE
+            subject = {"package": left.package, "path": left.shown}
+        values = (left.shown, left.licence.value, right.shown, right.licence.value)
+        emit(
+            log,
+            LICENSE_FILE_CONFLICT,
+            logging.WARNING,
+            line=line,
+            once="|".join(("licence-files-differ", project, *values)),
+            **subject,
+            other_path=right.shown,
+            field=DECLARED_KEY,
+            license=right.licence.value,
+            file_license=left.licence.value,
+        )
+        return

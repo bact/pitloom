@@ -331,6 +331,8 @@ and this project adheres to
   states is warned of, and refused with `--refuse-url-credentials` ([#923])
 - `[license-conflict]` names the expression and the classifiers when these name
   another licence; the build hook also says it when the two agree ([#000])
+- Two licence files that differ from each other and not from the metadata: one
+  `WARNING:` per package, `[license-conflict/license-file]` ([#000])
 
 ### Fixed
 

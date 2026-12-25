@@ -21,11 +21,11 @@ holds of it), :mod:`pitloom.extract._license_root_read` (one statement),
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Sequence
 from functools import partial
 from typing import NamedTuple
 
-from pitloom.core.claim import ConflictRecord
+from pitloom.core.claim import NO_CONCLUSION_DIFFERS, ConflictRecord
 from pitloom.core.field_conflict import FieldConflict
 from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import claims_entry
@@ -42,7 +42,10 @@ from pitloom.extract._license_conclude import (
 )
 from pitloom.extract._license_relation import names_no_licence
 from pitloom.extract._license_root_conclude import conclude_from, is_unsettled
-from pitloom.extract._license_root_file_conflict import say_differing_file
+from pitloom.extract._license_root_file_conflict import (
+    say_differing_file,
+    say_differing_files,
+)
 from pitloom.extract._license_root_files import (
     NAMING,
     Outcome,
@@ -334,17 +337,26 @@ def _only_a_text(metadata: ProjectMetadata, caller: RootLicence | None) -> RootL
 
 
 def _say_differing(
-    declared: Sequence[RootRead],
+    said: Statements,
+    record: ConflictRecord | None,
     heard: Heard,
-    files: Iterable[RootRead],
+    files: Sequence[RootRead],
     project: str,
     recorded: set[str],
 ) -> None:
-    """The line of the first of the *files* of *project* that is *declared*
-    and differs from its metadata (:func:`say_differing_file`)."""
+    """The one line of a licence file of *project* that differs: from its
+    metadata (:func:`say_differing_file`), else, where the *record* says that
+    the licences differ and no conflict within the metadata is *recorded*,
+    from another file (:func:`say_differing_files`)."""
+    if not said.disagree:
+        return
     held = [r for r in files if r.source not in [one.source for one in heard.stated]]
     apart_by = partial(_disagree_beside, heard.listed, caller=None)
-    say_differing_file(declared, held, project, recorded, apart_by)
+    if say_differing_file(said.declared, held, project, recorded, apart_by):
+        return
+    differ = record is not None and record.no_conclusion == NO_CONCLUSION_DIFFERS
+    if differ and not recorded:
+        say_differing_files(said.declared, held, project)
 
 
 def _reads_of(main: RootRead | None, heard: Heard) -> list[RootRead]:
@@ -440,9 +452,9 @@ custom_texts`). *hold_own_text*: another source is to be asked first, so
         concluded=settled,
         disagree=_disagree_beside(heard.listed, declared, caller),
     )
-    if said.disagree:
-        _say_differing(declared, heard, files, metadata.name, recorded)
     said = with_metadata(
         said, metadata, _reads_of(main, heard), differ, heard.left_out, passed
     )
-    return _with_record(said, heard.left_out, metadata, differ)
+    found = _with_record(said, heard.left_out, metadata, differ)
+    _say_differing(said, found.record, heard, files, metadata.name, recorded)
+    return found

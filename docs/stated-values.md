@@ -239,6 +239,7 @@ warnings for the project's other fields are printed too.
 | declared, installed | the declared value | the same |
 | a family of licences (`BSD License`), a licence of it, from two sources of a project or a dataset | the licence of the family | one `INFO:` (`license-ambiguous/family`) |
 | project's stated licence, different licence in its files | both, each `hasDeclaredLicense`; none concluded | a conflict annotation and one `WARNING:` (`license-conflict/license-file`); with only the family stated, the files' is `hasConcludedLicense`, with no conflict |
+| licence files of a project or a dependency that differ, its metadata with neither | both, each `hasDeclaredLicense`; none concluded | a conflict annotation and one `WARNING:` (`license-conflict/license-file`) that names the first two |
 | `PKG-INFO`, `pyproject.toml` of an sdist (licence) | `PKG-INFO`'s | a conflict annotation and one `WARNING:` (`metadata-conflict`) |
 | the `license` field and a `License ::` classifier of one source | the field's | the same, when each names a licence that the other does not; a field of free text that names only some of several classifiers' licences: each is declared, one `WARNING:` (`license-ambiguous`) |
 | an SPDX license expression (`project.license`, `License-Expression`) and `License ::` classifiers of one source | the expression; it can still be concluded | when they differ, a conflict annotation that lists each classifier left out, and one `WARNING:` (`license-conflict`); in a `pyproject.toml` on disk the `WARNING:` also when they agree |

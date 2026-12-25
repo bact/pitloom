@@ -23,8 +23,8 @@ from types import MappingProxyType
 from typing import Final
 
 from pitloom.log_masking import masked_text
-from pitloom.messages._field_type import Field
-from pitloom.messages._field_writers import free_text, plain_text
+from pitloom.messages._field_type import QUOTED, Field
+from pitloom.messages._field_writers import free_text, path_text, plain_text
 from pitloom.messages._fields_lock import EXCERPT_MEANING, excerpt_text, excerpts_text
 
 
@@ -102,6 +102,12 @@ LICENCE_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             "the SPDX id of the licence a file's text is closest to (`MIT`); "
             "escaped when it holds a control character",
             free=True,
+        ),
+        "other_path": Field(
+            QUOTED,
+            path_text,
+            "'<other-path>'",
+            "the path of a second licence file, in quotes",
         ),
         "steps": Field(
             r".+",

@@ -64,7 +64,7 @@ from pitloom.extract._license_root_sides import (
 )
 from pitloom.extract._license_words import is_name_of
 
-__all__ = ["Group", "Statements", "licence_record"]
+__all__ = ["Group", "Statements", "conflict_grade", "licence_record"]
 
 #: The licence that excludes any licence (a grade of its own).
 _NONE: Final = "NONE"
@@ -228,7 +228,7 @@ def _concluded(licence: RootLicence | None) -> cm.Claim | None:
     return replace(claim, field=cm.LICENSE_FIELD, element=None, value=value)
 
 
-def _grade(
+def conflict_grade(
     left: typed.LicenseStatement, right: typed.LicenseStatement
 ) -> cm.ConflictGrade | None:
     """The grade of two declared licences that may conflict: ``incompatible``
@@ -250,7 +250,7 @@ def _grades(standing: Iterable[Side]) -> tuple[cm.Grade, ...]:
     by their places."""
     found: list[cm.Grade] = []
     for (i, left), (j, right) in combinations(enumerate(standing), 2):
-        grade = _grade(left.statement, right.statement)
+        grade = conflict_grade(left.statement, right.statement)
         if grade is not None:
             found.append(cm.Grade((i, j), grade))
     return tuple(found)

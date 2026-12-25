@@ -27,7 +27,7 @@ values pages.
 | [`license-ambiguous/several-texts`](#license-ambiguousseveral-texts) | INFO | A licence file holds the whole texts of several licences (the project's own, then a bundled library's), or a notice of the licence LicenseID ranks first beside the whole text of another (python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text). Its closest match is only one of them, and the texts do not say whether they combine with AND or OR. | 0.25.2 |
 | [`license-ambiguous/tie`](#license-ambiguoustie) | INFO | The text of a licence file matches several licences equally well, and no licence that the package states tells which. | 0.26.0 |
 | [`license-conflict`](#license-conflict) | WARNING | A pyproject.toml declares project.license as an SPDX license expression (PEP 639) and also License :: trove classifiers that state the same licence, which PEP 639 forbids and pyproject-metadata refuses. A project moving to PEP 639 often declares both. The line that names the classifiers: beside such an expression (License-Expression in core metadata too) they name a licence that it does not, or that may be another (LicenseRef-Acme beside BSD); PACKAGE= for a dependency. | 0.25.0 |
-| [`license-conflict/license-file`](#license-conflictlicense-file) | WARNING | The metadata of a project, or of a dependency (the PACKAGE= line), states one licence and a file of the package (LICENSE, COPYING, CITATION.cff, codemeta.json) another, neither a more precise form of the other: Proprietary beside the MIT text; for a project also Apache-2.0 beside it. The line names the first such file. The files of a dependency are read only when its metadata names no SPDX licence, or a list of which one name is only a family's. | 0.26.0 |
+| [`license-conflict/license-file`](#license-conflictlicense-file) | WARNING | The metadata of a project, or of a dependency (the PACKAGE= line), states one licence and a file of the package (LICENSE, COPYING, CITATION.cff, codemeta.json) another, neither a more precise form of the other: Proprietary beside the MIT text; for a project also Apache-2.0 beside it. The line names the first such file. When the metadata differs from none, it names the first two files that differ from each other (LICENSE-GPL, LICENSE-MIT). The files of a dependency are read only when its metadata names no SPDX licence, or a list of which one name is only a family's. | 0.26.0 |
 | [`license-db-missing`](#license-db-missing) | WARNING, INFO | LicenseID's licence database is not built at the path it looks in (~/.local/share/licenseid/licenses.db). Matching a licence text to an SPDX id needs it; reading a declared expression does not. INFO when the package states a licence (only the licence-file second opinion is lost), WARNING when it states none or states a licence text, which only the database can read. | 0.25.0 |
 | [`license-db-unusable`](#license-db-unusable) | WARNING | LicenseID's licence database cannot be used: it is empty, invalid or unreadable, an older LicenseID built it (build vN outdated), a newer one built it and this one cannot read it (build vN newer), or LicenseID finds no home directory to look in (HOME, or USERPROFILE on Windows, set to nothing, or no home for the account). The detail is LicenseID's; its 'pass db_path to LicenseDetector' is for a program that calls LicenseID, not for loom. | 0.25.0 |
 | [`license-lfs-pointer`](#license-lfs-pointer) | INFO | A licence file at the root of the project (LICENSE, CITATION.cff) is a Git LFS pointer, so its text is not in the checkout. Or an sdist, or an installed dependency (said with -v only), was shipped with one: the line then ends at "no licence read from it". | 0.26.0 |
@@ -243,26 +243,30 @@ values pages.
   states one licence and a file of the package (LICENSE, COPYING, CITATION.cff,
   codemeta.json) another, neither a more precise form of the other: Proprietary
   beside the MIT text; for a project also Apache-2.0 beside it. The line names
-  the first such file. The files of a dependency are read only when its metadata
-  names no SPDX licence, or a list of which one name is only a family's.
+  the first such file. When the metadata differs from none, it names the first
+  two files that differ from each other (LICENSE-GPL, LICENSE-MIT). The files of
+  a dependency are read only when its metadata names no SPDX licence, or a list
+  of which one name is only a family's.
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Declared each licence and recorded a conflict in the
   provenance; concluded none, unless a library caller concludes one. Two sources
   of the metadata that differ have a line of their own (metadata-conflict). Said
   once per package.
-- **Tell the user**: which licence the metadata states and which the file: one
-  is out of date, the package has parts under each, or the file holds the text
-  the licence builds on (the GPL's beside the LGPL, the plain text beside an
-  exception, the GPL-3.0 text beside GPL-2.0-or-later), which needs no change.
-  In the other cases they make the two agree, with an SPDX license expression of
-  all the licences if several apply, and generate again. Do not choose one or
-  edit the SBOM. For a dependency they can only check its licence and tell its
-  maintainers.
+- **Tell the user**: which licence each of the two named states: one is out of
+  date, the package has parts under each, or the file holds the text the licence
+  builds on (the GPL's beside the LGPL, the plain text beside an exception, the
+  GPL-3.0 text beside GPL-2.0-or-later), which needs no change. In the other
+  cases they make the two agree, or state the licence of the whole project in
+  project.license as an SPDX license expression of all that apply, and generate
+  again. Do not choose one or edit the SBOM. For a dependency they can only
+  check its licence and tell its maintainers.
 - **Lines**:
 
   ```text
   WARNING: FILE=<file>: <field>: the file states <file-license>, <source> states <license>; each is declared [license-conflict/license-file]
   WARNING: PACKAGE=<package>: <field>: '<path>' states <file-license>, the metadata states <license>; each is declared [license-conflict/license-file]
+  WARNING: FILE=<file>: <field>: the file states <file-license>, '<other-path>' states <license>; each is declared [license-conflict/license-file]
+  WARNING: PACKAGE=<package>: <field>: '<path>' states <file-license>, '<other-path>' states <license>; each is declared [license-conflict/license-file]
   ```
 
 ### `license-db-missing`

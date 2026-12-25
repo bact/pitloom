@@ -80,9 +80,10 @@ differs from the sketch of the design where the sketch could not say what is:
 6. Every conflict between metadata and a licence file is a `WARNING:`, for the
    main package and a dependency. Built: `license-conflict/license-file`, once
    per package, not where `metadata-conflict` was said of the same licences.
+   Files that differ only from each other have a line of the same code, once
+   per package, that names the first two; none when the metadata has its own.
    Taken, owner to confirm: `CITATION.cff` and `codemeta.json` count as such
-   files, and files that differ only from each other have no line (their record
-   stays silent, as before).
+   files.
 
 7. A `LICENSE` file that holds only a plain sentence offering two licences is
    declared and concluded for the package (`Apache-2.0 OR GPL-2.0-or-later`),

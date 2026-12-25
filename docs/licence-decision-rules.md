@@ -51,7 +51,8 @@ licence concluded names the rule in `Rule`. Metadata and one
 of those files that state licences that differ are a `conflict` too, with a
 `WARNING:` that names the first such file
 ([`license-conflict/license-file`](message-codes-licences.md#license-conflictlicense-file));
-a dependency's line names the package:
+a dependency's line names the package. When the metadata differs from none of
+them, the line names the first two files that differ from each other:
 
 | What is stated | Declared | Concluded | `Rule` |
 | --- | --- | --- | --- |
@@ -236,6 +237,7 @@ from what its installed copy states:
 | colorama: `BSD License`, a BSD-3-Clause file | both | `BSD-3-Clause` | `narrowed` |
 | mccabe: `Expat license`, the `MIT License` classifier, an MIT file | `MIT` | `MIT`; an `INFO:` names the value passed over | `statements-agree` |
 | `MIT License` and `Apache-2.0` in two headers | the first | none, with a `conflict` and a `WARNING:` | |
+| nothing, a GPL-3.0 `LICENSE-GPL` and an MIT `LICENSE-MIT` | both | none, with a `conflict` and a `WARNING:`; `project.license = "MIT OR GPL-3.0-or-later"` states what applies | |
 | ply: `BSD`, no file | it, as licence text | none | |
 
 A dependency that states no licence, or only `NOASSERTION`/`UNKNOWN`, and a

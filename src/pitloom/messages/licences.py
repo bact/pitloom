@@ -44,8 +44,10 @@ from pitloom.messages._license_family import (
 from pitloom.messages._license_family_say import say_dataset_family, say_project_family
 from pitloom.messages._license_file_conflict import (
     FILE_DIFFERS_LINE,
+    FILES_DIFFER_LINE,
     LICENSE_FILE_CONFLICT,
     PACKAGE_FILE_DIFFERS_LINE,
+    PACKAGE_FILES_DIFFER_LINE,
 )
 from pitloom.messages._license_file_read import (
     LICENSE_CUSTOM_TEXT,
@@ -99,6 +101,7 @@ __all__ = [
     "DB_MISSING_INFO_LINE",
     "DB_MISSING_LINE",
     "DB_UNUSABLE_LINE",
+    "FILES_DIFFER_LINE",
     "FILE_DIFFERS_LINE",
     "LICENSE_AMBIGUOUS",
     "LICENSE_CONFLICT",
@@ -140,6 +143,7 @@ __all__ = [
     "NOTICE_BLOCKS_LINE",
     "NOTICE_LINE",
     "PACKAGE_CONFLICT_DIFFERS_LINE",
+    "PACKAGE_FILES_DIFFER_LINE",
     "PACKAGE_FILE_DIFFERS_LINE",
     "PROJECT_FAMILY_LINE",
     "SEVERAL_TEXTS_BLOCKS_LINE",
