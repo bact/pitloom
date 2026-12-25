@@ -278,7 +278,7 @@ def _seen(sbom: str) -> tuple[str, bool]:
     seen = (variants[root.concluded[0]], len(dependency.declared) == 2)
     written = output_settings(sbom)
     assert written["license_variant"] == seen[0]
-    assert (written["read_dependency_license_files"] == "on") == seen[1]
+    assert (written["dependency_license_file_read"] == "on") == seen[1]
     return seen
 
 

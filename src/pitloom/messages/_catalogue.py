@@ -40,6 +40,7 @@ from pitloom.messages import (
     _license_db,
     _license_expression,
     _license_family,
+    _license_file_conflict,
     _license_relationship_invalid,
     _lock_entry,
     _lock_file,
@@ -75,6 +76,7 @@ from pitloom.messages import (
     _usage_unusable,
     _wheel_sboms,
     _wheels,
+    claims,
 )
 from pitloom.messages._summary import Summary
 from pitloom.messages._types import Message
@@ -137,6 +139,7 @@ MESSAGES: Final = _by_code(
         *_license_expression.ENTRIES,
         *_license_db.ENTRIES,
         *_license_family.ENTRIES,
+        *_license_file_conflict.ENTRIES,
         *_options.ENTRIES,
         *_config.ENTRIES,
         *_sbom_input.ENTRIES,
@@ -164,6 +167,7 @@ MESSAGES: Final = _by_code(
         *_sbom_name.ENTRIES,
         *_datasets.ENTRIES,
         *_text_unsafe.ENTRIES,
+        *claims.ENTRIES,
     )
 )
 

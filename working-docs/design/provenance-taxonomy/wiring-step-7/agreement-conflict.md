@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-08
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-24
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -39,7 +39,8 @@ facets, `source` (`label`, `kind`, `location`) and `ref`; `rule` per
 slot; `grades`, one entry per graded pair (as that page had it;
 ruled 2026-12-09, [step 8, Q2](../wiring-step-8/questions.md): the
 facets flat with no nested `source`, the list keys `candidate` and
-`grade`, the slot words `declared_license` and `concluded_license`,
+`grade`, the slot words `license_declared` and `license_concluded`
+(in this order since 2026-12-24),
 the key `no_conclusion`). Also from "What is
 recorded": every candidate is listed (item 1), a conflict also warns
 with a catalogue code (item 6), differing declared licences are all
@@ -163,7 +164,7 @@ For `conflict/2`:
 | `ref` | the element's `spdxId` | unset: the adapter runs before the elements exist |
 | the element the record is about | the Annotation's subject | `element`, when the caller passes it |
 | the order of candidates | declared, then the second | the order of the statements; the hand-over asks for a stable order by value |
-| the warning (item 6) | site 3 warns (`metadata-conflict`); sites 1, 2 and 6 do not; site 4 not read for it | no line. No catalogue code fits: `license-conflict` is another condition (classifiers beside an SPDX expression in one manifest) |
+| the warning (item 6) | site 3 warns (`metadata-conflict`); sites 1, 2 and 6 do not; site 4 not read for it | no line. Built 2026-12-24 for sites 1, 2 and 6: `license-conflict/license-file`; when this was read no code fitted: `license-conflict` is another condition (classifiers beside an SPDX expression in one manifest) |
 
 Data that no side holds, by site:
 

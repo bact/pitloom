@@ -84,7 +84,6 @@ log = logging.getLogger(__name__)
 def _read_pyproject_fallback(
     data: dict[str, Any],
     pyproject_path: Path,
-    name: str,
     pitloom_config: PitloomConfig,
     *,
     include_locked_dependencies: bool,
@@ -99,10 +98,7 @@ def _read_pyproject_fallback(
     )
     if poetry_meta is not None:
         return poetry_meta, pitloom_config
-    prov: dict[str, str] = {}
-    if name:
-        prov["name"] = "Source: pyproject.toml | Field: project.name"
-    return ProjectMetadata(name=name, provenance=prov), pitloom_config
+    return ProjectMetadata(name=""), pitloom_config
 
 
 def _project_name(project_data: object, pyproject_path: Path) -> str:
@@ -182,7 +178,6 @@ def read_pyproject(
         return _read_pyproject_fallback(
             data,
             pyproject_path,
-            name,
             pitloom_config,
             include_locked_dependencies=include_locked_dependencies,
             quiet=quiet,

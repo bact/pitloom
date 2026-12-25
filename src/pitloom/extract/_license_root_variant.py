@@ -19,13 +19,14 @@ from collections.abc import Iterable, Iterator
 from dataclasses import replace
 
 from pitloom.core.project import ProjectMetadata
-from pitloom.extract._license_compare import as_classified, each_statement
+from pitloom.extract._license_compare import as_classified, each_statement, same_place
 from pitloom.extract._license_conclude import ONLY, Convention, with_variant
+from pitloom.extract._license_reading import is_classifier_list
 from pitloom.extract._license_relation import RIGHT, VARIANT, each_term, relate
 from pitloom.extract._license_root_read import (
     RootRead,
-    is_project_file,
     other_metadata,
+    settled_licence,
 )
 from pitloom.extract._license_statement import LicenseStatement
 from pitloom.extract._license_variant import variant_candidates, variant_twins
@@ -52,10 +53,19 @@ def _adds_variant(open_one: LicenseStatement, other: LicenseStatement) -> bool:
 
 
 def _beside(main: RootRead, metadata: ProjectMetadata) -> Iterator[LicenseStatement]:
-    """Each other statement of the project's *metadata*, each classifier of
-    a list one, as it reads beside *main*."""
+    """Each other statement of the source of *main*, each classifier of a
+    list one, as it reads beside *main*. A list of a source that gives way
+    to another (:func:`~pitloom.extract._license_root_read.settled_licence`) says
+    nothing of it."""
+    first = settled_licence(metadata)
     for carried in metadata.stated_licences:
-        if carried.source == main.source or is_project_file(carried):
+        if main.source is None or carried.source == main.source:
+            continue
+        if not same_place(carried.source, main.source):
+            continue
+        if is_classifier_list(carried) and (
+            first is None or not same_place(first.source, main.source)
+        ):
             continue
         for one in each_statement(carried):
             if isinstance(carried.text, str):

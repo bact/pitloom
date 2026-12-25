@@ -109,7 +109,7 @@ def run_settings_of(
         provenance_detail=config.provenance_detail,
         provenance_format=config.provenance_format,
         provenance_scan_seconds=None if scan is None else scan.seconds,
-        read_dependency_license_files=(
+        dependency_license_file_read=(
             config.read_dependency_license_files
             and "read_dependency_license_files" not in inert
         ),

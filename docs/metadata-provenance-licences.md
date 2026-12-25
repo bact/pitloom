@@ -323,9 +323,9 @@ Whose statement a licence is decides the relationship. The package's own --
 its manifest, a file it ships, an AI model file's own metadata, a model card,
 its installed metadata or licence files (the project, a `loom env` package,
 or a dependency's installed copy read for a project SBOM), its PyPI JSON API
-record -- is `hasDeclaredLicense`. A licence with no source named, and the
-licence Pitloom concludes for the main package or a dependency, are
-`hasConcludedLicense`.
+record -- is `hasDeclaredLicense`. So is a licence a library caller gives with
+no provenance entry. One whose entry names no source, and the licence Pitloom
+concludes for the main package or a dependency, are `hasConcludedLicense`.
 
 ## How the copyright text is found
 

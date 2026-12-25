@@ -77,6 +77,11 @@ entries stay in the last section for history.
   changed to a 120 s sleep and a < 100 s bound (#421); watch for a `[running]`
   run near 60 s.
   *Found 2026-11-02, macOS CI leg.*
+- [ ] **A pulled file merged with its LFS pointer has a SHA-512 with no
+  entry (S).** The pointer's SBOM has the SHA-256 and a `verified_using` entry
+  of the `oid`; the pulled file's adds a measured SHA-512, but the element
+  keeps the first entry only, so nothing says where that hash is from.
+  *Found 2026-12-24, review of #871.*
 - [ ] **`--allow-lfs-fetch` (idea).** Fetching LFS content contacts a second
   server the Git URL guard does not cover; reuse the clone cap if built.
   *Found 2026-10-29, Git LFS pointer work.*

@@ -25,6 +25,7 @@ from pitloom.core.internal_error import InternalError
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project import _optional_dependencies as optional
 from pitloom.extract.project._optional_dependencies import (
+    ExtrasClaim,
     add_optional_dependencies,
     extras_table,
 )
@@ -84,7 +85,7 @@ def test_another_way_of_reading_is_a_claim_of_its_own() -> None:
         {},
         declared=True,
         own=extras_table("setup.py", "extras"),
-        claim=parsed,
+        read=ExtrasClaim(parsed),
     )
     assert _claims(metadata)[1] == parsed
 

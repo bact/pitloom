@@ -27,10 +27,12 @@ from pitloom.assemble.spdx3._provenance_comment import (
 )
 from pitloom.assemble.spdx3._provenance_encoders import (
     PitloomV2Encoder,
-    comment_provenance,
     fields_statement,
 )
 from pitloom.assemble.spdx3._provenance_fields_read import fields_annotation
+from pitloom.assemble.spdx3._provenance_minimal import (
+    comment_provenance,
+)
 from pitloom.core import claim as cm
 from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import claim_entry

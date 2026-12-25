@@ -24,7 +24,6 @@ from pitloom.assemble.spdx3 import provenance as assemble_provenance
 from pitloom.assemble.spdx3._provenance_encoders import PitloomV2Encoder
 from pitloom.core.config import PitloomConfig
 from pitloom.core.credential_policy import CredentialPolicy, fingerprint
-from pitloom.core.provenance import provenance_note
 from pitloom.export._spdx3_credentials import (
     PROVENANCE_COMMENT_PREFIX,
     GraphFinding,
@@ -32,6 +31,7 @@ from pitloom.export._spdx3_credentials import (
     find_graph_credentials,
 )
 from pitloom.messages import code_of
+from tests.provenance_helpers import old_note
 
 _SECRET = "S3CRET"
 _URL = f"https://u:{_SECRET}@h.example/x"
@@ -42,7 +42,7 @@ _POINTER = f"/comment/{_FIELD}/note"
 
 def _comment(*deps: str, field: str = _FIELD) -> str:
     """The comment the assembler writes for *deps*, as written."""
-    provenance = {field: " | ".join(provenance_note(dep) for dep in deps)}
+    provenance = {field: " | ".join(old_note(dep) for dep in deps)}
     comment = assemble_provenance.build_provenance_comment(provenance)
     assert comment is not None
     return str(comment)
@@ -50,7 +50,7 @@ def _comment(*deps: str, field: str = _FIELD) -> str:
 
 def _annotation(*deps: str) -> dict[str, Any]:
     """The annotation the assembler writes for *deps*, as JSON."""
-    provenance = {_FIELD: " | ".join(provenance_note(dep) for dep in deps)}
+    provenance = {_FIELD: " | ".join(old_note(dep) for dep in deps)}
     return {
         "spdxId": "urn:n",
         "contentType": PitloomV2Encoder.content_type,
@@ -167,7 +167,7 @@ _READ_BACK = "foo @ https://user:pa|ss@example.invalid/x"
         # back they are a space, and only the text as written is a URL.
         (_AS_WRITTEN, _AS_WRITTEN),
         # Today's builder: only the text read back is the URL.
-        (provenance_note(_READ_BACK), _READ_BACK),
+        (old_note(_READ_BACK), _READ_BACK),
     ],
     ids=["as-written", "read-back"],
 )

@@ -272,8 +272,8 @@ Its class, `unable`, was ruled on 2026-12-09 ([below](#ruled-2026-12-09-the-clas
 A package pinned at several versions is not this reason: it is
 a conflict record (step 8). Built (2026-12-09, the first output change of
 step 5): the word `REASON_ENTRY_UNUSABLE` and the outcome `partial` in
-`core/claim/_vocab_outcome.py`; its class is in `REASON_TO_CLASS` as `not-able`
-(the code's spelling of `unable`) and written nowhere (the class is not
+`core/claim/_vocab_outcome.py`; its class is in `REASON_TO_CLASS` as `unable`
+and written nowhere (the class is not
 written yet, 9.2d). **Renamed (owner, 2026-12-16): `entry-unsupported`**,
 in the code `REASON_ENTRY_UNSUPPORTED`
 ([below](#ruled-2026-12-16-entry-unusable-is-renamed-entry-unsupported)).
@@ -346,12 +346,10 @@ the SBOM must tell apart. The two cut differently
 | --- | --- | --- |
 | `file-unreadable` | `file-unreadable` | `fault` |
 | `file-unreadable` (variant `outside-project`) | none in the code; `outside-project` when a writer exists | `policy` |
-| `library-missing` | `tool-missing` | `not-able` |
-| `license-db-missing` | `tool-missing` | `not-able` |
+| `library-missing` | `tool-missing` | `unable` |
+| `license-db-missing` | `tool-missing` | `unable` |
 
-One family holds two classes; two families give one reason. The
-table gives the class as the code spells it today, `not-able`; the
-ruled name is `unable` (below).
+One family holds two classes; two families give one reason.
 
 ## Ruled 2026-12-09: the class names and three classes
 
@@ -374,17 +372,16 @@ the means: a needed tool, or support for this shape of input".
 (`entry-unusable` is `entry-unsupported` since 2026-12-16,
 [below](#ruled-2026-12-16-entry-unusable-is-renamed-entry-unsupported).)
 
-Not built: the code still spells the class `not-able`
-(`REASON_TO_CLASS` in `src/pitloom/core/claim/_reasons.py`); the rename
-belongs to step 9's reason-class pull request, not to this change.
+Built (2026-12-24): the code spells the class `unable`
+(`REASON_TO_CLASS` in `src/pitloom/core/claim/_reasons.py`); the class is
+not written in an SBOM yet.
 
 ## Ruled 2026-12-16: `entry-unusable` is renamed `entry-unsupported`
 
 **Ruled (owner, 2026-12-16):** the reason `entry-unusable` (ruled
 2026-12-09, [above](#ruled-2026-12-09-a-lock-entry-that-cannot-be-used))
 is renamed `entry-unsupported`, on the pattern of its sibling
-`format-unsupported`. Its meaning and its class (`unable`, `not-able`
-in the code) stay.
+`format-unsupported`. Its meaning and its class (`unable`) stay.
 
 | Reason | Class | Meaning |
 | --- | --- | --- |

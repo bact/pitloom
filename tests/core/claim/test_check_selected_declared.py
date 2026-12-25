@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Tests for a declared licence that a rule chose over another (step 8
-Q14, ruled 2026-12-21, B): ``selected`` in ``declared_license`` when the
+Q14, ruled 2026-12-21, B): ``selected`` in ``license_declared`` when the
 record names the rule of that slot. The check
 (:mod:`pitloom.core.claim._check_conflict`) and the generated schema
 (:mod:`scripts.claim_schemas.records`) are held to one answer.
@@ -26,7 +26,7 @@ from tests.scripts import _claim_schemas as cs
 
 pytestmark = pytest.mark.platform  # it loads a script by its path
 
-_DECL, _CONC = cm.DECLARED_LICENSE_SLOT, cm.CONCLUDED_LICENSE_SLOT
+_DECL, _CONC = cm.LICENSE_DECLARED_SLOT, cm.LICENSE_CONCLUDED_SLOT
 _BY_ORDER = (_DECL, cm.RULE_SOURCE_ORDER)
 
 _KEPT = candidate(
@@ -157,10 +157,10 @@ def test_a_declared_licence_is_selected_only_by_a_rule(
 def test_the_ruled_record_as_written() -> None:
     """The example of the ruling, as ``conflict/2`` will hold it."""
     statement = conflict_statement(_RECORD)
-    assert statement["rule"] == {"declared_license": "source-order"}
+    assert statement["rule"] == {"license_declared": "source-order"}
     candidates = statement["candidate"]
     assert isinstance(candidates, list)
     assert [(c["value"], c["status"], c.get("slot")) for c in candidates] == [
-        ("MIT", "selected", "declared_license"),
+        ("MIT", "selected", "license_declared"),
         ("Apache-2.0", "passed-over", None),
     ]

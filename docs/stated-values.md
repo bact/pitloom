@@ -49,7 +49,7 @@ What a placeholder leaves when no real value or none follows it:
 | Field | SBOM |
 | --- | --- |
 | licence | `NoAssertionLicense` |
-| dataset field | left out. The exception is your own `declared_license="NOASSERTION"`, written as `NoAssertionLicense` |
+| dataset field | left out. The exception is your own `license_declared="NOASSERTION"`, written as `NoAssertionLicense` |
 | project version from `setup.py`, `setup.cfg`, Poetry, a wheel or an sdist | left out, with one `INFO:` ([`project-version-missing`](message-codes-metadata.md#project-version-missing)) |
 | project name (`setup.py`, `setup.cfg`, `pyproject.toml`, a wheel, an sdist) | the stand-in `unknown`, with no PURL and no ID registry entry |
 | author, e-mail (`[project].authors`, `[tool.poetry].authors`, `setup.py`, `setup.cfg`, package metadata) | left out: no Person of that name, no e-mail identifier |
@@ -238,12 +238,12 @@ warnings for the project's other fields are printed too.
 | `setup.py`, `setup.cfg` | `setup.py`'s; for a licence, a `license` field beats a classifier; for a URL label, the one the merged table holds | a [conflict annotation](metadata-provenance-project.md#conflicts) and one `WARNING:` (`metadata-conflict`) |
 | declared, installed | the declared value | the same |
 | a family of licences (`BSD License`), a licence of it, from two sources of a project or a dataset | the licence of the family | one `INFO:` (`license-ambiguous/family`) |
-| project's stated licence, different licence in its files | both, each `hasDeclaredLicense`; none concluded | a conflict annotation; with only the family stated, the files' is `hasConcludedLicense`, with no conflict |
+| project's stated licence, different licence in its files | both, each `hasDeclaredLicense`; none concluded | a conflict annotation and one `WARNING:` (`license-conflict/license-file`); with only the family stated, the files' is `hasConcludedLicense`, with no conflict |
 | `PKG-INFO`, `pyproject.toml` of an sdist (licence) | `PKG-INFO`'s | a conflict annotation and one `WARNING:` (`metadata-conflict`) |
 | the `license` field and a `License ::` classifier of one source | the field's | the same, when each names a licence that the other does not; a field of free text that names only some of several classifiers' licences: each is declared, one `WARNING:` (`license-ambiguous`) |
-| an SPDX license expression (`project.license`, `License-Expression`) and `License ::` classifiers | the expression; it can still be concluded | no annotation, one `WARNING:` (`license-conflict`) when they differ; in a `pyproject.toml` on disk also when they agree |
+| an SPDX license expression (`project.license`, `License-Expression`) and `License ::` classifiers of one source | the expression; it can still be concluded | no annotation, one `WARNING:` (`license-conflict`) when they differ; in a `pyproject.toml` on disk also when they agree |
 | two headers of a dependency that name different licences | the first, `hasDeclaredLicense`; none concluded | a conflict annotation and one `WARNING:` (`metadata-conflict`) |
-| a dependency's family of licences, a licence outside it in its files | both, each `hasDeclaredLicense`; none concluded | a conflict annotation |
+| a dependency's family of licences, a licence outside it in its files | both, each `hasDeclaredLicense`; none concluded | a conflict annotation and one `WARNING:` (`license-conflict/license-file`) |
 | exact pin, lock | the declared pin | a conflict annotation and one `WARNING:` (`dependency-pin-conflict`) |
 | range, lock | the locked version | the same |
 | exact pin whose marker is false here, lock | the locked version | one `INFO:` (`dependency-pin-conflict/marker`) |

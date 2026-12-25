@@ -13,7 +13,7 @@ statements of the metadata that differ).
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, replace
 from typing import Any, Final, NamedTuple
 
@@ -63,6 +63,7 @@ __all__ = [
     "same_words",
     "settled_licence",
     "subject_of",
+    "read_beside",
 ]
 
 #: The provenance keys of the main package's two licences.
@@ -102,6 +103,11 @@ class RootRead:
             for other in others:
                 statement = as_classified(statement, other.statement)
         return replace(self, statement=statement)
+
+    @property
+    def is_of_file(self) -> bool:
+        """Whether one of the package's own files says it, not its metadata."""
+        return self.source is not None and self.source.kind == cm.KIND_PACKAGE_FILE
 
     @property
     def declares(self) -> bool:
@@ -263,3 +269,10 @@ def _caller_entry(statement: LicenseStatement) -> str:
                 change=read.change,
             )
     return claims_entry(claim)
+
+
+def read_beside(
+    stated: Sequence[RootRead], others: Sequence[RootRead]
+) -> list[RootRead]:
+    """Each of *stated* as it reads beside the rest and *others*."""
+    return [one.beside([*stated, *others]) for one in stated]

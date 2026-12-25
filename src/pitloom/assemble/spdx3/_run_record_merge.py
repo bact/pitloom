@@ -17,7 +17,7 @@ the merge (:class:`RunReach`):
   is resolved to the elements of its own fragment its scope names, of the
   kinds its defaults apply to; a scope naming anything else says so and
   reaches it not. The record is then put on the merged document under
-  ``<document>#RunRecord-<16 hex of the SHA-256 of its statement>``, so
+  ``<document>#Annotation-run-<16 hex of its statement's SHA-256>``, so
   two records of one document id that differ never meet as one element,
   equal ones do in any order, and a merged SBOM merges again.
 - The set holds the elements themselves, not their ids, so it follows a
@@ -48,12 +48,11 @@ See also: :mod:`pitloom.assemble.spdx3._run_record` (the record) and
 
 from __future__ import annotations
 
-import hashlib
 import json
 import logging
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
-from typing import Any, Final
+from typing import Any
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -61,7 +60,6 @@ from pitloom.assemble.spdx3._fragments_model_names import remove_annotations
 from pitloom.assemble.spdx3._fragments_outcomes import drop_malformed_outcomes
 from pitloom.assemble.spdx3._provenance_fields_read import fields_annotation
 from pitloom.assemble.spdx3._run_record import (
-    RUN_RECORD_PREFIX,
     SCOPE_KEY,
     default_kinds,
     run_record_statement,
@@ -77,8 +75,9 @@ from pitloom.assemble.spdx3._run_record_write_out import (
     own_entries,
     write_out_hashes,
 )
+from pitloom.core.annotation_id import content_annotation_id
 from pitloom.core.canonical_json import canonical_json
-from pitloom.core.claim import FIELDS_SCHEMA_V2
+from pitloom.core.claim import FIELDS_SCHEMA_V2, RUN_KIND
 from pitloom.core.internal_error import reraise_internal
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.messages.fragment_merges import say_run_records_differ
@@ -91,8 +90,6 @@ from pitloom.messages.fragments import (
 __all__ = ["RunReach", "Touched", "element_hashes", "fold_run_records"]
 
 log = logging.getLogger(__name__)
-
-_DIGEST_CHARS: Final = 16
 
 
 @dataclass
@@ -271,9 +268,9 @@ class RunReach:
             if type(o).__name__ in kinds and getattr(o, "verifiedUsing", None)
         }
         if self.root_id is not None:
-            digest = hashlib.sha256(canonical_json(statement).encode("utf-8"))
-            hexdigest = digest.hexdigest()[:_DIGEST_CHARS]
-            annotation.spdxId = f"{self.root_id}#{RUN_RECORD_PREFIX}-{hexdigest}"
+            annotation.spdxId = content_annotation_id(
+                self.root_id, RUN_KIND, canonical_json(statement)
+            )
             annotation.subject = self.root_id
         members = self.members.setdefault(str(annotation.spdxId), {})
         for element in reached:

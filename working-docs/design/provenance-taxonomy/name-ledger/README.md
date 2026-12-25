@@ -92,18 +92,18 @@ then run it by hand.
 | --- | --- | --- | --- | --- | --- | --- |
 | Key of a claim string | [keys.md](keys.md) | 25 | 5 | 0 | 0 | 20 |
 | Key of a JSON record | [keys.md](keys.md) | 58 | 22 | 1 | 2 | 33 |
-| Slot of a conflict record | [keys.md](keys.md) | 2 | 0 | 2 | 0 | 0 |
+| Slot of a conflict record | [keys.md](keys.md) | 2 | 2 | 0 | 0 | 0 |
 | Schema marker | [keys.md](keys.md) | 7 | 1 | 5 | 0 | 1 |
 | Prefix of a comment line | [keys.md](keys.md) | 3 | 0 | 1 | 0 | 2 |
 | Kind of a record | [keys.md](keys.md) | 6 | 1 | 0 | 0 | 5 |
 | Criterion of a unification | [keys.md](keys.md) | 4 | 0 | 0 | 0 | 4 |
 | Word of `value_type` | [keys.md](keys.md) | 6 | 1 | 0 | 0 | 5 |
 | Word of `role` in `conflict/1` | [keys.md](keys.md) | 5 | 0 | 0 | 0 | 5 |
-| Setting | [settings.md](settings.md) | 25 | 9 | 0 | 2 | 14 |
-| Word of a setting's value | [settings.md](settings.md) | 18 | 5 | 0 | 0 | 13 |
+| Setting | [settings.md](settings.md) | 27 | 9 | 0 | 2 | 16 |
+| Word of a setting's value | [settings.md](settings.md) | 21 | 5 | 0 | 0 | 16 |
 | Field of a default | [settings.md](settings.md) | 1 | 1 | 0 | 0 | 0 |
 | Word of `applies_to` | [settings.md](settings.md) | 4 | 4 | 0 | 0 | 0 |
-| Field name | [fields.md](fields.md) | 152 | 25 | 1 | 3 | 123 |
+| Field name | [fields.md](fields.md) | 153 | 25 | 1 | 3 | 124 |
 | Word of `asserter` | [words.md](words.md) | 5 | 5 | 0 | 0 | 0 |
 | Word of `basis` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
 | Word of `candidate-status` | [words.md](words.md) | 3 | 0 | 0 | 0 | 3 |
@@ -116,12 +116,12 @@ then run it by hand.
 | Word of `no-conclusion-reason` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
 | Word of `outcome` | [words.md](words.md) | 6 | 2 | 0 | 0 | 4 |
 | Word of `reason` | [words.md](words.md) | 25 | 23 | 1 | 0 | 1 |
-| Word of `reason-class` | [words.md](words.md) | 6 | 5 | 1 | 0 | 0 |
+| Word of `reason-class` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
 | Word of `selection-rule` | [words.md](words.md) | 10 | 3 | 0 | 0 | 7 |
 | Word of `source-kind` | [words.md](words.md) | 19 | 1 | 0 | 0 | 18 |
 | Word of `stand-in-technique` | [words.md](words.md) | 4 | 3 | 1 | 0 | 0 |
 | Word of `technique` | [words.md](words.md) | 40 | 24 | 0 | 0 | 16 |
-| Every name |  | 475 | 164 | 13 | 7 | 291 |
+| Every name |  | 481 | 167 | 10 | 7 | 297 |
 
 ## Names that break the naming rule
 
@@ -212,7 +212,6 @@ could give would be missing above.
 | `core.claim._fields` | `_claims` | `name` |
 | `core.dataset_merge` | `merge_dataset_into` | `item.name` |
 | `core.evidence` | `record_stated` | `field` |
-| `extract._extract_utils` | `record_dict_field_provenance` | `<name>.<name>` |
 | `extract._model_file_read` | `_restore_source_name` | `key` |
 | `extract._model_sidecar_facts` | `_fill` | `hyperparameter.key` |
 | `extract.ai_model._tflite_properties` | `tflite_properties` | `property.key` |

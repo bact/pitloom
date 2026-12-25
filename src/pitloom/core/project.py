@@ -30,7 +30,7 @@ from pitloom.core.lock_origin import (
     LockOrigin,
     lock_outcomes,
     lock_provenance,
-    lock_seed_text,
+    lock_seed_facts,
 )
 from pitloom.core.locked_hash import LockedHash
 from pitloom.core.path_below import nfc
@@ -268,6 +268,11 @@ class ProjectMetadata:
     #: :attr:`dependencies_origin` (one per file, its keys a location);
     #: empty when none was recorded.
     dependencies_claims: tuple[Claim, ...] = ()
+    #: The claims of each requirement of ``dependencies``, by its canonical
+    #: spelling, when the list is read from two files
+    #: (:mod:`pitloom.core.dependency_statements`); empty when one claim
+    #: is every requirement's, or no reader set it.
+    dependency_claims: dict[str, tuple[Claim, ...]] = field(default_factory=dict)
     #: The files, relative to the project directory as the project lists
     #: them, the dependencies were read from (a requirements file
     #: ``[tool.setuptools.dynamic]`` or ``setup.cfg``'s ``file:`` names):
@@ -296,6 +301,7 @@ class ProjectMetadata:
         "authors",
         "urls",
         "dependencies",
+        "dependency_claims",
         "dependency_files",
         "locked_dependencies",
         "locked_dependency_hashes",
@@ -391,17 +397,13 @@ class ProjectMetadata:
 
     def locked_dependencies_seed(self) -> str | None:
         """What the lock source adds to the seed of the document id
-        (:func:`~pitloom.core.models.compute_doc_uuid`), ``None`` for none.
-
-        From the typed origin a reader recorded
-        (:meth:`stated_lock_origin`), so the wording of the provenance
-        string is no id input. A provenance string a caller set, with no
-        origin or after one was recorded, seeds as given; none, no seed.
-        """
-        origin = self.stated_lock_origin()
-        if origin is not None:
-            return lock_seed_text(origin)
-        return self.provenance.get("locked_dependencies")
+        (:func:`~pitloom.core.models.compute_doc_uuid`): the facts of
+        ``locked_dependencies_origin``
+        (:func:`~pitloom.core.lock_origin.lock_seed_facts`), ``None`` with no
+        origin. No provenance string is an id input, whoever wrote it: a
+        caller who drops the lock sets the origin to ``None`` too."""
+        origin = self.locked_dependencies_origin
+        return None if origin is None else lock_seed_facts(origin)
 
 
 def merge_project_metadata(

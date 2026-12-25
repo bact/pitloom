@@ -151,7 +151,7 @@ already as `model_reader`.
 Planned by other steps, in the same map: `hub_access`, `lock_file_size`,
 `pypi_answer_size`, `authors_file_size`, `pypi_timeout`,
 `authors_file_timeout` (ruled or listed there);
-`read_dependency_license_files` (proposed, step 7).
+`dependency_license_file_read` (proposed, step 7).
 
 Left out (proposed), with the reason: the `creation` keys, `creator`,
 `--creation-tool` and `--no-creation-tool` (already in the creation
@@ -193,7 +193,7 @@ setting: question 2 c).
   the present rule says; the `WARNING:` for an inert option stays.
 - The scan's time limit only with the scan, as the Hub's two (ruled for
   the Hub: "only Hub runs").
-- The id of a record a merge moves is `RunRecord-<16 hex>` of its
+- The id of a record a merge moves is `Annotation-run-<16 hex>` of its
   statement (`_run_record_merge.py:225`): it changes with 4b for every
   merged SBOM, and again in slice 13.
 
@@ -217,7 +217,7 @@ flags: one case that an input reaches the record).
 
 - **Two records with different values** (measured with
   `dataset_hash_size` 1 and the default): both stay, each as its own record
-  (`RunRecord-1` and `RunRecord-<16 hex>`) with its own scope; no line is
+  (`Annotation-run-1` and `Annotation-run-<16 hex>`) with its own scope; no line is
   said; none wins. Equal records fold into one, also the merge's own. With
   more settings fewer records fold, so a merged SBOM holds more of them,
   and slice 6b (an element in two scopes that differ leaves both) fires

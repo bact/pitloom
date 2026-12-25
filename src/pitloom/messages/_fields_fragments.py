@@ -117,6 +117,14 @@ FRAGMENT_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             f"{EXCERPT_MEANING}",
             free=True,
         ),
+        "other_id": Field(
+            r".+",
+            entity_text,
+            "<other-id>",
+            "the spdxId of an element another input gives the same id as the "
+            f"one named before it, {_MASKED}",
+            free=True,
+        ),
         "property": Field(
             PROPERTY_PATTERN,
             property_text,

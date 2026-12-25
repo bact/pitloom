@@ -107,15 +107,15 @@ def _conflict_record() -> cm.ConflictRecord:
             _candidate(
                 cm.SELECTED,
                 value="Apache-2.0",
-                slot=cm.CONCLUDED_LICENSE_SLOT,
+                slot=cm.LICENSE_CONCLUDED_SLOT,
                 asserter=cm.SBOM_AUTHOR,
                 source=cm.SourceRef(label="pyproject.toml", kind=cm.KIND_CONFIG),
             ),
-            _candidate(cm.COEXISTING, slot=cm.DECLARED_LICENSE_SLOT),
+            _candidate(cm.COEXISTING, slot=cm.LICENSE_DECLARED_SLOT),
             _candidate(cm.PASSED_OVER, value="BSD", reason=cm.NO_CLAIM_NEAR_MISS),
         ),
         grades=(cm.Grade((0, 1), cm.INCOMPATIBLE),),
-        rules=((cm.CONCLUDED_LICENSE_SLOT, cm.RULE_SOURCE_ORDER),),
+        rules=((cm.LICENSE_CONCLUDED_SLOT, cm.RULE_SOURCE_ORDER),),
     )
 
 
@@ -364,7 +364,7 @@ def _with(index: int, **changes: Any) -> _Change:
 
 
 _SAID: list[tuple[str, _Change]] = [
-    ("selected-repeated", _with(1, status=cm.SELECTED, slot=cm.CONCLUDED_LICENSE_SLOT)),
+    ("selected-repeated", _with(1, status=cm.SELECTED, slot=cm.LICENSE_CONCLUDED_SLOT)),
     ("no-conclusion-with-selected", lambda r: replace(r, no_conclusion="differs")),
     (
         "candidates-too-few",
@@ -381,7 +381,7 @@ _SAID: list[tuple[str, _Change]] = [
     ("licence-slot-wrong", _with(1, asserter=cm.OTHER_PARTY)),
     (
         "coexisting-wrong-slot",
-        _with(1, slot=cm.CONCLUDED_LICENSE_SLOT, asserter=cm.SBOM_AUTHOR),
+        _with(1, slot=cm.LICENSE_CONCLUDED_SLOT, asserter=cm.SBOM_AUTHOR),
     ),
     ("why-not-passed-over", _with(1, reason=cm.NO_CLAIM_NEAR_MISS)),
     ("eligibility-rule-and-reason", _with(2, eligibility_rule="not-comparable")),
@@ -389,7 +389,7 @@ _SAID: list[tuple[str, _Change]] = [
     ("rule-not-eligibility", _with(2, reason=None, eligibility_rule=cm.RULE_LATEST)),
     ("written-form-only", _with(1, change=cm.ChangeSteps(written="mit"))),
     ("facet-missing", _with(1, value=None)),
-    ("passed-over-with-slot", _with(2, slot=cm.DECLARED_LICENSE_SLOT)),
+    ("passed-over-with-slot", _with(2, slot=cm.LICENSE_DECLARED_SLOT)),
     (
         "tool-missing-matched",
         _with(1, method=cm.MATCHED, technique=cm.TECHNIQUE_LICENSE_TEXT),

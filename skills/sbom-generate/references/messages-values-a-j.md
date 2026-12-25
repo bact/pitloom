@@ -29,9 +29,10 @@ prefix uses.
 | `<base>` | a base model the model declares (its card, its file or the Hub), as stated, credentials masked, cut short; escaped when it holds a control character |
 | `<base-name>` | the SBOM base name used (in <base-name>.spdx3.json), cut to 500 characters (`...` after it when cut); escaped when it holds a control character |
 | `<base-source>` | the file that states a base model, as its claim names it (`README.md`), else the model's own; cut short, escaped when it holds a control character |
-| `<broken-rules>` | each rule of a conflict record that one breaks, by its code (`source-missing`), sorted, comma-separated |
+| `<broken-rules>` | each rule of a conflict record, claim or source outcome that one breaks, by its code (`source-missing`), sorted, comma-separated |
 | `<cap>` | the cap's name as the user gives it, a flag's or key's name (`max-model-extract-bytes`), or a fixed cap's (`canonical-JSON-integer`); the code's variant names the run record's setting (`model-extract-size`) |
 | `<card>` | the kind of card: `model card`, `dataset card`, `Hugging Face dataset card` |
+| `<claim-field>` | the field a claim is about, as the claim names it (`base_model`, `hyperparameter.lr`); escaped when it holds a control character |
 | `<claimant>` | the other element, key or spelling that wants the same id or holds it (a path, a name, `name@version`), as given, a URL's credentials masked; in quotes, escaped, when it holds a control character |
 | `<classifiers>` | the `License ::` classifiers, sorted, comma-separated, each on one line, a URL's credentials masked, cut to 120 characters (`...` after it when cut), in quotes, escaped when it holds a control character |
 | `<command>` | the git command that was stopped or failed (`clone`, `fetch`, `ls-remote`, `checkout`) |
@@ -73,6 +74,7 @@ prefix uses.
 | `<field>` | the project setting that lists the file (`project.readme`, `tool.setuptools.dynamic.dependencies`, `setup.cfg metadata.long_description`), a licence value's field (`License-Expression`), or a project metadata key or table (`project.version`, `[tool.poetry] 'readme'`); in quotes, escaped, when it holds a control character |
 | `<fields>` | the model fields not recorded, or recorded weaker, comma-separated, each with a note in brackets when it has one (`type_of_model`, `properties.tags (kept as raw string)`) |
 | `<file>` | a file as Pitloom names it (its path, or a remote document's URL or Hub dataset id); in quotes, escaped, when it holds a control character |
+| `<file-license>` | the licence a file of the package states, on one line, a URL's credentials masked, cut to 120 characters (`...` after it when cut), in quotes, escaped when it holds a control character |
 | `<files>` | file names, comma-separated, `and N more` after the last one shown; a name in quotes, escaped, when it holds a control character |
 | `<fingerprint>` | `sha256:` and the first hex digits of the SHA-256 of the value as the SBOM writes it: what --accept-url-credential takes |
 | `<directories>` | the subdirectories that hold a Python project, comma-separated, `and N more` after the last one shown; a name in quotes, escaped, when it holds a control character |

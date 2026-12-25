@@ -31,13 +31,10 @@ from pitloom.assemble.spdx3.provenance import (
     resolve_encoder,
 )
 from pitloom.core.evidence import NOT_MEASURED, evidence_segment
-from pitloom.core.field_origin import field_provenance
 from pitloom.core.internal_error import InternalError
 from pitloom.core.models import _clear_doc_counters
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
-from pitloom.extract._core_metadata import classifier_provenance
-from pitloom.extract.project._setup_cfg_requirements import cfg_origin
 from pitloom.messages import code_of
 
 from .conftest import _DOC_NAME, _DOC_UUID, _make_ci, _make_subject
@@ -329,8 +326,8 @@ def test_filter_high_signal_keeps_nonmanifest_sources() -> None:
 @pytest.mark.parametrize(
     "source",
     [
-        classifier_provenance("Source: wheel metadata"),  # wheel, sdist, installed
-        field_provenance(cfg_origin("metadata.classifiers"), "license"),
+        "Source: wheel metadata | Field: Classifier",  # wheel, sdist, installed
+        "Source: setup.cfg | Field: metadata.classifiers",
         "Source: setup.py | Field: setup(classifiers=...)",
         "Source: pyproject.toml | Field: project.classifiers",
         "Source: hatchling build backend | Field: project.classifiers",

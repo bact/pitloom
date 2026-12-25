@@ -12,8 +12,7 @@ one): ``{"schema": ..., "kind": "run", "setting": {...}, "default":
 {...}, "scope": {...}}``, written as canonical JSON, so ``setting`` is an
 object in the order of RFC 8785; with ``"asked": {...}`` only when the
 SBOM differs from what was asked for (the address, and the version or
-revision asked for). Its id is minted under a prefix of its own
-(``RunRecord-<n>``), so no ``Annotation-<n>`` of the document moves for it.
+revision asked for).
 
 Every record states its scope (``namespace``, ``element``): a default
 reaches only the elements of the run that wrote it, of the kinds it
@@ -32,6 +31,7 @@ from typing import Any, Final
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.core.annotation_id import annotation_id
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import (
     DERIVED,
@@ -45,13 +45,11 @@ from pitloom.core.claim import (
 )
 from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.models import generate_spdx_id
 from pitloom.core.run_settings import RunSettings
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 
 __all__ = [
     "HASH_DEFAULT_APPLIES_TO",
-    "RUN_RECORD_PREFIX",
     "APPLIES_TO_TYPES",
     "SCOPE_KEY",
     "add_run_record",
@@ -63,8 +61,6 @@ __all__ = [
     "under",
 ]
 
-#: The id prefix of a run record (its own counter).
-RUN_RECORD_PREFIX: Final = "RunRecord"
 #: The element types the hash default holds for (flip.md O-13, O-16): a
 #: file and a model, not a package (a package's hash has no entry until
 #: the dependencies step); sorted.
@@ -155,9 +151,7 @@ def add_run_record(
     }
     scope = scope_of(document_id, run_ids, run_ids)
     annotation = spdx3.Annotation(
-        spdxId=generate_spdx_id(
-            RUN_RECORD_PREFIX, doc_name=doc_name, doc_uuid=doc_uuid
-        ),
+        spdxId=annotation_id(RUN_KIND, doc_name, doc_uuid),
         creationInfo=creation_info,
         annotationType=spdx3.AnnotationType.other,
         contentType="application/json",

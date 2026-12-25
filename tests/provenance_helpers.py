@@ -18,13 +18,24 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from pitloom.core.provenance import parse_provenance_value
+from pitloom.core.provenance import (
+    parse_provenance_value,
+    sanitize_provenance_text,
+)
 from pitloom.core.untrusted_text import DISPLAY_CONTROLS
 
 _COMMENT_PREFIXES = ("Metadata provenance: ", "Metadata provenance/2: ")
 
 #: ``(where, field, sorted keys)`` of one provenance entry.
 Shape = list[tuple[str, str, tuple[str, ...]]]
+
+
+def old_note(text: str) -> str:
+    """*text* as one note segment of the old string form, as 0.25.2 wrote it:
+    after ``Note: `` when it holds a ``:``. Nothing in Pitloom writes one
+    now; a merge and the credential check still meet it."""
+    shown = sanitize_provenance_text(text)
+    return f"Note: {shown}" if ":" in shown else shown
 
 
 def _graph(sbom: str) -> list[dict[str, Any]]:

@@ -158,7 +158,7 @@ _STEPS: dict[str, Any] = {
     "scan_model_usage": True,
     "read_dependency_license_files": True,
 }
-_FILES = "read_dependency_license_files"
+_FILES = "dependency_license_file_read"
 _DETECTION, _ENRICH = "content_type_detection", "local_enrichment"
 _USAGE, _TEXT, _SCAN = "model_usage_scan", "relationship_description", "provenance_scan"
 #: The steps a route never takes, the Hub no registry either.
@@ -321,7 +321,7 @@ _GIVEN = {
     "provenance_detail": "minimal",
     "provenance_format": "both",
     "provenance_scan": "off",
-    "read_dependency_license_files": "on",
+    "dependency_license_file_read": "on",
     "relationship_description": "on",
     "source_metadata": "auto",
     "source_metadata_size": "65536 B",
@@ -414,7 +414,7 @@ _ONE_SETTING_IDLE: dict[str, dict[str, Any]] = {
     "file_header_read": {"extract_file_header": False},
     "content_type_detector": {"content_type_detector": "extension"},
     "license_variant": {"license_variant": "none"},
-    "read_dependency_license_files": {"read_dependency_license_files": True},
+    "dependency_license_file_read": {"read_dependency_license_files": True},
     "local_enrichment": {"enrich": True},
     "model_usage_scan": {"scan_model_usage": True},
     "download_size": {"config": {"max_download_bytes": 7}},
