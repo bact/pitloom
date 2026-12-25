@@ -15,7 +15,9 @@ which holds the rule for each case: say so plainly, do not paper over it).
 ## Contents
 
 - [AI model formats](#ai-model-formats)
-  - [Models listed or read in part](#models-listed-or-read-in-part)
+  - [Models not read, or read in part](#models-not-read-or-read-in-part)
+  - [Files that are not models](#files-that-are-not-models)
+  - [Files beside the model](#files-beside-the-model)
   - [What each reader records](#what-each-reader-records)
   - [Git URLs and Hugging Face models](#git-urls-and-hugging-face-models)
   - [Producer and parameter count](#producer-and-parameter-count)
@@ -32,7 +34,7 @@ Formats, suffixes and header checks:
 with `GGUF` or `lCRF`), and a Python path-configuration `.pth`, are silently
 not models (other tools use those suffixes).
 
-### Models listed or read in part
+### Models not read, or read in part
 
 A **stub** is an `ai_AIPackage` whose
 provenance has a source outcome of the model file itself
@@ -88,6 +90,34 @@ Pitloom did, what to tell the user):
 - A Core ML `.mlpackage` is read on disk only: in a wheel it is listed by its
   files (`[no-reader]`). Its count comes from the specification: Pitloom does
   not check that the weight file is whole.
+- A GGUF header over a bound is read in part, with one `WARNING: ... cap;
+  fields from <key> on and the tensor shapes not read [over-cap/reader-field-limit]` (`pair
+  <N>`, counted from 1, when the key is over a bound or empty; `pair <N>
+  length as declared` for an array of an empty key): the fields before it
+  are recorded, no parameter count, and the artifact-metadata annotation
+  is `truncated` when pairs are left unread. An array cut there
+  keeps its length as declared (`Asserter: originator | Technique:
+  stated-count | Basis: declared`, as the length of every array of
+  numbers or booleans: the count the array states, no element counted).
+
+A model whose read fails is a stub, never dropped, with the same `WARNING:`
+from a scan and from `loom model FILE` (exit 0).
+
+You explain and relay the advice; you never run the fix, install an extra,
+add `--trust-model-files` or raise a cap.
+
+### Files that are not models
+
+- No `ai_AIPackage`, the file is no model: `[model-wrong-format]` (not for a
+  format with no signature, such as ONNX: `[model-unreadable]` and a stub), or a Git
+  LFS pointer (`[lfs-pointer]`, `[lfs-pointer/shipped]`,
+  `[lfs-pointer-malformed]`). A Git LFS pointer is a small placeholder file
+  that stands in for the real content in a repository: Pitloom lists it by
+  the SHA-256 the placeholder states (no SHA-512, no content type) and never
+  reads or downloads the content.
+
+### Files beside the model
+
 - A model on disk (not GGUF or NumPy, not a trainer's `optimizer.pt`,
   `scheduler.pt`, `scaler.pt` or `rng_state[_<n>].pth` in any letter case,
   not a member of a wheel or sdist, not one whose own read failed or went
@@ -109,35 +139,13 @@ Pitloom did, what to tell the user):
   failed | Reason: source-malformed | Reason-Class: fault`; over a limit: `refused |
   Reason: over-reader-model-limit | Reason-Class: limit`). The model is kept as its own file
   states it: tell the user which file gave nothing; do not edit it.
-- No `ai_AIPackage`, the file is no model: `[model-wrong-format]` (not for a
-  format with no signature, such as ONNX: `[model-unreadable]` and a stub), or a Git
-  LFS pointer (`[lfs-pointer]`, `[lfs-pointer/shipped]`,
-  `[lfs-pointer-malformed]`). A Git LFS pointer is a small placeholder file
-  that stands in for the real content in a repository: Pitloom lists it by
-  the SHA-256 the placeholder states (no SHA-512, no content type) and never
-  reads or downloads the content.
-
-You explain and relay the advice; you never run the fix, install an extra,
-add `--trust-model-files` or raise a cap.
 
 ### What each reader records
-
-A model whose read fails is a stub, never dropped, with the same `WARNING:`
-from a scan and from `loom model FILE` (exit 0). Beyond that:
 
 - A file-named entry with other properties was read: NumPy, fastText,
   CRFsuite and classic PyTorch carry no model name, nor does an ONNX file
   whose `graph.name` is a tool's default (`main_graph`, `merged`, ...) or
   its writing tool's name (`spox_graph` from `spox`).
-- A GGUF header over a bound is read in part, with one `WARNING: ... cap;
-  fields from <key> on and the tensor shapes not read [over-cap/reader-field-limit]` (`pair
-  <N>`, counted from 1, when the key is over a bound or empty; `pair <N>
-  length as declared` for an array of an empty key): the fields before it
-  are recorded, no parameter count, and the artifact-metadata annotation
-  is `truncated` when pairs are left unread. An array cut there
-  keeps its length as declared (`Asserter: originator | Technique:
-  stated-count | Basis: declared`, as the length of every array of
-  numbers or booleans: the count the array states, no element counted).
 - Keras v3 (`.keras`) gives the class (`ai_typeOfModel`), name,
   scalar config entries (`ai_hyperparameter`), input shape, the Keras version
   (provenance only) and, as properties in the artifact-metadata annotation,
@@ -149,6 +157,7 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   A member that does not parse is one `WARNING: ... [model-field-unreadable]`
   and the other member is still read; an absent, `null` or `{}`
   `compile_config` is a model not compiled, silently.
+
 ### Git URLs and Hugging Face models
 
 - A model from a Git URL, named or in a Git project's build file list, in a
@@ -188,6 +197,7 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   When the Hub does not answer (no commit, no version), its document id,
   PURL commit and every spdxId no ID registry pins differ from an answered
   run's (a registry can pin the model's).
+
 ### Producer and parameter count
 
 - Producer and parameter count (`ai_AIPackage`): `originatedBy` holds one
@@ -243,6 +253,7 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   nothing to do). Detail:
   <https://bact.github.io/pitloom/ai-model-formats/#producer-and-parameter-count>
   and <https://bact.github.io/pitloom/ai-model-formats/#what-the-count-counts>.
+
 ### Names, labels and escaped text
 
 - A name ending `...~` and 8 hex digits was cut at 1024 characters (code
@@ -289,6 +300,7 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   [text-unsafe]`; a fragment merge escapes each fragment as it loads it:
   `WARNING: Merge: ELEMENT=<spdx-id> FILE=<file>: invisible or bidi control
   characters written as \uXXXX in <properties> [text-unsafe]`.
+
 ### Model type and reading values back
 
 - `INFO: FORMAT=<fmt> FILE=<path>: no SPDX 3.0.1 property: model-architecture
@@ -318,6 +330,7 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   fastText `label` is a JSON array too, so parse it, do not split on
   commas. A `truncated` key means entries were left out;
   `truncated_key_count` says how many. How to decode: <https://bact.github.io/pitloom/metadata-reading-back/>.
+
 ### Scan settings and limits
 
 - `--provenance-scan` on Windows: for a folder holding several of the

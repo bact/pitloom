@@ -40,24 +40,52 @@ def _expected(path: Path) -> str:
     return str(grader["name"]).removeprefix("starts-")
 
 
+def _grader(expected: str) -> dict[str, Any]:
+    """The one grader of a case that expects this skill, or none."""
+    grader = {"name": f"starts-{expected}", "type": "tool_used", "tool": "Skill"}
+    start = r'"skill"\s*:\s*"(?:[\w-]+:)?'
+    if expected == _NO_SKILL:
+        return {
+            **grader,
+            "input_match": f"{start}sbom-",
+            "min": 0,
+            "max": 0,
+            "arm": "both",
+        }
+    return {**grader, "input_match": f'{start}{expected}"'}
+
+
 @pytest.mark.parametrize("path", _CASES, ids=lambda path: path.parent.name)
 def test_a_case_expects_one_skill_or_none(path: Path) -> None:
     """The grader passes on the skill its name states, and on no other."""
     case = _case(path)
+    expected = _expected(path)
     assert case["name"] == path.parent.name
     assert case["execution"]["prompt"].strip()
-    (grader,) = case["graders"]
-    expected = _expected(path)
-    hits = [
-        skill
-        for skill in _SKILLS
-        if re.search(grader["input_match"], f'{{"skill":"pitloom:{skill}"}}')
-    ]
-    if expected == _NO_SKILL:
-        assert (hits, grader["min"], grader["max"]) == (_SKILLS, 0, 0)
-    else:
-        assert hits == [expected]
-        assert "max" not in grader
+    assert "Skill" in case["execution"]["allowed_tools"]
+    assert expected in {*_SKILLS, _NO_SKILL}
+    assert case["graders"] == [_grader(expected)]
+
+
+@pytest.mark.parametrize("prefix", ["", "pitloom:"])
+def test_a_grader_reads_the_skill_name_only(prefix: str) -> None:
+    """With or without the plugin name, and never from the arguments."""
+    for expected in (*_SKILLS, _NO_SKILL):
+        pattern = _grader(expected)["input_match"]
+        started = [
+            s for s in _SKILLS if re.search(pattern, f'{{"skill":"{prefix}{s}"}}')
+        ]
+        assert started == (_SKILLS if expected == _NO_SKILL else [expected])
+        assert not re.search(pattern, f'{{"skill":"other","args":"{expected}"}}')
+
+
+def test_every_case_folder_is_read_here() -> None:
+    """The tool also runs a case stored under another name or deeper."""
+    folders = {p for p in (REPO_ROOT / "evals").iterdir() if p.name != "results"}
+    assert folders == {path.parent for path in _CASES}
+    assert all(
+        [p.name for p in folder.iterdir()] == ["case.yaml"] for folder in folders
+    )
 
 
 def test_every_skill_has_cases_and_some_requests_start_none() -> None:

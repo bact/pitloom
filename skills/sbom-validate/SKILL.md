@@ -25,8 +25,9 @@ license: Apache-2.0
 compatibility: >-
   Requires a shell, Python 3.10+ and pitloom >= 0.25.2 with the validate
   extra (pitloom[validate], which brings spdx3-validate) via pip, uvx or
-  pipx, or spdx3-validate alone. Needs network access to install them. Not
-  usable where packages cannot be installed, e.g. Claude API code execution.
+  pipx, or spdx3-validate alone. Needs network access to install them, and to
+  spdx.org for each validation. Not usable where packages cannot be
+  installed, e.g. Claude API code execution.
 ---
 
 # Validate an SPDX 3 document
@@ -119,10 +120,11 @@ validated ...`) stops the run before any is checked: run the others without it.
 `No @context found in <file>` means the file is not SPDX 3 (an SPDX 2 or
 CycloneDX file, say), `has unknown version @context` a version the validator
 does not know: report "not checked, not SPDX 3.0", never "invalid SBOM".
-`Failed to read @context ... <urlopen error ...>` means the validator could not
-reach `spdx.org`, which it needs on every run: the line still ends
-`[sbom-invalid]`, but a valid SBOM gives it too. Report "not checked, no
-network access to spdx.org", never "invalid SBOM".
+`Failed to read @context https://spdx.org/... <urlopen error ...>` means the
+validator could not reach `spdx.org`, which it needs on every run. The line
+after it is still coded `[sbom-invalid]` (`could not be validated`), for a valid
+SBOM too, and no file is at fault: leaving one out does not help. Report "not
+checked, no network access to spdx.org", never "invalid SBOM".
 
 To validate several related documents (e.g. a base SBOM plus a fragment
 that declares an `ExternalMap` for the base ids it uses) and additionally
