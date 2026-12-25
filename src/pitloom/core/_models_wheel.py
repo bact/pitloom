@@ -54,7 +54,7 @@ from pitloom.core.lfs_pointer import parse_lfs_pointer
 from pitloom.core.path_probe import is_missing_errno, stat_if_present
 from pitloom.core.project import ProjectFile, project_relative_or_fallback
 from pitloom.core.walk_rules import RegistryCopy, SameFile, warn_registry_left_out
-from pitloom.messages.files import warn_payload_unreadable
+from pitloom.messages.files import warn_file_unreadable, warn_payload_unreadable
 
 log = logging.getLogger(__name__)
 
@@ -412,9 +412,11 @@ def _left_unread(
     if shown in said:
         return
     said.add(shown)
-    warn_payload_unreadable(log, exc, file=shown, no_hash=on_unread is not None)
-    if on_unread is not None:
-        on_unread(shown)
+    if on_unread is None:
+        warn_file_unreadable(log, exc, file=shown, use="for file scanning")
+        return
+    warn_payload_unreadable(log, exc, file=shown)
+    on_unread(shown)
 
 
 def _scan_included_files(
