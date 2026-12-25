@@ -18,6 +18,6 @@ See also: [../README.md](../README.md) (every generated file) and
 | `used` | The source gave its values. |
 | `unavailable` | There is no such source. |
 | `refused` | Pitloom chose not to read it, by a limit or a rule. |
-| `failed` | Pitloom went to it and could not read it. |
+| `failed` | Pitloom tried to read it, and the read failed. |
 | `inconclusive` | Pitloom read it, and no value came of it. |
 | `partial` | Pitloom used it, but not all of it. |
