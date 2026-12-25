@@ -15,11 +15,13 @@ from __future__ import annotations
 
 import json
 import logging
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from pitloom.assemble.spdx3 import _fragments_relationships as relationships
 from pitloom.core.claim import SCHEMA_BASE
 from pitloom.messages.fragment_merges import (
     RELATIONSHIP_NOTES,
@@ -301,6 +303,47 @@ def test_three_with_two_notes_are_two_whatever_the_order(
     sbom = _same(_merged(tmp_path, base, fragment, monkeypatch))
     assert sorted(_ids(sbom)) == sorted([_KEPT, _OTHER])
     assert set(_subjects(sbom).values()) == {_OTHER}
+
+
+@pytest.mark.parametrize(
+    ("said", "note", "left"),
+    [
+        (lambda n: {"comment": "a"}, lambda n: {"statement": f"s{n}"}, 40),
+        (lambda n: {"comment": f"c{n}"}, None, 40),
+        (lambda n: {}, None, 40),
+        (lambda n: {"comment": f"c{n % 2}"}, lambda n: {"statement": "s"}, 2),
+    ],
+    ids=["notes", "comments", "nothing", "two-kinds"],
+)
+def test_many_are_not_compared_each_with_each(
+    said: Callable[[int], dict[str, Any]],
+    note: Callable[[int], dict[str, Any]] | None,
+    left: int,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """At most two comparisons an edge in each pass over them."""
+    ids = [f"{_FRAG}#Relationship-{n}" for n in range(1, 41)]
+    held = [_other(one, **said(n)) for n, one in enumerate(ids)]
+    if note is not None:
+        held += [_on(one, 1, **note(n)) for n, one in enumerate(ids)]
+    passes: list[int] = []
+    # pylint: disable-next=protected-access
+    compare, amend = relationships._first_conflict, relationships._amend_group
+
+    def compared(*args: Any, **named: Any) -> str | None:
+        passes[-1] += 1
+        return compare(*args, **named)
+
+    def amended(*args: Any) -> None:
+        passes.append(0)
+        amend(*args)
+
+    monkeypatch.setattr(relationships, "_first_conflict", compared)
+    monkeypatch.setattr(relationships, "_amend_group", amended)
+    sboms = _merged(tmp_path, _base(), fragment_graph(held, _FRAG), monkeypatch)
+    assert len(_ids(_same(sboms))) == left
+    assert max(passes) in range(39, 2 * len(ids))
 
 
 def test_a_note_on_the_base_s_own_id_adds_to_it(

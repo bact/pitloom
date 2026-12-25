@@ -45,6 +45,7 @@ from __future__ import annotations
 
 import logging
 import re
+from functools import partial
 from typing import Any, Final, TypeAlias
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -173,16 +174,19 @@ def _amend_group(
     one it does not conflict with, noting its id in *id_map*; keep it, noted
     in *apart*, when it conflicts with every kept one. *notes*: what the
     document's annotations say."""
-    kept: list[spdx3.Relationship] = [rels[0]]
+    first = rels[0]
+    # Only those that say the same are compared with each other: edges of the
+    # type other that differ take linear time.
+    alike: dict[Any, list[spdx3.Relationship]] = {notes.said_by(first): [first]}
     for rel in rels[1:]:
-        # One nothing is said of is no other's restatement: not compared with each.
-        others = kept[:1] if notes.unsaid(rel) else kept
-        clashes = [(k, _first_conflict(k, rel, notes)) for k in others]
-        target = next((k for k, prop in clashes if prop is None), None)
+        said = notes.said_by(rel)
+        # One nothing is said of is no other's restatement.
+        same = [] if notes.unsaid(rel) else alike.setdefault(said, [])
+        clash = partial(_first_conflict, other=rel, notes=notes)
+        target = next((k for k in same if clash(k) is None), None)
         if target is None:
-            first, prop = clashes[0]  # rel clashes with every kept one
-            apart[require_spdx_id(first), require_spdx_id(rel)] = prop or ""
-            kept.append(rel)
+            apart[require_spdx_id(first), require_spdx_id(rel)] = clash(first) or ""
+            same.append(rel)
             continue
         _fold(target, rel, merge)
         id_map[require_spdx_id(rel)] = require_spdx_id(target)

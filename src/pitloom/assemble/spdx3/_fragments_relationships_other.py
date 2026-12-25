@@ -106,6 +106,17 @@ class Notes:
         """What those on *rel* say."""
         return self._said.get(str(rel.spdxId), set())
 
+    def said_by(self, rel: spdx3.Relationship) -> tuple[Any, ...]:
+        """What says what *rel* is, equal for two of the type ``other`` that
+        say the same; empty for another type, whose type says it."""
+        if rel.relationshipType != spdx3.RelationshipType.other:
+            return ()
+        said = [
+            said_value(prop, getattr(rel, prop, None))
+            for prop in sorted(OTHER_TEXTS | OTHER_LISTS)
+        ]
+        return (*said, frozenset(self.of(rel)))
+
     def unsaid(self, rel: spdx3.Relationship) -> bool:
         """Whether nothing says what *rel*, of the type ``other``, is."""
         is_other = rel.relationshipType == spdx3.RelationshipType.other

@@ -51,7 +51,7 @@ add elements, so the relation had no way onto that edge.
   `_fragments_relationships_other.py`:
   - nothing says what either is, no text, list or `Annotation`: two, whatever
     else is equal (`completeness`, times). Such an edge is compared with the
-    first kept one only, so many of them stay linear;
+    first kept one only;
   - the texts, the lists and the `Annotation`s are the same: one, also when the
     `Annotation`s are all that is said;
   - one of these differs, or one side alone has it: two. `_note` compares an
@@ -59,6 +59,9 @@ add elements, so the relation had no way onto that edge.
     order). A statement whose `schema` is Pitloom's provenance says where a fact
     comes from only, and does not count; a comment beside it does. A fragment
     adds a note to such an edge under the base's own `spdxId`.
+  - only edges that say the same (`Notes.said_by`) are compared with each
+    other, each other one with the first for the line, so many that differ take
+    linear time;
   - Taken, owner to confirm: a comment that holds only a provenance line counts
     as a text. No builder writes one on an `other` edge.
   - Pitloom's own `other` edges always have a comment that names the role or
