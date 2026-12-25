@@ -52,7 +52,7 @@ _BESIDE_A_FIELD = re.compile(
 #: (file, function) -> why its operator joins no list of licences.
 _ALLOWED = {
     ("extract/_license_resolve.py", "_ambiguous"): "one id or its successor",
-    ("extract/_model_folder.py", "_names"): _PROSE,
+    ("extract/_model_folder.py", "names_text"): _PROSE,
     ("extract/remote/_git_folder.py", "folders_text"): _PROSE,
     ("extract/remote/git_target.py", "_refuse_model_only_folder"): _PROSE,
     ("extract/remote/pypi.py", "_names"): _PROSE,

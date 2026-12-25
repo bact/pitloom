@@ -111,8 +111,8 @@ def build_enrichment_fragment(
         registry=registry,
         sha256=model_sha256,
     )
-    # Two models of one project, or two files of one name, also where a
-    # registry gives both one model id: each fragment has ids of its own.
+    # Two models of one project have two package ids; two files of one name
+    # can have one, from a registry: each fragment has ids of its own.
     seed = None if base_doc_identity is None else ai_package_spdx_id
     if model_sha256 is not None:
         seed = f"{ai_package_spdx_id} model-sha256:{model_sha256}"
