@@ -136,10 +136,12 @@ registry", "run `loom id generate`/`import`"): do it, without asking again.
 1. Use the registry the user names, else the one the project config
    declares. If neither exists, create `loom-id-registry.json` in the
    project root (the default; any other file only if the user names it).
-2. Run `loom id generate <PATH...> -o <registry>` (files and AI models; add
-   `-e NAME:TYPE` for a package or dataset the user wants pinned) or `loom id
-   import <sbom> -o <registry>` (reuse an existing SBOM's ids), from the
-   project directory (see "Create one").
+2. With an up-to-date SBOM of the project (an enriched one above all), run
+   `loom id import <sbom> -o <registry> --project-dir <project>`: it keeps the
+   ids the SBOM has, so its registered fragments still merge. Without one, run
+   `loom id generate <PATH...> -o <registry>` (files and AI models; add
+   `-e NAME:TYPE` for a package or dataset the user wants pinned). Run it from
+   the project directory (see "Create one").
 3. Report the exact command, the `PITLOOM_ID_REGISTRY_PATH=` line and every
    `INFO:`/`WARNING:`/`ERROR:` it printed. An `INFO: ID registry: to use this
    registry, ...` line is the declaration the user still has to add: relay it

@@ -57,10 +57,7 @@ plugin; `$sbom-enrich` in Codex). For a worked example, read
 
 ## Requirements
 
-Python >= 3.10 and **pitloom >= 0.25.2** (with the LicenseID it requires, which
-reads `Apache Software License 2.0` as `Apache-2.0` and does not warn of a
-missing licence database for a declared name; codes and licence readings below
-are 0.25.2's):
+Python >= 3.10 and **pitloom >= 0.25.2**:
 `pip install "pitloom>=0.25.2"`;
 an AI model file needs `"pitloom[ai]>=0.25.2"`,
 the post-merge check `"pitloom[validate]>=0.25.2"`.
@@ -93,8 +90,9 @@ an SBOM that Pitloom generates from a project directory: `loom project <dir>`,
 wheel, `loom env`, an sdist, a third-party SBOM) never merges them,
 **silently** (exit 0, no `WARNING:`). For such a base, do steps 1-7, then stop:
 report the gaps, hand the drafted fragment(s) over unmerged, and say they were
-not merged. To put an enriched SBOM into a wheel, hand off to `sbom-generate`
-("Embed an SBOM into a wheel"; a signed wheel needs the user's
+not merged. To put an enriched SBOM into a wheel, hand off to `sbom-generate` with
+`embed-wheel WHEEL --sbom <merged-sbom>` (`--project-dir` reads no lock file, so
+its ids can differ and the merge fail; a signed wheel needs the user's
 `--allow-signed-wheel`).
 
 **A base from a PyPI URL** (`loom wheel`, `project` or `generate` on a
@@ -221,7 +219,8 @@ Steps:
     prose (step 6) and supplied by the SBOM author (step 4), and call out any
     unconfirmed licence, override or `conflict/2` record: agent-relayed data,
     not ground truth. Say that a later change to the built files or the
-    version makes the next run fail until re-enriched (below).
+    version makes the next run fail until re-enriched (below), and name the files you
+    added and the config you changed.
 
 ### Troubleshooting: dangling references
 
@@ -232,7 +231,7 @@ regenerating fails too), regenerate the base, re-run enrichment and merge
 again; never retry the same merge. Never create or write an ID registry or pin
 ids from this skill: if the user asks to pin ids or create a registry, hand off
 to `sbom-generate` ("Pinning element ids"); non-interactive: change nothing and
-report the `loom id generate` command. Before regenerating, read
+report the `loom id import` command. Before regenerating, read
 `references/dangling-references.md`: the steps, each cause with its fix.
 
 ## Complete a standard's minimum elements
@@ -253,8 +252,8 @@ a. **Identify the standard(s):** NTIA 2021; FSCT 2024; CISA 2026 (current
    `references/minimum-elements-bsi.md` (BSI).
 b. **Gap analysis:** per element, report present / missing /
    `NOASSERTION`-or-empty (a licence with no relationship is missing); the
-   reference's "covered"/"conditional" calls were checked against one real SBOM,
-   so don't trust them. A stub `ai_AIPackage` (step 3) counts every G7 model
+   reference's "covered"/"conditional" calls were checked against one real SBOM.
+   Asked only whether it complies: report, offer steps c-g and stop here. A stub `ai_AIPackage` (step 3) counts every G7 model
    element it lacks as missing: report its stderr cause first. Optional cross-check, when
    the user asks or agrees (non-interactive: only if `sbomcheck` is already
    installed, else report the command), `-c` one of `ntia`, `fsct3`, `cisa2026`,

@@ -62,6 +62,10 @@ Why each cause makes the ids miss, in the order to check:
   step 2; why: `deterministic-pass.md`).
 - **A flag mismatch:** `--config` or `--use-lockfile`/`--no-use-lockfile`
   differs between the base run and `loom enrich`.
+- **The merge runs in `embed-wheel --project-dir`** and the project has a lock
+  file: the embed reads no lock, so its ids are not those of a `loom project`
+  base. Embed the merged SBOM itself: `loom embed-wheel WHEEL --sbom
+  <merged-sbom>`.
 - **A base built with `--allow-build`** (`../SKILL.md`, step 2; why:
   `deterministic-pass.md`).
 - **One package key held twice** (two bundled libraries of one name and

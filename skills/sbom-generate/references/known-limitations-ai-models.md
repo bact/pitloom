@@ -96,7 +96,8 @@ Pitloom did, what to tell the user):
   failed | Reason: source-malformed | Reason-Class: fault`; over a limit: `refused |
   Reason: over-reader-model-limit | Reason-Class: limit`). The model is kept as its own file
   states it: tell the user which file gave nothing; do not edit it.
-- No `ai_AIPackage`, the file is no model: `[model-wrong-format]`, or a Git
+- No `ai_AIPackage`, the file is no model: `[model-wrong-format]` (not for a
+  format with no signature, such as ONNX: `[model-unreadable]` and a stub), or a Git
   LFS pointer (`[lfs-pointer]`, `[lfs-pointer/shipped]`,
   `[lfs-pointer-malformed]`). A Git LFS pointer is a small placeholder file
   that stands in for the real content in a repository: Pitloom lists it by

@@ -141,7 +141,8 @@ that fits:
 2. **A fragment can carry it** (project-directory base only): draft it from a
    local source or the user's answer (steps 6-10, step d's question bank),
    e.g. a `hasConcludedLicense` the user states or confirms (never one on your
-   reading alone), a `dependsOn` with `completeness`, a
+   reading alone; CISA's COMP-006 reads declared licences only and stays
+   `missing`), a `dependsOn` with `completeness`, a
    distribution `software_File` with its SHA-512. Then re-run the checker.
 3. **Otherwise report it as an open gap**, saying why: the user declined or
    could not answer; the base cannot merge a fragment (`loom model`, a wheel);
