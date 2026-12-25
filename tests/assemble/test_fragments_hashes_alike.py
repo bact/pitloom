@@ -303,6 +303,12 @@ def test_what_a_digest_is_of(
     assert [digest.of for digest in found] == kinds
 
 
+def test_a_package_of_no_input_has_no_group() -> None:
+    package = _package("1")
+    groups = PackageGroups([[_package("1")]])
+    assert (groups.of(package), groups.digests(package)) == (None, [])
+
+
 def test_the_kind_of_an_archive_is_told_by_its_sha256_only() -> None:
     """Its SHA-512 is no second archive."""
     package = _package("a@1 a@2", "https://e.org/x.whl")
