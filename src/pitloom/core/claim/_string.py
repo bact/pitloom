@@ -432,7 +432,8 @@ def parse_claim_string(
     holding the one ``Tool``, comes back equal, every ``|``, LF, CR,
     backslash and end space of a value included, but for
     :attr:`Claim.agrees`, of which the string holds the labels alone
-    (:func:`~pitloom.core.claim._agrees.agrees_of_text`). A display
+    (:func:`~pitloom.core.claim._agrees.agrees_of_text`), and for the empty
+    items that end a list of a numbered key, which have no segment. A display
     control or a lone surrogate comes back as the six characters of its
     ``\\uXXXX`` escape, never the code point.
     Keys are read exactly (case included); a value is read as written,

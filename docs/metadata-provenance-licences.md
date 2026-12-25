@@ -292,8 +292,9 @@ The claim of a package's licence records what changed:
 | `tool` | What read or matched it (`licenseid 0.10.5`; Pitloom for a placeholder). The name alone when its version could not be read, with a `WARNING:` ([`tool-version-unreadable`](message-codes-claims.md#tool-version-unreadable)). |
 
 In both lists a licence with no such step is an empty string, so that the
-others keep their place; in the comment its number is not used. An SBOM made
-before has one entry for the whole value. `MIT OR Apache2 OR gpl-2.0+` gives:
+others keep their place; in the comment its number is not used. A sign read
+as `OR` (`MIT/Apache-2.0`) belongs to no licence and is in `written` only. An
+SBOM made before has one entry for the whole value. `MIT OR Apache2 OR gpl-2.0+` gives:
 
 ```text
 "resolution": ["", "Apache2 -> Apache-2.0 (separator, version_spelling)"]

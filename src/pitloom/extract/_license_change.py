@@ -104,15 +104,16 @@ def value_change(
     written: str, value: str, resolved: DeclaredResolution, tool: str | None = None
 ) -> ValueChange:
     """The facets of *value*, read from *written* as *resolved* says:
-    ``respelled`` when LicenseID decided beyond form or dropped an invisible
-    character, ``expanded`` for a
+    ``respelled`` when LicenseID decided the whole or an operand beyond form,
+    or dropped an invisible character, ``expanded`` for a
     qualifier, each with *written* and the tool (*tool*, else the
     resolver's own); ``form`` alone, with no written value, when only the
     form differs; no change when *written* is *value*. Each operand
     LicenseID decided is the ``Resolution-<n>`` of its place in *written*,
     each with a qualifier the ``Expansion-<n>`` (:func:`_steps`)."""
     kinds: tuple[cm.ChangeKind, ...] = ()
-    if resolved.decided or _drops_invisible(written, value):
+    decided = resolved.decided or any(one.decided for one in resolved.operands)
+    if decided or _drops_invisible(written, value):
         kinds += (cm.CHANGE_RESPELLED,)
     if resolved.expansions:
         kinds += (cm.CHANGE_EXPANDED,)

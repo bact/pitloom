@@ -74,6 +74,10 @@ def _problems(text: str) -> list[tuple[str, str]]:
         ("Resolution-1: a | Resolution-100: c", []),
         ("Resolution-101: b", [("numbering-gap", "segment[1]")]),
         ("Resolution-1: a | Resolution-101: c", [("numbering-gap", "segment[2]")]),
+        (
+            "Resolution-1: a | Resolution-3: b | Resolution-101: c",
+            [("numbering-gap", "segment[2]")],
+        ),
     ],
     ids=[
         "empty",
@@ -111,6 +115,7 @@ def _problems(text: str) -> list[tuple[str, str]]:
         "unused-middle",
         "gap-start",
         "gap-middle",
+        "gap-first-of-two",
     ],
 )
 def test_each_problem_names_its_segment(

@@ -48,6 +48,6 @@ version_spelling)` and `Expansion-2: gpl-2.0+ -> GPL-2.0-or-later
 ## Found, not changed
 
 - `GPL-2.0+ OR StandardML-NJ`: LicenseID's category of the whole is
-  `plus_to_or_later`, so `_decided` calls it a change of form: no `INFO:`, and
-  `change` is `expanded` alone. The claim now has `Resolution-2` for the
-  renamed operand beside it. A fix adds a stderr line and a `respelled`.
+  `plus_to_or_later`, so `_decided` calls it a change of form and it has no
+  `INFO:` line, as before. The claim is right: `change` is `respelled` and
+  `expanded`, from the operands. A fix of `_decided` adds a stderr line.

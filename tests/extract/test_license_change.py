@@ -34,6 +34,8 @@ from pitloom.extract._licenseid_tool import licenseid_tool
 _TOOL = f"licenseid {version('licenseid')}"
 _PRINTED_TOOL = f"licenseid=={version('licenseid')}"
 _APACHE = "Apache2 -> Apache-2.0 (separator, version_spelling)"
+_SMLNJ = "StandardML-NJ -> SMLNJ (deprecated_equal_successor)"
+_LATER = "-> GPL-2.0-or-later (plus_to_or_later)"
 
 
 def _read(value: str) -> DeclaredResolution:
@@ -66,6 +68,21 @@ def _read(value: str) -> DeclaredResolution:
             ("", "GPL-3.0+ -> GPL-3.0-or-later (plus_to_or_later)"),
             None,
         ),
+        # LicenseID's category of the whole is the qualifier's alone.
+        (
+            "GPL-2.0+ OR StandardML-NJ",
+            (cm.CHANGE_RESPELLED, cm.CHANGE_EXPANDED),
+            ("", _SMLNJ),
+            (f"GPL-2.0+ {_LATER}",),
+            None,
+        ),
+        (
+            "StandardML-NJ OR GPL-2.0+",
+            (cm.CHANGE_RESPELLED, cm.CHANGE_EXPANDED),
+            (_SMLNJ,),
+            ("", f"GPL-2.0+ {_LATER}"),
+            None,
+        ),
         # A deprecated id is recorded as written: superseded, no change.
         ("GPL-2.0", None, (), (), "GPL-2.0 (GPL-2.0-only or GPL-2.0-or-later)"),
         (
@@ -85,6 +102,8 @@ def _read(value: str) -> DeclaredResolution:
         "blank",
         "expanded",
         "both",
+        "renamed-after",
+        "renamed-before",
         "deprecated",
         "two",
     ],
