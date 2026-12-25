@@ -50,8 +50,8 @@ from pitloom.extract._license_detect import (
 )
 from pitloom.extract._license_file_name import pick_license_names
 from pitloom.extract._license_link import (
-    dangling_members,
-    say_dangling_link,
+    is_zip_link,
+    say_unread,
     zip_links,
 )
 from pitloom.extract._wheel_container import say_name, wheel_container
@@ -118,7 +118,8 @@ def _license_members(
         for base in pick_license_names(here):
             picked.setdefault(base, []).append((folder, here[base]))
     found: dict[str, bytes] = {}
-    for base in within_files_cap(list(picked), wheel.name, key=str(wheel)):
+    kept = within_files_cap(list(picked), wheel.name, key=str(wheel))
+    for base in kept:
         for folder, info in picked[base]:
             # Read whole above (hashed): a damaged member refused the wheel.
             with zf.open(info) as fh:
@@ -129,22 +130,28 @@ def _license_members(
             warn_archive_member_over_cap(
                 log, LICENSE_FILE_CAP, wheel, f"{folder}{base}"
             )
-    _say_dangling_licences(zf, members, picked, wheel)
+    named = [f"{picked[base][0][0]}{base}" for base in kept]
+    _say_unread_links(zf, members, named, wheel)
     return found
 
 
-def _say_dangling_licences(
+def _say_unread_links(
     zf: zipfile.ZipFile,
     members: list[tuple[str, zipfile.ZipInfo]],
-    picked: dict[str, list[tuple[str, zipfile.ZipInfo]]],
+    names: list[str],
     wheel: Path,
 ) -> None:
-    """The line of each licence file of *wheel* (*picked*, by its basename) that
-    is a link to none of its *members*
-    (:func:`~pitloom.extract._license_link.say_dangling_link`)."""
-    names = [f"{found[0][0]}{base}" for base, found in picked.items()]
-    for name in dangling_members(names, zip_links(zf, members), dict(members)):
-        say_dangling_link(f"{wheel.name}:{name}", f"{wheel}:{name}")
+    """The line of each of *names*, licence files of *wheel*, that is a link
+    to none of its *members* (:func:`~pitloom.extract._license_link.say_unread`)."""
+    archive = zip_links(zf)
+    files = {name for name, info in members if not is_zip_link(info)}
+    for name in names:
+        if name in files:
+            continue
+        try:
+            archive.follow(name, files)
+        except OSError as failure:
+            say_unread(failure, f"{wheel.name}:{name}", f"{wheel}:{name}")
 
 
 def _parse_metadata_urls(msg: email.message.Message) -> dict[str, str]:

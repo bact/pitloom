@@ -20,14 +20,16 @@ project's own licence files).
 from __future__ import annotations
 
 import os
-from collections.abc import Callable, Collection, Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import distribution as get_pkg_distribution
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from pitloom.core._models_wheel_types import is_dist_info_path
+from pitloom.core.archive_member_names import normalize_member_name
 from pitloom.core.claim import KIND_PACKAGE_FILE, SourceRef
+from pitloom.core.path_confine import NotOnDiskError, is_inside
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._core_metadata import (
     licence_classifier_names,
@@ -37,7 +39,7 @@ from pitloom.extract._license import classify_license
 from pitloom.extract._license_compare import source_licences, unnamed_of
 from pitloom.extract._license_detect import within_files_cap
 from pitloom.extract._license_file_name import is_of_the_package, pick_license_names
-from pitloom.extract._license_link import dangling_licences, say_dangling_link
+from pitloom.extract._license_link import link_failure, link_failures, say_unread
 from pitloom.extract._license_relation import statement_family
 from pitloom.extract._license_root_read import read_alone
 from pitloom.extract._license_statement import NOT_READ, READ
@@ -65,15 +67,27 @@ def read_dist_info_text(
     when it is under a ``.dist-info`` and resolves inside it, whatever its
     ``RECORD`` entry spells (``..``, a symlink out)
     (:func:`~pitloom.extract.copyright_notices.read_license_text`: capped, a
-    present file that is not read warned about, by its ``RECORD`` entry, a
+    present file that is not read, one of a ZIP archive on ``sys.path`` too,
+    warned about, by its ``RECORD`` entry, a
     Git LFS pointer said with *say_pointer*); else ``None``."""
     entry = str(candidate)
     if not is_dist_info_path(entry):
         return None
-    dist_info = Path(dist.locate_file(entry.split("/", 1)[0]))
+    dist_info = _on_disk(dist, entry.split("/", 1)[0])
+    if dist_info is None:
+        say_unread(NotOnDiskError(), entry, entry)
+        return None
     return read_license_text(
         Path(candidate.locate()), dist_info, shown=entry, say_pointer=say_pointer
     )
+
+
+def _on_disk(dist: Any, entry: str) -> Path | None:
+    """The path of the file or directory *entry* of the distribution *dist*;
+    ``None`` when it is not one of the file system (a ZIP archive on
+    ``sys.path``, whose paths are :class:`zipfile.Path`)."""
+    found = dist.locate_file(entry)
+    return Path(found) if isinstance(found, (str, os.PathLike)) else None
 
 
 def _listed_path(dist_info: str, value: str, entries: dict[str, Any]) -> str | None:
@@ -95,14 +109,13 @@ def dist_license_files(dist: Any, license_files: list[str]) -> list[Any]:
     ``<dist-info>/licenses/<value>``, else ``<dist-info>/<value>``; with
     none, the licence files at the ``<dist-info>`` root by name
     (:func:`~pitloom.extract._license_file_name.pick_license_names`). Only
-    entries of its ``RECORD`` count; ``[]`` without a ``.dist-info``. One that
-    is a dangling link is said (:func:`_say_dangling`)."""
+    entries of its ``RECORD`` count; ``[]`` without a ``.dist-info``. A link
+    that leads to no file is said (:func:`_say_unread_links`)."""
     by_entry = {str(f): f for f in dist.files or () if is_dist_info_path(str(f))}
     tops = sorted({entry.split("/", 1)[0] for entry in by_entry})
     if not tops:
         return []
     dist_info = tops[0]
-    _say_dangling(dist, dist_info, license_files, by_entry)
     if license_files:
         found = [
             path
@@ -116,33 +129,60 @@ def dist_license_files(dist: Any, license_files: list[str]) -> list[Any]:
             if entry.startswith(f"{dist_info}/") and entry.count("/") == 1
         }
         found = [root[name] for name in pick_license_names(root)]
-    return [by_entry[entry] for entry in dict.fromkeys(found)]
+    directory = _on_disk(dist, dist_info)
+    if directory is None:
+        return [by_entry[entry] for entry in dict.fromkeys(found)]
+    # dist.files leaves such a link out from Python 3.12 on
+    kept = [e for e in dict.fromkeys(found) if _failure(directory, _inner(e)) is None]
+    _say_unread_links(dist, directory, license_files, [_inner(e) for e in kept])
+    return [by_entry[entry] for entry in kept]
 
 
-def _say_dangling(
-    dist: Any, dist_info: str, license_files: list[str], entries: Collection[str]
+def _inner(entry: str) -> str:
+    """The path in the ``.dist-info`` of the ``RECORD`` *entry*."""
+    return entry.split("/", 1)[1]
+
+
+def _failure(directory: Path, name: str) -> OSError | None:
+    """Why the path *name* in *directory*, a ``.dist-info``, is a link to no
+    file (:func:`~pitloom.extract._license_link.link_failure`). Nothing outside
+    it is looked at."""
+    if normalize_member_name(name).status == "unsafe":
+        return None
+    path = directory / name
+    parent, root = (Path(os.path.realpath(one)) for one in (path.parent, directory))
+    return link_failure(path) if is_inside(parent, root) else None
+
+
+def _first_failure(directory: Path, names: Iterable[str]) -> tuple[str, OSError] | None:
+    """The first of *names* that has a :func:`_failure`, and it."""
+    found = ((name, _failure(directory, name)) for name in names)
+    return next(((name, why) for name, why in found if why is not None), None)
+
+
+def _say_unread_links(
+    dist: Any, directory: Path, license_files: list[str], found: Sequence[str]
 ) -> None:
-    """The line of each licence file of *dist* that :func:`dist_license_files`
-    would give and that is a dangling link, which ``dist.files`` leaves out of
-    *entries* from Python 3.12 on
-    (:func:`~pitloom.extract._license_link.say_dangling_link`)."""
-    folder = Path(dist.locate_file(dist_info))
-    if not license_files:
-        here = [f"{dist_info}/{name}" for name in dangling_licences(folder)]
-        groups = [[entry] for entry in here]
+    """The line of each licence file of *dist* that is a link to no file, in
+    *directory*, its ``.dist-info``, looked for as :func:`dist_license_files`
+    looked for the ones it *found*; up to the cap, with those."""
+    held = set(found)
+    if license_files:
+        paths = [(f"licenses/{one}", one) for one in dict.fromkeys(license_files)]
+        missing = [pair for pair in paths if not held.intersection(pair)]
+        first = (_first_failure(directory, pair) for pair in missing)
+        failures = dict(one for one in first if one is not None)
+        names = list(failures)
     else:
-        groups = [
-            [f"{dist_info}/licenses/{value}", f"{dist_info}/{value}"]
-            for value in license_files
-        ]
-    for group in groups:
-        if any(entry in entries for entry in group):
-            continue
-        for entry in group:
-            path = folder.parent / entry
-            if os.path.islink(path) and not os.path.exists(path):
-                say_dangling_link(entry, str(path))
-                break
+        failures = link_failures(directory)
+        names = pick_license_names(failures)
+    if not names:
+        return
+    own = [name for name in found if is_of_the_package(name)]
+    where, package = directory.name, dist.metadata["Name"]
+    kept = within_files_cap(own, where, subject="DIR", package=package, links=names)
+    for name in kept[len(own) :]:
+        say_unread(failures[name], f"{where}/{name}", str(directory / name))
 
 
 def _listed_as(entry: str) -> str:
@@ -268,6 +308,8 @@ def dist_licences(
         return ()
     headers = pkg_meta.get_all("License-File") or []
     files = {_listed_as(str(p)): p for p in dist_license_files(dist, headers)}
+    if not files:
+        return ()
 
     def read(listed: str) -> StatedLicence | None:
         path = files.get(listed)
@@ -284,7 +326,7 @@ def dist_licences(
     classified = classify_license(stated, warn=False)
     kind = None if classified is None else classified.kind
     is_stated = kind == "text" or (beside_stated and kind not in (None, "noassertion"))
-    dist_info = next(iter(map(str, files.values())), "").partition("/")[0]
+    dist_info = str(next(iter(files.values()))).partition("/")[0]
     names = _own_names(headers or files, dist_info, dist_name)
     return _own_licences(names, read, is_stated)
 

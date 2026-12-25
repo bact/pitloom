@@ -20,7 +20,7 @@ values pages.
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
 | [`dir-unlistable`](#dir-unlistable) | ERROR, WARNING | A directory could not be listed (no read or search permission): the files under it were not seen. The ERROR line, for a directory named as a 'loom id generate' PATH, prints since 0.25.0. | 0.22.0 |
-| [`file-unreadable`](#file-unreadable) | ERROR, WARNING | A file Pitloom found or was named could not be read: the operating system refused it (no read permission, a directory above it without search permission, a file another program holds open on Windows) or the read failed (an I/O error, a file that is no regular file once opened). A licence file that is a dangling symbolic link (in a project, an sdist, a wheel or an installed dependency) is one too. A path named for Pitloom to read (a wheel, a project, a configuration, an ID registry, an SBOM) under a directory without search permission says so 'for the input check', not that it is not found. The ERROR line for an SBOM given to 'loom id import' or to embed, for an ID registry file, for a 'loom id generate' PATH, for a configuration file and for the input check, prints since 0.25.0. A wheel given to verify-wheel, validate-wheel or embed-wheel that the system refuses is said 'for the SBOM'. The DIR= line is a loom dataset directory whose dataset card could not be read for a reason that names no file of it; as an ERROR (since 0.25.0), DIR=. is the current directory, gone or not readable, where Pitloom resolves a path against it. | 0.22.0 |
+| [`file-unreadable`](#file-unreadable) | ERROR, WARNING | A file Pitloom found or was named could not be read: the operating system refused it (no read permission, a directory above it without search permission, a file another program holds open on Windows) or the read failed (an I/O error, a file that is no regular file once opened). A licence file that is a link to nothing, in a loop, or with an overlong target (in a project, a .tar.gz sdist, a wheel or an installed dependency; symbolic, or hard in an archive), or that lies in a ZIP archive Python imports from, is one too. A path named for Pitloom to read (a wheel, a project, a configuration, an ID registry, an SBOM) under a directory without search permission says so 'for the input check', not that it is not found. The ERROR line for an SBOM given to 'loom id import' or to embed, for an ID registry file, for a 'loom id generate' PATH, for a configuration file and for the input check, prints since 0.25.0. A wheel given to verify-wheel, validate-wheel or embed-wheel that the system refuses is said 'for the SBOM'. The DIR= line is a loom dataset directory whose dataset card could not be read for a reason that names no file of it; as an ERROR (since 0.25.0), DIR=. is the current directory, gone or not readable, where Pitloom resolves a path against it. | 0.22.0 |
 | [`file-unreadable/linked-hub-repo`](#file-unreadablelinked-hub-repo) | WARNING | A model's directory is a snapshot of a Hugging Face hub cache repository whose directory (models--org--name) or blobs/ is itself a link, so its snapshot links could reach any file: the cache's own exception for them does not hold. Said once per model, in place of a file-unreadable/outside-model line per file. | 0.26.0 |
 | [`file-unreadable/not-declared-encoding`](#file-unreadablenot-declared-encoding) | WARNING | A Python file read for the model usage scan, or for its file header (for its file header), is not text of the encoding its coding cookie (a '# coding: <name>' comment in its first two lines) names, so Python could not run it either. The failure names the decoder that failed, which may be a family name such as charmap (for cp1252), not the name in the cookie. A file whose cookie names UTF-8, that has none, or that names no usable codec (ignored, and the file read as UTF-8, though Python would refuse it) says file-unreadable/not-utf8. | 0.25.2 |
 | [`file-unreadable/not-utf8`](#file-unreadablenot-utf8) | ERROR, WARNING | A text file Pitloom read is not UTF-8, the encoding it must be in: a requirements file or a file a setup.cfg directive lists, a Python file read for the model usage scan whose coding cookie names no other encoding, or names no usable codec (a cookie that names no codec Pitloom can use is ignored without a message, though Python would refuse the file; the file is read as UTF-8), a file read for its file header whose line opening (after a comment marker) with an SPDX- tag or the word copyright, in its first 30 non-blank lines, is not UTF-8 (a Python file read as for the usage scan) (a WARNING:), or an SBOM given to embed or to import into an ID registry, an ID registry file (an ERROR:, which prints since 0.25.0), or a configuration file (an ERROR:). | 0.22.0 |
@@ -71,18 +71,19 @@ values pages.
   system refused it (no read permission, a directory above it without search
   permission, a file another program holds open on Windows) or the read failed
   (an I/O error, a file that is no regular file once opened). A licence file
-  that is a dangling symbolic link (in a project, an sdist, a wheel or an
-  installed dependency) is one too. A path named for Pitloom to read (a wheel, a
-  project, a configuration, an ID registry, an SBOM) under a directory without
-  search permission says so 'for the input check', not that it is not found. The
-  ERROR line for an SBOM given to 'loom id import' or to embed, for an ID
-  registry file, for a 'loom id generate' PATH, for a configuration file and for
-  the input check, prints since 0.25.0. A wheel given to verify-wheel,
-  validate-wheel or embed-wheel that the system refuses is said 'for the SBOM'.
-  The DIR= line is a loom dataset directory whose dataset card could not be read
-  for a reason that names no file of it; as an ERROR (since 0.25.0), DIR=. is
-  the current directory, gone or not readable, where Pitloom resolves a path
-  against it.
+  that is a link to nothing, in a loop, or with an overlong target (in a
+  project, a .tar.gz sdist, a wheel or an installed dependency; symbolic, or
+  hard in an archive), or that lies in a ZIP archive Python imports from, is one
+  too. A path named for Pitloom to read (a wheel, a project, a configuration, an
+  ID registry, an SBOM) under a directory without search permission says so 'for
+  the input check', not that it is not found. The ERROR line for an SBOM given
+  to 'loom id import' or to embed, for an ID registry file, for a 'loom id
+  generate' PATH, for a configuration file and for the input check, prints since
+  0.25.0. A wheel given to verify-wheel, validate-wheel or embed-wheel that the
+  system refuses is said 'for the SBOM'. The DIR= line is a loom dataset
+  directory whose dataset card could not be read for a reason that names no file
+  of it; as an ERROR (since 0.25.0), DIR=. is the current directory, gone or not
+  readable, where Pitloom resolves a path against it.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Read nothing more of it and went on without what it holds, as
   the line says what it was read for: a file scan leaves the file out of the
@@ -112,8 +113,10 @@ values pages.
 - **Tell the user**: which file could not be read and what the system reported,
   as the line says. They give the account Pitloom runs as read access to it (or
   close the program that holds it), or restore a damaged copy, and generate
-  again. Do not change permissions or ownership, or copy, move or replace the
-  file, for them; ask first, and with nobody to ask, report it only.
+  again. For a link, they restore the file it leads to or correct the link; in a
+  published package, its maintainers do. Do not change permissions or ownership,
+  or copy, move or replace the file, for them; ask first, and with nobody to
+  ask, report it only.
 - **Lines**:
 
   ```text

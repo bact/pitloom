@@ -49,12 +49,25 @@ class SymlinkLoopError(OSError):
         super().__init__(errno.ELOOP, os.strerror(errno.ELOOP))
 
 
-class DanglingLinkError(OSError):
-    """The path to read is a symbolic link that leads to no file: what every
-    system reports in words of its own, as of a path that is absent."""
+class UnreadLinkError(OSError):
+    """The path to read is a link (symbolic, or hard in an archive) that leads
+    to no file, by the *reason*: what every system reports in words of its own,
+    some as of a path that is absent."""
+
+    DANGLING = "dangling link"
+    LOOP = "loop of links"
+    TOO_LONG = "link target too long"
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(None, reason)
+
+
+class NotOnDiskError(OSError):
+    """The file to read is not one of the file system (a package imported from
+    a ZIP archive)."""
 
     def __init__(self) -> None:
-        super().__init__(None, "dangling symbolic link")
+        super().__init__(None, "not a file on disk")
 
 
 class OutsideRootError(OSError):

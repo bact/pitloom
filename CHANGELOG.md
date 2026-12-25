@@ -472,8 +472,10 @@ and this project adheres to
 - A setuptools project's link out of the project is no longer read into the SBOM
   as a model or a file beside one: it gets the `WARNING:` other backends give
   ([#924])
-- A licence file that is a dangling symbolic link has a `[file-unreadable]`
+- A licence file that is a link to nothing has a `[file-unreadable]`
   `WARNING:`, in a project, an sdist, a wheel or a dependency ([#000])
+- A dependency imported from a ZIP archive that holds a licence file no longer
+  stops the SBOM; the file has a `[file-unreadable]` `WARNING:` ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

@@ -29,7 +29,8 @@ version (`LICENSE-2.0`): not code, data, a signature, a PDF or a copy
 - a file header, a report or a list (`LICENSE-HEADER`, `license_report.md`);
 - the licence of bundled code (`LICENSE-third-party.txt`, `LICENSE_vendor`).
 
-At most 32 licence files of a package are read, the bare names first; the rest
+At most 32 licence files of a package are read, the bare names first; links that
+lead to nothing count too, after the files. The rest
 are counted in one `WARNING:` ([`over-cap`](message-codes-files.md#over-cap)).
 
 ## What is said of each file
@@ -53,7 +54,7 @@ A dependency's files have these lines with `-v` only.
 | holds other such text beside a licence that the metadata states, is under 100 characters, or holds copyright lines only | `FILE=LICENSE: licence file names no licence; none read from it` | nothing |
 | is no plain UTF-8 text: a PDF, an RTF, an archive, UTF-16 | `FILE=EULA.rtf: licence file is not plain UTF-8 text; no licence read from it` | nothing |
 | is a Git LFS pointer, in a directory, an sdist or an installed dependency | [`license-lfs-pointer`](message-codes-licences.md#license-lfs-pointer) | nothing |
-| cannot be read, or is a dangling link (in an sdist or a wheel: to nothing in the archive) | [`file-unreadable`](message-codes-files.md#file-unreadable), a `WARNING:` | nothing |
+| cannot be read, or is a link (symbolic, or hard in an archive) that leads to nothing, or in a `.tar.gz` sdist or a wheel to nothing in the archive, or is a file of a dependency imported from a ZIP archive | [`file-unreadable`](message-codes-files.md#file-unreadable), a `WARNING:` | nothing |
 | is blank | none | nothing |
 
 A notice, a tie, a near miss or a file of several licences that leaves the

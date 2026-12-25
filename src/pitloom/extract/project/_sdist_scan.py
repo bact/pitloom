@@ -18,7 +18,7 @@ import logging
 import posixpath
 import tarfile
 import zipfile
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Collection, Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 from types import MappingProxyType
@@ -31,13 +31,12 @@ from pitloom.core.project import ProjectFile
 from pitloom.core.wheel_dist_info import HeaderBlockOverCap, read_header_block
 from pitloom.extract._license_detect import (
     LICENSE_FILE_CAP,
-    licence_sources_of,
     license_source_names,
     member_file,
 )
 from pitloom.extract._license_link import (
-    dangling_members,
-    say_dangling_link,
+    ArchiveLinks,
+    say_unread,
     tar_links,
 )
 from pitloom.messages.files import (
@@ -65,7 +64,7 @@ CONFIG_MEMBER_CAP = Cap(CONFIG_MEMBER_MAX_BYTES, "byte", "config-member")
 _CHUNK_BYTES = 8192
 
 #: The links of an archive that has none to name.
-_NO_LINKS: Final[Mapping[str, str]] = MappingProxyType({})
+_NO_LINKS: Final = ArchiveLinks(MappingProxyType({}), frozenset())
 
 
 class ArchiveMembers(NamedTuple):
@@ -164,16 +163,22 @@ def _top_directory(names: list[str], members: tuple[str, ...]) -> str | None:
     return next((t for m in members for t, base in roots if base == m), None)
 
 
-def _licence_member_names(names: list[str], archive: str) -> set[str]:
+def _licence_member_names(
+    names: list[str], links: Iterable[str], archive: str
+) -> list[str]:
     """The licence sources (:func:`~pitloom.extract._license_detect.\
 license_source_names`) among the root-level members of the project's top
     directory: the one holding the first root-level ``PKG-INFO``, else
     ``pyproject.toml``, else ``setup.cfg``, in archive order, as
-    :func:`_scan` picks those. *archive* names the sdist, for the warning of
-    too many."""
+    :func:`_scan` picks those; after them, those among its *links* that are
+    not among *names*. *archive* names the sdist, for the warning of too
+    many."""
     top = _top_directory(names, ROOT_MEMBERS)
-    basenames = [base for t, base in filter(None, map(_root_parts, names)) if t == top]
-    return {f"{top}/{base}" for base in license_source_names(basenames, archive)}
+    files, linked = (
+        [base for t, base in filter(None, map(_root_parts, group)) if t == top]
+        for group in (names, set(links).difference(names))
+    )
+    return [f"{top}/{base}" for base in license_source_names(files, archive, linked)]
 
 
 def _project_path(name: str, strip_top: str | None) -> str:
@@ -225,11 +230,11 @@ def _keep_licence(
 
 
 def _scan(
-    entries: Iterator[_Entry],
+    entries: Sequence[_Entry],
     *,
     archive: str,
     root_only: bool = False,
-    links: Mapping[str, str] = _NO_LINKS,
+    links: ArchiveLinks = _NO_LINKS,
 ) -> ArchiveMembers:
     """Hash every member; keep the first root-level member of each
     :data:`ROOT_MEMBERS` basename, archive order deciding a tie between
@@ -246,14 +251,13 @@ def _scan(
     without the top directory holding the first root-level ``PKG-INFO``
     (none: no strip); a member outside it keeps its name. A licence source
     that is one of the *links* of the archive, leading to no member, is said."""
-    entries_list = list(entries)
-    strip_top = _top_directory([e[0] for e in entries_list], (PKG_INFO,))
-    names = [] if root_only else [e[0] for e in entries_list]
-    licence_names = _licence_member_names(names, archive)
+    strip_top = _top_directory([e[0] for e in entries], (PKG_INFO,))
+    names = [] if root_only else [e[0] for e in entries]
+    licence_names = _licence_member_names(names, links.links, archive)
     members = ArchiveMembers(
         {}, [], {}, frozenset(name.rsplit("/", 1)[-1] for name in licence_names)
     )
-    for name, open_member in entries_list:
+    for name, open_member in entries:
         basename = name.rsplit("/", 1)[-1]
         wanted = _wanted_root(name, basename, members)
         stream = open_member() if wanted or not root_only else None
@@ -275,20 +279,24 @@ def _scan(
             )
     if not root_only:
         _warn_shared_paths(members.files, archive)
-        _say_dangling([e[0] for e in entries_list], links, archive)
+        _say_unread_links(licence_names, links, set(names), archive)
     return members
 
 
-def _say_dangling(names: list[str], links: Mapping[str, str], archive: str) -> None:
-    """The line of each licence source of *archive* that is one of its *links*
-    and leads to none of its files, *names*
-    (:func:`~pitloom.extract._license_link.say_dangling_link`)."""
-    top = _top_directory(names, ROOT_MEMBERS)
-    linked = [base for t, base in filter(None, map(_root_parts, links)) if t == top]
-    sources = (f"{top}/{base}" for base in licence_sources_of(linked))
-    for name in dangling_members(sources, links, set(names)):
-        shown = member_file(name.rsplit("/", 1)[-1], Path(archive).name)
-        say_dangling_link(shown, f"{archive}:{name}")
+def _say_unread_links(
+    names: Iterable[str], links: ArchiveLinks, files: Collection[str], archive: str
+) -> None:
+    """The line of each of *names*, licence sources of *archive*, that is one
+    of its *links* and leads to no member
+    (:func:`~pitloom.extract._license_link.say_unread`)."""
+    for name in names:
+        if name in files or name not in links.links:
+            continue
+        try:
+            links.follow(name, files)
+        except OSError as failure:
+            shown = member_file(name.split("/", 1)[1], Path(archive).name)
+            say_unread(failure, shown, f"{archive}:{name}")
 
 
 def _tar_entries(
@@ -309,16 +317,16 @@ def _zip_entries(
 @contextmanager
 def _opened(
     sdist_path: Path, logger: logging.Logger | None
-) -> Iterator[tuple[Iterator[_Entry], Mapping[str, str]]]:
+) -> Iterator[tuple[list[_Entry], ArchiveLinks]]:
     """The files of the archive *sdist_path*, open while in the context, and
-    its links, each by the member it leads to (none of a ZIP, whose links are
-    files that hold their target's name)."""
+    its links (none of a ZIP, whose links are files that hold their target's
+    name)."""
     if sdist_path.name.lower().endswith(".zip"):
         with zipfile.ZipFile(sdist_path, "r") as zf:
-            yield _zip_entries(zf, logger, sdist_path.name), _NO_LINKS
+            yield list(_zip_entries(zf, logger, sdist_path.name)), _NO_LINKS
         return
     with tarfile.open(sdist_path, "r:*") as tf:
-        yield _tar_entries(tf, logger, sdist_path.name), tar_links(tf)
+        yield list(_tar_entries(tf, logger, sdist_path.name)), tar_links(tf)
 
 
 def scan_archive(sdist_path: Path, *, root_only: bool = False) -> ArchiveMembers:
@@ -332,16 +340,14 @@ def scan_archive(sdist_path: Path, *, root_only: bool = False) -> ArchiveMembers
 def read_named_member(sdist_path: Path, file: str) -> bytes | None:
     """The bytes of *file*, a path in the project the archive *sdist_path*
     holds, that its metadata names as the licence; ``None`` when it has no such
-    file, or one over the cap or that is a dangling link, warned about."""
+    file, or one over the cap or that is a link to no member, warned about."""
     path = posixpath.normpath(file)
     with _opened(sdist_path, None) as (found, links):
         entries = dict(found)
         name = f"{_top_directory(list(entries), ROOT_MEMBERS)}/{path}"
         stream = entries[name]() if name in entries else None
         if stream is None:
-            if dangling_members([name], links, entries):
-                shown = member_file(path, sdist_path.name)
-                say_dangling_link(shown, f"{sdist_path}:{name}")
+            _say_unread_links([name], links, entries, str(sdist_path))
             return None
         keep = functools.partial(_read_capped, cap=LICENSE_FILE_CAP)
         content, _ = _read_member(stream, keep)

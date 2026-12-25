@@ -3,123 +3,208 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""A licence file that is a symbolic link leading to no file: found in a
-folder and among the members of an archive, and said
-(``file-unreadable``). A path is there, so its text is not merely absent.
+"""A licence file that is a link leading to no file: in a directory, or among
+the members of an archive, which is untrusted (so the target, the number of
+links followed and the number of names looked up are capped). It is said
+(``file-unreadable``): a path is there, so its text is not merely absent.
 
-See also: :mod:`pitloom.extract._license_detect` (the files that are read)
-and :mod:`pitloom.extract._license_file_name` (their names).
+See also: :mod:`pitloom.extract._license_detect` (the files that are read, and
+the cap on their number) and :mod:`pitloom.extract._license_file_name` (their
+names).
 """
 
 from __future__ import annotations
 
+import errno
 import logging
 import os
-import posixpath
 import stat
 import tarfile
 import zipfile
-from collections.abc import Collection, Iterable, Mapping
-from pathlib import Path, PurePosixPath
+from collections.abc import Callable, Collection, Mapping
+from functools import partial
+from itertools import chain
+from pathlib import Path
+from typing import Final, NamedTuple
 
-from pitloom.core.archive_member_names import ancestors, normalize_member_name
-from pitloom.core.path_confine import DanglingLinkError
-from pitloom.extract._license_file_name import pick_license_names
+from pitloom.core.archive_member_names import (
+    is_directory_name,
+    normalize_member_name,
+)
+from pitloom.core.path_confine import OutsideRootError, UnreadLinkError
+from pitloom.core.path_probe import is_missing_errno
 from pitloom.messages.files import warn_file_unreadable
 
 __all__ = [
-    "dangling_licences",
-    "dangling_members",
-    "say_dangling_link",
+    "ArchiveLinks",
+    "is_zip_link",
+    "link_failure",
+    "link_failures",
+    "say_unread",
     "tar_links",
     "zip_links",
 ]
 
 log = logging.getLogger(__name__)
 
-#: Longest link target read of a ZIP member: a path, not a text.
-_TARGET_MAX_BYTES = 4096
+#: Longest path followed, of a link's target or on the way to it: a system
+#: that unpacks the archive takes no longer one (macOS; Linux takes 4096).
+_PATH_MAX: Final = 1024
 #: Most links followed from one: Linux takes more for a loop.
-_STEPS_MAX = 40
+_LINKS_MAX: Final = 40
+#: ``winerror`` of a loop of links, which Windows reports with no errno.
+_WINDOWS_LOOP: Final = 1921
 
 
-def say_dangling_link(shown: str, key: str) -> None:
-    """The one ``WARNING:`` (``file-unreadable``) that the licence file
-    *shown* is a dangling link, once per *key*, its path."""
+def say_unread(failure: OSError, shown: str, key: str) -> None:
+    """The one ``WARNING:`` (``file-unreadable``) of the licence file *shown*,
+    which *failure* stopped Pitloom reading, once per *key*, its path."""
     warn_file_unreadable(
         log,
-        DanglingLinkError(),
+        failure,
         file=shown,
         use="for license files",
         once=f"license-unreadable:{key}",
     )
 
 
-def dangling_licences(folder: Path) -> list[str]:
-    """The names of the licence files right in *folder* that are dangling
-    links (:func:`~pitloom.extract._license_file_name.pick_license_names`).
-    ``[]`` when it cannot be listed."""
+def link_failure(path: str | os.PathLike[str]) -> OSError | None:
+    """Why the symbolic link *path* leads to nothing that can be read;
+    ``None`` when it leads to something, or is no link."""
+    if not os.path.islink(path):
+        return None
     try:
-        names = os.listdir(folder)
+        os.stat(path)
+    except OSError as exc:
+        windows = getattr(exc, "winerror", None)
+        if exc.errno == errno.ELOOP or windows == _WINDOWS_LOOP:
+            return UnreadLinkError(UnreadLinkError.LOOP)
+        if is_missing_errno(exc):
+            return UnreadLinkError(UnreadLinkError.DANGLING)
+        return exc
+    return None
+
+
+def link_failures(directory: Path) -> dict[str, OSError]:
+    """The names right in *directory* that are such links, each with why
+    (:func:`link_failure`); none when it cannot be listed."""
+    try:
+        names = os.listdir(directory)
     except OSError:
-        return []
-    paths = ((name, os.path.join(folder, name)) for name in names)
-    # islink and exists never raise; exists follows the link
-    dangling = (n for n, p in paths if os.path.islink(p) and not os.path.exists(p))
-    return pick_license_names(dangling)
+        return {}
+    found = ((name, link_failure(os.path.join(directory, name))) for name in names)
+    return {name: failure for name, failure in found if failure is not None}
 
 
-def tar_links(tf: tarfile.TarFile) -> dict[str, str]:
-    """The links of the archive *tf*, by member name: where each leads, as a
-    member name (one that leaves the archive keeps its ``..`` or ``/``)."""
-    links: dict[str, str] = {}
+class _Link(NamedTuple):
+    """A link of an archive: what reads its target, at most a little past
+    :data:`_PATH_MAX`; a hard link's is a member name."""
+
+    read: Callable[[], str]
+    is_hard: bool = False
+
+
+class ArchiveLinks(NamedTuple):
+    """The links of an archive by member name, and its directory members."""
+
+    links: Mapping[str, _Link]
+    directories: Collection[str]
+
+    def follow(self, name: str, files: Collection[str]) -> str | None:
+        """The one of *files*, the archive's, that the link *name* leads to, by
+        any number of links; ``None`` when it leads to a directory. A file
+        goes before a link of its name.
+
+        Raises:
+            OSError: It leads to neither (an
+                :class:`~pitloom.core.path_confine.UnreadLinkError`), or out of
+                the archive (an
+                :class:`~pitloom.core.path_confine.OutsideRootError`).
+        """
+        done: list[str] = []
+        todo = name.split("/")[::-1]
+        followed = 0
+        while todo:
+            part = todo.pop()
+            if part == "..":
+                if not done:
+                    raise OutsideRootError
+                done.pop()
+                continue
+            here = "/".join([*done, part])
+            if len(here) > _PATH_MAX:
+                raise UnreadLinkError(UnreadLinkError.TOO_LONG)
+            link = None if here in files else self.links.get(here)
+            if link is None:
+                done.append(part)
+                continue
+            followed += 1
+            if followed > _LINKS_MAX:
+                raise UnreadLinkError(UnreadLinkError.LOOP)
+            target = _checked(link.read())
+            done = [] if link.is_hard else done
+            todo += [one for one in reversed(target.split("/")) if one not in ("", ".")]
+        return self._ending("/".join(done), files)
+
+    def _ending(self, end: str, files: Collection[str]) -> str | None:
+        """*end*, a path no link is left in, when it is one of *files*; ``None``
+        for a directory; else as :meth:`follow`."""
+        if end in files:
+            return end
+        within = f"{end}/" if end else ""
+        held = chain(files, self.links)
+        if end in self.directories or any(one.startswith(within) for one in held):
+            return None
+        raise UnreadLinkError(UnreadLinkError.DANGLING)
+
+
+def _checked(target: str) -> str:
+    """*target* of a link of an archive, when it can lead to a member.
+
+    Raises:
+        OSError: As :meth:`ArchiveLinks.follow`: it is empty, too long or
+            absolute."""
+    if not target:
+        raise UnreadLinkError(UnreadLinkError.DANGLING)
+    if len(target) > _PATH_MAX:
+        raise UnreadLinkError(UnreadLinkError.TOO_LONG)
+    if target.startswith("/"):
+        raise OutsideRootError
+    return target
+
+
+def tar_links(tf: tarfile.TarFile) -> ArchiveLinks:
+    """The links of the archive *tf*, symbolic and hard."""
+    links: dict[str, _Link] = {}
+    directories: set[str] = set()
     for member in tf.getmembers():
         name = normalize_member_name(member.name).name
-        if member.issym():
-            links[name] = _target(name, member.linkname)
-        elif member.islnk():
-            links[name] = normalize_member_name(member.linkname).name
-    return links
+        if member.issym() or member.islnk():
+            links[name] = _Link(partial(str, member.linkname), member.islnk())
+        elif member.isdir():
+            directories.add(name)
+    return ArchiveLinks(links, directories)
 
 
-def zip_links(
-    zf: zipfile.ZipFile, members: Iterable[tuple[str, zipfile.ZipInfo]]
-) -> dict[str, str]:
-    """:func:`tar_links` for *members*, a name and its entry each, of the ZIP
-    archive *zf*: a link's data is its target."""
-    links: dict[str, str] = {}
-    for name, info in members:
-        if not stat.S_ISLNK(info.external_attr >> 16):
-            continue
+def is_zip_link(info: zipfile.ZipInfo) -> bool:
+    """Whether the ZIP member *info* is a symbolic link, by its Unix mode."""
+    return stat.S_ISLNK(info.external_attr >> 16)
+
+
+def zip_links(zf: zipfile.ZipFile) -> ArchiveLinks:
+    """The symbolic links of the ZIP archive *zf*: a link's data is its
+    target."""
+
+    def read(info: zipfile.ZipInfo) -> str:
         with zf.open(info) as fh:
-            target = fh.read(_TARGET_MAX_BYTES)
-        links[name] = _target(name, target.decode("utf-8", "replace"))
-    return links
+            return fh.read(_PATH_MAX + 1).decode("utf-8", "replace")
 
-
-def _target(name: str, link: str) -> str:
-    """Where the symbolic *link* of the member *name* leads."""
-    return posixpath.normpath(posixpath.join(posixpath.dirname(name), link))
-
-
-def dangling_members(
-    names: Iterable[str], links: Mapping[str, str], members: Collection[str]
-) -> list[str]:
-    """Those of *names*, licence files of an archive, that are among its *links*
-    (:func:`tar_links`) and lead, by any number of links, to none of
-    *members*, its files, nor to a directory of them."""
-    linked = [name for name in names if name in links]
-    held = {*members, *ancestors(members)} if linked else set()
-    return [name for name in linked if _end_of(name, links) not in held]
-
-
-def _end_of(name: str, links: Mapping[str, str]) -> str | None:
-    """Where the link *name* leads in the end, a link above it followed too;
-    ``None`` for a loop."""
-    for _ in range(_STEPS_MAX):
-        above = [name, *map(str, PurePosixPath(name).parents)]
-        link = next((one for one in above if one in links), None)
-        if link is None:
-            return name
-        name = posixpath.normpath(links[link] + name[len(link) :])
-    return None
+    links: dict[str, _Link] = {}
+    directories: set[str] = set()
+    for info in zf.infolist():
+        name = normalize_member_name(info.orig_filename).name
+        if is_zip_link(info):
+            links[name] = _Link(partial(read, info))
+        elif is_directory_name(info.orig_filename):
+            directories.add(name)
+    return ArchiveLinks(links, directories)
