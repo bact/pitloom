@@ -146,7 +146,7 @@ recorded.
 | `used` | The source gave its values. Not recorded: the claims show it. | [source outcomes](metadata-provenance-source-outcomes.md) |
 | `unavailable` | There is no such source. Not recorded: that is no problem. | [source outcomes](metadata-provenance-source-outcomes.md) |
 | `refused` | Pitloom chose not to read it, by a limit or a rule. | [source outcomes](metadata-provenance-source-outcomes.md) |
-| `failed` | Pitloom went to it and could not read it. | [source outcomes](metadata-provenance-source-outcomes.md) |
+| `failed` | Pitloom tried to read it, and the read failed. | [source outcomes](metadata-provenance-source-outcomes.md) |
 | `inconclusive` | Pitloom read it, and no value came of it. | [source outcomes](metadata-provenance-source-outcomes.md) |
 | `partial` | Pitloom used it, but not all of it. | [source outcomes](metadata-provenance-source-outcomes.md) |
 
