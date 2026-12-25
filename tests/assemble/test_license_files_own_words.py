@@ -23,6 +23,7 @@ from pitloom.extract._license_detect import LICENSE_FILE_MAX_BYTES
 from pitloom.extract._license_root import RootLicences, read_root_licences
 from pitloom.extract._license_words import names_a_licence
 from pitloom.extract.project import read_project
+from pitloom.logging_config import CODE_ATTR
 from tests._lfs import lfs_pointer_bytes
 from tests._root_licence import (
     APACHE_TEXT,
@@ -88,11 +89,13 @@ def _table(file: str) -> str:
 
 
 def _lines(caplog: pytest.LogCaptureFixture) -> dict[str, str]:
-    """By file, the ``INFO:`` line on it, which is one."""
+    """By file, the line on it, which is one."""
     found: dict[str, str] = {}
     for record in caplog.records:
         shown, _, text = record.getMessage().partition(": ")
-        if record.levelno == logging.INFO and shown.startswith("FILE="):
+        code = str(getattr(record, CODE_ATTR, ""))
+        other = code.startswith(("license-conflict", "lfs-pointer"))
+        if record.levelno >= logging.INFO and shown.startswith("FILE=") and not other:
             name = shown.removeprefix("FILE=").rpartition(":")[2]
             assert name not in found
             found[name] = text

@@ -313,8 +313,8 @@ and this project adheres to
   names one; none concluded, `[license-ambiguous/custom-text]` ([#910])
 - The text of the file `license.file` names is declared beside any licence file, and
   the file has its line whatever its name, in an sdist too ([#910])
-- A licence file that is a Git LFS pointer is said, `[license-lfs-pointer]`
-  ([#910])
+- A licence file that is a Git LFS pointer is said, `[license-lfs-pointer]`: a
+  `WARNING:` for the project's own, else an `INFO:` ([#910], [#000])
 - `LICENSE-MIT`, `COPYING.LESSER` and the like are read as licence files, not
   only `LICENSE`, `COPYING` with `.txt`, `.rst`, `.md`; at most 32 per package.
   One of another licence (`FONT-LICENSE.txt`) leaves none concluded ([#910])

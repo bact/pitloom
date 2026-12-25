@@ -161,8 +161,6 @@ R1_OUTLIERS: Final[Mapping[str, str]] = MappingProxyType(
         "installed licence replaces an empty one",
         "metadata-no-effect/no-license-named": "ruled 2026-12-08: a value "
         "that names no licence is passed over",
-        "license-lfs-pointer": "7.2e: the licence is made without the file, "
-        "and the user can pull it",
     }
 )
 

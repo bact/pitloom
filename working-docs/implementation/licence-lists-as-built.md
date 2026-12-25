@@ -96,6 +96,10 @@ differs from the sketch of the design where the sketch could not say what is:
    0.10.5 (taken, owner to confirm): that answer is incomplete, not wrong, and
    the provenance names the LicenseID version.
 
+8. `license-lfs-pointer` is a `WARNING:` for the project's own licence file (its
+   directory, a workspace member's), which the user can pull; an `INFO:` for a
+   file shipped so in an sdist or a dependency (2026-12-25).
+
 Built, in `extract/_license_compare.py` (`SourceLicences`: the licences one
 source names), `_license_root_conflict.py` (what differs) and
 `_license_root_list.py` (what stands). Rulings 1 to 3 hold within one source.
