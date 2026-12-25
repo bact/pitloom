@@ -315,7 +315,7 @@ and this project adheres to
   enrich`) take in its SHA-256: ids change once ([#915])
 - The licences of a project or dependency are claims in one provenance field,
   `license`, on the package; none on the licence element, no `license_concluded`
-  ([#000])
+  ([#918])
 
 ### Fixed
 
@@ -563,6 +563,7 @@ and this project adheres to
 [#914]: https://github.com/bact/pitloom/pull/914
 [#915]: https://github.com/bact/pitloom/pull/915
 [#916]: https://github.com/bact/pitloom/pull/916
+[#918]: https://github.com/bact/pitloom/pull/918
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
