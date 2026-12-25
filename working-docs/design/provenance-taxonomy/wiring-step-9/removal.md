@@ -181,6 +181,14 @@ For 14.1c, on top of 7.3b: every public way in, each to be checked.
 | `pitloom.enrich`: `run_enrichers`, `run_enrichers_for_models`, `run_model_enrichers` | the model's provenance |
 | `add_hub_dataset_metadata` of `extract/remote/huggingface_dataset.py` | the data set's provenance |
 | the assembler parts with a public name: `emit_provenance`, `build_provenance_annotation`, `build_provenance_comment`, `filter_high_signal`, `build_conflict_annotation` (`A3/provenance.py`); `add_dependencies` (`deps.py`); `add_ai_models` (`ai.py`) | a map or a string, as an argument |
+| `add_datasets_for_model`, `written_provenance` (`A3/dataset.py`) | `DatasetMetadata.provenance` |
+| `ReadmeEnricher.enrich`, and any `Enricher.enrich` | the model's provenance: the base-model entries it joins to |
+| `fill_from_poetry` (`extract/project/pyproject.py`), `merge_project_metadata` (`core/project.py`) | `ProjectMetadata.provenance`, carried into the merged metadata |
+| `merge_dataset_into`, `merge_dataset_references` (`core/dataset_merge.py`) | `DatasetMetadata.provenance`, carried into the merged metadata; a licence's gets `Narrowed-From` |
+| licences: `DatasetLicence.provenance`, `apply_dataset_licence` (`extract/dataset/licence.py`); `add_model_license` (`ai.py`), `add_dataset_license` (`dataset.py`) | the `license` entry |
+| licences: `add_license_relationships`, `build_license_elements`, `build_file_declared_license` (`A3/deps_license.py`); `get_or_create_license_element` (`A3/_license_elements.py`) | the argument `license_provenance` |
+
+`set_dataset_fields` (`A3/dataset.py`) reads no provenance.
 
 `generate_git_sbom` and `generate_git_project_sbom` take a `project_metadata`
 only to say that it has no effect. The functions of `pitloom.loom` have no

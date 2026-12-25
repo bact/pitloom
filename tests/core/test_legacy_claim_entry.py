@@ -210,9 +210,9 @@ def _unread(label: str, technique: str, reason: str) -> cm.Claim:
 
 
 def _fact_entry(label: str, level: str, reason: str | None = None) -> str:
-    """W8's entries: ``_loom_dataset_keys.DigestEvidence.hash_provenance``
-    and ``size_provenance`` through ``evidence.Fact.provenance``, which
-    wrote ``f"{provenance_source(source)} | {evidence_segment(...)}"``."""
+    """W8's entries in the old form, the source and the evidence segment:
+    ``_loom_dataset_keys.DigestEvidence.hash_provenance`` and
+    ``size_provenance`` are claims."""
     return f"{provenance_source(label)} | {evidence_segment(level, reason)}"
 
 

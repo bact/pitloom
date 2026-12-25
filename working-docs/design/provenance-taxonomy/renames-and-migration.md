@@ -204,9 +204,10 @@ The key `Evidence` (JSON `evidence`) becomes `Basis` (JSON `basis`; ruled
    7e5d3715 also of each dataset's provenance) and
    `_relog_reader_records` (the same rewrite of log
    text). Since 2026-12-02 (pull requests 585, 588; `main` d60a1473)
-   the first four read typed origins (`FieldOrigin`, `LockOrigin`); a
-   string is parsed again only as the fallback for a caller-built
-   `ProjectMetadata` (`_base_origin`, `_previous_lock_source`). The
+   the first four read typed origins (`FieldOrigin`, `LockOrigin`); since
+   slice 14.1 `_optional_dependencies.py` reads only claims, and a string
+   is parsed again only in `_previous_lock_source`, for a caller's text
+   with no claim (until 14.1c). The
    scanner's rewrite and the sites below stand: [fourth look](findings-to-fix-first.md#fourth-look-on-main-2026-12-04-d60a1473-release-0252).
    Not in the list before:
    - `assemble/spdx3/_license_elements.py` (`_is_noted`:
