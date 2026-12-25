@@ -207,10 +207,12 @@ def _say_named_file(
 def say_files(
     files: Sequence[RootRead], given: Outcome, named: StatedLicence | None = None
 ) -> None:
-    """One ``INFO:`` for each licence file of *files*, and the one *named* by a
-    ``license.file`` table, with what it gave, true to what the SBOM holds
-    (*given*), once per file, text and outcome per process. A dependency's is
-    said with ``-v`` only (:func:`~pitloom.logging_config.details_wanted`)."""
+    """One line for each licence file of *files*, and the one *named* by a
+    ``license.file`` table, with what it gave (an ``INFO:``; a ``WARNING:`` for
+    several texts that leave the project with no concluded licence), true to
+    what the SBOM holds (*given*), once per file, text and outcome per process.
+    A dependency's is said with ``-v`` only
+    (:func:`~pitloom.logging_config.details_wanted`)."""
     for read in files:
         if _is_licence_file(read) and (read.package is None or details_wanted()):
             _say_file(read, files, given)
@@ -234,9 +236,15 @@ def _say_file(read: RootRead, files: Sequence[RootRead], given: Outcome) -> None
     elif found.outcome == SEVERAL_TEXTS:
         beside = _blocked_by(read, given)
         licences = ", ".join(found.candidates)
-        once = f"{once}|{beside}"
+        # a dependency's detail is no warning, and another source may be asked yet
+        is_open = given.concluded is None and read.package is None
         say_license_several_texts(
-            log, once=once, file=file, licences=licences, beside=beside
+            log,
+            is_open=is_open,
+            once=f"{once}|{beside}|{is_open}",
+            file=file,
+            licences=licences,
+            beside=beside,
         )
     elif found.outcome in NAMING:
         _say_naming(read, files, given, once)

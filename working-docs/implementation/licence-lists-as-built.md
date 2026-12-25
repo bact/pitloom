@@ -99,6 +99,12 @@ differs from the sketch of the design where the sketch could not say what is:
 8. `license-lfs-pointer` is a `WARNING:` for the project's own licence file (its
    directory, a workspace member's), which the user can pull; an `INFO:` for a
    file shipped so in an sdist or a dependency (2026-12-25).
+9. `license-ambiguous/several-texts` is a `WARNING:`, "SBOM effect" weaker, when
+   the project or model has no concluded licence, and an `INFO:` when it has one
+   all the same (a caller's `license_concluded`) (2026-12-25). A dependency's
+   stays an `INFO:`, said with `-v` only, as every line of a dependency's licence
+   file: it is a detail, and another record may be asked yet. A licence that a
+   merged fragment concludes comes later and does not change the level.
 
 Built, in `extract/_license_compare.py` (`SourceLicences`: the licences one
 source names), `_license_root_conflict.py` (what differs) and

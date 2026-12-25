@@ -427,7 +427,7 @@ BSD-3-Clause text:
   whatever else is stated:
 
   ```text
-  INFO: FILE=LICENSE: holds several licences (Apache-2.0, BSD-3-Clause); none concluded from it [license-ambiguous/several-texts]
+  WARNING: FILE=LICENSE: holds several licences (Apache-2.0, BSD-3-Clause); none concluded from it [license-ambiguous/several-texts]
   ```
 
 - the declared licence is what the project states (`Apache-2.0 AND

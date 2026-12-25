@@ -19,6 +19,7 @@ from pathlib import Path
 import pytest
 
 from pitloom.core.license_text_ref import text_ref
+from pitloom.logging_config import CODE_ATTR
 from tests._lfs import lfs_pointer_bytes
 from tests._root_licence import APACHE_TEXT, MIT_TEXT, ROUTES, Sources, said
 
@@ -246,12 +247,13 @@ _CASES: dict[
 
 
 def _said_of_files(caplog: pytest.LogCaptureFixture) -> dict[str, str]:
-    """By licence file, the ``INFO:`` line on it, which is one."""
+    """By licence file, the line on it, which is one."""
     found: dict[str, str] = {}
     for record in caplog.records:
         shown, _, text = record.getMessage().partition(": ")
         name = shown.removeprefix("FILE=").rpartition(":")[2]
-        if not shown.startswith("FILE=") or record.levelno != logging.INFO:
+        is_conflict = getattr(record, CODE_ATTR, "") == "license-conflict/license-file"
+        if not shown.startswith("FILE=") or is_conflict:
             continue
         if name.upper().startswith(("LIC", "COP")):
             assert name not in found

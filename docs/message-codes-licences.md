@@ -25,7 +25,7 @@ values pages.
 | [`license-ambiguous/family`](#license-ambiguousfamily) | INFO | One source of a project's or a dataset's licence names only a family of licences (BSD License, the trove classifier's name) and another names a licence of it (BSD-3-Clause), by LicenseID's families: setup.py and setup.cfg, the declared metadata and an installed .dist-info or .egg-info, or two references of a model to one dataset. | 0.26.0 |
 | [`license-ambiguous/near-miss`](#license-ambiguousnear-miss) | INFO | The text of a licence file is close to a listed licence, but too much of it differs to be that licence: words changed, added or left out. The line names the closest one, also when the package states it. | 0.26.0 |
 | [`license-ambiguous/notice`](#license-ambiguousnotice) | INFO | A licence file holds only a notice or a fragment of the licence LicenseID ranks first (under 0.8 of that licence's text): a header that points to the licence (the Apache 2.0 notice) or a sentence of it, beside other words (the whole notice, or a part of it that names the licence, declares it when a project's or a dependency's file holds nothing more but copyright lines). Such a file names that licence only when the package states it or a licence with the same text; here it states none, or another. | 0.25.2 |
-| [`license-ambiguous/several-texts`](#license-ambiguousseveral-texts) | INFO | A licence file holds the whole texts of several licences (the project's own, then a bundled library's), or a notice of the licence LicenseID ranks first beside the whole text of another (python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text). Its closest match is only one of them, and the texts do not say whether they combine with AND or OR. | 0.25.2 |
+| [`license-ambiguous/several-texts`](#license-ambiguousseveral-texts) | WARNING, INFO | A licence file holds the whole texts of several licences (the project's own, then a bundled library's), or a notice of the licence LicenseID ranks first beside the whole text of another (python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text). Its closest match is only one of them, and the texts do not say whether they combine with AND or OR. A WARNING when the package or model then has no concluded licence, an INFO when it has one all the same, and for a dependency (said with -v only). | 0.25.2 |
 | [`license-ambiguous/tie`](#license-ambiguoustie) | INFO | The text of a licence file matches several licences equally well, and no licence that the package states tells which. | 0.26.0 |
 | [`license-db-missing`](#license-db-missing) | WARNING, INFO | LicenseID's licence database is not built at the path it looks in (~/.local/share/licenseid/licenses.db). Matching a licence text to an SPDX id needs it; reading a declared expression does not. INFO when the package states a licence (only the licence-file second opinion is lost), WARNING when it states none or states a licence text, which only the database can read. | 0.25.0 |
 | [`license-db-unusable`](#license-db-unusable) | WARNING | LicenseID's licence database cannot be used: it is empty, invalid or unreadable, an older LicenseID built it (build vN outdated), a newer one built it and this one cannot read it (build vN newer), or LicenseID finds no home directory to look in (HOME, or USERPROFILE on Windows, set to nothing, or no home for the account). The detail is LicenseID's; its 'pass db_path to LicenseDetector' is for a program that calls LicenseID, not for loom. | 0.25.0 |
@@ -162,29 +162,34 @@ values pages.
 
 ### `license-ambiguous/several-texts`
 
-- **Level**: INFO.
+- **Level**: WARNING, INFO.
 - **Means**: A licence file holds the whole texts of several licences (the
   project's own, then a bundled library's), or a notice of the licence LicenseID
   ranks first beside the whole text of another (python-dateutil's Apache 2.0
   notice, then the BSD-3-Clause text). Its closest match is only one of them,
-  and the texts do not say whether they combine with AND or OR.
-- **SBOM effect**: none: the SBOM states what the input holds.
+  and the texts do not say whether they combine with AND or OR. A WARNING when
+  the package or model then has no concluded licence, an INFO when it has one
+  all the same, and for a dependency (said with -v only).
+- **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Concluded no licence from the file, stated or not, and read
   no licence file after it. A line that says so concluded none beside the stated
   licence either. Said once per file, text and outcome per process.
-- **Nothing to do**: Nothing to do: the SBOM keeps the licence the package
-  states and concludes none from the file. If the package or model is under
-  several licences, its author states them in its metadata as an SPDX license
-  expression (project.license, PEP 639, for a project; License-Expression for a
-  distribution; the license key of a Hugging Face model card).
+- **Tell the user**: Tell the user, for a WARNING, which licences the file holds
+  and that none is concluded: if the package or model is under several, its
+  author states them in its metadata as an SPDX license expression
+  (project.license, PEP 639, for a project; License-Expression for a
+  distribution; the license key of a Hugging Face model card). Do not choose one
+  for them. For an INFO there is nothing to do.
 - **Lines**:
 
   ```text
+  WARNING: FILE=<file>: holds several licences (<licences>); none concluded from it [license-ambiguous/several-texts]
+  WARNING: FILE=<file>: holds several licences (<licences>); none concluded from it, nor beside <expression> [license-ambiguous/several-texts]
   INFO: FILE=<file>: holds several licences (<licences>); none concluded from it [license-ambiguous/several-texts]
   INFO: FILE=<file>: holds several licences (<licences>); none concluded from it, nor beside <expression> [license-ambiguous/several-texts]
   ```
 
-- **Since**: 0.25.2; line 2: 0.26.0
+- **Since**: 0.25.2; lines 1-2, 4: 0.26.0
 
 ### `license-ambiguous/tie`
 

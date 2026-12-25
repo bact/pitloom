@@ -37,7 +37,8 @@ in a `.zip` sdist; one of a tar sdist that leads to a member is not read.
 
 ## What is said of each file
 
-Each licence file read for a project has one `INFO:` line with what it gave.
+Each licence file read for a project has one line with what it gave, an `INFO:`
+unless the table says `WARNING:`.
 A dependency's files have these lines with `-v` only.
 
 | The file | Line | Declared from it |
@@ -45,7 +46,7 @@ A dependency's files have these lines with `-v` only.
 | states a licence, as its text, as a line (`MIT License`), or as [its notice, or a part of it, and nothing more](licence-decision-rules.md#worked-examples) | `FILE=LICENSE: licence file read as MIT` | that licence |
 | is a notice beside other words, or a text several licences share, of the licence concluded | `FILE=LICENSE.txt: licence file names Apache-2.0, as stated`; `..., as another file does` when no metadata states it | nothing |
 | is such a notice, and nothing agrees with it | [`license-ambiguous/notice`](message-codes-licences.md#license-ambiguousnotice) | nothing |
-| holds several licences | [`license-ambiguous/several-texts`](message-codes-licences.md#license-ambiguousseveral-texts) | nothing |
+| holds several licences | [`license-ambiguous/several-texts`](message-codes-licences.md#license-ambiguousseveral-texts), a `WARNING:` when the project has no concluded licence | nothing |
 | matches several licences alike | [`license-ambiguous/tie`](message-codes-licences.md#license-ambiguoustie) | nothing |
 | is close to a licence, but not its text, also beside that licence stated | [`license-ambiguous/near-miss`](message-codes-licences.md#license-ambiguousnear-miss) | nothing |
 | is one line that names no SPDX licence (`Dual`, `MIT OR Foo`), and nothing passes it over | `FILE=LICENSE: licence file holds 'Dual', no SPDX licence; declared as written` | that line, as licence text |

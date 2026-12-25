@@ -310,6 +310,12 @@ def test_a_licence_link_of_a_zip_sdist_is_read_as_the_file_it_leads_to(
     assert read_sdist(sdist)[0].license_name == ("MIT" if read else None)
 
 
+def test_a_licence_link_of_a_tar_sdist_is_not_read(tmp_path: Path) -> None:
+    """It is no file of the archive, and nothing is said (as before)."""
+    sdist = _sdist(tmp_path, _symlink("LICENSE", "docs/terms"))
+    assert scan_archive(sdist).licence == {}
+
+
 def test_a_named_licence_link_of_a_zip_sdist_is_read(tmp_path: Path) -> None:
     sdist = _zip_sdist(tmp_path, {"docs/own": "terms", "docs/gone": "x"})
     assert read_named_member(sdist, "docs/own") == MIT_TEXT

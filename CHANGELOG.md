@@ -315,6 +315,8 @@ and this project adheres to
   the file has its line whatever its name, in an sdist too ([#910])
 - A licence file that is a Git LFS pointer is said, `[license-lfs-pointer]`: a
   `WARNING:` for the project's own, else an `INFO:` ([#910], [#000])
+- `[license-ambiguous/several-texts]` is a `WARNING:` when the project or model
+  has no concluded licence ([#000])
 - `LICENSE-MIT`, `COPYING.LESSER` and the like are read as licence files, not
   only `LICENSE`, `COPYING` with `.txt`, `.rst`, `.md`; at most 32 per package.
   One of another licence (`FONT-LICENSE.txt`) leaves none concluded ([#910])

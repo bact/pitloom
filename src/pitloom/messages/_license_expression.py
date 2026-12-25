@@ -247,39 +247,51 @@ LICENSE_NOTICE: Final = Message(
     since="0.25.2",
 )
 
-#: The licence file, and the licences it holds.
-SEVERAL_TEXTS_LINE: Final = Line(
-    level="INFO",
-    template="FILE=%(file)s: holds several licences (%(licences)s); none "
-    "concluded from it",
+_SEVERAL: Final = (
+    "FILE=%(file)s: holds several licences (%(licences)s); none concluded from it"
 )
-
-#: The same beside a licence stated: the SBOM then concludes none.
+#: The licence file, and the licences it holds, where one is concluded from
+#: another source, or the package is a dependency.
+SEVERAL_TEXTS_LINE: Final = Line(level="INFO", template=_SEVERAL)
+#: The same, where the project or model has no concluded licence.
+SEVERAL_TEXTS_OPEN_LINE: Final = Line(
+    level="WARNING", template=_SEVERAL, since="0.26.0"
+)
+#: The same beside a licence stated, for which the file leaves none concluded.
+SEVERAL_TEXTS_BLOCKS_OPEN_LINE: Final = Line(
+    level="WARNING", template=f"{_SEVERAL}, nor beside %(expression)s", since="0.26.0"
+)
+#: The same of a dependency.
 SEVERAL_TEXTS_BLOCKS_LINE: Final = Line(
-    level="INFO",
-    template="FILE=%(file)s: holds several licences (%(licences)s); none "
-    "concluded from it, nor beside %(expression)s",
-    since="0.26.0",
+    level="INFO", template=SEVERAL_TEXTS_BLOCKS_OPEN_LINE.template, since="0.26.0"
 )
 
 LICENSE_SEVERAL_TEXTS: Final = Message(
     code="license-ambiguous/several-texts",
     condition="ambiguous",
-    lines=(SEVERAL_TEXTS_LINE, SEVERAL_TEXTS_BLOCKS_LINE),
+    lines=(
+        SEVERAL_TEXTS_OPEN_LINE,
+        SEVERAL_TEXTS_BLOCKS_OPEN_LINE,
+        SEVERAL_TEXTS_LINE,
+        SEVERAL_TEXTS_BLOCKS_LINE,
+    ),
     summary="A licence file holds the whole texts of several licences (the "
     "project's own, then a bundled library's), or a notice of the licence "
     "LicenseID ranks first beside the whole text of another "
     "(python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text). Its "
     "closest match is only one of them, "
-    "and the texts do not say whether they combine with AND or OR.",
+    "and the texts do not say whether they combine with AND or OR. A WARNING "
+    "when the package or model then has no concluded licence, an INFO when it "
+    "has one all the same, and for a dependency (said with -v only).",
     did="Concluded no licence from the file, stated or not, and read no "
     "licence file after it. A line that says so concluded none beside the "
     "stated licence either. Said once per file, text and outcome per process.",
-    effect="none",
-    actor="none",
-    advice="Nothing to do: the SBOM keeps the licence the package states "
-    "and concludes none from the file. If the package or model is under "
-    f"several licences, its author states them in {_STATED_IN}.",
+    effect="weaker",
+    actor="user",
+    advice="Tell the user, for a WARNING, which licences the file holds and that "
+    "none is concluded: if the package or model is under several, its author "
+    f"states them in {_STATED_IN}. Do not choose one for them. For an INFO "
+    "there is nothing to do.",
     subject_key="FILE",
     since="0.25.2",
 )
