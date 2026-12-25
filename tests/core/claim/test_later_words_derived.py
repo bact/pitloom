@@ -34,7 +34,6 @@ from tests.core.claim.test_later_words import (
 
 pytestmark = [pytest.mark.platform, pytest.mark.handed_in_bad_data]
 
-_AUTHOR = {**_PASSED, "asserter": "sbom-author"}
 _TOOL = {**_PASSED, "asserter": "sbom-tool", "basis": "measured"}
 _LICENCE = {**_SELECTED, "slot": "license_declared"}
 _MATCHED = {**_PASSED, "method": "matched", "tool": "t", "technique": _LATER}
@@ -77,12 +76,6 @@ _BOTH = (
             "technique-without-method",
             _statement(
                 _SELECTED, {**_PASSED, "asserter": _LATER, "technique": "stated-count"}
-            ),
-        ),
-        (
-            "technique-without-method",
-            _statement(
-                _SELECTED, {**_AUTHOR, "method": _LATER, "technique": "content-hash"}
             ),
         ),
         (

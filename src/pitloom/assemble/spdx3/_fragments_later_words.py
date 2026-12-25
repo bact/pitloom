@@ -122,19 +122,42 @@ def _shown_words(obj: spdx3.SHACLObject) -> frozenset[str]:
     return frozenset(f"{one.key}={one.word}" for one in _words(obj))
 
 
+def _content_key(obj: spdx3.SHACLObject) -> str:
+    """What stands for *obj*, not an element and so with no id: its type and
+    comment, which the merged document holds, of this object or an equal
+    one, or does not."""
+    return f"{type(obj).__name__}\n{getattr(obj, 'comment', None)}"
+
+
+def _written(objects: Iterable[spdx3.SHACLObject]) -> Iterator[spdx3.SHACLObject]:
+    """The objects of the merged document *objects* that are written: a
+    ``CreationInfo`` only as that of an element."""
+    for obj in objects:
+        if isinstance(obj, spdx3.Element):
+            yield obj
+            if isinstance(obj.creationInfo, spdx3.CreationInfo):
+                yield obj.creationInfo
+        elif not isinstance(obj, spdx3.CreationInfo):
+            yield obj
+
+
 def _words_by_element(
     objects: Iterable[spdx3.SHACLObject],
 ) -> dict[str, set[str]]:
     """The words *objects*, of the merged document, hold, by the id of the
-    element they tell of: an Annotation's is its subject."""
+    element they tell of (an Annotation's is its subject), else by
+    :func:`_content_key`."""
     found: dict[str, set[str]] = {}
-    for obj in objects:
+    for obj in _written(objects):
         words = _shown_words(obj)
         if words:
-            of = getattr(obj, "spdxId", None)
             if isinstance(obj, spdx3.Annotation):
-                of = _endpoint_id(obj.subject)
-            found.setdefault(str(of), set()).update(words)
+                of = str(_endpoint_id(obj.subject))
+            elif isinstance(obj, spdx3.Element):
+                of = str(obj.spdxId)
+            else:
+                of = _content_key(obj)
+            found.setdefault(of, set()).update(words)
     return found
 
 
@@ -151,6 +174,11 @@ def _parted(
             into = kept if word in held else gone
             into[word] = min(one.spdx_id, into.get(word, one.spdx_id))
     return found
+
+
+def _key(obj: spdx3.SHACLObject, about: Callable[[spdx3.SHACLObject], str]) -> str:
+    """The key in :func:`_words_by_element` of *obj*, of a fragment."""
+    return about(obj) if isinstance(obj, spdx3.Element) else _content_key(obj)
 
 
 class LaterWords:
@@ -181,12 +209,12 @@ class LaterWords:
         merged document, hold of the same element, and one for each with
         words they do not: each word once, sorted, and the first element (by
         id) that held one. *about*: the id in the merged document of what an
-        object of a fragment tells of."""
+        element of a fragment tells of."""
         if not self._holders:
             return
         held = _words_by_element(objects)
         parted = _parted(
-            (one, held.get(about(one.obj), set())) for one in self._holders
+            (one, held.get(_key(one.obj, about), set())) for one in self._holders
         )
         for file, (kept, gone) in parted.items():
             if kept:

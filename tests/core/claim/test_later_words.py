@@ -384,3 +384,42 @@ def test_a_record_with_an_unread_agreeing_source_is_one_read_past_a_word(
     entry = {"source": "z", key: "new-word"}
     statement = _statement({**_SELECTED, "agrees": [entry]}, _PASSED)
     assert parse_conflict_statement(statement, keep_unread=True).skipped
+
+
+_AUTHOR = {**_PASSED, "asserter": "sbom-author"}
+
+
+@pytest.mark.parametrize("asserter", ["sbom-author", "ai-agent"])
+def test_a_later_method_of_a_claim_that_may_have_none_is_refused(
+    asserter: str,
+) -> None:
+    candidate = {**_AUTHOR, "asserter": asserter, "basis": "inferred"}
+    assert (
+        parse_conflict_statement(_statement(_SELECTED, candidate)).usable_record
+        is not None
+    )
+    read = parse_conflict_statement(
+        _statement(_SELECTED, {**candidate, "method": "new-method"})
+    )
+    assert read.record is None and not read.unknown
+    assert [p.code for p in read.problems] == ["value-not-in-list"]
+
+
+@pytest.mark.parametrize(
+    ("changed", "excused"),
+    [
+        # Of an originator, no claim but a candidate's has a reason.
+        ({"basis": "new-basis", "reason": "x"}, False),
+        ({"basis": "new-basis", "reason": "x", "asserter": "sbom-tool"}, True),
+        ({"basis": "new-basis"}, True),
+        ({"method": "new-method", "asserter": "sbom-author"}, False),
+        ({"method": "new-method"}, True),
+    ],
+    ids=["reason", "tool-reason", "no-reason", "author-method", "method"],
+)
+def test_no_word_is_later_where_the_asserter_may_have_nothing(
+    changed: dict[str, str], excused: bool
+) -> None:
+    record = {"asserter": "originator", **changed}
+    key = "basis" if "basis" in changed else "method"
+    assert (key in {w.key for w in claim_record_words(record)}) is excused
