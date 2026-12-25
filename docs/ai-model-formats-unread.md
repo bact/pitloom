@@ -45,7 +45,7 @@ What the SBOM holds for such a model:
   comment `Weights file of the model`), with its hashes.
 - **Why it has no metadata**: one
   [source outcome](metadata-provenance-source-outcomes.md)
-  in its provenance, `Outcome: failed | Reason: no-reader`. No install and
+  in its provenance, `Outcome: failed | Reason: no-reader | Reason-Class: unable`. No install and
   no option changes it.
 - **Nothing else of its content**: no parameter count, no tensor types,
   no format metadata, and no entry for any of them. A fact Pitloom did not
@@ -144,7 +144,7 @@ package is named after it and `contains` every regular file in it, each
 with its SHA-256 and SHA-512 (relationship comment `Files of the model
 directory`). But for a Core ML package, no file in it is read for facts,
 and its provenance holds one source outcome that names the directory, `Outcome: failed | Reason:
-no-reader`, and the claim of its format, told by its marker file
+no-reader | Reason-Class: unable`, and the claim of its format, told by its marker file
 (`Technique: format-signature`, `Location: Manifest.json`). One `INFO:`
 per model says so ([`no-reader`](message-codes-model-formats.md#no-reader)).
 

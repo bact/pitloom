@@ -46,7 +46,7 @@ def _codes(problems: tuple[ClaimProblem, ...]) -> list[tuple[str, str]]:
 def test_an_outcome_is_written_in_the_page_s_order() -> None:
     assert outcome_string(_CAPPED) == (
         "Source: model.gguf | Kind: artifact-content | Outcome: refused | "
-        "Reason: over-model-extract-size"
+        "Reason: over-model-extract-size | Reason-Class: limit"
     )
     assert OUTCOME_KEY_ORDER == (
         "Source",
@@ -56,6 +56,7 @@ def test_an_outcome_is_written_in_the_page_s_order() -> None:
         "Listed",
         "Outcome",
         "Reason",
+        "Reason-Class",
         "Note",
     )
 
@@ -73,7 +74,8 @@ def test_every_key_is_written_and_read_back() -> None:
     text = outcome_string(full)
     assert text == (
         "Source: m | Kind: artifact-content | Location: l | Container: c | "
-        "Outcome: refused | Reason: reader-not-run | Note: a\\u000ab\\\\c"
+        "Outcome: refused | Reason: reader-not-run | Reason-Class: policy | "
+        "Note: a\\u000ab\\\\c"
     )
     parsed = parse_outcome_string(text, element="e")
     assert (parsed.outcome, parsed.problems) == (full, ())
@@ -176,22 +178,24 @@ def test_the_problems_of_an_outcome_text_are_its_grammar_s_and_rules() -> None:
     [
         (
             "Source: uv.lock | Kind: lock-file | Outcome: partial | "
-            "Reason: entry-unsupported | Note: click",
+            "Reason: entry-unsupported | Reason-Class: unable | Note: click",
             [],
         ),
         (
             "Source: m.safetensors | Kind: artifact-content | Outcome: partial | "
-            "Reason: over-reader-field-limit | Note: per field, entry limit 1000",
+            "Reason: over-reader-field-limit | Reason-Class: limit | "
+            "Note: per field, entry limit 1000",
             [],
         ),
         (
             "Source: Hugging Face Hub API | Kind: registry | Outcome: partial | "
-            "Reason: over-hub-fetch-limit | Note: Hub dataset lookup, dataset limit 20",
+            "Reason: over-hub-fetch-limit | Reason-Class: limit | "
+            "Note: Hub dataset lookup, dataset limit 20",
             [],
         ),
         (
             "Source: m.gguf | Kind: artifact-content | Outcome: partial | "
-            "Reason: source-malformed",
+            "Reason: source-malformed | Reason-Class: fault",
             [("reason-not-of-outcome", "reason")],
         ),
     ],

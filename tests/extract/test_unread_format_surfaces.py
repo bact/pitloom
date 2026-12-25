@@ -110,7 +110,7 @@ def _write(surface: str, fmt: AiModelFormat, tmp_path: Path) -> Path:
 
 #: How every surface ends the outcome of a format with no reader, whatever
 #: names the source and whatever holds it.
-_OUTCOME_TAIL = " | Outcome: failed | Reason: no-reader"
+_OUTCOME_TAIL = " | Outcome: failed | Reason: no-reader | Reason-Class: unable"
 
 
 def _provenance(sbom: dict[str, Any]) -> dict[str, Any]:

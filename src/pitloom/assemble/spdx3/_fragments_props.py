@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any, Final
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._fragments_classless import classed_statement
 from pitloom.assemble.spdx3._fragments_equal import same_json
 from pitloom.assemble.spdx3._fragments_flip import (
     newer_fields_statement,
@@ -162,6 +163,17 @@ def _same_json_text(first: Any, second: Any) -> bool:
     )
 
 
+def _one_statement(pyname: str, first: Any, second: Any) -> str | None:
+    """The one statement of two that state the same in two spellings (a
+    ``fields`` statement of both versions, or a reason with and without its
+    class); ``None`` for any other pair."""
+    if pyname != "statement" or not (
+        isinstance(first, str) and isinstance(second, str)
+    ):
+        return None
+    return newer_fields_statement(first, second) or classed_statement(first, second)
+
+
 def _merge_scalar(
     canonical: spdx3.Element,
     pyname: str,
@@ -184,20 +196,14 @@ def _merge_scalar(
                 describe_value(canonical_val),
             )
             return
-        newer = (
-            newer_fields_statement(canonical_val, dup_val)
-            if pyname == "statement"
-            and isinstance(canonical_val, str)
-            and isinstance(dup_val, str)
-            else None
-        )
-        if newer is not None:
+        kept = _one_statement(pyname, canonical_val, dup_val)
+        if kept is not None:
             log.debug(
-                "Merge: %s holds one fields statement in both versions; "
-                "keeping version 2, which loses nothing.",
+                "Merge: %s holds one statement in two spellings; keeping the "
+                "one that loses nothing.",
                 describe_value(canonical),
             )
-            setattr(canonical, pyname, newer)
+            setattr(canonical, pyname, kept)
             return
         if pyname == "name" and _paths_suffix_match(canonical_val, dup_val):
             log.debug(

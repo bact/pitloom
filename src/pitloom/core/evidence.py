@@ -31,6 +31,7 @@ from types import MappingProxyType
 from typing import Generic, TypeVar
 
 from pitloom.core import claim
+from pitloom.core.claim.class_problems import blocking
 from pitloom.core.internal_error import InternalError
 from pitloom.core.provenance import (
     parse_provenance_value,
@@ -163,7 +164,7 @@ def readable_basis(parsed: claim.ParsedClaim) -> str | None:
     """The basis of the claim *parsed* holds; ``None`` when its string
     could not be read whole (a problem) or gives none: a reader then
     takes its own safe default, never a guess."""
-    return None if parsed.problems else parsed.claim.basis
+    return None if blocking(parsed.problems) else parsed.claim.basis
 
 
 @dataclass(frozen=True)

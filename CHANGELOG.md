@@ -75,6 +75,9 @@ and this project adheres to
 - `--read-dependency-license-files` (`read-dependency-license-files`): read a
   dependency's licence files also beside its stated licence; default off
   ([#899])
+- Every provenance reason is written with its class: `reason_class` in a JSON
+  record, `Reason-Class` in a comment line; a bad class in a fragment is
+  ignored, with a `WARNING:` ([#901])
 
 ### Changed
 
@@ -512,6 +515,7 @@ and this project adheres to
 [#898]: https://github.com/bact/pitloom/pull/898
 [#899]: https://github.com/bact/pitloom/pull/899
 [#900]: https://github.com/bact/pitloom/pull/900
+[#901]: https://github.com/bact/pitloom/pull/901
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

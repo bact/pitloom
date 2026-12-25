@@ -32,9 +32,10 @@ def test_every_reason_has_one_class_and_every_class_is_used() -> None:
     assert set(REASON_TO_CLASS) == {
         *_vocab_outcome.REASONS,
         _vocab_outcome.REASON_ENTRY_UNSUPPORTED,
+        *_vocab_outcome.NO_CLAIM_REASONS,
     }
     assert set(REASON_TO_CLASS.values()) == set(REASON_CLASSES)
-    assert len(REASON_CLASSES) == 6
+    assert len(REASON_CLASSES) == 7
 
 
 @pytest.mark.parametrize(
@@ -58,7 +59,8 @@ def test_every_reason_has_one_class_and_every_class_is_used() -> None:
         ("tool-failed", "fault"),
         ("tool-not-applicable", "unable"),
         ("access-denied", "denied"),
-        ("no-match", None),
+        ("no-match", "inconclusive"),
+        ("statement-blocks", None),
         ("", None),
     ],
     ids=[
@@ -81,6 +83,7 @@ def test_every_reason_has_one_class_and_every_class_is_used() -> None:
         "not-applicable",
         "denied",
         "no-claim-reason",
+        "conclusion-value",
         "empty",
     ],
 )
@@ -114,14 +117,19 @@ def test_reasons_of_class_keeps_vocab_order_and_empty_if_unknown() -> None:
     assert reasons_of_class("denied") == ("access-denied",)
     assert not reasons_of_class("nope")
     flat = [r for c in REASON_CLASSES for r in reasons_of_class(c)]
-    assert sorted(flat) == sorted(_vocab_outcome.REASONS)
+    assert sorted(flat) == sorted(
+        [*_vocab_outcome.REASONS, *_vocab_outcome.NO_CLAIM_REASONS]
+    )
+    assert reasons_of_class("inconclusive") == _vocab_outcome.NO_CLAIM_REASONS
 
 
 def test_no_claim_reasons_are_separate_from_the_reasons() -> None:
-    """They live in the vocabularies, not here."""
+    """They live in the vocabularies, not here; their class is their own."""
     assert "NO_CLAIM_REASONS" not in reasons_module.__all__
     assert not set(_vocab_outcome.NO_CLAIM_REASONS) & set(_vocab_outcome.REASONS)
-    assert not set(_vocab_outcome.NO_CLAIM_REASONS) & set(REASON_TO_CLASS)
+    assert {REASON_TO_CLASS[r] for r in _vocab_outcome.NO_CLAIM_REASONS} == {
+        "inconclusive"
+    }
 
 
 @pytest.mark.parametrize(
