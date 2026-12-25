@@ -182,8 +182,8 @@ FILE_UNREADABLE_NOT_UTF8: Final = Message(
     f"(an ERROR:, which prints since {_SINCE_SBOM}), or a configuration file "
     f"(an ERROR:); since {_SINCE_SBOM_ENCODING}, also a local Croissant "
     "document (an ERROR:), a config or tokenizer file beside a model (a "
-    "WARNING:; a config file in UTF-16 or UTF-32 is read), and an SBOM "
-    "embedded in a wheel under a name that says SPDX 3 (.spdx3.json), which 'loom "
+    "WARNING:; a config file in UTF-16 or UTF-32 is read), and a JSON "
+    "SBOM embedded in a wheel, which 'loom "
     "verify-wheel' and 'loom validate-wheel' check. The line of an SBOM names "
     "the encoding, UTF-16 or UTF-32, when its first bytes prove it, and "
     "guesses none.",

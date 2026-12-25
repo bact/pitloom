@@ -12,6 +12,7 @@ given to embed).
 
 from __future__ import annotations
 
+import codecs
 import functools
 import json
 from pathlib import Path
@@ -131,24 +132,38 @@ def refuse_not_utf8(file: Path | str, data: bytes, again: str) -> None:
         raise sbom_not_utf8_error(file, encoding=encoding, again=again)
 
 
-def refuse_broken_spdx3_member(member: str, data: bytes, shown: str) -> None:
-    """Refuse an SBOM embedded in a wheel whose name says SPDX 3
-    (``.spdx3.json``, in any letter case) and whose content no JSON SBOM can
-    have: it is not UTF-8, does not parse (cut short, empty, not JSON,
-    ``NaN``), or its top level is not an object. *member* is its name in the
-    wheel, *shown* the name the message gives it.
+#: What may stand before the first character of a JSON text: white space and a
+#: byte order mark, with the zeros UTF-16 and UTF-32 write.
+_BEFORE_JSON = codecs.BOM_UTF8 + codecs.BOM_UTF16_LE + b"\0 \t\r\n"
 
-    A JSON object passes, SPDX 3 or not: another format under this name is
-    unsupported, not broken, and the checks skip it. So does any content
-    under another name.
+
+def _opens_as_json_object(data: bytes) -> bool:
+    """Whether the first character of *data*, in any encoding of ASCII, opens a
+    JSON object, as each JSON format of an SBOM is and no XML or tag-value
+    document does."""
+    return data.lstrip(_BEFORE_JSON).startswith(b"{")
+
+
+def refuse_broken_member(member: str, data: bytes, shown: str) -> None:
+    """Refuse an SBOM embedded in a wheel whose content no JSON SBOM can have.
+    *member* is its name in the wheel, *shown* the name the message gives it.
+
+    A JSON SBOM of any name and format (SPDX 3, SPDX 2, CycloneDX) is refused
+    when it is not UTF-8. One whose name says SPDX 3 (``.spdx3.json``, in any
+    letter case) is JSON whatever it holds, and is also refused when it does
+    not parse (cut short, empty, not JSON, ``NaN``), or its top level is not
+    an object. A JSON object passes, SPDX 3 or not: another format under this
+    name is unsupported, not broken, and the checks skip it.
 
     Raises:
         ValueError: The content is broken (``file-unreadable/not-utf8``,
             ``json-malformed``).
     """
-    if not member.lower().endswith(SPDX3_JSONLD_EXTENSION):
+    named_spdx3 = member.lower().endswith(SPDX3_JSONLD_EXTENSION)
+    if named_spdx3 or _opens_as_json_object(data):
+        refuse_not_utf8(shown, data, AGAIN_EMBED)
+    if not named_spdx3:
         return
-    refuse_not_utf8(shown, data, AGAIN_EMBED)
     try:
         document, constant = parsed_sbom(data)
         if constant is not None:

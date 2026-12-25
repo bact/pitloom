@@ -297,9 +297,11 @@ loom verify-wheel dist/*.whl --fail-on-mismatch
 - A `.spdx3.json` entry that is broken (cut short, empty, not JSON, holding
   `NaN`, or JSON that is not an object) is an `ERROR:` and `STATUS=failed` (exit 1,
   [`json-malformed`](message-codes-text.md#json-malformed)), with or without
-  `--fail-on-mismatch`; the other wheels are still checked. So is one that is
-  not UTF-8 (UTF-16, UTF-32, Latin-1), in the words `embed-wheel --sbom` uses
+  `--fail-on-mismatch`; the other wheels are still checked. So is any JSON entry
+  (SPDX 3, SPDX 2 or CycloneDX, whatever its name) that is not UTF-8 (UTF-16,
+  UTF-32, Latin-1), in the words `embed-wheel --sbom` uses
   ([`file-unreadable/not-utf8`](message-codes-files.md#file-unreadablenot-utf8)).
+  An XML or tag-value entry is not held to JSON's rule.
 - A non-conventional extension is a `WARNING:` only (exit 0,
   [`wheel-sbom-wrong-format`](message-codes-wheel-sboms.md#wheel-sbom-wrong-format)).
 - Several `sboms/` entries need `--sbom-filename` to pick one, else `ERROR:`
@@ -331,9 +333,10 @@ An embedded file in an unrecognised format prints a `WARNING:` and skips
 validation (exit 0, `STATUS=skipped`): unsupported is not invalid. A
 `.spdx3.json` entry that is not a JSON object is broken, not unsupported: an
 `ERROR:` (exit 1, `STATUS=failed`,
-[`json-malformed`](message-codes-text.md#json-malformed), or
-[`file-unreadable/not-utf8`](message-codes-files.md#file-unreadablenot-utf8) for
-one that is not UTF-8, as in `verify-wheel`). An invalid
+[`json-malformed`](message-codes-text.md#json-malformed)); so is a JSON entry of
+any name and format that is not UTF-8
+([`file-unreadable/not-utf8`](message-codes-files.md#file-unreadablenot-utf8)),
+as in `verify-wheel`. An invalid
 SBOM prints each finding of `spdx3-validate` once, as
 `ERROR: loom validate-wheel: spdx3-validate: <line>`, then one coded
 `ERROR: FILE=<file>: not valid SPDX 3 (<number> finding(s) above) [sbom-invalid]`

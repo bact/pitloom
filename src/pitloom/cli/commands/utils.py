@@ -16,7 +16,7 @@ from functools import wraps
 from pathlib import Path
 from typing import Any
 
-from pitloom._sbom_document import refuse_broken_spdx3_member
+from pitloom._sbom_document import refuse_broken_member
 from pitloom._sbom_io import is_stdout
 from pitloom.assemble import (
     EmbeddedSbomLocation,
@@ -330,15 +330,15 @@ def _locate_and_detect(
     the result, since every caller of the former immediately needs the
     latter too. Returns ``None`` (having already reported the ``ERROR:``)
     when no SBOM is found, same as `_locate_embedded_sbom_or_report()`, or
-    when the one found is named SPDX 3 and is broken
-    (:func:`~pitloom._sbom_document.refuse_broken_spdx3_member`): its format
+    when the one found is broken
+    (:func:`~pitloom._sbom_document.refuse_broken_member`): its format
     cannot be told, and that is no reason to pass it.
     """
     location = _locate_embedded_sbom_or_report(wheel_path, sbom_filename)
     if location is None:
         return None
     try:
-        refuse_broken_spdx3_member(
+        refuse_broken_member(
             location.arcname, location.data, f"{wheel_path.name}/{location.arcname}"
         )
     except ValueError as exc:
