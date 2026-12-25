@@ -153,11 +153,14 @@ def unlistable_with(
 
 
 @contextmanager
-def refused(target: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+def refused(
+    target: Path, monkeypatch: pytest.MonkeyPatch, *, unseen: bool = False
+) -> Iterator[None]:
     """The system refuses *target* for the block as it does one of mode 0,
     by every call Pitloom and the libraries it runs make: a file does not
     open; a directory is not listed, and nothing below it is opened, listed
-    or looked at. Every platform, root included."""
+    or looked at. *unseen*: nor is *target* itself, as in a directory without
+    search permission. Every platform, root included."""
     denied_path = os.path.abspath(target)
 
     def _within(path: Any, *, itself: bool) -> bool:
@@ -189,5 +192,5 @@ def refused(target: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
             listing = _guard(getattr(os, name), event=f"os.{name}")
             patch.setattr(os, name, listing)
         for name in ("stat", "lstat"):
-            patch.setattr(os, name, _guard(getattr(os, name), itself=False))
+            patch.setattr(os, name, _guard(getattr(os, name), itself=unseen))
         yield
