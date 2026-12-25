@@ -72,6 +72,7 @@ from pitloom.extract._license_root_read import (
 )
 from pitloom.extract._license_root_record import Statements, licence_record
 from pitloom.extract._license_root_statements import (
+    callers_own,
     disputed_texts,
     settled_entry,
     with_metadata,
@@ -350,10 +351,10 @@ def _say_differing(
     licences: RootLicences,
     heard: Heard,
     files: Sequence[RootRead],
-    project: str,
+    metadata: ProjectMetadata,
     recorded: set[str],
 ) -> RootLicences:
-    """The *licences* of *project*, once the one line of a licence file that
+    """The *licences* of *metadata*, once the one line of a licence file that
     differs is said: from its metadata (:func:`say_differing_file`), else, where
     their record says that they differ and no conflict within the metadata is
     *recorded*, from another file (:func:`say_differing_files`)."""
@@ -361,12 +362,13 @@ def _say_differing(
         return licences
     held = [r for r in files if r.source not in [one.source for one in heard.stated]]
     apart_by = partial(_disagree_beside, heard.listed, caller=None)
-    if say_differing_file(said.declared, held, project, recorded, apart_by):
+    own = callers_own(said.declared, metadata)
+    if say_differing_file(own, held, metadata.name, recorded, apart_by):
         return licences
     record = licences.record
     differ = record is not None and record.no_conclusion == NO_CONCLUSION_DIFFERS
     if differ and not recorded:
-        say_differing_files(said.declared, held, project, heard.listed)
+        say_differing_files(said.declared, held, metadata.name, heard.listed)
     return licences
 
 
@@ -493,6 +495,6 @@ custom_texts`). *hold_own_text*: another source is to be asked first, so
         _with_record(said, heard.left_out, metadata, differ, outcomes),
         heard,
         files,
-        metadata.name,
+        metadata,
         recorded,
     )

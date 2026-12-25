@@ -85,6 +85,11 @@ _NO_CONCLUSION: Final[Mapping[str, str]] = MappingProxyType(
     }
 )
 
+#: What a conclusion says of the classifiers of one list, which do not differ.
+_OF_A_LIST: Final = frozenset(
+    (conclude.STATEMENTS_DIFFER, conclude.NO_STATEMENT, conclude.RELATION_UNKNOWN)
+)
+
 
 class Group(NamedTuple):
     """One statement of the metadata, a list of classifiers as each of them;
@@ -263,20 +268,18 @@ def _why_none(
     no licence Pitloom can compare; else what *conclusion* says, and
     ``not-combined`` where it has a licence, or finds a difference where there
     is none: several classifiers of one list, which does not say which
-    apply."""
+    apply. One licence beside a file's notice of another differs from it."""
     if differ:
         return cm.NO_CONCLUSION_DIFFERS
     if not all(read.declares for read in found.declared):
         return cm.NO_CONCLUSION_RELATION_UNKNOWN
     reason = conclusion.reason
-    several = len(found.declared) > 1
+    names = [read.licence.value for read in found.declared]
+    several = len({licence_key(name) or name for name in names}) > 1
     if reason == conclude.NO_STATEMENT and several and found.disagree:
         # names of families, which no conclusion is made of
         reason = conclude.RELATION_UNKNOWN
-    told = (conclude.NO_STATEMENT, conclude.RELATION_UNKNOWN) if several else ()
-    if reason is None or (
-        reason in (conclude.STATEMENTS_DIFFER, *told) and not found.disagree
-    ):
+    if reason is None or (several and reason in _OF_A_LIST and not found.disagree):
         reason = conclude.NOT_COMBINED
     return _NO_CONCLUSION[reason]
 
