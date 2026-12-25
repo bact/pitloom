@@ -123,9 +123,7 @@ def _corpus(tmp_path_factory: pytest.TempPathFactory) -> list[Statement]:
             )
         for name in _MODEL_FILES:
             sboms.append(
-                generate_model_sbom(
-                    _MODELS / name, creation_metadata=CREATED, offline=True
-                )
+                generate_model_sbom(_MODELS / name, creation_metadata=CREATED)
             )
         carded = tmp / "carded"
         (carded / "demo").mkdir(parents=True)

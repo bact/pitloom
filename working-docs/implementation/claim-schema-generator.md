@@ -292,18 +292,40 @@ Built for RG-S1 (9.6): `scripts/claim_schemas/publish.py` writes
 `jsonschema` is installed only through `spdx3-validate` and is not named
 in `pyproject.toml`, so the tests do not import it (gate RG-S2: ask
 first). `tests/scripts/_json_schema_subset.py` reads the keywords the
-generator writes and raises on any other, with its own tests. Once, by
-hand, the first five schemas (and `artifact-metadata-3`, 2026-12-24) passed `jsonschema` 4.26.0's
-`Draft202012Validator.check_schema`; that run is not repeated by a test.
-Declaring `jsonschema` in the `test` group would replace the subset
-validator: the owner's call.
+generator writes and raises on any other, with its own tests.
+
+RG-S2 as built with it: `tests/scripts/test_published_schemas_corpus.py`
+holds the schemas of `docs/provenance/` to the statements of fixture
+projects, models and a merge (each published kind), with one seeded
+fault per kind.
+
+To use the library instead: one line in the `test` group
+(`jsonschema>=4.18`, which reads draft 2020-12; already installed
+there through `spdx3-validate`), and in that test `Draft202012Validator`
+for `valid`. The subset validator and its tests (two files) could go
+with it, if every other user of it moves too. The owner's call.
+
+Run by hand with `jsonschema` 4.26.0, 2026-12-25:
+
+- the schemas pass `check_schema`;
+- the SBOMs of the content sweep (its default, `--project`,
+  `--dependencies`, `--outcome` and `--remote` modes, one tree as both
+  sides): 1,020 SBOM files, 7,814 statements (`fields/2` 6,377, `run/1`
+  1,019, `artifact-metadata/3` 270, `conflict/2` 148), none refused;
+- the statements of the test's corpus, with `unification/2` and
+  `enrichment/2`, which no sweep holds: none refused, the six seeded
+  faults refused.
+
+The sweeps' `--network` cases and comment-line provenance were not
+checked.
 
 ## Not checked
 
-- No statement of a real SBOM corpus (gate RG-S2): the tests use
-  synthetic claims and one offline SBOM of a small project.
+- The sweep corpus in CI: the test's corpus is smaller.
 - The schemas against a second JSON Schema implementation, in CI.
 - `--check` in a workflow step of its own: no workflow runs
   `generate_message_reference.py --check` either; both are held by a
   test (`tests/scripts/test_generate_claim_schemas.py`, marked
   `platform`, so every OS runs it). A step would fit `lint.yml`.
+  `test.yml` ignores `docs/**` and `**/*.md`, so a change to the
+  published files alone runs no test.

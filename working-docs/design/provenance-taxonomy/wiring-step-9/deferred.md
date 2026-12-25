@@ -169,6 +169,36 @@ Taken, owner to confirm:
 4. The label of a path that is `..` alone is `..`, not the name of the
    directory it leads to, which only says where the project lies.
 
+### What is open, read against the code (2026-12-25)
+
+For gate RG-N5. All twelve picks are ruled (Q8); "open" below is work
+not done, and each recommendation is this page's, not ruled. Read at
+42c91687d; the fifth column of no row was run.
+
+| Id | In the code | State | Recommendation |
+| --- | --- | --- | --- |
+| P1 | the loom library writes a hash's own entry (`_loom_caller.py`, `HASH_PROVENANCE_FIELD`; `tests/core/test_loom_hash_entries.py`) | built | close; the owner confirms "taken" points 1 and 2 above |
+| P2 | a merge's record lists the default settings | open on purpose by the pick (keep, O-5) | date it "open on purpose" |
+| P3 | a scope's `element` list has no bound | open on purpose by the pick (no cap on what is written; a `WARNING:` over a size "not now") | the same |
+| P4 | `core/evidence.py`, `count_fact`: `not_measured` (`over-size-number-limit`) with an entry | built | close; the owner confirms point 3 above |
+| P5 | `_run_record_merge.py`, `_reach` takes `default_kinds`, the union of every default's `applies_to` | open, harmless with one default | fix in the pull request of the second default (RG-N6) |
+| P6 | `_run_record.py`, `add_run_record` names elements of `HASH_DEFAULT_APPLIES_TO` only | open, the same | the same |
+| P7 | `_run_record_check.py`, `DEFAULT_FIELDS` is `verified_using`; a record with another default is refused whole | open, and not the same | **rule before the release**: see below |
+| P8 | `_default_valid` accepts any word of `applies_to`'s closed list | open | with the second default |
+| P9 | `RunReach.fold` compares hashes only | open, harmless with one default | with the second default |
+| P10 | per field, except the hash (the pick) | no code | one sentence on the user page |
+| P11 | the comment line carries no default | not on a user page | the user page (RG-D2) |
+| P12 | no page under `docs/` states the three-step lookup; `metadata-provenance-run-record.md` says only what `default` holds | open | the user page (RG-D2) |
+
+P5 to P9 wait for the second default (`hf.url`, after slice 7.3b). If
+that comes after 0.26.0, a 0.26.0 reader meets a `run/1` record with a
+default it does not know and drops the whole record, its
+`verified_using` default too. Q5 C has a reader skip an unknown setting
+or word and keep the record; it does not say whether a new default is a
+"new key" (a new version) or an addition. Recommended: before the tag,
+have `run_record_is_valid` skip a default of an unknown field with one
+`INFO:`, as for a setting; else rule that a new default is `run/2`.
+
 ## Proposed names still not ruled, as found
 
 As found before the owner's pass of 2026-12-25, which accepted every name
