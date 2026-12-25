@@ -111,6 +111,7 @@ SAMPLES: dict[str, object] = {
     "hash_algorithm": "sha256",
     "holder_type": "software_Package",
     "hosts": "files.pythonhosted.org",
+    "identity": "name and version",
     "identity_part": "name",
     "install_name": "demo/a.py",
     "input": "wheel file",

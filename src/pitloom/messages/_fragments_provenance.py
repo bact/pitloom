@@ -10,9 +10,10 @@ get no default from it), a ``fields`` statement holding a key its
 schema has not (not read), and a list of source outcomes that breaks the
 grammar or the rules of an outcome (dropped from its statement); and what
 a later Pitloom wrote that this one does not know, a setting of a run
-record (``fragment-unsupported/setting``) and a word of a closed list
-(``fragment-unsupported/word``), both kept as written, the word unless what
-held it was superseded. Also a claim string in a comment that ``loom
+record (``fragment-unsupported/setting``, kept as written), a default of a
+field (``fragment-unsupported/default``, left out) and a word of a closed
+list (``fragment-unsupported/word``, kept as written unless what held it was
+superseded). Also a claim string in a comment that ``loom
 fragment validate`` cannot read (``fragment-invalid/claim-string``).
 
 See also: :mod:`pitloom.messages._fragments_say` (its helpers),
@@ -168,6 +169,42 @@ FRAGMENT_UNSUPPORTED_SETTING: Final = Message(
     since="0.26.0",
 )
 
+#: Defaults of a run record for fields this version does not know, left out
+#: of the merged record. Said once per fragment, naming the first record (by
+#: id).
+DEFAULTS_UNKNOWN_LINE: Final = Line(
+    level="INFO",
+    template=f"{_ELEMENT}run record adopted; left out %(number)s default(s) "
+    "this version does not know: %(entries)s",
+)
+#: The same, over :data:`SHOWN_SETTINGS` defaults: the first are named.
+DEFAULTS_UNKNOWN_MANY_LINE: Final = Line(
+    level="INFO",
+    template=f"{_ELEMENT}run record adopted; left out %(number)s default(s) "
+    "this version does not know, among them: %(entries)s",
+)
+
+FRAGMENT_UNSUPPORTED_DEFAULT: Final = Message(
+    code="fragment-unsupported/default",
+    condition="unsupported",
+    lines=(DEFAULTS_UNKNOWN_LINE, DEFAULTS_UNKNOWN_MANY_LINE),
+    summary="A run record of an SBOM fragment holds a default for a field that "
+    "this version of Pitloom knows no default of: usually a later version wrote "
+    "the fragment.",
+    did="Adopted the record without that default; its settings and other "
+    "defaults are read as usual. In the merged SBOM, a value of such a field "
+    "with no entry of its own has no default, so the SBOM does not say where it "
+    "came from. When no default is left for the hashes of files and models, "
+    "[fragment-invalid/provenance] says so too. The fragment's file is not "
+    "changed.",
+    effect="thinner",
+    actor="none",
+    advice="Nothing to do. To keep such a default, merge the fragments with a "
+    "Pitloom as new as the one that wrote them.",
+    subject_key="ELEMENT",
+    since="0.26.0",
+)
+
 #: Words of a closed list a later Pitloom added, in the merged document as
 #: written. Said once per fragment, naming the first element (by id).
 WORDS_UNKNOWN_LINE: Final = Line(
@@ -225,5 +262,6 @@ ENTRIES: Final = (
     FRAGMENT_INVALID_PROVENANCE,
     FRAGMENT_INVALID_CLAIM,
     FRAGMENT_UNSUPPORTED_SETTING,
+    FRAGMENT_UNSUPPORTED_DEFAULT,
     FRAGMENT_UNSUPPORTED_WORD,
 )

@@ -36,7 +36,11 @@ from pitloom.core.lfs_pointer import is_pointer_text
 from pitloom.core.license_text_ref import is_plain_text
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import parse_provenance_value
-from pitloom.core.stated_licence import joined_licences
+from pitloom.core.stated_licence import (
+    LicenceFilesTried,
+    joined_licences,
+    joined_tried,
+)
 from pitloom.extract._license_classify import (
     classify_license,
     empty_blank_lines,
@@ -209,6 +213,7 @@ def apply_in_package_license(
     metadata: ProjectMetadata,
     candidates: Sequence[LicenseCandidate],
     project: PurePath | str,
+    tried: LicenceFilesTried | None = None,
 ) -> None:
     """Record what the project's own licence files say (*candidates*, see
     :func:`_licence_and_file`) on *metadata*, the one rule for every
@@ -224,8 +229,10 @@ def apply_in_package_license(
     licence files, with one ``INFO:``
     (``metadata-no-effect/placeholder``) naming *project*, the project
     directory or archive, once per project, file and value. A file that
-    states only a placeholder never replaces one."""
+    states only a placeholder never replaces one. *tried*: the files the
+    reader went to, those not read included, for their source outcomes."""
     add_file_licences(metadata, candidates)
+    metadata.licence_files_tried = joined_tried(metadata.licence_files_tried, tried)
     stated = (metadata.license_name or "").strip()
     placeholder = is_weak_licence(stated)
     if stated and not placeholder:
@@ -288,6 +295,7 @@ def apply_in_package_license_files(
     archive: str | None = None,
     *,
     project: PurePath | str,
+    tried: LicenceFilesTried | None = None,
 ) -> None:
     """Record what the project's own licence sources say on *metadata*,
     the one call each route (directory, Hatchling hook, sdist) makes once
@@ -296,11 +304,12 @@ def apply_in_package_license_files(
     (:func:`apply_in_package_license`) and the copyright notices found
     (:func:`~pitloom.extract.copyright_notices.\
 apply_in_package_copyright`). *members* maps a root-level name to its bytes
-    (:func:`~pitloom.extract._license_detect.read_license_members` for a
-    directory); *archive* names the archive they come from; *project* is
-    the project directory or archive, which a line names."""
+    (:func:`~pitloom.extract._license_detect.read_license_sources` for a
+    directory), *tried* every file the reader went to; *archive* names the
+    archive they come from; *project* is the project directory or archive,
+    which a line names."""
     apply_in_package_license(
-        metadata, license_candidates_from_members(members, archive), project
+        metadata, license_candidates_from_members(members, archive), project, tried
     )
     apply_in_package_copyright(metadata, members, archive)
 

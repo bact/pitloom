@@ -148,7 +148,7 @@ def test_find_license_copyright_without_the_package() -> None:
         "pitloom.assemble.spdx3.deps_originator.get_pkg_distribution",
         side_effect=PackageNotFoundError("not found"),
     ):
-        assert _find_license_copyright("nonexistent", mock_pkg_meta) is None
+        assert _find_license_copyright("nonexistent", mock_pkg_meta).text is None
 
 
 def test_collect_originator_agents_and_apply_originators() -> None:

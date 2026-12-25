@@ -274,6 +274,11 @@ package, `Outcome: partial`, `Reason: entry-unsupported`, the package in
 Source: uv.lock | Kind: lock-file | Outcome: partial | Reason: entry-unsupported | Reason-Class: unable | Note: click
 ```
 
+A licence file that was read or refused and gave no licence, and a stated
+licence value passed over, record one on their package; a dependency's file that
+was read, only when it is why no licence is concluded ([the reasons, with real
+output](metadata-provenance-licence-claims.md#a-source-that-gave-no-licence)).
+
 Nothing else writes one yet: a model after a wheel's scan budget is
 spent, a Hugging Face model whose name was cut at its limit or whose
 stated parameter count was over it (its `[over-cap]` line only), a name a model brings in cut when the SBOM is

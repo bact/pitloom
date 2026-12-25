@@ -22,6 +22,7 @@ from pitloom.core.document import (
 from pitloom.core.file_hash import DigestHasher, digest_fields
 from pitloom.core.placeholder_words import noted_version
 from pitloom.core.project import FilesOrigin, ProjectFile, ProjectMetadata
+from pitloom.core.stated_licence import LicenceFilesTried
 from pitloom.core.wheel_dist_info import (
     open_wheel_zip,
     refuse_unreadable,
@@ -46,9 +47,11 @@ from pitloom.extract._core_metadata_license import (
 from pitloom.extract._license_detect import (
     LICENSE_FILE_CAP,
     LICENSE_FILE_MAX_BYTES,
+    files_past_cap,
     within_files_cap,
 )
 from pitloom.extract._license_file_name import pick_license_names
+from pitloom.extract._license_outcomes import Unread, over_cap, tried_files
 from pitloom.extract._wheel_container import say_name, wheel_container
 from pitloom.extract.authors import AuthorSplit
 from pitloom.extract.copyright_notices import apply_in_package_copyright
@@ -94,14 +97,16 @@ def _license_members(
     members: list[tuple[str, zipfile.ZipInfo]],
     prefix: str,
     wheel: Path,
-) -> dict[str, bytes]:
+    container: str,
+) -> tuple[dict[str, bytes], LicenceFilesTried]:
     """The licence files of the own ``.dist-info`` *prefix*, basename to
     bytes: the names
     :func:`~pitloom.extract._license_file_name.pick_license_names` picks among the
     files right in its ``licenses/`` (PEP 639), then right in it (an older
     wheel), a name in ``licenses/`` winning, up to the cap
     (:func:`~pitloom.extract._license_detect.within_files_cap`). One over the
-    size cap is warned about, as *wheel*'s file name:name, and left out."""
+    size cap is warned about, as *wheel*'s file name:name, and left out. Also
+    the files tried, by their names in the wheel, *container* in a claim."""
     picked: dict[str, list[tuple[str, zipfile.ZipInfo]]] = {}
     for folder in (f"{prefix}licenses/", prefix):
         # A nested name ("vendor/LICENSE") is no licence-file name.
@@ -113,7 +118,9 @@ def _license_members(
         for base in pick_license_names(here):
             picked.setdefault(base, []).append((folder, here[base]))
     found: dict[str, bytes] = {}
-    for base in within_files_cap(list(picked), wheel.name, key=str(wheel)):
+    kept = within_files_cap(list(picked), wheel.name, key=str(wheel))
+    unread: dict[str, Unread] = {}
+    for base in kept:
         for folder, info in picked[base]:
             # Read whole above (hashed): a damaged member refused the wheel.
             with zf.open(info) as fh:
@@ -124,7 +131,11 @@ def _license_members(
             warn_archive_member_over_cap(
                 log, LICENSE_FILE_CAP, wheel, f"{folder}{base}"
             )
-    return found
+            unread[f"{folder}{base}"] = over_cap(LICENSE_FILE_CAP)
+    past = files_past_cap(list(picked), kept)
+    if past is not None:
+        past = past.renamed(lambda base: f"{picked[base][0][0]}{base}")
+    return found, tried_files((), unread, container, past=past)
 
 
 def _parse_metadata_urls(msg: email.message.Message) -> dict[str, str]:
@@ -303,10 +314,10 @@ def read_wheel(
             if choice.prefix
             else None
         )
-        licences = (
-            _license_members(zf, members, choice.prefix, wheel_path_obj)
+        licences, tried = (
+            _license_members(zf, members, choice.prefix, wheel_path_obj, container)
             if choice.prefix
-            else {}
+            else ({}, None)
         )
 
     if msg is not None:
@@ -317,6 +328,7 @@ def read_wheel(
             for file in metadata.version_placeholder_files
         )
     metadata.provenance = provenance
+    metadata.licence_files_tried = tried
     apply_in_package_copyright(metadata, licences, container)
     # Archive order is the writer's; SPDX ids are minted in file order.
     project_files.sort(key=lambda f: f.distribution_path)

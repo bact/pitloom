@@ -24,6 +24,7 @@ values pages.
 | [`fragment-hash-conflict`](#fragment-hash-conflict) | WARNING | Two elements of one type in the merged document share a name but state different SHA-256 digests: two files of one name with different content, or one artefact whose digest in one source is stale. | 0.25.0 |
 | [`fragment-id-conflict`](#fragment-id-conflict) | WARNING | An element a fragment brings has the spdxId of an element already merged but is not that element: one of another type holds the id, or one of the same type whose digests of one algorithm share no value (two artefacts). | 0.25.0 |
 | [`fragment-id-conflict/reference`](#fragment-id-conflictreference) | WARNING | Two inputs of a merge (the project's SBOM, or a fragment) give one spdxId to two different elements, and another input, which holds neither, refers to that id: which of the two it means cannot be told. Not said when nothing refers to the id, or when the two ended as one element. | 0.26.0 |
+| [`fragment-unsupported/default`](#fragment-unsupporteddefault) | INFO | A run record of an SBOM fragment holds a default for a field that this version of Pitloom knows no default of: usually a later version wrote the fragment. | 0.26.0 |
 | [`fragment-unsupported/setting`](#fragment-unsupportedsetting) | INFO | The run record of an SBOM fragment holds a setting this version of Pitloom does not know: usually a later version wrote the fragment. | 0.26.0 |
 | [`fragment-unsupported/word`](#fragment-unsupportedword) | INFO | A claim, source outcome or conflict record of an SBOM fragment holds a word of a closed list (a reason, a technique, a candidate status or another) that this version of Pitloom does not know: usually a later version wrote the fragment. | 0.26.0 |
 | [`generated-value-conflict`](#generated-value-conflict) | INFO | A fragment states a value Pitloom generated itself, and the fragment's statement wins, by design: in a project build, a base model's value generated from the model file, or its name, replaced by the one the fragments agree on; a merged element now holds a value its not-measured provenance entry says was not measured; or a fragment concludes another licence for a package than Pitloom did. | 0.25.0 |
@@ -141,6 +142,27 @@ values pages.
   ```text
   WARNING: Merge: ELEMENT=<spdx-id>: id of <number> elements; a reference to it from another input now names <reference>, not <other-id>; check it is the right one [fragment-id-conflict/reference]
   WARNING: Merge: ELEMENT=<spdx-id>: id of <number> elements; references to it from other inputs now name <reference> or <other-id>, by file order; check each is the right one [fragment-id-conflict/reference]
+  ```
+
+### `fragment-unsupported/default`
+
+- **Level**: INFO.
+- **Means**: A run record of an SBOM fragment holds a default for a field that
+  this version of Pitloom knows no default of: usually a later version wrote the
+  fragment.
+- **SBOM effect**: thinner: the SBOM says less than reading the input would.
+- **Pitloom did**: Adopted the record without that default; its settings and
+  other defaults are read as usual. In the merged SBOM, a value of such a field
+  with no entry of its own has no default, so the SBOM does not say where it
+  came from. When no default is left for the hashes of files and models,
+  [fragment-invalid/provenance] says so too. The fragment's file is not changed.
+- **Nothing to do**: Nothing to do. To keep such a default, merge the fragments
+  with a Pitloom as new as the one that wrote them.
+- **Lines**:
+
+  ```text
+  INFO: Merge: FILE=<file> ELEMENT=<spdx-id>: run record adopted; left out <number> default(s) this version does not know: <entries> [fragment-unsupported/default]
+  INFO: Merge: FILE=<file> ELEMENT=<spdx-id>: run record adopted; left out <number> default(s) this version does not know, among them: <entries> [fragment-unsupported/default]
   ```
 
 ### `fragment-unsupported/setting`
