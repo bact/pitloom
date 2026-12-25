@@ -25,13 +25,13 @@ from pitloom._embed_generate import (
 )
 from pitloom._embed_wheel import embed_sbom_in_wheel
 from pitloom._embed_wheel_checks import RECORD_SIGNATURES, refuse_unembeddable_wheel
+from pitloom._sbom_document import embedded_extension
 from pitloom._sbom_file_hashes import files_with_other_hashes
 from pitloom._sbom_format import (
     RECOMMENDED_EXTENSIONS,
     VALIDATED_FORMATS,
     check_spdx3_name_version,
     detect_sbom_format,
-    embedded_extension,
 )
 from pitloom._sbom_io import (
     refuse_empty_output,
@@ -95,7 +95,7 @@ def embed_filename(
     :func:`pitloom.core.file_names.sbom_file_name`), or ``None`` for the
     default name. Shared by ``embed-wheel`` and ``wheel --embed``. *extension*
     is that of the SBOM's format
-    (:func:`~pitloom._sbom_format.embedded_extension`); a base name that ends
+    (:func:`~pitloom._sbom_document.embedded_extension`); a base name that ends
     in it already does not get it twice."""
     if not sbom_basename:
         return None

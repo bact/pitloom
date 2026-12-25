@@ -34,6 +34,7 @@ _BROKEN = {
     "text": (b"not json", _NOT_JSON),
     "not-utf8": (b'{"a": "\xff\xfe"}', _NOT_JSON),
     "too-deep": (_DEEP, _NOT_JSON),
+    "nan": (b'{"a": [NaN, -Infinity]}', _NOT_JSON + "NaN is not a JSON value"),
     "array": (b"[]", _NOT_OBJECT),
     "null": (b"null", _NOT_OBJECT),
 }

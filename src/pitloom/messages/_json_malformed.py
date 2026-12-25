@@ -18,7 +18,7 @@ See also: :func:`pitloom.extract._extract_utils.fetch_json` (a Croissant
 document), :mod:`pitloom.extract.remote._http_fetch` (PyPI's JSON API),
 :func:`pitloom._sbom_format.refuse_unusable_given_sbom` (an SBOM to embed
 or to import into an ID registry),
-:func:`pitloom._sbom_format.refuse_broken_spdx3_member` (one embedded in a
+:func:`pitloom._sbom_document.refuse_broken_spdx3_member` (one embedded in a
 wheel), :mod:`pitloom.id_registry._format` (an
 ID registry file).
 """

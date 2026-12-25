@@ -15,12 +15,15 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
+from pitloom import _sbom_document
+from pitloom._sbom_document import parsed_sbom, sbom_graph
 from pitloom._sbom_file_hashes import files_with_other_hashes
-from pitloom._sbom_format import detect_sbom_format, sbom_graph
+from pitloom._sbom_format import detect_sbom_format
 from pitloom.core.lfs_pointer import LfsPointer
 from pitloom.core.project import ProjectFile
 from tests._wheel_fixtures import make_wheel, run_cli, spdx3_sbom
@@ -201,3 +204,42 @@ def test_an_spdx3_document_with_no_graph_list_is_validated(
 @pytest.mark.parametrize("context", [None, "https://example.org/c", 3, {"a": "b"}, []])
 def test_another_context_with_no_graph_is_not_spdx3(context: object) -> None:
     assert detect_sbom_format(json.dumps({"@context": context}).encode()) is None
+
+
+@pytest.mark.usefixtures("offline_spdx3_validate")
+@pytest.mark.parametrize("command", ["verify-wheel", "embed-wheel"])
+def test_every_check_of_an_embedded_sbom_reads_one_parse(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    command: str,
+) -> None:
+    """A second parse, from a deeper call, can fail where the first passed
+    (nesting near the recursion limit): the SBOM would pass, or end the run."""
+    body = spdx3_sbom(pitloom_types=["build"])
+    wheel = make_wheel(tmp_path, sboms={"s.spdx3.json": body})
+    parsed_sbom.cache_clear()
+    read: list[object] = []
+    loads = json.loads
+
+    def once(data: Any, **options: Any) -> Any:
+        if data == body:
+            read.append(data)
+            if len(read) > 1:
+                raise RecursionError
+        return loads(data, **options)
+
+    monkeypatch.setattr(_sbom_document, "json", SimpleNamespace(loads=once))
+    done = run_cli(monkeypatch, capsys, command, wheel)
+    assert (done.status, len(read)) == (0, 1), done.err
+    # The stale SBOM is known as this wheel's own, so replaced.
+    assert "wheel-sbom-unusable" not in done.codes
+    assert not [line for line in done.err if line.endswith("kept")]
+
+
+def test_a_nan_does_not_change_the_format() -> None:
+    """Under another name, an SPDX 3 document with a ``NaN`` is validated (and
+    fails there), not skipped."""
+    body = _sbom({"x": float("nan"), "y": float("-inf")})
+    assert detect_sbom_format(body) == "spdx3-jsonld"
+    assert parsed_sbom(body).constant == "NaN"

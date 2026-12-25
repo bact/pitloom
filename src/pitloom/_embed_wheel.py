@@ -37,7 +37,7 @@ from pitloom._embed_wheel_record import (
     resolve_zip_timestamp,
     update_record_lines,
 )
-from pitloom._sbom_format import embedded_extension
+from pitloom._sbom_document import embedded_extension
 from pitloom._sbom_io import coded_write
 from pitloom._wheel_sbom_location import (
     find_dist_info_prefix,

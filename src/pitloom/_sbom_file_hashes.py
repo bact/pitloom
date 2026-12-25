@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
-from pitloom._sbom_format import sbom_graph
+from pitloom._sbom_document import sbom_graph
 from pitloom.core.path_below import nfc
 from pitloom.core.project import ProjectFile
 

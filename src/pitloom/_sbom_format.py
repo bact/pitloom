@@ -29,6 +29,12 @@ from typing import Any, NamedTuple
 
 from packaging.utils import canonicalize_name
 
+from pitloom._sbom_document import (
+    names_spdx3_context,
+    parsed_sbom,
+    reject_constant,
+    sbom_graph,
+)
 from pitloom.core.document import placeholder_name, stated_name
 from pitloom.core.given_file import read_given_bytes
 from pitloom.core.internal_error import reraise_internal
@@ -44,7 +50,7 @@ from pitloom.messages.fragments import (
     SBOM_INVALID,
     SBOM_WRONG_FORMAT,
 )
-from pitloom.messages.text import JSON_MALFORMED, NOT_OBJECT_LINE
+from pitloom.messages.text import JSON_MALFORMED
 from pitloom.messages.wheel_sboms import (
     GAP_BOTH_PART_MISSING,
     GAP_NO_DOCUMENT,
@@ -62,18 +68,6 @@ from pitloom.messages.wheel_sboms import (
     IdentityMismatch,
 )
 
-#: How the IRI of every SPDX 3 JSON-LD context starts.
-_SPDX3_CONTEXT = "https://spdx.org/rdf/3."
-
-
-def _names_spdx3_context(document: dict[str, Any]) -> bool:
-    """Whether *document*'s ``@context`` is, or lists, SPDX 3's own."""
-    context = document.get("@context")
-    return any(
-        isinstance(item, str) and item.startswith(_SPDX3_CONTEXT)
-        for item in (context if isinstance(context, list) else [context])
-    )
-
 
 def _looks_like_spdx3_jsonld(data: bytes) -> bool:
     """Sniff whether *data* is an SPDX 3 JSON-LD document.
@@ -87,14 +81,14 @@ def _looks_like_spdx3_jsonld(data: bytes) -> bool:
     SPDX 3 document, not another format.
     """
     try:
-        doc = json.loads(data)
+        doc = parsed_sbom(data).value
     except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
         return False
     return (
         isinstance(doc, dict)
         and "@context" in doc
-        and (isinstance(doc.get("@graph"), list) or _names_spdx3_context(doc))
+        and (isinstance(doc.get("@graph"), list) or names_spdx3_context(doc))
     )
 
 
@@ -128,52 +122,6 @@ def detect_sbom_format(data: bytes) -> str | None:
     return None
 
 
-def embedded_extension(data: bytes) -> str:
-    """The extension *data*, an SBOM, is stored under in a wheel: its
-    format's own for CycloneDX JSON (``.cdx.json``) and SPDX 2 JSON
-    (``.spdx.json``), else ``.spdx3.json``."""
-    try:
-        document = json.loads(data)
-    except (ValueError, RecursionError) as exc:
-        reraise_internal(exc)
-        return SPDX3_JSONLD_EXTENSION
-    if isinstance(document, dict) and "@context" not in document:
-        if document.get("bomFormat") == "CycloneDX":
-            return ".cdx.json"
-        if str(document.get("spdxVersion")).startswith("SPDX-2"):
-            return ".spdx.json"
-    return SPDX3_JSONLD_EXTENSION
-
-
-def refuse_broken_spdx3_member(member: str, data: bytes, shown: str) -> None:
-    """Refuse an SBOM embedded in a wheel whose name says SPDX 3
-    (``.spdx3.json``, in any letter case) and whose content no JSON SBOM can
-    have: it does not parse (cut short, empty, not JSON), or its top level is
-    not an object. *member* is its name in the wheel, *shown* the name the
-    message gives it.
-
-    A JSON object passes, SPDX 3 or not: another format under this name is
-    unsupported, not broken, and the checks skip it. So does any content
-    under another name.
-
-    Raises:
-        ValueError: The content is broken (``json-malformed``).
-    """
-    if not member.lower().endswith(SPDX3_JSONLD_EXTENSION):
-        return
-    try:
-        document = json.loads(data)
-    except (ValueError, RecursionError) as exc:
-        reraise_internal(exc)
-        raise CodedValueError(
-            JSON_MALFORMED, file=shown, use=SBOM_USE, failure=exc
-        ) from exc
-    if not isinstance(document, dict):
-        raise CodedValueError(
-            JSON_MALFORMED, line=NOT_OBJECT_LINE, file=shown, use=SBOM_USE
-        )
-
-
 @dataclasses.dataclass(frozen=True)
 class _SbomSubjectIdentity:
     """An SBOM's declared subject name/version, or why it couldn't be
@@ -182,26 +130,6 @@ class _SbomSubjectIdentity:
     name: str | None
     version: str | None
     gap: CrossCheckGap | None = None
-
-
-def sbom_graph(data: bytes) -> list[Any] | None:
-    """Parse *data* as JSON and return its ``@graph`` list, the document
-    itself as the one element of an SPDX 3 document that has no ``@graph``, no
-    element for one whose ``@graph`` is no list, or ``None`` if *data* isn't
-    recognisable JSON-LD (bad JSON, or none of these)."""
-    try:
-        doc = json.loads(data)
-    except (ValueError, RecursionError) as exc:
-        reraise_internal(exc)
-        return None
-    if not isinstance(doc, dict):
-        return None
-    graph = doc.get("@graph")
-    if isinstance(graph, list):
-        return graph
-    if not _names_spdx3_context(doc):
-        return None
-    return [] if "@graph" in doc else [doc]
 
 
 #: Node types this extractor accepts as an SBOM's actual subject, once the
@@ -402,18 +330,6 @@ def check_spdx3_name_version(
     )
 
 
-class _NonJsonConstant(ValueError):
-    """``NaN``, ``Infinity`` or ``-Infinity`` in a given SBOM: its text is the
-    failure (the DETAIL) of the ``json-malformed`` line
-    :func:`refuse_unusable_given_sbom` says."""
-
-
-def _reject_constant(name: str) -> object:
-    """``json.loads``' hook for ``NaN``/``Infinity``: Python reads them, RFC 8259
-    does not have them."""
-    raise _NonJsonConstant(f"{name} is not a JSON value")
-
-
 class _DuplicateKey(Exception):
     """A JSON object of a given SBOM names one key twice."""
 
@@ -449,7 +365,7 @@ def refuse_unusable_given_sbom(sbom_path: Path | str, text: str) -> dict[str, An
     """
     try:
         document = json.loads(
-            text, parse_constant=_reject_constant, object_pairs_hook=_unique_keys
+            text, parse_constant=reject_constant, object_pairs_hook=_unique_keys
         )
     except _DuplicateKey:
         raise CodedValueError(
