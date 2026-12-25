@@ -41,21 +41,24 @@ _NOT_PUBLISHED = {
 }
 
 
+def _marker_of(node: ast.AST) -> str | None:
+    """The ``kind/version`` of a ``SCHEMA_BASE + "..."`` expression."""
+    match node:
+        case ast.BinOp(
+            left=ast.Name(id="SCHEMA_BASE"), right=ast.Constant(value=str() as tail)
+        ) if re.fullmatch(r"[a-z-]+/[0-9]+", tail):
+            return tail
+    return None
+
+
 def _markers_of_the_code() -> set[str]:
     """Every ``SCHEMA_BASE + "kind/version"`` of the source."""
-    found: set[str] = set()
-    for path in (REPO_ROOT / "src" / "pitloom").rglob("*.py"):
-        for node in ast.walk(ast.parse(path.read_bytes())):
-            if (
-                isinstance(node, ast.BinOp)
-                and isinstance(node.left, ast.Name)
-                and node.left.id == "SCHEMA_BASE"
-                and isinstance(node.right, ast.Constant)
-                and isinstance(node.right.value, str)
-                and re.fullmatch(r"[a-z-]+/[0-9]+", node.right.value)
-            ):
-                found.add(node.right.value)
-    return found
+    return {
+        marker
+        for path in (REPO_ROOT / "src" / "pitloom").rglob("*.py")
+        for node in ast.walk(ast.parse(path.read_bytes()))
+        if (marker := _marker_of(node)) is not None
+    }
 
 
 def _published_markers() -> set[str]:
