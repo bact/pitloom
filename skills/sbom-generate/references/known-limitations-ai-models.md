@@ -12,6 +12,17 @@ See also: [known-limitations.md](known-limitations.md) (the general
 cases and the index of these pages) and `../SKILL.md` ("Known limitations",
 which holds the rule for each case: say so plainly, do not paper over it).
 
+## Contents
+
+- [AI model formats](#ai-model-formats)
+  - [Models listed or read in part](#models-listed-or-read-in-part)
+  - [What each reader records](#what-each-reader-records)
+  - [Git URLs and Hugging Face models](#git-urls-and-hugging-face-models)
+  - [Producer and parameter count](#producer-and-parameter-count)
+  - [Names, labels and escaped text](#names-labels-and-escaped-text)
+  - [Model type and reading values back](#model-type-and-reading-values-back)
+  - [Scan settings and limits](#scan-settings-and-limits)
+
 ## AI model formats
 
 Formats, suffixes and header checks:
@@ -20,6 +31,8 @@ Formats, suffixes and header checks:
 `.bin` or `.model` file without a format's magic (or text that only opens
 with `GGUF` or `lCRF`), and a Python path-configuration `.pth`, are silently
 not models (other tools use those suffixes).
+
+### Models listed or read in part
 
 A **stub** is an `ai_AIPackage` whose
 provenance has a source outcome of the model file itself
@@ -107,6 +120,8 @@ Pitloom did, what to tell the user):
 You explain and relay the advice; you never run the fix, install an extra,
 add `--trust-model-files` or raise a cap.
 
+### What each reader records
+
 A model whose read fails is a stub, never dropped, with the same `WARNING:`
 from a scan and from `loom model FILE` (exit 0). Beyond that:
 
@@ -134,6 +149,8 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   A member that does not parse is one `WARNING: ... [model-field-unreadable]`
   and the other member is still read; an absent, `null` or `{}`
   `compile_config` is a model not compiled, silently.
+### Git URLs and Hugging Face models
+
 - A model from a Git URL, named or in a Git project's build file list, in a
   format whose reader is not run on a download (fastText, GGUF, HDF5, ONNX,
   PyTorch `.pt`/`.pth`) has a name, format and hash, and what the config and
@@ -171,6 +188,8 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   When the Hub does not answer (no commit, no version), its document id,
   PURL commit and every spdxId no ID registry pins differ from an answered
   run's (a registry can pin the model's).
+### Producer and parameter count
+
 - Producer and parameter count (`ai_AIPackage`): `originatedBy` holds one
   generic `Agent` (name only) per name a structured field states (ONNX
   `model_author`, split on commas, so `Doe, Jane` becomes two; PT2
@@ -224,6 +243,8 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   nothing to do). Detail:
   <https://bact.github.io/pitloom/ai-model-formats/#producer-and-parameter-count>
   and <https://bact.github.io/pitloom/ai-model-formats/#what-the-count-counts>.
+### Names, labels and escaped text
+
 - A name ending `...~` and 8 hex digits was cut at 1024 characters (code
   points), the digest of the whole name keeping two long names apart: the
   model's own name, or its file name stem, whichever is shown, and its
@@ -268,6 +289,8 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   [text-unsafe]`; a fragment merge escapes each fragment as it loads it:
   `WARNING: Merge: ELEMENT=<spdx-id> FILE=<file>: invisible or bidi control
   characters written as \uXXXX in <properties> [text-unsafe]`.
+### Model type and reading values back
+
 - `INFO: FORMAT=<fmt> FILE=<path>: no SPDX 3.0.1 property: model-architecture
   (written in ai_typeOfModel) [field-not-recordable]`, once per model: the
   architecture has no property of its own, so it is recorded beside the model
@@ -295,6 +318,8 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   fastText `label` is a JSON array too, so parse it, do not split on
   commas. A `truncated` key means entries were left out;
   `truncated_key_count` says how many. How to decode: <https://bact.github.io/pitloom/metadata-reading-back/>.
+### Scan settings and limits
+
 - `--provenance-scan` on Windows: for a folder holding several of the
   weight files the kit loads, on another drive than Pitloom's temporary
   directory, the kit writes no record of which it loaded (the record's

@@ -207,6 +207,7 @@ target-version = ["py310"]
 exclude = [
     "/.claude-plugin",
     "/.github",
+    "/evals",
     "/working-docs",
     ".editorconfig",
     ".gitignore",

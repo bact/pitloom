@@ -25,6 +25,21 @@ mentioned. The base SBOM came from `loom project . -o sbom.spdx3.json`, without
 licence, so step 1 is skipped: merging its fragment too would duplicate each
 dataset and `trainedOn`.
 
+## Contents
+
+- [1. Run the deterministic pass](#1-run-the-deterministic-pass)
+- [2. Draft a fragment for what prose adds](#2-draft-a-fragment-for-what-prose-adds)
+  - [Licence claims: confirmed or not](#licence-claims-confirmed-or-not)
+  - [Interactive example: asking the SBOM author](#interactive-example-asking-the-sbom-author)
+  - [Model producer: a typed agent beside the generic `Agent`](#model-producer-a-typed-agent-beside-the-generic-agent)
+  - [Adding to a base relationship](#adding-to-a-base-relationship)
+- [3. Pre-merge check (mandatory)](#3-pre-merge-check-mandatory)
+- [4. Register both fragments](#4-register-both-fragments)
+- [5. Re-generate the SBOM](#5-re-generate-the-sbom)
+- [6. Post-merge check (mandatory)](#6-post-merge-check-mandatory)
+- [7. Report back to the user](#7-report-back-to-the-user)
+- [See also](#see-also)
+
 ## 1. Run the deterministic pass
 
 ```bash
