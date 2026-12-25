@@ -49,12 +49,15 @@ def rename_id_clash(
     holder: spdx3.SHACLObject,
     namespace: str,
     *taken: Container[str],
+    end: str = "to",
 ) -> str:
     """Give *obj* a fresh id in *namespace*, none of *taken*, because
     *holder* already holds its id (*holder* is of another type, or of the
     same type with a conflicting digest); log the one ``WARNING:`` and
-    return the new id. A relationship held by another of other ends
-    (:func:`~pitloom.assemble.spdx3._fragments_refs.same_lineage`) is two
+    return the new id. A relationship held by another of other ends (*end*:
+    the one that differs;
+    :func:`~pitloom.assemble.spdx3._fragments_refs.same_lineage`,
+    :func:`~pitloom.assemble.spdx3._fragments_refs.of_moved_source`) is two
     statements, not a clash of elements: one ``INFO:``. Two Annotations are
     two statements a build numbered alike, both kept: a ``DEBUG`` line. A record
     of Pitloom's keeps its kind in the new id.
@@ -77,7 +80,7 @@ def rename_id_clash(
     if two_statements and isinstance(obj, spdx3.Relationship):
         obj.spdxId = new_id
         say_relationship_both_kept(
-            log, spdx_id=old_id, other_id=new_id, prop="to", merge=True
+            log, spdx_id=old_id, other_id=new_id, prop=end, merge=True
         )
         return new_id
     warn_id_conflict(

@@ -23,7 +23,7 @@ import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble import generate_merged_sbom
-from pitloom.assemble.spdx3 import _fragments_hashes as hashes
+from pitloom.assemble.spdx3 import _fragments_hash_index as hash_index
 from pitloom.assemble.spdx3 import _fragments_props as props
 from pitloom.assemble.spdx3 import _fragments_rewrite as rewrite
 from pitloom.assemble.spdx3 import _fragments_unify as unify
@@ -45,7 +45,7 @@ def test_merge_index_unifies_hashes_differing_only_in_case() -> None:
     raw = spdx3.Hash(algorithm=spdx3.HashAlgorithm.sha256, hashValue=upper)
     second.verifiedUsing = [raw]
     assert raw.hashValue == upper
-    assert unify._MergeIndex(exporter).find_by_hash(second) is first
+    assert unify._MergeIndex(exporter).hashes.find(second) is first
 
 
 def test_normalize_value_plain_list() -> None:
@@ -273,12 +273,12 @@ def test_the_smallest_other_digest_of_the_name_is_said(
     held: list[str], own: str, named: str | None, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Whatever the order: the elements of a document are a set."""
-    names = hashes.NamedDigests()
+    names = hash_index.NamedDigests()
     for digit in held:
-        names.note(_file("a.py", digit), digit * 64)
-    names.note(_file("b.py", "0"), "0" * 64)
-    names.note(_file("a.py", "1", spdx3.software_Package), "1" * 64)
-    names.note(_file(None, "2"), "2" * 64)
+        names.note(_file("a.py", digit))
+    names.note(_file("b.py", "0"))
+    names.note(_file("a.py", "1", spdx3.software_Package))
+    names.note(_file(None, "2"))
     names.warn_if_other(_file("a.py", own))
     names.warn_if_other(_file("a.py"))
     names.warn_if_other(_file(None, "3"))

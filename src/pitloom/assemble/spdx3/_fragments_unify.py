@@ -8,6 +8,7 @@
 See also: :mod:`pitloom.assemble.spdx3.fragments` (facade and merge
 orchestration), :mod:`pitloom.assemble.spdx3._fragments_props` (property
 merging), :mod:`pitloom.assemble.spdx3._fragments_hashes` (digest conflicts),
+:mod:`pitloom.assemble.spdx3._fragments_hash_index` (the lookup by digest),
 :mod:`pitloom.assemble.spdx3._fragments_licenses` (licence unification),
 :mod:`pitloom.assemble.spdx3._fragments_ids` (ids minted during a merge),
 :mod:`pitloom.assemble.spdx3._fragments_model_names` (a base model's name),
@@ -29,10 +30,8 @@ from pitloom.assemble.spdx3._fragments_concluded import PitloomConclusions
 from pitloom.assemble.spdx3._fragments_conflicts import MergeConflicts
 from pitloom.assemble.spdx3._fragments_evidence import drop_superseded_absences
 from pitloom.assemble.spdx3._fragments_generated import GeneratedValues
-from pitloom.assemble.spdx3._fragments_hashes import (
-    NamedDigests,
-    hash_conflict,
-)
+from pitloom.assemble.spdx3._fragments_hash_index import HASHABLE_TYPES, HashIndex
+from pitloom.assemble.spdx3._fragments_hashes import hash_conflict
 from pitloom.assemble.spdx3._fragments_id_owners import IdOwners
 from pitloom.assemble.spdx3._fragments_ids import rename_id_clash
 from pitloom.assemble.spdx3._fragments_licenses import (
@@ -43,14 +42,13 @@ from pitloom.assemble.spdx3._fragments_licenses import (
 )
 from pitloom.assemble.spdx3._fragments_model_names import ModelNames
 from pitloom.assemble.spdx3._fragments_props import _merge_properties, _signature
-from pitloom.assemble.spdx3._fragments_refs import same_lineage
+from pitloom.assemble.spdx3._fragments_refs import of_moved_source, same_lineage
 from pitloom.assemble.spdx3._fragments_rewrite import (
     envelope_roots,
     move_id,
     rewrite_references,
 )
 from pitloom.assemble.spdx3._run_record_merge import RunReach, element_hashes
-from pitloom.export.hashes import sha256_of
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 
 log = logging.getLogger(__name__)
@@ -62,12 +60,7 @@ _UnificationEvents = dict[str, dict[str, dict[str, set[str]]]]
 #: The envelope types of a fragment: kept apart from its elements.
 ENVELOPE_TYPES: tuple[type, ...] = (spdx3.SpdxDocument, spdx3.Bom)
 
-_HASHABLE_TYPES: tuple[type, ...] = (
-    spdx3.software_File,
-    spdx3.dataset_DatasetPackage,
-    spdx3.software_Package,
-)
-
+_HASHABLE_TYPES = HASHABLE_TYPES
 _STRUCTURAL_TYPES: tuple[type, ...] = (spdx3.Agent, spdx3.Tool)
 
 
@@ -115,8 +108,8 @@ class _MergeIndex:
         #: The elements each id was given to, and the ids referred to.
         self.owners = IdOwners(self.own_objects, self.find_by_id)
         self.adopts_roots = ties
-        self.by_hash: dict[tuple[str, str], spdx3.Element] = {}
-        self.names = NamedDigests()
+        self.hashes = HashIndex()
+        self.hashes.join(self.own_objects)
         self.sources: dict[str, set[str]] = {}
         self.note_source("", exporter.object_set.objects)
         self.structural: dict[type, list[spdx3.SHACLObject]] = {}
@@ -147,21 +140,16 @@ class _MergeIndex:
         #: :meth:`promote` gives another id.
         self.id_map: dict[str, str] = {}
         self.fragment_ids: set[str] = set()
+        #: The ids the current fragment's elements have, or are folded into,
+        #: whose own id another element of the document holds.
+        self.moved: set[str] = set()
         self.dropped: dict[str, str] = {}
         self.roots: list[str] = []
         for obj in sorted(exporter.object_set.objects, key=_canonical_merge_key):
             self._index(obj)
 
-    def _index_hash(self, obj: spdx3.SHACLObject) -> None:
-        if isinstance(obj, _HASHABLE_TYPES):
-            element = _as_element(obj)
-            digest = sha256_of(element)
-            if digest:
-                self.by_hash.setdefault((type(obj).__name__, digest), element)
-                self.names.note(element, digest)
-
     def _index(self, obj: spdx3.SHACLObject) -> None:
-        self._index_hash(obj)
+        self.hashes.add(obj)
         if isinstance(obj, _STRUCTURAL_TYPES):
             self.structural.setdefault(type(obj), []).append(obj)
 
@@ -176,7 +164,7 @@ class _MergeIndex:
             fold.filled(pyname)
         before, incoming = element_hashes(survivor), element_hashes(obj)
         _merge_properties(_as_element(survivor), _as_element(obj), skip, fold)
-        self._index_hash(survivor)
+        self.hashes.add(survivor)
         self.run_reach.fold(_as_element(survivor), _as_element(obj), before, incoming)
 
     def _dropped_for_good(self) -> dict[str, str]:
@@ -198,6 +186,7 @@ class _MergeIndex:
         self.fragment_ids = {
             str(o.spdxId) for o in objects if isinstance(o, spdx3.Element) and o.spdxId
         }
+        self.moved = set()
         self.id_map = {
             old: new
             for old, new in self._dropped_for_good().items()
@@ -209,6 +198,8 @@ class _MergeIndex:
         """Map *dropped_id*, of the current fragment, to the element it is
         folded into. Of two elements an id had, other fragments name the
         first, or one kept under the id, from then on."""
+        if dropped_id != survivor_id and self.find_by_id(dropped_id) is not None:
+            self.moved.add(survivor_id)
         self.id_map[dropped_id] = survivor_id
         self.dropped.setdefault(dropped_id, survivor_id)
 
@@ -303,6 +294,18 @@ class _MergeIndex:
         """The element holding *spdx_id*, whatever its type."""
         return self.exporter.object_set.find_by_id(spdx_id)
 
+    def of_moved_source(self, held: spdx3.SHACLObject, obj: spdx3.SHACLObject) -> bool:
+        """:func:`of_moved_source` in the current fragment."""
+        return of_moved_source(held, obj, self.moved, self.id_map, self.held_id)
+
+    def is_one(self, held: spdx3.SHACLObject, obj: spdx3.SHACLObject) -> bool:
+        """Whether *held* and the fragment's *obj*, of one id and type, are one."""
+        return (
+            hash_conflict(held, obj) is None
+            and same_lineage(held, obj, self.id_map, self.held_id)
+            and not self.of_moved_source(held, obj)
+        )
+
     def keep_apart(self, obj: spdx3.SHACLObject) -> None:
         """Rename *obj*, about to be kept, when an element already holds its
         id (of another type, or of its type with a conflicting digest, see
@@ -317,15 +320,11 @@ class _MergeIndex:
         if not isinstance(obj, spdx3.Annotation):  # one keeps its own
             namespace = self.namespace or namespace
         taken = (self.exporter.object_set.obj_by_id, self.fragment_ids, self.dropped)
-        new_id = rename_id_clash(_as_element(obj), holder, namespace, *taken)
+        end = "from" if self.of_moved_source(holder, obj) else "to"
+        new_id = rename_id_clash(_as_element(obj), holder, namespace, *taken, end=end)
         self.fragment_ids.add(new_id)
+        self.moved.add(new_id)
         self.conclusions.records.renamed(str(spdx_id), new_id)
-
-    def find_by_hash(self, obj: spdx3.Element) -> spdx3.Element | None:
-        digest = sha256_of(obj)
-        if digest is None:
-            return None
-        return self.by_hash.get((type(obj).__name__, digest))
 
     def find_structural_duplicate(
         self, obj: spdx3.SHACLObject
@@ -366,7 +365,6 @@ def _find_survivor(
     obj: spdx3.SHACLObject,
     index: _MergeIndex,
     pending_licenses: dict[tuple[str, str], LicenseObject],
-    id_map: dict[str, str],
 ) -> tuple[spdx3.SHACLObject | str | None, str]:
     """What *obj* unifies with, and by which criterion: by id (same type
     only, and no conflicting digest), licence key, SHA-256, then structure.
@@ -377,29 +375,26 @@ def _find_survivor(
     the same bytes elsewhere still unify, else :meth:`_MergeIndex.keep_apart`
     renames *obj* (and warns, so the name check below stays quiet). So does
     an id held by a relationship of other ends (:func:`same_lineage`, those
-    of *obj* through *id_map*). An Annotation has a rule of its own
+    of *obj* through the id map) or of another element than the one *obj* is from
+    (:func:`of_moved_source`). An Annotation has a rule of its own
     (:class:`~pitloom.assemble.spdx3._fragments_annotations.AnnotationsAbout`)."""
     spdx_id = getattr(obj, "spdxId", None)
     by_id = index.find_by_id(spdx_id) if spdx_id else None
     if isinstance(obj, spdx3.Annotation):
         return index.annotations.find(obj), "id"
-    id_conflict = False
-    if by_id is not None and type(by_id) is type(obj):
-        if hash_conflict(by_id, obj) is None and same_lineage(
-            by_id, obj, id_map, index.held_id
-        ):
-            return by_id, "id"
-        id_conflict = True
+    id_conflict = by_id is not None and type(by_id) is type(obj)
+    if by_id is not None and id_conflict and index.is_one(by_id, obj):
+        return by_id, "id"
     if isinstance(obj, LICENSE_TYPES):
         survivor_id = find_license_survivor(obj, index.exporter, pending_licenses)
         return survivor_id, "license" if survivor_id else ""
     if isinstance(obj, _HASHABLE_TYPES):
         element = _as_element(obj)
-        by_hash = index.find_by_hash(element)
+        by_hash = index.hashes.find(element)
         if by_hash is not None:
-            return by_hash, "sha256"
+            return by_hash, "id" if by_hash is by_id else "sha256"
         if not id_conflict:
-            index.names.warn_if_other(element)
+            index.hashes.warn_if_other(element)
     if isinstance(obj, _STRUCTURAL_TYPES):
         structural_dup = index.find_structural_duplicate(obj)
         if structural_dup is not None:
@@ -466,7 +461,7 @@ def _merge_fragment_set(
             envelopes.append(obj)
             continue
         index.conclusions.records.point(obj)  # before it is compared
-        survivor, criterion = _find_survivor(obj, index, pending_licenses, id_map)
+        survivor, criterion = _find_survivor(obj, index, pending_licenses)
         if survivor is None:
             index.owners.hold(obj)
             index.keep_apart(obj)

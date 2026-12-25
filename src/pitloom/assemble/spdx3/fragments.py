@@ -424,6 +424,7 @@ def merge_fragments(
         # Noted for every fragment before the first merge: which id is
         # registry-pinned must not depend on the order.
         index.note_source(str(fragment_file(project_dir, frag)), loaded[0].objects)
+        index.hashes.join(loaded[0].objects)
         loaded_fragments.append((frag, *loaded))
     # Before an id folds: a merged SBOM may hold a fragment's id, joined.
     join_base_stubs(exporter.object_set, [part for _, part, _ in loaded_fragments])

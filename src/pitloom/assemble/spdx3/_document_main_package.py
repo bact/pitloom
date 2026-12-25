@@ -16,6 +16,7 @@ import logging
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._hash_comments import PAYLOAD_ROOT_COMMENT
 from pitloom.assemble.spdx3.creation_info import (
     build_creation_info,
     parse_iso_datetime,
@@ -211,13 +212,7 @@ def build_main_package(
         file.stand_in_pointer for file in metadata.files
     ):
         main_package.verifiedUsing = [
-            sha256_hash(
-                merkle_root,
-                comment=(
-                    "SHA-256 Merkle root over the payload files; "
-                    "not a hash of a single artifact"
-                ),
-            )
+            sha256_hash(merkle_root, comment=PAYLOAD_ROOT_COMMENT)
         ]
 
     return main_package
