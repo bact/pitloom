@@ -9,10 +9,12 @@ A fragment that gives a package a ``hasConcludedLicense`` states what the
 SBOM's author concludes: it stands, and Pitloom's own conclusion of another
 licence goes, with its provenance and one ``INFO:``, so that one package
 keeps one concluded licence; the package's conflict record names it no more.
-Pitloom's is the one a ``license_concluded``
-provenance entry of the package, in the same document, claims for the
-``sbom-tool``: each document is read before it is merged, and the rule is
-applied to the merged graph, so the order of the fragments does not matter.
+Pitloom's is the one a ``synthesized`` claim of
+the ``sbom-tool`` in the package's ``license`` provenance, in the same
+document, holds; a document of an earlier release has it in an entry of its
+own, ``license_concluded``. Each document is read before it is merged, and
+the rule is applied to the merged graph, so the order of the fragments does
+not matter.
 Two conclusions that are both Pitloom's (two of its SBOMs merged) both stay.
 
 See also: :mod:`pitloom.extract._license_root` (Pitloom's conclusion) and
@@ -23,6 +25,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterable, Iterator, Mapping, Sequence
+from functools import partial
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -32,13 +35,18 @@ from pitloom.assemble.spdx3._license_record import without_conclusion
 from pitloom.assemble.spdx3._provenance_comment import read_provenance_comment_line
 from pitloom.assemble.spdx3.provenance import annotation_fields_statement
 from pitloom.core.canonical_json import canonical_json
-from pitloom.core.claim import SBOM_TOOL, ParsedClaim, parse_claim_string
+from pitloom.core.claim import (
+    SBOM_TOOL,
+    SYNTHESIZED,
+    ParsedClaim,
+    parse_claim_string,
+)
 from pitloom.core.license_individuals import INDIVIDUAL_BY_REFERENCE
 from pitloom.core.provenance import parse_provenance_value
 from pitloom.export.spdx3_describe import property_names
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract._license_entries import DETECTION_METHOD
-from pitloom.extract._license_root import CONCLUDED_KEY
+from pitloom.extract._license_root import CONCLUDED_KEY, DECLARED_KEY
 from pitloom.messages.fragment_merges import say_conclusion_replaced
 
 __all__ = ["PitloomConclusions"]
@@ -46,6 +54,8 @@ __all__ = ["PitloomConclusions"]
 log = logging.getLogger(__name__)
 
 _ENTRY = CONCLUDED_KEY + ": "
+#: The fields of a claim that may be of a licence concluded.
+_FIELDS = (CONCLUDED_KEY, DECLARED_KEY)
 
 
 def _ids_in(value: object) -> Iterator[str]:
@@ -72,12 +82,22 @@ def _value_of(
     return str(getattr(element, "simplelicensing_licenseExpression", None) or spdx_id)
 
 
-def _by_pitloom(entry: object) -> str | None:
-    """The licence the provenance *entry* says Pitloom concluded; ``None``
-    for any other entry."""
-    if isinstance(entry, ParsedClaim) and entry.claim.asserter == SBOM_TOOL:
-        return entry.claim.value
-    return None
+def _by_pitloom(found: ParsedClaim, field: str) -> str | None:
+    """The licence that *found*, a claim of *field*, says Pitloom concluded;
+    ``None`` for any other claim: of ``license``, one that is not
+    ``synthesized`` is of a licence declared or detected."""
+    claim = found.claim
+    if claim.asserter != SBOM_TOOL:
+        return None
+    if field == DECLARED_KEY and claim.method != SYNTHESIZED:
+        return None
+    return claim.value
+
+
+def _is_of(found: ParsedClaim, field: str, values: set[str]) -> bool:
+    """Whether *found*, a claim of *field*, says Pitloom concluded one of
+    *values*."""
+    return _by_pitloom(found, field) in values
 
 
 def _split_comment(comment: str) -> Iterator[tuple[str, list[str]]]:
@@ -94,21 +114,23 @@ def _split_comment(comment: str) -> Iterator[tuple[str, list[str]]]:
 
 def _part_value(part: str) -> str | None:
     """:func:`_by_pitloom` for the *part* of a comment line."""
-    if not part.startswith(_ENTRY):
+    field, _, text = part.partition(": ")
+    if field not in _FIELDS:
         return None
-    return _by_pitloom(parse_claim_string(part[len(_ENTRY) :], field=""))
+    return _by_pitloom(parse_claim_string(text, field=field), field)
 
 
 def _concluded_by_pitloom(
     element: spdx3.SHACLObject | None, annotations: Iterable[spdx3.Annotation]
 ) -> set[str]:
-    """The licences the ``license_concluded`` entries of *element*, in its
-    *annotations* or its comment, say Pitloom concluded for it."""
+    """The licences the provenance of *element*, in its *annotations* or its
+    comment, says Pitloom concluded for it."""
     found: set[str | None] = set()
     for annotation in annotations:
         parsed = annotation_fields_statement(annotation)
         if parsed is not None:
-            found.add(_by_pitloom(parsed.entries().get(CONCLUDED_KEY)))
+            for field in _FIELDS:
+                found |= {_by_pitloom(one, field) for one in parsed.claims(field)}
     comment = str(getattr(element, "comment", None) or "")
     found |= {_part_value(p) for _, parts in _split_comment(comment) for p in parts}
     return {value for value in found if value is not None}
@@ -145,9 +167,13 @@ def _drop_from(annotation: spdx3.Annotation, values: set[str]) -> bool:
         if record:
             annotation.statement = record
         return record == ""
-    if _by_pitloom(parsed.entries().get(CONCLUDED_KEY)) not in values:
+    if not _concluded_by_pitloom(None, (annotation,)) & values:
         return False
-    if parsed.drop(CONCLUDED_KEY):
+    empty = [
+        parsed.drop_claims(field, partial(_is_of, field=field, values=values))
+        for field in _FIELDS
+    ]
+    if empty[-1]:
         return True
     annotation.statement = canonical_json(parsed.statement)
     return False

@@ -297,7 +297,7 @@ def _enrich_from_installed(
     last (see :class:`~pitloom.assemble.spdx3.deps_license.WeakLicense`;
     ``None``: it is left out).
     *installed_source* names the record in provenance; *entries*, the
-    package's own provenance entries, takes that of the licence concluded."""
+    package's own provenance entries, takes that of its licences."""
     try:
         pkg_meta = get_pkg_metadata(dep_name)
     except PackageNotFoundError:
@@ -383,8 +383,6 @@ def _enrich_from_installed(
         variant=licence_settings.variant,
         weak=weak,
         entries=entries,
-        provenance_config=provenance_config,
-        encoder=encoder,
     ):
         filled.add("license")
 

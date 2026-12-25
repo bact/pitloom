@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -175,15 +175,15 @@ so the argument fixes the asserter when the caller gives no provenance.
 | --- | --- | --- |
 | `license_concluded=` | `sbom-author` | the caller states a conclusion (agreed 2026-11-14) |
 | `base_models=`, `model_format=` of a model | `sbom-author` | the caller states the fact itself, beside or against what the model file says (R-13, R-33, ruled 2026-12-23) |
-| `license_name=`, the SDK's `license_declared=`, any other metadata field | `originator` | the caller hands on what the element's maker states; the source kind `caller` says it was not read by Pitloom |
+| `license_name=` | `sbom-author` | the caller's own statement, declared (question 9 of [wiring-step-7/output-plan.md](wiring-step-7/output-plan.md); `originator` before) |
+| the SDK's `license_declared=`, any other metadata field | `originator` | the caller hands on what the element's maker states; the source kind `caller` says it was not read by Pitloom |
 | a value with the caller's own provenance | as that provenance says | - |
 
-The third row is ruled (2026-11-23): `originator`. The argument's name
+The fourth row is ruled (2026-11-23): `originator`. The argument's name
 says what the caller hands on, a caller who concluded has
 `license_concluded=`, and one who has another source passes its own
-provenance (fourth row). Not taken: `sbom-author` for everything a
-caller passes, which would turn a caller's `license_name` into
-`hasConcludedLicense`, where today it is declared. Pitloom cannot check
+provenance (fifth row). Not taken: `sbom-author` for everything a
+caller passes. A caller's `license_name` stays declared. Pitloom cannot check
 that the caller relays the maker's statement; the kind `caller` is what
 tells a reader so.
 

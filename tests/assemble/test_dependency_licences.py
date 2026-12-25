@@ -47,6 +47,7 @@ from tests._root_licence import (
     Said,
     said,
 )
+from tests.provenance_helpers import licence_claims
 
 # An installed tree is files, and its reader is the operating system's.
 pytestmark = [pytest.mark.platform, pytest.mark.usefixtures("licenseid_db_path")]
@@ -423,20 +424,21 @@ def test_what_is_said_of_a_dependency(
     assert _lines(caplog) == expected
 
 
-def test_the_file_a_licence_is_from_is_in_its_entry(
+def test_the_file_a_licence_is_from_is_in_its_claim(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     site = install(tmp_path / "site", "", {LICENSE: MIT_TEXT})
     monkeypatch.syspath_prepend(str(site))
-    (element,) = [
-        e
-        for e in library_graph(tmp_path)
-        if e.get("simplelicensing_licenseExpression") == "MIT"
+    graph = library_graph(tmp_path)
+    claim = licence_claims(graph, package_id(graph))[0]
+    keys = ("source", "package", "kind", "method", "value")
+    assert [claim[key] for key in keys] == [
+        f"{INFO}/{LICENSE}",
+        DEP,
+        "package-file",
+        "matched",
+        "MIT",
     ]
-    assert (
-        f"Source: installed metadata | Package: {DEP} | File: {INFO}/{LICENSE} | "
-        "Method: licenseid_detection"
-    ) in element["comment"]
 
 
 def test_a_notice_of_another_licence_is_a_second_statement(

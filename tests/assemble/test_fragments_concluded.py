@@ -26,6 +26,7 @@ import pytest
 from pitloom.assemble import generate_project_sbom
 from pitloom.core.provenance import ProvenanceConfig
 from tests._code_records import coded
+from tests._licence_older_form import in_older_form
 from tests._license_graph import fragment_graph, license_elements, license_value
 from tests._root_licence import (
     Said,
@@ -36,6 +37,7 @@ from tests._root_licence import (
     write_project,
 )
 from tests._spdx3_validate import assert_spdx3_valid
+from tests.provenance_helpers import licence_claims
 
 from .embed_surfaces_shared import run_cli
 
@@ -43,15 +45,26 @@ pytestmark = pytest.mark.platform
 
 _CODE = "generated-value-conflict"
 _NS = "https://example.org/frag"
+#: The rule in the claim of the conclusion of every project here.
+_RULE = "sole-statement"
 
 
-def _build(tmp: Path, licence: str = "MIT", more: str = "", **kwargs: Any) -> Path:
+def _build(
+    tmp: Path,
+    licence: str = "MIT",
+    more: str = "",
+    *,
+    older: bool = False,
+    **kwargs: Any,
+) -> Path:
     """Pitloom's SBOM of a project stating *licence*, its table with the
-    lines *more*."""
+    lines *more*; *older*: in the form before a licence was a claim."""
     table = f'license = "{licence}"\n{more}'
     root = write_project(tmp / "p" / "demo", Sources(table))
     out = tmp / f"{licence}.spdx3.json"
     generate_project_sbom(root, output_path=out, offline=True, **kwargs)
+    if older:
+        in_older_form(out)
     return out
 
 
@@ -110,15 +123,17 @@ def _values(graph: list[dict[str, Any]]) -> list[str]:
     return sorted(license_value(e) or "" for e in license_elements(graph))
 
 
+@pytest.mark.parametrize("older", [False, True], ids=["claims", "older"])
 @pytest.mark.parametrize("record", ["annotation", "comment", "both"])
 def test_the_fragments_conclusion_stands_in_any_order(
-    tmp_path: Path, record: str, caplog: pytest.LogCaptureFixture
+    tmp_path: Path, record: str, older: bool, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Pitloom's conclusion goes with its provenance, wherever that is
-    recorded; what is declared stays."""
-    sbom = _build(tmp_path, provenance=ProvenanceConfig(format=record))
+    recorded and in either form; what is declared stays."""
+    detail = ProvenanceConfig(format=record, detail="full")
+    sbom = _build(tmp_path, older=older, provenance=detail)
     text = sbom.read_text(encoding="utf-8")
-    assert "license_concluded" in text and "sole-statement" in text
+    assert ("license_concluded" in text) is older and _RULE in text
     package = _package(sbom)
     fragment = _concluding(tmp_path, package, "Apache-2.0")
     for files in itertools.permutations([sbom, fragment]):
@@ -126,7 +141,8 @@ def test_the_fragments_conclusion_stands_in_any_order(
         with caplog.at_level(logging.INFO, logger="pitloom"):
             graph = _merge(tmp_path, files)
         assert said(graph, package) == Said(["MIT"], ["Apache-2.0"], None, [])
-        assert "license_concluded" not in json.dumps(graph)
+        assert _RULE not in json.dumps(graph)
+        assert "project.license" in json.dumps(graph)
         assert [m for c, m in coded(caplog) if c == _CODE] == [
             f"Merge: ELEMENT={package}: licence concluded by Pitloom replaced by "
             "a fragment's; kept 'Apache-2.0', dropped 'MIT'"
@@ -218,11 +234,9 @@ def test_a_comment_loses_only_the_entry_of_the_dropped_licence(
     package = _package(sbom)
     document = json.loads(sbom.read_text(encoding="utf-8"))
     (element,) = [e for e in document["@graph"] if e.get("spdxId") == package]
-    (entry,) = [
-        line for line in element["comment"].split("\n") if "license_concluded" in line
-    ]
-    head, tail = entry.split("license_concluded: ")
-    line = f"{head.partition(': ')[0]}: license_concluded: {tail.partition('; ')[0]}"
+    (entry,) = [line for line in element["comment"].split("\n") if _RULE in line]
+    (claim,) = [part for part in entry.split("; ") if _RULE in part]
+    line = f"{entry.partition(': ')[0]}: {claim}"
     element["comment"] = note + line
     sbom.write_text(json.dumps(document), encoding="utf-8")
     fragment = _concluding(tmp_path, package, "MIT-0")
@@ -276,7 +290,7 @@ def test_a_fragment_replaces_the_conclusion_of_each_sbom(
             package = _named(graph)
             assert said(graph, package).concluded == ["Apache-2.0"]
             # The two dependencies keep theirs.
-            assert "license_concluded" not in json.dumps(
+            assert _RULE not in json.dumps(
                 [e for e in graph if package in (e.get("spdxId"), e.get("subject"))]
             )
 
@@ -301,14 +315,14 @@ def test_the_callers_entry_stays_with_the_callers_conclusion(tmp_path: Path) -> 
     (note,) = [
         e
         for e in document["@graph"]
-        if e["type"] == "Annotation" and "license_concluded" in e["statement"]
+        if e["type"] == "Annotation" and _RULE in e["statement"]
     ]
     statement = json.loads(note["statement"])
-    claim = statement["field"]["license_concluded"]
+    (claim,) = [c for c in statement["field"]["license"] if c.get("rule")]
     claim.update(asserter="sbom-author", value="Apache-2.0")
     claim.pop("rule")
     claim.pop("method")
-    statement["field"] = {"license_concluded": claim}
+    statement["field"] = {"license": claim}
     (mine,) = [e for e in held["@graph"] if e["type"] == "Annotation"]
     mine.update(statement=json.dumps(statement), annotationType="other")
     mine["contentType"] = "application/json"
@@ -316,12 +330,29 @@ def test_the_callers_entry_stays_with_the_callers_conclusion(tmp_path: Path) -> 
     for files in itertools.permutations([ours, fragment]):
         graph = _merge(tmp_path, files)
         assert said(graph, package).concluded == ["Apache-2.0"]
-        entries = [
-            json.loads(e["statement"])["field"]["license_concluded"]
-            for e in graph
-            if e["type"] == "Annotation" and "license_concluded" in e["statement"]
-        ]
-        assert [e["asserter"] for e in entries] == ["sbom-author"]
+        asserters = [c["asserter"] for c in licence_claims(graph, package)]
+        assert sorted(asserters) == ["originator", "sbom-author"]
+
+
+def test_a_claim_of_a_match_is_no_conclusion(tmp_path: Path) -> None:
+    """LicenseID's own match of the dropped licence stays in the entry."""
+    sbom = _build(tmp_path)
+    package = _package(sbom)
+    document = json.loads(sbom.read_text(encoding="utf-8"))
+    (note,) = [
+        e
+        for e in document["@graph"]
+        if e["type"] == "Annotation" and _RULE in e["statement"]
+    ]
+    statement = json.loads(note["statement"])
+    statement["field"]["license"][0].update(asserter="sbom-tool", method="matched")
+    note["statement"] = json.dumps(statement)
+    sbom.write_text(json.dumps(document), encoding="utf-8")
+    fragment = _concluding(tmp_path, package, "Apache-2.0")
+    graph = _merge(tmp_path, [sbom, fragment])
+    assert said(graph, package).concluded == ["Apache-2.0"]
+    (claim,) = licence_claims(graph, package)
+    assert (claim["method"], claim["value"]) == ("matched", "MIT")
 
 
 @pytest.mark.parametrize("use", ["relationship", "annotation"])
@@ -361,15 +392,15 @@ def test_an_annotation_of_nothing_but_the_dropped_entry_goes(tmp_path: Path) -> 
     (note,) = [
         e
         for e in document["@graph"]
-        if e["type"] == "Annotation" and "license_concluded" in e["statement"]
+        if e["type"] == "Annotation" and _RULE in e["statement"]
     ]
     statement = json.loads(note["statement"])
-    entry = statement["field"]["license_concluded"]
+    (entry,) = [c for c in statement["field"]["license"] if c.get("rule")]
     note["statement"] = json.dumps(
         {
             "schema": statement["schema"],
             "kind": statement["kind"],
-            "field": {"license_concluded": entry},
+            "field": {"license": entry},
         }
     )
     sbom.write_text(json.dumps(document), encoding="utf-8")
@@ -390,6 +421,7 @@ def test_an_older_sboms_conclusion_is_not_the_authors(
             tmp_path / name,
             licence,
             f'dependencies = ["{name}"]\n',
+            older=name == "six",
             provenance=ProvenanceConfig(format=written),
         )
         for name, licence in (("six", "MIT"), ("idna", "ISC"))

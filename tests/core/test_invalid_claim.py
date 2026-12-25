@@ -28,7 +28,7 @@ from pitloom.core.claim.entry import ClaimEntry, entry_claims
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.dataset_roles import implied_dataset_role
 from pitloom.core.document import DocumentModel
-from pitloom.core.invalid_claim import caller_entry
+from pitloom.core.invalid_claim import caller_entry, given_claims
 from pitloom.core.locked_hash import LockedHash
 from pitloom.core.project import ProjectMetadata
 from pitloom.logging_config import CODE_ATTR
@@ -51,7 +51,7 @@ def _claim(field: str, kind: cm.SourceKind, **facets: Any) -> cm.Claim:
     return replace(claim, **facets)
 
 
-def _entry(claim: cm.Claim) -> str:
+def _entry(claim: cm.Claim) -> ClaimEntry:
     return ClaimEntry.of((claim,))
 
 
@@ -287,6 +287,19 @@ def test_the_error_names_the_file(file: str | None, named: str) -> None:
     with pytest.raises(CodedValueError) as caught:
         caller_entry(claim, file=file)
     assert str(caught.value).startswith(f"FILE={named}: x: ")
+
+
+def test_a_callers_entry_that_holds_no_claim_is_refused() -> None:
+    """The error names its file where that much was read."""
+    for entry, named in (
+        (ClaimEntry.of(()), "FILE=-: x: "),
+        (cm.ClaimText("Source: a | Source: b"), "FILE=a: x: "),
+    ):
+        with pytest.raises(CodedValueError) as caught:
+            given_claims(entry, "x")
+        assert str(caught.value).startswith(named)
+    claim = _claim("x", cm.KIND_MANIFEST)
+    assert given_claims(_entry(claim), "x") == (claim,)
 
 
 def test_a_broken_lock_claim_gives_no_hash_or_note() -> None:

@@ -43,7 +43,13 @@ from pitloom.extract._license_relation import (
     holds_licence,
     relate,
 )
-from pitloom.extract._license_root_read import RootLicence, RootRead, same_words
+from pitloom.extract._license_root_read import (
+    CONCLUDED_KEY,
+    LICENCE_ARGUMENTS,
+    RootLicence,
+    RootRead,
+    same_words,
+)
 from pitloom.extract._license_root_sides import (
     Licences,
     Side,
@@ -214,9 +220,10 @@ def _concluded(licence: RootLicence | None) -> cm.Claim | None:
     if licence is None:
         return None
     key = licence_key(licence.value)
-    claim = claim_of_entry(licence.entry)
+    claim = claim_of_entry(licence.entry, CONCLUDED_KEY)
     if claim is None:
-        claim = caller_claim(cm.LICENSE_FIELD, licence.entry.strip() or None)
+        argument = LICENCE_ARGUMENTS[CONCLUDED_KEY]
+        claim = caller_claim(cm.LICENSE_FIELD, argument=argument)
     value = licence.value if key is None else key[1]
     return replace(claim, field=cm.LICENSE_FIELD, element=None, value=value)
 

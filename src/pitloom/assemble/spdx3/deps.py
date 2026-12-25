@@ -116,8 +116,8 @@ def _enrich_from_pypi(
     *weak* holds an ``UNKNOWN``/``NOASSERTION`` licence for the caller to emit
     last (see :class:`~pitloom.assemble.spdx3.deps_license.WeakLicense`;
     ``None``: it is left out);
-    *entries*, the package's own provenance entries, takes those of the
-    licence concluded and of the hash."""
+    *entries*, the package's own provenance entries, takes those of its
+    licences and of the hash."""
     if {"originator", "license", "hash"}.issubset(already_filled):
         return set()
 
@@ -172,8 +172,6 @@ def _enrich_from_pypi(
             variant=licence_settings.variant,
             weak=weak,
             entries=entries,
-            provenance_config=provenance_config,
-            encoder=encoder,
         ):
             filled.add("license")
 
@@ -218,7 +216,7 @@ def _finish_dependency_enrichment(
     *pypi* false reads no PyPI record, as *offline* does, for a package
     PyPI's record of the name may not describe (a direct reference).
     *entries*, the package's own provenance entries, takes those of the
-    licence concluded and of the hash written, if any; *lock_entry* is that
+    package's licences and of the hash written, if any; *lock_entry* is that
     of the lock *locked_hashes* are of."""
     dep_package.software_packageUrl = build_pypi_purl(
         dep_name, dep_version if dep_version != UNKNOWN_VERSION else None
@@ -278,8 +276,7 @@ def _finish_dependency_enrichment(
             dep_package,
             (creation_info, doc_name, doc_uuid),
             exporter,
-            provenance_config=provenance_config,
-            encoder=encoder,
+            entries,
         )
     if "copyright" not in filled:
         dep_package.software_copyrightText = COPYRIGHT_NOASSERTION

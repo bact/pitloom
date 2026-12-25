@@ -109,14 +109,23 @@ def caller_file(root: Path = _PACKAGE_DIR) -> str:
 
 
 def caller_claim(
-    field: str, note: str | None = None, *, asserter: cm.Asserter = cm.SBOM_AUTHOR
+    field: str,
+    note: str | None = None,
+    *,
+    asserter: cm.Asserter = cm.SBOM_AUTHOR,
+    argument: str | None = None,
 ) -> cm.Claim:
     """The claim that a library caller states *field*: ``declared``, its
-    source the calling script (kind ``caller``; no location); *note*, the
+    source the calling script (kind ``caller``); *note*, the
     caller's own words on where the value is from. *asserter*: the operator
     of Pitloom, ``sbom-author``, or ``originator`` for a field where the
-    caller hands on what the element's maker states."""
-    source = cm.SourceRef(label=cwd_relative_label(caller_file()), kind=cm.KIND_CALLER)
+    caller hands on what the element's maker states. *argument*, the source's
+    location: the argument that gave the value, where two give one field."""
+    source = cm.SourceRef(
+        label=cwd_relative_label(caller_file()),
+        kind=cm.KIND_CALLER,
+        location=argument,
+    )
     return cm.Claim(
         field=field,
         source=source,

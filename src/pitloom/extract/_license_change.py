@@ -25,6 +25,7 @@ which takes the same facets) and :mod:`pitloom.extract._license_classify`
 
 from __future__ import annotations
 
+import unicodedata
 from typing import Final
 
 from pitloom.core import claim as cm
@@ -62,18 +63,26 @@ def _superseded(resolved: DeclaredResolution) -> str | None:
     return _SEVERAL.join(resolved.deprecated)
 
 
+def _drops_invisible(written: str, value: str) -> bool:
+    """Whether *written* has a character that shows nothing (Unicode category
+    ``Cf``: a zero-width space, a soft hyphen) and *value* has not: the
+    format does not call the two equal, as it does for blank space."""
+    return any(c not in value and unicodedata.category(c) == "Cf" for c in written)
+
+
 def value_change(
     written: str, value: str, resolved: DeclaredResolution, tool: str | None = None
 ) -> ValueChange:
     """The facets of *value*, read from *written* as *resolved* says:
-    ``respelled`` when LicenseID decided beyond form, ``expanded`` for a
+    ``respelled`` when LicenseID decided beyond form or dropped an invisible
+    character, ``expanded`` for a
     qualifier, each with *written* and the tool (*tool*, else the
     resolver's own); ``form`` alone, with no written value, when only the
     form differs; no change when *written* is *value*. The whole value is
     one ``Resolution-1`` (``<written> -> <value> (<steps>)``) and one
     ``Expansion-1`` (the kinds)."""
     kinds: tuple[cm.ChangeKind, ...] = ()
-    if resolved.decided:
+    if resolved.decided or _drops_invisible(written, value):
         kinds += (cm.CHANGE_RESPELLED,)
     if resolved.expansions:
         kinds += (cm.CHANGE_EXPANDED,)

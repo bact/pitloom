@@ -98,8 +98,9 @@ values pages.
   two references of a model to one dataset.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Recorded the licence of the family, whichever source is read
-  first, with the family's name as Narrowed-From in its provenance; no conflict
-  is recorded. A licence outside the family is a conflict.
+  first. The provenance has the family's name too: of a project, a claim of its
+  own; of a dataset, the key Narrowed-From. No conflict is recorded. A licence
+  outside the family is a conflict.
 - **Nothing to do**: Nothing to do: the two sources agree, and the SBOM states
   the one that says which licence it is.
 - **Lines**:
