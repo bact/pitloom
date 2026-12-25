@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-22
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -22,7 +22,7 @@ create and choose one), [messages.md](messages.md) (every line's code).
   `id import` only; the SBOM holds several elements under that name, so no
   single id can be pinned for it.
 - `INFO: ID registry: content changed for <key>; minting a new spdxId
-  (old: <id>).` -- a file, model or dataset pin whose content differs from
+  (old: <id>)` -- a file, model or dataset pin whose content differs from
   its entry gets a new id (`id generate` re-indexing or `-e`, a `loom.Run`
   model with `path=`, a model file in a project run); normal after an edit or
   a retrain (a `project` run reports a changed file as `updated stale
@@ -64,7 +64,8 @@ create and choose one), [messages.md](messages.md) (every line's code).
 - `INFO: ID registry: -e NAME stored as KEY` (said once the registry is
   written) / `stored by name: <why>` /
   `stored without a version: holds only a package that states none` --
-  `id generate -e` (see above). `INFO: ID registry: <kind> X keyed by
+  `id generate -e` ([id-registry.md](id-registry.md)). `INFO: ID
+  registry: <kind> X keyed by
   its name: <why>` -- `id import`/`loom` kept a name key because no file
   below the root matched (`dataset X keyed by its path: KEY` only when `id
   import` found a path other than the name); `model X imported under its
@@ -95,7 +96,8 @@ create and choose one), [messages.md](messages.md) (every line's code).
   gets a new id [registry-conflict]` -- two elements matched entries
   carrying one id. The first claimant keeps the pinned id and the second
   mints a fresh one; it does not fail the run. Expected on every run when
-  the pin was made for an ambiguous name (above); otherwise two registry
+  the pin was made for a name several elements hold
+  ([id-registry.md](id-registry.md)); otherwise two registry
   entries share one id, usually a stale one -- mention it to the user.
 - `WARNING: ID registry: <kind> X not found; minting a new spdxId
   [registry-entry-missing]` -- a `loom.Run` dataset, file or model with no

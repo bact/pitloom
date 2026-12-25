@@ -98,6 +98,8 @@ _iri = escape_display_controls_in_iri
 _license_text = escape_display_controls_in_license_text
 # A licence text's own properties that hold the text or its first line.
 _LICENSE_TEXT_FIELDS = ("name", "simplelicensing_licenseText")
+# Written by ``--describe-relationship``, which quotes a licence text's name.
+_RELATIONSHIP_FIELDS = ("description",)
 
 # (property, escape, holds a list): an element's own properties, each
 # applied only where the element's class has it. Every string and URI
@@ -243,10 +245,14 @@ def escape_element_display_text(element: spdx3.Element) -> list[str]:
     with these controls percent-encoded
     (:func:`pitloom.core.iri.iri_segment`), so it still agrees with the
     registry and with every reference to it."""
-    of_text = isinstance(element, spdx3.simplelicensing_SimpleLicensingText)
+    kept_feeds: tuple[str, ...] = ()
+    if isinstance(element, spdx3.simplelicensing_SimpleLicensingText):
+        kept_feeds = _LICENSE_TEXT_FIELDS
+    elif isinstance(element, spdx3.Relationship):
+        kept_feeds = _RELATIONSHIP_FIELDS
     changed = set()
     for prop, escape, is_list in _FIELDS:
-        if of_text and prop in _LICENSE_TEXT_FIELDS:
+        if prop in kept_feeds:
             escape = _license_text
         if hasattr(element, prop) and _escape_field(element, prop, escape, is_list):
             changed.add(prop)

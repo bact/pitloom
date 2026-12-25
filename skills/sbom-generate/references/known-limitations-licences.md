@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -31,13 +31,14 @@ Pitloom reads it.
 
 `WARNING: licenseid database not found: '<path>'; licence text detection
 skipped; run 'licenseid update --source packaged' [license-db-missing]` (once
-per run): the LicenseID SPDX database is not built, so the preflight was
-skipped or failed. No `LICENSE` text is matched to an id, so the SBOM is
+per run and level): the LicenseID SPDX database is not built, so the preflight
+was skipped or failed. No `LICENSE` text is matched to an id, so the SBOM is
 thinner; a declared value is still read (`Apache2` as `Apache-2.0`, from the
 SPDX License List the `licenseid` wheel ships, 0.23.0 and later). Report the
 line and the command. When the project declares a licence, the same line is
 an `INFO:`: only the `LICENSE` file is not matched. A declared full licence
-text (`license = {file = "LICENSE"}`) is a `WARNING:` even then: it stays as
+text (`license = {file = "LICENSE"}`) is a `WARNING:` even then (the `INFO:` can
+follow it): it stays as
 written, not read as an id. A declared name with no `LICENSE` file (`New
 BSD`) needs no database and gives neither line. An empty, invalid or
 unreadable database is `WARNING: licenseid database cannot be used: <reason>;
@@ -46,16 +47,16 @@ needed (a `LICENSE` file, a long text, or no declared licence); rebuild it with
 `licenseid update --source packaged --force`.
 
 `WARNING: licenseid database cannot be used: database: not found: no home
-directory; pass --db; licence text detection skipped [license-db-unusable]`
-(always a `WARNING:`, declared licence or not): the account has no home
-directory (`HOME`, or `USERPROFILE` on Windows, is blank, or unset with no
+directory; pass db_path to LicenseDetector; licence text detection skipped
+[license-db-unusable]` (always a `WARNING:`, declared licence or not): the account
+has no home directory (`HOME`, or `USERPROFILE` on Windows, is blank, or unset with no
 account entry), so LicenseID cannot find its database, and `licenseid update`
-fails the same way. `loom` has no `--db` option: tell the user to run it with
-a home directory set. A declared licence is still read.
+fails the same way. `db_path` is for a Python caller, no `loom` option: tell the
+user to run it with a home directory set. A declared licence is still read.
 
 `WARNING: licenseid: <subject>: <condition>...` is a warning of LicenseID
-itself, relayed once per run. `WARNING: licenseid: database: build v11 newer:
-current v10`: a newer LicenseID built the database and this one can still
+itself, relayed once per run. `WARNING: licenseid: database: build v13 newer:
+current v12`: a newer LicenseID built the database and this one can still
 read it; detection runs. Report the line. A database an older LicenseID
 built is refused instead (`build v7 outdated`, `[license-db-unusable]`):
 the preflight command rebuilds it. `INFO: licenseid: input: variant not stated: GPL-2.0; using

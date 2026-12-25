@@ -241,3 +241,31 @@ def test_an_entry_that_is_no_claim_gives_the_candidate_none(tmp_path: Path) -> N
     merged = merge(tmp_path, document("m", _document("1")), fragments)
     claim = merged.records[ELEMENT, "version"].candidates[1].claim
     assert (claim.asserter, claim.source and claim.source.label) == (None, "a.json")
+
+
+@pytest.mark.parametrize(
+    ("pyname", "label", "field"),
+    [
+        ("software_homePage", "Homepage", "home_page_url"),
+        ("software_downloadLocation", "Source", "download_url"),
+    ],
+    ids=["home-page", "download"],
+)
+def test_a_project_s_url_is_of_nobody_unless_claimed_by_the_field_s_name(
+    tmp_path: Path, pyname: str, label: str, field: str
+) -> None:
+    """A project's URL has its entry under ``project_url.<label>``, which the
+    record of the property does not read; one under the field's name it does."""
+    names = (f"project_url.{label}", field)
+    fragments = [
+        (
+            f"{n}.json",
+            [element(**{pyname: f"https://h/{n}", "comment": claim_line(name, _TEXT)})],
+        )
+        for n, name in enumerate(names)
+    ]
+    merged = merge(tmp_path, document("m"), fragments)
+    ((key, record),) = merged.records.items()
+    assert key == (ELEMENT, field)
+    asserters = [one.claim.asserter for one in record.candidates]
+    assert asserters == [None, cm.OTHER_PARTY]

@@ -98,14 +98,19 @@ fragments state `1.1` and `2.0`:
 - Of two files that state one value, the candidate is the first that also says
   who states it, else the first.
 - A candidate with an `asserter` quotes the claim its file states of the value.
-  One with none is a value whose file does not say who states it: as the
-  project's own version at `detail = "minimal"`. Pitloom assumes nobody.
+  One with none is a value whose file does not say who states it under the
+  record's `field`: as the project's own version at `detail = "minimal"`.
+  Pitloom assumes nobody.
 - `rule` is `source-order` when the project's own value stands, or the
   fragment configured first; `tie-break` when two files of `loom merge` differ,
   which only the order of their names puts in turn. Neither says that the value
   is right.
 - `field` is the name a provenance entry of the property has: `version` for
   `software_packageVersion`, `copyright_text` for `software_copyrightText`.
+  A project's download location (`download_url`) and home page
+  (`home_page_url`) have an [entry of another
+  name](metadata-provenance-project.md), `project_url.<label>`. So such a
+  value of an SBOM Pitloom made of a project has no `asserter` here.
   An entry of `ai_hyperparameter` or `ai_metric` has a record of its own:
   `hyperparameter.<key>`, `metric.<key>`.
 - `UNKNOWN`, `NOASSERTION` and `noAssertion` state nothing and are no
@@ -371,8 +376,8 @@ the entry's `describes` label; the earlier key `role` is no longer read):
 PATH=fragments/model.spdx3.json DESCRIBES=ai_model REQUIRED=false EXISTS=true ELEMENTS=42 SHA256=match MODIFIED=2026-09-10T12:00:00+00:00 SAME_DOCUMENT=false
 ```
 
-`ELEMENTS` is the fragment's `@graph` entry count -- `0` for a JSON object
-with no `@graph` key (one element alone, or nothing), `-` if the file is
+`ELEMENTS` is the fragment's `@graph` entry count -- `1` for one element
+alone, with no `@graph` key, `0` for a JSON object with neither, `-` if the file is
 missing, unreadable, or holds no JSON object; `SHA256` is
 `-`/`unknown`/`match`/`mismatch` depending on whether a `sha256` is
 configured and, if so, whether the file could be checked -- display

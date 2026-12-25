@@ -78,7 +78,9 @@ merging it drops Pitloom's own conclusion, with one `INFO:`
 A licence that an SBOM of Pitloom 0.25.2 or earlier concludes has no such
 mark: it stays beside the others, so generate that SBOM again first.
 
-A `license` list in `CITATION.cff` is a choice, as its format says: `MIT` and
+How a list of licences is read depends on the file's format
+([each format, with its specification](licence-lists.md)). A
+`license` list in `CITATION.cff` is a choice, as its format says: `MIT` and
 `Apache-2.0` are declared as `Apache-2.0 OR MIT`. Several `License ::`
 classifiers do not say how they combine, so each is a declared licence of its
 own and none is concluded; a file's licence that is one of them, or of a

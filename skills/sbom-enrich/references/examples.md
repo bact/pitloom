@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-05
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -65,10 +65,14 @@ in the README body is still an agent-only finding. A `Relationship` must start
 from the model's real id, so first read it from the base SBOM:
 
 ```bash
-python3 -c "import json,sys; print(*[o['spdxId'] for o in json.load(open(sys.argv[1]))['@graph'] if o.get('type') == 'ai_AIPackage'], sep='\n')" sbom.spdx3.json
+python3 -c "import json,sys; print(*[o['spdxId'] + ' ' + o['name'] for o in json.load(open(sys.argv[1]))['@graph'] if o.get('type') == 'ai_AIPackage'], sep='\n')" sbom.spdx3.json
 ```
 
-Put the printed id where `<AIPackage-spdxId>` appears below.
+It prints an id and a name for each. Nothing printed: the model is not among the
+build's files, so nothing can attach to it; say so and stop. Several: take the
+one with this model's name, never a base model's (a fragment that restates the
+wrong one renames it, with only an `INFO:`). Put the printed id where
+`<AIPackage-spdxId>` appears below.
 `fragments/agent-enrichment.spdx3.json`:
 
 ```json
@@ -177,6 +181,11 @@ exactly (here `probe-net`), and put the claim on a
   "type": "ai_AIPackage"
 }
 ```
+
+Restate the model only once in a fragment: of two objects with one `spdxId` the
+second is lost, silently. To add an `originatedBy` too (below), put it in this
+object, and its claim string first in the same `comment`, then `\n`, then the
+`Metadata provenance/2:` line.
 
 The merge appends that line to the model's `comment`. Put no `;` in it: `;`
 separates the entries of such a line. In the final report give the licence
@@ -353,7 +362,8 @@ when correct. The merged SBOM is validated in step 6.
 
 ## 4. Register both fragments
 
-In the project's `pyproject.toml`:
+In the project's `pyproject.toml` (list only fragments that exist: a `required`
+one that does not fails the run):
 
 ```toml
 [tool.pitloom.fragment]
@@ -363,11 +373,21 @@ files = [
 ]
 ```
 
+- A `[tool.pitloom.fragment]` table already there: add your entries to its
+  `files`. A second table of the name is a TOML error.
+- A base run with `--config FILE` does not read the project's own
+  `[tool.pitloom]`: register in `FILE`, each `path` relative to `FILE`'s
+  directory. Fragments registered in `pyproject.toml` are then left out,
+  silently.
+- Keep the fragments out of the folders the wheel packages: a new file there
+  changes the base's ids and the merge fails (`dangling-references.md`).
+
 `required = true` makes a missing or unparsable fragment fail the run
-(`ERROR: <number> required SBOM fragment(s) not merged: <files>; fix each as
-its WARNING says [fragment-missing]`) instead of being skipped with a
+(`ERROR: loom <command>: <number> required SBOM fragment(s) not merged: <files>;
+fix each as its WARNING says [fragment-missing]`) instead of being skipped with a
 `WARNING:` that ends `; not merged`. Check the registration from the
-project directory: `loom fragment list` prints one `PATH=... DESCRIBES=...
+project directory (it reads `pyproject.toml` only, not a `--config` file):
+`loom fragment list` prints one `PATH=... DESCRIBES=...
 REQUIRED=... EXISTS=... ELEMENTS=... SHA256=... MODIFIED=... SAME_DOCUMENT=...`
 line per registered fragment
 (`EXISTS=false` is a wrong path; none registered is `INFO: fragment list: no
@@ -382,6 +402,9 @@ and flags):
 ```bash
 loom project . -o sbom.spdx3.json
 ```
+
+Exit 1 with `[reference-not-found]`: nothing is written, and the file at `-o` is
+still the old one; follow `dangling-references.md`.
 
 The merged output now contains the `imagenet-1k` dataset and `trainedOn`
 relationship from `loom enrich`, and the `imagenet-val` `dataset_DatasetPackage`
