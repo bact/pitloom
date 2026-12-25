@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -41,7 +41,7 @@ folder is named.
 | A2 | location `#/urls/<i>/url`; `Rule: running-environment` | built: `tests/assemble/test_generate_pypi_provenance.py`, `test_a_pinned_files_record`, `test_the_wheel_picked_among_several_says_the_rule`; `tests/assemble/test_provenance_acquisition_claims.py`, `test_the_download_location_entry` |
 | A5 | the spelling asked for, in the run record's `asked` | built, with a name spelled otherwise too (Q9): `tests/assemble/test_generate_pypi_provenance.py`, `test_a_url_spelling_of_the_release_is_kept_in_the_run_record`, `test_a_name_typed_otherwise_keeps_the_address_asked_for` |
 | A6 | `prerelease` as Pitloom's own reading | built as planned: the entry is dropped (step 4, Q8 point 2, 2026-12-08: "entries for values the SBOM does not hold are dropped"); the release's status shows in its PEP 440 version and on stderr |
-| A1, A6, A7, A8 | dropped | built: `tests/assemble/test_provenance_acquisition_claims.py`, `test_the_record_is_two_claims_in_a_fixed_order` |
+| A1, A6, A7, A8 | dropped | built: `tests/assemble/test_provenance_acquisition_claims.py`, `test_the_entries_are_in_a_fixed_order` |
 
 ## Found while building
 
