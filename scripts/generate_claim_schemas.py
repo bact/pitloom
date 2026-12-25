@@ -152,9 +152,7 @@ def run(
         elif current == wanted:
             continue
         elif check:
-            print(
-                f"ERROR: {label}{name}: stale; run '{_COMMAND}'", file=sys.stderr
-            )
+            print(f"ERROR: {label}{name}: stale; run '{_COMMAND}'", file=sys.stderr)
             status = 1
         else:
             path.parent.mkdir(parents=True, exist_ok=True)

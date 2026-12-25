@@ -43,9 +43,7 @@ _EXPLAINED: Final[Mapping[str, str]] = {
     "run": "metadata-provenance-run-record.md",
     "conflict": "metadata-provenance-project.md#conflicts",
     "unification": "fragments.md",
-    "enrichment": (
-        "metadata-provenance-model-claims.md#what-an-enrichment-run-added"
-    ),
+    "enrichment": ("metadata-provenance-model-claims.md#what-an-enrichment-run-added"),
     "artifact-metadata": "metadata-provenance-artifact-metadata.md",
 }
 
