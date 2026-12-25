@@ -7,7 +7,7 @@
 
 - id: lfs-model
   problem: loom model is given a Git LFS pointer.
-  docs: [message-codes-files.md#lfs-pointer]
+  docs: [message-codes-models.md#lfs-pointer]
   input:
     copies: {model/pytorch_model.bin: lfs-pointers/bert-tiny-pytorch-model.bin}
   run: model model/pytorch_model.bin
@@ -24,7 +24,7 @@
 
 - id: lfs-model-project
   problem: A project holds a model that is a Git LFS pointer.
-  docs: [message-codes-files.md#lfs-pointer, wheel-sbom.md#package-hash]
+  docs: [message-codes-models.md#lfs-pointer, wheel-sbom.md#package-hash]
   input:
     demo: {}
     lfs: {demo/demo/m.safetensors: demo-model}
@@ -44,7 +44,7 @@
 
 - id: lfs-model-hook
   problem: The build hook meets a Git LFS pointer, which the wheel then ships.
-  docs: [message-codes-files.md#lfs-pointershipped, wheel-sbom.md#package-hash]
+  docs: [message-codes-models.md#lfs-pointershipped, wheel-sbom.md#package-hash]
   input:
     demo: {}
     lfs: {demo/demo/m.safetensors: demo-model}
@@ -56,7 +56,7 @@
 
 - id: lfs-model-wheel
   problem: A wheel ships a Git LFS pointer.
-  docs: [message-codes-files.md#lfs-pointershipped]
+  docs: [message-codes-models.md#lfs-pointershipped]
   input:
     wheels:
       - {file: demo-1.0-py3-none-any.whl, lfs: {demo/m.safetensors: demo-model}}

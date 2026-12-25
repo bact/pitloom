@@ -89,9 +89,7 @@ def read_annotations(stderr: str) -> list[str] | None:
     if not after and logged == stderr.splitlines():
         return None
     found = [_ANNOTATION.match(line) for line in after]
-    return [
-        f"{_LEVELS[one[1]]}: {one[2].replace('%25', '%')}" for one in found if one
-    ]
+    return [f"{_LEVELS[one[1]]}: {one[2].replace('%25', '%')}" for one in found if one]
 
 
 @dataclass

@@ -225,3 +225,26 @@ def release_sweep_fixture(
     finally:
         for name in [n for n in sys.modules if n.startswith(("_rs_", "release_"))]:
             del sys.modules[name]
+
+
+_REVIEW_MODULES = (
+    *("load", "files", "build", "read", "run", "check", "rules", "report"),
+    *("coverage", "questions"),
+)
+
+
+@pytest.fixture(name="mr")
+def message_review_fixture(
+    remote_sweep: dict[str, ModuleType], scripts_dir: Path
+) -> Iterator[SimpleNamespace]:
+    """The message review's modules (``scripts/message_review``), loaded as
+    its runner loads them."""
+    assert "_cs_run" in remote_sweep
+    folder = scripts_dir / "message_review"
+    sys.path.insert(0, str(folder))  # content_sweep_fixture puts the path back
+    try:
+        held = {n: importlib.import_module(f"_mr_{n}") for n in _REVIEW_MODULES}
+        yield SimpleNamespace(**held)
+    finally:
+        for name in [n for n in sys.modules if n.startswith("_mr_")]:
+            del sys.modules[name]

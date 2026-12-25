@@ -76,7 +76,7 @@
 
 - id: several-project
   problem: A licence conflict, a pin beside a lock, a Git LFS model and a misspelt setting.
-  docs: [licence-decision-rules.md, metadata-provenance-dependencies.md#version-conflicts, message-codes-files.md#lfs-pointer, message-codes-config.md#config-unknown-key]
+  docs: [licence-decision-rules.md, metadata-provenance-dependencies.md#version-conflicts, message-codes-models.md#lfs-pointer, message-codes-config.md#config-unknown-key]
   input:
     demo:
       project: "license = \"Apache-2.0\"\ndependencies = [\"six==1.10.0\"]"

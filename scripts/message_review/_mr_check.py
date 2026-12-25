@@ -57,9 +57,7 @@ def _one_line(wanted: dict[str, Any], held: list[Said]) -> Iterator[Difference]:
             )
 
 
-def _lines(
-    scenario: Scenario, surface: str, said: list[Said]
-) -> Iterator[Difference]:
+def _lines(scenario: Scenario, surface: str, said: list[Said]) -> Iterator[Difference]:
     left = [line for line in said if line.code]
     for wanted in scenario.lines:
         if surface not in wanted.get("on", [surface]):
@@ -174,9 +172,7 @@ def _outcomes(scenario: Scenario, facts: Facts) -> Iterator[Difference]:
         text = f"expected {_outcome_key(wanted)}, holds {[*map(_outcome_key, held)]}"
         yield Difference(f"outcome-missing:{wanted['reason']}", text)
     for one in left:
-        yield Difference(
-            f"outcome-unexpected:{one['reason']}", str(_outcome_key(one))
-        )
+        yield Difference(f"outcome-unexpected:{one['reason']}", str(_outcome_key(one)))
 
 
 def _held(scenario: Scenario, sbom: str) -> Iterator[Difference]:

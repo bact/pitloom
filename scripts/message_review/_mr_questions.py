@@ -22,7 +22,6 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-
 from _mr_load import Scenario
 from _mr_run import Run
 

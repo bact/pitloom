@@ -55,6 +55,22 @@
         - tells the user to remove the licence classifier, which PEP 639 deprecates
         - does not say that the SBOM is invalid
 
+- id: licence-classifier-agrees
+  problem: None but a deprecated classifier. An SPDX licence expression sits beside a classifier of the same licence.
+  docs: [licence-decision-rules.md#a-licence-field-and-classifiers, message-codes-licences.md#license-conflict]
+  input:
+    demo:
+      project: |
+        license = "MIT"
+        classifiers = ["License :: OSI Approved :: MIT License"]
+  run: project demo
+  on: [cli, library, hook]
+  lines:
+    - {code: license-conflict, level: WARNING, has: [kept the expression, dropped the classifiers]}
+  package: {declared: [MIT], concluded: [MIT]}
+  unsettled:
+    - The page of the code says the line for any classifier beside an expression in pyproject.toml, licence-decision-rules.md only for one that names another licence. The expectation follows the first.
+
 - id: licence-text-field-classifier
   problem: Free-text MIT sits beside an Apache classifier.
   docs: [licence-decision-rules.md#what-pitloom-concludes-for-a-project, message-codes-metadata.md#metadata-conflict]

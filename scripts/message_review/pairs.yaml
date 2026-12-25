@@ -42,13 +42,13 @@ always_conflict:
   - metadata-conflict
   - dependency-pin-conflict
   - fragment-conflict
-  - license-conflict
   - license-conflict/license-file
   - lock-entry-conflict
   - model-field-conflict/card-base-models
 
 # Further codes that may go with a conflict record.
 may_conflict:
+  - license-conflict
   - license-ambiguous
   - license-ambiguous/several-texts
   - license-ambiguous/notice

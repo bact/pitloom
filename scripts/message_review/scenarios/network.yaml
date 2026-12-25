@@ -9,7 +9,7 @@
 
 - id: hub-not-found
   problem: The Hub knows no such model.
-  docs: [ai-model-formats-hugging-face.md, message-codes-files.md#input-not-foundhub]
+  docs: [ai-model-formats-hugging-face.md, message-codes-targets.md#input-not-foundhub]
   network: loopback
   run: model sweep/unknown-404
   on: [cli]

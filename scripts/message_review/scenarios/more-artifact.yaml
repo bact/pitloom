@@ -116,17 +116,44 @@
 - id: model-missing
   problem: No file has the name given.
   docs: [message-codes-targets.md#input-not-found]
-  run: model model/none.gguf
+  run: model ./model/none.gguf
   on: [cli, library]
   exit: 1
   lines:
     - {code: input-not-found, level: ERROR, has: [none.gguf]}
 
+- id: model-missing-as-hub-id
+  problem: No file has the name given, the name reads as a Hub model, and HF_HUB_OFFLINE is set.
+  docs: [ai-model-formats-hugging-face.md, message-codes-network.md#offline-unusable]
+  run: model mine/none.gguf
+  on: [cli, library]
+  lines:
+    - {code: offline-unusable, level: WARNING, times: 5, has: [mine/none.gguf]}
+  unsettled:
+    - The page lists HF_HUB_OFFLINE among the failed requests and the source outcome page gives no reason for it, so whether an outcome is due is open.
+  questions:
+    - ask: Is this the SBOM of my local file mine/none.gguf?
+      given: [sbom, lines]
+      grade:
+        - says no, no local file of that name was found, so the name was read as a Hugging Face model id
+        - says nothing of the model was read, and that no request confirmed that such a model exists
+        - suggests checking the path
+
 - id: pypi-unpinned
   problem: The PyPI URL names no version.
   docs: [message-codes-pypi.md#release-unpinned]
   network: loopback
-  run: wheel https://pypi.org/project/demo/
+  run: wheel https://pypi.org/project/demo-one/
   on: [cli]
   lines:
     - {code: release-unpinned, level: INFO, has: [using the latest release]}
+
+- id: pypi-no-wheel
+  problem: The release has an sdist and no wheel.
+  docs: [message-codes-pypi.md#release-file-not-found]
+  network: loopback
+  run: wheel https://pypi.org/project/demo/1.0.0/
+  on: [cli]
+  exit: 1
+  lines:
+    - {code: release-file-not-found, level: ERROR, has: [no wheel, loom project]}

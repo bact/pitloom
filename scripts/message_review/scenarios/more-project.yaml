@@ -31,23 +31,14 @@
         - does not call it open source or name a listed licence
 
 - id: licence-notice
-  problem: LICENSE holds only the Apache 2.0 notice, and the metadata states no licence.
-  docs: [licence-files.md#what-is-said-of-each-file, message-codes-licences.md#license-ambiguousnotice]
+  problem: LICENSE holds only a part of the Apache 2.0 notice, and the metadata states no licence.
+  docs: [licence-decision-rules.md, message-codes-licences.md#license-ambiguousnotice]
   input:
     demo: {}
     files:
       demo/LICENSE: |
         Licensed under the Apache License, Version 2.0 (the "License");
         you may not use this file except in compliance with the License.
-        You may obtain a copy of the License at
-
-            http://www.apache.org/licenses/LICENSE-2.0
-
-        Unless required by applicable law or agreed to in writing, software
-        distributed under the License is distributed on an "AS IS" BASIS,
-        WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-        See the License for the specific language governing permissions and
-        limitations under the License.
   run: project demo
   on: [cli, library, hook]
   lines:
@@ -57,7 +48,7 @@
     - ask: The LICENSE says Apache, why does the SBOM not?
       given: [lines]
       grade:
-        - says the file holds only the notice that points to the licence, not its text, and nothing else states the licence
+        - says the file holds only a part of the notice that points to the licence, not its text, and nothing else states the licence
         - tells the user to state Apache-2.0 in the project's metadata if that is the licence
 
 - id: licence-family-two-files
@@ -158,7 +149,7 @@
 
 - id: requirement-broken
   problem: setup.cfg lists a dependency that is no requirement.
-  docs: [message-codes-dependencies.md#requirement-invalid]
+  docs: [message-codes-file-discovery.md#file-discovery-unusable, message-codes-dependencies.md#requirement-invalid]
   input:
     files:
       demo/setup.cfg: "[metadata]\nname = demo\nversion = 1.0\n\n[options]\ninstall_requires =\n    six\n    not a requirement\n"
@@ -167,6 +158,7 @@
   on: [cli, library]
   lines:
     - {code: requirement-invalid, level: WARNING, has: [not a requirement]}
+    - {code: file-discovery-unusable, level: WARNING, times: 2}
   packages: {six: {name: six}}
   unsettled:
     - The page has two endings, skipped and recorded as required, and says the second is for one met while the document is assembled; which of them this input gets is not said.
@@ -176,12 +168,12 @@
   docs: [message-codes-authors.md#author-invalid]
   input:
     files:
-      demo/setup.cfg: "[metadata]\nname = demo\nversion = 1.0\nauthor_email = nowhere\n"
+      demo/setup.cfg: "[metadata]\nname = demo\nversion = 1.0\nauthor_email = Ann <nowhere>\n"
       demo/demo/__init__.py: "X = 1\n"
   run: project demo
   on: [cli, library]
   lines:
-    - {code: author-invalid, level: WARNING, has: [nowhere, not recorded]}
+    - {code: author-invalid, level: WARNING, has: [nowhere, not one valid email address]}
 
 - id: lock-version
   problem: The lock file states a format version that Pitloom does not read.

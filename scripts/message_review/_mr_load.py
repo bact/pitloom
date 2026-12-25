@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import re
 import shlex
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
@@ -136,7 +136,7 @@ def _check_line(where: str, line: dict[str, Any]) -> None:
 
 def _scenario(kind: str, raw: dict[str, Any]) -> Scenario:
     where = f"{kind}: {raw.get('id', '?')}"
-    _unknown(where, raw, set(Scenario.__dataclass_fields__) - {"kind"})
+    _unknown(where, raw, {one.name for one in fields(Scenario)} - {"kind"})
     missing = [key for key in _REQUIRED if not raw.get(key)]
     if missing:
         raise ScenarioError(f"{where}: {', '.join(missing)} missing")

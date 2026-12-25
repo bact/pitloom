@@ -384,8 +384,9 @@ ignored-modules = ["gguf", "magika"]
 project-excludes = ["**/tests/fixtures/"]
 # "src" before ".": a module under src/ must resolve as pitloom.x, never also
 # as src.pitloom.x (two identities for one class -> false bad-argument-type).
-# scripts/manual_cli_checks, scripts/licence_sweep, scripts/content_sweep and
-# scripts/release_sweep hold bare sibling imports (`import _harness`).
+# scripts/manual_cli_checks, scripts/licence_sweep, scripts/content_sweep,
+# scripts/release_sweep and scripts/message_review hold bare sibling imports
+# (`import _harness`).
 search-path = [
     "src",
     ".",
@@ -394,6 +395,7 @@ search-path = [
     "scripts/licence_sweep",
     "scripts/content_sweep",
     "scripts/release_sweep",
+    "scripts/message_review",
 ]
 python-version = "3.10.0"
 

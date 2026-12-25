@@ -18,6 +18,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess  # nosec B404
 import sys
@@ -51,6 +52,7 @@ _DRIVER = HERE / "_mr_driver.py"
 _HOOK_TABLE = "\n[tool.hatch.build.hooks.pitloom]\n"
 _GENERATE = ("project", "wheel", "model")
 _TIMEOUT = 300
+_FENCE = re.compile(r"^::stop-commands::(\S+)$", re.M)
 
 
 @dataclass
@@ -119,6 +121,12 @@ def _driver(surface: str, given: dict[str, Any]) -> list[str]:
     return [sys.executable, str(_DRIVER), surface, json.dumps(given)]
 
 
+def _steady(stderr: str) -> str:
+    """*stderr* with the random token of the Action's fence made one word."""
+    fence = _FENCE.search(stderr)
+    return stderr.replace(fence[1], "<token>") if fence else stderr
+
+
 def _digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -175,7 +183,7 @@ def _one(scenario: Scenario, surface: str, work: Path, servers: Servers | None) 
         scenario=scenario.id,
         surface=surface,
         exit=done.returncode,
-        stderr=mask(done.stderr.decode("utf-8", "replace"), replaced),
+        stderr=_steady(mask(done.stderr.decode("utf-8", "replace"), replaced)),
         stdout=mask(done.stdout.decode("utf-8", "replace"), replaced),
         raised=json.loads(mask(raised.read_text("utf-8"), replaced))
         if raised.is_file()

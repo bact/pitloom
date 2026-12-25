@@ -27,6 +27,7 @@ import json
 import os
 import socket
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -89,10 +90,10 @@ def _point_at(base: str, timeout: str) -> None:
 
 def _cli(words: list[str]) -> int:
     # pylint: disable-next=import-outside-toplevel
-    from pitloom.__main__ import main
+    from pitloom.__main__ import main as loom
 
     sys.argv = ["loom", *words]
-    return int(main() or 0)
+    return int(loom() or 0)
 
 
 def _library(words: list[str], options: dict[str, Any]) -> int:
@@ -105,7 +106,7 @@ def _library(words: list[str], options: dict[str, Any]) -> int:
         return 0
     if command != "model":
         options = {"offline": True, **options}
-    made = {
+    made: Callable[..., Any] = {
         "project": assemble.generate_project_sbom,
         "wheel": assemble.generate_wheel_sbom,
         "model": assemble.generate_model_sbom,

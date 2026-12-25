@@ -178,7 +178,7 @@
 
 - id: fragment-absent
   problem: A configured fragment does not exist.
-  docs: [message-codes-files.md#input-not-foundfragment]
+  docs: [message-codes-targets.md#input-not-foundfragment]
   input:
     demo: {tool: "[tool.pitloom.fragment]\nfiles = [\"a.spdx3.json\"]\n"}
   run: project demo

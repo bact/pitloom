@@ -114,8 +114,8 @@ def _report(
     scenarios: list[Scenario], judged: Judged, known: list[dict[str, Any]]
 ) -> str:
     out = ["# Message review", "", f"Runs: {len(judged.said)}", "", "## New", ""]
-    for scenario, surface, one in judged.new:
-        out.append(f"- `{scenario}` ({surface}) `{one.key}`: {one.text}")
+    for scenario, surface, new in judged.new:
+        out.append(f"- `{scenario}` ({surface}) `{new.key}`: {new.text}")
     if not judged.new:
         out.append("None.")
     out += ["", "## Known", ""]

@@ -5,7 +5,7 @@
 """The checks every run gets, whatever its scenario expects.
 
 They hold the lines, the SBOM's records and the exit status against each
-other, by the catalogue and ``pairs.yaml``. Each starts its key with
+other, by ``pairs.yaml``. Each starts its key with
 ``rule-``.
 
 See also: ``_mr_check.py`` (the expectation).
@@ -23,12 +23,10 @@ from _mr_load import HERE, Scenario, read_yaml
 from _mr_read import Facts, Said, read_annotations
 from _mr_run import Run
 
-from pitloom.messages import MESSAGES
-from pitloom.messages._templates import template_pattern
-
 __all__ = ["across_surfaces", "on_run"]
 
 PAIRS: dict[str, Any] = read_yaml(HERE / "pairs.yaml")
+_KEPT = re.compile(r"\bkept (?:.*?\s)??(['\"])(.+?)\1(?=,| of |$)")
 _FINE = {"coded", "summary", "detail"}
 
 
@@ -73,18 +71,11 @@ def _outcomes(facts: Facts, codes: set[str]) -> Iterator[Difference]:
         yield Difference(f"rule-line-no-outcome:{code}", "no source outcome for it")
 
 
-def _fields(line: Said) -> dict[str, str]:
-    """The fields of a coded *line*, by the template it was printed in."""
-    text = line.text.split(": ", 1)[1].removesuffix(f" [{line.code}]")
-    for one in MESSAGES[line.code].lines:
-        found = re.search(f"(?:{template_pattern(one.template)})$", text)
-        if one.level == line.level and found:
-            return {key: value for key, value in found.groupdict().items() if value}
-    return {}
-
-
-def _plain(text: str) -> str:
-    return text.strip("'\"")
+def _kept(text: str) -> str:
+    """The value a line says was kept (``kept setup.py's '2.0', dropped``),
+    ``""`` where it names none."""
+    found = _KEPT.search(text)
+    return found[2] if found else ""
 
 
 def _conflicts(facts: Facts, said: list[Said]) -> Iterator[Difference]:
@@ -104,7 +95,7 @@ def _conflicts(facts: Facts, said: list[Said]) -> Iterator[Difference]:
     for line in said:
         if line.code not in always or not held:
             continue
-        kept = _plain(_fields(line).get("kept", ""))
+        kept = _kept(line.text)
         if kept and (kept, "selected") not in held:
             text = f"the line keeps {kept!r}, the record holds {held}"
             yield Difference(f"rule-kept:{line.code}", text)
@@ -148,7 +139,11 @@ def across_surfaces(
     line expected on some of them only is left out."""
     some = {line["code"] for line in scenario.lines if "on" in line}
     codes = {
-        name: Counter((line.level, line.code) for line in lines if line.code and line.code not in some)
+        name: Counter(
+            (line.level, line.code)
+            for line in lines
+            if line.code and line.code not in some
+        )
         for name, lines in said.items()
     }
     first, *others = codes

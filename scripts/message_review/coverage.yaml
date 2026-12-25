@@ -1,1 +1,52 @@
-{}
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: CC0-1.0
+
+# Why a code of the catalogue has no scenario: a pattern -> the reason. The
+# first that fits is the one. "Not covered yet" is a gap, not a reason to stay.
+
+"provenance-*": needs the Model Provenance Kit, a tool of its own that downloads its data
+"base-model-*": needs a report of the Model Provenance Kit
+model-config-conflict: needs a report of the Model Provenance Kit
+"build-*": needs --allow-build, which runs a build in an environment of its own
+hook-no-effect: needs --allow-build
+interrupted: needs a signal at a set moment; tests/ holds one
+"temp-dir-*": needs a temporary directory that cannot be used; the container's user may write everywhere
+"file-unwritable*": needs a refused write; the container's user may write everywhere
+dir-unlistable: needs a refused read; the container's user may read everywhere
+environment-unreadable: loom env reads the environment the tool runs in, which differs by machine
+"extra-gate-*": loom env and embed only
+"dependency-pin-conflict/marker": depends on the Python that runs
+"registry-*": an ID registry is a subject of its own; json-malformed is said for one here
+index-path-no-effect: ID registry
+text-malformed/registry: ID registry
+credentials-unsafe/registry: ID registry
+option-missing/project-dir: ID registry
+"git-*": needs a repository served by git; the remote sweep (scripts/content_sweep) runs those
+"credentials-unsafe/git-*": needs a repository served by git
+"file-unreadable/outside-*": needs a repository served by git, or links out of the project
+target-ambiguous/git-page: needs a repository served by git
+"project-not-found/*": needs a repository served by git
+"url-*": the remote sweep runs those of the Hub and PyPI
+"file-unreadable/linked-hub-repo": the remote sweep
+hub-revision-unpinned/url: the remote sweep
+query-no-effect: the remote sweep
+"dataset-*": datasets are a subject of their own; not covered yet
+caller-info-unreadable: datasets; not covered yet
+model-file-missing: loom enrich; not covered yet
+reference-not-found/dataset: loom enrich; not covered yet
+"field-not-recordable/*": loom enrich; not covered yet
+"model-field-*": library callers and Hub cards; not covered yet
+parameter-count-invalid: library callers; not covered yet
+hyperparameter-conflict: library callers; not covered yet
+"claim-invalid/*": library callers; caller provenance is changing now
+over-cap/dataset-hash-size: needs a file over 4 GiB
+over-cap/size-number-limit: a size no file here has
+model-ambiguous/over-cap: needs a directory of very many files
+library-unusable/hatchling: needs a broken Hatchling, which every other project scenario uses
+tool-version-unreadable: needs an install without metadata
+"license-db-*": needs a LicenseID database that is missing or old; the runs share one
+"usage-*": the model usage scan; not covered yet
+reader-unsafe/remote: the Git targets of the remote sweep
+"serialization-ambiguous*": directories of several model files; not covered yet
+"*": not covered yet
