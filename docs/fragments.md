@@ -284,11 +284,15 @@ references an id absent from the merge and not imported by the merged
 document (a fragment's own `import` is not carried over) -- most
 commonly a fragment merged against a stale base SBOM (see the note in
 [Enrich an SBOM](cli.md#enrich-an-sbom)):
-`WARNING: Merge: ELEMENT=<spdx-id>: <property> names <reference>, which is not in the merged document; take the fragment out, regenerate the base SBOM, then run the enrichment again [reference-not-found]`,
+`WARNING: Merge: ELEMENT=<spdx-id>: <property> names <reference>, which is not in the merged document [reference-not-found]`,
 one per reference in sorted order, then
 `ERROR: <number> reference(s) to elements not in the merged document; take the fragment out, regenerate the base SBOM, then run the enrichment again [reference-not-found]`.
-Regenerate the base SBOM and re-run the fragment-producing step before merging
-again. A property that must name an object of one type (`suppliedBy` an agent,
+Take the fragment out, regenerate the base SBOM and re-run the fragment-producing
+step before merging again. The SBOM of a wheel (the [build
+hook](hatchling-build-hook.md), `embed-wheel --project-dir`) reads no lock or pin
+file, so for a project with one its ids are not those of a `loom project` SBOM; the
+`ERROR:` then says to set `use-lockfile = false` in `[tool.pitloom]`, which gives
+both the same ids, at the cost of a project SBOM without the locked versions. A property that must name an object of one type (`suppliedBy` an agent,
 `createdUsing` a tool) and names one of another type fails
 the merge likewise:
 `WARNING: Merge: ELEMENT=<spdx-id>: <property> names <reference>, which is of the type <actual-type>, not <reference-type>; correct the fragment [reference-type-invalid]`,

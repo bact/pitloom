@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-10
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -22,6 +22,14 @@ entries stay in the last section for history.
 
 ### P3: after 0.20.0
 
+- [ ] **`loom fragment validate` says nothing of a claim string whose asserter
+  may not have its basis (S).** `Source: README.md | Kind: card | Asserter:
+  ai-agent | Basis: declared` reads, but `ALLOWED_PAIRS`
+  (`core/claim/_check.py`) forbids the pair; the check in
+  `cli/commands/_fragment_claims.py` reports only what does not parse. Fix: run
+  the pair rules (R3, R4) of `claim_problems` there too, with a line of its own
+  in `fragment-invalid/claim-string` ("cannot be read" would be untrue).
+  *Found 2026-12-25, fresh read of the skills.*
 - [ ] **`Source: Pitloom generator | Method: ...` is hand-written at 3
   sites (S).** Found in the #292 review (then 7 sites): `core/ai_metadata.py`
   (`FILE_NAME_STEM_PROVENANCE`) and two in `extract/env.py`. Add one helper in

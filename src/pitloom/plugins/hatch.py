@@ -36,7 +36,7 @@ from pitloom.core.inert_options import HOOK, configured_options, settle_inert
 from pitloom.core.run_route import run_settings_of
 from pitloom.core.temp_dirs import check_frame, remove_temp_dir
 from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
-from pitloom.extract.lock.cascade import present_lock_file
+from pitloom.extract.lock.cascade import has_lock_file
 from pitloom.id_registry import resolve_registry
 from pitloom.logging_config import configure_logging, error_frame, print_error
 from pitloom.messages import (
@@ -331,11 +331,7 @@ class PitloomBuildHook(PitloomBuildHookBase):
             project_dir,
             pitloom_config.fragments,
             exporter,
-            unread_lock=(
-                None
-                if pitloom_config.use_lockfile is False
-                else present_lock_file(project_dir)
-            ),
+            lock_unread=pitloom_config.use_lockfile and has_lock_file(project_dir),
         )
 
         # Wheels (and sdists) must always contain a compact, RFC 8785 (JCS)

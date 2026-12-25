@@ -407,8 +407,8 @@ and this project adheres to
   nothing (`customIdToUri` without `value`) ([#892])
 - A merge in which many elements take the id of a later file is much faster
   ([#893])
-- A merge's dangling-reference error says to take the fragment out; in a wheel
-  build it names the lock file not read, and the two ways out ([#000])
+- A merge's dangling-reference error says to take the fragment out; for a
+  wheel of a project with a lock file, to set `use-lockfile = false` ([#000])
 - The error for a registry of another namespace or root says deleting it loses
   its ids ([#000])
 

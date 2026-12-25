@@ -51,6 +51,7 @@ from pitloom.enrich import kit_runner, run_enrichers_for_models
 from pitloom.enrich.provenance_kit import KitRunner
 from pitloom.extract.authors import AuthorSplit, warn_author_splits
 from pitloom.extract.binary import find_phantom_dependencies
+from pitloom.extract.lock.cascade import has_lock_file
 from pitloom.extract.scanner_project import scan_project_for_ai_models
 from pitloom.extract.wheel import wheel_document_identity
 from pitloom.id_registry import IdRegistry, registry_copy, registry_file_path
@@ -487,9 +488,13 @@ def build_sbom_from_project_and_wheel(
             build_options=build_options,
         ),
     )
-    # Fragments merge only into a project directory's SBOM, as for
-    # `loom project` (assemble/_generators.py): not an sdist's, even from
-    # an explicit --config.
+    # Fragments merge only into a project directory's SBOM, as for `loom
+    # project`: not an sdist's, even from an explicit --config.
     if Path(project_dir).is_dir():
-        merge_fragments(project_dir, pitloom_config.fragments, exporter)
+        merge_fragments(
+            project_dir,
+            pitloom_config.fragments,
+            exporter,
+            lock_unread=pitloom_config.use_lockfile and has_lock_file(project_dir),
+        )
     return exporter.to_json(pretty=False, credentials=pitloom_config.credential_policy)

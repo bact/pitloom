@@ -118,7 +118,7 @@ The three build backends give the same result for the same project.
   needs a request each. A local model file always gets its SHA-256
   and SHA-512; a model that is a directory has no hash of its own.
 - **A model's inputs and outputs are only what its format states or implies.**
-  ONNX, Keras, HDF5 and PT2 state a signature. A fastText or CRFsuite model has a
+  ONNX, Keras, HDF5, PT2, Core ML and TensorFlow Lite state a signature. A fastText or CRFsuite model has a
   fixed kind of output (label probabilities, a label sequence), which Pitloom
   names itself; its provenance says `format-implied`. Safetensors and NumPy
   hold weights and arrays, which are not inputs, so none is written.

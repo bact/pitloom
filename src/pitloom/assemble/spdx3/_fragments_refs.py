@@ -12,18 +12,28 @@ external by the main document's ``import_``, or a named individual of the
 SPDX 3 model (``NoAssertionElement``, ``NoAssertionLicense``, ...), which
 is defined by the specification and never has an element of its own.
 
-See also: :mod:`pitloom.assemble.spdx3.fragments` (the merge that raises on
-what this finds; it re-exports the helpers here).
+See also: :mod:`pitloom.assemble.spdx3.fragments` (the merge, which
+re-exports the helpers here).
 """
 
 from __future__ import annotations
 
 import inspect
+import logging
 from collections.abc import Callable, Mapping
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._fragments_errors import FragmentMergeError
 from pitloom.export.spdx3_json import Spdx3JsonExporter
+from pitloom.messages.fragments import (
+    LOCK_REFERENCES_LINE,
+    REFERENCE_NOT_FOUND,
+    REFERENCES_LINE,
+    warn_reference_not_found,
+)
+
+log = logging.getLogger(__name__)
 
 
 def _named_individual_ids() -> frozenset[str]:
@@ -200,3 +210,25 @@ def _find_main_document(object_set: spdx3.SHACLObjectSet) -> spdx3.SpdxDocument 
         if isinstance(obj, spdx3.SpdxDocument):
             return obj
     return None
+
+
+def _raise_on_dangling_references(
+    exporter: Spdx3JsonExporter, lock_unread: bool = False
+) -> None:
+    """Log one ``reference-not-found`` ``WARNING:`` per dangling reference
+    found by :func:`_find_dangling_references`, in its order, then raise
+    :class:`FragmentMergeError` (``reference-not-found``) if any were found
+    -- a merge that leaves the graph referentially
+    broken must not silently succeed (see the ``sbom-enrich`` skill's
+    "Troubleshooting: dangling references" section for the causes this
+    guards against, e.g. a stale ``doc_uuid``). *lock_unread* is
+    :func:`~pitloom.assemble.spdx3.fragments.merge_fragments`'s."""
+    dangling = _find_dangling_references(exporter)
+    for obj_id, prop, target_id in dangling:
+        warn_reference_not_found(log, spdx_id=obj_id, prop=prop, reference=target_id)
+    if dangling:
+        raise FragmentMergeError(
+            REFERENCE_NOT_FOUND,
+            line=LOCK_REFERENCES_LINE if lock_unread else REFERENCES_LINE,
+            number=len(dangling),
+        )

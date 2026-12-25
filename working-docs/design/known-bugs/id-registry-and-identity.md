@@ -32,6 +32,14 @@ entries stay in the last section for history.
 
 ### Found in review rounds, not yet prioritised
 
+- [ ] **A merge keeps one of two objects of one `spdxId` in a fragment, in
+  silence (S).** The binding's reader, `spdx3.JSONLDDeserializer`, keeps one
+  object per id, so the merge never sees the other. Repro: a fragment with two
+  `software_Package` of `spdxId` `https://e.org/p`, named `one` and `two`; `loom
+  merge DIR` exits 0 with one of them and no line. `loom fragment validate`
+  fails the file. Fix: compare the ids of the raw `@graph` in `parse_fragment`
+  (`_fragments_read.py`) and say one `WARNING:` (`fragment-conflict`) for a
+  repeat with other content. *Found 2026-12-25, fresh read of the skills.*
 - [ ] **A fragment drafted on a `loom project` SBOM fails the wheel build when
   the project has a lock file (owner's question; the ids change with some
   options).** The document id takes the lock (`compute_doc_uuid`, decided:
@@ -41,11 +49,14 @@ entries stay in the last section for history.
   a `uv.lock` and a registered fragment whose `subject` is the main package's id
   in `loom project . -o base.json`; `loom project .` merges it, `hatchling build
   -t wheel` ends in `FragmentMergeError: 1 reference(s) to elements not in the
-  merged document`, exit 1. v0.25.2 does the same. With a base made with
-  `--no-use-lockfile`, or with the base's ids pinned (`loom id import base.json`
-  and `id-registry`), the build merges it.
-  - **A (recommended):** keep the ids; the error names the cause and the two
-    ways that work. No id changes.
+  merged document`, exit 1. v0.25.2 does the same. With `use-lockfile
+  = false` in `[tool.pitloom]` the build and `loom project` both merge it. A base
+  made with `--no-use-lockfile` alone merges in the build, but a plain `loom
+  project` then fails. Pinned ids (`loom id import base.json` and `id-registry`)
+  help only a fragment about the project's own package: the build has no locked
+  version, so a dependency's key differs.
+  - **A (recommended):** keep the ids; the error names the cause and the setting
+    (built in 0.26.0). No id changes; the project SBOM loses its locked versions.
   - B: leave the lock out of the document id. Two documents of other content
     share an id, and `Package-<n>` can count differently in them, so a
     reference can land on another package with no message.
