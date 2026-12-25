@@ -56,6 +56,7 @@ from pitloom.extract._license_root_list import noted, say_passed_lists
 from pitloom.extract._license_root_read import (
     CONCLUDED_KEY,
     DECLARED_KEY,
+    LICENCE_ARGUMENTS,
     RootLicence,
     RootRead,
     is_project_file,
@@ -78,8 +79,8 @@ from pitloom.extract._license_statement import (
 )
 from pitloom.extract.project._field_agreement import add_conflict
 
-__all__ = ["CONCLUDED_KEY", "DECLARED_KEY", "RootLicence", "RootLicences"]
-__all__ += ["read_root_licences"]
+__all__ = ["CONCLUDED_KEY", "DECLARED_KEY", "LICENCE_ARGUMENTS", "RootLicence"]
+__all__ += ["RootLicences", "read_root_licences"]
 
 
 class RootLicences(NamedTuple):
@@ -132,7 +133,10 @@ def _caller_concluded(metadata: ProjectMetadata) -> RootLicence | None:
     if value is None or classify_license(value, warn=False) is None:
         return None
     entry = metadata.provenance.get(CONCLUDED_KEY)
-    return RootLicence(value, entry or claims_entry(caller_claim(CONCLUDED_KEY)))
+    if not entry:
+        argument = LICENCE_ARGUMENTS[CONCLUDED_KEY]
+        entry = claims_entry(caller_claim(CONCLUDED_KEY, argument=argument))
+    return RootLicence(value, entry)
 
 
 def _names_no_one(statement: LicenseStatement) -> bool:

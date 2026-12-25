@@ -26,6 +26,7 @@ __all__ = [
     "CLAIM_INVALID_SOURCE_OUTCOME",
     "ENTRIES",
     "ENTRY_BROKEN_LINE",
+    "ENTRY_CONTRADICTS_LINE",
     "SOURCE_OUTCOME_BROKEN_LINE",
     "TOOL_VERSION_UNREADABLE",
     "TOOL_VERSION_UNREADABLE_LINE",
@@ -87,20 +88,28 @@ ENTRY_BROKEN_LINE: Final = Line(
     template="FILE=%(file)s: %(claim_field)s: a provenance entry breaks a rule "
     "(%(broken_rules)s); no SBOM is written",
 )
+#: A claim of a licence whose value is another licence.
+ENTRY_CONTRADICTS_LINE: Final = Line(
+    level="ERROR",
+    template="FILE=%(file)s: %(claim_field)s: the provenance entry states "
+    "%(claimed_license)s, the licence given is %(license)s; no SBOM is written",
+)
 CLAIM_INVALID_ENTRY: Final = Message(
     code="claim-invalid/entry",
     condition="invalid",
-    lines=(ENTRY_BROKEN_LINE,),
+    lines=(ENTRY_BROKEN_LINE, ENTRY_CONTRADICTS_LINE),
     summary="A provenance entry set by a library caller, which Pitloom writes "
     "other claims from (a list of dependencies, a locked version, a project "
     "URL, a licence, a base model), breaks a rule of a claim: an AI agent that "
     "declares the value (asserter-basis-pair), a claim with no source "
-    "(source-missing), or text where a claim is needed (no-claim).",
+    "(source-missing), or text where a claim is needed (no-claim). Or the "
+    "claim of a licence states another licence than the one the caller gave.",
     did="Stopped without writing the SBOM.",
     effect="not-written",
     actor="user",
     advice="Tell the user which field and rule the line names. The code that "
-    "sets `provenance` gives a claim that keeps the rule, or no entry. "
+    "sets `provenance` gives a claim that keeps the rule and is of the value "
+    "given, or no entry. "
     f"Do not edit the SBOM for them; {ASK_FIRST}",
     subject_key="FILE",
     since="0.26.0",

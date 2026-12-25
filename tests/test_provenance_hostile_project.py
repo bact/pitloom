@@ -92,6 +92,8 @@ _ID = {_PIPE: "pipe", _SEMI: "semicolon", _LINE_BREAK: "newline", _RLO: "rlo"}
 #: A file name; a setup.cfg value cannot hold a line break.
 _NAMES = _rows(_PIPE, _SEMI, _LINE_BREAK, _RLO, file_name=True)
 _CFG_NAMES = _rows(_PIPE, _SEMI, _RLO)
+#: A name with a line break is no licence file's.
+_FILE_NAMES = _rows(_PIPE, _SEMI, _RLO, file_name=True)
 
 
 def _zip(path: Path, members: dict[str, bytes]) -> Path:
@@ -184,15 +186,9 @@ def _dist_info(root: Path, token: str) -> str:
 
 
 def _license_file(root: Path, token: str) -> str:
-    # A file with text is read by pyproject-metadata into ``license.text``;
-    # an empty one is the file Pitloom names as the source.
-    name = f"LIC-{token}.txt"
+    # The claim of the licence matched names the file as its source.
     _project(
-        root,
-        {
-            "pyproject.toml": f"{_PYPROJECT}license = {{file = {_toml(name)}}}\n",
-            name: "",
-        },
+        root, {"pyproject.toml": _PYPROJECT, f"LICENSE-{token}.txt": _MIT.decode()}
     )
     return _from_project(root)
 
@@ -242,7 +238,6 @@ def _hatch_version(root: Path, token: str) -> str:
 #: surface -> (builder, a field whose provenance names the token).
 _NAME_SURFACES: dict[str, tuple[Callable[[Path, str], str], str]] = {
     "dist-info-dir": (_dist_info, "description"),
-    "license-file": (_license_file, "license"),
     "hatch-version-path": (_hatch_version, "version"),
 }
 _CFG_SURFACES: dict[str, tuple[Callable[[Path, str], str], str]] = {
@@ -270,6 +265,11 @@ def test_hostile_file_name_keeps_the_keys(
 ) -> None:
     build, field = _NAME_SURFACES[surface]
     _check(tmp_path, build, field, hostile)
+
+
+@pytest.mark.parametrize("hostile", _FILE_NAMES)
+def test_hostile_licence_file_name_keeps_the_keys(tmp_path: Path, hostile: str) -> None:
+    _check(tmp_path, _license_file, "license", hostile)
 
 
 #: An archive's file name: its provenance names the file name its metadata

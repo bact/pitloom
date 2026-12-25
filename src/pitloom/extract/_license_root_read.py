@@ -13,8 +13,9 @@ statements of the metadata that differ).
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
+from types import MappingProxyType
 from typing import Any, Final, NamedTuple
 
 from pitloom.core import claim as cm
@@ -56,6 +57,7 @@ from pitloom.extract._licenseid_tool import with_tool
 __all__ = [
     "CONCLUDED_KEY",
     "DECLARED_KEY",
+    "LICENCE_ARGUMENTS",
     "RootLicence",
     "RootRead",
     "is_project_file",
@@ -71,6 +73,10 @@ __all__ = [
 #: The provenance keys of the main package's two licences.
 DECLARED_KEY: Final = "license"
 CONCLUDED_KEY: Final = "license_concluded"
+#: The argument by which a library caller gives the licence of each key.
+LICENCE_ARGUMENTS: Final[Mapping[str, str]] = MappingProxyType(
+    {DECLARED_KEY: "license_name", CONCLUDED_KEY: "license_concluded"}
+)
 
 
 class RootLicence(NamedTuple):
@@ -176,7 +182,7 @@ def _matched(entry: str) -> str:
     text = with_tool(f"{entry} | Method: {DETECTION_METHOD}")
     if not isinstance(entry, LegacyEntry):
         return text
-    return LegacyEntry.of(text, as_matched(entry.claim), entry.beside)
+    return LegacyEntry.of(text, as_matched(entry.claim))
 
 
 def read_alone(licence: StatedLicence, *, beside_stated: bool) -> RootRead | None:
@@ -301,7 +307,7 @@ def _caller_entry(statement: LicenseStatement) -> str:
     provenance: the caller's claim, with how a value was read. A licence
     text is the caller's statement as it is: a claim that something is
     declared holds no match."""
-    claim = caller_claim(DECLARED_KEY)
+    claim = caller_claim(DECLARED_KEY, argument=LICENCE_ARGUMENTS[DECLARED_KEY])
     if statement.written is not None:
         for read in statement_claims(statement).claims:
             claim = replace(
@@ -310,6 +316,8 @@ def _caller_entry(statement: LicenseStatement) -> str:
                 technique=read.technique,
                 tool=read.tool,
                 change=read.change,
+                resolutions=read.resolutions,
+                expansions=read.expansions,
             )
     return claims_entry(claim)
 

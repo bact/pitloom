@@ -108,7 +108,7 @@ def tag_narrowed_from(provenance: str, family: str) -> str:
     segment = provenance_segment("", NARROWED_FROM_KEY, family)
     tagged = with_segments(provenance, segment)
     if isinstance(provenance, LegacyEntry):
-        return LegacyEntry.of(tagged, provenance.claim, provenance.beside)
+        return LegacyEntry.of(tagged, provenance.claim)
     return tagged
 
 

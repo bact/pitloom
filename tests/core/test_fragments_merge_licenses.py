@@ -35,7 +35,6 @@ from pitloom.core.license_text_ref import TEXT_REF_PREFIX, text_ref
 from pitloom.core.project import ProjectMetadata
 from tests._assembling import build
 from tests._license_graph import (
-    _new_document,
     fragment_graph,
     graph_of,
     license_elements,
@@ -43,6 +42,7 @@ from tests._license_graph import (
     license_targets,
     license_values,
     licensed_package,
+    new_document,
     text_wrapper_node,
     write_fragment,
 )
@@ -249,7 +249,7 @@ _BUILT = [
 
 def test_license_key_matches_what_a_build_indexes() -> None:
     """Drift guard: a merge keys a licence as a build indexed it."""
-    exporter, ci, doc_uuid = _new_document("drift")
+    exporter, ci, doc_uuid = new_document("drift")
     for i, value in enumerate(_BUILT):
         package = spdx3.software_Package(
             spdxId=f"https://x/1#Package-{i}", name=f"p{i}", creationInfo=ci

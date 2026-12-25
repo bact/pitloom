@@ -265,7 +265,7 @@ def test_a_callers_licence_is_the_callers_claim() -> None:
 
 def test_an_entry_replaces_only_its_own_key() -> None:
     held = {"license": "Source: a", "name": "Source: b"}
-    assert with_licence_claims(held, RootLicences()) == held
+    assert with_licence_claims(held, RootLicences()) == {"name": "Source: b"}
     found = read_root_licences(
         ProjectMetadata(name="p", license_name="MIT", provenance=dict(held))
     )

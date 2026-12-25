@@ -20,7 +20,7 @@ values pages.
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
 | [`claim-invalid/agreeing-source`](#claim-invalidagreeing-source) | WARNING | A claim from a library caller or an SBOM fragment has, or would give, a source listed as agreeing that breaks a rule of a claim: an AI agent that declares the value (asserter-basis-pair), or a source with no name (source-missing), say. | 0.26.0 |
-| [`claim-invalid/entry`](#claim-invalidentry) | ERROR | A provenance entry set by a library caller, which Pitloom writes other claims from (a list of dependencies, a locked version, a project URL, a licence, a base model), breaks a rule of a claim: an AI agent that declares the value (asserter-basis-pair), a claim with no source (source-missing), or text where a claim is needed (no-claim). | 0.26.0 |
+| [`claim-invalid/entry`](#claim-invalidentry) | ERROR | A provenance entry set by a library caller, which Pitloom writes other claims from (a list of dependencies, a locked version, a project URL, a licence, a base model), breaks a rule of a claim: an AI agent that declares the value (asserter-basis-pair), a claim with no source (source-missing), or text where a claim is needed (no-claim). Or the claim of a licence states another licence than the one the caller gave. | 0.26.0 |
 | [`claim-invalid/source-outcome`](#claim-invalidsource-outcome) | WARNING | A source outcome of a model or dataset, set by a library caller, breaks a rule of a source outcome: a reason that is not one of the outcome's (reason-not-of-outcome), say. Pitloom writes none that does. | 0.26.0 |
 | [`tool-version-unreadable`](#tool-version-unreadable) | WARNING | The library that matched a value (licenseid, for a licence text) is installed without package metadata that states its version: a broken or repackaged install. | 0.26.0 |
 
@@ -53,16 +53,19 @@ values pages.
   other claims from (a list of dependencies, a locked version, a project URL, a
   licence, a base model), breaks a rule of a claim: an AI agent that declares
   the value (asserter-basis-pair), a claim with no source (source-missing), or
-  text where a claim is needed (no-claim).
+  text where a claim is needed (no-claim). Or the claim of a licence states
+  another licence than the one the caller gave.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: Stopped without writing the SBOM.
 - **Tell the user**: which field and rule the line names. The code that sets
-  `provenance` gives a claim that keeps the rule, or no entry. Do not edit the
-  SBOM for them; ask first, and with nobody to ask, report it only.
+  `provenance` gives a claim that keeps the rule and is of the value given, or
+  no entry. Do not edit the SBOM for them; ask first, and with nobody to ask,
+  report it only.
 - **Lines**:
 
   ```text
   ERROR: FILE=<file>: <claim-field>: a provenance entry breaks a rule (<broken-rules>); no SBOM is written [claim-invalid/entry]
+  ERROR: FILE=<file>: <claim-field>: the provenance entry states <claimed-license>, the licence given is <license>; no SBOM is written [claim-invalid/entry]
   ```
 
 ### `claim-invalid/source-outcome`

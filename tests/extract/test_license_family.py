@@ -120,15 +120,8 @@ def test_the_familys_name_is_a_key_of_the_entry() -> None:
     assert split_narrowed_from("Source: LICENSE") == ("Source: LICENSE", None)
 
 
-def test_the_key_keeps_the_claims_of_the_entry() -> None:
-    claim, other = (
-        cm.Claim(field="license", source=cm.SourceRef(label=label), note=label)
-        for label in ("a", "b")
-    )
-    noted = tag_narrowed_from(LegacyEntry.of("Source: a", claim, (other,)), "BSD")
+def test_the_key_keeps_the_claim_of_the_entry() -> None:
+    claim = cm.Claim(field="license", source=cm.SourceRef(label="a"))
+    noted = tag_narrowed_from(LegacyEntry.of("Source: a", claim), "BSD")
     assert isinstance(noted, LegacyEntry)
-    assert (str(noted), noted.claim, noted.beside) == (
-        "Source: a | Narrowed-From: BSD",
-        claim,
-        (other,),
-    )
+    assert (str(noted), noted.claim) == ("Source: a | Narrowed-From: BSD", claim)

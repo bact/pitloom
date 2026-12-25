@@ -237,7 +237,7 @@ CALLER_ARGUMENTS: Final[Mapping[str, Asserter]] = MappingProxyType(
         "license_concluded": SBOM_AUTHOR,
         "base_models": SBOM_AUTHOR,
         "model_format": SBOM_AUTHOR,
-        "license_name": ORIGINATOR,
+        "license_name": SBOM_AUTHOR,
         "license_declared": ORIGINATOR,
     }
 )

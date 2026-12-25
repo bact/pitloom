@@ -136,7 +136,7 @@ LICENSE_EXPRESSION_RESOLVED: Final = Message(
     did="Read the value as that expression. When it is the licence the "
     "package states (not a classifier set that an earlier field beats), the "
     "SBOM records the expression and its provenance keeps the value as "
-    "written and the steps (Method: licenseid_resolution, Resolution-1). "
+    "written and the steps (written, resolution). "
     "Said once per value per process.",
     effect="none",
     actor="none",

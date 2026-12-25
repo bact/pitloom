@@ -162,7 +162,7 @@ def provenance_fields(graph: list[dict[str, Any]], subject: str) -> list[str]:
     return out
 
 
-def _new_document(
+def new_document(
     doc_name: str,
 ) -> tuple[Spdx3JsonExporter, spdx3.CreationInfo, str]:
     """An empty exporter with its creation info, and the document UUID."""
@@ -178,7 +178,7 @@ def two_packages(
     values: list[str], provenance: str = "Source: pyproject.toml | Field: x"
 ) -> list[dict[str, Any]]:
     """One package per value, each declaring it, sharing one document."""
-    exporter, ci, doc_uuid = _new_document("pkgs")
+    exporter, ci, doc_uuid = new_document("pkgs")
     for i, value in enumerate(values):
         package = spdx3.software_Package(
             spdxId=f"https://x/1#Package-{i}", name=f"dep{i}", creationInfo=ci
@@ -214,7 +214,7 @@ def dependency_graph(
     ``Version: 1.0`` (``None``: not installed), *classifiers* its installed
     ``Classifier`` lines, *pypi* its PyPI ``info`` (``None``: no answer).
     *kwargs* go to ``add_dependencies``."""
-    exporter, ci, doc_uuid = _new_document("dependency")
+    exporter, ci, doc_uuid = new_document("dependency")
     main = spdx3.software_Package(
         spdxId="https://x/1#Package-1", name="main", creationInfo=ci
     )

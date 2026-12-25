@@ -142,7 +142,7 @@ def test_field_table(
         (v.KIND_LOCK_FILE, "version", v.ORIGINATOR),
         (v.KIND_MANIFEST, "hash", v.ORIGINATOR),
         (v.KIND_CALLER, "license_concluded", v.SBOM_AUTHOR),
-        (v.KIND_CALLER, "license_name", v.ORIGINATOR),
+        (v.KIND_CALLER, "license_name", v.SBOM_AUTHOR),
         (v.KIND_CALLER, "description", v.ORIGINATOR),
         (v.KIND_CALLER, None, v.ORIGINATOR),
     ],
