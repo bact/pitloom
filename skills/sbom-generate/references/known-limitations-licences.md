@@ -117,10 +117,10 @@ joined by `AND`, `OR` or `WITH` (`Apache2 OR MIT`), is recorded as that id
 (`Apache-2.0`, `MIT`, `GPL-2.0-or-later`, `Apache-2.0 OR MIT`), with one
 `INFO:` line per value (`license-expression-invalid/resolved`) and
 the reading in the `license` claim on the package: `written: <value as
-written>`, `change: ["respelled"]`, `resolution: ["<licence> -> <id>
-(<steps>)"]` with an item for each licence by its place as written (empty for
-one with no step: `MIT OR Apache2` has `["", "Apache2 -> Apache-2.0
-(separator, version_spelling)"]`), the same list in `expansion` for a `+` or a
+written>`, `change: ["respelled"]`, `resolution: {"<n>": "<licence> -> <id>
+(<steps>)"}`, `<n>` being the place of the licence as written (one with no
+step has no key: `MIT OR Apache2` has `{"2": "Apache2 -> Apache-2.0
+(separator, version_spelling)"}`), the same object in `expansion` for a `+` or a
 stated "or later" (`MIT or later -> MIT+ (stated_qualifier)`), and
 `tool: licenseid <version>`. A change of case alone (`mit`) is
 `change: ["form"]` with no `written`, and, as a `+` alone (`GPL-2.0+`), has no

@@ -14,28 +14,35 @@ See also: [output-plan-form.md](output-plan-form.md) (the plan, 7.3d),
 [licence-resolution-provenance.md](../../licence-resolution-provenance.md) (the
 rules and the worked cases).
 
-**Status:** built, slice 7.3d. The choices below are **taken, owner to
-confirm**. What changed is in the licence claim, on the package and as a
+**Status:** built, slice 7.3d. Choice 2 is **ruled**; the others below are
+**taken, owner to confirm**. What changed is in the licence claim, on the package and as a
 candidate of its `conflict/2` record: `resolution` and `expansion`, and the
 `change` and `written` of items 6 and 8.
 
 `Apache2 OR gpl-2.0+` gives `Resolution-1: Apache2 -> Apache-2.0 (separator,
 version_spelling)` and `Expansion-2: gpl-2.0+ -> GPL-2.0-or-later
-(plus_to_or_later)`. Code: `value_change` in `extract/_license_change.py`, and
+(plus_to_or_later)`. In the JSON: `{"expansion": {"2": "..."}, "resolution": {"1": "..."}}`. Code:
+`value_change` in `extract/_license_change.py`, and
 `core/claim/numbered_keys.py` for the numbers.
 
-## Taken, owner to confirm
+## Ruled, and taken for the owner to confirm
 
 1. **Question 8 as recommended:** `Expansion-<n>` is `from -> to (kind)`, the
    kinds of form alone (`id_case`, `reorder`) are left out, and a compound with
    an operand not read (`Apache2 OR Foo`) has no steps.
-2. **A number not used is an empty string in the JSON list**
-   (`"resolution": ["", "Apache2 -> ..."]`), and no segment in the comment. The
-   list form is ruled; without the empty item the number would be lost there.
-   The list ends at the last operand that has a step. Other choice: an object
-   keyed by number, which an older reader refuses.
-3. **`numbering-gap` is a problem only past number 100**, where places are not
-   kept: a short hostile string must not make a long list.
+2. **In the JSON, `resolution` and `expansion` are objects by number**
+   (`"resolution": {"2": "Apache2 -> ..."}`; one licence alone: `{"1": "..."}`).
+   **Ruled by the owner, 2026-12-25**, in place of the list for these two keys
+   (`change` stays a list). Why: the numbers are sparse, and the object says
+   what the comment says with no rule for the places not used. The list, never
+   released, held an empty string there; it is not read, and no shim is kept.
+   RFC 8785 sorts `"10"` before `"2"`: the key gives the place, not the order.
+   The comment is in the order of the numbers.
+3. **A bad key or value is left out and reported**, the rest of the object is
+   read: `map-not-object`, `map-empty`, `unknown-key` (`"0"`, `"01"`, a word,
+   seven digits), `value-not-string`, and `empty-string` for an empty value, also
+   in the comment (`Resolution-1: ` with nothing after it). With no places to
+   fill, `numbering-gap` and the limit of 100 are gone.
 4. **An operand re-spelt and expanded** (`GPLv2+`) has both entries under its
    number, each to the recorded id. The category page shows the step between
    (`GPLv2+ -> GPL-2.0+`), which LicenseID does not give for an operand.
