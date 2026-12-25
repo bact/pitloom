@@ -274,7 +274,8 @@ def _why_none(
     if not all(read.declares for read in found.declared):
         return cm.NO_CONCLUSION_RELATION_UNKNOWN
     reason = conclusion.reason
-    several = len(found.declared) > 1
+    names = [read.licence.value for read in found.declared]
+    several = len({licence_key(name) or name for name in names}) > 1
     if reason == conclude.NO_STATEMENT and several and found.disagree:
         # names of families, which no conclusion is made of
         reason = conclude.RELATION_UNKNOWN

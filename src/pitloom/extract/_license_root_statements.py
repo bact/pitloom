@@ -146,7 +146,7 @@ def callers_own(reads: Sequence[RootRead], metadata: ProjectMetadata) -> list[Ro
             shown=stating_file(own),
             source=None,
         )
-        if one.source == carried.source and one.licence.value == name
+        if one.source == carried.source and name in (one.licence.value, one.text)
         else one
         for one in reads
     ]

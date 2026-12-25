@@ -62,3 +62,8 @@ version_spelling)` and `Expansion-2: gpl-2.0+ -> GPL-2.0-or-later
   `plus_to_or_later`, so `_decided` calls it a change of form and it has no
   `INFO:` line, as before. The claim is right: `change` is `respelled` and
   `expanded`, from the operands. A fix of `_decided` adds a stderr line.
+- A library caller that sets `license_name` and keeps the provenance: the
+  `INFO:` of a value that names no licence (`'Dual' names no SPDX licence`) and
+  that of a classifier passed over still name `pyproject.toml`; a value set over
+  several classifiers, or over a licence known only from `LICENSE`, is not used,
+  and no line says so. As before this slice.

@@ -300,8 +300,8 @@ The claim of a licence records what changed:
 | `superseded` | A deprecated id kept as written, with the successors it could mean (`GPL-2.0 (GPL-2.0-only or GPL-2.0-or-later)`). |
 | `tool` | What read or matched it (`licenseid 0.10.5`; Pitloom for a placeholder). The name alone when its version could not be read, with a `WARNING:` ([`tool-version-unreadable`](message-codes-claims.md#tool-version-unreadable)). |
 
-In both lists a licence with no such step is an empty string, so that the
-others keep their place; in the comment its number is not used. A sign read
+In both lists a licence with no such step is an empty string, up to the last
+that has one, so that the others keep their place; in the comment its number is not used. A sign read
 as `OR` (`MIT/Apache-2.0`) belongs to no licence and is in `written` only, with
 `change: ["respelled"]`. An SBOM made before has one entry for the whole value. `MIT OR Apache2 OR gpl-2.0+` gives:
 
