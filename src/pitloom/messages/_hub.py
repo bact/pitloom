@@ -100,7 +100,8 @@ HUB_RESPONSE_INVALID: Final = Message(
     "with something huggingface_hub or Pitloom could not read: not JSON, "
     "or JSON without the shape the API gives.",
     did="Recorded none of what the request states, as the line's outcome "
-    "names, and read the rest.",
+    "names, and read the rest. Where "
+    "the line ends in 'no model read', wrote no SBOM: input-not-found/hub follows.",
     effect="thinner",
     actor="user",
     advice="Tell the user the Hub's answer was not usable, as the line says. "

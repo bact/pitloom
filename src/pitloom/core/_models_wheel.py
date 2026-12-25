@@ -397,6 +397,22 @@ def get_wheel_files(
         return merkle_root, project_files, cleanup_discovery
 
 
+def _left_unread(
+    shown: str,
+    exc: OSError,
+    said: set[str],
+    on_unread: Callable[[str], None] | None,
+) -> None:
+    """Say, and tell *on_unread*, that *exc* stopped the read of the file
+    *shown*, once per scan (*said*): a file can ship at two paths."""
+    if shown in said:
+        return
+    said.add(shown)
+    warn_payload_unreadable(log, exc, file=shown, no_hash=on_unread is not None)
+    if on_unread is not None:
+        on_unread(shown)
+
+
 def _scan_included_files(
     included_files: list[IncludedFile],
     project_dir: Path,
@@ -417,6 +433,7 @@ def _scan_included_files(
     :func:`get_wheel_files` for *need_bytes*/*skip_merkle_root*/*on_unread*."""
     project_files: list[ProjectFile] = []
     file_entries: list[tuple[str, bytes]] = []
+    unread: set[str] = set()
     for included_file in included_files:
         source = Path(included_file.path)
         try:
@@ -439,11 +456,7 @@ def _scan_included_files(
                     _physical_path(source, project_dir, built=included_file.built),
                     included_file.distribution_path,
                 )
-                warn_payload_unreadable(
-                    log, exc, file=shown, no_hash=on_unread is not None
-                )
-                if on_unread is not None:
-                    on_unread(shown)
+                _left_unread(shown, exc, unread, on_unread)
             continue
         project_files.append(project_file)
         if digest_bytes is not None:

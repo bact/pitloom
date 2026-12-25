@@ -367,7 +367,10 @@ no root and no entry either: it would cover the other files only. The file is
 left out with a `WARNING:`
 (`FILE=<path>: could not read for file scanning; <failure>; the package gets no hash`,
 [`file-unreadable`](message-codes-files.md#file-unreadable)), and the package has
-a [source outcome](metadata-provenance-source-outcomes.md) for it.
+a [source outcome](metadata-provenance-source-outcomes.md) for it. A directory that
+could not be listed (`[dir-unlistable]`), and a file a Git URL's project lists from
+outside its repository (`[file-unreadable/outside-repository]`), are not in the
+root, and the package keeps it.
 
 A wheel's `<name>-<version>.data/` directory (PEP 427: files installed outside
 `site-packages`, such as `scripts/`, `data/` and `headers/`) is payload, not

@@ -187,7 +187,8 @@ DOWNLOAD_FAILED: Final = Message(
     "for a Hugging Face file, left that file out and read the rest; for an "
     "authors file, kept no text of it; for a "
     "Hub API request, recorded none of what it states, as the line's outcome "
-    "names, and read the rest (the warning).",
+    "names, and read the rest (the warning). Where "
+    "the line ends in 'no model read', wrote no SBOM: input-not-found/hub follows.",
     effect="not-written",
     actor="user",
     advice="Tell the user the request failed, with the reason the line gives. "
@@ -227,7 +228,8 @@ ACCESS_DENIED: Final = Message(
     "ValueError carrying the code); for a Hugging Face file or API request, or "
     "an authors file, recorded none of what it states, as the line's outcome "
     "names, and read the rest (the warning); the source outcome in the SBOM "
-    "says access-denied.",
+    "says access-denied. Where "
+    "the line ends in 'no model read', wrote no SBOM: input-not-found/hub follows.",
     effect="not-written",
     actor="user",
     advice="Tell the user which address refused the run, with the reason the line "
@@ -278,7 +280,8 @@ DOWNLOAD_TIMEOUT: Final = Message(
     "file out and read the rest; for an authors file, kept no text of it; "
     "for a Hub API request, recorded none of "
     "what it states, as the line's outcome names, and read the rest (the "
-    "warning).",
+    "warning). Where "
+    "the line ends in 'no model read', wrote no SBOM: input-not-found/hub follows.",
     effect="not-written",
     actor="user",
     advice="Tell the user the request timed out. They check the network and "
@@ -347,7 +350,8 @@ OFFLINE_UNUSABLE: Final = Message(
     did="Fetched nothing and wrote no SBOM (the error: git.offline, "
     "pypi.offline, huggingface.offline); for a Hugging Face file or Hub API "
     "request under HF_HUB_OFFLINE, left it out, as the line's outcome names, "
-    "and read the rest (the warning).",
+    "and read the rest (the warning). Where "
+    "the line ends in 'no model read', wrote no SBOM: input-not-found/hub follows.",
     effect="not-written",
     actor="user",
     advice="Tell the user the target must be fetched and offline mode forbids "

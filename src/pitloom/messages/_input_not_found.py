@@ -206,7 +206,7 @@ INPUT_NOT_FOUND_HUB: Final = Message(
     "target reads as the path of a file (it ends in a model file's suffix, or "
     "its first part is a local directory), nothing is there, and the Hub gave no "
     "usable answer (HF_HUB_OFFLINE, no network, a timeout, a server error, an "
-    "HTTP 403, an answer that could not be read), so Pitloom does not take it "
+    "HTTP 401 or 403, an answer that could not be read), so Pitloom does not take it "
     "for a model.",
     did="Fetched no file and wrote no SBOM: the command exits 1 (the Action "
     "step fails); generate and generate_model_sbom raise RemoteSourceError "
@@ -219,7 +219,8 @@ INPUT_NOT_FOUND_HUB: Final = Message(
     "as the line names it. They check the path or the model id, or, for a "
     "private model, set HF_TOKEN or run 'hf auth login', and run again. Where "
     "the line says that the Hub gave no usable answer, nobody knows whether "
-    "there is such a model: they check the path, or give the model's URL. Do "
+    "there is such a model: they check the path, or give the model's URL, or, where a "
+    "line before says access denied, set HF_TOKEN to a valid token. Do "
     f"not guess another model and run for them; {ASK_FIRST}",
     since=_SINCE,
 )

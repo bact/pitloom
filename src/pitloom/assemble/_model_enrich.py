@@ -94,11 +94,15 @@ def doc_identity_of(
     # discovery's build directory, after the Merkle root is taken.
     merkle_root: str | None = None
     if not project_dir.is_file():  # an sdist has no file walk, as in its SBOM
+        unread: list[str] = []
         merkle_root, project_files, _cleanup = get_wheel_files(
-            project_dir, exclude_path=registry_file_path(registry)
+            project_dir,
+            exclude_path=registry_file_path(registry),
+            on_unread=unread.append,
         )
         _cleanup()
         project_metadata.files = project_files
+        project_metadata.unread_files = tuple(unread)
     doc = DocumentModel(**project_document_fields(project_metadata, project_dir))
     return doc.project.name, document_uuid(doc, merkle_root)
 

@@ -25,7 +25,7 @@ values pages.
 | [`hf-url-invalid`](#hf-url-invalid) | ERROR | A Hugging Face target is neither a Hub model URL (https://huggingface.co/<owner>/<name>) nor a model id (<owner>/<name>), or a Hub URL of an id no repository can have (/a/b--c), or one of the site's own pages (/docs/hub, /learn/x, /models), or a bare id whose first part the Hub reserves (docs/hub, kernels/gemm) where no local path of that name exists, or a Hub URL with a . or .. path part, or a Hub URL of a one-part id, which names no owner (/gpt2, /gpt2/tree/main), or a URL that holds an invisible or control character or is longer than the run record keeps. A model card's base_model link of those shapes is still read. | 0.25.0 |
 | [`input-not-found`](#input-not-found) | ERROR, WARNING | A path named for Pitloom to read does not exist: a model file, wheel, sdist, project directory, configuration, ID registry or SBOM file, or a PATH given to 'loom id generate' to index, on disk (or something else is there: the line says it is not a file, or not a directory), the file or directory a Git URL names in the repository at its branch (a symbolic link there is not followed, so it counts as absent: its line says it is a link), or a pattern or directory that holds nothing of what was asked for (or a wheel pattern nested too deeply to expand: its line says so). | 0.23.4 |
 | [`input-not-found/fragment`](#input-not-foundfragment) | WARNING | An SBOM fragment the project configures ([tool.pitloom.fragment]) does not exist. | 0.25.0 |
-| [`input-not-found/hub`](#input-not-foundhub) | ERROR | A Hugging Face model id (owner/name, no local path) or Hub model URL names no model the Hub lets this run read: model_info() said not found, or no model can have the id. Without a token the Hub answers so for a private model too; a gated model is found. Or the target reads as the path of a file (it ends in a model file's suffix, or its first part is a local directory), nothing is there, and the Hub gave no usable answer (HF_HUB_OFFLINE, no network, a timeout, a server error, an HTTP 403, an answer that could not be read), so Pitloom does not take it for a model. | 0.25.0 |
+| [`input-not-found/hub`](#input-not-foundhub) | ERROR | A Hugging Face model id (owner/name, no local path) or Hub model URL names no model the Hub lets this run read: model_info() said not found, or no model can have the id. Without a token the Hub answers so for a private model too; a gated model is found. Or the target reads as the path of a file (it ends in a model file's suffix, or its first part is a local directory), nothing is there, and the Hub gave no usable answer (HF_HUB_OFFLINE, no network, a timeout, a server error, an HTTP 401 or 403, an answer that could not be read), so Pitloom does not take it for a model. | 0.25.0 |
 | [`project-not-found`](#project-not-found) | ERROR | A directory read as a Python project holds no project config (pyproject.toml, setup.cfg or setup.py). | 0.23.4 |
 | [`project-not-found/model-files`](#project-not-foundmodel-files) | ERROR | A project SBOM was asked for a directory of a Git URL that holds no Python project (pyproject.toml, setup.cfg or setup.py) but files whose names could be AI models. | 0.23.4 |
 | [`project-or-model-not-found`](#project-or-model-not-found) | ERROR | A directory named for an SBOM holds neither a Python project (pyproject.toml, setup.cfg or setup.py) nor, directly in it, an AI model file of a supported format. | 0.23.4 |
@@ -205,8 +205,8 @@ values pages.
   model too; a gated model is found. Or the target reads as the path of a file
   (it ends in a model file's suffix, or its first part is a local directory),
   nothing is there, and the Hub gave no usable answer (HF_HUB_OFFLINE, no
-  network, a timeout, a server error, an HTTP 403, an answer that could not be
-  read), so Pitloom does not take it for a model.
+  network, a timeout, a server error, an HTTP 401 or 403, an answer that could
+  not be read), so Pitloom does not take it for a model.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: Fetched no file and wrote no SBOM: the command exits 1 (the
   Action step fails); generate and generate_model_sbom raise RemoteSourceError
@@ -217,8 +217,9 @@ values pages.
   names it. They check the path or the model id, or, for a private model, set
   HF_TOKEN or run 'hf auth login', and run again. Where the line says that the
   Hub gave no usable answer, nobody knows whether there is such a model: they
-  check the path, or give the model's URL. Do not guess another model and run
-  for them; ask first, and with nobody to ask, report it only.
+  check the path, or give the model's URL, or, where a line before says access
+  denied, set HF_TOKEN to a valid token. Do not guess another model and run for
+  them; ask first, and with nobody to ask, report it only.
 - **Lines**:
 
   ```text

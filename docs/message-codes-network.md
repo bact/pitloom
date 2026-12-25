@@ -54,7 +54,8 @@ values pages.
   raises ValueError carrying the code); for a Hugging Face file or API request,
   or an authors file, recorded none of what it states, as the line's outcome
   names, and read the rest (the warning); the source outcome in the SBOM says
-  access-denied.
+  access-denied. Where the line ends in 'no model read', wrote no SBOM:
+  input-not-found/hub follows.
 - **Tell the user**: which address refused the run, with the reason the line
   gives. For the Hugging Face Hub they check the id of a dataset, ask for access
   on the page of a gated repository, set HF_TOKEN to a valid token of an account
@@ -92,7 +93,8 @@ values pages.
   git.clone-failed; read_croissant raises ValueError carrying the code); for a
   Hugging Face file, left that file out and read the rest; for an authors file,
   kept no text of it; for a Hub API request, recorded none of what it states, as
-  the line's outcome names, and read the rest (the warning).
+  the line's outcome names, and read the rest (the warning). Where the line ends
+  in 'no model read', wrote no SBOM: input-not-found/hub follows.
 - **Tell the user**: the request failed, with the reason the line gives. They
   check the network (and the proxy, where the line names one) and run again. For
   a dataset the Hub does not find they check its id, or, for a private one, set
@@ -121,6 +123,8 @@ values pages.
   the code); for a Hugging Face file, left that file out and read the rest; for
   an authors file, kept no text of it; for a Hub API request, recorded none of
   what it states, as the line's outcome names, and read the rest (the warning).
+  Where the line ends in 'no model read', wrote no SBOM: input-not-found/hub
+  follows.
 - **Tell the user**: the request timed out. They check the network and run
   again, or fetch the file or repository themselves and run Pitloom on the local
   copy. Do not retry in a loop; ask first, and with nobody to ask, report it
@@ -143,7 +147,8 @@ values pages.
   the shape the API gives.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Recorded none of what the request states, as the line's
-  outcome names, and read the rest.
+  outcome names, and read the rest. Where the line ends in 'no model read',
+  wrote no SBOM: input-not-found/hub follows.
 - **Tell the user**: the Hub's answer was not usable, as the line says. They may
   run again later; with HF_ENDPOINT set, the Hub it names may not speak the
   Hugging Face API. Do not change HF_ENDPOINT for them; ask first, and with
@@ -210,7 +215,8 @@ values pages.
 - **Pitloom did**: Fetched nothing and wrote no SBOM (the error: git.offline,
   pypi.offline, huggingface.offline); for a Hugging Face file or Hub API request
   under HF_HUB_OFFLINE, left it out, as the line's outcome names, and read the
-  rest (the warning).
+  rest (the warning). Where the line ends in 'no model read', wrote no SBOM:
+  input-not-found/hub follows.
 - **Tell the user**: the target must be fetched and offline mode forbids it.
   They run again without offline mode (no --offline, offline = false in the
   config, HF_HUB_OFFLINE unset), or fetch the repository or file themselves and

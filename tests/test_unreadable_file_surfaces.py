@@ -251,6 +251,10 @@ def test_enrich_identity_matches_the_sbom_with_an_unreadable_file(
     assert namespace != readable
     about_secret = [r for r in caplog.records if _SECRET in r.getMessage()]
     assert len(about_secret) == 1
+    # Nor is it the project without the file, whose package has a hash.
+    (project / _SECRET).unlink()
+    without = generate_project_sbom(project, offline=True)
+    assert sbom_namespace(without) not in (namespace, readable)
 
 
 _LOCKED_DIR = "demo/locked"

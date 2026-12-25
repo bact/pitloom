@@ -76,7 +76,7 @@ __all__ = [
 REPOSITORY_NOT_FOUND: Final = f"{ROUTE}.repository-not-found"
 
 #: The same of a target spelt as an id that reads as a path, when the Hub
-#: gave no answer (``input-not-found/hub``).
+#: gave no usable answer (``input-not-found/hub``).
 TARGET_UNCONFIRMED: Final = f"{ROUTE}.target-unconfirmed"
 
 #: The HTTP clients ``huggingface_hub`` sends its API requests through.
