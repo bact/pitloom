@@ -144,7 +144,7 @@ def _is_the_claim(entry: dict[str, Any], candidate: dict[str, Any]) -> bool:
     stated = {
         key: value
         for key, value in candidate.items()
-        if key not in ("value", "status", "slot")
+        if key not in ("value", "status", "slot", "ref")
     }
     if isinstance(entry["location"], list):
         assert stated["location"] in entry["location"]
@@ -159,20 +159,18 @@ def test_the_kept_candidate_is_the_claim_of_the_elements_entry(
     """At ``minimal`` too, where a manifest's plain claim is left out."""
     graph = _graph(_project(tmp_path / "p", form, detail))
     fields: dict[str, Any] = {}
-    legacy: dict[str, Any] = {}
     for said in _said(graph, "fields").values():
         fields |= said.get("field", {})
-        legacy |= said.get("legacy", {})
+        assert "license" not in said.get("legacy", {})
     comment = _main_comment(graph)
     for said in _said(graph, "conflict").values():
         name, kept = said["field"], said["candidate"][0]
         assert kept["rule"] == said["rule"][kept["slot"]] == "source-order"
         if form in ("annotation", "both"):
-            if name == "license":
-                assert legacy[name]["source"] == kept["source"]
-                assert legacy[name]["rule"] == kept["rule"]
-            else:
-                assert _is_the_claim(fields[name], kept), (fields[name], kept)
+            claim = dict(fields[name])
+            if name == "license":  # with the licence it is recorded as
+                assert claim.pop("value")
+            assert _is_the_claim(claim, kept), (claim, kept)
         if form in ("comment", "both"):
             (entry,) = (
                 part
@@ -183,7 +181,7 @@ def test_the_kept_candidate_is_the_claim_of_the_elements_entry(
                 if part.startswith(f"{name}: ")
             )
             assert entry.startswith(f"{name}: Source: setup.py | ")
-            assert entry.endswith(" | Rule: source-order")
+            assert " | Rule: source-order" in entry
 
 
 def test_a_manifest_read_with_no_method_is_kept_for_its_record(tmp_path: Path) -> None:
@@ -203,15 +201,16 @@ def test_a_manifest_read_with_no_method_is_kept_for_its_record(tmp_path: Path) -
         graph = _graph(root)
         entries: dict[str, Any] = {}
         for said in _said(graph, "fields").values():
-            entries |= said.get("field", {}) | said.get("legacy", {})
+            entries |= said.get("field", {})
         seen[version] = {
-            name: entries[name].get("rule")
-            for name in ("version", "license")
-            if name in entries
+            name: (claim[0] if isinstance(claim, list) else claim).get("rule")
+            for name, claim in sorted(entries.items(), reverse=True)
+            if name in ("version", "license")
         }
         assert len(_said(graph, "conflict")) == (0 if version == "1.0" else 2)
     assert seen == {
-        "1.0": {},
+        # the entry is kept for the conclusion in it
+        "1.0": {"license": None},
         "3.0": {"version": "source-order", "license": "source-order"},
     }
 
@@ -239,8 +238,11 @@ def test_a_licence_narrowed_from_its_family_keeps_its_claim(tmp_path: Path) -> N
         ("BSD-3-Clause", "selected"),
         ("MIT", "passed-over"),
     ]
-    (entry,) = (s["legacy"]["license"] for s in _said(graph, "fields").values())
-    assert (entry["narrowed-from"], entry["rule"]) == ("BSD License", "source-order")
+    (entry,) = (s["field"]["license"] for s in _said(graph, "fields").values())
+    assert [(c["value"], c.get("rule"), c["source"]) for c in entry] == [
+        ("BSD-3-Clause", "source-order", "setup.cfg"),
+        ("BSD License", None, "setup.py"),
+    ]
 
 
 def test_a_dependencys_version_is_a_record_too(tmp_path: Path) -> None:
