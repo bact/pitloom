@@ -24,6 +24,7 @@ from pitloom import _sbom_document
 from pitloom._sbom_document import embedded_extension, parsed_sbom, sbom_graph
 from pitloom._sbom_file_hashes import files_with_other_hashes
 from pitloom._sbom_format import detect_sbom_format
+from pitloom.assemble import embed_sbom_in_wheel
 from pitloom.core.lfs_pointer import LfsPointer
 from pitloom.core.project import ProjectFile
 from tests._wheel_fixtures import make_wheel, run_cli, spdx3_sbom
@@ -213,9 +214,35 @@ def test_an_sbom_of_the_same_name_in_another_format_is_said(
     done = run_cli(monkeypatch, capsys, "embed-wheel", wheel, "--offline")
     said = [line for line in done.err if "/held]" in line]
     assert (done.status, len(said)) == (0, 1), done.err
-    assert "Demo-1.0.cdx.json': an SBOM of the same name under another" in said[0]
+    assert "Demo-1.0.cdx.json': an SBOM of the same name in another" in said[0]
     again = run_cli(monkeypatch, capsys, "embed-wheel", wheel, "--offline")
     assert [line for line in again.err if "/held]" in line] == said
+
+
+@pytest.mark.parametrize("types", [["build"], ["source"]], ids=["removed", "kept"])
+def test_an_earlier_sbom_of_the_same_name_is_said_once(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    types: list[str],
+) -> None:
+    """As Pitloom's own, removed or kept, not as one of another format too."""
+    old = {"demo-1.0.spdx3.json": spdx3_sbom(pitloom_types=types)}
+    wheel = make_wheel(tmp_path, sboms=old)
+    given = tmp_path / "bom.json"
+    given.write_bytes(b'{"bomFormat": "CycloneDX"}')
+    done = run_cli(monkeypatch, capsys, "embed-wheel", wheel, "--sbom", given)
+    (said,) = [line for line in done.err if "/held]" in line]
+    assert ("removed" in said) == (types == ["build"])
+    assert "of the same name" not in said
+
+
+def test_a_file_name_of_no_sbom_format_names_no_other_file(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    wheel = make_wheel(tmp_path, sboms={"custom.txt": b""})
+    embed_sbom_in_wheel(wheel, spdx3_sbom().decode(), sbom_filename="custom.json")
+    assert not [r for r in caplog.records if "same name" in r.getMessage()]
 
 
 _PACKAGE = {"type": "software_Package", "name": "demo", "software_packageVersion": "2"}
