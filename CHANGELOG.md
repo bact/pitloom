@@ -137,9 +137,10 @@ and this project adheres to
   ([#721])
 - A credential in a dependency's direct URL is no longer written to the SBOM,
   so no `credentials-unsafe` line fires for it ([#721])
-- A conflict within a project's metadata, or of a model's base models or its
-  relation to one, is a `conflict/2` record (find it by `schema`, not id) with a
-  `status` and `rule` ([#725], [#863], [#877])
+- A conflict within a project's metadata, of a package's licence or of a model's
+  base models or its relation to one, is a `conflict/2` record (find it by
+  `schema`, not id) with a `status` and `rule`; that of a licence lists every
+  source, its files' too ([#725], [#863], [#877], [#916])
 - A model's `ai_typeOfModel` is written only when observed: none for NumPy;
   for ONNX only a graph that is one ONNX-ML linear, SVM or tree model ([#726])
 - A dependency-version conflict is a `conflict/2` record of `version`; a package
@@ -312,10 +313,6 @@ and this project adheres to
   whose `Annotation`s differ ([#912])
 - The ids of a model file's own SBOM (`loom model`, `loom generate`, `loom
   enrich`) take in its SHA-256: ids change once ([#915])
-- A conflict within a project's metadata, of a package's licence or of a model's
-  base models or its relation to one, is a `conflict/2` record (find it by
-  `schema`, not id) with a `status` and `rule`; that of a licence lists every
-  source, its files' too ([#725], [#863], [#877], [#916])
 
 ### Fixed
 
