@@ -4,8 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """A model's or dataset's licence whose origin was not recorded, as a library
-caller can give it: declared as ever, with no made-up source entry. Every
-reader of Pitloom records the origin."""
+caller can give it: declared as ever, the claim of the caller, whose script
+is the source. Every reader of Pitloom records the origin."""
 
 from __future__ import annotations
 
@@ -29,6 +29,7 @@ _ELEMENT = {
     "NONE": "expandedlicensing_NoneLicense",
 }
 _RECORDED = "Source: README.md | Field: license"
+_HERE = "tests/assemble/test_licence_without_origin.py"
 
 
 def _graph(route: str, licence: str, provenance: dict[str, str]) -> list[Any]:
@@ -61,7 +62,7 @@ def _entries(graph: list[Any]) -> list[dict[str, Any]]:
 
 @pytest.mark.parametrize("route", ["model", "project", "dataset"])
 @pytest.mark.parametrize("licence", ["MIT", "Acme Terms", "NOASSERTION", "NONE"])
-def test_a_licence_of_no_recorded_origin_is_declared_with_no_source(
+def test_a_licence_of_no_recorded_origin_is_declared_by_the_caller(
     route: str, licence: str
 ) -> None:
     for provenance in ({}, {"license": _RECORDED}):
@@ -76,25 +77,23 @@ def test_a_licence_of_no_recorded_origin_is_declared_with_no_source(
             [_ELEMENT.get(licence, licence)],
             [],
         )
-        sources = {entry.get("source") for entry in _entries(graph)}
-        assert sources == ({"README.md"} if provenance else set())
+        (claim,) = _entries(graph)
+        assert (claim["source"], claim["asserter"]) == (_HERE, "sbom-author")
+        # The caller's own words, never read as a source.
+        assert claim.get("note") == provenance.get("license")
 
 
 @pytest.mark.parametrize(
-    ("licence", "text"),
+    ("licence", "said_of_it"),
     [
-        ("mit", "license: Normalized-From: mit | Tool: "),
-        ("GPL-2.0", "license: Deprecated-License-Id: GPL-2.0 ("),
-        ("none", "license: Normalized-From: none"),
+        ("mit", {"change": ["form"]}),
+        ("MIT License", {"change": ["respelled"], "written": "MIT License"}),
+        ("GPL-2.0", {"superseded": "GPL-2.0 (GPL-2.0-only or GPL-2.0-or-later)"}),
+        ("none", {"change": ["form"]}),
     ],
 )
-def test_the_comment_starts_with_what_was_done(licence: str, text: str) -> None:
-    graph = _graph("model", licence, {})
-    comments = [e["comment"] for e in graph if "license: " in e.get("comment", "")]
-    assert comments and all(f"Metadata provenance: {text}" in c for c in comments)
-
-
-def test_what_was_done_to_such_a_licence_is_still_said() -> None:
-    (entry,) = _entries(_graph("model", "MIT License", {}))
-    assert entry["normalized-from"] == "MIT License"
-    assert "source" not in entry
+def test_what_was_done_to_such_a_licence_is_said(
+    licence: str, said_of_it: dict[str, Any]
+) -> None:
+    (claim,) = _entries(_graph("model", licence, {}))
+    assert claim.items() >= said_of_it.items()

@@ -30,6 +30,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple
 
+from pitloom.core.claim import ClaimText
+from pitloom.core.claim.entry import entry_claims
 from pitloom.core.file_identity import file_id
 from pitloom.core.internal_error import InternalError
 from pitloom.core.lock_origin import LockOrigin
@@ -205,15 +207,21 @@ def _declares_dependencies(
 
 def _previous_lock_source(metadata: ProjectMetadata) -> tuple[bool, str | None]:
     """``(has one, its source name)`` of the lock result *metadata* already
-    carries: the typed origin a reader recorded, else (a caller that set
-    or changed the provenance string) the ``Source`` of that string; no
-    string is no earlier result."""
+    carries: the typed origin a reader recorded, else (a library caller
+    that set or changed the entry) the source of the entry's first claim;
+    no entry is no earlier result."""
     origin = metadata.stated_lock_origin()
     if origin is not None:
         return True, origin.source
     previous = metadata.provenance.get("locked_dependencies")
     if previous is None:
         return False, None
+    claims = entry_claims(previous) if isinstance(previous, ClaimText) else None
+    if claims:
+        source = claims[0].source
+        return True, None if source is None else source.label
+    # Only a library caller's text gets here: every lock reader records an
+    # origin. It goes when such text is refused.
     return True, parse_provenance_value(previous).get("source")
 
 

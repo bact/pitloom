@@ -119,11 +119,11 @@ then run it by hand.
 | Criterion of a unification | [keys.md](keys.md) | 4 | 4 | 0 | 0 | 0 |
 | Word of `value_type` | [keys.md](keys.md) | 6 | 6 | 0 | 0 | 0 |
 | Word of `role` in `conflict/1` | [keys.md](keys.md) | 5 | 5 | 0 | 0 | 0 |
-| Setting | [settings.md](settings.md) | 27 | 27 | 0 | 0 | 0 |
+| Setting | [settings.md](settings.md) | 28 | 27 | 0 | 1 | 0 |
 | Word of a setting's value | [settings.md](settings.md) | 21 | 21 | 0 | 0 | 0 |
 | Field of a default | [settings.md](settings.md) | 1 | 1 | 0 | 0 | 0 |
 | Word of `applies_to` | [settings.md](settings.md) | 4 | 4 | 0 | 0 | 0 |
-| Field name | [fields.md](fields.md) | 152 | 151 | 1 | 0 | 0 |
+| Field name | [fields.md](fields.md) | 154 | 151 | 1 | 0 | 2 |
 | Word of `asserter` | [words.md](words.md) | 5 | 5 | 0 | 0 | 0 |
 | Word of `basis` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
 | Word of `candidate-status` | [words.md](words.md) | 3 | 3 | 0 | 0 | 0 |
@@ -135,13 +135,13 @@ then run it by hand.
 | Word of `no-claim-reason` | [words.md](words.md) | 7 | 7 | 0 | 0 | 0 |
 | Word of `no-conclusion-reason` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
 | Word of `outcome` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
-| Word of `reason` | [words.md](words.md) | 25 | 24 | 1 | 0 | 0 |
+| Word of `reason` | [words.md](words.md) | 27 | 25 | 1 | 1 | 0 |
 | Word of `reason-class` | [words.md](words.md) | 7 | 7 | 0 | 0 | 0 |
 | Word of `selection-rule` | [words.md](words.md) | 10 | 10 | 0 | 0 | 0 |
 | Word of `source-kind` | [words.md](words.md) | 19 | 19 | 0 | 0 | 0 |
 | Word of `stand-in-technique` | [words.md](words.md) | 4 | 3 | 1 | 0 | 0 |
 | Word of `technique` | [words.md](words.md) | 40 | 40 | 0 | 0 | 0 |
-| Every name |  | 483 | 473 | 10 | 0 | 0 |
+| Every name |  | 488 | 474 | 10 | 2 | 2 |
 
 ## Names that break the naming rule
 
@@ -168,7 +168,6 @@ None is open: a ruling keeps each that breaks it, or is to change it.
   metadata record, and those of a value that is JSON. Some are the file's own,
   some Pitloom's (`subgraph_index`), and no list of the code holds them.
 - Left out, as the reading finds it and no code writes it: `extra_data.hf.url`,
-  `extra_data.hf.license_name`, `extra_data.hf.license_raw`,
   `property.keras_version`. The check fails when the code no longer leaves one
   out.
 - By the rule accepted on 2026-12-25 (above), the field of a conflict record a
@@ -216,7 +215,6 @@ could give would be missing above.
 | `assemble.spdx3.provenance` | `build_enrichment_annotation` | `field` |
 | `assemble.spdx3.provenance` | `build_enrichment_annotation` | `joined_records(records)` |
 | `core.claim._conflict_json` | `conflict_statement` | `text.translate(_ESCAPES)` |
-| `core.claim._conflict_json` | `parse_conflict_statement` | `_text(field)` |
 | `core.claim._conflict_json` | `parse_conflict_statement` | `reader.required('field')` |
 | `core.claim._fields` | `_claims` | `name` |
 | `core.dataset_merge` | `merge_dataset_into` | `item.name` |

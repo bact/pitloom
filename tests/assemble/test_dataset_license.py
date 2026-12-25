@@ -102,18 +102,18 @@ def test_no_licence_makes_no_element_or_relationship(licence: str | None) -> Non
 
 
 @pytest.mark.parametrize(
-    ("provenance", "relationship"),
+    "provenance",
     [
-        ("Source: PyPI JSON API", "hasDeclaredLicense"),  # the originator's
-        ("Field: license", "hasConcludedLicense"),  # no source: nobody's
+        "Source: PyPI JSON API",  # the originator's
+        "Field: license",  # no source: the caller's
     ],
     ids=["pypi", "no-source"],
 )
-def test_a_licence_is_declared_unless_it_has_no_source(
-    provenance: str, relationship: str
-) -> None:
+def test_a_licence_is_declared_whatever_its_entry(provenance: str) -> None:
     graph = _graph("MIT", provenance={"license": provenance})
-    assert _licence_links(graph) == [("dataset_DatasetPackage", relationship, "MIT")]
+    assert _licence_links(graph) == [
+        ("dataset_DatasetPackage", "hasDeclaredLicense", "MIT")
+    ]
 
 
 def test_dataset_and_model_with_one_licence_share_its_element() -> None:

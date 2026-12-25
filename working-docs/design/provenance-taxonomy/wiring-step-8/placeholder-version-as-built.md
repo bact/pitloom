@@ -100,7 +100,9 @@ set: 228 pass, 16 skip (need the network).
 The `INFO:` line is said once per process (`log_once`): a second
 library call in the same process for the same file prints nothing.
 
-The embedded SBOM's default name (step 8 Q15 c, open):
+The embedded SBOM's default name (step 8 Q15 c, closed: A, as
+built; question 10 of
+[questions.md](../steps-8-and-9-remaining/questions.md)):
 `_derive_wheel_sbom_filename` (`src/pitloom/_embed_wheel.py:110`) writes
 `<name>-<version>.spdx3.json` when it has a name and a version, else
 the `.dist-info` folder's name (`:116`). `loom wheel --embed` and
@@ -111,5 +113,4 @@ warn twice; a version of `UNKNOWN` is none there, and the folder's name
 is used. They differ only when the folder and `METADATA` disagree:
 `p-1.0.0.dist-info` with `Version: UNKNOWN` gives `p-1.0.0.spdx3.json`
 (`main`: `p-UNKNOWN.spdx3.json`). Pinned by
-`test_embed_wheel_names_the_sbom_from_the_folder` (as built, owner to
-confirm).
+`test_embed_wheel_names_the_sbom_from_the_folder` (as built).

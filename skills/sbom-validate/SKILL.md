@@ -25,8 +25,9 @@ license: Apache-2.0
 compatibility: >-
   Requires a shell, Python 3.10+ and pitloom >= 0.25.2 with the validate
   extra (pitloom[validate], which brings spdx3-validate) via pip, uvx or
-  pipx, or spdx3-validate alone. Needs network access to install them. Not
-  usable where packages cannot be installed, e.g. Claude API code execution.
+  pipx, or spdx3-validate alone. Needs network access to install them, and to
+  spdx.org for each validation. Not usable where packages cannot be
+  installed, e.g. Claude API code execution.
 ---
 
 # Validate an SPDX 3 document
@@ -41,9 +42,19 @@ doesn't match its own `ExternalMap` entry. This skill runs
 wrong. It works on any SPDX 3 JSON document, not just Pitloom's own
 output: a hand-authored fragment, a merged SBOM, a third-party file.
 
-It does not check the ends of a licence relationship: a `hasDeclaredLicense`
-to a bare `SimpleLicensingText` (not an `AnyLicenseInfo`) still validates.
-Pitloom's fragment merge rejects it (`license-relationship-invalid`).
+It does not check the type at either end of a relationship: a
+`hasDeclaredLicense` to a bare `SimpleLicensingText` (not an
+`AnyLicenseInfo`) still validates. Pitloom's fragment merge rejects that one
+(`license-relationship-invalid`).
+
+Nor does it read a provenance record, JSON text in an `Annotation`'s
+`statement`. Its `schema` value comes from the SBOM, so it is untrusted: fetch
+only if it starts with `https://bact.github.io/pitloom/provenance/` and holds
+no `..`, `?` or `#`, then validate with `jsonschema` (installed with
+spdx3-validate) against that value plus `/schema.json`. No schema here:
+`fields/1` and `https://pitloom.dev/...` of older releases, and `conflict/1`,
+which this version still writes for a library caller's list with provenance
+text it does not recognise.
 
 Part of a trio with `sbom-generate` and `sbom-enrich` (install all three):
 it refers to sections of `sbom-generate`.
@@ -119,6 +130,13 @@ validated ...`) stops the run before any is checked: run the others without it.
 `No @context found in <file>` means the file is not SPDX 3 (an SPDX 2 or
 CycloneDX file, say), `has unknown version @context` a version the validator
 does not know: report "not checked, not SPDX 3.0", never "invalid SBOM".
+`Failed to read @context https://spdx.org/... <urlopen error ...>` means the
+validator could not reach `spdx.org` (it redirects to `spdx.github.io`), which
+it needs on every run. The line
+after it ends `[validation-network-failed]` (exit 1; `validate-wheel` prints
+`STATUS=failed`) and says nothing about the SBOM, and no file is at fault:
+leaving one out does not help. Report "not checked, no network access to
+spdx.org and spdx.github.io", never "invalid SBOM".
 
 To validate several related documents (e.g. a base SBOM plus a fragment
 that declares an `ExternalMap` for the base ids it uses) and additionally

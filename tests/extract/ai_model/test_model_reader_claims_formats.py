@@ -43,7 +43,6 @@ from tests.extract.ai_model.claim_spy import (
 )
 from tests.extract.ai_model.entry_text import (
     from_stated,
-    legacy,
     made,
     of_facets,
     stated,
@@ -227,16 +226,15 @@ _PT2_NAMES = {
 
 
 def test_the_pt2_entries() -> None:
-    """The entries of Q3, Q4, Q6 to Q8 and Q10 to Q12; the licence (Q5)
-    keeps today's form; the PyTorch version (Q13) has none: the SBOM holds
-    no framework version."""
+    """The entries of Q3 to Q8 and Q10 to Q12; the PyTorch version (Q13)
+    has none: the SBOM holds no framework version."""
     meta = read_pytorch_pt2(_fixture(_PT2))
     provenance = meta.provenance
     expected = {
         field: stated(_PT2.name, location, _PT2_NOTES.get(field, ""))
         for field, location in _PT2_FIELDS.items()
     }
-    expected["license"] = legacy(_PT2.name, "extra/license")
+    expected["license"] = stated(_PT2.name, _PT2_LICENCE)
     assert _subset(provenance, expected) == expected
     info = meta.format_info
     assert info.format_version and info.framework_version

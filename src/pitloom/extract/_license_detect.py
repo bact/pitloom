@@ -28,12 +28,20 @@ from pitloom.core.license_text_ref import is_plain_text
 from pitloom.core.path_confine import open_inside
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.project import project_relative_or_fallback
-from pitloom.core.stated_licence import StatedLicence
+from pitloom.core.stated_licence import LicenceFilesTried, StatedLicence
 from pitloom.extract._license_entries import (
     LicenceOrigin,
     file_origin,
 )
 from pitloom.extract._license_file_name import first_license_names, pick_license_names
+from pitloom.extract._license_outcomes import (
+    POINTER,
+    PastCap,
+    Unread,
+    not_opened,
+    over_cap,
+    tried_files,
+)
 from pitloom.extract._license_resolve import resolve_value
 from pitloom.messages.files import (
     Cap,
@@ -59,6 +67,19 @@ LICENSE_FILE_CAP = Cap(LICENSE_FILE_MAX_BYTES, "byte", "license-detection")
 #: Most licence files read of one project, archive or dependency: each is
 #: matched against every known licence, which takes a tenth of a second.
 LICENSE_FILES_MAX = 32
+
+
+def _files_cap(subject: str = "FILE") -> Cap:
+    """:data:`LICENSE_FILES_MAX` as a warning about a *subject* names it."""
+    return Cap(LICENSE_FILES_MAX, "file", "license-files", subject=subject)
+
+
+def files_past_cap(names: Sequence[str], kept: Sequence[str]) -> PastCap | None:
+    """Those of *names* that :func:`within_files_cap` has not *kept*;
+    ``None`` when it kept all."""
+    left = tuple(name for name in names if name not in kept)
+    return PastCap(left, len(names), _files_cap()) if left else None
+
 
 # Heuristic: single-token SPDX License IDs and expressions like "GPL-3.0-or-later"
 _SPDX_LICENSE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.\-+]*$")
@@ -127,7 +148,7 @@ def within_files_cap(
     if len(kept) < len(names):
         warn_over_cap(
             log,
-            Cap(LICENSE_FILES_MAX, "file", "license-files", subject=subject),
+            _files_cap(subject),
             where,
             f"{len(names) - len(kept)} of its {len(names)} licence files not read",
             once=True,
@@ -137,27 +158,37 @@ def within_files_cap(
     return kept
 
 
-def license_source_names(names: Iterable[str], archive: str) -> list[str]:
+def license_source_names(
+    names: Iterable[str], archive: str
+) -> tuple[list[str], PastCap | None]:
     """The root-level *names* of the archive at *archive* that detection reads:
     ``CITATION.cff`` and ``codemeta.json`` by exact name, then
-    :func:`pick_license_names`, up to the cap (:func:`within_files_cap`)."""
+    :func:`pick_license_names`, up to the cap (:func:`within_files_cap`); and
+    those past it (:func:`files_past_cap`)."""
     names = list(names)
     exact = [name for name in (CITATION_CFF, CODEMETA_JSON) if name in names]
     picked = pick_license_names(names)
-    return [*exact, *within_files_cap(picked, Path(archive).name, key=archive)]
+    kept = within_files_cap(picked, Path(archive).name, key=archive)
+    return [*exact, *kept], files_past_cap(picked, kept)
 
 
-def find_license_files(project_dir: Path) -> list[Path]:
-    """Return existing licence files in *project_dir* in priority order
+def _license_files(project_dir: Path) -> tuple[list[str], PastCap | None]:
+    """The names of the licence files in *project_dir*, in priority order
     (see :func:`pick_license_names`), up to the cap
-    (:func:`within_files_cap`)."""
+    (:func:`within_files_cap`), and those past it."""
     try:
         names = [p.name for p in project_dir.iterdir() if p.is_file()]
     except OSError:
-        return []
+        return [], None
     picked = pick_license_names(names)
     kept = within_files_cap(picked, str(project_dir), subject="DIR")
-    return [project_dir / name for name in kept]
+    return kept, files_past_cap(picked, kept)
+
+
+def find_license_files(project_dir: Path) -> list[Path]:
+    """Return existing licence files in *project_dir* in priority order,
+    up to the cap (:func:`_license_files`)."""
+    return [project_dir / name for name in _license_files(project_dir)[0]]
 
 
 def decode_text(raw: bytes, errors: str = "strict") -> str:
@@ -317,22 +348,25 @@ def _shown(path: Path, root: Path | None) -> str:
     return project_relative_or_fallback(str(path), path.name)
 
 
-def _read_capped(path: Path, root: Path | None, shown: str | None) -> bytes | None:
-    """*path*'s bytes as :func:`read_license_file` gives them, those of a Git
+def _read_capped(
+    path: Path, root: Path | None, shown: str | None
+) -> bytes | Unread | None:
+    """*path*'s bytes as :func:`read_license_bytes` gives them, those of a Git
     LFS pointer too."""
     try:
         with path.open("rb") if root is None else open_inside(path, root) as fh:
             raw = fh.read(LICENSE_FILE_MAX_BYTES + 1)
     except OSError as exc:
-        if not is_missing_errno(exc):
-            warn_file_unreadable(
-                log,
-                exc,
-                file=_shown(path, root) if shown is None else shown,
-                use="for license files",
-                once=f"license-unreadable:{path}",
-            )
-        return None
+        if is_missing_errno(exc):
+            return None
+        warn_file_unreadable(
+            log,
+            exc,
+            file=_shown(path, root) if shown is None else shown,
+            use="for license files",
+            once=f"license-unreadable:{path}",
+        )
+        return not_opened(exc)
     if len(raw) > LICENSE_FILE_MAX_BYTES:
         warn_over_cap(
             log,
@@ -341,7 +375,39 @@ def _read_capped(path: Path, root: Path | None, shown: str | None) -> bytes | No
             once=True,
             key=str(path),
         )
-        return None
+        return over_cap(LICENSE_FILE_CAP)
+    return raw
+
+
+def read_license_bytes(
+    path: Path,
+    root: Path | None = None,
+    *,
+    shown: str | None = None,
+    say_pointer: bool = False,
+) -> bytes | Unread | None:
+    """*path*'s bytes, read no further than one byte past the cap; ``None``
+    when it is absent, and why (:class:`~pitloom.extract._license_outcomes.\
+Unread`) when it cannot be read or is over the cap. With *root*, a
+    file not inside it (a symlink out) is not read
+    (:func:`~pitloom.core.path_confine.open_inside`): its content is no
+    part of the project. A file present but not read is warned about, once
+    per file and process, named *shown* (default: below *root*, relative to
+    it); a file over the cap is named the same way. A Git LFS pointer is no
+    licence text: not read, with a ``DEBUG`` line only (one among the
+    project's files is also in the run's one pointer warning), or, with
+    *say_pointer*, the ``INFO:`` of a file shipped as one
+    (``license-lfs-pointer``)."""
+    raw = _read_capped(path, root, shown)
+    pointer = parse_lfs_pointer(raw) if isinstance(raw, bytes) else None
+    if pointer is not None:
+        # Text standing in for a file not pulled: no licence text.
+        name = _shown(path, root) if shown is None else shown
+        if say_pointer:
+            say_license_pointer(name, once=str(path), shipped=True)
+        else:
+            log_pointer_not_read(name, pointer)
+        return POINTER
     return raw
 
 
@@ -352,46 +418,48 @@ def read_license_file(
     shown: str | None = None,
     say_pointer: bool = False,
 ) -> bytes | None:
-    """*path*'s bytes, read no further than one byte past the cap; ``None``
-    when it is absent, cannot be read or is over the cap. With *root*, a
-    file not inside it (a symlink out) is not read
-    (:func:`~pitloom.core.path_confine.open_inside`): its content is no
-    part of the project. A file present but not read is warned about, once
-    per file and process, named *shown* (default: below *root*, relative to
-    it); a file over the cap is named the same way. A Git LFS pointer is no
-    licence text: ``None``, with a ``DEBUG`` line only (one among the
-    project's files is also in the run's one pointer warning), or, with
-    *say_pointer*, the ``INFO:`` of a file shipped as one
-    (``license-lfs-pointer``)."""
-    raw = _read_capped(path, root, shown)
-    pointer = None if raw is None else parse_lfs_pointer(raw)
-    if pointer is not None:
-        # Text standing in for a file not pulled: no licence text.
-        name = _shown(path, root) if shown is None else shown
-        if say_pointer:
-            say_license_pointer(name, once=str(path), shipped=True)
-        else:
-            log_pointer_not_read(name, pointer)
-        return None
-    return raw
+    """:func:`read_license_bytes`, for a caller that does not ask why a file
+    was not read: ``None`` then too."""
+    raw = read_license_bytes(path, root, shown=shown, say_pointer=say_pointer)
+    return raw if isinstance(raw, bytes) else None
+
+
+class LicenceMembers(NamedTuple):
+    """The licence sources of a project directory: the *members* read, name to
+    bytes, and every file *tried*, with why each one not read was not."""
+
+    members: dict[str, bytes]
+    tried: LicenceFilesTried
+
+
+def read_license_sources(project_dir: Path) -> LicenceMembers:
+    """The licence sources in *project_dir* (``CITATION.cff``,
+    ``codemeta.json`` and :func:`find_license_files`), as
+    :func:`license_candidates_from_members` takes them. A source resolving
+    outside *project_dir* (a symlink out) is not read
+    (:func:`read_license_bytes`). A Git LFS pointer in place of one is said
+    (``license-lfs-pointer``), once per file and process."""
+    members: dict[str, bytes] = {}
+    kept, past = _license_files(project_dir)
+    unread: dict[str, Unread] = {}
+    names = [CITATION_CFF, CODEMETA_JSON, *kept]
+    for name in names:
+        path = project_dir / name
+        raw = _read_capped(path, project_dir, None)
+        if isinstance(raw, Unread):
+            unread[name] = raw
+        elif raw is not None and parse_lfs_pointer(raw) is not None:
+            say_license_pointer(name, once=str(path))
+            unread[name] = POINTER
+        elif raw is not None:
+            members[name] = raw
+    return LicenceMembers(members, tried_files(names, unread, past=past))
 
 
 def read_license_members(project_dir: Path) -> dict[str, bytes]:
-    """The licence sources in *project_dir* (``CITATION.cff``,
-    ``codemeta.json`` and :func:`find_license_files`), name to bytes, as
-    :func:`license_candidates_from_members` takes them. A source resolving
-    outside *project_dir* (a symlink out) is not read
-    (:func:`read_license_file`). A Git LFS pointer in place of one is said
-    (``license-lfs-pointer``), once per file and process."""
-    members: dict[str, bytes] = {}
-    paths = [project_dir / CITATION_CFF, project_dir / CODEMETA_JSON]
-    for path in [*paths, *find_license_files(project_dir)]:
-        raw = _read_capped(path, project_dir, None)
-        if raw is not None and parse_lfs_pointer(raw) is not None:
-            say_license_pointer(path.name, once=str(path))
-        elif raw is not None:
-            members[path.name] = raw
-    return members
+    """The licence sources in *project_dir* that were read, name to bytes
+    (:func:`read_license_sources`)."""
+    return read_license_sources(project_dir).members
 
 
 def collect_license_candidates(project_dir: Path) -> list[LicenseCandidate]:

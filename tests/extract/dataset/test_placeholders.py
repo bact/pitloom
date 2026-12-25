@@ -64,14 +64,14 @@ def test_is_not_placeholder(text: str) -> None:
 def test_the_licence_of_other_needs_a_real_name_or_link(
     value: str, name: str | None, link: str | None, text: str | None
 ) -> None:
-    licence = dataset_licence(value, source="s", name=name, link=link)
+    licence = dataset_licence(value, where="s", name=name, link=link)
     assert (licence.text if licence else None) == text
 
 
 def test_a_placeholder_in_a_licence_list_is_dropped() -> None:
-    licence = dataset_licence(["N/A", "MIT", "unknown", "mit", "other"], source="s")
+    licence = dataset_licence(["N/A", "MIT", "unknown", "mit", "other"], where="s")
     assert licence is not None and licence.text == "MIT" and licence.further is None
-    assert dataset_licence(["N/A", "unknown"], source="s") is None
+    assert dataset_licence(["N/A", "unknown"], where="s") is None
 
 
 def _croissant(tmp_path: Path, **fields: Any) -> Any:
@@ -176,4 +176,7 @@ def test_a_card_other_with_placeholder_name_and_link(tmp_path: Path) -> None:
     )
     meta = read_dataset_card(tmp_path)
     assert meta is not None and meta.license == "https://x.org/l"
-    assert meta.provenance["license"].endswith("Field: license, license_link")
+    assert meta.provenance["license"].endswith(
+        " | Location: #/license, #/license_link"
+        " | Asserter: originator | Basis: declared"
+    )

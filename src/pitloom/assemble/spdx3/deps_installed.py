@@ -54,6 +54,7 @@ from pitloom.core.provenance import (
     ProvenanceConfig,
 )
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
+from pitloom.core.stated_licence import joined_tried
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract._core_metadata_license import (
     core_metadata_licences,
@@ -61,6 +62,7 @@ from pitloom.extract._core_metadata_license import (
 )
 from pitloom.extract._dependency_licences import DependencyLicence
 from pitloom.extract._extract_utils import pkg_meta_get
+from pitloom.extract.copyright_notices import COPYRIGHT_FIELD
 from pitloom.extract.lock.common import is_same_version
 from pitloom.messages import emit
 from pitloom.messages.dependencies import (
@@ -297,7 +299,8 @@ def _enrich_from_installed(
     last (see :class:`~pitloom.assemble.spdx3.deps_license.WeakLicense`;
     ``None``: it is left out).
     *installed_source* names the record in provenance; *entries*, the
-    package's own provenance entries, takes that of its licences."""
+    package's own provenance entries, takes those of its copyright
+    text and licences."""
     try:
         pkg_meta = get_pkg_metadata(dep_name)
     except PackageNotFoundError:
@@ -358,9 +361,11 @@ def _enrich_from_installed(
     ):
         filled.add("originator")
 
-    copyright_text = _find_license_copyright(dep_name, pkg_meta)
-    if copyright_text:
-        dep_package.software_copyrightText = copyright_text
+    notices = _find_license_copyright(dep_name, pkg_meta)
+    if notices.text is not None:
+        dep_package.software_copyrightText = notices.text
+        if entries is not None:
+            entries[COPYRIGHT_FIELD] = notices.entry
         filled.add("copyright")
 
     origin = dependency_licence_origin(installed_source, dep_name)
@@ -368,21 +373,23 @@ def _enrich_from_installed(
         *core_metadata_license_with_source(pkg_meta, origin),
         core_metadata_licences(pkg_meta, origin),
     )
+    own = dist_licences(
+        dep_name,
+        pkg_meta,
+        metadata.value,
+        installed_source,
+        beside_stated=licence_settings.read_dependency_files,
+    )
     if apply_dependency_license(
         metadata,
-        dist_licences(
-            dep_name,
-            pkg_meta,
-            metadata.value,
-            installed_source,
-            beside_stated=licence_settings.read_dependency_files,
-        ),
+        own.files,
         dep_package,
         (creation_info, doc_name, doc_uuid),
         exporter,
         variant=licence_settings.variant,
         weak=weak,
         entries=entries,
+        tried=joined_tried(own.tried, notices.tried),
     ):
         filled.add("license")
 

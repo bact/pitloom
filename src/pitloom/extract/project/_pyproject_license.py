@@ -12,17 +12,22 @@ wheel and an sdist share).
 
 from __future__ import annotations
 
+import posixpath
 from collections.abc import Callable, Iterable
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any
 
 from pyproject_metadata import License
 
-from pitloom.core.claim import KIND_PACKAGE_FILE, SourceRef
+from pitloom.core.claim import KIND_PACKAGE_FILE, SourceOutcome, SourceRef
 from pitloom.core.legacy_entry import NO_FIELD
 from pitloom.core.lfs_pointer import is_pointer_text
 from pitloom.core.project import project_relative_or_fallback
-from pitloom.core.stated_licence import StatedLicence, stated_licences
+from pitloom.core.stated_licence import (
+    LicenceFilesTried,
+    StatedLicence,
+    stated_licences,
+)
 from pitloom.extract._core_metadata import (
     license_or_classifier,
     stated_licence_classifiers,
@@ -34,6 +39,7 @@ from pitloom.extract._license import (
 )
 from pitloom.extract._license_detect import decode_text, read_license_file
 from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
+from pitloom.extract._license_outcomes import OUTSIDE, tried_files
 from pitloom.extract.project._pyproject_fields import (
     PROJECT_LICENSE_KEY,
     drop_outside_file,
@@ -50,16 +56,37 @@ PEP_639_LICENSE_FIELD = PROJECT_LICENSE_KEY
 
 def confine_license_file(
     data: dict[str, Any], project_dir: Path, *, quiet: bool = False
-) -> dict[str, Any]:
+) -> tuple[dict[str, Any], LicenceFilesTried | None]:
     """*data* (with a ``[project]`` table) without ``project.license`` when
     its ``file`` is outside *project_dir*
-    (:func:`~pitloom.extract.project._pyproject_fields.drop_outside_file`)."""
+    (:func:`~pitloom.extract.project._pyproject_fields.drop_outside_file`),
+    with the record of that file, not read; else as it is, and ``None``."""
     license_table = data["project"].get("license")
     name = license_table.get("file") if isinstance(license_table, dict) else None
     if not isinstance(name, str) or not name:
-        return data
+        return data, None
     file = (name, _LICENSE_FILE_FIELD)
-    return drop_outside_file(data, project_dir, "license", file, quiet=quiet)
+    kept = drop_outside_file(data, project_dir, "license", file, quiet=quiet)
+    return kept, None if kept is data else _outside_file(name)
+
+
+def _outside_file(name: str) -> LicenceFilesTried:
+    """The record of the file *name* that ``project.license.file`` names, not
+    read because it is outside the project: its path with ``/`` and its ``..``
+    collapsed, so that one file has one name however the table spells it; or,
+    for one from the root or a drive (``C:x``), which differs between
+    machines, the key that names it."""
+    path = PureWindowsPath(name)
+    if path.drive or path.root:
+        source = pyproject_licence_origin(_LICENSE_FILE_FIELD).ref
+        outcome = SourceOutcome(
+            source=source, outcome=OUTSIDE.outcome, reason=OUTSIDE.reason
+        )
+        return LicenceFilesTried(outcomes=(outcome,))
+    # no label: where it stands among the project's files is theirs to say
+    return tried_files((), {posixpath.normpath(path.as_posix()): OUTSIDE})._replace(
+        labels=()
+    )
 
 
 def _resolve_license_hint(

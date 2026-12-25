@@ -24,6 +24,7 @@ from pitloom.assemble.spdx3._display_text import (
     StatementEscapes,
     escaped_properties,
 )
+from pitloom.assemble.spdx3._license_package_claims import with_stated_licences
 from pitloom.assemble.spdx3._provenance_artifact_metadata import (
     build_source_metadata_annotation,
 )
@@ -363,7 +364,9 @@ def package_provenance(ai_model: AiModelMetadata) -> dict[str, str]:
     resolve_name`) and the claim of how Pitloom recognised its file's format
     (:func:`~pitloom.core.model_format_entry.format_entries`), unless a
     reader recorded its own claim of the format and the format still is that
-    one (a library caller's own words stand). The one provenance every
+    one (a library caller's own words stand), and the claim of each licence
+    (:func:`~pitloom.assemble.spdx3._license_package_claims.\
+with_stated_licences`). The one provenance every
     surface writes for the package."""
     provenance = ai_model.resolve_name()[1]
     recorded = provenance.get(MODEL_FORMAT_KEY)
@@ -371,7 +374,7 @@ def package_provenance(ai_model: AiModelMetadata) -> dict[str, str]:
         del provenance[MODEL_FORMAT_KEY]
     for key, entry in format_entries(ai_model.format_info).items():
         provenance.setdefault(key, entry)
-    return provenance
+    return with_stated_licences(provenance, ai_model.license, ai_model.further_licenses)
 
 
 def _release_time(ai_model: AiModelMetadata) -> datetime | None:

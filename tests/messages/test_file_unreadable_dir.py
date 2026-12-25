@@ -59,7 +59,7 @@ def test_a_removed_current_directory_still_reads_the_card(
         os.getcwd()
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         sources = read_sources(
-            str(dataset), croissant=None, license_declared="MIT", caller_info="x"
+            str(dataset), croissant=None, license_declared="MIT", caller=None
         )
     monkeypatch.chdir(tmp_path)
     assert not _warnings(caplog)
@@ -95,7 +95,7 @@ def test_what_escapes_the_reader_is_one_masked_cut_line(
             side_effect=RuntimeError(failure),
         ),
     ):
-        read_sources("corpus", croissant=None, license_declared=None, caller_info="x")
+        read_sources("corpus", croissant=None, license_declared=None, caller=None)
     (record,) = _warnings(caplog)
     text = record.getMessage()
     assert text.startswith("DIR=corpus: could not read for the dataset card; ")

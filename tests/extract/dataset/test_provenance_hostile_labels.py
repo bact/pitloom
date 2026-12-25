@@ -5,8 +5,7 @@
 
 """A hostile source label must not forge a provenance segment.
 
-``read_croissant(label=...)``, ``read_dataset_card(label=...)`` and
-:func:`~pitloom.extract.dataset.licence.dataset_licence` write the label into
+``read_croissant(label=...)`` and ``read_dataset_card(label=...)`` write the label into
 every provenance string; a ``|`` in it would otherwise add an ``Evidence:``
 or ``Source:`` segment that a merge acts on.
 
@@ -22,7 +21,6 @@ import pytest
 
 from pitloom.core.provenance import parse_provenance_value
 from pitloom.extract.dataset import read_croissant, read_dataset_card
-from pitloom.extract.dataset.licence import HUB_CARD, dataset_licence
 
 FIXTURES = Path(__file__).parent.parent.parent / "fixtures" / "croissant"
 BENIGN = "lab"
@@ -56,28 +54,21 @@ def _card(tmp: Path, label: str) -> dict[str, str]:
     return meta.provenance
 
 
-def _licence_list(_tmp: Path, label: str) -> dict[str, str]:
-    found = dataset_licence(
-        ["mit", "apache-2.0"],
-        source=label,
-        field_prefix="cardData.",
-        lister=HUB_CARD,
+def _other_card(tmp: Path, label: str) -> dict[str, str]:
+    directory = tmp / "other"
+    directory.mkdir(exist_ok=True)
+    (directory / "README.md").write_bytes(
+        b"---\nlicense: other\nlicense_name: Custom\nlicense_link: u\n---\n"
     )
-    assert found is not None
-    return {"license": found.provenance}
-
-
-def _licence_other(_tmp: Path, label: str) -> dict[str, str]:
-    found = dataset_licence("other", source=label, name="Custom", link="u")
-    assert found is not None
-    return {"license": found.provenance}
+    meta = read_dataset_card(directory, label=label)
+    assert meta is not None
+    return meta.provenance
 
 
 READERS = {
     "croissant": _croissant,
     "card": _card,
-    "licence-list": _licence_list,
-    "licence-other": _licence_other,
+    "licence-other": _other_card,
 }
 
 
@@ -94,7 +85,7 @@ def test_hostile_label_keeps_provenance_shape(
     forged = run(tmp_path, label)
     assert len(benign) >= 1
     assert forged.keys() == benign.keys()
-    suffix = "/README.md" if reader == "card" else ""
+    suffix = "/README.md" if reader != "croissant" else ""
     for field, value in benign.items():
         # Guard against a vacuous pass: the benign value names the label.
         assert f"Source: {BENIGN}{suffix}" in value

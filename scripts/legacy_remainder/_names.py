@@ -50,7 +50,6 @@ ROWS: Final[tuple[Row, ...]] = (
             "Role",
             "Note",
             "Normalized-From",
-            "Narrowed-From",
             "Deprecated-License-Id",
         )
     ),
@@ -63,7 +62,6 @@ ROWS: Final[tuple[Row, ...]] = (
         "provenance_record",
         "provenance_notes",
         "joined_notes",
-        "without_provenance_segment",
     ),
     *_names(
         "L3",
@@ -134,9 +132,9 @@ ROWS: Final[tuple[Row, ...]] = (
 )
 
 # Inventory names with no identifier to look for (open points, listed in
-# working-docs/implementation/legacy-remainder-report.md): L7 `Fact.provenance`
-# (a generic attribute), V2 and V4 (no unique function), C4, C5, S2 (the
-# keys "field" and "legacy" at five hand-copied sites).
+# working-docs/implementation/legacy-remainder-report.md): V2 and V4 (no
+# unique function), C4, C5, S2 (the keys "field" and "legacy" at five
+# hand-copied sites).
 
 #: Files whose strings look like an old segment and are not: the path's end
 #: to the reason. Their other rows count as anywhere.

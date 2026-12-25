@@ -14,31 +14,24 @@ dependency's are).
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from dataclasses import dataclass
-from functools import partial
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass, field
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._display_text import (
-    LICENSE,
-    LICENSE_RELATIONSHIP,
-    StatementEscapes,
-)
+from pitloom.assemble.spdx3._display_text import LICENSE, LICENSE_RELATIONSHIP
 from pitloom.assemble.spdx3._license_conclusion import attach_package_licenses
-from pitloom.assemble.spdx3._license_elements import (
-    get_or_create_license_element,
-)
+from pitloom.assemble.spdx3._license_elements import LicenceDoc, license_element
 from pitloom.assemble.spdx3._license_package_claims import with_licence_claims
 from pitloom.assemble.spdx3._license_relationship import build_license_relationship
-from pitloom.assemble.spdx3.provenance import (
-    ProvenanceEncoder,
-    is_license_concluded,
-    parse_provenance_value,
-)
+from pitloom.core import claim as cm
+from pitloom.core.claim import SourceOutcome
 from pitloom.core.licence_settings import DEFAULT_LICENSE_VARIANT, LicenseVariant
-from pitloom.core.provenance import ProvenanceConfig
-from pitloom.core.stated_licence import StatedLicence, joined_licences
+from pitloom.core.stated_licence import (
+    LicenceFilesTried,
+    StatedLicence,
+    joined_licences,
+)
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract._dependency_licences import (
     DependencyLicence,
@@ -62,162 +55,62 @@ def _mapped_elements(
     return {require_spdx_id(m): m for m in mapped if isinstance(m, spdx3.Element)}
 
 
-# pylint: disable-next=too-many-arguments,too-many-positional-arguments
-def add_license_relationships(
+def add_stated_license(
     license_id: str,
     package_spdx_id: str,
-    license_provenance: str,
-    doc: tuple[spdx3.CreationInfo, str, str],
+    doc: LicenceDoc,
     exporter: Spdx3JsonExporter,
-    config: ProvenanceConfig | None,
-    encoder: ProvenanceEncoder | None,
-    *,
-    escapes: StatementEscapes | None = None,
 ) -> list[tuple[str, spdx3.Element]]:
-    """Build the licence element for *license_id* and its declared or
-    concluded relationship from *package_spdx_id*
-    (:func:`build_license_elements`), add the relationship to *exporter* and
-    return the licence elements, sorted by id, then the relationship, each
-    labelled for the display-text warning
+    """Build the element of the licence *license_id* of a model or a dataset
+    and its ``hasDeclaredLicense`` from *package_spdx_id*, add the
+    relationship to *exporter* and return the licence elements, sorted by id,
+    then the relationship, each labelled for the display-text warning
     (:data:`~pitloom.assemble.spdx3._display_text.LICENSE`,
-    :data:`~pitloom.assemble.spdx3._display_text.LICENSE_RELATIONSHIP`).
-    *doc* is the creation info, document name and uuid; *escapes* the
-    collector of the model *package_spdx_id* is, or cites, if any."""
-    creation_info, doc_name, doc_uuid = doc
-    relationships = build_license_elements(
-        license_id=license_id,
-        package_spdx_id=package_spdx_id,
-        license_provenance=license_provenance,
-        creation_info=creation_info,
-        doc_name=doc_name,
-        doc_uuid=doc_uuid,
-        exporter=exporter,
-        provenance_config=config,
-        encoder=encoder,
-        escapes=escapes,
-    )
-    licenses: dict[str, spdx3.Element] = {}
-    for rel in relationships:
-        if rel is None:
-            continue
-        exporter.add_relationship(rel)
-        for target in rel.to:
-            target_id = target if isinstance(target, str) else require_spdx_id(target)
-            element = exporter.object_set.find_by_id(target_id)
-            if isinstance(element, spdx3.Element):
-                licenses[target_id] = element
-            licenses.update(_mapped_elements(element, exporter))
-    return [(LICENSE, licenses[key]) for key in sorted(licenses)] + [
-        (LICENSE_RELATIONSHIP, rel) for rel in relationships if rel is not None
-    ]
+    :data:`~pitloom.assemble.spdx3._display_text.LICENSE_RELATIONSHIP`);
+    none when it states no licence. Neither holds provenance: the claim of
+    the licence is on the model or the dataset
+    (:func:`~pitloom.assemble.spdx3._license_package_claims.\
+with_stated_licences`).
+
+    Whoever states it, it is stated: by the element's own metadata, or by a
+    library caller. The licences of the main package and of a dependency, of
+    which one may be concluded, are built by
+    :mod:`pitloom.assemble.spdx3._license_conclusion`."""
+    found = license_element(license_id, doc, exporter)
+    if found is None:
+        return []
+    kind = spdx3.RelationshipType.hasDeclaredLicense
+    rel = build_license_relationship(package_spdx_id, found, kind, doc)
+    exporter.add_relationship(rel)
+    element = exporter.object_set.find_by_id(found.spdx_id)
+    licenses = _mapped_elements(element, exporter)
+    if isinstance(element, spdx3.Element):
+        licenses[found.spdx_id] = element
+    labelled = [(LICENSE, licenses[key]) for key in sorted(licenses)]
+    return [*labelled, (LICENSE_RELATIONSHIP, rel)]
 
 
-# pylint: disable-next=too-many-arguments,too-many-positional-arguments,too-many-locals
-def build_license_elements(
-    license_id: str,
-    package_spdx_id: str,
-    license_provenance: str,
-    creation_info: spdx3.CreationInfo,
-    doc_name: str,
-    doc_uuid: str,
-    exporter: Spdx3JsonExporter,
-    *,
-    provenance_config: ProvenanceConfig | None = None,
-    encoder: ProvenanceEncoder | None = None,
-    escapes: StatementEscapes | None = None,
-) -> tuple[spdx3.Relationship | None, spdx3.Relationship | None]:
-    """Get or create the licence element of *license_id* and build its
-    relationship, declared XOR concluded by its source
-    (:func:`~pitloom.assemble.spdx3.provenance.is_license_concluded` on
-    *license_provenance*): a source is the package's own statement, so
-    declared; an entry with no source concluded. With no entry at all
-    (``""``), the metadata states it and does not say where: declared.
-
-    The licences of the main package and of a dependency are built by
-    :mod:`pitloom.assemble.spdx3._license_conclusion`.
-
-    *escapes* is the collector of the model *package_spdx_id* is, or
-    cites, if any: each statement written is noted there.
-    """
-    element_of = partial(
-        get_or_create_license_element,
-        creation_info=creation_info,
-        doc_name=doc_name,
-        doc_uuid=doc_uuid,
-        exporter=exporter,
-        provenance_config=provenance_config,
-        encoder=encoder,
-        escapes=escapes,
-    )
-    relate = partial(
-        build_license_relationship,
-        package_spdx_id,
-        creation_info=creation_info,
-        doc_name=doc_name,
-        doc_uuid=doc_uuid,
-        exporter=exporter,
-        provenance_config=provenance_config,
-        encoder=encoder,
-        escapes=escapes,
-    )
-    element = element_of(license_id, license_provenance)
-    if element is None:
-        return None, None
-    entry = parse_provenance_value(license_provenance)
-    if license_provenance and is_license_concluded(entry):
-        return None, relate(element, spdx3.RelationshipType.hasConcludedLicense)
-    return relate(element, spdx3.RelationshipType.hasDeclaredLicense), None
-
-
-# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def build_file_declared_license(
     license_id: str,
     file_spdx_id: str,
-    license_provenance: str,
-    creation_info: spdx3.CreationInfo,
-    doc_name: str,
-    doc_uuid: str,
+    doc: LicenceDoc,
     exporter: Spdx3JsonExporter,
-    *,
-    provenance_config: ProvenanceConfig | None = None,
-    encoder: ProvenanceEncoder | None = None,
 ) -> spdx3.Relationship | None:
-    """Get-or-create the licence element for *license_id* and return a
-    ``hasDeclaredLicense`` Relationship from *file_spdx_id* to it (``None``
-    when *license_id* states no licence).
+    """The ``hasDeclaredLicense`` relationship from *file_spdx_id* to the
+    element of *license_id*, which is got or made (a file whose licence is
+    the project's or another file's shares its element); ``None`` when that
+    states no licence.
 
     A file's own ``SPDX-License-Identifier`` tag is always its own
     ``declared`` claim by construction -- there is exactly one candidate at
-    file granularity, nothing to disambiguate against -- so this does not
-    consult the source at all.
-
-    Dedup is by ``(kind, value)`` via :func:`get_or_create_license_element`
-    -- a file whose licence matches the project's or another file's reuses
-    the same element.
+    file granularity, nothing to disambiguate against. The claim is on the
+    file.
     """
-    element = get_or_create_license_element(
-        license_id,
-        license_provenance,
-        creation_info,
-        doc_name,
-        doc_uuid,
-        exporter,
-        provenance_config=provenance_config,
-        encoder=encoder,
-    )
+    element = license_element(license_id, doc, exporter)
     if element is None:
         return None
-    return build_license_relationship(
-        file_spdx_id,
-        element,
-        spdx3.RelationshipType.hasDeclaredLicense,
-        creation_info,
-        doc_name,
-        doc_uuid,
-        exporter,
-        provenance_config=provenance_config,
-        encoder=encoder,
-    )
+    kind = spdx3.RelationshipType.hasDeclaredLicense
+    return build_license_relationship(file_spdx_id, element, kind, doc)
 
 
 @dataclass
@@ -238,6 +131,22 @@ class WeakLicense:
     #: What the sources asked so far stated beside them, naming no licence
     #: (``Dual``).
     beside: DependencyLicence = DependencyLicence(None, "")
+    #: The source outcome of each source of the licence that gave no claim,
+    #: in the order asked, each once (:meth:`note`).
+    outcomes: dict[SourceOutcome, None] = field(default_factory=dict)
+
+    def note(self, outcomes: Iterable[SourceOutcome]) -> None:
+        """Keep each of *outcomes* not kept yet."""
+        self.outcomes.update(dict.fromkeys(outcomes))
+
+    def recorded(self) -> tuple[SourceOutcome, ...]:
+        """The outcomes as the SBOM lists them: the stated values, the
+        installed record's before PyPI's, which is asked after it, then the
+        licence files in the order read."""
+        files = (cm.KIND_PACKAGE_FILE, cm.KIND_POINTER)
+        kinds = [(one.source.kind, one) for one in self.outcomes]
+        kinds.sort(key=lambda k: (k[0] in files, k[0] == cm.KIND_REGISTRY))
+        return tuple(one for _, one in kinds)
 
     def hold(self, licence: RootLicence | None) -> None:
         """Keep the first one stated; a later one adds nothing."""
@@ -261,12 +170,14 @@ def apply_dependency_license(
     metadata: DependencyLicence,
     files: Sequence[StatedLicence],
     dep_package: spdx3.software_Package,
-    doc: tuple[spdx3.CreationInfo, str, str],
+    doc: LicenceDoc,
     exporter: Spdx3JsonExporter,
     *,
     variant: LicenseVariant = DEFAULT_LICENSE_VARIANT,
     weak: WeakLicense | None = None,
     entries: dict[str, str] | None = None,
+    tried: LicenceFilesTried | None = None,
+    last: bool = False,
 ) -> bool:
     """Declare for *dep_package* each licence its *metadata* record and its
     installed licence *files* state, and conclude one, by the rules of the
@@ -277,10 +188,12 @@ def apply_dependency_license(
     ``False`` lets the caller ask the next source, an
     ``UNKNOWN``/``NOASSERTION`` held in *weak*, and so are files whose own
     words are the licence only when no source names one. *entries*, the
-    package's own provenance entries, takes that of its licences.
+    package's own provenance entries, takes that of its licences; *weak* also
+    the outcome of each source that gave no claim, of the files *tried* and
+    of the values. *last*: no later source is asked, so nothing is held.
     *doc* is the creation info, document name and uuid."""
     asked = metadata
-    if weak is not None and weak.own_text:
+    if weak is not None and weak.own_text and not last:
         metadata = weak.with_earlier(metadata)
         files = joined_licences(files, weak.own_text)
     licences = read_dependency_licences(
@@ -288,8 +201,11 @@ def apply_dependency_license(
         metadata,
         files,
         variant,
-        hold_own_text=weak is not None,
+        hold_own_text=weak is not None and not last,
+        tried=tried,
     )
+    if weak is not None:
+        weak.note(licences.outcomes)
     if weak is not None and licences.held:
         weak.own_text, weak.beside = licences.held, metadata
     added = attach_package_licenses(
@@ -300,7 +216,7 @@ def apply_dependency_license(
     )
     if entries is not None:
         entries.update(with_licence_claims(entries, licences))
-    if weak is not None and not added:
+    if weak is not None and not added and not last:
         weak.hold(placeholder_of(asked, files))
     return added
 
@@ -308,7 +224,7 @@ def apply_dependency_license(
 def emit_weak_license(
     weak: WeakLicense,
     dep_package: spdx3.software_Package,
-    doc: tuple[spdx3.CreationInfo, str, str],
+    doc: LicenceDoc,
     exporter: Spdx3JsonExporter,
     entries: dict[str, str] | None,
 ) -> None:
@@ -323,7 +239,9 @@ def emit_weak_license(
             dep_package,
             doc,
             exporter,
+            weak=weak,
             entries=entries,
+            last=True,
         )
     elif weak.licence is not None:
         licences = RootLicences((weak.licence,))

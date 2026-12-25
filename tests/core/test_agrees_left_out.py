@@ -22,6 +22,7 @@ import pytest
 from pitloom.assemble.spdx3._conflict_written import written_record
 from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core import claim as cm
+from pitloom.core.agrees_left_out import say_bad_reason_class
 from pitloom.core.base_model_statements import BaseStatement
 from pitloom.core.config import FragmentConfig
 from pitloom.core.creation import CreationMetadata
@@ -301,3 +302,20 @@ def test_the_sound_copy_of_a_record_is_kept(
         '"agrees":[{"asserter":"ai-agent"' in s for s in again.statements[1:]
     )
     assert len(_warned(caplog)) == 1
+
+
+def test_each_broken_rule_of_a_reason_class_is_said_for_its_source(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    claim = cm.Claim(field="version", source=cm.SourceRef(label="a.txt", kind="card"))
+    with caplog.at_level(logging.WARNING):
+        for rules in ("reason-class-wrong", "reason-class-missing"):
+            say_bad_reason_class(claim, rules)
+            say_bad_reason_class(claim, rules)
+    lines = [
+        r.getMessage()
+        for r in caplog.records
+        if getattr(r, CODE_ATTR, None) == "claim-invalid/reason-class"
+    ]
+    assert len(lines) == 2
+    assert all("FILE=a.txt: " in line for line in lines)

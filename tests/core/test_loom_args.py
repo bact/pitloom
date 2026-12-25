@@ -80,7 +80,7 @@ def test_the_licence_argument_has_one_name(
         with pytest.raises(TypeError, match="unexpected keyword .*'declared_license'"):
             call("a.txt", declared_license="0BSD")
     text = out.read_text(encoding="utf-8")
-    assert "Field: license_declared" in text and '"MIT"' in text
+    assert "Location: license_declared" in text and '"MIT"' in text
     assert "0BSD" not in text
 
 

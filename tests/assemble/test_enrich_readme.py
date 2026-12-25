@@ -167,7 +167,10 @@ def test_enrich_fills_license_gap() -> None:
         model = AiModelMetadata()
         result = ReadmeEnricher().enrich(model, model_dir=p)
     assert model.license == "mit"
-    assert model.provenance["license"] == "Source: README.md | Method: yaml_frontmatter"
+    assert model.provenance["license"] == (
+        "Source: README.md | Kind: card | Location: #/license"
+        " | Asserter: originator | Basis: declared"
+    )
     assert found_fields(result) == [("license", "mit")]
 
 

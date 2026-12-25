@@ -3,8 +3,8 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Evidence levels of a recorded fact, and the one writer of their provenance
-segment.
+"""Evidence levels of a recorded fact, its precedence over what is recorded
+already, and the one writer of the levels' old provenance segment.
 
 A fact is ``measured_stat`` (taken from the file system without reading),
 ``measured_read`` (computed by reading; written as no segment at all),
@@ -16,8 +16,7 @@ at its limit) or ``not_measured`` (not safe to read, nothing declared).
 string; :func:`pitloom.core.provenance.parse_provenance_value` reads it back
 under :data:`EVIDENCE_KEY` and :data:`REASON_KEY`.
 
-:class:`Fact` is a value with its level and source, and writes its own
-provenance through :func:`evidence_segment`; :func:`count_fact` makes one of
+:class:`Fact` is a value with its level and source; :func:`count_fact` makes one of
 a byte size or count within Rule 3's bound; :func:`record_fact` records one
 in an element's provenance by the levels' precedence, and
 :func:`record_stated` adds what the sources stated without replacing it.
@@ -33,10 +32,6 @@ from typing import Generic, TypeVar
 from pitloom.core import claim
 from pitloom.core.claim.class_problems import blocking
 from pitloom.core.internal_error import InternalError
-from pitloom.core.provenance import (
-    parse_provenance_value,
-    provenance_source,
-)
 
 T = TypeVar("T")
 
@@ -124,8 +119,7 @@ def evidence_segment(level: str, reason: str | None = None) -> str:
 
 
 #: Precedence of a recorded level (Rule 1): measured beats declared beats a
-#: lower bound beats not_measured. An entry with no ``Evidence:`` segment is
-#: a source's statement, so declared.
+#: lower bound beats not_measured.
 _RANK: dict[str, int] = {
     MEASURED_STAT: 3,
     MEASURED_READ: 3,
@@ -178,10 +172,8 @@ class Fact(Generic[T]):
         level: :data:`MEASURED_READ`, :data:`MEASURED_STAT`,
             :data:`DECLARED` or :data:`NOT_MEASURED` (a lower bound needs a
             budget a fact does not carry yet).
-        source: What the value was taken from (the provenance
-            ``Source:``), as named: :meth:`provenance` escapes it
-            (:func:`pitloom.core.provenance.provenance_source`); ``None``
-            exactly for ``measured_read``, which writes no provenance.
+        source: What the value was taken from, as named; ``None`` exactly
+            for ``measured_read``.
         reason: Why ``not_measured``, a :data:`REASON_CODES` code; ``None``
             for every other level.
 
@@ -227,14 +219,6 @@ class Fact(Generic[T]):
         code)."""
         return cls(None, NOT_MEASURED, source, reason)
 
-    def provenance(self) -> str | None:
-        """The provenance entry: ``"Source: <source> | <segment>"``
-        (:func:`evidence_segment`); ``None`` for ``measured_read``."""
-        if self.source is None:
-            return None
-        segment = evidence_segment(self.level, self.reason)
-        return f"{provenance_source(self.source)} | {segment}"
-
 
 def count_fact(value: int, level: str, source: str, field: str) -> Fact[int]:
     """A byte size or count *value* of *source*'s *field* at the evidence
@@ -262,14 +246,13 @@ def count_fact(value: int, level: str, source: str, field: str) -> Fact[int]:
 
 def _entry_rank(entry: str) -> int:
     """The precedence of a provenance *entry* already recorded: of its
-    ``Basis`` for a claim string (:class:`pitloom.core.claim.ClaimText`),
-    of its ``Evidence`` for any other string; an entry with neither, or a
-    claim string that cannot be read, ranks as declared."""
-    if isinstance(entry, claim.ClaimText):
-        basis = readable_basis(claim.parse_claim_string(entry, field=""))
-        return _RANK[DECLARED] if basis is None else _BASIS_RANK[basis]
-    level = parse_provenance_value(entry).get(EVIDENCE_KEY, DECLARED)
-    return _RANK.get(level, _RANK[DECLARED])
+    ``Basis`` for a claim string (:class:`pitloom.core.claim.ClaimText`). A
+    claim string with none, or that cannot be read, and any other string (a
+    statement with no claim, whatever its text says) rank as declared."""
+    if not isinstance(entry, claim.ClaimText):
+        return _RANK[DECLARED]
+    basis = readable_basis(claim.parse_claim_string(entry, field=""))
+    return _RANK[DECLARED] if basis is None else _BASIS_RANK[basis]
 
 
 def record_fact(
@@ -278,28 +261,30 @@ def record_fact(
     fact: Fact[T] | None,
     set_value: Callable[[T], object] | None = None,
     *,
-    entry: str | None = None,
+    entry: str | None,
 ) -> None:
     """Record *fact* about *field* in an element's *provenance*, and its
     value through *set_value*, unless *field*'s entry there is of the same
-    or a higher level: measured beats declared (a source's statement, an
-    entry with no ``Evidence:``) beats ``not_measured``, which so never
-    replaces a value. A winning fact's entry goes last (a ``measured_read``
-    one writes none, so it only removes the entry it replaces); it is
-    *entry* when given, for a fact still written in an older form (a Git
-    LFS pointer's hash). A field with no entry is open: record a measured
-    fact after the statements it may replace. Nothing for no *fact*."""
+    or a higher level: measured beats declared (a source's statement)
+    beats ``not_measured``, which so never replaces a value. *entry*, the
+    fact's claim string, goes last when the fact wins. A field with no
+    entry is open: record a measured fact after the statements it may
+    replace. Nothing for no *fact*.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: *fact* comes with no
+            claim string (each writer of a fact makes one)."""
     if fact is None:
         return
+    if not isinstance(entry, claim.ClaimText):
+        raise InternalError(f"a fact about {field!r} is recorded with no claim")
     held = provenance.get(field)
     if held is not None and _RANK[fact.level] <= _entry_rank(held):
         return
     if fact.value is not None and set_value is not None:
         set_value(fact.value)
     provenance.pop(field, None)
-    written = fact.provenance() if entry is None else entry
-    if written is not None:
-        provenance[field] = written
+    provenance[field] = entry
 
 
 def record_stated(provenance: dict[str, str], stated: dict[str, str]) -> None:

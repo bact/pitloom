@@ -46,9 +46,8 @@ version_spelling)` and `Expansion-2: gpl-2.0+ -> GPL-2.0-or-later
    beside a deprecated id kept as written (`GPL-2.0/MIT`), whose category hides
    the slash in that of the whole.
 7. **A licence candidate of `conflict/2`** (8.2c, built) holds the same claim,
-   so its steps are by operand too. The older string form keeps the whole value
-   (`normalization_notes`): the licence entry of a model, a dataset or a source
-   file, until 7.3b.
+   so its steps are by operand too, and so has the licence claim of a model, a
+   dataset or a source file (7.3b).
 8. **A library caller's claim that names its own `tool`** keeps it, and the
    change LicenseID made is said beside it (`change`, `written` and the steps)
    with no tool of its own; a claim of a match has no `written`, by the rule of
