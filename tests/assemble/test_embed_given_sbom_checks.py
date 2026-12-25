@@ -21,7 +21,7 @@ from typing import Any
 import pytest
 
 from pitloom import _sbom_document
-from pitloom._sbom_document import parsed_sbom, sbom_graph
+from pitloom._sbom_document import embedded_extension, parsed_sbom, sbom_graph
 from pitloom._sbom_file_hashes import files_with_other_hashes
 from pitloom._sbom_format import detect_sbom_format
 from pitloom.core.lfs_pointer import LfsPointer
@@ -85,6 +85,7 @@ _POINTER = LfsPointer(oid=_B, size=1)
         ),
         # One name in two Unicode forms.
         ([_file("e\u0301.py", ("sha256", _B))], _wheel_file("\u00e9.py"), True),
+        ([_file("\u00e9.py", ("sha256", _B))], _wheel_file("e\u0301.py"), True),
         # A package of the name is no file; a broken element is not compared.
         (
             [_file("d/a.py", ("sha256", _B)) | {"type": "software_Package"}],
@@ -105,7 +106,15 @@ _POINTER = LfsPointer(oid=_B, size=1)
     ],
     ids=[
         *["same", "upper-case", "other", "other-sha512", "one-agrees", "not-in-wheel"],
-        *["md5", "not-hashed", "lfs-oid", "unicode-form", "package", "broken"],
+        *[
+            "md5",
+            "not-hashed",
+            "lfs-oid",
+            "unicode-form",
+            "unicode-form-2",
+            "package",
+            "broken",
+        ],
     ],
 )
 def test_files_with_other_hashes(
@@ -152,7 +161,7 @@ _FORMATS = {
 
 
 @pytest.mark.usefixtures("offline_spdx3_validate")
-@pytest.mark.parametrize("basename", [None, "bom", "bom{ext}"])
+@pytest.mark.parametrize("basename", [None, "bom", "bom{ext}", "bom{EXT}"])
 @pytest.mark.parametrize("kind", sorted(_FORMATS))
 def test_another_format_is_stored_under_its_own_extension(
     tmp_path: Path,
@@ -165,7 +174,11 @@ def test_another_format_is_stored_under_its_own_extension(
     given = tmp_path / "given.json"
     given.write_text(json.dumps(document), encoding="utf-8")
     wheel = make_wheel(tmp_path)
-    named = [] if basename is None else [basename.format(ext=extension)]
+    named = (
+        []
+        if basename is None
+        else [basename.format(ext=extension, EXT=extension.upper())]
+    )
     options = ["--sbom-basename", *named] if named else []
     done = run_cli(
         *(monkeypatch, capsys, "embed-wheel", wheel, "--sbom", given),
@@ -173,7 +186,91 @@ def test_another_format_is_stored_under_its_own_extension(
     )
     assert done.status == 0, done.err
     stem = "demo-1.0" if basename is None else "bom"
-    assert done.out[-1].endswith(f"/sboms/{stem}{extension}")
+    assert done.out[-1].lower().endswith(f"/sboms/{stem}{extension}")
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        json.dumps({"@context": _CONTEXT, "bomFormat": "CycloneDX"}).encode(),
+        b"[" * 200_000,
+        b"{",
+        b"[]",
+    ],
+    ids=["spdx3", "too-deep", "cut-short", "array"],
+)
+def test_the_extension_of_any_other_content_is_that_of_spdx3(body: bytes) -> None:
+    assert embedded_extension(body) == ".spdx3.json"
+
+
+def test_an_sbom_of_the_same_name_in_another_format_is_said(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """``Demo-1.0.cdx.json`` is one file with neither the new SBOM nor
+    another tool's, which has its own name and gets no line."""
+    held = {"Demo-1.0.cdx.json": b"{}", "auditwheel.cdx.json": b"{}", "x.txt": b""}
+    wheel = make_wheel(tmp_path, sboms=held)
+    done = run_cli(monkeypatch, capsys, "embed-wheel", wheel, "--offline")
+    said = [line for line in done.err if "/held]" in line]
+    assert (done.status, len(said)) == (0, 1), done.err
+    assert "Demo-1.0.cdx.json': an SBOM of the same name under another" in said[0]
+    again = run_cli(monkeypatch, capsys, "embed-wheel", wheel, "--offline")
+    assert [line for line in again.err if "/held]" in line] == said
+
+
+_PACKAGE = {"type": "software_Package", "name": "demo", "software_packageVersion": "2"}
+_SBOM_NODE = {"type": "software_Sbom"}
+
+
+@pytest.mark.parametrize(
+    ("root", "codes"),
+    [
+        ([_PACKAGE], ["wheel-sbom-conflict"]),
+        ([_SBOM_NODE | {"rootElement": [_PACKAGE]}], ["wheel-sbom-conflict"]),
+        ([_SBOM_NODE | {"rootElement": [[1]]}], ["wheel-sbom-unusable"]),
+        ([{}], ["wheel-sbom-unusable"]),
+        ([[1]], ["wheel-sbom-unusable"]),
+        ([{"type": ["software_Package"]}], ["wheel-sbom-unusable"]),
+        ("urn:x", ["wheel-sbom-unusable"]),
+    ],
+    ids=[
+        *["package", "sbom", "sbom-of-a-list", "empty", "list", "type-list"],
+        "not-a-list",
+    ],
+)
+@pytest.mark.parametrize("graph", [False, True], ids=["no-graph", "graph"])
+def test_an_element_nested_as_the_root_is_the_subject(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    root: object,
+    codes: list[str],
+    graph: bool,
+) -> None:
+    """In place of its id, as a document with no ``@graph`` holds it; the
+    next wheel is checked whatever the first one holds."""
+    document = {"type": "SpdxDocument", "spdxId": "urn:x", "rootElement": root}
+    whole = {"@graph": [document]} if graph else document
+    body = json.dumps({"@context": _CONTEXT, **whole}).encode()
+    wheel = make_wheel(tmp_path / "1", sboms={"s.spdx3.json": body})
+    other = make_wheel(tmp_path / "2", sboms={"s.spdx3.json": spdx3_sbom()})
+    done = run_cli(monkeypatch, capsys, "verify-wheel", wheel, other)
+    assert (done.status, done.codes, len(done.out)) == (0, codes, 2), done.err
+
+
+@pytest.mark.parametrize("stated", [5, "build", None])
+def test_an_embedded_sbom_with_a_broken_type_is_kept(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    stated: object,
+) -> None:
+    document = json.loads(spdx3_sbom(pitloom_types=["build"]))
+    (node,) = [n for n in document["@graph"] if n["type"] == "software_Sbom"]
+    node["software_sbomType"] = stated
+    wheel = make_wheel(tmp_path, sboms={"s.spdx3.json": json.dumps(document).encode()})
+    done = run_cli(monkeypatch, capsys, "embed-wheel", wheel, "--offline")
+    assert (done.status, done.codes[-1]) == (0, "wheel-sbom-conflict/held"), done.err
 
 
 _DOCUMENTS = {

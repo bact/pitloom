@@ -83,7 +83,10 @@ object in another format under another name is embedded, with a `WARNING:`
 that its name and version cannot be cross-checked
 ([`wheel-sbom-unusable`](message-codes-wheel-sboms.md#wheel-sbom-unusable)).
 The file is stored as `<basename>.spdx3.json`, whatever it is called: CycloneDX
-JSON as `<basename>.cdx.json` and SPDX 2 JSON as `<basename>.spdx.json`.
+JSON as `<basename>.cdx.json` and SPDX 2 JSON as `<basename>.spdx.json`. An
+SBOM already there under the same base name with another of these extensions is
+kept, with a `WARNING:`
+([`wheel-sbom-conflict/held`](message-codes-wheel-sboms.md#wheel-sbom-conflictheld)).
 
 A file the SBOM lists under the name of a wheel's file, with another SHA-256 or
 SHA-512, means an SBOM of other source or of another build: one `WARNING:` with
@@ -287,8 +290,8 @@ loom verify-wheel dist/*.whl --fail-on-mismatch
 
 - A missing SBOM is an `ERROR:` (exit 1,
   [`wheel-sbom-missing`](message-codes-wheel-sboms.md#wheel-sbom-missing)).
-- A `.spdx3.json` entry that is broken (cut short, empty, not JSON, or JSON
-  that is not an object) is an `ERROR:` and `STATUS=failed` (exit 1,
+- A `.spdx3.json` entry that is broken (cut short, empty, not JSON, holding
+  `NaN`, or JSON that is not an object) is an `ERROR:` and `STATUS=failed` (exit 1,
   [`json-malformed`](message-codes-text.md#json-malformed)), with or without
   `--fail-on-mismatch`; the other wheels are still checked.
 - A non-conventional extension is a `WARNING:` only (exit 0,
