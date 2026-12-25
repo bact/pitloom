@@ -49,7 +49,11 @@ add elements, so the relation had no way onto that edge.
   pair. With two scopes stated, or two edges without one, nothing says which, so
   all stay (merging the files one at a time can then differ from merging them
   at once). First built as one group in id order, which could give `complete`
-  and `runtime` to one edge that no input stated so. Taken 2026-12-25, owner to confirm.
+  and `runtime` to one edge that no input stated so; for the same reason a
+  `completeness` that only the edge with no `scope` states keeps the two apart.
+  Under one `spdxId`, two edges of a lifecycle type with other ends or another
+  type are two (`same_lineage`): two runs number their edges differently, and
+  one class for all would otherwise join a `dependsOn` to `b` and one to `c`. Taken 2026-12-25, owner to confirm.
 - Type `other` (owner ruling R-82, 2026-12-23: the fold stays in every
   builder, but two `other` relationships can be different ones, so other
   metadata is looked at): the type says nothing, so its texts (`comment`,

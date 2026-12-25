@@ -210,3 +210,90 @@ def test_a_relationship_without_an_id_is_read_too() -> None:
     objects.add(spdx3.Relationship(relationshipType=spdx3.RelationshipType.dependsOn))
     read_lifecycle_class(objects)
     assert [type(o) for o in objects.objects] == [spdx3.LifecycleScopedRelationship]
+
+
+@pytest.mark.parametrize("classes", [("", "runtime"), (None, None)], ids=str)
+@pytest.mark.parametrize(
+    ("other", "prop"),
+    [
+        ({"to": [f"{_BASE}#c"]}, "to"),
+        ({"from": f"{_BASE}#c"}, "to"),
+        ({"relationshipType": "hasOptionalDependency"}, "relationshipType"),
+    ],
+    ids=["to", "from", "type"],
+)
+def test_two_edges_of_one_id_stay_two(
+    tmp_path: Path,
+    capfd: pytest.CaptureFixture[str],
+    classes: tuple[str | None, str | None],
+    other: dict[str, Any],
+    prop: str,
+) -> None:
+    """Two runs can number their relationships differently."""
+    first, second = classes
+    package = {"type": "software_Package", "spdxId": f"{_BASE}#c", "name": "c"}
+    graphs = (
+        _document(_BASE, package, _edge(_KEPT, first)),
+        _document(_FRAG, package, _edge(_KEPT, second, **other)),
+    )
+    said = []
+    for at, order in enumerate((graphs, graphs[::-1])):
+        folder = tmp_path / str(at)
+        folder.mkdir()
+        for name, graph in zip("ab", order, strict=True):
+            (folder / f"{name}.json").write_text(json.dumps(graph), "utf-8")
+        capfd.readouterr()
+        merged = json.loads(generate_merged_sbom(folder))["@graph"]
+        edges = [e for e in merged if "relationshipType" in e]
+        want = [_edge(_KEPT, first), _edge(_KEPT, second, **other)]
+        shape = [(e["from"], e["to"], e["relationshipType"]) for e in want]
+        got = [(e["from"], e["to"], e["relationshipType"]) for e in edges]
+        assert sorted(got) == sorted(shape)
+        assert {e.get("scope") for e in edges} == {first or None, second or None}
+        said.append(capfd.readouterr().err)
+    assert all(f"with another {prop}; both kept" in lines for lines in said)
+
+
+@pytest.mark.parametrize(
+    ("unscoped", "scoped", "kept"),
+    [
+        ({"completeness": "complete"}, {}, 2),
+        ({"completeness": "complete"}, {"completeness": "complete"}, 1),
+        ({"completeness": "noAssertion"}, {}, 1),
+        ({}, {"completeness": "complete"}, 1),
+    ],
+    ids=["only-unscoped", "both", "no-assertion", "only-scoped"],
+)
+def test_a_completeness_is_never_moved_to_a_scope(
+    tmp_path: Path, unscoped: dict[str, str], scoped: dict[str, str], kept: int
+) -> None:
+    edges = _merged(
+        tmp_path,
+        _document(_BASE, _edge(_KEPT, None, **unscoped)),
+        _document(_FRAG, _edge(_OTHER, "runtime", **scoped)),
+    )
+    assert len(edges) == kept
+    of_runtime = [e.get("completeness") for e in edges if "scope" in e]
+    assert of_runtime in ([scoped.get("completeness")], ["noAssertion"])
+
+
+def test_an_edge_waits_for_its_end_to_be_folded(tmp_path: Path) -> None:
+    """Two scopes are stated of the test of one edge, stated twice."""
+    test = {"relationshipType": "hasTest", "to": [f"{_BASE}#b"]}
+    edges = _merged(
+        tmp_path,
+        _document(
+            _BASE,
+            _edge(_KEPT, None),
+            _edge(f"{_BASE}#Relationship-2", None, **test | {"from": _KEPT}),
+            _edge(f"{_BASE}#Relationship-3", "runtime", **test | {"from": _KEPT}),
+        ),
+        _document(
+            _FRAG,
+            _edge(_OTHER, "runtime"),
+            _edge(f"{_FRAG}#Relationship-10", "build", **test | {"from": _OTHER}),
+        ),
+    )
+    tests = [e for e in edges if e["relationshipType"] == "hasTest"]
+    assert {e["from"] for e in tests} == {_KEPT}
+    assert [e.get("scope") for e in tests] == [None, "runtime", "build"]

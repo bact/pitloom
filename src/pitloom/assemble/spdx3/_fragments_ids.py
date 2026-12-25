@@ -76,8 +76,10 @@ def rename_id_clash(
         return new_id
     if two_statements and isinstance(obj, spdx3.Relationship):
         obj.spdxId = new_id
+        same_type = obj.relationshipType == getattr(holder, "relationshipType", None)
+        prop = "to" if same_type else "relationshipType"
         say_relationship_both_kept(
-            log, spdx_id=old_id, other_id=new_id, prop="to", merge=True
+            log, spdx_id=old_id, other_id=new_id, prop=prop, merge=True
         )
         return new_id
     warn_id_conflict(

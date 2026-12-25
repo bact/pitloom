@@ -25,6 +25,7 @@ from collections.abc import Callable, Mapping
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._fragments_errors import FragmentMergeError
+from pitloom.core.relationship_class import LIFECYCLE_TYPES
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.messages.fragments import (
     REFERENCE_NOT_FOUND,
@@ -65,17 +66,17 @@ def same_lineage(
     held_id: Callable[[str], str],
 ) -> bool:
     """Whether *held* and *obj*, two elements of one id, can be one: always,
-    but for two relationships of which either is a ``descendantOf`` and
-    whose type or ends (*obj*'s through *id_map*, *held*'s through
-    *held_id*, as it may name an id dropped since) differ. Folded, their
-    ``to`` would be a union: a derivation stated of one base model would be
-    stated of both."""
+    but for two relationships of which either is a ``descendantOf`` or of a
+    lifecycle type (a dependency), and whose type or ends (*obj*'s through
+    *id_map*, *held*'s through *held_id*, as it may name an id dropped since)
+    differ. Folded, their ``to`` would be a union: what is stated of one base
+    model or dependency would be stated of both."""
     if not (
         isinstance(held, spdx3.Relationship) and isinstance(obj, spdx3.Relationship)
     ):
         return True
-    types = {held.relationshipType, obj.relationshipType}
-    if spdx3.RelationshipType.descendantOf not in types:
+    types = {str(held.relationshipType), str(obj.relationshipType)}
+    if types.isdisjoint({spdx3.RelationshipType.descendantOf, *LIFECYCLE_TYPES}):
         return True
 
     def ends(rel: spdx3.Relationship) -> list[frozenset[str]]:

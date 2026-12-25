@@ -321,9 +321,8 @@ and this project adheres to
 - The licences of a project or dependency are claims in one provenance field,
   `license`, on the package; none on the licence element, no `license_concluded`
   ([#918])
-- Every `dependsOn`, `hasOptionalDependency` and `hasInput` is a
-  `LifecycleScopedRelationship`, with no `scope` where no source states it; a
-  merge joins it with one that is plain or has no `scope` ([#000])
+- `dependsOn`, `hasOptionalDependency` and `hasInput` are always
+  `LifecycleScopedRelationship`; a merge joins one of an older SBOM ([#000])
 
 ### Fixed
 

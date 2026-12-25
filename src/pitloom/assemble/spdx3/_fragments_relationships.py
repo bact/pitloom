@@ -10,8 +10,9 @@ Two relationships are one statement when they share the class, ``from``,
 ``scope``: a build-time and a runtime ``dependsOn`` stay two. Once those are
 folded, one of a lifecycle type (:mod:`pitloom.core.relationship_class`) that
 states no ``scope`` is the statement of the one that states one, and has its
-``scope``, when only these two are left and they do not conflict: else nothing
-says which it is, and all stay. Of one
+``scope``, when only these two are left and they do not conflict (a completeness that it
+alone states is of no scope, so a conflict): else nothing says which it is, and
+all stay. Of one
 statement the document's own relationship survives (a project build's),
 else the lowest id (:func:`_natural_id`: ``Relationship-9`` before
 ``Relationship-10``), so the order the fragments merged in does not
@@ -50,6 +51,7 @@ from __future__ import annotations
 import logging
 import re
 from bisect import insort
+from collections.abc import Sequence
 from functools import partial
 from operator import itemgetter
 from typing import Any, Final, TypeAlias
@@ -250,29 +252,45 @@ def _drop_folded(exporter: Spdx3JsonExporter, id_map: dict[str, str]) -> None:
     exporter.object_set.create_index()
 
 
+def _is_one_statement(group: Sequence[spdx3.Relationship], notes: Notes) -> bool:
+    """Whether *group*, what is left of one type and ends, is one relationship
+    that states no ``scope`` and one that does, with no conflict. A
+    completeness that only the first states is one: nobody states it of the
+    scope."""
+    unscoped = [rel for rel in group if not getattr(rel, "scope", None)]
+    if len(group) != 2 or len(unscoped) != 1:
+        return False
+    (scoped,) = (rel for rel in group if rel is not unscoped[0])
+    stated = unscoped[0].completeness
+    return (
+        stated is None or _weak(COMPLETENESS, stated) or stated == scoped.completeness
+    ) and _first_conflict(group[0], group[1], notes) is None
+
+
 def _join_unscoped(
     exporter: Spdx3JsonExporter, own_ids: frozenset[str], merge: bool
 ) -> dict[str, str]:
     """Fold a relationship of a lifecycle type that states no ``scope`` and
     the one that states one, each the only one left of its ends and type
-    (:func:`_amend_once`), unless they conflict: each folded id mapped to the
-    id of the one kept, as :func:`_amend_once` does."""
+    (:func:`_is_one_statement`): each folded id mapped to the id of the one
+    kept, as :func:`_amend_once` does. One whose end is folded here is left to
+    the next pass, which sees every relationship of its settled ends."""
     groups: dict[tuple[Any, ...], list[spdx3.Relationship]] = {}
     for rel in _relationships(exporter, own_ids):
         if str(rel.relationshipType) in LIFECYCLE_TYPES:
             groups.setdefault(_edge_key(rel)[:-1], []).append(rel)
-    id_map: dict[str, str] = {}
     notes = Notes(())
-    for group in groups.values():
-        scopes = [getattr(rel, "scope", None) for rel in group]
-        if len(group) != 2 or all(scopes) or not any(scopes):
+    pairs = [group for group in groups.values() if _is_one_statement(group, notes)]
+    unsettled = {require_spdx_id(rel) for pair in pairs for rel in pair}
+    id_map: dict[str, str] = {}
+    for kept, other in pairs:
+        if unsettled.intersection(map(_endpoint_id, (kept.from_, *kept.to))):
             continue
-        kept, other = group
-        if _first_conflict(kept, other, notes) is None:
-            _fold(kept, other, merge)
-            if scopes[1] and isinstance(kept, spdx3.LifecycleScopedRelationship):
-                kept.scope = scopes[1]
-            id_map[require_spdx_id(other)] = require_spdx_id(kept)
+        _fold(kept, other, merge)
+        scope = getattr(other, "scope", None)
+        if scope and isinstance(kept, spdx3.LifecycleScopedRelationship):
+            kept.scope = scope
+        id_map[require_spdx_id(other)] = require_spdx_id(kept)
     _drop_folded(exporter, id_map)
     return id_map
 
