@@ -75,6 +75,7 @@ CAP_UNITS: Final = frozenset(
         "digit",
         "element",
         "entry",
+        "file",
         "header",
         "item",
         "label",

@@ -467,10 +467,8 @@ def test_a_one_line_file_that_names_none_is_said(
 ) -> None:
     with caplog.at_level(logging.INFO, logger="pitloom"):
         ROUTES["directory"](tmp_path, _STATED["file-names-none"][0])
-    assert [
-        m for c, m in coded(caplog) if c == "metadata-no-effect/no-license-named"
-    ] == [
-        "FILE=LICENSE: license: 'Commercial' names no SPDX licence; passed over for MIT"
+    assert "FILE=LICENSE: licence file names no licence; none read from it" in [
+        r.getMessage() for r in caplog.records
     ]
 
 

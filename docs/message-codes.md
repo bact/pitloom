@@ -49,7 +49,8 @@ the table of prefixes.
   `field-not-recordable/fragment-base-model`,
   `field-not-recordable/fragment-merge`
 - [Provenance claims](message-codes-claims.md): `claim-invalid/agreeing-source`,
-  `claim-invalid/entry`, `claim-invalid/source-outcome`
+  `claim-invalid/entry`, `claim-invalid/reason-class`,
+  `claim-invalid/source-outcome`
 - [Model formats not read](message-codes-model-formats.md): `no-reader`,
   `serialization-ambiguous`, `serialization-ambiguous/in-directory`,
   `serialization-ambiguous/marker`, `serialization-ambiguous/nested`
@@ -140,12 +141,15 @@ the table of prefixes.
   `registry-hash-missing`, `registry-identity-missing`,
   `registry-key-ambiguous`, `registry-key-moved`, `registry-path-key-unusable`
 - [Licences](message-codes-licences.md): `license-ambiguous`,
-  `license-ambiguous/family`, `license-ambiguous/notice`,
-  `license-ambiguous/several-texts`, `license-conflict`,
-  `license-conflict/license-file`, `license-db-missing`, `license-db-unusable`,
-  `license-expression-invalid`, `license-expression-invalid/resolved`,
-  `license-expression-malformed`, `license-record-invalid`,
+  `license-ambiguous/custom-text`, `license-ambiguous/family`,
+  `license-ambiguous/near-miss`, `license-ambiguous/notice`,
+  `license-ambiguous/several-texts`, `license-ambiguous/tie`,
+  `license-conflict`, `license-conflict/license-file`, `license-db-missing`,
+  `license-db-unusable`, `license-lfs-pointer`, `license-record-invalid`,
   `license-relationship-invalid`
+- [Licence expressions](message-codes-licence-expressions.md):
+  `license-expression-invalid`, `license-expression-invalid/resolved`,
+  `license-expression-malformed`
 - [SBOM fragments](message-codes-fragments.md): `datetime-missing`,
   `fragment-digest-invalid`, `fragment-invalid`,
   `fragment-invalid/claim-string`, `fragment-invalid/provenance`,

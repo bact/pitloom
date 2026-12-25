@@ -186,7 +186,7 @@ _CASES: dict[str, tuple[str, Mapping[str, bytes], Said]] = {
     "top-file-no-licence-text": (
         "",
         {LICENSE: _EULA, "licenses/ext/zlib/LICENSE": MIT_TEXT},
-        Said([], [], None, []),
+        Said([_EULA.decode().strip()], [], None, []),
     ),
     "top-file-a-name": (
         "",
@@ -256,7 +256,7 @@ _CASES: dict[str, tuple[str, Mapping[str, bytes], Said]] = {
             "licenses/COPYING": _EULA,
             "licenses/LICENSES/MIT.txt": MIT_TEXT,
         },
-        Said([], [], None, []),
+        Said([_EULA.decode().strip()], [], None, []),
     ),
     "top-file-empty": (
         "",
@@ -402,10 +402,7 @@ def _lines(caplog: pytest.LogCaptureFixture) -> list[str]:
         (
             "",
             {LICENSE: MIT_TEXT, "licenses/LICENSE.old": b"Ask us first.\n" * 9},
-            [
-                "INFO PACKAGE=loomdep: license: '" + "Ask us first. " * 8 + "Ask us f'"
-                "... names no SPDX licence; passed over for MIT"
-            ],
+            [],  # what a file gave is said with -v
         ),
         ("License: BSD\n", _NO_FILES, []),
     ],

@@ -189,7 +189,7 @@ def test_a_section_says_what_its_code_means_and_every_line(code: str) -> None:
         assert f"- **{bullet}**: " in text or f"- **{bullet}**:\n" in text
     for actor, heading in ACTOR_HEADINGS.items():
         assert (f"- **{heading}**: " in text) is (message.actor == actor)
-    assert (sections.ERROR_RULE.split()[0] in text) is ("ERROR" in message.levels)
+    assert ("As an ERROR" in text) is ("ERROR" in message.levels)
     for line in message.lines:
         assert f"  {line.level}: {line.shown} [{code}]" in text.splitlines()
 

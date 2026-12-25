@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -39,35 +39,37 @@ Pitloom did, what to tell the user):
   in these formats are listed without metadata ...: onnx; pass
   --trust-model-files ...` per scan; `[reader-unsafe/remote]` for a model or
   project from a Git URL or a wheel from a PyPI URL, one per SBOM),
-  `[library-missing]`,
-  `[model-unreadable]` or an `[over-cap]` variant (`... max-model-extract-bytes cap;
+  `[library-missing]`, `[library-unusable]`,
+  `[model-unreadable]`, `[file-unreadable]`, `[no-reader]` (a format Pitloom
+  recognises and does not read, such as Flax or OpenVINO: no install and no
+  flag changes it) or an `[over-cap]` variant (`... max-model-extract-bytes cap;
   metadata not read [over-cap/model-extract-size]` is the 512 MiB ceiling of a wheel scan,
   `... metadata not read [over-cap/reader-model-limit]` a built-in limit of the
   format's reader, `WARNING: ... model-scan budget cap; ...` the per-wheel
   budget). A stub's provenance says the same in a source outcome
   (`Source outcome/1: Source: <path in the wheel> | Kind: artifact-content |
-  Container: <wheel file name> | Outcome: refused | Reason: reader-not-run`,
+  Container: <wheel file name> | Outcome: refused | Reason: reader-not-run | Reason-Class: policy`,
   or `over-model-extract-size`, or `over-reader-model-limit | Note: <limit>`;
-  a failed read: `Outcome: failed | Reason: source-malformed`,
-  `format-unsupported`, `file-unreadable`, `lfs-pointer`, `tool-missing` or
-  `tool-incompatible`; a Model Provenance Kit run that did not finish:
+  a failed read: `Outcome: failed | Reason: source-malformed | Reason-Class: fault`,
+  `format-unsupported`, `file-unreadable`, `lfs-pointer`, `no-reader`,
+  `tool-missing` or `tool-incompatible`; a Model Provenance Kit run that did not finish:
   `tool-failed`; a kit report of no weight signals: `Outcome:
-  inconclusive | Reason: no-weight-signals`; a compare whose base model is
+  inconclusive | Reason: no-weight-signals | Reason-Class: inconclusive`; a compare whose base model is
   not cached: `Outcome:
-  refused | Reason: not-cached`; a kit run that cannot be of the model or a
-  base model: `refused | Reason: tool-not-applicable`; a Git URL's file: its path in the repository,
+  refused | Reason: not-cached | Reason-Class: policy`; a kit run that cannot be of the model or a
+  base model: `refused | Reason: tool-not-applicable | Reason-Class: unable`; a Git URL's file: its path in the repository,
   `Container` the repository's URL); a stub after the per-wheel budget has
   none.
 - A model that was read with a part left out or cut at a built-in limit
   (lists past 1000 entries, a long name, a GGUF header over a bound): one
   `WARNING:` per limit ending in `[over-cap/reader-field-limit]`, and one
   source outcome for the file (`Outcome: partial | Reason:
-  over-reader-field-limit | Note: per field, entry limit 1000`, each limit
+  over-reader-field-limit | Reason-Class: limit | Note: per field, entry limit 1000`, each limit
   reached in the `Note`). It is no stub: its other fields are as read.
 - A model that was read whose weights Pitloom does not count (a Core ML
   neural network, pipeline or classical model; an ML Program with
   compressed weights) has no parameter count, with no line on stderr: its
-  source outcome is `Outcome: partial | Reason: format-unsupported` (the
+  source outcome is `Outcome: partial | Reason: format-unsupported | Reason-Class: unable` (the
   model type in `Note`) or `Reason: weights-undecoded`. Say the count is
   not recorded, never that the model has no weights.
 - A Core ML `.mlpackage` is read on disk only: in a wheel it is listed by its
@@ -91,10 +93,11 @@ Pitloom did, what to tell the user):
   `[file-unreadable]`, or `[over-cap/reader-model-limit]` above 4 MiB,
   64 MiB for `tokenizer.json`) and leaves a source outcome on the model (`Source:
   config.json | Kind: companion-file | Container: <folder> | Outcome:
-  failed | Reason: source-malformed`; over a limit: `refused |
-  Reason: over-reader-model-limit`). The model is kept as its own file
+  failed | Reason: source-malformed | Reason-Class: fault`; over a limit: `refused |
+  Reason: over-reader-model-limit | Reason-Class: limit`). The model is kept as its own file
   states it: tell the user which file gave nothing; do not edit it.
-- No `ai_AIPackage`, the file is no model: `[model-wrong-format]`, or a Git
+- No `ai_AIPackage`, the file is no model: `[model-wrong-format]` (not for a
+  format with no signature, such as ONNX: `[model-unreadable]` and a stub), or a Git
   LFS pointer (`[lfs-pointer]`, `[lfs-pointer/shipped]`,
   `[lfs-pointer-malformed]`). A Git LFS pointer is a small placeholder file
   that stands in for the real content in a repository: Pitloom lists it by
@@ -172,7 +175,8 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   generic `Agent` (name only) per name a structured field states (ONNX
   `model_author`, split on commas, so `Doe, Jane` becomes two; PT2
   `extra/author`; GGUF `general.author`, `general.organization`; Safetensors
-  `modelspec.author`; the Hub repository owner, provenance
+  `modelspec.author`; the TensorFlow Lite and Core ML `author`; the Hub
+  repository owner, provenance
   `Location: #/author | Asserter: other-party`: the Hub's record, not a
   claim of authorship).
   `suppliedBy` is set only on the Hub route, to the same repository owner
@@ -186,7 +190,8 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   line saying it is not a hyperparameter (SPDX 3.0.1 has no model-size
   property): the sum of the elements of the tensors
   (`Technique: tensor-element-sum | Basis: declared`: summed from the shapes
-  the file states, no tensor read) for GGUF, Safetensors, ONNX and PT2 (the
+  the file states, no tensor read) for GGUF, Safetensors, ONNX, TensorFlow
+  Lite, a Core ML ML Program and PT2 (the
   sizes its weights config states), or the Hub's own sum
   (`safetensors.total`, else `gguf.total`; its provenance says `Asserter:
   other-party | Basis: detected`); for CRFsuite, its
@@ -209,7 +214,7 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   hostile or malformed shape, or a count over 10^15, gives no count
   (`... parameter count not recorded`, `[parameter-count-invalid]` or
   `[over-cap/reader-field-limit]`, the count then a `Basis: not-measured |
-  Reason: over-reader-field-limit` claim); an ONNX `model_author` is cut at
+  Reason: over-reader-field-limit | Reason-Class: limit` claim); an ONNX `model_author` is cut at
   1000 distinct names (`larger than the 1000-entry per-field cap; the first
   1000 kept in originators`) and read to at most 16016 non-empty parts,
   repeats included (`larger than the 16016-part model-author cap; rest of
@@ -307,7 +312,7 @@ from a scan and from `loom model FILE` (exit 0). Beyond that:
   what is recorded, so do not compare SBOMs made with different ones. The
   last drops a dataset's hash, with a `WARNING:`, when its bytes pass the
   cap; the hash's provenance says `Basis: not-measured | Reason:
-  over-dataset-hash-size` (the `WARNING:` ends `[over-cap/dataset-hash-size]`) and a
+  over-dataset-hash-size | Reason-Class: limit` (the `WARNING:` ends `[over-cap/dataset-hash-size]`) and a
   single-file dataset keeps its size, from `stat()`.
 
 Every cap and its value (the single source of truth):

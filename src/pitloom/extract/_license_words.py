@@ -42,6 +42,7 @@ if TYPE_CHECKING:
 __all__ = [
     "is_name_of",
     "joins_licences",
+    "names_a_licence",
     "names_another_licence",
     "names_licence_of",
     "operands_of",
@@ -247,6 +248,20 @@ def _states_more(text: str, declared: Iterable[LicenseStatement]) -> bool:
     versions = {v.removesuffix(".0") for v in _ID_VERSION.findall(held)}
     stated = {v.removesuffix(".0") for v in _STATED_VERSION.findall(text)}
     return bool(versions) and not stated <= versions
+
+
+def names_a_licence(text: str) -> bool:
+    """Whether *text*, a file's, names a licence of the SPDX list: by its name
+    (``MIT license``) or its id (``Apache-2.0``), not by one word that is also
+    another's name (``Python``). ``False`` with no LicenseID database."""
+    names = ask_detector(_names, declared=True)
+    if names is None:
+        return False
+    whole = f" {' '.join(_words(text))} "
+    if any(f" {name} " in whole for name in names.phrases):
+        return True
+    ids = {one for one in names.listed if one.isupper() or "-" in one}
+    return not ids.isdisjoint(one.strip(".,;:()'\"") for one in text.split())
 
 
 def tells_another_licence(

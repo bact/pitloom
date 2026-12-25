@@ -6,19 +6,11 @@
       "allOf": [
         {
           "not": {
-            "properties": {
-              "asserter": {"const": "originator"},
-              "basis": {"enum": ["measured", "detected", "inferred", "lower-bound", "not-measured"]}
-            },
+            "properties": {"asserter": {"const": "originator"}, "basis": {"enum": ["measured", "detected", "inferred", "lower-bound", "not-measured"]}},
             "required": ["asserter", "basis"]
           }
         },
-        {
-          "not": {
-            "properties": {"asserter": {"const": "other-party"}, "basis": {"enum": ["measured", "lower-bound", "not-measured"]}},
-            "required": ["asserter", "basis"]
-          }
-        },
+        {"not": {"properties": {"asserter": {"const": "other-party"}, "basis": {"enum": ["measured", "lower-bound", "not-measured"]}}, "required": ["asserter", "basis"]}},
         {
           "not": {
             "properties": {"asserter": {"const": "ai-agent"}, "basis": {"enum": ["declared", "measured", "detected", "lower-bound", "not-measured"]}},
@@ -97,10 +89,7 @@
         },
         {
           "not": {
-            "properties": {
-              "method": {"enum": ["parsed", "matched", "derived", "synthesized"]},
-              "technique": {"enum": ["file-directive", "pointer-oid", "stated-count"]}
-            },
+            "properties": {"method": {"enum": ["parsed", "matched", "derived", "synthesized"]}, "technique": {"enum": ["file-directive", "pointer-oid", "stated-count"]}},
             "required": ["technique", "method"]
           }
         },
@@ -179,10 +168,12 @@
         {"if": {"properties": {"change": {"contains": {"enum": ["respelled", "expanded"]}}}, "required": ["change"]}, "then": {"required": ["tool"]}},
         {"if": {"required": ["written"]}, "then": {"properties": {"change": {"contains": {"not": {"const": "form"}}}}, "required": ["change"]}},
         {"if": {"properties": {"method": {"const": "matched"}}, "required": ["method"]}, "then": {"not": {"required": ["written"]}}},
+        {"if": {"required": ["reference"]}, "then": {"properties": {"method": {"not": {"enum": ["read", "parsed", "derived", "synthesized"]}}}, "required": ["method"]}},
         {
-          "if": {"required": ["reference"]},
-          "then": {"properties": {"method": {"not": {"enum": ["read", "parsed", "derived", "synthesized"]}}}, "required": ["method"]}
+          "if": {"properties": {"reason": {"enum": ["several-texts", "partial-notice", "near-miss", "tie-unbroken"]}}, "required": ["reason"]},
+          "then": {"properties": {"reason_class": {"not": {"enum": ["fault", "limit", "policy", "denied", "reference", "unable"]}}}, "required": ["reason_class"]}
         },
+        {"dependentRequired": {"reason_class": ["reason"]}},
         {
           "anyOf": [
             {"required": ["asserter", "basis"]},
@@ -202,7 +193,7 @@
               ],
               "propertyNames": {
                 "not": {
-                  "enum": ["location", "container", "listed", "package", "asserter", "method", "technique", "tool", "reference", "basis", "agrees", "reason", "budget", "count", "written", "change", "resolution", "expansion", "superseded", "rule", "note"]
+                  "enum": ["location", "container", "listed", "package", "asserter", "method", "technique", "tool", "reference", "basis", "agrees", "reason", "reason_class", "budget", "count", "written", "change", "resolution", "expansion", "superseded", "rule", "note"]
                 }
               }
             }
@@ -223,10 +214,7 @@
             "allOf": [
               {
                 "not": {
-                  "properties": {
-                    "asserter": {"const": "originator"},
-                    "basis": {"enum": ["measured", "detected", "inferred", "lower-bound", "not-measured"]}
-                  },
+                  "properties": {"asserter": {"const": "originator"}, "basis": {"enum": ["measured", "detected", "inferred", "lower-bound", "not-measured"]}},
                   "required": ["asserter", "basis"]
                 }
               },
@@ -238,10 +226,7 @@
               },
               {
                 "not": {
-                  "properties": {
-                    "asserter": {"const": "ai-agent"},
-                    "basis": {"enum": ["declared", "measured", "detected", "lower-bound", "not-measured"]}
-                  },
+                  "properties": {"asserter": {"const": "ai-agent"}, "basis": {"enum": ["declared", "measured", "detected", "lower-bound", "not-measured"]}},
                   "required": ["asserter", "basis"]
                 }
               },
@@ -315,6 +300,7 @@
             "enum": ["over-dataset-hash-size", "over-model-extract-size", "over-size-number-limit", "download-timeout", "download-network-failed", "lfs-pointer", "file-unreadable", "dir-unlistable", "reader-not-run", "tool-missing", "access-denied", "tool-incompatible", "over-hub-timeout", "over-hub-fetch-limit", "address-refused", "over-reader-field-limit", "over-reader-model-limit", "source-malformed", "format-unsupported", "weights-undecoded", "no-reader", "not-cached", "tool-failed", "tool-not-applicable", "entry-unsupported", "no-match", "names-no-license", "no-weight-signals", "no-statement", "differs", "relation-unknown", "notice-not-agreed", "not-combined", "statement-blocks"]
           }
         },
+        "reason_class": {"$ref": "#/$defs/word"},
         "ref": {"type": "string"},
         "reference": {"type": "string"},
         "resolution": {"items": {"type": "string"}, "minItems": 1, "type": "array"},
@@ -384,9 +370,7 @@
       "then": {
         "not": {
           "properties": {
-            "candidate": {
-              "contains": {"properties": {"slot": {"const": "license_concluded"}, "status": {"const": "selected"}}, "required": ["status", "slot"]}
-            }
+            "candidate": {"contains": {"properties": {"slot": {"const": "license_concluded"}, "status": {"const": "selected"}}, "required": ["status", "slot"]}}
           },
           "required": ["candidate", "no_conclusion"]
         },
@@ -425,10 +409,7 @@
             "if": {"properties": {"candidate": {"items": {"$ref": "#/$defs/coexisting"}}}},
             "then": {"properties": {"rule": {"additionalProperties": {"not": {"$ref": "#/$defs/rule_that_chose"}}}}}
           },
-          {
-            "if": {"properties": {"field": {"const": "base_model"}}, "required": ["field"]},
-            "then": {"properties": {"rule": {"required": ["base_model"]}}}
-          },
+          {"if": {"properties": {"field": {"const": "base_model"}}, "required": ["field"]}, "then": {"properties": {"rule": {"required": ["base_model"]}}}},
           {
             "if": {"properties": {"field": {"const": "base_model_relation"}}, "required": ["field"]},
             "then": {"properties": {"rule": {"required": ["base_model_relation"]}}}
@@ -451,16 +432,26 @@
     {
       "if": {
         "properties": {
-          "candidate": {
-            "contains": {"properties": {"slot": {"const": "license_declared"}, "status": {"const": "selected"}}, "required": ["status", "slot"]}
-          }
+          "candidate": {"contains": {"properties": {"slot": {"const": "license_declared"}, "status": {"const": "selected"}}, "required": ["status", "slot"]}}
         },
         "required": ["candidate"]
       },
-      "then": {
-        "properties": {"rule": {"properties": {"license_declared": {"not": {"const": "no-rule"}}}, "required": ["license_declared"]}},
-        "required": ["rule"]
-      }
+      "then": {"properties": {"rule": {"properties": {"license_declared": {"not": {"const": "no-rule"}}}, "required": ["license_declared"]}}, "required": ["rule"]}
+    },
+    {
+      "if": {
+        "properties": {"no_conclusion": {"enum": ["several-texts", "partial-notice", "near-miss", "tie-unbroken", "no-match", "names-no-license", "no-weight-signals"]}},
+        "required": ["no_conclusion"]
+      },
+      "then": {"properties": {"reason_class": {"not": {"enum": ["fault", "limit", "policy", "denied", "reference", "unable"]}}}, "required": ["reason_class"]}
+    },
+    {"dependentRequired": {"reason_class": ["no_conclusion"]}},
+    {
+      "if": {
+        "properties": {"no_conclusion": {"enum": ["no-statement", "differs", "relation-unknown", "notice-not-agreed", "not-combined", "statement-blocks"]}},
+        "required": ["no_conclusion"]
+      },
+      "then": {"not": {"required": ["reason_class"]}}
     }
   ],
   "properties": {
@@ -486,6 +477,7 @@
         "enum": ["over-dataset-hash-size", "over-model-extract-size", "over-size-number-limit", "download-timeout", "download-network-failed", "lfs-pointer", "file-unreadable", "dir-unlistable", "reader-not-run", "tool-missing", "access-denied", "tool-incompatible", "over-hub-timeout", "over-hub-fetch-limit", "address-refused", "over-reader-field-limit", "over-reader-model-limit", "source-malformed", "format-unsupported", "weights-undecoded", "no-reader", "not-cached", "tool-failed", "tool-not-applicable", "entry-unsupported"]
       }
     },
+    "reason_class": {"$ref": "#/$defs/word"},
     "rule": {"additionalProperties": {"$ref": "#/$defs/word", "not": {"const": "not-comparable"}}, "minProperties": 1, "type": "object"},
     "schema": {"const": "https://bact.github.io/pitloom/provenance/conflict/2"}
   },

@@ -44,8 +44,11 @@ _GGUF = Path(__file__).resolve().parents[1] / "fixtures" / "aimodels" / "gguf"
 _FIXED = CreationMetadata(creation_datetime="2026-01-01T00:00:00Z")
 _WHEEL = "demo-1.0.0-py3-none-any.whl"
 _HEAD = f"Source: demo/m.gguf | Kind: artifact-content | Container: {_WHEEL}"
-_CAPPED = f"{_HEAD} | Outcome: refused | Reason: over-model-extract-size"
-_GATED = f"{_HEAD} | Outcome: refused | Reason: reader-not-run"
+_CAPPED = (
+    f"{_HEAD} | Outcome: refused | Reason: over-model-extract-size"
+    " | Reason-Class: limit"
+)
+_GATED = f"{_HEAD} | Outcome: refused | Reason: reader-not-run | Reason-Class: policy"
 
 
 def _named(outcome: str, name: str) -> str:
@@ -203,7 +206,7 @@ def test_an_outcome_alone_is_written(tmp_path: Path) -> None:
     )
     assert annotation is not None
     text = "Source: m.gguf | Kind: artifact-content | Outcome: refused | "
-    text += "Reason: reader-not-run"
+    text += "Reason: reader-not-run | Reason-Class: policy"
     assert json.loads(str(annotation.statement))["source_outcome"] == [text]
     assert package.comment == f"Source outcome/1: {text}"
 
@@ -214,7 +217,7 @@ def test_a_hostile_member_name_is_escaped_in_both_forms(tmp_path: Path) -> None:
     sbom = _sbom(tmp_path, capped=False, member="demo/a|b;c\u202e.gguf")
     (text,) = _statement(sbom)["source_outcome"]
     tail = f"Kind: artifact-content | Container: {_WHEEL} | Outcome: refused | "
-    tail += "Reason: reader-not-run"
+    tail += "Reason: reader-not-run | Reason-Class: policy"
     assert text == f"Source: demo/a\\u007cb;c\\u202e.gguf | {tail}"
     comment = _model(sbom)["comment"]
     # One line of its own: a ``;`` separates nothing there.
@@ -414,13 +417,13 @@ def test_each_outcome_is_a_comment_line_of_its_own() -> None:
         "Metadata provenance: name: Source: Pitloom generator | "
         "Method: file_name_stem\n"
         "Source outcome/1: Source: a\\u007cb\\u000ac.gguf | Kind: artifact-content | "
-        "Outcome: refused | Reason: reader-not-run\n"
+        "Outcome: refused | Reason: reader-not-run | Reason-Class: policy\n"
         "Source outcome/1: Source: z.gguf | Kind: artifact-content | "
-        "Outcome: refused | Reason: over-model-extract-size"
+        "Outcome: refused | Reason: over-model-extract-size | Reason-Class: limit"
     )
     assert build_provenance_comment({}, [plain]) == (
         "Source outcome/1: Source: z.gguf | Kind: artifact-content | "
-        "Outcome: refused | Reason: over-model-extract-size"
+        "Outcome: refused | Reason: over-model-extract-size | Reason-Class: limit"
     )
     assert build_provenance_comment({}) is None
 

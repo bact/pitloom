@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-29
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -62,7 +62,7 @@ no licence relationship -- Pitloom never asserts a licence it was not told
   project's own, so the project `contains` it.
 - Every `[project].authors` entry is `originatedBy` of the main package;
   maintainers are not. The authors never make the copyright text: it is the
-  notice lines found in the project's own `LICENSE`/`COPYING` files, else
+  notice lines found in the project's own `LICENSE*`/`COPYING*` files, else
   `NOASSERTION`. A name field (`Author`, `setup.cfg`/`setup.py` `author`)
   is one author: `Jane, Bob` or `Ann and Bob` there is one author
   (backends write a name-only author so; a free-text list of names is one
@@ -74,7 +74,8 @@ no licence relationship -- Pitloom never asserts a licence it was not told
   `Ann <a@x.org>; Bob <b@x.org>` and `Ann <a@x.org> and Bob <b@x.org>` are
   two authors, `Doe, Jane <j@x.org>` one. An address field (`Author-email`,
   `author_email`) is split on `,` and `;`, never `and` (`Ann and Bob
-  <t@x.org>` is one author), with a `WARNING:`; a name and addresses are
+  <t@x.org>` is one author), with a `WARNING:` where a cut follows a name
+  (none between two addresses); a name and addresses are
   never paired by position (`Jane, Bob` plus two addresses is three
   authors). A bare wheel's
   `METADATA` loses the declared order and poetry-core writes only the

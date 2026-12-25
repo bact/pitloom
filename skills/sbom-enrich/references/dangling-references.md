@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-29
-Last-Modified: 2026-11-26
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -17,8 +17,23 @@ The lines, one `WARNING:` per dangling reference in sorted order, then the
 
 ```text
 WARNING: Merge: ELEMENT=<spdx-id>: <property> names <reference>, which is not in the merged document; regenerate the base SBOM, then run the enrichment again [reference-not-found]
-ERROR: <number> reference(s) to elements not in the merged document; regenerate the base SBOM, then run the enrichment again [reference-not-found]
+ERROR: loom <command>: <number> reference(s) to elements not in the merged document; regenerate the base SBOM, then run the enrichment again [reference-not-found]
 ```
+
+The merge runs in the same command that generates the base, so with your
+fragments registered the regeneration fails too, and an SBOM at the `-o` path
+stays as it was, out of date. In this order:
+
+1. Take each fragment that holds an `ELEMENT=` id of the `WARNING:` lines out of
+   `[tool.pitloom.fragment]` `files` (search the registered files for the id),
+   whoever added it; leave the rest. Asked only to regenerate: ask before you
+   edit the config; non-interactive: report the stale fragments and stop.
+2. Regenerate the base with the exact command of step 1 of `../SKILL.md`, and
+   find the cause below.
+3. Run `loom enrich` again (if step 2 applied), and in your own fragment put the
+   new ids of the base's elements (`examples.md`, section 2). Its other facts
+   stand as long as the prose they came from does.
+4. Do the pre-merge check, register the fragments again and re-run.
 
 If Pitloom was upgraded since the base SBOM was generated, regenerate the base
 before merging when the upgrade could have changed file discovery for this
@@ -32,6 +47,14 @@ and report the `ERROR:`.
 
 Why each cause makes the ids miss, in the order to check:
 
+- **The project changed** since the fragment was drafted: any edit to a file
+  that goes into the build, or a new version number, gives new ids. Tell the
+  user when you register a fragment: each such change needs the steps above
+  (ids pinned in a registry, which is `sbom-generate`'s, hold only for what did
+  not change: a new project version, an edited file or model, or another release
+  of a dependency still gets a new id).
+- **The fragment is in the build itself:** written into a folder the wheel
+  packages, it changes the file list. Move it out (`examples.md`, section 4).
 - **A Pitloom upgrade** changed file discovery. Ids are content-addressed
   from the resolved file set (`doc_uuid` includes the Merkle root of the
   file list), so a more accurate list from unchanged source gives new ids.
@@ -43,6 +66,12 @@ Why each cause makes the ids miss, in the order to check:
   step 2; why: `deterministic-pass.md`).
 - **A flag mismatch:** `--config` or `--use-lockfile`/`--no-use-lockfile`
   differs between the base run and `loom enrich`.
+- **The merge runs in the Hatchling build hook or `embed-wheel --project-dir`**
+  and the project has a lock file: neither reads a lock, so their ids are not
+  those of a `loom project` base, and with the hook the wheel build itself
+  fails. Embed: `loom embed-wheel WHEEL --sbom <merged-sbom>`. Hook: tell the
+  user, and draft against a base made with `--no-use-lockfile`, or leave the
+  fragments unregistered.
 - **A base built with `--allow-build`** (`../SKILL.md`, step 2; why:
   `deterministic-pass.md`).
 - **One package key held twice** (two bundled libraries of one name and

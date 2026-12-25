@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-19
-Last-Modified: 2026-11-26
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -125,7 +125,12 @@ harness limit fits ~9 min after margin, using `--build-timeout 8m`".
 
 ## 6. On timeout
 
-Report the `WARNING:` line verbatim:
+Every `--allow-build` run that starts a build first prints one `WARNING:
+Build: DIR=<dir>: --allow-build runs a PEP 517 build for up to <duration> ...
+[build-code-unsafe]`: expected, the build the user asked for; mention it, it is
+no failure.
+
+On a timeout, report the `WARNING:` line verbatim:
 
 ```text
 WARNING: Build: DIR=<dir>: the build timed out after <duration> (--build-timeout); its process tree was stopped [build-timeout]
@@ -138,7 +143,8 @@ be running). From the Python library the line names
 written -- the command exits 0 -- but its file list came from static
 discovery, as without `--allow-build`
 (the backend's own, setuptools for a project declaring none, the
-Hatchling heuristic only when that fails; none at all when static
+Hatchling heuristic when that fails or the backend, such as `uv_build`, has no
+discovery of its own; none at all when static
 discovery is unsupported, e.g. a `setup.py` passing `packages` itself),
 not the real build, so it may be incomplete, mis-pathed or empty.
 Offer a re-run with a larger `--build-timeout` in an interactive
@@ -174,8 +180,8 @@ WARNING: Build: the build left processes running (process group <process-group>)
 
 means one may still run -- tell the user.
 
-A build that fails without timing out prints one `[build-failed]` `WARNING:`
-first, the cause (`the build exited with code <exit-code>; last output: <output>`,
+A build that fails without timing out prints one `[build-failed]` `WARNING:`,
+the cause (`the build exited with code <exit-code>; last output: <output>`,
 or no interpreter, no wheel, several wheels, an empty wheel, a build that could
 not run), then the file discovery line of the fallback. Quote both: the first
 is the reason, the second says which fallback listed the files. A

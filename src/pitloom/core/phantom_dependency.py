@@ -20,11 +20,11 @@ __all__ = ["PhantomDependency"]
 class PhantomDependency:
     """A bundled binary dependency not tracked by normal package metadata.
 
-    Examples include bundled shared libraries (.so, .dll, .dylib) inside wheels
-    and pre-compiled extension modules (.pyd) that link to external C/C++ libraries.
+    A shared library (.so, .dll, .dylib) bundled in a wheel, not an extension
+    module.
 
     Attributes:
-        name: Name of the binary dependency (e.g., 'libz', 'openssl').
+        name: Name of the binary dependency (e.g., 'libz', 'libz.so.1').
         file_path: Canonical path to the binary inside the distribution/wheel.
         digest_sha256: Hex-encoded SHA-256 digest of the binary file contents.
         digest_sha512: Hex-encoded SHA-512 digest of the same contents.

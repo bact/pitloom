@@ -31,7 +31,7 @@ until their own change; the dependencies and the lock file are in
 | `version` | `software_packageVersion` |
 | `description` | `description` |
 | `author` | `originatedBy` (one agent per author) |
-| `project_url.<label>` | the URL of that label of the project's URL table, one entry per label the package uses (the name `project_url` is proposed, not settled) |
+| `project_url.<label>` | the URL of that label of the project's URL table, one entry per label the package uses |
 
 An entry is about a value the SBOM holds. The Python requirement
 (`requires-python`), the keywords and the readme are read and have no

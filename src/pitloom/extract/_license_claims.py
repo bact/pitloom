@@ -52,7 +52,7 @@ from pitloom.extract import _license_conclude as conclude
 from pitloom.extract import _license_rules as rules
 from pitloom.extract import _license_statement as typed
 from pitloom.extract._license_change import value_change
-from pitloom.extract._license_notice import is_licence_file_name
+from pitloom.extract._license_file_name import is_licence_file_name
 from pitloom.extract._license_relation import statement_family
 from pitloom.extract._licenseid_tool import licenseid_tool
 
@@ -111,7 +111,8 @@ _CONCLUSION_RULES: Final[Mapping[str, str]] = MappingProxyType(
 
 #: Every typed value with no constant. A statement not read (blank, a
 #: placeholder, a database that cannot be used) and a licence file that
-#: matches nothing (a custom text, not built) give no record.
+#: matches nothing (declared as a custom text when nothing else names a
+#: licence) give no record.
 UNMAPPED: Final[tuple[Unmapped, ...]] = (
     Unmapped("outcome", typed.NOT_READ),
     Unmapped("licence-file-outcome", typed.NO_MATCH),

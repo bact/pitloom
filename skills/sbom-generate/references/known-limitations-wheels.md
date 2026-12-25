@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -24,8 +24,8 @@ invalidates them, so embed first, then sign, attest, upload and hash.
 
 ### Signed wheels: what to tell the user
 
-Use when `unzip -l <wheel>` shows `RECORD.jws` or `RECORD.p7s`, or `embed-wheel`
-/ `wheel --embed` refused with a signature `ERROR:`.
+Use when `python3 -I -m zipfile -l <wheel>` shows `RECORD.jws` or `RECORD.p7s`,
+or `embed-wheel` / `wheel --embed` refused with a signature `ERROR:`.
 
 1. **Plain explanation.** The wheel carries a signature over its file list
    (`RECORD`). Embedding adds the SBOM and rewrites that list, so the old
@@ -50,7 +50,9 @@ A wheel's name and version come from its own top-level `.dist-info` only.
 `wheel`, `generate`, `wheel --embed`, `embed-wheel`, `verify-wheel` and
 `validate-wheel` refuse a file that is not a ZIP, or a wheel with a member
 they cannot read (damaged, encrypted, a name that is not UTF-8:
-`wheel-unreadable`), two members of one name or a NUL in a name
+`wheel-unreadable`; `verify-wheel` and `validate-wheel` read the names and the
+embedded SBOM only, so a damaged or encrypted other member does not fail them:
+no check of the payload), two members of one name or a NUL in a name
 (`wheel-invalid`): one `ERROR:`, exit 1, nothing written (in a batch the other
 wheels run). It ends `; wheel refused` and the code, and reads (each command
 puts its own name before `ARCHIVE=`)
@@ -74,7 +76,7 @@ a `METADATA` that is missing or over a cap. Where the file name names no top-lev
 `.dist-info` but one other exists, every one of these commands uses it and logs
 `WARNING: ... the file name names no top-level .dist-info; using ...`
 (`dist-info-conflict`): report that line, as the name and version then come
-from a directory the file name does not name. It is not a model bound.
+from a directory the file name does not name.
 
 A member that does not install where its name says (a `\` separator, a `./`,
 an absolute path, a `..` segment) is not a refusal: the SBOM lists it under its

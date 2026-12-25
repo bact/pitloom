@@ -30,11 +30,14 @@ from pitloom.extract._license_detect import (
     collect_license_candidates,
     find_license_files,
     license_candidates_from_members,
-    pick_license_names,
     read_license_file,
     read_license_members,
 )
 from pitloom.extract._license_entries import stated_licence_entry
+from pitloom.extract._license_file_name import (
+    first_license_names,
+    pick_license_names,
+)
 from tests._symlink import CAN_SYMLINK, case_sensitive
 from tests._unreadable import deny
 
@@ -55,6 +58,11 @@ def _rows(candidates: list[LicenseCandidate]) -> list[tuple[str, str, str]]:
             ["LICENSE", "License.txt", "COPYING"],
         ),
         (["README", "NOTICE"], []),
+        # the plain ones, then the others by name
+        (
+            ["LICENSE-MIT", "COPYING.LESSER", "COPYING", "LICENSE-vendored"],
+            ["COPYING", "COPYING.LESSER", "LICENSE-MIT"],
+        ),
     ],
 )
 def test_pick_license_names_ignores_listing_order(
@@ -62,6 +70,21 @@ def test_pick_license_names_ignores_listing_order(
 ) -> None:
     for order in itertools.permutations(names):
         assert pick_license_names(order) == expected
+
+
+@pytest.mark.parametrize(
+    ("limit", "expected"),
+    [
+        (1, ["license"]),
+        (2, ["license", "COPYING.txt"]),
+        (3, ["A-LICENSE", "license", "COPYING.txt"]),
+        (4, ["A-LICENSE", "license", "B-LICENSE", "COPYING.txt"]),
+    ],
+)
+def test_the_plain_names_are_the_ones_kept(limit: int, expected: list[str]) -> None:
+    """A dependency lists its files in its own order, which is kept."""
+    listed = ["A-LICENSE", "license", "B-LICENSE", "COPYING.txt"]
+    assert first_license_names(listed, limit) == expected
 
 
 @pytest.mark.parametrize("reverse", [False, True])

@@ -103,6 +103,10 @@ So is a `WARNING:` that names every side.
 - **The concluded candidate is the licence concluded**, after `license-variant`;
   the declared one stays the bare id. A dependency's files that
   `read-dependency-license-files` reads are sources like any other.
+- **A licence file in words of its own** (pull request 910) is a candidate where
+  its text is declared beside another licence, which only the text of a
+  `license.file` table or a `License` header is; nothing is concluded then
+  (`relation-unknown`). As the one licence declared it makes no record.
 - **One value stated twice is one candidate**, whatever it names (`BSD` in
   `setup.py` and `LICENSE`); the other source is in `agrees`.
 - **The LGPLv2 classifier beside a licence of LGPL-2.1** has the `value`

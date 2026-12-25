@@ -25,8 +25,10 @@ from tests.assemble._licence_conflict_cases import (
     LABELS,
     SOLE,
     TROVE,
+    Build,
     Case,
     expression,
+    in_directory,
     installed,
     lacking,
     licence_text,
@@ -53,6 +55,20 @@ _LIST = f'classifiers = ["{TROVE}MIT License", "{TROVE}ISC License (ISCL)"]\n'
 _ONE = f'classifiers = ["{TROVE}{APACHE}"]\n'
 _HEADERS = f"License-Expression: MIT\nClassifier: {TROVE}{APACHE}\n"
 _NOT_COMPARABLE = cm.ELIGIBILITY_NOT_COMPARABLE
+#: A licence in words of its own.
+_OWN = (
+    "Acme Terms\n\nYou may use this software inside your company, and nowhere else "
+    "at all, under the conditions of the contract signed by both sides.\n"
+)
+
+
+def _with_table(more: str) -> Build:
+    """A manifest whose ``license.file`` is :data:`_OWN`, and the lines *more*,
+    with an MIT ``LICENSE``."""
+    head = '[project]\nname = "p"\nversion = "1"\nlicense = {file = "A.txt"}\n'
+    return in_directory(
+        {"pyproject.toml": head + more, "A.txt": _OWN, "LICENSE": "MIT\n"}
+    )
 
 
 def _over_classifiers(label: str) -> Wanted:
@@ -180,6 +196,31 @@ CASES: dict[str, Case] = {
             kept("BSD-3-Clause OR MIT", "setup.py"),
             passed(APACHE, "setup.py"),
             passed("MIT", "PKG-INFO"),
+        ),
+    ),
+    # a licence file in words of its own (_OWN), as the text declared
+    "own-text-over-a-value-that-names-none": Case(
+        with_setup_py("license='Dual'", "", LICENSE=_OWN), [_OWN.strip()], [], None
+    ),
+    "a-named-own-text-and-a-file": Case(
+        _with_table(""),
+        [_OWN.strip(), "MIT"],
+        [],
+        differ(
+            stands(_OWN.strip(), "pyproject.toml"),
+            stands("MIT", "LICENSE"),
+            reason=cm.NO_CONCLUSION_RELATION_UNKNOWN,
+        ),
+    ),
+    "a-named-own-text-a-classifier-and-a-file": Case(
+        _with_table(_ONE),
+        [APACHE, "MIT"],
+        [],
+        differ(
+            stands(APACHE, "pyproject.toml"),
+            stands("MIT", "LICENSE"),
+            passed(_OWN.strip(), "pyproject.toml", why=_NOT_COMPARABLE),
+            grades=graded(APACHE, "MIT"),
         ),
     ),
     "proprietary-over-the-licence-of-the-file": Case(

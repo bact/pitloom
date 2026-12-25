@@ -53,12 +53,17 @@ EXCLUDED: Final = (
         Excluded(
             f"extra_data.{key}",
             key,
-            (f"{_HUB}._hub_part_claims", f"{_HUB}.huggingface_field"),
+            (f"{_HUB}._hub_part_claims", f"{_HUB}.huggingface_field", *more),
             "extra_data_claims",
             tuple(f"key in {table}" for table in _PARTS),
             _PARTS,
         )
-        for key in ("hf.url", "hf.license_name", "hf.license_raw")
+        for key, more in (
+            ("hf.url", ()),
+            ("hf.license_name", ()),
+            # A card in the model's folder: the value kept, with no claim.
+            ("hf.license_raw", ("pitloom.enrich.readme",)),
+        )
     ),
     Excluded(
         "property.keras_version",

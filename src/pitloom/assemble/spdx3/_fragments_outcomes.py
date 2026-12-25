@@ -33,6 +33,7 @@ from pitloom.core.claim import (
     SOURCE_OUTCOME_KEY,
     outcome_text_problems,
 )
+from pitloom.core.claim.class_problems import blocking
 from pitloom.core.internal_error import reraise_internal
 from pitloom.messages.fragments import warn_source_outcome_dropped
 
@@ -50,7 +51,7 @@ def outcomes_are_valid(value: object) -> bool:
     for item in value:
         if not isinstance(item, str) or item in seen:
             return False
-        if outcome_text_problems(item):
+        if blocking(outcome_text_problems(item)):
             return False
         seen.add(item)
     return True

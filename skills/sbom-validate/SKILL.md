@@ -1,6 +1,6 @@
 ---
 # Created: 2026-08-10
-# Last-Modified: 2026-12-09
+# Last-Modified: 2026-12-25
 # SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
@@ -66,13 +66,11 @@ even though the non-Python dependencies are simply missing, not
 flagged -- see `sbom-generate`'s "Known limitations" section.
 Several id namespaces in one SBOM (a registry's beside
 `spdx.org/spdxdocs/...`) are valid: not a finding.
-When a user asks "is this SBOM valid?" meaning "is this SBOM complete?",
-answer both questions, not just the one this skill actually checks.
+When a user asks "is this SBOM valid?" meaning "is it complete?", answer both.
 Completeness against a named standard (NTIA 2021, FSCT 2024, CISA 2026, G7
 SBOM for AI 2026, BSI TR-03183-2 v2.1), with or without the
 `ntia-conformance-checker` (`sbomcheck`), is `sbom-enrich`'s "Complete a
-standard's minimum elements". A schema/SHACL pass here says nothing about
-it.
+standard's minimum elements".
 
 Triggers on natural-language requests (see the description), or explicitly
 with `/sbom-validate [sbom-file]` (`/pitloom:sbom-validate` via the Claude
@@ -82,12 +80,11 @@ to validate. For copy-paste recipes, read `references/examples.md`.
 
 ## Requirements
 
-Python >= 3.10 and **pitloom >= 0.25.2** (with the LicenseID it requires, which
-reads `Apache Software License 2.0` and similar names as `Apache-2.0`, and
-does not warn about a missing licence database for a declared licence name;
-the commands, output lines and messages below are those of 0.25.2), the `loom`/`pitloom` entry point or the
-standalone `spdx3-validate` CLI; `loom fragment validate` needs the `validate`
-extra (`pip install "pitloom[validate]>=0.25.2"`).
+Python >= 3.10 and **pitloom >= 0.25.2**, the `loom`/`pitloom` entry point or the
+standalone `spdx3-validate` CLI. `loom fragment validate` and `validate-wheel`
+need the `validate` extra (`pip install "pitloom[validate]>=0.25.2"`): without
+it, `ERROR: ... required library not installed ... [library-missing]`, exit 1,
+says nothing about the SBOM.
 
 ## Run the validator
 
@@ -103,13 +100,10 @@ loom fragment validate <sbom-file>
 Without a persistent install: `uvx --from "pitloom[validate]>=0.25.2"
 loom fragment validate <sbom-file>`.
 
-Despite the `fragment` grouping (shared with `loom merge`), the
-underlying `spdx3-validate` check has no dependency on Pitloom's own
-output.
-
 Exit code `0` means valid: stdout has one `FILE=<path> STATUS=valid` line
 per document and stderr `INFO: fragment validate: N document(s) valid`. A
-non-zero exit code means at least one schema or SHACL error (no stdout line),
+non-zero exit code means at least one schema or SHACL error, or a file that
+could not be read (no stdout line, not even for the files that passed),
 printed to stderr, each finding line
 `ERROR: loom fragment validate: spdx3-validate: <line>` (a SHACL
 violation's Severity/Source Shape/Focus Node breakdown spans several lines, and
@@ -118,7 +112,13 @@ a merged-graph failure is labelled `(merged)`), then one coded `[sbom-invalid]`
 finding(s) above)`; one that could not be loaded says why above, then
 `FILE=<path>: could not be validated; spdx3-validate says why above`), or for
 the merged graph (`the SBOMs together are not valid SPDX 3 ...`); a missing
-file is one `ERROR:`.
+file is one `ERROR:` (`[input-not-found]`), exit 2 a wrong command line. With
+several files, a missing or unloadable one (`the SBOMs could not be
+validated ...`) stops the run before any is checked: run the others without it.
+
+`No @context found in <file>` means the file is not SPDX 3 (an SPDX 2 or
+CycloneDX file, say), `has unknown version @context` a version the validator
+does not know: report "not checked, not SPDX 3.0", never "invalid SBOM".
 
 To validate several related documents (e.g. a base SBOM plus a fragment
 that declares an `ExternalMap` for the base ids it uses) and additionally
@@ -134,11 +134,10 @@ document only in isolation.
 **Separate SBOMs: use `--no-merge`.** The merged check can fail two valid
 SBOMs, Pitloom's included, whose `created` times differ: spdx3-validate
 merges each file's local blank nodes into one (`Focus Node: _:CreationInfo0`,
-`More than 1 values on ...`, `sh:MaxCountConstraintComponent`), exit 1. Then
-no `FILE=... STATUS=valid` line is printed, not even for the documents that
-passed alone. A single document, `loom merge` output included, is not
-affected. Report such a failure as this limit of the merged check, not as an
-invalid SBOM, and check the files with `--no-merge`.
+`More than 1 values on ...`, `sh:MaxCountConstraintComponent`), exit 1. A
+single document, `loom merge` output included, is not affected. Report such a
+failure as this limit of the merged check, not as an invalid SBOM, and check
+the files with `--no-merge`.
 
 **A Pitloom enrichment fragment is not such a fragment.** It names the
 base SBOM's ids directly, with no `ExternalMap`, so it usually fails SHACL
@@ -148,11 +147,9 @@ registered (`sbom-enrich`, steps 8-10) and run `loom fragment
 validate <merged-sbom-file>`.
 
 (The standalone `spdx3-validate --json <file>` CLI checks the same rules
-and uses the same exit code convention, if `pitloom[validate]` isn't the
-preferred install path in a given context -- but it writes its report to
-*stdout*, not stderr, and only each document's header line is
-`ERROR:`-tagged; the continuation lines are not, and it has no `[sbom-invalid]`
-line.)
+with the same exit codes, but writes its report to *stdout*, only each
+document's header line `ERROR:`-tagged (none for a file it cannot load), with
+no `[sbom-invalid]` line.)
 
 ## Validate a wheel's embedded SBOM
 
@@ -165,7 +162,7 @@ loom verify-wheel dist/mypackage-1.0.0-py3-none-any.whl     # present, right pla
 loom validate-wheel dist/mypackage-1.0.0-py3-none-any.whl   # schema/SHACL content check
 ```
 
-Each command prints one stdout line per wheel, `WHEEL=<name> STATUS=<status>`:
+Each prints one stdout line per wheel, `WHEEL=<name> STATUS=<status>`:
 `ok`/`failed` for `verify-wheel`, `valid`/`skipped`/`failed` for
 `validate-wheel` (a failure's reason is the `ERROR:` on stderr; its schema/SHACL
 findings, then the `[sbom-invalid]` line, name the SBOM inside the wheel as
@@ -174,15 +171,19 @@ findings, then the `[sbom-invalid]` line, name the SBOM inside the wheel as
 is only a `WARNING:` (exit 0, still `STATUS=ok`) unless `--fail-on-mismatch` is
 given: report any `WARNING:`, and add `--fail-on-mismatch` in CI.
 `validate-wheel` on an SBOM in a format it has no validator for prints
-`STATUS=skipped` and exits 0: report it as "not validated". A wheel with several
-`.dist-info/sboms/` entries needs `--sbom-filename NAME` on either command, else
-`ERROR:`.
+`STATUS=skipped` and exits 0: report it as "not validated". **A damaged SBOM
+(truncated, not JSON) gets the same**: `skipped`, and `ok` from `verify-wheel`
+even with `--fail-on-mismatch`, each with a `[wheel-sbom-unusable]` `WARNING:`.
+When a `.spdx3.json` entry is skipped, extract it to a temporary file (recipe:
+`references/examples.md`) and run `loom fragment validate` on it.
+A wheel with several `.dist-info/sboms/` entries needs `--sbom-filename NAME` on
+either command, else `ERROR:`; none there is `[wheel-sbom-missing]`, exit 1.
 
 A wheel Pitloom refuses gets one `ERROR:` ending `; wheel refused` and a
 `[code]` (`wheel-unreadable`, `wheel-invalid`, `dist-info-missing`,
-`dist-info-ambiguous`) and exit 1; the other wheels are still checked (an
-unexpected error, an uncoded `ERROR: loom verify-wheel: ...` or `ERROR: loom
-validate-wheel: ...`, stops the batch instead). `verify-wheel` reads only the member names, the own
+`dist-info-ambiguous`) and exit 1; the other wheels are still checked (a wheel
+path that does not exist, `[input-not-found]`, or an unexpected, uncoded
+`ERROR:` stops the batch instead). `verify-wheel` reads only the member names, the own
 `.dist-info`'s `METADATA` and the embedded SBOM, and `validate-wheel` only the
 names and the embedded SBOM, so they refuse a file that is not a ZIP, and a
 wheel with one of those unreadable, two members with one name, a NUL in a name
@@ -194,23 +195,19 @@ and the wheel's `.dist-info` disagree: report it.
 
 ### Presence/location only -- ask before validating content
 
-A narrower request -- "is SBOM in correct location in the wheel", "is
-this wheel has an SBOM", "does this wheel have a SBOM", "check if the
-wheel has an SBOM", "where is the SBOM in this wheel" -- asks only
+A narrower request -- "is SBOM in correct location in the wheel", "does
+this wheel have an SBOM", "where is the SBOM in this wheel" -- asks only
 whether an SBOM is present and correctly placed, not whether it's valid.
 Answer that with `verify-wheel` alone; do not also run `validate-wheel`
-unasked. **Presence in the right place says nothing about content** -- the
-file at that path could be malformed JSON, or syntactically valid JSON
-that isn't valid SPDX 3 -- so after reporting the `verify-wheel` result,
-ask a follow-up: "Do you also want me to check whether the SBOM content
-itself is valid (well-formed and SPDX 3 conformant)?" Only run
-`validate-wheel` if they say yes.
+unasked. **Presence in the right place says nothing about content**, so
+after reporting the `verify-wheel` result (and any `WARNING:`), ask: "Do you
+also want me to check whether the SBOM content itself is valid (well-formed and
+SPDX 3 conformant)?" Only run `validate-wheel` if they say yes.
 
 **Non-interactive session (CI/batch, no human to answer):** don't block
 waiting for a reply -- report the `verify-wheel` result, explicitly state
-that content validity was not checked, and stop there. Don't silently run
-`validate-wheel` on their behalf either -- expanding scope on an
-unattended run is its own kind of unasked deviation.
+that content validity was not checked, and stop there, without running
+`validate-wheel`.
 
 A wheel that was embedded with `--allow-signed-wheel` has no `RECORD`
 signature any more: if `verify-wheel`/`validate-wheel` passes but the user

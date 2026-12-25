@@ -212,7 +212,7 @@ def test_failed_fetch_is_an_outcome(
     assert not cm.outcome_problems(outcome)
     written = (
         f"Source: AUTHORS | Kind: repository | Container: {_REPO} | "
-        f"Outcome: failed | Reason: {reason}"
+        f"Outcome: failed | Reason: {reason} | Reason-Class: {cm.reason_class(reason)}"
     )
     assert statement["source_outcome"] == [written]
     assert f"Source outcome/1: {written}" in comment
@@ -324,7 +324,9 @@ def test_html_page_is_never_the_text() -> None:
     assert package.software_attributionText == [_COMPOSED]
     assert set(statement["field"]) == {"author"}
     (outcome,) = statement["source_outcome"]
-    assert outcome.endswith("Outcome: failed | Reason: download-network-failed")
+    assert outcome.endswith(
+        "Outcome: failed | Reason: download-network-failed | Reason-Class: fault"
+    )
 
 
 @pytest.mark.parametrize("size", [AUTHORS_FILE_CAP, AUTHORS_FILE_CAP + 1])
