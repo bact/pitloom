@@ -15,10 +15,13 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import logging
 import subprocess  # nosec B404
 import sys
 from importlib.metadata import PackageNotFoundError
 from typing import Any
+
+from packaging.utils import canonicalize_name
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.technique_names import TECHNIQUE_INSTALLED_REQUIREMENT_MATCH
@@ -31,6 +34,7 @@ from pitloom.core.legacy_entry import (
 )
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
+from pitloom.extract._installed_metadata import unusable_metadata
 from pitloom.log_masking import masked_lines
 from pitloom.messages.dependencies import (
     NO_DEPENDENCY_KEY,
@@ -42,6 +46,9 @@ from pitloom.messages.dependencies import (
     pipdeptree_not_run,
     pipdeptree_shape,
 )
+from pitloom.messages.metadata import warn_installed_unusable
+
+log = logging.getLogger(__name__)
 
 #: The root package standing for the environment: no source gives it.
 _ROOT_NAME = "deployed-environment"
@@ -209,6 +216,22 @@ def _canonical_order(data: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ]
 
 
+def _say_left_out(tree: list[dict[str, Any]]) -> None:
+    """Say each installed package pipdeptree leaves out of *tree* because
+    its metadata file does not name it, once per package."""
+    listed = {canonicalize_name(node["package"]["key"]) for node in tree}
+    for unusable in unusable_metadata("Name"):
+        if unusable.name not in listed:
+            listed.add(unusable.name)
+            warn_installed_unusable(
+                log,
+                unusable.name,
+                file=unusable.file,
+                failure=unusable.failure,
+                left_out=True,
+            )
+
+
 def read_environment() -> tuple[ProjectMetadata, list[dict[str, Any]]]:
     """Extract metadata for the deployed environment using pipdeptree.
 
@@ -243,6 +266,7 @@ def read_environment() -> tuple[ProjectMetadata, list[dict[str, Any]]]:
         reraise_internal(e)
         raise pipdeptree_not_json(e) from e
     tree = _canonical_order(_validated_node_list(raw))
+    _say_left_out(tree)
 
     # Create a synthetic root package representing the environment
     metadata = ProjectMetadata(name=_ROOT_NAME, version=_ROOT_VERSION)

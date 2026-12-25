@@ -17,9 +17,13 @@ from pitloom.messages._field_tables import METADATA_USE
 from pitloom.messages._metadata_dynamic import (
     CANDIDATES_LINE,
     DECLARED_EMPTY_LINE,
+    DEPENDENCY_NO_VERSION_LINE,
+    DEPENDENCY_UNREAD_LINE,
     DYNAMIC_FIELD_NEEDS_BUILD,
     DYNAMIC_FIELD_UNUSABLE,
     EMBED_PROJECT_LINE,
+    ENV_NO_NAME_LINE,
+    ENV_UNREAD_LINE,
     FLIT_FAILED_LINE,
     INSTALLED_LINE,
     INSTALLED_METADATA_AMBIGUOUS,
@@ -80,7 +84,7 @@ from pitloom.messages._metadata_read import (
     TYPE_ERROR_LINE,
     TYPE_LINE,
 )
-from pitloom.messages._metadata_say import relay_coded_warning
+from pitloom.messages._metadata_say import relay_coded_warning, warn_installed_unusable
 
 __all__ = [
     "CANDIDATES_LINE",
@@ -92,6 +96,10 @@ __all__ = [
     "FLIT_FAILED_LINE",
     "EMBED_PROJECT_LINE",
     "INSTALLED_LINE",
+    "DEPENDENCY_NO_VERSION_LINE",
+    "DEPENDENCY_UNREAD_LINE",
+    "ENV_NO_NAME_LINE",
+    "ENV_UNREAD_LINE",
     "INSTALLED_METADATA_AMBIGUOUS",
     "INSTALLED_METADATA_UNUSABLE",
     "INSTALLED_NO_NAME_LINE",
@@ -145,4 +153,5 @@ __all__ = [
     "TYPE_LINE",
     "VERSION_PLACEHOLDER_LINE",
     "relay_coded_warning",
+    "warn_installed_unusable",
 ]

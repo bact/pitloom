@@ -24,7 +24,7 @@ from packaging.utils import canonicalize_name
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.core.extra_gate import Gate, MarkerShapeError, read_gate
-from pitloom.core.pep508 import parse_requirement
+from pitloom.core.pep508 import is_over_cap, parse_requirement
 from pitloom.core.requirements import warn_joined_extra_entry
 from pitloom.messages.dependencies import (
     warn_extra_gate_unusable,
@@ -74,7 +74,8 @@ def _gate(dep: str, req: Requirement | None, *, self_reference: bool) -> Gate:
     optional for any of them, with a ``WARNING:``
     (:func:`~pitloom.core.requirements.warn_joined_extra_entry`)."""
     if req is None:
-        warn_required_not_pep508(log, dep)
+        if not is_over_cap(dep):  # its parse said the cap
+            warn_required_not_pep508(log, dep)
         return None
     if req.marker is None:
         return None

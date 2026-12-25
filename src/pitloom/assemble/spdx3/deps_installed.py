@@ -11,14 +11,15 @@ See also: :mod:`pitloom.assemble.spdx3.deps` for the public facade and PyPI enri
 from __future__ import annotations
 
 import email
+import itertools
 import logging
 import re
 from collections.abc import Collection
 from importlib.metadata import PackageNotFoundError, distribution
-from importlib.metadata import version as get_package_version
-from typing import Final, Literal
+from typing import Final, Literal, cast
 
 from packaging.requirements import InvalidRequirement
+from packaging.utils import canonicalize_name
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._dep_declared_pin import (
@@ -49,7 +50,7 @@ from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.licence_settings import DEFAULT_LICENCE_SETTINGS, LicenceSettings
 from pitloom.core.models import build_pypi_purl
-from pitloom.core.pep508 import parse_requirement
+from pitloom.core.pep508 import is_over_cap, parse_requirement
 from pitloom.core.provenance import (
     ProvenanceConfig,
 )
@@ -61,6 +62,7 @@ from pitloom.extract._core_metadata_license import (
 )
 from pitloom.extract._dependency_licences import DependencyLicence
 from pitloom.extract._extract_utils import pkg_meta_get
+from pitloom.extract._installed_metadata import unusable_metadata
 from pitloom.extract.lock.common import is_same_version
 from pitloom.messages import emit
 from pitloom.messages.dependencies import (
@@ -72,6 +74,7 @@ from pitloom.messages.dependencies import (
     REQUIREMENT_INVALID,
     say_declared_placeholder,
 )
+from pitloom.messages.metadata import warn_installed_unusable
 
 #: Where a dependency's version came from (:func:`_resolve_version`): an
 #: exact pin of its requirement, the project's lock, or the environment
@@ -99,6 +102,14 @@ def list_entry(given: str | None, field: str, items: Collection[object] | None) 
     """The entry of the list *field* that holds *items*: *given*, else, for
     one that is not empty, :func:`caller_list_entry`; else ``""``."""
     return given or (caller_list_entry(field) if items else "")
+
+
+def get_package_version(dep_name: str) -> str | None:
+    """*dep_name*'s installed version; ``None`` when its metadata file is
+    missing, refused or states none, for which
+    :func:`importlib.metadata.version` warns of a ``KeyError`` to come."""
+    metadata = distribution(dep_name).metadata
+    return cast("email.message.Message[str, str]", metadata).get("Version")
 
 
 def get_pkg_metadata(dep_name: str) -> email.message.Message[str, str]:
@@ -150,14 +161,15 @@ def _check_locked(
     if satisfies:
         return False
     if satisfies is None:
-        emit(
-            log,
-            REQUIREMENT_INVALID,
-            logging.WARNING,
-            line=LOCKED_UNCHECKED_LINE,
-            dependency=dep,
-            version=locked_version,
-        )
+        if not is_over_cap(dep):  # its parse said the cap
+            emit(
+                log,
+                REQUIREMENT_INVALID,
+                logging.WARNING,
+                line=LOCKED_UNCHECKED_LINE,
+                dependency=dep,
+                version=locked_version,
+            )
         return False
     emit(
         log,
@@ -264,12 +276,37 @@ def _resolve_version(
 
     if warn and declared.dropped is not None:
         say_declared_placeholder(log, dep_name, declared.dropped, said=memo)
-    try:
-        return get_package_version(dep_name), VERSION_FROM_ENVIRONMENT
-    except PackageNotFoundError:
-        pass
+    installed = _installed_version(dep_name, said=memo if warn else None)
+    if installed is None:
+        return UNKNOWN_VERSION, None
+    return installed, VERSION_FROM_ENVIRONMENT
 
-    return UNKNOWN_VERSION, None
+
+def _installed_version(dep_name: str, *, said: set[str] | None) -> str | None:
+    """The version of *dep_name* in the environment Pitloom runs in;
+    ``None`` when it is not installed, or its metadata file does not give
+    one: that is said once per package in the memo *said* (``None``: not
+    said)."""
+    try:
+        found = get_package_version(dep_name)
+    except PackageNotFoundError:
+        return None
+    except UnicodeDecodeError:
+        found = None
+    if found is not None:
+        return found
+    key = f"installed-metadata:{canonicalize_name(dep_name)}"
+    if said is not None and key not in said:
+        said.add(key)
+        for unusable in itertools.islice(unusable_metadata("Version", dep_name), 1):
+            warn_installed_unusable(
+                log,
+                dep_name,
+                file=unusable.file,
+                failure=unusable.failure,
+                left_out=False,
+            )
+    return None
 
 
 # pylint: disable-next=too-many-arguments,too-many-locals
@@ -300,8 +337,8 @@ def _enrich_from_installed(
     package's own provenance entries, takes that of its licences."""
     try:
         pkg_meta = get_pkg_metadata(dep_name)
-    except PackageNotFoundError:
-        return set()
+    except (PackageNotFoundError, UnicodeDecodeError):
+        return set()  # not installed, or said where its version was asked for
 
     installed_version = pkg_meta_get(pkg_meta, "Version")
     target_version = expected_version or dep_package.software_packageVersion

@@ -17,7 +17,7 @@ from typing import Any
 from packaging.markers import InvalidMarker
 from packaging.requirements import InvalidRequirement
 
-from pitloom.core.pep508 import parse_requirement
+from pitloom.core.pep508 import is_over_cap, parse_requirement
 from pitloom.core.requirements import add_marker, warn_skipped_extra_entry
 
 __all__ = ["split_extra_table"]
@@ -40,7 +40,11 @@ def _extra_requirements(
             add_marker(req, marker)
         except InvalidRequirement:
             warn_skipped_extra_entry(
-                "extras_require", key, text, "not-pep-508", quiet=quiet
+                "extras_require",
+                key,
+                text,
+                "not-pep-508",
+                quiet=quiet or is_over_cap(text),
             )
             continue
         except InvalidMarker as exc:

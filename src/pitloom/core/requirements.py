@@ -24,7 +24,12 @@ from packaging.markers import InvalidMarker
 from packaging.requirements import InvalidRequirement, Requirement
 from packaging.utils import canonicalize_name
 
-from pitloom.core.pep508 import MAX_MARKER_NESTING, parse_marker, parse_requirement
+from pitloom.core.pep508 import (
+    MAX_MARKER_NESTING,
+    is_over_cap,
+    parse_marker,
+    parse_requirement,
+)
 from pitloom.messages.dependencies import (
     Cause,
     warn_extra_gate_ambiguous,
@@ -227,21 +232,18 @@ def _parse_extras(
     optional: Mapping[str, Iterable[str]] | None, source: str, quiet: bool
 ) -> dict[str, list[Requirement]]:
     """*optional*'s requirements parsed, by canonical extra name; one that
-    is not valid PEP 508 is skipped with a ``WARNING:``."""
+    is not valid PEP 508 is skipped with a ``WARNING:`` (one over a cap with
+    its ``over-cap`` one alone)."""
     by_extra: dict[str, list[Requirement]] = {}
     for extra, requirements in (optional or {}).items():
-        parsed = by_extra.setdefault(canonicalize_name(extra), [])
+        name = canonicalize_name(extra)
+        parsed = by_extra.setdefault(name, [])
         for text in requirements:
             try:
                 parsed.append(parse_requirement(text, quiet=quiet))
             except InvalidRequirement:
-                warn_skipped_extra_entry(
-                    source,
-                    canonicalize_name(extra),
-                    text,
-                    "not-pep-508",
-                    quiet=quiet,
-                )
+                said = quiet or is_over_cap(text)
+                warn_skipped_extra_entry(source, name, text, "not-pep-508", quiet=said)
     return by_extra
 
 

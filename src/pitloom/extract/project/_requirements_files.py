@@ -50,7 +50,7 @@ from pitloom.core.file_identity import FileId, file_id
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_confine import open_inside
 from pitloom.core.path_probe import is_missing_errno
-from pitloom.core.pep508 import parse_requirement
+from pitloom.core.pep508 import is_over_cap, parse_requirement
 from pitloom.core.requirements import warn_skipped_dependency
 from pitloom.logging_config import loggable
 from pitloom.messages import emit
@@ -180,13 +180,16 @@ def requirements_and_options(
 def pep508_only(requirements: list[str], field: str, quiet: bool) -> list[str]:
     """*requirements* (of *field*) but each that is not PEP 508, skipped
     with a ``WARNING:`` as an extra's is
-    (:func:`~pitloom.core.requirements.flatten_optional_dependencies`)."""
+    (:func:`~pitloom.core.requirements.flatten_optional_dependencies`): one
+    over a cap with its ``over-cap`` one alone."""
     kept: list[str] = []
     for text in requirements:
         try:
             parse_requirement(text, quiet=quiet)
         except InvalidRequirement:
-            warn_skipped_dependency(field, text, "not-pep-508", quiet=quiet)
+            warn_skipped_dependency(
+                field, text, "not-pep-508", quiet=quiet or is_over_cap(text)
+            )
             continue
         kept.append(text)
     return kept

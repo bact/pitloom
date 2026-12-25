@@ -14,6 +14,7 @@ carries), :mod:`pitloom.messages._file_discovery` (the discovery lines).
 from __future__ import annotations
 
 import logging
+import os
 
 from pitloom.core.internal_error import InternalError
 from pitloom.messages._emit import code_of, emit, relay_extra
@@ -21,6 +22,13 @@ from pitloom.messages._file_discovery import (
     FILE_DISCOVERY_CONFLICT,
     FILE_DISCOVERY_NEEDS_BUILD,
     FILE_DISCOVERY_UNUSABLE,
+)
+from pitloom.messages._metadata_dynamic import (
+    DEPENDENCY_NO_VERSION_LINE,
+    DEPENDENCY_UNREAD_LINE,
+    ENV_NO_NAME_LINE,
+    ENV_UNREAD_LINE,
+    INSTALLED_METADATA_UNUSABLE,
 )
 from pitloom.messages._surface import Twins
 from pitloom.messages._types import Line
@@ -80,6 +88,39 @@ def warn_discovery(
     emit(
         log,
         entry,
+        logging.WARNING,
+        line=line,
+        once=None,
+        extra=None,
+        frame=None,
+        frame_values=None,
+        **values,
+    )
+
+
+def warn_installed_unusable(
+    log: logging.Logger,
+    package: str,
+    *,
+    file: str | os.PathLike[str],
+    failure: BaseException | None,
+    left_out: bool,
+) -> None:
+    """The one ``WARNING:`` on *log* for the installed *package* whose
+    metadata *file* gives nothing: *failure* stopped the read, or
+    (``None``) it was read and does not state what was asked for. The
+    package is *left_out* of the SBOM (``loom env``) for want of a name, or
+    kept (a dependency) without a version."""
+    values: dict[str, object] = {"file": file, "package": package}
+    if failure is None:
+        line = ENV_NO_NAME_LINE if left_out else DEPENDENCY_NO_VERSION_LINE
+    else:
+        line = ENV_UNREAD_LINE if left_out else DEPENDENCY_UNREAD_LINE
+        values["failure"] = failure
+    # The keywords bound by name: no value can take their place.
+    emit(
+        log,
+        INSTALLED_METADATA_UNUSABLE,
         logging.WARNING,
         line=line,
         once=None,
