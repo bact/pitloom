@@ -388,8 +388,9 @@ that does not quote it, as a credential may have been pasted by mistake
 
 In `setup.cfg` the list is `[tool:pitloom] accept-url-credentials`, one
 fingerprint per line or separated by commas or spaces. A bad entry is named by
-its position from 0 (`[tool:pitloom] accept-url-credentials entry 2: must be
-a fingerprint`), without quoting it.
+its position from 0 (`[tool:pitloom] accept-url-credentials entry 2: must be a
+fingerprint (sha256: and 16 to 64 lowercase hex digits), got a string
+[config-invalid]`), without quoting it.
 
 ## By surface
 
