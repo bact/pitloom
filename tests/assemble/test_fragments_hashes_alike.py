@@ -26,7 +26,7 @@ from pitloom.assemble import generate_merged_sbom
 from pitloom.assemble.spdx3 import _fragments_hashes as hashes
 from pitloom.assemble.spdx3._fragments_hash_index import HashIndex
 from pitloom.assemble.spdx3._fragments_package_groups import PackageGroups
-from pitloom.assemble.spdx3._hash_comments import (
+from pitloom.core.hash_comments import (
     ARCHIVE_HASH_COMMENT,
     PAYLOAD_ROOT_COMMENT,
 )

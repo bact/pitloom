@@ -26,7 +26,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble import generate_merged_sbom
 from pitloom.assemble.spdx3 import _fragments_package_groups as groups_module
 from pitloom.assemble.spdx3._fragments_package_groups import PackageGroups
-from pitloom.assemble.spdx3._hash_comments import (
+from pitloom.core.hash_comments import (
     ARCHIVE_HASH_COMMENT,
     PAYLOAD_ROOT_COMMENT,
 )
