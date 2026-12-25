@@ -8,7 +8,7 @@
 # A source outcome's reason -> its class and the codes that say it (one of).
 # No codes: silent by design, as the source outcome page says.
 reasons:
-  access-denied: {class: denied, codes: [download-network-failed]}
+  access-denied: {class: denied, codes: [access-denied]}
   address-refused: {class: policy, codes: [url-unsafe, url-unsafe/hf-endpoint]}
   download-network-failed: {class: fault, codes: [download-network-failed]}
   download-timeout: {class: limit, codes: [download-timeout]}
@@ -22,7 +22,7 @@ reasons:
   over-reader-field-limit: {class: limit, codes: [over-cap/reader-field-limit]}
   over-reader-model-limit: {class: limit, codes: [over-cap/reader-model-limit]}
   reader-not-run: {class: policy, codes: [reader-unsafe, reader-unsafe/remote]}
-  source-malformed: {class: fault, codes: [model-unreadable, json-malformed]}
+  source-malformed: {class: fault, codes: [model-unreadable, json-malformed, hub-response-invalid]}
   tool-incompatible: {class: unable, codes: [library-unusable]}
   tool-missing: {class: unable, codes: [library-missing]}
   weights-undecoded: {class: unable, codes: []}

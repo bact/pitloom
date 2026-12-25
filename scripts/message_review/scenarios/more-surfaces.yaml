@@ -221,6 +221,8 @@
   run: project demo
   on: [library]
   lines:
-    - {code: file-unreadable, level: WARNING, has: [m.safetensors, for file scanning]}
+    - {code: file-unreadable, level: WARNING, has: [m.safetensors, for file scanning, no hash]}
   counts: {files: 1, packages: 1}
+  outcome:
+    - {source: demo/m.safetensors, outcome: failed, reason: file-unreadable, class: fault}
   package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: false}

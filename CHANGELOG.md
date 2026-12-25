@@ -466,13 +466,13 @@ and this project adheres to
   as a model or a file beside one: it gets the `WARNING:` other backends give
   ([#924])
 - A mistyped path such as `weights/x.gguf` is refused when the Hugging Face Hub
-  gives no usable answer, no longer written as a Hub model of that name
+  gives no usable answer, no longer written as a Hub model of that name ([#000])
 - HTTP 401 and 403 are `[access-denied]` (`<route>.access-denied` in the library),
-  no longer `[download-network-failed]`
+  no longer `[download-network-failed]` ([#000])
 - A project whose file could not be read gets no package hash (it was over the
-  other files), a source outcome for the file and a document id of its own
-- A Hub API answer that could not be read leaves a source outcome
-- A Hub file's redirect to its own storage is no longer said (`[url-moved]`)
+  other files), a source outcome for the file and a document id of its own ([#000])
+- A Hub API answer that could not be read leaves a source outcome ([#000])
+- A Hub file's redirect to its own storage is no longer said (`[url-moved]`) ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -597,6 +597,7 @@ and this project adheres to
 [#923]: https://github.com/bact/pitloom/pull/923
 [#924]: https://github.com/bact/pitloom/pull/924
 [#926]: https://github.com/bact/pitloom/pull/926
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
