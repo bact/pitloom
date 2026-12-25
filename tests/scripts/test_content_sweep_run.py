@@ -66,6 +66,17 @@ def test_the_corpus_never_lists_the_hostile_folder(
     assert not any("hostile" in str(case.source) for case in cases)
 
 
+def test_the_weights_of_an_openvino_model_are_no_model_of_their_own(
+    content_sweep: dict[str, ModuleType], tmp_path: Path
+) -> None:
+    folder = tmp_path / "tests" / "fixtures" / "aimodels" / "openvino"
+    folder.mkdir(parents=True)
+    for name in ("m.xml", "m.bin", "alone.bin"):
+        (folder / name).write_bytes(b"x")
+    files = content_sweep["_cs_corpus"].model_files(tmp_path)
+    assert [path.name for path in files] == ["alone.bin", "m.xml"]
+
+
 def test_a_case_under_the_hostile_folder_is_refused(
     content_sweep: dict[str, ModuleType],
     tmp_path: Path,

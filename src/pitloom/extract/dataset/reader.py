@@ -39,8 +39,9 @@ def read_croissant(source: str | Path, *, label: str | None = None) -> DatasetMe
     Args:
         source: Path to a local ``.json`` file or an HTTP/HTTPS URL pointing
             to a Croissant-formatted JSON-LD document.
-        label: What its provenance calls *source* (default: *source* as
-            given).
+        label: What its provenance calls *source* (default: a URL as given,
+            a file as :func:`pitloom.extract.dataset.croissant.read_croissant`
+            names it).
 
     Returns:
         :class:`~pitloom.core.dataset_metadata.DatasetMetadata` with available

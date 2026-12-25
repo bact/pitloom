@@ -85,10 +85,22 @@ def _run_fragment_validate(args: argparse.Namespace) -> int:
     return exit_code
 
 
+def _element_count(data: Any) -> int | None:
+    """How many entries the JSON document *data* has: those of its
+    ``@graph``, or 1 when it is one element alone, else 0. ``None`` when it is
+    no object, or its ``@graph`` no array."""
+    if not isinstance(data, dict):
+        return None
+    if "@graph" not in data:
+        return int(bool(data.keys() - {"@context"}))
+    graph = data["@graph"]
+    return len(graph) if isinstance(graph, list) else None
+
+
 def _graph_length(raw: bytes) -> int | None:
-    """The length of the ``@graph`` array of the JSON *raw*, or ``None``
-    when it is not an object with one (or not JSON): a fragment the SPDX 3
-    reader refused still has its element count listed."""
+    """:func:`_element_count` of the JSON *raw*, ``None`` when it is not
+    JSON: a fragment the SPDX 3 reader refused still has its element count
+    listed."""
     try:
         data = json.loads(raw)
     except (ValueError, RecursionError) as exc:
@@ -96,8 +108,7 @@ def _graph_length(raw: bytes) -> int | None:
         # Not JSON (or nested too deep): the reader already said why this
         # fragment failed.
         return None
-    graph = data.get("@graph", []) if isinstance(data, dict) else None
-    return len(graph) if isinstance(graph, list) else None
+    return _element_count(data)
 
 
 def _fragment_read_status(
@@ -120,8 +131,9 @@ def _fragment_read_status(
       unmet (a number no RFC 8785 spelling holds, for one, fails here as it
       does there), so callers key exit-code decisions on this, not on
       ``element_count``.
-    - ``element_count`` is the fragment's ``@graph`` length, or ``None``
-      if the parsed JSON isn't an object (not itself a read failure).
+    - ``element_count`` is the fragment's ``@graph`` length, 1 for one
+      element alone (no ``@graph``), or ``None`` if the parsed JSON isn't an
+      object (not itself a read failure).
     - ``document_id`` is the fragment's own ``SpdxDocument`` id, or
       ``None`` without one or when ``read_ok`` is False.
 
@@ -138,9 +150,12 @@ def _fragment_read_status(
     except FragmentReadError as exc:
         warn_fragment_unread(log, shown, exc, required=required)
         return raw, False, _graph_length(raw), None
-    graph = parsed.data.get("@graph", []) if isinstance(parsed.data, dict) else None
-    elements = len(graph) if isinstance(graph, list) else None
-    return raw, True, elements, _find_fragment_document_id(parsed.objects)
+    return (
+        raw,
+        True,
+        _element_count(parsed.data),
+        _find_fragment_document_id(parsed.objects),
+    )
 
 
 def _fragment_sha256_status(

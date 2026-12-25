@@ -341,3 +341,18 @@ def test_the_fakes_status_is_the_clients(monkeypatch: pytest.MonkeyPatch) -> Non
 
     fake_opener(monkeypatch, moved)  # type: ignore[arg-type]
     assert _fetch(AUTHORS_FILE_CAP).failure == cm.REASON_DOWNLOAD_NETWORK_FAILED
+
+
+@pytest.mark.parametrize(
+    "repo, page",
+    [
+        ("git://github.com/o/r.git", "https://github.com/o/r/blob/HEAD/AUTHORS"),
+        ("ssh://github.com/o/r", "https://github.com/o/r/blob/HEAD/AUTHORS"),
+        ("SSH://gitlab.com/g/s/r", "https://gitlab.com/g/s/r/-/blob/HEAD/AUTHORS"),
+        ("http://github.com/o/r", "http://github.com/o/r/blob/HEAD/AUTHORS"),
+        ("ssh://h.example/o/r", "ssh://h.example/o/r"),
+    ],
+)
+def test_the_locator_is_a_web_page_of_a_known_host(repo: str, page: str) -> None:
+    found = resolve_remote_authors_file(repo, "AUTHORS", True, "auto")
+    assert (found.locator, found.text) == (page, None)

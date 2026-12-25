@@ -9,7 +9,7 @@ this run.
 
 The text is fetched from the repository host (``github.com``,
 ``gitlab.com``) at ``HEAD`` unless the run is offline, the content type is
-guessed by extension, or the URL is not ``http(s)``. What happened is
+guessed by extension, or it is a GitLab URL that is not ``http(s)``. What happened is
 recorded, never assumed: a text fetched gets a ``read`` claim
 (:func:`authors_file_claim`); a fetch that failed gets a ``failed``
 outcome (``access-denied`` for HTTP 401 or 403, ``download-timeout``,
@@ -135,7 +135,8 @@ class _Hosted(NamedTuple):
 
 def _hosted(base_url: str, filename: str) -> _Hosted | None:
     """Where *filename* of the repository *base_url* is on a known host,
-    else ``None`` (a text that is no URL too)."""
+    else ``None`` (a text that is no URL too). The page is a web page: of a
+    ``git`` or ``ssh`` URL, the ``https`` one."""
     try:
         parsed = urlparse(base_url)
     except ValueError as exc:
@@ -145,6 +146,8 @@ def _hosted(base_url: str, filename: str) -> _Hosted | None:
     path_parts = [p for p in parsed.path.split("/") if p]
     if len(path_parts) < 2:
         return None
+    if parsed.scheme.lower() not in ("http", "https"):
+        base_url = f"https://{host}/{'/'.join(path_parts)}"
     if host == "github.com":
         page = f"{base_url}/blob/{_BRANCH}/{filename}"
         return _Hosted(page, host, "/".join(path_parts[:2]))
@@ -162,8 +165,8 @@ def resolve_remote_authors_file(
     content_type_detector: str,
 ) -> AuthorsFile:
     """The authors file *filename* of the repository *repo_url*, fetched
-    unless *offline*, *content_type_detector* is ``extension`` or the
-    host's URL is not ``http(s)``."""
+    unless *offline*, *content_type_detector* is ``extension`` or it is a
+    GitLab URL that is not ``http(s)``."""
     base_url = repo_url[:-4] if repo_url.endswith(".git") else repo_url
     base_url = base_url.rstrip("/")
     hosted = _hosted(base_url, filename)
