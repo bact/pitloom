@@ -142,17 +142,19 @@ def _hosted(base_url: str, filename: str) -> _Hosted | None:
     ``git`` or ``ssh`` URL, the ``https`` one, without its user and port."""
     try:
         parsed = urlparse(base_url)
+        web = parsed.scheme.lower() in ("http", "https")
+        host = parsed.netloc.lower()
+        fetchable = host == "github.com" or base_url.startswith(("http://", "https://"))
+        # Of ``ssh://git@host:group/repo`` the port is no number: no page.
+        if not web and (parsed.port is None or parsed.port):
+            host = parsed.hostname or ""
     except ValueError as exc:
         reraise_internal(exc)
         return None
-    host = parsed.netloc.lower()
-    web = parsed.scheme.lower() in ("http", "https")
-    fetchable = host == "github.com" or web
     path_parts = [p for p in parsed.path.split("/") if p]
     if len(path_parts) < 2:
         return None
     if not web:
-        host = parsed.hostname or ""
         base_url = f"https://{host}/{'/'.join(path_parts)}"
     if host == "github.com":
         page = f"{base_url}/blob/{_BRANCH}/{filename}"
