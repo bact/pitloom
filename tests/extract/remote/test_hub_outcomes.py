@@ -211,7 +211,7 @@ def _statement(sbom: str, name: str) -> dict[str, Any]:
 _FAILED = api_outcome("download-network-failed")
 _FAILED_RECORD = (
     "Source: Hugging Face Hub API | Kind: registry | Outcome: failed"
-    " | Reason: download-network-failed"
+    " | Reason: download-network-failed | Reason-Class: fault"
 )
 
 
@@ -274,5 +274,6 @@ def test_a_dataset_past_the_lookup_limit_is_refused_by_it() -> None:
     assert "source_outcome" not in _statement(sbom, ids[MAX_HUB_DATASET_LOOKUPS - 1])
     assert _statement(sbom, ids[-1])["source_outcome"] == [
         "Source: Hugging Face Hub API | Kind: registry | Outcome: refused"
-        " | Reason: over-hub-fetch-limit | Note: Hub dataset lookup, dataset limit 20"
+        " | Reason: over-hub-fetch-limit"
+        " | Reason-Class: limit | Note: Hub dataset lookup, dataset limit 20"
     ]

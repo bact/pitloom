@@ -119,6 +119,26 @@ def test_fragment_validate_claim_strings(
     assert lines == [_line(path, ids[bad], problem, number)]
 
 
+@pytest.mark.handed_in_bad_data
+@pytest.mark.usefixtures("offline_spdx3_validate")
+def test_fragment_validate_names_a_bad_reason_class(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    """A claim of an earlier release, a reason with no class, is read."""
+    path = tmp_path / "doc.spdx3.json"
+    _document(path, [f"{_GOOD} | Reason: near-miss"])
+
+    status, lines = _validate(monkeypatch, capsys, path)
+
+    assert status == 0
+    assert lines == [
+        f"WARNING: FILE={file_text(path)}: a reason class breaks a rule "
+        "(reason-class-missing); the class is ignored [claim-invalid/reason-class]"
+    ]
+
+
 @pytest.mark.usefixtures("offline_spdx3_validate")
 def test_fragment_validate_says_each_file_once(
     monkeypatch: pytest.MonkeyPatch,

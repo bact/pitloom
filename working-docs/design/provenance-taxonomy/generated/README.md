@@ -42,12 +42,12 @@ See also: [../README.md](../README.md) (the taxonomy), [checks.md](checks.md)
 | [no-conclusion-reason](terms/no-conclusion-reason.md) | 6 | 6 |
 | [outcome](terms/outcome.md) | 6 | 6 |
 | [reason](terms/reason.md) | 25 | 25 |
-| [reason-class](terms/reason-class.md) | 6 | 6 |
+| [reason-class](terms/reason-class.md) | 7 | 7 |
 | [selection-rule](terms/selection-rule.md) | 10 | 10 |
 | [source-kind](terms/source-kind.md) | 19 | 19 |
 | [stand-in-technique](terms/stand-in-technique.md) | 4 | 0 |
 | [technique](terms/technique.md) | 40 | 0 |
 | [value-strength](terms/value-strength.md) | 4 | 4 |
 
-164 terms; 120 with no definition in the code. Every term by name:
+165 terms; 121 with no definition in the code. Every term by name:
 [terms/README.md](terms/README.md).

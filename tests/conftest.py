@@ -231,6 +231,7 @@ _BAD_DATA_CODES = frozenset(
     {
         "claim-invalid/agreeing-source",
         "claim-invalid/entry",
+        "claim-invalid/reason-class",
         "claim-invalid/source-outcome",
     }
 )

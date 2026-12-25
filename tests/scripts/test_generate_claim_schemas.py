@@ -278,7 +278,7 @@ def test_a_key_refuses_the_known_words_that_are_another_keys() -> None:
     assert held["method"] == {**word, "not": {"const": cm.READ}}
     assert held["technique"] == {**word, "not": {"enum": [*cm.STAND_IN_TECHNIQUES]}}
     assert set(held["reason"]["not"]["enum"]) == reasons - set(cm.REASONS)
-    assert set(held) == {key.lower() for key in cm.KEY_ORDER}
+    assert set(held) == {key.lower().replace("-", "_") for key in cm.KEY_ORDER}
     assert claim["required"] == ["asserter", "basis"]
     assert claim["additionalProperties"] is False
     default = cs.schema(cs.RUN)["$defs"]["default"]
@@ -306,6 +306,9 @@ def test_an_outcome_is_refused_only_what_the_check_refuses(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     outcome = cs.part("outcome")
+    # The patterns of Reason-Class have their own test
+    # (tests/core/claim/test_reason_class_written.py).
+    monkeypatch.setattr(outcome, "_wrong_class", list)
     assert len(outcome.source_outcome()["not"]["anyOf"]) > len(cm.OUTCOMES)
     monkeypatch.setattr(cm, "outcome_problems", lambda _outcome: ())
     # A line break is refused whatever the check says.

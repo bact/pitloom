@@ -38,7 +38,7 @@ The outcome also says why, in the SBOM itself: a
 `source_outcome` in the model's `fields/2` Annotation
 (each where `provenance.format` writes that form),
 `Source: <path in the wheel> | Kind: artifact-content | Container: <wheel
-file name> | Outcome: refused | Reason: reader-not-run` (a Git URL's file:
+file name> | Outcome: refused | Reason: reader-not-run | Reason-Class: policy` (a Git URL's file:
 its path in the repository, `Container` the repository's URL) for a gated
 format (`[reader-unsafe]`,
 `[reader-unsafe/remote]`), `Reason: over-model-extract-size` for a wheel's
@@ -47,7 +47,7 @@ model file or model directory of a format Pitloom recognises and has no
 reader for (Flax, OpenVINO IR, `rust_model.ot`, a Core ML
 `.mlmodelc`, a SavedModel, an Orbax checkpoint step, or a Core ML
 `.mlpackage` in a wheel; `[no-reader]`) says `Outcome:
-failed | Reason: no-reader`: no install and no flag reads it, so say it was
+failed | Reason: no-reader | Reason-Class: unable`: no install and no flag reads it, so say it was
 listed, not read, and never present a fact as read from it. `loom enrich`
 on such a model says `no fact taken from its content` in that line (a
 directory: `the files in it not read`): its fragment holds no file of the

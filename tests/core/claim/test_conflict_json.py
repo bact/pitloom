@@ -40,7 +40,7 @@ from pitloom.core.claim._records import (
     Grade,
     SourceRef,
 )
-from pitloom.core.claim._string import KEY_ORDER, claim_record
+from pitloom.core.claim._string import KEY_ORDER, claim_record, record_key
 from tests._candidates import candidate, changed
 
 _DECL, _CONC = v.LICENSE_DECLARED_SLOT, v.LICENSE_CONCLUDED_SLOT
@@ -414,7 +414,7 @@ def test_a_candidate_prints_as_its_claim_whatever_keys_the_claim_has() -> None:
     unset = {f.name for f in dataclasses.fields(Claim) if not getattr(claim, f.name)}
     assert unset == {"element"}  # a key added to a claim is set above
     record = claim_record(claim)
-    assert set(record) == {key.lower() for key in KEY_ORDER}
+    assert set(record) == {record_key(key) for key in KEY_ORDER}
     own = {key: f"{key}|\x07" for key in CANDIDATE_OWN_KEYS}
     full = changed(Candidate(claim=claim, status="selected"), **own)
     whole = dataclasses.replace(VERSION, candidates=(full, _LOCK))
@@ -433,7 +433,7 @@ def test_a_candidate_prints_as_its_claim_whatever_keys_the_claim_has() -> None:
 
 def test_the_keys_are_singular_snake_case_and_no_key_has_two_meanings() -> None:
     """README, rule 3; and a candidate's own keys are no claim record's."""
-    claim_keys = {key.lower() for key in KEY_ORDER}
+    claim_keys = {record_key(key) for key in KEY_ORDER}
     assert not CANDIDATE_OWN_KEYS & claim_keys
     assert CANDIDATE_OWN_KEYS == {
         "status",
@@ -447,7 +447,8 @@ def test_the_keys_are_singular_snake_case_and_no_key_has_two_meanings() -> None:
     assert all(_SNAKE.fullmatch(key) for key in every)
     assert not every & {"candidates", "grades", "rules", "fragments", "value-type"}
     written = {key for key in _statement(PAGE) if key != "candidate"}
-    assert written | {"candidate", "rule", "no_conclusion"} == CONFLICT_STATEMENT_KEYS
+    added = {"candidate", "rule", "no_conclusion", "reason_class"}
+    assert written | added == CONFLICT_STATEMENT_KEYS
 
 
 def test_the_parser_names_the_element_it_is_given() -> None:

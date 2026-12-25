@@ -26,7 +26,10 @@ from tests.scripts import _claim_schemas as cs
 
 pytestmark = pytest.mark.platform  # it loads a script by its path
 
-_OUTCOME: Final = "Source: a | Kind: card | Outcome: refused | Reason: lfs-pointer"
+_OUTCOME: Final = (
+    "Source: a | Kind: card | Outcome: refused | Reason: lfs-pointer"
+    " | Reason-Class: reference"
+)
 _REASONS: Final = (*cm.VOCABULARIES["reason"], *cm.NO_CONCLUSION_REASONS)
 
 

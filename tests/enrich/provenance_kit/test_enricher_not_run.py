@@ -342,7 +342,7 @@ def test_a_cli_sbom_records_the_run_not_made_the_same_each_time(
         written.append(out.read_bytes())
     assert written[0] == written[1]
     text = written[0].decode("utf-8")
-    assert "Reason: tool-not-applicable | Note: " in text
+    assert "Reason: tool-not-applicable | Reason-Class: unable | Note: " in text
     assert str(tmp_path) not in text
     assert_spdx3_valid(tmp_path / "one.json")
 

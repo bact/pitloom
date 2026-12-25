@@ -106,15 +106,15 @@ Spelt: kebab-case.
 
 Spelt: kebab-case.
 
-| Name | In the code | Standing | Page | Note |
-| --- | --- | --- | --- | --- |
-| `names-no-license` | `core.claim._vocab_outcome` | ruled, 2026-12-08 | [reason.md](../reason.md) |  |
-| `near-miss` | `core.claim._vocab_outcome` | ruled, 2026-12-08 | [reason.md](../reason.md) |  |
-| `no-match` | `core.claim._vocab_outcome` | ruled, 2026-12-08 | [reason.md](../reason.md) |  |
-| `no-weight-signals` | `core.claim._vocab_outcome` | ruled, 2026-12-23 | [model-claims-replay/open-rulings/vocabulary-and-schema.md](../../../implementation/model-claims-replay/open-rulings/vocabulary-and-schema.md) |  |
-| `partial-notice` | `core.claim._vocab_outcome` | ruled, 2026-12-08 | [reason.md](../reason.md) |  |
-| `several-texts` | `core.claim._vocab_outcome` | ruled, 2026-12-08 | [reason.md](../reason.md) |  |
-| `tie-unbroken` | `core.claim._vocab_outcome` | ruled, 2026-12-08 | [reason.md](../reason.md) |  |
+| Name | Class | In the code | Standing | Page | Note |
+| --- | --- | --- | --- | --- | --- |
+| `names-no-license` | `inconclusive` | `core.claim._vocab_outcome` | ruled, 2026-12-08 | [reason.md](../reason.md) |  |
+| `near-miss` | `inconclusive` | `core.claim._vocab_outcome` | ruled, 2026-12-08 | [reason.md](../reason.md) |  |
+| `no-match` | `inconclusive` | `core.claim._vocab_outcome` | ruled, 2026-12-08 | [reason.md](../reason.md) |  |
+| `no-weight-signals` | `inconclusive` | `core.claim._vocab_outcome` | ruled, 2026-12-23 | [model-claims-replay/open-rulings/vocabulary-and-schema.md](../../../implementation/model-claims-replay/open-rulings/vocabulary-and-schema.md) |  |
+| `partial-notice` | `inconclusive` | `core.claim._vocab_outcome` | ruled, 2026-12-08 | [reason.md](../reason.md) |  |
+| `several-texts` | `inconclusive` | `core.claim._vocab_outcome` | ruled, 2026-12-08 | [reason.md](../reason.md) |  |
+| `tie-unbroken` | `inconclusive` | `core.claim._vocab_outcome` | ruled, 2026-12-08 | [reason.md](../reason.md) |  |
 
 ## Word of `no-conclusion-reason` (6)
 
@@ -174,7 +174,7 @@ Spelt: kebab-case.
 | `tool-not-applicable` | `unable` | `core.claim._vocab_outcome` | ruled, 2026-12-24 | [model-claims-replay/open-rulings/kit.md](../../../implementation/model-claims-replay/open-rulings/kit.md) |  |
 | `weights-undecoded` | `unable` | `core.claim._vocab_outcome` | ruled, 2026-12-17 | [reason-model-provenance.md](../reason-model-provenance.md) | the quote is of the two words the heading above it names |
 
-## Word of `reason-class` (6)
+## Word of `reason-class` (7)
 
 Spelt: kebab-case.
 
@@ -182,6 +182,7 @@ Spelt: kebab-case.
 | --- | --- | --- | --- | --- |
 | `denied` | `core.claim` | ruled, 2026-12-09 | [reason.md](../reason.md) |  |
 | `fault` | `core.claim` | ruled, 2026-12-09 | [reason.md](../reason.md) |  |
+| `inconclusive` | `core.claim._vocab_outcome` | taken, not ruled | - |  |
 | `limit` | `core.claim` | ruled, 2026-12-09 | [reason.md](../reason.md) |  |
 | `policy` | `core.claim` | ruled, 2026-12-09 | [reason.md](../reason.md) |  |
 | `reference` | `core.claim` | ruled, 2026-12-09 | [reason.md](../reason.md) |  |
