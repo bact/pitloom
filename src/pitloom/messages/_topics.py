@@ -212,6 +212,7 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "query-no-effect",
             "url-moved",
             "url-unsafe",
+            "validation-network-failed",
         ),
         "git": (
             "git-filter-unusable",
@@ -261,7 +262,6 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "fragment-invalid",
             "fragment-missing",
             "fragment-unreadable",
-            "fragment-unsupported",
             "fragment-unusable",
             "reference-not-found",
             "reference-type-invalid",
@@ -272,6 +272,7 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "fragment-conflict",
             "fragment-hash-conflict",
             "fragment-id-conflict",
+            "fragment-unsupported",
             "generated-value-conflict",
             "relationship-conflict",
         ),

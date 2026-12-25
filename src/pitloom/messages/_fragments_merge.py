@@ -342,10 +342,20 @@ RUN_RECORDS_DIFFER_LINE: Final = Line(
     since="0.26.0",
 )
 
+#: As :data:`RUN_RECORDS_DIFFER_LINE`, for the elements whose hashes get no
+#: entry.
+RUN_RECORDS_UNWRITTEN_LINE: Final = Line(
+    level="INFO",
+    template=f"{_ELEMENT}one of %(number)s element(s) in the scopes of run "
+    "records that differ; now in no scope, no entry written for their hashes: "
+    "their defaults hold words this version does not know",
+    since="0.26.0",
+)
+
 FRAGMENT_CONFLICT_RUN_RECORD: Final = Message(
     code="fragment-conflict/run-record",
     condition="conflict",
-    lines=(RUN_RECORDS_DIFFER_LINE,),
+    lines=(RUN_RECORDS_DIFFER_LINE, RUN_RECORDS_UNWRITTEN_LINE),
     summary="Two runs of Pitloom with different settings, defaults or requests "
     "wrote one element of the merged document (one file in two fragments, or in "
     "a project and a fragment), so the run record of neither says how the "
@@ -354,7 +364,8 @@ FRAGMENT_CONFLICT_RUN_RECORD: Final = Message(
     "merge reaches the element again.",
     did="Took the element out of the scope of each record. The provenance entry "
     "of its hashes, which the records' defaults stood for, is written on it "
-    "unless it had one. Every run record is kept.",
+    "unless it had one, or only a default holding a word this version does "
+    "not know stood for them. Every run record is kept.",
     effect="none",
     actor="none",
     advice="Nothing to fix. Where settings differ, one run record reaches the "
