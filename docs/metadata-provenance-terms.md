@@ -173,8 +173,8 @@ How the recorded value differs from the one in the source.
 | Word | Meaning | More |
 | --- | --- | --- |
 | `form` | The same value by the format's own rules, only written another way, such as `PyYAML` as `pyyaml`. | [a package of an environment](metadata-provenance-dependencies.md#a-package-of-an-environment) |
-| `respelled` | An unusual spelling read as the one value it can mean, such as `Apache2` as `Apache-2.0`. | [licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
-| `expanded` | Something the value left out was added, such as `GPL-2.0+` as `GPL-2.0-or-later`. | [licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
+| `respelled` | An unusual spelling read as the one value it can mean. `Apache2` is read as `Apache-2.0`. | [licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
+| `expanded` | Something the value left out was added. `GPL-2.0+` is read as `GPL-2.0-or-later`. | [licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
 | `cut` | Only the start of a long value or list is recorded; for a list, the item that carries this word can itself be whole. | [techniques of the AI model readers](metadata-provenance-model-claims.md#techniques) |
 | `escaped` | Characters the output cannot hold were replaced. *Not written by Pitloom.* | [reading values back](metadata-reading-back.md#layers-in-write-order) |
 | `split` | One value of the source became several, such as a list of authors. | [techniques of the AI model readers](metadata-provenance-model-claims.md#techniques) |
