@@ -71,10 +71,10 @@ and this project adheres to
   of a `.mlmodel`, in the package that lists its files ([#857])
 - `--license-variant only|or-later|none` (`license-variant`): the variant
   concluded for a GNU-style licence when nothing states one; default `only`
-  ([#000])
+  ([#899])
 - `--read-dependency-license-files` (`read-dependency-license-files`): read a
   dependency's licence files also beside its stated licence; default off
-  ([#000])
+  ([#899])
 
 ### Changed
 
@@ -287,10 +287,12 @@ and this project adheres to
   size over 2^53-1 has a `byte_size` one, `Basis: not-measured` ([#891])
 - Metadata and a licence file that state licences that differ: one `WARNING:` per
   package, `[license-conflict/license-file]`, for dependencies too ([#896])
+- A declared dependency's version from a lock that a library caller describes in
+  its own words names the calling script, not `Version resolved: ...` ([#897])
 - A model's or dataset's licence that a library caller gives with no provenance
-  has no made-up `Source:` entry; it stays declared ([#897])
+  has no made-up `Source:` entry; it stays declared ([#898])
 - `variant not stated` names the variant concluded, or none; a file of several
-  licences is said with `GPL-2.0` where LicenseID tells no variant ([#000])
+  licences is said with `GPL-2.0` where LicenseID tells no variant ([#899])
 - Each licence file read has an `INFO:` line with what it gave; a dependency's
   with `-v` only ([#000])
 - A licence file in words of its own is declared as a custom licence when nothing
@@ -517,6 +519,8 @@ and this project adheres to
 [#893]: https://github.com/bact/pitloom/pull/893
 [#896]: https://github.com/bact/pitloom/pull/896
 [#897]: https://github.com/bact/pitloom/pull/897
+[#898]: https://github.com/bact/pitloom/pull/898
+[#899]: https://github.com/bact/pitloom/pull/899
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
