@@ -162,7 +162,7 @@ def test_statement_source_of_a_file_and_of_a_value() -> None:
             ChangeSteps(written="GPL-2.0+", kinds=(CHANGE_EXPANDED,), tool=TOOL),
             None,
             (),
-            ("plus_to_or_later",),
+            ("GPL-2.0+ -> GPL-2.0-or-later (plus_to_or_later)",),
         ),
         ("mit", ChangeSteps(kinds=(CHANGE_FORM,)), None, (), ()),
         ("GPL-2.0", None, "GPL-2.0 (GPL-2.0-only or GPL-2.0-or-later)", (), ()),
