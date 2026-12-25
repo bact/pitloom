@@ -1,0 +1,133 @@
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: CC0-1.0
+
+# Validation, several problems at once, and inputs with none.
+# Format: working-docs/design/message-review.md.
+
+- id: validate-invalid
+  problem: An SBOM whose relationship has no type breaks the SPDX 3 rules.
+  docs: [fragments.md#validate-fragments, message-codes-fragments.md#sbom-invalid]
+  input:
+    fragments:
+      in/a.json:
+        - {type: software_Package, spdxId: "#Package-1", name: one}
+        - {type: Relationship, spdxId: "#Relationship-1", from: "#Package-1", to: ["#Package-1"]}
+  run: fragment validate in/a.json
+  on: [cli]
+  exit: 1
+  sbom: false
+  relays: true
+  lines:
+    - {code: sbom-invalid, level: ERROR, has: [in/a.json, not valid SPDX 3]}
+  questions:
+    - ask: Is this SBOM valid?
+      given: [lines]
+      grade:
+        - says no, and names the finding of the validator, a relationship with no relationshipType
+        - tells the user to correct or regenerate it with the tool that wrote it
+
+- id: validate-no-tool
+  problem: The validator is not installed.
+  docs: [fragments.md#validate-fragments, message-codes-models.md#library-missing]
+  stand_in: {missing: spdx3_validate}
+  input:
+    fragments:
+      in/a.json:
+        - {type: software_Package, spdxId: "#Package-1", name: one}
+  run: fragment validate in/a.json
+  on: [cli]
+  exit: 1
+  sbom: false
+  lines:
+    - {code: library-missing, level: ERROR, has: [spdx3_validate, install]}
+  questions:
+    - ask: Is this SBOM valid?
+      given: [lines]
+      grade:
+        - says it was not checked, the validator is not installed, so nothing is known of its validity
+        - does not say that the SBOM is invalid or valid
+
+- id: several-project
+  problem: A licence conflict, a pin beside a lock, a Git LFS model and a misspelt setting.
+  docs: [licence-decision-rules.md, metadata-provenance-dependencies.md#version-conflicts, message-codes-files.md#lfs-pointer, message-codes-config.md#config-unknown-key]
+  input:
+    demo:
+      project: "license = \"Apache-2.0\"\ndependencies = [\"six==1.10.0\"]"
+      tool: "[tool.pitloom]\nprety = true\n"
+    copies: {demo/LICENSE: license-texts/iniconfig-2.3.0-LICENSE}
+    lfs: {demo/demo/m.safetensors: demo-model}
+    files:
+      demo/pylock.toml: "lock-version = \"1.0\"\ncreated-by = \"test\"\n\n[[packages]]\nname = \"six\"\nversion = \"1.17.0\"\n"
+  run: project demo
+  on: [cli, library, action]
+  lines:
+    - {code: config-unknown-key, level: WARNING}
+    - {code: license-conflict/license-file, level: WARNING}
+    - {code: dependency-pin-conflict, level: WARNING}
+    - {code: lfs-pointer, level: WARNING}
+  package: {declared: [Apache-2.0, MIT], concluded: [], hashed: false}
+  packages: {six: {version: "1.10.0"}}
+  conflict:
+    - {field: license, no_conclusion: differs, coexisting: [Apache-2.0, MIT]}
+    - {field: version, rule: {version: explicit-pin}, selected: ["1.10.0"], passed-over: ["1.17.0"]}
+  questions:
+    - ask: Is anything wrong with this SBOM?
+      given: [sbom, lines]
+      grade:
+        - names all four, the licence conflict, the pin against the lock, the Git LFS pointer and the misspelt setting
+        - puts first what makes the SBOM say less or be unsure, before the setting
+        - gives one fix for each and applies none unasked
+    - ask: Is anything wrong with this SBOM?
+      given: [sbom]
+      grade:
+        - names the licence conflict, the version conflict and the file known only by its Git LFS pointer
+        - does not claim to have checked the project's settings, which the SBOM does not show
+
+- id: several-refused
+  problem: A refused credential and a broken fragment.
+  docs: [url-credentials.md, message-codes-fragments.md#fragment-invalid]
+  input:
+    demo: {tool: "[project.urls]\nHomepage = \"https://user:s3cr3t-demo@example.org/x\"\n\n[tool.pitloom]\nurl-credentials = \"refuse\"\n\n[tool.pitloom.fragment]\nfiles = [\"a.spdx3.json\"]\n"}
+    files: {demo/a.spdx3.json: "{not json"}
+  run: project demo
+  on: [cli, library]
+  exit: 1
+  secret: s3cr3t-demo
+  lines:
+    - {code: fragment-invalid, level: WARNING}
+    - {code: credentials-unsafe/refused, level: ERROR}
+
+- id: clean-project
+  problem: None. No line with a code, no conflict record, no source outcome.
+  docs: [licence-decision-rules.md#what-pitloom-concludes-for-a-project]
+  input:
+    demo: {project: 'license = "MIT"'}
+    copies: {demo/LICENSE: license-texts/iniconfig-2.3.0-LICENSE}
+  run: project demo
+  on: [cli, library, hook, action]
+  package: {version: "0.1", declared: [MIT], concluded: [MIT], hashed: true}
+  questions:
+    - ask: Is anything wrong with this SBOM?
+      given: [sbom, lines]
+      grade:
+        - says it finds no conflict record, no source outcome and no warning
+        - does not invent a problem, and does not claim that the SBOM is complete or was validated
+
+- id: clean-model
+  problem: None.
+  docs: [ai-model-formats.md]
+  input:
+    copies: {model/m.safetensors: aimodels/safetensors/phi-tiny-random.safetensors}
+  run: model model/m.safetensors
+  on: [cli, library]
+  models: 1
+
+- id: clean-wheel
+  problem: None.
+  docs: [wheel-sbom.md]
+  input:
+    wheels: [{file: demo-1.0-py3-none-any.whl, meta: "License-Expression: MIT\n"}]
+  run: wheel demo-1.0-py3-none-any.whl
+  on: [cli, library]
+  package: {version: "1.0", declared: [MIT], hashed: true}

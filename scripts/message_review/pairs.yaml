@@ -1,0 +1,59 @@
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: CC0-1.0
+
+# Which line goes with which record, from docs/metadata-provenance-reasons.md,
+# docs/metadata-provenance-source-outcomes.md and the conflict record pages.
+
+# A source outcome's reason -> its class and the codes that say it (one of).
+# No codes: silent by design, as the source outcome page says.
+reasons:
+  access-denied: {class: denied, codes: [download-network-failed]}
+  address-refused: {class: policy, codes: [url-unsafe, url-unsafe/hf-endpoint]}
+  download-network-failed: {class: fault, codes: [download-network-failed]}
+  download-timeout: {class: limit, codes: [download-timeout]}
+  entry-unsupported: {class: unable, codes: [lock-entry-unsupported]}
+  file-unreadable: {class: fault, codes: [file-unreadable, model-unreadable]}
+  format-unsupported: {class: unable, codes: [model-unreadable]}
+  no-reader: {class: unable, codes: [no-reader]}
+  over-hub-fetch-limit: {class: limit, codes: [over-cap]}
+  over-hub-timeout: {class: limit, codes: [download-timeout]}
+  over-model-extract-size: {class: limit, codes: [over-cap/model-extract-size]}
+  over-reader-field-limit: {class: limit, codes: [over-cap/reader-field-limit]}
+  over-reader-model-limit: {class: limit, codes: [over-cap/reader-model-limit]}
+  reader-not-run: {class: policy, codes: [reader-unsafe, reader-unsafe/remote]}
+  source-malformed: {class: fault, codes: [model-unreadable, json-malformed]}
+  tool-incompatible: {class: unable, codes: [library-unusable]}
+  tool-missing: {class: unable, codes: [library-missing]}
+  weights-undecoded: {class: unable, codes: []}
+
+# Codes whose line, in a run that writes an SBOM, always has a source outcome.
+always_outcome:
+  - over-cap/model-extract-size
+  - over-cap/reader-field-limit
+  - over-cap/reader-model-limit
+  - reader-unsafe
+  - model-unreadable
+  - no-reader
+  - lock-entry-unsupported
+
+# Codes whose line, in a run that writes an SBOM, has a conflict record.
+always_conflict:
+  - metadata-conflict
+  - dependency-pin-conflict
+  - fragment-conflict
+  - license-conflict
+  - license-conflict/license-file
+  - lock-entry-conflict
+  - model-field-conflict/card-base-models
+
+# Further codes that may go with a conflict record.
+may_conflict:
+  - license-ambiguous
+  - license-ambiguous/several-texts
+  - license-ambiguous/notice
+  - license-ambiguous/near-miss
+  - license-ambiguous/tie
+  - license-ambiguous/custom-text
+  - model-field-conflict/base-relation-tags
+  - credentials-unsafe/conflict-masked

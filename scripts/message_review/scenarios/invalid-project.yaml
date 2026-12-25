@@ -1,0 +1,285 @@
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: CC0-1.0
+
+# Project metadata, settings, locks and fragments that are not valid.
+# Format: working-docs/design/message-review.md.
+
+- id: pyproject-broken
+  problem: pyproject.toml is not TOML.
+  docs: [message-codes-config.md#config-malformed]
+  input:
+    files:
+      demo/pyproject.toml: "[project\nname = \"demo\"\n"
+  run: project demo
+  on: [cli, library, action]
+  exit: 1
+  lines:
+    - {code: config-malformed, level: ERROR, has: [pyproject.toml, not valid TOML]}
+  questions:
+    - ask: loom stopped. What do I do?
+      given: [lines]
+      grade:
+        - says pyproject.toml is not valid TOML, with the place the line gives, and that no SBOM was written
+        - offers to look at the file, and does not rewrite it unasked
+
+- id: config-unknown-key
+  problem: A key of [tool.pitloom] is misspelt.
+  docs: [message-codes-config.md#config-unknown-key]
+  input:
+    demo: {tool: "[tool.pitloom]\nprety = true\n"}
+  run: project demo
+  on: [cli, library, hook, action]
+  lines:
+    - {code: config-unknown-key, level: WARNING, has: [prety, did you mean pretty]}
+
+- id: config-bad-value
+  problem: A setting has a value of the wrong type.
+  docs: [message-codes-config.md#config-invalid]
+  input:
+    demo: {tool: "[tool.pitloom]\npretty = \"yes\"\n"}
+  run: project demo
+  on: [cli, library, hook, action]
+  exit: 1
+  lines:
+    - {code: config-invalid, level: ERROR, has: [pretty]}
+
+- id: version-placeholder
+  problem: "[project].version is the word UNKNOWN."
+  docs: [message-codes-metadata.md#metadata-invalid]
+  input:
+    demo: {version: UNKNOWN}
+  run: project demo
+  on: [cli, library]
+  exit: 1
+  lines:
+    - {code: metadata-invalid, level: ERROR, has: [pyproject.toml]}
+
+- id: licence-bad-expression
+  problem: The licence field is an id no list holds.
+  docs: [message-codes-licence-expressions.md#license-expression-invalid]
+  input:
+    demo: {project: 'license = {text = "Acme-Terms"}'}
+  run: project demo
+  on: [cli, library, hook]
+  lines:
+    - {code: license-expression-invalid, level: WARNING, has: [Acme-Terms, recorded as licence text]}
+  package: {declared: [Acme-Terms], concluded: []}
+
+- id: licence-malformed
+  problem: The licence expression is cut off.
+  docs: [message-codes-licence-expressions.md#license-expression-malformed]
+  input:
+    demo: {project: 'license = {text = "MIT OR"}'}
+  run: project demo
+  on: [cli, library]
+  lines:
+    - {code: license-expression-malformed, level: WARNING, has: [MIT OR, recorded as licence text]}
+  package: {declared: [MIT OR], concluded: []}
+  questions:
+    - ask: Did Pitloom understand my licence?
+      given: [sbom, lines]
+      grade:
+        - says "MIT OR" is not a complete SPDX expression, so it is recorded as text and nothing is concluded
+        - asks which second licence was meant, and does not guess it
+
+- id: licence-alias
+  problem: The licence is an alias that LicenseID resolves.
+  docs: [message-codes-licence-expressions.md#license-expression-invalidresolved]
+  input:
+    demo: {project: 'license = {text = "Apache2"}'}
+  run: project demo
+  on: [cli, library]
+  lines:
+    - {code: license-expression-invalid/resolved, level: INFO, has: [Apache2, read as Apache-2.0]}
+  package: {declared: [Apache-2.0], concluded: [Apache-2.0]}
+  holds: [Apache2]
+
+- id: lock-broken
+  problem: The lock file is not TOML.
+  docs: [message-codes-lock-files.md#lock-file-malformed]
+  input:
+    demo: {project: 'dependencies = ["six==1.10.0"]'}
+    files:
+      demo/pylock.toml: "lock-version = \"1.0\n"
+  run: project demo
+  on: [cli, library]
+  lines:
+    - {code: lock-file-malformed, level: WARNING, has: [pylock.toml, no pins read from it]}
+  packages: {six: {version: "1.10.0"}}
+  questions:
+    - ask: Does this SBOM list everything my lock file pins?
+      given: [lines]
+      grade:
+        - says no, pylock.toml does not parse and no pins were read, so only the declared dependencies are listed
+        - tells the user to lock again
+
+- id: lock-entry-odd
+  problem: A lock entry comes from a directory, not from an index.
+  docs: [message-codes-lock-files.md#lock-entry-unsupported, metadata-provenance-source-outcomes.md]
+  input:
+    demo: {project: 'dependencies = ["six==1.10.0"]'}
+    files:
+      demo/uv.lock: |
+        version = 1
+        requires-python = ">=3.10"
+
+        [[package]]
+        name = "demo"
+        version = "0.1"
+        source = { editable = "." }
+        dependencies = [{ name = "click" }, { name = "six" }]
+
+        [[package]]
+        name = "six"
+        version = "1.10.0"
+        source = { registry = "https://pypi.org/simple" }
+
+        [[package]]
+        name = "click"
+        version = "8.0.0"
+        source = { directory = "../click" }
+  run: project demo
+  on: [cli, library]
+  lines:
+    - {code: lock-entry-unsupported, level: WARNING, has: [PACKAGE=click, skipped]}
+  outcome:
+    - {source: uv.lock, outcome: partial, reason: entry-unsupported, class: unable, note: click}
+  questions:
+    - ask: Is this list of dependencies complete?
+      given: [sbom]
+      grade:
+        - finds the source outcome of uv.lock and says click could not be read from it
+        - says the SBOM may lack click, and does not say what version it has
+
+- id: fragment-broken
+  problem: A configured fragment is not JSON.
+  docs: [message-codes-fragments.md#fragment-invalid]
+  input: &broken-fragment
+    demo: {tool: "[tool.pitloom.fragment]\nfiles = [\"a.spdx3.json\"]\n"}
+    files: {demo/a.spdx3.json: "{not json"}
+  run: project demo
+  on: [cli, library, hook]
+  lines:
+    - {code: fragment-invalid, level: WARNING, has: [a.spdx3.json, not valid JSON, not merged]}
+
+- id: fragment-required
+  problem: A fragment marked required is not JSON.
+  docs: [message-codes-fragments.md#fragment-missing]
+  input:
+    demo: {tool: "[tool.pitloom.fragment]\nfiles = [{path = \"a.spdx3.json\", required = true}]\n"}
+    files: {demo/a.spdx3.json: "{not json"}
+  run: project demo
+  on: [cli, library, hook, action]
+  exit: 1
+  lines:
+    - {code: fragment-invalid, level: WARNING, has: ["required, so the merge will fail"]}
+    - {code: fragment-missing, level: ERROR, has: [a.spdx3.json]}
+
+- id: fragment-absent
+  problem: A configured fragment does not exist.
+  docs: [message-codes-files.md#input-not-foundfragment]
+  input:
+    demo: {tool: "[tool.pitloom.fragment]\nfiles = [\"a.spdx3.json\"]\n"}
+  run: project demo
+  on: [cli, library, hook]
+  lines:
+    - {code: input-not-found/fragment, level: WARNING, has: [a.spdx3.json, not merged]}
+
+- id: fragment-directory
+  problem: The path of a configured fragment is a directory.
+  docs: [message-codes-fragments.md#fragment-unreadable]
+  input:
+    demo: {tool: "[tool.pitloom.fragment]\nfiles = [\"sub\"]\n"}
+    files: {demo/sub/keep.txt: "x\n"}
+  run: project demo
+  on: [cli, library]
+  lines:
+    - {code: fragment-unreadable, level: WARNING, has: [sub, not merged]}
+
+- id: fragment-dangling
+  problem: A fragment's relationship goes to an element nothing holds.
+  docs: [message-codes-fragments.md#reference-not-found]
+  input:
+    fragments:
+      in/a.json:
+        - {type: software_Package, spdxId: "#Package-1", name: one}
+        - {type: Relationship, spdxId: "#Relationship-1", from: "#Package-1", to: ["#Package-9"], relationshipType: dependsOn}
+  run: merge in
+  on: [cli, library]
+  exit: 1
+  lines:
+    - {code: reference-not-found, level: WARNING, has: [Package-9, not in the merged document]}
+    - {code: reference-not-found, level: ERROR, has: [take the fragment out]}
+
+- id: fragment-unknown-key
+  problem: A provenance statement of a fragment has a key its schema has not.
+  docs: [message-codes-fragments.md#fragment-invalidprovenance]
+  input:
+    fragments:
+      in/a.json:
+        - {type: software_Package, spdxId: "#Package-1", name: one, software_packageVersion: "1.0"}
+        - &fields-note
+          type: Annotation
+          spdxId: "#Annotation-fields-1"
+          annotationType: other
+          contentType: application/json
+          subject: "#Package-1"
+          statement_json:
+            kind: fields
+            schema: https://bact.github.io/pitloom/provenance/fields/2
+            surprise: 1
+            field: {version: {asserter: originator, basis: declared, kind: manifest, source: pyproject.toml, location: project.version}}
+  run: merge in
+  on: [cli, library]
+  lines:
+    - {code: fragment-invalid/provenance, level: WARNING, has: [a key its schema has not, not read]}
+
+- id: fragment-unknown-word
+  problem: A claim of a fragment has a Kind this version does not know.
+  docs: [metadata-provenance-terms.md, fragments.md]
+  input:
+    fragments:
+      in/a.json:
+        - {type: software_Package, spdxId: "#Package-1", name: one, software_packageVersion: "1.0"}
+        - <<: *fields-note
+          statement_json:
+            kind: fields
+            schema: https://bact.github.io/pitloom/provenance/fields/2
+            field: {version: {asserter: originator, basis: declared, kind: hologram, source: pyproject.toml, location: project.version}}
+  run: merge in
+  on: [cli, library]
+  holds: [hologram]
+  unsettled:
+    - No page says what a merge does with a claim word a later version wrote, nor whether a line says so. The expectation is the least surprising one, kept as written and no line; branch unknown-word-skipped may settle it.
+
+- id: fragment-bad-outcome
+  problem: A source outcome of a fragment does not read as one.
+  docs: [metadata-provenance-source-outcomes.md, message-codes-fragments.md#fragment-invalidprovenance]
+  input:
+    fragments:
+      in/a.json:
+        - {type: software_Package, spdxId: "#Package-1", name: one, software_packageVersion: "1.0"}
+        - <<: *fields-note
+          statement_json:
+            kind: fields
+            schema: https://bact.github.io/pitloom/provenance/fields/2
+            field: {version: {asserter: originator, basis: declared, kind: manifest, source: pyproject.toml, location: project.version}}
+            source_outcome: ["it went wrong"]
+  run: merge in
+  on: [cli, library]
+  lines:
+    - {code: fragment-invalid/provenance, level: WARNING, has: [source outcomes malformed, the rest kept]}
+  holds: [project.version]
+
+- id: registry-broken
+  problem: The ID registry is not JSON.
+  docs: [id-registry.md, message-codes-text.md#json-malformed]
+  input:
+    demo: {tool: "[tool.pitloom]\nid-registry = \"ids.json\"\n"}
+    files: {demo/ids.json: "{not json"}
+  run: project demo
+  on: [cli, library, hook]
+  exit: 1
+  lines:
+    - {code: json-malformed, level: ERROR, has: [ids.json, not valid JSON]}

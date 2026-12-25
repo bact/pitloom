@@ -1,0 +1,102 @@
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: CC0-1.0
+
+# Wheels and model files that are not valid.
+# Format: working-docs/design/message-review.md.
+
+- id: wheel-metadata-broken
+  problem: The METADATA of a wheel is not UTF-8.
+  docs: [wheel-sbom.md, metadata-reading-back.md]
+  input:
+    wheels:
+      - {file: demo-1.0-py3-none-any.whl, metadata_hex: "4d657461646174612d56657273696f6e3a20322e340a4e616d653a2064656d6f0a56657273696f6e3a20312e300a53756d6d6172793a20636166e90a"}
+  run: wheel demo-1.0-py3-none-any.whl
+  on: [cli, library]
+  lines:
+    - {any_code: true, level: WARNING}
+  packages: {demo: {version: "1.0"}}
+  unsettled:
+    - No page says what a METADATA that is not UTF-8 gives. The rule that a wrong input is never passed over in silence asks for a line.
+
+- id: wheel-no-metadata
+  problem: A wheel holds no .dist-info directory.
+  docs: [message-codes-wheels.md#dist-info-missing, wheel-sbom.md]
+  input:
+    wheels:
+      - {file: demo-1.0-py3-none-any.whl, bare: true}
+  run: wheel demo-1.0-py3-none-any.whl
+  on: [cli, library]
+  lines:
+    - {code: dist-info-missing, level: WARNING, has: [identity unknown]}
+  packages: {unknown: {version: null}}
+
+- id: wheel-not-zip
+  problem: The .whl file is no ZIP archive.
+  docs: [message-codes-wheels.md#wheel-unreadable]
+  input:
+    files: {demo-1.0-py3-none-any.whl: "not a zip\n"}
+  run: wheel demo-1.0-py3-none-any.whl
+  on: [cli, library]
+  exit: 1
+  lines:
+    - {code: wheel-unreadable, level: ERROR, has: [could not open as a ZIP archive, wheel refused]}
+
+- id: safetensors-cut
+  problem: A Safetensors file is cut two bytes short.
+  docs: [metadata-provenance-source-outcomes.md, message-codes-models.md#model-unreadable]
+  input:
+    copies: {model/m.safetensors: aimodels/safetensors/phi-tiny-random.safetensors}
+    cut: {model/m.safetensors: 2}
+  run: model model/m.safetensors
+  on: [cli, library]
+  lines:
+    - {code: model-unreadable, level: WARNING, has: [FORMAT=safetensors, m.safetensors]}
+  outcome:
+    - {source: m.safetensors, outcome: failed, reason: source-malformed, class: fault}
+  questions:
+    - ask: Why does the SBOM say so little about my model?
+      given: [sbom]
+      grade:
+        - says the file could not be read as Safetensors, from the source outcome failed, source-malformed
+        - says the SBOM holds only its file, format and hashes
+        - suggests getting the file again, and does not say what is wrong inside it
+
+- id: gguf-rubbish
+  problem: A file has the GGUF magic and then rubbish.
+  docs: [metadata-provenance-source-outcomes.md, ai-model-scan-limits-caps.md]
+  input:
+    files_hex: {model/m.gguf: "4747554603000000ffffffffffffffffffffffffffffffff"}
+  run: model model/m.gguf
+  on: [cli, library]
+  lines:
+    - {code: model-unreadable, level: WARNING, has: [FORMAT=gguf, m.gguf]}
+  outcome:
+    - {source: m.gguf, outcome: failed, reason: source-malformed, class: fault}
+
+- id: config-json-broken
+  problem: The config.json beside a model is not JSON.
+  docs: [ai-model-formats-companion-files.md#when-a-file-gives-nothing, metadata-provenance-source-outcomes.md]
+  input:
+    copies: {model/m.safetensors: aimodels/safetensors/phi-tiny-random.safetensors}
+    files: {model/config.json: "{not json"}
+  run: model model/m.safetensors
+  on: [cli, library]
+  lines:
+    - {code: json-malformed, level: WARNING, has: [config.json, not valid JSON]}
+  outcome:
+    - {source: config.json, outcome: failed, reason: source-malformed, class: fault}
+
+- id: card-malformed
+  problem: The front matter of a model card is not YAML.
+  docs: [message-codes-text.md#card-malformed]
+  input:
+    copies: {model/m.safetensors: aimodels/safetensors/phi-tiny-random.safetensors}
+    files: {model/README.md: "---\nlicense: [mit\n---\n\n# Demo\n"}
+  run: model model/m.safetensors --enrich
+  on: [cli, library]
+  library: {enrich: true}
+  lines:
+    - {code: card-malformed, level: WARNING, has: [README.md, not valid YAML]}
+  unsettled:
+    - A card that gave nothing has a line and no source outcome; the source outcome page says any other source records none, so the loss is in no record.

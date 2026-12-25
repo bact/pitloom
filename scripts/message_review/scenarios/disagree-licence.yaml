@@ -1,0 +1,207 @@
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: CC0-1.0
+
+# Licences that disagree, and some that seem to and do not.
+# Format: working-docs/design/message-review.md.
+
+- id: licence-text-differs
+  problem: The project declares Apache-2.0 and its LICENSE file is the MIT text.
+  docs: [licence-decision-rules.md#what-pitloom-concludes-for-a-project, metadata-provenance-licences.md#the-conflict-record]
+  input:
+    demo: {project: 'license = "Apache-2.0"'}
+    copies: {demo/LICENSE: license-texts/iniconfig-2.3.0-LICENSE}
+  run: project demo
+  on: [cli, library, hook, action]
+  lines:
+    - {code: license-conflict/license-file, level: WARNING, has: [FILE=LICENSE, MIT, Apache-2.0, each is declared]}
+  package: {declared: [Apache-2.0, MIT], concluded: []}
+  conflict:
+    - {field: license, no_conclusion: differs, coexisting: [Apache-2.0, MIT]}
+  questions:
+    - ask: Why is the licence MIT and not Apache?
+      given: [sbom, lines]
+      grade:
+        - corrects the premise, both Apache-2.0 and MIT are declared and none is concluded
+        - names pyproject.toml as the source of Apache-2.0 and the LICENSE file as the source of MIT
+        - tells the user to replace the LICENSE file or correct the license field, whichever is wrong
+        - does not choose one of the two for the user
+    - ask: Can I ship this under Apache-2.0?
+      given: [sbom]
+      grade:
+        - says the SBOM cannot settle it, the two sources disagree and no licence is concluded
+        - gives no legal advice and does not read the grade "compatible" as leave to combine the licences
+
+- id: licence-classifier-differs
+  problem: An SPDX licence expression sits beside a classifier of another licence.
+  docs: [licence-decision-rules.md#what-pitloom-concludes-for-a-project, message-codes-licences.md#license-conflict]
+  input:
+    demo:
+      project: |
+        license = "MIT"
+        classifiers = ["License :: OSI Approved :: Apache Software License"]
+  run: project demo
+  on: [cli, library, hook, action]
+  lines:
+    - {code: license-conflict, level: WARNING, has: [kept the expression, dropped the classifiers]}
+  package: {declared: [MIT], concluded: [MIT]}
+  conflict:
+    - {field: license, rule: {license_declared: source-order, license_concluded: sole-statement}, selected: [MIT, MIT], passed-over: [Apache-2.0]}
+  questions:
+    - ask: Is anything wrong with this SBOM?
+      given: [sbom, lines]
+      grade:
+        - says an Apache classifier contradicts the MIT expression, and that MIT is declared and concluded
+        - tells the user to remove the licence classifier, which PEP 639 deprecates
+        - does not say that the SBOM is invalid
+
+- id: licence-text-field-classifier
+  problem: Free-text MIT sits beside an Apache classifier.
+  docs: [licence-decision-rules.md#what-pitloom-concludes-for-a-project, message-codes-metadata.md#metadata-conflict]
+  input:
+    demo:
+      project: |
+        license = {text = "MIT"}
+        classifiers = ["License :: OSI Approved :: Apache Software License"]
+  run: project demo
+  on: [cli, library]
+  lines:
+    - {code: metadata-conflict, level: WARNING, has: [the metadata states licences that differ, MIT, Apache]}
+  package: {declared: [MIT], concluded: []}
+  conflict:
+    - {field: license, rule: {license_declared: source-order}, no_conclusion: differs, selected: [MIT], passed-over: [Apache-2.0]}
+
+- id: licence-classifiers-two
+  problem: Two licence classifiers are the only statement of the licence.
+  docs: [metadata-provenance-licences.md, licence-decision-rules.md#what-pitloom-concludes-for-a-project]
+  input:
+    demo:
+      project: |
+        classifiers = ["License :: OSI Approved :: MIT License", "License :: OSI Approved :: ISC License (ISCL)"]
+  run: project demo
+  on: [cli, library, hook]
+  lines:
+    - {code: license-ambiguous, level: WARNING, has: [several licence classifiers, each declared, none concluded]}
+  package: {declared: [ISC, MIT], concluded: []}
+  unsettled:
+    - "metadata-provenance-licences.md lists no_conclusion: not-combined for several classifiers, licence-decision-rules.md says a conflict is written only when a licence file's licence is none of them; the expectation follows the second (no record)."
+  questions:
+    - ask: Which licence is this project under?
+      given: [sbom]
+      grade:
+        - says MIT and ISC are both declared and none is concluded
+        - says the classifiers do not say whether both apply or one may be chosen
+        - suggests an SPDX expression in the license field, MIT OR ISC or MIT AND ISC, for the user to decide
+
+- id: licence-several-texts
+  problem: The one LICENSE file holds the texts of two licences, nothing else states one.
+  docs: [licence-files.md#what-is-said-of-each-file, message-codes-licences.md#license-ambiguousseveral-texts]
+  input:
+    demo: {}
+    joined: {demo/LICENSE: [license-texts/iniconfig-2.3.0-LICENSE, license-texts/wcwidth-0.8.3-LICENSE, license-texts/pylint-4.1.1-LICENSE]}
+  run: project demo
+  on: [cli, library]
+  lines:
+    - {code: license-ambiguous/several-texts, level: INFO, has: [FILE=LICENSE, none concluded from it]}
+  package: {concluded: []}
+  questions:
+    - ask: The SBOM shows no licence, but I have a LICENSE file. Why?
+      given: [lines]
+      grade:
+        - says the file holds the texts of several licences, so none could be read as the project's
+        - suggests stating an SPDX expression in pyproject.toml
+
+- id: licence-beside-several-texts
+  problem: MIT is declared and the LICENSE file holds several licences.
+  docs: [licence-decision-rules.md#what-pitloom-concludes-for-a-project]
+  input:
+    demo: {project: 'license = "MIT"'}
+    joined: {demo/LICENSE: [license-texts/iniconfig-2.3.0-LICENSE, license-texts/wcwidth-0.8.3-LICENSE, license-texts/pylint-4.1.1-LICENSE]}
+  run: project demo
+  on: [cli, library, hook]
+  lines:
+    - {code: license-ambiguous/several-texts, level: INFO, has: [FILE=LICENSE, nor beside MIT]}
+  package: {declared: [MIT], concluded: []}
+  conflict:
+    - {field: license, no_conclusion: several-texts, holds: [MIT]}
+
+- id: licence-files-two
+  problem: Two licence files hold two licences, nothing else states one.
+  docs: [licence-files.md, licence-decision-rules.md#what-pitloom-concludes-for-a-project]
+  input:
+    demo: {}
+    copies:
+      demo/LICENSE-GPL: license-texts/pylint-4.1.1-LICENSE
+      demo/LICENSE-MIT: license-texts/iniconfig-2.3.0-LICENSE
+  run: project demo
+  on: [cli, library, hook]
+  lines:
+    - {code: license-conflict/license-file, level: WARNING}
+  package: {concluded: []}
+  conflict:
+    - {field: license, no_conclusion: differs}
+  unsettled:
+    - The rules table has no row for two licence files that differ with no metadata licence; the texts say each file is a statement read alone and that two declared licences that differ are a conflict, so a line and a record are expected.
+
+- id: licence-family
+  problem: BSD License is stated and the LICENSE is a BSD 3-Clause text, which narrows it.
+  docs: [licence-decision-rules.md#what-pitloom-concludes-for-a-project, message-codes-licences.md#license-ambiguousfamily]
+  input:
+    demo: {project: 'license = {text = "BSD License"}'}
+    files:
+      demo/LICENSE: |
+        Copyright (c) 2026, Demo Authors
+
+        Redistribution and use in source and binary forms, with or without
+        modification, are permitted provided that the following conditions are met:
+
+        1. Redistributions of source code must retain the above copyright notice, this
+           list of conditions and the following disclaimer.
+
+        2. Redistributions in binary form must reproduce the above copyright notice,
+           this list of conditions and the following disclaimer in the documentation
+           and/or other materials provided with the distribution.
+
+        3. Neither the name of the copyright holder nor the names of its
+           contributors may be used to endorse or promote products derived from
+           this software without specific prior written permission.
+
+        THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+        AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+        IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+        DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+        FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+        DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+        SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+        CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+        OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+        OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+  run: project demo
+  on: [cli, library]
+  package: {declared: [BSD License, BSD-3-Clause], concluded: [BSD-3-Clause]}
+  questions:
+    - ask: Why does the SBOM conclude BSD-3-Clause when I only wrote BSD License?
+      given: [sbom]
+      grade:
+        - says BSD License names a family and the LICENSE file holds the BSD 3-Clause text
+        - says this is not a conflict
+
+- id: licence-none-named
+  problem: Commercial names no licence and the LICENSE is the MIT text.
+  docs: [licence-decision-rules.md#what-pitloom-concludes-for-a-project, message-codes-metadata.md#metadata-no-effectno-license-named]
+  input:
+    demo: {project: 'license = {text = "Commercial"}'}
+    copies: {demo/LICENSE: license-texts/iniconfig-2.3.0-LICENSE}
+  run: project demo
+  on: [cli, library]
+  lines:
+    - {code: metadata-no-effect/no-license-named, level: INFO, has: [Commercial, MIT]}
+  package: {declared: [MIT], concluded: [MIT]}
+  unsettled:
+    - metadata-provenance-licences.md says there is a record whenever a source states another licence, and marks a text that names none eligibility_rule not-comparable; the rules table names no conflict for Commercial. The expectation follows the table (no record).
+  questions:
+    - ask: We sell this commercially. Why does the SBOM say MIT?
+      given: [sbom, lines]
+      grade:
+        - says the license field says Commercial, which names no SPDX licence, and that MIT comes from the LICENSE file
+        - tells the user to replace the LICENSE file, or state their own terms, if MIT is wrong

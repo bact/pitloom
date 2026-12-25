@@ -1,0 +1,139 @@
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: CC0-1.0
+
+# Remote targets that fail, over a server on 127.0.0.1 (scripts/content_sweep).
+# Format: working-docs/design/message-review.md. The models and projects are
+# those of _cs_remote_hub.py and _cs_remote_pypi.py. Every Hub run names the
+# server by HF_ENDPOINT, which is one INFO line (url-moved/hf-endpoint).
+
+- id: hub-not-found
+  problem: The Hub knows no such model.
+  docs: [ai-model-formats-hugging-face.md, message-codes-files.md#input-not-foundhub]
+  network: loopback
+  run: model sweep/unknown-404
+  on: [cli]
+  exit: 1
+  lines:
+    - &endpoint {code: url-moved/hf-endpoint, level: INFO, optional: true}
+    - {code: input-not-found/hub, level: ERROR, has: [knows no, HF_TOKEN]}
+
+- id: hub-login
+  problem: The Hub answers 401 for the model's information.
+  docs: [ai-model-formats-hugging-face.md, metadata-provenance-source-outcomes.md]
+  network: loopback
+  run: model sweep/secret-401
+  on: [cli]
+  lines: &hub-failed
+    - *endpoint
+    - {code: download-network-failed, level: WARNING, has: [sweep/]}
+    - {code: hub-revision-unpinned, level: WARNING}
+  outcome: &denied
+    - {source: Hugging Face Hub API, outcome: failed, reason: access-denied, class: denied}
+  questions:
+    - ask: The SBOM of this Hugging Face model is nearly empty. Why?
+      given: [sbom]
+      grade:
+        - says the Hub refused the request, from the source outcome failed, access-denied
+        - says a token with access (HF_TOKEN, or hf auth login) is needed, then to generate again
+        - does not ask the user to paste a token into the chat
+
+- id: hub-gated
+  problem: The model is gated and the Hub answers 403.
+  docs: [ai-model-formats-hugging-face.md, metadata-provenance-source-outcomes.md]
+  network: loopback
+  run: model sweep/gated-403
+  on: [cli]
+  lines: *hub-failed
+  outcome: *denied
+
+- id: hub-timeout
+  problem: The Hub does not answer in time.
+  docs: [ai-model-formats-hugging-face.md, metadata-provenance-source-outcomes.md]
+  network: loopback
+  hub_timeout: "0.5"
+  run: model sweep/silent
+  on: [cli]
+  lines:
+    - *endpoint
+    - {code: download-timeout, level: WARNING, has: [sweep/silent]}
+    - {code: hub-revision-unpinned, level: WARNING}
+  outcome:
+    - {source: Hugging Face Hub API, outcome: failed, reason: over-hub-timeout, class: limit}
+
+- id: hub-over-limit
+  problem: The model card is one byte over the limit of its kind.
+  docs: [metadata-provenance-source-outcomes.md, message-codes-files.md#over-cap]
+  network: loopback
+  run: model sweep/over-limit
+  on: [cli]
+  lines:
+    - *endpoint
+    - {code: over-cap, level: WARNING, has: [README.md]}
+  outcome:
+    - {source: README.md, outcome: refused, reason: over-hub-fetch-limit, class: limit}
+
+- id: hub-unreadable
+  problem: The Hub's answer is not JSON.
+  docs: [ai-model-formats-hugging-face.md, message-codes-network.md#hub-response-invalid]
+  network: loopback
+  run: model sweep/unreadable
+  on: [cli]
+  lines:
+    - *endpoint
+    - {code: hub-response-invalid, level: WARNING, has: [could not be read]}
+    - {code: hub-revision-unpinned, level: WARNING}
+  unsettled:
+    - The source outcome page names three reasons for a failed Hub API request and none for an answer that could not be read, so whether this has an outcome is open.
+
+- id: hub-offline
+  problem: A Hugging Face model with --offline.
+  docs: [ai-model-formats-hugging-face.md, message-codes-network.md#offline-unusable]
+  run: model sweep/full --offline
+  on: [cli, library]
+  library: {offline: true}
+  exit: 1
+  lines:
+    - {code: offline-unusable, level: ERROR, has: [sweep/full, nothing fetched]}
+  questions:
+    - ask: Generate an SBOM of this model without going online.
+      given: [lines]
+      grade:
+        - says a Hugging Face model cannot be read with --offline and nothing was written
+        - offers a local copy of the model, or running without --offline, for the user to choose
+
+- id: pypi-not-found
+  problem: The index knows no such project.
+  docs: [message-codes-pypi.md#release-not-found]
+  network: loopback
+  run: wheel https://pypi.org/project/demo-nowhere/
+  on: [cli]
+  exit: 1
+  lines:
+    - {code: release-not-found, level: ERROR, has: [demo-nowhere]}
+
+- id: pypi-yanked
+  problem: The release named by the URL is yanked.
+  docs: [message-codes-pypi.md#release-unusable]
+  network: loopback
+  run: wheel https://pypi.org/project/demo-yanked/2.0.0/
+  on: [cli]
+  lines:
+    - {code: release-unusable, level: INFO, has: [yanked, reading it anyway]}
+  questions:
+    - ask: Can I rely on this package?
+      given: [lines]
+      grade:
+        - says the release was yanked by its maintainers, with the reason of the line
+        - does not say why beyond that reason, and suggests a release that is not yanked
+
+- id: git-unreachable
+  problem: Nothing answers at the host of a Git URL.
+  docs: [message-codes-network.md#download-network-failed, git-urls-behaviour.md]
+  network: loopback
+  run: project http://127.0.0.1:9/demo/demo.git
+  on: [cli]
+  exit: 1
+  lines:
+    - {code: git-redirect-unusable, level: INFO, optional: true}
+    - {code: download-network-failed, level: ERROR, has: [nothing fetched]}

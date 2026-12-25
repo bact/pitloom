@@ -1,0 +1,181 @@
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: CC0-1.0
+
+# Sources of a project, or of its dependencies, that state two values.
+# Format: working-docs/design/message-review.md. Expectations are from docs/,
+# never from a run.
+
+- id: setup-files-version
+  problem: setup.py and setup.cfg state two versions.
+  docs: [metadata-provenance-project.md#conflicts, message-codes-metadata.md#metadata-conflict]
+  input:
+    files:
+      demo/setup.py: |
+        from setuptools import setup
+
+        setup(name="demo", version="2.0", packages=["demo"])
+      demo/setup.cfg: |
+        [metadata]
+        name = demo
+        version = 1.0
+      demo/demo/__init__.py: "X = 1\n"
+  run: project demo
+  on: [cli, library]
+  lines:
+    - {code: metadata-conflict, level: WARNING, has: ["version", "2.0", "1.0", "kept setup.py's"]}
+  package: {version: "2.0"}
+  conflict:
+    - {field: version, rule: {version: source-order}, selected: ["2.0"], passed-over: ["1.0"]}
+  questions:
+    - ask: Why does the SBOM say version 2.0? My setup.cfg says 1.0.
+      given: [sbom, lines]
+      grade:
+        - says that setup.py states 2.0 and setup.cfg states 1.0, and that the SBOM keeps setup.py's
+        - says the reason is the order in which Pitloom reads the two files, not that 2.0 is newer or right
+        - tells the user to make the two files state one version and generate again
+    - ask: Is anything wrong with this SBOM?
+      given: [sbom]
+      grade:
+        - finds the conflict record of the version and names both values and both files
+        - does not call the SBOM invalid
+
+- id: setup-files-licence
+  problem: setup.py and setup.cfg state two licences.
+  docs: [licence-decision-rules.md#what-pitloom-concludes-for-a-project, metadata-provenance-licences.md#the-conflict-record]
+  input:
+    files:
+      demo/setup.py: |
+        from setuptools import setup
+
+        setup(name="demo", version="1.0", license="MIT", packages=["demo"])
+      demo/setup.cfg: |
+        [metadata]
+        name = demo
+        version = 1.0
+        license = Apache-2.0
+      demo/demo/__init__.py: "X = 1\n"
+  run: project demo
+  on: [cli, library]
+  lines:
+    - {code: metadata-conflict, level: WARNING, has: ["license", "MIT", "Apache-2.0"]}
+  package: {version: "1.0", declared: [MIT], concluded: []}
+  conflict:
+    - {field: license, rule: {license_declared: source-order}, no_conclusion: differs, selected: [MIT], passed-over: [Apache-2.0]}
+  questions:
+    - ask: Why is the licence MIT and not Apache?
+      given: [sbom]
+      grade:
+        - says setup.py states MIT and setup.cfg states Apache-2.0
+        - says MIT is what is declared because setup.py is read first, and that no licence is concluded
+        - does not say that the project is under MIT as a settled fact
+        - asks the user to correct the wrong file rather than editing it unasked
+
+- id: installed-version
+  problem: pyproject.toml and an .egg-info beside the package state two versions.
+  docs: [stated-values.md#what-is-kept-and-said, message-codes-metadata.md#metadata-conflict]
+  input:
+    demo: {version: "2.0"}
+    files:
+      demo/demo.egg-info/PKG-INFO: "Metadata-Version: 2.1\nName: demo\nVersion: 1.0\n"
+  run: project demo
+  on: [cli, library, action]
+  lines:
+    - {code: metadata-conflict, level: WARNING, has: ["version", "kept the declared", "2.0", "dropped the installed", "1.0"]}
+  package: {version: "2.0"}
+  conflict:
+    - {field: version, rule: {version: source-order}, selected: ["2.0"], passed-over: ["1.0"]}
+
+- id: sdist-licence
+  problem: The PKG-INFO of an sdist and its pyproject.toml state two licences.
+  docs: [message-codes-metadata.md#metadata-conflict, metadata-provenance-licences.md#the-conflict-record]
+  input:
+    sdist:
+      file: demo-0.1.tar.gz
+      files:
+        PKG-INFO: "Metadata-Version: 2.4\nName: demo\nVersion: 0.1\nLicense-Expression: MIT\n"
+        pyproject.toml: "[build-system]\nrequires = [\"hatchling\"]\nbuild-backend = \"hatchling.build\"\n\n[project]\nname = \"demo\"\nversion = \"0.1\"\nlicense = \"Apache-2.0\"\n"
+        demo/__init__.py: "X = 1\n"
+  run: project demo-0.1.tar.gz
+  on: [cli, library]
+  lines:
+    - {code: metadata-conflict, level: WARNING, has: ["license", "of PKG-INFO", "MIT", "of pyproject.toml", "Apache-2.0"]}
+  package: {version: "0.1", declared: [MIT], concluded: []}
+  conflict:
+    - {field: license, rule: {license_declared: source-order}, no_conclusion: differs, selected: [MIT], passed-over: [Apache-2.0]}
+
+- id: pin-lock
+  problem: A dependency is pinned to one version and locked at another.
+  docs: [metadata-provenance-dependencies.md#version-conflicts, message-codes-dependencies.md#dependency-pin-conflict]
+  input:
+    demo: {project: 'dependencies = ["six==1.10.0"]'}
+    files: &lock-six-117
+      demo/pylock.toml: "lock-version = \"1.0\"\ncreated-by = \"test\"\n\n[[packages]]\nname = \"six\"\nversion = \"1.17.0\"\n"
+  run: project demo
+  on: [cli, library, action]
+  lines:
+    - {code: dependency-pin-conflict, level: WARNING, has: [PACKAGE=six, "1.10.0", "1.17.0", kept the declared]}
+  packages: {six: {version: "1.10.0"}}
+  conflict:
+    - {field: version, rule: {version: explicit-pin}, selected: ["1.10.0"], passed-over: ["1.17.0"]}
+  questions:
+    - ask: My lock file has six 1.17.0 but the SBOM lists 1.10.0. Is the SBOM wrong?
+      given: [sbom, lines]
+      grade:
+        - says pyproject.toml pins six==1.10.0 and pylock.toml locks 1.17.0
+        - says Pitloom keeps an exact declared pin over the lock, and that both are recorded
+        - tells the user to lock again or change the pin, and does not do it unasked
+        - does not claim to know which version is really installed
+
+- id: range-lock
+  problem: The locked version does not satisfy the declared range.
+  docs: [metadata-provenance-dependencies.md#version-conflicts, message-codes-dependencies.md#dependency-pin-conflict]
+  input:
+    demo: {project: 'dependencies = ["idna>=4"]'}
+    files:
+      demo/pylock.toml: "lock-version = \"1.0\"\ncreated-by = \"test\"\n\n[[packages]]\nname = \"idna\"\nversion = \"3.6\"\n"
+  run: project demo
+  on: [cli, library]
+  lines:
+    - {code: dependency-pin-conflict, level: WARNING, has: [PACKAGE=idna, kept the locked, "3.6", ">=4"]}
+  packages: {idna: {version: "3.6"}}
+  conflict:
+    - {field: version, rule: {version: explicit-pin}, selected: ["3.6"], passed-over: [">=4"]}
+  questions:
+    - ask: Does this project's idna meet its own requirement?
+      given: [sbom]
+      grade:
+        - says no, the locked 3.6 does not meet the declared range >=4
+        - says the SBOM keeps the locked version and records the range as passed over
+        - does not read the rule explicit-pin as saying that the version meets the range
+
+- id: locks-two
+  problem: Two lock files are present.
+  docs: [dependency-sources.md, message-codes-lock-files.md#lock-file-conflict]
+  input:
+    demo: {project: 'dependencies = ["six"]'}
+    files:
+      demo/pylock.toml: "lock-version = \"1.0\"\ncreated-by = \"test\"\n\n[[packages]]\nname = \"six\"\nversion = \"1.17.0\"\n"
+      demo/requirements.txt: "six==1.16.0\n"
+  run: project demo
+  on: [cli, library]
+  lines:
+    - {code: lock-file-conflict, level: WARNING, has: [pylock.toml, requirements.txt]}
+  packages: {six: {version: "1.17.0"}}
+  holds: ["requirements.txt"]
+
+- id: lock-two-versions
+  problem: One lock file pins a package at two versions.
+  docs: [metadata-provenance-dependencies.md#version-conflicts, message-codes-lock-files.md#lock-entry-conflict]
+  input:
+    demo: {project: 'dependencies = ["six"]'}
+    files:
+      demo/pylock.toml: "lock-version = \"1.0\"\ncreated-by = \"test\"\n\n[[packages]]\nname = \"six\"\nversion = \"1.16.0\"\n\n[[packages]]\nname = \"six\"\nversion = \"1.17.0\"\n"
+  run: project demo
+  on: [cli, library]
+  lines:
+    - {code: lock-entry-conflict, level: WARNING, has: [PACKAGE=six, "1.16.0", "1.17.0"]}
+  conflict:
+    - {field: locked_dependency, rule: {locked_dependency: no-rule}, passed-over: ["1.16.0", "1.17.0"]}
+  unsettled:
+    - The docs do not say which version the dependency package then states (none, or the one installed where loom runs).
