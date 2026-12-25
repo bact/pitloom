@@ -67,13 +67,16 @@ def _is_prose(text: str, *, url: bool) -> bool:
     return not url and _SPACE_RE.search(text.strip()) is not None
 
 
-def _shown(text: str, *, whole: bool) -> str:
+def _shown(text: str, *, whole: bool, free: bool) -> str:
     """*text* as the masker of a path (*whole*) or a line masks it, an
-    escaped white space being one there too."""
+    escaped white space being one there too; *free*: also a parameter of a
+    line that stands in no URL."""
     if whole:
         return masked_given_path(text)
     parts = _ESCAPED_SPACE_RE.split(text)
-    return "".join(masked_given_path(part, line=True) for part in parts)
+    return "".join(
+        masked_given_path(part, line=True, free_params=free) for part in parts
+    )
 
 
 def _secret_masked(text: str, pieces: Pieces, *, prose: bool) -> str:
@@ -91,7 +94,7 @@ def _secret_masked(text: str, pieces: Pieces, *, prose: bool) -> str:
         return masked
     # One URL is read whole, so white space in a value ends nothing.
     whole = not prose and is_one_url(plain)
-    shown = _shown(masked, whole=whole)
+    shown = _shown(masked, whole=whole, free=prose and is_one_url(plain))
     if shown == text and whole and holds_url_credentials(plain, account=True):
         return sanitize_url(masked, weak=False)
     return shown

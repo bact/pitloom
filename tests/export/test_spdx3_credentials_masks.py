@@ -20,7 +20,7 @@ import pytest
 from pitloom.assemble import generate_merged_sbom
 from pitloom.core.credential_policy import CredentialPolicy, fingerprint
 from pitloom.export._spdx3_credentials import check_graph_credentials, mask_graph_values
-from tests.export.test_spdx3_credentials_conflicts import _conflict
+from tests.export.test_spdx3_credentials_conflicts import _S, _conflict
 
 pytestmark = pytest.mark.platform  # fragments written and read
 
@@ -149,3 +149,66 @@ def test_a_merged_sbom_that_states_masks_can_be_merged_again(
     twice = generate_merged_sbom(again, credentials=_REFUSE)
     assert "***" in twice
     assert "credential" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    "of, value, prop, stated, written",
+    [
+        (
+            "home_page",
+            f"https://john.smith: {_S}@h.example/x",
+            "description",
+            f"https://john.smith: {_S}@h.example/x",
+            "https://***:***@h.example/x",
+        ),
+        (
+            "description",
+            f"https://h.example/x?token={_S} more",
+            "software_homePage",
+            f"https://g.example/x?token={_S} TAIL",
+            "https://g.example/x?token=***",
+        ),
+        (
+            "description",
+            f"https://h.example/x?token={_S} more",
+            "description",
+            f"https://g.example/x?token={_S} words",
+            "https://g.example/x?token=*** words",
+        ),
+        (
+            "description",
+            f"https://u:{_S}@h.example/what now?session=abc12",
+            "description",
+            f"https://u:{_S}@h.example/what now?session=abc12",
+            "https://***:***@h.example/what now?session=***",
+        ),
+        (
+            "description",
+            f"bob:{_S}\fTAIL@h.example:o/r",
+            "description",
+            f"see\fbob:{_S}\fTAIL@h.example:o/r",
+            "see\f***:***@h.example:o/r",
+        ),
+    ],
+    ids=["host-like-user", "url-field", "text-field", "weak-after-space", "scp"],
+)
+def test_a_copy_is_masked_as_far_as_its_field_goes(
+    of: str, value: str, prop: str, stated: str, written: str
+) -> None:
+    graph = [_conflict(value, of=of), {"type": "software_Package", prop: stated}]
+    mask_graph_values(graph)
+    assert graph[1][prop] == written
+    assert _S not in json.dumps(graph)
+    before = json.dumps(graph)
+    mask_graph_values(graph)
+    assert json.dumps(graph) == before
+
+
+def test_a_mask_before_a_comma_stays_as_it_is() -> None:
+    """A second masking takes no more of the text."""
+    graph = [_conflict(f"https://h.example/x?a=1&password={_S};b=1, more text")]
+    mask_graph_values(graph)
+    before = json.dumps(graph)
+    assert "more text" in before and _S not in before
+    mask_graph_values(graph)
+    assert json.dumps(graph) == before
