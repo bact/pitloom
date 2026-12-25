@@ -101,7 +101,8 @@ def test_a_package_left_out_has_a_line_and_an_outcome(
     if problem is None:
         assert not outcomes and not _said(caplog)
         return
-    (outcome,) = outcomes
+    assert len(outcomes) == 1
+    outcome = next(iter(outcomes))
     assert outcome.source.label == f"{folder}/{path.name}"
     assert outcome.source.kind == "environment"
     assert (outcome.outcome, outcome.reason) == ("failed", reason)
@@ -119,7 +120,9 @@ def test_an_entry_that_is_a_file_names_itself(site: Path, name: str) -> None:
 def test_a_file_the_system_refuses_is_said(site: Path) -> None:
     _install(site, INFO, GOOD)
     with patch.object(Path, "open", side_effect=PermissionError(13, "no")):
-        (outcome,) = packages_left_out([], sys.executable)
+        outcomes = packages_left_out([], sys.executable)
+    assert len(outcomes) == 1
+    outcome = next(iter(outcomes))
     assert (outcome.reason, outcome.note) == ("file-unreadable", "could not be opened")
 
 
@@ -163,10 +166,12 @@ def test_each_is_said_once_in_order(
     path = [str(first), str(site), str(site)]
     monkeypatch.setattr(env_left_out, "search_path", lambda _python: path)
     listdir = os.listdir
-    monkeypatch.setattr(
-        env_left_out.os, "listdir", lambda name: sorted(listdir(name), reverse=True)
-    )
-    assert [label[0] for label, _ in _left_out("b")] == ["e", "c", "d"]
+    with patch(
+        "pitloom.extract.env_left_out.os.listdir",
+        lambda name: sorted(listdir(name), reverse=True),
+    ):
+        said = [label[0] for label, _ in _left_out("b")]
+    assert said == ["e", "c", "d"]
 
 
 def test_the_path_is_the_interpreters_own(

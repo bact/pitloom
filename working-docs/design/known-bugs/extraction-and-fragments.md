@@ -78,16 +78,14 @@ the one list.
   `deps_installed.get_pkg_metadata` reads text through `importlib.metadata`
   (newlines translated): a CRLF `METADATA` gives a licence text without CR where
   the wheel reader keeps it. A dist-info with no metadata file stays silent for
-  a project's dependency. Reading the bytes needs a public route to the
-  dist-info (not its private `_path`). Bytes that are not UTF-8 are read with
-  U+FFFD and said (`text-malformed/not-utf8`).
+  a project's dependency. The bytes need a public route to the dist-info (not
+  its private `_path`).
 - [ ] **`loom env` states Pitloom's own copy of a package's metadata for
   another environment (M, needs a decision).** With `VIRTUAL_ENV` or
-  `CONDA_PREFIX` set, pipdeptree describes that environment ("(resolved python:
-  ...)" on its stderr), and the assembler still reads licence, authors and
-  description through `importlib.metadata` of the interpreter that runs Pitloom:
-  none for a package it does not have, another release's for one it has. Decide:
-  read the described environment, or describe Pitloom's own (`--python`).
+  `CONDA_PREFIX` set, pipdeptree describes that environment, and licence,
+  authors and description still come from the interpreter that runs Pitloom:
+  none, or another release's. Decide: read the described environment, or
+  describe Pitloom's own (`--python`).
 - [ ] **numpy licence text keeps one extra leading space per line (S).**
   meson-python folds `License:` with 9 spaces; `_unfolded` strips 8.
   Whitespace-only lines are blank on every surface since #286; the extra

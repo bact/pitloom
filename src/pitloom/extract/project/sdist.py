@@ -361,6 +361,15 @@ def _config(
     return dataclasses.replace(config, id_registry=None, fragments=[]), member
 
 
+def _pkg_info_text(raw: bytes, file: str) -> str:
+    """The text of the ``PKG-INFO`` *raw*; *file* names it when a byte of it
+    does not decode, which is said."""
+    text, replaced = decode_core_metadata(raw)
+    if replaced:
+        warn_metadata_not_utf8(log, file=file)
+    return text
+
+
 def read_sdist(
     sdist_path: Path, *, read_config: bool = True, include_license_files: bool = True
 ) -> SdistContents:
@@ -410,11 +419,8 @@ def read_sdist(
     )
     licence = {**members.licence, **named}
     if isinstance(raw_pkg_info, bytes):
-        pkg_info, replaced = decode_core_metadata(raw_pkg_info)
-        if replaced:
-            warn_metadata_not_utf8(log, file=f"{name}:{PKG_INFO}")
         metadata = _parse_pkg_info(
-            pkg_info,
+            _pkg_info_text(raw_pkg_info, f"{name}:{PKG_INFO}"),
             archive_metadata_source(PKG_INFO, container, _LEGACY_PKG_INFO),
             quiet_authors=authors is not None,
         )
