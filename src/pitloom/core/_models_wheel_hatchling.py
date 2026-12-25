@@ -108,6 +108,16 @@ def _confine(builder: WheelBuilder, project_dir: Path) -> None:
     metadata.hatch.config = hatch
 
 
+def _named_paths(builder: WheelBuilder) -> tuple[str, ...]:
+    """The paths *builder*'s settings name, absolute; none for settings
+    Hatchling refuses (it finds no package to ship), as the listing that
+    comes next raises the same."""
+    try:
+        return (*builder.config.only_include, *builder.config.force_include)
+    except (TypeError, ValueError):
+        return ()
+
+
 def discover(
     project_dir: Path,
     *,
@@ -143,8 +153,7 @@ def discover(
             if in_remote_clone():
                 _confine(builder, project_dir)
             # Hatchling skips, or says it does not find, one it may not see.
-            named = (*builder.config.only_include, *builder.config.force_include)
-            note_refused(named, project_dir)
+            note_refused(_named_paths(builder), project_dir)
             return [
                 IncludedFile(
                     path=included_file.path,
