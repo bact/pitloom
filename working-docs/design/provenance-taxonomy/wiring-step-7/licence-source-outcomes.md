@@ -114,6 +114,15 @@ Two files that each stop it alone are both in it.
 19. **A Git LFS pointer past the cap that `license.file` names** has its record
     and no line of its own: the `WARNING:` of the cap is the only one, as before.
 
+20. **A licence file that is a link to nothing** (dangling, a loop, an overlong
+    target) is a file not read: `failed`, `file-unreadable`, beside its
+    `WARNING:`, on every route, in a `.zip` sdist too. A link out of an archive
+    is `refused`, `outside-project`. A dependency's file in a ZIP archive on
+    `sys.path` is `failed`, `file-unreadable`. The reader is `_license_link.say_unread`,
+    which says the line and gives the reason. One of code the package bundles has
+    a record only when the package lists it (it is opened for its notices).
+    A tar link to a member of the archive is not read, nor said, nor recorded.
+
 ## Found, not changed
 
 - Without the LicenseID database, a file that says "Licensed under either of
