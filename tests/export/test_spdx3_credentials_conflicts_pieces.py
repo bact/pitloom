@@ -61,6 +61,16 @@ def _masked(graph: list[dict[str, Any]], caplog: pytest.LogCaptureFixture) -> st
         ("key ghp_" + _S * 4, "with ghp_" + _S * 4, "with ghp_***"),
         (f"?password={_S}", f"a &password={_S}, b", "a &password=***, b"),
         (_URL, "Zq7 and u@h.example stay", "Zq7 and u@h.example stay"),
+        (
+            "key ghp_" + _S * 4,
+            f"ghp_{'b' * 36} and ghp_{_S * 4}",
+            f"ghp_{'b' * 36} and ghp_***",
+        ),
+        (
+            f"Authorization: Bearer {_S}",
+            f"Authorization: Bearer Other9kLmX2\\nAuthorization: Bearer {_S}",
+            "Authorization: Bearer Other9kLmX2\\nAuthorization: Bearer ***",
+        ),
     ],
     ids=[
         "slash",
@@ -72,6 +82,8 @@ def _masked(graph: list[dict[str, Any]], caplog: pytest.LogCaptureFixture) -> st
         "token",
         "parameter",
         "unrelated",
+        "another-token",
+        "another-header",
     ],
 )
 def test_a_copy_is_masked_where_it_stands(
