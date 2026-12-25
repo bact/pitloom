@@ -78,6 +78,8 @@ _DETECTION = "licenseid_detection"
             " | Deprecated-License-Id: GPL-2.0 (a or b)",
         ),
         (ValueChange(expansions=("plus",)), LicenceForm(), " | Expansion-1: plus"),
+        # A number not used has no key.
+        (ValueChange(expansions=("", "p")), LicenceForm(), " | Expansion-2: p"),
         (
             ValueChange(superseded="GPL-2.0"),
             LicenceForm(),
@@ -97,6 +99,7 @@ _DETECTION = "licenseid_detection"
         "respelled",
         "every-key",
         "expansion-alone",
+        "unused-number",
         "deprecated-alone",
         "separator",
     ],

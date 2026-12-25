@@ -19,7 +19,8 @@ from collections.abc import Callable, Iterable, Mapping
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._fragments_refs import _endpoint_id, same_lineage
+from pitloom.assemble.spdx3._fragments_one_edge import differs_in
+from pitloom.assemble.spdx3._fragments_refs import _endpoint_id
 
 __all__ = ["RelationshipSources"]
 
@@ -81,7 +82,7 @@ class RelationshipSources:
             if (
                 type(one) is type(obj)
                 and self._same_source(one, obj)
-                and same_lineage(one, obj, self._id_map, self._held_id)
+                and not differs_in(one, obj, self._id_map, self._held_id)
             ):
                 return one
         return None

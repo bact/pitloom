@@ -22,6 +22,12 @@ entries stay in the last section for history.
 
 ### P3: after 0.20.0
 
+- [ ] **`rdflib` writes untagged lines while an SBOM is loaded to validate
+  (low).** A property that is a bad IRI, or a bad `XMLLiteral`, prints
+  `... does not look like a valid URI ...` or a raw traceback on stderr in
+  `loom fragment validate` and `loom validate-wheel`; `_libraries_quiet`
+  (`cli/commands/_spdx3_validation.py`) covers the schema and shapes only.
+  *Found 2026-12-25, a review.*
 - [ ] **`Source: Pitloom generator | Method: ...` is hand-written at 3
   sites (S).** Found in the #292 review (then 7 sites): `core/ai_metadata.py`
   (`FILE_NAME_STEM_PROVENANCE`) and two in `extract/env.py`. Add one helper in

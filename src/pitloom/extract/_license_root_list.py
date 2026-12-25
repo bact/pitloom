@@ -278,7 +278,8 @@ def say_passed_lists(
     the project's *metadata* that is neither *declared* nor in a conflict
     (*recorded*), and names a licence that no statement in either does. The one
     beside a licence field of *main*, the settled licence, was compared with
-    it; ``None`` when it was not. Returns those lists."""
+    it; ``None`` when it was not. Returns those lists; no line when no
+    licence is *declared*, which none gave way to."""
     passed: list[StatedLicence] = []
     sources = {one.source for one in declared}
     own = _statements_at(None if main is None else main.source, metadata)
@@ -296,6 +297,8 @@ def say_passed_lists(
         items = source_licences([carried]).classifiers
         if unnamed_of(items, [*rest.fields, *rest.classifiers], certain=True):
             passed.append(carried)
+            if not declared:
+                continue  # a library caller took the licence out
             emit(
                 log,
                 LICENSE_AMBIGUOUS,

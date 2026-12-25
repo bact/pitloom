@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import itertools
 import json
+import logging
 import random
 from pathlib import Path
 from typing import Any, Final
@@ -29,6 +30,7 @@ from pitloom.core.hash_comments import PAYLOAD_ROOT_COMMENT
 from tests._license_graph import fragment_graph, write_fragment
 
 _IRI: Final = "https://spdx.org/rdf/3.0.1/terms/Core/HashAlgorithm/"
+_SCOPED: Final = "LifecycleScopedRelationship"
 
 
 def _hashes(digests: str) -> list[dict[str, str]]:
@@ -298,7 +300,7 @@ def test_two_releases_of_no_algorithm_in_common(
         caplog.clear()
         assert len(_merged(tmp_path / "f", *order)) == 2
         assert _codes(caplog) == ["fragment-id-conflict"]
-        assert "elements of different releases; both kept" in caplog.text
+        assert "elements with no digest algorithm in common; both" in caplog.text
 
 
 @pytest.mark.parametrize("reverse", [False, True], ids=["a-b", "b-a"])
@@ -355,3 +357,62 @@ def test_two_packages_of_one_digest_are_said_to_differ_once(
     sboms = [_sbom("a", "A:3", "B:3"), _sbom("b", "C:8")]
     _merged(tmp_path / "f", *(sboms[::-1] if reverse else sboms))
     assert _codes(caplog) == ["fragment-hash-conflict"]
+
+
+def test_each_release_keeps_its_relationships_of_one_id_and_of_two_types(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """One id for a ``contains`` of each, another for a ``dependsOn`` of each,
+    and a third copy adds none; each kept pair is said once."""
+
+    def sbom(tag: str, package: str, dependency: str) -> dict[str, Any]:
+        built = _sbom(tag, package, f"{dependency}:8")
+        contains = built["@graph"].pop() | {"spdxId": "urn:t#Contains"}
+        assert contains["relationshipType"] == "contains"
+        depends = contains | {"spdxId": "urn:t#Depends", "type": _SCOPED}
+        depends |= {"relationshipType": "dependsOn", "to": [f"urn:t#{dependency}"]}
+        built["@graph"] += [contains, depends]
+        return built
+
+    caplog.set_level(logging.INFO, "pitloom")
+    old, new = sbom("a", "P@1:1", "D"), sbom("b", "P@2:2", "D")
+    for number, order in enumerate(itertools.permutations([old, new, new])):
+        caplog.clear()
+        found = _merged(tmp_path / str(number), *order)
+        assert found == [
+            ("", ["8"], []),
+            ("1", ["1"], ["a", "t"]),
+            ("2", ["2"], ["b", "t"]),
+        ]
+        said = [m for m in caplog.messages if "relationship also" in m]
+        assert len(said) == 2 and all("with another from;" in one for one in said)
+
+
+@pytest.mark.parametrize("ids", [("R1", "R2"), ("R2", "R1")], ids=["by-id", "by-edge"])
+def test_two_relationships_of_one_sbom_never_take_one_kept_before(
+    tmp_path: Path, ids: tuple[str, str]
+) -> None:
+    """One is met again by its id, one by what it states; the two conflict."""
+
+    def sbom(package: str, *stated: dict[str, Any]) -> dict[str, Any]:
+        built = _sbom("a", package, "D:8")
+        contains = built["@graph"].pop() | {"to": ["urn:t#D"]}
+        assert contains["relationshipType"] == "contains"
+        built["@graph"] += [
+            contains | {"spdxId": f"urn:t#{spdx_id}"} | one
+            for spdx_id, one in zip(ids, stated, strict=False)
+        ]
+        return built
+
+    depends = {"relationshipType": "dependsOn", "type": _SCOPED}
+    values = ["complete", "incomplete"]
+    sboms = [
+        sbom("P@1:1", {}, depends),
+        sbom("P@2:2", {}),
+        sbom("P@2:2", *({"completeness": one} for one in values)),
+    ]
+    for number, order in enumerate(itertools.permutations(sboms)):
+        folder = tmp_path / str(number)
+        _merged(folder, *order)
+        graph = json.loads(generate_merged_sbom(folder))["@graph"]
+        assert sorted(filter(None, (e.get("completeness") for e in graph))) == values
