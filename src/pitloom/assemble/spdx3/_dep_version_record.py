@@ -288,10 +288,7 @@ def version_conflict(
     claims = entry_claims_of(version_entry(group, listing, lock_entry) or "") or ()
     typed = [found for found in passed if found is not None]
     locks = _lock_claims(lock_entry, group.name)
-    unnamed = not locks and (
-        standing.version_from == VERSION_FROM_LOCK or _lock_agrees(group)
-    )
-    if len(claims) != 1 or len(typed) != len(passed) or unnamed:
+    if not locks or len(claims) != 1 or len(typed) != len(passed):
         return _as_conflict_1(group, listing, lock_entry)
     claim = claims[0]
     if standing.version_from == VERSION_FROM_LOCK:
