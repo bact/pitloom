@@ -246,14 +246,14 @@ def enrich_model(
         model, enrich_config, model_folder(model_path), runner
     )
 
-    # Hashed only to gate the lookup: the fragment has no ai_AIPackage. The
-    # argument is from the current directory, the key from the registry's
-    # root (with --project-dir, the project's registry).
+    # The fragment has no ai_AIPackage to hold the hash: it gates the lookup,
+    # and is part of the ids of a model's own SBOM. A project's ids have none,
+    # so there it is read for a lookup only. The argument is from the current
+    # directory, the key from the registry's root (with --project-dir, the
+    # project's registry).
+    read_sha256 = functools.cache(functools.partial(model_file_sha256, model_path))
     entity_spdx_id = model_registry_id(
-        resolved_registry,
-        model,
-        model_path,
-        functools.partial(model_file_sha256, model_path),
+        resolved_registry, model, model_path, read_sha256
     )
 
     exporter = build_enrichment_fragment(
@@ -263,6 +263,7 @@ def enrich_model(
         entity_spdx_id=entity_spdx_id,
         base_doc_identity=base_doc_identity,
         registry=resolved_registry,
+        model_sha256=read_sha256() if base_doc_identity is None else None,
     )
 
     fragment_json = exporter.to_json(pretty=cfg.pretty, credentials=accepted)

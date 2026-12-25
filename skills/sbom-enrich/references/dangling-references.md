@@ -16,8 +16,8 @@ The lines, one `WARNING:` per dangling reference in sorted order, then the
 `ERROR:` (the merge writes nothing, exit 1):
 
 ```text
-WARNING: Merge: ELEMENT=<spdx-id>: <property> names <reference>, which is not in the merged document; regenerate the base SBOM, then run the enrichment again [reference-not-found]
-ERROR: loom <command>: <number> reference(s) to elements not in the merged document; regenerate the base SBOM, then run the enrichment again [reference-not-found]
+WARNING: Merge: ELEMENT=<spdx-id>: <property> names <reference>, which is not in the merged document [reference-not-found]
+ERROR: loom <command>: <number> reference(s) to elements not in the merged document; take the fragment out, regenerate the base SBOM, then run the enrichment again; for a wheel of a project with a lock or pin file, set use-lockfile = false in [tool.pitloom] first (a wheel's SBOM does not read that file) [reference-not-found]
 ```
 
 The merge runs in the same command that generates the base, so with your
@@ -37,7 +37,9 @@ stays as it was, out of date. In this order:
 
 If Pitloom was upgraded since the base SBOM was generated, regenerate the base
 before merging when the upgrade could have changed file discovery for this
-project's build backend (check the CHANGELOG).
+project's build backend (check the CHANGELOG). A fragment for a model file's own
+SBOM (`loom enrich` without `--project-dir`) made before 0.26.0 does not match,
+unless an ID registry gives the model its id: run `loom enrich` again.
 
 An `ERROR: loom <command>: ID registry: FILE=...: version 3, expected 4 ...
 [registry-wrong-format]` means the declared
@@ -55,6 +57,9 @@ Why each cause makes the ids miss, in the order to check:
   of a dependency still gets a new id).
 - **The fragment is in the build itself:** written into a folder the wheel
   packages, it changes the file list. Move it out (`examples.md`, section 4).
+- **The model file changed**, for a model file's own SBOM: its ids take in the
+  file's SHA-256 (a `could not read for the model hash` `WARNING:` on one of the
+  two runs has the same effect).
 - **A Pitloom upgrade** changed file discovery. Ids are content-addressed
   from the resolved file set (`doc_uuid` includes the Merkle root of the
   file list), so a more accurate list from unchanged source gives new ids.
@@ -67,11 +72,18 @@ Why each cause makes the ids miss, in the order to check:
 - **A flag mismatch:** `--config` or `--use-lockfile`/`--no-use-lockfile`
   differs between the base run and `loom enrich`.
 - **The merge runs in the Hatchling build hook or `embed-wheel --project-dir`**
-  and the project has a lock file: neither reads a lock, so their ids are not
-  those of a `loom project` base, and with the hook the wheel build itself
-  fails. Embed: `loom embed-wheel WHEEL --sbom <merged-sbom>`. Hook: tell the
-  user, and draft against a base made with `--no-use-lockfile`, or leave the
-  fragments unregistered.
+  and the project has a lock or pin file: a wheel's SBOM reads none, so its ids
+  are not those of a `loom project` base (also when the wheel is built from an
+  sdist that leaves the lock out), and with the hook the wheel build itself
+  fails. The way out is `use-lockfile = false` in `[tool.pitloom]`.
+  Embed: `loom embed-wheel WHEEL --sbom <merged-sbom>` keeps the lock. Hook:
+  tell the user the choice. That setting gives both SBOMs the same ids, but the
+  project's then lists only the direct dependencies, at the version installed
+  where `loom` runs. Or they leave the fragment unregistered in the build and
+  embed the merged SBOM as above: the only way for a fragment about a package
+  only the lock file names.
+  Pinned ids help only a fragment about the project's own package and files:
+  the build does not know a locked dependency's version.
 - **A base built with `--allow-build`** (`../SKILL.md`, step 2; why:
   `deterministic-pass.md`).
 - **One package key held twice** (two bundled libraries of one name and

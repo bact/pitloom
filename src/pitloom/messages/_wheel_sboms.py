@@ -219,17 +219,28 @@ MISMATCH_TEXT: Final = (
 )
 MISMATCH_LINE: Final = Line(level="WARNING", template=MISMATCH_TEXT)
 MISMATCH_ERROR_LINE: Final = Line(level="ERROR", template=MISMATCH_TEXT)
+#: Files an SBOM given to embed lists with a hash the wheel's file does not
+#: have; the first of them, by name, as the example.
+OTHER_HASHES_LINE: Final = Line(
+    level="WARNING",
+    template=f"{_ARCHIVE}: %(number)s file(s) have another hash than the SBOM "
+    "states, such as %(member)s",
+    since="0.26.0",
+)
 
 WHEEL_SBOM_CONFLICT: Final = Message(
     code="wheel-sbom-conflict",
     condition="conflict",
-    lines=(MISMATCH_LINE, MISMATCH_ERROR_LINE),
+    lines=(MISMATCH_LINE, MISMATCH_ERROR_LINE, OTHER_HASHES_LINE),
     summary="An SBOM embedded in a wheel, or given to embed (embed-wheel "
     "--sbom), names a subject whose name or version differs from the "
     "wheel's own METADATA, compared as the ecosystem compares them (PEP 503 "
     "names, PEP 440 versions): an SBOM of another package or release. One "
-    "line per part that differs.",
-    did="As a WARNING (verify-wheel; embed-wheel with --allow-mismatch), "
+    "line per part that differs. Or (embed-wheel --sbom) it states another "
+    "SHA-256 or SHA-512 for files the wheel holds under the same name: an "
+    "SBOM of other source, or of another build.",
+    did="As a WARNING (verify-wheel; embed-wheel with --allow-mismatch, and "
+    "for a hash always), "
     "went on: the status and exit status do not change. As an ERROR "
     "(verify-wheel --fail-on-mismatch: the wheel is reported failed and the "
     "command exits 1; embed-wheel --sbom: nothing is written, the command "
@@ -250,6 +261,12 @@ KEPT_LINE: Final = Line(
     template=f"{_MEMBER}: a Pitloom SBOM, not a build or analyzed one of this "
     "wheel's name and version; kept",
 )
+SAME_NAME_LINE: Final = Line(
+    level="WARNING",
+    template=f"{_MEMBER}: an SBOM of the same name in another format or "
+    "letter case; kept beside the new one",
+    since="0.26.0",
+)
 REMOVED_LINE: Final = Line(
     level="INFO", template=f"{_MEMBER}: an earlier Pitloom SBOM of this wheel; removed"
 )
@@ -257,12 +274,14 @@ REMOVED_LINE: Final = Line(
 WHEEL_SBOM_CONFLICT_HELD: Final = Message(
     code="wheel-sbom-conflict/held",
     condition="conflict",
-    lines=(KEPT_LINE, REMOVED_LINE),
+    lines=(KEPT_LINE, SAME_NAME_LINE, REMOVED_LINE),
     summary="An embed found another Pitloom SBOM already under the wheel's "
     ".dist-info/sboms/. One of type build or analyzed for the wheel's own "
     "name and version is the one the new embed supersedes; any other (a "
     "design or source SBOM, or one of another release) was shipped on "
-    "purpose.",
+    "purpose. Or it found an SBOM of the new one's name under the extension "
+    "of another format (.spdx3.json, .cdx.json, .spdx.json), or in another "
+    "letter case.",
     did="The INFO line: removed the earlier SBOM from the rewritten wheel "
     "(and from RECORD). The WARNING: kept the other SBOM beside the new "
     "one; the wheel now holds both.",

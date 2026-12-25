@@ -44,7 +44,7 @@ from pitloom.messages.model_fields_unrecordable import (
 log = logging.getLogger(__name__)
 
 
-# pylint: disable-next=too-many-locals
+# pylint: disable-next=too-many-arguments,too-many-locals
 def build_enrichment_fragment(
     model: AiModelMetadata,
     enrichment_results: list[EnrichmentResult],
@@ -53,6 +53,7 @@ def build_enrichment_fragment(
     entity_spdx_id: str | None = None,
     base_doc_identity: tuple[str, str] | None = None,
     registry: IdRegistry | None = None,
+    model_sha256: str | None = None,
 ) -> Spdx3JsonExporter:
     """Assemble a standalone enrichment-only SPDX 3 fragment.
 
@@ -66,7 +67,8 @@ def build_enrichment_fragment(
     ``working-docs/design/sbom-fragments/README.md`` documents and
     :mod:`pitloom.loom` already produces.
 
-    ``entity_spdx_id``/``base_doc_identity``/``registry`` are forwarded to
+    ``entity_spdx_id``/``base_doc_identity``/``registry``, and
+    ``model_sha256`` as its ``sha256``, are forwarded to
     :func:`_ai_model_identity` -- see that function's docstring for when
     each applies. Without either, this defaults to the single-model
     identity (correct when the fragment is meant to merge into a
@@ -107,14 +109,19 @@ def build_enrichment_fragment(
         doc_identity=base_doc_identity,
         entity_spdx_id=entity_spdx_id,
         registry=registry,
+        sha256=model_sha256,
     )
+    # Two models of one project, or two files of one name, also where a
+    # registry gives both one model id: each fragment has ids of its own.
+    seed = None if base_doc_identity is None else ai_package_spdx_id
+    if model_sha256 is not None:
+        seed = f"{ai_package_spdx_id} model-sha256:{model_sha256}"
     doc_uuid = compute_doc_uuid(
         name=f"{doc_name}-enrichment",
         version=model.version or "unknown",
         dependencies=[],
         merkle_root=None,
-        # Two models of one project: each fragment has ids of its own.
-        identity_seed=None if base_doc_identity is None else ai_package_spdx_id,
+        identity_seed=seed,
     )
     _clear_doc_counters(doc_uuid)
 

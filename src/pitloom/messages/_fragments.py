@@ -208,19 +208,25 @@ FRAGMENT_DIGEST_INVALID: Final = Message(
 #: (:mod:`pitloom.messages._fragments_merge`).
 MERGE_PREFIX: Final = "Merge: "
 #: What a reader does about a reference to nothing.
-_REGENERATE: Final = "regenerate the base SBOM, then run the enrichment again"
+_REGENERATE: Final = (
+    "take the fragment out, regenerate the base SBOM, then run the enrichment "
+    "again; for a wheel of a project with a lock or pin file, set use-lockfile = "
+    "false in [tool.pitloom] first (a wheel's SBOM does not read that file)"
+)
 
 #: One reference to an element the merged document does not hold.
 REFERENCE_LINE: Final = Line(
     level="WARNING",
     template=f"{MERGE_PREFIX}ELEMENT=%(spdx_id)s: %(property)s names "
-    f"%(reference)s, which is not in the merged document; {_REGENERATE}",
+    "%(reference)s, which is not in the merged document",
+    since="0.26.0",
 )
 #: The merge that left one or more of them.
 REFERENCES_LINE: Final = Line(
     level="ERROR",
     template="%(number)s reference(s) to elements not in the merged "
     f"document; {_REGENERATE}",
+    since="0.26.0",
 )
 
 REFERENCE_NOT_FOUND: Final = Message(
@@ -235,16 +241,25 @@ REFERENCE_NOT_FOUND: Final = Message(
     "fragment written against an older SBOM of the project, whose element "
     "ids have changed since (a Pitloom upgrade, a change to the project's "
     "files or name), or one naming an element a fragment left out was to "
-    "supply.",
+    "supply. In the SBOM of a wheel, usually a fragment written "
+    "against a 'loom project' SBOM: its ids take in the project's lock or "
+    "pin file, which a wheel's SBOM does not read.",
     did="Said each reference as a WARNING, then wrote nothing: no SBOM is "
     "written, the command exits 1, the build hook fails the build and the "
     "library raises pitloom.assemble.FragmentMergeError carrying the code.",
     effect="not-written",
     actor="user",
     advice="Tell the user which references name nothing, as the WARNING "
-    "lines say. They regenerate the base SBOM, run the enrichment again "
-    "against it, and merge again; the same merge run again fails the same "
-    "way. Do not write or change an ID registry to make the ids match, and "
+    "lines say. They take the fragment out of [tool.pitloom.fragment] "
+    "(the base cannot be generated with it), regenerate the base SBOM, run "
+    "the enrichment again against it, and merge again; the same merge run "
+    "again fails the same way. For a wheel, also one "
+    "built from an sdist that leaves the lock file out, use-lockfile = false "
+    "gives 'loom project' and the wheel the same ids ('embed-wheel': where the "
+    "project states its version as the wheel does, 1.0 not v1.0); its cost: the "
+    "project's SBOM then lists only the direct dependencies, at the version "
+    "installed where loom runs, not the locked ones. Do not write or "
+    "change an ID registry to make the ids match, and "
     f"do not edit the fragments for them; {ASK_FIRST}",
     subject_key="ELEMENT",
     since=_SINCE,
