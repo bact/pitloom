@@ -39,9 +39,9 @@ MARKERS: dict[str, tuple[str, ...]] = {
     ),
     "build-processes-unsafe": ("the build left processes running",),
     "build-timeout": ("the build timed out after",),
-    "card-malformed": ("frontmatter is not valid YAML",),
+    "card-malformed": ("frontmatter is not valid YAML", "frontmatter not parsed; "),
     "config-invalid": (": must be ",),
-    "config-malformed": ("not valid TOML; ", "not valid INI"),
+    "config-malformed": ("not valid TOML; ", "TOML not parsed; ", "not valid INI"),
     "config-moved": (": moved to ",),
     "config-unknown-key": (
         "unknown key",
@@ -96,6 +96,7 @@ MARKERS: dict[str, tuple[str, ...]] = {
         "pipdeptree exited with code",
         "could not run pipdeptree",
         "pipdeptree output is not",
+        "pipdeptree output not parsed; ",
     ),
     "author-ambiguous": (
         "a name field is never cut between names",
@@ -160,6 +161,7 @@ MARKERS: dict[str, tuple[str, ...]] = {
     "fragment-id-conflict": ("id held by a ", "id held by two "),
     "fragment-invalid": (
         "SBOM fragment is not valid JSON",
+        "SBOM fragment not parsed as JSON",
         "is not SPDX 3 JSON-LD Pitloom",
     ),
     "fragment-missing": (

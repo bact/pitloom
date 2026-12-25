@@ -96,7 +96,9 @@ OPTION_NO_EFFECT: Final = Message(
     "'loom id import' given -o and --project-dir, whose project config could "
     "not be read (a bare setup(), an invalid setting): its url-credentials "
     "is not applied. The FILE= line is a --config file (loom.run's "
-    "pitloom_config) with no [tool.pitloom] table: a wrong file, most often.",
+    "pitloom_config) with no [tool.pitloom] table: a wrong file, most often. A "
+    "creation-tool beside no-creation-tool = true in one configuration is "
+    "the setting not used.",
     did="Ran as if it were not given; the run goes on.",
     effect="none",
     actor="caller",
@@ -107,7 +109,8 @@ OPTION_NO_EFFECT: Final = Message(
     "user the acceptance accepts nothing here; they may drop it. For the "
     "DIR= line, tell the user the project's url-credentials was not "
     "applied and why; to refuse, the caller adds --refuse-url-credentials. "
-    "For the FILE= line, the caller checks it named the file it meant.",
+    "For the FILE= line, the caller checks it named the file it meant. For "
+    "creation-tool, tell the user to remove one of the two keys.",
     since=_SINCE,
 )
 

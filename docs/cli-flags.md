@@ -66,7 +66,7 @@ Available on `project`/`generate`/`model`/`enrich`/`wheel`/`embed-wheel`/`env`
   OPTION=<name> SOURCE=<source> VALUE=<value>` (an sdist's own
   `pyproject.toml` source is its member, e.g.
   `demo-1.0.0.tar.gz:pyproject.toml`). `wheel`/`env`/`model`/
-  `enrich` log `PITLOOM_VERSION`, the target, `OUTPUT_PATH` (`-`: standard
+  `enrich`, and `generate` on a model, log `PITLOOM_VERSION`, the target, `OUTPUT_PATH` (`-`: standard
   output; none for `wheel --embed` without `-o`, which writes no copy) and,
   when given, the `PROJECT_DIR` of `enrich` and `wheel`. On every command that
   reads dependencies, `embed-wheel` and `generate` on a wheel or `env` too, it
@@ -87,8 +87,8 @@ Available on `project`/`generate`/`model`/`enrich`/`wheel`/`embed-wheel`/`env`
   that is missing, unreadable or invalid is an `ERROR:` and exit 1. See [Loom ID
   registry](id-registry.md).
 - `--update-id-registry` / `--no-update-id-registry` -- after generating,
-  write newly minted ids back into the declared registry (on by default; a
-  `WARNING:` with no registry declared). `model` (and `generate` on a model), `enrich`,
+  write newly minted ids back into the declared registry (on by default;
+  `--update-id-registry` with no registry declared is a `WARNING:`). `model` (and `generate` on a model), `enrich`,
   `embed-wheel` and `wheel --embed` never update a registry and warn that
   the flag has no effect.
 - `--describe-relationship` / `--no-describe-relationship` -- include (or

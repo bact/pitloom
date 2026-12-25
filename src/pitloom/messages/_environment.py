@@ -36,6 +36,12 @@ NOT_RUN_LINE: Final = Line(
 NOT_JSON_LINE: Final = Line(
     level="ERROR", template=f"{_PIPDEPTREE} output is not JSON; %(failure)s"
 )
+#: ``pipdeptree`` printed what is over a limit of the parser.
+NOT_PARSED_LINE: Final = Line(
+    level="ERROR",
+    template=f"{_PIPDEPTREE} output not parsed; %(failure)s",
+    since="0.26.0",
+)
 #: ``pipdeptree`` printed JSON that is not its flat ``--json`` list.
 SHAPE_LINE: Final = Line(
     level="ERROR",
@@ -55,7 +61,7 @@ NO_OUTPUT: Final = "(no output)"
 ENVIRONMENT_UNREADABLE: Final = Message(
     code="environment-unreadable",
     condition="unreadable",
-    lines=(EXITED_LINE, NOT_RUN_LINE, NOT_JSON_LINE, SHAPE_LINE),
+    lines=(EXITED_LINE, NOT_RUN_LINE, NOT_JSON_LINE, NOT_PARSED_LINE, SHAPE_LINE),
     summary="'loom env' (the library: generate_env_sbom) could not read the "
     "installed environment: pipdeptree, which lists it, exited with an error "
     "(the line shows its last line of output: most often 'No module named "

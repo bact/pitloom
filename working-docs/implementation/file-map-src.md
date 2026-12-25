@@ -269,6 +269,7 @@ pitloom/
 │       ├── __main__.py             # Thin entry point only: logging setup + args.func dispatch
 │       ├── _embed_build_sbom.py    # embed-wheel Build SBOM: project rescan + wheel files, EmbedFileCache
 │       ├── _embed_generate.py      # Embed SBOM JSON: registry peek, batch option settling, standalone/project branch
+│       ├── _embed_given_sbom.py    # embed-wheel --sbom: read, credential check, once per batch
 │       ├── _embed_stale.py         # Which earlier SBOMs a wheel embed replaces
 │       ├── _embed_wheel.py         # Low-level ZIP rewriting: the embed itself
 │       ├── _embed_wheel_checks.py  # Embed refusals: SBOM file name, .dist-info name, signed RECORD

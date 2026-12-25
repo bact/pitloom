@@ -160,7 +160,7 @@ def test_a_required_twin_differs_from_its_line_only_in_the_outcome() -> None:
                 head = template.removesuffix(NOT_MERGED)
                 assert f"{head}{MERGE_WILL_FAIL}" in templates
                 pairs += 1
-    assert pairs == 5  # unreadable, invalid twice, unusable, not found
+    assert pairs == 6  # unreadable, invalid three times, unusable, not found
     assert INPUT_NOT_FOUND_FRAGMENT.subject_key == "FILE"
 
 

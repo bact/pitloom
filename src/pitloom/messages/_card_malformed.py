@@ -24,6 +24,14 @@ CARD_LINE: Final = Line(
     template="FILE=%(file)s: %(card)s frontmatter is not valid YAML; %(failure)s",
 )
 
+#: A card whose frontmatter is over a limit of the parser (nesting, the digits
+#: of an integer): maybe valid YAML.
+CARD_LIMIT_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: %(card)s frontmatter not parsed; %(failure)s",
+    since="0.26.0",
+)
+
 #: A model card's ``base_model`` (beside a local model or on the Hub) that is
 #: neither a text nor a list.
 CARD_BASE_SHAPE_LINE: Final = Line(
@@ -86,6 +94,7 @@ CARD_MALFORMED: Final = Message(
     condition="malformed",
     lines=(
         CARD_LINE,
+        CARD_LIMIT_LINE,
         CARD_BASE_SHAPE_LINE,
         CARD_BASE_ITEMS_LINE,
         CARD_RELATION_SHAPE_LINE,

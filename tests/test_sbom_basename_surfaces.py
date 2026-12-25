@@ -312,6 +312,19 @@ def test_a_built_config_refuses_an_empty_base_name() -> None:
     assert PitloomConfig(sbom_basename=None).sbom_basename is None
 
 
+def test_a_base_name_replaced_after_the_config_is_built_is_used_quietly(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The name first given, whose extension was dropped, is no longer used."""
+    config = PitloomConfig(sbom_basename="x.spdx3.json")
+    config.sbom_basename = "y"
+    assert config.used_sbom_basename() == "y"
+    assert not caplog.records
+    config.sbom_basename = "x"
+    assert config.used_sbom_basename() == "x"
+    assert len(caplog.records) == 1
+
+
 def test_an_empty_configured_base_name_is_refused_by_the_cli(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

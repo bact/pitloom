@@ -7,7 +7,8 @@
 resolve, the per-batch option settling, and the standalone (wheel-only)
 or project-backed SBOM.
 
-See also: :mod:`pitloom.embed` (the public embed API, which calls
+See also: :mod:`pitloom._embed_given_sbom` (an SBOM given to embed),
+:mod:`pitloom.embed` (the public embed API, which calls
 :func:`_resolve_embed_registry` and :func:`_generate_embed_sbom_json`)
 and :mod:`pitloom._embed_build_sbom` (the project-backed Build SBOM and
 :class:`~pitloom._embed_build_sbom.EmbedFileCache`).
@@ -26,7 +27,7 @@ from pitloom._embed_build_sbom import (
     EmbedFileCache,
     build_sbom_from_project_and_wheel,
 )
-from pitloom._sbom_format import read_given_sbom
+from pitloom._embed_given_sbom import read_embedded_sbom
 from pitloom.assemble.spdx3.document import build as assemble_spdx3
 from pitloom.core.build_options import (
     EXTERNAL_SBOM_REASON,
@@ -57,14 +58,11 @@ from pitloom.core.inert_options import (
     settle_inert,
 )
 from pitloom.core.models import merkle_root_of_files
-from pitloom.core.no_effect import warn_no_effect
-from pitloom.core.option_names import option_name
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import require_max_source_metadata_bytes
 from pitloom.core.run_route import run_settings_of
 from pitloom.core.run_settings import model_readers_in_force
 from pitloom.core.walk_rules import without_registry_copies
-from pitloom.export._spdx3_credentials import check_graph_credentials
 from pitloom.extract.authors import (
     AuthorSplit,
     warn_author_splits,
@@ -79,51 +77,9 @@ from pitloom.id_registry import (
     registry_copy,
     resolve_registry,
 )
-from pitloom.messages import emit, overrides_route
-from pitloom.messages.files import AGAIN_EMBED
-from pitloom.messages.text import JSON_MALFORMED_BOM
+from pitloom.messages import overrides_route
 
 log = logging.getLogger(__name__)
-
-#: Why ``allow_mismatch`` does nothing for a generated SBOM.
-_MISMATCH_NO_SBOM = "without {sbom} (a generated SBOM states the wheel's own identity)"
-
-
-def _read_external_sbom(
-    sbom_path: Path | str,
-    credentials: CredentialPolicy,
-    file_cache: EmbedFileCache | None = None,
-) -> str:
-    """The SBOM at *sbom_path* as written
-    (:func:`~pitloom._sbom_format.read_given_sbom`), so what is embedded, and
-    what ``-o`` copies, is the file. A dropped UTF-8 byte order mark is said
-    with one ``WARNING:``: the embedded bytes differ from the file's. Refused,
-    never rewritten, when a URL field, or any other string of the document
-    read as a whole URL value (it was not written by Pitloom, so its keys
-    need not be the compact names), holds a credential *credentials* does not accept
-    (:func:`~pitloom.export._spdx3_credentials.check_graph_credentials`):
-    warned of, or refused in its ``refuse`` mode.
-
-    Raises:
-        pitloom.messages.CodedValueError: ``credentials-unsafe/refused``
-            (the ``refuse`` mode).
-        pitloom.messages.CodedFileNotFoundError, ValueError: as
-            :func:`~pitloom._sbom_format.read_given_sbom`.
-    """
-    given = read_given_sbom(sbom_path, again=AGAIN_EMBED)
-    document = given.document
-    graph = document.get("@graph", [document])
-    # Beside the elements, what else the document holds (its @context, a
-    # property next to @graph): embedded as written too.
-    rest = {key: value for key, value in document.items() if key != "@graph"}
-    if "@graph" in document and rest:
-        graph = [*graph, rest]
-    check_graph_credentials(graph, credentials, every_string=True)
-    if given.dropped_bom and (
-        file_cache is None or file_cache.first_use(("sbom-bom", str(sbom_path)))
-    ):
-        emit(log, JSON_MALFORMED_BOM, logging.WARNING, file=sbom_path)
-    return given.text
 
 
 def _resolve_embed_registry(
@@ -195,14 +151,6 @@ def _settle_build_options(
     if reason is None:
         return build_options.settle(subject)
     return build_options.settle_not_applicable(subject, reason)
-
-
-def warn_mismatch_flag(subject: object, file_cache: EmbedFileCache | None) -> None:
-    """The one ``WARNING:`` that ``allow_mismatch`` has no effect without a
-    given SBOM (only that one is checked against the wheel), once per batch
-    through *file_cache* when given."""
-    if file_cache is None or file_cache.first_use(("allow-mismatch", "no-sbom")):
-        warn_no_effect(subject, (option_name("allow_mismatch"),), _MISMATCH_NO_SBOM)
 
 
 #: The byte caps of :class:`ConfigOverrides` and their validators: an
@@ -340,7 +288,7 @@ def _generate_embed_sbom_json(
         # Only the run's own flags: ``pitloom_config`` and the project's
         # config have no effect on a given SBOM.
         credentials = overrides.credentials or CredentialPolicy()
-        return _read_external_sbom(sbom_path, credentials, file_cache), sbom_basename
+        return read_embedded_sbom(sbom_path, credentials, file_cache), sbom_basename
 
     if project_dir is None:
         _settle_build_options(

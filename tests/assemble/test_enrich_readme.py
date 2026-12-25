@@ -301,7 +301,9 @@ def test_enrich_malformed_frontmatter_is_noop(
     assert not result.fields
     assert model.license is None
     (record,) = caplog.records
-    said = f"FILE={tmp_path / 'README.md'}: model card frontmatter is not valid YAML; "
+    limit = "n: 1" in frontmatter or "x: [" in frontmatter
+    why = "not parsed; " if limit else "is not valid YAML; "
+    said = f"FILE={tmp_path / 'README.md'}: model card frontmatter {why}"
     assert record.getMessage().startswith(said)
     assert getattr(record, CODE_ATTR) == "card-malformed"
     assert "Field(s)" not in record.getMessage()
@@ -494,7 +496,7 @@ def _stderr_lines(
 def test_an_exception_quoting_untrusted_text_is_one_tagged_line(
     failure: str, tmp_path: Path, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    """A YAML error quotes the card's own line (a ``WARNING:``); an
+    """A YAML error quotes the card's own tag, unescaped (a ``WARNING:``); an
     enricher's exception, a bug that fails the run (an ``ERROR:``), may hold
     anything. Neither spills an untagged line, a forged ``::error::`` line
     or a raw bidi control onto stderr."""
@@ -502,7 +504,7 @@ def test_an_exception_quoting_untrusted_text_is_one_tagged_line(
     model.write_bytes(b"GGUF" + (3).to_bytes(4, "little") + bytes(16))
     hostile = "::error::evil\u202e: [x"
     (tmp_path / "README.md").write_text(
-        f'---\nkey: "a"\n{hostile}\n---\n', encoding="utf-8"
+        "---\nkey: !%0A::error::evil%E2%80%AE x\n---\n", encoding="utf-8"
     )
     argv = ["enrich", str(model), "-o", str(tmp_path / "f.json")]
     if failure == "enricher":

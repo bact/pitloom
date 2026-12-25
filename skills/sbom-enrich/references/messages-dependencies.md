@@ -151,8 +151,11 @@ values pages.
   ERROR: pipdeptree exited with code <exit-code>; last output: <output> [environment-unreadable]
   ERROR: could not run pipdeptree; <failure> [environment-unreadable]
   ERROR: pipdeptree output is not JSON; <failure> [environment-unreadable]
+  ERROR: pipdeptree output not parsed; <failure> [environment-unreadable]
   ERROR: pipdeptree output is not its --json list: <why> [environment-unreadable]
   ```
+
+- **Since**: 0.25.0; line 4: 0.26.0
 
 ### `extra-gate-ambiguous`
 

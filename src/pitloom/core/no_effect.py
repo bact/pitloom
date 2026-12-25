@@ -48,6 +48,7 @@ def warn_no_effect(
     *,
     build: bool = False,
     level: int = logging.WARNING,
+    once: str | None = None,
 ) -> None:
     """Log one ``WARNING:`` per flag in *flags*, in the given order; with
     *level* ``logging.INFO``, an ``INFO:`` (a config key the surface never
@@ -57,7 +58,7 @@ def warn_no_effect(
     ``"without {allow_build}"``: each ``{name}`` placeholder is written as
     the surface that runs spells that option
     (:func:`~pitloom.core.option_names.named_reason`). Each of *flags* is
-    already so spelt.
+    already so spelt. *once*: say it once a run, under that key and the flag.
 
     *subject* may be a user-given URL or path, a ``Path`` that collapsed a
     URL's ``//`` included: credentials are masked here
@@ -81,6 +82,7 @@ def warn_no_effect(
             option=flag,
             when=when,
             level=level,
+            once=None if once is None else f"{once} {flag}",
         )
 
 

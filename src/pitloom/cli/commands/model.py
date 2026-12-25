@@ -115,7 +115,7 @@ def generate_model_from_args(
 
     Shared by ``loom model`` on a file, a folder and a Git URL (*kind*
     :data:`~pitloom.core.inert_options.GIT_MODEL`, whose ``--offline`` the
-    fetch consumed) and ``loom generate`` on a Git URL. The options *kind*
+    fetch consumed) and ``loom generate`` on each of those. The options *kind*
     cannot use are said once against *subject*; messages name the file
     *shown* (default: *model_path*). *git_state* is what the Git URL
     resolved to.

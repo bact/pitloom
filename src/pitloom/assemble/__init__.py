@@ -183,8 +183,8 @@ def target_is_pypi_url(target: Path | str) -> bool:
 
 def target_is_environment_or_wheel(target: Path | str) -> bool:
     """Return whether :func:`generate` reads *target* as the installed
-    environment or a wheel: with ``-v`` each prints what the licence files of
-    its packages gave, and a model prints nothing."""
+    environment or a wheel, not a model: with ``-v`` each prints what the
+    licence files of its packages gave."""
     return _classify_target(target) in ("env", "wheel")
 
 
@@ -226,9 +226,10 @@ def target_resolves_to_project(target: Path | str) -> bool:
     return _classify_target(target) == "project"
 
 
-def _model_file_of(target: str) -> Path:
+def model_file_of(target: str) -> Path:
     """The model file *target* names, or for a folder with no project its
-    one model file (:func:`~pitloom.extract.model_target.resolve_sbom_target`).
+    one model file (:func:`~pitloom.extract.model_target.resolve_sbom_target`,
+    whose ``INFO:`` lines name it): :func:`generate`'s, and ``loom generate``'s.
 
     Raises:
         pitloom.messages.CodedValueError: The folder holds no model file
@@ -455,7 +456,7 @@ def generate(
         )
         # A local file does not use check_url; passed as to every delegate.
         return generate_model_sbom(
-            _model_file_of(target_str), **forwarded, check_url=check_url
+            model_file_of(target_str), **forwarded, check_url=check_url
         )
     project_target = Path(target_str)
     if not input_exists(project_target, shown=target):

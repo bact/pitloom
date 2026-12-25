@@ -20,8 +20,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from pitloom._embed_generate import warn_mismatch_flag
-from pitloom._sbom_format import read_given_sbom
+from pitloom._embed_given_sbom import warn_mismatch_flag
 from pitloom._wheel_sbom_location import (
     EmbeddedSbomLocation,
     read_wheel_name_version_from_path,
@@ -31,6 +30,7 @@ from pitloom.cli._path_args import non_empty_name, non_empty_path
 from pitloom.cli.commands._embed_wheel_batch import (
     EmbedBatchContext,
     batch_options,
+    check_batch_sbom,
     look_for_batch_kit,
     resolve_batch_id_registry,
     resolve_project_dir_and_config,
@@ -63,7 +63,6 @@ from pitloom.core.build_options import (
 from pitloom.embed import EmbedFileCache, checked_embed_basename
 from pitloom.logging_config import print_error
 from pitloom.messages import emit
-from pitloom.messages.files import AGAIN_EMBED
 from pitloom.messages.fragments import (
     SBOM_INVALID,
     SBOM_NOT_VALID_LINE,
@@ -194,14 +193,6 @@ def _settle_mismatch_flag(args: argparse.Namespace) -> None:
         args.allow_mismatch = False
 
 
-def _given_sbom_is_usable(args: argparse.Namespace, wheels: int) -> bool:
-    """Whether a batch of *wheels* may go on with its ``--sbom``: read once
-    first when it is for several, as each would be refused for the same file."""
-    if args.sbom is not None and wheels > 1:
-        read_given_sbom(args.sbom, again=AGAIN_EMBED)
-    return _given_sbom_is_valid(args)
-
-
 @cli_error_handler
 def _run_embed_wheel_command(args: argparse.Namespace) -> int:
     """Embed an SPDX 3 SBOM into one or more built wheels (PEP 770).
@@ -245,7 +236,7 @@ def _run_embed_wheel_command(args: argparse.Namespace) -> int:
     if resolved is None:
         return 1
     project_dir, project_config = resolved
-    if not _given_sbom_is_usable(args, len(unique_wheels)):
+    if not _given_sbom_is_valid(args):
         return 1
     options, pitloom_config = batch_options(args, project_dir, project_config)
     overrides = overrides_from_options(options, build_options)
@@ -266,6 +257,8 @@ def _run_embed_wheel_command(args: argparse.Namespace) -> int:
             file_cache=file_cache,
         )
         look_for_batch_kit(batch)
+        if len(unique_wheels) > 1:
+            check_batch_sbom(batch, args.sbom)
         for wheel_path in unique_wheels:
             output_path = args.output if len(unique_wheels) == 1 else None
             embedded = try_embed_one_wheel(wheel_path, output_path, batch, args)

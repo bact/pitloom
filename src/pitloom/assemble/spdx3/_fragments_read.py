@@ -86,7 +86,8 @@ def _json_of(raw: bytes) -> tuple[Any, bool]:
     except (InternalError, MemoryError):
         raise
     except Exception as exc:
-        raise FragmentReadError("json", parser_limit(exc) or exc) from exc
+        limit = parser_limit(exc)
+        raise FragmentReadError("json", limit or exc, limit=limit is not None) from exc
 
 
 def _check_decimals(objects: spdx3.SHACLObjectSet) -> None:

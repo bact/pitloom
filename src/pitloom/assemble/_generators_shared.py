@@ -91,12 +91,13 @@ def settle_registry_update(
     config: PitloomConfig | None,
     subject: object,
 ) -> bool | None:
-    """*update* (``update_id_registry`` as given, ``None`` when not), or
-    ``None`` with one ``WARNING:`` against *subject* when no ID registry is
-    named (:func:`names_registry`): there is none to write to, or to keep from
-    writing. A key of the configuration file is no option of this run, so it
-    is not noted."""
-    if update is None or names_registry(id_registry, config):
+    """*update* (``update_id_registry`` as given, ``None`` when not); for
+    ``True``, ``None`` with one ``WARNING:`` against *subject* when no ID
+    registry is named (:func:`names_registry`): there is none to write to.
+    ``False`` asks for no write, which is what such a run does, so nothing is
+    said. A key of the configuration file is no option of this run, so it is
+    not noted."""
+    if not update or names_registry(id_registry, config):
         return update
     warn_no_effect(subject, (option_name("update_id_registry"),), _UPDATE_NO_REGISTRY)
     return None

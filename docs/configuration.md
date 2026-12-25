@@ -50,7 +50,7 @@ An sdist archive's own config is read as its unpacked directory's is: the
 `[tool.pitloom]` of the `pyproject.toml` at the archive's root, else the
 `[tool:pitloom]` of its root `setup.cfg`. An invalid one fails the run,
 as a directory's does; so does one that cannot be read (`not valid TOML; ...`,
-not UTF-8, or over 1 MiB -- a limit for archive members only). The error
+`TOML not parsed; ...`, not UTF-8, or over 1 MiB -- a limit for archive members only). The error
 names the archive and member, e.g. `FILE=dist/demo-1.0.0.tar.gz:pyproject.toml:
 ...`; `--config` replaces it without
 reading it. Some keys cannot apply to an archive and are ignored without a

@@ -37,21 +37,26 @@ _FRONTMATTER = re.compile(
 )
 
 
+#: Why a value that parses is not made: PyYAML's own text for it is Python's
+#: (``invalid literal for int() with base 10``), and gives no place.
+_NOT_MADE = (
+    "a value does not fit its YAML type (a date that does not exist, for example)"
+)
+
+
 def _at(mark: yaml.Mark, start: int, text: str) -> str:
     """Where *mark*, a place in the block at *start* of *text*, is in *text*:
-    its line and column, from 1, then the line itself as the parser cuts it."""
+    its line and column, from 1."""
     line = text.count("\n", 0, start + mark.index) + 1
-    shown = f"at line {line}, column {mark.column + 1}"
-    snippet = mark.get_snippet()
-    return shown if snippet is None else f"{shown}: {snippet}"
+    return f" at line {line}, column {mark.column + 1}"
 
 
 def frontmatter_failure(text: str, exc: Exception) -> Exception:
     """*exc*, what the YAML parser raised for the frontmatter of *text*, with
-    each place as a line of *text*, not of the block, and no mention of the
-    string the parser was given; a limit of the interpreter in Pitloom's words
-    (:func:`~pitloom.core.json_encoding.parser_limit`); *exc* itself when it
-    is neither."""
+    each place as a line and column of *text*, not of the block, without the
+    line itself (it is one line of a message); a limit of the interpreter in
+    Pitloom's words (:func:`~pitloom.core.json_encoding.parser_limit`), as is
+    any other failure, whose text is Python's (:data:`_NOT_MADE`)."""
     if (limit := parser_limit(exc)) is not None:
         return limit
     match = _FRONTMATTER.match(text)
@@ -61,15 +66,16 @@ def frontmatter_failure(text: str, exc: Exception) -> Exception:
         character = f"character U+{exc.character:04X}"
         return ValueError(f"{character} at line {line}: {exc.reason}")
     if not isinstance(exc, yaml.MarkedYAMLError):
-        return exc
-    parts: list[str] = []
-    for said, mark in (
-        (exc.context, exc.context_mark),
-        (exc.problem, exc.problem_mark),
-    ):
-        parts.extend([said] if said else [])
-        parts.extend([_at(mark, start, text)] if mark is not None else [])
-    return ValueError(" ".join(parts))
+        return ValueError(_NOT_MADE)
+    parts = [
+        said + ("" if mark is None else _at(mark, start, text))
+        for said, mark in (
+            (exc.context, exc.context_mark),
+            (exc.problem, exc.problem_mark),
+        )
+        if said
+    ]
+    return ValueError(": ".join(parts))
 
 
 def opens_frontmatter(text: str) -> bool:

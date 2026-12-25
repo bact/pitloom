@@ -148,8 +148,21 @@ def test_directory_adapter_matches_the_bytes_core(tmp_path: Path) -> None:
     ]
 
 
-@pytest.mark.parametrize("codemeta", [b"[]", b'"MIT"', b"3", b"null"])
-def test_a_codemeta_json_that_is_not_an_object_states_nothing(
+@pytest.mark.parametrize(
+    "codemeta",
+    [
+        b"[]",
+        b'"MIT"',
+        b"3",
+        b"null",
+        b"{",
+        b'{"license": "\xff"}',
+        b'{"license": "MIT", "n": ' + b"9" * 5000 + b"}",
+        b"[" * 100_000 + b"]" * 100_000,
+    ],
+    ids=["list", "text", "number", "null", "syntax", "latin-1", "digits", "deep"],
+)
+def test_a_codemeta_json_that_gives_no_object_states_nothing(
     tmp_path: Path, codemeta: bytes
 ) -> None:
     """A JSON array does not crash detection (``list.get``)."""

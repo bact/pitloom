@@ -75,7 +75,7 @@ def test_a_registry_update_with_no_registry_names_the_url(
 ) -> None:
     """Once, never the downloaded file's temporary path."""
     del fake
-    argv = ["wheel", URL, "-o", str(tmp_path / "o.json"), "--no-update-id-registry"]
+    argv = ["wheel", URL, "-o", str(tmp_path / "o.json"), "--update-id-registry"]
     assert run(monkeypatch, tmp_path, *argv) == 0
     err = capsys.readouterr().err
     assert_clean_stderr(err)

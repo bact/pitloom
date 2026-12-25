@@ -51,6 +51,7 @@ def usage_code(text: str) -> str | None:
     )
 
 
+# pylint: disable-next=too-many-arguments
 def warn_option_no_effect(
     log: logging.Logger,
     *,
@@ -59,6 +60,7 @@ def warn_option_no_effect(
     option: str,
     when: str,
     level: int = logging.WARNING,
+    once: str | None = None,
 ) -> None:
     """The one line on *log*, ``option-no-effect``, for *option* (as the
     command or the library names it) given for *subject* (the target, its
@@ -67,7 +69,8 @@ def warn_option_no_effect(
     a control character in it) that has no effect *when*
     (``without --allow-build``; no trailing punctuation). *build*: a build
     flag (``Build: ``), else ``Options: ``. *level*: ``logging.INFO`` for a
-    setting the surface never acts on (``Options:`` only).
+    setting the surface never acts on (``Options:`` only). *once*: the
+    said-once key (:func:`~pitloom.logging_config.log_once`).
 
     Raises:
         pitloom.core.internal_error.InternalError: *level* is neither
@@ -83,6 +86,7 @@ def warn_option_no_effect(
         log,
         OPTION_NO_EFFECT,
         level,
+        once=once,
         line=line,
         name=subject,
         option=option,

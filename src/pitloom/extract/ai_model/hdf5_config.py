@@ -155,19 +155,21 @@ def json_object(raw: str | bytes, what: str) -> dict[str, Any]:
     a UTF-8 byte order mark skipped).
 
     Raises:
-        ConfigShapeError: *raw* is not valid JSON (nesting too deep for the
-            parser, or bytes that are not text, included), or not an object;
+        ConfigShapeError: *raw* is not valid JSON (bytes that are not text
+            included), is over a limit of the parser, or is not an object;
             the message is the reason, as it reads after *what*.
     """
     try:
         parsed = json.loads(raw)
-    except RecursionError as exc:
-        raise ConfigShapeError(what, "is not valid JSON (nested too deeply)") from exc
-    # JSONDecodeError, UnicodeDecodeError, or an over-long integer
-    except ValueError as exc:
+    # Any ValueError: a JSONDecodeError, bytes that are not UTF-8, an integer
+    # over Python's digit limit; a RecursionError: nesting too deep to parse.
+    except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
-        said = parser_limit(exc) or exc
-        raise ConfigShapeError(what, f"is not valid JSON ({said})") from exc
+        limit = parser_limit(exc)
+        said = (
+            f"is not valid JSON ({exc})" if limit is None else f"not parsed ({limit})"
+        )
+        raise ConfigShapeError(what, said) from exc
     if parsed is None:
         return {}
     if not isinstance(parsed, dict):

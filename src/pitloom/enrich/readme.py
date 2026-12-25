@@ -47,6 +47,7 @@ from pitloom.core.frontmatter import (
     split_frontmatter,
 )
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.json_encoding import parser_limit
 from pitloom.core.legacy_entry import record_claim
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.repeated_objects import each_once
@@ -76,6 +77,8 @@ from pitloom.messages.files import (
 )
 from pitloom.messages.text import (
     CARD_DATASETS_SHAPE_LINE,
+    CARD_LIMIT_LINE,
+    CARD_LINE,
     CARD_MALFORMED,
     CARD_TAGS_SHAPE_LINE,
     warn_lone_surrogates,
@@ -210,6 +213,7 @@ def _parse_frontmatter(
             log,
             CARD_MALFORMED,
             logging.WARNING,
+            line=CARD_LINE if parser_limit(exc) is None else CARD_LIMIT_LINE,
             once=f"card-malformed:{kind.label}:{shown}",
             file=shown,
             card=kind.label,

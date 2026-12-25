@@ -52,7 +52,8 @@ frontmatter `license` is only logged in the fragment's enrichment `Annotation`,
 with no licence element: a base regenerated with `--enrich` states it (or a
 step 6 fragment does). Read the fragment's `@graph` to see what it filled. A
 card whose frontmatter does not parse fills nothing: `WARNING: FILE=<path>:
-model card frontmatter is not valid YAML; <failure> [card-malformed]`
+model card frontmatter is not valid YAML; <failure> [card-malformed]`, or
+`... not parsed; <failure>` over a parser limit (nesting, integer digits)
 (`messages.md` links the page that says what to tell the user).
 
 Skip it when the base run used `--enrich`, or `enrich = true` in its config

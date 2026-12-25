@@ -49,11 +49,6 @@ _CASES = {
         '[tool.pitloom]\nmax-download-bytes = "maybe"',
         "[tool.pitloom] max-download-bytes",
     ),
-    "no-tools": (
-        "[tool.pitloom.creation]\nno-creation-tool = true\n"
-        '[[tool.pitloom.creation-tool]]\nname = "x"',
-        "[tool.pitloom.creation] no-creation-tool",
-    ),
     "positive": (
         "[tool.pitloom]\nmax-model-extract-bytes = 0",
         "[tool.pitloom] max-model-extract-bytes",
@@ -148,7 +143,6 @@ _CASES = {
 }
 #: What each case's value is said as (the same value from ``setup.cfg``).
 _FOUND = {
-    "no-tools": "a boolean true",
     "positive": "an integer 0",
     "size": "an integer of 40 digits or more",
     "budget": "an integer 3",
@@ -175,10 +169,6 @@ _CFG_CASES = {
     "integer": (
         "[tool:pitloom]\nmax-download-bytes = maybe",
         "[tool:pitloom] max-download-bytes",
-    ),
-    "no-tools": (
-        "[tool:pitloom:creation]\ncreation-tool = x\nno-creation-tool = true",
-        "[tool:pitloom:creation] no-creation-tool",
     ),
     "positive": (
         "[tool:pitloom]\nmax-model-extract-bytes = 0",

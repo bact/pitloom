@@ -159,7 +159,7 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
 - `--id-registry FILE` -- declare the Loom ID registry for this run.
 - `--update-id-registry`/`--no-update-id-registry` -- add newly minted
   ids to the declared registry (on by default; a `WARNING:` where it has
-  no effect, as with no registry declared). Both registry flags: [id-registry.md](id-registry.md).
+  no effect, as `--update-id-registry` with no registry declared). Both registry flags: [id-registry.md](id-registry.md).
   `--project-dir DIR` on `wheel`/`project <sdist>` keys their files below
   DIR in a registry rooted above it (reads nothing from DIR).
 - `--refuse-url-credentials` (also `loom merge`, `loom id generate`/`import`)

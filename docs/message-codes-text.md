@@ -63,6 +63,7 @@ values pages.
 
   ```text
   WARNING: FILE=<file>: <card> frontmatter is not valid YAML; <failure> [card-malformed]
+  WARNING: FILE=<file>: <card> frontmatter not parsed; <failure> [card-malformed]
   WARNING: FILE=<file>: model card base_model is neither a text nor a list; no base model read from it [card-malformed]
   WARNING: FILE=<file>: model card base_model lists <number> item(s) that are no text; left out [card-malformed]
   WARNING: FILE=<file>: model card base_model_relation is not a text; no relation read from it [card-malformed]
@@ -72,7 +73,7 @@ values pages.
   WARNING: FILE=<file>: model card tags is neither a text nor a list; no tag read from it [card-malformed]
   ```
 
-- **Since**: 0.23.0; lines 2-8: 0.26.0
+- **Since**: 0.23.0; lines 2-9: 0.26.0
 
 ### `json-malformed`
 

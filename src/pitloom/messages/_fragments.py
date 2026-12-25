@@ -40,13 +40,21 @@ MERGE_WILL_FAIL: Final = "required, so the merge will fail"
 _EACH_WARNING: Final = "fix each as its WARNING says"
 
 
-def fragment_lines(text: str) -> tuple[Line, Line]:
+def fragment_lines(text: str, since: str | None = None) -> tuple[Line, Line]:
     """The two ``WARNING`` lines of a fragment left out: ``FILE=<file>: ``,
     *text*, then :data:`NOT_MERGED`, or :data:`MERGE_WILL_FAIL` for a
     required one."""
     return (
-        Line(level="WARNING", template=f"FILE=%(file)s: {text}; {NOT_MERGED}"),
-        Line(level="WARNING", template=f"FILE=%(file)s: {text}; {MERGE_WILL_FAIL}"),
+        Line(
+            level="WARNING",
+            template=f"FILE=%(file)s: {text}; {NOT_MERGED}",
+            since=since,
+        ),
+        Line(
+            level="WARNING",
+            template=f"FILE=%(file)s: {text}; {MERGE_WILL_FAIL}",
+            since=since,
+        ),
     )
 
 
@@ -84,6 +92,10 @@ FRAGMENT_UNREADABLE: Final = Message(
 NOT_JSON_LINE, REQUIRED_NOT_JSON_LINE = fragment_lines(
     "SBOM fragment is not valid JSON (%(failure)s)"
 )
+#: A fragment a limit of the parser stopped: maybe valid JSON.
+NOT_PARSED_LINE, REQUIRED_NOT_PARSED_LINE = fragment_lines(
+    "SBOM fragment not parsed as JSON (%(failure)s)", since="0.26.0"
+)
 NOT_SPDX_LINE, REQUIRED_NOT_SPDX_LINE = fragment_lines(
     "SBOM fragment is not SPDX 3 JSON-LD Pitloom can merge (%(failure)s)"
 )
@@ -94,17 +106,20 @@ FRAGMENT_INVALID: Final = Message(
     lines=(
         NOT_JSON_LINE,
         REQUIRED_NOT_JSON_LINE,
+        NOT_PARSED_LINE,
+        REQUIRED_NOT_PARSED_LINE,
         NOT_SPDX_LINE,
         REQUIRED_NOT_SPDX_LINE,
     ),
     summary="An SBOM fragment was read but is not one Pitloom can merge. "
     "Not valid JSON: a syntax error, bytes that are not UTF-8, UTF-16 or "
-    "UTF-32, or nesting too deep to parse. Not SPDX 3 JSON-LD Pitloom can "
-    "merge: JSON the SPDX 3.0.1 bindings do not read (not an object, an "
-    "unknown property or type, a value of the wrong type), or a number with "
-    "no RFC 8785 spelling (an integer beyond +-(2**53 - 1), a number past "
-    "a double), or a NaN or infinite value of a decimal property "
-    "(ai_energyQuantity, security_percentile, security_probability, "
+    "UTF-32. Not parsed as JSON: over a limit of the parser (nesting too "
+    "deep, an integer of too many digits), so maybe valid JSON. "
+    "Not SPDX 3 JSON-LD Pitloom can merge: JSON the SPDX 3.0.1 bindings do "
+    "not read (not an object, an unknown property or type, a value of the "
+    "wrong type), or a number with no RFC 8785 spelling (an integer beyond "
+    "+-(2**53 - 1), a number past a double), or a NaN or infinite value of a "
+    "decimal property (ai_energyQuantity, security_percentile, security_probability, "
     "security_score), which the merged document could not be written with.",
     did=_LEFT_OUT,
     effect="thinner",

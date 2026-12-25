@@ -294,6 +294,8 @@ and no SBOM is written. The lines, by cause:
   a configured path that does not exist.
 - `WARNING: FILE=<file>: SBOM fragment could not be read (<failure>); not merged [fragment-unreadable]`:
   the operating system refused it (permission, a directory in its place).
+- `WARNING: FILE=<file>: SBOM fragment not parsed as JSON (<failure>); not merged [fragment-invalid]`:
+  nested too deeply, or an integer of too many digits, for the JSON parser.
 - `WARNING: FILE=<file>: SBOM fragment is not valid JSON (<failure>); not merged [fragment-invalid]`
   and `WARNING: FILE=<file>: SBOM fragment is not SPDX 3 JSON-LD Pitloom can merge (<failure>); not merged [fragment-invalid]`:
   a syntax error or an encoding other than UTF-8, UTF-16 or UTF-32, or JSON

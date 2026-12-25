@@ -79,10 +79,6 @@ entries stay in the last section for history.
   directory stays quiet, while `docs/messages.md` says only an absent file
   carries no code. For PR 3 (`input-not-found`).
   *Found 2026-11-05, review of #444.*
-- [ ] **A deep card frontmatter reads as malformed (S).** Valid YAML 5000
-  levels deep prints `... frontmatter is not valid YAML; arrays and objects
-  nested too deeply` (`card-malformed`): a depth limit, not malformed YAML.
-  *Found 2026-11-05, review of #444.*
 - [ ] **An empty name raises `ValueError` in two helpers (S).**
   `warn_lone_surrogates(file='')` and `read_card(..., name='')` raise, so a
   warning would become a failure that a catch-all swallows. No caller passes

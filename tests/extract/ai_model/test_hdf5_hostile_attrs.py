@@ -38,6 +38,7 @@ _NO_NAME = "name, hyperparameters, inputs, properties.layer_count"
 # Deep enough for RecursionError on every version: 3.14's json decoder
 # checks the real stack and parses 100 000 levels as plain invalid JSON.
 _DEEP = "[" * 1_000_000  # pass by id: a str param is its own test id
+_NESTED = "not parsed (arrays and objects nested too deeply)"
 
 
 def _model(config: dict[str, Any]) -> str:
@@ -107,17 +108,15 @@ def _read_attrs(
         ),
         pytest.param(  # over-long digits: a ValueError, not a decode error
             '{"class_name": ' + "1" * 5000 + "}",
-            "is not valid JSON (an integer of too many digits)",
+            "not parsed (an integer of too many digits)",
             None,
             marks=pytest.mark.skipif(
                 not hasattr(sys, "get_int_max_str_digits"), reason="no digit limit"
             ),
             id="long-digits",
         ),
-        pytest.param(_DEEP, "nested too deeply", None, id="deep"),
-        pytest.param(
-            '{"class_name": ' + _DEEP, "nested too deeply", None, id="deep-class"
-        ),
+        pytest.param(_DEEP, _NESTED, None, id="deep"),
+        pytest.param('{"class_name": ' + _DEEP, _NESTED, None, id="deep-class"),
     ],
 )
 def test_a_model_config_part_of_the_wrong_type_warns_once_naming_what_is_lost(
@@ -265,7 +264,7 @@ def test_json_nested_too_deeply_loses_only_its_own_attribute(
     meta, messages = _read(
         tmp_path, caplog, **{name: _DEEP, other: good, "backend": "tensorflow"}
     )
-    assert len(messages) == 1 and "nested too deeply" in messages[0]
+    assert len(messages) == 1 and _NESTED in messages[0]
     assert meta.properties["backend"] == "tensorflow"
     assert ("loss" in meta.properties) is (name == "model_config")
     assert (meta.name == "m") is (name == "training_config")

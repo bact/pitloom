@@ -37,7 +37,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from pitloom._toml_io import TOMLDecodeError, load_toml_file
+from pitloom._toml_io import load_toml_file
 from pitloom.core.config import PitloomConfig
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.project import ProjectMetadata
@@ -122,7 +122,10 @@ def read_pyproject_toml(project_dir: Path) -> dict[str, object] | None:
     pyproject_path = project_dir / "pyproject.toml"
     try:
         return load_toml_file(pyproject_path)
-    except (OSError, TOMLDecodeError) as exc:
+    # Any ValueError: TOMLDecodeError, bytes that are not UTF-8, an integer over
+    # Python's digit limit; a RecursionError: nesting too deep to parse.
+    except (OSError, ValueError, RecursionError) as exc:
+        reraise_internal(exc)
         log.debug("Failed to parse %s: %s", quote_source(pyproject_path), exc)
         return None
 

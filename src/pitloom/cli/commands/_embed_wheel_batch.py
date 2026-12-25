@@ -19,6 +19,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
+from pitloom._embed_given_sbom import read_embedded_sbom
 from pitloom._sbom_io import is_stdout
 from pitloom.assemble import ConfigOverrides, embed_wheel_sbom
 from pitloom.cli.commands.utils import report_error_line, report_wheel_failure
@@ -255,6 +256,22 @@ def look_for_batch_kit(batch: EmbedBatchContext) -> None:
         return
     config = apply_overrides(batch.pitloom_config or PitloomConfig(), batch.overrides)
     batch.file_cache.kit_runner(config.enrich)
+
+
+def check_batch_sbom(batch: EmbedBatchContext, sbom: Path | None) -> None:
+    """Read the ``--sbom`` *sbom* of a batch of several wheels, if any,
+    before its first wheel, as each wheel's embed reads it
+    (:func:`~pitloom._embed_given_sbom.read_embedded_sbom`): one it would
+    refuse for every wheel stops the batch with one ``ERROR:`` and no wheel
+    embedded, and what it warns of is said once.
+
+    Raises:
+        pitloom.messages.CodedFileNotFoundError, ValueError: as
+            :func:`~pitloom._embed_given_sbom.read_embedded_sbom`.
+    """
+    if sbom is not None:
+        credentials = batch.overrides.credentials or CredentialPolicy()
+        read_embedded_sbom(sbom, credentials, batch.file_cache)
 
 
 def try_embed_one_wheel(

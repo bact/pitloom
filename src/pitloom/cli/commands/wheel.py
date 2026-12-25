@@ -17,7 +17,6 @@ from pitloom.assemble import (
     generate_wheel_sbom,
     generate_wheel_sbom_with_metadata,
 )
-from pitloom.assemble._generators_shared import names_registry
 from pitloom.cli.commands._embed_wheel_batch import report_embed_result
 from pitloom.cli.commands._remote_pypi import refuse_embed_of_pypi_url, run_pypi
 from pitloom.cli.commands.utils import (
@@ -83,9 +82,6 @@ def _settle_embed_options(
         settle_configured(EMBED_STANDALONE, target, pitloom_config, settled)
     options.update(dict.fromkeys(inert))
     options.update(dict.fromkeys(EMBEDDED_SBOM_PARAMS, False))
-    if not names_registry(options["id_registry"], pitloom_config):
-        # Nothing to keep from writing: not given, for the generator.
-        options["update_id_registry"] = None
 
 
 @cli_error_handler

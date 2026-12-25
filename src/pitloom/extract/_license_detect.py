@@ -18,6 +18,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import NamedTuple
 
+from pitloom.core.internal_error import reraise_internal
 from pitloom.core.lfs_pointer import (
     log_pointer_not_read,
     parse_lfs_pointer,
@@ -207,11 +208,13 @@ def _license_from_citation_cff(raw: bytes) -> str | None:
 
 
 def _license_from_codemeta_json(raw: bytes) -> str | None:
-    """Extract the ``license`` field from ``codemeta.json``."""
+    """The ``license`` field of ``codemeta.json``; ``None`` for a text the
+    parser cannot read: not JSON, not UTF-8, or over a limit of it."""
     try:
         # json.loads(bytes) strips a leading UTF-8 BOM; a decoded str would not.
         data = json.loads(raw)
-    except (UnicodeDecodeError, json.JSONDecodeError):
+    except (ValueError, RecursionError) as exc:
+        reraise_internal(exc)
         return None
 
     if not isinstance(data, dict):

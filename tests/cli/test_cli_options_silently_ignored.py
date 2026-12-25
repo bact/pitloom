@@ -16,6 +16,7 @@ used) and :mod:`tests.cli.test_cli_embed_consistency`.
 from __future__ import annotations
 
 import sys
+from functools import partial
 from pathlib import Path
 
 import pytest
@@ -23,14 +24,16 @@ import pytest
 from pitloom import __main__
 from pitloom.assemble import (
     enrich_model,
+    generate_env_sbom,
     generate_model_sbom,
     generate_project_sbom,
     generate_wheel_sbom,
 )
 from pitloom.core.config import PitloomConfig
+from pitloom.core.config_cascade import ConfigOverrides
+from pitloom.core.project import ProjectMetadata
 from pitloom.embed import EmbedFileCache, embed_wheel_sbom
 from pitloom.extract.project import read_project
-from pitloom.messages import code_of
 from tests.assemble.conftest import _make_dummy_wheel
 from tests.extract.conftest import make_hook
 from tests.warning_helpers import count_naming
@@ -53,6 +56,10 @@ def _here(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     (tmp_path / "p" / "src" / "p").mkdir(parents=True)
     (tmp_path / "p" / "src" / "p" / "__init__.py").write_text("", encoding="utf-8")
     _pyproject(tmp_path, "")
+    empty = ProjectMetadata(name="env", version=None)
+    monkeypatch.setattr(
+        "pitloom.assemble._generators_env.read_environment", lambda: (empty, [])
+    )
     (tmp_path / "p" / "d.csv").write_text("1\n", encoding="utf-8")
     for name in ("one", "two"):
         _make_dummy_wheel(tmp_path / ("w1" if name == "one" else "w2"), name, "1.0.0")
@@ -143,48 +150,52 @@ def test_a_creation_tool_with_no_creation_tool_is_refused(
 
 _NO_TOOL = "[tool.pitloom.creation]\nno-creation-tool = {none}\n"
 _TOOL = '[[tool.pitloom.creation-tool]]\nname = "foo"\n'
+_NONE_WINS = (
+    "tool.pitloom.creation-tool has no effect with tool.pitloom.creation."
+    "no-creation-tool = true, which wins: no creation tool is recorded "
+    "[option-no-effect]"
+)
 
 
 @pytest.mark.parametrize(
-    ("tools", "none", "refused"),
+    ("config", "tools", "said"),
     [
-        (_TOOL, "true", True),
-        (_TOOL * 2, "true", True),
-        (_TOOL, "false", False),
-        ("", "true", False),
+        (_NO_TOOL.format(none="true") + _TOOL, [], 1),
+        (_NO_TOOL.format(none="true") + _TOOL * 2, [], 1),
+        (_NO_TOOL.format(none="false") + _TOOL, ["foo"], 0),
+        (_NO_TOOL.format(none="true"), [], 0),
+        ("creation-tool = []\n" + _NO_TOOL.format(none="true"), [], 0),
     ],
-    ids=["both", "two-tools", "false", "no-tool"],
+    ids=["both", "two-tools", "false", "no-tool", "empty-list"],
 )
-def test_the_configured_pair_is_refused_on_every_reader(
-    here: Path, tools: str, none: str, refused: bool
+def test_no_creation_tool_wins_in_a_configuration_and_says_so(
+    here: Path, loom: _Loom, config: str, tools: list[str], said: int
 ) -> None:
-    _pyproject(here, _NO_TOOL.format(none=none) + tools)
-    hook = make_hook(str(here / "p"), {})
-    for read in (
-        lambda: read_project(here / "p"),
-        lambda: hook.initialize("standard", {}),
-    ):
-        if not refused:
-            read()
-            continue
-        with pytest.raises(ValueError) as raised:
-            read()
-        assert code_of(raised.value) == "config-invalid"
-        assert "no-creation-tool: must be false while a creation-tool is set" in str(
-            raised.value
-        )
+    """The command, the library and the hook (the two flags are an error)."""
+    _pyproject(here, config)
+    lines = loom("project", "p", "--offline", "-o", "o.json")
+    warned = [line for line in lines if line.endswith(_NONE_WINS)]
+    assert len(warned) == len([x for x in lines if "creation-tool" in x]) == said
+    for line in warned:
+        assert line.startswith(_WARNED) and "pyproject.toml: " in line
+    read = read_project(here / "p")[1]
+    assert [tool.name for tool in read.tools or []] == tools
+    make_hook(str(here / "p"), {}).initialize("standard", {})
+    # the hook's run alone: a library read sets no log up
+    assert sum("creation-tool has no" in line for line in loom.err()) == said
 
 
-def test_the_configured_pair_is_refused_in_setup_cfg(here: Path, loom: _Loom) -> None:
+def test_no_creation_tool_wins_in_setup_cfg(here: Path, loom: _Loom) -> None:
     (here / "p" / "pyproject.toml").unlink()
     (here / "p" / "setup.cfg").write_text(
         "[metadata]\nname = p\nversion = 1\n[tool:pitloom:creation]\n"
         "no-creation-tool = true\ncreation-tool = foo\n",
         encoding="utf-8",
     )
-    lines = loom("project", "p", "--offline", "-o", "o.json", status=1)
-    assert lines[-1].endswith("[config-invalid]")
-    assert "no-creation-tool: must be false" in lines[-1]
+    (line,) = [
+        x for x in loom("project", "p", "--offline", "-o", "o.json") if "-tool" in x
+    ]
+    assert line.endswith(f"setup.cfg: {_NONE_WINS}")
 
 
 # --- --allow-mismatch without --sbom ---
@@ -245,16 +256,21 @@ _UPDATE = "--update-id-registry/--no-update-id-registry has no effect without an
 @pytest.mark.parametrize("flag", ["--update-id-registry", "--no-update-id-registry"])
 @pytest.mark.parametrize(
     "target",
-    [["project", "p"], ["wheel", _WHEELS[0]], ["generate", "p"]],
+    [["project", "p"], ["wheel", _WHEELS[0]], ["generate", "p"], ["env"]],
     ids=lambda target: target[0],
 )
 def test_update_id_registry_without_a_registry_is_said(
     here: Path, loom: _Loom, target: list[str], flag: str
 ) -> None:
+    """To write to none loses what was asked for; not to write is what
+    such a run does."""
     argv = [*target, flag, "--offline", "-o", "o.json"]
     lines = [line for line in loom(*argv) if "registry" in line]
-    assert len(lines) == 1 and lines[0].startswith(_WARNED)
-    assert f"{_UPDATE} registry (there is none to write ids to) " in lines[0]
+    if flag == "--no-update-id-registry":
+        assert not lines
+    else:
+        assert len(lines) == 1 and lines[0].startswith(_WARNED)
+        assert f"{_UPDATE} registry (there is none to write ids to) " in lines[0]
     # named by the flag, then by the key: in effect, so quiet
     loom("id", "generate", "--project-dir", "p", "-o", "r.json")
     assert not [x for x in loom(*argv, "--id-registry", "r.json") if "no effect" in x]
@@ -282,13 +298,14 @@ def test_the_key_alone_and_an_embed_are_not_said_to_lack_a_registry(
 def test_the_library_says_update_id_registry_by_its_parameter(
     here: Path, loom: _Loom, update: bool
 ) -> None:
-    for call, source in (
-        (generate_project_sbom, here / "p"),
-        (generate_wheel_sbom, here / _WHEELS[0]),
+    for call in (
+        partial(generate_project_sbom, here / "p"),
+        partial(generate_wheel_sbom, here / _WHEELS[0]),
+        generate_env_sbom,
     ):
-        call(source, update_id_registry=update, offline=True)
-        assert count_naming(loom.err(), "update_id_registry") == 1
-        call(source, offline=True)
+        call(update_id_registry=update, offline=True)
+        assert count_naming(loom.err(), "update_id_registry") == update
+        call(offline=True)
         assert count_naming(loom.err(), "update_id_registry") == 0
 
 
@@ -328,6 +345,21 @@ def test_a_flag_over_the_key_has_its_own_warning_alone(loom: _Loom, route: str) 
     assert count_naming(lines, "--update-id-registry") == 1
     assert count_naming(lines, _BOTH_KEYS[1]) == 0
     assert count_naming(lines, _BOTH_KEYS[0]) == (_BOTH_KEYS[0] in keys)
+
+
+def test_a_parameter_of_an_embed_over_the_key_has_its_own_warning_alone(
+    here: Path, loom: _Loom
+) -> None:
+    config = PitloomConfig(
+        update_id_registry=True,
+        describe_relationship=True,
+        table_keys=frozenset({"update-id-registry", "describe-relationship"}),
+    )
+    given = ConfigOverrides(update_id_registry=False)
+    embed_wheel_sbom(here / _WHEELS[0], pitloom_config=config, overrides=given)
+    lines = loom.err()
+    assert count_naming(lines, "update_id_registry") == 1
+    assert [k for k in _BOTH_KEYS if count_naming(lines, k)] == _BOTH_KEYS[:1]
 
 
 def test_the_library_notes_the_key_and_a_false_one_is_quiet(
@@ -381,6 +413,25 @@ def test_a_base_name_that_is_a_path_exits_1_as_the_reference_says(loom: _Loom) -
 
 
 # --- -v for a model under generate ---
+
+
+@pytest.mark.parametrize("target", ["m.gguf", "folder"])
+def test_verbose_names_the_model_file_as_loom_model_does(
+    here: Path, loom: _Loom, target: str
+) -> None:
+    """The one of a folder too, and each line of the run once."""
+    (here / "folder").mkdir()
+    file = (here / "m.gguf").rename(here / "folder" / "m.gguf")
+    if target == "m.gguf":
+        file = file.rename(here / "m.gguf")
+    argv = [target, "-v", "-o", "o.json", "--use-lockfile"]
+    said = loom("generate", *argv)
+    named = [f"INFO: MODEL_FILE={file.resolve()}", "INFO: OUTPUT_PATH=o.json"]
+    at = said.index(named[0])
+    assert said[at : at + 2] == named
+    assert set(named) <= set(loom("model", *argv[:-1]))
+    assert len(said) == len(set(said))
+    assert count_naming(said, "--use-lockfile") == 1
 
 
 def test_verbose_names_a_hub_model_and_nothing_for_a_path_that_is_not_there(

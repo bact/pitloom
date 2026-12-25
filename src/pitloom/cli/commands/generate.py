@@ -9,12 +9,11 @@ the target."""
 from __future__ import annotations
 
 import argparse
-import os
-from pathlib import Path
 from typing import Any
 
 from pitloom.assemble import (
     generate,
+    model_file_of,
     refuse_malformed_hf_target,
     target_is_environment_or_wheel,
     target_is_git_url,
@@ -23,6 +22,7 @@ from pitloom.assemble import (
 )
 from pitloom.cli.commands._remote import run_remote
 from pitloom.cli.commands._remote_pypi import run_pypi
+from pitloom.cli.commands.model import generate_model_from_args
 from pitloom.cli.commands.project import generate_project_from_args
 from pitloom.cli.commands.utils import (
     _print_sbom_output_path,
@@ -44,6 +44,7 @@ from pitloom.cli.options_config import (
 )
 from pitloom.core.build_options import NON_PROJECT_TARGET_REASON
 from pitloom.core.current_dir import absolute_path
+from pitloom.core.inert_options import MODEL_FILE
 from pitloom.core.invocation import TARGET_ARGUMENT
 from pitloom.core.wheel_dist_info import looks_like_wheel_path
 from pitloom.extract.model_target import AUTO
@@ -73,18 +74,6 @@ def _run_project_target(args: argparse.Namespace) -> int:
     generate_project_from_args(args, target_path, build_options)
     _print_sbom_output_path(args.output)
     return 0
-
-
-def _log_model_details(args: argparse.Namespace, target: str) -> None:
-    """``-v`` for a model *target*: what ``loom model -v`` prints."""
-    if not args.verbose:
-        return
-    if is_huggingface_source(target):
-        log_verbose(HF_MODEL=require_hf_model_id(target), OUTPUT_PATH=args.output)
-        return
-    # The model file of a folder has its own INFO: line, from generate().
-    file = {} if os.path.isdir(target) else {"MODEL_FILE": Path(target).resolve()}
-    log_verbose(**file, OUTPUT_PATH=args.output)
 
 
 def _refused_before_dispatch(args: argparse.Namespace) -> bool:
@@ -145,16 +134,23 @@ def _run_generate_command(args: argparse.Namespace) -> int:
     build_options = build_options_from_args(args).settle_not_applicable(
         target, NON_PROJECT_TARGET_REASON
     )
-    if not target_is_environment_or_wheel(target):
-        _log_model_details(args, target)
-    pitloom_config, options = explicit_config_and_options(args)
-    generate(
-        args.target,
-        output_path=args.output,
-        build_options=build_options,
-        pitloom_config=pitloom_config,
-        **options,
-    )
+    installed = target_is_environment_or_wheel(target)
+    if installed or is_huggingface_source(target):
+        if args.verbose and not installed:
+            model_id = require_hf_model_id(target)
+            log_verbose(HF_MODEL=model_id, OUTPUT_PATH=args.output)
+        pitloom_config, options = explicit_config_and_options(args)
+        generate(
+            args.target,
+            output_path=args.output,
+            build_options=build_options,
+            pitloom_config=pitloom_config,
+            **options,
+        )
+    else:
+        # A model file, or the one of a folder: as `loom model` reads it.
+        model_path = model_file_of(target)
+        generate_model_from_args(args, model_path, kind=MODEL_FILE, subject=target)
     _print_sbom_output_path(args.output)
     return 0
 

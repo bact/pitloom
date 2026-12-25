@@ -183,6 +183,13 @@ CONFIG_UNKNOWN_KEY: Final = Message(
 TOML_LINE: Final = Line(
     level="ERROR", template="FILE=%(file)s: not valid TOML; %(failure)s"
 )
+#: A TOML configuration over a limit of the parser (nesting, the digits of an
+#: integer), which may be valid TOML.
+TOML_LIMIT_LINE: Final = Line(
+    level="ERROR",
+    template="FILE=%(file)s: TOML not parsed; %(failure)s",
+    since="0.26.0",
+)
 #: A ``setup.cfg`` that does not parse.
 INI_FILE_LINE: Final = Line(
     level="ERROR", template="FILE=%(file)s: not valid INI; %(failure)s"
@@ -202,14 +209,18 @@ CONFIG_MALFORMED: Final = Message(
     code="config-malformed",
     condition="malformed",
     lines=(
-        *warning_twins((TOML_LINE, INI_FILE_LINE, INTERPOLATION_FILE_LINE)),
+        *warning_twins(
+            (TOML_LINE, TOML_LIMIT_LINE, INI_FILE_LINE, INTERPOLATION_FILE_LINE)
+        ),
         INI_LINE,
         INTERPOLATION_LINE,
     ),
     summary="A configuration or project metadata file is not valid TOML (a "
     "--config file, a project's or an sdist's pyproject.toml) or INI (a "
     "setup.cfg): the parser's failure, with its line and column where it "
-    "gives them. The interpolation line is a setup.cfg value holding a % "
+    "gives them. The 'TOML not parsed' line is a file over a limit of the "
+    "parser (nested too deeply, an integer of too many digits), which may be "
+    "valid TOML. The interpolation line is a setup.cfg value holding a % "
     "that is not a %% or a valid %(name)s reference.",
     did="Said by the command line, the build hook, the library "
     "(load_config_file, loom.run's pitloom_config, read_project, read_sdist) "
