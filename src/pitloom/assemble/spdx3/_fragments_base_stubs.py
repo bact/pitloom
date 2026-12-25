@@ -46,7 +46,6 @@ from pitloom.assemble.spdx3._fragments_props import (
 )
 from pitloom.assemble.spdx3._fragments_refs import _endpoint_id
 from pitloom.assemble.spdx3._fragments_rewrite import rewrite_references
-from pitloom.assemble.spdx3._fragments_same_name import drop_unsettled_lineage
 from pitloom.core.base_model_display import BaseIdentity, same_base
 from pitloom.core.base_model_key import name_keys
 from pitloom.core.model_stub import (
@@ -82,7 +81,6 @@ def join_base_stubs(held: _Set, fragments: Sequence[_Set]) -> None:
     The stubs spelt as their package go first, then the others, one that
     states more before one that states less: whatever the order of
     *fragments*, the same are joined."""
-    drop_unsettled_lineage(held, fragments)
     bases = _Bases([held, *fragments])
     maps: list[dict[str, str]] = [{} for _ in fragments]
     stubs = [

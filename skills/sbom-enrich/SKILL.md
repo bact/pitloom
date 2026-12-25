@@ -135,8 +135,8 @@ Steps:
    - `loom enrich` cannot reproduce a base built with `--allow-build`:
      if file lists differ, the merge fails; say so, do not merge.
 
-   If `loom enrich` prints a `WARNING:` or `ERROR:`, the model is a stub, or
-   the frontmatter has a `license`, read `references/deterministic-pass.md`.
+   If `loom enrich` prints `WARNING:`, `ERROR:` or `FILE=`, the model is a stub or
+   the card has a `license`, read `references/deterministic-pass.md`.
 3. Read the project's `README.md` / model card **prose** and other local docs.
    Propose only fields for gaps step 2 left untouched. If the model's
    `ai_AIPackage` is a **stub** (its file's `Source outcome` is `refused` or

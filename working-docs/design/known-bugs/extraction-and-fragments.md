@@ -76,14 +76,11 @@ the one list.
   Related to, but not the same as, the `_:CreationInfo0` entry above.
 - [ ] **Installed-dependency `METADATA` is read unlike a wheel's (S).**
   `deps_installed.get_pkg_metadata` reads text through `importlib.metadata`
-  (newlines translated): a CRLF `METADATA` gives a licence text without CR where
-  the wheel reader keeps it. A dist-info with no metadata file stays silent for
-  a project's dependency. The bytes need a public route to the dist-info (not
-  its private `_path`).
-- [ ] **A `RECORD` field over 131,072 characters ends the run with an uncoded
-  error (S).** `importlib.metadata` reads the installed `RECORD` with `csv`,
-  whose field limit is global to the process: `_csv.Error` out of
-  `Distribution.files`. No tool writes such a path.
+  (newlines translated): a CRLF `METADATA` gives a licence text without CR,
+  unlike a wheel's. No metadata file at all stays silent for a project's
+  dependency. The bytes need a public route (not the private `_path`).
+- [ ] **A `RECORD` field over 131,072 characters: uncoded `_csv.Error` (S).**
+  The limit of `csv` is global to the process.
 - [ ] **`loom env` states Pitloom's own copy of a package's metadata for
   another environment (M, needs a decision).** With `VIRTUAL_ENV` or
   `CONDA_PREFIX` set, pipdeptree describes that environment, and licence,
@@ -92,9 +89,7 @@ the one list.
   describe Pitloom's own (`--python`).
 - [ ] **numpy licence text keeps one extra leading space per line (S).**
   meson-python folds `License:` with 9 spaces; `_unfolded` strips 8.
-  Whitespace-only lines are blank on every surface since #286; the extra
-  space stays (as
-  0.19.0). Stripping a writer's whole fold width needs telling it from the
+  Whitespace-only lines are blank on every surface since #286. Stripping a writer's whole fold width needs telling it from the
   text's own indent.
 - [ ] **`loom fragment validate A B` fails on two Pitloom documents whose
   `created` differ (S).** Two `loom.run` fragments, or two `loom model` SBOMs,
