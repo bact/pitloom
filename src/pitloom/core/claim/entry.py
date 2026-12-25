@@ -23,6 +23,7 @@ import re
 from collections.abc import Iterable
 from typing import Any, Final, cast
 
+from pitloom.core.agrees_left_out import say_bad_reason_class
 from pitloom.core.claim import (
     Claim,
     ClaimText,
@@ -31,7 +32,7 @@ from pitloom.core.claim import (
     claim_string,
     parse_claim_string,
 )
-from pitloom.core.claim.class_problems import blocking
+from pitloom.core.claim.class_problems import blocking, class_problems
 
 __all__ = [
     "ClaimEntry",
@@ -83,12 +84,18 @@ class LegacyEntry(str):
 
 def entry_claims(text: ClaimText) -> tuple[Claim, ...] | None:
     """The claims of *text*: a :class:`ClaimEntry`'s own; one parsed from
-    any other claim string, or ``None`` when it does not read whole."""
+    any other claim string, or ``None`` when it does not read whole. A
+    claim written from these has the class of its reason, so a bad class the
+    string holds (a library caller's) is said here, where it goes."""
     if isinstance(text, ClaimEntry):
         return text.claims
     parsed = parse_claim_string(text, field="")
     if blocking(parsed.problems):
         return None
+    bad = class_problems(parsed.problems)
+    if bad:
+        rules = ", ".join(sorted({found.code for found in bad}))
+        say_bad_reason_class(parsed.claim, rules)
     return (parsed.claim,)
 
 
