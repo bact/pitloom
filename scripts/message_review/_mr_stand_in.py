@@ -131,8 +131,13 @@ def _validator(state: str) -> None:
         # pylint: disable-next=import-outside-toplevel
         import spdx3_validate
 
-        whole = spdx3_validate.validate
-        spdx3_validate.validate = functools.partial(whole, model_dir=str(_MODEL))
+        core: Any = spdx3_validate.core
+        for owner, name in (
+            (core, "load_validation_data"),
+            (core.Document, "from_text"),
+        ):
+            whole = getattr(owner, name)
+            setattr(owner, name, functools.partial(whole, model_dir=str(_MODEL)))
         return
     fault, *hit = state.split()
     made = type("Handler", (_Handler,), {"fault": fault, "hit": tuple(hit)})
