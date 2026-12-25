@@ -134,8 +134,7 @@ def _license_members(
             unread[f"{folder}{base}"] = over_cap(LICENSE_FILE_CAP)
     past = files_past_cap(list(picked), kept)
     if past is not None:
-        names = tuple(f"{picked[base][0][0]}{base}" for base in past.names)
-        past = past._replace(names=names)
+        past = past.renamed(lambda base: f"{picked[base][0][0]}{base}")
     return found, tried_files((), unread, container, past=past)
 
 

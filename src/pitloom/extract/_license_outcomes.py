@@ -17,7 +17,7 @@ gives no claim), :mod:`pitloom.extract._license_detect` (the reader) and
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import replace
 from typing import Final, NamedTuple
 
@@ -76,6 +76,10 @@ class PastCap(NamedTuple):
     names: tuple[str, ...]
     listed: int
     cap: Cap
+
+    def renamed(self, path_of: Callable[[str], str]) -> PastCap:
+        """The same files, each named by *path_of* its name."""
+        return self._replace(names=tuple(map(path_of, self.names)))
 
 
 def _outcome(label: str, unread: Unread, container: str | None) -> cm.SourceOutcome:

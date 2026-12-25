@@ -47,14 +47,14 @@ def _warned(caplog: pytest.LogCaptureFixture) -> bool:
 
 
 @pytest.mark.parametrize(
-    ("count", "data", "own", "past"),
+    ("count", "data", "past"),
     [
         # read by its name, it is what the package states: a claim
-        (_FIRST + 8, MIT_TEXT, None, (_FIRST + 1, 7)),
-        (_FIRST + 8, lfs_pointer_bytes(MIT_TEXT), _POINTER, (_FIRST + 1, 7)),
+        (_FIRST + 8, MIT_TEXT, (_FIRST + 1, 7)),
+        (_FIRST + 8, lfs_pointer_bytes(MIT_TEXT), (_FIRST + 1, 7)),
         # no other is past the cap: the record keeps to it, with no number
-        (_FIRST + 1, MIT_TEXT, None, (_FIRST, None)),
-        (_FIRST + 1, lfs_pointer_bytes(MIT_TEXT), _POINTER, (_FIRST, None)),
+        (_FIRST + 1, MIT_TEXT, (_FIRST, None)),
+        (_FIRST + 1, lfs_pointer_bytes(MIT_TEXT), (_FIRST, None)),
     ],
     ids=["read", "pointer", "read-alone", "pointer-alone"],
 )
@@ -65,7 +65,6 @@ def test_a_file_past_the_cap_that_a_table_names(
     route: str,
     count: int,
     data: bytes,
-    own: str | None,
     past: tuple[int, int | None],
 ) -> None:
     named = f"LICENSE-{_FIRST}"
@@ -78,12 +77,13 @@ def test_a_file_past_the_cap_that_a_table_names(
         graph = ROUTES[route](tmp_path, sources)
     container = " | Container: demo-1.0.tar.gz" if route == "sdist" else ""
     first, left = past
+    own = data != MIT_TEXT
     if route == "embed-wheel":  # the wheel's metadata names no file
-        own, first, left = None, _FIRST, count - _FIRST
+        own, first, left = False, _FIRST, count - _FIRST
     record = f"Source: LICENSE-{first} | Kind: package-file{container}"
     expected = [f"{record} | {_past(left, count)}"]
-    if own is not None:
-        expected.insert(0, f"Source: {named} | Kind: pointer{container} | {own}")
+    if own:
+        expected.insert(0, f"Source: {named} | Kind: pointer{container} | {_POINTER}")
     assert outcomes_of(graph, main_package(graph)) == expected
     assert _warned(caplog)
 

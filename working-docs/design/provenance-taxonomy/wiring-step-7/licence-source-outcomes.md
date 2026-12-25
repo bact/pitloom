@@ -104,7 +104,6 @@ Two files that each stop it alone are both in it.
    count a lone file as blocking.
 16. **A file `license.file` names whose text is declared has none**, whatever its
     line says (`holds several licences`): its words are declared, a claim.
-
 17. **A file of `LICENSES/` that nothing needed**, as one at the top is the
     licence, is not matched and has no record.
 18. **A credential in a path** is masked in a record, as on stderr. A claim's

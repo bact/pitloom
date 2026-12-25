@@ -327,8 +327,9 @@ def dist_licences(
     )
     past = names.past
     if past is not None:
-        entries = tuple(str(files.get(name, name)) for name in past.names)
-        past = past._replace(names=entries)
+        past = past.renamed(lambda name: str(files.get(name, name)))
     listed = [str(files.get(name, name)) for name in (*names.top, *names.folder)]
-    tried = tried_files(listed, unread, past=past)
-    return DistLicences(own, _with_leading(tried, leading, is_stated))
+    return DistLicences(
+        own,
+        _with_leading(tried_files(listed, unread, past=past), leading, is_stated),
+    )
