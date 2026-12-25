@@ -12,7 +12,6 @@ See also: ``tests/assemble/test_fragments_reason_class.py`` (the merge).
 from __future__ import annotations
 
 import json
-from typing import Any
 
 import pytest
 
@@ -40,7 +39,10 @@ def _records(*classed: bool) -> list[dict[str, str]]:
 
 def _outcomes(*classed: bool) -> list[str]:
     whole = [_OUTCOME.format(n) for n in range(len(classed))]
-    return [text if has else classless_line(text) for text, has in zip(whole, classed)]
+    return [
+        text if has else classless_line(text)
+        for text, has in zip(whole, classed, strict=True)
+    ]
 
 
 def _fields(first: bool, second: bool, third: bool, fourth: bool) -> str:

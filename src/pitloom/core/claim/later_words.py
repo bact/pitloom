@@ -28,7 +28,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Final
+from typing import Any, Final
 
 from pitloom.core.claim import _vocab as v
 from pitloom.core.claim._check import source_part_problems
@@ -193,7 +193,7 @@ def outcome_words(text: str) -> list[LaterWord]:
     return found
 
 
-def conflict_words(statement: Mapping[object, object]) -> list[LaterWord]:
+def conflict_words(statement: Mapping[Any, Any]) -> list[LaterWord]:
     """The later words of *statement*, a conflict statement as read from
     JSON."""
     found = _one("", "no_conclusion", statement.get("no_conclusion"))
