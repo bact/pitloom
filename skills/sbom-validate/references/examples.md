@@ -96,17 +96,19 @@ loom project . -o - | spdx3-validate --json -
 ## Check why a wheel's SBOM was skipped
 
 `loom validate-wheel` prints `STATUS=skipped`, exit 0, for a format it has no
-validator for, and also for an embedded `.spdx3.json` that is damaged. Copy the
-member out (the `WARNING:` names it as `ENTRY=`), into a temporary file, and
-check that:
+validator for: a `.spdx3.json` entry that is JSON but has no SPDX 3 `@context`
+is one. Copy the member out (the `WARNING:` names it as
+`ENTRY=`), into a temporary file, and check that:
 
 ```bash
 python3 -I -c "import sys, zipfile; open(sys.argv[3], 'wb').write(zipfile.ZipFile(sys.argv[1]).read(sys.argv[2]))" dist/mypackage-1.0.0-py3-none-any.whl mypackage-1.0.0.dist-info/sboms/mypackage-1.0.0.spdx3.json "${TMPDIR:-/tmp}/embedded.spdx3.json"
 loom fragment validate "${TMPDIR:-/tmp}/embedded.spdx3.json"
 ```
 
-`Invalid JSON in ...` means the embedded SBOM is damaged: the user embeds it
-again (`sbom-generate`, "Embed an SBOM into a wheel"; never unasked).
+`No @context found` means it is not SPDX 3: say which format it is, not that it
+is invalid. An entry `validate-wheel` already failed (`[json-malformed]`) is
+damaged: the user embeds the SBOM again (`sbom-generate`, "Embed an SBOM into a
+wheel"; never unasked).
 
 ## See also
 
