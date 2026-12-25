@@ -131,8 +131,9 @@ def _words_by_element(
     for obj in objects:
         words = _shown_words(obj)
         if words:
-            is_note = isinstance(obj, spdx3.Annotation)
-            of = _endpoint_id(obj.subject) if is_note else getattr(obj, "spdxId", None)
+            of = getattr(obj, "spdxId", None)
+            if isinstance(obj, spdx3.Annotation):
+                of = _endpoint_id(obj.subject)
             found.setdefault(str(of), set()).update(words)
     return found
 

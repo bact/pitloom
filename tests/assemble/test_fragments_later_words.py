@@ -69,11 +69,15 @@ def _warnings(caplog: pytest.LogCaptureFixture) -> list[str]:
     return [r.getMessage() for r in caplog.records if r.levelno >= logging.WARNING]
 
 
+def _about(obj: spdx3.SHACLObject) -> str:
+    return str(getattr(obj, "subject", None) or getattr(obj, "spdxId", None))
+
+
 def _say_words(*held: spdx3.SHACLObject) -> None:
     """The lines on *held*, a fragment merged as it is."""
     words = LaterWords()
     words.open_fragment(held, "f.json", {})
-    words.say(held, lambda obj: str(getattr(obj, "subject", None) or obj.spdxId))
+    words.say(held, _about)
 
 
 def _conflict(status: str, grade: str = "incompatible") -> str:

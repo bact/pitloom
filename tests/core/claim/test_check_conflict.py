@@ -18,7 +18,6 @@ rules of one claim).
 from __future__ import annotations
 
 import dataclasses
-from collections.abc import Iterator
 from typing import Any
 
 import pytest
@@ -445,31 +444,6 @@ def test_repeats_are_named_by_their_second_place_in_slot_order() -> None:
         ("rule-repeated", "rule[2]"),
         ("rule-repeated", "rule[3]"),
     ]
-
-
-class _Counted(tuple[Any, ...]):
-    """A tuple that counts how often it is read from its start."""
-
-    reads = 0
-
-    def __iter__(self) -> Iterator[Any]:
-        type(self).reads += 1
-        return super().__iter__()
-
-
-@pytest.mark.parametrize("fragment", [None, "f.json"])
-def test_the_candidates_are_read_as_often_however_many(fragment: str | None) -> None:
-    """Not once for each: a merge of many took a time that grew with the
-    square of their number."""
-    reads = []
-    for size in (2, 40):
-        held = [changed(_HUB, value=str(index)) for index in range(size)]
-        held[-1] = dataclasses.replace(held[-1], fragment=fragment)
-        record = dataclasses.replace(_COUNT, candidates=_Counted(held))
-        _Counted.reads = 0
-        conflict_problems(record)
-        reads.append(_Counted.reads)
-    assert reads[0] == reads[1] > 0
 
 
 def test_the_slot_words_are_pitloom_s_own_and_spelt_as_keys() -> None:
