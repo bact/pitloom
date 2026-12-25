@@ -11,8 +11,10 @@ one every tool of a claim is read by. Every writer of a match reads it
 through this module: the string front (:func:`with_tool`, for a caller
 that holds its entry as a string) and the claim route
 (:func:`licenseid_tool`, the claim's ``Tool``, and :func:`names_version`,
-whether today's entry writes it). When the version cannot be read the
-entry has no ``Tool`` and nothing is said or raised.
+whether today's entry writes it). When the version cannot be read an
+entry of today's form has no ``Tool`` and nothing is said; a claim names the
+tool alone, and the writer of a package's claims says so once
+(:mod:`pitloom.assemble.spdx3._license_package_claims`).
 
 See also: :mod:`pitloom.extract._license` (the string front) and
 :mod:`pitloom.extract._license_entries` (the claim route).

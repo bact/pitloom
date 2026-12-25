@@ -13,8 +13,9 @@ statements of the metadata that differ).
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
+from types import MappingProxyType
 from typing import Any, Final, NamedTuple
 
 from pitloom.core import claim as cm
@@ -33,10 +34,10 @@ from pitloom.extract._license_classify import (
 from pitloom.extract._license_compare import as_classified
 from pitloom.extract._license_detect import _looks_like_spdx_license_id, member_file
 from pitloom.extract._license_entries import (
-    DETECTION_METHOD,
     LicenceOrigin,
     matched_licence_entry,
     stated_licence_entry,
+    with_match,
 )
 from pitloom.extract._license_reading import (
     is_classifier_list,
@@ -50,11 +51,11 @@ from pitloom.extract._license_statement import (
     StatementSource,
     read_statement,
 )
-from pitloom.extract._licenseid_tool import licenseid_tool, with_tool
 
 __all__ = [
     "CONCLUDED_KEY",
     "DECLARED_KEY",
+    "LICENCE_ARGUMENTS",
     "RootLicence",
     "RootRead",
     "is_project_file",
@@ -70,6 +71,10 @@ __all__ = [
 #: The provenance keys of the main package's two licences.
 DECLARED_KEY: Final = "license"
 CONCLUDED_KEY: Final = "license_concluded"
+#: The argument by which a library caller gives the licence of each key.
+LICENCE_ARGUMENTS: Final[Mapping[str, str]] = MappingProxyType(
+    {DECLARED_KEY: "license_name", CONCLUDED_KEY: "license_concluded"}
+)
 
 
 class RootLicence(NamedTuple):
@@ -179,22 +184,6 @@ def is_project_file(licence: StatedLicence) -> bool:
     return licence.source.kind == cm.KIND_PACKAGE_FILE
 
 
-def _matched(entry: str) -> str:
-    """*entry*, of a licence text in the metadata, with how it was read: in
-    its words, and in the claim it keeps."""
-    method = f"Method: {DETECTION_METHOD}"
-    text = with_tool(f"{entry} | {method}")
-    if not isinstance(entry, LegacyEntry):
-        return text
-    how = replace(
-        entry.claim,
-        method=cm.MATCHED,
-        technique=cm.TECHNIQUE_LICENSE_TEXT,
-        tool=licenseid_tool(),
-    )
-    return LegacyEntry.of(text, how)
-
-
 def read_alone(licence: StatedLicence, *, beside_stated: bool) -> RootRead | None:
     """What *licence*, one source's, says; ``None`` when nothing."""
     statement = statement_of(licence, beside_stated=beside_stated)
@@ -210,7 +199,8 @@ def read_alone(licence: StatedLicence, *, beside_stated: bool) -> RootRead | Non
     elif is_project_file(licence):
         read = RootLicence(statement.expression, matched_licence_entry(origin))
     else:
-        read = RootLicence(statement.expression, _matched(stated_licence_entry(origin)))
+        entry = with_match(stated_licence_entry(origin), text)
+        read = RootLicence(statement.expression, entry)
     if is_project_file(licence):
         shown = member_file(source.label, source.container)
     else:
@@ -262,7 +252,7 @@ def metadata_read(metadata: ProjectMetadata) -> RootRead | None:
     if entry is None:
         entry = _caller_entry(statement)
     elif matched:
-        entry = _matched(entry)
+        entry = with_match(entry, text)
     shown = stating_file(entry)
     classified = carried is not None and not isinstance(carried.text, str)
     licence = RootLicence(value, entry)
@@ -317,7 +307,7 @@ def _caller_entry(statement: LicenseStatement) -> str:
     provenance: the caller's claim, with how a value was read. A licence
     text is the caller's statement as it is: a claim that something is
     declared holds no match."""
-    claim = caller_claim(DECLARED_KEY)
+    claim = caller_claim(DECLARED_KEY, argument=LICENCE_ARGUMENTS[DECLARED_KEY])
     if statement.written is not None:
         for read in statement_claims(statement).claims:
             claim = replace(
@@ -326,6 +316,8 @@ def _caller_entry(statement: LicenseStatement) -> str:
                 technique=read.technique,
                 tool=read.tool,
                 change=read.change,
+                resolutions=read.resolutions,
+                expansions=read.expansions,
             )
     return claims_entry(claim)
 

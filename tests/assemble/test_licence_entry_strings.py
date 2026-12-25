@@ -25,6 +25,7 @@ import pytest
 from pyproject_metadata import License
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.__about__ import __version__
 from pitloom.assemble.spdx3 import _deps_license_files as files_mod
 from pitloom.assemble.spdx3 import deps_installed
 from pitloom.assemble.spdx3._license_elements import get_or_create_license_element
@@ -33,9 +34,11 @@ from pitloom.assemble.spdx3.deps_license import WeakLicense, emit_weak_license
 from pitloom.assemble.spdx3.provenance import (
     DEPLOYED_PACKAGE_SOURCE,
     INSTALLED_DEPENDENCY_SOURCE,
+    emit_provenance,
 )
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid, generate_spdx_id
 from pitloom.core.project import ProjectMetadata
+from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract._license import (
     apply_in_package_license_files,
@@ -52,9 +55,11 @@ pytestmark = [pytest.mark.platform, pytest.mark.usefixtures("licenseid_db_path")
 _TEXTS = Path(__file__).resolve().parent.parent / "fixtures" / "license-texts"
 _MIT = (_TEXTS / "attrs-26.1.0-LICENSE").read_text(encoding="utf-8")
 _TOOL = f"Tool: licenseid=={version('licenseid')}"
+_CLAIM_TOOL = f"licenseid {version('licenseid')}"
 # No rule: that is the conclusion's.
 _OWN = f"Method: licenseid_detection | {_TOOL}"
 _KEY = "Source: pyproject.toml | Field: project.license"
+_FULL = ProvenanceConfig(format="annotation", detail="full")
 _ENTRY = "dep-1.0.dist-info/licenses/LICENSE"
 
 
@@ -235,12 +240,9 @@ def test_the_element_builder_names_what_was_rewritten(
     "source", [INSTALLED_DEPENDENCY_SOURCE, DEPLOYED_PACKAGE_SOURCE]
 )
 @pytest.mark.parametrize(
-    ("stated", "place"),
-    [
-        (None, f"File: {_ENTRY} | {_OWN}"),
-        # The header holds the file's text: one statement, the header's.
-        (_MIT, _OWN),
-    ],
+    "stated",
+    # The header holds the file's text: one statement, the header's.
+    [None, _MIT],
     ids=["silent", "body"],
 )
 def test_a_dependency_licence_file(
@@ -248,7 +250,6 @@ def test_a_dependency_licence_file(
     monkeypatch: pytest.MonkeyPatch,
     source: str,
     stated: str | None,
-    place: str,
 ) -> None:
     fields = (
         {"Version": "1.0"} if stated is None else {"Version": "1.0", "License": stated}
@@ -266,11 +267,42 @@ def test_a_dependency_licence_file(
         creationInfo=creation,
     )
     exporter.add_package(dep)
+    entries: dict[str, str] = {}
     _enrich_from_installed(
-        "dep", dep, creation, "demo", doc_uuid, exporter, installed_source=source
+        "dep",
+        dep,
+        creation,
+        "demo",
+        doc_uuid,
+        exporter,
+        installed_source=source,
+        entries=entries,
     )
-    entry = f"Source: {source} | Package: dep | {place}"
-    assert entry in exporter.to_json(pretty=False).replace("\\n", "\n")
+    emit_provenance(
+        dep, entries, creation, "demo", doc_uuid, exporter, provenance_config=_FULL
+    )
+    claim = _licence_claims(_texts(exporter.to_json(pretty=False)))[0]
+    assert claim == {
+        "asserter": "originator",
+        "basis": "declared",
+        "method": "matched",
+        "technique": "license-text",
+        "tool": _CLAIM_TOOL,
+        "package": "dep",
+        "value": "MIT",
+        **(
+            {"source": source, "kind": "environment", "location": "License"}
+            if stated
+            else {"source": _ENTRY, "kind": "package-file"}
+        ),
+    }
+
+
+def _licence_claims(texts: list[str]) -> list[dict[str, Any]]:
+    """The claims of the one ``license`` entry among the strings *texts*."""
+    (statement,) = [json.loads(t) for t in texts if t.startswith('{"field":')]
+    held = statement["field"]["license"]
+    return held if isinstance(held, list) else [held]
 
 
 _CLASSIFIER = ["License :: OSI Approved :: MIT License"]
@@ -297,6 +329,7 @@ def enriched(
     )
     exporter.add_package(dep)
     weak = WeakLicense()
+    entries: dict[str, str] = {}
     _enrich_from_installed(
         "dep",
         dep,
@@ -306,41 +339,62 @@ def enriched(
         exporter,
         installed_source=source,
         weak=weak,
+        entries=entries,
     )
-    emit_weak_license(weak, dep, (creation, "demo", doc_uuid), exporter)
+    emit_weak_license(weak, dep, (creation, "demo", doc_uuid), exporter, entries)
+    emit_provenance(
+        dep, entries, creation, "demo", doc_uuid, exporter, provenance_config=_FULL
+    )
     return _texts(exporter.to_json(pretty=False))
 
 
-_RESOLVED = (
-    " | Field: Classifier | Normalized-From: MIT License"
-    " | Method: licenseid_resolution"
-    f" | Resolution-1: MIT License -> MIT (listed_name) | {_TOOL}"
-)
+_RESOLVED = {
+    "location": "Classifier",
+    "written": "MIT License",
+    "change": ["respelled"],
+    "resolution": ["MIT License -> MIT (listed_name)"],
+    "tool": _CLAIM_TOOL,
+}
+_IN_EXPRESSION = {"location": "License-Expression"}
+_IN_LICENSE = {"location": "License"}
 
 
 @pytest.mark.parametrize(
     "source", [INSTALLED_DEPENDENCY_SOURCE, DEPLOYED_PACKAGE_SOURCE]
 )
 @pytest.mark.parametrize(
-    ("fields", "classifiers", "licence", "tail"),
+    ("fields", "classifiers", "licence", "expected"),
     [
-        ({"License-Expression": "MIT"}, [], "MIT", ""),
-        ({"License-Expression": _WITH}, [], _WITH, ""),
+        ({"License-Expression": "MIT"}, [], "MIT", _IN_EXPRESSION),
+        ({"License-Expression": _WITH}, [], _WITH, _IN_EXPRESSION),
         (
             {"License-Expression": "MIT OR Apache-2.0"},
             [],
             "Apache-2.0 OR MIT",
-            f" | Normalized-From: MIT OR Apache-2.0 | {_TOOL}",
+            {**_IN_EXPRESSION, "change": ["form"]},
         ),
         # A placeholder alone is kept, as no assertion.
-        ({"License": "UNKNOWN"}, [], _NO_ASSERTION, " | Normalized-From: UNKNOWN"),
+        (
+            {"License": "UNKNOWN"},
+            [],
+            "NOASSERTION",
+            {
+                **_IN_LICENSE,
+                "written": "UNKNOWN",
+                "change": ["respelled"],
+                "tool": f"pitloom {__version__}",
+            },
+        ),
         # A placeholder is not a claim: the next header is read.
-        ({"License-Expression": "UNKNOWN", "License": "MIT"}, [], "MIT", ""),
+        ({"License-Expression": "UNKNOWN", "License": "MIT"}, [], "MIT", _IN_LICENSE),
         (
             {"License": "GPL-2.0"},
             [],
             "GPL-2.0",
-            " | Deprecated-License-Id: GPL-2.0 (GPL-2.0-only or GPL-2.0-or-later)",
+            {
+                **_IN_LICENSE,
+                "superseded": "GPL-2.0 (GPL-2.0-only or GPL-2.0-or-later)",
+            },
         ),
         ({"License": "UNKNOWN"}, _CLASSIFIER, "MIT", _RESOLVED),
         ({}, _CLASSIFIER, "MIT", _RESOLVED),
@@ -364,13 +418,21 @@ def test_a_dependency_licence_header(
     fields: dict[str, str],
     classifiers: list[str],
     licence: str,
-    tail: str,
+    expected: dict[str, Any],
 ) -> None:
     meta = _FakeMetadata({"Version": "1.0", **fields}, classifiers=classifiers)
     texts = enriched(monkeypatch, tmp_path, source, meta)
-    entry = f"Source: {source} | Package: dep{tail}"
-    assert f"Metadata provenance: license: {entry}" in texts
-    assert licence in texts
+    assert _licence_claims(texts)[0] == {
+        "asserter": "originator",
+        "basis": "declared",
+        "kind": "environment",
+        "package": "dep",
+        "source": source,
+        "value": licence,
+        **expected,
+    }
+    # a placeholder alone is written as the element for no assertion
+    assert (_NO_ASSERTION if licence == "NOASSERTION" else licence) in texts
 
 
 @pytest.mark.parametrize(

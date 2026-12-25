@@ -57,6 +57,23 @@ def statement_entries(statement: object) -> dict[str, Any]:
     return entries
 
 
+def licence_claims(graph: list[dict[str, Any]], package: str) -> list[dict[str, Any]]:
+    """The claims of the ``license`` entry of *package*, in order."""
+    found: list[dict[str, Any]] = []
+    for element in graph:
+        if element.get("type") == "Annotation" and element["subject"] == package:
+            if element["statement"].startswith("{"):  # else not Pitloom's
+                fields = json.loads(element["statement"]).get("field")
+                held = fields.get("license", []) if isinstance(fields, dict) else []
+                found += held if isinstance(held, list) else [held]
+    return found
+
+
+def conclusion_rules(claims: list[dict[str, Any]]) -> list[str | None]:
+    """The ``rule`` of each of *claims* that says Pitloom concluded one."""
+    return [c.get("rule") for c in claims if c["asserter"] == "sbom-tool"]
+
+
 def _annotation_fields(sbom: str) -> list[dict[str, Any]]:
     """The entries of every provenance Annotation (both maps)."""
     out: list[dict[str, Any]] = []
@@ -85,6 +102,11 @@ def _comment_entries(sbom: str) -> list[tuple[str, str]]:
     return out
 
 
+def _tables(held: Any) -> list[dict[str, Any]]:
+    """The tables of one field: several claims, or one entry."""
+    return held if isinstance(held, list) else [held]
+
+
 def provenance_shape(sbom: str) -> Shape:
     """The key set of every provenance entry of *sbom*: from the Annotations
     (the keys of each field's table) and from the comments (the keys
@@ -92,7 +114,8 @@ def provenance_shape(sbom: str) -> Shape:
     shape: Shape = [
         ("annotation", field, tuple(sorted(table)))
         for fields in _annotation_fields(sbom)
-        for field, table in fields.items()
+        for field, held in fields.items()
+        for table in _tables(held)
     ]
     shape += [
         ("comment", field, tuple(sorted(parse_provenance_value(text))))
@@ -107,7 +130,8 @@ def provenance_texts(sbom: str) -> list[str]:
     texts = [
         value
         for fields in _annotation_fields(sbom)
-        for table in fields.values()
+        for held in fields.values()
+        for table in _tables(held)
         for value in table.values()
         if isinstance(value, str)
     ]
