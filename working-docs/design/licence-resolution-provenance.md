@@ -45,6 +45,8 @@ one (2026-12-09; no code was run for it but the two probes named):
   `DeclaredResolution` holds no operand, run). Listed there as not ruled:
   a compound with one operand not read (case 7), and the database list of
   a text match (section 7, "Value").
+  Built 2026-12-25 for the claim of a package's licence:
+  [licence-operand-steps.md](provenance-taxonomy/wiring-step-7/licence-operand-steps.md).
 - **Still stands, its own item** (roadmap-backlog.md): `licenseListVersion`
   (section 7). Not built: no code under `src/pitloom` sets it (searched),
   and LicenseID 0.10.1 gives the version (`lists`, `3.29.0`; run).

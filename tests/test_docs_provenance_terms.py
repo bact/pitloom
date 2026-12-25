@@ -30,9 +30,9 @@ _UNWRITTEN = "*Not written by Pitloom"
 #: The rows with that mark. A writer of one takes it off here and on the
 #: page.
 _MARKED = {
-    *("Budget", "Count", "Written", "Resolution", "Expansion", "Superseded"),
+    *("Budget", "Count"),
     *("linked-document", "session", "ai-agent", "lower-bound"),
-    *("respelled", "expanded", "escaped"),
+    "escaped",
 }
 #: The words of each table of the page, by its heading.
 _TABLES: dict[str, tuple[str, ...]] = {

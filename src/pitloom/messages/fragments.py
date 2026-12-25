@@ -97,9 +97,13 @@ from pitloom.messages._sbom_input import (
 from pitloom.messages._sbom_validation_say import (
     MERGED_SOURCE,
     VALIDATOR_LINE_CHARS,
+    ValidationFileReplacedError,
+    relay_validator_failure,
     relay_validator_text,
+    say_given_sbom_not_run,
     say_validation_findings,
     say_validator_failure,
+    validation_not_run,
     was_not_downloaded,
 )
 
@@ -163,10 +167,14 @@ __all__ = [
     "VALIDATOR_LINE_CHARS",
     "VALIDATOR_PREFIX",
     "FragmentReadError",
+    "ValidationFileReplacedError",
     "missing_files_text",
+    "relay_validator_failure",
     "relay_validator_text",
+    "say_given_sbom_not_run",
     "say_validation_findings",
     "say_validator_failure",
+    "validation_not_run",
     "warn_claim_unread",
     "warn_fragment_unread",
     "warn_reference_not_found",
