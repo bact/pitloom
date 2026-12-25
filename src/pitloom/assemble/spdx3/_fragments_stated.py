@@ -182,8 +182,9 @@ def _sound(record: cm.ConflictRecord) -> cm.ConflictRecord:
 
 
 def field_of(pyname: str, key: str | None) -> str:
-    """The field of a conflict record of the property *pyname*, or
-    of its entry *key*: the one a provenance entry of it has."""
+    """The field of a conflict record of the property *pyname*, or of its
+    entry *key*: the one a provenance entry of it has, but for a home page,
+    whose entry is of a label of the URL table (``project_url.Homepage``)."""
     if key is not None:
         return f"{_KEYED_FIELDS[pyname]}.{key}"
     if pyname in _FIELDS:

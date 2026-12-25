@@ -105,8 +105,9 @@ fragments state `1.1` and `2.0`:
   which only the order of their names puts in turn. Neither says that the value
   is right.
 - `field` is the name a provenance entry of the property has: `version` for
-  `software_packageVersion`, `copyright_text` for `software_copyrightText`,
-  `home_page_url` for `software_homePage`.
+  `software_packageVersion`, `copyright_text` for `software_copyrightText`.
+  A home page (`software_homePage`) is `home_page_url`, though its entry is
+  `project_url.Homepage`: such a candidate has no `asserter`.
   An entry of `ai_hyperparameter` or `ai_metric` has a record of its own:
   `hyperparameter.<key>`, `metric.<key>`.
 - `UNKNOWN`, `NOASSERTION` and `noAssertion` state nothing and are no

@@ -41,9 +41,9 @@ Spelt: kebab-case.
 
 | Name | In the code | Standing | Page | Note |
 | --- | --- | --- | --- | --- |
-| `coexisting` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `conflict.md`; the quote is of all |
-| `passed-over` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `conflict.md`; the quote is of all |
-| `selected` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `conflict.md`; the quote is of all |
+| `coexisting` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `conflict.md`; the quote is of all |
+| `passed-over` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `conflict.md`; the quote is of all |
+| `selected` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `conflict.md`; the quote is of all |
 
 ## Word of `change-kind` (6)
 
@@ -51,11 +51,11 @@ Spelt: kebab-case.
 
 | Name | In the code | Standing | Page | Note |
 | --- | --- | --- | --- | --- |
-| `cut` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `change.md`; the quote is of all |
+| `cut` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `change.md`; the quote is of all |
 | `escaped` | `core.claim._vocab` | ruled, 2026-11-28 | [resweep-rulings.md](../resweep-rulings.md) |  |
-| `expanded` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `change.md`; the quote is of all |
-| `form` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `change.md`; the quote is of all |
-| `respelled` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `change.md`; the quote is of all |
+| `expanded` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `change.md`; the quote is of all |
+| `form` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `change.md`; the quote is of all |
+| `respelled` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `change.md`; the quote is of all |
 | `split` | `core.claim._vocab` | ruled, 2026-12-23 | [reason.md](../reason.md) |  |
 
 ## Word of `conclusion-rule` (8)
@@ -64,14 +64,14 @@ Spelt: kebab-case.
 
 | Name | In the code | Standing | Page | Note |
 | --- | --- | --- | --- | --- |
-| `narrowed` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | a page says "their words are final" (2026-12-23) of the licence points as a whole; in `reconcile-0-25-2.md`; the quote is of all |
-| `sole-statement` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | a page says "their words are final" (2026-12-23) of the licence points as a whole; in `reconcile-0-25-2.md`; the quote is of all |
-| `stated-agrees` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | a page says "their words are final" (2026-12-23) of the licence points as a whole; in `reconcile-0-25-2.md`; the quote is of all |
-| `stated-tie` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | a page says "their words are final" (2026-12-23) of the licence points as a whole; in `reconcile-0-25-2.md`; the quote is of all |
-| `stated-twin` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | a page says "their words are final" (2026-12-23) of the licence points as a whole; in `reconcile-0-25-2.md`; the quote is of all |
-| `statements-agree` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | a page says "their words are final" (2026-12-23) of the licence points as a whole; in `reconcile-0-25-2.md`; the quote is of all |
-| `text-variant` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | a page says "their words are final" (2026-12-23) of the licence points as a whole; in `reconcile-0-25-2.md`; the quote is of all |
-| `variant-default` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | a page says "their words are final" (2026-12-23) of the licence points as a whole; in `reconcile-0-25-2.md`; the quote is of all |
+| `narrowed` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `reconcile-0-25-2.md`: a page says "their words are final" (2026-12-23) of the licence points as a whole; the quote is of all |
+| `sole-statement` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `reconcile-0-25-2.md`: a page says "their words are final" (2026-12-23) of the licence points as a whole; the quote is of all |
+| `stated-agrees` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `reconcile-0-25-2.md`: a page says "their words are final" (2026-12-23) of the licence points as a whole; the quote is of all |
+| `stated-tie` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `reconcile-0-25-2.md`: a page says "their words are final" (2026-12-23) of the licence points as a whole; the quote is of all |
+| `stated-twin` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `reconcile-0-25-2.md`: a page says "their words are final" (2026-12-23) of the licence points as a whole; the quote is of all |
+| `statements-agree` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `reconcile-0-25-2.md`: a page says "their words are final" (2026-12-23) of the licence points as a whole; the quote is of all |
+| `text-variant` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `reconcile-0-25-2.md`: a page says "their words are final" (2026-12-23) of the licence points as a whole; the quote is of all |
+| `variant-default` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `reconcile-0-25-2.md`: a page says "their words are final" (2026-12-23) of the licence points as a whole; the quote is of all |
 
 ## Word of `eligibility-rule` (1)
 
@@ -96,11 +96,11 @@ Spelt: kebab-case.
 
 | Name | In the code | Standing | Page | Note |
 | --- | --- | --- | --- | --- |
-| `derived` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the two levels are ruled (2026-11-14), not the words; in `method.md`; the quote is of all |
-| `matched` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the two levels are ruled (2026-11-14), not the words; in `method.md`; the quote is of all |
-| `parsed` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the two levels are ruled (2026-11-14), not the words; in `method.md`; the quote is of all |
-| `read` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the two levels are ruled (2026-11-14), not the words; in `method.md`; the quote is of all |
-| `synthesized` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the two levels are ruled (2026-11-14), not the words; in `method.md`; the quote is of all |
+| `derived` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `method.md`: the two levels are ruled (2026-11-14), not the words; the quote is of all |
+| `matched` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `method.md`: the two levels are ruled (2026-11-14), not the words; the quote is of all |
+| `parsed` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `method.md`: the two levels are ruled (2026-11-14), not the words; the quote is of all |
+| `read` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `method.md`: the two levels are ruled (2026-11-14), not the words; the quote is of all |
+| `synthesized` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `method.md`: the two levels are ruled (2026-11-14), not the words; the quote is of all |
 
 ## Word of `no-claim-reason` (7)
 
@@ -135,12 +135,12 @@ Spelt: kebab-case.
 
 | Name | In the code | Standing | Page | Note |
 | --- | --- | --- | --- | --- |
-| `failed` | `core.claim._vocab_outcome` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the outcome of a source is ruled (2026-11-28), not the words; in `basis.md`; the quote is of all |
+| `failed` | `core.claim._vocab_outcome` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `basis.md`: the outcome of a source is ruled (2026-11-28), not the words; the quote is of all |
 | `inconclusive` | `core.claim._vocab_outcome` | ruled, 2026-12-23 | [model-claims-replay/open-rulings/vocabulary-and-schema.md](../../../implementation/model-claims-replay/open-rulings/vocabulary-and-schema.md) |  |
 | `partial` | `core.claim._vocab_outcome` | ruled, 2026-12-08 | [wiring-step-3/rulings.md](../wiring-step-3/rulings.md) |  |
-| `refused` | `core.claim._vocab_outcome` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the outcome of a source is ruled (2026-11-28), not the words; in `basis.md`; the quote is of all |
-| `unavailable` | `core.claim._vocab_outcome` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the outcome of a source is ruled (2026-11-28), not the words; in `basis.md`; the quote is of all |
-| `used` | `core.claim._vocab_outcome` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the outcome of a source is ruled (2026-11-28), not the words; in `basis.md`; the quote is of all |
+| `refused` | `core.claim._vocab_outcome` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `basis.md`: the outcome of a source is ruled (2026-11-28), not the words; the quote is of all |
+| `unavailable` | `core.claim._vocab_outcome` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `basis.md`: the outcome of a source is ruled (2026-11-28), not the words; the quote is of all |
+| `used` | `core.claim._vocab_outcome` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `basis.md`: the outcome of a source is ruled (2026-11-28), not the words; the quote is of all |
 
 ## Word of `reason` (25)
 
@@ -149,7 +149,7 @@ Spelt: kebab-case.
 | Name | Class | In the code | Standing | Page | Note |
 | --- | --- | --- | --- | --- | --- |
 | `access-denied` | `denied` | `core.claim._vocab_outcome` | ruled, 2026-12-23 | [reason.md](../reason.md) |  |
-| `address-refused` | `policy` | `core.claim._vocab_outcome` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | its class is ruled (2026-12-09, Q18), not the word; in `reason.md`; the quote is of all |
+| `address-refused` | `policy` | `core.claim._vocab_outcome` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `reason.md`: its class is ruled (2026-12-09, Q18), not the word; the quote is of all |
 | `dir-unlistable` | `fault` | `core.claim._vocab_outcome` | ruled, 2026-12-05 | [reason.md](../reason.md) |  |
 | `download-network-failed` | `fault` | `core.claim._vocab_outcome` | ruled, 2026-12-05 | [reason.md](../reason.md) |  |
 | `download-timeout` | `limit` | `core.claim._vocab_outcome` | ruled, to change, 2026-12-09 | [reason.md](../reason.md) | to be retired; a time limit is `over-` and its setting |
@@ -194,14 +194,14 @@ Spelt: kebab-case.
 | Name | In the code | Standing | Page | Note |
 | --- | --- | --- | --- | --- |
 | `basis-order` | `core.claim._vocab` | ruled, 2026-11-23 | [README.md](../README.md) |  |
-| `default-branch` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `conflict.md`; the quote is of all |
-| `explicit-pin` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `conflict.md`; the quote is of all |
-| `latest` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `conflict.md`; the quote is of all |
+| `default-branch` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `conflict.md`; the quote is of all |
+| `explicit-pin` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `conflict.md`; the quote is of all |
+| `latest` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `conflict.md`; the quote is of all |
 | `no-rule` | `core.claim._vocab` | ruled, 2026-11-28 | [resweep-rulings.md](../resweep-rulings.md) |  |
-| `running-environment` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `conflict.md`; the quote is of all |
-| `source-order` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `conflict.md`; the quote is of all |
-| `strength` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `conflict.md`; the quote is of all |
-| `synthesized-yields` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `conflict.md`; the quote is of all |
+| `running-environment` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `conflict.md`; the quote is of all |
+| `source-order` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `conflict.md`; the quote is of all |
+| `strength` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `conflict.md`; the quote is of all |
+| `synthesized-yields` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `conflict.md`; the quote is of all |
 | `tie-break` | `core.claim._vocab` | ruled, 2026-11-28 | [resweep-rulings.md](../resweep-rulings.md) |  |
 
 ## Word of `source-kind` (19)
@@ -210,25 +210,25 @@ Spelt: kebab-case.
 
 | Name | In the code | Standing | Page | Note |
 | --- | --- | --- | --- | --- |
-| `artifact-content` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `source.md`; the quote is of all |
-| `artifact-name` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `source.md`; the quote is of all |
-| `build-backend` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `source.md`; the quote is of all |
-| `caller` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `source.md`; the quote is of all |
-| `card` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `source.md`; the quote is of all |
+| `artifact-content` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `source.md`; the quote is of all |
+| `artifact-name` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `source.md`; the quote is of all |
+| `build-backend` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `source.md`; the quote is of all |
+| `caller` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `source.md`; the quote is of all |
+| `card` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `source.md`; the quote is of all |
 | `companion-file` | `core.claim._vocab` | ruled, 2026-12-17 | [source.md](../source.md) |  |
-| `config` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `source.md`; the quote is of all |
-| `core-metadata` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `source.md`; the quote is of all |
-| `environment` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `source.md`; the quote is of all |
-| `fragment` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `source.md`; the quote is of all |
-| `linked-document` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `source.md`; the quote is of all |
-| `lock-file` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `source.md`; the quote is of all |
-| `manifest` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `source.md`; the quote is of all |
-| `package-file` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `source.md`; the quote is of all |
-| `pin-file` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `source.md`; the quote is of all |
-| `pointer` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `source.md`; the quote is of all |
-| `registry` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `source.md`; the quote is of all |
-| `repository` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `source.md`; the quote is of all |
-| `session` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `source.md`; the quote is of all |
+| `config` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `source.md`; the quote is of all |
+| `core-metadata` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `source.md`; the quote is of all |
+| `environment` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `source.md`; the quote is of all |
+| `fragment` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `source.md`; the quote is of all |
+| `linked-document` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `source.md`; the quote is of all |
+| `lock-file` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `source.md`; the quote is of all |
+| `manifest` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `source.md`; the quote is of all |
+| `package-file` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `source.md`; the quote is of all |
+| `pin-file` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `source.md`; the quote is of all |
+| `pointer` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `source.md`; the quote is of all |
+| `registry` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `source.md`; the quote is of all |
+| `repository` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `source.md`; the quote is of all |
+| `session` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `source.md`; the quote is of all |
 
 ## Word of `stand-in-technique` (4)
 
@@ -250,40 +250,40 @@ Spelt: kebab-case.
 | `architecture-comparison` | `matched` | `core.claim._vocab` | ruled, 2026-12-21 | [method.md](../method.md) | the quote is of `weight-comparison` and `architecture-comparison`, named just above it |
 | `bundled-library` | `synthesized` | `core.claim._techniques` | ruled, 2026-12-09 | [wiring-step-5/output-change-rulings.md](../wiring-step-5/output-change-rulings.md) |  |
 | `byte-count` | `derived` | `core.claim._techniques` | ruled, 2026-12-08 | [wiring-step-2/content-facts.md](../wiring-step-2/content-facts.md) |  |
-| `call-keyword` | `parsed` | `core.claim._techniques` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `method.md`; the quote is of all |
-| `caller-frame` | `derived` | `core.claim._techniques` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `method.md`; the quote is of all |
-| `code-lookup` | `derived` | `core.claim._techniques` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `method.md`; the quote is of all |
-| `content-hash` | `derived` | `core.claim._techniques` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `method.md`; the quote is of all |
-| `content-type` | `matched` | `core.claim._techniques` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | keep: it names the match, though a field is `content_type`; in `method.md`; the quote is of all |
+| `call-keyword` | `parsed` | `core.claim._techniques` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `method.md`; the quote is of all |
+| `caller-frame` | `derived` | `core.claim._techniques` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `method.md`; the quote is of all |
+| `code-lookup` | `derived` | `core.claim._techniques` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `method.md`; the quote is of all |
+| `content-hash` | `derived` | `core.claim._techniques` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `method.md`; the quote is of all |
+| `content-type` | `matched` | `core.claim._techniques` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `method.md`: keep: it names the match, though a field is `content_type`; the quote is of all |
 | `conventional-file-name` | `synthesized` | `core.claim._vocab` | ruled, 2026-12-23 | [method.md](../method.md) |  |
-| `copyright-lines` | `parsed` | `core.claim._techniques` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `method.md`; the quote is of all |
-| `element-count` | `derived` | `core.claim._techniques` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `method.md`; the quote is of all |
+| `copyright-lines` | `parsed` | `core.claim._techniques` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `method.md`; the quote is of all |
+| `element-count` | `derived` | `core.claim._techniques` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `method.md`; the quote is of all |
 | `environment-inspection` | `derived` | `core.claim._techniques` | ruled, 2026-12-09 | [wiring-step-5/output-change-rulings.md](../wiring-step-5/output-change-rulings.md) |  |
-| `file-directive` | `read` | `core.claim._techniques` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `method.md`; the quote is of all |
+| `file-directive` | `read` | `core.claim._techniques` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `method.md`; the quote is of all |
 | `file-extension` | `synthesized` | `core.claim._techniques` | ruled, 2026-12-23 | [model-claims-replay/open-rulings/vocabulary-and-schema.md](../../../implementation/model-claims-replay/open-rulings/vocabulary-and-schema.md) | ruled for a model format; also used for a content type |
-| `file-name-stem` | `synthesized` | `core.claim._techniques` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `method.md`; the quote is of all |
-| `file-stat` | `derived` | `core.claim._techniques` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `method.md`; the quote is of all |
+| `file-name-stem` | `synthesized` | `core.claim._techniques` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `method.md`; the quote is of all |
+| `file-stat` | `derived` | `core.claim._techniques` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `method.md`; the quote is of all |
 | `first-paragraph` | `parsed` | `core.claim._techniques` | ruled, 2026-12-09 | [wiring-step-6/claims.md](../wiring-step-6/claims.md) |  |
-| `format-implied` | `synthesized` | `core.claim._techniques` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `method.md`; the quote is of all |
+| `format-implied` | `synthesized` | `core.claim._techniques` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `method.md`; the quote is of all |
 | `format-signature` | `derived` | `core.claim._techniques` | ruled, 2026-12-23 | [method.md](../method.md) |  |
 | `identifier-composition` | `synthesized` | `core.claim._techniques` | ruled, 2026-12-09 | [default-lookup.md](../default-lookup.md) |  |
 | `installed-requirement-match` | `matched` | `core.claim._techniques` | ruled, 2026-12-09 | [wiring-step-5/output-change-rulings.md](../wiring-step-5/output-change-rulings.md) |  |
-| `label-summary` | `synthesized` | `core.claim._techniques` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `method.md`; the quote is of all |
+| `label-summary` | `synthesized` | `core.claim._techniques` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `method.md`; the quote is of all |
 | `library-file-suffix` | `synthesized` | `core.claim._techniques` | ruled, 2026-12-09 | [wiring-step-5/output-change-rulings.md](../wiring-step-5/output-change-rulings.md) |  |
 | `license-name` | `parsed` | `core.claim._vocab` | ruled, 2026-12-23 | [reason.md](../reason.md) |  |
-| `license-text` | `matched` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `method.md`; the quote is of all |
+| `license-text` | `matched` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `method.md`; the quote is of all |
 | `list-split` | `parsed` | `core.claim._techniques` | ruled, 2026-12-08 | [method.md](../method.md) |  |
 | `merkle-root` | `derived` | `core.claim._techniques` | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) |  |
 | `module-attribute` | `parsed` | `core.claim._techniques` | ruled, 2026-12-08 | [wiring-step-4/questions.md](../wiring-step-4/questions.md) |  |
 | `module-docstring` | `parsed` | `core.claim._techniques` | ruled, 2026-12-08 | [wiring-step-4/claims.md](../wiring-step-4/claims.md) |  |
-| `packed-version` | `derived` | `core.claim._techniques` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `method.md`; the quote is of all |
+| `packed-version` | `derived` | `core.claim._techniques` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `method.md`; the quote is of all |
 | `pointer-oid` | `read` | `core.claim._techniques` | ruled, 2026-12-08 | [method.md](../method.md) |  |
 | `relation-implied` | `synthesized` | `core.claim._vocab` | ruled, 2026-12-20 | [method.md](../method.md) |  |
 | `same-folder-grouping` | `synthesized` | `core.claim._vocab` | ruled, 2026-12-17 | [method.md](../method.md) |  |
 | `stated-count` | `read` | `core.claim._techniques` | ruled, 2026-12-17 | [method.md](../method.md) |  |
 | `tag-prefix` | `parsed` | `core.claim._techniques` | ruled, 2026-12-09 | [wiring-step-6/claims.md](../wiring-step-6/claims.md) |  |
 | `template-composition` | `synthesized` | `core.claim._techniques` | ruled, 2026-12-09 | [wiring-step-5/output-change-rulings.md](../wiring-step-5/output-change-rulings.md) |  |
-| `tensor-element-sum` | `derived` | `core.claim._techniques` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `method.md`; the quote is of all |
-| `url-path` | `parsed` | `core.claim._techniques` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | in `method.md`; the quote is of all |
+| `tensor-element-sum` | `derived` | `core.claim._techniques` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `method.md`; the quote is of all |
+| `url-path` | `parsed` | `core.claim._techniques` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `method.md`; the quote is of all |
 | `vcs-tag` | `synthesized` | `core.claim._techniques` | ruled, 2026-12-08 | [wiring-step-4/claims.md](../wiring-step-4/claims.md) |  |
 | `weight-comparison` | `matched` | `core.claim._vocab` | ruled, 2026-12-21 | [method.md](../method.md) | the quote is of `weight-comparison` and `architecture-comparison`, named just above it |

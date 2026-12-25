@@ -16,11 +16,12 @@ Every name the provenance records of Pitloom write, read from the code by
 name is written by hand here or in the script.
 
 The rulings are the rows of `scripts/name_ledger/rulings.tsv`, kept by hand. A
-name is ruled only where a page says that the owner ruled the name itself; a
-name a page only uses, or a page agreed as a whole, does not rule it. "Taken,
-not ruled": the code took the name and no such words were found; its page, if
-one is given, uses or defines the name. "Ruled, to change": a ruling renames or
-retires it, and the code has not followed yet.
+name is ruled only where a page says that the owner ruled the name itself, or
+accepted a list the name is on (2026-12-25, below); a name a page only uses, or
+a page agreed as a whole, does not rule it. "Taken, not ruled": the code took
+the name and no such words were found; its page, if one is given, uses or
+defines the name. "Ruled, to change": a ruling renames or retires it, and the
+code has not followed yet.
 
 ## Rulings of 2026-12-24
 
@@ -70,7 +71,7 @@ Accepted by the owner on 2026-12-25, as the ledger then stood:
 - each of the 7 names proposed (`property.type_members` as
   `property.type_member` is one).
 
-Two names the ledger does not list, to another word, the same day:
+Names the ledger does not list, to another word, the same day:
 
 - the field `home_page` of a conflict record becomes `home_page_url`: its value
   is a URL;
@@ -114,7 +115,7 @@ then run it by hand.
 | Word of a setting's value | [settings.md](settings.md) | 18 | 18 | 0 | 0 | 0 |
 | Field of a default | [settings.md](settings.md) | 1 | 1 | 0 | 0 | 0 |
 | Word of `applies_to` | [settings.md](settings.md) | 4 | 4 | 0 | 0 | 0 |
-| Field name | [fields.md](fields.md) | 153 | 151 | 1 | 0 | 1 |
+| Field name | [fields.md](fields.md) | 152 | 151 | 1 | 0 | 0 |
 | Word of `asserter` | [words.md](words.md) | 5 | 5 | 0 | 0 | 0 |
 | Word of `basis` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
 | Word of `candidate-status` | [words.md](words.md) | 3 | 3 | 0 | 0 | 0 |
@@ -132,11 +133,11 @@ then run it by hand.
 | Word of `source-kind` | [words.md](words.md) | 19 | 19 | 0 | 0 | 0 |
 | Word of `stand-in-technique` | [words.md](words.md) | 4 | 3 | 1 | 0 | 0 |
 | Word of `technique` | [words.md](words.md) | 40 | 40 | 0 | 0 | 0 |
-| Every name |  | 476 | 465 | 10 | 0 | 1 |
+| Every name |  | 475 | 465 | 10 | 0 | 0 |
 
 ## Names that break the naming rule
 
-None is open: each that breaks it is kept, by a ruling.
+None is open: each that breaks it is kept, or is to change, by a ruling.
 
 ## What the ledger does not say
 

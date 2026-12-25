@@ -157,7 +157,7 @@ def _breaks(names: tuple[Name, ...], rows: _Rows) -> list[list[str]]:
             title = kind_of(name.kind).title
             body.append([f"`{name.name}`", title, problem, row.note])
     if not body:
-        return [_wrap("None is open: each that breaks it is kept, by a ruling.")]
+        return [_wrap("None is open: each that breaks it is kept, or is to change, by a ruling.")]
     head = ["Name", "What it is", "Breaks the rule", "Recommended"]
     return [_wrap("Open: the owner has yet to rule on each."), _table(head, body)]
 
@@ -168,8 +168,9 @@ _INTRO: Final = (
     "it. No name is written by hand here or in the script.",
     "The rulings are the rows of `scripts/name_ledger/rulings.tsv`, kept by "
     "hand. A name is ruled only where a page says that the owner ruled the "
-    "name itself; a name a page only uses, or a page agreed as a whole, does "
-    'not rule it. "Taken, not ruled": the code took the name and no such words '
+    "name itself, or accepted a list the name is on (2026-12-25, below); a "
+    "name a page only uses, or a page agreed as a whole, does not rule it. "
+    '"Taken, not ruled": the code took the name and no such words '
     'were found; its page, if one is given, uses or defines the name. "Ruled, '
     'to change": a ruling renames or retires it, and the code has not followed '
     "yet.",
@@ -232,7 +233,7 @@ _ACCEPTED: Final = (
         ),
     ),
     (
-        "Two names the ledger does not list, to another word, the same day:",
+        "Names the ledger does not list, to another word, the same day:",
         (
             "the field `home_page` of a conflict record becomes `home_page_url`: "
             "its value is a URL;",

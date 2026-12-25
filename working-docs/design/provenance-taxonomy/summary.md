@@ -111,8 +111,7 @@ review of that commit:
 Beside the steps: the manual check compares model facts across wheel
 routes (#729); flaky-test fixes (#727, #730).
 
-Open: the owner's pass over the "taken" names of the ledger (step 9 Q6;
-no ledger yet); the code of the tool-version warning and a check before
+Open: the code of the tool-version warning and a check before
 the merge-made id (late rulings 1, 2); where the source-outcome text
 goes (late 4); not both `eligibility_rule` and `reason` (step 8 Q13): taken,
 to confirm.

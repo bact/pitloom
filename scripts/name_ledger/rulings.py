@@ -11,7 +11,7 @@ folder; the date of the ruling; words quoted from the page; how a name
 that breaks the ruled spelling is held (:data:`BREAKS`); and a note.
 
 A name is ``ruled`` only where the page says that the owner ruled the
-name itself. So a ruled row needs a page, a date and a quote, and each
+name itself, or accepted a list the name is on. So a ruled row needs a page, a date and a quote, and each
 must be on the page: a row cannot cite what is not there. Where the quote
 does not hold the name, the note says how the quote is of it, in words
 with :data:`REASON`.
