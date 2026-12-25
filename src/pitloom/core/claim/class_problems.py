@@ -17,7 +17,7 @@ from collections.abc import Iterable
 
 from pitloom.core.claim._problems import ClaimProblem
 
-__all__ = ["blocking", "class_problems"]
+__all__ = ["blocking", "class_problems", "is_class_segment"]
 
 _PREFIX = "reason-class-"
 
@@ -31,3 +31,9 @@ def blocking(problems: Iterable[ClaimProblem]) -> tuple[ClaimProblem, ...]:
 def class_problems(problems: Iterable[ClaimProblem]) -> tuple[ClaimProblem, ...]:
     """The problems of *problems* that are of a reason's class."""
     return tuple(p for p in problems if p.code.startswith(_PREFIX))
+
+
+def is_class_segment(segment: str) -> bool:
+    """Whether *segment* of a claim or outcome string is that of the key
+    ``Reason-Class``, however badly it is written."""
+    return segment.partition(":")[0].partition("|")[0].strip() == "Reason-Class"

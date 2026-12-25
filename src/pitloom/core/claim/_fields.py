@@ -48,7 +48,7 @@ from pitloom.core.claim._outcome import (
     parse_outcome_string,
 )
 from pitloom.core.claim._problems import ClaimProblem, problem
-from pitloom.core.claim._reasons import reason_class_problem
+from pitloom.core.claim._reasons import record_class_problem
 from pitloom.core.claim._records import Claim, SourceRef
 from pitloom.core.claim._string import (
     KEY_ORDER,
@@ -277,7 +277,7 @@ def parse_claim_record(
         resolutions=reader.items("resolution"),
         expansions=reader.items("expansion"),
     )
-    code = reason_class_problem(claim.reason, reader.text("reason_class"))
+    code = record_class_problem(claim.reason, reader.values)
     if code is not None:
         reader.problems.append(problem(code, "reason_class"))
     return ParsedClaim(claim=claim, problems=tuple(reader.problems))

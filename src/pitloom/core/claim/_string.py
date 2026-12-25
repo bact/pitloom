@@ -87,6 +87,7 @@ from pitloom.core.claim._vocab import (
     METHOD_CLASSES,
     SOURCE_KINDS,
 )
+from pitloom.core.claim.class_problems import is_class_segment
 from pitloom.core.provenance import (
     provenance_json_text,
     sanitize_provenance_text,
@@ -158,18 +159,14 @@ _SOURCE_PARTS: Final[frozenset[str]] = frozenset(SOURCE_KEYS) - {"Source"}
 
 # The codes of what the parser cannot read (rule `grammar`, but
 # `value-not-in-list`, rule R1):
-# - `empty-string`: the string is empty (place "").
-# - `bad-separator`: a `|` not written as " | ".
-# - `no-key`: a segment with no "Key: " before its value.
-# - `unknown-key`: a key not in KEY_ORDER (spelt exactly, case included).
-# - `repeated-key`: a key, or a numbered key's n, given before; the first
-#   is kept.
-# - `value-not-in-list`: a value outside the closed vocabulary of its key
-#   (place `segment[<n>].<key>`); it is dropped.
-# - `no-source`: Kind, Location, Container or Listed with no Source;
-#   dropped.
-# - `numbering-gap`: the n of a numbered key do not run 1, 2, ...; read in
-#   order of n.
+# - `empty-string` (place ""); `bad-separator`: a `|` not written " | ".
+# - `no-key`: no "Key: "; `unknown-key`: not in KEY_ORDER, spelt exactly.
+# - `repeated-key`: a key, or a numbered n, given before; the first is kept.
+# - `value-not-in-list`: outside the closed vocabulary of its key (place
+#   `segment[<n>].<key>`); dropped.
+# - `no-source` (dropped): Kind, Location, Container or Listed with no Source.
+# - `numbering-gap`: the n do not run 1, 2, ...; read in order of n.
+# Any of these on the class segment is `reason-class-malformed` (rule R12).
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -333,19 +330,25 @@ class SegmentReader:
             self.problem("empty-string", 0)
             return
         for index, segment in enumerate(text.split(_SEPARATOR), start=1):
-            if "|" in segment:
-                self.problem("bad-separator", index)
-                continue
-            key, colon, rest = segment.partition(":")
-            if not colon or not rest.startswith(" "):
-                self.problem("no-key", index)
-                continue
+            met = len(self.problems)
+            self._segment(segment, index)
+            # Whatever is wrong with the class segment costs the class only.
+            if len(self.problems) > met and is_class_segment(segment):
+                del self.problems[met:]
+                self.problem("reason-class-malformed", index, "Reason-Class")
+
+    def _segment(self, segment: str, index: int) -> None:
+        key, colon, rest = segment.partition(":")
+        if "|" in segment:
+            self.problem("bad-separator", index)
+        elif not colon or not rest.startswith(" "):
+            self.problem("no-key", index)
+        else:
             self._key(key, unescape_provenance_value(rest[1:]), index)
 
     def _key(self, key: str, value: str, index: int) -> None:
         stem, dash, digits = key.partition("-")
-        # A plain key may hold a ``-`` (``Reason-Class``): looked for first.
-        if key in self.keys:
+        if key in self.keys:  # first: a plain key may hold a ``-``
             self._keep(self.plain, key, value, index)
         elif dash:
             number = _number(digits)
@@ -394,9 +397,11 @@ class SegmentReader:
         return tuple(by_number[number][1] for number in numbers)
 
     def check_reason_class(self) -> None:
-        """``Reason-Class`` beside ``Reason``
-        (:func:`~pitloom.core.claim._reasons.reason_class_problem`)."""
+        """:func:`~pitloom.core.claim._reasons.reason_class_problem`."""
         written = self.plain.get("Reason-Class")
+        codes = {found.code for _, found in self.problems}
+        if written is None and "reason-class-malformed" in codes:
+            return
         code = reason_class_problem(self.text("Reason"), self.text("Reason-Class"))
         if code is not None:
             index = (written or self.plain["Reason"])[0]

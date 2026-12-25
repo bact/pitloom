@@ -29,9 +29,15 @@ from pitloom.core.claim import (
     SourceRef,
     claim_string,
     parse_claim_string,
+    reason_class,
+)
+from pitloom.core.claim.class_problems import (
+    blocking,
+    class_problems,
+    is_class_segment,
 )
 
-__all__ = ["contained_claim_text", "cut_claim_text"]
+__all__ = ["classed_claim_text", "contained_claim_text", "cut_claim_text"]
 
 #: What parts the segments of a claim string.
 _SEPARATOR = " | "
@@ -72,7 +78,9 @@ def contained_claim_text(text: ClaimText, label: str, container: str) -> ClaimTe
     or does not parse whole."""
     parsed = parse_claim_string(text, field="")
     named = claim_string(Claim(field="", source=SourceRef(label=label)))
-    if parsed.problems or not (text == named or text.startswith(named + _SEPARATOR)):
+    if blocking(parsed.problems) or not (
+        text == named or text.startswith(named + _SEPARATOR)
+    ):
         return text
     held = Claim(field="", source=SourceRef(label=label, container=container))
     return _placed(text, "Container", _segment(held, "Container"))
@@ -84,7 +92,32 @@ def cut_claim_text(text: ClaimText) -> ClaimText:
     already or does not parse whole."""
     parsed = parse_claim_string(text, field="")
     change = parsed.claim.change or ChangeSteps()
-    if parsed.problems or CHANGE_CUT in change.kinds:
+    if blocking(parsed.problems) or CHANGE_CUT in change.kinds:
         return text
     cut = Claim(field="", change=ChangeSteps(kinds=(*change.kinds, CHANGE_CUT)))
     return _placed(text, "Change", _segment(cut, "Change"))
+
+
+def classed_claim_text(text: ClaimText) -> tuple[ClaimText, str]:
+    """*text* with the class of its reason as its ``Reason-Class`` (none
+    without a reason), and the codes of what was wrong with the class it
+    had; *text* itself and ``""`` when nothing was, or when it does not read
+    whole."""
+    parsed = parse_claim_string(text, field="")
+    found = class_problems(parsed.problems)
+    if not found or blocking(parsed.problems):
+        return text, ""
+    reason = parsed.claim.reason
+    segments = text.split(_SEPARATOR)
+    held = [part for part in segments if not is_class_segment(part)]
+    classed = ClaimText(_SEPARATOR.join(held))
+    if reason is not None:
+        if reason_class(reason) is None:
+            # A later reason: its class is kept, given once.
+            written = [part for part in segments if is_class_segment(part)][:1]
+            for part in written:
+                classed = _placed(classed, "Reason-Class", part)
+        else:
+            own = _segment(Claim(field="", reason=reason), "Reason-Class")
+            classed = _placed(classed, "Reason-Class", own)
+    return classed, ", ".join(sorted({one.code for one in found}))

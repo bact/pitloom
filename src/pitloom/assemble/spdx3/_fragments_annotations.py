@@ -32,6 +32,10 @@ from typing import Any
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._fragments_classless import (
+    classed_statement,
+    classless_statement,
+)
 from pitloom.assemble.spdx3._fragments_equal import same_json
 from pitloom.assemble.spdx3._fragments_flip import newer_fields_statement
 from pitloom.assemble.spdx3._fragments_hashes import hash_conflict
@@ -60,7 +64,11 @@ def _says_the_same(held: spdx3.Annotation, obj: spdx3.Annotation) -> bool:
     first, second = held.statement, obj.statement
     if not first or not second or first == second:
         return True
-    return same_json(first, second) or newer_fields_statement(first, second) is not None
+    return (
+        same_json(first, second)
+        or newer_fields_statement(first, second) is not None
+        or classed_statement(first, second) is not None
+    )
 
 
 def _key(
@@ -74,7 +82,12 @@ def _key(
         str(annotation.spdxId).partition("#")[0],
         surviving(_endpoint_id(annotation.subject)),
         frozenset(surviving(_endpoint_id(agent)) for agent in agents),
-        *(part for part in _signature(annotation) if part[0] != "subject"),
+        *(
+            part
+            for part in _signature(annotation)
+            if part[0] not in ("subject", "statement")
+        ),
+        classless_statement(annotation.statement or ""),
     )
 
 

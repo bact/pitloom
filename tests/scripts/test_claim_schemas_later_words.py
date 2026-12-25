@@ -146,7 +146,8 @@ def _sound(name: str, statement: _Json) -> bool:
     if name == cs.RUN:  # a merge reads one whose class is bad
         return run_record_is_valid(statement) and not cs.bad_default_class(statement)
     if name == cs.CONFLICT:
-        return parse_conflict_statement(statement).usable_record is not None
+        read = parse_conflict_statement(statement)  # a bad class is usable
+        return read.record is not None and not read.problems
     if name == cs.ENRICHMENT:  # a fields statement with values
         fields = {"schema": cm.FIELDS_SCHEMA_V2, "kind": cm.FIELDS_KIND}
         statement = {**statement, **fields}

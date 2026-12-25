@@ -34,6 +34,7 @@ from pitloom.core.claim import (
     outcome_string,
     parse_claim_string,
 )
+from pitloom.core.claim.class_problems import blocking
 from pitloom.core.claim.entry import ClaimEntry, StandInText
 from pitloom.core.internal_error import InternalError
 from pitloom.core.provenance import provenance_record
@@ -218,8 +219,9 @@ def claim_entry_record(field: str, text: ClaimText) -> Any:
             return records[0]
         return records
     parsed = parse_claim_string(text, field=field)
-    if parsed.problems:
-        codes = ", ".join(p.code for p in parsed.problems)
+    broken = blocking(parsed.problems)
+    if broken:
+        codes = ", ".join(p.code for p in broken)
         raise InternalError(f"a claim string of {field!r} does not read: {codes}")
     return claim_record(parsed.claim)
 

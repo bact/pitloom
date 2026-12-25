@@ -59,12 +59,15 @@ from pitloom.core.agrees_left_out import kept_agrees
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import (
     SCHEMA_BASE,
+    ClaimText,
     ConflictRecord,
     SourceOutcome,
     outcome_problems,
+    parse_claim_string,
 )
 from pitloom.core.claim.conflict import conflict_statement, record_escaped
 from pitloom.core.claim.entry import ClaimEntry, joined_records
+from pitloom.core.claim.text_edit import classed_claim_text
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.models import generate_spdx_id
 from pitloom.core.project import ConflictCandidate
@@ -80,7 +83,10 @@ from pitloom.core.untrusted_text import (
 )
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.messages import emit
-from pitloom.messages.claims import CLAIM_INVALID_SOURCE_OUTCOME
+from pitloom.messages.claims import (
+    CLAIM_INVALID_REASON_CLASS,
+    CLAIM_INVALID_SOURCE_OUTCOME,
+)
 
 #: Statement-schema URL for a preserved verbatim artifact-metadata blob (P1).
 #: A scalar is its :func:`~pitloom.core.scalar_text.scalar_text`;
@@ -327,8 +333,24 @@ def build_provenance_annotation(
 
 def _sound_entry(entry: str) -> str:
     """*entry* with each bad entry of ``agrees`` left out of its claims
-    (:func:`~pitloom.core.agrees_left_out.kept_agrees`); an entry that
-    keeps no claims as it is."""
+    (:func:`~pitloom.core.agrees_left_out.kept_agrees`); a claim string with
+    the class of its reason, said once when it had another or none
+    (:func:`~pitloom.core.claim.text_edit.classed_claim_text`); any other
+    entry as it is."""
+    if isinstance(entry, ClaimText) and not isinstance(entry, ClaimEntry):
+        classed, rules = classed_claim_text(entry)
+        if rules:
+            source = parse_claim_string(classed, field="").claim.source
+            named = (source.label if source else "") or "-"
+            emit(
+                log,
+                CLAIM_INVALID_REASON_CLASS,
+                logging.WARNING,
+                once=f"reason-class|{named}|{rules}",
+                file=named,
+                broken_rules=rules,
+            )
+        return classed
     if not isinstance(entry, ClaimEntry):
         return entry
     return ClaimEntry.of(tuple(kept_agrees(claim) for claim in entry.claims))

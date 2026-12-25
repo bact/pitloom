@@ -27,7 +27,9 @@ The rule: the claim form is kept wherever it loses nothing.
   standing for its field on a ``Metadata provenance/2:`` line keep it,
   by the same reading; an entry given twice is kept once; two different
   claims of one field both stay (nothing is lost); a provenance line left
-  empty goes; a source outcome's line given twice is kept once.
+  empty goes; a source outcome's or claim string's line given twice is kept
+  once. A claim or outcome with and without the class of its reason is one,
+  kept classed.
 
 See also: :mod:`pitloom.assemble.spdx3._fragments_props` (the callers) and
 :mod:`pitloom.assemble.spdx3._provenance_fields_read` (the statements).
@@ -38,6 +40,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from pitloom.assemble.spdx3._fragments_classless import classless_line
 from pitloom.assemble.spdx3._fragments_flip_project import entry_kept
 from pitloom.assemble.spdx3._main_package_provenance import RETIRED_FIELDS
 from pitloom.assemble.spdx3._provenance_comment import (
@@ -55,6 +58,7 @@ from pitloom.core.claim import (
     parse_claim_string,
 )
 from pitloom.core.claim.class_problems import blocking
+from pitloom.core.claim.line import is_claim_line
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.provenance import (
     joined_notes,
@@ -194,9 +198,29 @@ def _claimed(lines: list[str]) -> dict[str, list[ParsedClaim]]:
     return claimed
 
 
+def _spellings(lines: list[str]) -> dict[str, str]:
+    """Each claim entry, claim string line and source outcome line of
+    *lines* as it is kept, by its spelling with no class: the classed one
+    when given (:mod:`pitloom.assemble.spdx3._fragments_classless`)."""
+    found: dict[str, str] = {}
+    for line in lines:
+        read = read_provenance_comment_line(line)
+        if read is not None and read.prefix == CLAIM_COMMENT_PREFIX:
+            items = [(read.prefix, part) for part in read.parts]
+        elif is_claim_line(line) or read_source_outcome_line(line) is not None:
+            items = [("", line)]
+        else:
+            continue
+        for prefix, item in items:
+            key = prefix + classless_line(item)
+            found[key] = max(found.get(key, ""), item, key=len)
+    return found
+
+
 def _kept_parts(
     found: ProvenanceCommentLine,
     claimed: dict[str, list[ParsedClaim]],
+    spelled: dict[str, str],
     seen: set[str],
 ) -> list[str]:
     """The parts of the provenance line *found* that stay: not of a field
@@ -207,13 +231,13 @@ def _kept_parts(
     parts = []
     for part in found.parts:
         name, _, text = part.partition(": ")
-        key = f"{found.prefix}{part}"
+        key = f"{found.prefix}{classless_line(part) if claims else part}"
         if name in RETIRED_FIELDS or key in seen:
             continue
         if claimed and not claims and _covered(name, text, claimed):
             continue
         seen.add(key)
-        parts.append(part)
+        parts.append(spelled.get(key, part) if claims else part)
     return parts
 
 
@@ -223,29 +247,34 @@ def one_comment_form(comment: str) -> str:
     provenance kept as they are."""
     lines = comment.split("\n")
     claimed = _claimed(lines)
+    spelled = _spellings(lines)
     seen: set[str] = set()
     kept: list[str] = []
     for line in lines:
-        found = _kept(line, claimed, seen)
+        found = _kept(line, claimed, spelled, seen)
         if found is not None:
             kept.append(found)
     return "\n".join(kept)
 
 
 def _kept(
-    line: str, claimed: dict[str, list[ParsedClaim]], seen: set[str]
+    line: str,
+    claimed: dict[str, list[ParsedClaim]],
+    spelled: dict[str, str],
+    seen: set[str],
 ) -> str | None:
     """*line* as :func:`one_comment_form` keeps it, ``None`` when it goes;
     *seen* holds the entries and outcome lines already kept."""
     found = read_provenance_comment_line(line)
     if found is None:
-        if read_source_outcome_line(line) is None:
+        if read_source_outcome_line(line) is None and not is_claim_line(line):
             return line
-        if line in seen:
-            return None  # a source outcome given twice is kept once
-        seen.add(line)
-        return line
-    parts = _kept_parts(found, claimed, seen)
+        key = classless_line(line)
+        if key in seen:
+            return None  # a source outcome or claim given twice is kept once
+        seen.add(key)
+        return spelled.get(key, line)
+    parts = _kept_parts(found, claimed, spelled, seen)
     if not parts:
         return None
     return found.with_parts(parts)

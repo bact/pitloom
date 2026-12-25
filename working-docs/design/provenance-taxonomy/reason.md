@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-28
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -332,6 +332,14 @@ The names of the six classes (step 9 Q17) and the classes of
 were ruled the same day ([below](#ruled-2026-12-09-the-class-names-and-three-classes)). Not built: the function `reason_class`
 exists in `_reasons.py`, but no printer or reader writes either key. A format-gap entry (FG-26) records that SPDX
 has no general place for it: justification exists only for VEX.
+
+**Built: how a bad class is read.** A class that is missing, not the
+reason's, with no reason, no string or given twice costs only itself
+(`claim-invalid/reason-class`); the claim, outcome or record is read. A
+class word outside the list, beside a known reason, is deliberately
+treated two ways: the generated schemas accept it, as they accept any
+kebab-case word a later release may register, while this version's
+reader reports `reason-class-wrong` and reads past it.
 
 ### A class is not a catalogue family
 

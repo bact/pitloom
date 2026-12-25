@@ -94,6 +94,8 @@ def _every_bad_problem() -> list[ClaimProblem]:
         found += parse_fields_statement_v2(statement).problems
     for conflict, _ in BAD_CONFLICT_STATEMENTS.values():
         found += parse_conflict_statement(conflict).problems
+    # A badly written class, which no statement above holds.
+    found += parse_claim_string("Source: a | Reason-Class", field="f").problems
     return found
 
 

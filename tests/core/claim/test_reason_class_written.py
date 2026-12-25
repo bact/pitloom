@@ -139,8 +139,7 @@ def test_a_conflict_record_writes_and_checks_the_classes(
     parsed = cf.parse_conflict_statement(wrong)
     assert _codes(parsed.problems) == [code]
     # The class alone costs nothing: the record is read.
-    assert parsed.record == cf.parse_conflict_statement(statement).record
-    assert parsed.usable_record is None
+    assert parsed.usable_record == cf.parse_conflict_statement(statement).record
 
 
 def test_an_edit_of_a_claim_text_keeps_the_class_in_place() -> None:

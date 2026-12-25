@@ -26,7 +26,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from types import MappingProxyType
-from typing import Final, Literal
+from typing import Any, Final, Literal
 
 from pitloom.core.claim._vocab_outcome import (
     NO_CLAIM_REASONS,
@@ -69,6 +69,7 @@ __all__ = [
     "ReasonClass",
     "reason_class",
     "reason_class_problem",
+    "record_class_problem",
     "reasons_of_class",
     "reasons_of_outcome",
 ]
@@ -177,6 +178,21 @@ def reason_class_problem(
     if written is not None and (reason is None or no_reason):
         return "reason-class-without-reason"
     return None
+
+
+def record_class_problem(
+    reason: str | None, record: Mapping[Any, object], *, no_reason: bool = False
+) -> str | None:
+    """:func:`reason_class_problem` of the ``reason_class`` of the JSON
+    object *record*; one that is no string is ``reason-class-malformed``."""
+    written = record.get("reason_class")
+    if "reason_class" in record and not isinstance(written, str):
+        return "reason-class-malformed"
+    return reason_class_problem(
+        reason,
+        written if isinstance(written, str) else None,
+        no_reason=no_reason,
+    )
 
 
 def reasons_of_class(class_name: str) -> tuple[str, ...]:

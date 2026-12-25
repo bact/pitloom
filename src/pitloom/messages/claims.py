@@ -104,27 +104,28 @@ CLAIM_INVALID_ENTRY: Final = Message(
     since="0.26.0",
 )
 
-#: A reason class, beside a reason a fragment states, that breaks a rule.
+#: A reason class, beside a reason Pitloom did not write, that breaks a rule.
 REASON_CLASS_BROKEN_LINE: Final = Line(
     level="WARNING",
     template="FILE=%(file)s: a reason class breaks a rule (%(broken_rules)s); "
-    "read without it",
+    "the class is ignored",
 )
 CLAIM_INVALID_REASON_CLASS: Final = Message(
     code="claim-invalid/reason-class",
     condition="invalid",
     lines=(REASON_CLASS_BROKEN_LINE,),
-    summary="A claim, source outcome or conflict record of an SBOM fragment "
-    "has a reason with no class or another one (reason-class-missing, "
-    "reason-class-wrong), or a class with no reason "
-    "(reason-class-without-reason).",
-    did="Read it without the class and kept it; a record written anew takes "
-    "the class of its reason.",
+    summary="A claim, source outcome or conflict record of an SBOM fragment, "
+    "or a claim of a library caller, has a reason with no class or another "
+    "one (reason-class-missing, reason-class-wrong), a class with no reason "
+    "(reason-class-without-reason), or a class that cannot be read, being "
+    "no text or given twice (reason-class-malformed).",
+    did="Ignored the class; it costs nothing else of what holds it. A claim "
+    "or record Pitloom writes anew takes the class of its reason.",
     effect="none",
     actor="user",
     advice="Tell the user which file the line names. The tool that writes "
-    "the fragment gives each reason its class. Do not change the file for "
-    f"them; {ASK_FIRST}",
+    "the fragment, or the code that sets the claim, gives each reason its "
+    f"class. Do not change the file for them; {ASK_FIRST}",
     subject_key="FILE",
     since="0.26.0",
 )

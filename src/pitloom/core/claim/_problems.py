@@ -87,6 +87,7 @@ PROBLEM_CODES: Final[Mapping[str, str]] = MappingProxyType(
         "reason-class-missing": "R12",
         "reason-class-wrong": "R12",
         "reason-class-without-reason": "R12",
+        "reason-class-malformed": "R12",
         "reason-not-of-outcome": "R12",
         "outcome-unavailable": "R12",
         "outcome-missing": "R12",

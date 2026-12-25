@@ -21,7 +21,7 @@ values pages.
 | --- | --- | --- | --- |
 | [`claim-invalid/agreeing-source`](#claim-invalidagreeing-source) | WARNING | A claim from a library caller or an SBOM fragment has, or would give, a source listed as agreeing that breaks a rule of a claim: an AI agent that declares the value (asserter-basis-pair), or a source with no name (source-missing), say. | 0.26.0 |
 | [`claim-invalid/entry`](#claim-invalidentry) | ERROR | A provenance entry set by a library caller, which Pitloom writes other claims from (a list of dependencies, a locked version, a project URL, a base model), breaks a rule of a claim: an AI agent that declares the value (asserter-basis-pair), a claim with no source (source-missing), or text where a claim is needed (no-claim). | 0.26.0 |
-| [`claim-invalid/reason-class`](#claim-invalidreason-class) | WARNING | A claim, source outcome or conflict record of an SBOM fragment has a reason with no class or another one (reason-class-missing, reason-class-wrong), or a class with no reason (reason-class-without-reason). | 0.26.0 |
+| [`claim-invalid/reason-class`](#claim-invalidreason-class) | WARNING | A claim, source outcome or conflict record of an SBOM fragment, or a claim of a library caller, has a reason with no class or another one (reason-class-missing, reason-class-wrong), a class with no reason (reason-class-without-reason), or a class that cannot be read, being no text or given twice (reason-class-malformed). | 0.26.0 |
 | [`claim-invalid/source-outcome`](#claim-invalidsource-outcome) | WARNING | A source outcome of a model or dataset, set by a library caller, breaks a rule of a source outcome: a reason that is not one of the outcome's (reason-not-of-outcome), say. Pitloom writes none that does. | 0.26.0 |
 
 ### `claim-invalid/agreeing-source`
@@ -68,19 +68,21 @@ values pages.
 ### `claim-invalid/reason-class`
 
 - **Level**: WARNING.
-- **Means**: A claim, source outcome or conflict record of an SBOM fragment has
-  a reason with no class or another one (reason-class-missing,
-  reason-class-wrong), or a class with no reason (reason-class-without-reason).
+- **Means**: A claim, source outcome or conflict record of an SBOM fragment, or
+  a claim of a library caller, has a reason with no class or another one
+  (reason-class-missing, reason-class-wrong), a class with no reason
+  (reason-class-without-reason), or a class that cannot be read, being no text
+  or given twice (reason-class-malformed).
 - **SBOM effect**: none: the SBOM states what the input holds.
-- **Pitloom did**: Read it without the class and kept it; a record written anew
-  takes the class of its reason.
+- **Pitloom did**: Ignored the class; it costs nothing else of what holds it. A
+  claim or record Pitloom writes anew takes the class of its reason.
 - **Tell the user**: which file the line names. The tool that writes the
-  fragment gives each reason its class. Do not change the file for them; ask
-  first, and with nobody to ask, report it only.
+  fragment, or the code that sets the claim, gives each reason its class. Do not
+  change the file for them; ask first, and with nobody to ask, report it only.
 - **Lines**:
 
   ```text
-  WARNING: FILE=<file>: a reason class breaks a rule (<broken-rules>); read without it [claim-invalid/reason-class]
+  WARNING: FILE=<file>: a reason class breaks a rule (<broken-rules>); the class is ignored [claim-invalid/reason-class]
   ```
 
 ### `claim-invalid/source-outcome`

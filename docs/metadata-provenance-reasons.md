@@ -62,8 +62,9 @@ the model.
 
 Every reason has one class, written straight after it: `Reason-Class` in the
 one-line form, `reason_class` in a JSON record. A reader can act on the class
-without knowing each reason. In an SBOM fragment, a missing, wrong or stray
-class is read as if it were not there, with one `WARNING:`
+without knowing each reason. In an SBOM fragment or a library caller's claim,
+a missing, wrong, stray or unreadable class costs only itself: the rest is
+read, a claim Pitloom writes anew gets the right class, with one `WARNING:`
 [`claim-invalid/reason-class`](message-codes-claims.md#claim-invalidreason-class).
 
 | Class | What happened | Reasons |

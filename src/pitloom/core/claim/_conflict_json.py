@@ -49,7 +49,7 @@ from pitloom.core.claim._candidate_json import (
 from pitloom.core.claim._check_conflict import conflict_problems
 from pitloom.core.claim._fields import parse_claim_record
 from pitloom.core.claim._problems import ClaimProblem, problem
-from pitloom.core.claim._reasons import reason_class, reason_class_problem
+from pitloom.core.claim._reasons import reason_class, record_class_problem
 from pitloom.core.claim._records import Candidate, ConflictRecord, Grade
 from pitloom.core.claim._terms import vocabulary_member
 from pitloom.core.claim._vocab import (
@@ -174,9 +174,9 @@ class ParsedConflict:
 
     @property
     def usable_record(self) -> ConflictRecord | None:
-        """The record, when it was read whole and breaks no rule; else
-        ``None``."""
-        if self.problems:
+        """The record, when it was read whole and breaks no rule (a bad
+        reason class aside); else ``None``."""
+        if blocking(self.problems):
             return None
         return self.record
 
@@ -406,9 +406,9 @@ def parse_conflict_statement(
             grades.append(grade)
     rules = _rules(statement, problems)
     no_conclusion = reader.text("no_conclusion")
-    code = reason_class_problem(
+    code = record_class_problem(
         no_conclusion,
-        reader.text("reason_class"),
+        statement,
         no_reason=no_conclusion in NO_CONCLUSION_OWN,
     )
     if code is not None:
