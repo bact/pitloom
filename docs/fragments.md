@@ -72,24 +72,29 @@ each value whole, but for a placeholder such as `UNKNOWN`.
 ### A word of a later Pitloom
 
 A later Pitloom may add a word to a closed list: a reason, a technique, a
-candidate status, an asserter, a basis and the like. A merge keeps what
-holds it, its text unchanged, and says once for each fragment:
+candidate status, an asserter, a basis or another. A merge keeps the word as
+written, and says once for each fragment:
 
 ```text
-INFO: Merge: FILE=<file> ELEMENT=<spdx-id>: provenance kept as written with <number> word(s) this version does not know: <key>=<word>, ... [fragment-unsupported/word]
+INFO: Merge: FILE=<file> ELEMENT=<spdx-id>: provenance merged; kept as written <number> word(s) this version does not know: <key>=<word>, ... [fragment-unsupported/word]
 ```
+
+What the merged document supersedes goes, whatever its words: once a fragment
+concludes a licence, a reason for having no conclusion, or Pitloom's own
+conclusion with its rule. If such a word went with it, a line of the same code
+says `provenance superseded in the merge` and names it.
 
 Such a word is kebab-case, at most 64 characters and in no list this version
 has. Any other wrong word, and any second fault, is treated as before. A
 [reason class](metadata-provenance-reasons.md#reason-classes) beside an
-unknown reason is not checked. A conflict record with such a word is not
-rewritten. No entry is written out for hashes that only a run record whose
-default holds one stood for.
+unknown reason is not checked. A record of
+[a difference](#a-field-two-files-state-differently) that an earlier merge wrote
+stays as it is if this version cannot write its words back. No entry is written
+out for hashes that only a run record whose default holds one stood for.
 
-`loom fragment validate` has no such leniency: it warns about a claim string
+`loom fragment validate` is not so lenient: it warns about a claim string
 with an unknown asserter, basis, method or source kind, so that a misspelt
-word in a hand-written fragment is seen. Its result and exit status are
-unchanged.
+word in a hand-written fragment is seen. Its exit status is unchanged.
 
 ### A field two files state differently
 

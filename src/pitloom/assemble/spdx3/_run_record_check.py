@@ -36,6 +36,7 @@ from pitloom.core.claim.later_words import (
     LaterWord,
     claim_record_words,
     is_later_word,
+    made_in_claim,
     standing,
 )
 from pitloom.core.evidence import VERIFIED_USING_FIELD
@@ -141,8 +142,9 @@ def _default_valid(name: object, record: object) -> bool:
         return False
     rest = _claim_part(record)
     parsed = cm.parse_claim_record(rest, field=str(name))
-    problems = (*parsed.problems, *cm.default_problems(parsed.claim))
-    return not blocking(standing(problems, claim_record_words(rest)))
+    words = claim_record_words(rest)
+    found = made_in_claim(cm.default_problems(parsed.claim), rest, words)
+    return not blocking(standing((*parsed.problems, *found), words))
 
 
 def _claim_part(record: Mapping[str, Any]) -> dict[str, Any]:
