@@ -10,7 +10,8 @@ A server on this machine answers for ``spdx.org`` with the vendored files, one
 of them replaced.
 
 See also: :mod:`tests.cli.test_validation_not_run` (a file that did not
-arrive), :mod:`pitloom.cli.commands._spdx3_validation`.
+arrive), :mod:`tests.cli.test_validation_files_judged`,
+:mod:`pitloom.cli.commands._spdx3_validation`.
 """
 
 from __future__ import annotations
@@ -21,23 +22,24 @@ import functools
 import http.client
 import http.server
 import json
-import logging
 import threading
 import urllib.error
 import urllib.request
-import warnings
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
-import rdflib
 import spdx3_validate
 
 from pitloom import __main__
 from pitloom.cli.commands import _spdx3_validation as checking
-from pitloom.messages.fragments import ValidationFileReplacedError
+from pitloom.messages.fragments import (
+    ValidationFileReplacedError,
+    was_not_downloaded,
+)
 from tests._loopback_server import ThreadingLoopbackHTTPServer
+from tests._small_sbom import CONTEXT, small_sbom, write_json
 from tests._spdx3_validate import SPDX_MODEL_DIR
 from tests.assemble.conftest import _embed_sbom_entry, _make_dummy_wheel
 
@@ -46,7 +48,6 @@ from tests.assemble.conftest import _embed_sbom_entry, _make_dummy_wheel
 pytestmark = [pytest.mark.loopback, pytest.mark.platform]
 
 _CORE: Any = spdx3_validate.core
-_CONTEXT = "https://spdx.org/rdf/3.0.1/spdx-context.jsonld"
 _FILES = {
     "context": ("spdx-context.jsonld", "application/ld+json"),
     "schema": ("spdx-json-schema.json", "application/json"),
@@ -72,11 +73,9 @@ class _Site:  # pylint: disable=too-few-public-methods
 
     def __init__(self) -> None:
         self.asked: list[str] = []
-        self.faults: dict[str, str] = {}
-        #: The file that is not there (404).
-        self.missing = ""
-        #: Replace only this many answers of a file.
-        self.times = 99
+        #: What is wrong with a file: a name of :data:`_FAULTS`, or "gone"
+        #: (404); as a list, with its first, second... answer (``""``: nothing).
+        self.faults: dict[str, str | list[str]] = {}
         #: The errors raised for a 404, closed at the end.
         self.errors: list[urllib.error.HTTPError] = []
 
@@ -85,8 +84,13 @@ class _Site:  # pylint: disable=too-few-public-methods
         self.asked.append(name)
         end, kind = _FILES[name]
         body = (SPDX_MODEL_DIR / "v3.0.1" / end).read_bytes()
-        if name in self.faults and self.asked.count(name) <= self.times:
-            body, other = _FAULTS[self.faults[name]](body)
+        fault = self.faults.get(name, "")
+        if isinstance(fault, list):
+            fault = (fault + [""] * 9)[self.asked.count(name) - 1]
+        if fault == "gone":
+            return b"", ""
+        if fault:
+            body, other = _FAULTS[fault](body)
             kind = other or kind
         return body, kind
 
@@ -102,7 +106,7 @@ def site(monkeypatch: pytest.MonkeyPatch) -> Iterator[_Site]:
         def do_GET(self) -> None:  # pylint: disable=invalid-name
             """One of the three files."""
             body, kind = made.answer(self.path)
-            if made.missing == made.asked[-1]:
+            if not kind:
                 self.send_error(404)
                 return
             self.send_response(200)
@@ -132,12 +136,12 @@ def site(monkeypatch: pytest.MonkeyPatch) -> Iterator[_Site]:
     class Kept(urllib.request.HTTPDefaultErrorHandler):
         """Keeps each error raised, so that its socket is closed."""
 
-        def http_error_default(self, req, fp, code, msg, hdrs):  # type: ignore[no-untyped-def]
+        def http_error_default(self, *args: Any) -> Any:
             """Raise it."""
-            made.errors.append(
-                urllib.error.HTTPError(req.full_url, code, msg, hdrs, fp)
-            )
-            raise made.errors[-1]
+            req, file, code, text, headers = args
+            error = urllib.error.HTTPError(req.full_url, code, text, headers, file)
+            made.errors.append(error)
+            raise error
 
     opener = urllib.request.build_opener(
         urllib.request.ProxyHandler({}), ToServer(), Kept()
@@ -182,41 +186,6 @@ def _build(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> N
         monkeypatch.setattr(_CORE.Document, name, unwrapped(whole))
 
 
-def _document(kind: str = "valid") -> dict[str, Any]:
-    """A small SBOM; one that breaks only a SHACL rule (made by a package),
-    or one that breaks the schema (no name of a type)."""
-    package: dict[str, Any] = {
-        "type": "software_Package",
-        "spdxId": "https://example.org/p",
-        "creationInfo": "_:c",
-        "name": "one",
-    }
-    if kind == "shacl":
-        package["originatedBy"] = ["https://example.org/p"]
-    if kind == "schema":
-        package["type"] = "software_Pakkage"
-    info = {
-        "type": "CreationInfo",
-        "@id": "_:c",
-        "specVersion": "3.0.1",
-        "created": "2026-01-01T00:00:00Z",
-        "createdBy": ["https://example.org/a"],
-    }
-    person = {
-        "type": "Person",
-        "spdxId": "https://example.org/a",
-        "creationInfo": "_:c",
-        "name": "a",
-    }
-    return {"@context": _CONTEXT, "@graph": [info, person, package]}
-
-
-def _write(folder: Path, name: str, data: object) -> str:
-    path = folder / name
-    path.write_bytes(json.dumps(data).encode())
-    return str(path)
-
-
 def _loom(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], *args: str
 ) -> tuple[int, str, list[str]]:
@@ -243,7 +212,7 @@ def test_a_replaced_file_is_no_verdict(
     another library."""
     name, fault = replaced
     site.faults[name] = fault
-    file = _write(tmp_path, "a.spdx3.json", _document(kind))
+    file = write_json(tmp_path, "a.spdx3.json", small_sbom(kind))
     code, out, err = _loom(monkeypatch, capsys, "fragment", "validate", file)
     assert (code, out) == (1, "")
     assert err == [f"ERROR: loom fragment validate: FILE={file}: {_CAUSE}; {_WHO}"]
@@ -259,8 +228,8 @@ def test_a_file_that_is_not_there_is_no_verdict(
     name: str,
 ) -> None:
     """Coded with each build of the validator, its own words before."""
-    site.missing = name
-    file = _write(tmp_path, "a.spdx3.json", _document())
+    site.faults[name] = "gone"
+    file = write_json(tmp_path, "a.spdx3.json", small_sbom())
     code, _, err = _loom(monkeypatch, capsys, "fragment", "validate", file)
     assert code == 1
     assert "HTTP Error 404" in err[0]
@@ -279,7 +248,7 @@ def test_the_real_files_give_a_verdict_and_come_once(
     kind: str,
     code: str | None,
 ) -> None:
-    file = _write(tmp_path, "a.spdx3.json", _document(kind))
+    file = write_json(tmp_path, "a.spdx3.json", small_sbom(kind))
     status, _, err = _loom(monkeypatch, capsys, "fragment", "validate", file)
     assert status == (code is not None)
     assert err[-1].endswith(code or "1 document(s) valid")
@@ -295,7 +264,7 @@ def test_several_sboms_are_not_checked_together(
     merge: list[str],
 ) -> None:
     site.faults["shapes"] = "page"
-    files = [_write(tmp_path, f"{n}.json", _document()) for n in "ab"]
+    files = [write_json(tmp_path, f"{n}.json", small_sbom()) for n in "ab"]
     code, out, err = _loom(monkeypatch, capsys, "fragment", "validate", *merge, *files)
     assert (code, out) == (1, "")
     assert err == [f"ERROR: loom fragment validate: the SBOMs were {_CAUSE}; {_WHO}"]
@@ -310,7 +279,7 @@ def test_validate_wheel_says_it_for_each_wheel(
     site.faults["context"] = "page"
     wheels = [_make_dummy_wheel(tmp_path, name, "1.0.0") for name in ("p", "q")]
     for wheel in wheels:
-        _embed_sbom_entry(wheel, "s.spdx3.json", json.dumps(_document("shacl")))
+        _embed_sbom_entry(wheel, "s.spdx3.json", json.dumps(small_sbom("shacl")))
     code, out, err = _loom(monkeypatch, capsys, "validate-wheel", *map(str, wheels))
     assert code == 1
     assert out.count("STATUS=failed") == 2
@@ -329,7 +298,7 @@ def test_embed_wheel_does_not_take_a_page_for_a_check(
     site.faults["context"] = "page"
     wheel = _make_dummy_wheel(tmp_path, "p", "1.0.0")
     before = wheel.read_bytes()
-    file = _write(tmp_path, "s.spdx3.json", _document())
+    file = write_json(tmp_path, "s.spdx3.json", small_sbom())
     sbom = ["--sbom", file] if given else []
     code, _, err = _loom(
         monkeypatch, capsys, "embed-wheel", str(wheel), *sbom, "--validate"
@@ -355,9 +324,8 @@ def test_a_context_replaced_only_once_is_read_again(
     fault: str,
 ) -> None:
     """The document is not judged by the graph the page gave."""
-    site.faults["context"] = fault
-    site.times = 1
-    file = _write(tmp_path, "a.spdx3.json", _document(kind))
+    site.faults["context"] = [fault]
+    file = write_json(tmp_path, "a.spdx3.json", small_sbom(kind))
     code, _, err = _loom(monkeypatch, capsys, "fragment", "validate", file)
     assert code == (kind == "shacl")
     assert "validation-network-failed" not in err[-1]
@@ -369,13 +337,14 @@ def test_a_context_replaced_only_once_is_read_again(
     [
         b'{"@graph": []}',
         b'{"@context": "https://example.org/other", "@graph": []}',
-        b'{"@context": ["' + _CONTEXT.encode() + b'"], "@graph": []}',
-        json.dumps(_document("schema")).encode(),
+        b'{"@context": ["' + CONTEXT.encode() + b'"], "@graph": []}',
+        json.dumps(small_sbom("schema")).encode(),
         b'{"@context": "'
-        + _CONTEXT.encode()
+        + CONTEXT.encode()
         + b'", "@graph": [{"@id": 5, "@type": 5}]}',
+        json.dumps({"@context": CONTEXT, "@graph": [{"@reverse": 5}]}).encode(),
     ],
-    ids=["no-context", "unknown", "two", "bad-type", "bad-id"],
+    ids=["no-context", "unknown", "two", "bad-type", "bad-id", "no-parse"],
 )
 def test_a_fault_of_the_document_stays_its_own(
     tmp_path: Path,
@@ -418,7 +387,7 @@ def test_every_file_that_is_no_json_object_is_named(
 
     monkeypatch.setattr(Path, "read_bytes", read_bytes)
     marked = tmp_path / "marked"
-    marked.write_bytes(codecs.BOM_UTF8 + json.dumps(_document()).encode())
+    marked.write_bytes(codecs.BOM_UTF8 + json.dumps(small_sbom()).encode())
     code, out, err = _loom(
         monkeypatch, capsys, "fragment", "validate", str(marked), *files
     )
@@ -432,13 +401,13 @@ def test_every_file_that_is_no_json_object_is_named(
 @pytest.mark.usefixtures("site")
 def test_an_empty_sbom_is_valid_by_the_real_context_only(tmp_path: Path) -> None:
     """It names no type, so its graph shows nothing of the context."""
-    file = _write(tmp_path, "a.json", {"@context": _CONTEXT, "@graph": []})
+    file = write_json(tmp_path, "a.json", {"@context": CONTEXT, "@graph": []})
     assert not checking.validate_documents(_CORE, [file], check_merged=True)
 
 
 def test_an_empty_sbom_is_not_checked_by_a_page(site: _Site, tmp_path: Path) -> None:
     site.faults["context"] = "page"
-    file = _write(tmp_path, "a.json", {"@context": _CONTEXT, "@graph": []})
+    file = write_json(tmp_path, "a.json", {"@context": CONTEXT, "@graph": []})
     with pytest.raises(ValidationFileReplacedError):
         checking.validate_documents(_CORE, [file], check_merged=True)
 
@@ -448,7 +417,7 @@ def test_a_document_that_is_not_json_needs_no_context(
 ) -> None:
     file = tmp_path / "a.json"
     file.write_bytes(b"not JSON")
-    with pytest.raises(_CORE.SpdxValidateError, match="Invalid JSON"):
+    with pytest.raises(checking.DocumentsNotLoadedError, match="Invalid JSON"):
         checking.validate_documents(_CORE, [str(file)], check_merged=True)
     assert not site.asked
 
@@ -458,98 +427,70 @@ def test_nothing_to_check_gives_nothing() -> None:
     assert not checking.validate_documents(_CORE, [], check_merged=True)
 
 
-def test_a_download_that_fails_the_second_time_is_one(
-    site: _Site, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.usefixtures("_build")
+@pytest.mark.parametrize(
+    ("answers", "raised"),
+    [
+        (["page", "gone"], urllib.error.HTTPError),
+        (["page", "", "list"], ValidationFileReplacedError),
+        (["page", "", "page"], ValidationFileReplacedError),
+        (["cut", "", "page"], ValidationFileReplacedError),
+        (["page", "", "cut"], ValidationFileReplacedError),
+        (["cut", "", "gone"], urllib.error.HTTPError),
+    ],
+)
+@pytest.mark.parametrize("kind", ["valid", "shacl"])
+def test_a_context_that_comes_and_goes_is_no_verdict(
+    site: _Site, tmp_path: Path, answers: list[str], raised: type[Exception], kind: str
 ) -> None:
-    """The context is a page, and the network is gone when it is tried alone."""
-    site.faults["context"] = "page"
-    file = _write(tmp_path, "a.json", _document())
-
-    def gone(*_args: object, **_kwargs: object) -> None:
-        raise ConnectionResetError("gone")
-
-    monkeypatch.setattr(_CORE.Document, "from_text", gone)
-    whole = _CORE.Document(file, _document(), [], _CORE.find_version(_CONTEXT))
-    monkeypatch.setattr(_CORE.Document, "load", lambda _path: whole)
-    with pytest.raises(ConnectionResetError):
+    site.faults["context"] = [*answers, *answers[-1:]]
+    file = write_json(tmp_path, "a.json", small_sbom(kind))
+    with pytest.raises(Exception) as caught:
         checking.validate_documents(_CORE, [file], check_merged=False)
+    if raised is ValidationFileReplacedError:
+        assert isinstance(caught.value, raised)
+    else:
+        assert was_not_downloaded(caught.value)
 
 
-_SHAPES = (SPDX_MODEL_DIR / "v3.0.1" / "spdx-model.ttl").read_text(encoding="utf-8")
+@pytest.mark.usefixtures("_build", "site")
+def test_a_byte_order_mark_is_no_fault(tmp_path: Path) -> None:
+    file = tmp_path / "a.json"
+    file.write_bytes(codecs.BOM_UTF8 + json.dumps(small_sbom()).encode())
+    assert not checking.validate_documents(_CORE, [str(file)], check_merged=False)
+    file.write_bytes(json.dumps(small_sbom()).encode("utf-16"))
+    with pytest.raises(checking.DocumentsNotLoadedError, match="utf-8"):
+        checking.validate_documents(_CORE, [str(file)], check_merged=False)
 
 
+@pytest.mark.usefixtures("site")
+@pytest.mark.uncoded_output(r"^ERROR: loom embed-wheel: (m|bug x|.*open files)$")
 @pytest.mark.parametrize(
-    ("change", "usable"),
-    [
-        (lambda text: text, True),
-        (lambda text: text.replace("sh:message", "  sh:message") + "\n\n", True),
-        (lambda text: text[: text.index("\n\n") + 2], False),
-        (lambda text: text[: text.rindex(" .\n", 0, len(text) * 2 // 3) + 3], False),
-        (lambda text: text.replace("/3.0.1/", "/3.0.0/"), False),
-    ],
-    ids=["whole", "reformatted", "prefixes-only", "cut-between-two", "other-version"],
+    "fault",
+    [MemoryError("m"), OSError(24, "Too many open files"), AttributeError("bug x")],
+    ids=lambda fault: type(fault).__name__,
 )
-def test_the_shapes_are_judged_by_what_they_describe(
-    change: Callable[[str], str], usable: bool
-) -> None:
-    graph = rdflib.Graph()
-    graph.parse(data=change(_SHAPES), format="turtle")
-    version = _CORE.find_version(_CONTEXT)
-    assert checking._shapes_are_usable(graph, version) is usable
-
-
 @pytest.mark.parametrize(
-    ("schema", "usable"),
-    [
-        (None, True),
-        ({}, False),
-        ({"required": ["@context"]}, False),
-        ({"required": ["none"]}, False),
-        ({"properties": {"@graph": {"items": {"required": ["type"]}}}}, False),
-    ],
-    ids=["real", "empty", "any-element", "refuses-all", "no-context-needed"],
+    "step", ["load_validation_data", "schema_validator", "check_graph"]
 )
-def test_the_schema_is_judged_by_what_it_refuses(
-    schema: dict[str, Any] | None, usable: bool
-) -> None:
-    if schema is None:
-        file = SPDX_MODEL_DIR / "v3.0.1" / "spdx-json-schema.json"
-        schema = json.loads(file.read_bytes())
-    validator = _CORE.schema_validator(schema)
-    version = _CORE.find_version(_CONTEXT)
-    assert checking._schema_is_usable(validator, version) is usable
-
-
-def test_the_libraries_are_quiet_only_meanwhile(
+def test_a_fault_of_the_program_is_said_as_itself(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
+    step: str,
+    fault: Exception,
 ) -> None:
-    logger, top = logging.getLogger("rdflib.term"), logging.getLogger("rdflib")
-    before = (top.propagate, top.handlers[:])
-    with pytest.raises(ValueError, match="x"), checking._libraries_quiet():
-        logger.warning("a page is no URI")
-        warnings.warn("empty", UserWarning, stacklevel=1)
-        raise ValueError("x")
-    assert capsys.readouterr().err == ""
-    assert (top.propagate, top.handlers) == before
+    """Neither the network's fault nor the SBOM's, with its traceback."""
 
+    def fail(*_args: object, **_keywords: object) -> None:
+        raise fault
 
-@pytest.mark.usefixtures("offline_spdx3_validate")
-@pytest.mark.parametrize("check_merged", [True, False])
-def test_the_findings_are_those_of_the_validators_own_run(
-    tmp_path: Path, check_merged: bool
-) -> None:
-    """:func:`validate_documents` runs the steps of ``validate`` itself: both
-    must agree, on one document, several, and their merged graph."""
-    kinds = ("valid", "shacl", "schema")
-    files = {k: _write(tmp_path, f"{k}.json", _document(k)) for k in kinds}
-    later = _document()
-    later["@graph"][0]["created"] = "2026-01-02T00:00:00Z"
-    files["later"] = _write(tmp_path, "later.json", later)
-    found = 0
-    for names in (["valid"], ["shacl"], ["schema"], ["valid", "later"], [*files]):
-        paths = [files[name] for name in names]
-        ours = checking.validate_documents(_CORE, paths, check_merged=check_merged)
-        theirs = spdx3_validate.validate(paths, check_merged=check_merged).errors
-        assert sorted(ours) == sorted((e.source, e.kind, e.message) for e in theirs)
-        found += len(ours)
-    assert found
+    monkeypatch.setattr(_CORE, step, fail)
+    wheel = _make_dummy_wheel(tmp_path, "p", "1.0.0")
+    code, _, err = _loom(
+        monkeypatch, capsys, "embed-wheel", str(wheel), "--validate", "-v"
+    )
+    assert code == 1
+    assert f"ERROR: loom embed-wheel: {fault}" in err
+    assert any("Traceback" in line for line in err)
+    assert not any("sbom-invalid" in line or _CAUSE in line for line in err)

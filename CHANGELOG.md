@@ -457,7 +457,7 @@ and this project adheres to
 - A validation that got a sign-in or proxy page for an SPDX file says "not
   checked" (`validation-network-failed/replaced`), never valid or invalid ([#000])
 - `loom fragment validate` codes a file it cannot read (`file-unreadable`) or that
-  is not JSON (`json-malformed`), and names every such file ([#000])
+  holds no JSON object (`json-malformed`), and names every such file ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

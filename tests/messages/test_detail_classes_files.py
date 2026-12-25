@@ -127,6 +127,12 @@ def _versions_differ(env: Env) -> Outcome:
     return cli(env, "fragment", "validate", *(env.tmp / name for name in versions))
 
 
+def _unknown_version(env: Env) -> Outcome:
+    """An SBOM the validator does not know the context of."""
+    (env.tmp / "a.json").write_bytes(b'{"@context": "x"}')
+    return cli(env, "fragment", "validate", env.tmp / "a.json")
+
+
 def _id_import(env: Env) -> Outcome:
     (env.tmp / "s.json").write_bytes(b'{"@graph": [], "n": NaN}')
     return cli(env, "id", "import", env.tmp / "s.json", "-o", env.tmp / "r.json")
@@ -213,11 +219,20 @@ def _lock_case(kind: str, trigger: Trigger, code: str) -> Case:
 
 CASES = [
     Case(
-        "SpdxVersionsDifferError",
-        ("pitloom.cli.commands._spdx3_validation", "SpdxVersionsDifferError"),
+        "DocumentsNotLoadedError",
+        ("pitloom.cli.commands._spdx3_validation", "DocumentsNotLoadedError"),
         ("src/pitloom/cli/commands/_spdx3_validation.py", "_load_all"),
         "carrier",
         _versions_differ,
+        code="sbom-invalid",
+        payload=lambda _exc: "could not be validated",
+    ),
+    Case(
+        "DocumentsNotLoadedError",
+        ("pitloom.cli.commands._spdx3_validation", "DocumentsNotLoadedError"),
+        ("src/pitloom/cli/commands/_spdx3_validation.py", "_parsed"),
+        "carrier",
+        _unknown_version,
         code="sbom-invalid",
         payload=lambda _exc: "could not be validated",
     ),

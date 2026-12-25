@@ -18,6 +18,7 @@ from pathlib import Path
 import pytest
 
 from pitloom import __main__
+from pitloom.cli.commands._spdx3_validation import DocumentsNotLoadedError
 from pitloom.messages.fragments import was_not_downloaded
 from tests.assemble.conftest import _make_dummy_wheel, _spdx3_json_with_subject
 
@@ -27,8 +28,8 @@ _CAUSE = "not checked, a file the check needs was not downloaded"
 _UTILS = "pitloom.cli.commands.utils"
 
 
-class _ValidateError(Exception):
-    """The validator's own error class."""
+class _ValidateError(DocumentsNotLoadedError):
+    """What the validation raises for the validator's own error."""
 
 
 def _failure(cause: BaseException | None) -> _ValidateError:

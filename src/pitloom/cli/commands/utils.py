@@ -22,7 +22,11 @@ from pitloom.assemble import (
     detect_sbom_format,
     find_embedded_sbom,
 )
-from pitloom.cli.commands._spdx3_validation import CORE_NAMES, validate_documents
+from pitloom.cli.commands._spdx3_validation import (
+    CORE_NAMES,
+    DocumentsNotLoadedError,
+    validate_documents,
+)
 from pitloom.cli.kv_output import print_kv
 from pitloom.core.current_dir import absolute_path
 from pitloom.core.file_identity import FileId, file_id
@@ -441,11 +445,13 @@ def _validate_spdx3_documents(
 
     try:
         found = validate_documents(core, paths, check_merged=check_merged)
-    # Released validators let a parser's and a download's own errors through,
-    # so no class of theirs covers them.
+    # A released validator lets a download's own error through, so no class of
+    # its covers one.
     # pylint: disable-next=broad-exception-caught
     except Exception as exc:
-        reraise_internal(exc)
+        not_run = validation_not_run(exc) is not None
+        if not (not_run or isinstance(exc, DocumentsNotLoadedError)):
+            raise  # a fault of the program: not said as the SBOM's
         if per_document:
             say_validator_failure(
                 exc,
@@ -455,7 +461,7 @@ def _validate_spdx3_documents(
             )
             return 1
         relay_validator_failure(exc, names=names, paths=paths)
-        if validation_not_run(exc) is not None:
+        if not_run:
             raise ValidationNotRunError from exc
         return 1
 

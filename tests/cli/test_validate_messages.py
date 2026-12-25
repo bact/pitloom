@@ -14,7 +14,7 @@ from __future__ import annotations
 import pytest
 
 from pitloom.cli.commands import utils
-from pitloom.cli.commands._spdx3_validation import Finding
+from pitloom.cli.commands._spdx3_validation import DocumentsNotLoadedError, Finding
 from pitloom.messages.fragments import say_validator_failure
 
 # pylint: disable=protected-access
@@ -169,7 +169,7 @@ def test_a_document_the_validator_cannot_load_says_why_then_one_coded_line(
     per_document: bool,
     last: str,
 ) -> None:
-    _validator_gives(monkeypatch, ValueError("cannot load"))
+    _validator_gives(monkeypatch, DocumentsNotLoadedError("cannot load"))
     code = utils._validate_spdx3_documents(
         paths, check_merged=True, per_document=per_document
     )
@@ -224,19 +224,19 @@ def test_every_line_break_in_a_name_is_escaped(
             f"ERROR: spdx3-validate: {_SHOWN}: [shacl] m",
         ),
         (
-            ValueError(f"Invalid JSON in {_FORGED}: x"),
+            DocumentsNotLoadedError(f"Invalid JSON in {_FORGED}: x"),
             [_FORGED],
             True,
             f"ERROR: spdx3-validate: Invalid JSON in {_SHOWN}: x",
         ),
         (
-            ValueError(f"Invalid JSON in {_FORGED}: x"),
+            DocumentsNotLoadedError(f"Invalid JSON in {_FORGED}: x"),
             ["ok.json", _FORGED],
             True,
             f"ERROR: spdx3-validate: Invalid JSON in {_SHOWN}: x",
         ),
         (
-            ValueError(f"Invalid JSON in {_FORGED}: x"),
+            DocumentsNotLoadedError(f"Invalid JSON in {_FORGED}: x"),
             ["ok.json", _FORGED],
             False,
             f"ERROR: spdx3-validate: Invalid JSON in {_SHOWN}: x",

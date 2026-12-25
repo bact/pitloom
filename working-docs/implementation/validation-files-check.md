@@ -45,7 +45,8 @@ file between loading and use:
 - **context**: each type the document names became a class of its SPDX version.
   When not, a document of one element is loaded alone: if that has no class
   either, the context is not the SPDX one; else the fault is the document's, and
-  it is loaded again (the page may have come only once).
+  it is loaded again (the page may have come only once) and looked at again: a
+  document still not loaded, or with no SPDX term, needs a second usable answer.
 - **schema**: it accepts an empty `@graph`, and refuses a document without a
   context and an element without a type.
 - **shapes**: they describe `SpdxDocument`, and every SPDX class and property
@@ -53,8 +54,12 @@ file between loading and use:
   cuts (3.0.0 and 3.0.1) none passes both.
 
 A failure in loading the schema or the shapes is never the document's, so it
-needs no reading of the validator's words. A good run downloads three files, as
-before; a second request is made only for a context in doubt.
+needs no reading of the validator's words. A fault of the program or the machine
+(`MemoryError`, a system error that is no download, `AttributeError`...) is
+neither the file's nor the document's: it is raised, and the command says it as it
+is. A good run downloads three files, as before; two more requests are made for a
+context in doubt, which includes an SBOM that names no type by an SPDX term (an
+empty `@graph`, types written as IRIs, an unknown type).
 
 ## Paths rejected
 
@@ -70,7 +75,8 @@ before; a second request is made only for a context in doubt.
 
 A drift test compares the findings with those of `validate` itself.
 Limits: a page that is itself a usable context, schema or shapes file is not
-told from the real one.
+told from the real one; nor is a context that is replaced, right, replaced and
+right again within one document.
 
 ## Draft for the `spdx3-validate` project (not posted)
 

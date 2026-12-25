@@ -30,12 +30,20 @@ import logging
 import warnings
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
+from pathlib import Path
 from typing import Any, Final
 
 from pitloom.core.internal_error import reraise_internal
 from pitloom.messages.fragments import ValidationFileReplacedError, was_not_downloaded
 
-__all__ = ["CORE_NAMES", "Finding", "validate_documents"]
+__all__ = [
+    "CORE_NAMES",
+    "DocumentsNotLoadedError",
+    "Finding",
+    "validate_documents",
+]
+
+log = logging.getLogger(__name__)
 
 #: One finding: its source (a path, or
 #: :data:`~pitloom.messages._sbom_validation_say.MERGED_SOURCE`), kind and text.
@@ -62,8 +70,21 @@ _KNOWN_CLASS: Final = "Core/SpdxDocument"
 _KNOWN_TYPE: Final = "SpdxDocument"
 
 
-class SpdxVersionsDifferError(Exception):
-    """The documents to check are not all of one SPDX version."""
+#: What is a fault of the program or the machine, never of a file's content.
+_PROGRAM_FAULTS: Final = (AttributeError, MemoryError, NameError, OSError, TypeError)
+
+
+class DocumentsNotLoadedError(Exception):
+    """The validator cannot load a document, or the documents are not all of
+    one SPDX version: their own fault."""
+
+
+def _is_program_fault(exc: BaseException) -> bool:
+    """Whether what *exc* was raised from first is one of
+    :data:`_PROGRAM_FAULTS`: the validator wraps some in classes of its own."""
+    while exc.__cause__ is not None:
+        exc = exc.__cause__
+    return isinstance(exc, _PROGRAM_FAULTS)
 
 
 def _type_iris(graph: Any) -> set[str]:
@@ -95,27 +116,50 @@ def _has_its_types(document: Any) -> bool:
     )
 
 
-def _context_is_usable(core: Any, url: str) -> bool:
-    """Whether the context at *url* gives a document of one element its
-    class. A download that fails raises what the validator does."""
-    probe = {"@context": url, "@graph": [{"type": _KNOWN_TYPE, "spdxId": "urn:x"}]}
+def _is_read_by(document: Any) -> bool:
+    """Whether the context gave *document* a class or property of its SPDX
+    version, or it has nothing to give one to."""
+    base = document.version.rdf_base
+    named = _type_iris(document.graph) | {str(p) for p in document.graph.predicates()}
+    has_content = document.data.get("@graph") or not {"@graph", "@context"}.issuperset(
+        document.data
+    )
+    return not has_content or any(iri.startswith(base) for iri in named)
+
+
+def _parsed(core: Any, path: str, raw: bytes) -> Any:
+    """The document of the bytes *raw*, read from *path*.
+
+    Raises:
+        DocumentsNotLoadedError: It cannot be loaded, by the document's fault
+            or the context's.
+        Exception: What the validator raises for a download that failed, or
+            for want of memory or files."""
     try:
-        document = core.Document.from_text("context", json.dumps(probe))
+        return core.Document.from_text(path, raw.decode("utf-8-sig"))
     except Exception as exc:  # pylint: disable=broad-exception-caught
         reraise_internal(exc)
-        if was_not_downloaded(exc):
+        if was_not_downloaded(exc) or isinstance(exc, (MemoryError, OSError)):
             raise
+        raise DocumentsNotLoadedError(str(exc) or type(exc).__name__) from exc
+
+
+def _context_is_usable(core: Any, url: str) -> bool:
+    """Whether the context at *url* gives a document of one element its
+    class. A download that fails raises what :func:`_parsed` does."""
+    probe = {"@context": url, "@graph": [{"type": _KNOWN_TYPE, "spdxId": "urn:x"}]}
+    try:
+        return _has_its_types(_parsed(core, "context", json.dumps(probe).encode()))
+    except DocumentsNotLoadedError:
         return False
-    return _has_its_types(document)
 
 
-def _known_context(core: Any, path: str) -> str | None:
-    """The context the document at *path* names, when the validator knows it
+def _known_context(core: Any, raw: bytes) -> str | None:
+    """The context the document *raw* names, when the validator knows it
     and so downloads it; ``None`` when it stops before that."""
     try:
-        with open(path, encoding="utf-8-sig") as file:
-            data = json.load(file)
-    except (OSError, ValueError, RecursionError):
+        data = json.loads(raw.decode("utf-8-sig"))
+    except (ValueError, RecursionError):
         return None
     context = data.get("@context") if isinstance(data, dict) else None
     known = isinstance(context, str) and core.find_version(context) is not None
@@ -125,43 +169,46 @@ def _known_context(core: Any, path: str) -> str | None:
 def _load(core: Any, path: str) -> Any:
     """The document at *path*. When it does not load, or has not the types it
     names, the context alone is tried: a usable one leaves the fault with the
-    document, which is loaded once more (the context may have been bad only the
-    first time).
+    document, which is loaded once more and looked at again, as the context may
+    have been another one only the first time, or the second.
 
     Raises:
         ValidationFileReplacedError: The context is not the SPDX one.
-        Exception: What the validator raises for a document it cannot load, or
-            a download that failed."""
+        Exception: As :func:`_parsed`."""
+    raw = Path(path).read_bytes()
+    context = _known_context(core, raw)
     try:
-        document = core.Document.load(path)
-    except Exception as exc:  # pylint: disable=broad-exception-caught
-        reraise_internal(exc)
-        if was_not_downloaded(exc):
-            raise
-        context = _known_context(core, path)
-        if context is None:
-            raise
-        if not _context_is_usable(core, context):
-            raise ValidationFileReplacedError from exc
-    else:
+        document = _parsed(core, path, raw)
         if _has_its_types(document):
             return document
-        if not _context_is_usable(core, document.version.context_url):
-            raise ValidationFileReplacedError
-    return core.Document.load(path)
+    except DocumentsNotLoadedError:
+        if context is None:
+            raise
+    if not _context_is_usable(core, str(context)):
+        raise ValidationFileReplacedError
+    try:
+        document = _parsed(core, path, raw)
+    except DocumentsNotLoadedError:
+        if not _context_is_usable(core, str(context)):
+            raise ValidationFileReplacedError from None
+        raise
+    if not _is_read_by(document) and not _context_is_usable(core, str(context)):
+        raise ValidationFileReplacedError
+    return document
 
 
 def _load_all(core: Any, paths: Iterable[str]) -> list[Any]:
     """The documents at *paths*.
 
     Raises:
-        SpdxVersionsDifferError: They are not all of one SPDX version.
+        DocumentsNotLoadedError: One cannot be loaded, or they are not all of
+            one SPDX version.
         Exception: As :func:`_load`."""
     documents: list[Any] = []
     for path in paths:
         document = _load(core, path)
         if documents and document.version != documents[0].version:
-            raise SpdxVersionsDifferError(
+            raise DocumentsNotLoadedError(
                 f"{path} has incompatible version {document.version.pretty}. "
                 f"Other documents are {documents[0].version.pretty}"
             )
@@ -213,16 +260,20 @@ def _rules(core: Any, version: Any) -> tuple[Any, Any]:
     Raises:
         ValidationFileReplacedError: One is not the SPDX file: no document has
             a part in how it reads.
-        Exception: What the validator raises for a download that failed."""
+        Exception: What the validator raises for a download that failed, or a
+            fault of the program (:func:`_is_program_fault`)."""
+    usable = False
     try:
         with _libraries_quiet():
             schema, shapes = core.load_validation_data(version)
-            validator = core.schema_validator(schema)
-            usable = _schema_is_usable(validator, version)
+            if isinstance(schema, dict):
+                validator = core.schema_validator(schema)
+                usable = _schema_is_usable(validator, version)
     except Exception as exc:  # pylint: disable=broad-exception-caught
         reraise_internal(exc)
-        if was_not_downloaded(exc):
+        if was_not_downloaded(exc) or _is_program_fault(exc):
             raise
+        log.debug("A file to validate with cannot be read", exc_info=True)
         raise ValidationFileReplacedError from exc
     if not (usable and _shapes_are_usable(shapes, version)):
         raise ValidationFileReplacedError
@@ -245,9 +296,10 @@ def validate_documents(
     Raises:
         ValidationFileReplacedError: A file the check needs is not the SPDX
             one, so nothing was checked.
+        DocumentsNotLoadedError: As :func:`_load_all`.
         Exception: What the validator raises: a download that failed
-            (:func:`~pitloom.messages.fragments.was_not_downloaded`), or a
-            document it cannot load."""
+            (:func:`~pitloom.messages.fragments.was_not_downloaded`); any other
+            is a fault of the program, not of a document."""
     documents = _load_all(core, paths)
     if not documents:
         return []

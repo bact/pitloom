@@ -78,7 +78,7 @@ DETAIL_EXC = frozenset(
         "NotStopped",
         "ReportShapeError",
         "NotJsonNumber",
-        "SpdxVersionsDifferError",
+        "DocumentsNotLoadedError",
     }
 )
 #: Exception classes that are programming errors or process control.
