@@ -28,7 +28,6 @@ from pitloom.core.dependency_statements import requirement_claims
 from pitloom.core.field_origin import FieldOrigin, located, stated_claim
 from pitloom.core.internal_error import InternalError
 from pitloom.core.project import ProjectMetadata
-from pitloom.core.provenance import parse_provenance_value
 from pitloom.core.requirements import flatten_optional_dependencies
 
 OPTIONAL_DEPENDENCIES_FIELD = "project.optional-dependencies"
@@ -153,20 +152,17 @@ def _joined(base: tuple[cm.Claim, ...], mine: cm.Claim) -> tuple[cm.Claim, ...]:
 
 
 def _base_claims(metadata: ProjectMetadata) -> tuple[cm.Claim, ...]:
-    """The claims of the entry of the base list of *metadata*: those of a
-    claim string (its reader's); for an entry of today's form a caller
-    set, the claim of the source and location it names; none for none."""
+    """The claims its reader recorded of the base list of *metadata*; none
+    when it recorded none. No library caller's entry gets here: a reader
+    joins the extras to metadata it has just made.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: The entry keeps no claim.
+    """
     prior = metadata.provenance.get("dependencies")
     if not prior:
         return ()
     found = entry_claims(prior) if isinstance(prior, cm.ClaimText) else None
-    if found is not None:
-        return found
-    entry = parse_provenance_value(prior)
-    label = entry.get("source")
-    if not label:
-        return ()
-    source = cm.SourceRef(
-        label=label, kind=cm.KIND_MANIFEST, location=entry.get("location")
-    )
-    return (stated_claim("dependencies", source),)
+    if found is None:
+        raise InternalError("a reader's dependencies entry keeps no claim")
+    return found
