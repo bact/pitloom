@@ -212,6 +212,7 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "query-no-effect",
             "url-moved",
             "url-unsafe",
+            "validation-network-failed",
         ),
         "git": (
             "git-filter-unusable",

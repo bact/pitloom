@@ -103,6 +103,7 @@ from pitloom.messages._sbom_validation_say import (
     relay_validator_text,
     say_validation_findings,
     say_validator_failure,
+    was_not_downloaded,
 )
 
 __all__ = [
@@ -180,4 +181,5 @@ __all__ = [
     "warn_same_document",
     "warn_source_outcome_dropped",
     "warn_statement_key_unknown",
+    "was_not_downloaded",
 ]

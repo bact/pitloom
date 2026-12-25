@@ -58,6 +58,12 @@ from pitloom.messages._remote_fetch import (
     URL_HOST_SPELLING,
     URL_REFUSED,
 )
+from pitloom.messages._validation_network import (
+    GIVEN_SBOM_NOT_RUN_LINE,
+    VALIDATION_NETWORK_FAILED,
+    VALIDATION_NOT_RUN_LINE,
+    VALIDATIONS_NOT_RUN_LINE,
+)
 
 __all__ = [
     "DOWNLOAD_FAILED",
@@ -99,4 +105,8 @@ __all__ = [
     "URL_MOVED",
     "URL_REFUSED",
     "VERSION_IGNORED_LINE",
+    "GIVEN_SBOM_NOT_RUN_LINE",
+    "VALIDATION_NETWORK_FAILED",
+    "VALIDATION_NOT_RUN_LINE",
+    "VALIDATIONS_NOT_RUN_LINE",
 ]

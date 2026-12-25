@@ -8,7 +8,7 @@
 text relayed one ``ERROR:`` line per text line after
 :data:`~pitloom.messages._sbom_input.VALIDATOR_PREFIX`, with no code (the
 words are the validator's), then one coded ``sbom-invalid`` line per
-document.
+document, or ``validation-network-failed`` when the check itself could not run.
 
 A relayed line has its white space collapsed (a SHACL finding's tabs), a
 URL's credentials masked, is cut to :data:`VALIDATOR_LINE_CHARS`
@@ -30,8 +30,10 @@ See also: :mod:`pitloom.messages._sbom_input` (the entry),
 
 from __future__ import annotations
 
+import http.client
 import os
 import re
+import urllib.error
 from collections.abc import Iterable, Mapping
 from typing import Final
 
@@ -45,11 +47,40 @@ from pitloom.messages._sbom_input import (
     SBOM_INVALID,
     VALIDATOR_PREFIX,
 )
+from pitloom.messages._validation_network import (
+    VALIDATION_NETWORK_FAILED,
+    VALIDATION_NOT_RUN_LINE,
+    VALIDATIONS_NOT_RUN_LINE,
+)
 
 #: The most characters of one relayed line of the validator's text.
 VALIDATOR_LINE_CHARS: Final = 1000
 #: The source ``spdx3-validate`` gives the findings of the documents merged.
 MERGED_SOURCE: Final = "(merged)"
+
+
+#: What a download that failed raises. A plain ``OSError`` is left out: a
+#: document on disk that cannot be read raises it too.
+_DOWNLOAD_ERRORS: Final = (
+    urllib.error.URLError,
+    http.client.HTTPException,
+    ConnectionError,
+    TimeoutError,
+)
+
+
+def was_not_downloaded(exc: BaseException) -> bool:
+    """Whether *exc*, or an error it was raised from, is a download that
+    failed: ``spdx3-validate`` then had no schema, shapes or context, and
+    says nothing about the document."""
+    seen: set[int] = set()
+    error: BaseException | None = exc
+    while error is not None and id(error) not in seen:
+        if isinstance(error, _DOWNLOAD_ERRORS):
+            return True
+        seen.add(id(error))
+        error = error.__cause__ or error.__context__
+    return False
 
 
 def _shown(text: str, names: Mapping[str, str] | None) -> str:
@@ -146,13 +177,17 @@ def say_validator_failure(
     """Print why ``spdx3-validate`` could not validate: *exc*'s text (its
     class name when it has none) relayed by :func:`relay_validator_text`
     (*names* and *paths*, with *file*, as it takes them), then one
-    ``sbom-invalid`` line naming the document *file* (as *names* names it),
-    or, with ``None`` (several documents), the documents."""
+    ``sbom-invalid`` line, or ``validation-network-failed``
+    (:func:`was_not_downloaded`), naming the document *file* (as *names*
+    names it), or, with ``None`` (several documents), the documents."""
     given = (*paths, os.fspath(file)) if file is not None else tuple(paths)
     relay_validator_text(str(exc) or type(exc).__name__, names=names, paths=given)
+    one, several, entry = NOT_VALIDATED_LINE, NONE_VALIDATED_LINE, SBOM_INVALID
+    if was_not_downloaded(exc):
+        one, several = VALIDATION_NOT_RUN_LINE, VALIDATIONS_NOT_RUN_LINE
+        entry = VALIDATION_NETWORK_FAILED
     if file is None:
-        text = NONE_VALIDATED_LINE.render({})
+        text = several.render({})
     else:
-        shown = cut_name(_shown(os.fspath(file), names))
-        text = NOT_VALIDATED_LINE.render({"file": shown})
-    print_error(text, code=SBOM_INVALID.code)
+        text = one.render({"file": cut_name(_shown(os.fspath(file), names))})
+    print_error(text, code=entry.code)

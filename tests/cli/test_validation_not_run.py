@@ -1,0 +1,143 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""A validation without its SPDX files says "not validated", never "invalid".
+
+See also: :mod:`tests.cli.test_validate_messages`.
+"""
+
+from __future__ import annotations
+
+import http.client
+import urllib.error
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from pitloom import __main__
+from pitloom.messages.fragments import was_not_downloaded
+from tests.assemble.conftest import _make_dummy_wheel, _spdx3_json_with_subject
+
+_CONTEXT = "https://spdx.org/rdf/3.0.1/spdx-context.jsonld"
+_ABOVE = "spdx3-validate says why above [validation-network-failed]"
+_CAUSE = "not checked, an SPDX file the check needs was not downloaded"
+_IMPORTS = ("utils", "fragment", "embed_wheel")
+
+
+class _ValidateError(Exception):
+    """The validator's own error class."""
+
+
+def _failure(cause: BaseException | None) -> _ValidateError:
+    """What the validator raises from *cause*."""
+    failure = _ValidateError(f"Failed to read @context {_CONTEXT}: {cause}")
+    failure.__cause__ = cause
+    return failure
+
+
+def _use(monkeypatch: pytest.MonkeyPatch, failure: Exception) -> None:
+    """Every command's validator raises *failure*."""
+
+    def validate(*_args: object, **_keywords: object) -> object:
+        raise failure
+
+    fake = SimpleNamespace(validate=validate, SpdxValidateError=_ValidateError)
+    for name in _IMPORTS:
+        monkeypatch.setattr(
+            f"pitloom.cli.commands.{name}._import_spdx3_validate", lambda: fake
+        )
+
+
+def _run(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], *args: str
+) -> tuple[int, list[str]]:
+    monkeypatch.setattr("sys.argv", ["loom", *args])
+    code = __main__.main()
+    return code, capsys.readouterr().err.splitlines()
+
+
+def _sbom(folder: Path, name: str) -> str:
+    path = folder / name
+    path.write_text(_spdx3_json_with_subject("p", "1.0.0"), encoding="utf-8")
+    return str(path)
+
+
+@pytest.mark.parametrize(
+    ("cause", "expected"),
+    [
+        (urllib.error.URLError("refused"), True),
+        (http.client.IncompleteRead(b""), True),
+        (ConnectionResetError("reset"), True),
+        (TimeoutError("timed out"), True),
+        (PermissionError("a file on disk"), False),
+        (ValueError("not JSON"), False),
+        (None, False),
+    ],
+    ids=lambda value: type(value).__name__,
+)
+def test_only_a_failed_download_is_one(
+    cause: BaseException | None, expected: bool
+) -> None:
+    """At any depth, and through an implicit chain too."""
+    assert was_not_downloaded(_failure(cause)) is expected
+    assert was_not_downloaded(_failure(_failure(cause))) is expected
+    implicit = _ValidateError("x")
+    implicit.__context__ = cause
+    assert was_not_downloaded(implicit) is expected
+
+
+def test_a_chain_that_returns_to_itself_ends() -> None:
+    first, second = _ValidateError("a"), _ValidateError("b")
+    first.__cause__, second.__cause__ = second, first
+    assert was_not_downloaded(first) is False
+
+
+@pytest.mark.parametrize("several", [False, True], ids=["one", "several"])
+def test_fragment_validate_says_the_sbom_was_not_checked(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    several: bool,
+) -> None:
+    _use(monkeypatch, _failure(urllib.error.URLError("refused")))
+    names = ["a.spdx3.json", "b.spdx3.json"][: 1 + several]
+    files = [_sbom(tmp_path, name) for name in names]
+    code, err = _run(monkeypatch, capsys, "fragment", "validate", *files)
+    subject = "the SBOMs were " if several else f"FILE={files[0]}: "
+    assert code == 1
+    assert err[0].startswith("ERROR: loom fragment validate: spdx3-validate: Failed")
+    assert err[1:] == [f"ERROR: loom fragment validate: {subject}{_CAUSE}; {_ABOVE}"]
+
+
+@pytest.mark.parametrize(
+    ("cause", "said"),
+    [
+        (
+            urllib.error.URLError("refused"),
+            f"{_CAUSE}; no wheel was written [validation-network-failed]",
+        ),
+        (ValueError("x"), "SBOM is not valid; no wheel was written [sbom-invalid]"),
+    ],
+    ids=["not-downloaded", "not-loadable"],
+)
+def test_a_given_sbom_not_checked_is_not_embedded(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    cause: Exception,
+    said: str,
+) -> None:
+    """``--validate`` was asked for, so a check that did not run stops it."""
+    _use(monkeypatch, _failure(cause))
+    wheel = _make_dummy_wheel(tmp_path, "p", "1.0.0")
+    before = wheel.read_bytes()
+    given = _sbom(tmp_path, "s.spdx3.json")
+    code, err = _run(
+        monkeypatch, capsys, "embed-wheel", str(wheel), "--sbom", given, "--validate"
+    )
+    assert code == 1
+    assert err[-1] == f"ERROR: loom embed-wheel: FILE={given}: {said}"
+    assert wheel.read_bytes() == before

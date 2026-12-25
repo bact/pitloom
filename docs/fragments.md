@@ -366,6 +366,12 @@ line. A document the validator could not load says why the same way, then ends
 `could not be validated; spdx3-validate says why above`. See
 [Message codes: SBOM fragments](message-codes-fragments.md#sbom-invalid).
 
+The validator downloads the SPDX 3 context, schema and shapes from `spdx.org`
+on every run. When it cannot, the line is
+`FILE=<file>: not checked, an SPDX file the check needs was not downloaded; spdx3-validate says why above`
+([`validation-network-failed`](message-codes-network.md#validation-network-failed)):
+the exit code is 1, but the SBOM was not checked and may be valid.
+
 `FILE=<file> STATUS=valid` lines are printed only when every check
 passes: if only the merged check fails, no document gets one, though each
 is valid on its own.

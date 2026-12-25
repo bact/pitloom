@@ -565,7 +565,10 @@ and this project adheres to
 [#914]: https://github.com/bact/pitloom/pull/914
 [#915]: https://github.com/bact/pitloom/pull/915
 [#916]: https://github.com/bact/pitloom/pull/916
+[#921]: https://github.com/bact/pitloom/pull/921
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
+- A validation that could not reach `spdx.org` ends in
+  `[validation-network-failed]`, no longer `[sbom-invalid]` ([#921])
 
 ## [0.25.2] - 2026-12-03
 
