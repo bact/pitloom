@@ -238,7 +238,7 @@ Both say the same things, in this order of segments:
 | `tensor-element-sum` | An AI model's parameter count: the sum of the element counts of its tensors (GGUF `tensor_infos`, Safetensors tensor shapes, ONNX `graph.initializer` and `graph.sparse_initializer`, PT2 `data/weights/model_weights_config.json` sizes, TensorFlow Lite tensor shapes over `subgraphs.tensors, buffers`, each buffer once, Core ML ML Program constant tensor shapes, settings left out, each weight blob once). All stored tensors count, but for Core ML: [what that means](ai-model-formats.md#what-the-count-counts). |
 | `element-count` | A count of things Pitloom met one by one (`Basis: measured`): the length (`<key>.length`) of a GGUF array of strings or of arrays, a ZIP model archive's member count (`archive_member_count`, central directory). |
 | `stated-count` | A count a header states, taken as it is (`Asserter: originator`, `Basis: declared`; Pitloom counted nothing): the length of a GGUF array of numbers or booleans, or of an array not read to its end; a CRFsuite model's parameter count (`FEAT` feature count, one weight each). |
-| `content-hash` | A hash of the content. A hash Pitloom measured has no entry of its own where [the run record](metadata-provenance-run-record.md#the-run-record) says so; an entry says it was not measured, or came from elsewhere. |
+| `content-hash` | A hash of the content. A hash Pitloom measured has no entry of its own where [the run record](metadata-provenance-run-record.md#the-run-record) says so; an entry says it was not measured or came from elsewhere, or names in its `Value` the hashes that were (a `loom` run, whose `Tool` is `pitloom.loom`, or a merge). |
 | `merkle-root` | A project's or a wheel's own hash: the SHA-256 Merkle root over its files' hashes, each measured by Pitloom ([Package hash](wheel-sbom.md#package-hash)); it has no `Source`. Also a `loom` dataset directory's, whose `Source` is the directory. |
 | `byte-count` | A size counted from the bytes read. |
 | `file-stat` | A size taken from the file system without reading the content. |
@@ -276,8 +276,8 @@ fragment of a run has no run record, so each hash has an entry:
   measured`.
 - A dataset file hashed in full: its `verified_using` entry reads `Source:
   data.csv | Kind: artifact-content | Asserter: sbom-tool | Method: derived |
-  Technique: content-hash | Basis: measured | Value: sha256:<hex>,
-  sha512:<hex>` (a hash another tool adds in a merge is not among them),
+  Technique: content-hash | Tool: pitloom.loom | Basis: measured | Value:
+  sha256:<hex>, sha512:<hex>` (a hash another tool adds in a merge is not among them),
   and so do those of its `software_File`, the run's script and a model's
   `path=`. Its size is
   counted from the bytes read, with `Technique: byte-count`.
@@ -293,7 +293,8 @@ fragment of a run has no run record, so each hash has an entry:
   `Reason: over-size-number-limit`.
 - A Git LFS pointer gets no size (its own is not the content's), and its hash
   reads `Source: data.bin | Kind: pointer | Location: oid | Asserter:
-  originator | Technique: pointer-oid | Basis: declared`.
+  originator | Technique: pointer-oid | Basis: declared`. That entry is on
+  the dataset, not on its `software_File`.
 - A file the system refuses to read has no hash, and its `verified_using`
   entry reads `... | Technique: content-hash | Basis: not-measured | Reason:
   file-unreadable`; its size is from `stat()`, or, under 1,024 bytes,
@@ -305,7 +306,7 @@ fragment of a run has no run record, so each hash has an entry:
 - A file or directory gone while it was read is absent: no entry.
 
 A `byte_size` above 2^53-1 that a library caller states is not written; its
-entry names the caller and reads `Basis: not-measured | Reason:
+entry names the caller (or the source a typed claim gives) and reads `Basis: not-measured | Reason:
 over-size-number-limit`, with the caller's own provenance text as `Note`.
 
 `detail = "minimal"` (the default) filters both forms of an entry. It leaves

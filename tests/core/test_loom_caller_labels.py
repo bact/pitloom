@@ -16,10 +16,12 @@ import collections
 import contextlib
 import inspect
 import json
+import os
 import re
 import runpy
 import sys
 from pathlib import Path
+from unittest import mock
 
 import pytest
 
@@ -93,6 +95,10 @@ def test_a_path_with_no_name_of_its_own_names_no_machine_directory(
     label = _loom_caller.cwd_relative_label
     assert [label(".."), label("../.."), label("x/../..")] == ["..", "..", ".."]
     assert label("../../clone") == "clone"
+    assert label(tmp_path.anchor) == "/"
+    monkeypatch.setattr(os.path, "abspath", mock.Mock(side_effect=OSError))
+    monkeypatch.setattr(os.path, "realpath", mock.Mock(side_effect=OSError))
+    assert [label(".."), label("."), label("x/a.csv")] == ["..", ".", "a.csv"]
     assert label(tmp_path.anchor) == "/"
 
 

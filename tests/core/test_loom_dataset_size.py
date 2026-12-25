@@ -24,12 +24,13 @@ from typing import Any
 import pytest
 
 from pitloom import loom
-from pitloom._loom_caller import derived_claim
+from pitloom._loom_caller import hash_claim
 from pitloom._loom_dataset_keys import DigestEvidence, digest_evidence
 from pitloom._loom_dataset_meta import DatasetSources
 from pitloom.core import dataset_hash
 from pitloom.core.dataset_hash import DatasetDigest
 from pitloom.core.dataset_metadata import DatasetMetadata
+from pitloom.core.file_hash import HexDigests
 from pitloom.core.legacy_entry import claim_entry
 from pitloom.logging_config import CODE_ATTR
 from tests._lfs import lfs_pointer_bytes
@@ -199,6 +200,7 @@ def test_within_the_cap_only_a_file_read_states_its_size(
         assert set(fields) == {"package", "verified_using", "byte_size"}
         entry = fields["verified_using"]
         assert entry.pop("value").startswith("sha256:")
+        assert entry.pop("tool") == "pitloom.loom"
         assert entry == {"source": name, **_record("content-hash", "measured")}
         assert fields["byte_size"] == {
             "source": name,
@@ -219,6 +221,7 @@ def test_within_the_cap_only_a_file_read_states_its_size(
         entry = fields["verified_using"]
         root = package["verifiedUsing"][0]["hashValue"]
         assert entry.pop("value") == f"sha256:{root}"
+        assert entry.pop("tool") == "pitloom.loom"
         assert entry == {"source": name, **_record("merkle-root", "measured")}
 
 
@@ -412,7 +415,7 @@ def test_a_size_read_past_canonical_json_is_not_measured() -> None:
     assert evidence.size_provenance == "Source: x | " + _unread_claim(
         "file-stat", "over-size-number-limit"
     )
-    read = derived_claim("verified_using", "x", value=f"sha256:{'ab' * 32}")
+    read = hash_claim("x", HexDigests("ab" * 32))
     assert evidence.hash_provenance == claim_entry(read)
 
 

@@ -196,7 +196,8 @@ failure is an `InternalError`, also a `ValueError`. For the
 library's `read_croissant`, a URL that cannot be reached is
 `download-network-failed` or `download-timeout`. A source file is opened as given
 and named in provenance by its path from the current directory, or its bare name
-when outside it. Hashing and the registry do not change: the sources add
+when outside it (a directory given as `..` is `..`, its card `../README.md`).
+Hashing and the registry do not change: the sources add
 fields, not identity.
 
 These `generates` edges are scoped `build` -- they describe a build-time

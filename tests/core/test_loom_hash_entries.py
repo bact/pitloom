@@ -21,7 +21,14 @@ from typing import Any
 import pytest
 
 from pitloom import loom
-from tests.assemble.test_run_record_remerge import _merge, _other, _vu_entry
+from pitloom.assemble import generate_wheel_sbom
+from tests.assemble.test_run_record_remerge import (
+    _merge,
+    _other,
+    _reached,
+    _vu_entry,
+    _wheel,
+)
 from tests.provenance_helpers import statement_entries
 
 pytestmark = pytest.mark.platform  # paths
@@ -33,8 +40,8 @@ _POINTER = (
 
 
 def _entries(graph: list[Any], kind: str) -> dict[str, tuple[Any, dict[str, Any]]]:
-    """The one ``verified_using`` entry of each element of *kind*, beside the
-    element, by its name."""
+    """The one ``verified_using`` entry of each element of *kind* that has
+    one, beside the element, by its name."""
     found = {}
     for element in graph:
         if element["type"] != kind:
@@ -44,8 +51,10 @@ def _entries(graph: list[Any], kind: str) -> dict[str, tuple[Any, dict[str, Any]
             for note in graph
             if note["type"] == "Annotation" and note["subject"] == element["spdxId"]
         ]
-        (entry,) = [e["verified_using"] for e in stated if "verified_using" in e]
-        found[element["name"]] = (element, entry)
+        held = [e["verified_using"] for e in stated if "verified_using" in e]
+        assert len(held) <= 1
+        for entry in held:
+            found[element["name"]] = (element, entry)
     return found
 
 
@@ -55,7 +64,8 @@ def _graph(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[Any]:
     inside and outside it, two of them Git LFS pointers."""
     work = tmp_path / "proj" / "work"
     (work / "data").mkdir(parents=True)
-    (work / "train.py").write_bytes(b"pass\n")
+    (work / "tools").mkdir()
+    (work / "tools" / "train.py").write_bytes(b"pass\n")
     (work / "data" / "in.csv").write_bytes(b"a,b\n")
     (work.parent / "out.csv").write_bytes(b"c,d\n")
     (work / "m.bin").write_bytes(b"weights")
@@ -64,7 +74,7 @@ def _graph(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[Any]:
     monkeypatch.chdir(work)
     monkeypatch.setattr(
         "pitloom._loom_active_run._get_caller_script_path",
-        lambda: str(work / "train.py"),
+        lambda: str(work / "tools" / "train.py"),
     )
     with loom.run(tmp_path / "o.json"):
         loom.add_dataset("data/in.csv")
@@ -87,15 +97,21 @@ def test_every_element_with_a_hash_names_its_file_and_its_hashes(
     graph: list[Any], tmp_path: Path
 ) -> None:
     """The source is the path from the directory of the call, or the bare
-    name, never a machine path; a pointer is never said to be measured."""
+    name, never a machine path; a pointer is never said to be measured (its
+    file has a comment in the hash, and no entry)."""
     files = _entries(graph, "software_File")
     models = _entries(graph, "ai_AIPackage")
     found = {
         **{f"file {entry['source']}": (e, entry) for e, entry in files.values()},
         **{f"model {entry['source']}": (e, entry) for e, entry in models.values()},
     }
-    measured = {"file train.py", "file data/in.csv", "file out.csv", "model m.bin"}
-    pointers = {"file p.csv", "model p.bin"}
+    measured = {
+        "file tools/train.py",
+        "file data/in.csv",
+        "file out.csv",
+        "model m.bin",
+    }
+    pointers = {"model p.bin"}
     assert set(found) == measured | pointers
     for key, (element, entry) in found.items():
         if key in pointers:
@@ -119,3 +135,79 @@ def test_a_hash_another_tool_adds_is_not_said_to_be_measured(
     assert {h["algorithm"] for h in element["verifiedUsing"]} >= {"sha1", "sha256"}
     assert "sha256:" in entry["value"]
     assert "sha1" not in entry["value"]
+
+
+@pytest.fixture(name="wheel")
+def _wheel_graph(tmp_path: Path) -> list[Any]:
+    """The SBOM of a wheel, whose run record's default stands for the hashes
+    of its files."""
+    out = tmp_path / "wheel.json"
+    wheel = _wheel(tmp_path / "demo-1.0-py3-none-any.whl")
+    generate_wheel_sbom(wheel, output_path=out)
+    graph: list[Any] = json.loads(out.read_text("utf-8"))["@graph"]
+    return graph
+
+
+def _loom_of(folder: Path, content: bytes, target: dict[str, Any]) -> list[Any]:
+    """A run whose dataset file of *content* has the id and the name of
+    *target*, as a shared registry gives it."""
+    folder.mkdir()
+    (folder / "x.dat").write_bytes(content)
+    with loom.run(folder / "o.json"):
+        loom.add_dataset(str(folder / "x.dat"))
+    graph: list[Any] = json.loads((folder / "o.json").read_text("utf-8"))["@graph"]
+    (file,) = [
+        e for e in graph if e["type"] == "software_File" and e["name"].endswith("x.dat")
+    ]
+    file["name"] = target["name"]
+    text = json.dumps(graph).replace(file["spdxId"], target["spdxId"])
+    renamed: list[Any] = json.loads(text)
+    return renamed
+
+
+def _package_file(wheel: list[Any]) -> dict[str, Any]:
+    (file,) = [e for e in wheel if e.get("name") == "demo/__init__.py"]
+    found: dict[str, Any] = file
+    return found
+
+
+def test_a_pointer_of_a_run_never_hides_the_measured_hashes(
+    wheel: list[Any], tmp_path: Path
+) -> None:
+    """The run saw the pointer, the wheel holds the pulled file: the entry
+    left names what was measured."""
+    file = _package_file(wheel)
+    (oid,) = [h["hashValue"] for h in file["verifiedUsing"] if "256" in h["algorithm"]]
+    pointer = _POINTER.replace(_OID.encode(), oid.encode())
+    assert pointer != _POINTER
+    pointed = _loom_of(tmp_path / "run", pointer, file)
+    merged = _merge(tmp_path / "m", a=wheel, b=pointed)
+    (element,) = [e for e in merged if e.get("name") == file["name"]]
+    entry = _vu_entry(merged, file["spdxId"])
+    assert len(element["verifiedUsing"]) > len(file["verifiedUsing"])
+    assert file["spdxId"] not in _reached(merged)
+    assert entry is not None
+    assert (entry["technique"], entry["basis"]) == ("content-hash", "measured")
+    assert entry["value"] == _named(file)
+
+
+def test_a_merge_of_runs_takes_no_file_out_of_a_scope(
+    wheel: list[Any], tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Two runs merged, then merged with the wheel: as in one merge. Their
+    entries are not taken for one an earlier merge wrote out, and stay."""
+    file = _package_file(wheel)
+    content = b'"""d"""\n'
+    runs = {
+        name: _loom_of(tmp_path / name, content, file) for name in ("run-a", "run-b")
+    }
+    first = _merge(tmp_path / "first", a=runs["run-a"], b=runs["run-b"])
+    caplog.clear()
+    for step, sides in enumerate([(first, wheel), (wheel, first)]):
+        merged = _merge(tmp_path / f"m{step}", a=sides[0], b=sides[1])
+        assert file["spdxId"] in _reached(merged)
+        entry = _vu_entry(merged, file["spdxId"])
+        assert entry is not None
+        assert (entry["tool"], entry["value"]) == ("pitloom.loom", _named(file))
+    assert "fragment-conflict/run-record" not in caplog.text
+    assert "taken out of a scope" not in caplog.text

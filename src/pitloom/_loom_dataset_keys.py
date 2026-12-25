@@ -23,6 +23,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom._loom_caller import (
     HASH_PROVENANCE_FIELD,
     derived_claim,
+    hash_claim,
     hash_provenance,
 )
 from pitloom.core import claim as cm
@@ -37,7 +38,7 @@ from pitloom.core.evidence import (
     count_fact,
     record_fact,
 )
-from pitloom.core.file_hash import HexDigests, hashes_text
+from pitloom.core.file_hash import HexDigests
 from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.lfs_pointer import pointer_entry
@@ -219,7 +220,7 @@ class DigestEvidence:
 
 def _unread_entry(field: str, technique: str, label: str, reason: str | None) -> str:
     """The entry of a *field* not measured for *reason*."""
-    found = derived_claim(field, label, technique, cm.NOT_MEASURED, reason=reason)
+    found = derived_claim(field, label, technique, cm.NOT_MEASURED, reason)
     return claim_entry(found)
 
 
@@ -243,13 +244,8 @@ def _root_evidence(root: str, label: str, pointers: bool) -> DigestEvidence:
     """What is recorded of *root*, the Merkle root of the directory *label*
     names: measured, or ``declared`` when some of its files are Git LFS
     *pointers*, whose hashes went into it unchecked."""
-    claim = derived_claim(
-        HASH_PROVENANCE_FIELD,
-        label,
-        TECHNIQUE_MERKLE_ROOT,
-        cm.DECLARED if pointers else cm.MEASURED,
-        value=hashes_text([("sha256", root)]),
-    )
+    basis: cm.Basis = cm.DECLARED if pointers else cm.MEASURED
+    claim = hash_claim(label, HexDigests(root), TECHNIQUE_MERKLE_ROOT, basis)
     fact = Fact.declared(root, label) if pointers else Fact.measured_read(root)
     return DigestEvidence(fact, hash_provenance=claim_entry(claim))
 

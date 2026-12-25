@@ -401,7 +401,9 @@ class LoomElements:
         """The run's ``software_File`` for the file at *path* holding
         *digests* (``None``: not hashed), added to the document once; a Git
         LFS *pointer* (*digests* hold its ``oid``) says so in its ``Hash``.
-        The hash has its provenance entry, of the file *label* names.
+        A measured hash has its provenance entry, of the file *label* names;
+        a pointer's, its package's entry only: one here would stand for the
+        hashes of the pulled file too, once a merge adds those.
 
         Named by its path key (:func:`~pitloom.id_registry.path_key`,
         on-disk spelling) when it is inside the registry's project root,
@@ -432,8 +434,8 @@ class LoomElements:
         if digests is not None:
             file_element.verifiedUsing = stated_hashes(digests, pointer)
         self._exporter.add_file(file_element)
-        if digests is not None:
-            stated = hash_provenance(label, digests, pointer)
+        if digests is not None and pointer is None:
+            stated = hash_provenance(label, digests, None)
             emit_provenance(
                 subject=file_element,
                 provenance={HASH_PROVENANCE_FIELD: stated},

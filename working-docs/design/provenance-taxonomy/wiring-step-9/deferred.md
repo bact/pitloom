@@ -148,10 +148,14 @@ Taken, owner to confirm:
    fragment are in no scope either, so each hash the loom library measures
    has its entry: a dataset, its `software_File`, the script, a model's
    `path=`. Its `Value` names the hashes, as in the entry a merge writes
-   out: a hash another tool adds in a merge is not claimed as measured. A
-   merge that meets such an entry in a merged SBOM cannot tell it from one
-   an earlier merge wrote out; it then says nothing of a run record there
-   that reaches no file.
+   out: a hash another tool adds in a merge is not claimed as measured. Its
+   `Tool` is `pitloom.loom`, which tells the two apart: read as a
+   written-out one, it took the project's own elements out of their record's
+   scope when merged loom fragments met the project's SBOM.
+   The `software_File` of a Git LFS pointer has no entry, its dataset has:
+   once the pulled file is merged in, one there would hide the measured
+   hashes. A model given as a pointer keeps its entry, with that known limit
+   ([hashes.md](../wiring-step-5/hashes.md)).
 2. A dataset directory's root is `merkle-root` with the directory as its
    source. A main package's has none (step 5, Q5 B), as its files are in
    the SBOM; those of the directory are not. With a Git LFS pointer among

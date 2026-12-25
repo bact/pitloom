@@ -14,6 +14,7 @@ building, :mod:`pitloom._loom_dataset` for dataset and file elements,
 from __future__ import annotations
 
 import contextlib
+import dataclasses
 import functools
 import inspect
 import logging
@@ -25,7 +26,7 @@ from pathlib import Path
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.__about__ import __version__
-from pitloom._loom_claims import LoomCaller
+from pitloom._loom_claims import LOOM_TOOL, LoomCaller
 from pitloom.core import claim as cm
 from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.file_hash import HexDigests, hashes_text
@@ -126,15 +127,21 @@ def cwd_relative_label(location: str | os.PathLike[str]) -> str:
         else:
             absolute, base = os.path.abspath(text), os.getcwd()
     except OSError:
-        return Path(text).name
+        return _bare_name(text, text)
     try:
         return Path(absolute).relative_to(base).as_posix()
     except ValueError as exc:
         reraise_internal(exc)
-        # `..` alone names no file, only where the project lies; a root has
-        # no name.
-        named = Path(text).name != ".."
-        return (Path(absolute).name or "/") if named else ".."
+        return _bare_name(text, absolute)
+
+
+def _bare_name(given: str, path: str) -> str:
+    """The name of *path*, *given* made absolute, for its label. ``..``
+    alone names no file, only where the project lies, so it is kept; a root
+    has no name (``/``)."""
+    if Path(given).name == "..":
+        return ".."
+    return Path(path).name or ("/" if Path(path).anchor else ".")
 
 
 def _get_caller() -> LoomCaller | None:
@@ -384,8 +391,23 @@ def hash_provenance(label: str, digests: HexDigests, pointer: LfsPointer | None)
     measured, so each hash has its entry."""
     if pointer is not None:
         return pointer_entry(label)
-    return claim_entry(
-        derived_claim(HASH_PROVENANCE_FIELD, label, value=hashes_text(digests.named()))
+    return claim_entry(hash_claim(label, digests))
+
+
+def hash_claim(
+    label: str,
+    digests: HexDigests,
+    technique: str = cm.TECHNIQUE_CONTENT_HASH,
+    basis: cm.Basis = cm.MEASURED,
+) -> cm.Claim:
+    """The claim of *digests*, hashes loom computed from what *label* names.
+    Its ``Tool`` tells it from the entry a merge writes out for an element
+    that left the scopes of its run records
+    (:mod:`pitloom.assemble.spdx3._run_record_write_out`), else alike."""
+    return dataclasses.replace(
+        derived_claim(HASH_PROVENANCE_FIELD, label, technique, basis),
+        value=hashes_text(digests.named()),
+        tool=LOOM_TOOL,
     )
 
 
@@ -394,9 +416,7 @@ def derived_claim(
     label: str,
     technique: str = cm.TECHNIQUE_CONTENT_HASH,
     basis: cm.Basis = cm.MEASURED,
-    *,
     reason: str | None = None,
-    value: str | None = None,
 ) -> cm.Claim:
     """The claim of a fact loom took from the file system or a read of
     the file *label* names (as read, not cleaned)."""
@@ -408,5 +428,4 @@ def derived_claim(
         technique=technique,
         basis=basis,
         reason=reason,
-        value=value,
     )

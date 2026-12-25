@@ -20,7 +20,8 @@ The Annotation and the line hold this entry alone, and what the element had
 stays as it was: a merge of the merged SBOM with one of its fragments folds
 the two again. Such an entry on an element no run record of its fragment
 reaches says that an earlier merge took it out of its scopes
-(:func:`own_entries`).
+(:func:`own_entries`); that of a ``loom`` run, which names its ``Tool``, says
+no such thing.
 
 See also: :mod:`pitloom.assemble.spdx3._run_record_merge` (the caller).
 """
@@ -146,9 +147,10 @@ def own_entries(objects: Iterable[spdx3.SHACLObject]) -> tuple[set[int], set[int
 
 
 def _hashes_written_out(claim: cm.Claim) -> str | None:
-    """The ``Value`` of *claim* when it is one :func:`_claim` makes."""
-    words = (claim.asserter, claim.method, claim.technique, claim.basis)
-    made = (cm.SBOM_TOOL, cm.DERIVED, cm.TECHNIQUE_CONTENT_HASH, cm.MEASURED)
+    """The ``Value`` of *claim* when it is one :func:`_claim` makes; the
+    entry of a loom run, else alike, names its ``Tool``."""
+    words = (claim.asserter, claim.method, claim.technique, claim.basis, claim.tool)
+    made = (cm.SBOM_TOOL, cm.DERIVED, cm.TECHNIQUE_CONTENT_HASH, cm.MEASURED, None)
     return claim.value if words == made else None
 
 

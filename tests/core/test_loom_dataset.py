@@ -362,6 +362,7 @@ def test_script_is_keyed_from_the_root_when_run_from_a_subdirectory(
     assert entry.pop("value").startswith(f"sha256:{_SHA}, sha512:")
     assert entry == {
         "source": "train.py",
+        "tool": "pitloom.loom",
         "kind": "artifact-content",
         "asserter": "sbom-tool",
         "method": "derived",

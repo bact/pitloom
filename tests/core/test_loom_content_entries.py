@@ -20,7 +20,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom._loom_caller import hash_provenance
 from pitloom._loom_dataset_keys import DigestEvidence, digest_evidence, record_size
 from pitloom.core.dataset_hash import DatasetDigest
-from pitloom.core.evidence import Fact
+from pitloom.core.evidence import DECLARED, MEASURED_READ, Fact
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.internal_error import InternalError
 from pitloom.core.lfs_pointer import LfsPointer
@@ -43,8 +43,9 @@ _OVER = "over-dataset-hash-size"
 _FROM = "Kind: artifact-content | Asserter: sbom-tool | Method: derived | "
 _STAT = _FROM + "Technique: file-stat | Basis: measured"
 _COUNT = _FROM + "Technique: byte-count | Basis: measured"
-_HASH = f"{_FROM}Technique: content-hash | Basis: measured | Value: sha256:{_HEX}"
-_ROOT = f"{_FROM}Technique: merkle-root | Basis: measured | Value: sha256:{_HEX}"
+_BY_LOOM = f"Tool: pitloom.loom | Basis: measured | Value: sha256:{_HEX}"
+_HASH = f"{_FROM}Technique: content-hash | {_BY_LOOM}"
+_ROOT = f"{_FROM}Technique: merkle-root | {_BY_LOOM}"
 _POINTER = (
     "Kind: pointer | Location: oid | Asserter: originator | "
     "Technique: pointer-oid | Basis: declared"
@@ -163,6 +164,10 @@ def test_an_unread_files_entries(
     want_hash = None if hash_tail is None else f"Source: {written} | {hash_tail}"
     want_size = None if size_tail is None else f"Source: {written} | {size_tail}"
     assert evidence.hash_provenance == want_hash
+    if hash_tail is not None and found.hex_digest is not None:
+        level = MEASURED_READ if "Basis: measured" in hash_tail else DECLARED
+        assert evidence.hash is not None
+        assert evidence.hash.level == level
     assert evidence.size_provenance == want_size
 
 

@@ -271,6 +271,7 @@ def _count_of(value: object) -> tuple[int | None, str | None]:
     elif isinstance(value, str) and value.strip().isascii():
         digits = value.strip()
         if digits.isdigit():
+            digits = digits.lstrip("0") or "0"
             if len(digits) > len(str(_COUNT_CAP.limit)):
                 return None, "cap"
             count = int(digits)
