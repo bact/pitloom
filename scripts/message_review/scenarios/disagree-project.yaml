@@ -117,7 +117,7 @@
   lines:
     - {code: metadata-conflict, level: WARNING, has: ["license", "of PKG-INFO", "MIT", "of pyproject.toml", "Apache-2.0"]}
   counts: {files: 3, packages: 1}
-  package: {version: "0.1", declared: [MIT], concluded: [], licence_from: [PKG-INFO], hashed: false}
+  package: {version: "0.1", declared: [MIT], concluded: [], licence_from: [PKG-INFO], hashed: true}
   conflict:
     - field: license
       rule: {license_declared: source-order}

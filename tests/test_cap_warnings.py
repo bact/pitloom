@@ -108,6 +108,12 @@ _ALLOWED = {
         "a comparison: deeper JSON is not read as the same, and the plain merge "
         "reports a differing value"
     ),
+    "assemble/spdx3/_fragments_package_groups.py:_MAX_APART": (
+        "a comparison bound: packages past it stay apart, and nothing is lost"
+    ),
+    "assemble/spdx3/_fragments_package_groups.py:_MAX_RELEASES": (
+        "a comparison bound: packages past it stay apart, and nothing is lost"
+    ),
     "extract/remote/_card_description.py:MAX_DESCRIPTION_CHARS": _SUMMARY,
     "core/run_settings.py:RUN_RECORD_TEXT_MAX": (
         "validity: a scope naming a longer id is malformed, and the record "

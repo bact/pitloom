@@ -17,11 +17,9 @@ counterpart, and the seed itself).
 
 from __future__ import annotations
 
-import io
 import json
 import logging
 import sys
-import tarfile
 from pathlib import Path
 
 import pytest
@@ -33,6 +31,7 @@ from pitloom.core.document import name_known, project_document_fields
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project import read_project
 from pitloom.id_registry import PACKAGE_TYPE
+from tests._raw_archive import write_raw_tar
 from tests.registry_helpers import make_registry
 
 pytestmark = pytest.mark.platform
@@ -58,14 +57,11 @@ _NAMED = {"PKG-INFO": "Metadata-Version: 2.1\nName: unknown\nVersion: 1.0\n"}
 
 
 def _sdist(tmp_path: Path, stem: str, root: dict[str, str]) -> Path:
-    path = tmp_path / f"{stem}-1.0.tar.gz"
-    with tarfile.open(path, "w:gz") as tf:
-        for member, text in {**root, f"{stem}/__init__.py": ""}.items():
-            data = text.encode("utf-8")
-            info = tarfile.TarInfo(f"{stem}-1.0/{member}")
-            info.size = len(data)
-            tf.addfile(info, io.BytesIO(data))
-    return path
+    members = {**root, f"{stem}/__init__.py": ""}
+    return write_raw_tar(
+        tmp_path / f"{stem}-1.0.tar.gz",
+        {f"{stem}-1.0/{name}": text.encode() for name, text in members.items()},
+    )
 
 
 def _main(sbom_json: str) -> dict[str, str]:
@@ -201,8 +197,9 @@ def test_real_name_still_uses_registry(
 
 
 def test_named_sdist_unaffected_by_file_name(tmp_path: Path) -> None:
-    first = generate_project_sbom(_sdist(tmp_path, "a", _NAMED))
-    renamed = _sdist(tmp_path, "a", _NAMED).rename(tmp_path / "renamed.tar.gz")
+    sdist = _sdist(tmp_path, "a", _NAMED)
+    first = generate_project_sbom(sdist)
+    renamed = sdist.rename(tmp_path / "renamed.tar.gz")
     assert renamed.name != "a-1.0.tar.gz"
     assert generate_project_sbom(renamed) == first
 

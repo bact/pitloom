@@ -19,13 +19,11 @@ a model's metadata), tests/core/test_untrusted_text.py (the escape).
 
 from __future__ import annotations
 
-import io
 import json
 import logging
 import os
 import subprocess  # nosec B404
 import sys
-import tarfile
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -36,6 +34,7 @@ from pitloom import loom
 from pitloom.assemble import generate_project_sbom
 from pitloom.core.creation import CreationMetadata
 from pitloom.logging_config import CODE_ATTR
+from tests._raw_archive import write_raw_tar
 from tests._spdx3_validate import assert_spdx3_valid
 from tests.extract.conftest import make_hook, staged_sbom, write_pyproject
 from tests.warning_helpers import logged_warnings
@@ -118,11 +117,7 @@ def _sdist(root: Path, out: Path, caplog: Any) -> str:
         "testpkg/__init__.py": b"",
         f"testpkg/{_NAME}": b"x = 1\n",
     }
-    with tarfile.open(archive, "w:gz", errors="surrogateescape") as tar:
-        for name, data in members.items():
-            info = tarfile.TarInfo(f"testpkg-0.1.0/{name}")
-            info.size = len(data)
-            tar.addfile(info, io.BytesIO(data))
+    write_raw_tar(archive, {f"testpkg-0.1.0/{n}": d for n, d in members.items()})
     generate_project_sbom(archive, output_path=out, offline=True)
     return ""
 

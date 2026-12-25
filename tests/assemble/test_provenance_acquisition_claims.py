@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The acquisition record of a download (the PyPI address route), through
-the real writer: the two entries in the claim form, literal, and what the
+the real writer: the entries in the claim form, literal, and what the
 run record keeps of the address asked for.
 
 See also: test_generate_pypi_provenance.py (the record through a
@@ -22,9 +22,11 @@ import pytest
 from pitloom.assemble.spdx3.provenance_acquisition import (
     acquisition_provenance,
     asked_of,
+    yanked_text,
 )
 from pitloom.core import claim as cm
 from pitloom.core.acquisition import Acquisition
+from pitloom.core.hash_comments import ARCHIVE_HASH_COMMENT
 from pitloom.core.internal_error import InternalError
 from pitloom.core.run_settings import RUN_RECORD_TEXT_MAX
 
@@ -116,24 +118,53 @@ def test_the_version_entry(requested: str | None, entry: str) -> None:
     assert record["version"] == entry
 
 
-def test_the_record_is_two_claims_in_a_fixed_order() -> None:
-    """Whatever the download: no entry for the release page, the digests,
-    the release's status, a wheel's tags or the wheels passed over."""
+@pytest.mark.parametrize(
+    ("status", "last"), [("yanked", ["source_info"]), ("other", [])]
+)
+def test_the_entries_are_in_a_fixed_order(status: str, last: list[str]) -> None:
+    """Whatever the download: no entry for the release page, a pre-release
+    status, a wheel's tags or the wheels passed over; a last one for a yanked
+    file."""
     record = acquisition_provenance(
         _acquisition(
-            status=("prerelease", "yanked"),
+            status=("prerelease", status),
             yanked_reason="broken",
             tags=("py3-none-any",),
             compatible_skipped=2,
             chosen_by="running-environment",
         )
     )
-    assert list(record) == ["download_url", "version"]
+    assert list(record) == ["download_url", "version", "verified_using", *last]
     for field, entry in record.items():
         assert isinstance(entry, cm.ClaimText), field
-        parsed = cm.parse_claim_string(entry, field=field)
-        assert not parsed.problems, field
-        assert not cm.claim_problems(parsed.claim), field
+        for line in entry.split("\n"):
+            parsed = cm.parse_claim_string(line, field=field)
+            assert not parsed.problems, field
+            assert not cm.claim_problems(parsed.claim), field
+
+
+def test_the_sentence_names_the_index_of_the_yanked_file() -> None:
+    yanked = _acquisition(index="Other", status=("yanked",), yanked_reason=" a\n b")
+    assert yanked_text(yanked) == f"Other lists {_FILE} as yanked: a b"
+    assert yanked_text(_acquisition(yanked_reason="a")) is None
+
+
+@pytest.mark.parametrize(
+    ("place", "location"),
+    [(None, ""), (3, " | Location: #/urls/3/digests/sha256")],
+    ids=["no-place", "placed"],
+)
+def test_the_hash_entry(place: int | None, location: str) -> None:
+    """The digest Pitloom measured, naming the index that agrees; then the
+    index's own, at the file's place in its answer when known."""
+    record = acquisition_provenance(_acquisition(url_index=place))
+    digest = "Value: sha256:" + "a" * 64
+    assert record["verified_using"].split("\n") == [
+        f"Source: {_FILE} | Kind: artifact-content | Asserter: sbom-tool"
+        " | Method: derived | Technique: content-hash | Basis: measured"
+        f" | Agrees: {_API} | {digest} | Note: {ARCHIVE_HASH_COMMENT}",
+        f"{_SOURCE}{location} | Asserter: other-party | Basis: detected | {digest}",
+    ]
 
 
 @pytest.mark.parametrize(
@@ -150,16 +181,21 @@ def test_the_record_is_two_claims_in_a_fixed_order() -> None:
     ],
 )
 def test_text_from_the_index_cannot_add_a_segment(field: str) -> None:
-    """Only the source's label is text of the record; a pipe, a newline or
-    a control character in it adds no segment and no line."""
+    """Only the index's label and the file's name are text of the record; a
+    pipe, a newline or a control character in one adds no segment and no
+    line."""
     benign = acquisition_provenance(_acquisition())
     hostile = acquisition_provenance(_acquisition(**{field: _HOSTILE}))
     assert set(hostile) == set(benign)
     for name, entry in hostile.items():
-        assert "\n" not in entry and "\x07" not in entry, name
+        assert entry.count("\n") == benign[name].count("\n"), name
+        assert "\x07" not in entry, name
         assert entry.count(" | ") == benign[name].count(" | "), name
-        if field != "declared_by":
-            assert entry == benign[name], name
+        holds_it = field == "declared_by" or (field, name) == (
+            "filename",
+            "verified_using",
+        )
+        assert (entry != benign[name]) is holds_it, name
     if field == "declared_by":
         assert hostile["version"].startswith(
             "Source: x \\u007c Basis: measured\\u000aSource: y\\u0007"
