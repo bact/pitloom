@@ -261,8 +261,8 @@ the one list.
   `s#P` (SHA-1), `b#P` (SHA-256), then `s#P` (both): `s#P` gains the digest
   `b#P` has, and both stay. *Found 2026-12-24, review of #876.*
 - [ ] **A merge is quadratic in the elements that take a later id (S-M, on
-  `main`).** Each `_MergeIndex.promote` rewrites the whole document: 1,000
-  files of 3 inputs take 128 s. Fix idea: one rewrite per fragment.
+  `main`).** 1,000 files of 3 inputs take 124 s; a cheap fix gives 13 s:
+  [performance-optimizations.md](../performance-optimizations.md).
   *Found 2026-12-24, review of #876.*
 - [ ] **The merged model SBOM may be rooted at a base-model stub (S, on
   `main`).** `_add_model_sbom` (`assemble/spdx3/fragments.py`) roots the

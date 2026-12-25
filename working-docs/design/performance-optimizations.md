@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-13
-Last-Modified: 2026-11-05
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -13,6 +13,53 @@ not rejected. Each entry records the bottleneck, expected impact, what
 blocks a fix, and where the relevant code lives.
 
 See also: [roadmap.md](roadmap.md) (feature-oriented plan).
+
+---
+
+## A merge is quadratic in the elements that take a later id
+
+**Identified:** review of #876 (2026-12-24); measured 2026-12-25 for the
+pre-release review. Not a regression: 0.25.2 takes the same time.
+
+**Which merges:** a file, package or dataset of an earlier input is the same
+(by SHA-256) as one of a later input, and the later id is the one to keep
+(`_MergeIndex.outranks`: more inputs use its namespace). That needs three
+inputs or more: one with ids of its own, then two that share ids through the
+ID registry. Any other merge measured is linear, two inputs included.
+
+Seconds for `generate_merged_sbom()`, *n* files in each input, one run each,
+Python 3.13 on a 4-core Linux machine busy with other work (so
+read the growth, not the last digit):
+
+| Merge | n = 125 | 250 | 500 | 1,000 | 2,000 |
+| --- | -: | -: | -: | -: | -: |
+| 3 inputs, the shared ids come first | 0.18 | 0.46 | 0.93 | - | - |
+| 3 inputs, the shared ids come later | 1.1 | 7.1 | 28 | 124 | - |
+| The same, 0.25.2 | 1.1 | 7.5 | 30 | - | - |
+| The same, a relationship to each file | 2.8 | 11 | 43 | - | - |
+| Shared ids later, with the cheap fix below | 0.32 | 1.2 | 3.8 | 13 | 51 |
+| The same, a relationship to each file, cheap fix | 0.67 | 2.1 | 6.7 | - | - |
+
+Two inputs, *n* = 1,000: 0.7 to 1.5 s, and 2.7 s with a relationship to each
+file of both.
+
+**Where the time goes** (`cProfile`, *n* = 250): 93% is in
+`_MergeIndex.promote`, called once per element that takes the later id. It
+rebuilds the whole index of the document (`create_index()`, 77%) and rewrites
+the references of every element (`rewrite_references`, 16%).
+
+**Cheap fix (S, not applied):** `promote` moves the one entry of
+`obj_by_id` from the old id to the new instead of `create_index()`. Seven to
+nine times faster at 500 and 1,000 files. In a trial the merges above and
+1,500 random merges gave the same SBOMs and lines, and 1,220 fragment tests
+pass. Still quadratic, through the rewriting.
+
+**Full fix (S-M):** collect the renames of a fragment and rewrite the
+references once after it. Not tried. To check first: which later steps of
+the same fragment read a reference that is rewritten at once today.
+
+**Until then:** the inputs that share ids first, by file name. The order also
+decides which value a conflict keeps.
 
 ---
 
