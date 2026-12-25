@@ -117,7 +117,7 @@ into several authors has `Method: parsed`, `Technique: list-split`.
 
 | `Technique` | `Method` | Meaning |
 | --- | --- | --- |
-| `module-attribute` | `parsed` | The string assigned to a module attribute (`__version__`), found in the source without running it: `attr:` and `[tool.setuptools.dynamic]`, `tool.hatch.version.path`, the conventional version files, Flit and PDM `source = "file"` (the backend in `Tool`). |
+| `module-attribute` | `parsed` | The string assigned to a module attribute (`__version__`), found in the source without running it: `attr:` and `[tool.setuptools.dynamic]`, `tool.hatch.version.path`, the conventional version files, Flit and PDM `source = "file"` (with a `pattern` of the project's own, what it picks out); the backend in `Tool`. |
 | `module-docstring` | `parsed` | The first line of a module's docstring, found without running it: Flit's computed description. |
 | `file-directive` | (read) | The content of the file a `file:` directive names. |
 | `call-keyword` | `parsed` | A literal keyword argument of `setup()`. |
