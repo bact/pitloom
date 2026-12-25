@@ -25,11 +25,13 @@ METADATA_NOT_UTF8: Final = "not UTF-8"
 METADATA_REFUSED: Final = "could not be opened"
 METADATA_ABSENT: Final = "no such file"
 METADATA_NO_NAME: Final = "names no package"
+METADATA_OVER_CAP: Final = "cause not known, headers read up to the cap only"
 PACKAGE_PROBLEMS: Final = (
     METADATA_NOT_UTF8,
     METADATA_REFUSED,
     METADATA_ABSENT,
     METADATA_NO_NAME,
+    METADATA_OVER_CAP,
 )
 
 #: One installed package ``pipdeptree`` left out for its metadata file.
@@ -71,24 +73,24 @@ INSTALLED_METADATA_UNUSABLE_PACKAGE: Final = Message(
         DEPENDENCY_VERSION_ONLY_LINE,
         DEPENDENCY_RECORD_LINE,
     ),
-    summary="A package installed in the environment 'loom env' describes has a "
-    "metadata file (METADATA of its .dist-info, PKG-INFO of its .egg-info) "
-    "whose headers are not UTF-8 or name no package, that could not be opened, "
-    "or is not there; pipdeptree passes over it and does not say so. Or "
-    "the file of a dependency installed where Pitloom runs could not be opened, "
-    "is not there or is empty, or its RECORD could not be opened.",
+    summary="The metadata file of a package installed in the environment "
+    "'loom env' describes (METADATA of its .dist-info, PKG-INFO of its "
+    ".egg-info) could not be opened, is not there, or has headers that are not "
+    "UTF-8 or name no package; pipdeptree omits it silently. One with "
+    "headers over Pitloom's cap is named too, its cause not always known. Or "
+    "the file of a "
+    "dependency installed where Pitloom runs could not be opened, is not there "
+    "or is empty, or its RECORD could not be opened.",
     did="Left the package and its dependency relationships out of the SBOM, and "
-    "went on: a package that only it requires is listed under the root. The root "
-    "package's provenance has a source outcome (failed) for each such file. A "
-    "project's dependency stays in the SBOM: with the version a pin or a lock "
-    "gives, or with none, and without what only that file gives.",
+    "went on: a package that only it requires is listed under the root. The "
+    "root's provenance has a source outcome (failed) for each such file. A "
+    "project's dependency stays, without what only that file gives.",
     effect="thinner",
     actor="user",
-    advice="Tell the user which installed package is not in the SBOM, or is "
-    "in it without its version, licence or authors, as the line says: the "
-    "directory in the line names it. They make the file readable or "
-    "reinstall the package, or remove that one if it is left from an uninstall, "
-    "and run again. Do not reinstall or delete "
+    advice="Tell the user which installed package (the directory in the line "
+    "names it) is not in the SBOM, or is in it without what the line says. They "
+    "make the file readable or reinstall the package, or remove one left "
+    "from an uninstall, and run again. Do not reinstall or delete "
     f"it for them; {ASK_FIRST}",
     subject_key="FILE",
     since="0.26.0",

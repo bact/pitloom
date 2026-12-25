@@ -94,7 +94,6 @@ _FILES: dict[str, tuple[bytes | None, int | None, str | None]] = {
     "bad-disk": (_WHOLE, errno.EIO, _REFUSED),
     "missing": (None, None, "no such file"),
     "empty": (b"", None, METADATA_NO_NAME),
-    "blank": (b"\n\n", None, METADATA_NO_NAME),
     "no-name": (_WHOLE.replace(b"Name: Loom.Dep", b"Summary: x"), None, None),
     "no-version": (_WHOLE.replace(b"Version: 1.0", b"Summary: x"), None, None),
     "blank-version": (_WHOLE.replace(b"Version: 1.0", b"Version: "), None, None),

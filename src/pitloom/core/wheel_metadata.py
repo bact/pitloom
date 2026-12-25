@@ -18,14 +18,13 @@ import logging
 import zipfile
 from collections.abc import Iterable
 
-from pitloom.core.core_metadata_text import decode_core_metadata
+from pitloom.core.core_metadata_text import decode_core_metadata, say_core_metadata
 from pitloom.core.wheel_dist_info import (
     HeaderBlockOverCap,
     read_header_block,
     refuse_unreadable,
 )
 from pitloom.messages.files import warn_over_cap
-from pitloom.messages.text import warn_metadata_not_utf8
 from pitloom.messages.wheels import warn_metadata_missing
 
 __all__ = ["read_metadata_headers"]
@@ -40,7 +39,7 @@ def read_metadata_headers(
     archive: str,
     *,
     report: bool = True,
-    say_replaced: bool = False,
+    say_malformed: bool = False,
 ) -> email.message.Message | None:
     """The headers of the ``METADATA`` in the ``.dist-info`` *prefix*
     (``"<dir>/"``), parsed, or ``None``: the wheel's identity is unknown.
@@ -52,8 +51,9 @@ def read_metadata_headers(
     :data:`~pitloom.core.wheel_dist_info.MAX_METADATA_BYTES` or
     :data:`~pitloom.core.wheel_dist_info.MAX_METADATA_HEADERS`; none with
     *report* false, for a caller whose own message says so. A byte that is
-    not UTF-8 is read as U+FFFD, with a ``WARNING:`` when *say_replaced*
-    (the one reader that writes the values into an SBOM).
+    not UTF-8 is read as U+FFFD; that, and a member without headers, gets a
+    ``WARNING:`` with *say_malformed* (the one reader that writes the values
+    into an SBOM).
 
     Raises:
         WheelRefused: The member cannot be read.
@@ -72,7 +72,7 @@ def read_metadata_headers(
             where = f"{archive}:{info.orig_filename}"
             warn_over_cap(log, over.cap, where, "identity unknown")
         return None
-    text, replaced = decode_core_metadata(block)
-    if replaced and say_replaced:
-        warn_metadata_not_utf8(log, file=f"{archive}:{info.orig_filename}")
-    return email.parser.HeaderParser().parsestr(text)
+    read = decode_core_metadata(block)
+    if say_malformed:
+        say_core_metadata(log, read, file=f"{archive}:{info.orig_filename}")
+    return email.parser.HeaderParser().parsestr(read.text)

@@ -35,9 +35,15 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3._display_text_elements import escape_fragment_display_text
 from pitloom.core.internal_error import InternalError
 from pitloom.core.json_encoding import encoded_as_utf8, proven_encoding
+from pitloom.core.path_probe import is_missing_errno, is_regular_file
 from pitloom.core.scalar_text import DECIMAL_PROPERTIES, scalar_text
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
-from pitloom.messages.files import AGAIN_MERGE, sbom_not_utf8_text
+from pitloom.messages.files import (
+    AGAIN_MERGE,
+    DISCOVERY_USE,
+    dir_unlistable_os_error,
+    sbom_not_utf8_text,
+)
 from pitloom.messages.fragments import FragmentReadError
 from pitloom.messages.text import warn_lone_surrogates
 
@@ -51,6 +57,41 @@ class ParsedFragment(NamedTuple):
     data: Any
     #: The SPDX 3 objects it holds.
     objects: spdx3.SHACLObjectSet
+
+
+def _is_fragment_file(path: Path) -> bool:
+    """Whether *path* is a regular file; so is one the system will not say:
+    its read then says why it is left out."""
+    try:
+        return is_regular_file(path)
+    except OSError:
+        return True
+
+
+def fragment_files(
+    fragments_dir: Path, *, shown: str | os.PathLike[str] | None = None
+) -> list[str]:
+    """The ``*.json`` files directly in *fragments_dir* (``loom merge``'s
+    input), as names relative to it, sorted by name: the order they merge
+    in, so an earlier name wins a unification.
+
+    Raises:
+        pitloom.messages.CodedOSError: The system refuses the listing
+            (``dir-unlistable``, naming *shown*, default *fragments_dir*),
+            which :meth:`pathlib.Path.glob` would take for an empty one.
+    """
+    try:
+        os.scandir(fragments_dir).close()
+    except OSError as exc:
+        if not is_missing_errno(exc):
+            named = fragments_dir if shown is None else shown
+            error = dir_unlistable_os_error(exc, directory=named, use=DISCOVERY_USE)
+            raise error from exc
+    return sorted(
+        f.relative_to(fragments_dir).as_posix()
+        for f in fragments_dir.glob("*.json")
+        if _is_fragment_file(f)
+    )
 
 
 def read_fragment_bytes(fragment_path: Path) -> bytes:

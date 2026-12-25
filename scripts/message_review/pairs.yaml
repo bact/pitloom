@@ -25,7 +25,7 @@ reasons:
   over-hub-timeout: {class: limit, codes: [download-timeout]}
   over-license-file-limit: {class: limit, codes: [over-cap]}
   over-model-extract-size: {class: limit, codes: [over-cap/model-extract-size]}
-  over-reader-field-limit: {class: limit, codes: [over-cap/reader-field-limit]}
+  over-reader-field-limit: {class: limit, codes: [over-cap/reader-field-limit, installed-metadata-unusable/package]}
   over-reader-model-limit: {class: limit, codes: [over-cap/reader-model-limit]}
   partial-notice: {class: inconclusive, codes: [license-ambiguous/notice]}
   reader-not-run: {class: policy, codes: [reader-unsafe, reader-unsafe/remote]}

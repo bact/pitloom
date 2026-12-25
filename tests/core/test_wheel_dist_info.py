@@ -181,7 +181,7 @@ def _stream(data: bytes, chunk: int) -> Any:
         # Whitespace alone is a continuation line, not the end of the headers.
         (b"A: 1\n \nB: 2\n\n", b"A: 1\n \nB: 2\n"),
         (b"", b""),
-        (b"\nA: 1\n", b""),
+        (b"\nA: 1\n", b"\n"),
     ],
     ids=["lf", "crlf", "cr", "lf-crlf", "no-blank", "whitespace", "empty", "leading"],
 )

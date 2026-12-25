@@ -88,6 +88,7 @@ prefix uses.
 | `<algorithm>` | a digest algorithm as the SPDX 3 vocabulary names it (`sha256`); escaped when it holds a control character |
 | `'<holder-type>'` | the SPDX 3 type of the element that already holds the id, in quotes (`'software_Package'`), escaped when it holds a control character |
 | `<hosts>` | the hosts Pitloom fetches PyPI files from, comma-separated (`files.pythonhosted.org`) |
+| `<identity>` | what of the package's identity did not decode: `name`, `version`, `name and version` |
 | `<inconsistencies>` | each config field the weights contradict, with the value declared and the values observed (`num_hidden_layers declared 12 observed 6`), comma-separated, cut short; escaped when it holds a control character |
 | `<input>` | what the path was named as: `config file`, `Croissant document`, `fragments directory`, `ID registry file`, `model file`, `PATH`, `provenance kit command`, `project directory`, `project path`, `pyproject.toml`, `SBOM file`, `sdist archive`, `setup.cfg`, `setup.py`, `target`, `wheel file` |
 | `'<install-name>'` | the name a member installs under, separators as `/`, empty and `.` segments dropped; in quotes, a URL's credentials masked, cut to 500 characters with `...` before the closing quote, escaped when it holds a control character |

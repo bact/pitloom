@@ -199,7 +199,10 @@ entry, as for a project; unlike there, no line says so.
 A package whose metadata headers are not UTF-8 or name no package, or whose
 metadata file cannot be opened or is not there, is not in the SBOM: pipdeptree
 gives nothing to state of it (tried with 4.2.3 and 4.2.23), so its dependencies
-are not known. A `WARNING:` names the file
+are not known. Pitloom
+reads the headers up to a cap (16 MiB, 10000 headers): when they go on and
+nothing is wrong up to there, the cause is not known, and the outcome says so
+(`Reason: over-reader-field-limit`, the cap in the `Note`). A `WARNING:` names the file
 ([`installed-metadata-unusable/package`](message-codes-metadata.md#installed-metadata-unusablepackage)),
 and the root package has a source outcome for it:
 
@@ -210,13 +213,17 @@ Source outcome/1: Source: acme-1.0.dist-info/METADATA | Kind: environment | Outc
 The reason is `file-unreadable` for a file that cannot be opened or is not
 there. The version of a project's dependency whose installed metadata is not
 UTF-8 is read all the same, what does not decode as U+FFFD, with a `WARNING:`
-([`text-malformed/not-utf8`](message-codes-text.md#text-malformednot-utf8)); a
-wheel's `METADATA` and an sdist's `PKG-INFO` are read so too. One that cannot be
-opened, is not there or is empty leaves the dependency without a version, unless
-a pin or the project's lock gives it, and without a licence and authors from it;
-a `WARNING:` (`installed-metadata-unusable/package`) names the file. So does one
-for a `RECORD`, its list of files, that cannot be opened: the dependency is kept
-without its licence files.
+([`text-malformed/not-utf8`](message-codes-text.md#text-malformednot-utf8)),
+which also says when a name or version did not decode, so is not stated, and
+when a licence file's path in the package's `RECORD` did not, so is not read. A
+wheel's `METADATA` and an sdist's `PKG-INFO` are read so too. One without any
+header gives no value, with a `WARNING:`
+([`text-malformed/no-headers`](message-codes-text.md#text-malformedno-headers)). One that
+cannot be opened, is not there or is empty leaves the dependency without a
+version, unless a pin or the project's lock gives it, and without a licence and
+authors from it; a `WARNING:` (`installed-metadata-unusable/package`) names the
+file. So does one for a `RECORD`, its list of files, that cannot be opened: the
+dependency is kept without its licence files.
 
 ## A bundled library
 

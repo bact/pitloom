@@ -14,7 +14,7 @@ says which one is missing, and the root package's provenance records it.
 
 ``pipdeptree`` also passes over metadata in a form no current tool writes (a
 ``.dist-info`` that is a file, a folder in capitals, a ``Name`` on a line of its
-own). Pitloom does not look for these.
+own, bare CR line ends). Pitloom does not look for these.
 
 The metadata file of one dependency, not read either, is found the same way
 (:func:`unread_metadata`).
@@ -33,12 +33,16 @@ import subprocess  # nosec B404
 import sys
 from collections.abc import Iterable, Iterator
 from pathlib import Path
-from typing import Any, Final
+from typing import Any, Final, NamedTuple
 
 from packaging.utils import canonicalize_name
 
 from pitloom.core import claim as cm
-from pitloom.core.claim.outcome_names import REASON_SOURCE_MALFORMED
+from pitloom.core.claim.outcome_names import (
+    REASON_OVER_READER_FIELD_LIMIT,
+    REASON_SOURCE_MALFORMED,
+)
+from pitloom.core.core_metadata_text import REPLACEMENT
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.wheel_dist_info import HeaderBlockOverCap, read_header_block
@@ -46,6 +50,7 @@ from pitloom.messages.metadata import (
     METADATA_ABSENT,
     METADATA_NO_NAME,
     METADATA_NOT_UTF8,
+    METADATA_OVER_CAP,
     METADATA_REFUSED,
     warn_package_left_out,
 )
@@ -98,24 +103,43 @@ def _metadata_files(folders: Iterable[str]) -> Iterator[Path]:
                 yield path / file if os.path.isdir(path) else path
 
 
-def _headers(path: Path) -> tuple[bytes, str | None] | None:
+#: The reason of the outcome of each problem that is not of the content.
+_REASONS: Final = {
+    METADATA_REFUSED: cm.REASON_FILE_UNREADABLE,
+    METADATA_ABSENT: cm.REASON_FILE_UNREADABLE,
+    METADATA_OVER_CAP: REASON_OVER_READER_FIELD_LIMIT,
+}
+
+
+class _Problem(NamedTuple):
+    """What keeps a package out of the list: a word of the ``WARNING:``, and
+    the outcome's note where that says more."""
+
+    why: str
+    note: str
+
+
+def _headers(path: Path) -> tuple[bytes, _Problem | None]:
     """The header block of the metadata file *path*, and what is wrong with
-    the file when ``pipdeptree`` cannot read it. It reads no further.
-    ``None`` for a block over the cap: not judged."""
+    the file when ``pipdeptree`` cannot read it. It reads no further. A
+    block over the cap is judged by its part up to there; with nothing wrong
+    in that, what is wrong is not known, and the note names the cap."""
+    over_cap = None
     try:
         with path.open("rb") as stream:
             block = read_header_block(stream)
     except FileNotFoundError:
-        return b"", METADATA_ABSENT
+        return b"", _Problem(METADATA_ABSENT, METADATA_ABSENT)
     except OSError:
-        return b"", METADATA_REFUSED
-    except HeaderBlockOverCap:
-        return None
+        return b"", _Problem(METADATA_REFUSED, METADATA_REFUSED)
+    except HeaderBlockOverCap as over:
+        block = over.read
+        over_cap = _Problem(METADATA_OVER_CAP, f"cause not known, {over}")
     try:
         block.decode("utf-8")
     except UnicodeDecodeError:
-        return block, METADATA_NOT_UTF8
-    return block, None
+        return block, _Problem(METADATA_NOT_UTF8, METADATA_NOT_UTF8)
+    return block, over_cap
 
 
 def _folder_name(path: Path) -> str:
@@ -124,17 +148,14 @@ def _folder_name(path: Path) -> str:
     return path.name if path.suffix in _METADATA_FILE else path.parent.name
 
 
-def _left_out(path: Path, listed: set[str]) -> str | None:
+def _left_out(path: Path, listed: set[str]) -> _Problem | None:
     """Why the package of the metadata file *path* is not in *listed*;
     ``None`` when it is, or when nothing is wrong with the file. Its ``Name``
     says which package it is, else its folder does."""
-    read = _headers(path)
-    if read is None:
-        return None
-    block, problem = read
+    block, problem = _headers(path)
     name = _name_in(block)
-    if problem is None and not name:
-        problem = METADATA_NO_NAME
+    if problem is None and (not name or REPLACEMENT in name):
+        problem = _Problem(METADATA_NO_NAME, METADATA_NO_NAME)
     if problem is None:
         return None
     named = {name, _of_folder(path)}
@@ -150,7 +171,8 @@ def _of_folder(path: Path) -> str:
 
 def _name_in(block: bytes) -> str:
     """The ``Name`` in the header *block*, ``""`` for none."""
-    text = block.decode("utf-8", errors="replace")
+    # pipdeptree reads past a byte-order mark too (4.2.23).
+    text = block.decode("utf-8", errors="replace").removeprefix("\ufeff")
     return (email.parser.HeaderParser().parsestr(text).get("Name") or "").strip()
 
 
@@ -165,16 +187,16 @@ def _installed_as(name: str) -> Iterator[Path]:
 
 def unread_metadata(name: str) -> tuple[Path, str] | None:
     """The first metadata file of the package *name*, installed where Pitloom
-    runs, that states nothing, and why
+    runs, that cannot be opened or is empty, and why
     (:data:`~pitloom.messages.metadata.METADATA_REFUSED`,
-    :data:`~pitloom.messages.metadata.METADATA_ABSENT`, or for a blank one
+    :data:`~pitloom.messages.metadata.METADATA_ABSENT`, or for an empty one
     :data:`~pitloom.messages.metadata.METADATA_NO_NAME`); ``None`` for none."""
     for path in _installed_as(name):
-        block, problem = _headers(path) or (b"?", None)
-        if problem is None and not block.strip():
-            problem = METADATA_NO_NAME
-        if problem not in (None, METADATA_NOT_UTF8):
-            return path, problem
+        block, problem = _headers(path)
+        if problem is None and not block:
+            return path, METADATA_NO_NAME
+        if problem is not None and problem.why in (METADATA_REFUSED, METADATA_ABSENT):
+            return path, problem.why
     return None
 
 
@@ -206,20 +228,15 @@ def packages_left_out(
         problem = _left_out(path, listed)
         if problem is None:
             continue
-        warn_package_left_out(log, file=path, problem=problem)
-        reason = (
-            cm.REASON_FILE_UNREADABLE
-            if problem in (METADATA_REFUSED, METADATA_ABSENT)
-            else REASON_SOURCE_MALFORMED
-        )
+        warn_package_left_out(log, file=path, problem=problem.why)
         folder = _folder_name(path)
         label = folder if path.name == folder else f"{folder}/{path.name}"
         outcomes.append(
             cm.SourceOutcome(
                 source=cm.SourceRef(label=label, kind=cm.KIND_ENVIRONMENT),
                 outcome=cm.OUTCOME_FAILED,
-                reason=reason,
-                note=problem,
+                reason=_REASONS.get(problem.why, REASON_SOURCE_MALFORMED),
+                note=problem.note,
             )
         )
     return tuple(outcomes)

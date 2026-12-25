@@ -12,15 +12,18 @@ test_dependency_licences.py (what its licence files say).
 
 from __future__ import annotations
 
+import errno
 import json
 import subprocess
 from contextlib import AbstractContextManager, nullcontext
+from importlib.metadata import PathDistribution
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
 import pytest
 
+from pitloom.core.core_metadata_text import installed_files
 from tests._installed_dependency import DEP, INFO, LICENSE, demo_project, install
 from tests._unreadable import refused
 from tests._wheel_fixtures import run_cli
@@ -89,3 +92,16 @@ def test_a_refused_place_costs_what_it_holds_and_says_so(
     assert said == (
         [] if line is None else [line.replace("%s", str(site / str(target)))]
     )
+
+
+def test_a_list_of_files_that_cannot_be_opened_is_empty(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """``importlib.metadata`` raises what is neither missing nor refused, such
+    as a loop of links."""
+
+    def fails(_self: PathDistribution, _name: str) -> str:
+        raise OSError(errno.ELOOP, "loop")
+
+    monkeypatch.setattr(PathDistribution, "read_text", fails)
+    assert installed_files(PathDistribution(Path("x-1.dist-info"))) == ([], [])

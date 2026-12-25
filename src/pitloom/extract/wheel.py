@@ -312,7 +312,7 @@ def read_wheel(
         )
         msg = (
             read_metadata_headers(
-                zf, members, choice.prefix, archive, say_replaced=True
+                zf, members, choice.prefix, archive, say_malformed=True
             )
             if choice.prefix
             else None

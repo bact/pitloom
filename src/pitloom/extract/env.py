@@ -24,6 +24,7 @@ from typing import Any, NamedTuple
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.technique_names import TECHNIQUE_INSTALLED_REQUIREMENT_MATCH
+from pitloom.core.core_metadata_text import REPLACEMENT
 from pitloom.core.dependency_claims import DEPENDENCY, environment_version_claim
 from pitloom.core.field_origin import backend_tool
 from pitloom.core.internal_error import reraise_internal
@@ -200,6 +201,19 @@ def _validated_node_list(data: Any) -> list[dict[str, Any]]:
     return data
 
 
+def _names_one(node: dict[str, Any]) -> bool:
+    """Whether the ``key`` of *node* names a package: no name holds U+FFFD."""
+    key = node["package"]["key"]
+    return bool(key.strip()) and REPLACEMENT not in key
+
+
+def _stated(node: dict[str, Any]) -> dict[str, Any]:
+    """*node*, with no version for one that holds U+FFFD."""
+    if REPLACEMENT not in str(node["package"].get("installed_version")):
+        return node
+    return {**node, "package": {**node["package"], "installed_version": ""}}
+
+
 def _canonical_order(data: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Return packages and their dependencies sorted by pipdeptree ``key``.
 
@@ -231,7 +245,8 @@ def read_environment() -> Environment:
     accepted.
 
     A package with a blank name (pipdeptree lists one whose ``Name:`` is
-    empty) is taken out: nothing can be stated of it.
+    empty), or one that holds U+FFFD, is taken out: nothing can be stated of
+    it. A version that holds one is not stated.
 
     Raises:
         pitloom.messages.CodedRuntimeError: pipdeptree failed to run, or its
@@ -256,7 +271,7 @@ def read_environment() -> Environment:
         reraise_internal(e)
         raise pipdeptree_not_json(e) from e
     nodes = _validated_node_list(raw)
-    tree = _canonical_order([one for one in nodes if one["package"]["key"].strip()])
+    tree = _canonical_order([_stated(one) for one in nodes if _names_one(one)])
     other = _RESOLVED.search(result.stderr or b"")
     python = os.fsdecode(other[1]) if other else sys.executable
 

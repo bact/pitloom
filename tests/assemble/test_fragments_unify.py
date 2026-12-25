@@ -23,10 +23,11 @@ import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble import generate_merged_sbom
-from pitloom.assemble.spdx3 import _fragments_hashes as hashes
+from pitloom.assemble.spdx3 import _fragments_hash_index as hash_index
 from pitloom.assemble.spdx3 import _fragments_props as props
 from pitloom.assemble.spdx3 import _fragments_rewrite as rewrite
 from pitloom.assemble.spdx3 import _fragments_unify as unify
+from pitloom.assemble.spdx3._fragments_hashes import digests_of
 from pitloom.export.spdx3_json import Spdx3JsonExporter, sha256_hash
 from tests._license_graph import fragment_graph, write_fragment
 
@@ -45,7 +46,7 @@ def test_merge_index_unifies_hashes_differing_only_in_case() -> None:
     raw = spdx3.Hash(algorithm=spdx3.HashAlgorithm.sha256, hashValue=upper)
     second.verifiedUsing = [raw]
     assert raw.hashValue == upper
-    assert unify._MergeIndex(exporter).find_by_hash(second) is first
+    assert unify._MergeIndex(exporter).hashes.find(second) is first
 
 
 def test_normalize_value_plain_list() -> None:
@@ -273,16 +274,27 @@ def test_the_smallest_other_digest_of_the_name_is_said(
     held: list[str], own: str, named: str | None, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Whatever the order: the elements of a document are a set."""
-    names = hashes.NamedDigests()
+    names = hash_index.NamedDigests()
+
+    def stated(element: Any) -> list[Any]:
+        return [(element.name or "", None, one) for one in digests_of(element)]
+
+    def note(name: str | None, digit: str, kind: Any = spdx3.software_File) -> None:
+        element = _file(name, digit, kind)
+        names.note(element, stated(element))
+
     for digit in held:
-        names.note(_file("a.py", digit), digit * 64)
-    names.note(_file("b.py", "0"), "0" * 64)
-    names.note(_file("a.py", "1", spdx3.software_Package), "1" * 64)
-    names.note(_file(None, "2"), "2" * 64)
-    names.warn_if_other(_file("a.py", own))
-    names.warn_if_other(_file("a.py"))
-    names.warn_if_other(_file(None, "3"))
-    names.warn_if_other(_file("None", "4"))
+        note("a.py", digit)
+    note("b.py", "0")
+    note("a.py", "1", spdx3.software_Package)
+    note(None, "2")
+    for element in (
+        _file("a.py", own),
+        _file("a.py"),
+        _file(None, "3"),
+        _file("None", "4"),
+    ):
+        names.warn_if_other(element, stated(element))
     said = [m.partition("another of that name '")[2][:64] for m in caplog.messages]
     assert said == ([named * 64] if named else [])
 

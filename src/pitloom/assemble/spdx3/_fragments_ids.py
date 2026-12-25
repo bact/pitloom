@@ -47,12 +47,16 @@ def rename_id_clash(
     namespace: str,
     *taken: Container[str],
     clash: bool = True,
+    stated: str | None = None,
 ) -> str:
     """Give *obj* a fresh id in *namespace*, none of *taken*, because
     *holder* already holds its id (*holder* is of another type, or of the
-    same type with a conflicting digest); log the one ``WARNING:`` and
+    same type with a conflicting digest: of the algorithm *stated*, when what
+    the two are one with tells them apart; else, for two packages, no algorithm
+    is common to the two); log the one ``WARNING:`` and
     return the new id. Two relationships that are two statements
-    (:func:`~pitloom.assemble.spdx3._fragments_one_edge.differs_in`) are no
+    (:func:`~pitloom.assemble.spdx3._fragments_one_edge.differs_in`,
+    :mod:`pitloom.assemble.spdx3._fragments_sources`) are no
     *clash*: the caller says so. Two Annotations are
     two statements a build numbered alike, both kept: a ``DEBUG`` line. A record
     of Pitloom's keeps its kind in the new id.
@@ -65,6 +69,8 @@ def rename_id_clash(
     prefix = annotation_id_prefix(kind) if kind else type_id_prefix(type_name)
     new_id = mint_extra_id(namespace, prefix, *taken)
     algorithm = hash_conflict(obj, holder) if type(holder) is type(obj) else None
+    if algorithm is None and type(holder) is type(obj):
+        algorithm = stated
     two_statements = algorithm is None and type(holder) is type(obj)
     if two_statements and isinstance(obj, spdx3.Annotation):
         obj.spdxId = new_id

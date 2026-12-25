@@ -33,7 +33,6 @@ from pitloom.core.core_metadata_text import (
     distribution_metadata_text,
     installed_files,
 )
-from pitloom.core.path_probe import stat_if_present
 from pitloom.core.stated_licence import LicenceFilesTried, StatedLicence
 from pitloom.extract._core_metadata import (
     licence_classifier_names,
@@ -57,6 +56,7 @@ from pitloom.extract._license_words import tells_another_licence
 from pitloom.extract.env_left_out import refused_record
 from pitloom.logging_config import details_wanted
 from pitloom.messages.metadata import warn_dependency_record_refused
+from pitloom.messages.text import warn_record_not_utf8
 
 if TYPE_CHECKING:
     from pitloom.extract._extract_utils import CoreMetadata
@@ -121,37 +121,33 @@ def _listed_path(dist_info: str, value: str, entries: dict[str, Any]) -> str | N
     return None
 
 
-def _is_there(file: Any) -> bool:
-    """Whether the installed *file* is there, one the system refuses to look
-    at included: its reader says so."""
-    try:
-        return stat_if_present(file.locate()) is not None
-    except OSError:
-        return True
+def _say_record_refused(dist: Any) -> None:
+    """Say it when the system refuses the ``RECORD`` of *dist*, which lists
+    nothing, unless the ``METADATA`` is unread too, which has its own line."""
+    read = distribution_metadata_text(dist)
+    name = email.message_from_string(read.text).get("Name")
+    record = refused_record(name) if name else None
+    if record is not None:
+        warn_dependency_record_refused(log, file=record)
 
 
-def _installed_entries(dist: Any) -> dict[str, Any]:
-    """The files under a ``.dist-info`` that the ``RECORD`` of *dist* lists
-    and that are there, by their entry. A ``RECORD`` the system refuses is
-    said, unless the ``METADATA`` is unread too, which has its own line."""
-    listed = installed_files(dist)
-    if not listed:
-        text, _ = distribution_metadata_text(dist)
-        name = email.message_from_string(text).get("Name")
-        record = refused_record(name) if name else None
-        if record is not None:
-            warn_dependency_record_refused(log, file=record)
-    return {str(f): f for f in listed if is_dist_info_path(str(f)) and _is_there(f)}
-
-
-def dist_license_files(dist: Any, license_files: list[str]) -> list[Any]:
+def dist_license_files(
+    dist: Any, license_files: list[str], *, say_lost: str | None = None
+) -> list[Any]:
     """The licence files of the installed distribution *dist*, in order and
     once each: for each of *license_files* (its ``License-File`` values),
     ``<dist-info>/licenses/<value>``, else ``<dist-info>/<value>``; with
     none, the licence files at the ``<dist-info>`` root by name
     (:func:`~pitloom.extract._license_file_name.pick_license_names`). Only
-    entries of its ``RECORD`` count; ``[]`` without a ``.dist-info``."""
-    by_entry = _installed_entries(dist)
+    entries of its ``RECORD`` count; ``[]`` without a ``.dist-info``. One of
+    these whose path is not UTF-8 names no file: a ``WARNING:`` says so of
+    the package *say_lost*, when one is given."""
+    listed, lost = installed_files(dist)
+    if not listed and not lost:
+        _say_record_refused(dist)
+    if say_lost is not None and any(map(is_dist_info_path, lost)):
+        warn_record_not_utf8(log, package=say_lost)
+    by_entry = {str(f): f for f in listed if is_dist_info_path(str(f))}
     tops = sorted({entry.split("/", 1)[0] for entry in by_entry})
     if not tops:
         return []
@@ -334,7 +330,13 @@ def dist_licences(
     except PackageNotFoundError:
         return DistLicences()
     headers = pkg_meta.get_all("License-File") or []
-    files = {_listed_as(str(p)): p for p in dist_license_files(dist, headers)}
+    # With License-File headers, the copyright reader says what is lost.
+    files = {
+        _listed_as(str(p)): p
+        for p in dist_license_files(
+            dist, headers, say_lost=None if headers else dist_name
+        )
+    }
     unread: dict[str, Unread] = {}
 
     def read(listed: str) -> StatedLicence | None:

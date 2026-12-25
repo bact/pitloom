@@ -162,7 +162,8 @@ def _find_license_copyright(
     (:func:`~pitloom.extract.copyright_notices.join_copyright_notices`), and
     their provenance entry, a claim for each file one is from; no text
     when none holds one, or the package lists no ``License-File`` (its
-    root licence files are not searched)."""
+    root licence files are not searched). It is read before the licences, and
+    says when the package's ``RECORD`` does not decode."""
     license_files = pkg_meta.get_all("License-File") or []
     if not license_files:
         return LicenseFileNotices()
@@ -173,7 +174,7 @@ def _find_license_copyright(
 
     read = {
         str(path): read_dist_info_file(path, dist)
-        for path in dist_license_files(dist, license_files)
+        for path in dist_license_files(dist, license_files, say_lost=dist_name)
     }
     unread = {name: text for name, text in read.items() if isinstance(text, Unread)}
     tried = tried_files(read, unread)

@@ -44,7 +44,10 @@ from pitloom.assemble.spdx3.provenance import (
     ProvenanceEncoder,
 )
 from pitloom.core import claim as cm
-from pitloom.core.core_metadata_text import distribution_metadata_text
+from pitloom.core.core_metadata_text import (
+    distribution_metadata_text,
+    say_core_metadata,
+)
 from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.licence_settings import DEFAULT_LICENCE_SETTINGS, LicenceSettings
@@ -77,7 +80,6 @@ from pitloom.messages.dependencies import (
     say_declared_placeholder,
 )
 from pitloom.messages.metadata import warn_dependency_metadata_unread
-from pitloom.messages.text import warn_installed_metadata_not_utf8
 
 #: Where a dependency's version came from (:func:`_resolve_version`): an
 #: exact pin of its requirement, the project's lock, or the environment
@@ -114,10 +116,9 @@ def get_pkg_metadata(dep_name: str) -> email.message.Message[str, str]:
     :attr:`importlib.metadata.Distribution.metadata` dedents every
     multi-line value, which also strips a licence text's own indent when
     it starts with a blank line (the Apache ``LICENSE``)."""
-    text, replaced = distribution_metadata_text(distribution(dep_name))
-    if replaced:
-        warn_installed_metadata_not_utf8(log, package=dep_name)
-    return email.message_from_string(text)
+    read = distribution_metadata_text(distribution(dep_name))
+    say_core_metadata(log, read, package=dep_name)
+    return email.message_from_string(read.text)
 
 
 def get_package_version(dep_name: str) -> str | None:
@@ -129,8 +130,8 @@ def get_package_version(dep_name: str) -> str | None:
     """
     # A text that is not UTF-8 is not said here: get_pkg_metadata() reads the
     # same file, and says it.
-    text, _ = distribution_metadata_text(distribution(dep_name))
-    return email.message_from_string(text).get("Version")
+    read = distribution_metadata_text(distribution(dep_name))
+    return email.message_from_string(read.text).get("Version")
 
 
 def _environment_version(dep_name: str) -> str | None:
