@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-04
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -81,7 +81,7 @@ fragments state `1.1` and `2.0`:
     {"fragment": "sbom/a.spdx3.json", "kind": "fragment", "source": "a.spdx3.json",
      "status": "passed-over", "value": "1.1"},
     {"asserter": "originator", "basis": "declared", "fragment": "sbom/b.spdx3.json",
-     "kind": "manifest", "location": "project.version", "method": "parsed",
+     "kind": "manifest", "location": "project.version",
      "source": "pyproject.toml", "status": "passed-over", "value": "2.0"}
   ],
   "field": "version",
@@ -324,7 +324,8 @@ line. A document the validator could not load says why the same way, then ends
 passes: if only the merged check fails, no document gets one, though each
 is valid on its own.
 
-A comment line that starts `Source: ` and does not read as a claim string
+A comment line that starts `Source: `, holds a `Kind`, `Asserter`, `Basis`
+or `Role` segment and does not read as a claim string
 (see [Metadata provenance](metadata-provenance.md)) gets one `WARNING:` per
 file ([`fragment-invalid/claim-string`](message-codes-fragments.md#fragment-invalidclaim-string));
 it does not change the exit status.
@@ -359,9 +360,9 @@ the entry's `describes` label; the earlier key `role` is no longer read):
 PATH=fragments/model.spdx3.json DESCRIBES=ai_model REQUIRED=false EXISTS=true ELEMENTS=42 SHA256=match MODIFIED=2026-09-10T12:00:00+00:00 SAME_DOCUMENT=false
 ```
 
-`ELEMENTS` is the fragment's `@graph` entry count -- `0` for valid JSON
-with no `@graph` key (a real, valid empty fragment), `-` if the file is
-missing, unreadable, or not valid JSON at all; `SHA256` is
+`ELEMENTS` is the fragment's `@graph` entry count -- `0` for a JSON object
+with no `@graph` key (one element alone, or nothing), `-` if the file is
+missing, unreadable, or holds no JSON object; `SHA256` is
 `-`/`unknown`/`match`/`mismatch` depending on whether a `sha256` is
 configured and, if so, whether the file could be checked -- display
 only, not yet enforced before merge; `SAME_DOCUMENT` is `true` when the
