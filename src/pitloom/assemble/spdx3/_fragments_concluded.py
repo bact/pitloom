@@ -233,12 +233,14 @@ def _conclusions_of(
 
 
 def _without_orphans(
-    objects: Iterable[spdx3.SHACLObject], dropped: Sequence[spdx3.Relationship]
+    objects: Iterable[spdx3.SHACLObject],
+    dropped: Sequence[spdx3.Relationship],
+    roots: Iterable[str],
 ) -> set[spdx3.SHACLObject]:
-    """*dropped*, the licences nothing else refers to, and the Annotations
-    of the relationships and Pitloom's of the licences. An Annotation that
-    is not provenance refers to its subject."""
-    targets = {str(_endpoint_id(t)) for rel in dropped for t in rel.to}
+    """*dropped*, the licences nothing else refers to nor *roots* has, and
+    the Annotations of the relationships and Pitloom's of the licences. An
+    Annotation that is not provenance refers to its subject."""
+    targets = {str(_endpoint_id(t)) for rel in dropped for t in rel.to} - {*roots}
     gone = {str(rel.spdxId) for rel in dropped}
     noted: dict[spdx3.SHACLObject, str] = {}
     for obj in objects:
@@ -313,10 +315,11 @@ class PitloomConclusions:
         """Whether Pitloom concluded the licence of *rel*, in its document."""
         return id(rel) in self._ours
 
-    def drop_superseded(self) -> None:
+    def drop_superseded(self, roots: Iterable[str] = ()) -> None:
         """Drop from the merged graph each licence Pitloom concluded for an
         element that a conclusion not Pitloom's, of another licence, is
-        stated for; and settle the conflict records of each that has one."""
+        stated for; and settle the conflict records of each that has one.
+        *roots*: the elements the finished document is to root, which stay."""
         objects = self._exporter.object_set.objects
         by_id = self._exporter.object_set.obj_by_id
         ours, detected = self._ours.keys(), self._detected.keys()
@@ -343,7 +346,7 @@ class PitloomConclusions:
             )
             dropped += mine
         if dropped:
-            removed |= _without_orphans(objects, dropped)
+            removed |= _without_orphans(objects, dropped, roots)
         removed |= self.records.settle(objects - removed, concluded)
         if removed:
             objects.difference_update(removed)

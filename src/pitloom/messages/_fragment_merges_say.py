@@ -124,7 +124,8 @@ def warn_id_conflict(
     given *new_id* (``fragment-id-conflict``): another type, or, with
     *hash_algorithm*, the same type with digests of that algorithm that
     share no value, or two elements of one licence type: two licences."""
-    if holder_type == element_type and element_type.startswith("simplelicensing_"):
+    of_licences = element_type.startswith("simplelicensing_")
+    if hash_algorithm is None and holder_type == element_type and of_licences:
         emit(
             log,
             FRAGMENT_ID_CONFLICT,

@@ -59,14 +59,17 @@ def _value(obj: LicenseObject) -> str:
 
 def _custom_ids(obj: LicenseObject, resolve: Callable[[str], str]) -> dict[str, str]:
     """What ``customIdToUri`` says each reference in the expression of *obj*
-    is, an element by the id *resolve* gives it."""
+    is, an element by the id *resolve* gives it; not of a reference made of
+    the text itself (its hash), which says which text it is."""
     if not isinstance(obj, spdx3.simplelicensing_LicenseExpression):
         return {}
     used = set(_TOKEN.findall(obj.simplelicensing_licenseExpression or ""))
     return {
         str(entry.key): resolve(str(entry.value))
         for entry in obj.simplelicensing_customIdToUri
-        if isinstance(entry, spdx3.DictionaryEntry) and entry.key in used
+        if isinstance(entry, spdx3.DictionaryEntry)
+        and entry.key in used
+        and not str(entry.key).startswith(TEXT_REF_PREFIX)
     }
 
 
@@ -74,11 +77,9 @@ def _merge_key(obj: LicenseObject, id_map: Mapping[str, str]) -> tuple[str, str]
     """:func:`license_key`, of an expression with what its references are
     too, by the ids *id_map* gives: ``MIT AND LicenseRef-1`` is another
     licence where the reference is another text."""
-    kind, value = license_key(obj)
+    key = license_key(obj)
     custom = _custom_ids(obj, lambda i: id_map.get(i, i))
-    if kind == "expression" and value and custom:
-        return kind, canonical_json([value, custom])
-    return kind, value
+    return (key[0], canonical_json([_value(obj), custom])) if custom else key
 
 
 def is_another_licence(
@@ -98,8 +99,6 @@ def is_another_licence(
         return False
     if values[0] != values[1]:
         return True
-    if values[0].startswith(TEXT_REF_PREFIX):  # it says which text
-        return False
     ours = _custom_ids(held, held_id)
     theirs = _custom_ids(obj, lambda i: id_map.get(i, i))
     return any(ours[one] != theirs[one] for one in ours.keys() & theirs.keys())

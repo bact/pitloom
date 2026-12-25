@@ -203,7 +203,7 @@ same algorithm (disjoint digest sets: the content differs): the earlier
 element keeps the id, the later gets a new one, and the line says
 `id held by two '<type>' elements of different <algorithm> digests`. A digest
 differing only in case, in another algorithm, or absent is not a conflict.
-Two licences of one `spdxId`, as two runs of Pitloom may number theirs, are two:
+Two `simplelicensing_` licences of one `spdxId`, as two runs of Pitloom may number theirs, are two:
 one the merged document holds under another id is that one, else the later gets
 a new id, and the line says `id held by two '<type>' elements of different
 licences`. A `LicenseRef-` that `customIdToUri` gives another text or address is

@@ -235,7 +235,7 @@ class _MergeIndex:
         self._settle_all()
         self.model_names.finish(self.conflicts)
         drop_superseded_absences(self.exporter, self.folded.values())
-        self.conclusions.drop_superseded()
+        self.conclusions.drop_superseded(self.roots if self.adopts_roots else ())
 
     def note_source(self, source: str, objects: Iterable[spdx3.SHACLObject]) -> None:
         """Record that *source* (the base document, ``""``, or a fragment

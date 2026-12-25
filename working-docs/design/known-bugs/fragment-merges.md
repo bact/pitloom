@@ -37,6 +37,18 @@ What `loom merge` and a build with fragments do with elements of one id.
   file that concludes another licence drops it; merging the three at once keeps
   it, in any order. Fix: the provenance names both, a question for the claim
   model. *Found 2026-12-25, with the fix for one merge.*
+- [ ] **Two `expandedlicensing_` licences of one `spdxId` are one (S).** Two
+  `expandedlicensing_CustomLicense` of one id and two texts: the first file's
+  text stays, with a `fragment-conflict` `WARNING:`. Pitloom writes no such
+  element. Fix: `is_another_licence` (`_fragments_licenses.py`) for a custom
+  licence and exception, with a key to find a renamed one by.
+  *Found 2026-12-25, review of the licence fix.*
+- [ ] **An expression without its `customIdToUri` is taken for one with it, by
+  file order (S).** Of three files with `MIT AND LicenseRef-x`, two of one id of
+  which one maps the reference to a text, and a third, unmapped, of another id,
+  the third gets the text in two of six orders. Pitloom always writes the map.
+  Fix: decide whether an unmapped reference is another licence, for one id and
+  for two. *Found 2026-12-25, review of the licence fix.*
 - [ ] **An edge of an edge of an edge can name two (S).** Two files number three
   nested relationships alike and differ in the innermost: the outermost, looked
   up before the middle one has its new id, is taken for one with both. No known

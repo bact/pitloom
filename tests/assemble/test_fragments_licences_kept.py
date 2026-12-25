@@ -40,6 +40,7 @@ pytestmark = pytest.mark.platform
 _CLASH = "fragment-id-conflict"
 _EXPRESSION = "simplelicensing_LicenseExpression"
 _TEXT = "simplelicensing_SimpleLicensingText"
+_HASH_REF = "LicenseRef-loom-text-0123456789abcdef"
 _FIELDS = {
     _EXPRESSION: "simplelicensing_licenseExpression",
     _TEXT: "simplelicensing_licenseText",
@@ -214,6 +215,42 @@ def test_a_licence_folded_then_dropped_leaves_no_event(tmp_path: Path) -> None:
         assert events and {e["subject"] for e in events} <= ids
 
 
+def test_two_digests_of_a_licence_are_said_as_such(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Of one text: the line says the digests differ, not the licences."""
+    files = [_stating(tmp_path, name, {"1": ""}) for name in ("one", "two")]
+    for digit, file in zip("12", files, strict=True):
+        held = json.loads(file.read_text(encoding="utf-8"))
+        (licence,) = [e for e in held["@graph"] if e["type"] == _EXPRESSION]
+        digest = {"type": "Hash", "algorithm": "sha256", "hashValue": digit * 64}
+        licence["verifiedUsing"] = [digest]
+        file.write_text(json.dumps(held), encoding="utf-8")
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        merge_files(tmp_path, files)
+    (line,) = [m for c, m in coded(caplog) if c == _CLASH]
+    assert "of different sha256 digests; both kept" in line
+
+
+def test_a_licence_a_document_roots_stays(tmp_path: Path) -> None:
+    """Though only Pitloom concluded it, and a fragment concludes another."""
+    sbom = build_sbom(tmp_path, "GPL-2.0")
+    held = json.loads(sbom.read_text(encoding="utf-8"))
+    (licence,) = [
+        e["spdxId"]
+        for e in held["@graph"]
+        if e.get(_FIELDS[_EXPRESSION]) == "GPL-2.0-only"
+    ]
+    (document,) = [e for e in held["@graph"] if e["type"] == "SpdxDocument"]
+    document["rootElement"].append(licence)
+    sbom.write_text(json.dumps(held), encoding="utf-8")
+    package = package_of(sbom)
+    for order in itertools.permutations([sbom, concluding(tmp_path, package, "ISC")]):
+        graph = merge_files(tmp_path, order)
+        assert said(graph, package).concluded == ["ISC"]
+        assert licence in {e.get("spdxId") for e in graph}
+
+
 def _mapping(tmp: Path, name: str, text: str, expression: str, mapped: bool) -> Path:
     """A package *name* under *expression*, whose reference is *text*; ids
     any document numbers so."""
@@ -257,7 +294,11 @@ def _texts_of(graph: list[dict[str, Any]]) -> dict[str, str]:
 
 
 @pytest.mark.parametrize("own_id", [False, True], ids=["one-id", "two-ids"])
-@pytest.mark.parametrize("expression", ["LicenseRef-x", "MIT AND LicenseRef-x"])
+@pytest.mark.parametrize(
+    "expression",
+    ["LicenseRef-x", "MIT AND LicenseRef-x", f"{_HASH_REF} AND LicenseRef-x"],
+    ids=["reference", "compound", "after-a-hash"],
+)
 def test_a_reference_to_another_text_is_another_licence(
     tmp_path: Path, expression: str, own_id: bool
 ) -> None:
@@ -271,6 +312,12 @@ def test_a_reference_to_another_text_is_another_licence(
     for order in itertools.permutations(files):
         graph = merge_files(tmp_path, order)
         assert _texts_of(graph) == stated
+        once = tmp_path / "once.spdx3.json"
+        once.write_bytes((tmp_path / "merged.spdx3.json").read_bytes())
+        for part in files:  # adds nothing
+            again = merge_files(tmp_path, [once, part])
+            assert _texts_of(again) == stated
+            assert [e["type"] for e in again].count(_EXPRESSION) == 2
 
 
 @pytest.mark.parametrize("mapped", [True, False], ids=["mapped", "unmapped"])
