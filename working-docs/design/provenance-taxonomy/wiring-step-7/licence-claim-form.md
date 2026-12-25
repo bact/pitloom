@@ -105,7 +105,11 @@ has no licence default.
     spelling takes the licence as recorded, and its own spelling, else the
     argument's, is `written` (none for a change of form). Another licence stops
     the run, `claim-invalid/entry`, naming both. Only the first claim of an
-    entry is compared: another beside it is kept as given.
+    entry is compared: another beside it is kept as given. Where the licence
+    given is a whole text, the licence is the one it was matched to, and a claim
+    whose value is that text states the same. The claim then says `matched`,
+    `license-text` and LicenseID, only where it has no method, technique or tool
+    of its own and stays sound with them (`sbom-author` holds no match).
 13. **A package with no licence element has no licence entry** (step 4, Q8,
     point 2). A provenance text a caller gave for a licence it does not state
     is dropped in silence: no message code fits (the `claim-invalid` family is
@@ -113,6 +117,27 @@ has no licence default.
 14. **`license_name=` in the table of caller arguments** is `sbom-author`, by
     question 9; the row of 2026-11-23 had `originator`. The SDK's
     `license_declared=` keeps `originator` until 7.3b.
+
+15. **A claim and plain words are told apart by the type of the entry**, never
+    by what the words say. A `ClaimText` (from `claim_text()`, or a
+    `ClaimEntry`) is a claim: one that does not read whole (an unknown
+    asserter, two `Source`) stops the run, `claim-invalid/entry`. Any other
+    string is the caller's words and becomes the `note`, also when it looks
+    like a claim (`Source: a | Asserter: nobody`): earlier callers gave such
+    strings, and an f-string over a claim is one. Nothing is added to them:
+    neither the match of a text nor the classifiers left out. An unsafe
+    character in the words (a lone surrogate, a bidi mark) is written as its
+    escape in the claim, as in every claim, so the comment holds none and
+    `text-malformed`/`text-unsafe` is not said for it (taken, owner to confirm).
+16. **The rule a licence was chosen by** (`source-order`) is on the claim that
+    stands, also when that is another source's, which agrees: the licence is
+    what was chosen. The location of the source in `agrees` is not held
+    (`agrees` has no key for it). A dependency's claims say no rule, as before.
+    A conflict with a licence text of the metadata that is matched while the
+    licences are read (`setup.py`, a `License` header) is `conflict/2` from
+    here on, its claim being typed; step 8 writes the rest so.
+17. **`tool-version-unreadable`** is said only when the installed LicenseID has
+    no version that can be read, not for a caller who names `licenseid` alone.
 
 ## Not done here
 

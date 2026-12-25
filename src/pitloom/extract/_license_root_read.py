@@ -34,11 +34,10 @@ from pitloom.extract._license_classify import (
 from pitloom.extract._license_compare import as_classified
 from pitloom.extract._license_detect import _looks_like_spdx_license_id, member_file
 from pitloom.extract._license_entries import (
-    DETECTION_METHOD,
     LicenceOrigin,
-    as_matched,
     matched_licence_entry,
     stated_licence_entry,
+    with_match,
 )
 from pitloom.extract._license_reading import (
     is_classifier_list,
@@ -52,7 +51,6 @@ from pitloom.extract._license_statement import (
     StatementSource,
     read_statement,
 )
-from pitloom.extract._licenseid_tool import with_tool
 
 __all__ = [
     "CONCLUDED_KEY",
@@ -176,15 +174,6 @@ def is_project_file(licence: StatedLicence) -> bool:
     return licence.source.kind == cm.KIND_PACKAGE_FILE
 
 
-def _matched(entry: str) -> str:
-    """*entry*, of a licence text in the metadata, with how it was read, in
-    its claim too when it keeps one."""
-    text = with_tool(f"{entry} | Method: {DETECTION_METHOD}")
-    if not isinstance(entry, LegacyEntry):
-        return text
-    return LegacyEntry.of(text, as_matched(entry.claim))
-
-
 def read_alone(licence: StatedLicence, *, beside_stated: bool) -> RootRead | None:
     """What *licence*, one source's, says; ``None`` when nothing."""
     statement = statement_of(licence, beside_stated=beside_stated)
@@ -200,7 +189,8 @@ def read_alone(licence: StatedLicence, *, beside_stated: bool) -> RootRead | Non
     elif is_project_file(licence):
         read = RootLicence(statement.expression, matched_licence_entry(origin))
     else:
-        read = RootLicence(statement.expression, _matched(stated_licence_entry(origin)))
+        entry = with_match(stated_licence_entry(origin), text)
+        read = RootLicence(statement.expression, entry)
     if is_project_file(licence):
         shown = member_file(source.label, source.container)
     else:
@@ -252,7 +242,7 @@ def metadata_read(metadata: ProjectMetadata) -> RootRead | None:
     if entry is None:
         entry = _caller_entry(statement)
     elif matched:
-        entry = _matched(entry)
+        entry = with_match(entry, text)
     shown = stating_file(entry)
     classified = carried is not None and not isinstance(carried.text, str)
     licence = RootLicence(value, entry)

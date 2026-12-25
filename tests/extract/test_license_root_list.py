@@ -12,8 +12,6 @@ tests/assemble/test_license_two_sources.py (which licences stand).
 
 from __future__ import annotations
 
-import pytest
-
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import LegacyEntry
 from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
@@ -26,10 +24,13 @@ _STATED = stated_licence_entry(
 )
 
 
-@pytest.mark.parametrize("entry", ["Source: PKG-INFO", _STATED], ids=["text", "claim"])
-def test_the_classifiers_left_out_are_noted(entry: str) -> None:
-    licence = noted(RootLicence("MIT", entry), ["ISC License (ISCL)", "Zlib"])
-    assert (licence.value, licence.entry) == ("MIT", f"{entry} | Note: {_LEFT_OUT}")
-    if isinstance(entry, LegacyEntry):
-        assert isinstance(licence.entry, LegacyEntry)
-        assert licence.entry.claim.note == _LEFT_OUT
+def test_the_classifiers_left_out_are_noted() -> None:
+    licence = noted(RootLicence("MIT", _STATED), ["ISC License (ISCL)", "Zlib"])
+    assert (licence.value, licence.entry) == ("MIT", f"{_STATED} | Note: {_LEFT_OUT}")
+    assert isinstance(licence.entry, LegacyEntry)
+    assert licence.entry.claim.note == _LEFT_OUT
+
+
+def test_the_words_of_a_caller_are_kept_as_given() -> None:
+    licence = noted(RootLicence("MIT", "Source: PKG-INFO"), ["Zlib"])
+    assert licence.entry == "Source: PKG-INFO"

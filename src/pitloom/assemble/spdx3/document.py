@@ -88,7 +88,7 @@ from pitloom.core.requirements import normalize_dependency_specifier
 from pitloom.core.run_settings import RunSettings
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
-from pitloom.extract._license_root import read_root_licences
+from pitloom.extract._license_root import DECLARED_KEY, read_root_licences
 from pitloom.extract.authors import dependency_author_splits
 from pitloom.id_registry import IdRegistry, IdRegistrySession, info_identity_unknown
 
@@ -280,7 +280,9 @@ def build(
         subject=main_package,
         provenance=with_conflict_rules(
             with_licence_claims(
-                held_project_provenance(metadata, main_package), licences
+                held_project_provenance(metadata, main_package),
+                licences,
+                disputed.field_conflicts.get(DECLARED_KEY, ()),
             ),
             disputed,
         ),

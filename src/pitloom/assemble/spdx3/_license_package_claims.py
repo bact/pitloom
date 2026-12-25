@@ -26,12 +26,13 @@ from dataclasses import replace
 from typing import Final
 
 from pitloom.__about__ import __version__
+from pitloom.assemble.spdx3._conflict_written import with_rule, written_record
 from pitloom.assemble.spdx3._license_elements import element_name, recorded_licence
 from pitloom.core import claim as cm
-from pitloom.core.claim.entry import ClaimEntry, LegacyEntry, entry_claims
-from pitloom.core.field_conflict import agreeing_of
+from pitloom.core.claim.entry import ClaimEntry, LegacyEntry
+from pitloom.core.field_conflict import FieldConflict, agreeing_of
 from pitloom.core.installed_tool import versioned_tool
-from pitloom.core.invalid_claim import caller_entry, contradicting_entry
+from pitloom.core.invalid_claim import caller_entry, contradicting_entry, given_claims
 from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.legacy_licence_entry import ChangeFacets
@@ -47,7 +48,7 @@ from pitloom.extract._license_root import (
     RootLicence,
     RootLicences,
 )
-from pitloom.extract._licenseid_tool import names_version
+from pitloom.extract._licenseid_tool import licenseid_version, names_version
 from pitloom.messages import emit
 from pitloom.messages.claims import TOOL_VERSION_UNREADABLE
 
@@ -58,13 +59,17 @@ log: Final = logging.getLogger(__name__)
 
 def _own_claims(entry: str, key: str) -> tuple[cm.Claim, ...]:
     """The claims *entry*, given under *key*, keeps, that of its licence
-    first. An entry with none is a library caller's: the caller's claim, its
-    words the ``Note``."""
+    first. A plain string is a library caller's words, whatever they say: the
+    caller's claim, with them as the ``Note``.
+
+    Raises:
+        pitloom.messages.CodedValueError: *entry* is a caller's claim string
+            that does not read whole (``claim-invalid/entry``).
+    """
     if isinstance(entry, LegacyEntry):
         return (entry.claim, *entry.beside)
-    found = entry_claims(entry) if isinstance(entry, cm.ClaimText) else None
-    if found:
-        return found
+    if isinstance(entry, cm.ClaimText):
+        return given_claims(entry, key)
     words = entry.strip() or None
     return (caller_claim(cm.LICENSE_FIELD, words, argument=LICENCE_ARGUMENTS[key]),)
 
@@ -187,7 +192,8 @@ def _one_statement(first: cm.Claim, second: cm.Claim) -> bool:
 
 def _agreed(claims: Sequence[cm.Claim]) -> cm.Claim:
     """The one claim of *claims*, of one licence: the first that states it,
-    else the first, with each other source in ``agrees``."""
+    else the first, with each other source in ``agrees``. The rule by which
+    any of them was chosen over another licence is said by it."""
     stands = next((c for c in claims if c.method != cm.MATCHED), claims[0])
     agrees = list(stands.agrees)
     met = [stands]
@@ -196,16 +202,34 @@ def _agreed(claims: Sequence[cm.Claim]) -> cm.Claim:
             continue
         met.append(claim)
         agrees += (one for one in agreeing_of(claim) if one not in agrees)
-    return replace(stands, agrees=tuple(agrees))
+    rule = next((c.rule for c in (stands, *claims) if c.rule is not None), None)
+    return replace(stands, agrees=tuple(agrees), rule=rule)
 
 
-def _declared(licences: Iterable[RootLicence]) -> list[cm.Claim]:
+def _ruled(
+    claims: tuple[cm.Claim, ...], conflicts: Iterable[FieldConflict]
+) -> tuple[cm.Claim, ...]:
+    """*claims*, each the value one of *conflicts* keeps with the rule it was
+    chosen by."""
+    entry: str = claims_entry(held=claims) if claims else ""
+    for conflict in conflicts:
+        record = written_record(conflict, cm.LICENSE_FIELD)
+        if record is not None:
+            entry = with_rule(entry, record)
+    return entry.claims if isinstance(entry, ClaimEntry) else ()
+
+
+def _declared(
+    licences: Iterable[RootLicence], conflicts: Sequence[FieldConflict]
+) -> list[cm.Claim]:
     """The claims of the *licences* declared, one for each value, then what
     was stated beside each that says less (``BSD License``) or has no value."""
     by_value: dict[str, list[cm.Claim]] = {}
     beside: list[cm.Claim] = []
     for licence in licences:
-        for place, claim in enumerate(_claims_of(licence, DECLARED_KEY)):
+        for place, claim in enumerate(
+            _ruled(_claims_of(licence, DECLARED_KEY), conflicts)
+        ):
             if place == 0 and claim.value is not None:
                 by_value.setdefault(claim.value, []).append(claim)
             elif claim not in beside:
@@ -214,8 +238,11 @@ def _declared(licences: Iterable[RootLicence]) -> list[cm.Claim]:
 
 
 def _say_unversioned(claims: Iterable[cm.Claim]) -> None:
-    """One ``WARNING:`` when one of *claims* names LicenseID, which matched
-    its text, and no version of it."""
+    """One ``WARNING:`` when one of *claims* names LicenseID with no version,
+    and its version cannot be read: not for a library caller who names the
+    tool alone."""
+    if licenseid_version() is not None:
+        return
     for claim in claims:
         for tool in (claim.tool, *(one.tool for one in claim.agrees)):
             if tool is not None and not names_version(tool):
@@ -224,15 +251,18 @@ def _say_unversioned(claims: Iterable[cm.Claim]) -> None:
                 emit(log, found, logging.WARNING, once=once, module=tool)
 
 
-def package_licence_entry(licences: RootLicences) -> ClaimEntry | None:
-    """The ``license`` entry of the package of *licences* (see the module);
-    ``None`` when it has none.
+def package_licence_entry(
+    licences: RootLicences, conflicts: Sequence[FieldConflict] = ()
+) -> ClaimEntry | None:
+    """The ``license`` entry of the package of *licences* (see the module),
+    one that a conflict of *conflicts* keeps with its rule; ``None`` when it
+    has none.
 
     Raises:
         pitloom.messages.CodedValueError: A claim a library caller gave for a
             licence breaks a rule, or is of another (``claim-invalid/entry``).
     """
-    claims = _declared(licences.declared)
+    claims = _declared(licences.declared, conflicts)
     if licences.concluded is not None:
         claims += _claims_of(licences.concluded, CONCLUDED_KEY)
     if not claims:
@@ -242,14 +272,17 @@ def package_licence_entry(licences: RootLicences) -> ClaimEntry | None:
 
 
 def with_licence_claims(
-    entries: dict[str, str], licences: RootLicences
+    entries: dict[str, str],
+    licences: RootLicences,
+    conflicts: Sequence[FieldConflict] = (),
 ) -> dict[str, str]:
-    """*entries*, a package's, with that of its *licences* as the field
-    ``license``; no other entry of a licence, which the SBOM then does not
-    hold (``Source: LICENSE`` of a file that states none)."""
+    """*entries*, a package's, with that of its *licences*, whose recorded
+    *conflicts* are given, as the field ``license``; no other entry of a
+    licence, which the SBOM then does not hold (``Source: LICENSE`` of a file
+    that states none)."""
     given = (DECLARED_KEY, CONCLUDED_KEY)
     held = {key: text for key, text in entries.items() if key not in given}
-    entry = package_licence_entry(licences)
+    entry = package_licence_entry(licences, conflicts)
     if entry is not None:
         held[DECLARED_KEY] = entry
     return held

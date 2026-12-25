@@ -17,14 +17,18 @@ import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.__about__ import __version__
-from pitloom.assemble.spdx3._license_package_claims import with_licence_claims
+from pitloom.assemble.spdx3._license_package_claims import (
+    package_licence_entry,
+    with_licence_claims,
+)
 from pitloom.assemble.spdx3.deps_license import (
     WeakLicense,
     apply_dependency_license,
     emit_weak_license,
 )
 from pitloom.core import claim as cm
-from pitloom.core.claim.entry import LegacyEntry
+from pitloom.core.claim.entry import ClaimEntry, LegacyEntry
+from pitloom.core.field_conflict import UntypedConflict
 from pitloom.extract._dependency_licences import DependencyLicence
 from pitloom.extract._license_root import RootLicence, RootLicences
 from pitloom.extract._license_root_list import noted
@@ -42,6 +46,50 @@ def test_the_statement_stands_before_a_match_and_two_keys_are_one_source() -> No
     (claim,) = entry_of(matched, stated, listed)
     assert claim.source is not None and claim.source.location == "project.license"
     assert [one.source for one in claim.agrees] == ["LICENSE"]
+
+
+def test_two_keys_of_one_agreeing_file_are_one_source() -> None:
+    """The first stands for it, whatever the second says of how it was read."""
+    agreeing = [
+        licence("MIT", claim_of("setup.cfg", "metadata.license", **MATCHED)),
+        licence("MIT", claim_of("setup.cfg", "metadata.classifiers")),
+    ]
+    (claim,) = entry_of(licence("MIT", claim_of("p")), *agreeing)
+    assert [(one.source, one.method) for one in claim.agrees] == [
+        ("setup.cfg", cm.MATCHED)
+    ]
+
+
+def test_claims_with_no_value_agree_with_none() -> None:
+    unread: dict[str, Any] = {"asserter": cm.SBOM_TOOL, "basis": cm.NOT_MEASURED}
+    unread["reason"] = "tool-missing"
+    claims = entry_of(
+        licence("MIT", claim_of("a", **unread)), licence("ISC", claim_of("b", **unread))
+    )
+    assert [(c.source and c.source.label, c.agrees) for c in claims] == [
+        ("a", ()),
+        ("b", ()),
+    ]
+
+
+def test_a_conflict_with_no_typed_record_names_no_rule() -> None:
+    """One with no typed record; the claim beside both values is listed once."""
+    beside = claim_of("c", value="BSD License")
+    given = tuple(
+        RootLicence(value, LegacyEntry.of("Source: x", claim_of(name), (beside,)))
+        for value, name in (("MIT", "a"), ("ISC", "b"))
+    )
+    entry = package_licence_entry(RootLicences(given), [UntypedConflict(())])
+    assert entry is not None
+    said = [(c.source and c.source.label, c.rule) for c in entry.claims]
+    assert said == [("a", None), ("b", None), ("c", None)]
+
+
+def test_the_rule_of_a_match_is_said_by_the_claim_that_stands() -> None:
+    matched = claim_of("setup.py", rule=cm.RULE_SOURCE_ORDER, **MATCHED)
+    (claim,) = entry_of(licence("MIT", matched), licence("MIT", claim_of("c.cff")))
+    assert claim.source is not None and claim.source.label == "c.cff"
+    assert claim.rule == cm.RULE_SOURCE_ORDER
 
 
 def test_a_statement_read_by_a_parser_stands_before_a_later_file() -> None:
@@ -81,6 +129,7 @@ def test_two_matched_files_keep_the_first_and_the_source_it_lists() -> None:
     assert [one.source for one in claim.agrees] == ["NOTICE", "COPYING"]
 
 
+_LEFT_OUT = "classifiers left out: BSD License"
 _PITLOOM = f"pitloom {__version__}"
 
 
@@ -218,3 +267,17 @@ def test_a_note_keeps_the_claims_beside() -> None:
     claims = entry_of(noted(RootLicence("BSD-3-Clause", entry), ["MIT License"]))
     assert [c.note for c in claims] == ["classifiers left out: MIT License", None]
     assert claims[1] == family
+
+
+@pytest.mark.parametrize(
+    ("entry", "note"),
+    [
+        (ClaimEntry.of((claim_of("p", note="n"),)), f"n, {_LEFT_OUT}"),
+        (cm.claim_text(claim_of("p")), _LEFT_OUT),
+        ("Source: wiki", "Source: wiki"),
+    ],
+    ids=["entry", "claim-text", "words"],
+)
+def test_a_note_leaves_what_a_caller_gave(entry: str, note: str) -> None:
+    (claim,) = entry_of(noted(RootLicence("MIT", entry), ["BSD License"]))
+    assert claim.note == note

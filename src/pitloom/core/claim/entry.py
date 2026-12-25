@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from typing import Any, Final, cast
 
 from pitloom.core.claim import (
@@ -37,6 +37,7 @@ __all__ = [
     "ClaimEntry",
     "LegacyEntry",
     "StandInText",
+    "edited_entry",
     "entry_claims",
     "joined_records",
     "stand_in_text",
@@ -94,6 +95,22 @@ def entry_claims(text: ClaimText) -> tuple[Claim, ...] | None:
     if blocking(parsed.problems):
         return None
     return (parsed.claim,)
+
+
+def edited_entry(
+    entry: str, edit: Callable[[Claim], Claim], today: Callable[[str], str]
+) -> str:
+    """*entry* with *edit* made to the first claim it keeps, the one of its
+    value, and *today* to the text of today's form
+    (:class:`LegacyEntry`). A library caller's plain words, and a claim
+    string that does not read whole, are given back as they are: a ``str``
+    operation on either would make other words of them."""
+    if isinstance(entry, LegacyEntry):
+        return LegacyEntry.of(today(entry), edit(entry.claim), entry.beside)
+    claims = entry_claims(entry) if isinstance(entry, ClaimText) else None
+    if not claims:
+        return entry
+    return ClaimEntry.of((edit(claims[0]), *claims[1:]))
 
 
 class StandInText(str):

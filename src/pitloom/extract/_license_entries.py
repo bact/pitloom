@@ -29,10 +29,11 @@ from dataclasses import replace
 from typing import Final, NamedTuple
 
 from pitloom.core import claim as cm
-from pitloom.core.claim.entry import LegacyEntry
+from pitloom.core.claim.entry import LegacyEntry, edited_entry
 from pitloom.core.legacy_entry import NoField
 from pitloom.core.legacy_licence_entry import LicenceForm, legacy_licence_entry
-from pitloom.extract._licenseid_tool import licenseid_tool, names_version
+from pitloom.core.provenance import provenance_segment
+from pitloom.extract._licenseid_tool import licenseid_tool, names_version, with_tool
 
 __all__ = [
     "DETECTION_METHOD",
@@ -43,6 +44,7 @@ __all__ = [
     "matched_licence_entry",
     "stated_claim",
     "stated_licence_entry",
+    "with_match",
 ]
 
 #: The old ``Method`` word of a licence text LicenseID matched.
@@ -114,6 +116,39 @@ licenseid_tool`)."""
         technique=cm.TECHNIQUE_LICENSE_TEXT,
         tool=licenseid_tool(),
     )
+
+
+def with_match(entry: str, text: str) -> str:
+    """*entry*, of the licence *text* in the metadata, with how it was read:
+    matched by LicenseID (:func:`as_matched`). A library caller's claim that
+    names its own method or tool, or that a match would make unsound (what
+    the SBOM's author declares holds none), stays as given, but that a value
+    that is *text* is left out: the value is the licence matched."""
+
+    def of_caller(claim: cm.Claim) -> cm.Claim:
+        return _matched_if_sound(_without_text(claim, text))
+
+    return edited_entry(
+        entry,
+        as_matched if isinstance(entry, LegacyEntry) else of_caller,
+        lambda today: with_tool(provenance_segment(today, "Method", DETECTION_METHOD)),
+    )
+
+
+def _without_text(claim: cm.Claim, text: str) -> cm.Claim:
+    """*claim* with no value when its value is *text*, however folded."""
+    if claim.value is None or claim.value.split() != text.split():
+        return claim
+    return replace(claim, value=None)
+
+
+def _matched_if_sound(claim: cm.Claim) -> cm.Claim:
+    if (claim.method, claim.technique, claim.tool) != (None, None, None):
+        return claim
+    matched = as_matched(claim)
+    broken = {found.code for found in cm.claim_problems(claim)}
+    added = {found.code for found in cm.claim_problems(matched)} - broken
+    return claim if added else matched
 
 
 def matched_claim(origin: LicenceOrigin) -> cm.Claim:
