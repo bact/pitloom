@@ -105,7 +105,8 @@ def _partition(inputs: list[list[str]]) -> list[list[str]]:
         ([["c:1", "p:1 3"]], [["c:1"], ["p:1 3"]]),
         ([["d:3", "p:3"]], [["d:3", "p:3"]]),
         ([["p:2 4"], ["p:w4", "d:4"]], [["d:4"], ["p:2 4", "p:w4"]]),
-        ([["p:", "b:4"], ["p:w4"]], [["b:4", "p:w4"], ["p:"]]),
+        ([["p:", "b:4"], ["p:4"]], [["b:4"], ["p:", "p:4"]]),
+        ([["p:4"], ["p:6", "z:4"]], [["p:4", "z:4"], ["p:6"]]),
         ([["p:r1", "z:8"], ["p:8"]], [["p:8", "z:8"], ["p:r1"]]),
         ([["q:w3"], ["q:s2 s4"]], [["q:s2 s4"], ["q:w3"]]),
         ([["q:"], ["p:1 4", "q:1"]], [["p:1 4"], ["q:", "q:1"]]),
@@ -142,7 +143,8 @@ def _partition(inputs: list[list[str]]) -> list[list[str]]:
         "list-in-one-input",
         "same-in-one-input",
         "digest-shared-under-one-id",
-        "none-listed-apart",
+        "none-beside-its-digest",
+        "later-listed-apart",
         "root-listed-apart",
         "archives-of-no-kind",
         "input-of-a-group",
@@ -222,13 +224,15 @@ def test_a_sha512_joins_no_packages(tmp_path: Path, name: str) -> None:
         sbom("b", "urn:b#P", name, "2"),
         sbom("c", "urn:b#P", name, "2"),
         sbom("d", "urn:b#P", name, "3"),
+        sbom("e", "urn:e#P", "vue", "2"),
     )
     found = [
         (one["name"], one["verifiedUsing"][0]["hashValue"][0])
         for one in graph
         if one["type"] == "software_Package"
     ]
-    assert sorted(found) == sorted([("left-pad", "1"), (name, "2"), (name, "3")])
+    names = [("left-pad", "1"), (name, "2"), (name, "3"), ("vue", "2")]
+    assert sorted(found) == sorted(names)
 
 
 @pytest.mark.parametrize("order", ["none-two-lock", "two-none-lock", "lock-none-two"])
@@ -243,6 +247,35 @@ def test_a_package_that_gains_its_digest_in_the_merge(
     }
     graph = _merged(tmp_path / "f", *(sboms[name] for name in order.split("-")))
     assert len([one for one in graph if one["type"] == "software_Package"]) == 1
+
+
+@pytest.mark.parametrize("reverse", [False, True], ids=["none-first", "none-last"])
+def test_a_package_beside_one_of_its_digest_stays_its_own(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, reverse: bool
+) -> None:
+    """The input that states no digest for it lists another package with the
+    one a second input states."""
+    one, other = _sbom("a", (_P, ""), ("urn:a#Q", "6")), _sbom("b", (_P, "6"))
+    graph = _merged(tmp_path / "f", *((other, one) if reverse else (one, other)))
+    packages = [e["spdxId"] for e in graph if e["type"] == "software_Package"]
+    assert sorted(packages) == ["urn:a#Q", _P]
+    contained = [e["to"] for e in graph if e.get("from") == _P and "to" in e]
+    assert sorted(itertools.chain(*contained)) == ["urn:a#File", "urn:b#File"]
+    assert "conflict]" not in caplog.text
+
+
+def test_the_algorithm_of_a_conflict_is_one_stated(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The holder states none; the second conflicts with the third, one with
+    the holder."""
+    sboms = [_sbom("a", (_P, "")), _sbom("b", (_P, "2")), _sbom("c", (_P, "1"))]
+    for sbom in sboms:
+        for one in sbom["@graph"]:
+            for used in one.get("verifiedUsing", []):
+                used |= {"algorithm": "sha512", "hashValue": used["hashValue"] * 2}
+    _merged(tmp_path / "f", *sboms)
+    assert "elements of different sha512 digests" in caplog.text
 
 
 def test_two_that_no_digest_of_their_own_tells_apart_are_said_to_differ(
