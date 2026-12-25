@@ -254,10 +254,11 @@ class Pieces:
         #: Those of *headers* that are masked where they stand alone.
         self.bare: set[str] = set()
 
-    def learn(self, text: str) -> None:
-        """Hold each credential of *text*, a string of a conflict record."""
+    def learn(self, text: str, *, prose: bool = False) -> None:
+        """Hold each credential of *text*, a string of a conflict record;
+        *prose*: a URL in it ends at white space, though it starts with one."""
         for view, _ in _views(text):
-            whole = is_one_url(view)
+            whole = not prose and is_one_url(view)
             self._learn_userinfo(view, whole)
             self.tokens.update(found[0] for found in TOKEN_RE.finditer(view))
             self._learn_params(view, whole)

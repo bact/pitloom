@@ -41,6 +41,7 @@ from pitloom.export._spdx3_credentials._fields import (
     JSON_CONTENT_TYPE,
     PITLOOM_SCHEMA_PREFIX,
     STATEMENT_ID_KEYS,
+    is_url_record_field,
 )
 from pitloom.export._spdx3_credentials._find import (
     GraphFinding,
@@ -54,11 +55,18 @@ __all__ = ["Records", "mask_conflict_records", "masked_record_value"]
 _KEPT_KEYS = STATEMENT_ID_KEYS | {"kind", "schema"}
 
 
-def _secret_masked(text: str, pieces: Pieces) -> str:
+def _is_prose(text: str, field_name: str | None) -> bool:
+    """Whether *text*, a value of the field *field_name*, is text with white
+    space in it, so that a URL it starts with ends there."""
+    return len(text.split(None, 1)) > 1 and not is_url_record_field(field_name)
+
+
+def _secret_masked(text: str, pieces: Pieces, *, prose: bool) -> str:
     """*text*, a string of a conflict record (a value or prose), with each
     credential in it masked; as it is when it holds none, or only what may
     be one (a weak finding: an ``ssh`` user name, a ``session``
-    parameter). *pieces*, which has learnt *text*, masks each credential
+    parameter). *prose*: a URL that *text* starts with ends at white space.
+    *pieces*, which has learnt *text*, masks each credential
     where it stands; the masker of a line then hides what else it reads
     (an HTTP header, a PURL qualifier)."""
     plain = unescape_display_controls_any(text)
@@ -67,19 +75,21 @@ def _secret_masked(text: str, pieces: Pieces) -> str:
     if found and all(finding.weak for finding in found):
         return masked
     # One URL is read whole, so white space in a value ends nothing.
-    whole = is_one_url(plain)
+    whole = not prose and is_one_url(plain)
     shown = masked_given_path(masked, line=not whole)
     if shown == text and whole and holds_url_credentials(plain, account=True):
         return sanitize_url(masked, weak=False)
     return shown
 
 
-def masked_record_value(text: str) -> str:
-    """*text*, one value, as a conflict record of it alone is written: a
-    merge knows by it a value an earlier SBOM states masked."""
+def masked_record_value(text: str, field_name: str) -> str:
+    """*text*, one value of the field *field_name*, as a conflict record of
+    it alone is written: a merge knows by it a value an earlier SBOM states
+    masked."""
     pieces = Pieces()
-    pieces.learn(text)
-    return _secret_masked(text, pieces)
+    prose = _is_prose(text, field_name)
+    pieces.learn(text, prose=prose)
+    return _secret_masked(text, pieces, prose=prose)
 
 
 @dataclass
@@ -88,6 +98,8 @@ class Records:
 
     #: Each string of a record masked, to its mask.
     masks: dict[str, str] = field(default_factory=dict)
+    #: Those of :attr:`masks` read as text: the masks written.
+    prose: set[str] = field(default_factory=set)
     #: Each credential of them.
     pieces: Pieces = field(default_factory=Pieces)
     #: Each line of them masked, to its mask, both without surrounding space.
@@ -250,20 +262,27 @@ def mask_conflict_records(graph: list[dict[str, Any]]) -> Records:
     was masked. A record not in the canonical form is written in it."""
     records = Records()
     found: list[tuple[dict[str, Any], Any, list[str]]] = []
-    values: dict[str, None] = {}
+    #: Each string, and whether it is text: of a URL field and another's too,
+    #: as text, which loses none of it.
+    values: dict[str, bool] = {}
     for element in graph:
         record = _record(element)
         if record is None:
             continue
         data, strings = record
         found.append((element, data, strings))
-        values.update(dict.fromkeys(strings))
-    for value in values:
-        records.pieces.learn(value)
-    for value in values:
-        masked = _secret_masked(value, records.pieces)
+        named = data.get("field")
+        named = named if isinstance(named, str) else None
+        for value in strings:
+            values[value] = values.get(value, False) or _is_prose(value, named)
+    for value, prose in values.items():
+        records.pieces.learn(value, prose=prose)
+    for value, prose in values.items():
+        masked = _secret_masked(value, records.pieces, prose=prose)
         if masked != value:
             records.add(value, masked)
+            if prose:
+                records.prose.add(masked)
     changed: list[tuple[dict[str, Any], str]] = []
     for element, data, strings in found:
         field_name = data.get("field")

@@ -165,6 +165,8 @@ def _is_mask(value: str, stated: Stated) -> bool:
     nothing left in it to mask."""
     if value not in stated.records.produced:
         return False
+    if value in stated.records.prose:  # the text after a URL is no secret
+        return True
     return masked_given_path(value, line=not is_one_url(value)) == value
 
 

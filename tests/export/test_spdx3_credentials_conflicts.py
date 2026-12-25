@@ -42,12 +42,14 @@ def _annotation(statement: object, **more: Any) -> dict[str, Any]:
     }
 
 
-def _conflict(*values: str, schema: str = "conflict/1") -> dict[str, Any]:
+def _conflict(
+    *values: str, schema: str = "conflict/1", of: str = "f"
+) -> dict[str, Any]:
     candidates = [{"source": "Source: a", "value": value} for value in values]
     return _annotation(
         {
             "candidates": candidates,
-            "field": "f",
+            "field": of,
             "kind": "conflict",
             "schema": _SCHEMA + schema,
         }
@@ -65,7 +67,6 @@ def _values(element: dict[str, Any]) -> list[str]:
         (f"see {_URL} now", f"see {_MASKED} now"),
         (f"line\nsee {_URL}", f"line\nsee {_MASKED}"),
         (f"foo @ {_URL}", f"foo @ {_MASKED}"),
-        (f"https://u:{_S} x@h.example/x", _MASKED),
         (f"https\\u200b://u:{_S}@h.example/x", "https\\u200b://***:***@h.example/x"),
         (f"https://u:{_S}@h.example\\u200b/x", "https://***:***@h.example\\u200b/x"),
         (f"{_URL}?code={_S}", f"{_MASKED}?code=***"),
@@ -81,7 +82,6 @@ def _values(element: dict[str, Any]) -> list[str]:
         "prose",
         "lines",
         "direct-reference",
-        "space-in-password",
         "escape-in-scheme",
         "escape-in-host",
         "with-code",
@@ -100,6 +100,35 @@ def test_a_candidate_s_value_is_masked_once(value: str, written: str) -> None:
     before = graph[0]["statement"]
     mask_graph_values(graph)
     assert graph[0]["statement"] == before
+
+
+@pytest.mark.parametrize(
+    "of, whole",
+    [
+        *(("home_page", True), ("download_url", True), ("urls.Docs", True)),
+        *(("package_url", True), ("config_source_uri", True), ("locator", True)),
+        *(("name", False), ("version", False), ("description", False)),
+        *(("licence", False), ("hyperparameter.x", False), ("metric.accuracy", False)),
+    ],
+)
+def test_white_space_is_part_of_a_url_field_s_value_alone(of: str, whole: bool) -> None:
+    """A URL ends at white space in text: no word after it is lost, and an
+    address after it is no password."""
+    values = (f"https://h.example/?token={_S} x", f"https://u:{_S} x@h.example/x")
+    graph = [_conflict(*values, of=of)]
+    mask_graph_values(graph)
+    masked = ["https://h.example/?token=***", _MASKED]
+    text = ["https://h.example/?token=*** x", values[1]]
+    assert _values(graph[0]) == (masked if whole else text)
+
+
+@pytest.mark.parametrize("first", ["home_page", "description"])
+def test_a_value_of_a_url_field_and_of_text_is_read_as_text(first: str) -> None:
+    value = f"https://h.example/?token={_S} x"
+    second = {"home_page": "description", "description": "home_page"}[first]
+    graph = [_conflict(value, of=first), _conflict(value, of=second)]
+    mask_graph_values(graph)
+    assert [_values(one) for one in graph] == [["https://h.example/?token=*** x"]] * 2
 
 
 def test_values_that_differ_in_the_credential_stay_two_and_ids_stay() -> None:
