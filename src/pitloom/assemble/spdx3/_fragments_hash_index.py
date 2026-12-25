@@ -23,11 +23,9 @@ from pitloom.assemble.spdx3._fragments_hashes import (
     Digest,
     digests_of,
     hash_conflict,
-)
-from pitloom.assemble.spdx3._fragments_package_groups import (
-    PackageGroups,
     is_grouped,
 )
+from pitloom.assemble.spdx3._fragments_package_groups import PackageGroups
 from pitloom.export.hashes import sha256_of
 from pitloom.export.spdx3_json import require_spdx_id
 from pitloom.messages.fragment_merges import warn_hash_conflict
@@ -125,8 +123,7 @@ class HashIndex:
         and type, are of one content, as far as their digests tell."""
         if not is_grouped(obj):
             return hash_conflict(held, obj) is None
-        theirs, ours = self._group_of.get(id(held)), self._key(obj)
-        return theirs is None or ours is None or theirs == ours
+        return self._group_of.get(id(held)) == self._key(obj)
 
     def find(self, obj: spdx3.Element) -> spdx3.Element | None:
         """The element of the document that is of *obj*'s content."""

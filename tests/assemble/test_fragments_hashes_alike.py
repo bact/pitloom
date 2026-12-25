@@ -322,12 +322,19 @@ def test_one_archive_whose_root_was_computed_otherwise_is_one() -> None:
 
 def test_the_index_finds_a_package_by_its_group_and_a_file_by_its_digest() -> None:
     package, twin, none = _package("1 2"), _package("2"), _package("")
+    none.spdxId = "urn:t#none"
     file, other = (spdx3.software_File(spdxId=f"urn:t#{n}", name="x") for n in "ab")
     file.verifiedUsing = [sha256_hash("1" * 64)]
     index = HashIndex(PackageGroups([[package], [twin, none, file]]))
-    for element in (package, package, spdx3.Agent(spdxId="urn:t#a", name="a"), other):
+    for element in (
+        package,
+        package,
+        none,
+        spdx3.Agent(spdxId="urn:t#a", name="a"),
+        other,
+    ):
         index.add(element)
     assert index.find(twin) is package
-    assert index.find(file) is None and index.find(none) is None
+    assert index.find(file) is None and index.find(none) is none
     index.add(file)
     assert index.find(file) is file

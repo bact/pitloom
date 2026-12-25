@@ -27,7 +27,7 @@ lookup by digest), :mod:`pitloom.assemble.spdx3._fragments_unify` (the merge) an
 
 from __future__ import annotations
 
-from typing import Final, NamedTuple
+from typing import Final, NamedTuple, TypeGuard
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -37,6 +37,7 @@ from pitloom.core.hash_comments import (
 )
 
 __all__ = [
+    "ARCHIVE",
     "CONTENT",
     "ROOT",
     "SDIST",
@@ -44,12 +45,15 @@ __all__ = [
     "Digest",
     "digests_of",
     "hash_conflict",
+    "is_grouped",
 ]
 
 #: What a digest is of.
 ROOT: Final = "root"
 WHEEL: Final = "wheel"
 SDIST: Final = "sdist"
+#: A wheel's or an sdist's: which, a package merged of several does not say.
+ARCHIVE: Final = "archive"
 CONTENT: Final = "content"
 
 
@@ -62,11 +66,24 @@ class Digest(NamedTuple):
     of: str
 
 
-def _archive_kind(obj: spdx3.SHACLObject, comments: set[str]) -> str:
-    """Which archive the package *obj* was read from: a wheel's has a Merkle
-    root too. Without one, a download location that names a wheel tells, which
+def is_grouped(obj: spdx3.SHACLObject) -> TypeGuard[spdx3.software_Package]:
+    """Whether *obj* is a package: not of a subclass, as a model or a dataset
+    is, whose digest is of its file."""
+    # pylint: disable-next=unidiomatic-typecheck
+    return type(obj) is spdx3.software_Package
+
+
+def _archive_kind(
+    obj: spdx3.SHACLObject, held: list[tuple[str, str, str | None]]
+) -> str:
+    """Which archive the package *obj*, of the hashes *held*, was read from: a
+    wheel's has a Merkle root too. With several, a merge made it. Without a
+    root, a download location that names a wheel tells, which
     is the project's own statement for a file not downloaded."""
-    if PAYLOAD_ROOT_COMMENT in comments:
+    archives = {v for a, v, c in held if a == "sha256" and c == ARCHIVE_HASH_COMMENT}
+    if len(archives) > 1:
+        return ARCHIVE
+    if any(comment == PAYLOAD_ROOT_COMMENT for _, _, comment in held):
         return WHEEL
     location = str(getattr(obj, "software_downloadLocation", None) or "")
     name = location.partition("#")[0].partition("?")[0].lower()
@@ -76,17 +93,21 @@ def _archive_kind(obj: spdx3.SHACLObject, comments: set[str]) -> str:
 def digests_of(obj: spdx3.SHACLObject) -> list[Digest]:
     """The digests in *obj*'s ``verifiedUsing``, in its order. One stated twice,
     once without a comment (a lock file's hash and the archive's own, after a
-    merge), is of what the comment says."""
+    merge), is of what the comment says. Of an element that is not a package
+    (:func:`is_grouped`), each is of its content."""
     held = [
-        (str(algorithm).rpartition("/")[2], str(value).lower(), h.comment)
+        (
+            str(algorithm).rpartition("/")[2],
+            str(value).lower(),
+            h.comment if is_grouped(obj) else None,
+        )
         for h in getattr(obj, "verifiedUsing", None) or []
         if (value := getattr(h, "hashValue", None))
         and (algorithm := getattr(h, "algorithm", None))
     ]
-    comments = {str(comment) for _, _, comment in held}
     kinds = {PAYLOAD_ROOT_COMMENT: ROOT}
-    if ARCHIVE_HASH_COMMENT in comments:
-        kinds[ARCHIVE_HASH_COMMENT] = _archive_kind(obj, comments)
+    if any(comment == ARCHIVE_HASH_COMMENT for _, _, comment in held):
+        kinds[ARCHIVE_HASH_COMMENT] = _archive_kind(obj, held)
     told = {
         (algorithm, value): kinds[str(comment)]
         for algorithm, value, comment in held
@@ -104,7 +125,7 @@ def _values(digests: list[Digest], *kinds: str) -> set[str]:
 
 def _two_archives(ours: list[Digest], theirs: list[Digest]) -> bool:
     """Whether *ours* and *theirs* share no hash of an archive Pitloom read."""
-    kinds = (WHEEL, SDIST)
+    kinds = (WHEEL, SDIST, ARCHIVE)
     return _values(ours, *kinds).isdisjoint(_values(theirs, *kinds))
 
 
@@ -113,6 +134,16 @@ def _roots_differ(ours: list[Digest], theirs: list[Digest]) -> bool:
     say otherwise: two payloads."""
     roots = _values(ours, ROOT), _values(theirs, ROOT)
     return all(roots) and roots[0].isdisjoint(roots[1]) and _two_archives(ours, theirs)
+
+
+def _one_thing(ours: list[Digest], theirs: list[Digest]) -> bool:
+    """Whether each states a digest of one thing: an archive's of an unknown
+    kind may be of either."""
+    kinds = {d.of for d in ours}, {d.of for d in theirs}
+    if kinds[0] & kinds[1]:
+        return True
+    archives = [kind & {WHEEL, SDIST, ARCHIVE} for kind in kinds]
+    return all(archives) and ARCHIVE in archives[0] | archives[1]
 
 
 def hash_conflict(a: spdx3.SHACLObject, b: spdx3.SHACLObject) -> str | None:
@@ -129,6 +160,6 @@ def hash_conflict(a: spdx3.SHACLObject, b: spdx3.SHACLObject) -> str | None:
         if _roots_differ(mine, other):
             return algorithm
         shared = {d.value for d in mine} & {d.value for d in other}
-        if not shared and {d.of for d in mine} & {d.of for d in other}:
+        if not shared and _one_thing(mine, other):
             return algorithm
     return None

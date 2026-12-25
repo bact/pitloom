@@ -26,11 +26,14 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble import generate_merged_sbom
 from pitloom.assemble.spdx3 import _fragments_package_groups as groups_module
 from pitloom.assemble.spdx3._fragments_package_groups import PackageGroups
+from pitloom.assemble.spdx3._fragments_read import read_fragment_set
+from pitloom.assemble.spdx3.fragments import merge_fragments
+from pitloom.core.config import FragmentConfig
 from pitloom.core.hash_comments import (
     ARCHIVE_HASH_COMMENT,
     PAYLOAD_ROOT_COMMENT,
 )
-from pitloom.export.spdx3_json import sha256_hash
+from pitloom.export.spdx3_json import Spdx3JsonExporter, sha256_hash
 from tests._license_graph import fragment_graph, write_fragment
 
 _COMMENTS: Final = {"r": PAYLOAD_ROOT_COMMENT, "w": ARCHIVE_HASH_COMMENT}
@@ -81,6 +84,17 @@ def _partition(inputs: list[list[str]]) -> list[list[str]]:
         ([["a:r1 w2"], ["b:r4 w2"]], [["a:r1 w2", "b:r4 w2"]]),
         # A merged SBOM's package of a wheel and an sdist, and the sdist.
         ([["a:r1 w2 w6"], ["b:s6"]], [["a:r1 w2 w6", "b:s6"]]),
+        # That package, another sdist beside it, and that sdist under its id.
+        (
+            [["p:r1 w2 w6", "z:s7"], ["p:s7"]],
+            [["p:r1 w2 w6"], ["p:s7", "z:s7"]],
+        ),
+        # Of one id, only one of two that conflict with each other.
+        ([["p:r1 w2"], ["p:6"], ["p:7"]], [["p:6", "p:r1 w2"], ["p:7"]]),
+        # An id tells less than an input that lists the digest as another's.
+        ([["p:6", "z:8"], ["p:8"]], [["p:6"], ["p:8", "z:8"]]),
+        ([["p:"], ["p:2"], ["k:2"]], [["k:2", "p:", "p:2"]]),
+        ([["a:r1"], ["b:r1 w2"], ["c:2"]], [["a:r1", "b:r1 w2", "c:2"]]),
         ([["a:"], ["a:"]], [["a:", "a:"]]),
     ],
     ids=[
@@ -95,6 +109,11 @@ def _partition(inputs: list[list[str]]) -> list[list[str]]:
         "two-wheels-no-root",
         "root-made-otherwise",
         "merged-again",
+        "merged-again-another",
+        "id-two-locked",
+        "id-listed-apart",
+        "id-gains-a-digest",
+        "root-then-archive",
         "no-digest",
     ],
 )
@@ -154,6 +173,76 @@ def test_a_digest_of_many_packages_that_are_not_one_is_bounded(
     assert len(asked) == 1 + 2 + 3 * 6
 
 
+@pytest.mark.parametrize("name", ["react", "left-pad"], ids=["name", "one-name"])
+def test_a_sha512_joins_no_packages(tmp_path: Path, name: str) -> None:
+    """Of two ids; two of one id are one unless it differs."""
+
+    def sbom(tag: str, spdx_id: str, named: str, digit: str) -> dict[str, Any]:
+        package = {"type": "software_Package", "spdxId": spdx_id, "name": named}
+        used = {"type": "Hash", "algorithm": "sha512", "hashValue": digit * 128}
+        return fragment_graph([package | {"verifiedUsing": [used]}], ns=f"urn:{tag}")
+
+    graph = _merged(
+        tmp_path / "f",
+        sbom("a", "urn:a#P", "left-pad", "1"),
+        sbom("b", "urn:b#P", name, "2"),
+        sbom("c", "urn:b#P", name, "2"),
+        sbom("d", "urn:b#P", name, "3"),
+    )
+    found = [
+        (one["name"], one["verifiedUsing"][0]["hashValue"][0])
+        for one in graph
+        if one["type"] == "software_Package"
+    ]
+    assert sorted(found) == sorted([("left-pad", "1"), (name, "2"), (name, "3")])
+
+
+@pytest.mark.parametrize("order", ["none-two-lock", "two-none-lock", "lock-none-two"])
+def test_a_package_that_gains_its_digest_in_the_merge(
+    tmp_path: Path, order: str
+) -> None:
+    """The one held states none till a second of its id; a third shares that."""
+    sboms = {
+        "none": _sbom("n", (_P, "")),
+        "two": _sbom("t", (_P, "2")),
+        "lock": _sbom("l", ("urn:l#Package-1", "2")),
+    }
+    graph = _merged(tmp_path / "f", *(sboms[name] for name in order.split("-")))
+    assert len([one for one in graph if one["type"] == "software_Package"]) == 1
+
+
+def test_two_that_no_digest_of_their_own_tells_apart_are_said_to_differ(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The later conflicts with a third the first is one with."""
+    wheel = _sbom("w", (_P, "1"))
+    for one in wheel["@graph"]:
+        for used in one.get("verifiedUsing", []):
+            used["comment"] = PAYLOAD_ROOT_COMMENT
+    sboms = [_sbom("y", (_P, "7")), wheel, _sbom("x", (_P, "6"))]
+    graph = _merged(tmp_path / "f", *sboms)
+    assert len([one for one in graph if one["type"] == "software_Package"]) == 2
+    assert "elements of different sha256 digests" in caplog.text
+
+
+@pytest.mark.parametrize("kind", ["software_File", "dataset_DatasetPackage"])
+def test_a_digest_of_a_file_is_of_its_content_whatever_its_comment(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, kind: str
+) -> None:
+    def sbom(tag: str, digit: str, **comment: str) -> dict[str, Any]:
+        used = {"type": "Hash", "algorithm": "sha256", "hashValue": digit * 64}
+        element: dict[str, Any] = {"type": kind, "spdxId": "urn:reg#F", "name": "a"}
+        if kind != "software_File":
+            element["dataset_datasetType"] = ["other"]
+        element["verifiedUsing"] = [used | comment]
+        return fragment_graph([element], ns=f"urn:{tag}")
+
+    one, other = sbom("a", "1", comment=ARCHIVE_HASH_COMMENT), sbom("b", "2")
+    graph = _merged(tmp_path / "f", one, other)
+    assert len([element for element in graph if element["type"] == kind]) == 2
+    assert "elements of different sha256 digests" in caplog.text
+
+
 # --- the relationships of packages that had one id ---
 
 _P: Final = "urn:reg#Package-1"
@@ -169,9 +258,12 @@ def _sbom(name: str, *packages: tuple[str, str], note: bool = False) -> dict[str
             "type": "software_Package",
             "spdxId": spdx_id,
             "name": "demo",
+        }
+        | {
             "verifiedUsing": [
-                {"type": "Hash", "algorithm": "sha256", "hashValue": digit * 64}
-            ],
+                {"type": "Hash", "algorithm": "sha256", "hashValue": one * 64}
+                for one in digit
+            ]
         }
         for spdx_id, digit in packages
     ]
@@ -216,6 +308,32 @@ def test_each_of_two_packages_of_one_id_keeps_its_files(
     freed the id."""
     sboms = [_sbom("q", ("urn:q#Q", "2")), _sbom("a", (_P, "1")), _sbom("b", (_P, "2"))]
     graph = _merged(tmp_path / "f", *(sboms[number] for number in order))
+    assert _contained(graph) == {"1": ["urn:a#File"], "2": ["urn:b#File"]}
+
+
+def test_a_relationship_met_again_is_one_of_its_class(tmp_path: Path) -> None:
+    """The scope of the third is not lost in the second's, which has none."""
+    sboms = [_sbom("a", (_P, "1")), _sbom("b", (_P, "2")), _sbom("c", (_P, "2"))]
+    for number in (0, 2):
+        for one in sboms[number]["@graph"]:
+            if one["type"] == "Relationship":
+                one["type"], one["scope"] = "LifecycleScopedRelationship", "test"
+    graph = _merged(tmp_path / "f", *sboms)
+    assert _contained(graph) == {"1": ["urn:a#File"], "2": ["urn:b#File", "urn:c#File"]}
+    scoped = [one["to"] for one in graph if one.get("scope") == "test"]
+    assert sorted(scoped) == [["urn:a#File"], ["urn:c#File"]]
+
+
+def test_a_relationship_of_the_base_document_is_told_apart(tmp_path: Path) -> None:
+    """The base is a project's SBOM: read before any fragment."""
+    base = tmp_path / "base.json"
+    write_fragment(base, _sbom("a", (_P, "1")))
+    exporter = Spdx3JsonExporter()
+    for element in read_fragment_set(base, file="base.json").objects:
+        exporter.object_set.add(element)
+    write_fragment(tmp_path / "b.json", _sbom("b", (_P, "2")))
+    assert merge_fragments(tmp_path, [FragmentConfig(path="b.json")], exporter) == 1
+    graph = json.loads(exporter.to_json())["@graph"]
     assert _contained(graph) == {"1": ["urn:a#File"], "2": ["urn:b#File"]}
 
 
