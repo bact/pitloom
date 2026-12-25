@@ -355,6 +355,7 @@ def _load_fragment(
 
 
 @checked_bools
+# pylint: disable-next=too-many-locals
 def merge_fragments(
     project_dir: Path,
     fragments: list[FragmentConfig],

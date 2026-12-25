@@ -325,6 +325,10 @@ def test_an_spdx3_document_with_no_graph_list_is_validated(
     assert (checked.status, checked.codes) == (0, ["wheel-sbom-unusable"])
 
 
+def test_json_that_is_no_object_has_no_graph() -> None:
+    assert sbom_graph(b"[]") is None
+
+
 @pytest.mark.parametrize("context", [None, "https://example.org/c", 3, {"a": "b"}, []])
 def test_another_context_with_no_graph_is_not_spdx3(context: object) -> None:
     assert detect_sbom_format(json.dumps({"@context": context}).encode()) is None
