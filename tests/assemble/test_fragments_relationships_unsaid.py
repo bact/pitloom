@@ -120,6 +120,7 @@ def test_one_that_says_nothing_is_still_itself_when_merged_again(
 
 
 _SAID = {"statement": "distilled"}
+_EARLIER = "https://pitloom.dev/provenance/fields/1"
 _WHERE = _record(f"{SCHEMA_BASE}fields/2", fields={"a": 1})
 
 
@@ -141,7 +142,12 @@ _WHERE = _record(f"{SCHEMA_BASE}fields/2", fields={"a": 1})
         ),
         (_record("https://o.example/1"), _record("https://o.example/2"), True),
         (_WHERE, _record(f"{SCHEMA_BASE}fields/2", fields={"b": 2}), False),
+        (_record(_EARLIER, a=1), _record(_EARLIER, a=2), False),
         (_WHERE, _SAID, True),
+        (_record(f"see {SCHEMA_BASE}"), _SAID, True),
+        (_record(f"see {SCHEMA_BASE}"), None, True),
+        *(({prop: "a"}, {prop: "b"}, True) for prop in ("name", "description")),
+        *(({prop: "a"}, None, True) for prop in ("name", "summary")),
         (_WHERE, None, False),
         ({}, None, False),
         (_WHERE | {"comment": "a"}, _WHERE | {"comment": "b"}, True),
@@ -170,7 +176,14 @@ _WHERE = _record(f"{SCHEMA_BASE}fields/2", fields={"a": 1})
         "same-json",
         "other-schemas",
         "provenance",
+        "earlier-provenance",
         "provenance-and-note",
+        "schema-with-the-address",
+        "schema-with-the-address-alone",
+        "names",
+        "descriptions",
+        "name-alone",
+        "summary-alone",
         "provenance-alone",
         "empty-alone",
         "provenance-comments",
@@ -213,8 +226,17 @@ def test_two_that_say_the_same_are_two_when_their_notes_differ(
         ([{"statement": "b"}, _SAID], [_SAID], _NOTES),
         ([_SAID], [], _NOTES),
         ([_WHERE], [_WHERE], _UNSAID),
+        ([_record(_EARLIER)], [_record(_EARLIER)], _UNSAID),
     ],
-    ids=["same", "same-two", "first-more", "last-more", "one-side", "provenance"],
+    ids=[
+        "same",
+        "same-two",
+        "first-more",
+        "last-more",
+        "one-side",
+        "provenance",
+        "earlier",
+    ],
 )
 def test_notes_alone_say_what_two_are(
     mine: list[dict[str, Any]],
@@ -290,6 +312,17 @@ def test_a_note_on_the_base_s_own_id_adds_to_it(
     sbom = _same(_merged(tmp_path, _base(said), fragment, monkeypatch))
     assert _ids(sbom) == [_KEPT]
     assert _subjects(sbom) == {note["spdxId"]: _KEPT}
+
+
+def test_another_type_folds_into_any_kept_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Also one nothing is said of: the second of two kept apart."""
+    part = {"completeness": "incomplete"}
+    edges = [_edge(_OTHER, **part), _edge(_THIRD, **part)]
+    base = _base(_edge(_KEPT, completeness="complete"))
+    sbom = _same(_merged(tmp_path, base, fragment_graph(edges, _FRAG), monkeypatch))
+    assert _ids(sbom) == [_KEPT, _OTHER]
 
 
 def test_another_type_is_one_whatever_its_notes(

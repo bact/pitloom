@@ -32,7 +32,7 @@ from pitloom.assemble.spdx3._fragments_equal import json_key
 from pitloom.assemble.spdx3._fragments_flip import one_comment_form
 from pitloom.assemble.spdx3._fragments_props import _normalize_value
 from pitloom.assemble.spdx3._fragments_refs import _endpoint_id
-from pitloom.core.claim import SCHEMA_BASE
+from pitloom.export._spdx3_credentials import CHECKED_SCHEMA_PREFIXES
 from pitloom.messages.fragment_merges import RELATIONSHIP_NOTES, RELATIONSHIP_UNSAID
 
 #: The properties that say what an ``other`` relationship is: its texts, then
@@ -64,11 +64,12 @@ def says_nothing(rel: spdx3.Element) -> bool:
 
 def _is_provenance(key: tuple[type, Any] | None) -> bool:
     """Whether a statement of the :func:`json_key` *key* is one of Pitloom's
-    records of where a fact comes from, by its ``schema``."""
+    records of where a fact comes from, an earlier release's too, by its
+    ``schema``."""
     if key is None or key[0] is not dict:
         return False
     schema = next((held for name, (_, held) in key[1] if name == "schema"), None)
-    return isinstance(schema, str) and schema.startswith(SCHEMA_BASE)
+    return isinstance(schema, str) and schema.startswith(CHECKED_SCHEMA_PREFIXES)
 
 
 def _note(annotation: spdx3.Annotation) -> tuple[Any, ...] | None:
