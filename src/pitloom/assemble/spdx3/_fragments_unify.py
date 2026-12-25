@@ -46,6 +46,7 @@ from pitloom.assemble.spdx3._fragments_props import _merge_properties, _signatur
 from pitloom.assemble.spdx3._fragments_refs import same_lineage
 from pitloom.assemble.spdx3._fragments_rewrite import (
     envelope_roots,
+    move_id,
     rewrite_references,
 )
 from pitloom.assemble.spdx3._run_record_merge import RunReach, element_hashes
@@ -277,8 +278,7 @@ class _MergeIndex:
         one: the fragment's references to that id stay."""
         old_id = require_spdx_id(survivor)
         self.owners.promoted(old_id, survivor)
-        survivor.spdxId = new_id
-        self.exporter.object_set.create_index()
+        move_id(self.exporter.object_set, survivor, new_id)
         rewrite_references(self.exporter.object_set.objects, {old_id: new_id})
         for ids in (self.id_map, self.dropped):
             ids.update({gone: new_id for gone, kept in ids.items() if kept == old_id})

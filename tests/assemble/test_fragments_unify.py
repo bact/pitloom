@@ -14,6 +14,7 @@ branches not reached by the higher-level `merge_fragments()` integration tests i
 from __future__ import annotations
 
 import itertools
+import json
 import logging
 from pathlib import Path
 from typing import Any
@@ -24,6 +25,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble import generate_merged_sbom
 from pitloom.assemble.spdx3 import _fragments_hashes as hashes
 from pitloom.assemble.spdx3 import _fragments_props as props
+from pitloom.assemble.spdx3 import _fragments_rewrite as rewrite
 from pitloom.assemble.spdx3 import _fragments_unify as unify
 from pitloom.export.spdx3_json import Spdx3JsonExporter, sha256_hash
 from tests._license_graph import fragment_graph, write_fragment
@@ -405,3 +407,61 @@ def test_merge_dictionary_entries_first_of_two_canonical_duplicates_decides() ->
     )
     values = [getattr(e, "value", None) for e in canonical.ai_hyperparameter]
     assert values == ["0.5", "0.1"]
+
+
+def test_move_id_leaves_the_index_a_rebuild_would_make() -> None:
+    """Also when another object holds the old id, which keeps it."""
+    objects = spdx3.SHACLObjectSet()
+    first, second, third = _file("a.py", "1"), _file("b.py", "1"), _file("c.py", "3")
+    for element in (first, second, third):
+        objects.add(element)
+    rewrite.move_id(objects, second, "urn:t#2")
+    rewrite.move_id(objects, third, "urn:t#4")
+    moved = dict(objects.obj_by_id)
+    assert moved["urn:t#1"] is first and moved["urn:t#2"] is second
+    assert set(moved) == {"urn:t#1", "urn:t#2", "urn:t#4"}
+    objects.create_index()
+    assert objects.obj_by_id == moved
+
+
+@pytest.mark.platform  # fragments on disk
+def test_taking_a_later_id_does_not_rebuild_the_index(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The later two of three files share ids, so each file of the first takes
+    its later id; the index is rebuilt as often for 30 as for 3."""
+    rebuilt: list[None] = []
+    reindex = spdx3.SHACLObjectSet.create_index
+
+    def counted(objects: spdx3.SHACLObjectSet) -> None:
+        rebuilt.append(None)
+        reindex(objects)
+
+    monkeypatch.setattr(spdx3.SHACLObjectSet, "create_index", counted)
+    counts = []
+    for number in (3, 30):
+        folder = tmp_path / str(number)
+        folder.mkdir()
+        for index, space in enumerate(("urn:b", "urn:a", "urn:a")):
+            nodes = [
+                {
+                    "type": "software_File",
+                    "spdxId": f"{space}#F{n}",
+                    "name": f"f{n}.py",
+                    "verifiedUsing": [
+                        {
+                            "type": "Hash",
+                            "algorithm": "sha256",
+                            "hashValue": f"{n:064x}",
+                        }
+                    ],
+                }
+                for n in range(number)
+            ]
+            write_fragment(folder / f"{index}.json", fragment_graph(nodes, ns=space))
+        rebuilt.clear()
+        merged = json.loads(generate_merged_sbom(folder))["@graph"]
+        counts.append(len(rebuilt))
+        files = {e["spdxId"] for e in merged if e["type"] == "software_File"}
+        assert files == {f"urn:a#F{n}" for n in range(number)}
+    assert counts[0] == counts[1]
