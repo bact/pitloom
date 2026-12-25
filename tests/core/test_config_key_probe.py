@@ -108,8 +108,7 @@ def test_only_these_write_field_conflicts() -> None:
     """``merge_project_metadata`` raises ``InternalError`` for a field both
     sides hold a conflict for, which holds only while the writers of what it
     merges are the setuptools reader and the installed-metadata
-    reconciliation. An sdist's metadata is never merged, and the root's
-    conflict goes on the copy an SBOM is built from, after every merge."""
+    reconciliation. An sdist's metadata is never merged."""
     callers = set()
     for path in sorted(SRC_ROOT.rglob("*.py")):
         rel = path.relative_to(SRC_ROOT).as_posix()
@@ -120,7 +119,6 @@ def test_only_these_write_field_conflicts() -> None:
             if isinstance(func, ast.Name) and func.id == "add_conflict":
                 callers.add(rel)
     assert callers == {
-        "extract/_license_root.py",
         "extract/project/_sdist_licence.py",
         "extract/project/_installed_reconcile.py",
         "extract/project/_setuptools_conflicts.py",

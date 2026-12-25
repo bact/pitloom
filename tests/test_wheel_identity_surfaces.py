@@ -434,7 +434,7 @@ _IDENTITY_READERS: dict[str, Callable[[Path, pytest.MonkeyPatch], object]] = {
     "cli-embed-wheel-verify": _cli_succeeds("embed-wheel", "--verify"),
     "cli-wheel-embed": _cli_succeeds("wheel", "--embed", "--offline"),
     "cli-verify-wheel": lambda w, mp: _cli(
-        ["verify-wheel", str(_with_sbom(w, _BULK))], mp
+        ["verify-wheel", str(_with_sbom(w, b"{}"))], mp
     ),
 }
 

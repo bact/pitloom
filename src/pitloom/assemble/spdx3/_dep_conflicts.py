@@ -10,8 +10,9 @@ and at every detail level (ruled 2026-12-09, step 8 Q10).
 
 See also: :mod:`pitloom.assemble.spdx3._dep_version_record` and
 :mod:`pitloom.core.locked_conflict` (the records),
-:mod:`pitloom.assemble.spdx3._document_conflicts` (the project's metadata; a
-dependency's licence) and :mod:`pitloom.assemble.spdx3._conflict_written`.
+:mod:`pitloom.assemble.spdx3._document_conflicts` (the project's metadata),
+:mod:`pitloom.assemble.spdx3._license_record` (a licence) and
+:mod:`pitloom.assemble.spdx3._conflict_written`.
 """
 
 from __future__ import annotations

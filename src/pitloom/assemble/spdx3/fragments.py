@@ -68,10 +68,10 @@ from pitloom.assemble.spdx3._fragments_refs import (
     _find_dangling_references,
     _find_main_document,
     _is_dangling,
+    _raise_on_dangling_references,
 )
 from pitloom.assemble.spdx3._fragments_relationships import amend_relationships
 from pitloom.assemble.spdx3._fragments_unify import (
-    _ENVELOPE_TYPES,
     _HASHABLE_TYPES,
     _STRUCTURAL_TYPES,
     _as_element,
@@ -94,13 +94,10 @@ from pitloom.logging_config import configure_logging
 from pitloom.messages import emit
 from pitloom.messages.fragments import (
     FRAGMENT_MISSING,
-    REFERENCE_NOT_FOUND,
-    REFERENCES_LINE,
     REQUIRED_MISSING_LINE,
     FragmentReadError,
     missing_files_text,
     warn_fragment_unread,
-    warn_reference_not_found,
     warn_same_document,
 )
 from pitloom.messages.licences import (
@@ -113,7 +110,6 @@ from pitloom.messages.targets import warn_fragment_not_found
 log = logging.getLogger(__name__)
 
 __all__ = [
-    "_ENVELOPE_TYPES",
     "_HASHABLE_TYPES",
     "_KEYED_DICT_PROPS",
     "_SKIP_MERGE_PROPS",
@@ -175,23 +171,6 @@ def _amend_relationships(exporter: Spdx3JsonExporter, index: _MergeIndex) -> lis
     folded = amend_relationships(exporter, merge=True, own_ids=index.own_relationships)
     index.conflicts.ids.relationships = folded
     return [folded.get(root, root) for root in index.roots]
-
-
-def _raise_on_dangling_references(exporter: Spdx3JsonExporter) -> None:
-    """Log one ``reference-not-found`` ``WARNING:`` per dangling reference
-    found by :func:`_find_dangling_references`, in its order, then raise
-    :class:`FragmentMergeError` (``reference-not-found``) if any were found
-    -- a merge that leaves the graph referentially
-    broken must not silently succeed (see the ``sbom-enrich`` skill's
-    "Troubleshooting: dangling references" section for the causes this
-    guards against, e.g. a stale ``doc_uuid``)."""
-    dangling = _find_dangling_references(exporter)
-    for obj_id, prop, target_id in dangling:
-        warn_reference_not_found(log, spdx_id=obj_id, prop=prop, reference=target_id)
-    if dangling:
-        raise FragmentMergeError(
-            REFERENCE_NOT_FOUND, line=REFERENCES_LINE, number=len(dangling)
-        )
 
 
 def _raise_on_license_range_violations(exporter: Spdx3JsonExporter) -> None:
@@ -374,6 +353,7 @@ def _load_fragment(
 
 
 @checked_bools
+# pylint: disable-next=too-many-locals
 def merge_fragments(
     project_dir: Path,
     fragments: list[FragmentConfig],

@@ -31,7 +31,6 @@ _TROVE = "License :: OSI Approved :: "
 _MIT, _ISC = f"{_TROVE}MIT License", f"{_TROVE}ISC License (ISCL)"
 _NAMELESS_NAME = "Other/Proprietary License"
 _NAMELESS = f"License :: {_NAMELESS_NAME}"
-_LISTED = "ISC License (ISCL), MIT License"
 _HEAD = "Metadata-Version: 2.4\nName: demo\nVersion: 1.0\n"
 _LIST_HEADERS = f"Classifier: {_MIT}\nClassifier: {_ISC}\n"
 _LIST_TABLE = f'classifiers = ["{_MIT}", "{_ISC}"]\n'
@@ -66,7 +65,9 @@ _CFG_LIST = f"classifiers =\n    {_MIT}\n    {_ISC}\n"
 _PY_LIST = f"classifiers={[_MIT, _ISC]!r}"
 _EACH = Said(["ISC", "MIT"], [], None, [])
 _OTHER = "MIT OR GPL-3.0-only"
-_EXPRESSION_KEPT = Said(["GPL-3.0-only OR MIT"], [], None, [[_LISTED, _OTHER]])
+_EXPRESSION_KEPT = Said(
+    ["GPL-3.0-only OR MIT"], [], None, [["GPL-3.0-only OR MIT", "ISC", "MIT"]]
+)
 _AMBIGUOUS = "license-ambiguous"
 _CONFLICT = "metadata-conflict"
 _PASSED = "metadata-no-effect/no-license-named"
@@ -81,7 +82,7 @@ _REPLACED = "license-conflict"
             _sdist,
             _LIST_HEADERS,
             'license = {text = "Zlib"}\n',
-            Said(["ISC", "MIT"], [], None, [[_LISTED, "Zlib"]]),
+            Said(["ISC", "MIT"], [], None, [["ISC", "MIT", "Zlib"]]),
             [_AMBIGUOUS, _CONFLICT],
         ),
         # A field kept by the conflict stands, and the list is not declared.
@@ -89,7 +90,7 @@ _REPLACED = "license-conflict"
             _installed,
             f'license = {{text = "GPL"}}\n{_LIST_TABLE}',
             "",
-            Said(["GPL"], [], None, [["GPL", _LISTED]]),
+            Said(["GPL"], [], None, [["GPL", "ISC", "MIT"]]),
             [_CONFLICT],
         ),
         # An expression with an operand that is no licence is not of the list.
@@ -97,7 +98,7 @@ _REPLACED = "license-conflict"
             _sdist,
             _LIST_HEADERS,
             'license = {text = "MIT OR Foo-1.0"}\n',
-            Said(["ISC", "MIT"], [], None, [[_LISTED, "MIT OR Foo-1.0"]]),
+            Said(["ISC", "MIT"], [], None, [["ISC", "MIT", "MIT OR Foo-1.0"]]),
             [_AMBIGUOUS, _CONFLICT],
         ),
         # A classifier that names no licence agrees with nothing.
@@ -105,7 +106,7 @@ _REPLACED = "license-conflict"
             _setuptools,
             "license='Zlib'",
             f"classifiers =\n    {_MIT}\n    {_NAMELESS}\n",
-            Said(["Zlib"], [], None, [[f"MIT License, {_NAMELESS_NAME}", "Zlib"]]),
+            Said(["Zlib"], [], None, [["MIT", _NAMELESS_NAME, "Zlib"]]),
             [_CONFLICT],
         ),
         (
@@ -116,7 +117,7 @@ _REPLACED = "license-conflict"
                 ["MIT", _NAMELESS_NAME],
                 [],
                 None,
-                [[f"MIT License, {_NAMELESS_NAME}", "Zlib"]],
+                [["MIT", _NAMELESS_NAME, "Zlib"]],
             ),
             [_AMBIGUOUS, _CONFLICT],
         ),
@@ -129,7 +130,7 @@ _REPLACED = "license-conflict"
                 ["MIT OR Zlib"],
                 [],
                 None,
-                [[f"BSD License, {_NAMELESS_NAME}", "MIT OR Zlib"]],
+                [["BSD License", "MIT OR Zlib", _NAMELESS_NAME]],
             ),
             [_CONFLICT],
         ),
@@ -153,7 +154,7 @@ _REPLACED = "license-conflict"
             _sdist,
             _LIST_HEADERS,
             f'license = "{_OTHER}"\n',
-            Said(["ISC", "MIT"], [], None, [[_LISTED, _OTHER]]),
+            Said(["ISC", "MIT"], [], None, [["GPL-3.0-only OR MIT", "ISC", "MIT"]]),
             [_AMBIGUOUS, _CONFLICT],
         ),
         # A list does not say how its licences combine, so no expression of
@@ -166,7 +167,7 @@ _REPLACED = "license-conflict"
                 ["ISC AND MIT AND Zlib"],
                 [],
                 None,
-                [["ISC AND MIT AND Zlib", _LISTED]],
+                [["ISC", "ISC AND MIT AND Zlib", "MIT"]],
             ),
             [_CONFLICT],
         ),

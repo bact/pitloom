@@ -226,6 +226,7 @@ MARKERS: dict[str, tuple[str, ...]] = {
         "not read as an SPDX license expression",
     ),
     "license-expression-malformed": ("malformed SPDX license expression",),
+    "license-record-invalid": ("conflict record of the licence breaks",),
     "license-relationship-invalid": (
         "a licence relationship goes to ",
         "a licence relationship starts at ",
@@ -282,7 +283,7 @@ MARKERS: dict[str, tuple[str, ...]] = {
         "not an AI model file of a supported format",
     ),
     "offline-unusable": ("network access is forbidden",),
-    "option-conflict": ("cannot be used when", "delete it to change the "),
+    "option-conflict": ("cannot be used when", "delete it, and the ids it pins, to "),
     "option-invalid": (
         "unrecognized arguments",
         "build timeout must be",
