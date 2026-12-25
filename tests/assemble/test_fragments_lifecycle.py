@@ -277,6 +277,15 @@ def test_a_completeness_is_never_moved_to_a_scope(
     assert of_runtime in ([scoped.get("completeness")], ["noAssertion"])
 
 
+def test_another_start_keeps_an_edge_off_a_scope(tmp_path: Path) -> None:
+    edges = _merged(
+        tmp_path,
+        _document(_BASE, _edge(_KEPT, None, startTime="2026-01-01T00:00:00Z")),
+        _document(_FRAG, _edge(_OTHER, "build", startTime="2026-02-01T00:00:00Z")),
+    )
+    assert [e.get("scope") for e in edges] == [None, "build"]
+
+
 def test_an_edge_waits_for_its_end_to_be_folded(tmp_path: Path) -> None:
     """Two scopes are stated of the test of one edge, stated twice."""
     test = {"relationshipType": "hasTest", "to": [f"{_BASE}#b"]}
