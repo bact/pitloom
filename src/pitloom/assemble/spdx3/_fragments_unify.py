@@ -36,6 +36,7 @@ from pitloom.assemble.spdx3._fragments_licenses import (
     LICENSE_TYPES,
     LicenseObject,
     find_license_survivor,
+    is_another_licence,
     register_license,
 )
 from pitloom.assemble.spdx3._fragments_model_names import ModelNames
@@ -75,8 +76,7 @@ def _canonical_merge_key(obj: spdx3.SHACLObject) -> tuple[Any, ...]:
     first match -- whose properties SBOM output has, not just their order.
     Changing this key changes SBOM output content; re-verify
     ``test_graph_element_ordering`` and
-    ``test_combined_output_is_deterministic`` after any change here.
-    """
+    ``test_combined_output_is_deterministic`` after any change here."""
     obj_id: str = getattr(obj, "_id", None) or ""
     return (type(obj).__name__, obj_id, _signature(obj))
 
@@ -166,6 +166,7 @@ class _MergeIndex:
         gains too; a base model's fold is noted before its generated values
         are replaced, which reads the note."""
         self.folded.setdefault(id(survivor), survivor)
+        self.conclusions.fold(survivor, obj)
         skip = self.model_names.record(survivor, obj)
         fold = self.conflicts.fold(_as_element(survivor), _as_element(obj))
         for pyname in self.generated.replace(survivor, obj):
@@ -188,9 +189,9 @@ class _MergeIndex:
         return self.dropped.get(spdx_id, spdx_id)
 
     def open_ids(self, objects: Iterable[spdx3.SHACLObject]) -> None:
-        """Start the id map of a fragment of *objects*. It may name an
-        element of another fragment by an id dropped before (an enrichment
-        of one of two SBOMs of a model); an id of its own is its own."""
+        """Start the id map of a fragment of *objects*. It may name an element of
+        another by an id dropped before (it enriches one of two SBOMs of a
+        model); an id of its own is its own."""
         self.fragment_ids = {
             str(o.spdxId) for o in objects if isinstance(o, spdx3.Element) and o.spdxId
         }
@@ -248,9 +249,9 @@ class _MergeIndex:
     def outranks(self, candidate: spdx3.SHACLObject, holder: spdx3.SHACLObject) -> bool:
         """True when *candidate*'s id is more likely registry-pinned than
         *holder*'s: its id is free in the document and its namespace is held
-        by more sources. A minted id's namespace belongs to its one
-        fragment; a pinned id's is shared by every fragment and the base
-        that use the registry. A tie keeps *holder*, the earlier."""
+        by more sources. A minted id's namespace belongs to its one fragment;
+        a pinned id's is shared by all that use the registry. A tie keeps
+        *holder*, the earlier."""
 
         def held_by(obj: spdx3.SHACLObject) -> int:
             spdx_id = str(getattr(obj, "spdxId", "")).partition("#")[0]
@@ -318,6 +319,8 @@ class _MergeIndex:
             self.edges.renamed(str(spdx_id), new_id)
         self.fragment_ids.add(new_id)
         self.conclusions.records.renamed(str(spdx_id), new_id)
+        if isinstance(obj, LICENSE_TYPES):  # an expression names it by a string
+            self.id_map[str(spdx_id)] = new_id
 
     def find_by_hash(self, obj: spdx3.Element) -> spdx3.Element | None:
         digest = sha256_of(obj)
@@ -371,11 +374,11 @@ def _find_survivor(
     A ``None`` survivor keeps *obj*. A licence survivor is an id (its
     fields are not folded); any other is the object to fold *obj* into.
 
-    An id held with a conflicting digest skips only the id criterion:
-    the same bytes elsewhere still unify, else :meth:`_MergeIndex.keep_apart`
-    renames *obj* (and warns, so the name check below stays quiet). An id of
-    another relationship (:func:`differs_in`) leaves the one of another id, or
-    none. :class:`AnnotationsAbout` has the rule of an Annotation."""
+    An id held with a conflicting digest, or by another licence, skips only that
+    criterion: the same bytes or licence elsewhere still unify, else *obj* is
+    renamed (:meth:`_MergeIndex.keep_apart`), which warns. An id of another
+    relationship (:func:`differs_in`) leaves the one of another id, or none. An
+    Annotation: :class:`AnnotationsAbout`."""
     spdx_id = getattr(obj, "spdxId", None)
     by_id = index.find_by_id(spdx_id) if spdx_id else None
     if isinstance(obj, spdx3.Annotation):
@@ -384,12 +387,14 @@ def _find_survivor(
     if by_id is not None and differs_in(by_id, obj, id_map, index.held_id):
         return index.edges.find(obj), "id"
     if by_id is not None and type(by_id) is type(obj):
-        if hash_conflict(by_id, obj) is None:
+        if hash_conflict(by_id, obj) is None and not is_another_licence(
+            by_id, obj, id_map, index.held_id
+        ):
             return by_id, "id"
         id_conflict = True
     if isinstance(obj, LICENSE_TYPES):
-        survivor_id = find_license_survivor(obj, index.exporter, pending_licenses)
-        return survivor_id, "license" if survivor_id else ""
+        found = find_license_survivor(obj, index.exporter, pending_licenses, id_map)
+        return found, "license" if found else ""
     if isinstance(obj, _HASHABLE_TYPES):
         element = _as_element(obj)
         by_hash = index.find_by_hash(element)
@@ -430,14 +435,12 @@ def _merge_fragment_set(
     """Unify and add every top-level element of *fragment_set* into
     *index*'s exporter; add the ids its envelopes root (see
     :func:`~pitloom.assemble.spdx3._fragments_rewrite.envelope_roots`) to its roots.
-
     Two passes: first a survivor for every element, then every element
     reference becomes the survivor's id string, on the elements folded into
     a survivor as on the kept ones, before any fields are folded -- a
     deserialised fragment links its references as objects, the document
-    holds ids, and the two must compare equal. A kept element is renamed
-    in the first pass (:meth:`_MergeIndex.keep_apart`), so the references
-    to it follow; its old id stays the other element's."""
+    holds ids, and the two must compare equal. The first pass renames a kept
+    element, so references to it follow; its old id stays the other's."""
     index.run_reach.open_fragment(fragment_set, fragment_file)
     index.conclusions.open_document(fragment_set.objects)
     folds: list[tuple[spdx3.SHACLObject, spdx3.SHACLObject]] = []

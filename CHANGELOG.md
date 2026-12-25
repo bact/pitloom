@@ -473,6 +473,8 @@ and this project adheres to
   taken for a base model of its name ([#928])
 - A merge keeps apart two dependencies, base models or licences that share one
   id but not their ends, or two relationship types; they became one ([#000])
+- A merge keeps apart two licences of one id; a package got the licence of
+  another SBOM ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

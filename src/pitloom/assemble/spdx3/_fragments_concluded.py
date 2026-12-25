@@ -267,10 +267,11 @@ class PitloomConclusions:
 
     def __init__(self, exporter: Spdx3JsonExporter) -> None:
         self._exporter = exporter
-        self._ours: list[spdx3.Relationship] = []
+        #: By object id.
+        self._ours: dict[int, spdx3.Relationship] = {}
         # Pitloom's too, but of an entry that does not say so: these
         # neither go nor replace one.
-        self._detected: list[spdx3.Relationship] = []
+        self._detected: dict[int, spdx3.Relationship] = {}
         #: Pitloom's conflict records of a licence.
         self.records = LicenceRecords()
         self.open_document(exporter.object_set.objects)
@@ -288,15 +289,29 @@ class PitloomConclusions:
             noted = (by_id.get(subject), annotations.get(subject, ()))
             ours = _concluded_by_pitloom(*noted)
             if not ours and _is_detected(*noted):
-                self._detected += rels
-            self._ours += [
-                r for r in rels if len(r.to) == 1 and _value_of(by_id, r.to[0]) in ours
-            ]
+                self._detected.update((id(r), r) for r in rels)
+            self._ours.update(
+                (id(r), r)
+                for r in rels
+                if len(r.to) == 1 and _value_of(by_id, r.to[0]) in ours
+            )
+
+    def fold(self, survivor: spdx3.SHACLObject, obj: spdx3.SHACLObject) -> None:
+        """Note that *obj* folds into *survivor*: one conclusion that two
+        documents state is no more Pitloom's than in the one where it is
+        least so."""
+        ours, detected = id(obj) in self._ours, id(obj) in self._detected
+        if ours or not isinstance(survivor, spdx3.Relationship):
+            return
+        was_ours = self._ours.pop(id(survivor), None) is not None
+        if self._detected.pop(id(survivor), None) is None and not was_ours:
+            return
+        if detected:
+            self._detected[id(survivor)] = survivor
 
     def is_ours(self, rel: spdx3.Relationship) -> bool:
         """Whether Pitloom concluded the licence of *rel*, in its document."""
-        kind = spdx3.RelationshipType.hasConcludedLicense
-        return rel.relationshipType == kind and any(rel is o for o in self._ours)
+        return id(rel) in self._ours
 
     def drop_superseded(self) -> None:
         """Drop from the merged graph each licence Pitloom concluded for an
@@ -304,8 +319,7 @@ class PitloomConclusions:
         stated for; and settle the conflict records of each that has one."""
         objects = self._exporter.object_set.objects
         by_id = self._exporter.object_set.obj_by_id
-        ours = {id(rel) for rel in self._ours}
-        detected = {id(rel) for rel in self._detected}
+        ours, detected = self._ours.keys(), self._detected.keys()
         annotations = _annotations_of(objects) if ours else {}
         removed: set[spdx3.SHACLObject] = set()
         dropped: list[spdx3.Relationship] = []

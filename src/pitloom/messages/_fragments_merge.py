@@ -96,6 +96,14 @@ ID_OTHER_CONTENT_LINE: Final = _merge_line(
     f"digests; {_BOTH_KEPT_RENAMED}",
 )
 
+#: A licence element of another licence holds the id.
+ID_OTHER_LICENCE_LINE: Final = Line(
+    level="WARNING",
+    template=f"{_ELEMENT}id held by two %(element_type)s elements of different "
+    f"licences; {_BOTH_KEPT_RENAMED}",
+    since="0.26.0",
+)
+
 #: Another input refers to an id two inputs give two elements.
 AMBIGUOUS_REFERENCE_LINE: Final = Line(
     level="WARNING",
@@ -144,11 +152,12 @@ FRAGMENT_ID_CONFLICT_REFERENCE: Final = Message(
 FRAGMENT_ID_CONFLICT: Final = Message(
     code="fragment-id-conflict",
     condition="conflict",
-    lines=(ID_OTHER_TYPE_LINE, ID_OTHER_CONTENT_LINE),
+    lines=(ID_OTHER_TYPE_LINE, ID_OTHER_CONTENT_LINE, ID_OTHER_LICENCE_LINE),
     summary="An element a fragment brings has the spdxId of an element "
     "already merged but is not that element: one of another type holds the "
     "id, or one of the same type whose digests of one algorithm share no "
-    "value (two artefacts).",
+    "value (two artefacts), or a licence element that states another licence "
+    "(two runs of Pitloom can number their licences differently).",
     did="Kept both: the later element gets a new id in the document's "
     "namespace (the line names it), and every reference to it follows. The "
     "SBOM states both, but the later one's id is not the one its fragment "
@@ -158,7 +167,9 @@ FRAGMENT_ID_CONFLICT: Final = Message(
     advice="Tell the user a fragment reuses the id of another element, as "
     "the line says. They give the fragment's element an id of its own "
     "(write the fragment again against the current base SBOM), so the id "
-    f"is stable across runs. Do not edit the fragment for them; {ASK_FIRST}",
+    "is stable across runs. For two licences of two Pitloom SBOMs, which "
+    "number theirs apart, nothing needs fixing. Do not edit the fragment for "
+    f"them; {ASK_FIRST}",
     subject_key="ELEMENT",
     since=_SINCE,
 )
