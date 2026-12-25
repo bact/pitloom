@@ -22,6 +22,7 @@ import pytest
 from pitloom.core import claim as cm
 from pitloom.core.field_origin import FieldOrigin, stated_claim
 from pitloom.core.internal_error import InternalError
+from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project import _optional_dependencies as optional
 from pitloom.extract.project._optional_dependencies import (
@@ -92,7 +93,10 @@ def test_another_way_of_reading_is_a_claim_of_its_own() -> None:
 
 def test_a_base_with_no_location_takes_the_extras_key() -> None:
     metadata = ProjectMetadata(name="demo")
-    metadata.provenance["dependencies"] = "Source: pyproject.toml"
+    base = cm.SourceRef(label="pyproject.toml", kind=cm.KIND_MANIFEST)
+    metadata.provenance["dependencies"] = claim_entry(
+        stated_claim("dependencies", base)
+    )
     add_optional_dependencies(
         metadata, {}, declared=True, own=extras_table("pyproject.toml", "x")
     )
@@ -100,13 +104,29 @@ def test_a_base_with_no_location_takes_the_extras_key() -> None:
     assert claim.source is not None and claim.source.location == "x"
 
 
-def test_no_base_and_an_entry_with_no_source() -> None:
+@pytest.mark.parametrize("prior", [None, ""], ids=["absent", "empty"])
+def test_no_base_entry_leaves_the_extras_claim_alone(prior: str | None) -> None:
     metadata = ProjectMetadata(name="demo")
-    metadata.provenance["dependencies"] = "Note: by hand"
+    if prior is not None:
+        metadata.provenance["dependencies"] = prior
     add_optional_dependencies(
         metadata, {}, declared=True, own=extras_table("pyproject.toml", "x")
     )
     assert len(_claims(metadata)) == 1
+
+
+@pytest.mark.parametrize(
+    "prior",
+    ["Source: pyproject.toml | Field: base", cm.ClaimText("Basis: unknown")],
+    ids=["text", "unreadable-claim"],
+)
+def test_a_base_entry_with_no_claim_is_an_internal_error(prior: str) -> None:
+    """Every reader records a claim before it joins the extras."""
+    metadata = ProjectMetadata(name="demo", provenance={"dependencies": prior})
+    with pytest.raises(InternalError, match="keeps no claim"):
+        add_optional_dependencies(
+            metadata, {}, declared=True, own=extras_table("pyproject.toml", "x")
+        )
 
 
 def test_a_claim_with_no_source_is_an_internal_error() -> None:

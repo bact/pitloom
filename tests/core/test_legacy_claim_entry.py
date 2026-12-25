@@ -27,7 +27,7 @@ from collections.abc import Callable
 import pytest
 
 from pitloom.core import claim as cm
-from pitloom.core.evidence import Fact, evidence_segment, record_fact
+from pitloom.core.evidence import evidence_segment
 from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import (
     NO_FIELD,
@@ -446,23 +446,6 @@ def test_record_legacy_claim_writes_under_the_claims_field() -> None:
     provenance = {"parameter_count": "Source: old", "other": "Source: x"}
     record_legacy_claim(provenance, found, form)
     assert provenance == {"parameter_count": expected, "other": "Source: x"}
-
-
-def test_record_fact_takes_a_claim_entry_with_its_precedence() -> None:
-    """The seam of W8: a fact ranked by :func:`record_fact`, its entry from
-    a claim, gives what the fact's own entry gives."""
-    found, form, _expected = _w8_size_stat("d.csv")
-    fact = Fact.measured_stat(7, "d.csv")
-    by_fact = {"byte_size": "Source: card"}
-    by_claim = dict(by_fact)
-    record_fact(by_fact, "byte_size", fact)
-    record_fact(by_claim, "byte_size", fact, entry=legacy_claim_entry(found, form))
-    assert (
-        by_claim == by_fact == {"byte_size": "Source: d.csv | Evidence: measured_stat"}
-    )
-    unread = Fact[int].not_measured("d.csv", "over-size-number-limit")
-    record_fact(by_claim, "byte_size", unread, entry="never written")
-    assert by_claim == by_fact
 
 
 @pytest.mark.parametrize(

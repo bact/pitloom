@@ -24,7 +24,9 @@ from pathlib import Path
 import pytest
 
 from pitloom.assemble import generate_project_sbom
+from pitloom.core import claim as cm
 from pitloom.core.internal_error import InternalError
+from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.lock_origin import LockOrigin
 from pitloom.core.locked_hash import LockedHash
 from pitloom.core.project import ProjectMetadata
@@ -53,6 +55,20 @@ def _write_pylock_with_hash(
         f'wheels = [{{ url = "{name}-{version}-py3-none-any.whl", '
         f'hashes = {{ sha256 = "{sha256}" }} }}]\n',
         encoding="utf-8",
+    )
+
+
+def _refuse_text(value: str) -> dict[str, str]:
+    raise AssertionError(f"provenance string read back: {value}")
+
+
+def _lock_claim(name: str) -> cm.Claim:
+    """The claim that the lock file *name* states the locked list."""
+    return cm.Claim(
+        field="locked_dependencies",
+        source=cm.SourceRef(label=name, kind=cm.KIND_LOCK_FILE),
+        asserter=cm.ORIGINATOR,
+        basis=cm.DECLARED,
     )
 
 
@@ -159,10 +175,7 @@ def test_the_previous_source_is_read_from_the_typed_origin(
     never parsed; an origin naming no lock source is the same internal
     error."""
 
-    def refuse(value: str) -> dict[str, str]:
-        raise AssertionError(f"provenance string read back: {value}")
-
-    monkeypatch.setattr(cascade, "parse_provenance_value", refuse)
+    monkeypatch.setattr(cascade, "parse_provenance_value", _refuse_text)
     with tempfile.TemporaryDirectory() as tmp:
         _write_pylock(Path(tmp), "httpx", "0.27.0")
         metadata = ProjectMetadata(name="pkg", locked_dependencies=["a==1"])
@@ -210,6 +223,41 @@ def test_a_lock_origin_is_not_used_once_its_string_changed(
     assert metadata.locked_dependencies_origin == LockOrigin(
         "pylock.toml", "resolved_lockfile", superseded
     )
+
+
+@pytest.mark.parametrize("several", [False, True], ids=["one", "several"])
+def test_a_callers_claim_is_ranked_by_its_source(
+    several: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The first claim of a library caller's typed entry names the earlier
+    lock; its text is not parsed."""
+    monkeypatch.setattr(cascade, "parse_provenance_value", _refuse_text)
+    claims = [_lock_claim("poetry.lock"), _lock_claim("mystery-tool")]
+    entry = claims_entry(*claims[: 1 + several])
+    metadata = ProjectMetadata(name="pkg", provenance={"locked_dependencies": entry})
+    with tempfile.TemporaryDirectory() as tmp:
+        _write_pylock(Path(tmp), "httpx", "0.27.0")
+        apply_locked_dependencies(metadata, Path(tmp))
+    assert metadata.locked_dependencies_origin == LockOrigin(
+        "pylock.toml", "resolved_lockfile", "poetry.lock"
+    )
+
+
+@pytest.mark.parametrize(
+    ("entry", "named"),
+    [
+        (claims_entry(held=[cm.Claim(field="locked_dependencies")]), "None"),
+        (cm.ClaimText("Source: mystery-tool | Basis: unknown"), "mystery-tool"),
+    ],
+    ids=["no-source", "unreadable"],
+)
+def test_a_callers_claim_that_names_no_lock_is_not_passed_over(
+    entry: str, named: str
+) -> None:
+    metadata = ProjectMetadata(name="pkg", provenance={"locked_dependencies": entry})
+    with tempfile.TemporaryDirectory() as tmp:
+        with pytest.raises(InternalError, match=f"of the cascade: {named}"):
+            apply_locked_dependencies(metadata, Path(tmp))
 
 
 def test_apply_locked_dependencies_unrecognized_previous_source_is_internal() -> None:
