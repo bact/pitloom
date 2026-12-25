@@ -39,8 +39,8 @@ A dependency's files have these lines with `-v` only.
 
 | The file | Line | Declared from it |
 | --- | --- | --- |
-| states a licence, as its text or as a line (`MIT License`) | `FILE=LICENSE: licence file read as MIT` | that licence |
-| is a notice, or a text several licences share, of the licence concluded | `FILE=LICENSE.txt: licence file names Apache-2.0, as stated`; `..., as another file does` when no metadata states it | nothing |
+| states a licence, as its text, as a line (`MIT License`), or as [its notice, or a part of it, and nothing more](licence-decision-rules.md#worked-examples) | `FILE=LICENSE: licence file read as MIT` | that licence |
+| is a notice beside other words, or a text several licences share, of the licence concluded | `FILE=LICENSE.txt: licence file names Apache-2.0, as stated`; `..., as another file does` when no metadata states it | nothing |
 | is such a notice, and nothing agrees with it | [`license-ambiguous/notice`](message-codes-licences.md#license-ambiguousnotice) | nothing |
 | holds several licences | [`license-ambiguous/several-texts`](message-codes-licences.md#license-ambiguousseveral-texts) | nothing |
 | matches several licences alike | [`license-ambiguous/tie`](message-codes-licences.md#license-ambiguoustie) | nothing |

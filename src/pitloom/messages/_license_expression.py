@@ -227,8 +227,10 @@ LICENSE_NOTICE: Final = Message(
     summary="A licence file holds only a notice or a fragment of the licence "
     "LicenseID ranks first (under 0.8 of that licence's text): a header "
     "that points to the licence (the Apache 2.0 notice) or a sentence of "
-    "it. Such a file names that licence only when the package states it "
-    "or a licence with the same text; here it states none, or another.",
+    "it, beside other words (a project's or a dependency's file that holds "
+    "nothing more, but for copyright lines, declares the licence). Such a file "
+    "names that licence only when the package states it or a licence with the "
+    "same text; here it states none, or another.",
     did="Concluded no licence from the file; read the next licence file. A "
     "line that says so concluded none beside the stated licence either: the "
     "notice names another. Where a project or a dependency declares another "

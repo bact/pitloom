@@ -311,8 +311,8 @@ every licence file of a project or a dependency is read.
 | --- | --- | --- |
 | The file holds the whole texts of several licences (numpy's `LICENSE.txt`: BSD-3-Clause, BSD-3-Clause-Open-MPI and GPL-3.0), stated or not | [`license-ambiguous/several-texts`](message-codes-licences.md#license-ambiguousseveral-texts) | no: a later file would name one licence of several |
 | A notice of the licence ranked first beside the whole text of another licence (python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text), stated or not; when the other text ranks first, the rules above decide as for that text (BSD-3-Clause: `single-text`; GPL 2.0: `variant-default`), and its score can fall under the gate (the notice before the MIT text: 0.845, no licence) | [`license-ambiguous/several-texts`](message-codes-licences.md#license-ambiguousseveral-texts) | no |
-| A notice or fragment, and nothing stated agrees with it (none stated, another stated, or a name read as no id) | [`license-ambiguous/notice`](message-codes-licences.md#license-ambiguousnotice) | yes |
-| Two texts ranked first alike (a tie), and nothing stated picks one, or the file is only a fragment of the one stated (the two-sentence Apache 2.0 grant ties `Apache-2.0` and `FSL-1.1-ALv2`) | as below | yes |
+| A notice or fragment, and nothing stated agrees with it; for a project or a dependency, one that is [not the whole file](#worked-examples) (none stated, another stated, or a name read as no id) | [`license-ambiguous/notice`](message-codes-licences.md#license-ambiguousnotice) | yes |
+| Two texts ranked first alike (a tie), and nothing stated picks one, or the file is only a fragment of the one stated (for a Hub model, the two-sentence Apache 2.0 grant ties `Apache-2.0` and `FSL-1.1-ALv2`) | as below | yes |
 | The score ranked first is below 0.85 | as below | yes |
 | The text is under 100 characters | as below | yes |
 
@@ -393,8 +393,15 @@ A project's `LICENSE` holds only the Apache 2.0 notice, after the
 copyright lines:
 
 - the whole notice declares `Apache-2.0`, whatever else is stated;
-- a file that holds only a part of the notice, or more than it, declares
-  nothing. It is said unless the licence it names is concluded:
+- so does a part of it, word for word and with no gap, that LicenseID tells
+  is of that licence: its first sentence, alone or with the one that gives the
+  address. Its first line alone (under 100 characters) and its last sentences,
+  which do not name the licence, declare no Apache-2.0;
+- a text of under 30 words is matched by the licence's name in it, so the
+  first sentence declares `Apache-2.0` with a few other words beside it too;
+- any other file that holds more, even three words beside the whole notice, or
+  sentences of it with a gap between them, declares nothing. It is said unless
+  the licence it names is concluded:
 
   ```text
   INFO: FILE=LICENSE: only a notice or fragment of Apache-2.0; not concluded without a stated licence that agrees [license-ambiguous/notice]
