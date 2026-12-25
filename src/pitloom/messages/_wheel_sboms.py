@@ -263,8 +263,8 @@ KEPT_LINE: Final = Line(
 )
 SAME_NAME_LINE: Final = Line(
     level="WARNING",
-    template=f"{_MEMBER}: an SBOM of the same name under another format's "
-    "extension; kept beside the new one",
+    template=f"{_MEMBER}: an SBOM of the same name in another format or "
+    "letter case; kept beside the new one",
     since="0.26.0",
 )
 REMOVED_LINE: Final = Line(
@@ -280,7 +280,8 @@ WHEEL_SBOM_CONFLICT_HELD: Final = Message(
     "name and version is the one the new embed supersedes; any other (a "
     "design or source SBOM, or one of another release) was shipped on "
     "purpose. Or it found an SBOM of the new one's name under the extension "
-    "of another format (.spdx3.json, .cdx.json, .spdx.json).",
+    "of another format (.spdx3.json, .cdx.json, .spdx.json), or in another "
+    "letter case.",
     did="The INFO line: removed the earlier SBOM from the rewritten wheel "
     "(and from RECORD). The WARNING: kept the other SBOM beside the new "
     "one; the wheel now holds both.",
