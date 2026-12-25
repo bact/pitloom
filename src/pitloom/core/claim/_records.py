@@ -157,7 +157,8 @@ class Claim:
     (``Superseded``), *rule* (a selection or conclusion rule, checked
     against the registry), *value*, *note*; for a licence only,
     *resolutions* and *expansions*, the values of ``Resolution-<n>`` and
-    ``Expansion-<n>`` in the order of *n* from 1."""
+    ``Expansion-<n>``, each at its place *n* from 1, empty for a number
+    not used (an operand with no step)."""
 
     field: str
     element: str | None = None

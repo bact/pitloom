@@ -37,6 +37,33 @@ add elements, so the relation had no way onto that edge.
 ## The rule now (`amend_relationships`)
 
 - Identity: class, `from`, `relationshipType`, set of `to`, `scope`.
+- Class (owner ruling, 2026-12-25): a type SPDX 3.0.1 defines "during a
+  LifecycleScopeType period" (16 of them, `core/relationship_class.py`, tested
+  against the model) is written as a `LifecycleScopedRelationship`, with no
+  `scope` where no source states it. A merge reads a plain one as that class
+  (`_fragments_lifecycle.py`), before any id is compared: an older SBOM of one
+  project holds the edge under the same id. Once edges of
+  equal scope are folded, an edge of such a type with no `scope` and one with a
+  `scope` fold when they are the only two of their `from`, type and `to` and do
+  not conflict: the fold adds no scope that the inputs did not state for that
+  pair. With two scopes stated, or two edges without one, nothing says which, so
+  all stay (merging the files one at a time can then differ from merging them
+  at once). First built as one group in id order, which could give `complete`
+  and `runtime` to one edge that no input stated so; for the same reason a
+  `completeness`, `startTime` or `endTime` that only the edge with no `scope`
+  states keeps the two apart. Under one `spdxId`, two relationships of another
+  type are two, and so are two of a lifecycle type, `descendantOf` or a licence
+  with other ends or scopes (`_fragments_one_edge.py`): two runs number theirs
+  differently, and one class for all would else join a `dependsOn` to `b` and
+  one to `c`. The later one is first looked for under another id (`HeldEdges`),
+  so merging a result with one of its parts adds nothing; not under one that
+  another edge of the same fragment restates (the two can conflict), nor is a
+  person's conclusion found in Pitloom's of another id, or the other way round
+  (under one id they are one, see
+  [fragment-merges.md](../design/known-bugs/fragment-merges.md)). The line is said
+  once all is folded, for the pairs still two. For the other types
+  (`contains`) other ends stay a conflict of one relationship.
+  Taken 2026-12-25, owner to confirm.
 - Type `other` (owner ruling R-82, 2026-12-23: the fold stays in every
   builder, but two `other` relationships can be different ones, so other
   metadata is looked at): the type says nothing, so its texts (`comment`,
@@ -284,7 +311,7 @@ of the base model and the stub, and the noted object was gone. Rejected.)
   under a counter, `finetune` of one base and `adapter` of another had one id,
   and a fold said both of both.
 - For a fragment written otherwise: two `descendantOf` under one id whose ends
-  differ are never folded; the later one gets a new id (`same_lineage`, one
+  differ are never folded; the later one gets a new id (`differs_in`, one
   `INFO:`).
 - A fragment names its model by the id its name gets in build order, so
   `settled_model_ids` (`_ai_batches.py`) settles the ids of every described

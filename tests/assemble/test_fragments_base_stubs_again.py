@@ -186,7 +186,8 @@ def test_two_base_models_under_one_id_are_never_one_edge(
     here: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Fragments whose relationships are numbered, as another tool writes
-    them: one id, two statements."""
+    them: one id, two statements. Each is the project's under an id of its
+    own, so no line says that two are kept."""
     caplog.set_level("INFO", logger="pitloom")
     parts = _two_cards(here, monkeypatch)
     for part in parts[1:]:
@@ -198,8 +199,7 @@ def test_two_base_models_under_one_id_are_never_one_edge(
     for merged in loom_merges(here, monkeypatch, parts):
         assert edges(merged) == _TWO_CARDS, merged.name
     codes = [getattr(r, "pitloom_code", "") for r in caplog.records]
-    assert "relationship-conflict" in codes
-    assert "fragment-id-conflict" not in codes
+    assert not {"relationship-conflict", "fragment-id-conflict"} & set(codes)
 
 
 def test_one_edge_to_one_file_under_two_ids_is_one(

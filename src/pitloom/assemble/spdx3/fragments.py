@@ -41,6 +41,7 @@ from pitloom.assemble.spdx3._fragments_ids import mint_extra_id
 from pitloom.assemble.spdx3._fragments_license_ranges import (
     find_license_range_violations,
 )
+from pitloom.assemble.spdx3._fragments_lifecycle import read_lifecycle_class
 from pitloom.assemble.spdx3._fragments_load import (
     declared_profiles,
     fragment_file,
@@ -91,6 +92,7 @@ from pitloom.export._spdx3_credentials import mask_object_values
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.logging_config import configure_logging
 from pitloom.messages import emit
+from pitloom.messages.fragment_merges import say_relationship_both_kept
 from pitloom.messages.fragments import (
     FRAGMENT_MISSING,
     REQUIRED_MISSING_LINE,
@@ -166,6 +168,12 @@ def _amend_relationships(exporter: Spdx3JsonExporter, index: _MergeIndex) -> lis
     own first; return the roots of *index* with a folded id as the one kept."""
     index.finish()
     folded = amend_relationships(exporter, merge=True, own_ids=index.own_relationships)
+    for one_id, other_id, prop in index.edges.said(
+        folded, exporter.object_set.obj_by_id
+    ):
+        say_relationship_both_kept(
+            log, spdx_id=one_id, other_id=other_id, prop=prop, merge=True
+        )
     index.conflicts.ids.relationships = folded
     return [folded.get(root, root) for root in index.roots]
 
@@ -346,6 +354,7 @@ def _load_fragment(
         return None
     escaped = escaped_fragment(fragment_set, shown)
     mask_object_values(escaped)
+    read_lifecycle_class(escaped)
     return escaped, frag_doc_id
 
 

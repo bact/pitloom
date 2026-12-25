@@ -32,7 +32,7 @@ from tests._license_graph import license_elements
 
 
 def _relationships(graph: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    return [e for e in graph if e.get("type") == "Relationship"]
+    return [e for e in graph if "relationshipType" in e]
 
 
 def _packages(graph: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
@@ -214,14 +214,13 @@ def test_build_deployed_dependency_entry_without_key_is_skipped() -> None:
     graph = json.loads(exporter.to_json())["@graph"]
 
     dep_rels = [
-        r
-        for r in graph
-        if r.get("type") == "Relationship" and r.get("relationshipType") == "dependsOn"
+        r for r in _relationships(graph) if r["relationshipType"] == "dependsOn"
     ]
     pkgs = _packages(graph)
     app_id = pkgs["app"]["spdxId"]
     # "app" still gets linked from the synthetic environment root (third
     # pass), but the keyless dependency entry contributes no edge at all.
+    assert dep_rels
     assert all(r["to"] == [app_id] or r["from"] != app_id for r in dep_rels)
 
 
@@ -260,8 +259,6 @@ def test_build_deployed_no_relationships_when_build_relationship_returns_none(
     graph = json.loads(exporter.to_json())["@graph"]
 
     dep_rels = [
-        r
-        for r in graph
-        if r.get("type") == "Relationship" and r.get("relationshipType") == "dependsOn"
+        r for r in _relationships(graph) if r["relationshipType"] == "dependsOn"
     ]
     assert dep_rels == []

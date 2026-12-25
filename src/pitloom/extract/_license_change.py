@@ -12,7 +12,8 @@ that made the value: no second lookup) into the facets a claim holds
 (:class:`ValueChange`: the change steps, the superseded ids, the
 ``Resolution-<n>`` and ``Expansion-<n>`` values).
 :func:`normalization_notes` and :func:`deprecated_notes` print them as
-today's keys, through
+today's keys, the whole value as one ``Resolution-1`` and one
+``Expansion-1``, through
 :func:`pitloom.core.legacy_licence_entry.legacy_change_notes`: the writer
 that appends them (the licence element builder) holds the entry as a
 string made elsewhere, so the facets are printed alone, not as part of a
@@ -26,7 +27,10 @@ which takes the same facets) and :mod:`pitloom.extract._license_classify`
 from __future__ import annotations
 
 import unicodedata
+from collections.abc import Callable, Sequence
 from typing import Final
+
+from licenseid.resolvertypes import LEXICAL_KINDS
 
 from pitloom.core import claim as cm
 from pitloom.core.legacy_licence_entry import (
@@ -34,7 +38,7 @@ from pitloom.core.legacy_licence_entry import (
     LicenceForm,
     legacy_change_notes,
 )
-from pitloom.extract._license_resolve import DeclaredResolution
+from pitloom.extract._license_resolve import DeclaredResolution, ResolvedOperand
 
 __all__ = [
     "NO_CHANGE",
@@ -70,19 +74,57 @@ def _drops_invisible(written: str, value: str) -> bool:
     return any(c not in value and unicodedata.category(c) == "Cf" for c in written)
 
 
+def _decided_kinds(operand: ResolvedOperand) -> tuple[str, ...]:
+    """The kinds of the steps by which LicenseID decided *operand* beyond
+    its form, those of form alone (``id_case``) left out; its category when
+    it names no other; none for one it did not decide."""
+    if not operand.decided:
+        return ()
+    kinds = tuple(kind for kind in operand.steps if kind not in LEXICAL_KINDS)
+    return kinds or (operand.category,)
+
+
+def _is_decided(resolved: DeclaredResolution) -> bool:
+    """Whether a step of *resolved*, of the whole, of an operand or of a sign
+    between two, is beyond form. The category of the whole does not tell:
+    that of a deprecated id kept as written outweighs a sign or a new name."""
+    return (
+        resolved.decided
+        or any(operand.decided for operand in resolved.operands)
+        or any(kind not in LEXICAL_KINDS for kind in resolved.steps)
+    )
+
+
+def _steps(
+    operands: Sequence[ResolvedOperand],
+    kinds_of: Callable[[ResolvedOperand], tuple[str, ...]],
+) -> tuple[str, ...]:
+    """``<written> -> <expression> (<kinds>)`` for each of *operands* that
+    has *kinds_of* it, at its place as written: empty for one before the
+    last that has none."""
+    found: list[str] = []
+    for place, operand in enumerate(operands):
+        if kinds := kinds_of(operand):
+            found += [""] * (place - len(found))
+            steps = ", ".join(kinds)
+            found.append(f"{operand.written} -> {operand.expression} ({steps})")
+    return tuple(found)
+
+
 def value_change(
     written: str, value: str, resolved: DeclaredResolution, tool: str | None = None
 ) -> ValueChange:
     """The facets of *value*, read from *written* as *resolved* says:
-    ``respelled`` when LicenseID decided beyond form or dropped an invisible
+    ``respelled`` when LicenseID decided the whole, an operand or a sign
+    between two (``GPL-2.0/MIT``) beyond form, or dropped an invisible
     character, ``expanded`` for a
     qualifier, each with *written* and the tool (*tool*, else the
     resolver's own); ``form`` alone, with no written value, when only the
-    form differs; no change when *written* is *value*. The whole value is
-    one ``Resolution-1`` (``<written> -> <value> (<steps>)``) and one
-    ``Expansion-1`` (the kinds)."""
+    form differs; no change when *written* is *value*. Each operand
+    LicenseID decided is the ``Resolution-<n>`` of its place in *written*,
+    each with a qualifier the ``Expansion-<n>`` (:func:`_steps`)."""
     kinds: tuple[cm.ChangeKind, ...] = ()
-    if resolved.decided or _drops_invisible(written, value):
+    if _is_decided(resolved) or _drops_invisible(written, value):
         kinds += (cm.CHANGE_RESPELLED,)
     if resolved.expansions:
         kinds += (cm.CHANGE_EXPANDED,)
@@ -94,16 +136,27 @@ def value_change(
     if tool is None:
         tool = resolved.tool
     change = cm.ChangeSteps(written=written, kinds=kinds, tool=tool)
+    return ValueChange(
+        change,
+        superseded,
+        _steps(resolved.operands, _decided_kinds),
+        _steps(resolved.operands, lambda operand: operand.expansions),
+    )
+
+
+def _whole_value(
+    written: str, value: str, resolved: DeclaredResolution
+) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """The one ``Resolution-1`` (``<written> -> <value> (<steps>)``) and the
+    one ``Expansion-1`` (the kinds) of today's entry of *value*."""
     resolutions: tuple[str, ...] = ()
     if resolved.decided:
-        steps = resolved.category
-        if resolved.steps:
-            steps = ", ".join(resolved.steps)
+        steps = ", ".join(resolved.steps) or resolved.category
         resolutions = (f"{written} -> {value} ({steps})",)
     expansions: tuple[str, ...] = ()
     if resolved.expansions:
         expansions = (", ".join(resolved.expansions),)
-    return ValueChange(change, superseded, resolutions, expansions)
+    return resolutions, expansions
 
 
 def normalization_notes(
@@ -123,7 +176,10 @@ def normalization_notes(
         return ""
     if resolved is None:
         return legacy_change_notes(NO_CHANGE, LicenceForm(normalized_from=written))
-    changed = value_change(written, value, resolved)._replace(superseded=None)
+    resolutions, expansions = _whole_value(written, value, resolved)
+    changed = value_change(written, value, resolved)._replace(
+        superseded=None, resolutions=resolutions, expansions=expansions
+    )
     form = LicenceForm(normalized_from=written, tool=resolved.tool)
     return legacy_change_notes(changed, form)
 

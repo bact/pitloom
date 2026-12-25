@@ -52,11 +52,11 @@ of the claim's JSON record is the same word in lower case, with `_` for `-`: `Re
 | `Reason-Class` | The group the reason belongs to. | [words](#reason-class) |
 | `Budget` | The limit that stopped a read. *Not written by Pitloom.* | - |
 | `Count` | How many things a read met. *Not written by Pitloom.* | - |
-| `Written` | The value as the source wrote it. *Not written by Pitloom*: a licence entry has `Normalized-From`. | [licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
+| `Written` | The value as the source wrote it, when it was `respelled` or `expanded`. A licence entry of the older form has `Normalized-From`. | [licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
 | `Change` | How the recorded value differs from the one in the source. | [words](#change) |
-| `Resolution` | What a licence value was read as, and the steps; written `Resolution-1`. *Not written by Pitloom* in a claim, only in a licence entry of the older form. | [licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
-| `Expansion` | What was added to a licence value, such as "or later"; written `Expansion-1`. *Not written by Pitloom* in a claim, only in a licence entry of the older form. | [licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
-| `Superseded` | An old identifier the source used, with its successors. *Not written by Pitloom*: a licence entry has `Deprecated-License-Id`. | [licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
+| `Resolution` | What a licence value was read as, and the steps; written `Resolution-<n>`, the number being the place of the licence in the value as written. | [licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
+| `Expansion` | What was added to a licence value, such as "or later"; written `Expansion-<n>`, numbered as `Resolution-<n>`. | [licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
+| `Superseded` | An old identifier the source used, with its successors. A licence entry of the older form has `Deprecated-License-Id`. | [licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
 | `Rule` | The rule that decided the value, or which version of the source was read. There may have been only one choice. | [content facts](metadata-provenance.md#content-facts-the-claim-form), [licence rules](licence-decision-rules.md#what-pitloom-concludes-for-a-project) |
 | `Value` | The value itself, where the claim has to say it: a concluded licence, what an enrichment run added, a hash with no entry of its own. | [content facts](metadata-provenance.md#content-facts-the-claim-form) |
 | `Note` | A short remark for a human reader. | [dependencies](metadata-provenance-dependencies.md#fields) |
@@ -173,8 +173,8 @@ How the recorded value differs from the one in the source.
 | Word | Meaning | More |
 | --- | --- | --- |
 | `form` | The same value by the format's own rules, only written another way, such as `PyYAML` as `pyyaml`. | [a package of an environment](metadata-provenance-dependencies.md#a-package-of-an-environment) |
-| `respelled` | An unusual spelling read as the one value it can mean. *Not written by Pitloom*: a licence entry has `Resolution-1`. | [licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
-| `expanded` | Something the value left out was added. *Not written by Pitloom*: a licence entry has `Expansion-1`. | [licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
+| `respelled` | An unusual spelling read as the one value it can mean. `Apache2` is read as `Apache-2.0`. | [licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
+| `expanded` | Something the value left out was added. `GPL-2.0+` is read as `GPL-2.0-or-later`. | [licences](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
 | `cut` | Only the start of a long value or list is recorded; for a list, the item that carries this word can itself be whole. | [techniques of the AI model readers](metadata-provenance-model-claims.md#techniques) |
 | `escaped` | Characters the output cannot hold were replaced. *Not written by Pitloom.* | [reading values back](metadata-reading-back.md#layers-in-write-order) |
 | `split` | One value of the source became several, such as a list of authors. | [techniques of the AI model readers](metadata-provenance-model-claims.md#techniques) |
