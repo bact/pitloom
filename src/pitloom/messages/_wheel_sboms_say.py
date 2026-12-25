@@ -46,6 +46,7 @@ from pitloom.messages._wheel_sboms import (
     NO_VALIDATOR_LINE,
     NO_WHEEL_IDENTITY_LINE,
     NOT_SPDX3_LINE,
+    OTHER_HASHES_LINE,
     REMOVED_LINE,
     SBOM_NAME_CONFLICT,
     SBOM_PART_MISSING_LINE,
@@ -239,6 +240,24 @@ def identity_mismatch_error(
         sbom_value=sbom_value,
         wheel_value=wheel_value,
     )
+
+
+def warn_other_hashes(
+    log: logging.Logger, archive: Archive, members: Sequence[str]
+) -> None:
+    """The one ``WARNING:`` on *log* for *members*, files of the wheel
+    *archive* the SBOM given to embed states another hash for; none for no
+    member (``wheel-sbom-conflict``)."""
+    if members:
+        emit(
+            log,
+            WHEEL_SBOM_CONFLICT,
+            logging.WARNING,
+            line=OTHER_HASHES_LINE,
+            archive=archive,
+            number=len(members),
+            member=members[0],
+        )
 
 
 def wheel_sbom_missing(

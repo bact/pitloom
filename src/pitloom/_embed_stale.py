@@ -11,10 +11,10 @@ See also: :mod:`pitloom._embed_wheel` (the embed, which calls
 
 from __future__ import annotations
 
-import json
 import logging
 import zipfile
 
+from pitloom._sbom_document import parsed_sbom
 from pitloom._sbom_format import check_spdx3_name_version, detect_sbom_format
 from pitloom._wheel_sbom_location import read_wheel_member, read_wheel_name_version
 from pitloom.core.internal_error import reraise_internal
@@ -27,8 +27,8 @@ log = logging.getLogger(__name__)
 def looks_like_pitloom_sbom(content: bytes) -> bool:
     """Check whether an SPDX 3 JSON-LD payload was created by Pitloom."""
     try:
-        doc = json.loads(content)
-    except (ValueError, UnicodeDecodeError) as exc:
+        doc = parsed_sbom(content).value
+    except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
         return False
     graph = doc.get("@graph") if isinstance(doc, dict) else None
@@ -52,7 +52,7 @@ def _is_replaceable_sbom(content: bytes, name: str | None, version: str | None) 
     SBOM a new embed supersedes. One of another type, or of another project
     or version (or one whose subject cannot be told), is somebody's own,
     shipped on purpose."""
-    graph = json.loads(content)["@graph"]
+    graph = parsed_sbom(content).value["@graph"]
     types = {
         t
         for node in graph

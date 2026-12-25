@@ -199,8 +199,8 @@ def _lock_case(kind: str, trigger: Trigger, code: str) -> Case:
 CASES = [
     Case(
         "_NonJsonConstant",
-        ("pitloom._sbom_format", "_NonJsonConstant"),
-        ("src/pitloom/_sbom_format.py", "_reject_constant"),
+        ("pitloom._sbom_document", "_NonJsonConstant"),
+        ("src/pitloom/_sbom_document.py", "reject_constant"),
         "detail",
         _id_import,
         code="json-malformed",
