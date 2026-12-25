@@ -9,6 +9,8 @@ the command stops. ``input-not-found/fragment``: a configured SBOM fragment
 does not exist, a ``WARNING:`` naming it as configured (``FILE=``): the
 merge goes on without it. ``input-not-found/hub``: a Hugging Face model
 target the Hub knows no model for (and, spelt as an id, no local path).
+``input-not-found/project-model``: a model file that is none of the models of
+the project given with it, one of which has its name.
 
 See also: :mod:`pitloom.messages._input_not_found_say` (the helpers),
 :mod:`pitloom.extract._model_named` (a model file named on its own),

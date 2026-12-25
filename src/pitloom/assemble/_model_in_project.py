@@ -173,7 +173,7 @@ def model_id_in_project(
     no model of the project, none of which has its name.
 
     The project's models are read as for its SBOM, whose run says what there
-    is to say of them: nothing is said here.
+    is to say of them: nothing is written to stderr here.
 
     Raises:
         pitloom.messages.CodedFileNotFoundError: The file is no model of the

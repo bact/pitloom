@@ -249,13 +249,6 @@ def enrich_model(
     # Named as typed. Not grouped: the fragment lists no file of the model,
     # so it says none.
     model = read_local_model(model_path, source_str, group=False)
-    # Calling enrich_model() is itself the opt-in, so the config's enrich
-    # setting is no gate here; only an explicit enrich=False turns it off.
-    enrich_config = dataclasses.replace(cfg.enrich, local=enrich is not False)
-    results = run_model_enrichers(
-        model, enrich_config, model_folder(model_path), runner
-    )
-
     # The fragment has no ai_AIPackage to hold the hash: it gates the lookup,
     # and is part of the ids of a model's own SBOM. A project's ids have none,
     # so there it is read for a lookup only. The argument is from the current
@@ -282,6 +275,13 @@ def enrich_model(
         entity_spdx_id = model_registry_id(
             resolved_registry, model, model_path, read_sha256
         )
+
+    # Calling enrich_model() is itself the opt-in, so the config's enrich
+    # setting is no gate here; only an explicit enrich=False turns it off.
+    enrich_config = dataclasses.replace(cfg.enrich, local=enrich is not False)
+    results = run_model_enrichers(
+        model, enrich_config, model_folder(model_path), runner
+    )
 
     exporter = build_enrichment_fragment(
         model,

@@ -163,6 +163,8 @@ R1_OUTLIERS: Final[Mapping[str, str]] = MappingProxyType(
         "that names no licence is passed over",
         "license-lfs-pointer": "7.2e: the licence is made without the file, "
         "and the user can pull it",
+        "field-not-recordable/fragment-merge": "#820: the described model's "
+        "own entry stands, without what the fragment adds",
     }
 )
 

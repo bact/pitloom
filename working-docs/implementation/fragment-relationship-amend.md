@@ -305,10 +305,11 @@ Known gaps:
   fragments, `Llama` can be either, and gets a package of its own. Fragments
   that describe one stub in several ways (a version or an organisation in only
   some) can add packages on a second merge in the same way.
-- "One of several of its name" is told by the ids. A base SBOM made with a
-  registry that holds only the first of two models named `m`, and that model
-  enriched without the registry: its base models are drawn on the second, with
-  no line.
+- A registry on one side only: with one that holds only the first of two
+  models named `m`, the second is `AIPackage-m-1`, which without it is the
+  first. A base SBOM made with it and a fragment without, or the reverse: what
+  the fragment states is drawn on the other model, with no line. The merge has
+  no record of the registry each side used.
 - A described base model with an author, and a file that names the same author
   and an organisation, are kept apart, as are the versions `v2` and `2`; the
   `INFO:` says so. `loom project --enrich` keeps one.

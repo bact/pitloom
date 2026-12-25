@@ -20,8 +20,14 @@ from typing import Any
 
 import pytest
 
-from pitloom.assemble import enrich_model, generate_project_sbom
+from pitloom.assemble import (
+    _model_enrich,
+    _model_in_project,
+    enrich_model,
+    generate_project_sbom,
+)
 from pitloom.core.ai_metadata import AiModelFormat
+from pitloom.core.models import get_wheel_files
 from pitloom.id_registry import AI_PACKAGE_TYPE, IdRegistry, RegistryEntry
 from pitloom.logging_config import configure_logging, unsaid_lines, warn_once
 from pitloom.messages import CodedFileNotFoundError, code_of
@@ -313,6 +319,50 @@ def test_a_registry_does_not_overrule_the_projects_sbom(tmp_path: Path) -> None:
     with pytest.raises(CodedFileNotFoundError):
         left_out = project / "demo" / "c" / "m.safetensors"
         enrich_model(left_out, project_target=project, id_registry=path)
+
+
+def test_the_projects_files_are_there_until_its_models_are_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A PDM project's list can be of files made for it: removed once, after
+    the scan; and the file is placed before the enrichers run."""
+    calls: list[str] = []
+
+    def spied(module: Any, name: str, label: str) -> None:
+        real = getattr(module, name)
+
+        def spy(*args: Any, **kwargs: Any) -> Any:
+            calls.append(label)
+            return real(*args, **kwargs)
+
+        monkeypatch.setattr(module, name, spy)
+
+    def files(*args: Any, **kwargs: Any) -> Any:
+        root, listed, cleanup = get_wheel_files(*args, **kwargs)
+        return root, listed, lambda: (calls.append("cleanup"), cleanup())
+
+    monkeypatch.setattr(_model_enrich, "get_wheel_files", files)
+    spied(_model_in_project, "scan_project_for_ai_models", "scan")
+    spied(_model_enrich, "run_model_enrichers", "enrich")
+    project = _project(tmp_path / "p", "a", "b")
+    enrich_model(project / "demo/b/m.safetensors", project_target=project)
+    assert calls == ["scan", "cleanup", "enrich"]
+
+
+def test_a_file_changed_since_the_registry_was_made(tmp_path: Path) -> None:
+    """The registry's id is of the old content: the SBOM has a new one."""
+    project = _project(tmp_path / "p", "a", "b")
+    path = tmp_path / "ids.json"
+    registry = IdRegistry("https://example.org/ids", path=path)
+    registry.generate([project / "demo"], tmp_path)
+    registry.save()
+    model = project / "demo" / "b" / "m.safetensors"
+    held = registry.elements[AI_PACKAGE_TYPE, "p/demo/b/m.safetensors"].spdx_id
+    _safetensors(model, "retrained")
+    ids = _models(project, id_registry=path)
+    want = ids["demo/b/m.safetensors"]
+    assert want != held
+    assert _subject(model, project, id_registry=path) == want
 
 
 @pytest.mark.parametrize("folders", [("a",), ("a", "b")], ids=["one", "two"])

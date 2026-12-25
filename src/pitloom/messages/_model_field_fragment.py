@@ -136,7 +136,7 @@ FIELD_NOT_RECORDABLE_MERGE: Final = Message(
     summary="A fragment relates a model to a base model the document describes, and "
     "states properties of it that its description lacks.",
     did="Drew the relationship to the described model and left its package as it is.",
-    effect="none",
+    effect="thinner",
     actor="none",
     advice="Nothing to do: the described model's own entry stands.",
     subject_key="ELEMENT",

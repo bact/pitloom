@@ -98,7 +98,7 @@ values pages.
 - **Level**: INFO.
 - **Means**: A fragment relates a model to a base model the document describes,
   and states properties of it that its description lacks.
-- **SBOM effect**: none: the SBOM states what the input holds.
+- **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Drew the relationship to the described model and left its
   package as it is.
 - **Nothing to do**: Nothing to do: the described model's own entry stands.
