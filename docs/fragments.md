@@ -205,8 +205,8 @@ set of `to` and, for a
 `LifecycleScopedRelationship`, the `scope` (a build-time and a runtime
 `dependsOn` stay two). A `dependsOn`, or another type that SPDX 3.0.1 defines
 "during a LifecycleScopeType period", is read as a
-`LifecycleScopedRelationship` also when a fragment (an SBOM of an older version,
-say) holds it as a plain `Relationship`; one with no `scope` is the same
+`LifecycleScopedRelationship` also when a fragment (of an older version, say)
+holds a plain `Relationship`; one with no `scope` is the same
 statement as the one with a `scope`, and has it, when these two are the only
 ones and do not conflict; else all stay, with no line for it. A `completeness`,
 `startTime` or `endTime` that the one with no `scope` alone states is a conflict
@@ -257,8 +257,8 @@ differently, so two of one `spdxId` can be two: those of another
 `relationshipType`, and dependencies (the types above with a lifecycle),
 `descendantOf` and licences (`hasDeclaredLicense`, `hasConcludedLicense`) of
 another `from`, `to` or `scope`. Both stay, the later under a new id that its
-`Annotation`s and references follow, with the `both kept` line above. A `scope`
-that one lacks is filled in, unless the conflict above keeps them apart.
+`Annotation`s and references follow, with the `both kept` line. A `scope` that
+one lacks is filled in, unless they conflict as above.
 
 In a project build, fragment envelopes are dropped. The document's
 `profileConformance` gains `ai`/`dataset` as
