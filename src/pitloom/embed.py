@@ -200,17 +200,15 @@ def embed_wheel_sbom(
 ) -> tuple[Path, str, str, tuple[str, ...], bool]:
     """Generate and embed a PEP 770 SBOM into a built Python wheel.
 
-    When *sbom_path* supplies an externally-generated SBOM, its declared
-    subject name/version is cross-checked against the wheel's own
-    ``.dist-info/METADATA`` before anything is written -- see
-    :func:`_enforce_sbom_name_version`. A genuine mismatch raises
-    ``ValueError`` unless *allow_mismatch*. A file it lists with another hash
-    than the wheel's is one ``WARNING:`` and the SBOM is embedded; an SBOM in
-    CycloneDX or SPDX 2 JSON keeps that format's extension. A signed wheel
-    (``RECORD.jws``/``RECORD.p7s``) raises ``ValueError`` unless
-    *allow_signed_wheel*, which removes the signature the embed would invalidate. A Pitloom-generated SBOM
-    (*sbom_path* unset) is never checked: it is built from the wheel's own
-    metadata.
+    When *sbom_path* supplies an externally-generated SBOM, its declared subject
+    name/version is cross-checked against the wheel's own ``.dist-info/METADATA`` before
+    anything is written -- see :func:`_enforce_sbom_name_version`. A genuine mismatch
+    raises ``ValueError`` unless *allow_mismatch*. A file it lists with another hash
+    than the wheel's is one ``WARNING:`` and the SBOM is embedded; an SBOM in CycloneDX
+    or SPDX 2 JSON keeps that format's extension. A signed wheel
+    (``RECORD.jws``/``RECORD.p7s``) raises ``ValueError`` unless *allow_signed_wheel*,
+    which removes the signature the embed would invalidate. A Pitloom-generated SBOM
+    (*sbom_path* unset) is never checked: it is built from the wheel's own metadata.
 
     With *project_dir* (the project the wheel was built from) the SBOM is a
     Build SBOM from that directory's rescan and the wheel's own files;
