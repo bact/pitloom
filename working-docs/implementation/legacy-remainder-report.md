@@ -94,7 +94,8 @@ because they count `grep` lines, tests and docstring mentions too.
 A count of 0 is not by itself the proof that the old form is gone (gate
 RG-E3, on real SBOMs, is). Not seen:
 
-- a note with no key, such as `Version resolved: Project lock file` (N3);
+- a note with no key; the last found, `Version resolved: Project lock file`
+  (N3), went with the pull request `resolved-version-source`;
 - a key that is no constant (`f"{KEY}: {value}"`, `"{}: {}".format(...)`), a
   numbered one (`Resolution-1`), text joined with `+` inside a key, bytes;
 - a segment in the middle of a string with no `| ` before it
@@ -102,7 +103,7 @@ RG-E3, on real SBOMs, is). Not seen:
 - the keys both forms have, but for the first ones: `Package`, `Rule`,
   `Tool`, `Value`, `Reason`.
 
-No such writer but the first was found in `src` by hand on 2026-12-24. The
+No such writer but that note was found in `src` by hand on 2026-12-24. The
 other way round, a claim string written by hand is counted by its `Source: `
 and `Method: `, and the two files of `NO_OLD_SEGMENT` are left out whole.
 

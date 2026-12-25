@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from pitloom.core.claim import ClaimText
+from pitloom.core.legacy_licence_entry import with_segments
 from pitloom.core.value_strength import (
     LICENCE_NOASSERTION,
     LICENCE_NONE,
@@ -320,7 +321,8 @@ normalization_notes`; ``None``, which the caller says, when no reading
     takes no note: its claim holds the change."""
     if isinstance(provenance, ClaimText):
         return provenance
-    return provenance + normalization_notes(raw, normalized, resolved)
+    notes = normalization_notes(raw, normalized, resolved)
+    return with_segments(provenance, notes)
 
 
 def tag_deprecated_license_ids(provenance: str, expression: str) -> str:
@@ -331,4 +333,4 @@ def tag_deprecated_license_ids(provenance: str, expression: str) -> str:
     written. The id itself is kept as written. A claim string takes none."""
     if isinstance(provenance, ClaimText):
         return provenance
-    return provenance + deprecated_notes(resolve_value(expression))
+    return with_segments(provenance, deprecated_notes(resolve_value(expression)))

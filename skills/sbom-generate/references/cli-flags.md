@@ -56,6 +56,16 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
 - `--extract-file-header` / `--no-extract-file-header` -- per-file SPDX
   header tag scanning (copyright, contributor, licence, file type). On by
   default; cheap, no need to pass it explicitly.
+- `--license-variant {none,only,or-later}` -- the variant concluded for a
+  GNU-style licence nothing states one for (`GPL-2.0`: `GPL-2.0-only` by
+  default; `none` keeps `GPL-2.0`); config key `license-variant`. Only when
+  the user says which they want: it is their judgement, not yours.
+- `--read-dependency-license-files` / `--no-read-dependency-license-files` --
+  also read an installed dependency's licence files beside the SPDX licence
+  it states, and compare them (off by default); config key
+  `read-dependency-license-files`. **Opt-in only**: a bundled library's file
+  can leave a dependency with no concluded licence. Neither flag has an
+  effect on a model or `enrich` (`WARNING:`).
 - `--scan-model-usage` / `--no-scan-model-usage` -- record which Python
   files reference each discovered AI model file (`hasDataFile`), on a project
   directory (config key `scan-model-usage`) or a built wheel; other targets

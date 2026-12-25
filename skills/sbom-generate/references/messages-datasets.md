@@ -38,8 +38,9 @@ values pages.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Recorded what the call declared with no provenance entry for
   its caller or its hyperparameters (the entry of a dataset's license_declared=
-  says Source: unknown), or the fragment without the calling script's file and
-  its relationships to the model and output datasets; the fragment is written.
+  names the script alone, or is left out when no script is found), or the
+  fragment without the calling script's file and its relationships to the model
+  and output datasets; the fragment is written.
 - **The caller may fix**: A file of yours named as a module of the loom library,
   such as loom.py: give it another name. An interpreter that does not let a
   program inspect its own call stack: run the script under a standard CPython,

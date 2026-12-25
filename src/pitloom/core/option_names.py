@@ -57,6 +57,10 @@ PARAM_TO_FLAG: Final[Mapping[str, str]] = MappingProxyType(
         "max_model_extract_bytes": "--max-model-extract-bytes",
         "max_download_bytes": "--max-download-bytes",
         "content_type_detector": "--content-type-detector",
+        "license_variant": "--license-variant",
+        "read_dependency_license_files": (
+            "--read-dependency-license-files/--no-read-dependency-license-files"
+        ),
         "max_source_metadata_bytes": "--max-source-metadata-bytes",
         "offline": "--offline/--no-offline",
         "use_lockfile": "--use-lockfile/--no-use-lockfile",

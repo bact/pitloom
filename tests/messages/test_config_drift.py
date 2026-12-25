@@ -35,6 +35,7 @@ from pitloom.core.config import (
     _VALID_PROVENANCE_FORMATS,
 )
 from pitloom.core.creation import VALID_CREATOR_TYPES
+from pitloom.core.licence_settings import LICENSE_VARIANTS
 from pitloom.core.provenance import (
     KNOWN_PROVENANCE_SCHEMAS,
     MIN_SOURCE_METADATA_BYTES,
@@ -74,6 +75,7 @@ _ENTRIES = (
         ("one-of-schema", KNOWN_PROVENANCE_SCHEMAS),
         ("one-of-preserve", _VALID_PRESERVE_SOURCE_METADATA),
         ("one-of-detector", VALID_CONTENT_TYPE_DETECTORS),
+        ("one-of-license-variant", frozenset(LICENSE_VARIANTS)),
         ("creator-type", VALID_CREATOR_TYPES),
         ("one-of-dataset-type", DATASET_TYPES),
     ],
@@ -83,6 +85,7 @@ _ENTRIES = (
         "schema",
         "preserve",
         "detector",
+        "license-variant",
         "creator-type",
         "dataset",
     ],

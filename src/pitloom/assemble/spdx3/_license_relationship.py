@@ -81,7 +81,7 @@ def build_license_relationship(
     if narrowed is not None or (element.noted and not element.created):
         emit_provenance(
             subject=rel,
-            provenance={"license": provenance},
+            provenance={"license": provenance} if provenance else {},
             creation_info=creation_info,
             doc_name=doc_name,
             doc_uuid=doc_uuid,

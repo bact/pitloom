@@ -45,6 +45,7 @@ from pitloom.extract._license_text_match import (
 )
 from pitloom.extract._license_variant import (
     bare_id,
+    open_name,
     value_variant_stated,
     variant_candidates,
     variant_twins,
@@ -210,17 +211,20 @@ def _matched(
 
 def _declared_id(lead: Detection) -> str | None:
     """The id the match *lead* declares: its own, or, when LicenseID guessed
-    its variant (``variant_stated`` false), the bare id (:func:`bare_id`);
+    its variant (``variant_stated`` false), the bare id (:func:`open_name`);
     ``None`` when the variant is a guess and no bare id names the licence
-    (the GFDL families). An addition (``WITH``) is kept."""
+    (the GFDL families)."""
     own = str(lead["expression"])
     if lead.get("variant_stated") is not False:
         return own
-    licence, with_, addition = own.partition(" WITH ")
-    bare = bare_id(licence)
-    if bare is not None:
-        return bare + with_ + addition
-    return None if variant_twins(licence) or len(_same_text(lead)) > 1 else own
+    named = open_name(own)
+    if named != own:
+        return named
+    return (
+        None
+        if variant_twins(own.split(" WITH ", 1)[0]) or len(_same_text(lead)) > 1
+        else own
+    )
 
 
 def _tie(source: StatementSource, rows: Sequence[Detection]) -> LicenseStatement:
@@ -366,14 +370,15 @@ def _read_text(
     declared: bool,
 ) -> LicenseStatement:
     """The statement of the licence text *text*, matched by LicenseID with
-    no hint; not read when the database cannot be used. A notice, and a
-    tie of fragments, is read again without its copyright lines
+    no hint, the variant it guesses neither taken nor said; not read when
+    the database cannot be used. A notice, and a tie of fragments, is read
+    again without its copyright lines
     (:func:`_whole_notice`); a text of copyright lines only is not, and a
     second reading that fails leaves the first as it is."""
     first: list[Sequence[Detection]] = []
 
     def read(detector: LicenseDetector) -> LicenseStatement:
-        with relay_licenseid_warnings():
+        with relay_licenseid_warnings(guesses=False):
             results = detector.detect(text)
         first.append(results)
         several = _several_licences(detector, text, results, thresholds.gate)
@@ -385,7 +390,7 @@ def _read_text(
             return None
         rows = first[0]
         if rest != text:
-            with relay_licenseid_warnings():
+            with relay_licenseid_warnings(guesses=False):
                 rows = detector.detect(rest)
         return _whole_notice(detector, rest, rows, (source, thresholds))
 
