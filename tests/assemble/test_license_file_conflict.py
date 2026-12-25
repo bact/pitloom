@@ -217,6 +217,19 @@ def test_a_file_beside_a_conflict_of_the_metadata(
     assert line.startswith("FILE=COPYING: license: the file states 'ISC', ")
 
 
+def test_a_file_of_more_than_the_conflict_names(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """``BSD License`` in the conflict of the metadata is not all of
+    ``BSD-2-Clause OR Zlib``."""
+    table = _text("MIT")[0] + _classified("BSD License")[0]
+    sources = Sources(table, "", {"LICENSE": b"BSD-2-Clause OR Zlib\n"})
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        ROUTES["directory"](tmp_path, sources)
+    (line,) = _said(caplog)
+    assert line.startswith("FILE=LICENSE: license: the file states 'BSD-2-Clause OR ")
+
+
 @pytest.mark.parametrize(
     "stated",
     [_text("MIT"), _classified("MIT License", "Apache Software License")],
