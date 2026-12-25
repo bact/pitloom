@@ -3,8 +3,9 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""The line for a package whose licence file states another licence than its
-metadata does (``license-conflict/license-file``).
+"""What is said of the licence files of a package: one that states another
+licence than the metadata does (``license-conflict/license-file``), and one of
+several licences or of a notice only (``license-ambiguous``).
 
 See also: :mod:`pitloom.extract._license_root` (what calls it) and
 :mod:`pitloom.extract._license_root_conflict` (two sources of the metadata).
@@ -12,14 +13,23 @@ See also: :mod:`pitloom.extract._license_root` (what calls it) and
 
 from __future__ import annotations
 
+import hashlib
 import logging
-from collections.abc import Callable, Collection, Sequence
+from collections.abc import Callable, Collection, Iterable, Sequence
 from typing import Any
 
 from pitloom.extract._license_classify import is_broken_expression
-from pitloom.extract._license_relation import SAME, SILENT, each_term, relate
+from pitloom.extract._license_relation import (
+    SAME,
+    SILENT,
+    each_term,
+    holds_licence,
+    relate,
+)
 from pitloom.extract._license_root_read import DECLARED_KEY, RootRead
 from pitloom.extract._license_statement import (
+    NOTICE,
+    SEVERAL_TEXTS,
     LicenseStatement,
     StatementSource,
     read_statement,
@@ -30,11 +40,31 @@ from pitloom.messages.licences import (
     FILE_DIFFERS_LINE,
     LICENSE_FILE_CONFLICT,
     PACKAGE_FILE_DIFFERS_LINE,
+    say_license_notice,
+    say_license_several_texts,
 )
 
-__all__ = ["say_differing_file"]
+__all__ = ["say_differing_file", "say_files"]
 
 log = logging.getLogger(__name__)
+
+
+def say_files(files: Iterable[RootRead], concluded: str | None) -> None:
+    """One ``INFO:`` for each of *files* that holds several licences, or
+    only a notice of one that *concluded* does not hold, once per file and
+    text per process."""
+    for read in files:
+        found = read.statement
+        digest = hashlib.sha256(read.text.encode("utf-8", "replace")).hexdigest()
+        once = f"licence reading {read.shown}\x00{digest}"
+        if found.outcome == SEVERAL_TEXTS:
+            say_license_several_texts(
+                log, once=once, file=read.shown, licences=", ".join(found.candidates)
+            )
+        elif found.outcome == NOTICE and found.expression is None:
+            named = found.candidates[0]
+            if concluded is None or not holds_licence(concluded, named):
+                say_license_notice(log, once=once, file=read.shown, expression=named)
 
 
 def _is_name_of(text: LicenseStatement, licence: LicenseStatement) -> bool:

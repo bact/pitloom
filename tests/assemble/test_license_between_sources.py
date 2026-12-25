@@ -241,6 +241,51 @@ def test_proprietary_goes_before_a_text_that_names_none(
     )
 
 
+_GPL, _MPL = (
+    "GNU General Public License v3 or later (GPLv3+)",
+    "Mozilla Public License 2.0 (MPL 2.0)",
+)
+
+
+@pytest.mark.parametrize(
+    ("sources", "codes"),
+    [
+        # its own list, which the reader's conflict does not hold
+        ([["Apache-2.0", _ISC, _MIT], ["", _GPL], [""]], ["license-ambiguous"]),
+        ([["Apache-2.0", _ISC, _MIT], ["Zlib"], [""]], ["license-ambiguous"]),
+        ([["Dual", _ISC, _MIT], ["Zlib"], [""]], ["license-ambiguous"]),
+        # the field names them all, or the list is declared
+        ([["ISC AND MIT", _ISC, _MIT], ["Zlib"], [""]], []),
+        ([["MIT", _ISC, _MIT], ["Zlib"], [""]], ["license-ambiguous"]),
+        # a custom licence may be the GPL, which is still named
+        (
+            [["LicenseRef-Acme"], [_MIT, "GNU General Public License (GPL)", _MIT]]
+            + [[""]],
+            ["license-ambiguous"],
+        ),
+        # the conflict holds a list that joined reads as one licence
+        (
+            [["MIT"], ["", _GPL, _MPL, "Other/Proprietary License"], [""]],
+            [],
+        ),
+    ],
+    ids=["classifier", "field", "names-none", "covered", "part", "custom", "joined"],
+)
+def test_beside_a_conflict_a_reader_found(
+    sources: list[Source],
+    codes: list[str],
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with caplog.at_level("INFO", logger="pitloom"):
+        said = _said("setup", sources, tmp_path)
+    assert (said[0][0], said[1]) == (sources[0][0], None)
+    found = [vars(r).get("pitloom_code") for r in caplog.records]
+    assert found == ["metadata-conflict", *codes]
+    for name in [name for source in sources for name in source[1:]]:
+        assert name in caplog.text or not codes and name[:3] in said[0][0]
+
+
 def test_a_list_that_names_none_gives_way(tmp_path: Path) -> None:
     vague = ["Dual", "Public Domain", "Other/Proprietary License"]
     assert _said("inst", [vague, ["MIT"]], tmp_path) == (["MIT"], "MIT")

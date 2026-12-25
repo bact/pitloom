@@ -21,7 +21,6 @@ holds of it), :mod:`pitloom.extract._license_root_read` (one statement),
 
 from __future__ import annotations
 
-import hashlib
 import logging
 from collections.abc import Iterable, Sequence
 from functools import partial
@@ -44,13 +43,12 @@ from pitloom.extract._license_conclude import (
     conclude,
 )
 from pitloom.extract._license_relation import (
-    holds_licence,
     names_no_licence,
     statement_family,
     states_proprietary,
 )
 from pitloom.extract._license_root_conflict import metadata_conflict
-from pitloom.extract._license_root_file import say_differing_file
+from pitloom.extract._license_root_file import say_differing_file, say_files
 from pitloom.extract._license_root_list import (
     Standing,
     noted,
@@ -77,7 +75,6 @@ from pitloom.extract._license_statement import (
     NEAR_MISS,
     NO_MATCH,
     NOTICE,
-    SEVERAL_TEXTS,
     TIE,
     LicenseStatement,
     StatementSource,
@@ -90,10 +87,6 @@ from pitloom.extract._license_words import (
 )
 from pitloom.extract.project._field_agreement import add_conflict
 from pitloom.messages import emit
-from pitloom.messages.licences import (
-    say_license_notice,
-    say_license_several_texts,
-)
 from pitloom.messages.metadata import METADATA_NO_EFFECT_NO_LICENSE_NAMED
 
 log = logging.getLogger(__name__)
@@ -189,24 +182,6 @@ def _passed_over(read: RootRead, *, concluded: bool) -> bool:
     return outcome == NO_MATCH or read.is_value or (concluded and outcome in _NAMING)
 
 
-def _say_files(files: Iterable[RootRead], concluded: str | None) -> None:
-    """One ``INFO:`` for each of *files* that holds several licences, or
-    only a notice of one that *concluded* does not hold, once per file and
-    text per process."""
-    for read in files:
-        found = read.statement
-        digest = hashlib.sha256(read.text.encode("utf-8", "replace")).hexdigest()
-        once = f"licence reading {read.shown}\x00{digest}"
-        if found.outcome == SEVERAL_TEXTS:
-            say_license_several_texts(
-                log, once=once, file=read.shown, licences=", ".join(found.candidates)
-            )
-        elif found.outcome == NOTICE and found.expression is None:
-            named = found.candidates[0]
-            if concluded is None or not holds_licence(concluded, named):
-                say_license_notice(log, once=once, file=read.shown, expression=named)
-
-
 def _concluded_licence(
     statements: Sequence[LicenseStatement], conclusion: Conclusion
 ) -> RootLicence | None:
@@ -249,8 +224,10 @@ def _keeps_one_of(conflict: FieldConflict, licences: set[str]) -> bool:
 
 def _recorded(conflicts: Iterable[FieldConflict]) -> set[str]:
     """The licences *conflicts*, between two sources of the project's
-    metadata, list."""
-    return {_licence_of(str(c["value"])) for c in conflict_candidates(conflicts)}
+    metadata, list, also as written: the classifiers of a list, joined, are
+    no one licence, whatever LicenseID reads."""
+    written = {str(c["value"]) for c in conflict_candidates(conflicts)}
+    return written | set(map(_licence_of, written))
 
 
 def _names_no_one(statement: LicenseStatement) -> bool:
@@ -481,8 +458,10 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
     declared = _declared_of(
         heard, metadata.name, concluded=concluded is not None, recorded=recorded
     )
-    _say_files(files, None if concluded is None else concluded.value)
-    say_passed_lists(main, metadata, declared, recorded)
+    say_files(files, None if concluded is None else concluded.value)
+    # beside a conflict that a reader found, a source's own list is not compared
+    compared = None if conflicts and not heard.left_out else main
+    say_passed_lists(compared, metadata, declared, recorded)
     caller = _caller_concluded(metadata)
     if not declared and metadata.license_name:
         return RootLicences(_alone(metadata), caller)
