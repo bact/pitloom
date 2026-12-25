@@ -182,11 +182,25 @@ def test_a_codemeta_json_that_gives_no_object_states_nothing(
         (tmp_path / name).write_bytes(raw)
     expected = [("MIT\n", "Source: LICENSE", "LICENSE")]
     assert _rows(collect_license_candidates(tmp_path)) == expected
-    assert _rows(license_candidates_from_members(files)) == expected
+    again = license_candidates_from_members(files, project=tmp_path)
+    assert _rows(again) == expected
     (line,) = capsys.readouterr().err.splitlines()
     assert line.startswith(f"WARNING: FILE=codemeta.json: {said}")
     license_candidates_from_members(files, "p-1.0.tar.gz")
     assert "FILE=p-1.0.tar.gz:codemeta.json: " in capsys.readouterr().err
+
+
+def test_each_project_with_a_broken_codemeta_json_is_said_once(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Two projects whose files are alike, each read twice."""
+    configure_logging()
+    for name in ("p", "q"):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "codemeta.json").write_bytes(b"{")
+    for name in ("p", "q", "p", "q"):
+        collect_license_candidates(tmp_path / name)
+    assert len(capsys.readouterr().err.splitlines()) == 2
 
 
 def test_an_absent_codemeta_json_is_silent(

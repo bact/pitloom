@@ -76,7 +76,10 @@ from pitloom.export._spdx3_credentials._fields import (
     is_url_record_field,
     is_value_key,
 )
-from pitloom.export._spdx3_credentials._statements import read_statement
+from pitloom.export._spdx3_credentials._statements import (
+    names_earlier_schema,
+    read_statement,
+)
 
 __all__ = ["Stated", "mask_graph_values", "mask_object_values"]
 
@@ -260,6 +263,8 @@ def _is_kept(text: str, stated: Stated) -> bool:
     ):
         return False
     if isinstance(own, str):  # cannot be read
+        if not names_earlier_schema(own):
+            return False
         stated.records.unsure = True
         return True
     _keep(*own, stated)

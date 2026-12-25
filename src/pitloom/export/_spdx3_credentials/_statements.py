@@ -53,6 +53,7 @@ __all__ = [
     "keyed",
     "outcome_values",
     "pointer_text",
+    "names_earlier_schema",
     "read_statement",
     "statement_values",
 ]
@@ -186,16 +187,28 @@ def _segment_values(text: str) -> list[tuple[str, str]]:
 
 #: :func:`_strength` of a credential that is not weak.
 _STRONG = 2
-#: An earlier release's address standing as the value of a ``schema`` key,
-#: in text that is no JSON: loose about quotes, spaces and the marks between
-#: (no two parts share a character, so the search stays linear).
-_EARLIER_SCHEMA_RE = re.compile(
-    r"""schema[\s"'\\:=]*(?:https?:)?/*"""
-    + re.escape(EARLIER_SCHEMA_PREFIX.partition("//")[2]),
-    re.IGNORECASE,
-)
+
+
+def _schema_re(*prefixes: str) -> re.Pattern[str]:
+    """An address of *prefixes* standing as the value of a ``schema`` key, in
+    text that cannot be read as JSON: loose about quotes, spaces and the marks
+    between (no two parts share a character, so the search stays linear)."""
+    addresses = "|".join(re.escape(one.partition("//")[2]) for one in prefixes)
+    return re.compile(
+        rf"""schema[\s"'\\:=]*(?:https?:)?/*(?:{addresses})""", re.IGNORECASE
+    )
+
+
+_CHECKED_SCHEMA_RE = _schema_re(*CHECKED_SCHEMA_PREFIXES)
+_EARLIER_SCHEMA_RE = _schema_re(EARLIER_SCHEMA_PREFIX)
 #: A part of a word of free text: between quotes, markup and line-end escapes.
 _PART_RE = re.compile(r"""(?:(?!\\[nrtbf])[^\s"'`<>])+""")
+
+
+def names_earlier_schema(statement: str) -> bool:
+    """Whether *statement*, a text :func:`read_statement` gives as it is,
+    names a schema of an earlier release."""
+    return _EARLIER_SCHEMA_RE.search(undo_escapes(statement)) is not None
 
 
 def read_statement(
@@ -207,10 +220,9 @@ def read_statement(
     may keep either, and the statement is written with both.
 
     One that this reader fails on (a BOM, cut short, too deep, too long a
-    number) and whose ``schema`` key, escaped or not, is followed by an
-    earlier release's address (:data:`_EARLIER_SCHEMA_RE`) is *statement*
-    itself. No
-    second parse decides it, since one that needs less of the stack may
+    number) and whose ``schema`` key, escaped or not, is followed by such an
+    address (:data:`_CHECKED_SCHEMA_RE`) is *statement* itself. No second
+    parse decides it, since one that needs less of the stack may
     succeed where this one failed."""
     hidden: list[object] = []
 
@@ -225,7 +237,7 @@ def read_statement(
         data = json.loads(statement, object_pairs_hook=made)
     except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
-        named = _EARLIER_SCHEMA_RE.search(undo_escapes(statement))
+        named = _CHECKED_SCHEMA_RE.search(undo_escapes(statement))
         return statement if named else None
     schema = data.get("schema") if isinstance(data, dict) else None
     if not isinstance(schema, str) or not schema.startswith(CHECKED_SCHEMA_PREFIXES):
@@ -293,7 +305,7 @@ def _read_values(
 
 
 def _unread_values(statement: str, at: At) -> Iterator[Value]:
-    """What is read of an earlier statement that cannot be read, at the
+    """What is read of a statement that cannot be read, at the
     statement: all of it as free text, its escapes undone first and then as
     written. Each part of a word is read, then a word, and last the whole,
     only where it holds a stronger credential than its parts show, so one
