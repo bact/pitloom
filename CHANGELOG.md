@@ -78,6 +78,8 @@ and this project adheres to
 - Every provenance reason is written with its class: `reason_class` in a JSON
   record, `Reason-Class` in a comment line; a bad class in a fragment is
   ignored, with a `WARNING:` ([#901])
+- A merge keeps provenance holding a reason, technique, status or other word
+  of a later Pitloom, with one `INFO:` for each fragment ([#000])
 
 ### Changed
 

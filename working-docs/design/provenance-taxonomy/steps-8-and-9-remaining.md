@@ -52,7 +52,7 @@ ruling pages: corrections are made in place; what it added is marked
 | Q17 B | built with it (slice 2), written since 7a | the same page |
 | the role of a candidate from its claim | done, #775 | goes with `conflict/1`: `conflict/2` has no `role` |
 | a conflict of `base_model`, `base_model_relation` | built: typed (slice 3a), written as `conflict/2` (3c) | [as built](wiring-step-8/base-model-conflicts-as-built.md): four producers; on no plan row |
-| noted with Q13: a conflict statement with an unknown `status` or `grade` word gives no record; no cap on its lists | left (**review**: forgotten) | step 9 Q5 C wants the word skipped: slice 12b; the cap: question 10 |
+| noted with Q13: a conflict statement with an unknown `status` or `grade` word gives no record; no cap on its lists | left (**review**: forgotten) | the word is skipped (slice 12b, part C); the cap: question 10 |
 | 8.2a's check of `sbom-format-gaps.md` (SPDX 3 has no property for a rival value) | built (slice 3b) | no entry was there: [FG-47](../sbom-format-gaps-provenance.md) |
 
 ### Step 9: pull requests
@@ -62,7 +62,7 @@ ruling pages: corrections are made in place; what it added is marked
 | 9.0a remainder report | done, #716 | run here: 543 references in 767 files, of them L3 125, L1 89, L4 50, L7 172 (measured; not the count of lines the plan gives) |
 | 9.0b probe corpus of old-form input | built | `tests/fixtures/old-forms/`, `scripts/old_form_corpus/`; what today's merge does with each file is in `tests/scripts/test_old_form_corpus_merge.py` |
 | 9.0c schema and term pages | partly, #723 | Q19 B built: the `setting` map (slice 4a), the lists (slice 12a, [as built](../../implementation/claim-schema-generator.md#a-word-registered-later)); a schema for `enrichment` and `artifact-metadata` came with their slices (5, 6a) |
-| Q5 C: a reader skips an unknown setting or word with one `INFO:` ("this release must ship that skipping") | a setting: built (slice 4a); a word: left (**review**: on no PR row of either plan) | a setting: `_setting_valid`, `_run_record_check.py`; a word: `reason-unknown`, `technique-unregistered`; slices 4a, 12b |
+| Q5 C: a reader skips an unknown setting or word with one `INFO:` ("this release must ship that skipping") | built (a setting: slice 4a; a word: slice 12b, part C) | a setting: `_setting_valid`, `_run_record_check.py`; a word: `reason-unknown`, `technique-unregistered`; slices 4a, 12b |
 | 9.1a, 9.1b loom library (U4) | built | [as built](wiring-step-9/loom-entries-as-built.md) |
 | 9.1a, 9.1b file headers (U1 to U3) | built | [as built](wiring-step-9/file-headers-as-built.md) |
 | 9.2a labels of no area | N2, N3, N5 (the skill writes claim strings; `loom fragment validate` warns, Q3 d), T1 built; N6 to N8 gone (ruled 2026-12-24) | N1 gone with U4 ([as built](wiring-step-9/loom-entries-as-built.md)); N2 `document.py:305`, `_dep_groups.py:169`, `:275`; N4 has no writer left |
@@ -397,8 +397,26 @@ record per element and field; no `conflict/1` in any corpus SBOM.
 | --- | --- | --- | --- |
 | 11 | N2 becomes a claim or no entry; the skill writes a claim string (Q3); T1 (N1, N3, T2 are done) | no such label in any corpus SBOM | N6 to N8 are done |
 | 12a | **built**: schema lists as `pattern`, the `setting` map open (Q19 B); the generator only | a word and a setting made up in the test are accepted by the schema and refused by Pitloom's check when writing | regenerated again as names move |
-| 12b | `reason_class`, `Reason-Class` beside each reason: `{"reason": "over-hub-fetch-limit", "reason_class": "limit"}`; `not-able` to `unable` (R-80, ruled for this PR); a merge and the conflict parser skip a closed-list word they do not know with one `INFO:` and keep the record (step 9 Q5 C: this release must ship it); the pair rules inside `agrees` (question 7). Part A built: `unable`, the pair rules in `agrees`, and a source outcome Pitloom writes is refused when it breaks a rule | each reason word printed with its class; a fragment with an unknown reason, technique or candidate status is adopted with one line; an `ai-agent` entry with `measured` in `agrees` refused | every source outcome changes: after all areas' reasons; "skipped" must not hide a word Pitloom itself writes wrongly: its own check stays closed |
+| 12b | `reason_class`, `Reason-Class` beside each reason: `{"reason": "over-hub-fetch-limit", "reason_class": "limit"}`; `not-able` to `unable` (R-80, ruled for this PR); a merge and the conflict parser skip a closed-list word they do not know with one `INFO:` and keep the record (step 9 Q5 C: this release must ship it); the pair rules inside `agrees` (question 7). Part A built: `unable`, the pair rules in `agrees`, and a source outcome Pitloom writes is refused when it breaks a rule. Parts B (the class) and C (an unknown word skipped, [as built](#a-word-of-a-later-release-as-built)) built | each reason word printed with its class; a fragment with an unknown reason, technique or candidate status is adopted with one line; an `ai-agent` entry with `measured` in `agrees` refused | every source outcome changes: after all areas' reasons; "skipped" must not hide a word Pitloom itself writes wrongly: its own check stays closed |
 | 13 | seed from typed lock facts; `Annotation-<kind>-<n>`; a moved run record `Annotation-run-<16 hex>` (Q14). Two PRs back to back, one report of moved ids. `#Annotation-1` becomes `#Annotation-fields-1` | a hand-set provenance text does not move the id; no bare `Annotation-<n>` | every id moves once more (after 3b, 3c, 7a, 10); question 3 |
 | 14 | the old builders, `legacy` map and `Metadata provenance: ` line go (byte-identical), then their readers, then each marker to 1 (`fields/1`, `Metadata provenance/1: `) | 0 names left by `ast`; the corpus of slice 8 passes; no marker above 1 | an old reader taking the new `fields/1` for the old: 9.4c after 9.3b |
 | 15 | the ledger of names with the page that rules each; a definition per term; the namespace in the mapping set; an entry for the loom library's measured hash (P1) and for a number over the limit (P4) | `--check` of the ledger; an entry in both cases | the owner's pass over the "taken" names comes last |
 | 16 | `docs/`, skills read afresh, cumulative sweep against `v0.25.2`, mutation pass on the frozen modules, release commit 0.26.0 | the gates on the second page | docs drift over many PRs: read whole pages, not hits |
+
+## A word of a later release, as built
+
+Slice 12b, part C. Leniency is in `core/claim/later_words.py`, which only
+the merge's readers and the conflict parser import (a test holds that);
+strict checkers and writers are unchanged. No leading underscore on the
+name, as `assemble` imports it.
+
+- A later word is kebab-case, at most 64 characters and in no closed list
+  at all (`applies_to`: not in its own). A known word under the wrong key is
+  today's fault.
+- Run setting values are not words: a value of the wrong shape stays
+  malformed (slice 4a).
+- A conflict record read past a word is left as it is, and a run default
+  with one is adopted but never restated: a strict writer would lose words.
+- `loom fragment validate` stays strict, to catch a misspelt word; its
+  `WARNING:` changes no result.
+
