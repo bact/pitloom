@@ -22,6 +22,7 @@ from typing import NamedTuple
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence, joined_licences
 from pitloom.extract._license_classify import is_weak_licence
+from pitloom.extract._license_conclude import DEFAULT_CONVENTION, Convention
 from pitloom.extract._license_root import (
     DECLARED_KEY,
     RootLicence,
@@ -48,10 +49,14 @@ def _placeholder(value: str | None) -> bool:
 
 
 def read_dependency_licences(
-    package: str, metadata: DependencyLicence, files: Iterable[StatedLicence] = ()
+    package: str,
+    metadata: DependencyLicence,
+    files: Iterable[StatedLicence] = (),
+    convention: Convention = DEFAULT_CONVENTION,
 ) -> RootLicences:
     """The licences of the dependency *package* from its *metadata* and the
-    licence *files* of its installed copy. A placeholder (``UNKNOWN``,
+    licence *files* of its installed copy, a variant none of them states
+    concluded by *convention*. A placeholder (``UNKNOWN``,
     ``NOASSERTION``) is no claim: it is in none of them
     (:func:`placeholder_of`)."""
     value = None if _placeholder(metadata.value) else metadata.value
@@ -61,7 +66,7 @@ def read_dependency_licences(
         stated_licences=joined_licences(metadata.stated, files),
         provenance={} if value is None else {DECLARED_KEY: metadata.entry},
     )
-    return read_root_licences(model)
+    return read_root_licences(model, convention)
 
 
 def placeholder_of(

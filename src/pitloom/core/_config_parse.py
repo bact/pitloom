@@ -27,7 +27,9 @@ from pitloom.core._config_legacy import (
 from pitloom.core._config_parse_fragment import _read_fragments
 from pitloom.core._config_parse_scan import (
     _read_content_type_settings,
+    _read_dependency_license_files,
     _read_extract_file_header,
+    _read_license_variant,
     _read_max_dataset_hash_bytes,
     _read_max_download_bytes,
     _read_max_model_extract_bytes,
@@ -417,6 +419,8 @@ def _parse_pitloom_config(
         content_type_enabled=content_type_enabled,
         content_type_detector=content_type_detector,
         content_type_overrides=content_type_overrides,
+        license_variant=_read_license_variant(pitloom_data),
+        read_dependency_license_files=_read_dependency_license_files(pitloom_data),
         offline=offline,
         use_lockfile=use_lockfile,
         accept_url_credentials=read_accept_key(pitloom_data),

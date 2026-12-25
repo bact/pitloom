@@ -101,6 +101,10 @@ _CASES = {
         '[tool.pitloom.content-type]\ndetector = "maybe"',
         "[tool.pitloom.content-type] detector",
     ),
+    "one-of-license-variant": (
+        '[tool.pitloom]\nlicense-variant = "maybe"',
+        "[tool.pitloom] license-variant",
+    ),
     "creator-type": (
         '[[tool.pitloom.creator]]\nname = "A"\ntype = "maybe"',
         "[[tool.pitloom.creator]] entry 0 type",
@@ -141,24 +145,18 @@ _CASES = {
 }
 #: What each case's value is said as (the same value from ``setup.cfg``).
 _FOUND = {
-    "boolean": "a string 'maybe'",
-    "integer": "a string 'maybe'",
     "positive": "an integer 0",
     "size": "an integer of 40 digits or more",
     "budget": "an integer 3",
     "string": "an integer 5",
     "non-empty": "a string ''",
     "string-or-table": "an integer 42",
-    "table": "a string 'maybe'",
-    "array": "a string 'maybe'",
     "array-of-tables": "a table",
-    "one-of-format": "a string 'maybe'",
-    "one-of-detail": "a string 'maybe'",
-    "one-of-schema": "a string 'maybe'",
-    "one-of-preserve": "a string 'maybe'",
-    "one-of-detector": "a string 'maybe'",
-    "creator-type": "a string 'maybe'",
-    "media-type": "a string 'maybe'",
+    **{case: "a string 'maybe'" for case in _CASES if case.startswith("one-of-")},
+    **dict.fromkeys(
+        ("array", "boolean", "creator-type", "integer", "media-type", "table"),
+        "a string 'maybe'",
+    ),
     "file-name": "a string 'a/b'",
     "bare-file-name": "a string '.spdx3.json'",
     "datetime": "a string 'maybe'",
@@ -189,6 +187,10 @@ _CFG_CASES = {
     "one-of-detector": (
         "[tool:pitloom:content-type]\ndetector = maybe",
         "[tool:pitloom:content-type] detector",
+    ),
+    "one-of-license-variant": (
+        "[tool:pitloom]\nlicense-variant = maybe",
+        "[tool:pitloom] license-variant",
     ),
     "creator-type": (
         "[tool:pitloom:creation]\ncreator-name = A\ncreator-type = maybe",

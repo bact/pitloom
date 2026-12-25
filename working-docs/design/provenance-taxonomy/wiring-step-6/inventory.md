@@ -102,7 +102,7 @@ Licence writers met (step 7; listed, left alone):
 | L2 | same, through `_detect_license_from_hf_files` | `File: LICENSE \| Method: licenseid_detection \| Rule: single-text` (the `Rule` from the reading) | seen |
 | L3 | same | `Method: licenseid_detection`, when the detector gives no string (fallback) | read |
 | L4 | `extract/dataset/licence.py`, `dataset_licence`, `field_provenance` (called with `field_prefix="dataset card "`) | `Field: dataset card license \| Normalized-From: <x> \| Tool: licenseid==<v>` | seen |
-| L5 | `assemble/spdx3/ai.py`, `_add_single_ai_model` | the default label `Source: model file / Hugging Face Hub` for `add_model_license` (a fault by rule 5 of [source.md](../source.md)) | read |
+| L5 | `assemble/spdx3/ai.py`, `_add_single_ai_model` | the default label `Source: model file / Hugging Face Hub` for `add_model_license` (a fault by rule 5 of [source.md](../source.md); removed, a licence with no recorded origin has no source entry) | read |
 
 The acquisition record of the PyPI address route, sites A1 to A8, and
 the Git route, which has no site, are in

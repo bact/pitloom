@@ -25,6 +25,11 @@ from pitloom.core.file_names import (
     is_plain_file_name,
     sbom_base_name,
 )
+from pitloom.core.licence_settings import (
+    DEFAULT_LICENSE_VARIANT,
+    LicenceSettings,
+    require_license_variant,
+)
 from pitloom.core.model_extract_limit import (
     DEFAULT_MAX_DATASET_HASH_BYTES,
     DEFAULT_MAX_DOWNLOAD_BYTES,
@@ -66,6 +71,7 @@ BOOL_KEYS: dict[str, frozenset[str]] = {
             "extract-file-header",
             "offline",
             "pretty",
+            "read-dependency-license-files",
             "scan-model-usage",
             "update-id-registry",
             "use-lockfile",
@@ -114,6 +120,7 @@ class AssembleOptions(TypedDict):
     provenance: ProvenanceConfig
     offline: bool
     content_type_detector: str
+    licence_settings: LicenceSettings
 
 
 @dataclass
@@ -229,6 +236,9 @@ class PitloomConfig:
     content_type_enabled: bool = False
     content_type_detector: str = "auto"
     content_type_overrides: tuple[ContentTypeOverride, ...] = ()
+    #: ``license-variant``: what is concluded where no variant is stated.
+    license_variant: str = DEFAULT_LICENSE_VARIANT
+    read_dependency_license_files: bool = False
     offline: bool = False
     use_lockfile: bool = True
     #: ``accept-url-credentials``: fingerprints of URL field values let into
@@ -361,6 +371,20 @@ class PitloomConfig:
         )
 
     @property
+    def licence_settings(self) -> LicenceSettings:
+        """Return LicenceSettings constructed from current config settings.
+
+        Raises:
+            pitloom.messages.CodedValueError: ``license_variant`` is not one
+                the setting takes (``option-invalid``: a config built in
+                code is never parsed; a :class:`TypeError` for no string).
+        """
+        return LicenceSettings(
+            variant=require_license_variant(self.license_variant),
+            read_dependency_files=self.read_dependency_license_files,
+        )
+
+    @property
     def assemble_options(self) -> AssembleOptions:
         """Return the settings a build-stage caller hands to
         :func:`pitloom.assemble.spdx3.document.build` as ``**kwargs``.
@@ -375,6 +399,7 @@ class PitloomConfig:
             provenance=self.provenance,
             offline=self.offline,
             content_type_detector=self.content_type_detector,
+            licence_settings=self.licence_settings,
         )
 
     @property
