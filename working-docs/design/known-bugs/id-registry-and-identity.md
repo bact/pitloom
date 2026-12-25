@@ -40,31 +40,6 @@ entries stay in the last section for history.
   fails the file. Fix: compare the ids of the raw `@graph` in `parse_fragment`
   (`_fragments_read.py`) and say one `WARNING:` (`fragment-conflict`) for a
   repeat with other content. *Found 2026-12-25, fresh read of the skills.*
-- [ ] **A fragment drafted on a `loom project` SBOM fails the wheel build when
-  the project has a lock file (owner's question; the ids change with some
-  options).** The document id takes the lock (`compute_doc_uuid`, decided:
-  [lock-file-cascade.md](../../implementation/lock-file-cascade.md), "Document
-  UUID seeding"); the Hatchling hook and `embed-wheel --project-dir` read no
-  lock, so every id under it differs. Repro: a Hatchling project with the hook,
-  a `uv.lock` and a registered fragment whose `subject` is the main package's id
-  in `loom project . -o base.json`; `loom project .` merges it, `hatchling build
-  -t wheel` ends in `FragmentMergeError: 1 reference(s) to elements not in the
-  merged document`, exit 1. v0.25.2 does the same. With `use-lockfile
-  = false` in `[tool.pitloom]` the build and `loom project` both merge it. A base
-  made with `--no-use-lockfile` alone merges in the build, but a plain `loom
-  project` then fails. Pinned ids (`loom id import base.json` and `id-registry`)
-  help only a fragment about the project's own package: the build has no locked
-  version, so a dependency's key differs.
-  - **A (recommended):** keep the ids; the error names the cause and the setting
-    (built in 0.26.0). No id changes; the project's SBOM then lists only the
-    direct dependencies, at the version installed where `loom` runs.
-  - B: leave the lock out of the document id. Two documents of other content
-    share an id, and `Package-<n>` can count differently in them, so a
-    reference can land on another package with no message.
-  - C: the hook reads the lock for the id only. The id then states a lock the
-    SBOM does not use (against "no source-only artefact leaks into the build"),
-    with B's miscount.
-  *Found 2026-12-25, fresh read of the skills.*
 - [ ] **Two local models of one name and version share one document id (owner's
   question; the fix changes the ids of every `loom model` SBOM of a file).**
   `_document_model.py` calls `compute_doc_uuid(name, version, [],
@@ -425,6 +400,20 @@ release ships.
 
 ### Fixed, Found in review rounds, not yet prioritised
 
+- [x] **A fragment drafted on a `loom project` SBOM fails the wheel build when
+  the project has a lock file.** Owner ruling, 2026-12-25: the ids stay, and
+  the error names the cause and the way out (0.26.0). The document id takes the
+  lock ([lock-file-cascade.md](../../implementation/lock-file-cascade.md),
+  "Document UUID seeding"); the Hatchling hook and `embed-wheel --project-dir`
+  read none, so every id under it differs. With `use-lockfile = false` in
+  `[tool.pitloom]` both SBOMs have the same ids; the project's then lists only
+  the direct dependencies, at the version installed where `loom` runs. A base
+  made with `--no-use-lockfile` alone merges in the build, but not in a later
+  plain `loom project`; pinned ids help only a fragment about the project's own
+  package. Rejected: the lock left out of the id (two documents of other content
+  share it, and `Package-<n>` can name another package), and a hook that reads
+  the lock for the id only (a build SBOM states a source-only artefact).
+  *Found 2026-12-25, fresh read of the skills.*
 - [x] **A registry file name within 22 bytes of the name limit cannot be saved
   (S).**
   Fixed by #591: the temporary name beside the target keeps only the first
