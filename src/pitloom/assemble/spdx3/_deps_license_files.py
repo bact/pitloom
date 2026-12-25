@@ -246,9 +246,8 @@ def _names_all(stated: str | None, pkg_meta: CoreMetadata) -> bool:
 
 class DistLicences(NamedTuple):
     """The installed licence *files* that state a dependency's own licence,
-    and every file *tried*, with the source outcome of each that was not read,
-    or that was read and is none of *files* (a file that leads to the
-    ``LICENSES`` folder)."""
+    and every file *tried*, with the source outcome of each that was not
+    read."""
 
     files: tuple[StatedLicence, ...] = ()
     tried: LicenceFilesTried = LicenceFilesTried()
@@ -265,8 +264,9 @@ def _states_some(stated: str | None, beside_stated: bool) -> bool:
 def _with_rest(
     tried: LicenceFilesTried, rest: Iterable[StatedLicence], is_stated: bool
 ) -> LicenceFilesTried:
-    """*tried*, with the source outcome of each of the files read that are no
-    licence of the package's own (*rest*)."""
+    """*tried*, with the source outcome of each file that could not be read as
+    a text or matched, of those that are no licence of the package's own
+    (*rest*): the others of them stopped no conclusion."""
     reads = (read_alone(file, beside_stated=is_stated) for file in rest)
     outcomes = (file_outcome(one) for one in reads if one is not None)
     more = tuple(one for one in outcomes if one is not None)

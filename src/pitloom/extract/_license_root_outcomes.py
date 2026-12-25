@@ -9,7 +9,9 @@ gave no licence claim, read or not, and each stated value passed over.
 One record per source, true to the stderr line of the same file
 (:func:`~pitloom.extract._license_root_files.say_files`). A file that
 declares a licence, or whose words are declared as they are written, has a
-claim and no outcome. A blank one says nothing and has none either.
+claim and no outcome. A blank one says nothing and has none either. A file of
+a dependency that was read has one only when it stopped a conclusion; the
+project's always.
 
 See also: :mod:`pitloom.extract._license_root` (the caller),
 :mod:`pitloom.extract._license_outcomes` (a file not read) and
@@ -58,7 +60,8 @@ def file_outcome(
     read: RootRead, held: Outcome = NOTHING_HELD
 ) -> cm.SourceOutcome | None:
     """The record of the licence file *read*, true to what the SBOM *held* of
-    its package; ``None`` when it gave a claim."""
+    its package; ``None`` when it gave a claim, or when it is a dependency's,
+    was read, and is not why no licence is concluded (``held.blocking``)."""
     found, source = read.statement, read.source
     if source is None or read.declares or same_words(read.text) in held.written:
         return None
@@ -75,6 +78,8 @@ def file_outcome(
             outcome=cm.OUTCOME_FAILED,
             reason=REASON_FORMAT_UNSUPPORTED,
         )
+    if read.package is not None and read not in held.blocking:
+        return None
     return cm.SourceOutcome(
         source=source, outcome=cm.OUTCOME_INCONCLUSIVE, reason=_reason(read)
     )

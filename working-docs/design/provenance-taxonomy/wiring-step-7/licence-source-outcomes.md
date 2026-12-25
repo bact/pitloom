@@ -34,13 +34,19 @@ changed: records are added, and one setting to the run record.
   `tests/assemble/test_licence_source_outcomes.py` checks that
   a passed-over candidate of the same file carries the same reason.
 
-## Two rulings that contradict each other
+## Which files of a dependency
 
-[reason.md](../reason.md) (2026-12-08) records the file of a dependency "only
-when the file acted, that is, when it stopped a conclusion", with an option for
-the rest later. The plan of 7.3c says "a dependency's outcomes are written as for
-the root". Built: the plan. To go back, filter `RootLicences.outcomes` by the
-files in `Outcome.blocking` in `extract/_dependency_licences.py`.
+Ruled (owner, 2026-12-08, [reason.md](../reason.md)): a file of the project
+always; a file of a dependency only when it stopped a conclusion. Built so, for
+the outcome `inconclusive`. The files that stopped one are
+`Outcome.blocking` (`_license_root_files.with_blocking`), from which stderr says
+`none concluded beside MIT`: each file that, put alone beside the statements that
+are not in question, leaves nothing concluded. No second rule decides it.
+
+Checked over 13 kinds of metadata and 19 files, alone and in pairs, against a
+conclusion made again without each file: every file whose removal lets a licence
+be concluded is in it, or is a claim (a second licence, a broken expression).
+Two files that each stop it alone are both in it.
 
 ## Taken, owner to confirm
 
@@ -59,7 +65,8 @@ files in `Outcome.blocking` in `extract/_dependency_licences.py`.
    `names-no-license`. The line says "names no licence" of both when a licence
    is stated.
 5. **A notice, a tie or a near miss of the licence concluded has its outcome
-   too**: the file is not declared, and no claim names it in `agrees`.
+   too**, for the project: the file is not declared, and no claim names it in
+   `agrees`. For a dependency it stopped nothing, and has none.
 6. **A placeholder** (`UNKNOWN`) the metadata states leaves none: it is no
    statement. One a file holds beside a stated licence is
    `names-no-license`; alone it is the claim `NOASSERTION`.
@@ -76,7 +83,15 @@ files in `Outcome.blocking` in `extract/_dependency_licences.py`.
     notices has one.
 12. **Order**: the stated values, then the files as they are read; a refused
     one stands where it was tried.
-13. **A file `license.file` names whose text is declared has none**, whatever its
+13. **`refused` and `failed` are recorded for a dependency too**, whether or not
+    the file stopped a conclusion: the paragraph of the ruling is about a source
+    read that gave no claim, and nobody knows what a file not read would do.
+14. **A value a dependency states that is passed over** (`Dual`, an old
+    classifier) is recorded always, as built: the ruling speaks of files.
+15. **A dependency's file with nothing stated beside it** (one file of several
+    texts, silent metadata) stopped no conclusion, as there is none without it.
+    It has no outcome; the conflict record, where there is one, has its reason.
+16. **A file `license.file` names whose text is declared has none**, whatever its
     line says (`holds several licences`): its words are declared, a claim.
 
 ## Not done here

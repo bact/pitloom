@@ -180,7 +180,8 @@ and for a pointer: `Source: LICENSE | Kind: pointer | Outcome: refused | Reason:
 lfs-pointer`.
 
 **Docs and skills.** The reason list in `docs/metadata-provenance*.md`; a
-dependency's outcomes are written as for the root.
+dependency's file that was read has an outcome only when it stopped a conclusion
+([reason.md](../reason.md), ruled 2026-12-08).
 
 **Tests.** One per reason, each also asserting the stderr line beside it; a
 directory named `LICENSE` leaves no outcome; `minimal` keeps outcomes (it does
@@ -188,8 +189,8 @@ for every area); the outcomes of one element in the order of its reading; the
 `INFO:` that 7.2b added for a stated value passed over stays, and its outcome
 now stands beside it.
 
-**Risks.** A dependency that lists 20 vendored files (pip) gets up to 20
-outcomes, with D11 on only.
+**Risks.** A dependency that lists 20 vendored files (pip) gets no outcome for
+them: a bundled component's file is not read for its licence.
 
 **Needs:** 7.3a, 7.2e. A value declared as a custom text (question 1) is a claim:
 no `names-no-license` beside it.

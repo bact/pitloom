@@ -179,6 +179,11 @@ def test_a_file_of_the_project_that_gave_no_claim(
     assert said(graph).declared == ["MIT"]
 
 
+#: The files read that leave the licence open beside ``MIT``; the others read
+#: agree with it or name none, and stop nothing.
+_BLOCKING = {"several-texts", "partial-notice", "tie-unbroken"}
+
+
 @pytest.mark.parametrize("case", _CASES)
 def test_a_file_of_a_dependency_that_gave_no_claim(
     tmp_path: Path,
@@ -186,19 +191,75 @@ def test_a_file_of_a_dependency_that_gave_no_claim(
     caplog: pytest.LogCaptureFixture,
     case: str,
 ) -> None:
+    """One read has a record only when it stopped a conclusion; one refused
+    or that cannot be read has one always. The line is said of each."""
     data, record, line = _CASES[case]
     site = install(tmp_path / "site", _MIT.headers, {"licenses/LICENSE": data})
     monkeypatch.syspath_prepend(str(site))
     with caplog.at_level(logging.INFO, logger="pitloom"), detail_lines(True):
         graph = library_graph(tmp_path, read_files=True)
     subject = package_id(graph)
-    assert outcomes_of(graph, subject) == [
-        f"Source: {INFO}/licenses/LICENSE | {record}"
-    ]
+    recorded = case in _BLOCKING or "Outcome: inconclusive" not in record
+    assert (
+        outcomes_of(graph, subject)
+        == [f"Source: {INFO}/licenses/LICENSE | {record}"] * recorded
+    )
     assert len([m for m in caplog.messages if line in m]) == 1
-    assert said(graph, subject).declared == ["MIT"]
+    concluded = [] if case in _BLOCKING else ["MIT"]
+    found = said(graph, subject)
+    assert (found.declared, found.concluded) == (["MIT"], concluded)
     # nothing of the dependency is said of the project
     assert not outcomes_of(graph, main_package(graph))
+
+
+@pytest.mark.parametrize(
+    ("stated", "names", "blocking"),
+    [
+        # the same file, beside another licence and beside its own
+        ("ISC", ["near-miss"], ["near-miss"]),
+        ("MIT", ["near-miss"], []),
+        ("Apache-2.0", ["partial-notice"], []),
+        ("GPL-2.0", ["near-miss"], ["near-miss"]),
+        # no licence is named beside it, so it stops none
+        (None, ["several-texts"], []),
+        (None, ["tie-unbroken"], []),
+        # only the one that is why, or each that is enough alone
+        ("MIT", ["near-miss", "tie-unbroken"], ["tie-unbroken"]),
+        ("MIT", ["several-texts", "tie-unbroken"], ["several-texts", "tie-unbroken"]),
+        # a second licence stops it: that file is a claim, this one is not why
+        ("MIT", ["apache", "near-miss"], []),
+    ],
+    ids=[
+        *("other", "own", "notice-agrees", "family", "alone", "tie-alone"),
+        *("one-of-two", "both", "second-licence"),
+    ],
+)
+def test_a_dependency_records_the_files_that_stop_a_conclusion(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    stated: str | None,
+    names: list[str],
+    blocking: list[str],
+) -> None:
+    """A project with the same files records each that gave no claim."""
+    texts = {name: case.data for name, case in _CASES.items()}
+    texts["apache"] = APACHE_TEXT
+    files = {f"LICENSE-{name}": texts[name] for name in names}
+    headers = f"License: {stated}\n" if stated else ""
+    listed = {f"licenses/{name}": data for name, data in files.items()}
+    monkeypatch.syspath_prepend(str(install(tmp_path / "site", headers, listed)))
+    graph = library_graph(tmp_path, read_files=True)
+    assert outcomes_of(graph, package_id(graph)) == [
+        f"Source: {INFO}/licenses/LICENSE-{name} | {_CASES[name].record}"
+        for name in blocking
+    ]
+    table = f'license = {{text = "{stated}"}}\n' if stated else ""
+    graph = ROUTES["directory"](tmp_path, Sources(table, files=files))
+    assert outcomes_of(graph, main_package(graph)) == [
+        f"Source: LICENSE-{name} | {_CASES[name].record}"
+        for name in names
+        if name in _CASES
+    ]
 
 
 @pytest.mark.parametrize("stated", ["MIT", "ISC", "Dual"])
@@ -229,7 +290,7 @@ def test_a_dependency_on_every_route(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, route: str
 ) -> None:
     several = _CASES["several-texts"]
-    files = {"licenses/LICENSE": several.data}
+    files = {"licenses/LICENSE": several.data, "licenses/LICENSE-MIT": MIT_TEXT}
     monkeypatch.syspath_prepend(str(install(tmp_path / "site", "", files)))
     graph = DEPENDENCY_ROUTES[route](tmp_path)
     assert outcomes_of(graph, package_id(graph)) == [
@@ -379,7 +440,7 @@ def test_a_stated_value_passed_over(
                 "licenses/LICENSE": b"See LICENSES.",
                 "licenses/LICENSES/MIT.txt": MIT_TEXT,
             },
-            [f"Source: {INFO}/licenses/LICENSE | Kind: package-file | {_NONE}"],
+            [],
         ),
         # the placeholder of a file alone is the claim
         ("", {"licenses/LICENSE": b"UNKNOWN\n"}, []),

@@ -178,7 +178,7 @@ dependency only when the file acted, that is, when it stopped a
 conclusion. That is the default. An option that records it for every
 file read, of dependencies too, may come later (CLI flag and
 `pyproject.toml`, by the cascade); it is not part of the first build.
-Slice 7.3c records a dependency's files as the root's, by its later plan:
+Built so in slice 7.3c:
 [licence-source-outcomes.md](wiring-step-7/licence-source-outcomes.md).
 
 **Ruled (owner, 2026-12-08): the names.** The outcome is `inconclusive`;

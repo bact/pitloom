@@ -71,8 +71,7 @@ the licence element, and the one concluded under `field.license_concluded`.
 
 ## A source that gave no licence
 
-A licence file of the project or of a dependency that was read or refused, and
-from which no licence was taken, has a
+A licence file from which no licence was taken has a
 [source outcome](metadata-provenance-source-outcomes.md) on the package: which
 file, what happened and why. So has a stated value passed over for a better one
 (`Dual`, `See LICENSE`), with the key it is in. Real output for a project that
@@ -109,6 +108,10 @@ Source: LICENSE-FONTS | Kind: pointer | Outcome: refused | Reason: lfs-pointer |
   named `LICENSE` and a stated placeholder (`UNKNOWN`) have none.
 - The stated values come first, then the files in the order they are read,
   each once, at every `provenance.detail`.
+- **A dependency's file that was read** has one only when it is why no licence is
+  concluded (its line says so: `none concluded beside MIT`); a file of the project
+  always. One that is `refused` or `failed` has one for both, and so has a stated
+  value passed over.
 - The licence files of a dependency that states its licence are read only with
   [`--read-dependency-license-files`](cli-flags.md); without it, only
   one that could not be read for its copyright notices has a record. A wheel's

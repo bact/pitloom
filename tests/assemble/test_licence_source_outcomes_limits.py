@@ -133,6 +133,19 @@ def test_the_files_past_the_cap_of_files_have_one_record(
     assert any(said in message for message in caplog.messages) == bool(over)
 
 
+def test_a_file_of_the_folder_that_is_no_text_is_recorded(tmp_path: Path) -> None:
+    """The licence is the file at the top; those of the folder are tried."""
+    files = {
+        "LICENSE": MIT_TEXT,
+        "LICENSES/A.txt": b"See the web site.\n",
+        "LICENSES/B.txt": b"%PDF-1.4\n\xe2\xe3\x00\x01\xff" * 9,
+    }
+    assert _of_dependency(tmp_path, files) == [
+        f"Source: {INFO}/licenses/LICENSES/B.txt | Kind: package-file | "
+        "Outcome: failed | Reason: format-unsupported | Reason-Class: unable"
+    ]
+
+
 @pytest.mark.parametrize("route", ["wheel", "dependency"])
 def test_a_file_over_the_byte_cap_beside_one_read(tmp_path: Path, route: str) -> None:
     read, folder, container = _BY_ROUTE[route]
@@ -172,9 +185,9 @@ def test_a_dependency_file_opened_for_its_notices_too(
     files = {"licenses/LICENSE": data}
     monkeypatch.syspath_prepend(str(install(tmp_path / "s", _MIT.headers, files)))
     graph = library_graph(tmp_path, read_files=read_files)
-    names_none = f"Source: {INFO}/licenses/LICENSE | Kind: package-file | {_NAMES_NONE}"
-    given = expected or (names_none if read_files else None)
-    assert outcomes_of(graph, package_id(graph)) == ([given] if given else [])
+    # The one read names none, and stops no conclusion.
+    given = [] if expected is None else [expected]
+    assert outcomes_of(graph, package_id(graph)) == given
 
 
 def _named(name: str) -> Sources:
