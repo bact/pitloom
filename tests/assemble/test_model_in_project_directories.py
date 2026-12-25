@@ -37,8 +37,8 @@ pytestmark = pytest.mark.platform  # files written, linked and compared
 def test_a_model_directory_is_the_one_at_its_path(tmp_path: Path) -> None:
     """A copy of one is refused: only a file is known by its bytes."""
     project = twin_project(tmp_path / "p", "c")
-    for folder in "ab":
-        package = copy_package(project / "demo" / folder)
+    copy_package(project / "demo" / "a")
+    package = copy_package(project / "demo" / "b")
     ids = model_ids(project)  # of the same bytes: told apart by the place
     assert subject_of(package, project) == ids[f"demo/b/{package.name}/Manifest.json"]
     with (package / "Manifest.json").open("ab") as manifest:
@@ -95,16 +95,17 @@ def test_a_directory_the_project_lists_is_no_copy_of_another(tmp_path: Path) -> 
     """The SBOM lists the files of ``a``'s directory under no model: it is not
     the model that ``b`` lists the same bytes under, whose card differs."""
     project = twin_project(tmp_path / "p", "c")
-    for folder in "ab":
-        parent = project / "demo" / folder
-        saved = copy_directory_fixture(AiModelFormat.TF_SAVEDMODEL, parent)
-        (parent / "README.md").write_bytes(CARD.format(folder).encode())
-    write_safetensors(project / "demo" / "a" / saved.name / "w.safetensors", "inner")
+    unlisted, saved = (
+        copy_directory_fixture(AiModelFormat.TF_SAVEDMODEL, project / "demo" / folder)
+        for folder in "ab"
+    )
+    for parent in (unlisted.parent, saved.parent):
+        (parent / "README.md").write_bytes(CARD.format(parent.name).encode())
+    write_safetensors(unlisted / "w.safetensors", "inner")
     write_safetensors(project / "demo" / "b" / "m.safetensors", "b")
     (project / "demo" / "b" / "config.json").write_bytes(b'{"model_type": "bert"}')
     ids = model_ids(project)
     assert f"demo/a/{saved.name}/saved_model.pb" not in ids
     listed = ids[f"demo/b/{saved.name}/saved_model.pb"]
     assert subject_of(saved, project) == listed
-    unlisted = project / "demo" / "a" / saved.name
     assert subject_of(unlisted, project).endswith(f"#AIPackage-{saved.name}-1")

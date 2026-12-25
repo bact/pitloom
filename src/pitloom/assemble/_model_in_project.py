@@ -175,7 +175,7 @@ def model_id_in_project(
     found = _at_path(models, model_path)
     said = PROJECT_MODEL_SEVERAL_LINE if len(found) > 1 else None
     found = found[:1]  # of several, one file on disk: what is found is of each
-    if not found and not model_path.is_dir():
+    if models and not found and not model_path.is_dir():
         found = _of_bytes(models, sha256())
         said = PROJECT_MODEL_COPY_LINE
     if len(found) == 1:

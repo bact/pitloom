@@ -27,6 +27,7 @@ from pitloom.assemble._model_local import (
     model_folder,
     model_registry_id,
     read_local_model,
+    say_alias_hit,
 )
 from pitloom.assemble.spdx3.document import build_enrichment_fragment
 from pitloom.core.bool_arguments import checked_bools
@@ -275,6 +276,8 @@ def enrich_model(
         entity_spdx_id = model_registry_id(
             resolved_registry, model, model_path, read_sha256
         )
+    elif resolved_registry is not None:
+        say_alias_hit(resolved_registry, model, model_path, read_sha256, entity_spdx_id)
 
     # Calling enrich_model() is itself the opt-in, so the config's enrich
     # setting is no gate here; only an explicit enrich=False turns it off.
