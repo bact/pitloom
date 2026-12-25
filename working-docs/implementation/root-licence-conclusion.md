@@ -39,8 +39,9 @@ sets it.
    beside a `GPL-3.0` text) is not declared apart, but steers the conclusion
    (`stated-twin`): a variant that is stated is never guessed. When the
    settled value names no licence (`see LICENSE`), the next source of the
-   metadata that names one takes its place. Several classifiers do neither:
-   that all of them apply is assumed.
+   metadata that names one takes its place. Several classifiers are each
+   a declared licence, beside which nothing is concluded: the list does not
+   say how they combine (owner, 2026-12-24; `_license_root_list.py`).
 2. When two sources of the metadata state licences that differ (`PKG-INFO`
    and the archived `pyproject.toml`, `setup.py` and `setup.cfg`), the
    settled one is declared, the conflict recorded there stands alone, and
@@ -50,9 +51,7 @@ sets it.
    a `License` field and a classifier of one source too; several classifiers
    differ only when each does. A variant, a family LicenseID does not tell
    the other is outside, and a value naming none do not. The trove list has
-   no LGPL 2.1, so its version 2 classifiers say nothing against 2.1. A
-   broken expression and the several classifiers that spell it out do not
-   differ. A family beside a licence it is not told to exclude (`BSD License`
+   no LGPL 2.1, so its version 2 classifiers say nothing against 2.1. A family beside a licence it is not told to exclude (`BSD License`
    beside `BSD-3-Clause OR MIT`) gives way to it.
 3. A broken expression (`MIT OR Foo-1.0`) names a licence, so it is neither
    passed over nor compared: declared as text with its `WARNING:`, it
@@ -70,8 +69,8 @@ sets it.
    is passed over, with `metadata-no-effect/no-license-named`; alone it stays
    declared as licence text and nothing is concluded (ruled, owner,
    2026-12-24), and two that differ are a conflict.
-5. An AND of classifiers in which one names no SPDX licence is declared and
-   never concluded: the AND itself is an assumption.
+5. Several classifiers beside a value that names no licence (`Dual License`)
+   take its place, as one classifier does; the value has its `INFO:`.
 6. `embed-wheel` reads the project directory's licence files also when the
    wheel states no licence, or a placeholder. `loom wheel` concludes from the
    wheel's own statement.

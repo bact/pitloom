@@ -117,7 +117,7 @@ class _FakeMetadata:
             return self._license_files
         if name == "Classifier":
             return self._classifiers or failobj
-        return failobj
+        return [self._fields[name]] if name in self._fields else failobj
 
     @property
     def json(self) -> dict[str, Any]:

@@ -186,9 +186,9 @@ gives way. Two cases say one `INFO:`:
   licence.
 
 A dependency's installed licence files are read only when its stated licence
-is absent, a placeholder, or free text that LicenseID does not read as an
-SPDX id or expression. They are not read when its classifiers name several
-licences. Where LicenseID identifies a licence there, an absent or
+is absent, a placeholder, free text that LicenseID does not read as an
+SPDX id or expression, or several classifiers of which one names only a
+family of licences. Where LicenseID identifies a licence there, an absent or
 placeholder licence gives way to it, and free text that names a different
 licence is a conflict. A stated SPDX id is never compared with the files.
 
@@ -240,8 +240,8 @@ warnings for the project's other fields are printed too.
 | a family of licences (`BSD License`), a licence of it, from two sources of a project or a dataset | the licence of the family | one `INFO:` (`license-ambiguous/family`) |
 | project's stated licence, different licence in its files | both, each `hasDeclaredLicense`; none concluded | a conflict annotation; with only the family stated, the files' is `hasConcludedLicense`, with no conflict |
 | `PKG-INFO`, `pyproject.toml` of an sdist (licence) | `PKG-INFO`'s | a conflict annotation and one `WARNING:` (`metadata-conflict`) |
-| the `license` field and a `License ::` classifier of one source | the field's | the same; with several classifiers, only when each differs |
-| a `license` string and `License ::` classifiers in `[project]` of a project directory | the string; it can still be concluded | no annotation, one `WARNING:` (`license-conflict`), also when they agree |
+| the `license` field and a `License ::` classifier of one source | the field's | the same, when each names a licence that the other does not; a field of free text that names only some of several classifiers' licences: each is declared, one `WARNING:` (`license-ambiguous`) |
+| an SPDX license expression (`project.license`, `License-Expression`) and `License ::` classifiers of one source | the expression; it can still be concluded | no annotation, one `WARNING:` (`license-conflict`) when they differ; in a `pyproject.toml` on disk also when they agree |
 | two headers of a dependency that name different licences | the first, `hasDeclaredLicense`; none concluded | a conflict annotation and one `WARNING:` (`metadata-conflict`) |
 | a dependency's family of licences, a licence outside it in its files | both, each `hasDeclaredLicense`; none concluded | a conflict annotation |
 | exact pin, lock | the declared pin | a conflict annotation and one `WARNING:` (`dependency-pin-conflict`) |

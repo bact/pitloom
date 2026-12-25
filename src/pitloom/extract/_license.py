@@ -251,13 +251,16 @@ _PYPROJECT_TABLES = ("project.", "tool.")
 def stating_file(provenance: str | None) -> str:
     """The file that states the licence *provenance* records, relative to
     the project directory or archive: ``demo.egg-info/PKG-INFO`` for an
-    in-tree installed copy, ``PKG-INFO`` for an sdist's, ``pyproject.toml``
+    in-tree installed copy (its folder by name: a ``src/`` before it is not
+    known), ``PKG-INFO`` for an sdist's, ``pyproject.toml``
     for a key of its tables (the Hatchling hook names its backend as the
     source), else the source (``setup.py``)."""
     record = parse_provenance_value(provenance or "")
     source, member = record.get("source", ""), record.get("file")
     if member and source.endswith((".egg-info", ".dist-info")):
         return f"{source}/{member}"
+    if member and member.endswith((".egg-info", ".dist-info")):
+        return f"{member}/{source}"
     if record.get("location", "").startswith(_PYPROJECT_TABLES):
         return "pyproject.toml"
     sdist, _, name = source.partition(" ")

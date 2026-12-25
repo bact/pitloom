@@ -52,8 +52,10 @@ relationship that a second licence gave.
 2. The PyPI record stays a fallback, asked only when the installed copy gives
    no licence. One package is never counted twice, and `statements-agree` never
    means "two copies of one record".
-3. Files are still not read beside several `License ::` classifiers
-   (python-dateutil), nor when the header picked names an SPDX licence.
+3. Files are not read when the header picked names an SPDX licence. Beside
+   several `License ::` classifiers (python-dateutil), which name no one
+   licence, they are read: each statement is declared, none concluded
+   (owner, 2026-12-24).
 4. Two headers that differ are a `metadata-conflict` `WARNING:` with
    `PACKAGE=<name>` and a conflict record; not a `license-conflict`.
 5. A stated value passed over (mccabe's `Expat license`) has an `INFO:` at the

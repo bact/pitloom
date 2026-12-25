@@ -18,7 +18,7 @@ from typing import Final
 from pitloom.core.claim import SourceOutcome
 from pitloom.core.value_strength import is_placeholder as _is_placeholder
 
-#: Package comment for a dataset whose source lists several licences.
+#: Package comment for a dataset or model whose source lists several licences.
 #: Argument: the source (``dataset card``, ``Croissant file``, ...).
 SEVERAL_LICENCES_COMMENT = (
     "The %s lists several licences; it does not say whether they combine as AND or OR."

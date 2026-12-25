@@ -516,7 +516,7 @@ def test_the_licence_file_is_read_at_the_revision_model_info_listed_it_in(
     ):
         card.return_value = (None, {})
         data = _fetch_all_hf_data(hub, "org/model")
-        found, _ = _resolve_license(hub, data, "org/model", {})
+        found, *_ = _resolve_license(hub, data, "org/model", {})
     assert found == "MIT"
     request.assert_called_once()
     licence_reads = [c for c in hub.read.call_args_list if c.args[1] == "LICENSE"]

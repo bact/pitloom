@@ -186,7 +186,7 @@ SDIST_MANIFEST_LINE: Final = Line(
 #: classifier.
 TWO_STATEMENTS_LINE: Final = Line(
     level="WARNING",
-    template="FILE=%(file)s: %(field)s: the metadata states two that differ; "
+    template="FILE=%(file)s: %(field)s: the metadata states licences that differ; "
     "kept %(kept)s, dropped %(dropped)s",
     since="0.26.0",
 )
@@ -194,7 +194,7 @@ TWO_STATEMENTS_LINE: Final = Line(
 #: The same for a dependency, *package*.
 PACKAGE_TWO_STATEMENTS_LINE: Final = Line(
     level="WARNING",
-    template="PACKAGE=%(package)s: %(field)s: the metadata states two that "
+    template="PACKAGE=%(package)s: %(field)s: the metadata states licences that "
     "differ; kept %(kept)s, dropped %(dropped)s",
     since="0.26.0",
 )

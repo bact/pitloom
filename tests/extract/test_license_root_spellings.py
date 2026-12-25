@@ -24,7 +24,6 @@ from pitloom.extract._license import license_from_candidates
 from pitloom.extract._license_detect import license_candidates_from_members
 from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
 from pitloom.extract._license_root import RootLicences, read_root_licences
-from pitloom.extract._license_root_conflict import statements_differ
 from pitloom.extract.project import read_project
 from tests._code_records import coded
 from tests._root_licence import LGPL3_TEXT, Sources, write_project
@@ -86,7 +85,7 @@ def test_a_spelling_beside_classifiers(
     text = f'license = {{text = "{licence}"}}\n'
     found = _root(tmp_path, text, classifiers, files)
     assert (found.concluded and found.concluded.value) == concluded
-    assert (found.metadata_conflict is not None) == conflict
+    assert bool(found.metadata_conflict) == conflict
 
 
 @pytest.mark.parametrize(
@@ -114,19 +113,40 @@ def test_a_conflicting_value_is_not_also_said_to_be_passed_over(
     assert [code for code, _ in coded(caplog)] == ["metadata-conflict"]
 
 
+def test_one_list_in_two_sources_passed_over_is_named(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Neither copy of the list is where the other's licence is named."""
+    listed = tuple(f"License :: OSI Approved :: {one}" for one in ("MIT", "ISC"))
+    texts: tuple[str | tuple[str, ...], ...] = ("MIT", listed, listed)
+    stated = tuple(
+        StatedLicence(text, folder_metadata_source("METADATA", folder).at("License"))
+        for text, folder in zip(texts, "abc", strict=True)
+    )
+    metadata = ProjectMetadata(name="p", stated_licences=stated)
+    metadata.license_name = "MIT"
+    metadata.provenance["license"] = stated_licence_entry(
+        LicenceOrigin(stated[0].source)
+    )
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        found = read_root_licences(metadata)
+    assert [licence.value for licence in found.declared] == ["MIT"]
+    assert [code for code, _ in coded(caplog)] == ["license-ambiguous"]
+    assert ":: ISC" in caplog.text
+
+
 def test_a_source_that_says_nothing_is_no_side() -> None:
     """A category alone (``License :: OSI Approved``) states no licence."""
     first, second = (
         StatedLicence(text, folder_metadata_source("METADATA", folder).at("License"))
         for text, folder in (("MIT", "a"), (("License :: OSI Approved",), "b"))
     )
-    assert not statements_differ(first, second)
     metadata = ProjectMetadata(name="p", stated_licences=(first, second))
     metadata.license_name = "MIT"
     metadata.provenance["license"] = stated_licence_entry(LicenceOrigin(first.source))
     found = read_root_licences(metadata)
     assert [licence.value for licence in found.declared] == ["MIT"]
-    assert found.concluded is not None and found.metadata_conflict is None
+    assert found.concluded is not None and not found.metadata_conflict
 
 
 def test_a_placeholder_file_answers_only_when_no_other_file_does() -> None:

@@ -182,28 +182,6 @@ def _texts(graph: list[dict[str, Any]]) -> list[str]:
     )
 
 
-@pytest.mark.parametrize(
-    "term",
-    ["Foo-", ".09Foo", "Foo-.09", "-Foo-"],
-    ids=["tail", "tab-head", "tab", "both"],
-)
-def test_a_classifier_name_with_edge_whitespace_still_builds(term: str) -> None:
-    """A decoded name keeps its blank ends; the text is indexed stripped, so
-    the lookup after making it must not use the raw name."""
-    graph = two_packages([f"LicenseRef-loom-classifier-{term} AND MIT"])
-    (text,) = _texts(graph)
-    assert text.strip() == "Foo"
-    (expression,) = [
-        e
-        for e in graph
-        if e["type"] == "simplelicensing_LicenseExpression"
-        and e["simplelicensing_customIdToUri"]
-    ]
-    (entry,) = expression["simplelicensing_customIdToUri"]
-    mapped = {e["spdxId"]: e for e in graph if "spdxId" in e}[entry["value"]]
-    assert mapped["simplelicensing_licenseText"] == text
-
-
 def test_a_user_expression_spelled_as_a_text_ref_does_not_take_the_text() -> None:
     """``LicenseRef-loom-text-<hash>`` as a licence of its own (the hash is
     computable) maps to no text: a later text of that hash still gets its
@@ -222,26 +200,6 @@ def test_a_user_expression_spelled_as_a_text_ref_does_not_take_the_text() -> Non
         False,
         True,
     ]
-
-
-def test_a_classifier_text_is_made_beside_a_user_text_ref_expression() -> None:
-    graph = two_packages(
-        [text_ref("Foo Terms"), "LicenseRef-loom-classifier-Foo-Terms AND MIT"]
-    )
-    assert _texts(graph) == ["Foo Terms"]
-
-
-@pytest.mark.parametrize(
-    "classifier_first", [True, False], ids=["and-first", "text-first"]
-)
-def test_a_classifier_name_and_a_text_with_a_blank_space_line_are_one_text(
-    classifier_first: bool,
-) -> None:
-    """The text path empties a line of blank space; the classifier name gets
-    the same rule, so the two are one text element in either order."""
-    values = ["LicenseRef-loom-classifier-Foo.0A--.0ABar AND MIT", "Foo\n  \nBar"]
-    graph = two_packages(values if classifier_first else values[::-1])
-    assert _texts(graph) == ["Foo\n\nBar"]
 
 
 def test_a_text_ref_expression_of_a_user_stays_its_own_element() -> None:
