@@ -104,7 +104,7 @@ run here.
 | W16 | `extract/ai_model/_gguf_licence.py` (47, 51), `onnx.py` (281), `pytorch_pt2.py` (233), `safetensors.py` (177) | `license` | `Source: <file> \| Field: general.license` (and `general.license.name`, the ONNX key, `extra/license`, the Safetensors key) | (M) |
 | W17 | `enrich/readme.py`, `ReadmeEnricher.enrich` (354) | `license` | `Source: <card file> \| Method: yaml_frontmatter` | (M with `--enrich`) |
 | W18 | `extract/dataset/licence.py`, `field_provenance` (139), used by `card.py` (81), `croissant.py` (185), `apply_dataset_licence` (94) | `license` | `Source: <source> \| Field: <field>` | (D) |
-| W19 | `_loom_dataset_meta.py`, `read_sources` (139); `assemble/spdx3/dataset.py`, `DATASET_LICENSE_SOURCE` (145) | `license` | `<caller> \| Field: license_declared`; the default `Source: Dataset metadata` | (D, the loom library) |
+| W19 | `_loom_dataset_meta.py`, `read_sources` (139); `assemble/spdx3/dataset.py`, `add_dataset_license` | `license` | `<caller> \| Field: license_declared`; no default since the ruling of 2026-12-24 | (D, the loom library) |
 | W20 | `_embed_overlay.py`, `add_concluded_license` (88) | `license_concluded` | W8's or W9's string, read from the project directory | (`embed-wheel --project-dir`) |
 | W21 | `extract/project/_sdist_pyproject.py`, `metadata_from_pyproject` (127; the constant `_PYPROJECT_LICENSE_SOURCE` at 37) | `license` | `Source: pyproject.toml \| Field: project.license`, the default when the `[project]` table declares `license` and the reader gave no string | (S, an sdist read from its `pyproject.toml`: `sdist.py`, 397) |
 

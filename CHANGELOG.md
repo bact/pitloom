@@ -283,6 +283,8 @@ and this project adheres to
   package, `[license-conflict/license-file]`, for dependencies too ([#896])
 - A declared dependency's version from a lock that a library caller describes in
   its own words names the calling script, not `Version resolved: ...` ([#897])
+- A model's or dataset's licence that a library caller gives with no provenance
+  has no made-up `Source:` entry; it stays declared ([#898])
 
 ### Fixed
 
@@ -498,6 +500,7 @@ and this project adheres to
 [#893]: https://github.com/bact/pitloom/pull/893
 [#896]: https://github.com/bact/pitloom/pull/896
 [#897]: https://github.com/bact/pitloom/pull/897
+[#898]: https://github.com/bact/pitloom/pull/898
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
