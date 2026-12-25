@@ -1,0 +1,239 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""What a package's own licence file gave: one ``INFO:`` line for each file
+read. The project's are said on every run, a dependency's with ``-v`` only.
+
+See also: :mod:`pitloom.messages._license_expression` (a notice and several
+texts, two of the outcomes), :mod:`pitloom.messages.licences` (the public
+names) and :mod:`pitloom.extract._license_root_files` (what says them).
+"""
+
+from __future__ import annotations
+
+from typing import Final
+
+from pitloom.messages._summary import Summary
+from pitloom.messages._types import ASK_FIRST, Line, Message
+
+_SINCE: Final = "0.26.0"
+_TOPIC: Final = "licences"
+_ONCE: Final = "Said once per file, text and outcome per process."
+_STATE_IT: Final = (
+    "the author states the licence in project.license as an SPDX license "
+    "expression, and generates again"
+)
+
+LICENSE_FILE_READ: Final = Summary(
+    template="FILE=%(file)s: licence file read as %(expression)s",
+    meaning="The licence that a licence file states. A dependency's file has "
+    "this line with -v only.",
+    topic=_TOPIC,
+)
+LICENSE_FILE_AS_STATED: Final = Summary(
+    template="FILE=%(file)s: licence file names %(expression)s, as stated",
+    meaning="A licence file that does not settle its licence alone (a notice, "
+    "a text that several licences share) agrees with the licence that the "
+    "metadata states and the SBOM concludes.",
+    topic=_TOPIC,
+)
+LICENSE_FILE_AS_ANOTHER: Final = Summary(
+    template="FILE=%(file)s: licence file names %(expression)s, as another file does",
+    meaning="The same, when the metadata states no such licence and another "
+    "licence file is read as it.",
+    topic=_TOPIC,
+)
+LICENSE_FILE_VALUE: Final = Summary(
+    template="FILE=%(file)s: licence file holds %(license)s, no SPDX licence; "
+    "declared as written",
+    meaning="A licence file of one line that is no SPDX licence (Dual, MIT OR "
+    "Foo) is declared as a custom licence of these words.",
+    topic=_TOPIC,
+)
+LICENSE_FILE_PLACEHOLDER: Final = Summary(
+    template="FILE=%(file)s: licence file holds the placeholder %(license)s; "
+    "NOASSERTION unless another source states a licence",
+    meaning="A licence file that holds only UNKNOWN or NOASSERTION.",
+    topic=_TOPIC,
+)
+LICENSE_FILE_NOT_TEXT: Final = Summary(
+    template="FILE=%(file)s: licence file is not plain UTF-8 text; no licence "
+    "read from it",
+    meaning="A file named as a licence file that is a PDF, an RTF or another "
+    "binary file, or text in another encoding (UTF-16).",
+    topic=_TOPIC,
+)
+LICENSE_FILE_NO_LICENSE: Final = Summary(
+    template="FILE=%(file)s: licence file names no licence; none read from it",
+    meaning="A licence file whose text is no known licence's, is too short to "
+    "be one, or holds copyright lines only, when nothing is declared from it.",
+    topic=_TOPIC,
+)
+LICENSE_FILE_NAMES_LICENSES: Final = Summary(
+    template="FILE=%(file)s: licence file names licences but holds the text of "
+    "none; none read from it",
+    meaning="A licence file that says in its own words which licences apply "
+    "(Licensed under either of ...). The licence concluded, if any, is "
+    "from another source; the line of a dependency does not say whether there is "
+    "one.",
+    topic=_TOPIC,
+)
+LICENSE_FILE_NAMES_LICENSES_OPEN: Final = Summary(
+    template="FILE=%(file)s: licence file names licences but holds the text of "
+    "none; none read from it, and none concluded",
+    meaning="The same, where the SBOM concludes no licence. The author states "
+    "it in project.license as an SPDX license expression (MIT OR Apache-2.0).",
+    topic=_TOPIC,
+)
+#: The lines with no code.
+SUMMARIES: Final = (
+    LICENSE_FILE_READ,
+    LICENSE_FILE_AS_STATED,
+    LICENSE_FILE_AS_ANOTHER,
+    LICENSE_FILE_VALUE,
+    LICENSE_FILE_PLACEHOLDER,
+    LICENSE_FILE_NOT_TEXT,
+    LICENSE_FILE_NO_LICENSE,
+    LICENSE_FILE_NAMES_LICENSES,
+    LICENSE_FILE_NAMES_LICENSES_OPEN,
+)
+
+#: What a file that leaves the licence open beside a stated one adds to its line.
+_BLOCKS: Final = ", and none concluded beside %(expression)s"
+
+LICENSE_TIE_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s: matches several licences alike "
+    "(%(licences)s); none read from it",
+)
+LICENSE_TIE_BLOCKS_LINE: Final = Line(
+    level="INFO", template=LICENSE_TIE_LINE.template + _BLOCKS
+)
+LICENSE_TIE: Final = Message(
+    code="license-ambiguous/tie",
+    condition="ambiguous",
+    lines=(LICENSE_TIE_LINE, LICENSE_TIE_BLOCKS_LINE),
+    summary="The text of a licence file matches several licences equally well, "
+    "and no licence that the package states tells which.",
+    did="Read no licence from the file. When the line says so, concluded none "
+    f"either: the file may be of another licence than the one named. {_ONCE}",
+    effect="none",
+    actor="none",
+    advice=f"Nothing to do. If the package is under one of them, {_STATE_IT}.",
+    subject_key="FILE",
+    since=_SINCE,
+)
+
+LICENSE_NEAR_MISS_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s: close to %(nearest)s but not its text; "
+    "no licence read from it",
+)
+LICENSE_NEAR_MISS_BLOCKS_LINE: Final = Line(
+    level="INFO", template=LICENSE_NEAR_MISS_LINE.template + _BLOCKS
+)
+LICENSE_NEAR_MISS: Final = Message(
+    code="license-ambiguous/near-miss",
+    condition="ambiguous",
+    lines=(LICENSE_NEAR_MISS_LINE, LICENSE_NEAR_MISS_BLOCKS_LINE),
+    summary="The text of a licence file is close to a listed licence, but "
+    "too much of it differs to be that licence: words changed, added or left "
+    "out. The line names the closest one, also when the package states it.",
+    did="Read no licence from the file. When the line says so, concluded none "
+    f"either: the file is close to another licence than the one named. {_ONCE}",
+    effect="none",
+    actor="none",
+    advice="Nothing to do. If the change to the text is not meant, the author "
+    f"restores the original; if the package is under that licence, {_STATE_IT}.",
+    subject_key="FILE",
+    since=_SINCE,
+)
+
+LICENSE_CUSTOM_TEXT_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s: no known licence's text; declared as "
+    "%(expression)s, none concluded",
+)
+#: The same, declared by a ``file`` table, where a library caller concludes a
+#: licence.
+LICENSE_CUSTOM_TEXT_CONCLUDED_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s: no known licence's text; declared as %(expression)s",
+)
+#: One beside a file that is read as a licence.
+LICENSE_CUSTOM_TEXT_BLOCKS_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s: no known licence's text; none read from it" + _BLOCKS,
+)
+LICENSE_CUSTOM_TEXT: Final = Message(
+    code="license-ambiguous/custom-text",
+    condition="ambiguous",
+    lines=(
+        LICENSE_CUSTOM_TEXT_LINE,
+        LICENSE_CUSTOM_TEXT_CONCLUDED_LINE,
+        LICENSE_CUSTOM_TEXT_BLOCKS_LINE,
+    ),
+    summary="A licence file holds a text of its own, no licence LicenseID "
+    "knows (a company's terms). It is the licence when license.file names it or "
+    "nothing else states one: no metadata, no other file, not the PyPI record "
+    "of a dependency.",
+    did="Declared the text as a custom licence, under a LicenseRef- made from "
+    "it, and concluded none. When the line says none is read from it, another "
+    "licence file is read as the licence named: declared that one and concluded "
+    f"none, for the package's may be either. {_ONCE}",
+    effect="none",
+    actor="none",
+    advice="Nothing to do when the text is the author's own. If it is a listed "
+    f"licence in other words, {_STATE_IT}.",
+    subject_key="FILE",
+    since=_SINCE,
+)
+
+#: A licence file that is a pointer, in a checkout.
+LICENSE_LFS_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s: Git LFS pointer, not the licence text; no licence "
+    "read from it; run 'git lfs pull' and generate again",
+)
+#: The same in a Git URL's temporary clone.
+LICENSE_LFS_CLONE_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s: Git LFS pointer, not the licence text; no licence "
+    "read from it; clone with git lfs, then run on the directory",
+)
+#: The same shipped in an sdist or an installed package.
+LICENSE_LFS_SHIPPED_LINE: Final = Line(
+    level="INFO",
+    template="FILE=%(file)s: Git LFS pointer, not the licence text; no licence "
+    "read from it",
+)
+LICENSE_LFS_POINTER: Final = Message(
+    code="license-lfs-pointer",
+    condition="lfs-pointer",
+    lines=(LICENSE_LFS_LINE, LICENSE_LFS_CLONE_LINE, LICENSE_LFS_SHIPPED_LINE),
+    summary="A licence file at the root of the project (LICENSE, CITATION.cff) "
+    "is a Git LFS pointer, so its text is not in the checkout. Or an sdist, or an "
+    "installed dependency (said with -v only), was shipped with one: the "
+    'line then ends at "no licence read from it".',
+    did="Read no licence and no copyright notice from it; the other sources "
+    "of the licence decide. Said once per file per process.",
+    effect="weaker",
+    actor="user",
+    advice="Tell the user the SBOM's licence was made without that file. They "
+    "run 'git lfs pull' in the checkout (for a Git URL: clone it with Git LFS "
+    "and run Pitloom on that directory) and generate again. For a file shipped "
+    "so there is nothing to run: its author builds the package from a "
+    "checkout with the text. Do not pull or "
+    f"clone for them; {ASK_FIRST}",
+    subject_key="FILE",
+    since=_SINCE,
+)
+
+ENTRIES: Final = (
+    LICENSE_TIE,
+    LICENSE_NEAR_MISS,
+    LICENSE_CUSTOM_TEXT,
+    LICENSE_LFS_POINTER,
+)

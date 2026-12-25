@@ -97,6 +97,9 @@ class Case:
 
 
 def _is_model(path: Path) -> bool:
+    """Not one of the weights beside an OpenVINO ``.xml``, read with it."""
+    if path.suffix == ".bin" and path.with_suffix(".xml").is_file():
+        return False
     return not path.name.startswith(".") and path.suffix not in _NOT_MODELS
 
 

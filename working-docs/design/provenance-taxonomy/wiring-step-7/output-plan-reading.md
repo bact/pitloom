@@ -427,6 +427,8 @@ silent; each line once per file.
 **Risks.** The name rule is the part that moves most declared licences; if the
 slice grows, it goes alone. New `INFO:` lines on every run.
 
+**Built**, with the review rulings: [licence-file-outcomes.md](licence-file-outcomes.md).
+
 **Needs:** 7.2b.
 
 ## 7.2f: a wheel and a model folder (about 400)

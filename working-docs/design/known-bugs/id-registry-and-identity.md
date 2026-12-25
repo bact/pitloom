@@ -22,6 +22,12 @@ entries stay in the last section for history.
 
 ### P1: registry v3 in 0.21.0 (some built, some not)
 
+- [ ] **Two files whose paths differ in `\` and `/` only share one
+  `software_File` name on Linux and macOS (S).** `c\d.py` (a legal name
+  there) and `c/d.py` are both written `demo/c/d.py`; the ids stay two. A
+  backslash is taken for a Windows separator whatever the system. Reproduced
+  with `loom project`.
+  *Found 2026-12-25, docs pass for 0.26.0.*
 - [ ] **Remote entries are keyed by bare name, never pinned (M, own PR).** A
   Hugging Face model or dataset and a URL dataset (`loom.use_model`,
   `add_*_dataset`) keep one id whatever the revision. Plan: a remote-shaped

@@ -18,6 +18,7 @@ from pitloom.logging_config import (
     apply_debug_override,
     configure_logging,
     debug_enabled,
+    detail_lines,
     error_frame,
     print_error,
     print_traceback,
@@ -115,7 +116,8 @@ def _run() -> int:
     set_error_frame(command_frame(command_path(args)))
 
     if hasattr(args, "func"):
-        return typing.cast(int, args.func(args))
+        with detail_lines(bool(getattr(args, "verbose", False))):
+            return typing.cast(int, args.func(args))
     return 1
 
 

@@ -297,6 +297,17 @@ and this project adheres to
   has no made-up `Source:` entry; it stays declared ([#898])
 - `variant not stated` names the variant concluded, or none; a file of several
   licences is said with `GPL-2.0` where LicenseID tells no variant ([#899])
+- Each licence file read has an `INFO:` line with what it gave; a dependency's
+  with `-v` only ([#910])
+- A licence file in words of its own is declared as a custom licence when nothing
+  names one; none concluded, `[license-ambiguous/custom-text]` ([#910])
+- The text of the file `license.file` names is declared beside any licence file, and
+  the file has its line whatever its name, in an sdist too ([#910])
+- A licence file that is a Git LFS pointer is said, `[license-lfs-pointer]`
+  ([#910])
+- `LICENSE-MIT`, `COPYING.LESSER` and the like are read as licence files, not
+  only `LICENSE`, `COPYING` with `.txt`, `.rst`, `.md`; at most 32 per package.
+  One of another licence (`FONT-LICENSE.txt`) leaves none concluded ([#910])
 
 ### Fixed
 
@@ -411,6 +422,11 @@ and this project adheres to
   licence text, as `--describe-relationship` wrote it ([#907])
 - A masked credential (`?token=***`) of an SBOM read again is not warned of, nor
   refused with `--refuse-url-credentials` ([#907])
+- An authors file of a `git://` or `ssh://` GitHub or GitLab URL is located by its
+  `https` page ([#908])
+- `loom fragment list` counts one element without `@graph` as `ELEMENTS=1` ([#908])
+- A bundled library with an ABI version (named `libz.so.1`) or `.DLL` is a
+  package; an `.abi3.so`, PyPy or GraalPy extension module is not ([#909])
 - `verify-wheel` and `validate-wheel` fail a wheel whose `.spdx3.json` is cut short,
   holds `NaN` or is no JSON object (`json-malformed`, exit 1); before, exit 0 ([#000])
 - `validate-wheel` validates an SPDX 3 document with no `@graph`, or a broken one,
@@ -531,6 +547,9 @@ and this project adheres to
 [#900]: https://github.com/bact/pitloom/pull/900
 [#901]: https://github.com/bact/pitloom/pull/901
 [#907]: https://github.com/bact/pitloom/pull/907
+[#908]: https://github.com/bact/pitloom/pull/908
+[#909]: https://github.com/bact/pitloom/pull/909
+[#910]: https://github.com/bact/pitloom/pull/910
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

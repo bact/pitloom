@@ -117,14 +117,14 @@ def _pointer(directory: Path) -> Path:
     return licence
 
 
-def test_a_licence_pointer_is_named_below_its_project_in_the_debug_line(
+def test_a_licence_pointer_is_named_below_its_project(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     _pointer(tmp_path)
     with caplog.at_level(logging.DEBUG):
         assert not read_license_members(tmp_path)
     (message,) = caplog.messages
-    assert message.startswith("FILE=LICENSE: Git LFS pointer, content not read")
+    assert message.startswith("FILE=LICENSE: Git LFS pointer, not the licence text")
     assert str(tmp_path) not in message
 
 
@@ -155,9 +155,8 @@ def test_the_command_line_names_a_licence_pointer_under_debug(
     monkeypatch.setenv("PITLOOM_DEBUG", "1")
     run_cli(["project", str(project), "-o", str(tmp_path / "o.json")], monkeypatch)
     err = capsys.readouterr().err
-    debug = [x for x in err.splitlines() if x.startswith("DEBUG: ")]
-    lines = [x for x in debug if "Git LFS pointer, content not read" in x]
-    assert lines  # the project's licence is read more than once
+    said = [x for x in err.splitlines() if "Git LFS pointer, " in x]
+    lines = [x for x in said if "LICENSE" in x]
+    assert "INFO: FILE=LICENSE: Git LFS pointer, not the licence text" in lines[0]
     for line in lines:
-        assert line.startswith("DEBUG: FILE=LICENSE: Git LFS pointer, ")
         assert str(tmp_path) not in line
