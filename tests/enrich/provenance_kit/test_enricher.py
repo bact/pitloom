@@ -281,7 +281,8 @@ def test_a_compare_the_weights_rule_out_is_said_and_the_card_stands(
     (outcome,) = model.source_outcome
     assert cm.outcome_string(outcome) == (
         "Source: model.safetensors | Kind: artifact-content | Outcome: "
-        "inconclusive | Reason: no-match | Note: cisco-ai-provenance-kit scan; "
+        "inconclusive | Reason: no-match"
+        " | Reason-Class: inconclusive | Note: cisco-ai-provenance-kit scan; "
         "cisco-ai-provenance-kit compare"
     )
 

@@ -18,6 +18,8 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any, Final
 
+from pitloom.core import claim as cm
+from pitloom.core.claim.class_problems import class_problems
 from tests.scripts._json_schema_subset import valid
 
 __all__ = [
@@ -33,6 +35,7 @@ __all__ = [
     "RUN",
     "SCRIPT",
     "UNIFICATION",
+    "bad_default_class",
 ]
 
 ROOT: Final = Path(__file__).resolve().parents[2]
@@ -85,6 +88,14 @@ MISSPELT: Final = ("Not Kebab", "", "word-of-later\n", "word_of", "-word", "w--w
 def schema(name: str) -> dict[str, Any]:
     """The schema of the file *name*."""
     return _SCHEMAS[name]
+
+
+def bad_default_class(statement: dict[str, Any]) -> bool:
+    """Whether a default of the run record *statement* has a bad class."""
+    return any(
+        class_problems(cm.parse_claim_record(record, field="f").problems)
+        for record in statement["default"].values()
+    )
 
 
 def meets(name: str, value: object, definition: str | None = None) -> bool:

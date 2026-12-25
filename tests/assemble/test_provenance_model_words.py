@@ -90,7 +90,7 @@ _GOOD: dict[str, tuple[cm.Claim, str]] = {
         ),
         "Source: model.safetensors | Kind: artifact-content | Asserter: sbom-tool | "
         "Method: derived | Technique: tensor-element-sum | Basis: not-measured | "
-        "Reason: weights-undecoded",
+        "Reason: weights-undecoded | Reason-Class: unable",
     ),
     "relation-implied": (
         _tool("dataset", "synthesized", technique_names.TECHNIQUE_RELATION_IMPLIED),
@@ -321,7 +321,8 @@ def test_each_reason_stands_on_its_own_outcome(
         text = cm.outcome_string(said)
         assert text == (
             f"Source: {source.label} | Kind: artifact-content | "
-            f"Outcome: {outcome} | Reason: {reason}"
+            f"Outcome: {outcome} | Reason: {reason} | "
+            f"Reason-Class: {cm.reason_class(reason)}"
         )
         back = cm.parse_outcome_string(text)
         assert (back.outcome, back.problems) == (said, ())

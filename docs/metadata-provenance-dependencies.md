@@ -237,7 +237,7 @@ From the offline run of `real-world-locks/uv/flask-3.1.3` (`uv.lock`),
 ```json
 "dependency": {"asserter": "originator", "basis": "declared", "kind": "manifest", "location": ["project.dependencies", "project.optional-dependencies"], "source": "pyproject.toml"},
 "locked_dependency": {"asserter": "originator", "basis": "declared", "kind": "lock-file", "source": "uv.lock"}
-"source_outcome": ["Source: uv.lock | Kind: lock-file | Outcome: partial | Reason: entry-unsupported | Note: click"]
+"source_outcome": ["Source: uv.lock | Kind: lock-file | Outcome: partial | Reason: entry-unsupported | Reason-Class: unable | Note: click"]
 ```
 
 Its dependency `jinja2`, declared `jinja2>=3.1.2`, its version from the
