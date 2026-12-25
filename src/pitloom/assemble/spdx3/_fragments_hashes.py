@@ -55,15 +55,14 @@ class Digest(NamedTuple):
 
 
 def _archive_kind(obj: spdx3.SHACLObject, comments: set[str]) -> str:
-    """Which archive the package *obj* was read from: told by the name in its
-    download location, else by a Merkle root, which an sdist's has not."""
+    """Which archive the package *obj* was read from: a wheel's has a Merkle
+    root too. Without one, a download location that names a wheel tells, which
+    is the project's own statement for a file not downloaded."""
+    if PAYLOAD_ROOT_COMMENT in comments:
+        return _WHEEL
     location = str(getattr(obj, "software_downloadLocation", None) or "")
     name = location.partition("#")[0].partition("?")[0].lower()
-    if name.endswith((".tar.gz", ".zip")):
-        return _SDIST
-    if name.endswith(".whl") or PAYLOAD_ROOT_COMMENT in comments:
-        return _WHEEL
-    return _SDIST
+    return _WHEEL if name.endswith(".whl") else _SDIST
 
 
 def digests_of(obj: spdx3.SHACLObject) -> list[Digest]:
