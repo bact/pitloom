@@ -152,6 +152,50 @@ def test_main_writes_by_default_and_checks_on_request(
     capsys.readouterr()
 
 
+@pytest.mark.parametrize(
+    ("folder", "name", "label"),
+    [("out", "terms/basis.md", ""), ("site", "index.md", "docs/provenance/")],
+    ids=["internal", "site"],
+)
+def test_main_says_what_is_wrong_in_either_folder(
+    folder: str,
+    name: str,
+    label: str,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """One folder alone being stale, or holding a file of any kind the script
+    does not produce, fails the run; a line of the site's names it so."""
+    monkeypatch.setattr(gen, "OUTPUT", tmp_path / "out")
+    monkeypatch.setattr(gen, "PUBLISHED", tmp_path / "site")
+    assert gen.main([]) == 0
+    capsys.readouterr()
+
+    page = tmp_path / folder / name
+    wanted = page.read_bytes()
+    page.write_bytes(b"old\n")
+    assert gen.main(["--check"]) == 1
+    assert _lines(capsys) == [_STALE.format(label + name)]
+    page.write_bytes(wanted)
+
+    left = tmp_path / folder / "old" / "1" / "schema.json"
+    left.parent.mkdir(parents=True)
+    left.write_bytes(b"{}\n")
+    assert gen.main(["--check"]) == 1
+    assert _lines(capsys) == [
+        f"ERROR: {label}old/1/schema.json: the script does not produce it; remove it"
+    ]
+    left.unlink()
+
+    monkeypatch.setattr(gen, "MAX_BYTES", 0)
+    assert gen.main(["--check"]) == 1
+    assert any(
+        line.startswith(f"ERROR: {label}{name}: {len(wanted)} bytes")
+        for line in _lines(capsys)
+    )
+
+
 def _technique(monkeypatch: pytest.MonkeyPatch, definition: str) -> None:
     """Give the first technique *definition*."""
     first = replace(cm.TECHNIQUES[0], definition=definition)
