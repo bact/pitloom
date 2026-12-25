@@ -103,7 +103,7 @@ def test_the_weight_bound_leaves_only_the_count_unmeasured(
         "Source: m.tflite | Kind: artifact-content"
         " | Location: subgraphs.tensors, buffers | Asserter: sbom-tool"
         " | Method: derived | Technique: tensor-element-sum"
-        " | Basis: not-measured | Reason: over-reader-field-limit"
+        " | Basis: not-measured | Reason: over-reader-field-limit | Reason-Class: limit"
     )
     [record] = warnings
     assert getattr(record, CODE_ATTR) == "over-cap"

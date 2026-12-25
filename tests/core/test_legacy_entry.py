@@ -245,9 +245,11 @@ _EXPECTED = {
     "Location: model_info model.gguf | Asserter: other-party | Basis: detected",
     "w6-w7": "Source: model.gguf | Kind: pointer | Location: oid | "
     "Asserter: originator | Technique: pointer-oid | Basis: declared",
-    "w8-hash": f"{_SRC} | {_SUM} | Reason: over-dataset-hash-size",
-    "w8-dir": f"{_SRC} | {_SUM} | Reason: dir-unlistable",
-    "w8-size": f"{_SRC} | {_STAT} | Basis: not-measured | Reason: file-unreadable",
+    "w8-hash": f"{_SRC} | {_SUM} | Reason: over-dataset-hash-size"
+    " | Reason-Class: limit",
+    "w8-dir": f"{_SRC} | {_SUM} | Reason: dir-unlistable | Reason-Class: fault",
+    "w8-size": f"{_SRC} | {_STAT} | Basis: not-measured | Reason: file-unreadable"
+    " | Reason-Class: fault",
     "w8-stat": f"{_SRC} | {_STAT} | Basis: measured",
     "w8-read": f"{_SRC} | {_TOOL} | Technique: byte-count | Basis: measured",
     "w9": "Source: downloaded file | Kind: artifact-content | "

@@ -28,6 +28,7 @@ from pitloom._loom_caller import hash_claim
 from pitloom._loom_dataset_keys import DigestEvidence, digest_evidence
 from pitloom._loom_dataset_meta import DatasetSources
 from pitloom.core import dataset_hash
+from pitloom.core.claim import reason_class
 from pitloom.core.dataset_hash import DatasetDigest
 from pitloom.core.dataset_metadata import DatasetMetadata
 from pitloom.core.file_hash import HexDigests
@@ -58,7 +59,9 @@ def _record(technique: str, basis: str, reason: str | None = None) -> dict[str, 
         "technique": technique,
         "basis": basis,
     }
-    return found if reason is None else {**found, "reason": reason}
+    if reason is None:
+        return found
+    return {**found, "reason": reason, "reason_class": str(reason_class(reason))}
 
 
 def _unread(technique: str, source: str, reason: str = _OVER) -> dict[str, str]:
@@ -68,7 +71,10 @@ def _unread(technique: str, source: str, reason: str = _OVER) -> dict[str, str]:
 
 def _unread_claim(technique: str, reason: str = _OVER) -> str:
     """The same as a claim string, without its ``Source``."""
-    return f"{_FROM}Technique: {technique} | Basis: not-measured | Reason: {reason}"
+    return (
+        f"{_FROM}Technique: {technique} | Basis: not-measured | Reason: {reason}"
+        f" | Reason-Class: {reason_class(reason)}"
+    )
 
 
 _MAX_SAFE = 2**53 - 1

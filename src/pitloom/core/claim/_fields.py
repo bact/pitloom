@@ -48,15 +48,15 @@ from pitloom.core.claim._outcome import (
     parse_outcome_string,
 )
 from pitloom.core.claim._problems import ClaimProblem, problem
+from pitloom.core.claim._reasons import record_class_problem
 from pitloom.core.claim._records import Claim, SourceRef
 from pitloom.core.claim._string import (
     KEY_ORDER,
     NUMBERED_KEYS,
     ParsedClaim,
-    change_kinds,
-    change_steps,
-    vocabulary_member,
+    record_key,
 )
+from pitloom.core.claim._terms import change_kinds, change_steps, vocabulary_member
 from pitloom.core.claim._vocab import (
     ASSERTERS,
     BASES,
@@ -97,8 +97,8 @@ STAND_IN_MAP: Final = "stand_in"
 V2_STATEMENT_KEYS: Final[frozenset[str]] = frozenset(
     {"schema", "kind", _CLAIMS_MAP, _LEGACY_MAP, STAND_IN_MAP, SOURCE_OUTCOME_KEY}
 )
-#: Every key of a claim record (``claim_record`` lower-cases the string's).
-_RECORD_KEYS: Final[frozenset[str]] = frozenset(key.lower() for key in KEY_ORDER)
+#: Every key of a claim record (:func:`~._string.record_key` of the string's).
+_RECORD_KEYS: Final[frozenset[str]] = frozenset(record_key(key) for key in KEY_ORDER)
 #: The keys of a record that hold a list.
 _LIST_KEYS: Final[frozenset[str]] = frozenset(
     {"change", *(key.lower() for key in NUMBERED_KEYS)}
@@ -277,6 +277,9 @@ def parse_claim_record(
         resolutions=reader.items("resolution"),
         expansions=reader.items("expansion"),
     )
+    code = record_class_problem(claim.reason, reader.values)
+    if code is not None:
+        reader.problems.append(problem(code, "reason_class"))
     return ParsedClaim(claim=claim, problems=tuple(reader.problems))
 
 

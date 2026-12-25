@@ -99,6 +99,16 @@ IN_PART: Final[Mapping[str, str]] = {
         "reason where it has one, or with a known reason that is not its own; "
         f"{_LATER}"
     ),
+    "reason-class-wrong": (
+        "another known class is refused, and a word that is not kebab-case; "
+        f"{_LATER}. The reader of this version says any other word is wrong, "
+        "and reads past it"
+    ),
+    "reason-class-malformed": (
+        "`type` refuses one that is no string, and the `pattern` of a source "
+        "outcome a segment given twice or badly written; the one-line string "
+        "of a claim has no schema"
+    ),
     "rule-not-eligibility": f"`not` one of the rules of a claim; {_LATER}",
     "reason-not-naming": (
         f"`not` one of the known reasons that name no licence; {_LATER}"

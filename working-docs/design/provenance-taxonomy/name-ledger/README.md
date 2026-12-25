@@ -90,8 +90,8 @@ then run it by hand.
 
 | Names | Page | In all | ruled | ruled, to change | proposed | taken, not ruled |
 | --- | --- | --- | --- | --- | --- | --- |
-| Key of a claim string | [keys.md](keys.md) | 25 | 5 | 0 | 0 | 20 |
-| Key of a JSON record | [keys.md](keys.md) | 58 | 22 | 1 | 2 | 33 |
+| Key of a claim string | [keys.md](keys.md) | 26 | 5 | 0 | 0 | 21 |
+| Key of a JSON record | [keys.md](keys.md) | 59 | 22 | 1 | 2 | 34 |
 | Slot of a conflict record | [keys.md](keys.md) | 2 | 2 | 0 | 0 | 0 |
 | Schema marker | [keys.md](keys.md) | 7 | 1 | 5 | 0 | 1 |
 | Prefix of a comment line | [keys.md](keys.md) | 3 | 0 | 1 | 0 | 2 |
@@ -116,12 +116,12 @@ then run it by hand.
 | Word of `no-conclusion-reason` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
 | Word of `outcome` | [words.md](words.md) | 6 | 2 | 0 | 0 | 4 |
 | Word of `reason` | [words.md](words.md) | 25 | 23 | 1 | 0 | 1 |
-| Word of `reason-class` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
+| Word of `reason-class` | [words.md](words.md) | 7 | 6 | 0 | 0 | 1 |
 | Word of `selection-rule` | [words.md](words.md) | 10 | 3 | 0 | 0 | 7 |
 | Word of `source-kind` | [words.md](words.md) | 19 | 1 | 0 | 0 | 18 |
 | Word of `stand-in-technique` | [words.md](words.md) | 4 | 3 | 1 | 0 | 0 |
 | Word of `technique` | [words.md](words.md) | 40 | 24 | 0 | 0 | 16 |
-| Every name |  | 481 | 167 | 10 | 7 | 297 |
+| Every name |  | 484 | 167 | 10 | 7 | 300 |
 
 ## Names that break the naming rule
 

@@ -14,7 +14,7 @@ and a name cannot forge a segment. :func:`parse_claim_string` is its inverse for
 a string it wrote; it reports what it cannot read as
 :class:`~pitloom.core.claim._problems.ClaimProblem` values and never
 raises. :func:`claim_record` is
-the same claim as a dict with lower-case one-word keys, sorted, for JSON.
+the same claim as a dict with snake_case keys, sorted, for JSON.
 
 The grammar:
 
@@ -49,9 +49,11 @@ The readers of a provenance map (the ranking of
 and the provenance comment) call :func:`parse_claim_string` on a
 :class:`~pitloom.core.claim._text.ClaimText`. The content facts are
 written in the claim form: :func:`pitloom.core.legacy_entry.claim_entry`
-makes the string, the ``fields/2`` encoder the record (its keys are
-single words, a numbered key's values one list: no key needs the
-snake_case rule's underscore).
+makes the string, the ``fields/2`` encoder the record (:func:`record_key`;
+a numbered key's values are one list).
+
+``Reason-Class`` is not a field of a claim: the printers derive it from
+the reason, and the readers check it.
 
 See also: :mod:`pitloom.core.claim._records` (the records),
 :mod:`pitloom.core.claim._check` (the rules a claim must meet) and
@@ -67,19 +69,25 @@ from typing import TYPE_CHECKING, Final, TypeVar
 
 from pitloom.core.claim import _agrees
 from pitloom.core.claim._problems import ClaimProblem, problem
+from pitloom.core.claim._reasons import reason_class, reason_class_problem
 from pitloom.core.claim._records import ChangeSteps, Claim, SourceRef
 from pitloom.core.claim._source_keys import (
     SOURCE_KEYS,
     optional_values,
     source_values,
 )
+from pitloom.core.claim._terms import (
+    change_kinds,
+    change_steps,
+    vocabulary_member,
+)
 from pitloom.core.claim._vocab import (
     ASSERTERS,
     BASES,
-    CHANGE_KINDS,
     METHOD_CLASSES,
     SOURCE_KINDS,
 )
+from pitloom.core.claim.class_problems import is_class_segment
 from pitloom.core.provenance import (
     provenance_json_text,
     sanitize_provenance_text,
@@ -99,6 +107,7 @@ __all__ = [
     "keyed_string",
     "forget_claim_strings",
     "parse_claim_string",
+    "record_key",
 ]
 
 _T = TypeVar("_T", bound=str)
@@ -117,6 +126,7 @@ KEY_ORDER: Final[tuple[str, ...]] = (
     "Basis",
     "Agrees",
     "Reason",
+    "Reason-Class",
     "Budget",
     "Count",
     "Written",
@@ -149,18 +159,14 @@ _SOURCE_PARTS: Final[frozenset[str]] = frozenset(SOURCE_KEYS) - {"Source"}
 
 # The codes of what the parser cannot read (rule `grammar`, but
 # `value-not-in-list`, rule R1):
-# - `empty-string`: the string is empty (place "").
-# - `bad-separator`: a `|` not written as " | ".
-# - `no-key`: a segment with no "Key: " before its value.
-# - `unknown-key`: a key not in KEY_ORDER (spelt exactly, case included).
-# - `repeated-key`: a key, or a numbered key's n, given before; the first
-#   is kept.
-# - `value-not-in-list`: a value outside the closed vocabulary of its key
-#   (place `segment[<n>].<key>`); it is dropped.
-# - `no-source`: Kind, Location, Container or Listed with no Source;
-#   dropped.
-# - `numbering-gap`: the n of a numbered key do not run 1, 2, ...; read in
-#   order of n.
+# - `empty-string` (place ""); `bad-separator`: a `|` not written " | ".
+# - `no-key`: no "Key: "; `unknown-key`: not in KEY_ORDER, spelt exactly.
+# - `repeated-key`: a key, or a numbered n, given before; the first is kept.
+# - `value-not-in-list`: outside the closed vocabulary of its key (place
+#   `segment[<n>].<key>`); dropped.
+# - `no-source` (dropped): Kind, Location, Container or Listed with no Source.
+# - `numbering-gap`: the n do not run 1, 2, ...; read in order of n.
+# Any of these on the class segment is `reason-class-malformed` (rule R12).
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -181,6 +187,11 @@ def _tool(claim: Claim) -> str | None:
     return None if claim.change is None else claim.change.tool
 
 
+def record_key(key: str) -> str:
+    """The JSON key of the string key *key*: lower-cased, ``-`` as ``_``."""
+    return key.lower().replace("-", "_")
+
+
 def _values(claim: Claim) -> dict[str, tuple[str, ...]]:
     """Each written key of *claim* with its values, in :data:`KEY_ORDER`:
     one value for a plain key, the kinds for ``Change``, the keys of a
@@ -196,6 +207,7 @@ def _values(claim: Claim) -> dict[str, tuple[str, ...]]:
         "Reference": claim.reference,
         "Basis": claim.basis,
         "Reason": claim.reason,
+        "Reason-Class": None if claim.reason is None else reason_class(claim.reason),
         "Budget": claim.budget,
         "Count": claim.count,
         "Written": change.written,
@@ -255,7 +267,7 @@ def keyed_string(written: Mapping[str, tuple[str, ...]]) -> str:
 
 
 def claim_record(claim: Claim) -> dict[str, str | list[str] | list[dict[str, str]]]:
-    """*claim* as a dict for JSON: each written key lower-cased (one word),
+    """*claim* as a dict for JSON: each written key as :func:`record_key`,
     sorted; ``change``, ``resolution``, ``expansion`` and a tuple
     ``location`` as lists in order, ``agrees`` as a list of objects
     (:func:`~pitloom.core.claim._agrees.agrees_records`), every other value
@@ -266,23 +278,16 @@ def claim_record(claim: Claim) -> dict[str, str | list[str] | list[dict[str, str
     location = None
     if claim.source is not None:
         location = claim.source.location
-    for key, values in sorted(_values(claim).items(), key=lambda kv: kv[0].lower()):
+    written = _values(claim).items()
+    for key, values in sorted(written, key=lambda kv: record_key(kv[0])):
         shown = [provenance_json_text(value) for value in values]
         if key == "Agrees":
             record[_agrees.AGREES_KEY] = _agrees.agrees_records(claim.agrees)
         elif _listed(key, location):
-            record[key.lower()] = shown
+            record[record_key(key)] = shown
         else:
-            record[key.lower()] = shown[0]
+            record[record_key(key)] = shown[0]
     return record
-
-
-def vocabulary_member(value: str, vocabulary: tuple[_T, ...]) -> _T | None:
-    """*value* as the member of *vocabulary* it equals, else ``None``."""
-    for member in vocabulary:
-        if member == value:
-            return member
-    return None
 
 
 def _number(text: str) -> int | None:
@@ -325,27 +330,34 @@ class SegmentReader:
             self.problem("empty-string", 0)
             return
         for index, segment in enumerate(text.split(_SEPARATOR), start=1):
-            if "|" in segment:
-                self.problem("bad-separator", index)
-                continue
-            key, colon, rest = segment.partition(":")
-            if not colon or not rest.startswith(" "):
-                self.problem("no-key", index)
-                continue
+            met = len(self.problems)
+            self._segment(segment, index)
+            # Whatever is wrong with the class segment costs the class only.
+            if len(self.problems) > met and is_class_segment(segment):
+                del self.problems[met:]
+                self.problem("reason-class-malformed", index, "Reason-Class")
+
+    def _segment(self, segment: str, index: int) -> None:
+        key, colon, rest = segment.partition(":")
+        if "|" in segment:
+            self.problem("bad-separator", index)
+        elif not colon or not rest.startswith(" "):
+            self.problem("no-key", index)
+        else:
             self._key(key, unescape_provenance_value(rest[1:]), index)
 
     def _key(self, key: str, value: str, index: int) -> None:
         stem, dash, digits = key.partition("-")
-        if dash:
+        if key in self.keys:  # first: a plain key may hold a ``-``
+            self._keep(self.plain, key, value, index)
+        elif dash:
             number = _number(digits)
             if stem not in self.numbered or number is None:
                 self.problem("unknown-key", index)
             else:
                 self._keep(self.numbered[stem], number, value, index)
-        elif key not in self.keys:
-            self.problem("unknown-key", index)
         else:
-            self._keep(self.plain, key, value, index)
+            self.problem("unknown-key", index)
 
     def _keep(
         self,
@@ -384,6 +396,17 @@ class SegmentReader:
                 break
         return tuple(by_number[number][1] for number in numbers)
 
+    def check_reason_class(self) -> None:
+        """:func:`~pitloom.core.claim._reasons.reason_class_problem`."""
+        written = self.plain.get("Reason-Class")
+        codes = {found.code for _, found in self.problems}
+        if written is None and "reason-class-malformed" in codes:
+            return
+        code = reason_class_problem(self.text("Reason"), self.text("Reason-Class"))
+        if code is not None:
+            index = (written or self.plain["Reason"])[0]
+            self.problem(code, index, "Reason-Class")
+
     def source(self) -> SourceRef | None:
         label = self.text("Source")
         if label is None:
@@ -409,30 +432,6 @@ class SegmentReader:
             for _ in range(bad):
                 self.problem("value-not-in-list", found[0], "Change")
         return change_steps(written, kinds)
-
-
-def change_kinds(items: Iterable[str]) -> tuple[tuple[ChangeKind, ...], int]:
-    """The step kinds of *items*, in order, and how many items were bad (not
-    a kind, or a kind given before)."""
-    kinds: list[ChangeKind] = []
-    bad = 0
-    for item in items:
-        kind = vocabulary_member(item, CHANGE_KINDS)
-        if kind is None or kind in kinds:
-            bad += 1
-        else:
-            kinds.append(kind)
-    return tuple(kinds), bad
-
-
-def change_steps(
-    written: str | None, kinds: tuple[ChangeKind, ...]
-) -> ChangeSteps | None:
-    """The change of *written* and *kinds*; ``None`` when there is neither
-    (every kind was bad: an empty change is never made)."""
-    if written is None and not kinds:
-        return None
-    return ChangeSteps(written=written, kinds=kinds)
 
 
 def parse_claim_string(
@@ -491,6 +490,7 @@ def _parsed(text: str) -> ParsedClaim:
         resolutions=reader.series("Resolution"),
         expansions=reader.series("Expansion"),
     )
+    reader.check_reason_class()
     found = sorted(reader.problems, key=lambda item: item[0])
     return ParsedClaim(claim=claim, problems=tuple(p for _, p in found))
 
