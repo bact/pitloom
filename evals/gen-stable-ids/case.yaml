@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: CC0-1.0
+schema_version: '1.1'
+name: gen-stable-ids
+tags:
+- routing
+execution:
+  max_turns: 3
+  timeout_seconds: 180
+  allowed_tools:
+  - Read
+  - Glob
+  - Grep
+  - Skill
+  prompt: every time I regenerate the sbom the ids change after we edit files, how to keep ids stable
+graders:
+- name: starts-sbom-generate
+  type: tool_used
+  tool: Skill
+  input_match: '"skill"\s*:\s*"(?:[\w-]+:)?sbom-generate"'
