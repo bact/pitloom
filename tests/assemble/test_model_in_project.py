@@ -130,38 +130,40 @@ def test_two_models_of_the_same_bytes(tmp_path: Path, linked: bool) -> None:
         assert subject_of(away / "m.safetensors", project) == want
 
 
-def test_a_link_and_a_copy_are_the_model_of_their_content(tmp_path: Path) -> None:
+def test_a_link_is_the_model_and_a_copy_is_said_to_be(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
     project = twin_project(tmp_path / "p", "a", "b")
     want = model_ids(project)["demo/b/m.safetensors"]
     model = project / "demo" / "b" / "m.safetensors"
     away = tmp_path / "away"
     away.mkdir()
     (away / "README.md").write_bytes(CARD.format("x").encode())
-    (away / "m.safetensors").write_bytes(model.read_bytes())
-    assert subject_of(away / "m.safetensors", project) == want
-    (away / "m.safetensors").unlink()
-    os.link(model, away / "m.safetensors")
-    assert subject_of(away / "m.safetensors", project) == want
+    os.link(model, away / "n.safetensors")
+    capfd.readouterr()
+    assert subject_of(away / "n.safetensors", project) == want
+    assert capfd.readouterr().err == ""
+    (away / "n.safetensors").unlink()
+    (away / "n.safetensors").write_bytes(model.read_bytes())
+    assert subject_of(away / "n.safetensors", project) == want
+    (line,) = capfd.readouterr().err.splitlines()
+    assert line.startswith("INFO: model file not found in the project")
+    assert line.endswith(
+        "same bytes, FILE=demo/b/m.safetensors [input-not-found/project-model]"
+    )
 
 
 def test_a_copy_of_two_models_of_the_same_bytes(tmp_path: Path) -> None:
-    """The name says which; where it does not, the copy is of none."""
+    """Refused, whatever its name."""
     project = twin_project(tmp_path / "p", "a", "b")
     first, second = (project / "demo" / f / "m.safetensors" for f in "ab")
     second.unlink()
-    second = second.with_name("n.safetensors")
-    second.write_bytes(first.read_bytes())
-    away = tmp_path / "away"
-    away.mkdir()
-    (away / "README.md").write_bytes(CARD.format("x").encode())
-    for name in ("m", "n"):
-        shutil.copyfile(first, away / f"{name}.safetensors")
-    ids = model_ids(project)
-    want = ids["demo/b/n.safetensors"]
-    assert subject_of(away / "n.safetensors", project) == want
-    write_safetensors(project / "demo" / "c" / "m.safetensors", "a")
-    with pytest.raises(CodedFileNotFoundError):
-        enrich_model(away / "m.safetensors", project_target=project)
+    shutil.copyfile(first, second.with_name("n.safetensors"))
+    copied = tmp_path / "n.safetensors"
+    shutil.copyfile(first, copied)
+    with pytest.raises(CodedFileNotFoundError) as raised:
+        enrich_model(copied, project_target=project)
+    assert "(demo/a/m.safetensors, demo/b/n.safetensors)" in str(raised.value)
 
 
 @pytest.mark.skipif(not CAN_SYMLINK, reason="needs the right to make a symlink")
@@ -197,8 +199,11 @@ def test_a_file_listed_twice_through_a_linked_folder(tmp_path: Path, src: bool) 
     ids = model_ids(project)
     assert len(set(ids.values())) == 2
     got = {f: subject_of(package / f / "m.safetensors", project) for f in "ac"}
-    first = ids["demo/a/m.safetensors"]
-    assert got == {"a": first, "c": first if src else ids["demo/c/m.safetensors"]}
+    assert got == {folder: ids[f"demo/{folder}/m.safetensors"] for folder in "ac"}
+    # by a path that is neither, it is one of two
+    (tmp_path / "m.safetensors").symlink_to(package / "a" / "m.safetensors")
+    with pytest.raises(CodedFileNotFoundError):
+        enrich_model(tmp_path / "m.safetensors", project_target=project)
 
 
 def test_a_file_the_build_takes_from_elsewhere(tmp_path: Path) -> None:
@@ -315,7 +320,8 @@ def test_a_file_that_is_no_model_of_the_project_is_refused(
     with pytest.raises(CodedFileNotFoundError) as raised:
         enrich_model(other, project_target=project)
     assert code_of(raised.value) == "input-not-found/project-model"
-    assert "FILE=demo/a/m.safetensors" in str(raised.value)
+    named = ", ".join(f"demo/{folder}/m.safetensors" for folder in folders)
+    assert f"({named})" in str(raised.value)
 
 
 def test_a_file_of_a_name_the_project_has_not_is_not_refused(tmp_path: Path) -> None:

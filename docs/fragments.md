@@ -179,11 +179,11 @@ A `loom enrich` fragment names a base model of its model by a package of its
 own; the merge joins it to the one the SBOM already links that model to, if
 exactly one is it ([Enrichment fragments](ai-model-formats-base-models.md#enrichment-fragments)).
 With `--project-dir`, the fragment names the model the project's SBOM lists the
-file as, also when several have its name. A file that is none of them, nor a
-copy of just one (by the files that the project lists of it), is an `ERROR:`
-where one of them has its name. Give both the same
-[ID registry](id-registry.md), or none: with one on one side only, a fragment
-can name another of the models, and the merge cannot tell.
+file or directory under, also when several have its name. A file that is none of
+them but has the bytes of just one is taken as that one, with an `INFO:`. Any
+other is an `ERROR:` where one of them has its bytes or its name. Give both the
+same [ID registry](id-registry.md), or none: with one on one side only, a
+fragment can name another of the models, and the merge cannot tell.
 
 A fragment element whose `spdxId` an element of another type
 already holds is not unified with it: both are kept, and the fragment's

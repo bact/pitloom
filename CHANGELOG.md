@@ -440,7 +440,7 @@ and this project adheres to
 - The error for a registry of another namespace or root says deleting it loses
   its ids ([#914])
 - `loom enrich --project-dir` of one of several models of one name is of that one,
-  its base models too; before, of the first. A file that is none of them is
+  its base models too; before, of the first. One that may be another is
   refused, `[input-not-found/project-model]` ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683

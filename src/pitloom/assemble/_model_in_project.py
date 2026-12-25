@@ -12,28 +12,27 @@ See also: :mod:`pitloom.assemble._model_enrich` (the caller) and
 
 from __future__ import annotations
 
-import functools
+import logging
 import os
-from collections.abc import Callable, Iterable, Mapping, Sequence
-from pathlib import Path, PurePosixPath
-from typing import NamedTuple, TypeAlias
+from collections.abc import Callable, Mapping, Sequence
+from pathlib import Path, PurePath, PurePosixPath
+from typing import NamedTuple
 
-from pitloom.assemble._model_local import model_file_sha256
 from pitloom.assemble.spdx3._project_model_ids import project_model_ids
-from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.file_identity import file_id
 from pitloom.extract._model_directory_disk import model_directory_name
+from pitloom.extract._model_folder import names_text
 from pitloom.extract.ai_model.directory_formats import markers_of
 from pitloom.extract.scanner_project import scan_project_for_ai_models
 from pitloom.id_registry import IdRegistry
 from pitloom.logging_config import unsaid_lines
-from pitloom.messages import CodedFileNotFoundError
+from pitloom.messages import CodedFileNotFoundError, emit
 from pitloom.messages.targets import INPUT_NOT_FOUND_MODEL
 
 __all__ = ["model_id_in_project"]
 
-_Test: TypeAlias = "Callable[[_Listed], bool]"
+log = logging.getLogger(__name__)
 
 
 class _File(NamedTuple):
@@ -46,9 +45,9 @@ class _File(NamedTuple):
 
 class _Listed(NamedTuple):
     """A model of the project as the project's files list it: its *name*, the
-    path it is *listed* by (its place on disk can be another: a linked folder,
-    a file taken in from elsewhere) and its *files*, by path from the folder
-    its own file or directory is in."""
+    path it is *listed* by, POSIX (its place on disk can be another: a
+    ``src/`` layout, a linked folder, a file taken in from elsewhere) and its
+    *files*, by path from the folder its own file or directory is in."""
 
     name: str
     listed: str
@@ -67,8 +66,7 @@ def _listed(doc: DocumentModel, project_dir: Path) -> list[_Listed]:
             if file is not None:
                 path = os.path.join(project_dir, file.physical_path)
                 files[name] = _File(path, sha256 or file.digest_sha256)
-        listed = os.path.join(project_dir, *relative.parts)
-        found.append(_Listed(model.resolve_name()[0], listed, files))
+        found.append(_Listed(model.resolve_name()[0], str(relative), files))
     return found
 
 
@@ -95,93 +93,48 @@ def _marker_of(directory: Path) -> str | None:
     return next((n for n in names if os.path.isfile(directory / n)), None)
 
 
-def _is_copy(
-    listed: _Listed, marker: str, sha256_of: Callable[[str], str | None]
-) -> bool:
-    """Whether a directory with the file *marker*, whose files *sha256_of*
-    reads (``None``: not there), holds the bytes of each file of one of
-    *listed*."""
-    folders = [
-        name.removesuffix(marker) for name in listed.files if _base(name) == marker
-    ]
-    return any(
-        all(
-            file.sha256 is not None
-            and sha256_of(name.removeprefix(folder)) == file.sha256
-            for name, file in listed.files.items()
-            if name.startswith(folder)
-        )
-        for folder in folders
-    )
+def _is_listed_as(model_path: Path, listed: str) -> bool:
+    """Whether *model_path*, as written, ends in *listed*: the path the project
+    lists a model by."""
+    parts = PurePath(os.path.normcase(os.path.abspath(model_path))).parts
+    ending = PurePath(os.path.normcase(listed)).parts
+    return parts[-len(ending) :] == ending
 
 
-def _base(name: str) -> str:
-    return PurePosixPath(name).name
-
-
-def _named(models: Sequence[_Listed], name: str, test: _Test) -> list[int]:
-    """The *models* that pass *test*: those of the *name*, else all."""
-    found = [index for index, listed in enumerate(models) if test(listed)]
-    return [index for index in found if models[index].name == name] or found
-
-
-def _index_of(
-    models: Sequence[_Listed],
-    project_files: Iterable[str],
-    model_path: Path,
-    name: str,
-    sha256: Callable[[], str | None],
-) -> int | None:
-    """Which of *models* the file or directory at *model_path* is: the one
-    with a file of that path, else of that identity (a link, another letter
-    case), else, for one that is none of the *project_files*, with the same
-    bytes (a copy). A directory
-    is the model that lists its marker file, not one of a model file beside
-    that in it. Where several are, the one of the *name*, then the one listed
-    by that path, then the first: they are one file on disk. ``None``: none,
-    or a copy of several, which is not said to be of one."""
+def _at_path(models: Sequence[_Listed], model_path: Path) -> list[int]:
+    """Which of *models* list the file at *model_path*, by its path or as the
+    same file on disk (a link, another letter case); for a directory, its
+    marker file, not a model file beside that in it. One, unless the project
+    takes one file in several times."""
     marker = _marker_of(model_path)
 
     def places(listed: _Listed) -> list[str]:
+        files = listed.files.items()
         if marker is None:
-            return [file.path for file in listed.files.values()]
-        markers = [f.path for n, f in listed.files.items() if _base(n) == marker]
+            return [file.path for _, file in files]
+        markers = [f.path for n, f in files if PurePosixPath(n).name == marker]
         return [os.path.dirname(path) for path in markers]
 
-    def there(key: Callable[[str], object]) -> _Test:
-        place = key(str(model_path))
-        return lambda listed: place is not None and place in map(key, places(listed))
-
     for key in (_as_written, _in_real_folder, file_id):
-        found = _named(models, name, there(key))
-        if found:
-            spelt = _as_written(str(model_path))
-            listed_so = [i for i in found if _as_written(models[i].listed) == spelt]
-            return (listed_so or found)[0]
-
-    itself = _in_real_folder(str(model_path / (marker or "")))
-    if itself in map(_in_real_folder, project_files):
-        return None  # the project's SBOM lists it, under no model
-
-    @functools.cache
-    def inner(file: str) -> str | None:
-        path = model_path / file
-        return model_file_sha256(path) if os.path.isfile(path) else None
-
-    def copied(listed: _Listed) -> bool:
-        if marker is not None:
-            return _is_copy(listed, marker, inner)
-        digest = sha256()
-        return digest is not None and digest in [
-            f.sha256 for f in listed.files.values()
+        place = key(str(model_path))
+        found = [
+            index
+            for index, listed in enumerate(models)
+            if place is not None and place in map(key, places(listed))
         ]
+        if found:
+            named = [i for i in found if _is_listed_as(model_path, models[i].listed)]
+            return named or found
+    return []
 
-    found = _named(models, name, copied)
-    return found[0] if len(found) == 1 else None
 
-
-def _same_named(models: Sequence[AiModelMetadata], name: str) -> AiModelMetadata | None:
-    return next((m for m in models if m.resolve_name()[0] == name), None)
+def _of_bytes(models: Sequence[_Listed], sha256: str | None) -> list[int]:
+    """Which of *models* list a file of *sha256*."""
+    return [
+        index
+        for index, listed in enumerate(models)
+        if sha256 is not None and sha256 in [f.sha256 for f in listed.files.values()]
+    ]
 
 
 def model_id_in_project(
@@ -193,36 +146,47 @@ def model_id_in_project(
 ) -> str | None:
     """The id the SBOM of the project at *project_dir* (*doc*, its files
     listed, under *doc_uuid*, made with *registry*) gives a model: *model* is
-    its path, its name and what reads its SHA-256. ``None`` for a file that is
-    no model of the project, none of which has its name.
+    its path, its name and what reads its SHA-256. It is the model that lists
+    that file or directory, else, for a file, the only one that lists a file of
+    the same bytes, with one ``INFO:``. ``None`` where none has its bytes or
+    its name.
 
     The project's models are read as for its SBOM, whose run says what there
-    is to say of them: only what cannot be read of the given one is said here.
+    is to say of them: only what is of the given one is said here.
 
     Raises:
         pitloom.messages.CodedFileNotFoundError: The file is no model of the
-            project, and another model there has its name
-            (``input-not-found/project-model``): the fragment would say what
-            it found of that one.
+            project, and may be one of several there of its bytes, or one of
+            its name (``input-not-found/project-model``): the fragment would
+            say of that one what it found of this.
     """
     model_path, name, sha256 = model
     with unsaid_lines():
         doc.ai_models = scan_project_for_ai_models(
             project_dir, doc.project.files, scan_usage=False, usage_hint=lambda: False
         )
-    # Said: the given file could not be read.
-    paths = [os.path.join(project_dir, f.physical_path) for f in doc.project.files]
-    index = _index_of(_listed(doc, project_dir), paths, model_path, name, sha256)
-    if index is not None:
+    models = _listed(doc, project_dir)
+    found = _at_path(models, model_path)
+    if not found and not model_path.is_dir():
+        found = _of_bytes(models, sha256())
+        if len(found) == 1:
+            emit(
+                log,
+                INPUT_NOT_FOUND_MODEL,
+                logging.INFO,
+                path=model_path,
+                dir=project_dir,
+                file=models[found[0]].listed,
+            )
+    if len(found) == 1:
         with unsaid_lines():
-            return project_model_ids(doc, doc_uuid, registry)[index]
-    namesake = _same_named(doc.ai_models, name)
-    if namesake is None:
+            return project_model_ids(doc, doc_uuid, registry)[found[0]]
+    found = found or [i for i, listed in enumerate(models) if listed.name == name]
+    if not found:
         return None
-    info = namesake.format_info
     raise CodedFileNotFoundError(
         INPUT_NOT_FOUND_MODEL,
         path=model_path,
         dir=project_dir,
-        file=info.physical_path or info.file_path_relative or name,
+        files=names_text([models[index].listed for index in found]),
     )

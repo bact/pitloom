@@ -9,8 +9,9 @@ the command stops. ``input-not-found/fragment``: a configured SBOM fragment
 does not exist, a ``WARNING:`` naming it as configured (``FILE=``): the
 merge goes on without it. ``input-not-found/hub``: a Hugging Face model
 target the Hub knows no model for (and, spelt as an id, no local path).
-``input-not-found/project-model``: a model file that is none of the models of
-the project given with it, one of which has its name.
+``input-not-found/project-model``: a model that is none of those of the
+project given with it, though it may be meant for one: an ``ERROR:``, or an
+``INFO:`` where just one has its bytes.
 
 See also: :mod:`pitloom.messages._input_not_found_say` (the helpers),
 :mod:`pitloom.extract._model_named` (a model file named on its own),
@@ -209,31 +210,35 @@ INPUT_NOT_FOUND_HUB: Final = Message(
     since=_SINCE,
 )
 
-#: A model file ``loom enrich --project-dir`` is given, not one of the
-#: project's, where one of the project's has its name.
+#: A model given to ``loom enrich --project-dir`` that is not one of the
+#: project's: it may be one of those of its bytes, else of its name.
 PROJECT_MODEL_LINE: Final = Line(
     level="ERROR",
-    template="model file not found in the project %(dir)s: %(path)s; another "
-    "model there has its name, FILE=%(file)s; give a model file of the project",
+    template="model file not found in the project %(dir)s: %(path)s; it may be one "
+    "of the models there (%(files)s); give the project's own file",
+)
+#: One model of the project has its bytes.
+PROJECT_MODEL_COPY_LINE: Final = Line(
+    level="INFO",
+    template="model file not found in the project %(dir)s: %(path)s; taken as the "
+    "one there with the same bytes, FILE=%(file)s",
 )
 
 INPUT_NOT_FOUND_MODEL: Final = Message(
     code="input-not-found/project-model",
     condition="not-found",
-    lines=(PROJECT_MODEL_LINE,),
-    summary="The model file given to 'loom enrich --project-dir' is no model "
-    "of the project's SBOM (not in the files it packages, nor a copy of just "
-    "one), and another model of the project has its name: a fragment would "
-    "say of that model what was found of this one.",
-    did="Wrote no fragment: the command exits 1 and enrich_model raises "
-    "FileNotFoundError carrying the code.",
+    lines=(PROJECT_MODEL_LINE, PROJECT_MODEL_COPY_LINE),
+    summary="The project's SBOM lists the model given to 'loom enrich "
+    "--project-dir' under no model. INFO: one model there has a file of the same "
+    "bytes. ERROR: several have, or one has its name.",
+    did="INFO: wrote the fragment of that model. ERROR: wrote none; the command "
+    "exits 1, enrich_model raises FileNotFoundError carrying the code.",
     effect="not-written",
     actor="user",
-    advice="Tell the user that the file is not in the project's SBOM, and "
-    "which model there has its name. They give the project's own file (of "
-    "several with the same bytes, the one meant), add "
-    "this one to the files the project packages, or leave --project-dir out "
-    f"for a fragment of the file's own SBOM. Do not pick one for them; {ASK_FIRST}",
+    advice="Tell the user, for the ERROR, which models it names. They give that "
+    "model's own file in the project, add this one to the files the project "
+    "packages, or leave --project-dir out for a fragment of the file's own SBOM. "
+    f"Do not pick one for them; {ASK_FIRST}",
     since="0.26.0",
 )
 
