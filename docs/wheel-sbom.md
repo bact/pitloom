@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-07
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -342,7 +342,7 @@ or `[validation-network-failed/replaced]` when a sign-in or proxy page answered.
 ## Package hash
 
 The package element's `verifiedUsing` holds a SHA-256 Merkle root over the
-wheel's payload. What it covers follows the SBOM type:
+wheel's payload, with a comment that says so. What it covers follows the SBOM type:
 
 - **Analyzed** (`loom wheel`, `generate <whl>`, `embed-wheel` without a
   project directory, `wheel --embed`): the wheel as built.
@@ -353,10 +353,23 @@ wheel's payload. What it covers follows the SBOM type:
   different things.
 - **Build** with `embed-wheel --project-dir`: the wheel as built, so it can
   differ from the hook's root for the same wheel.
-- An **sdist** (`loom project <sdist>`): none. The package element has no
-  `verifiedUsing`; each file of the archive keeps its own hashes.
+- An **sdist** (`loom project <sdist>`): no root. Each file of the archive
+  keeps its own hashes.
 
-Its provenance entry says that Pitloom computed it: `verified_using`,
+The SBOM of a wheel or sdist file, local or from a [PyPI
+URL](pypi-urls.md#what-the-sbom-records), also has the SHA-256 of the file
+itself, after the root, with the comment `SHA-256 of the archive file`: the one
+to compare with `sha256sum`. Its provenance entry names a local file by its
+kind (`Source: wheel` or `sdist`), as a renamed file gives the same SBOM.
+Embedding changes the wheel, so:
+
+- the SBOM `embed-wheel` (without `--sbom`) or `wheel --embed` makes, and its
+  `-o` copy, have no such hash;
+- an SBOM given with `embed-wheel --sbom`, or to `embed_sbom_in_wheel()`, that
+  states a SHA-256 of the wheel file is embedded as it is, with one `WARNING:`
+  ([`wheel-sbom-conflict`](message-codes-wheel-sboms.md#wheel-sbom-conflict)).
+
+The root's provenance entry says that Pitloom computed it: `verified_using`,
 `Asserter: sbom-tool | Method: derived | Technique: merkle-root | Basis:
 measured`, with no `Source` (it is made from the files' hashes).
 

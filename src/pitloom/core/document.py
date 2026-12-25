@@ -23,7 +23,7 @@ from typing import TypedDict
 
 from packaging.utils import canonicalize_name
 
-from pitloom.core.acquisition import Acquisition
+from pitloom.core.acquisition import Acquisition, ArchiveFile
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.file_identity import on_disk_name
@@ -206,6 +206,10 @@ class DocumentModel:
         acquisition: How the archive described was downloaded (see
             :class:`~pitloom.core.acquisition.Acquisition`); ``None`` for a
             local target.
+        archive_file: The local archive described (see
+            :class:`~pitloom.core.acquisition.ArchiveFile`); ``None`` for a
+            download, for any other target and for an SBOM to embed, as the
+            embed changes the file.
         git_state: What the Git address given resolved to (see
             :class:`~pitloom.core.git_state.GitState`); ``None`` for any
             other target.
@@ -219,6 +223,7 @@ class DocumentModel:
     identity_seed: str | None = None
     files_origin: FilesOrigin = FilesOrigin()
     acquisition: Acquisition | None = None
+    archive_file: ArchiveFile | None = None
     git_state: GitState | None = None
 
 

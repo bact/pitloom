@@ -207,12 +207,15 @@ effect](cli.md#options-with-no-effect).
 ## What the SBOM records
 
 The SBOM is what `loom wheel` or `loom project` writes for the same file on
-disk, except that the main package's `software_downloadLocation` is the exact
-URL of the file fetched, plus **one provenance annotation on the main
-package** that says where two of its values came from: an `Annotation` whose
-JSON `statement` holds one claim per field below, and, with the default
-`format = "both"`, the same claims in the package's `comment`, on a line
-`Metadata provenance/2:`. Both survive `detail = "minimal"`. How provenance
+disk, the file's SHA-256 included (in `verifiedUsing`, comment `SHA-256 of the
+archive file`; the Merkle root of a wheel's payload files is before it), except
+that the main package's `software_downloadLocation` is the exact URL of the
+file fetched and, for a yanked file, its `software_sourceInfo` says so
+(`PyPI lists <file name> as yanked: <reason>`, or `..., with no reason given`),
+plus **one provenance annotation on the main package** that says where these
+values came from: an `Annotation` whose JSON `statement` holds the claims of
+each field below, and, with the default `format = "both"`, the same claims in
+the package's `comment`, on a line `Metadata provenance/2:`. Both survive `detail = "minimal"`. How provenance
 is written and what `Source`, `Location` and `Rule` mean:
 [Metadata provenance](metadata-provenance-run-record.md#the-download-record-a-file-read-from-a-pypi-url).
 The fields of that record:
@@ -221,21 +224,22 @@ The fields of that record:
 | :---- | :------ |
 | `download_url` | the PyPI JSON API lists the file's URL, at its place in `urls`; `\| Rule: running-environment` when the wheel was picked for this environment over another compatible wheel |
 | `version` | the PyPI JSON API lists the release's version (`info.version`); `\| Rule: latest` when the URL named no version |
+| `verified_using` | two claims of the file's SHA-256, each naming it in `Value`: Pitloom measured it from the bytes, and the PyPI JSON API states the same (`Agrees`) |
+| `source_info` | a yanked file only: the project yanked it, as the PyPI JSON API lists (`urls[N].yanked`) |
 
 For example, for the latest release of a pure-Python project:
 
 ```text
 download_url: Source: PyPI JSON API | Kind: registry | Location: #/urls/0/url | Asserter: other-party | Basis: declared
 version: Source: PyPI JSON API | Kind: registry | Location: #/info/version | Asserter: originator | Basis: declared | Rule: latest
+verified_using: Source: demo-1.0.0-py3-none-any.whl | Kind: artifact-content | Asserter: sbom-tool | Method: derived | Technique: content-hash | Basis: measured | Agrees: PyPI JSON API | Value: sha256:<hex> | Note: SHA-256 of the archive file
+verified_using: Source: PyPI JSON API | Kind: registry | Location: #/urls/0/digests/sha256 | Asserter: other-party | Basis: detected | Value: sha256:<hex>
 ```
 
-The SBOM does not record the release page, the file's SHA-256 (it is
-measured and checked against PyPI's, and a mismatch is refused), a
-pre-release or yanked status, the wheel's tags or how many compatible wheels
-were passed over: the run's `INFO:`
-lines say which release was read when the URL named none, that a file read
-is yanked, and which wheel was picked among several (see
-[Messages](#messages)). When the URL spelled the version differently from
+The SBOM does not record the release page, a pre-release status (its version
+says that), the wheel's tags or how many compatible wheels were passed over:
+the run's `INFO:` lines say which release was read when the URL named none, and
+which wheel was picked among several (see [Messages](#messages)). When the URL spelled the version differently from
 PyPI (`1.0` for `1.0.0`), the run record keeps the URL asked for, without
 its query and fragment, and that spelling (`"asked"`).
 

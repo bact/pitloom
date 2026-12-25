@@ -165,7 +165,8 @@ def test_an_sdist_names_its_archive(tmp_path: Path, detail: str) -> None:
     document = json.loads(
         generate_project_sbom(sdist, offline=True, provenance=provenance)
     )
-    _, (statement,) = _root(document)
+    _, (statement, own) = _root(document)
+    assert own["field"].keys() == {"verified_using"}  # the archive's hash
     archive = "routes-1.0.tar.gz"
     expected = {
         "description": _core("Summary", archive),
@@ -220,7 +221,7 @@ def test_a_wheel_and_one_with_no_metadata(
             out,
         )
         assert run.status == 0
-    package, (statement,) = _root(
+    package, (statement, _own) = _root(
         json.loads((tmp_path / f"{good.stem}.json").read_text())
     )
     name = good.name
@@ -231,7 +232,7 @@ def test_a_wheel_and_one_with_no_metadata(
         "version": _core("Version", name, "METADATA"),
         "verified_using": _MERKLE_ROOT,
     }
-    package, (statement,) = _root(
+    package, (statement, _own) = _root(
         json.loads((tmp_path / f"{bare.stem}.json").read_text())
     )
     assert statement == {
@@ -241,7 +242,9 @@ def test_a_wheel_and_one_with_no_metadata(
         "stand_in": {"name": "stand-in-name"},
     }
     assert "software_packageVersion" not in package
-    assert package["comment"] == (
+    comment, _, own_line = package["comment"].partition("\n")
+    assert own_line.startswith("Metadata provenance/2: verified_using: Source: wheel")
+    assert comment == (
         "Metadata provenance/2: name: Technique: stand-in-name; verified_using: "
         "Asserter: sbom-tool | Method: derived | Technique: merkle-root"
         " | Basis: measured"
