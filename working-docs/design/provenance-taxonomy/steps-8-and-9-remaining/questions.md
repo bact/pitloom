@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-23
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -349,10 +349,9 @@ to be tagged.
 | RG-C1 to C3, C5 | the removal | 14 |
 | RG-C4 | needs a fragment made by 0.25.2 | 8, 14 |
 | RG-C7 | the reason class | 12b |
-| RG-N1 to N3, N5 | ledger, sign-off, definitions, open points answered | 15 |
-| RG-N4 | five lines name `pitloom.dev` | 15 |
+| RG-N1, N2, N5 | ledger final run, sign-off; open points: [the list](../wiring-step-9/deferred.md#what-is-open-read-against-the-code-2026-12-25) (N3, N4 met) | 15 |
 | RG-N6 | in the brief of the pull request that adds a second default | rest of 5.2 |
-| RG-S1, S2 | published schemas; a validator is a new test dependency: ask | 16 |
+| RG-S2 | S1 built; S2 built with the tests' own validator; a library as a test dependency: ask | 16 |
 | RG-S3 | an unknown setting (4a) or word (12b) skipped with one `INFO:`; the setting is built, the word not | 4a, 12b |
 | RG-S5, S6 | markers at 1; none equal to a released form | 14 |
 | RG-D1 to D9, K1 to K5 | whole reads of docs and skills | 16 |
