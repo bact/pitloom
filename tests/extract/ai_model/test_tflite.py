@@ -88,10 +88,14 @@ def test_a_rich_model_maps_every_field(tmp_path: Path) -> None:
     assert json.loads(props["operator"]) == ["CUSTOM", "FULLY_CONNECTED", "SOFTMAX"]
     assert json.loads(props["custom_operator"]) == ["AudioSpectrogram"]
     assert json.loads(props["tensor_type"]) == {"INT32": 1, "INT8": 4}
-    assert [s["key"] for s in json.loads(props["signature_def"])] == [
-        "serving_default",
-        "tail",
-    ]
+    default, tail = json.loads(props["signature_def"])
+    assert default == {
+        "key": "serving_default",
+        "subgraph_index": 0,
+        "input": ["features"],
+        "output": ["scores"],
+    }
+    assert (tail["key"], tail["output"]) == ("tail", [])
     assert props["description"] == "MLIR Converted."  # the raw text kept
     assert props["TFLITE_METADATA.min_parser_version"] == "1.0.0"
     assert meta.raw_metadata["tensor_type"] == {"INT32": "1", "INT8": "4"}
@@ -272,17 +276,17 @@ _NAMES = [f"in{i:04}" for i in range(1005)]
         (
             [("a", 0, _NAMES, ["out"]), ("b", 0, ["x"], ["y"])],
             [(1000, 0), (0, 0)],
-            "inputs",
+            "input",
         ),
         (
             [("a", 0, _NAMES[:990], _NAMES), ("b", 0, ["x"], [])],
             [(990, 10), (0, 0)],
-            "outputs",
+            "output",
         ),
         (
             [("a", 0, _NAMES[:500], _NAMES[:500]), ("b", 0, ["x"], [])],
             [(500, 500), (0, 0)],
-            "inputs",
+            "input",
         ),
         (
             [("a", 0, _NAMES[:600], ["o"]), ("b", 0, ["x"], _NAMES[:398])],
@@ -305,8 +309,8 @@ def test_signature_names_are_cut_to_one_total_with_one_warning(
     data = tflite(model([subgraph([])], signatures=signatures))
     meta = read_tflite(_write(tmp_path, data))
     found = json.loads(meta.properties["signature_def"])
-    assert [(len(s["inputs"]), len(s["outputs"])) for s in found] == kept
-    assert found[0]["inputs"][:2] == list(signatures[0][2][:2])
+    assert [(len(s["input"]), len(s["output"])) for s in found] == kept
+    assert found[0]["input"][:2] == list(signatures[0][2][:2])
     warnings = [r for r in caplog.records if r.levelno == logging.WARNING]
     if not cut:
         assert "Change" not in meta.provenance["property.signature_def"]
@@ -334,15 +338,15 @@ def test_a_model_of_more_names_is_cut_to_the_total_named_once(
     found = tflite_reader.read_tflite(data, Limits(), 5000)
     properties, _ = tflite_properties(found, "m.tflite", {}, "m.tflite")
     kept = json.loads(properties["signature_def"])
-    assert [(len(s["inputs"]), len(s["outputs"])) for s in kept] == [
+    assert [(len(s["input"]), len(s["output"])) for s in kept] == [
         (1000, 0),
         (0, 0),
         (0, 0),
     ]
     [record] = [r for r in caplog.records if r.levelno == logging.WARNING]
     assert record.getMessage().endswith(
-        "the first 1000 kept in property.signature_def.inputs, "
-        "property.signature_def.outputs"
+        "the first 1000 kept in property.signature_def.input, "
+        "property.signature_def.output"
     )
 
 

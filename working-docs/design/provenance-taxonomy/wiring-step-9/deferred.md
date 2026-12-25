@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -171,8 +171,13 @@ Taken, owner to confirm:
 
 ## Proposed names still not ruled, as found
 
-A sample, not a list: the release gate on names
-([release-gates.md](release-gates.md#names)) makes the list.
+As found before the owner's pass of 2026-12-25, which accepted every name
+[the ledger](../name-ledger/README.md#rulings-of-2026-12-25) had as taken or
+proposed. Of those below it had no row of three, which stay proposed: no
+code writes `hub_file_timeout`; `package_url` and `file_kind` are the field
+of a merge's conflict record only ([not
+listed](../name-ledger/README.md#what-the-ledger-does-not-say)). The
+handling of a run record is no name.
 
 - `source_outcome`, the map of a `fields/2` statement: "proposed to
   the owner, not ruled" (flip-rulings.md, "singular names").

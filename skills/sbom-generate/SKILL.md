@@ -1,6 +1,6 @@
 ---
 # Created: 2026-07-05
-# Last-Modified: 2026-12-24
+# Last-Modified: 2026-12-25
 # SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
@@ -64,8 +64,7 @@ ID, `http(s)` Git URL or PyPI project URL (default: the current directory). For 
 
 ## Requirements
 
-- Python >= 3.10 and **pitloom >= 0.25.2** (with the LicenseID it requires; the
-  licence readings, codes and preflight below are 0.25.2's):
+- Python >= 3.10 and **pitloom >= 0.25.2**:
   `pip install "pitloom>=0.25.2"`, or run ephemeral via `uvx`/`pipx`. Extras
   take the floor after the extra: `"pitloom[ai]>=0.25.2"`.
 - AI model targets, and any project or wheel that ships model files, need
@@ -77,10 +76,10 @@ ID, `http(s)` Git URL or PyPI project URL (default: the current directory). For 
 - **Prepare the licence database before the first `loom` run** of a session
   that reads licences (project, wheel, sdist, model, URL): run
   `licenseid update --source packaged` (ephemeral: `uvx --from
-  "licenseid>=0.10.5,<0.11" licenseid update --source packaged`; one command
-  per line in PowerShell). No network, skips when current, safe to repeat. Do
-  not generate first and fix after: without the database no `LICENSE` text is
-  matched to an id (a declared value such as `Apache2` is read without it).
+  "licenseid>=0.10.5,<0.11" licenseid update --source packaged`). No network,
+  skips when current. Do not generate first and fix after: without the
+  database no `LICENSE` text is matched to an id (a declared value such as `Apache2` is
+  read without it).
   If it fails, say so once, generate anyway and report the resulting
   `WARNING:`/`INFO:` line (`license-db-missing` or `-unusable`); never run
   a network `licenseid update` or regenerate unasked (ask; non-interactive: report only). If the preflight
@@ -137,14 +136,12 @@ folder URL gives a model SBOM; formats listed unread (`[reader-unsafe/remote]`):
 relay, never clone. For a refusal, redirect or model rule, read
 `references/git-url.md`.
 
-### A PyPI URL (0.24.0 and later)
+### A PyPI URL
 
 `loom wheel <url>` / `loom generate <url> -o FILE` take
 `https://pypi.org/project/<name>/[<version>/]` and read the wheel that fits the
 running Python and platform (Analyzed SBOM; another platform can give another
-SBOM); `loom project <url>` reads the sdist (Source SBOM). **Run it only with
-`uvx --from "pitloom>=0.25.2"` or when `loom --version` is 0.24.0 or later**:
-older versions (before 0.24.0) clone it as Git: on one, do not run it; report.
+SBOM); `loom project <url>` reads the sdist (Source SBOM).
 For a refusal, a pick, an over-cap file, the provenance record or a follow-up
 (enrich, validate), read `references/pypi-url.md`.
 
@@ -165,21 +162,21 @@ opts out. For which file wins or why a version differs, read
 
 ## Pinning element ids (the Loom ID registry)
 
-Element ids are content-addressed, so unchanged source reproduces them with
-no registry. A Loom ID registry (a JSON file) pins ids across runs whose
-inputs differ. It is used **only when declared**, never searched for:
+Unchanged source and options reproduce the element ids with no registry. A
+Loom ID registry (a JSON file) pins ids across runs whose inputs differ. It is used **only when declared**, never searched for:
 `--id-registry FILE`, else the `id-registry` config key. Nothing declared: no
 registry, silently. Declared but missing, invalid or an old version 3 or 2 file:
 one `ERROR:`, exit 1. No run ever creates one.
 
-**When the user asks to pin ids** ("pin the ids", "keep ids stable", "create
-or update an ID registry"), run `loom id generate PATH... -o FILE` or `loom
-id import SBOM -o FILE --project-dir PROJECT` yourself, without asking
-again, and report the exact command and every `INFO:`/`WARNING:`/`ERROR:` it
-printed. FILE is the one the user names,
-else the config's, else `loom-id-registry.json` in the project root. A
-rejected version 3 or 2 file: ask before deleting it (its pins are lost;
-non-interactive: stop and report the `ERROR:`).
+**When the user asks to pin ids** ("pin the ids", "keep ids stable", "create or
+update an ID registry") do it, without asking again: with an up-to-date SBOM,
+`loom id import SBOM -o FILE --project-dir PROJECT` (keeps the ids of what does
+not change, so merged fragments hold); else `loom id generate PATH... -o FILE`
+(new ids: registered fragments break). Report the exact command and every
+`INFO:`/`WARNING:`/`ERROR:` it printed. FILE is the one the user names, else the
+config's, else `loom-id-registry.json` in the project root. A rejected version 3
+or 2 file: ask before deleting it (its pins are lost; non-interactive: stop and
+report the `ERROR:`).
 
 **Before generating:** a declared registry is used: name the file, and say a
 run may add new ids to it (`--no-update-id-registry` stops that). None
@@ -207,8 +204,9 @@ prints `ERROR:` and exits 1 after the rewrite), read
 
 **Signed wheels.** A `RECORD.jws`/`RECORD.p7s` signature would stop verifying
 once `RECORD` changes, so Pitloom refuses the wheel (`ERROR:`,
-untouched). Check first: `unzip -l <wheel> | grep 'RECORD\.'` (no output and
-exit 1 means no signature). If found, **before** embedding read
+untouched). Check first:
+`python3 -I -m zipfile -l <wheel> | grep 'RECORD\.'` (no output and exit 1
+means no signature). If found, **before** embedding read
 `references/known-limitations-wheels.md` ("Signed wheels: what to tell the
 user"), explain it for their wheel, and ask before adding
 `--allow-signed-wheel` (non-interactive: don't; report the refusal and the
@@ -280,7 +278,10 @@ For `Build: ...` lines from an `--allow-build` run, read
 `references/build-timeout.md`; for `ID registry:` lines,
 `references/id-registry-log-lines.md` (routine unless `ERROR:`). When a line
 ends in a `[code]` (`[lfs-pointer]`, `[over-cap]`), read
-`references/messages.md` for what it means and what to tell the user; relay its advice, never run the fix. A
+`references/messages.md` for what it means and what to tell the user; relay its advice, never run the fix.
+`[reference-not-found]` (exit 1): a registered enrichment is out of date and the
+file at `-o` is still the old one. Asked to regenerate, follow `sbom-enrich`,
+"Troubleshooting: dangling references". A
 `[file-unreadable]` or `[dir-unlistable]` line means content Pitloom could not
 read is left out: never change permissions, ownership or files yourself.
 A `[credentials-unsafe/written]` `WARNING:` (the SBOM holds a credential, exit
@@ -316,8 +317,8 @@ but isn't. For the wording and bounds of any case, read
   read `references/messages.md` and relay its advice.
   Never install an extra, raise a ceiling or add `--trust-model-files` on your
   own. A failed read leaves a stub with a `WARNING:` (exit 0); a file whose
-  header contradicts its suffix is no model (`[model-wrong-format]`, no
-  `ai_AIPackage`), and `loom model FILE`/`loom enrich` refuse it (`ERROR:`,
+  header is neither its suffix's nor another format's is no model
+  (`[model-wrong-format]`, no `ai_AIPackage`), and `loom model FILE`/`loom enrich` refuse it (`ERROR:`,
   exit 1).
 - **Model producer, parameter count** exist for some formats only (no failure
   when absent); **a name ending `...~<hex>`, missing labels or `\u202e` in

@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-10
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -57,11 +57,13 @@ fails two valid SBOMs whose `created` times differ, as each file's
 `_:CreationInfo0` blank node becomes one node with two values
 (`sh:MaxCountConstraintComponent`; `../SKILL.md`, "Separate SBOMs").
 
-## Force a specific SPDX version
+## Require a specific SPDX version
 
-`spdx3-validate` auto-detects the SPDX version from each document's
-`@context`; override it if a document's `@context` is ambiguous or
-missing:
+`spdx3-validate` takes the SPDX version from each document's `@context`.
+`--spdx-version` (`3.0.0` or `3.0.1`) refuses a document of another version
+(`<file> has incompatible version ...`, exit 1). It does not stand in for a
+missing or unknown `@context`, which still fails (`No @context found in <file>`:
+not an SPDX 3 file; `<file> has unknown version @context ...`):
 
 ```bash
 spdx3-validate --json sbom.spdx3.json --spdx-version 3.0.1
@@ -73,7 +75,8 @@ spdx3-validate --json sbom.spdx3.json --spdx-version 3.0.1
 loom project . -o sbom.spdx3.json && spdx3-validate --json sbom.spdx3.json
 ```
 
-Or pipe it: with `-o -` stdout is the SBOM alone.
+Or pipe it: with `-o -` stdout is the SBOM alone. `Invalid JSON in -:` here
+usually means `loom` wrote no SBOM: read its `ERROR:` on stderr.
 
 ```bash
 loom project . -o - | spdx3-validate --json -
@@ -86,7 +89,24 @@ loom project . -o - | spdx3-validate --json -
   `ERROR: JSON Schema validation failed for <file>:` or `ERROR: SHACL
   Validation failed for <file>:` (`... failed on merged files:` for the
   merged graph), followed by the failing JSON path(s) and a description, on
-  stdout.
+  stdout. A file that could not be loaded is one line with no `ERROR:` tag
+  (`Invalid JSON in <file>: ...`, `File not found: <file>`), and no document is
+  checked.
+
+## Check why a wheel's SBOM was skipped
+
+`loom validate-wheel` prints `STATUS=skipped`, exit 0, for a format it has no
+validator for, and also for an embedded `.spdx3.json` that is damaged. Copy the
+member out (the `WARNING:` names it as `ENTRY=`), into a temporary file, and
+check that:
+
+```bash
+python3 -I -c "import sys, zipfile; open(sys.argv[3], 'wb').write(zipfile.ZipFile(sys.argv[1]).read(sys.argv[2]))" dist/mypackage-1.0.0-py3-none-any.whl mypackage-1.0.0.dist-info/sboms/mypackage-1.0.0.spdx3.json "${TMPDIR:-/tmp}/embedded.spdx3.json"
+loom fragment validate "${TMPDIR:-/tmp}/embedded.spdx3.json"
+```
+
+`Invalid JSON in ...` means the embedded SBOM is damaged: the user embeds it
+again (`sbom-generate`, "Embed an SBOM into a wheel"; never unasked).
 
 ## See also
 
