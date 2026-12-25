@@ -42,6 +42,7 @@ from pitloom.assemble.spdx3._dep_groups import Declared, DependencyGroup
 from pitloom.assemble.spdx3.deps_installed import (
     VERSION_FROM_LOCK,
     VERSION_FROM_PIN,
+    caller_list_entry,
 )
 from pitloom.assemble.spdx3.provenance import INSTALLED_DEPENDENCY_SOURCE
 from pitloom.core import claim as cm
@@ -76,8 +77,6 @@ _SPECIFIER: Final = "specifier"
 #: The key of a lock record that holds its version.
 _LOCK_VERSION_KEY: Final = "version"
 _LOCKED: Final = "locked_dependencies"
-#: Today's note of a version from a lock of today's form.
-_LOCK_NOTE: Final = "Version resolved: Project lock file"
 
 
 def entry_claims_of(entry: str) -> tuple[cm.Claim, ...] | None:
@@ -141,15 +140,17 @@ def _declared_claim(declared: Declared, listing: str) -> cm.Claim | None:
 
 def lock_version_entry(entry: str, package: str, rule: str | None = None) -> str:
     """The ``version`` entry of *package* from the lock whose entry is
-    *entry*, with *rule*; today's note for an entry with no claims. The note
-    of the lock's own entry is left to that entry.
+    *entry*, with *rule*. The note of the lock's own entry is left to that
+    entry. An entry that keeps no claim is a library caller's own words (every
+    lock reader writes claims): the version is that caller's, as for a list
+    given with no entry, and the words are not repeated in it.
 
     Raises:
         pitloom.messages.CodedValueError: A claim of *entry* breaks a rule
             (``claim-invalid/entry``)."""
-    claims = _lock_claims(entry, package)
-    if not claims:
-        return _LOCK_NOTE
+    claims = _lock_claims(entry, package) or _lock_claims(
+        caller_list_entry(_LOCKED), package
+    )
     return caller_entry(
         *(dataclasses.replace(claim, rule=rule, note=None) for claim in claims),
         of=_LOCKED,
@@ -287,8 +288,7 @@ def version_conflict(
     claims = entry_claims_of(version_entry(group, listing, lock_entry) or "") or ()
     typed = [found for found in passed if found is not None]
     locks = _lock_claims(lock_entry, group.name)
-    unnamed = _lock_agrees(group) and not locks
-    if len(claims) != 1 or len(typed) != len(passed) or unnamed:
+    if not locks or len(claims) != 1 or len(typed) != len(passed):
         return _as_conflict_1(group, listing, lock_entry)
     claim = claims[0]
     if standing.version_from == VERSION_FROM_LOCK:
