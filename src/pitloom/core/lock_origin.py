@@ -30,6 +30,7 @@ from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.locked_conflict import SeveralVersions, several_versions_conflicts
 
 __all__ = [
+    "LOCKED_DEPENDENCIES",
     "LockOrigin",
     "lock_claim",
     "lock_conflicts",
@@ -38,6 +39,8 @@ __all__ = [
     "lock_seed_facts",
 ]
 
+#: The field, and the provenance key, of a project's locked packages.
+LOCKED_DEPENDENCIES: Final = "locked_dependencies"
 #: The source kind of each ``Method`` word a lock source is read with.
 _KIND_BY_METHOD: Final[dict[str, cm.SourceKind]] = {
     "resolved_lockfile": cm.KIND_LOCK_FILE,
@@ -89,7 +92,7 @@ def lock_claim(origin: LockOrigin) -> cm.Claim:
         pitloom.core.internal_error.InternalError: As :func:`_lock_source`.
     """
     return cm.Claim(
-        field="locked_dependencies",
+        field=LOCKED_DEPENDENCIES,
         source=_lock_source(origin),
         asserter=cm.ORIGINATOR,
         basis=cm.DECLARED,

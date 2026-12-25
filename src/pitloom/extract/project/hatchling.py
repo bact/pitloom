@@ -49,6 +49,7 @@ from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
 from pitloom.extract.authors import author_entry, states_authors
 from pitloom.extract.project._optional_dependencies import (
     OPTIONAL_DEPENDENCIES_FIELD,
+    ExtrasClaim,
     add_optional_dependencies,
     extras_table,
 )
@@ -366,7 +367,7 @@ def metadata_from_hatchling(
         own=extras_table(
             _SOURCE_NAME, OPTIONAL_DEPENDENCIES_FIELD, cm.KIND_BUILD_BACKEND
         ),
-        claim=_hatch_claim("dependencies", OPTIONAL_DEPENDENCIES_FIELD),
+        read=ExtrasClaim(_hatch_claim("dependencies", OPTIONAL_DEPENDENCIES_FIELD)),
     )
 
     return metadata

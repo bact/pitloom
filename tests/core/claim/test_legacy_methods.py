@@ -94,7 +94,7 @@ _READ_ONLY = frozenset(
 def test_every_method_of_the_code_is_mapped() -> None:
     """A ``Method`` value the scan finds, or the docs list, is mapped."""
     found, unseen = source_methods(_ROOT / "src" / "pitloom")
-    assert "resolved_lockfile" in found
+    assert "yaml_frontmatter" in found
     assert not found & _READ_ONLY
     assert {where.rsplit(":", 1)[0] for where in unseen} == _UNSEEN
     assert not {normalise_legacy_method(m) for m in found} - _MAPPED
