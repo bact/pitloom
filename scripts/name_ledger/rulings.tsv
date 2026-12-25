@@ -19,6 +19,7 @@ claim-key	Note	ruled	name-ledger/README.md	2026-12-25	each of the 291 names take
 claim-key	Outcome	ruled	wiring-step-2/flip-rulings.md	2026-12-08	one string in the grammar of a claim with the key `Outcome`		
 claim-key	Package	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys; the quote is of all
 claim-key	Reason	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys; the quote is of all
+claim-key	Reason-Class	ruled	README.md	2026-12-09	(ruled 2026-12-09, step 9 Q12; JSON key `reason_class`; names ruled, Q17		the quote is of its row in the table of keys
 claim-key	Reference	ruled	basis.md	2026-12-17	so `Reference` is a claim key again		
 claim-key	Resolution-<n>	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys; the quote is of all
 claim-key	Rule	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: a page rules what the key holds (2026-12-08), not its name; the quote is of all
@@ -227,6 +228,7 @@ record-key	note	ruled	name-ledger/README.md	2026-12-25	each of the 291 names tak
 record-key	package	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys, in its one-line form; the quote is of all
 record-key	pair	ruled	wiring-step-8/questions.md	2026-12-09	an entry keeps `pair` and `grade`		
 record-key	reason	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `README.md`: in the table of keys, in its one-line form; the quote is of all
+record-key	reason_class	ruled	README.md	2026-12-09	(ruled 2026-12-09, step 9 Q12; JSON key `reason_class`; names ruled, Q17		
 record-key	ref	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `wiring-step-8/questions-7-to-12.md`: named inside an option on what a candidate holds; the quote is of all
 record-key	reference	ruled	basis.md	2026-12-17	so `Reference` is a claim key again		the quote has the same key in its one-line form, `Reference`
 record-key	resolution	ruled	name-ledger/README.md	2026-12-25	each of the 291 names taken		before that, `change.md`; the quote is of all

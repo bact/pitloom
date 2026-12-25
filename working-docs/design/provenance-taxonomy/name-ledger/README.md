@@ -103,8 +103,8 @@ then run it by hand.
 
 | Names | Page | In all | ruled | ruled, to change | proposed | taken, not ruled |
 | --- | --- | --- | --- | --- | --- | --- |
-| Key of a claim string | [keys.md](keys.md) | 26 | 25 | 0 | 0 | 1 |
-| Key of a JSON record | [keys.md](keys.md) | 59 | 57 | 1 | 0 | 1 |
+| Key of a claim string | [keys.md](keys.md) | 26 | 26 | 0 | 0 | 0 |
+| Key of a JSON record | [keys.md](keys.md) | 59 | 58 | 1 | 0 | 0 |
 | Slot of a conflict record | [keys.md](keys.md) | 2 | 2 | 0 | 0 | 0 |
 | Schema marker | [keys.md](keys.md) | 7 | 2 | 5 | 0 | 0 |
 | Prefix of a comment line | [keys.md](keys.md) | 3 | 2 | 1 | 0 | 0 |
@@ -134,7 +134,7 @@ then run it by hand.
 | Word of `source-kind` | [words.md](words.md) | 19 | 19 | 0 | 0 | 0 |
 | Word of `stand-in-technique` | [words.md](words.md) | 4 | 3 | 1 | 0 | 0 |
 | Word of `technique` | [words.md](words.md) | 40 | 40 | 0 | 0 | 0 |
-| Every name |  | 483 | 466 | 10 | 0 | 7 |
+| Every name |  | 483 | 468 | 10 | 0 | 5 |
 
 ## Names that break the naming rule
 

@@ -32,7 +32,7 @@ Spelt: the JSON key, each word with a capital, joined by hyphens; singular.
 | `Outcome` | `core.claim._outcome` | ruled, 2026-12-08 | [wiring-step-2/flip-rulings.md](../wiring-step-2/flip-rulings.md) |  |
 | `Package` | `core.claim._string` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `README.md`: in the table of keys; the quote is of all |
 | `Reason` | `core.claim._string` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `README.md`: in the table of keys; the quote is of all |
-| `Reason-Class` | `core.claim._string` | taken, not ruled | - |  |
+| `Reason-Class` | `core.claim._string` | ruled, 2026-12-09 | [README.md](../README.md) | the quote is of its row in the table of keys |
 | `Reference` | `core.claim._string` | ruled, 2026-12-17 | [basis.md](../basis.md) |  |
 | `Resolution-<n>` | `core.claim._string` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `README.md`: in the table of keys; the quote is of all |
 | `Rule` | `core.claim._string` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `README.md`: a page rules what the key holds (2026-12-08), not its name; the quote is of all |
@@ -81,7 +81,7 @@ Spelt: snake_case, singular.
 | `package` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `README.md`: in the table of keys, in its one-line form; the quote is of all |
 | `pair` | `conflict-2` | ruled, 2026-12-09 | [wiring-step-8/questions.md](../wiring-step-8/questions.md) |  |
 | `reason` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `README.md`: in the table of keys, in its one-line form; the quote is of all |
-| `reason_class` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | taken, not ruled | - |  |
+| `reason_class` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-12-09 | [README.md](../README.md) |  |
 | `ref` | `conflict-1`, `conflict-2` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `wiring-step-8/questions-7-to-12.md`: named inside an option on what a candidate holds; the quote is of all |
 | `reference` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-12-17 | [basis.md](../basis.md) | the quote has the same key in its one-line form, `Reference` |
 | `resolution` | `conflict-2`, `enrichment-2`, `fields-2`, `run-1` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `change.md`; the quote is of all |
