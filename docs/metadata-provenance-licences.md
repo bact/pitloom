@@ -13,7 +13,8 @@ provenance annotations and the `method` values, and the other parts:
 [Preserved artefact metadata](metadata-provenance-artifact-metadata.md),
 [Authors](metadata-provenance-authors.md). How Pitloom decides a licence
 from a licence file, rule by rule, is in
-[Licence decision rules](licence-decision-rules.md).
+[Licence decision rules](licence-decision-rules.md). How each field that names
+a licence is read is in [How a list of licences is read](licence-lists.md).
 
 ## How a licence source is chosen
 

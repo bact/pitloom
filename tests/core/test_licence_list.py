@@ -161,8 +161,7 @@ def test_the_files_of_a_hub_model_are_the_ones_read() -> None:
     row = LIST_READINGS["huggingface-licence-files"]
     # pylint: disable-next=protected-access
     names = huggingface_fetch._HF_LICENSE_FILENAMES
-    stems = dict.fromkeys(name.partition(".")[0] for name in names)
-    assert row.field == ", ".join(stems)
+    assert row.field == ", ".join(names)
 
 
 def test_the_files_of_a_project_are_the_ones_read() -> None:
