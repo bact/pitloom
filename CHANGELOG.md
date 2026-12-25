@@ -259,7 +259,7 @@ and this project adheres to
 - A fragment merge no longer loses the sources in `agrees` of a conflict record
   candidate ([#887])
 - The id of a provenance annotation says its kind: `Annotation-fields-1`,
-  `Annotation-run-1` (was `Annotation-1`, `RunRecord-1`) ([#000])
+  `Annotation-run-1` (was `Annotation-1`, `RunRecord-1`) ([#890])
 
 ### Fixed
 
@@ -462,6 +462,7 @@ and this project adheres to
 [#887]: https://github.com/bact/pitloom/pull/887
 [#888]: https://github.com/bact/pitloom/pull/888
 [#889]: https://github.com/bact/pitloom/pull/889
+[#890]: https://github.com/bact/pitloom/pull/890
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
