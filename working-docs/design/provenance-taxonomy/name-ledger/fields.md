@@ -22,7 +22,7 @@ Spelt: snake_case, singular, each part between dots.
 | `base_model` | `core.base_model_caller`, `core.base_model_conflict` and 5 more | taken, not ruled | - |  |
 | `base_model_match` | `enrich.provenance_kit._enricher` | taken, not ruled | [method-model-techniques.md](../method-model-techniques.md) |  |
 | `base_model_relation` | `core.base_model_caller_relations`, `core.base_model_conflict` and 4 more | taken, not ruled | - |  |
-| `byte_size` | `_loom_dataset_keys` | taken, not ruled | - |  |
+| `byte_size` | `_loom_dataset_keys`, `assemble.spdx3.dataset` | taken, not ruled | - |  |
 | `content_type` | `assemble.spdx3._document_files`, `assemble.spdx3._file_content_type` and 1 more | taken, not ruled | - |  |
 | `copyright_text` | `assemble.spdx3._file_header_claims`, `extract.copyright_notices` | taken, not ruled | - |  |
 | `creator` | `_loom_dataset_meta`, `core.dataset_merge` and 3 more | taken, not ruled | - |  |
@@ -90,7 +90,7 @@ Spelt: snake_case, singular, each part between dots.
 | `known_bias` | `extract.dataset.croissant` | taken, not ruled | - |  |
 | `license` | `_loom_dataset_meta`, `assemble.spdx3._document_conflicts` and 32 more | taken, not ruled | - |  |
 | `license_concluded` | `assemble.spdx3._fragments_concluded`, `extract._license_root` | ruled, 2026-12-24 | [name-ledger/README.md](../name-ledger/README.md) |  |
-| `locked_dependency` | `assemble.spdx3._dep_groups`, `assemble.spdx3._document_conflicts` and 9 more | taken, not ruled | - |  |
+| `locked_dependency` | `assemble.spdx3._dep_groups`, `assemble.spdx3._dep_version_record` and 10 more | taken, not ruled | - |  |
 | `model_format` | `core.model_format_entry`, `extract.ai_model.hdf5` | taken, not ruled | [model-claims-replay/format-fact.md](../../../implementation/model-claims-replay/format-fact.md) |  |
 | `name` | `assemble.spdx3._main_package_provenance`, `assemble.spdx3.deps_phantom` and 24 more | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) |  |
 | `other_serialization` | `extract._model_grouping_attach` | taken, not ruled | - |  |
@@ -165,7 +165,7 @@ Spelt: snake_case, singular, each part between dots.
 | `swhid` | `assemble.spdx3.provenance_git` | taken, not ruled | [wiring-step-6/git-and-pypi.md](../wiring-step-6/git-and-pypi.md) |  |
 | `type_of_model` | `extract._model_sidecar_facts`, `extract.ai_model._coreml_properties` and 6 more | taken, not ruled | - |  |
 | `variant_of` | `extract._model_variants` | taken, not ruled | - |  |
-| `verified_using` | `_loom_dataset`, `_loom_dataset_keys` and 8 more | taken, not ruled | [wiring-step-2/flip-rulings.md](../wiring-step-2/flip-rulings.md) | ruled as the key of a default |
+| `verified_using` | `_loom_caller`, `_loom_dataset` and 9 more | taken, not ruled | [wiring-step-2/flip-rulings.md](../wiring-step-2/flip-rulings.md) | ruled as the key of a default |
 | `version` | `assemble.spdx3._dep_claims`, `assemble.spdx3._dep_version_record` and 25 more | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) |  |
 | `writing_tool` | `extract.ai_model.coreml`, `extract.ai_model.onnx` | taken, not ruled | - |  |
 | `writing_tool_version` | `extract.ai_model.coreml`, `extract.ai_model.onnx` | taken, not ruled | - |  |

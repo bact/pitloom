@@ -345,6 +345,10 @@ MARKERS: dict[str, tuple[str, ...]] = {
         "which is not in the merged document",
         "reference(s) to elements not in the merged document",
     ),
+    "reference-type-invalid": (
+        "which is of the type ",
+        "reference(s) to elements of the wrong type",
+    ),
     "registry-conflict": (
         "is registered for both",
         "another run saved",

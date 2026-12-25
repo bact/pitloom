@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-16
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -68,8 +68,8 @@ A value of a [field read](#fields-read) holds a credential when it holds:
   host such as `build:42@ci:linux` counts; the host starts after the last `@`,
   as `git` reads it, so a password may hold, start or end with `@`:
   `alice:pw@x@host:o/r`);
-- a query nested too deeply to read (more than 16 `?`), or a PURL qualifier
-  still encoded after five decodes.
+- a query nested too deeply to read (more than 16 `?` in one parameter's
+  value), or a PURL qualifier still encoded after five decodes.
 
 A value is read past an invisible format character (a zero-width space, a byte
 order mark) and inside one pair of `<>` or quotes, as a client reads it. One the
@@ -155,14 +155,15 @@ annotation lists both values. A credential in either is written masked
 and the same credential is masked wherever it stands elsewhere in the SBOM,
 in an escaped or percent-encoded form too: the field that keeps the value,
 statements and provenance lines. The credential of an HTTP header or cookie is
-masked where it stands in a header. One that looks random (eight characters or
-more that read as no word, name or version) is also masked where it stands
-alone in free text (a description, a comment, a licence text); a name, a
-version or a type is never touched, and a token that reads as a word stays. The
-text around a credential stays, and an id is never changed. A credential that no conflict record holds is not masked by this step. The
-values are compared as the sources state them, so two that differ only in the
-credential are still two candidates. A user name alone on an `ssh` or `git`
-URL and a parameter that may be a credential only (`session`) are kept.
+masked where it stands in a header. Such a header credential that looks
+random (eight characters or more that read as no word, name or version) is also
+masked where it stands alone in free text (a description, a comment, a licence
+text); a name, a version or a type is never touched, and a token that reads as a
+word stays. The text around a credential stays, and an id is never changed. A
+credential that no conflict record holds is not masked by this step. The values
+are compared as the sources state them, so two that differ only in the
+credential are still two candidates. A user name alone on an `ssh` or `git` URL
+and a parameter that may be a credential only (`session`) are kept.
 
 Each is one `WARNING: ... the SBOM states it masked
 [credentials-unsafe/conflict-masked]`, and the fingerprint of an accepted
@@ -242,7 +243,7 @@ HTTP credential, keeping the scheme:
 - after an `Authorization` or `Proxy-Authorization` header name and `:` or `=`
   (quoted or not), the credential after `Bearer`, `Basic` or `token`, whatever
   its shape, and the `response=` (`Digest`) or `Signature=` (`AWS4-HMAC-SHA256`)
-  value on that line, also in escaped JSON (escaped up to three times) and as
+  value on that line, also in escaped JSON (escaped once or twice) and as
   a `("Authorization", "...")` pair. The scheme and the credential may be
   split by a line break of any kind or a terminal colour sequence
   (`Authorization: Bearer` on one line, the credential on the next), unless
@@ -257,7 +258,7 @@ HTTP credential, keeping the scheme:
 - after the word `Bearer` or `Basic` alone, a credential that looks random: 8
   characters or more holding a `~` or `+`, `=` padding, digits only, a word of
   20 letters or digits, or a word mixing a single lower-case letter with
-  capitals or digits (`dXNlcjpwYXNz`, `s3cr3t`) or holding digits as a key
+  capitals or digits (`dXNlcjpwYXNz`, `s3cr3t99`) or holding digits as a key
   does (`abcd1234`, `abcd12efgh`). Prose is kept: `the bearer of bad news`,
   `basic types/values`, `Basic tutorial2024`, `see Bearer RFC-6750-style`,
   `Basic Latin1Supplement`, `bearer requests.auth.HTTPBearer`, a file named
@@ -269,7 +270,7 @@ HTTP credential, keeping the scheme:
   `Job-Token`, `X-Auth-Token`, `X-Access-Token`, `Access-Token`,
   `X-Goog-Api-Key`, `X-Amz-Security-Token`, `X-Vault-Token`,
   `Ocp-Apim-Subscription-Key`, `X-JFrog-Art-Api` or `X-Registry-Auth` (any
-  case; also as a JSON or Python dictionary key, escaped up to three times, or
+  case; also as a JSON or Python dictionary key, escaped once or twice, or
   a `("X-Api-Key", "...")` pair), the value up to white space, a quote, `,` or
   `;`. Another name holding `Key` or `Token` (`Cache-Key`,
   `Public-Key`, `Session-Id`) is kept. A placeholder (`<your key>`,
@@ -305,10 +306,10 @@ is put on one line, so a URL on one line and an `@` on the next can read as
 one address (`https://example.org` then `admin@example.org` prints
 `https://***:***@example.org`; so do words joined only by no-break spaces),
 and a secret-named parameter with an empty value at a line end takes the next
-line as its value (`?token=` then `fatal: repository not found` prints
-`?token=***`), since that line may be the secret wrapped. Prose quoting a
-listed header name before another quoted word loses that word (`the
-"X-Api-Key", "Accept" headers` prints `"X-Api-Key", "***"`).
+line as its value (`https://h/x?token=` then `fatal: repository not found`
+prints `https://h/x?token=***`), since that line may be the secret wrapped.
+Prose quoting a listed header name before another quoted word loses that word
+(`the "X-Api-Key", "Accept" headers` prints `"X-Api-Key", "***"`).
 
 ## What you see
 
@@ -380,8 +381,9 @@ that does not quote it, as a credential may have been pasted by mistake
 
 In `setup.cfg` the list is `[tool:pitloom] accept-url-credentials`, one
 fingerprint per line or separated by commas or spaces. A bad entry is named by
-its position from 0 (`[tool:pitloom] accept-url-credentials entry 2: not a
-fingerprint`), without quoting it.
+its position from 0 (`[tool:pitloom] accept-url-credentials entry 2: must be a
+fingerprint (sha256: and 16 to 64 lowercase hex digits), got a string
+[config-invalid]`), without quoting it.
 
 ## By surface
 

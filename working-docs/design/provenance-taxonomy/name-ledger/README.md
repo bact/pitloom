@@ -205,6 +205,7 @@ could give would be missing above.
 | `assemble.spdx3._run_record_check` | `_default_valid` | `str(name)` |
 | `assemble.spdx3._run_record_write_out` | `_add_annotation` | `{VERIFIED_USING_FIELD: record}` |
 | `assemble.spdx3._run_record_write_out` | `_commented_hashes` | `name` |
+| `assemble.spdx3._run_record_write_out` | `_held_claims` | `name` |
 | `assemble.spdx3.provenance` | `build_enrichment_annotation` | `field` |
 | `assemble.spdx3.provenance` | `build_enrichment_annotation` | `joined_records(records)` |
 | `core.claim._conflict_json` | `conflict_statement` | `text.translate(_ESCAPES)` |

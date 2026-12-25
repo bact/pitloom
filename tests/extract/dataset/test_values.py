@@ -193,6 +193,8 @@ def test_stated_version(
         (10**20, None, True),
         (str(MAX_SAFE_INTEGER + 1), None, True),
         ("9" * 5000, None, True),
+        ("0" * 20 + "5", 5, False),
+        ("0" * 20, 0, False),
         (-5, None, True),
         (True, None, True),
         (False, None, True),

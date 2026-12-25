@@ -97,7 +97,7 @@ gave nothing adds a list, `source_outcome`
 with nothing in it is left out. An element can carry more than one `fields`
 statement, and its comment more than one `Metadata provenance/2:` line (a
 dependency whose authors and version both come from the installed
-environment has two, as in 0.25.2): read them all. A content fact reads,
+environment has two): read them all. A content fact reads,
 for example:
 
 ```json
@@ -161,14 +161,6 @@ The provenance information shows:
 
 - **Licence**: Detected from a `LICENSE` file, not author-declared
 
-This transparency is crucial for:
-
-- **Auditability**: Understanding where SBOM data comes from
-- **Trust**: Verifying the accuracy of metadata, and distinguishing
-  extracted facts from inferred/detected ones
-- **Machine consumption**: Automated tools can parse provenance
-- **Human review**: Manual inspection of data sources
-
 ## What the `method` values mean
 
 The `method` field in a provenance entry says *how* Pitloom arrived at a
@@ -195,7 +187,7 @@ the named file with no interpretation involved. In `detail = "minimal"`
 (the default), these no-`method` entries are dropped entirely when the
 source is a well-known, re-readable manifest (`pyproject.toml`,
 `setup.cfg`/`setup.py`; for a claim, a source of the kind `manifest`,
-`build-backend`, or a Hugging Face Hub `card` or `repository` file) --
+`build-backend`, `card`, `repository` or `companion-file`) --
 they add no signal beyond what's already implied by the native field. Set
 `detail = "full"` to see every field's source regardless. How the main
 package's version is computed by a build backend is a technique of its
@@ -230,10 +222,10 @@ Both say the same things, in this order of segments:
 | `Tool` | The tool Pitloom got it with, and its version (`fickling <version>`, `cisco-ai-provenance-kit 1.2.0`). |
 | `Reference` | Only with `Method: matched`: what identifies the reference set the value was matched against, when the tool's version alone does not ([Model Provenance Kit](model-provenance-kit.md#the-reference-set)). |
 | `Basis` | What the value rests on: see below. |
-| `Agrees` | Another source that states the same value: the label of its claim (a match the weights confirm, pointing at the card's base model; a pin the lock agrees with, pointing at the lock). |
+| `Agrees` | Another source that states the same value: the label of its claim (a match the weights confirm, pointing at the card's base model; a pin the lock agrees with where another declared range does not, pointing at the lock). |
 | `Reason` | Only with `Basis: not-measured`: why. |
 | `Rule` | The rule that chose the value: `latest` (the URL named no version), `running-environment` (a wheel picked for the running environment), `default-branch` (the Hub repository's default branch: its commit, or a file read there when no commit is known), `source-order` ([project metadata](metadata-provenance-project.md#conflicts)), `explicit-pin` ([a dependency's version](metadata-provenance-dependencies.md#version-conflicts)). |
-| `Value` | A fact no SPDX property holds, such as the hashes a merge writes out. |
+| `Value` | A fact no SPDX property holds, such as the hashes a merge writes out, or those the `loom` library measured. |
 
 `Technique` values of the content facts:
 
@@ -242,8 +234,8 @@ Both say the same things, in this order of segments:
 | `tensor-element-sum` | An AI model's parameter count: the sum of the element counts of its tensors (GGUF `tensor_infos`, Safetensors tensor shapes, ONNX `graph.initializer` and `graph.sparse_initializer`, PT2 `data/weights/model_weights_config.json` sizes, TensorFlow Lite tensor shapes over `subgraphs.tensors, buffers`, each buffer once, Core ML ML Program constant tensor shapes, settings left out, each weight blob once). All stored tensors count, but for Core ML: [what that means](ai-model-formats.md#what-the-count-counts). |
 | `element-count` | A count of things Pitloom met one by one (`Basis: measured`): the length (`<key>.length`) of a GGUF array of strings or of arrays, a ZIP model archive's member count (`archive_member_count`, central directory). |
 | `stated-count` | A count a header states, taken as it is (`Asserter: originator`, `Basis: declared`; Pitloom counted nothing): the length of a GGUF array of numbers or booleans, or of an array not read to its end; a CRFsuite model's parameter count (`FEAT` feature count, one weight each). |
-| `content-hash` | A hash of the content. A hash Pitloom measured has no entry of its own where [the run record](metadata-provenance-run-record.md#the-run-record) says so; an entry says it was not measured, or came from elsewhere. |
-| `merkle-root` | A project's or a wheel's own hash: the SHA-256 Merkle root over its files' hashes, each measured by Pitloom ([Package hash](wheel-sbom.md#package-hash)). It has no `Source`. |
+| `content-hash` | A hash of the content. A hash Pitloom measured has no entry of its own where [the run record](metadata-provenance-run-record.md#the-run-record) says so; an entry says it was not measured or came from elsewhere, or names in its `Value` the hashes that were (a `loom` run, whose `Tool` is `pitloom.loom`, or a merge). |
+| `merkle-root` | A project's or a wheel's own hash: the SHA-256 Merkle root over its files' hashes, each measured by Pitloom ([Package hash](wheel-sbom.md#package-hash)); it has no `Source`. Also a `loom` dataset directory's, whose `Source` is the directory. |
 | `byte-count` | A size counted from the bytes read. |
 | `file-stat` | A size taken from the file system without reading the content. |
 | `caller-frame` | The script and function that made a [`loom` call](python-api-tracking.md#provenance-of-a-run), found on the Python call stack. |
@@ -261,6 +253,7 @@ Basis: detected`.
 | `measured` | Pitloom read or counted the thing itself: content (`byte-count`, `content-hash`, entries counted) or the file system (`file-stat`). |
 | `declared` | Stated by the source and not checked (a file's own metadata, an archive header, a Git LFS pointer, a Hub card, a registry's record), or [derived by Pitloom from one](metadata-provenance-model-claims.md#measured-or-declared). |
 | `detected` | Found by another party's service (the Hub's parameter count, a tag the Hub adds). |
+| `inferred` | Worked out from other facts, such as a concluded licence or a relation told by a Hub tag. |
 | `lower-bound` | A read stopped at its limit: "at least N". |
 | `not-measured` | Not read, and nothing declared; always with a `Reason`. |
 
@@ -269,8 +262,8 @@ Basis: detected`.
 version can write, with the run-record setting that caused it.
 
 For a dataset in `loom` (a file or a directory; the
-[Python API](python-api-tracking.md)), a fact is written as follows; a hash
-read in full has no entry:
+[Python API](python-api-tracking.md)), a fact is written as follows. The
+fragment of a run has no run record, so each hash it measured has an entry:
 
 - A file over `max-dataset-hash-bytes` has no hash, and its `verified_using`
   entry reads `Source: data.csv | Kind: artifact-content | Asserter:
@@ -278,9 +271,18 @@ read in full has no entry:
   not-measured | Reason: over-dataset-hash-size`. Its size is recorded from
   `stat()`, and `byte_size` reads `... | Technique: file-stat | Basis:
   measured`.
-- A file hashed in full has its size, counted from the bytes read, and a
-  `byte_size` entry with `Technique: byte-count | Basis: measured`.
-- A directory over the cap: the same `verified_using` entry, and no size.
+- A dataset file hashed in full: its `verified_using` entry reads `Source:
+  data.csv | Kind: artifact-content | Asserter: sbom-tool | Method: derived |
+  Technique: content-hash | Tool: pitloom.loom | Basis: measured | Value:
+  sha256:<hex>, sha512:<hex>` (a hash another tool adds in a merge is not
+  among them), and so do those of its `software_File`, the run's script and a
+  model's `path=`. Its size is counted from the bytes read, with `Technique:
+  byte-count`.
+- A directory hashed in full: the same with `Technique: merkle-root`, and
+  no size. With a Git LFS pointer among its files the root rests on a hash
+  Pitloom did not check: `Basis: declared`.
+- A directory over the cap has no hash and no size, and the
+  `verified_using` entry of a file over the cap (`Technique: content-hash`).
 - An over-cap file under 1,024 bytes (it might be a Git LFS pointer, and
   Pitloom never reads past the cap to tell) gets no size, and `byte_size`
   reads `Technique: file-stat | Basis: not-measured | Reason:
@@ -288,7 +290,8 @@ read in full has no entry:
   `Reason: over-size-number-limit`.
 - A Git LFS pointer gets no size (its own is not the content's), and its hash
   reads `Source: data.bin | Kind: pointer | Location: oid | Asserter:
-  originator | Technique: pointer-oid | Basis: declared`.
+  originator | Technique: pointer-oid | Basis: declared`. That entry is on
+  the dataset, not on its `software_File`.
 - A file the system refuses to read has no hash, and its `verified_using`
   entry reads `... | Technique: content-hash | Basis: not-measured | Reason:
   file-unreadable`; its size is from `stat()`, or, under 1,024 bytes,
@@ -299,22 +302,26 @@ read in full has no entry:
   `dir-unlistable`, and no size.
 - A file or directory gone while it was read is absent: no entry.
 
+A `byte_size` above 2^53-1 that a library caller states is not written; its
+entry names the caller (or the source a typed claim gives) and reads `Basis:
+not-measured | Reason: over-size-number-limit`, with the caller's own provenance text as `Note`.
+
 `detail = "minimal"` (the default) filters both forms of an entry. It leaves
 out an entry only when it is a plain statement of a transparent source (a
-manifest such as `pyproject.toml`, a Hub card or file): in a claim string, an `originator` claim,
-`declared`, with no method, technique, change or superseded value, not read
-from the `classifiers`; in an old-form string, one with no `Method`,
-`Evidence`, `Normalized-From`, `Narrowed-From`, `Deprecated-License-Id` or
-`classifiers` location. Anything else is kept, so a claim from a manifest that says how its
-value was got or changed stays, and so does a string that cannot be read
-whole. An entry holding a claim that a kept claim names in `Agrees` is kept
-too, so `Agrees` names a claim in the statement (the card's
-`base_model` claim beside a weight match that agrees with it), but for a
-dependency's version: the lock it names is the main package's
-`locked_dependency` claim. A claim is
-named when its source label and each facet the `Agrees` entry records (kind,
-asserter, basis) are its own. A `base_model` or `version` entry whose own
-claim has `Agrees` is kept too. `detail = "full"` keeps every entry.
+manifest such as `pyproject.toml`, a Hub card or file, a file beside a model):
+in a claim string, an `originator` claim, `declared`, with no method,
+technique, change or superseded value, no `Rule` that kept it over another
+source's, not read from the `classifiers`; in an old-form string, one with no
+`Method`, `Evidence`, `Normalized-From`, `Narrowed-From`,
+`Deprecated-License-Id`, such a `Rule` or `classifiers` location. Anything else is kept, so a
+claim from a manifest that says how its value was got or changed stays, and so
+does a string that cannot be read whole. An entry holding a claim that a kept
+claim names in `Agrees` is kept too, so `Agrees` names a claim in the statement
+(the card's `base_model` claim beside a weight match that agrees with it), but
+for a dependency's version: the lock it names is the main package's
+`locked_dependency` claim. A claim is named when its source label and each
+facet the `Agrees` entry records are its own. A `base_model` or `version` entry
+whose own claim has `Agrees` is kept too. `detail = "full"` keeps every entry.
 
 ## Paths in `Source`
 
@@ -346,28 +353,27 @@ its path from there, and any other by its name (a dataset directory by its
 name, its card as `<name>/README.md`). A label the caller gives
 (`read_croissant(..., label=...)`) is written as given.
 
-The path is judged as a path, never as text. A file the project scan
-finds is spelt as its directory lists it; a path a manifest states (a
-licence file, a version file) as the manifest spells it. A Croissant file
-or a dataset directory the library is given is found below the current
-directory by what the file is, not by how its path was typed (a symbolic
-link, another letter case, macOS `/tmp` for `/private/tmp`), and each
-part is spelt as its directory lists it. On Linux and macOS a backslash
-can be part of a file name (`c\d.py`); it stays, and is not read as a
-separator. A `Source` is in Unicode normalisation form C (NFC), as an ID
-registry key is, when it names a model file read from disk, the project
-file a version was read from, or what a dataset reader of the library
-(`read_croissant`, `read_dataset_card`) was given; other entries of a
-project file and the labels of a `loom` run are not yet: they are written
-as listed or typed. In NFC a name one file system stores decomposed (`e`
-and a combining accent) and another composed is one `Source`; two files
-of one Linux directory whose names differ only in that form share a
-`Source`. A claim keeps the name as the directory lists it beside it, as
-`Listed`, only when the two differ:
-`"source": "caf\u00e9.py", "listed": "cafe\u0301.py"` (the dataset
-readers write none). On a volume that stores names decomposed, as older
-macOS volumes do, the listed form is the volume's and may not be what
-the author typed.
+The path is judged as a path, never as text. A file the project scan finds is
+spelt as its directory lists it; a path a manifest states (a licence file, a
+version file) as the manifest spells it. A Croissant file or a dataset
+directory the library is given is found below the current directory by what the
+file is, not by how its path was typed (a symbolic link, another letter case,
+macOS `/tmp` for `/private/tmp`), and each part is spelt as its directory lists
+it. On Linux and macOS a backslash can be part of a file name (`c\d.py`); it
+stays, and is not read as a separator. A `Source` is in Unicode normalisation
+form C (NFC), as an ID registry key is, when it names a model file read from
+disk, the project file a version was read from or a [file's own
+claims](metadata-provenance-project.md#files) are of, or what a dataset reader
+of the library (`read_croissant`, `read_dataset_card`) was given; other entries
+of a project file (a licence) and the labels of a `loom` run are not: they are
+written as listed or typed. In NFC a name one file system stores decomposed
+(`e` and a combining accent) and another composed is one `Source`; two files of
+one Linux directory whose names differ only in that form share a `Source`. A
+claim keeps the name as the directory lists it beside it, as `Listed`, only
+when the two differ: `"source": "caf\u00e9.py", "listed": "cafe\u0301.py"` (the
+dataset readers write none). On a volume that stores names decomposed, as older
+macOS volumes do, the listed form is the volume's and may not be what the
+author typed.
 
 The escaping of a one-line form ([provenance examples](#provenance-examples))
 applies after the path is made: the file `data/c\d.json` is

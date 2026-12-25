@@ -223,9 +223,11 @@ from what its installed copy states:
   `CODE_OF_CONDUCT`, `OPEN_SOURCE_LICENSES`) or of bundled code (a path with
   `vendor`, `bundled`, `dependencies`, `third party` or `3rd party`) never
   counts.
-- Its PyPI record is asked only when the installed copy names no licence, and
-  is then read with it: before a licence file in words of its own is declared,
-  and beside a value that names none (`Dual`), which gives way.
+- Its PyPI record is asked when the installed copy states no licence, and when
+  it has a licence file in words of its own and names none. It is then read
+  with the copy: a licence it states goes before that file, and before a value
+  that names none (`Dual`). With no such file, that value stays declared and the
+  record is not asked.
 
 | Dependency | Declared | Concluded | `Rule` |
 | --- | --- | --- | --- |

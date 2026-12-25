@@ -145,8 +145,14 @@ def _names_no_one(statement: LicenseStatement) -> bool:
 
 def _disagree(declared: Sequence[RootRead], caller: RootLicence | None) -> bool:
     """Whether the licences *declared*, and the one the *caller* concludes,
-    differ or cannot be compared. A text that declares none is no side, but
-    for a broken expression and for one of several values naming none."""
+    differ or cannot be compared. Several statements of one value are one,
+    in the SBOM too, whatever it names (``BSD``). A text that declares none
+    is no side, but for a broken expression and for one of several values
+    naming none."""
+    values = [r.licence.value for r in declared]
+    values += [] if caller is None else [caller.value]
+    if len(set(map(licence_of, values))) < 2:
+        return False
     if len(declared) > 1 and any(r.is_broken or r.is_value for r in declared):
         return True
     sides = [read.statement for read in declared if read.declares]
@@ -203,17 +209,23 @@ def _declared_of(
     main_text = "" if main is None else same_words(main.text)
     declared = [r for r in stated if r.declares]
     kept = [r for r in stated if r.declares or r is main or r.is_value or r in listed]
-    if named is None:
+    # nothing gives way when none names a licence, but the value taken is said
+    instead = main.licence.value if named is None and main and main.is_value else named
+    if instead is None:
         return kept
-    passed = [
-        r
-        for r in stated
-        if r not in listed
-        # the text of a file the metadata names gives no way to a file
-        and not (r.is_named_text and r is heard.settled)
-        and not is_unsettled(r, stated)
-        and _passed_over(r, concluded=concluded)
-    ]
+    passed = (
+        []
+        if named is None
+        else [
+            r
+            for r in stated
+            if r not in listed
+            # the text of a file the metadata names gives no way to a file
+            and not (r.is_named_text and r is heard.settled)
+            and not is_unsettled(r, stated)
+            and _passed_over(r, concluded=concluded)
+        ]
+    )
     unheard = [
         r
         for r in heard.others
@@ -225,7 +237,7 @@ def _declared_of(
     # a value one of the classifiers states too is declared by it
     values = {r.licence.value.casefold() for r in listed}
     said = (r for r in [*passed, *unheard] if r.licence.value.casefold() not in values)
-    say_passed_over(said, named, project)
+    say_passed_over(said, instead, project)
     return [r for r in kept if r not in passed]
 
 
@@ -296,21 +308,35 @@ def _noted(
     return tuple(licences), settled
 
 
+def _without_held(
+    declared: Sequence[RootRead], held: Iterable[RootRead]
+) -> list[RootRead]:
+    """*declared* without the metadata's statement that is the whole text of
+    a file, one of those *held*: it says what that file does."""
+    texts = {same_words(r.text) for r in held}
+    return [r for r in declared if same_words(r.text) not in texts]
+
+
+# pylint: disable-next=too-many-arguments
 def _in_conflict(
     declared: Sequence[RootRead],
     caller: RootLicence | None,
     listed: Sequence[RootRead],
     recorded: set[str],
     project: str,
+    *,
+    held: Iterable[RootRead],
 ) -> bool:
     """Whether the licences *declared* for *project*, *listed* the classifiers
     among them, and the *caller*'s disagree in more than a conflict already
-    *recorded* says; a file that differs from the metadata is said."""
+    *recorded* says; a file that differs from the metadata is said, but for
+    those whose whole text the metadata holds (*held*)."""
     values = {licence_of(r.licence.value) for r in declared}
     apart_by = partial(_disagree_beside, listed)
     if (recorded and values <= recorded) or not apart_by(declared, caller):
         return False
-    say_differing_file(declared, project, recorded, partial(apart_by, caller=None))
+    own = _without_held(declared, held)
+    say_differing_file(own, project, recorded, partial(apart_by, caller=None))
     return True
 
 
@@ -379,6 +405,13 @@ custom_texts`). *hold_own_text*: another source is to be asked first, so
         return RootLicences(_alone(metadata), caller)
     return RootLicences(
         *_noted(declared, caller or concluded, heard.left_out, caller),
-        _in_conflict(declared, caller, heard.listed, recorded, metadata.name),
+        _in_conflict(
+            declared,
+            caller,
+            heard.listed,
+            recorded,
+            metadata.name,
+            held=(r for r in files if r not in apart),
+        ),
         found,
     )

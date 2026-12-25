@@ -75,8 +75,9 @@ LICENSE_FILE_NAMES_LICENSES: Final = Summary(
     template="FILE=%(file)s: licence file names licences but holds the text of "
     "none; none read from it",
     meaning="A licence file that says in its own words which licences apply "
-    "(Licensed under either of ...). The licence concluded is from another "
-    "source.",
+    "(Licensed under either of ...). The licence concluded, if any, is "
+    "from another source; the line of a dependency does not say whether there is "
+    "one.",
     topic=_TOPIC,
 )
 LICENSE_FILE_NAMES_LICENSES_OPEN: Final = Summary(

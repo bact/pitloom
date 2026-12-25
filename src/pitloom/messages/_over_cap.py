@@ -360,8 +360,9 @@ SETTING_VARIANTS: Final[dict[str, Message]] = {
         "A size or count is larger than the largest integer canonical JSON "
         "writes, 2**53-1 (the fixed setting size_number_limit of the run "
         "record).",
-        "Did not write it; a size loom measured is recorded as not measured, "
-        "reason over-size-number-limit.",
+        "Did not write it; the size of a dataset, measured by loom or stated by "
+        "a library caller, is recorded as not measured, reason "
+        "over-size-number-limit.",
         "Tell the user which value was too large to write; the limit is fixed.",
     ),
 }

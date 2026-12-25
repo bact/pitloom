@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -25,11 +25,12 @@ Available on `project`/`generate`/`model`/`enrich`/`wheel`/`embed-wheel`/`env`
   (`--output cannot be used when embedding multiple wheels [option-conflict]`).
 - `--config FILE` -- read `[tool.pitloom]` from *FILE* instead of the
   target's own `pyproject.toml`. On a project target (`project`, `generate` on
-  a project directory or sdist, `embed-wheel --project-dir`) it replaces the
-  project's own config outright, not merges with it. On every other target
-  (`wheel`, `env`, `model`, `enrich`, `embed-wheel` without `--project-dir`)
-  it is the *only* config that target can get: none of them read the current
-  directory or the target's own location. A relative path inside *FILE*
+  a project directory or sdist, `embed-wheel --project-dir`, `enrich
+  --project-dir`) it replaces the project's own config outright, not merges
+  with it. On every other target (`wheel`, `env`, `model`, `enrich` and
+  `embed-wheel` without `--project-dir`) it is the *only* config that target
+  can get: none of them read the current directory or the target's own
+  location. A relative path inside *FILE*
   (`id-registry`, a fragment's `path`) resolves against *FILE*'s directory. A
   missing or invalid *FILE* is an `ERROR:`, except under `embed-wheel --sbom`,
   where it is not read and only warns. The replaced project config is not
@@ -60,9 +61,11 @@ Available on `project`/`generate`/`model`/`enrich`/`wheel`/`embed-wheel`/`env`
   document identity matching, see [Enrich an SBOM](cli.md#enrich-an-sbom)). On by
   default; see [Dependency sources and precedence](dependency-sources.md).
 - `-v` / `--verbose` -- on `project`/`generate` with a project directory or
-  sdist: log each effective option on stderr as `INFO: OPTION=<name>
-  SOURCE=<source> VALUE=<value>` (an sdist's own `pyproject.toml` source is
-  its member, e.g. `demo-1.0.0.tar.gz:pyproject.toml`). `wheel`/`env`/`model`/
+  sdist: log the target, config file, output path, `pretty`,
+  `describe_relationship` and the creation settings on stderr as `INFO:
+  OPTION=<name> SOURCE=<source> VALUE=<value>` (an sdist's own
+  `pyproject.toml` source is its member, e.g.
+  `demo-1.0.0.tar.gz:pyproject.toml`). `wheel`/`env`/`model`/
   `enrich` log `PITLOOM_VERSION`, the target, `OUTPUT_PATH` (`-`: standard
   output; none for `wheel --embed` without `-o`, which writes no copy) and,
   when given, the `PROJECT_DIR` of `enrich` and `wheel`. On every command that

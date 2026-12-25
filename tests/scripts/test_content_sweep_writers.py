@@ -381,7 +381,8 @@ def test_the_loom_driver_writes_the_same_bytes_and_reaches_w7_and_w8(
     assert '"technique":"pointer-oid"' in entries["pointer"]
     assert '"reason":"over-dataset-hash-size"' in entries["big.bin"]
     assert '"technique":"file-stat"' in entries["big.bin"]
-    assert "data.csv" not in entries
+    assert '"technique":"content-hash"' in entries["data.csv"]
+    assert '"tool":"pitloom.loom"' in entries["data.csv"]
     for folder in ("a", "b"):
         text = (tmp_path / folder / "sbom.json").read_text("utf-8")
         assert '"created": "2026-01-01T00:00:00Z"' in text

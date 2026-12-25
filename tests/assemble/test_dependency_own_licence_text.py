@@ -150,6 +150,48 @@ def test_a_file_with_no_text_leaves_the_licence_to_pypi(
     ]
 
 
+@pytest.mark.parametrize("own", [False, True])
+def test_a_line_does_not_say_none_is_concluded_before_pypi_is_asked(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, own: bool
+) -> None:
+    names = b"This package is released under the MIT License. See the home page."
+    files = {"licenses/COPYING": names, **({"licenses/LICENSE": _OWN} if own else {})}
+    with caplog.at_level(logging.INFO, logger="pitloom"), detail_lines(True):
+        found = _dependency(tmp_path, "", files, {"license_expression": "MIT"})
+    assert found == _MIT
+    assert [m for m in caplog.messages if "COPYING" in m] == [
+        "FILE=loomdep-1.0.dist-info/licenses/COPYING: licence file names licences "
+        "but holds the text of none; none read from it"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("info", "declared", "instead"),
+    [
+        ({"license": "GPL"}, "GPL", "GPL"),
+        (
+            {"classifiers": ["License :: Other/Proprietary License"]},
+            _OWN_TEXT,
+            "Other/Proprietary License",
+        ),
+    ],
+    ids=["value", "vague-classifier"],
+)
+def test_a_value_dropped_for_one_that_names_none_is_said(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    info: dict[str, Any],
+    declared: str,
+    instead: str,
+) -> None:
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        found = _dependency(tmp_path, "License: Dual\n", _OWN, info)
+    assert found.declared == [declared]
+    passed = [m for m in caplog.messages if "'Dual' names no SPDX licence" in m]
+    assert len(passed) == 1
+    assert passed[0].endswith(f"passed over for {instead}")
+
+
 @pytest.mark.parametrize("value", ["GPL", "GNU GPL", "BSD", "GPL or commercial"])
 def test_a_value_that_tells_of_a_licence_keeps_pypi_out(
     tmp_path: Path, value: str

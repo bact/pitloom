@@ -188,7 +188,7 @@ def _pointer_claim(label: str, field: str) -> cm.Claim:
 
 
 def _w6_w7(label: str) -> tuple[cm.Claim, LegacyForm, str]:
-    """W6 and W7 (and W8's pointer hash): ``_loom_caller.pointer_provenance``
+    """W6 and W7 (and W8's pointer hash): ``_loom_caller.hash_provenance``
     and ``_document_files._emit_file_header_metadata``, each
     ``provenance_segment(provenance_source(label), "Method",
     LFS_POINTER_METHOD)``."""

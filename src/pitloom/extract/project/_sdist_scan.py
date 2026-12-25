@@ -62,11 +62,14 @@ class ArchiveMembers(NamedTuple):
     member over its cap (see :func:`_read_member`) maps to that
     :class:`~pitloom.messages.files.Cap`.
     *licence* holds the project's licence sources by basename (see
-    :func:`_licence_member_names`); one over the cap is left out."""
+    :func:`_licence_member_names`); one over the cap is left out.
+    *licence_names* are the basenames of all of those, each read or warned
+    about."""
 
     root: dict[str, bytes | Cap]
     files: list[ProjectFile]
     licence: dict[str, bytes]
+    licence_names: frozenset[str]
 
 
 class _HashingReader:
@@ -234,7 +237,8 @@ def _scan(
     strip_top = _top_directory([e[0] for e in entries_list], (PKG_INFO,))
     names = [] if root_only else [e[0] for e in entries_list]
     licence_names = _licence_member_names(names, archive)
-    members = ArchiveMembers({}, [], {})
+    basenames = frozenset(name.rsplit("/", 1)[-1] for name in licence_names)
+    members = ArchiveMembers({}, [], {}, basenames)
     for name, open_member in entries_list:
         basename = name.rsplit("/", 1)[-1]
         wanted = _wanted_root(name, basename, members)

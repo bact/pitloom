@@ -171,6 +171,14 @@ _CASES: dict[
         [],
         {"LICENSE": _TIE + _BESIDE.format("MIT"), "COPYING": _NEAR_MIT},
     ),
+    # beside what is stated, not the variant that would be concluded of it
+    "near-miss-blocks-a-family": (
+        "GPLv2",
+        {"LICENSE": _NEAR},
+        ["GPL-2.0"],
+        [],
+        {"LICENSE": _NEAR_MIT + _BESIDE.format("GPL-2.0")},
+    ),
     "several-blocks": (
         "MIT",
         {"LICENSE": MIT_TEXT + b"\n\n" + APACHE_TEXT},

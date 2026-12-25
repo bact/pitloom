@@ -38,8 +38,10 @@ conflict.
 
 - If they **agree**, or only one source states a licence, there is one
   `hasDeclaredLicense` and one `hasConcludedLicense`, pointing at the same
-  licence. A licence name LicenseID reads as the other value's id (a
-  classifier's `MIT License` and a detected `MIT`, both `MIT`) agrees too.
+  licence (but a bare `GPL-2.0` is concluded as `GPL-2.0-only`, and a text
+  that names no licence concludes none). A licence name LicenseID reads as
+  the other value's id (a classifier's `MIT License` and a detected `MIT`,
+  both `MIT`) agrees too.
   Which licence is concluded when one says more than the other is in
   [What Pitloom concludes](licence-decision-rules.md#what-pitloom-concludes-for-a-project).
 - If they **disagree**, each is still declared -- pointing at different
@@ -224,8 +226,8 @@ The reading uses the SPDX License List the `licenseid` wheel ships, not the
 LicenseID database: the same value gives the same reading with or without
 one. Only licence-text detection needs the database (`licenseid update
 --source packaged`), and only for a text long enough to be a licence: a
-declared name such as `New BSD` never looks it up, and says nothing. When
-the project declares a licence and the database is only missing,
+declared name such as `New BSD` never looks it up, and says nothing of it.
+When the project declares a licence and the database is only missing,
 `licenseid database not found` (`license-db-missing`) is said once at
 `INFO:`: only the `LICENSE`-file check is skipped. A declared full licence
 text says it once at `WARNING:`, as it is kept as written, and so does a
@@ -409,9 +411,9 @@ heading or an underlined reStructuredText title -- and `Version
 N, <date>` lines and its `Everyone is permitted to copy and distribute
 verbatim copies` line): a project notice before or after the licence text,
 or under such a title written inside a sentence, is kept. Several notices
-are joined by a line break in file order, a repeat left out; the
-provenance names the files they came from (`method:
-copyright_notice_lines`).
+are joined by a line break in file order, a repeat left out; the main
+package's provenance names the files they came from (`method:
+copyright_notice_lines`), a dependency's text has no entry.
 
 When no file holds a notice, the copyright text is `NOASSERTION`, with no
 provenance: Pitloom does not say the package has none (`NONE`). A licence

@@ -12,7 +12,7 @@ See also: [Metadata provenance](metadata-provenance.md) for the statements
 and the claim form, [source outcomes](metadata-provenance-source-outcomes.md)
 and [the run record](metadata-provenance-run-record.md).
 
-The provenance annotations and comment lines of the next release differ from
+The provenance annotations and comment lines of Pitloom 0.26.0 differ from
 those of Pitloom 0.25.2. No backward compatibility is kept: Pitloom writes
 only the new form, and a consumer that reads the 0.25.2 form must change.
 `loom merge` keeps a statement of the old form from an older fragment as it
@@ -72,12 +72,12 @@ record and the `Source` of a dataset file read with no label.
 | Dependency | `dependencies` | `dependency` |
 | Dependency | `declared_constraint` | none: no element holds the requirement text |
 | Main package, dependency | `license`, of the first licence declared, on the package or the licence element; nothing for the one concluded | `license`, on the package alone: a claim for each licence declared and one for the licence concluded, with the `Rule` that decided it ([the licence claims](metadata-provenance-licences.md#the-licence-claims-of-a-package)) |
-| Dependency | `version` (a `note`) | `version`, a claim (`Kind: environment`, `lock-file` or `pin-file`) |
+| Dependency | `version` (a `note`) | `version`, a claim (`Kind: environment`, `lock-file` or `pin-file`; `caller` for a list a library caller gives) |
 | AI model | `hyperparameters.<key>`, `properties.<key>` | `hyperparameter.<key>`, `property.<key>` |
 | AI model | `inputs`, `outputs`, `datasets`, `originators` | `input`, `output`, `dataset`, `author` |
 | AI model | `format_version` | `format_version`: stated in the file (`declared`), looked up from a version it states (a Keras HDF5 generation, `code-lookup`) or implied by its format (`.keras` `v3`, `format-implied`) |
 | AI model | none | `model_format`, how Pitloom told the file's format |
-| AI model | `framework` | none |
+| AI model | `framework`, `framework_version` | none |
 | AI model named from its file | `name: Source: Pitloom generator \| Method: file_name_stem` | `name: Source: wdemo/stories260K.gguf \| Kind: artifact-name \| Container: wdemo-1.0.0-py3-none-any.whl \| Asserter: sbom-tool \| Method: synthesized \| Technique: file-name-stem \| Basis: inferred` |
 | Licence that is one of a family another source names | a conflict record | no record: the licence is concluded, `Rule: narrowed`; between two sources of the metadata, a claim of each on the package ([families](metadata-provenance-licences.md#families-of-licences)) |
 | `loom` run | `package: Source: train.py \| Method: inspect_caller (tool: pitloom.loom, function: fit)` | `package: Source: train.py \| Kind: caller \| Location: fit \| Asserter: sbom-tool \| Method: derived \| Technique: caller-frame \| Tool: pitloom.loom \| Basis: measured`; no entry when no caller is found (was `Source: unknown`) |
