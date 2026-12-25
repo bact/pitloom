@@ -13,4 +13,5 @@ terms](../../metadata-provenance-terms.md).
 
 A word of `selection-rule`: the rule by which one candidate was selected.
 
-Nothing tells the candidates apart, so no one of them is chosen.
+No rule chose between the candidates: none was passed over, or no one of them is
+chosen.

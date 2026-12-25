@@ -14,6 +14,7 @@ terms](../../metadata-provenance-terms.md).
 A word of `reason`: why there is no value, or why a source gave less than it
 holds.
 
-A download address was not allowed, or led away from the file asked for.
+An address was not allowed: that of a download, one it led to, or the
+`HF_ENDPOINT` set for a model comparison, which then was not started.
 
 Reason class: [`policy`](policy.md).

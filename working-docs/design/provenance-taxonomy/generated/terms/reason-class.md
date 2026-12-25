@@ -16,8 +16,8 @@ See also: [../README.md](../README.md) (every generated file) and
 | Term | Definition |
 | --- | --- |
 | `fault` | The read was tried and broke. |
-| `limit` | A limit of Pitloom on size, number or time stopped it. |
-| `policy` | A rule of Pitloom did not allow it. |
+| `limit` | A limit of Pitloom on size, number or time stopped the read. |
+| `policy` | A rule of Pitloom did not allow the read. |
 | `denied` | The server did not give access (HTTP 401 or 403). |
 | `reference` | What was read only points to the content (a Git LFS pointer). |
 | `unable` | Pitloom lacks the means: a tool, or support for this input. |

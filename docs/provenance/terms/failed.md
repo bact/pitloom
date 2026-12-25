@@ -13,4 +13,4 @@ terms](../../metadata-provenance-terms.md).
 
 A word of `outcome`: what happened when Pitloom went to a source.
 
-Pitloom tried to read it, and the read failed.
+Pitloom tried to read the source, and the read failed.

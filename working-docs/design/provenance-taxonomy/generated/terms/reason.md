@@ -21,7 +21,7 @@ See also: [../README.md](../README.md) (every generated file) and
 | `download-timeout` | `limit` | A file was not downloaded whole within its time limit. |
 | `download-network-failed` | `fault` | A request over the network failed. |
 | `lfs-pointer` | `reference` | The file is a Git LFS pointer, its content not fetched. |
-| `file-unreadable` | `fault` | The system refused to read the file. |
+| `file-unreadable` | `fault` | A file was not read: the system gave an error, or it is a link Pitloom does not follow, or it is not among the files listed for its package. |
 | `dir-unlistable` | `fault` | The system refused to list the directory. |
 | `reader-not-run` | `policy` | A model reader did not run, by the `model_reader` setting. |
 | `tool-missing` | `unable` | A library or tool Pitloom needs is not installed. |
@@ -29,7 +29,7 @@ See also: [../README.md](../README.md) (every generated file) and
 | `tool-incompatible` | `unable` | A library or tool Pitloom needs is present and does not behave as Pitloom requires. |
 | `over-hub-timeout` | `limit` | A request to the Hugging Face Hub passed the time limit for one request. |
 | `over-hub-fetch-limit` | `limit` | A fixed limit on what is fetched from the Hugging Face Hub was passed. |
-| `address-refused` | `policy` | A download address was not allowed, or led away from the file asked for. |
+| `address-refused` | `policy` | An address was not allowed: that of a download, one it led to, or the `HF_ENDPOINT` set for a model comparison, which then was not started. |
 | `over-reader-field-limit` | `limit` | A built-in limit of a model reader on one field or part of the file was passed. |
 | `over-reader-model-limit` | `limit` | A built-in limit of a model reader on the whole file was passed. |
 | `source-malformed` | `fault` | The content was read and is not what its format requires. |

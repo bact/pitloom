@@ -13,4 +13,6 @@ terms](../../metadata-provenance-terms.md).
 
 A word of `selection-rule`: the rule by which one candidate was selected.
 
-The source that comes first in the documented order for the field stands.
+The source that comes first in the documented order for the field stands; also
+named where a value gave way and no other rule fits, such as a model named as
+its own base model.

@@ -13,5 +13,5 @@ terms](../../metadata-provenance-terms.md).
 
 A word of `basis`: what a value rests on.
 
-Somebody states it, and nobody checked it; or Pitloom computed it from such a
-statement.
+Somebody states the value, and nobody checked it; or Pitloom computed it from
+such a statement.

@@ -5,6 +5,10 @@
 """The mapping set of the taxonomy names its own terms under the ruled
 namespace, ``.../provenance/terms/<term>`` (release gate RG-N4).
 
+Not every ``loom:`` subject has a term page. Those without one name a key or
+a part of a record (``loom:method``, ``loom:tool``, ``loom:source/location``,
+``loom:conflict/rule``) or a reserved facet (``loom:stage/original``).
+
 See also: ``working-docs/design/provenance-taxonomy/mappings/``.
 """
 

@@ -35,20 +35,20 @@ _ASSERTER: Final = {
 
 _BASIS: Final = {
     "declared": (
-        "Somebody states it, and nobody checked it; or Pitloom computed it "
-        "from such a statement."
+        "Somebody states the value, and nobody checked it; or Pitloom computed "
+        "it from such a statement."
     ),
     "measured": (
         "Pitloom read or counted the thing itself, such as its bytes, its "
         "entries or its size on disk."
     ),
     "detected": (
-        "A procedure found it, and the result can depend on the tool: a best "
-        "match, or a value another party's service computed."
+        "A procedure found the value, and the result can depend on the tool: a "
+        "best match, or a value another party's service computed."
     ),
     "inferred": (
-        "It was concluded from something else, such as a file's type from its "
-        "name, or a model's relation to another from a Hub tag."
+        "The value was concluded from something else, such as a file's type "
+        "from its name, or a model's relation to another from a Hub tag."
     ),
     "lower-bound": 'A read stopped at its limit: "at least this many".',
     "not-measured": "There is no value, and `Reason` says why.",
@@ -92,7 +92,9 @@ _SOURCE_KIND: Final = {
         "its version."
     ),
     "artifact-content": "The content of the very file or model the claim is about.",
-    "artifact-name": "The name of that file, not its content.",
+    "artifact-name": (
+        "The name of the very file or model the claim is about, not its content."
+    ),
     "pointer": "A small file that stands in for content stored elsewhere (Git LFS).",
     "card": (
         "A model card, a dataset card or a Croissant file (a description of a dataset)."
@@ -130,7 +132,10 @@ _VALUE_STRENGTH: Final = {
         'The source has text that says "no information" and is not a value.'
     ),
     "none": "The source states that there is no value.",
-    "real": "The source has a value: anything but the three other strengths.",
+    "real": (
+        "The source has a value, one that is not blank, a placeholder or a "
+        "statement that there is none."
+    ),
 }
 
 _CANDIDATE_STATUS: Final = {
@@ -158,16 +163,23 @@ _GRADE: Final = {
 }
 
 _SELECTION_RULE: Final = {
-    "strength": "A placeholder gave way to a real value, or to a stated none.",
+    "strength": (
+        "A placeholder gave way to a real value or to a stated none, or a "
+        "stated none gave way to a real value."
+    ),
     "synthesized-yields": "A synthesized value gave way to another claim.",
     "basis-order": (
-        "For a content fact, the value Pitloom measured stands over another party's."
+        "The claim whose basis ranks first for the fact stands, such as a "
+        "declared base model over a detected one."
     ),
     "explicit-pin": (
-        "A version the project pinned stands over a resolved or installed one."
+        "A version the project pinned, in its list of dependencies or its lock "
+        "file, stands over a range or another version that disagrees with it."
     ),
     "source-order": (
-        "The source that comes first in the documented order for the field stands."
+        "The source that comes first in the documented order for the field "
+        "stands; also named where a value gave way and no other rule fits, "
+        "such as a model named as its own base model."
     ),
     "latest": "Of several releases, the newest, when none was asked for.",
     "running-environment": (
@@ -182,7 +194,10 @@ _SELECTION_RULE: Final = {
         "Nothing else told the candidates apart, and Pitloom's fixed order "
         "chose one without judging the values."
     ),
-    "no-rule": "Nothing tells the candidates apart, so no one of them is chosen.",
+    "no-rule": (
+        "No rule chose between the candidates: none was passed over, or no one "
+        "of them is chosen."
+    ),
 }
 
 _ELIGIBILITY_RULE: Final = {
@@ -222,10 +237,10 @@ _CONCLUSION_RULE: Final = {
 _OUTCOME: Final = {
     "used": "The source gave its values.",
     "unavailable": "There is no such source.",
-    "refused": "Pitloom chose not to read it, by a limit or a rule.",
-    "failed": "Pitloom tried to read it, and the read failed.",
-    "inconclusive": "Pitloom read it, and no value came of it.",
-    "partial": "Pitloom used it, but not all of it.",
+    "refused": "Pitloom chose not to read the source, by a limit or a rule.",
+    "failed": "Pitloom tried to read the source, and the read failed.",
+    "inconclusive": "Pitloom read the source, and no value came of it.",
+    "partial": "Pitloom used the source, but not all of it.",
 }
 
 _REASON: Final = {
@@ -241,7 +256,11 @@ _REASON: Final = {
     "download-timeout": "A file was not downloaded whole within its time limit.",
     "download-network-failed": "A request over the network failed.",
     "lfs-pointer": "The file is a Git LFS pointer, its content not fetched.",
-    "file-unreadable": "The system refused to read the file.",
+    "file-unreadable": (
+        "A file was not read: the system gave an error, or it is a link "
+        "Pitloom does not follow, or it is not among the files listed for its "
+        "package."
+    ),
     "dir-unlistable": "The system refused to list the directory.",
     "reader-not-run": "A model reader did not run, by the `model_reader` setting.",
     "tool-missing": "A library or tool Pitloom needs is not installed.",
@@ -257,7 +276,8 @@ _REASON: Final = {
         "A fixed limit on what is fetched from the Hugging Face Hub was passed."
     ),
     "address-refused": (
-        "A download address was not allowed, or led away from the file asked for."
+        "An address was not allowed: that of a download, one it led to, or the "
+        "`HF_ENDPOINT` set for a model comparison, which then was not started."
     ),
     "over-reader-field-limit": (
         "A built-in limit of a model reader on one field or part of the file "
@@ -308,7 +328,10 @@ _NO_CONCLUSION_REASON: Final = {
         "licence is concluded."
     ),
     "differs": "Two of the stated licences differ.",
-    "relation-unknown": "Pitloom cannot compare two of the stated licences.",
+    "relation-unknown": (
+        "A stated value names no licence that Pitloom can compare, or two of "
+        "the stated licences cannot be compared."
+    ),
     "notice-not-agreed": (
         "A notice of a licence was found, and nothing stated agrees with it."
     ),
@@ -321,8 +344,8 @@ _NO_CONCLUSION_REASON: Final = {
 
 _REASON_CLASS: Final = {
     "fault": "The read was tried and broke.",
-    "limit": "A limit of Pitloom on size, number or time stopped it.",
-    "policy": "A rule of Pitloom did not allow it.",
+    "limit": "A limit of Pitloom on size, number or time stopped the read.",
+    "policy": "A rule of Pitloom did not allow the read.",
     "denied": "The server did not give access (HTTP 401 or 403).",
     "reference": "What was read only points to the content (a Git LFS pointer).",
     "unable": "Pitloom lacks the means: a tool, or support for this input.",

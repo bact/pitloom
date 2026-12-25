@@ -22,7 +22,7 @@ See also: [../README.md](../README.md) (every generated file) and
 | `pin-file` | A `requirements.txt` with an exact version for each package. |
 | `package-file` | Any other file of the project or package, such as the one that holds its version. |
 | `artifact-content` | The content of the very file or model the claim is about. |
-| `artifact-name` | The name of that file, not its content. |
+| `artifact-name` | The name of the very file or model the claim is about, not its content. |
 | `pointer` | A small file that stands in for content stored elsewhere (Git LFS). |
 | `card` | A model card, a dataset card or a Croissant file (a description of a dataset). |
 | `repository` | The repository that hosts the thing: another file in it, or a tag or branch. |
