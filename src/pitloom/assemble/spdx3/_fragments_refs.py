@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import inspect
 import logging
-from collections.abc import Callable, Container, Mapping
+from collections.abc import Callable, Mapping
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -84,27 +84,6 @@ def same_lineage(
         return [frozenset(kept[:1]), frozenset(kept[1:])]
 
     return len(types) == 1 and ends(held) == ends(obj)
-
-
-def of_moved_source(
-    held: spdx3.SHACLObject,
-    obj: spdx3.SHACLObject,
-    moved: Container[str],
-    id_map: Mapping[str, str],
-    held_id: Callable[[str], str],
-) -> bool:
-    """Whether *obj*, a relationship of a fragment, is from an element that is
-    not the one *held*, the document's of its id, is from, because the two had
-    one id: *moved* are the ids such elements of the fragment have now.
-    Folded, what *obj* states of its own element would be lost. *id_map* and
-    *held_id*: as for :func:`same_lineage`."""
-    if not (
-        isinstance(held, spdx3.Relationship) and isinstance(obj, spdx3.Relationship)
-    ):
-        return False
-    source = _endpoint_id(obj.from_) or ""
-    source = id_map.get(source, source)
-    return source in moved and source != held_id(_endpoint_id(held.from_) or "")
 
 
 def _find_dangling_references(

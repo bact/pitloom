@@ -25,6 +25,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble import generate_merged_sbom
 from pitloom.assemble.spdx3 import _fragments_hashes as hashes
 from pitloom.assemble.spdx3._fragments_hash_index import HashIndex
+from pitloom.assemble.spdx3._fragments_package_groups import PackageGroups
 from pitloom.assemble.spdx3._hash_comments import (
     ARCHIVE_HASH_COMMENT,
     PAYLOAD_ROOT_COMMENT,
@@ -297,24 +298,31 @@ def test_what_a_digest_is_of(
     assert [digest.of for digest in found] == kinds
 
 
+def _count(*packages: spdx3.software_Package) -> int:
+    """How many packages the inputs that each hold one of *packages* list."""
+    groups = PackageGroups([[one] for one in packages])
+    return len({groups.of(one) for one in packages})
+
+
 def test_one_archive_whose_root_was_computed_otherwise_is_one() -> None:
     """The archive's own digest tells more than a root another version of
     Pitloom made in another way."""
     one, two = _package("r@1 a@3"), _package("r@2 a@3")
     assert hashes.hash_conflict(one, two) is None
-    assert hashes.one_content(one, two)
+    assert _count(one, two) == 1
     listed = _package("r@2 3")
     assert hashes.hash_conflict(one, listed) == "sha256"
-    assert not hashes.one_content(one, listed)
+    assert _count(one, listed) == 2
 
 
-def test_the_index_holds_an_element_once_and_no_other_type() -> None:
-    index, package = HashIndex(), _package("1 2")
-    index.join([package, spdx3.Agent(spdxId="urn:t#a", name="a")])
-    for element in (package, package, spdx3.Agent(spdxId="urn:t#a", name="a")):
-        index.add(element)
-    file = spdx3.software_File(spdxId="urn:t#f", name="demo")
+def test_the_index_finds_a_package_by_its_group_and_a_file_by_its_digest() -> None:
+    package, twin, none = _package("1 2"), _package("2"), _package("")
+    file, other = (spdx3.software_File(spdxId=f"urn:t#{n}", name="x") for n in "ab")
     file.verifiedUsing = [sha256_hash("1" * 64)]
-    assert index.find(_package("2")) is package
-    assert index.find(file) is None
-    assert index.find(_package("")) is None
+    index = HashIndex(PackageGroups([[package], [twin, none, file]]))
+    for element in (package, package, spdx3.Agent(spdxId="urn:t#a", name="a"), other):
+        index.add(element)
+    assert index.find(twin) is package
+    assert index.find(file) is None and index.find(none) is None
+    index.add(file)
+    assert index.find(file) is file

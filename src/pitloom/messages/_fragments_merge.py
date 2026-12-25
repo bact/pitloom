@@ -147,8 +147,8 @@ FRAGMENT_ID_CONFLICT: Final = Message(
     lines=(ID_OTHER_TYPE_LINE, ID_OTHER_CONTENT_LINE),
     summary="An element a fragment brings has the spdxId of an element "
     "already merged but is not that element: one of another type holds the "
-    "id, or one of the same type whose digests of one algorithm share no "
-    "value (two artefacts).",
+    "id, or one of the same type whose digests of one algorithm and kind (see "
+    "fragment-hash-conflict) share no value (two artefacts).",
     did="Kept both: the later element gets a new id in the document's "
     "namespace (the line names it), and every reference to it follows. The "
     "SBOM states both, but the later one's id is not the one its fragment "
@@ -175,9 +175,10 @@ FRAGMENT_HASH_CONFLICT: Final = Message(
     condition="conflict",
     lines=(HASH_CONFLICT_LINE,),
     summary="Two elements of one type in the merged document share a name "
-    "but state different SHA-256 digests: two files of one name with "
-    "different content, or one artefact whose digest in one source is "
-    "stale.",
+    "but state different SHA-256 digests of one kind: two files of one name "
+    "with different content, or one artefact whose digest in one source is "
+    "stale. A package's digest is of its payload files, of its archive or of "
+    "no stated kind; two of different kinds are not compared.",
     did="Kept both as separate elements, each with its own digest.",
     effect="none",
     actor="user",

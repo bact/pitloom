@@ -15,13 +15,13 @@ A digest says that two elements differ only against one of the same thing
 - any other digest (a file's, a dataset's, a lock file's, another tool's),
   which does not say which archive it is of.
 
-Two elements that share a digest are of one content, but for the two cases of
-:func:`one_content`. Two that share none, and state two of one thing and
-algorithm, are two artefacts (:func:`hash_conflict`). Of two that state none
-of one thing nothing is known: their ids decide.
+Two elements that share none, and state two of one thing and algorithm, are
+two artefacts (:func:`hash_conflict`). Of two that state none of one thing
+nothing is known: their ids decide.
 
-See also: :mod:`pitloom.assemble.spdx3._fragments_hash_index` (the lookup by
-digest), :mod:`pitloom.assemble.spdx3._fragments_unify` (the merge) and
+See also: :mod:`pitloom.assemble.spdx3._fragments_package_groups` (which
+packages are one), :mod:`pitloom.assemble.spdx3._fragments_hash_index` (the
+lookup by digest), :mod:`pitloom.assemble.spdx3._fragments_unify` (the merge) and
 :mod:`pitloom.assemble.spdx3._fragments_ids` (the rename a conflict causes).
 """
 
@@ -36,13 +36,21 @@ from pitloom.assemble.spdx3._hash_comments import (
     PAYLOAD_ROOT_COMMENT,
 )
 
-__all__ = ["Digest", "digests_of", "hash_conflict", "one_content"]
+__all__ = [
+    "CONTENT",
+    "ROOT",
+    "SDIST",
+    "WHEEL",
+    "Digest",
+    "digests_of",
+    "hash_conflict",
+]
 
 #: What a digest is of.
-_ROOT: Final = "root"
-_WHEEL: Final = "wheel"
-_SDIST: Final = "sdist"
-_CONTENT: Final = "content"
+ROOT: Final = "root"
+WHEEL: Final = "wheel"
+SDIST: Final = "sdist"
+CONTENT: Final = "content"
 
 
 class Digest(NamedTuple):
@@ -59,10 +67,10 @@ def _archive_kind(obj: spdx3.SHACLObject, comments: set[str]) -> str:
     root too. Without one, a download location that names a wheel tells, which
     is the project's own statement for a file not downloaded."""
     if PAYLOAD_ROOT_COMMENT in comments:
-        return _WHEEL
+        return WHEEL
     location = str(getattr(obj, "software_downloadLocation", None) or "")
     name = location.partition("#")[0].partition("?")[0].lower()
-    return _WHEEL if name.endswith(".whl") else _SDIST
+    return WHEEL if name.endswith(".whl") else SDIST
 
 
 def digests_of(obj: spdx3.SHACLObject) -> list[Digest]:
@@ -76,7 +84,7 @@ def digests_of(obj: spdx3.SHACLObject) -> list[Digest]:
         and (algorithm := getattr(h, "algorithm", None))
     ]
     comments = {str(comment) for _, _, comment in held}
-    kinds = {PAYLOAD_ROOT_COMMENT: _ROOT}
+    kinds = {PAYLOAD_ROOT_COMMENT: ROOT}
     if ARCHIVE_HASH_COMMENT in comments:
         kinds[ARCHIVE_HASH_COMMENT] = _archive_kind(obj, comments)
     told = {
@@ -85,7 +93,7 @@ def digests_of(obj: spdx3.SHACLObject) -> list[Digest]:
         if str(comment) in kinds
     }
     return [
-        Digest(algorithm, value, told.get((algorithm, value), _CONTENT))
+        Digest(algorithm, value, told.get((algorithm, value), CONTENT))
         for algorithm, value, _ in held
     ]
 
@@ -96,30 +104,15 @@ def _values(digests: list[Digest], *kinds: str) -> set[str]:
 
 def _two_archives(ours: list[Digest], theirs: list[Digest]) -> bool:
     """Whether *ours* and *theirs* share no hash of an archive Pitloom read."""
-    kinds = (_WHEEL, _SDIST)
+    kinds = (WHEEL, SDIST)
     return _values(ours, *kinds).isdisjoint(_values(theirs, *kinds))
 
 
 def _roots_differ(ours: list[Digest], theirs: list[Digest]) -> bool:
     """Whether each states a Merkle root, none shared, and the archives do not
     say otherwise: two payloads."""
-    roots = _values(ours, _ROOT), _values(theirs, _ROOT)
+    roots = _values(ours, ROOT), _values(theirs, ROOT)
     return all(roots) and roots[0].isdisjoint(roots[1]) and _two_archives(ours, theirs)
-
-
-def one_content(a: spdx3.SHACLObject, b: spdx3.SHACLObject) -> bool:
-    """Whether *a* and *b*, which a digest joins, can be of one content. Two
-    payloads are not, nor a wheel and an sdist: what joins them is then a
-    package of another tool that lists the hashes of a release's files."""
-    ours, theirs = digests_of(a), digests_of(b)
-    if _roots_differ(ours, theirs):
-        return False
-    archives = [{d.of for d in ds} & {_WHEEL, _SDIST} for ds in (ours, theirs)]
-    return (
-        not all(archives)
-        or archives[0] == archives[1]
-        or not _two_archives(ours, theirs)
-    )
 
 
 def hash_conflict(a: spdx3.SHACLObject, b: spdx3.SHACLObject) -> str | None:

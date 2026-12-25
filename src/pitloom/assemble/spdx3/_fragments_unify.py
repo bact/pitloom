@@ -20,7 +20,7 @@ generated for it) and :mod:`pitloom.assemble.spdx3._fragments_evidence` (a
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from typing import Any, cast
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
@@ -28,10 +28,13 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3._fragments_annotations import AnnotationsAbout, lookup_rank
 from pitloom.assemble.spdx3._fragments_concluded import PitloomConclusions
 from pitloom.assemble.spdx3._fragments_conflicts import MergeConflicts
+from pitloom.assemble.spdx3._fragments_events import (
+    UnificationEvents,
+    record_unification,
+)
 from pitloom.assemble.spdx3._fragments_evidence import drop_superseded_absences
 from pitloom.assemble.spdx3._fragments_generated import GeneratedValues
 from pitloom.assemble.spdx3._fragments_hash_index import HASHABLE_TYPES, HashIndex
-from pitloom.assemble.spdx3._fragments_hashes import hash_conflict
 from pitloom.assemble.spdx3._fragments_id_owners import IdOwners
 from pitloom.assemble.spdx3._fragments_ids import rename_id_clash
 from pitloom.assemble.spdx3._fragments_licenses import (
@@ -41,21 +44,19 @@ from pitloom.assemble.spdx3._fragments_licenses import (
     register_license,
 )
 from pitloom.assemble.spdx3._fragments_model_names import ModelNames
+from pitloom.assemble.spdx3._fragments_package_groups import PackageGroups
 from pitloom.assemble.spdx3._fragments_props import _merge_properties, _signature
-from pitloom.assemble.spdx3._fragments_refs import of_moved_source, same_lineage
+from pitloom.assemble.spdx3._fragments_refs import same_lineage
 from pitloom.assemble.spdx3._fragments_rewrite import (
     envelope_roots,
     move_id,
     rewrite_references,
 )
+from pitloom.assemble.spdx3._fragments_sources import RelationshipSources
 from pitloom.assemble.spdx3._run_record_merge import RunReach, element_hashes
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 
 log = logging.getLogger(__name__)
-
-#: A recorded fragment-unification event: survivor id -> criterion ->
-#: ``{"unified": set of dropped distinct ids, "fragments": set of origin paths}``.
-_UnificationEvents = dict[str, dict[str, dict[str, set[str]]]]
 
 #: The envelope types of a fragment: kept apart from its elements.
 ENVELOPE_TYPES: tuple[type, ...] = (spdx3.SpdxDocument, spdx3.Bom)
@@ -91,7 +92,10 @@ class _MergeIndex:
     *namespace* (the main document's id) is where a fragment element that
     must be kept apart from a holder of its id gets its new id; without
     one, the id's own namespace. *ties*: as for
-    :class:`~pitloom.assemble.spdx3._fragments_conflicts.MergeConflicts`."""
+    :class:`~pitloom.assemble.spdx3._fragments_conflicts.MergeConflicts`.
+    *fragments*: the path and the elements of each. All are read before the
+    first merges: which packages are one, and which id is registry-pinned,
+    must not depend on the order."""
 
     def __init__(
         self,
@@ -99,6 +103,7 @@ class _MergeIndex:
         namespace: str | None = None,
         *,
         ties: bool = False,
+        fragments: Sequence[tuple[str, Iterable[spdx3.SHACLObject]]] = (),
     ) -> None:
         self.exporter = exporter
         self.namespace = namespace
@@ -108,10 +113,13 @@ class _MergeIndex:
         #: The elements each id was given to, and the ids referred to.
         self.owners = IdOwners(self.own_objects, self.find_by_id)
         self.adopts_roots = ties
-        self.hashes = HashIndex()
-        self.hashes.join(self.own_objects)
+        self.hashes = HashIndex(
+            PackageGroups([self.own_objects, *(objects for _, objects in fragments)])
+        )
+        self.sources_of = RelationshipSources(self.own_objects, self.held_id)
         self.sources: dict[str, set[str]] = {}
-        self.note_source("", exporter.object_set.objects)
+        for source, objects in (("", self.own_objects), *fragments):
+            self.note_source(source, objects)
         self.structural: dict[type, list[spdx3.SHACLObject]] = {}
         #: The base's models; :meth:`ModelNames.finish` settles their names.
         self.model_names = ModelNames(exporter, exporter.object_set.objects)
@@ -140,9 +148,6 @@ class _MergeIndex:
         #: :meth:`promote` gives another id.
         self.id_map: dict[str, str] = {}
         self.fragment_ids: set[str] = set()
-        #: The ids the current fragment's elements have, or are folded into,
-        #: whose own id another element of the document holds.
-        self.moved: set[str] = set()
         self.dropped: dict[str, str] = {}
         self.roots: list[str] = []
         for obj in sorted(exporter.object_set.objects, key=_canonical_merge_key):
@@ -164,7 +169,7 @@ class _MergeIndex:
             fold.filled(pyname)
         before, incoming = element_hashes(survivor), element_hashes(obj)
         _merge_properties(_as_element(survivor), _as_element(obj), skip, fold)
-        self.hashes.add(survivor)
+        self.hashes.fold(survivor, obj)
         self.run_reach.fold(_as_element(survivor), _as_element(obj), before, incoming)
 
     def _dropped_for_good(self) -> dict[str, str]:
@@ -186,20 +191,18 @@ class _MergeIndex:
         self.fragment_ids = {
             str(o.spdxId) for o in objects if isinstance(o, spdx3.Element) and o.spdxId
         }
-        self.moved = set()
         self.id_map = {
             old: new
             for old, new in self._dropped_for_good().items()
             if old not in self.fragment_ids
         }
+        self.sources_of.open_fragment(objects, self.id_map)
         self.conclusions.records.open_fragment(self.id_map)
 
     def note_dropped(self, dropped_id: str, survivor_id: str) -> None:
         """Map *dropped_id*, of the current fragment, to the element it is
         folded into. Of two elements an id had, other fragments name the
         first, or one kept under the id, from then on."""
-        if dropped_id != survivor_id and self.find_by_id(dropped_id) is not None:
-            self.moved.add(survivor_id)
         self.id_map[dropped_id] = survivor_id
         self.dropped.setdefault(dropped_id, survivor_id)
 
@@ -257,7 +260,7 @@ class _MergeIndex:
         )
 
     def promote(
-        self, survivor: spdx3.Element, new_id: str, events: _UnificationEvents
+        self, survivor: spdx3.Element, new_id: str, events: UnificationEvents
     ) -> str:
         """Give the kept *survivor* the id *new_id* (held by no element) and
         point every reference, recorded event, root, folded element and
@@ -294,17 +297,26 @@ class _MergeIndex:
         """The element holding *spdx_id*, whatever its type."""
         return self.exporter.object_set.find_by_id(spdx_id)
 
-    def of_moved_source(self, held: spdx3.SHACLObject, obj: spdx3.SHACLObject) -> bool:
-        """:func:`of_moved_source` in the current fragment."""
-        return of_moved_source(held, obj, self.moved, self.id_map, self.held_id)
+    def holder(self, obj: spdx3.SHACLObject) -> spdx3.SHACLObject | None:
+        """The element of the document that has *obj*'s id and type."""
+        spdx_id = getattr(obj, "spdxId", None)
+        held = self.find_by_id(spdx_id) if spdx_id else None
+        return held if type(held) is type(obj) else None
 
-    def is_one(self, held: spdx3.SHACLObject, obj: spdx3.SHACLObject) -> bool:
-        """Whether *held* and the fragment's *obj*, of one id and type, are one."""
-        return (
-            hash_conflict(held, obj) is None
+    def find_same_id(self, obj: spdx3.SHACLObject) -> spdx3.SHACLObject | None:
+        """The element of the document that the fragment's *obj* is by its id:
+        its :meth:`holder`, unless the two are not one; then *obj* met before,
+        and renamed."""
+        held = self.holder(obj)
+        if held is None:
+            return None
+        if (
+            self.hashes.is_one(held, obj)
             and same_lineage(held, obj, self.id_map, self.held_id)
-            and not self.of_moved_source(held, obj)
-        )
+            and not self.sources_of.differ(held, obj)
+        ):
+            return held
+        return self.sources_of.find_renamed(obj)
 
     def keep_apart(self, obj: spdx3.SHACLObject) -> None:
         """Rename *obj*, about to be kept, when an element already holds its
@@ -320,10 +332,10 @@ class _MergeIndex:
         if not isinstance(obj, spdx3.Annotation):  # one keeps its own
             namespace = self.namespace or namespace
         taken = (self.exporter.object_set.obj_by_id, self.fragment_ids, self.dropped)
-        end = "from" if self.of_moved_source(holder, obj) else "to"
+        end = "from" if self.sources_of.differ(holder, obj) else "to"
         new_id = rename_id_clash(_as_element(obj), holder, namespace, *taken, end=end)
         self.fragment_ids.add(new_id)
-        self.moved.add(new_id)
+        self.sources_of.renamed(str(spdx_id), obj)
         self.conclusions.records.renamed(str(spdx_id), new_id)
 
     def find_structural_duplicate(
@@ -346,21 +358,6 @@ class _MergeIndex:
         self.run_reach.kept(obj)
 
 
-def _record_unification(
-    events: _UnificationEvents,
-    survivor_id: str,
-    criterion: str,
-    dropped_id: str,
-    fragment_file: str,
-) -> None:
-    """Record one unification event under its survivor and criterion."""
-    rec = events.setdefault(survivor_id, {}).setdefault(
-        criterion, {"unified": set(), "fragments": set()}
-    )
-    rec["unified"].add(dropped_id)
-    rec["fragments"].add(fragment_file)
-
-
 def _find_survivor(
     obj: spdx3.SHACLObject,
     index: _MergeIndex,
@@ -376,14 +373,13 @@ def _find_survivor(
     renames *obj* (and warns, so the name check below stays quiet). So does
     an id held by a relationship of other ends (:func:`same_lineage`, those
     of *obj* through the id map) or of another element than the one *obj* is from
-    (:func:`of_moved_source`). An Annotation has a rule of its own
+    (:class:`RelationshipSources`), unless it was met before. An Annotation
+    has a rule of its own
     (:class:`~pitloom.assemble.spdx3._fragments_annotations.AnnotationsAbout`)."""
-    spdx_id = getattr(obj, "spdxId", None)
-    by_id = index.find_by_id(spdx_id) if spdx_id else None
     if isinstance(obj, spdx3.Annotation):
         return index.annotations.find(obj), "id"
-    id_conflict = by_id is not None and type(by_id) is type(obj)
-    if by_id is not None and id_conflict and index.is_one(by_id, obj):
+    by_id = index.find_same_id(obj)
+    if by_id is not None:
         return by_id, "id"
     if isinstance(obj, LICENSE_TYPES):
         survivor_id = find_license_survivor(obj, index.exporter, pending_licenses)
@@ -392,8 +388,8 @@ def _find_survivor(
         element = _as_element(obj)
         by_hash = index.hashes.find(element)
         if by_hash is not None:
-            return by_hash, "id" if by_hash is by_id else "sha256"
-        if not id_conflict:
+            return by_hash, "sha256"
+        if index.holder(obj) is None:
             index.hashes.warn_if_other(element)
     if isinstance(obj, _STRUCTURAL_TYPES):
         structural_dup = index.find_structural_duplicate(obj)
@@ -407,7 +403,7 @@ def _resolve_ids(
     survivor: spdx3.SHACLObject | str,
     criterion: str,
     index: _MergeIndex,
-    events: _UnificationEvents,
+    events: UnificationEvents,
 ) -> tuple[str, str]:
     """Return ``(survivor_id, dropped_id)`` for *obj* folded into *survivor*;
     a ``sha256`` match swaps the two when *obj* outranks the survivor."""
@@ -424,7 +420,7 @@ def _merge_fragment_set(
     fragment_set: spdx3.SHACLObjectSet,
     index: _MergeIndex,
     fragment_file: str,
-    events: _UnificationEvents,
+    events: UnificationEvents,
 ) -> None:
     """Unify and add every top-level element of *fragment_set* into
     *index*'s exporter; add the ids its envelopes root (see
@@ -464,6 +460,7 @@ def _merge_fragment_set(
         survivor, criterion = _find_survivor(obj, index, pending_licenses)
         if survivor is None:
             index.owners.hold(obj)
+            index.sources_of.note(obj, obj)
             index.keep_apart(obj)
             kept.append(obj)
             continue
@@ -471,10 +468,12 @@ def _merge_fragment_set(
         survivor_id, dropped_id = _resolve_ids(obj, survivor, criterion, index, events)
         index.note_dropped(own_id, survivor_id)
         index.owners.fold(own_id, obj, survivor)
+        if not isinstance(survivor, str):
+            index.sources_of.note(survivor, obj)
         if criterion in ("id", "sha256") and not isinstance(survivor, str):
             folds.append((survivor, obj))
         if criterion in ("license", "sha256"):
-            _record_unification(
+            record_unification(
                 events, survivor_id, criterion, dropped_id, fragment_file
             )
 

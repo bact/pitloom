@@ -21,8 +21,8 @@ values pages.
 | --- | --- | --- | --- |
 | [`fragment-conflict`](#fragment-conflict) | WARNING | Two sources of one merged element state different values for a property that holds one value, or for one key of a dictionary property: the project's own element in a project build, or an earlier fragment in the merge order, against a later fragment. Neither value is a respelling of the other (the same JSON, or a path ending in the other). A relationship restated under its own id is one element: two stated completeness values or two times conflict here (a completeness of no assertion gives way to a stated one). | 0.25.0 |
 | [`fragment-conflict/run-record`](#fragment-conflictrun-record) | INFO | Two runs of Pitloom with different settings, defaults or requests wrote one element of the merged document (one file in two fragments, or in a project and a fragment), so the run record of neither says how the element was made. Or an earlier merge found that, or found other hashes for it, or none, in another fragment, and a run record of this merge reaches the element again. | 0.26.0 |
-| [`fragment-hash-conflict`](#fragment-hash-conflict) | WARNING | Two elements of one type in the merged document share a name but state different SHA-256 digests: two files of one name with different content, or one artefact whose digest in one source is stale. | 0.25.0 |
-| [`fragment-id-conflict`](#fragment-id-conflict) | WARNING | An element a fragment brings has the spdxId of an element already merged but is not that element: one of another type holds the id, or one of the same type whose digests of one algorithm share no value (two artefacts). | 0.25.0 |
+| [`fragment-hash-conflict`](#fragment-hash-conflict) | WARNING | Two elements of one type in the merged document share a name but state different SHA-256 digests of one kind: two files of one name with different content, or one artefact whose digest in one source is stale. A package's digest is of its payload files, of its archive or of no stated kind; two of different kinds are not compared. | 0.25.0 |
+| [`fragment-id-conflict`](#fragment-id-conflict) | WARNING | An element a fragment brings has the spdxId of an element already merged but is not that element: one of another type holds the id, or one of the same type whose digests of one algorithm and kind (see fragment-hash-conflict) share no value (two artefacts). | 0.25.0 |
 | [`fragment-id-conflict/reference`](#fragment-id-conflictreference) | WARNING | Two inputs of a merge (the project's SBOM, or a fragment) give one spdxId to two different elements, and another input, which holds neither, refers to that id: which of the two it means cannot be told. Not said when nothing refers to the id, or when the two ended as one element. | 0.26.0 |
 | [`generated-value-conflict`](#generated-value-conflict) | INFO | A fragment states a value Pitloom generated itself, and the fragment's statement wins, by design: in a project build, a base model's value generated from the model file, or its name, replaced by the one the fragments agree on; a merged element now holds a value its not-measured provenance entry says was not measured; or a fragment concludes another licence for a package than Pitloom did. | 0.25.0 |
 | [`relationship-conflict`](#relationship-conflict) | INFO | Two sources state one relationship (the same class, from, type, to and scope) under two ids: the project's own and a fragment's, two fragments', or two parts of one build (a library caller's model listing one member file under two roles, or using one file with two accesses). Their comments differ, or another property (such as completeness, startTime or endTime) holds two values. For the type other, a comment, name, description, summary, extension or list of external references, identifiers or integrity methods that differs, or is stated by one only, is such a property; two that state none of these nor have an Annotation of their own, and two whose Annotations differ (where a fact comes from apart), are two as well. Or a fragment relates a model to a base model that two of the model's own base models are, or that a model the document describes is while the fragment states another value of a property of it, or gives another relationship to a base model the same id, so it gets a new one (the property to). Or two sources give one id to two packages, and one id to a relationship of each: the later one gets a new id, as its package does (the property from). | 0.26.0 |
@@ -78,8 +78,10 @@ values pages.
 
 - **Level**: WARNING.
 - **Means**: Two elements of one type in the merged document share a name but
-  state different SHA-256 digests: two files of one name with different content,
-  or one artefact whose digest in one source is stale.
+  state different SHA-256 digests of one kind: two files of one name with
+  different content, or one artefact whose digest in one source is stale. A
+  package's digest is of its payload files, of its archive or of no stated kind;
+  two of different kinds are not compared.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Kept both as separate elements, each with its own digest.
 - **Tell the user**: two elements share a name with different SHA-256 digests,
@@ -97,7 +99,8 @@ values pages.
 - **Level**: WARNING.
 - **Means**: An element a fragment brings has the spdxId of an element already
   merged but is not that element: one of another type holds the id, or one of
-  the same type whose digests of one algorithm share no value (two artefacts).
+  the same type whose digests of one algorithm and kind (see
+  fragment-hash-conflict) share no value (two artefacts).
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Kept both: the later element gets a new id in the document's
   namespace (the line names it), and every reference to it follows. The SBOM

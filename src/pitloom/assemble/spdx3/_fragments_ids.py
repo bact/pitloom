@@ -57,7 +57,7 @@ def rename_id_clash(
     return the new id. A relationship held by another of other ends (*end*:
     the one that differs;
     :func:`~pitloom.assemble.spdx3._fragments_refs.same_lineage`,
-    :func:`~pitloom.assemble.spdx3._fragments_refs.of_moved_source`) is two
+    :mod:`pitloom.assemble.spdx3._fragments_sources`) is two
     statements, not a clash of elements: one ``INFO:``. Two Annotations are
     two statements a build numbered alike, both kept: a ``DEBUG`` line. A record
     of Pitloom's keeps its kind in the new id.
@@ -70,6 +70,8 @@ def rename_id_clash(
     prefix = annotation_id_prefix(kind) if kind else type_id_prefix(type_name)
     new_id = mint_extra_id(namespace, prefix, *taken)
     algorithm = hash_conflict(obj, holder) if type(holder) is type(obj) else None
+    if algorithm is None and type(holder) is type(obj) is spdx3.software_Package:
+        algorithm = "sha256"  # of one folded into *holder* since, or by the groups
     two_statements = algorithm is None and type(holder) is type(obj)
     if two_statements and isinstance(obj, spdx3.Annotation):
         obj.spdxId = new_id
