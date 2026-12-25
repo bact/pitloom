@@ -258,7 +258,7 @@ def test_find_license_copyright(
 
     meta = _FakeMetadata({}, license_files=license_files)
     with caplog.at_level(logging.WARNING):
-        assert _find_license_copyright("mypkg", meta) == expected
+        assert (_find_license_copyright("mypkg", meta) or [None])[0] == expected
     failed = [(p, text) for p, text in files if text is None or text == _OVER_CAP]
     messages = [r.getMessage() for r in caplog.records]
     assert len(messages) == len(failed)
@@ -316,7 +316,7 @@ def test_find_license_copyright_record_entry_confined(
 
     meta = _FakeMetadata({}, license_files=["LICENSE"])
     with caplog.at_level(logging.WARNING):
-        assert _find_license_copyright("mypkg", meta) == expected
+        assert (_find_license_copyright("mypkg", meta) or [None])[0] == expected
     messages = [r.getMessage() for r in caplog.records]
     assert messages == (
         [

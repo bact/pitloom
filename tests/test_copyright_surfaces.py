@@ -41,7 +41,6 @@ from pitloom.extract.project.reader import read_project
 from tests._author_routes import CREATED, hook_sbom, isolate, write_wheel
 from tests._spdx3_validate import assert_spdx3_valid
 from tests.assemble.conftest import _make_sdist
-from tests.provenance_helpers import statement_entries
 
 _PYPROJECT = """\
 [build-system]
@@ -83,7 +82,7 @@ _CASES: dict[str, tuple[dict[str, str], str, str | None]] = {
 }
 
 #: Builds a route's SBOM from the project's licence files; the archive
-#: its provenance names (``| File:``), if any.
+#: its provenance names, if any.
 _Route = Callable[[Path, pytest.MonkeyPatch, dict[str, bytes]], str]
 
 
@@ -172,37 +171,35 @@ def _hook(tmp_path: Path, _mp: pytest.MonkeyPatch, files: dict[str, bytes]) -> s
     return hook_sbom(_project(tmp_path, files))
 
 
-_WHEEL = " | File: demo-1.0.0-py3-none-any.whl"
-#: route -> (build the SBOM, the ``| File:`` part of its provenance)
-_ROUTES: dict[str, tuple[_Route, str]] = {
-    "directory": (_directory, ""),
-    "sdist": (_sdist, " | File: demo-1.0.0.tar.gz"),
+_WHEEL = "demo-1.0.0-py3-none-any.whl"
+#: route -> (build the SBOM, the archive its provenance names)
+_ROUTES: dict[str, tuple[_Route, str | None]] = {
+    "directory": (_directory, None),
+    "sdist": (_sdist, "demo-1.0.0.tar.gz"),
     "bare-wheel": (_bare_wheel("licenses/"), _WHEEL),
     "bare-wheel-dist-info-root": (_bare_wheel(""), _WHEEL),
     "cli-embed-wheel-project-dir": (_cli_embed, _WHEEL),
     "lib-embed-wheel-project-dir": (_lib_embed, _WHEEL),
-    "hatchling-hook": (_hook, ""),
+    "hatchling-hook": (_hook, None),
 }
 
 
-def _main_copyright(sbom: str) -> tuple[str, str | None]:
-    """The main package's ``copyrightText`` and its provenance, as
-    ``Source: ... | Method: ...``, or ``None``."""
+def _main_copyright(sbom: str) -> tuple[str, list[tuple[str, str | None]]]:
+    """The main package's ``copyrightText`` and the claims of it, each as
+    its source and the archive that is in."""
     graph: list[dict[str, Any]] = json.loads(sbom)["@graph"]
     main = next(
         e for e in graph if e["type"] == "software_Package" and e["name"] == "demo"
     )
-    provenance = None
+    claims: list[dict[str, Any]] = []
     for element in graph:
         if element["type"] == "Annotation" and element["subject"] == main["spdxId"]:
-            entry = statement_entries(json.loads(element["statement"]))
-            if "copyright_text" in entry:
-                found = entry["copyright_text"]
-                within = f" | File: {found['file']}" if "file" in found else ""
-                provenance = (
-                    f"Source: {found['source']}{within} | Method: {found['method']}"
-                )
-    return main["software_copyrightText"], provenance
+            fields = json.loads(element["statement"]).get("field", {})
+            held = fields.get("copyright_text", [])
+            claims += held if isinstance(held, list) else [held]
+    assert {c["technique"] for c in claims} <= {"copyright-lines"}
+    found = [(c["source"], c.get("container")) for c in claims]
+    return main["software_copyrightText"], found
 
 
 @pytest.mark.parametrize("case", sorted(_CASES))
@@ -215,12 +212,13 @@ def test_copyright_text_on_every_route(
     route: str,
     case: str,
 ) -> None:
+    """One claim for each file a notice came from; none for a
+    ``NOASSERTION``."""
     files, text, names = _CASES[case]
     run, within = _ROUTES[route]
     sbom = run(tmp_path, monkeypatch, {n: t.encode("utf-8") for n, t in files.items()})
-    method = "copyright_notice_lines"
-    provenance = f"Source: {names}{within} | Method: {method}" if names else None
-    assert _main_copyright(sbom) == (text, provenance)
+    claims = [(name, within) for name in names.split(", ")] if names else []
+    assert _main_copyright(sbom) == (text, claims)
     over_cap = "LICENSE: larger than the 262144-byte license-detection cap"
     # The hook route logs unconfigured (caplog), the others on stderr.
     logged = capsys.readouterr().err + caplog.text
@@ -237,7 +235,7 @@ _DECLARED = (
 
 def _containers(node: object, out: list[tuple[str, str]]) -> list[tuple[str, str]]:
     """Every ``(key, archive)`` a provenance statement names: a claim's
-    ``container``, an entry's ``file``."""
+    ``container``; no entry of the old form, with its ``file``."""
     if isinstance(node, dict):
         for key, value in node.items():
             if key in ("container", "file") and isinstance(value, str):
@@ -283,8 +281,7 @@ def test_every_entry_of_a_wheel_names_one_container(
             _containers(json.loads(element["statement"]), found)
     expected = given.name if tagged else "wheel"
     assert {name for _, name in found} == {expected}
-    # Claims and entries both: the claim form and today's form agree.
-    assert {key for key, _ in found} == {"container", "file"}
+    assert {key for key, _ in found} == {"container"}
 
 
 #: Neither on Windows (no POSIX mode bits) nor as root (reads anyway).

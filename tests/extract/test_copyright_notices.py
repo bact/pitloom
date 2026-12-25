@@ -145,6 +145,16 @@ def test_join_copyright_notices_names_only_files_with_a_new_notice() -> None:
     assert join_copyright_notices([("B", "no notice")]) is None
 
 
+def _claims(names: str, archive: str | None = None) -> list[str]:
+    """The claim strings of the licence files *names*, one for each."""
+    within = f" | Container: {archive}" if archive else ""
+    return [
+        f"Source: {name} | Kind: package-file{within} | Asserter: originator"
+        " | Method: parsed | Technique: copyright-lines | Basis: declared"
+        for name in names.split(", ")
+    ]
+
+
 @pytest.mark.parametrize(
     ("members", "archive", "expected"),
     [
@@ -159,8 +169,7 @@ def test_join_copyright_notices_names_only_files_with_a_new_notice() -> None:
             "demo-1.0.tar.gz",
             (
                 "Copyright (c) 2019 A\nCopyright 2020 B",
-                "Source: LICENSE, COPYING | File: demo-1.0.tar.gz"
-                " | Method: copyright_notice_lines",
+                _claims("LICENSE, COPYING", "demo-1.0.tar.gz"),
             ),
         ),
         # not UTF-8: read with replacement, as for licence detection
@@ -169,7 +178,7 @@ def test_join_copyright_notices_names_only_files_with_a_new_notice() -> None:
             None,
             (
                 "Copyright (c) 2019 S\ufffdb",
-                "Source: LICENSE | Method: copyright_notice_lines",
+                _claims("LICENSE"),
             ),
         ),
         ({"LICENSE": b"MIT License\n"}, None, None),
@@ -177,13 +186,17 @@ def test_join_copyright_notices_names_only_files_with_a_new_notice() -> None:
     ids=["ordered", "latin-1", "none"],
 )
 def test_copyright_from_members(
-    members: dict[str, bytes], archive: str | None, expected: tuple[str, str] | None
+    members: dict[str, bytes],
+    archive: str | None,
+    expected: tuple[str, list[str]] | None,
 ) -> None:
-    assert copyright_from_members(members, archive) == expected
+    """One claim for each file a notice is from, in the order read."""
+    found = copyright_from_members(members, archive)
+    assert (found and (found[0], found[1].splitlines())) == expected
     metadata = ProjectMetadata(name="demo")
     apply_in_package_copyright(metadata, members, archive)
     assert (
-        (metadata.copyright_text, metadata.provenance["copyright_text"])
+        (metadata.copyright_text, metadata.provenance["copyright_text"].splitlines())
         if "copyright_text" in metadata.provenance
         else None
     ) == expected
