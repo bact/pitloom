@@ -268,11 +268,16 @@ def test_a_file_of_a_dependency_that_is_not_opened(
     assert codes.count(code) == 1
 
 
-def test_no_file_is_matched_that_nothing_needed(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+@pytest.mark.parametrize("of", ["project", "dependency"])
+def test_the_database_is_not_asked_for_a_record(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    of: str,
 ) -> None:
-    """The file at the top is the licence: those of the folder are not matched,
-    so a missing database is not missed, and they have no record."""
+    """A missing one is then not missed: neither for a placeholder in a file of
+    the project, nor for the files of the folder of a dependency whose licence is
+    the file at the top, which nothing needed and which have no record."""
     detectors: list[LicenseDetector] = []
 
     def missing(*args: Any, **kwargs: Any) -> LicenseDetector:
@@ -281,21 +286,27 @@ def test_no_file_is_matched_that_nothing_needed(
         return detectors[-1]
 
     monkeypatch.setattr(_license_text_match, "LicenseDetector", missing)
-    files = {
-        "licenses/LICENSE": b"MIT\n",
-        "licenses/LICENSES/A.txt": APACHE_TEXT,
-        "licenses/LICENSES/B.txt": _PDF,
-    }
-    monkeypatch.syspath_prepend(str(install(tmp_path / "site", "", files)))
+    expected = []
     with caplog.at_level(logging.INFO, logger="pitloom"):
-        graph = library_graph(tmp_path)
-    subject = package_id(graph)
+        if of == "project":
+            sources = Sources(_table("MIT"), files={"LICENSE": b"UNKNOWN\n"})
+            graph = ROUTES["directory"](tmp_path, sources)
+            subject = main_package(graph)
+            expected = [f"Source: LICENSE | Kind: package-file | {_NONE}"]
+        else:
+            files = {
+                "licenses/LICENSE": b"MIT\n",
+                "licenses/LICENSES/A.txt": APACHE_TEXT,
+                "licenses/LICENSES/B.txt": _PDF,
+            }
+            monkeypatch.syspath_prepend(str(install(tmp_path / "site", "", files)))
+            graph = library_graph(tmp_path)
+            subject = package_id(graph)
     assert said(graph, subject).declared == ["MIT"]
-    assert not outcomes_of(graph, subject)
+    assert outcomes_of(graph, subject) == expected
     assert not detectors
-    assert "license-db-missing" not in [
-        getattr(r, "pitloom_code", None) for r in caplog.records
-    ]
+    codes = [getattr(r, "pitloom_code", None) for r in caplog.records]
+    assert "license-db-missing" not in codes
 
 
 def test_a_file_that_is_no_text_needs_no_database(

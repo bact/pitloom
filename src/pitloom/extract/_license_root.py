@@ -371,7 +371,7 @@ def _say_and_record(
     SBOM holds (*given*), and the source outcomes of those that gave no claim
     and of the values *passed* over."""
     named = metadata.license_table_file
-    say_files(files, given, named)
+    files = say_files(files, given, named)
     tried = metadata.licence_files_tried
     return licence_outcomes(passed, files, given, tried, named)
 

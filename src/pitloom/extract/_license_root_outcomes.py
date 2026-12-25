@@ -33,7 +33,7 @@ from pitloom.extract._license_claims import NAMING_REASONS
 from pitloom.extract._license_classify import is_weak_licence
 from pitloom.extract._license_outcomes import POINTER, tried_files
 from pitloom.extract._license_root_files import NOTHING_HELD, Outcome
-from pitloom.extract._license_root_read import RootRead, read_alone, same_words
+from pitloom.extract._license_root_read import RootRead, same_words
 from pitloom.extract._license_statement import MATCHED, NO_MATCH, NOT_READ
 from pitloom.extract._license_words import names_a_licence
 from pitloom.log_masking import masked_text
@@ -52,7 +52,8 @@ def _reason(read: RootRead) -> str:
         return NAMING_REASONS[found.outcome]
     matched = found.outcome == NO_MATCH and found.method == MATCHED
     # a file's words may name licences; a value passed over is said to name none
-    if matched or (found.path is not None and names_a_licence(read.text)):
+    in_words = found.path is not None and not is_weak_licence(read.licence.value)
+    if matched or (in_words and names_a_licence(read.text)):
         return cm.NO_CLAIM_NO_MATCH
     return cm.NO_CLAIM_NAMES_NO_LICENSE
 
@@ -110,19 +111,13 @@ def _is_table(source: cm.SourceRef) -> bool:
     return isinstance(source.location, str) and source.location.endswith("license.file")
 
 
-def _named_file(
-    named: StatedLicence | None, files: Sequence[RootRead]
-) -> tuple[list[RootRead], tuple[cm.SourceOutcome, ...]]:
-    """The file *named* by a ``license.file`` table, read, when it is none of
-    *files*; or the record of the Git LFS pointer it is, which is that of the
-    same file read with the project's."""
-    if named is None or named.source in [read.source for read in files]:
-        return [], ()
-    if is_pointer_text(str(named.text)):
-        label, container = named.source.label, named.source.container
-        return [], tried_files([], {label: POINTER}, container).outcomes
-    read = read_alone(named, beside_stated=False)
-    return ([] if read is None else [read]), ()
+def _named_pointer(named: StatedLicence | None) -> tuple[cm.SourceOutcome, ...]:
+    """The record of the file *named* by a ``license.file`` table when it is a
+    Git LFS pointer, that of the same file read with the project's."""
+    if named is None or not is_pointer_text(str(named.text)):
+        return ()
+    label, container = named.source.label, named.source.container
+    return tried_files([], {label: POINTER}, container).outcomes
 
 
 def _place(source: cm.SourceRef) -> tuple[str, str | None]:
@@ -167,8 +162,7 @@ def licence_outcomes(
     *tried*, those of *files* that gave no claim (true to what the SBOM
     *held*), those not read and the one record of those past the cap, then
     the one *named* by a ``license.file`` table alone."""
-    apart, pointer = _named_file(named, files)
-    whole = [r for r in (*files, *apart) if r.statement.path is not None]
+    whole = [r for r in files if r.statement.path is not None]
     unread = () if tried is None else tried.outcomes
     order = () if tried is None else tried.labels
     given = {
@@ -176,7 +170,7 @@ def licence_outcomes(
         for read in whole
         if read.source is not None
     }
-    for one in (*unread, *pointer):
+    for one in (*unread, *_named_pointer(named)):
         given.setdefault(_place(one.source), one)
     values = _value_outcomes(passed, whole)
     found = [one for one in given.values() if one is not None]
