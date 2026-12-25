@@ -96,6 +96,13 @@ ID_OTHER_CONTENT_LINE: Final = _merge_line(
     f"digests; {_BOTH_KEPT_RENAMED}",
 )
 
+#: A package of another release holds the id, with digests of other algorithms.
+ID_OTHER_RELEASE_LINE: Final = _merge_line(
+    "WARNING",
+    "id held by two %(element_type)s elements of different releases; "
+    f"{_BOTH_KEPT_RENAMED}",
+)
+
 #: Another input refers to an id two inputs give two elements.
 AMBIGUOUS_REFERENCE_LINE: Final = Line(
     level="WARNING",
@@ -144,11 +151,13 @@ FRAGMENT_ID_CONFLICT_REFERENCE: Final = Message(
 FRAGMENT_ID_CONFLICT: Final = Message(
     code="fragment-id-conflict",
     condition="conflict",
-    lines=(ID_OTHER_TYPE_LINE, ID_OTHER_CONTENT_LINE),
+    lines=(ID_OTHER_TYPE_LINE, ID_OTHER_CONTENT_LINE, ID_OTHER_RELEASE_LINE),
     summary="An element a fragment brings has the spdxId of an element "
     "already merged but is not that element: one of another type holds the "
     "id, or one of the same type whose digests of one algorithm and kind (see "
-    "fragment-hash-conflict) share no value (two artefacts).",
+    "fragment-hash-conflict) share no value (two artefacts), or a package of "
+    "another version or package URL, both with digests and none shared (two "
+    "releases).",
     did="Kept both: the later element gets a new id in the document's "
     "namespace (the line names it), and every reference to it follows. The "
     "SBOM states both, but the later one's id is not the one its fragment "

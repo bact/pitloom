@@ -276,9 +276,12 @@ def test_the_smallest_other_digest_of_the_name_is_said(
     """Whatever the order: the elements of a document are a set."""
     names = hash_index.NamedDigests()
 
+    def stated(element: Any) -> list[Any]:
+        return [(element.name or "", None, one) for one in digests_of(element)]
+
     def note(name: str | None, digit: str, kind: Any = spdx3.software_File) -> None:
         element = _file(name, digit, kind)
-        names.note(element, digests_of(element))
+        names.note(element, stated(element))
 
     for digit in held:
         note("a.py", digit)
@@ -291,7 +294,7 @@ def test_the_smallest_other_digest_of_the_name_is_said(
         _file(None, "3"),
         _file("None", "4"),
     ):
-        names.warn_if_other(element, digests_of(element))
+        names.warn_if_other(element, stated(element))
     said = [m.partition("another of that name '")[2][:64] for m in caplog.messages]
     assert said == ([named * 64] if named else [])
 

@@ -331,7 +331,14 @@ class _MergeIndex:
             namespace = self.namespace or namespace
         taken = (self.exporter.object_set.obj_by_id, self.fragment_ids, self.dropped)
         end = "from" if self.sources_of.differ(holder, obj) else "to"
-        new_id = rename_id_clash(_as_element(obj), holder, namespace, *taken, end=end)
+        new_id = rename_id_clash(
+            _as_element(obj),
+            holder,
+            namespace,
+            *taken,
+            end=end,
+            stated=self.hashes.algorithm(holder, obj),
+        )
         self.fragment_ids.add(new_id)
         self.sources_of.renamed(str(spdx_id), obj)
         self.conclusions.records.renamed(str(spdx_id), new_id)

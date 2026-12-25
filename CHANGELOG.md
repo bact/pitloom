@@ -469,6 +469,8 @@ and this project adheres to
   file's wheel is one with an SBOM that states its hash, and a Merkle root no
   longer conflicts with a file's hash ([#931])
 - A merge keeps what the later of two packages of one id `contains` ([#931])
+- A merge keeps two versions of a package under one id apart when their digests
+  differ, whatever a third SBOM lists ([#931])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

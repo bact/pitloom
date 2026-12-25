@@ -19,7 +19,7 @@ from itertools import count
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._fragments_hashes import digests_of, hash_conflict
+from pitloom.assemble.spdx3._fragments_hashes import hash_conflict
 from pitloom.core.annotation_id import annotation_id_prefix, statement_kind
 from pitloom.export.spdx3_json import require_spdx_id
 from pitloom.id_registry import type_id_prefix
@@ -50,10 +50,13 @@ def rename_id_clash(
     namespace: str,
     *taken: Container[str],
     end: str = "to",
+    stated: str | None = None,
 ) -> str:
     """Give *obj* a fresh id in *namespace*, none of *taken*, because
     *holder* already holds its id (*holder* is of another type, or of the
-    same type with a conflicting digest); log the one ``WARNING:`` and
+    same type with a conflicting digest: of the algorithm *stated*, when what
+    the two are one with tells them apart; else, for two packages, they say
+    they are two releases); log the one ``WARNING:`` and
     return the new id. A relationship held by another of other ends (*end*:
     the one that differs;
     :func:`~pitloom.assemble.spdx3._fragments_refs.same_lineage`,
@@ -70,10 +73,8 @@ def rename_id_clash(
     prefix = annotation_id_prefix(kind) if kind else type_id_prefix(type_name)
     new_id = mint_extra_id(namespace, prefix, *taken)
     algorithm = hash_conflict(obj, holder) if type(holder) is type(obj) else None
-    if algorithm is None and type(holder) is type(obj) is spdx3.software_Package:
-        # Another of their ids tells them apart: of what either states.
-        stated = digests_of(obj) or digests_of(holder)
-        algorithm = min((digest.algorithm for digest in stated), default=None)
+    if algorithm is None and type(holder) is type(obj):
+        algorithm = stated
     two_statements = algorithm is None and type(holder) is type(obj)
     if two_statements and isinstance(obj, spdx3.Annotation):
         obj.spdxId = new_id
