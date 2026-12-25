@@ -71,7 +71,7 @@
 
 - id: lfs-licence
   problem: The LICENSE file is a Git LFS pointer.
-  docs: [licence-files.md#what-is-said-of-each-file, message-codes-licences.md#license-lfs-pointer]
+  docs: [metadata-provenance-source-outcomes.md, licence-files.md#what-is-said-of-each-file, message-codes-licences.md#license-lfs-pointer]
   input:
     demo: {}
     lfs: {demo/LICENSE: demo-licence}
@@ -81,6 +81,8 @@
     - {code: license-lfs-pointer, level: INFO, has: [FILE=LICENSE, no licence read from it]}
   counts: {files: 1, packages: 1}
   package: {version: "0.1", declared: [], concluded: [], licence_from: [], hashed: true}
+  outcome:
+    - {source: LICENSE, outcome: refused, reason: lfs-pointer, class: reference}
 
 - id: model-over-extract
   problem: A model in a wheel is over max-model-extract-bytes.

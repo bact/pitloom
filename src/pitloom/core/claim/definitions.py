@@ -268,7 +268,9 @@ _REASON: Final = {
     ),
     "dir-unlistable": "The system refused to list the directory.",
     "reader-not-run": "A model reader did not run, by the `model_reader` setting.",
-    "tool-missing": "A library or tool Pitloom needs is not installed.",
+    "tool-missing": (
+        "A library, tool or database Pitloom needs is missing or cannot be used."
+    ),
     "access-denied": "The other side refused the request (HTTP 401 or 403).",
     "tool-incompatible": (
         "A library or tool Pitloom needs is present and does not behave as "
@@ -310,6 +312,14 @@ _REASON: Final = {
     "entry-unsupported": (
         "An entry of a lock or pin file has a shape Pitloom does not support."
     ),
+    "over-license-file-limit": (
+        "A licence file is over the size limit for reading it, or past the "
+        "number of licence files read of one package."
+    ),
+    "outside-project": (
+        "A licence file is not part of the project or package: the metadata "
+        "names a path outside it, or a link leads out of it."
+    ),
 }
 
 _NO_CLAIM_REASON: Final = {
@@ -321,7 +331,7 @@ _NO_CLAIM_REASON: Final = {
     "near-miss": "The text is close to a licence and is not its text.",
     "tie-unbroken": "Two licences match equally well, and nothing picks one.",
     "no-match": "What was compared matches nothing in the known set.",
-    "names-no-license": "The stated value names no licence.",
+    "names-no-license": "The stated value, or the text of the file, names no licence.",
     "no-weight-signals": (
         "A tool computed nothing from the model's weights that it could compare."
     ),

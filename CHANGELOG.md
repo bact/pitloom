@@ -82,6 +82,8 @@ and this project adheres to
   of a later Pitloom, with an `INFO:` for each fragment ([#917])
 - The docs site has the JSON Schema of each provenance statement at its marker
   and a page for each term, at `provenance/` ([#926])
+- A licence file that gave no licence and a stated value passed over leave a source
+  outcome; a dependency's file read, only if it stops a conclusion ([#932])
 
 ### Changed
 
@@ -212,8 +214,8 @@ and this project adheres to
   file entry; the main package's is `Technique: merkle-root` ([#823])
 - `loom project` writes no Merkle root for a project with a Git LFS pointer
   among its files: that pointer's hash was not measured ([#823])
-- `loom merge` keeps a run record setting it does not know, with one `INFO:`
-  `[fragment-unsupported/setting]`, instead of dropping the record ([#825])
+- `loom merge` no longer drops a run record for a setting or default it does not
+  know: it keeps the setting, leaves out the default, with `INFO:` ([#825], [#930])
 - A `loom` run's caller and `hyperparameter.<key>` provenance is written as
   claims, none when no caller is found, but for `license_declared=`, which then
   names the script, not `unknown` ([#836], [#900])
@@ -468,9 +470,9 @@ and this project adheres to
   refused, `[input-not-found/project-model]`; one the project has not is never
   taken for a base model of its name ([#928])
 - A validation that got a sign-in or proxy page for an SPDX file says "not
-  checked" (`validation-network-failed/replaced`), never valid or invalid ([#000])
+  checked" (`validation-network-failed/replaced`), never valid or invalid ([#934])
 - `loom fragment validate` codes a file it cannot read (`file-unreadable`) or that
-  holds no JSON object (`json-malformed`), and names every such file ([#000])
+  holds no JSON object (`json-malformed`), and names every such file ([#934])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -596,7 +598,9 @@ and this project adheres to
 [#924]: https://github.com/bact/pitloom/pull/924
 [#926]: https://github.com/bact/pitloom/pull/926
 [#928]: https://github.com/bact/pitloom/pull/928
-[#000]: https://github.com/bact/pitloom/pull/000
+[#930]: https://github.com/bact/pitloom/pull/930
+[#932]: https://github.com/bact/pitloom/pull/932
+[#934]: https://github.com/bact/pitloom/pull/934
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
