@@ -39,7 +39,7 @@ from pitloom.messages.config import (
 )
 from pitloom.messages.targets import is_empty_input
 
-__all__ = ["DATASET_TYPES", "check_sdk_arguments", "loom_config"]
+__all__ = ["DATASET_TYPES", "check_sdk_arguments", "dataset_kind", "loom_config"]
 
 #: The ``dataset_DatasetType`` terms a dataset may be declared as: the
 #: binding's named individuals, by name.
@@ -176,3 +176,15 @@ def loom_config(pitloom_config: PitloomConfig | str | Path | None) -> PitloomCon
         return load_config_file(Path(pitloom_config), source="pitloom_config")
     except FileNotFoundError as exc:
         raise recoded(CodedValueError, exc) from None
+
+
+def dataset_kind(dataset_type: str) -> str:
+    """The ``dataset_DatasetType`` term named *dataset_type*, one of
+    :data:`DATASET_TYPES` (checked at the call).
+
+    Raises:
+        pitloom.core.internal_error.InternalError: It names none.
+    """
+    if dataset_type not in DATASET_TYPES:
+        raise InternalError(f"not a dataset type: {dataset_type!r}")
+    return spdx3.dataset_DatasetType.NAMED_INDIVIDUALS[dataset_type]

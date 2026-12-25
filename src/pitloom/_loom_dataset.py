@@ -41,7 +41,7 @@ from typing import cast
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom._loom_args import DATASET_TYPES
+from pitloom._loom_args import dataset_kind
 from pitloom._loom_caller import (
     HASH_PROVENANCE_FIELD,
     LOOM_PROVENANCE_CONFIG,
@@ -75,7 +75,6 @@ from pitloom.core.dataset_hash import DatasetDigest
 from pitloom.core.dataset_names import dataset_key, log_one_dataset
 from pitloom.core.evidence import record_fact, record_stated
 from pitloom.core.file_hash import FileDigests, HexDigests, file_digests
-from pitloom.core.internal_error import InternalError
 from pitloom.core.lfs_pointer import LfsPointer, UnreadPointers
 from pitloom.core.models import build_relationship, generate_spdx_id
 from pitloom.core.path_below import nfc
@@ -105,18 +104,6 @@ __all__ = [
     "merkle_root_comment",
     "name_key_reason",
 ]
-
-
-def _dataset_kind(dataset_type: str) -> str:
-    """The ``dataset_DatasetType`` term named *dataset_type*, one of
-    :data:`~pitloom._loom_args.DATASET_TYPES` (checked at the call).
-
-    Raises:
-        pitloom.core.internal_error.InternalError: It names none.
-    """
-    if dataset_type not in DATASET_TYPES:
-        raise InternalError(f"not a dataset type: {dataset_type!r}")
-    return spdx3.dataset_DatasetType.NAMED_INDIVIDUALS[dataset_type]
 
 
 @dataclass
@@ -221,7 +208,7 @@ class LoomElements:
             sources or DatasetSources(),
             digest_evidence(found, cwd_relative_label(name)),
         )
-        package.dataset_datasetType = [_dataset_kind(dataset_type)]
+        package.dataset_datasetType = [dataset_kind(dataset_type)]
         self._packages[package_key] = package
         self._declared.append((name, package))
         if found.hex_digest is not None:
@@ -367,7 +354,7 @@ class LoomElements:
         package: spdx3.dataset_DatasetPackage, dataset_type: str
     ) -> spdx3.dataset_DatasetPackage:
         """*package* with *dataset_type* among its kinds, once."""
-        kind = _dataset_kind(dataset_type)
+        kind = dataset_kind(dataset_type)
         if kind not in package.dataset_datasetType:
             package.dataset_datasetType = [*package.dataset_datasetType, kind]
         return package
