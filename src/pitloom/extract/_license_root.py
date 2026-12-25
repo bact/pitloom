@@ -347,14 +347,15 @@ def _say_differing(
     declared: Sequence[RootRead],
     heard: Heard,
     files: Iterable[RootRead],
-    project: str,
+    metadata: ProjectMetadata,
     recorded: set[str],
 ) -> None:
-    """The line of the first of the *files* of *project* that is *declared*
-    and differs from its metadata (:func:`say_differing_file`)."""
+    """The line of the first of the *files* of a project that is *declared*
+    and differs from its *metadata* (:func:`say_differing_file`)."""
     held = [r for r in files if r.source not in [one.source for one in heard.stated]]
     apart_by = partial(_disagree_beside, heard.listed, caller=None)
-    say_differing_file(declared, held, project, recorded, apart_by)
+    own = callers_own(declared, metadata)
+    say_differing_file(own, held, metadata.name, recorded, apart_by)
 
 
 def _reads_of(main: RootRead | None, heard: Heard) -> list[RootRead]:
@@ -493,9 +494,7 @@ custom_texts`). *hold_own_text*: another source is to be asked first, so
         _passed_lists(main, heard, metadata, declared, recorded),
     )
     if said.disagree:
-        _say_differing(
-            callers_own(declared, metadata), heard, files, metadata.name, recorded
-        )
+        _say_differing(declared, heard, files, metadata, recorded)
     return _with_record(said, heard.left_out, metadata, differ)._replace(
         outcomes=outcomes
     )
