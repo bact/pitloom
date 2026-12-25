@@ -115,13 +115,12 @@ A single-line value LicenseID (`resolve`) reads as one licence (`Apache2`,
 joined by `AND`, `OR` or `WITH` (`Apache2 OR MIT`), is recorded as that id
 (`Apache-2.0`, `MIT`, `GPL-2.0-or-later`, `Apache-2.0 OR MIT`), with one
 `INFO:` line per value (`license-expression-invalid/resolved`) and
-the reading in the
-licence element's provenance `comment`: `Normalized-From: <value as written>`,
-`Method: licenseid_resolution`, `Resolution-1: <value> -> <id> (<steps>)`,
-`Expansion-1: plus_to_or_later` for a `+` (`stated_qualifier` for a stated "or
-later": `MIT or later` is `MIT+`), and `Tool: licenseid==<version>`. A change
-of case or `+` alone (`mit`, `GPL-2.0+`) has no `Method` or `Resolution-1`
-and no `INFO:` (`Normalized-From` and `Tool`, a `+` also `Expansion-1`). A
+the reading in the `license` claim on the package: `written: <value as
+written>`, `change: ["respelled"]`, `resolution: ["<value> -> <id>
+(<steps>)"]`, `expansion` for a `+` or a stated "or later" (`MIT or later` is
+`MIT+`), and `tool: licenseid <version>`. A change of case alone (`mit`) is
+`change: ["form"]` with no `written`, and, as a `+` alone (`GPL-2.0+`), has no
+`INFO:`. A
 value LicenseID refuses stays text, with no `INFO:`: a stray mark
 (`-MIT`, `MIT -`, `MIT...`), a list number (`1. MIT`), a comment word
 (`REM MIT`) or a plus after a space (`GPLv3 +`). Report the line; the result
@@ -143,7 +142,7 @@ License v3 (GPLv3)`) are read as their id too, and so is a licence URL:
 `https://opensource.org/licenses/MIT` as `MIT`,
 `https://www.apache.org/licenses/LICENSE-2.0` as `Apache-2.0`, the page of a
 deprecated id (`https://www.gnu.org/licenses/gpl-3.0.html`) as `GPL-3.0` with
-a `Deprecated-License-Id` note. A control or format character at either end of
+the successors in the claim's `superseded`. A control or format character at either end of
 a value is dropped; the provenance keeps the original, escaped. Licences
 joined by `;` (`MIT; Apache-2.0`) name no operator: they stay text, warned
 only in a field that holds an SPDX expression only (`operator not stated: ;`).

@@ -41,7 +41,7 @@ On each dependency package:
 | `dependency` | how the package came to be listed: the main package's claim of its declared list, or, for a package only the lock lists, the lock's claim with `Package: <name>` |
 | `version` | where `software_packageVersion` came from (below) |
 | `verified_using` | where the package's SHA-256 came from ([below](#a-packages-hash)) |
-| `license_concluded` | the licence Pitloom concludes and the `Rule` that decided it: `Asserter: sbom-tool`, `Method: synthesized`, `Basis: inferred` ([what is concluded](licence-decision-rules.md#what-pitloom-concludes-for-a-dependency)); none when the dependency states none or its statements differ |
+| `license` | a claim for each licence declared, with the source that states it, and one for the licence Pitloom concludes ([the licence claims](metadata-provenance-licences.md#the-licence-claims-of-a-package)); none is concluded when the dependency states none or its statements differ ([what is concluded](licence-decision-rules.md#what-pitloom-concludes-for-a-dependency)) |
 | `author` | the installed metadata (`installed metadata`, kind `environment`) or the PyPI JSON API (kind `registry`) that named the authors, `Package: <name>`; `Method: parsed`, `Technique: list-split` when the fields name several people |
 | `attribution_text` | the authors file the text was read from, for an `Organization` originator (`see AUTHORS`, `et al.`) with a repository URL on `github.com` or `gitlab.com`: `Source: AUTHORS` (the file the author field names), `Kind: repository`, `Container: <repository URL>`, `Rule: default-branch` (read at `HEAD`); `Change: cut` when only its first 64 KiB are kept |
 

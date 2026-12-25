@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-08
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -56,16 +56,15 @@ The provenance reference is split by topic:
 
 ## Provenance examples
 
-An `Annotation` on a package whose licence was detected (not
-author-declared):
+An `Annotation` on a dataset whose licence its card states:
 
 ```json
 {
   "type": "Annotation",
   "annotationType": "other",
   "contentType": "application/json",
-  "subject": "https://spdx.org/spdxdocs/mypackage-.../#Package-1",
-  "statement": "{\"kind\":\"fields\",\"legacy\":{\"license\":{\"method\":\"licenseid_detection\",\"source\":\"LICENSE\",\"tool\":\"licenseid==0.10.5\"}},\"schema\":\"https://bact.github.io/pitloom/provenance/fields/2\"}"
+  "subject": "https://spdx.org/spdxdocs/mymodel-.../#Package-2",
+  "statement": "{\"kind\":\"fields\",\"legacy\":{\"license\":{\"location\":\"license\",\"source\":\"README.md\"}},\"schema\":\"https://bact.github.io/pitloom/provenance/fields/2\"}"
 }
 ```
 
@@ -84,11 +83,12 @@ parameter count, an array length, an archive's member count, a hash or
 size of a dataset), of [a file's header and content
 type](metadata-provenance-project.md#files), of the main package's
 [project metadata](metadata-provenance-project.md) (name, version,
-description, authors, URLs), of the dependencies, of the Hub and PyPI URL
+description, authors, URLs) and [licences](metadata-provenance-licences.md#the-licence-claims-of-a-package),
+of the dependencies, of the Hub and PyPI URL
 routes' entries and of
 [a dataset](python-api-tracking.md#where-a-datasets-values-come-from) but its
-licence; a field two files state has a list of two records. `legacy` holds
-the entries that have no claim record yet (a licence, a copyright text) in
+licence; a field of several claims has a list of them. `legacy` holds the
+entries with no claim record yet (a model's licence, a copyright text), in
 the form above.
 `stand_in` marks a value Pitloom made up where the format wants one
 ([stand-ins](metadata-provenance-project.md#stand-ins)). A source that
@@ -126,7 +126,7 @@ includes `"comment"`, the default `"both"` does):
   "type": "software_Package",
   "name": "mypackage",
   "software_packageVersion": "1.2.3",
-  "comment": "Metadata provenance: license: Source: pyproject.toml | Field: project.license"
+  "comment": "Metadata provenance: copyright_text: Source: LICENSE | Method: copyright_notice_lines"
 }
 ```
 
@@ -442,8 +442,8 @@ claim form, or one that keeps several claims) takes the role of the slot
 its value sits in: a licence's declared slot gives `declared`, its
 concluded slot `detected`; a candidate of
 any other field is `declared`. A licence whose provenance keeps one claim
-takes that claim's role, whatever its slot: a library caller's
-`license_concluded` (asserter `sbom-author`) is `sbomAuthorSupplied`.
+takes that claim's role, whatever its slot: one a library caller concludes
+(asserter `sbom-author`) is `sbomAuthorSupplied`.
 
 ## See also
 

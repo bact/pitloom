@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -300,6 +300,9 @@ and this project adheres to
 - `LICENSE-MIT`, `COPYING.LESSER` and the like are read as licence files, not
   only `LICENSE`, `COPYING` with `.txt`, `.rst`, `.md`; at most 32 per package.
   One of another licence (`FONT-LICENSE.txt`) leaves none concluded ([#000])
+- The licences of a project or dependency are claims in one provenance field,
+  `license`, on the package; none on the licence element, no `license_concluded`
+  ([#000])
 
 ### Fixed
 
