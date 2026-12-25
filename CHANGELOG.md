@@ -334,7 +334,7 @@ and this project adheres to
 - A credential in a licence address that a claim of a model, a dataset or a file
   states is warned of, and refused with `--refuse-url-credentials` ([#923])
 - Its `resolution` and `expansion` say what LicenseID changed in each licence of
-  an expression, by its place as written, not in the whole value ([#000])
+  an expression, by its place as written, not in the whole value ([#935])
 
 ### Fixed
 
@@ -471,10 +471,14 @@ and this project adheres to
   its base models too; before, of the first. One that may be another is
   refused, `[input-not-found/project-model]`; one the project has not is never
   taken for a base model of its name ([#928])
+- A validation that got a sign-in or proxy page for an SPDX file says "not
+  checked" (`validation-network-failed/replaced`), never valid or invalid ([#934])
+- `loom fragment validate` codes a file it cannot read (`file-unreadable`) or that
+  holds no JSON object (`json-malformed`), and names every such file ([#934])
 - The `WARNING:` of a licence file that differs names the calling script, not
-  `pyproject.toml`, when a library caller changed the licence ([#000])
+  `pyproject.toml`, when a library caller changed the licence ([#935])
 - One licence beside a file's notice of another is `differs` in `no_conclusion`,
-  no longer `not-combined` ([#000])
+  no longer `not-combined` ([#935])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -602,6 +606,8 @@ and this project adheres to
 [#928]: https://github.com/bact/pitloom/pull/928
 [#930]: https://github.com/bact/pitloom/pull/930
 [#932]: https://github.com/bact/pitloom/pull/932
+[#934]: https://github.com/bact/pitloom/pull/934
+[#935]: https://github.com/bact/pitloom/pull/935
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
