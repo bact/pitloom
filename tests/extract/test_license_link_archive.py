@@ -26,6 +26,7 @@ from pitloom.extract.project._sdist_scan import read_named_member, scan_archive
 from pitloom.extract.project.sdist import read_sdist
 from pitloom.extract.wheel import read_wheel
 from tests._license_links import CAP, GONE, LONG, LOOP, OUT, line, over_cap, said
+from tests._root_licence import MIT_TEXT
 
 pytestmark = pytest.mark.platform
 _PKG_INFO = b"Metadata-Version: 2.1\nName: demo\nVersion: 1.0\n"
@@ -260,3 +261,56 @@ def test_the_links_of_a_wheel_count_in_the_cap(
     links = {f"licenses/LICENSE-{number}": b"gone" for number in range(45)}
     read_wheel(_wheel(tmp_path, links))
     assert (len(said(caplog)), len(over_cap(caplog))) == (CAP, 1)
+
+
+def _zip_sdist(directory: Path, links: dict[str, str], *files: str) -> Path:
+    sdist = directory / "demo-1.0.zip"
+    held = {"PKG-INFO": _PKG_INFO, "docs/terms": MIT_TEXT}
+    with zipfile.ZipFile(sdist, "w") as zf:
+        for name, data in {**held, **dict.fromkeys(files, MIT_TEXT)}.items():
+            zf.writestr(_TOP + name, data)
+        for name, target in links.items():
+            link = zipfile.ZipInfo(_TOP + name)
+            link.create_system, link.external_attr = 3, 0o120777 << 16
+            zf.writestr(link, target)
+    return sdist
+
+
+@pytest.mark.parametrize(
+    ("links", "read", "reasons"),
+    [
+        ({"LICENSE": "docs/terms"}, ["LICENSE"], {}),
+        ({"LICENSE": "x/terms", "x": "docs"}, ["LICENSE"], {}),
+        ({"LICENSE": "docs/terms", "COPYING": "LICENSE"}, ["COPYING", "LICENSE"], {}),
+        ({"LICENSE": "COPYING.txt"}, ["COPYING.txt", "LICENSE"], {}),
+        ({"LICENSE": "docs"}, [], {}),
+        ({"LICENSE": "COPYING.real"}, [], {"LICENSE": GONE}),
+        ({"LICENSE": "../../../etc/passwd"}, [], {"LICENSE": OUT}),
+        ({"LICENSE": "LICENSE"}, [], {"LICENSE": LOOP}),
+    ],
+    ids=["file", "through", "two", "licence", "directory", "missing", "out", "loop"],
+)
+def test_a_licence_link_of_a_zip_sdist_is_read_as_the_file_it_leads_to(
+    links: dict[str, str],
+    read: list[str],
+    reasons: dict[str, str],
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The data of the link, its target's name, is no licence text, nor is the
+    link a file of the archive, as in a tar."""
+    files = ["COPYING.txt"] if "COPYING.txt" in links.values() else []
+    sdist = _zip_sdist(tmp_path, links, *files)
+    held = scan_archive(sdist)
+    assert held.licence == dict.fromkeys(read, MIT_TEXT)
+    paths = ["PKG-INFO", "docs/terms", *files]
+    assert [file.physical_path for file in held.files] == paths
+    want = [line(f"{sdist.name}:{name}", why) for name, why in reasons.items()]
+    assert said(caplog) == want
+    assert read_sdist(sdist)[0].license_name == ("MIT" if read else None)
+
+
+def test_a_named_licence_link_of_a_zip_sdist_is_read(tmp_path: Path) -> None:
+    sdist = _zip_sdist(tmp_path, {"docs/own": "terms", "docs/gone": "x"})
+    assert read_named_member(sdist, "docs/own") == MIT_TEXT
+    assert read_named_member(sdist, "docs/gone") is None

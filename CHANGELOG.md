@@ -474,6 +474,8 @@ and this project adheres to
   ([#924])
 - A licence file that is a link to nothing has a `[file-unreadable]`
   `WARNING:`, in a project, an sdist, a wheel or a dependency ([#000])
+- A `LICENSE` of a `.zip` sdist that is a symbolic link is read as the member it
+  leads to; the name of its target is no longer declared ([#000])
 - A dependency imported from a ZIP archive that holds a licence file no longer
   stops the SBOM; the file has a `[file-unreadable]` `WARNING:` ([#000])
 

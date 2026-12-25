@@ -86,7 +86,7 @@ FILE_UNREADABLE: Final = Message(
     "without search permission, a file another program holds open on "
     "Windows) or the read failed (an I/O error, a file that is no regular "
     "file once opened). A licence file that is a link to nothing, in a loop, or "
-    "with an overlong target (in a project, a .tar.gz sdist, a wheel or an "
+    "with an overlong target (in a project, an sdist, a wheel or an "
     "installed dependency; symbolic, or hard in an archive), or that lies in a "
     "ZIP archive Python imports from, is one too. A path "
     "named for Pitloom to read (a wheel, a project, a configuration, an ID "

@@ -105,10 +105,13 @@ class _Link(NamedTuple):
 
 
 class ArchiveLinks(NamedTuple):
-    """The links of an archive by member name, and its directory members."""
+    """The links of an archive by member name, and its directory members;
+    *is_read*, whether a licence file that is a link is read as the member it
+    leads to, not only said when it leads to none."""
 
     links: Mapping[str, _Link]
     directories: Collection[str]
+    is_read: bool = False
 
     def follow(self, name: str, files: Collection[str]) -> str | None:
         """The one of *files*, the archive's, that the link *name* leads to, by

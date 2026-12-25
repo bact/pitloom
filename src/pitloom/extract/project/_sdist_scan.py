@@ -24,7 +24,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import IO, Final, NamedTuple
 
-from pitloom.core.archive_member_names import file_members, zip_file_members
+from pitloom.core.archive_member_names import file_members
 from pitloom.core.file_hash import DigestHasher, FileDigests, digest_fields
 from pitloom.core.lfs_pointer import say_license_pointer
 from pitloom.core.project import ProjectFile
@@ -36,8 +36,10 @@ from pitloom.extract._license_detect import (
 )
 from pitloom.extract._license_link import (
     ArchiveLinks,
+    is_zip_link,
     say_unread,
     tar_links,
+    zip_links,
 )
 from pitloom.messages.files import (
     Cap,
@@ -250,25 +252,30 @@ def _scan(
     file's ``physical_path`` is its project-relative path: its name
     without the top directory holding the first root-level ``PKG-INFO``
     (none: no strip); a member outside it keeps its name. A licence source
-    that is one of the *links* of the archive, leading to no member, is said."""
+    that is one of the *links* of the archive is read as the member it leads to
+    (:func:`_linked_licences`)."""
     strip_top = _top_directory([e[0] for e in entries], (PKG_INFO,))
     names = [] if root_only else [e[0] for e in entries]
     licence_names = _licence_member_names(names, links.links, archive)
     members = ArchiveMembers(
         {}, [], {}, frozenset(name.rsplit("/", 1)[-1] for name in licence_names)
     )
+    linked = _linked_licences(licence_names, links, set(names), archive)
     for name, open_member in entries:
         basename = name.rsplit("/", 1)[-1]
         wanted = _wanted_root(name, basename, members)
+        kept_as = [one for one in licence_names if one == name]
+        kept_as += linked.get(name, [])
         stream = open_member() if wanted or not root_only else None
         if stream is None:
             continue
-        keep = wanted or name in licence_names
-        content, digest = _read_member(stream, _keep_for(basename) if keep else None)
+        keep = _keep_for(basename) if wanted or kept_as else None
+        content, digest = _read_member(stream, keep)
         if wanted and content is not None:
             members.root[basename] = content
         elif content is not None:
-            members.licence.update(_keep_licence(content, digest, name, archive))
+            for one in kept_as:
+                members.licence.update(_keep_licence(content, digest, one, archive))
         if not root_only:
             members.files.append(
                 ProjectFile(
@@ -278,24 +285,29 @@ def _scan(
                 )
             )
     _warn_shared_paths(members.files, archive)
-    _say_unread_links(licence_names, links, set(names), archive)
     return members
 
 
-def _say_unread_links(
+def _linked_licences(
     names: Iterable[str], links: ArchiveLinks, files: Collection[str], archive: str
-) -> None:
-    """The line of each of *names*, licence sources of *archive*, that is one
-    of its *links* and leads to no member
+) -> dict[str, list[str]]:
+    """The members of *archive* that are read for those of *names*, its licence
+    sources, that are among its *links*, each with those links (none unless
+    ``is_read``). One that leads to no member is said
     (:func:`~pitloom.extract._license_link.say_unread`)."""
+    found: dict[str, list[str]] = {}
     for name in names:
         if name not in links.links:
             continue
         try:
-            links.follow(name, files)
+            member = links.follow(name, files)
         except OSError as failure:
             shown = member_file(name.split("/", 1)[1], Path(archive).name)
             say_unread(failure, shown, f"{archive}:{name}")
+            continue
+        if links.is_read and member not in (None, name):
+            found.setdefault(str(member), []).append(name)
+    return found
 
 
 def _tar_entries(
@@ -309,7 +321,9 @@ def _tar_entries(
 def _zip_entries(
     zf: zipfile.ZipFile, logger: logging.Logger | None, archive_name: str
 ) -> Iterator[_Entry]:
-    for name, info in zip_file_members(zf, archive_name, logger):
+    infos = (info for info in zf.infolist() if not is_zip_link(info))
+    files = ((info.orig_filename, info.file_size, info) for info in infos)
+    for name, info in file_members(files, archive_name, logger):
         yield name, functools.partial(zf.open, info)
 
 
@@ -318,11 +332,13 @@ def _opened(
     sdist_path: Path, logger: logging.Logger | None
 ) -> Iterator[tuple[list[_Entry], ArchiveLinks]]:
     """The files of the archive *sdist_path*, open while in the context, and
-    its links (none of a ZIP, whose links are files that hold their target's
-    name)."""
+    its links; a licence source that is one of a ZIP archive is read."""
     if sdist_path.name.lower().endswith(".zip"):
         with zipfile.ZipFile(sdist_path, "r") as zf:
-            yield list(_zip_entries(zf, logger, sdist_path.name)), _NO_LINKS
+            yield (
+                list(_zip_entries(zf, logger, sdist_path.name)),
+                zip_links(zf)._replace(is_read=True),
+            )
         return
     with tarfile.open(sdist_path, "r:*") as tf:
         yield list(_tar_entries(tf, logger, sdist_path.name)), tar_links(tf)
@@ -344,9 +360,10 @@ def read_named_member(sdist_path: Path, file: str) -> bytes | None:
     with _opened(sdist_path, None) as (found, links):
         entries = dict(found)
         name = f"{_top_directory(list(entries), ROOT_MEMBERS)}/{path}"
-        stream = entries[name]() if name in entries else None
+        linked = _linked_licences([name], links, entries, str(sdist_path))
+        member = next(iter(linked), name)
+        stream = entries[member]() if member in entries else None
         if stream is None:
-            _say_unread_links([name], links, entries, str(sdist_path))
             return None
         keep = functools.partial(_read_capped, cap=LICENSE_FILE_CAP)
         content, _ = _read_member(stream, keep)
