@@ -181,6 +181,7 @@ def test_a_bad_entry_never_reaches_the_sbom(
     model = read_model("org/a")
     if detail == "full":
         model = AiModelMetadata(name="org/me", base_models=["org/a"])
+    model.license = "MIT"  # an entry of a model with no licence is dropped
     claim = _claim(field, cm.KIND_ARTIFACT_CONTENT, agrees=(_BAD_ENTRY,))
     model.provenance[field] = _entry(claim)
     assert '"zz"' not in (sbom := _sbom(model)) and "Agrees: zz" not in sbom

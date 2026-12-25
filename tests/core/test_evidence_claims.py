@@ -81,15 +81,15 @@ def test_a_claim_string_ranks_by_its_basis(basis: str) -> None:
     [
         "Source: data.bin | Basis: not-measured",
         claim_string(Claim(field=_FIELD, basis="not-measured")),
-        "Source: data.bin | Basis: measured | Evidence: not_measured | Reason: x",
+        "Source: data.bin | Evidence: measured_stat",
+        "Source: data.bin | Evidence: not_measured | Reason: x",
     ],
-    ids=["text", "unmarked-claim", "evidence-wins"],
+    ids=["text", "unmarked-claim", "old-measured", "old-not-measured"],
 )
-def test_a_plain_string_ranks_as_today(entry: str) -> None:
-    """An unmarked string is today's form even when it reads like a claim:
-    no guess from its keys."""
-    expected = 0 if "Evidence: not_measured" in entry else _RANK["declared"]
-    assert _entry_rank(entry) == expected
+def test_a_plain_string_ranks_as_declared(entry: str) -> None:
+    """A string with no claim is a statement, whatever its text says: no
+    guess from its keys, those of a claim or of the old form."""
+    assert _entry_rank(entry) == _RANK["declared"]
 
 
 @pytest.mark.parametrize(
@@ -119,9 +119,12 @@ def test_a_not_measured_claim_gives_way_to_a_declared_fact() -> None:
     as declared and kept a declared fact out."""
     provenance: dict[str, str] = {_FIELD: _claim("not-measured")}
     values: list[str] = []
-    record_fact(provenance, _FIELD, Fact.declared("ab", "p"), values.append)
+    entry = _claim("declared")
+    record_fact(
+        provenance, _FIELD, Fact.declared("ab", "p"), values.append, entry=entry
+    )
     assert values == ["ab"]
-    assert provenance == {_FIELD: "Source: p | Evidence: declared"}
+    assert provenance == {_FIELD: entry}
 
 
 @pytest.mark.parametrize(
@@ -131,9 +134,11 @@ def test_a_not_measured_claim_gives_way_to_a_declared_fact() -> None:
 def test_a_held_claim_keeps_out_a_fact_of_its_rank_or_lower(
     held: str, replaced: bool
 ) -> None:
+    entry = _claim("detected")
     provenance: dict[str, str] = {_FIELD: _claim(held)}
-    record_fact(provenance, _FIELD, Fact.declared("ab", "p"))
-    assert (provenance[_FIELD] != _claim(held)) is replaced
+    record_fact(provenance, _FIELD, Fact.declared("ab", "p"), entry=entry)
+    assert provenance == {_FIELD: entry if replaced else _claim(held)}
     kept: dict[str, str] = {_FIELD: _claim(held)}
-    record_fact(kept, _FIELD, Fact.not_measured("p", OVER_DATASET_HASH_SIZE))
+    unread = Fact[str].not_measured("p", OVER_DATASET_HASH_SIZE)
+    record_fact(kept, _FIELD, unread, entry=_claim("not-measured"))
     assert kept == {_FIELD: _claim(held)}

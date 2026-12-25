@@ -10,7 +10,10 @@
 
 import zipfile
 from pathlib import Path
+from typing import cast
 
+from pitloom.core.claim import ClaimText
+from pitloom.core.claim.entry import entry_claims
 from pitloom.extract.wheel import read_wheel
 
 
@@ -273,7 +276,9 @@ def test_read_wheel_copyright_from_own_dist_info_licence_files(
     assert metadata.copyright_text == (
         "Copyright (c) 2019 Licenses\nCopyright (c) 2020 Root Copying"
     )
-    assert metadata.provenance["copyright_text"] == (
-        "Source: LICENSE, COPYING | File: pkg-1.0.0-py3-none-any.whl"
-        " | Method: copyright_notice_lines"
-    )
+    claims = entry_claims(cast(ClaimText, metadata.provenance["copyright_text"]))
+    assert claims is not None
+    assert [(c.source.label, c.source.container) for c in claims if c.source] == [
+        ("LICENSE", "pkg-1.0.0-py3-none-any.whl"),
+        ("COPYING", "pkg-1.0.0-py3-none-any.whl"),
+    ]

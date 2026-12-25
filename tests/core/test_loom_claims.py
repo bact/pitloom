@@ -33,7 +33,6 @@ from pitloom._loom_claims import (
     LoomCaller,
     caller_claim,
     hyperparameter_claim,
-    licence_caller_text,
 )
 from pitloom.assemble import generate_merged_sbom, generate_project_sbom
 from pitloom.assemble.spdx3._fragments_flip import one_comment_form
@@ -69,6 +68,14 @@ def _caller(function: str, source: str = _THIS_FILE) -> dict[str, str]:
         "technique": "caller-frame",
         "tool": "pitloom.loom",
     }
+
+
+def _older_text(caller: LoomCaller) -> str:
+    """The caller entry of an earlier release."""
+    return (
+        f"Source: {caller.label} | Method: inspect_caller "
+        f"(tool: pitloom.loom, function: {caller.function})"
+    )
 
 
 def _given(key: str, function: str, source: str = _THIS_FILE) -> dict[str, str]:
@@ -404,7 +411,7 @@ def test_a_callers_script_and_function_are_compared_whole(
 ) -> None:
     """The names are user text: no part of one, and no file an archive's
     label stands for, is the same caller."""
-    line = f"Metadata provenance: package: {licence_caller_text(old)}"
+    line = f"Metadata provenance: package: {_older_text(old)}"
     lines = [line, _new(new)] if old_first else [_new(new), line]
     kept = one_comment_form("\n".join(lines)).split("\n")
     assert kept == ([_new(new)] if folded else lines)
@@ -420,25 +427,6 @@ def test_an_older_unknown_caller_is_no_caller_of_that_name(old_first: bool) -> N
     lines = [old, _new(LoomCaller("unknown", ""))]
     lines = lines if old_first else lines[::-1]
     assert one_comment_form("\n".join(lines)).split("\n") == lines
-
-
-@pytest.mark.parametrize(
-    ("caller", "text"),
-    [
-        (
-            LoomCaller("sub/train.py", "fit"),
-            "Source: sub/train.py | Method: inspect_caller "
-            "(tool: pitloom.loom, function: fit)",
-        ),
-        (None, ""),
-    ],
-    ids=["caller", "no-caller"],
-)
-def test_the_start_of_a_declared_licences_entry_is_the_older_text(
-    caller: LoomCaller | None, text: str
-) -> None:
-    """Empty with no caller found."""
-    assert licence_caller_text(caller) == text
 
 
 def test_hyperparameter_entries_are_in_key_order_and_each_key_has_its_own(

@@ -85,7 +85,7 @@ def test_croissant_licence(
     assert declared(graph, "t.txt") == expected
     package = package_of(graph, "t.txt")
     assert package["dataset_datasetType"] == ["image"]
-    stated = "license: Source: c.json | Field: license"
+    stated = "license: Source: c.json | Kind: card | Location: #/license"
     assert (stated in package["comment"]) is bool(expected)
     assert not warnings_of(caplog)
     assert_spdx3_valid(project / "out.json")
@@ -185,7 +185,7 @@ def test_declared_beats_croissant_beats_card(project: Path) -> None:
         "described",
     )
     comment = package["comment"]
-    assert "Field: license_declared" in comment
+    assert "Location: license_declared" in comment
     said = " | Asserter: originator | Basis: declared"
     for field, source in (
         ("version", "corpus/README.md | Kind: card | Location: #/version"),

@@ -184,6 +184,9 @@ order table and no test that checks the readers against one.
 
 ## 4. Declared or concluded
 
+Since step 7.3b every single value is declared, and `is_license_concluded()`
+is gone. Before it:
+
 A single value: `is_license_concluded()`
 (`assemble/spdx3/_provenance_encoders.py`) by the `Source:` label alone.
 Concluded only when there is no source; declared otherwise (since #569,

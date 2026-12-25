@@ -3,14 +3,11 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Whose statement a licence is decides the relationship: the package's own
-(an AI model file's metadata, an in-package file, its own installed
-metadata) is ``hasDeclaredLicense``; a third-party record (PyPI, a
-dependency's installed copy) is ``hasConcludedLicense``. Read on each real
-surface.
+"""A stated licence is ``hasDeclaredLicense``, whoever recorded it: an AI
+model file's metadata, an in-package file, installed metadata, PyPI or a
+library caller. Read on each real surface.
 
-See also: :func:`pitloom.assemble.spdx3.provenance.is_license_concluded` and
-:mod:`tests.assemble.test_license_elements_classifier`.
+See also: :mod:`tests.assemble.test_license_elements_classifier`.
 """
 
 from __future__ import annotations
@@ -211,21 +208,19 @@ def test_a_deployed_packages_own_installed_metadata_is_declared_and_concluded() 
 
 
 @pytest.mark.parametrize(
-    ("source", "expected"),
+    "source",
     [
-        (None, "hasDeclaredLicense"),  # the model file's own metadata
+        None,  # the model file's own metadata
         # PyPI and an installed copy are the originator's records too
-        ("Source: PyPI JSON API | Package: m", "hasDeclaredLicense"),
-        ("Source: installed metadata | Package: m", "hasDeclaredLicense"),
-        ("Field: license", "hasConcludedLicense"),  # no source: nobody's
+        "Source: PyPI JSON API | Package: m",
+        "Source: installed metadata | Package: m",
+        "Field: license",  # no source: the caller's
     ],
     ids=["own", "pypi", "installed", "no-source"],
 )
-def test_a_models_licence_relationship_follows_its_source(
-    source: str | None, expected: str
-) -> None:
+def test_a_models_licence_is_declared_whatever_its_source(source: str | None) -> None:
     model = onnx_model("MIT")
     if source is not None:
         model.provenance["license"] = source
     graph = graph_of(build_model(model, CreationMetadata()))
-    assert _relationships(graph, "m") == [(expected, "MIT")]
+    assert _relationships(graph, "m") == [("hasDeclaredLicense", "MIT")]

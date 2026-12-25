@@ -159,7 +159,8 @@ def test_the_entries_of_the_licence_and_the_datasets(
     _write(tmp_path, _CARD)
     model = AiModelMetadata(name="m")
     ReadmeEnricher().enrich(model, model_dir=tmp_path)
-    plain = "Source: README.md | Method: yaml_frontmatter"
+    plain = "Source: README.md | Kind: card | Location: #/license"
+    plain += " | Asserter: originator | Basis: declared"
     assert _own_entry(model, "license") == plain
     listed = "Source: README.md | Kind: card | Location: #/datasets/%d | "
     listed += "Asserter: originator | %sBasis: declared"

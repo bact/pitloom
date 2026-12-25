@@ -217,11 +217,10 @@ def test_a_source_is_opened_as_given(project: Path) -> None:
     graph = run_graph(project / "out.json", body)
     assert declared(graph, "t.txt") == [(EXPRESSION, "MIT")]
     assert declared(graph, "link/../corpus") == [(EXPRESSION, "MIT")]
-    assert (
-        "Source: sub/c.json | Field: license" in package_of(graph, "t.txt")["comment"]
-    )
+    named = "license: Source: %s | Kind: card | Location: #/license"
+    assert named % "sub/c.json" in package_of(graph, "t.txt")["comment"]
     corpus = package_of(graph, "link/../corpus")["comment"]
-    assert "Source: sub/corpus/README.md | Field: license" in corpus
+    assert named % "sub/corpus/README.md" in corpus
 
 
 def test_provenance_holds_no_machine_path(
@@ -242,7 +241,7 @@ def test_provenance_holds_no_machine_path(
             ):
                 loom.add_dataset("t.txt", croissant=str(outside))
         outputs.append((root / "out.json").read_bytes())
-    assert b"Source: c.json | Field: license" in outputs[0]
+    assert b"Source: c.json | Kind: card | Location: #/license" in outputs[0]
     assert json.dumps(str(tmp_path))[1:-1].encode() not in outputs[0]
     assert outputs[0] == outputs[1]
 
@@ -437,9 +436,7 @@ def test_a_card_reader_bug_is_not_skipped_as_unreadable(project: Path) -> None:
     bug = InternalError("a reader bug")
     with patch("pitloom._loom_dataset_meta.read_dataset_card", side_effect=bug):
         with pytest.raises(InternalError) as raised:
-            read_sources(
-                "corpus", croissant=None, license_declared=None, caller_info="c"
-            )
+            read_sources("corpus", croissant=None, license_declared=None, caller=None)
     assert raised.value is bug
 
 

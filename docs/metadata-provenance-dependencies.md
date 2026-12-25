@@ -21,9 +21,8 @@ The provenance of a project's dependency list, of its lock or pin file and
 of each dependency package is recorded in the claim form: a claim record
 under `field` in the [`fields/2` statement](metadata-provenance.md#provenance-examples),
 and a claim string on the `Metadata provenance/2:` comment line when the
-`minimal` detail keeps it. A dependency's declared licence keeps today's
-form under `legacy` until its own change, on the licence's element or its
-relationship; its copyright text has no entry. Every key is singular, also
+`minimal` detail keeps it. So are its
+[licences and copyright text](metadata-provenance-licences.md). Every key is singular, also
 where it holds a list.
 
 ## Fields
