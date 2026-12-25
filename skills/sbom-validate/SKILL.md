@@ -113,8 +113,9 @@ a merged-graph failure is labelled `(merged)`), then one coded `[sbom-invalid]`
 finding(s) above)`; one that could not be loaded says why above, then
 `FILE=<path>: could not be validated; spdx3-validate says why above`), or for
 the merged graph (`the SBOMs together are not valid SPDX 3 ...`); a missing
-file is one `ERROR:` (`[input-not-found]`), exit 2 a wrong command line. With
-several files, a missing or unloadable one (`the SBOMs could not be
+file is one `ERROR:` (`[input-not-found]`), so is one that cannot be read
+(`[file-unreadable]`) or holds no JSON object (`[json-malformed]`), exit 2 a wrong
+command line. With several files, a missing or unloadable one (`the SBOMs could not be
 validated ...`) stops the run before any is checked: run the others without it.
 
 `No @context found in <file>` means the file is not SPDX 3 (an SPDX 2 or
@@ -127,6 +128,10 @@ after it ends `[validation-network-failed]` (exit 1; `validate-wheel` prints
 `STATUS=failed`) and says nothing about the SBOM, and no file is at fault:
 leaving one out does not help. Report "not checked, no network access to
 spdx.org and spdx.github.io", never "invalid SBOM".
+`[validation-network-failed/replaced]` (`not checked, what spdx.org returned is
+not the SPDX 3 file needed`) means that a sign-in or proxy page came in place of
+a file: report "not checked", never "valid" or "invalid", and ask the user to
+sign in to the network, or to have the proxy let both hosts through.
 
 To validate several related documents (e.g. a base SBOM plus a fragment
 that declares an `ExternalMap` for the base ids it uses) and additionally

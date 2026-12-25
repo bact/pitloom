@@ -18,6 +18,7 @@ import json
 import os
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -112,6 +113,20 @@ def _json_case(function: str, text: str) -> Case:
     )
 
 
+def _versions_differ(env: Env) -> Outcome:
+    """Two SBOMs, loaded as of two SPDX versions."""
+    versions = {"a.json": "3.0.0", "b.json": "3.0.1"}
+    for name in versions:
+        (env.tmp / name).write_bytes(b"{}")
+
+    def load(_core: object, path: str) -> SimpleNamespace:
+        pretty = versions[Path(path).name]
+        return SimpleNamespace(version=SimpleNamespace(pretty=pretty))
+
+    env.monkeypatch.setattr("pitloom.cli.commands._spdx3_validation._load", load)
+    return cli(env, "fragment", "validate", *(env.tmp / name for name in versions))
+
+
 def _id_import(env: Env) -> Outcome:
     (env.tmp / "s.json").write_bytes(b'{"@graph": [], "n": NaN}')
     return cli(env, "id", "import", env.tmp / "s.json", "-o", env.tmp / "r.json")
@@ -197,6 +212,15 @@ def _lock_case(kind: str, trigger: Trigger, code: str) -> Case:
 
 
 CASES = [
+    Case(
+        "SpdxVersionsDifferError",
+        ("pitloom.cli.commands._spdx3_validation", "SpdxVersionsDifferError"),
+        ("src/pitloom/cli/commands/_spdx3_validation.py", "_load_all"),
+        "carrier",
+        _versions_differ,
+        code="sbom-invalid",
+        payload=lambda _exc: "could not be validated",
+    ),
     Case(
         "_NonJsonConstant",
         ("pitloom._sbom_document", "_NonJsonConstant"),

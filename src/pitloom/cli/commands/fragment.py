@@ -30,6 +30,7 @@ from pitloom.cli.commands.utils import (
     _validate_spdx3_documents,
     cli_error_handler,
     input_file_or_say,
+    report_error_line,
 )
 from pitloom.cli.kv_output import print_kv
 from pitloom.core.config import FragmentConfig, read_pitloom_config
@@ -37,7 +38,8 @@ from pitloom.core.current_dir import absolute_path, current_dir
 from pitloom.core.given_path import TypedPath
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.path_probe import is_missing_errno
-from pitloom.messages import emit, say_summary
+from pitloom.messages import CodedValueError, emit, say_summary
+from pitloom.messages.files import SBOM_USE, file_unreadable_error
 from pitloom.messages.fragments import (
     FRAGMENT_DIGEST_INVALID,
     FRAGMENT_LIST_NONE,
@@ -52,8 +54,33 @@ from pitloom.messages.targets import (
     say_input_not_found,
     warn_fragment_not_found,
 )
+from pitloom.messages.text import JSON_MALFORMED
 
 log = logging.getLogger(__name__)
+
+
+def _is_json_or_say(path: Path) -> bool:
+    """Whether *path* is a file holding a JSON object, else print its one
+    ``ERROR:`` line: ``input-not-found``, ``file-unreadable`` (``/not-utf8``)
+    or ``json-malformed``. The validator words these as its own, and stops
+    at the first file."""
+    if not input_file_or_say(path, "SBOM file"):
+        return False
+    try:
+        data = json.loads(path.read_bytes().decode("utf-8-sig"))
+    except (OSError, UnicodeDecodeError) as exc:
+        report_error_line(file_unreadable_error(exc, file=path, use=SBOM_USE))
+        return False
+    except (ValueError, RecursionError) as exc:
+        reraise_internal(exc)
+        report_error_line(
+            CodedValueError(JSON_MALFORMED, file=path, use=SBOM_USE, failure=exc)
+        )
+        return False
+    if not isinstance(data, dict):
+        report_error_line(CodedValueError(JSON_MALFORMED, file=path, use=SBOM_USE))
+        return False
+    return True
 
 
 @cli_error_handler
@@ -68,7 +95,7 @@ def _run_fragment_validate(args: argparse.Namespace) -> int:
     files_ok = True
     for p in paths:
         # Every path is reported, an unreadable one included.
-        files_ok = input_file_or_say(p, "SBOM file") and files_ok
+        files_ok = _is_json_or_say(p) and files_ok
 
     if not dependency_ok or not files_ok:
         return 1

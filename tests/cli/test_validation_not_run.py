@@ -14,7 +14,6 @@ import http.client
 import ssl
 import urllib.error
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 
@@ -25,8 +24,7 @@ from tests.assemble.conftest import _make_dummy_wheel, _spdx3_json_with_subject
 _CONTEXT = "https://spdx.org/rdf/3.0.1/spdx-context.jsonld"
 _ABOVE = "spdx3-validate says why above [validation-network-failed]"
 _CAUSE = "not checked, a file the check needs was not downloaded"
-#: Each module that imports the validator by that name.
-_IMPORTS = ("utils", "fragment", "embed_wheel")
+_UTILS = "pitloom.cli.commands.utils"
 
 
 class _ValidateError(Exception):
@@ -46,11 +44,7 @@ def _use(monkeypatch: pytest.MonkeyPatch, failure: Exception) -> None:
     def validate(*_args: object, **_keywords: object) -> object:
         raise failure
 
-    fake = SimpleNamespace(validate=validate, SpdxValidateError=_ValidateError)
-    for name in _IMPORTS:
-        monkeypatch.setattr(
-            f"pitloom.cli.commands.{name}._import_spdx3_validate", lambda: fake
-        )
+    monkeypatch.setattr(f"{_UTILS}.validate_documents", validate)
 
 
 def _run(

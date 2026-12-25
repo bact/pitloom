@@ -454,6 +454,10 @@ and this project adheres to
   its ids ([#914])
 - A validation that could not reach `spdx.org` ends in
   `[validation-network-failed]`, no longer `[sbom-invalid]` ([#921])
+- A validation that got a sign-in or proxy page for an SPDX file says "not
+  checked" (`validation-network-failed/replaced`), never valid or invalid ([#000])
+- `loom fragment validate` codes a file it cannot read (`file-unreadable`) or that
+  is not JSON (`json-malformed`), and names every such file ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -575,6 +579,7 @@ and this project adheres to
 [#918]: https://github.com/bact/pitloom/pull/918
 [#917]: https://github.com/bact/pitloom/pull/917
 [#921]: https://github.com/bact/pitloom/pull/921
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

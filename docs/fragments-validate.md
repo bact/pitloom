@@ -30,7 +30,10 @@ just one, and a finding given twice is said once. Each document then gets one
 coded `ERROR: FILE=<file>: not valid SPDX 3 (<number> finding(s) above)
 [sbom-invalid]` line (`ERROR: the SBOMs together are not valid SPDX 3 (<number>
 finding(s) above) [sbom-invalid]` for the merged graph), and no empty `ERROR:`
-line. A document the validator could not load says why the same way, then ends
+line. A file that cannot be read (`[file-unreadable]`), or holds no JSON object
+(`[json-malformed]`), gets that one line, each such file its own, and no
+document is checked. Another document the validator could not load says why the
+same way, then ends
 `could not be validated; spdx3-validate says why above`. See
 [Message codes: SBOM fragments](message-codes-fragments.md#sbom-invalid).
 
@@ -38,7 +41,13 @@ The validator downloads the SPDX 3 context, schema and shapes from `spdx.org`,
 which redirects to `spdx.github.io`, on every run. When it cannot, the line is
 `FILE=<file>: not checked, a file the check needs was not downloaded; spdx3-validate says why above`
 ([`validation-network-failed`](message-codes-network.md#validation-network-failed)):
-the exit code is 1, but the SBOM was not checked and may be valid.
+the exit code is 1, but the SBOM was not checked and may be valid. When
+something else comes in place of one of the files (the sign-in page of a
+network, a page of a proxy, an empty or cut file), the line is
+`FILE=<file>: not checked, what spdx.org returned is not the SPDX 3 file needed; a sign-in or proxy page may have answered`
+([`validation-network-failed/replaced`](message-codes-network.md#validation-network-failedreplaced)),
+exit code 1 too. Pitloom looks at what the files hold, not at a checksum, so a
+mirror that answers for `spdx.org` works.
 
 `FILE=<file> STATUS=valid` lines are printed only when every check
 passes: if only the merged check fails, no document gets one, though each

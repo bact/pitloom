@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import ast
 import glob
-import http.client
 import os
 from collections.abc import Callable, Mapping
 from functools import wraps
@@ -23,6 +22,7 @@ from pitloom.assemble import (
     detect_sbom_format,
     find_embedded_sbom,
 )
+from pitloom.cli.commands._spdx3_validation import CORE_NAMES, validate_documents
 from pitloom.cli.kv_output import print_kv
 from pitloom.core.current_dir import absolute_path
 from pitloom.core.file_identity import FileId, file_id
@@ -45,10 +45,10 @@ from pitloom.logging_config import print_error, print_traceback
 from pitloom.messages import SURFACE_CLI, CodedValueError, advice_surface, code_of
 from pitloom.messages.files import SBOM_USE, file_unreadable_error
 from pitloom.messages.fragments import (
-    relay_validator_text,
+    relay_validator_failure,
     say_validation_findings,
     say_validator_failure,
-    was_not_downloaded,
+    validation_not_run,
 )
 from pitloom.messages.models import (
     LIBRARY_MISSING,
@@ -349,7 +349,7 @@ def _locate_and_detect(
 
 
 def _import_spdx3_validate() -> Any | None:
-    """Import ``spdx3_validate``, printing the ``library-missing`` ``ERROR:``
+    """Import ``spdx3_validate.core``, printing the ``library-missing`` ``ERROR:``
     (the extra to install) if missing, ``library-unusable`` if
     it fails to import.
 
@@ -361,7 +361,10 @@ def _import_spdx3_validate() -> Any | None:
     """
     try:
         # pylint: disable-next=import-outside-toplevel
-        import spdx3_validate
+        from spdx3_validate import core
+
+        for name in CORE_NAMES:
+            getattr(core, name)
     # pylint: disable-next=broad-exception-caught
     except Exception as exc:  # a broken install raises more than ImportError
         reraise_internal(exc)
@@ -371,13 +374,13 @@ def _import_spdx3_validate() -> Any | None:
             error = import_failed(VALIDATE, exc)
             print_error(str(error), code=LIBRARY_UNUSABLE.code)
         return None
-    return spdx3_validate
+    return core
 
 
 class ValidationNotRunError(Exception):
-    """The validator had no schema to check with
-    (:func:`~pitloom.messages.fragments.was_not_downloaded`): the caller says
-    the outcome, which is not "invalid"."""
+    """The validator had no SPDX file to check with
+    (:func:`~pitloom.messages.fragments.validation_not_run`; the cause is what
+    it raised): the caller says the outcome, which is not "invalid"."""
 
 
 _NOT_IN_LIST = "not in list "
@@ -421,7 +424,7 @@ def _validate_spdx3_documents(
     """Validate SPDX 3 JSON document(s) against schema and SHACL rules.
 
     Shared by ``loom fragment validate`` and ``loom validate-wheel``
-    -- same underlying `spdx3_validate.validate()` call, same install-hint
+    -- same :func:`validate_documents` call, same install-hint
     on missing dependency, same relay of the validator's own text
     (:func:`~pitloom.messages.fragments.say_validation_findings`: each line
     after ``spdx3-validate: ``, then one ``sbom-invalid`` line per document).
@@ -432,19 +435,17 @@ def _validate_spdx3_documents(
     off the coded lines are left to the caller, which says the document's own
     outcome; a check that could not run raises :exc:`ValidationNotRunError`.
     """
-    spdx3_validate = _import_spdx3_validate()
-    if spdx3_validate is None:
+    core = _import_spdx3_validate()
+    if core is None:
         return 1
 
     try:
-        result = spdx3_validate.validate(paths, check_merged=check_merged)
-    except (spdx3_validate.SpdxValidateError, http.client.HTTPException) as exc:
-        # A document can't even be loaded/parsed (bad JSON, unrecognised
-        # @context, incompatible versions across paths) -- distinct from a
-        # ValidationResult carrying schema/SHACL findings below, but still
-        # a validation failure the caller should report cleanly, not an
-        # unhandled exception. A download cut short is an HTTPException the
-        # validator lets through.
+        found = validate_documents(core, paths, check_merged=check_merged)
+    # Released validators let a parser's and a download's own errors through,
+    # so no class of theirs covers them.
+    # pylint: disable-next=broad-exception-caught
+    except Exception as exc:
+        reraise_internal(exc)
         if per_document:
             say_validator_failure(
                 exc,
@@ -452,24 +453,14 @@ def _validate_spdx3_documents(
                 names=names,
                 paths=paths,
             )
-        else:
-            relay_validator_text(
-                str(exc) or type(exc).__name__, names=names, paths=paths
-            )
-            if was_not_downloaded(exc):
-                raise ValidationNotRunError from exc
+            return 1
+        relay_validator_failure(exc, names=names, paths=paths)
+        if validation_not_run(exc) is not None:
+            raise ValidationNotRunError from exc
         return 1
 
-    if not result:
-        # The findings come back in hash order (they differ from run to run):
-        # sorted, the same document gives the same lines.
-        findings = [
-            (str(err.source), str(err.kind), _stable_message(err.message))
-            for err in sorted(
-                result.errors,
-                key=lambda e: (str(e.source), str(e.kind), _stable_message(e.message)),
-            )
-        ]
-        say_validation_findings(findings, names=names, per_document=per_document)
-        return 1
-    return 0
+    # The findings come back in hash order (they differ from run to run):
+    # sorted, the same document gives the same lines.
+    findings = sorted((s, kind, _stable_message(text)) for s, kind, text in found)
+    say_validation_findings(findings, names=names, per_document=per_document)
+    return 1 if findings else 0

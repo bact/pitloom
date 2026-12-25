@@ -11,11 +11,10 @@ See also: tests/cli/test_cli_fragment.py, tests/assemble/test_validate_wheel_cli
 
 from __future__ import annotations
 
-from types import SimpleNamespace
-
 import pytest
 
 from pitloom.cli.commands import utils
+from pitloom.cli.commands._spdx3_validation import Finding
 from pitloom.messages.fragments import say_validator_failure
 
 # pylint: disable=protected-access
@@ -61,18 +60,8 @@ def test_the_values_of_a_not_in_list_finding_are_sorted(
     assert utils._stable_message(message) == expected
 
 
-class _Result:  # pylint: disable=too-few-public-methods
-    """A failed validation result whose findings come in a run-dependent order."""
-
-    def __init__(self, errors: list[SimpleNamespace]) -> None:
-        self.errors = errors
-
-    def __bool__(self) -> bool:
-        return False
-
-
-def _finding(source: str, message: str) -> SimpleNamespace:
-    return SimpleNamespace(source=source, kind="shacl", message=message)
+def _finding(source: str, message: str) -> Finding:
+    return (source, "shacl", message)
 
 
 @pytest.mark.parametrize("order", [(0, 1, 2), (2, 1, 0), (1, 2, 0)])
@@ -86,11 +75,7 @@ def test_findings_are_printed_in_a_fixed_order_under_the_shown_name(
         _finding("/tmp/x.spdx3.json", "a not in list ['z', 'y']"),
         _finding("/tmp/x.spdx3.json", "c"),
     ]
-    fake = SimpleNamespace(
-        validate=lambda *_a, **_k: _Result([findings[i] for i in order]),
-        SpdxValidateError=ValueError,
-    )
-    monkeypatch.setattr(utils, "_import_spdx3_validate", lambda: fake)
+    _validator_gives(monkeypatch, [findings[i] for i in order])
     code = utils._validate_spdx3_documents(
         ["/tmp/x.spdx3.json"],
         check_merged=False,
@@ -107,16 +92,17 @@ def test_findings_are_printed_in_a_fixed_order_under_the_shown_name(
     ]
 
 
-def _fake_validator(result: object) -> SimpleNamespace:
-    """A stand-in for ``spdx3_validate`` whose ``validate`` gives *result*, or
-    raises it when it is an exception."""
+def _validator_gives(
+    monkeypatch: pytest.MonkeyPatch, result: list[Finding] | Exception
+) -> None:
+    """The validation gives *result*, or raises it when it is an exception."""
 
-    def validate(*_a: object, **_k: object) -> object:
+    def validate(*_a: object, **_k: object) -> list[Finding]:
         if isinstance(result, Exception):
             raise result
         return result
 
-    return SimpleNamespace(validate=validate, SpdxValidateError=ValueError)
+    monkeypatch.setattr(utils, "validate_documents", validate)
 
 
 def test_a_blank_line_is_dropped_and_a_repeat_said_once(
@@ -125,8 +111,7 @@ def test_a_blank_line_is_dropped_and_a_repeat_said_once(
     """The empty line of a SHACL finding is not an ``ERROR:`` line, and a
     finding the validator gives twice is said once and counted once."""
     same = _finding("p", "x\n\n  y")
-    fake = _fake_validator(_Result([same, same, _finding("p", "z")]))
-    monkeypatch.setattr(utils, "_import_spdx3_validate", lambda: fake)
+    _validator_gives(monkeypatch, [same, same, _finding("p", "z")])
     assert utils._validate_spdx3_documents(["p"], check_merged=False) == 1
     assert capsys.readouterr().err.splitlines() == [
         "ERROR: spdx3-validate: p: [shacl] x",
@@ -150,8 +135,7 @@ def test_per_document_gates_the_coded_line(
     per_document: bool,
     last: str,
 ) -> None:
-    fake = _fake_validator(_Result([_finding("p", "c")]))
-    monkeypatch.setattr(utils, "_import_spdx3_validate", lambda: fake)
+    _validator_gives(monkeypatch, [_finding("p", "c")])
     code = utils._validate_spdx3_documents(
         ["p"], check_merged=False, per_document=per_document
     )
@@ -185,8 +169,7 @@ def test_a_document_the_validator_cannot_load_says_why_then_one_coded_line(
     per_document: bool,
     last: str,
 ) -> None:
-    fake = _fake_validator(ValueError("cannot load"))
-    monkeypatch.setattr(utils, "_import_spdx3_validate", lambda: fake)
+    _validator_gives(monkeypatch, ValueError("cannot load"))
     code = utils._validate_spdx3_documents(
         paths, check_merged=True, per_document=per_document
     )
@@ -199,8 +182,7 @@ def test_a_document_the_validator_cannot_load_says_why_then_one_coded_line(
 def test_the_merged_findings_have_their_own_coded_line(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    fake = _fake_validator(_Result([_finding("(merged)", "m")]))
-    monkeypatch.setattr(utils, "_import_spdx3_validate", lambda: fake)
+    _validator_gives(monkeypatch, [_finding("(merged)", "m")])
     assert utils._validate_spdx3_documents(["a", "b"], check_merged=True) == 1
     assert capsys.readouterr().err.splitlines()[-1] == (
         "ERROR: the SBOMs together are not valid SPDX 3 (1 finding(s) above) "
@@ -225,8 +207,7 @@ def test_every_line_break_in_a_name_is_escaped(
     shown: str,
 ) -> None:
     name = f"bad{brk}ERROR: forged.json"
-    fake = _fake_validator(_Result([_finding(name, "m")]))
-    monkeypatch.setattr(utils, "_import_spdx3_validate", lambda: fake)
+    _validator_gives(monkeypatch, [_finding(name, "m")])
     assert utils._validate_spdx3_documents([name], check_merged=False) == 1
     assert capsys.readouterr().err.splitlines()[0] == (
         f"ERROR: spdx3-validate: bad{shown}ERROR: forged.json: [shacl] m"
@@ -237,7 +218,7 @@ def test_every_line_break_in_a_name_is_escaped(
     ("result", "paths", "per_document", "expected"),
     [
         (
-            _Result([_finding(_FORGED, "m")]),
+            [_finding(_FORGED, "m")],
             [_FORGED],
             True,
             f"ERROR: spdx3-validate: {_SHOWN}: [shacl] m",
@@ -266,7 +247,7 @@ def test_every_line_break_in_a_name_is_escaped(
 def test_a_line_break_in_a_file_name_never_starts_a_relayed_line(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
-    result: object,
+    result: list[Finding] | Exception,
     paths: list[str],
     per_document: bool,
     expected: str,
@@ -274,9 +255,7 @@ def test_a_line_break_in_a_file_name_never_starts_a_relayed_line(
     """The name is written escaped in the validator's text, as the coded
     line writes it, so the relay cannot split it into a line that starts
     with a level tag of its own."""
-    monkeypatch.setattr(
-        utils, "_import_spdx3_validate", lambda: _fake_validator(result)
-    )
+    _validator_gives(monkeypatch, result)
     code = utils._validate_spdx3_documents(
         paths, check_merged=True, per_document=per_document
     )
@@ -291,8 +270,7 @@ def test_the_longest_path_is_shown_first(
 ) -> None:
     """A path that starts another is not replaced inside the longer one,
     whatever order the names come in."""
-    fake = _fake_validator(_Result([_finding("/t/a.json.bak", "m")]))
-    monkeypatch.setattr(utils, "_import_spdx3_validate", lambda: fake)
+    _validator_gives(monkeypatch, [_finding("/t/a.json.bak", "m")])
     names = {"/t/a.json": "w.whl/a.json", "/t/a.json.bak": "w.whl/\nb"}
     assert (
         utils._validate_spdx3_documents(
