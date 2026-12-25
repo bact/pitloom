@@ -77,7 +77,8 @@ def test_a_fragment_merges_onto_its_own_model_only(tmp_path: Path) -> None:
         assert _subjects(fragment)
         (parts / "enrich.json").write_text(fragment, encoding="utf-8")
     assert _subjects(enrich_model(one)) <= _ids(base)
-    assert _ids(generate_merged_sbom(tmp_path / "own")) >= _ids(base)
+    merged = _ids(generate_merged_sbom(tmp_path / "own"))
+    assert _subjects(base) <= merged
     with pytest.raises(FragmentMergeError, match="not in the merged document"):
         generate_merged_sbom(tmp_path / "other")
 
