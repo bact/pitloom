@@ -473,6 +473,12 @@ and this project adheres to
   its base models too; before, of the first. One that may be another is
   refused, `[input-not-found/project-model]`; one the project has not is never
   taken for a base model of its name ([#928])
+- `loom merge` compares every digest of a package, by what each is of: a lock
+  file's wheel is one with an SBOM that states its hash, and a Merkle root no
+  longer conflicts with a file's hash ([#931])
+- A merge keeps what the later of two packages of one id `contains` ([#931])
+- A merge keeps two versions of a package under one id apart when their digests
+  differ, whatever a third SBOM lists ([#931])
 - A validation that got a sign-in or proxy page for an SPDX file says "not
   checked" (`validation-network-failed/replaced`), never valid or invalid ([#934])
 - `loom fragment validate` codes a file it cannot read (`file-unreadable`) or that
@@ -609,6 +615,7 @@ and this project adheres to
 [#926]: https://github.com/bact/pitloom/pull/926
 [#928]: https://github.com/bact/pitloom/pull/928
 [#930]: https://github.com/bact/pitloom/pull/930
+[#931]: https://github.com/bact/pitloom/pull/931
 [#932]: https://github.com/bact/pitloom/pull/932
 [#934]: https://github.com/bact/pitloom/pull/934
 [#935]: https://github.com/bact/pitloom/pull/935
