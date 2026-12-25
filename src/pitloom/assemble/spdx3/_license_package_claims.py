@@ -195,11 +195,14 @@ def _agreed(claims: Sequence[cm.Claim]) -> cm.Claim:
 def _ruled(
     claims: tuple[cm.Claim, ...], record: cm.ConflictRecord | None
 ) -> tuple[cm.Claim, ...]:
-    """*claims*, one that stands in *record*, the package's conflict record,
-    with the rule it was chosen by."""
+    """*claims*, of a licence declared, one that stands in the declared slot
+    of *record*, the package's conflict record, with the rule it was chosen
+    by: that of the licence concluded is no rule of theirs."""
     if record is None or not claims:
         return claims
-    entry = with_rule(claims_entry(held=claims), record)
+    slot = cm.LICENSE_DECLARED_SLOT
+    stands = tuple(one for one in record.candidates if one.slot == slot)
+    entry = with_rule(claims_entry(held=claims), replace(record, candidates=stands))
     return entry.claims if isinstance(entry, ClaimEntry) else claims
 
 

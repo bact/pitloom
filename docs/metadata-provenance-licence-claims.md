@@ -47,6 +47,10 @@ declared, then one for the licence concluded.
   before a file whose text was matched, with the others in `agrees`. Two keys
   of one file are one source. When the metadata states two licences, the
   claim that stands for the one kept says the `rule` (`source-order`).
+  The [conflict record](metadata-provenance-licences.md#the-conflict-record),
+  when there is one, lists more in `agrees` (each option of the metadata that
+  states the licence), and its candidate is the source read first, also a
+  matched text.
 - **A licence of a library caller** is the caller's claim (`kind: caller`,
   `asserter: sbom-author`), declared or concluded; its `location` is the
   argument that gave it (`license_name`, `license_concluded`).

@@ -138,6 +138,13 @@ has no licence default.
 17. **`tool-version-unreadable`** is said only when the installed LicenseID has
     no version that can be read, not for a caller who names `licenseid` alone.
 
+18. **The claims and the conflict record name one source for a caller.** A
+    licence a library caller changed after the reader is the caller's in both,
+    with the argument as `location`; a claim or words the caller gave are read
+    by one function (`core/licence_claims.py`) for both. They still differ in
+    two things, which the user page says: the record lists more in `agrees`,
+    and its candidate is the source read first, also a matched text.
+
 ## Not done here
 
 - The readers still build today's strings beside each claim. No conflict record

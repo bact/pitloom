@@ -216,6 +216,8 @@ def _say_records(graph: list[dict[str, Any]], stated: Stated, said: set[str]) ->
     masks = [*records.masks.items(), *records.whole.items()]
     told = dict.fromkeys(mask for raw, mask in masks if raw not in said)
     told = {one: None for one in told if one not in records.unmet}
+    # a text and the same with its last line break are one value
+    told = {k: None for k in told if k == k.strip() or k.strip() not in told}
     for shown in told:
         say_conflict_masked(shown, kept=shown in staying)
     for shown in dict.fromkeys(own[raw] for raw in own if raw not in said):
