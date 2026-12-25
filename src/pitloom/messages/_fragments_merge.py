@@ -296,7 +296,8 @@ RELATIONSHIP_CONFLICT: Final = Message(
         *RELATIONSHIP_OTHER_LINES[False].values(),
     ),
     summary="Two sources state one relationship (the same class, from, "
-    "type, to and scope) under two ids: the project's own and a fragment's, "
+    "type, to and scope; for a dependency, a scope that only one states too) "
+    "under two ids: the project's own and a fragment's, "
     "two fragments', or two parts of one build (a library caller's model "
     "listing one member file under two roles, or using one file with two "
     "accesses). Their comments differ, or another property "
@@ -308,10 +309,11 @@ RELATIONSHIP_CONFLICT: Final = Message(
     "differ (where a fact comes from apart), are two as well. Or a fragment relates "
     "a model to a base model that two of the model's own base models are, "
     "or that a model the document describes is while the fragment states "
-    "another value of a property of it, or gives another relationship to "
-    "a base model the same id, so it gets a new one (the property to).",
+    "another value of a property of it. Or a fragment gives another "
+    "relationship (another type; for a dependency, a base model or a licence "
+    "also another end or scope) the same id, so it gets a new one.",
     did="Kept one relationship, the project's own, else the lowest id (a "
-    "trailing number compared as a number), with "
+    "trailing number compared as a number), with the scope stated and "
     "the other's comment joined to its own (a part already there not again) "
     "and every reference to the other id pointing at it; the other's "
     "creationInfo (who stated it, and when) is not kept. When another "

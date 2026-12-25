@@ -18,7 +18,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._fragments_base_stubs import join_base_stubs
 from pitloom.assemble.spdx3._fragments_ids import rename_id_clash
-from pitloom.assemble.spdx3._fragments_refs import same_lineage
+from pitloom.assemble.spdx3._fragments_one_edge import differs_in
 from pitloom.core.model_stub import (
     BASE_MODEL_REF_COMMENT,
     BASE_MODEL_STUB_COMMENT,
@@ -283,9 +283,9 @@ def test_a_type_is_part_of_what_an_id_is() -> None:
     """Two relationships of one id and the same ends, one no lineage."""
     descends, runs = _edge("e", "m", "x"), _edge("e", "m", "x")
     runs.relationshipType = spdx3.RelationshipType.dependsOn
-    assert same_lineage(descends, _edge("e", "m", "x"), {}, str)
-    assert not same_lineage(descends, runs, {}, str)
-    assert not same_lineage(runs, descends, {}, str)
+    assert differs_in(descends, _edge("e", "m", "x"), {}, str) is None
+    assert differs_in(descends, runs, {}, str) == "relationshipType"
+    assert differs_in(runs, descends, {}, str) == "relationshipType"
 
 
 def test_a_model_one_document_describes_is_written_on_by_no_stub() -> None:

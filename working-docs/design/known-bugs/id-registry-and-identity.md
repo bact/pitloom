@@ -48,14 +48,6 @@ entries stay in the last section for history.
   `loom project` does not list (made by a build hook; for `embed-wheel` also
   shared data) has other ids as well, by the file list: that is by design, and
   the way out is `embed-wheel --sbom`. *Found 2026-12-25, #914.*
-- [ ] **A merge keeps one of two objects of one `spdxId` in a fragment, in
-  silence (S).** The binding's reader, `spdx3.JSONLDDeserializer`, keeps one
-  object per id, so the merge never sees the other. Repro: a fragment with two
-  `software_Package` of `spdxId` `https://e.org/p`, named `one` and `two`; `loom
-  merge DIR` exits 0 with one of them and no line. `loom fragment validate`
-  fails the file. Fix: compare the ids of the raw `@graph` in `parse_fragment`
-  (`_fragments_read.py`) and say one `WARNING:` (`fragment-conflict`) for a
-  repeat with other content. *Found 2026-12-25, fresh read of the skills.*
 - [ ] **Two models whose weights are in a second file share one id (S-M).**
   The id of a model file's own SBOM takes the SHA-256 of the file named only.
   Repro: two folders with one `m.onnx` (external data) and other `m.onnx.data`:

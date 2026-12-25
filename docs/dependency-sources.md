@@ -111,14 +111,17 @@ directory read cannot know it: it lists no requirement from that field,
 without a message, and a wheel or sdist built from the project does carry
 it.
 
-How a dependency is related to the project:
+Its relationship to the project:
 
 | Where it is declared | Relationship | Lifecycle scope |
 | :--- | :--- | :---: |
-| `[project].dependencies`, a locked transitive one, or a library bundled in `<package>.libs/` or `.dylibs/` | `dependsOn` (a `LifecycleScopedRelationship`) | `runtime` |
+| `[project].dependencies`, a locked transitive one, or a library bundled in `<package>.libs/` or `.dylibs/` | `dependsOn` | `runtime` |
 | Any other bundled library (`pkg/libbar.so`) | `contains` | none |
 | Only under one or more extras, locked or not | `hasOptionalDependency`, comment `extras: a, b` (sorted) | none |
 | Both | `dependsOn`, as above | `runtime` |
+
+`dependsOn` and `hasOptionalDependency` are each a
+`LifecycleScopedRelationship`; `loom env` states no scope.
 
 A lock does not make an extra's requirement `dependsOn`, even when another
 dependency needs it: Pitloom reads which packages a lock resolved, not which
@@ -131,9 +134,8 @@ instead, with a `WARNING:`). One with an extra
 condition of its own inside an extra (`foo; extra == 'x'` in `dev`) is
 optional for both (`extras: dev, x`), its inner condition ignored with a
 `WARNING:`.
-For the same reason a package only the lock names (a transitive one) is
-`dependsOn` with scope `runtime`, even if only an extra's requirement
-needs it: the lock does not say.
+So a transitive package, which only the lock names, is `dependsOn` too, even
+if only an extra's requirement needs it.
 
 A self-referencing extra (`demo[dev]` inside `full`) adds no package of its
 own: its requirements are listed with both extras (`extras: dev, full`).
