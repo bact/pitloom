@@ -210,6 +210,20 @@ def test_the_grades_follow_their_candidates() -> None:
     assert not parse_conflict_statement(changed).problems
 
 
+@pytest.mark.parametrize("declared", [True, False], ids=["one-left", "none-left"])
+def test_a_grade_of_the_conclusion_goes_with_it(declared: bool) -> None:
+    """Pitloom grades no candidate it concluded; another writer may."""
+    grades = [{"pair": [0, 1], "grade": cm.COMPATIBLE}]
+    grades += [{"pair": [2, 1], "grade": cm.COMPATIBLE}] if declared else []
+    grades += [{"pair": [2, 0], "grade": cm.COMPATIBLE}]
+    text = _statement(_OURS, _DECLARED, _DECLARED, None, grade=grades, **_RULE)
+    assert parse_conflict_statement(text).usable_record is not None
+    changed = json.loads(without_conclusion(json.dumps(text), {"MIT"}) or "")
+    left = [{"pair": [1, 0], "grade": cm.COMPATIBLE}] if declared else None
+    assert changed.get("grade") == left
+    assert not parse_conflict_statement(changed).problems
+
+
 def test_a_record_of_one_candidate_goes() -> None:
     text = json.dumps(_statement(_OURS, None, **_RULE))
     assert without_conclusion(text, {"MIT"}) == ""

@@ -12,6 +12,9 @@ closed list, a scope (always: a record without one is malformed, O-18) of
 a namespace and a list of ids, and, when given, what was asked for and not
 written (``asked``): an address, with the version or revision asked for.
 
+A word of a closed list that a later Pitloom added
+(:mod:`pitloom.core.claim.later_words`) does not make a default malformed.
+
 A setting of another name is taken for one a later Pitloom added: a new
 setting keeps the schema's version (ruled 2026-12-09: step 9, Q5 C). It does
 not make the record malformed when its name is a property name and its value
@@ -29,6 +32,13 @@ from typing import Any, Final
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.class_problems import blocking
+from pitloom.core.claim.later_words import (
+    LaterWord,
+    claim_record_words,
+    is_later_word,
+    made_in_claim,
+    standing,
+)
 from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.output_settings import OUTPUT_SETTING_SHAPES
 from pitloom.core.run_settings import (
@@ -125,13 +135,32 @@ def _default_valid(name: object, record: object) -> bool:
     if not (
         isinstance(words, list)
         and words
+        and all(isinstance(w, str) for w in words)
         and words == sorted(set(words))
-        and all(isinstance(w, str) and w in APPLIES_TO_WORDS for w in words)
+        and all(w in APPLIES_TO_WORDS or is_later_word(w) for w in words)
     ):
         return False
-    rest = {k: v for k, v in record.items() if k != "applies_to"}
+    rest = _claim_part(record)
     parsed = cm.parse_claim_record(rest, field=str(name))
-    return not blocking(parsed.problems) and not cm.default_problems(parsed.claim)
+    words = claim_record_words(rest)
+    found = made_in_claim(cm.default_problems(parsed.claim), rest, words)
+    return not blocking(standing((*parsed.problems, *found), words))
+
+
+def _claim_part(record: Mapping[str, Any]) -> dict[str, Any]:
+    """The claim record of a default *record*: less its ``applies_to``."""
+    return {k: v for k, v in record.items() if k != "applies_to"}
+
+
+def default_words(statement: Mapping[str, Any]) -> tuple[LaterWord, ...]:
+    """The words a later Pitloom added that the claims of the defaults of a
+    run record *statement* hold (``applies_to`` not among them)."""
+    defaults = statement.get("default")
+    found: list[LaterWord] = []
+    for record in defaults.values() if isinstance(defaults, dict) else ():
+        if isinstance(record, dict):
+            found += claim_record_words(_claim_part(record))
+    return tuple(found)
 
 
 def _scope_valid(scope: object) -> bool:

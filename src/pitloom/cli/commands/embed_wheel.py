@@ -35,6 +35,7 @@ from pitloom.cli.commands._embed_wheel_batch import (
     try_embed_one_wheel,
 )
 from pitloom.cli.commands.utils import (
+    ValidationNotRunError,
     _collect_wheel_paths,
     _import_spdx3_validate,
     _locate_and_detect,
@@ -60,7 +61,14 @@ from pitloom.core.build_options import (
 from pitloom.embed import EmbedFileCache, checked_embed_basename
 from pitloom.logging_config import print_error
 from pitloom.messages import emit
-from pitloom.messages.fragments import SBOM_INVALID, SBOM_NOT_VALID_LINE
+from pitloom.messages.fragments import (
+    SBOM_INVALID,
+    SBOM_NOT_VALID_LINE,
+)
+from pitloom.messages.network import (
+    GIVEN_SBOM_NOT_RUN_LINE,
+    VALIDATION_NETWORK_FAILED,
+)
 from pitloom.messages.options import (
     CANNOT_BE_USED_LINE,
     OPTION_CONFLICT,
@@ -139,9 +147,15 @@ def _given_sbom_is_valid(args: argparse.Namespace) -> bool:
         return True
     if _import_spdx3_validate() is None:  # prints the install hint
         return False
-    if validate_sbom_data(data, args.sbom.name, per_document=False):
-        return True
-    print_error(SBOM_NOT_VALID_LINE.render({"file": args.sbom}), code=SBOM_INVALID.code)
+    shown = {"file": args.sbom}
+    try:
+        if validate_sbom_data(data, args.sbom.name, per_document=False):
+            return True
+    except ValidationNotRunError:
+        text = GIVEN_SBOM_NOT_RUN_LINE.render(shown)
+        print_error(text, code=VALIDATION_NETWORK_FAILED.code)
+    else:
+        print_error(SBOM_NOT_VALID_LINE.render(shown), code=SBOM_INVALID.code)
     return False
 
 

@@ -242,9 +242,12 @@ origin the locked dependencies seed alone.
 The cascade ranks an earlier result the same way
 (`cascade._previous_lock_source`): by the origin's `source` while the
 provenance string is still the one recorded with it
-(`ProjectMetadata.stated_lock_origin`), else by the `Source` of the
-provenance string (a caller that set or changed it); no string is no
-earlier result.
+(`ProjectMetadata.stated_lock_origin`), else, for a caller that set or
+changed the entry, by the source of its first claim; no entry is no
+earlier result. A caller's text that holds no claim is still parsed for
+its `Source`, until such text is refused
+([removal.md](../design/provenance-taxonomy/wiring-step-9/removal.md),
+14.1c).
 
 ## Adding a new format to the cascade
 
