@@ -170,7 +170,7 @@ test = [
     "pytest>=9.1.1",
     "pytest-cov>=7.1.0",
     "pytest-xdist>=3.8.0",
-    "rdflib>=7.0.0",                # reads that model
+    "rdflib>=7.6.0",                # reads that model
     "referencing>=0.37.0",          # the $ref registry of jsonschema
     "stav>=0.4.1",
 ]
