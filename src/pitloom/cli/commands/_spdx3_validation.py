@@ -36,6 +36,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any, Final
 
+from pitloom._log_text import loggable
 from pitloom.core.internal_error import reraise_internal
 from pitloom.messages.fragments import ValidationFileReplacedError, was_not_downloaded
 
@@ -186,7 +187,8 @@ def _known_context(core: Any, raw: bytes) -> str | None:
     and so downloads it; ``None`` when it stops before that."""
     try:
         data = json.loads(raw.decode("utf-8-sig"))
-    except (ValueError, RecursionError):
+    except (ValueError, RecursionError) as exc:
+        reraise_internal(exc)
         return None
     context = data.get("@context") if isinstance(data, dict) else None
     known = isinstance(context, str) and core.find_version(context) is not None
@@ -239,7 +241,7 @@ def _load_all(core: Any, paths: Iterable[str]) -> list[Any]:
         document = _load(core, path)
         if documents and document.version != documents[0].version:
             raise DocumentsNotLoadedError(
-                f"{path} has incompatible version {document.version.pretty}. "
+                f"{loggable(path)} has incompatible version {document.version.pretty}. "
                 f"Other documents are {documents[0].version.pretty}"
             )
         documents.append(document)
@@ -326,10 +328,10 @@ def _rules(core: Any, version: Any) -> tuple[Any, Any]:
     with _libraries_quiet():
         loaded = _of_file(lambda: core.load_validation_data(version))
         schema, shapes = loaded
-        usable = isinstance(schema, dict)
-        if usable:
-            validator = _of_file(lambda: core.schema_validator(schema))
-            usable = _of_file(lambda: _schema_is_usable(validator, version))
+        if not isinstance(schema, dict):
+            raise ValidationFileReplacedError
+        validator = _of_file(lambda: core.schema_validator(schema))
+        usable = _of_file(lambda: _schema_is_usable(validator, version))
     if not (usable and _shapes_are_usable(shapes, version)):
         raise ValidationFileReplacedError
     return validator, shapes

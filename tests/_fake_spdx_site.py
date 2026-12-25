@@ -15,7 +15,7 @@ import threading
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Iterator
-from typing import Any
+from typing import IO
 
 import pytest
 
@@ -111,10 +111,17 @@ def serving(monkeypatch: pytest.MonkeyPatch) -> Iterator[Site]:
     class Kept(urllib.request.HTTPDefaultErrorHandler):
         """Keeps each error raised, so that its socket is closed."""
 
-        def http_error_default(self, *args: Any) -> Any:
+        # pylint: disable-next=too-many-arguments,too-many-positional-arguments
+        def http_error_default(
+            self,
+            req: urllib.request.Request,
+            fp: IO[bytes],
+            code: int,
+            msg: str,
+            hdrs: http.client.HTTPMessage,
+        ) -> urllib.error.HTTPError:
             """Raise it."""
-            req, file, code, text, headers = args
-            error = urllib.error.HTTPError(req.full_url, code, text, headers, file)
+            error = urllib.error.HTTPError(req.full_url, code, msg, hdrs, fp)
             made.errors.append(error)
             raise error
 

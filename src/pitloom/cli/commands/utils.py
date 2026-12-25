@@ -449,6 +449,7 @@ def _validate_spdx3_documents(
     # its covers one.
     # pylint: disable-next=broad-exception-caught
     except Exception as exc:
+        reraise_internal(exc)
         not_run = validation_not_run(exc) is not None
         if not (not_run or isinstance(exc, DocumentsNotLoadedError)):
             raise  # a fault of the program: not said as the SBOM's
