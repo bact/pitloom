@@ -23,7 +23,7 @@ from pitloom.core import claim as cm
 from pitloom.core.field_origin import (
     FieldOrigin,
     dotted_key,
-    field_provenance,
+    origin_source,
     stated_claim,
     stated_claim_entry,
     table_entry,
@@ -146,11 +146,11 @@ def build_provenance(
                 keys = project_urls_keys(project_data["urls"])
                 prov["urls"] = pyproject_urls_entry("project.urls", keys)
         elif field_key == "dependencies":
-            # The dependencies step converts this entry; the reader then
-            # records its origin over it (`record_dependencies_origin`).
+            # Here for its place in the order; the reader records the same
+            # entry with its origin (`record_dependencies_origin`).
             if field_declared(project_data, field_key):
-                prov[field_key] = field_provenance(
-                    PROJECT_DEPENDENCIES_ORIGIN, field_key
+                prov[field_key] = stated_claim_entry(
+                    field_key, origin_source(PROJECT_DEPENDENCIES_ORIGIN)
                 )
         elif field_key == "license":
             # license_prov_override, when truthy, always sets prov["license"]

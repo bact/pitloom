@@ -115,6 +115,21 @@ def test_a_project_s_broken_claim_is_refused(
     assert f" {of}: " in str(caught.value)
 
 
+@pytest.mark.parametrize("stated", ["numpy>=1.0", "numpy==1.0"])
+def test_a_broken_claim_of_one_requirement_is_refused(stated: str) -> None:
+    """Of a list read from two files, whose own entry is sound."""
+    first = _claim("dependencies", cm.KIND_MANIFEST)
+    second = replace(first, source=cm.SourceRef(label="s.md", kind=cm.KIND_MANIFEST))
+    project = ProjectMetadata(name="p", version="1", dependencies=[stated])
+    project.provenance["dependencies"] = ClaimEntry.of((first, second))
+    project.dependency_claims = {stated: (first,)}
+    assert "numpy" in _sbom(project=project)
+    project.dependency_claims = {stated: (replace(first, asserter=cm.AI_AGENT),)}
+    with pytest.raises(CodedValueError, match=" dependencies: .*pair") as caught:
+        _sbom(project=project)
+    assert code_of(caught.value) == "claim-invalid/entry"
+
+
 def test_a_url_table_of_plain_text_is_refused() -> None:
     project = ProjectMetadata(
         name="p", version="1", urls={"Homepage": "https://example.org"}
