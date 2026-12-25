@@ -26,6 +26,7 @@ import json
 import logging
 import math
 import os
+import re
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -33,7 +34,6 @@ import rfc8785
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._display_text_elements import escape_fragment_display_text
-from pitloom.core.canonical_json import canonical_json, json_int
 from pitloom.core.claim import SCHEMA_BASE
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.scalar_text import DECIMAL_PROPERTIES, scalar_text
@@ -42,6 +42,14 @@ from pitloom.messages.fragments import FragmentReadError
 from pitloom.messages.text import warn_lone_surrogates
 
 log = logging.getLogger(__name__)
+
+#: An escape in JSON text: a surrogate pair, a lone surrogate (its four hex
+#: digits the group), or any other (a ``\\\\`` before a ``u`` among them).
+_JSON_ESCAPE = re.compile(
+    r"\\u[dD][89abAB][0-9a-fA-F]{2}\\u[dD][c-fC-F][0-9a-fA-F]{2}"
+    r"|\\u([dD][89a-fA-F][0-9a-fA-F]{2})"
+    r"|\\."
+)
 
 
 class ParsedFragment(NamedTuple):
@@ -108,22 +116,25 @@ def _check_decimals(objects: spdx3.SHACLObjectSet) -> None:
 
 
 def _escape_statement(statement: object) -> str | None:
-    """The JSON of *statement*, a provenance statement of Pitloom's schemas,
-    with each lone surrogate written as text; ``None`` when there is none, or
-    it is no such statement (another tool's stays as written)."""
-    if not isinstance(statement, str) or "\\ud" not in statement.lower():
+    """*statement*, a provenance statement of Pitloom's schemas, with each
+    lone surrogate written as text and every other character as it is;
+    ``None`` when there is none, or it is no such statement (another tool's
+    stays as written). The text is changed, not the value: one of any depth
+    that a reader can parse."""
+    if not isinstance(statement, str):
+        return None
+    shown = _JSON_ESCAPE.sub(
+        lambda found: f"\\\\u{found[1].lower()}" if found[1] else found[0], statement
+    )
+    if shown == statement:
         return None
     try:
-        found = json.loads(statement, parse_int=json_int)
-        if not isinstance(found, dict):
-            return None
-        if not str(found.get("schema")).startswith(SCHEMA_BASE):
-            return None
-        shown, lone = escape_lone_surrogates_in(found)
-        return canonical_json(shown) if lone else None
+        value = json.loads(statement)
     except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
         return None
+    schema = value.get("schema") if isinstance(value, dict) else None
+    return shown if str(schema).startswith(SCHEMA_BASE) else None
 
 
 def _escape_statements(objects: spdx3.SHACLObjectSet) -> bool:

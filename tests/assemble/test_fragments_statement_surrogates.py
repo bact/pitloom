@@ -23,7 +23,8 @@ import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble import generate_merged_sbom, generate_model_sbom
-from pitloom.assemble.spdx3._fragments_read import parse_fragment
+from pitloom.assemble.spdx3._fragments_read import _escape_statement, parse_fragment
+from pitloom.core.claim import SCHEMA_BASE
 
 pytestmark = pytest.mark.platform  # fragment files on disk
 
@@ -42,6 +43,13 @@ Statement = dict[str, Any]
 
 def _in_default(statement: Statement) -> None:
     next(iter(statement["default"].values()))["note"] = f"seen {_LONE}"
+
+
+def _nested(statement: Statement) -> None:
+    deep: object = _LONE
+    for _ in range(520):  # past what a copy of the value recurses into
+        deep = [deep]
+    next(iter(statement["field"].values()))["note"] = deep
 
 
 def _in_scope(statement: Statement) -> None:
@@ -71,6 +79,7 @@ def _model(tmp_path: Path) -> dict[str, Any]:
         pytest.param("run", _in_default, id="run-default"),
         pytest.param("run", _in_scope, id="run-scope"),
         pytest.param("fields", _in_claim, id="claim"),
+        pytest.param("fields", _nested, id="nested-claim"),
         pytest.param("fields", _in_key, id="field-name"),
     ],
 )
@@ -150,3 +159,25 @@ def test_any_other_statement_stays_as_written(
     assert isinstance(found, spdx3.Annotation)
     assert found.statement == written
     assert "surrogate" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("written", "shown"),
+    [
+        pytest.param(r"\ud800", r"\\ud800", id="high"),
+        pytest.param(r"\uDFFF", r"\\udfff", id="low-upper-case"),
+        pytest.param(r"\udc00\ud800", r"\\udc00\\ud800", id="reversed-pair"),
+        pytest.param(r"\ud83d\ude00\ud83d", r"\ud83d\ude00\\ud83d", id="after-a-pair"),
+        pytest.param(r"\\\ud800", r"\\\\ud800", id="after-a-backslash"),
+        pytest.param(r"\\ud800", None, id="text"),
+        pytest.param(r"\ud7ff\ue000", None, id="no-surrogate"),
+    ],
+)
+def test_only_the_escape_changes(written: str, shown: str | None) -> None:
+    """The numbers, spacing and key order of the statement stay."""
+    form = '{"z": 1.0, "schema": "%s", "a": 12345678901234567890, "n": "%s"}'
+    schema = f"{SCHEMA_BASE}fields/2"
+    found = _escape_statement(form % (schema, written))
+    assert found == (None if shown is None else form % (schema, shown))
+    if found is not None:
+        json.dumps(json.loads(found), ensure_ascii=False).encode("utf-8")
