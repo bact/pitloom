@@ -14,11 +14,13 @@ See also: tests/extract/model_directory/test_model_link_confinement.py.
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pytest
 
 from pitloom import __main__
+from pitloom.core._models_wheel_setuptools import discover
 from tests._symlink import CAN_SYMLINK
 from tests._wheel_models import safetensors_bytes
 
@@ -93,3 +95,34 @@ def test_a_packaged_link_out_is_not_read(
     assert "a" in names or "demo/a.safetensors" in names  # the model beside it is read
     err = capsys.readouterr().err
     assert err.count("[file-unreadable/outside-model]") == 1
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows collapses link/.. by its text")
+def test_a_parent_step_after_a_link_is_of_the_links_target(tmp_path: Path) -> None:
+    """``hop/../pkg`` is beside the target of ``hop``, not beside ``hop``;
+    a link after it stays a link."""
+    project = tmp_path.resolve() / "project"
+    (project / "a" / "sub").mkdir(parents=True)
+    (project / "hop").symlink_to(project / "a" / "sub", target_is_directory=True)
+    for folder, text in ((project / "a" / "pkg", "REAL"), (project / "pkg", "OTHER")):
+        folder.mkdir()
+        (folder / "__init__.py").write_text(f"X = {text!r}\n", encoding="utf-8")
+    (project / "a" / "pkg" / "linked.py").symlink_to(project / "pkg" / "__init__.py")
+    data: dict[str, object] = {
+        "project": {"name": "demo", "version": "1"},
+        "tool": {
+            "setuptools": {
+                "packages": ["pkg"],
+                "package-dir": {"pkg": "hop/../pkg"},
+            }
+        },
+    }
+    lines = ["[project]", 'name = "demo"', 'version = "1"', "[tool.setuptools]"]
+    lines += ['packages = ["pkg"]', 'package-dir = { pkg = "hop/../pkg" }']
+    (project / "pyproject.toml").write_text("\n".join(lines), encoding="utf-8")
+    found = discover(project, pyproject_data=data)
+    assert found is not None
+    assert {f.distribution_path: Path(f.path) for f in found} == {
+        "pkg/__init__.py": project / "a" / "pkg" / "__init__.py",
+        "pkg/linked.py": project / "a" / "pkg" / "linked.py",
+    }

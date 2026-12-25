@@ -252,6 +252,18 @@ def _discover_data_files(build_py_cmd: BuildPyCommand) -> list[IncludedFile]:
         return files
 
 
+def _own_path(path: str) -> str:
+    """The absolute form of *path*, relative to the cwd, with each link kept
+    as itself: a link resolved to its target would hide from the readers that
+    it leads out of the project. Only what stands before a ``..`` is resolved,
+    as ``link/..`` is the parent of the link's target."""
+    parts = Path(path).parts
+    if os.pardir not in parts:
+        return os.path.abspath(path)
+    after = len(parts) - parts[::-1].index(os.pardir)
+    return os.path.join(os.path.realpath(os.path.join(*parts[:after])), *parts[after:])
+
+
 def _dedupe_by_distribution_path(
     files: list[IncludedFile], project_dir: Path
 ) -> list[IncludedFile]:
@@ -398,11 +410,9 @@ def discover(
             # matches Hatchling's IncludedFile.path contract ("the
             # absolute path"), since the caller reads these after this
             # context manager has already restored the original cwd.
-            # Lexically: resolving a link would hide from the readers that
-            # it leads out of the project.
             return [
                 IncludedFile(
-                    path=os.path.abspath(f.path),
+                    path=_own_path(f.path),
                     distribution_path=f.distribution_path,
                 )
                 for f in files
