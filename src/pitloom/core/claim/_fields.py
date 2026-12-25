@@ -54,11 +54,9 @@ from pitloom.core.claim._string import (
     KEY_ORDER,
     NUMBERED_KEYS,
     ParsedClaim,
-    change_kinds,
-    change_steps,
     record_key,
-    vocabulary_member,
 )
+from pitloom.core.claim._terms import change_kinds, change_steps, vocabulary_member
 from pitloom.core.claim._vocab import (
     ASSERTERS,
     BASES,

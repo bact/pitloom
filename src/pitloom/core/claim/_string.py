@@ -76,10 +76,14 @@ from pitloom.core.claim._source_keys import (
     optional_values,
     source_values,
 )
+from pitloom.core.claim._terms import (
+    change_kinds,
+    change_steps,
+    vocabulary_member,
+)
 from pitloom.core.claim._vocab import (
     ASSERTERS,
     BASES,
-    CHANGE_KINDS,
     METHOD_CLASSES,
     SOURCE_KINDS,
 )
@@ -289,14 +293,6 @@ def claim_record(claim: Claim) -> dict[str, str | list[str] | list[dict[str, str
     return record
 
 
-def vocabulary_member(value: str, vocabulary: tuple[_T, ...]) -> _T | None:
-    """*value* as the member of *vocabulary* it equals, else ``None``."""
-    for member in vocabulary:
-        if member == value:
-            return member
-    return None
-
-
 def _number(text: str) -> int | None:
     """The ``n`` of a numbered key: ASCII digits, no leading zero, at most
     :data:`_MAX_NUMBER_DIGITS` of them; else ``None``."""
@@ -431,30 +427,6 @@ class SegmentReader:
             for _ in range(bad):
                 self.problem("value-not-in-list", found[0], "Change")
         return change_steps(written, kinds)
-
-
-def change_kinds(items: Iterable[str]) -> tuple[tuple[ChangeKind, ...], int]:
-    """The step kinds of *items*, in order, and how many items were bad (not
-    a kind, or a kind given before)."""
-    kinds: list[ChangeKind] = []
-    bad = 0
-    for item in items:
-        kind = vocabulary_member(item, CHANGE_KINDS)
-        if kind is None or kind in kinds:
-            bad += 1
-        else:
-            kinds.append(kind)
-    return tuple(kinds), bad
-
-
-def change_steps(
-    written: str | None, kinds: tuple[ChangeKind, ...]
-) -> ChangeSteps | None:
-    """The change of *written* and *kinds*; ``None`` when there is neither
-    (every kind was bad: an empty change is never made)."""
-    if written is None and not kinds:
-        return None
-    return ChangeSteps(written=written, kinds=kinds)
 
 
 def parse_claim_string(

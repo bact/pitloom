@@ -59,6 +59,7 @@ from scripts.claim_schemas.claim import (
     rule_words,
     techniques,
 )
+from scripts.claim_schemas.licence_slot import LICENCE_SLOTS, licence_slot_rules
 from scripts.claim_schemas.list_field import (
     CONFLICT_DEFS,
     every_candidate,
@@ -98,8 +99,6 @@ __all__ = ["SOURCE_OUTCOME_FILE", "record_rules", "schemas"]
 SOURCE_OUTCOME_FILE: Final = "source-outcome.schema.json"
 #: The ``kind`` of an enrichment record, as its writer spells it.
 _ENRICHMENT_KIND: Final = "enrichment"
-#: The slots of a licence this version knows.
-_LICENCE_SLOTS: Final = (cm.LICENSE_DECLARED_SLOT, cm.LICENSE_CONCLUDED_SLOT)
 #: A licence slot is named by its spelling, so that one a later release
 #: names is accepted: snake_case, as the two of today and as a setting.
 _SLOT_NAME: Final[Schema] = spelt(UNKNOWN_SETTING_PATTERN)
@@ -235,29 +234,6 @@ def _run() -> Schema:
     }
 
 
-def _licence_slot_rules() -> list[Rule]:
-    """R14: the slots a licence candidate does not fill, by its asserter
-    and the kind of its source, asked of
-    :func:`pitloom.core.claim.licence_slot`: those no kind gives the
-    asserter, whatever the kind, then those one kind does not."""
-    by_asserter: dict[tuple[str, ...], list[str]] = {}
-    wrong: list[Schema] = []
-    for asserter in cm.ASSERTERS:
-        kinds: dict[str | None, list[str]] = {}
-        for kind in cm.SOURCE_KINDS:
-            kinds.setdefault(cm.licence_slot(asserter, kind), []).append(kind)
-        unfilled = tuple(without(_LICENCE_SLOTS, kinds))
-        by_asserter.setdefault(unfilled, []).append(asserter)
-        for slot, found in kinds.items():
-            others = without(_LICENCE_SLOTS, [*unfilled, slot or ""])
-            if others:
-                wrong.append(never(asserter=asserter, kind=found, slot=others))
-    wrong += [
-        never(asserter=who, slot=slots) for slots, who in by_asserter.items() if slots
-    ]
-    return [Rule(("licence-slot-wrong",), schema) for schema in wrong]
-
-
 def _claim_only(rule: Rule) -> bool:
     """Whether *rule*, of a claim's ``reason``, is not a candidate's."""
     codes = " ".join(rule.codes)
@@ -290,7 +266,7 @@ def _candidate_rules() -> list[Rule]:
         ),
         Rule(
             ("coexisting-wrong-slot",),
-            never(status=cm.COEXISTING, slot=without(_LICENCE_SLOTS, [declared])),
+            never(status=cm.COEXISTING, slot=without(LICENCE_SLOTS, [declared])),
         ),
         Rule(
             ("eligibility-rule-and-reason",),
@@ -447,7 +423,7 @@ def _conflict() -> Schema:
             "candidate": _candidate(),
             "licence_candidate": {
                 "properties": {"slot": _SLOT_NAME},
-                "allOf": [rule.schema for rule in _licence_slot_rules()],
+                "allOf": [rule.schema for rule in licence_slot_rules()],
             },
             **CONFLICT_DEFS,
             **WORD,
@@ -477,7 +453,7 @@ def record_rules() -> list[Rule]:
         *_candidate_rules(),
         *_conflict_rules(),
         *_no_conclusion_class_rules(),
-        *_licence_slot_rules(),
+        *licence_slot_rules(),
     ]
 
 

@@ -143,8 +143,8 @@ def _conflict() -> _Json:
 
 def _sound(name: str, statement: _Json) -> bool:
     """Whether Pitloom's own checks find no problem in *statement*."""
-    if name == cs.RUN:
-        return run_record_is_valid(statement)
+    if name == cs.RUN:  # a merge reads one whose class is bad
+        return run_record_is_valid(statement) and not cs.bad_default_class(statement)
     if name == cs.CONFLICT:
         return parse_conflict_statement(statement).usable_record is not None
     if name == cs.ENRICHMENT:  # a fields statement with values

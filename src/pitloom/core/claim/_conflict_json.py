@@ -51,7 +51,7 @@ from pitloom.core.claim._fields import parse_claim_record
 from pitloom.core.claim._problems import ClaimProblem, problem
 from pitloom.core.claim._reasons import reason_class, reason_class_problem
 from pitloom.core.claim._records import Candidate, ConflictRecord, Grade
-from pitloom.core.claim._string import vocabulary_member
+from pitloom.core.claim._terms import vocabulary_member
 from pitloom.core.claim._vocab import (
     CANDIDATE_STATUSES,
     COEXISTING,
