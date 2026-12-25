@@ -178,7 +178,13 @@ def test_a_folder_above_a_linked_one_is_the_file_systems(tmp_path: Path) -> None
     (tmp_path / "far" / "deep").mkdir(parents=True)
     write_safetensors(tmp_path / "far" / "m.safetensors", "far")
     (project / "demo" / "b" / "lk").symlink_to(tmp_path / "far" / "deep", True)
-    given = os.path.join(project, "demo", "b", "lk", "..", "m.safetensors")
+    given = Path(project, "demo", "b", "lk", "..", "m.safetensors")
+    own = project / "demo" / "b" / "m.safetensors"
+    if os.name == "nt":  # takes ``lk\\..`` off by its text: opens the project's
+        assert given.read_bytes() == own.read_bytes()
+        assert subject_of(given, project) == model_ids(project)["demo/b/m.safetensors"]
+        return
+    assert given.read_bytes() != own.read_bytes()
     with pytest.raises(CodedFileNotFoundError):
         enrich_model(given, project_target=project)
 

@@ -87,8 +87,9 @@ def _listed(doc: DocumentModel, project_dir: Path) -> list[_Listed]:
 
 def _as_written(path: str) -> str:
     """*path*'s absolute spelling; its part up to a ``..`` is the file
-    system's, which alone can follow that (the folder before it can be a
-    link)."""
+    system's, which alone can follow that: the folder before it can be a link,
+    which POSIX follows first, while Windows takes ``link/..`` off by its text,
+    as its ``realpath`` does, so this is the file that is opened on both."""
     parts = PurePath(path).parts
     after = len(parts) - parts[::-1].index("..") if ".." in parts else 0
     above = os.path.realpath(os.path.join(*parts[:after])) if after else ""
