@@ -22,7 +22,7 @@ import pytest
 from pitloom.core import claim as cm
 from pitloom.core.field_origin import FieldOrigin, stated_claim
 from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import claim_entry
+from pitloom.core.legacy_entry import claim_entry, claims_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project import _optional_dependencies as optional
 from pitloom.extract.project._optional_dependencies import (
@@ -102,6 +102,23 @@ def test_a_base_with_no_location_takes_the_extras_key() -> None:
     )
     (claim,) = _claims(metadata)
     assert claim.source is not None and claim.source.location == "x"
+
+
+def test_every_claim_of_the_base_entry_is_kept() -> None:
+    metadata = ProjectMetadata(name="demo")
+    base = [
+        stated_claim("dependencies", cm.SourceRef(label=label, kind=cm.KIND_MANIFEST))
+        for label in ("setup.py", "setup.cfg")
+    ]
+    metadata.provenance["dependencies"] = claims_entry(*base)
+    add_optional_dependencies(
+        metadata, {}, declared=True, own=extras_table("pyproject.toml", "x")
+    )
+    assert [c.source.label for c in _claims(metadata) if c.source] == [
+        "setup.py",
+        "setup.cfg",
+        "pyproject.toml",
+    ]
 
 
 @pytest.mark.parametrize("prior", [None, ""], ids=["absent", "empty"])

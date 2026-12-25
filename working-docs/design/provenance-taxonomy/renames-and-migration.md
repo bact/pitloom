@@ -339,9 +339,9 @@ The key `Evidence` (JSON `evidence`) becomes `Basis` (JSON `basis`; ruled
 10. **Missing `Evidence` read as declared.** `core/evidence.py`
     (`_entry_rank`) ranks an entry with no `Evidence` segment as
     `declared`. `Basis` is always written (ruled 2026-11-23), so the
-    new writer leaves none out; an old entry with no segment keeps
-    the old reading. Holds: `core/evidence.py` (`_entry_rank`) (read at
-    dfa11c14).
+    new writer leaves none out. Since slice 14.1 the rank is read from
+    the claim, and a string that is no claim ranks as `declared`,
+    whatever it says (`core/evidence.py`, `_entry_rank`).
 11. **Detail level `minimal` changes output.** Today it drops entries by
     source label (`TRANSPARENT_SOURCES`), so a plain read from
     `PyPI JSON API`, `installed metadata`, `CITATION.cff` or
@@ -363,8 +363,8 @@ The key `Evidence` (JSON `evidence`) becomes `Basis` (JSON `basis`; ruled
     `detected` (ruled 2026-11-16); both texts change with the code.
     `core/evidence.py` ranks a level it does not know as `declared`
     (`_entry_rank`): give `detected` and `inferred` an explicit rank,
-    with `declared`, below `measured` (still so: `core/evidence.py`,
-    `_entry_rank`, read at dfa11c14). Unchanged: a value Pitloom did
+    with `declared`, below `measured` (done: `core/evidence.py`,
+    `_entry_rank`). Unchanged: a value Pitloom did
     not measure never gates a cap or a read.
 13. **Format gaps ledger.** Each mapping that stretches an SPDX term (the
     licence table, the basis values, a passed-over candidate) gets an
