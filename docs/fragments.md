@@ -203,8 +203,11 @@ and a plain `Relationship`). The type `other` does not say what the
 relationship is, so two `other` relationships are one statement only when their
 `comment`, `name`, `description`, `summary`, `extension`, `externalIdentifier`,
 `externalRef` and `verifiedUsing` are also equal (a list in any order); one that
-states a value and one that does not are two. `Annotation`s do not keep them
-apart. One is kept: the project's own, else the lowest
+states a value and one that does not are two. Two that state none of these are
+two, as nothing says that they are the same. So are two whose `Annotation`s say
+different things; one that only records where a fact comes from (a Pitloom
+provenance statement) does not count, and `Annotation`s on one side only are
+added to the one kept. One is kept: the project's own, else the lowest
 `spdxId` (a trailing number compared as a number: `Relationship-9` before
 `Relationship-10`), whatever the order of the fragments. It takes the other's
 fields as a unified element does: each part of its `comment` the kept one
@@ -221,7 +224,9 @@ it, and when) is not kept. Two values of another property (`complete` and
 `incomplete`, two `startTime` or `endTime`, two names; for `other`, also
 any property named above that differs or that one alone states) are two
 statements, and both stay, with
-`INFO: Merge: ELEMENT=<spdx-id>: relationship also stated as <reference> with another <property>; both kept [relationship-conflict]`.
+`INFO: Merge: ELEMENT=<spdx-id>: relationship also stated as <reference> with another <property>; both kept [relationship-conflict]`,
+or, for `other`, with `; neither says what it is; both kept` or
+`; the Annotations of the two differ; both kept` after the `<reference>`.
 Within one build (`loom project`, `loom model`, `loom env`, `loom enrich`'s
 fragment, the build hook and the library) the same lines start
 `ELEMENT=<spdx-id>:`, without `Merge:`.
@@ -229,8 +234,8 @@ fragment, the build hook and the library) the same lines start
 So a fragment amends a relationship of the base SBOM by stating it again: the
 same `from`, `relationshipType` and `to` (and `scope`), any id of its own, and
 the `comment` (and `Annotation`s on it) to add. Under an id of its own, an
-`other` relationship takes no added comment: restate its properties exactly and
-add an `Annotation`, or both stay. A fragment
+`other` relationship takes no added comment: restate its properties exactly
+(at least one of those above) and add an `Annotation`, or both stay. A fragment
 cannot remove or replace what the base states. A fragment that restates a relationship under
 the base's own `spdxId` states one element, not two: its comment joins and
 `noAssertion` gives way as above, but a second `completeness`, `startTime` or

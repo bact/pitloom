@@ -9,7 +9,8 @@ both kept and no comment joined; in a merge (library and CLI, both file orders),
 project build with a fragment and in one build.
 
 See also: tests/assemble/test_fragments_relationships.py (the rule for
-every type) and :mod:`pitloom.assemble.spdx3._fragments_relationships`.
+every type), tests/assemble/test_fragments_relationships_unsaid.py (what
+says nothing, and notes) and :mod:`pitloom.assemble.spdx3._fragments_relationships`.
 """
 
 from __future__ import annotations
@@ -170,8 +171,9 @@ def test_two_comments_of_other_are_two_statements(
             id="values-in-another-order",
         ),
         pytest.param({"comment": _A}, {"comment": _A}, None, id="equal-comment"),
-        pytest.param({}, {}, None, id="nothing-said"),
-        pytest.param({"comment": ""}, {}, None, id="empty-is-absent"),
+        pytest.param(
+            {"comment": _A, "name": ""}, {"comment": _A}, None, id="empty-is-absent"
+        ),
         pytest.param(
             {"comment": _A, "completeness": "noAssertion"},
             {"comment": _A, "completeness": "complete"},
@@ -304,7 +306,7 @@ def test_one_build_keeps_two_other_statements_apart(
     ]
 
 
-def test_an_annotation_keeps_no_two_apart_and_moves(
+def test_an_annotation_on_one_side_moves(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fragment = fragment_graph([_other(_OTHER, comment=_A), _note(_OTHER)], _FRAG)

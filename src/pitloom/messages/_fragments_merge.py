@@ -253,6 +253,16 @@ _COMMENTS_JOINED: Final = (
 _BOTH_KEPT: Final = (
     "relationship also stated as %(reference)s with another %(property)s; both kept"
 )
+#: Why two relationships of the type ``other`` are both kept, when no
+#: property of theirs differs: neither says what it is, or the
+#: ``Annotation``\\ s of both say different things.
+RELATIONSHIP_UNSAID: Final = "neither says what it is"
+RELATIONSHIP_NOTES: Final = "the Annotations of the two differ"
+_BOTH_KEPT_WHY: Final = {
+    why: f"relationship of the type other also stated as %(reference)s; {why}; "
+    "both kept"
+    for why in (RELATIONSHIP_UNSAID, RELATIONSHIP_NOTES)
+}
 #: One relationship stated twice in a merge with two comments.
 RELATIONSHIP_COMMENTS_JOINED_LINE: Final = _merge_line("INFO", _COMMENTS_JOINED)
 #: One relationship stated twice in a merge with two values of another
@@ -265,6 +275,14 @@ RELATIONSHIP_COMMENTS_JOINED_BUILT_LINE: Final = Line(
 RELATIONSHIP_BOTH_KEPT_BUILT_LINE: Final = Line(
     level="INFO", template=f"ELEMENT=%(spdx_id)s: {_BOTH_KEPT}"
 )
+#: The lines of :data:`_BOTH_KEPT_WHY`, by whether in a merge, then by why.
+RELATIONSHIP_OTHER_LINES: Final = {
+    True: {why: _merge_line("INFO", text) for why, text in _BOTH_KEPT_WHY.items()},
+    False: {
+        why: Line(level="INFO", template=f"ELEMENT=%(spdx_id)s: {text}")
+        for why, text in _BOTH_KEPT_WHY.items()
+    },
+}
 
 RELATIONSHIP_CONFLICT: Final = Message(
     code="relationship-conflict",
@@ -274,6 +292,8 @@ RELATIONSHIP_CONFLICT: Final = Message(
         RELATIONSHIP_BOTH_KEPT_LINE,
         RELATIONSHIP_COMMENTS_JOINED_BUILT_LINE,
         RELATIONSHIP_BOTH_KEPT_BUILT_LINE,
+        *RELATIONSHIP_OTHER_LINES[True].values(),
+        *RELATIONSHIP_OTHER_LINES[False].values(),
     ),
     summary="Two sources state one relationship (the same class, from, "
     "type, to and scope) under two ids: the project's own and a fragment's, "
@@ -283,7 +303,9 @@ RELATIONSHIP_CONFLICT: Final = Message(
     "(such as completeness, startTime or endTime) holds two values. For the "
     "type other, a comment, name, description, summary, extension or list "
     "of external references, identifiers or integrity methods that differs, "
-    "or is stated by one only, is such a property. Or a fragment relates "
+    "or is stated by one only, is such a property; two that state none of "
+    "these, and two whose Annotations say different things (where a fact "
+    "comes from apart), are two as well. Or a fragment relates "
     "a model to a base model that two of the model's own base models are, "
     "or that a model the document describes is while the fragment states "
     "another value of a property of it, or gives another relationship to "

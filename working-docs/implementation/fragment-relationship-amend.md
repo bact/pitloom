@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -45,9 +45,27 @@ add elements, so the relation had no way onto that edge.
   absent or empty one differing from a stated one; else both are kept (`both kept`, naming the
   first differing property). A comment is compared in the form
   `one_comment_form` leaves it, so a fold does not change what a third
-  statement is compared with. An `Annotation` does not keep two apart: it is
-  an element of its own, restating an edge is how a fragment adds one, and it
-  moves to the edge kept. One `spdxId` is still one element.
+  statement is compared with. One `spdxId` is still one element.
+- Type `other`, stricter (owner ruling, 2026-12-25: two of them "can't be say
+  the same. because 'other' tells nothing"), in
+  `_fragments_relationships_other.py`:
+  - neither states a text or list above: two, whatever else is equal
+    (`completeness`, times and notes do not say what the relationship is);
+  - both state the same: one, as before;
+  - the `Annotation`s of both say different things (`_note`: all but the
+    subject; JSON by content): two. A statement whose `schema` is Pitloom's
+    provenance says where a fact comes from only, and does not count.
+  - Taken, owner to confirm: `Annotation`s on one side only do not keep two
+    apart. The texts are equal and nothing differs: restating the edge is how a
+    fragment adds a note under an id of its own. Reversible: `Notes.differ`.
+  - Taken, owner to confirm: a comment that holds only a provenance line counts
+    as a text. No builder writes one on an `other` edge.
+  - Each fold moves the notes, so a third statement is compared with all the
+    kept one has by then. As with `completeness`, which of two notes an edge
+    without one takes is decided by the ids, never by the file order.
+  - Pitloom's own `other` edges always have a comment that names the role or
+    the match (`dataset_roles.NO_ROLE_COMMENT` for no role), so no builder's
+    output changes.
   Before, `other` "distilled from" and `other` "weight match:
   sharesWeightsWith" became one edge with both comments.
 - Pitloom's writers did not rely on the join: dataset roles are grouped

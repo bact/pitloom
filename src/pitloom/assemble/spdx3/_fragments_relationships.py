@@ -29,14 +29,12 @@ A property both state with two values (``completeness`` ``complete`` and
 statements: both are kept. ``completeness`` ``noAssertion`` is a
 placeholder, not a value: an explicit one replaces it.
 
-The type ``other`` says nothing about what the relationship is; its other
-properties do. Two ``other`` relationships are one statement only when their
-texts (``comment``, ``name``, ``description``, ``summary``) and their lists
-(``extension``, ``externalIdentifier``, ``externalRef``, ``verifiedUsing``)
-are equal, an absent or empty one differing from a stated one, so this fold
-never joins their comments. An ``Annotation`` is an element of its own: it
-does not keep two apart, and moves to the one kept. (Under one ``spdxId``
-they are one element, not two relationships, and the element merge joins.)
+The type ``other`` says nothing about what the relationship is, so two of
+them are one statement only when they say what they are and say the same
+(:mod:`~pitloom.assemble.spdx3._fragments_relationships_other`); this fold
+never joins their comments. (Under one ``spdxId`` they are one element, not
+two relationships, and the element merge joins.) An ``Annotation`` is an
+element of its own, and moves to the relationship kept.
 
 See also: :mod:`pitloom.assemble.spdx3.fragments` (the merge) and
 :func:`pitloom.assemble.spdx3._document_finish.finish_built_document`
@@ -62,6 +60,13 @@ from pitloom.assemble.spdx3._fragments_props import (
     is_no_assertion,
 )
 from pitloom.assemble.spdx3._fragments_refs import _endpoint_id
+from pitloom.assemble.spdx3._fragments_relationships_other import (
+    OTHER_LISTS,
+    OTHER_TEXTS,
+    Notes,
+    other_differs,
+    said_value,
+)
 from pitloom.assemble.spdx3._fragments_rewrite import rewrite_references
 from pitloom.assemble.spdx3._fragments_unify import (
     _canonical_merge_key,
@@ -76,12 +81,6 @@ log = logging.getLogger(__name__)
 
 #: The properties of a relationship's identity (equal within a group).
 _IDENTITY_PROPS: Final = frozenset({"from_", "relationshipType", "scope", "to"})
-#: The properties that say what an ``other`` relationship is: its texts, then
-#: its lists.
-_OTHER_TEXTS: Final = frozenset({"comment", "description", "name", "summary"})
-_OTHER_LISTS: Final = frozenset(
-    {"extension", "externalIdentifier", "externalRef", "verifiedUsing"}
-)
 #: An id's trailing number, compared as a number (:func:`_natural_id`).
 _TRAILING_NUMBER: Final = re.compile(r"^(.*?)(\d+)$")
 #: The pairs of ids (kept, other) one pass kept apart, each with the
@@ -115,17 +114,6 @@ def _weak(prop: str, value: Any) -> bool:
     return _is_empty(value) or (prop == COMPLETENESS and is_no_assertion(value))
 
 
-def _said_value(prop: str, value: Any) -> str | frozenset[Any]:
-    """*value* of one of :data:`_OTHER_TEXTS` or :data:`_OTHER_LISTS`,
-    absent as empty: a list in no order, a comment in the form a fold would
-    leave it
-    (:func:`~pitloom.assemble.spdx3._fragments_flip.one_comment_form`)."""
-    if prop in _OTHER_LISTS:
-        return frozenset(_normalize_value(item) for item in value or ())
-    text = str(value or "")
-    return one_comment_form(text) if prop == "comment" else text
-
-
 def _clashes(prop: str, a: Any, b: Any) -> bool:
     """Whether *a* and *b* are two single values of *prop*; a comment and a
     list never clash."""
@@ -138,27 +126,26 @@ def _clashes(prop: str, a: Any, b: Any) -> bool:
     return bool(_normalize_value(a) != _normalize_value(b))
 
 
-def _first_conflict(kept: spdx3.Relationship, other: spdx3.Relationship) -> str | None:
+def _first_conflict(
+    kept: spdx3.Relationship, other: spdx3.Relationship, notes: Notes
+) -> str | None:
     """The first property (by name) that makes *kept* and *other* (one
     identity) two statements, or ``None``: one both state with two single
     values (:func:`_clashes`); for the type ``other`` also one of
-    :data:`_OTHER_TEXTS` or :data:`_OTHER_LISTS` that differs, stated by
-    one side only included."""
-    says = (
-        _OTHER_TEXTS | _OTHER_LISTS
-        if kept.relationshipType == spdx3.RelationshipType.other
-        else frozenset()
-    )
+    ``OTHER_TEXTS`` or ``OTHER_LISTS`` that differs, stated by one side
+    only included, else what :func:`other_differs` finds."""
+    is_other = kept.relationshipType == spdx3.RelationshipType.other
+    says = OTHER_TEXTS | OTHER_LISTS if is_other else frozenset()
     for prop in sorted(_class_properties(kept)):
         if prop in _SKIP_MERGE_PROPS or prop in _IDENTITY_PROPS:
             continue
         a, b = getattr(kept, prop, None), getattr(other, prop, None)
         if prop in says:
-            if _said_value(prop, a) != _said_value(prop, b):
+            if said_value(prop, a) != said_value(prop, b):
                 return prop
         elif _clashes(prop, a, b):
             return prop
-    return None
+    return other_differs(kept, other, notes) if is_other else None
 
 
 def _fold(kept: spdx3.Relationship, other: spdx3.Relationship, merge: bool) -> None:
@@ -176,14 +163,19 @@ def _fold(kept: spdx3.Relationship, other: spdx3.Relationship, merge: bool) -> N
 
 
 def _amend_group(
-    rels: list[spdx3.Relationship], id_map: dict[str, str], apart: _Apart, merge: bool
+    rels: list[spdx3.Relationship],
+    id_map: dict[str, str],
+    apart: _Apart,
+    notes: Notes,
+    merge: bool,
 ) -> None:
     """Fold each of *rels* (one statement, kept first) into the first kept
     one it does not conflict with, noting its id in *id_map*; keep it, noted
-    in *apart*, when it conflicts with every kept one."""
+    in *apart*, when it conflicts with every kept one. *notes*: what the
+    document's annotations say."""
     kept: list[spdx3.Relationship] = [rels[0]]
     for rel in rels[1:]:
-        clashes = [(k, _first_conflict(k, rel)) for k in kept]
+        clashes = [(k, _first_conflict(k, rel, notes)) for k in kept]
         target = next((k for k, prop in clashes if prop is None), None)
         if target is None:
             first, prop = clashes[0]  # rel clashes with every kept one
@@ -192,6 +184,7 @@ def _amend_group(
             continue
         _fold(target, rel, merge)
         id_map[require_spdx_id(rel)] = require_spdx_id(target)
+        notes.move(require_spdx_id(rel), require_spdx_id(target))
 
 
 def _amend_once(
@@ -211,9 +204,10 @@ def _amend_once(
         groups.setdefault(_edge_key(rel), []).append(rel)
     id_map: dict[str, str] = {}
     apart: _Apart = {}
+    notes = Notes(exporter.object_set.objects)
     for group in groups.values():
         if len(group) > 1:
-            _amend_group(group, id_map, apart, merge)
+            _amend_group(group, id_map, apart, notes, merge)
     if id_map:
         objects = exporter.object_set.objects
         for obj in [o for o in objects if getattr(o, "spdxId", None) in id_map]:

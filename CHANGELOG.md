@@ -279,6 +279,8 @@ and this project adheres to
   `Annotation-run-1` (was `Annotation-1`, `RunRecord-1`) ([#890])
 - Each hash the `loom` SDK measures has a `verified_using` entry; a stated dataset
   size over 2^53-1 has a `byte_size` one, `Basis: not-measured` ([#891])
+- `loom merge` keeps two `other` relationships that state no text or list, or
+  whose `Annotation`s say different things ([#000])
 
 ### Fixed
 
@@ -492,6 +494,7 @@ and this project adheres to
 [#891]: https://github.com/bact/pitloom/pull/891
 [#892]: https://github.com/bact/pitloom/pull/892
 [#893]: https://github.com/bact/pitloom/pull/893
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

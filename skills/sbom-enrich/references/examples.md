@@ -336,7 +336,7 @@ To add to a relationship the base SBOM already has (a `comment` on its
 one relationship with both comments. Not for `relationshipType` `other`: a
 property that differs (comment, name, description, summary, `externalRef`, ...)
 makes it a second relationship, so copy the base's exactly to add
-`Annotation`s to it.
+`Annotation`s to it; one that has none of these always stays a second.
 
 ## 3. Pre-merge check (mandatory)
 
