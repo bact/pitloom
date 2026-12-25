@@ -110,19 +110,21 @@ _TAG_VALUE = "SPDXVersion: SPDX-2.3\nDocumentName: d\u00e9mo\n"
     [
         ("s.json", _TEXT, True),
         ("s.sbom", f"\r\n\t {_TEXT}", True),
+        # Its name alone says it is JSON.
+        ("s.spdx3.json", '["demo"]', None),
         ("s.cdx.json", _CYCLONEDX, True),
         ("s.spdx.json", _SPDX_2, True),
         ("s.cdx.xml", _XML, False),
         ("s.spdx", _TAG_VALUE, False),
         ("s.bin", " ", False),
     ],
-    ids=["spdx3", "blank-first", "cdx", "spdx2", "xml", "tag-value", "blank"],
+    ids=["spdx3", "blank-first", "named", "cdx", "spdx2", "xml", "tag-value", "blank"],
 )
 def test_json_not_utf8_is_refused_under_any_name(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
-    document: tuple[str, str, bool],
+    document: tuple[str, str, bool | None],
     encoded: tuple[str, str | None],
     command: str,
 ) -> None:
@@ -133,7 +135,7 @@ def test_json_not_utf8_is_refused_under_any_name(
     wheel = make_wheel(tmp_path, sboms={member: data})
     done = run_cli(monkeypatch, capsys, command, wheel)
     errors = [line for line in done.err if line.startswith("ERROR: ")]
-    if judged and known:
+    if judged is not False and known:
         shown = f"{wheel.name}/demo-1.0.dist-info/sboms/{member}"
         assert (done.status, errors) == (
             1,

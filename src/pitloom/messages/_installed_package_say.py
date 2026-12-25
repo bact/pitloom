@@ -16,11 +16,14 @@ import logging
 import os
 
 from pitloom.core.internal_error import InternalError
+from pitloom.logging_config import once_path
 from pitloom.messages._emit import emit
 from pitloom.messages._installed_package import (
     DEPENDENCY_NO_VERSION_LINE,
+    DEPENDENCY_RECORD_LINE,
     DEPENDENCY_VERSION_ONLY_LINE,
     INSTALLED_METADATA_UNUSABLE_PACKAGE,
+    METADATA_REFUSED,
     PACKAGE_LEFT_OUT_LINE,
     PACKAGE_PROBLEMS,
     UNREAD_PROBLEMS,
@@ -75,4 +78,21 @@ def warn_dependency_metadata_unread(
         else DEPENDENCY_NO_VERSION_LINE,
         file=file,
         why=problem,
+    )
+
+
+def warn_dependency_record_refused(
+    log: logging.Logger, *, file: str | os.PathLike[str]
+) -> None:
+    """The ``WARNING:`` on *log*, once per *file* and process, that the
+    system refused to open the ``RECORD`` *file* of an installed dependency,
+    so that its licence files are not found."""
+    emit(
+        log,
+        INSTALLED_METADATA_UNUSABLE_PACKAGE,
+        logging.WARNING,
+        line=DEPENDENCY_RECORD_LINE,
+        once=f"record-refused:{once_path(file)}",
+        file=file,
+        why=METADATA_REFUSED,
     )

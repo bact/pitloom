@@ -212,9 +212,11 @@ there. The version of a project's dependency whose installed metadata is not
 UTF-8 is read all the same, what does not decode as U+FFFD, with a `WARNING:`
 ([`text-malformed/not-utf8`](message-codes-text.md#text-malformednot-utf8)); a
 wheel's `METADATA` and an sdist's `PKG-INFO` are read so too. One that cannot be
-opened or is not there leaves the dependency without a version, unless a pin or
-the project's lock gives it, and without the licence and authors it states; a
-`WARNING:` (`installed-metadata-unusable/package`) names the file.
+opened, is not there or is empty leaves the dependency without a version, unless
+a pin or the project's lock gives it, and without a licence and authors from it;
+a `WARNING:` (`installed-metadata-unusable/package`) names the file. So does one
+for a `RECORD`, its list of files, that cannot be opened: the dependency is kept
+without its licence files.
 
 ## A bundled library
 

@@ -24,7 +24,7 @@ from pitloom._toml_io import load_toml_bytes
 from pitloom.core.given_file import FETCH_MAX_BYTES
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_probe import is_missing_errno
-from pitloom.logging_config import one_line
+from pitloom.logging_config import once_path, one_line
 from pitloom.messages import code_of, relay_extra
 from pitloom.messages.files import Cap, warn_file_unreadable, warn_over_cap
 from pitloom.messages.lock_files import (
@@ -117,7 +117,7 @@ def warn_unreadable_lock_file(lock_path: Path, exc: BaseException) -> None:
                 exc,
                 file=lock_path.name,
                 use="for dependency pins",
-                once=f"lock-unreadable:{lock_path}",
+                once=f"lock-unreadable:{once_path(lock_path)}",
             )
         return
     if isinstance(exc, LockFileRefusedError) and exc.cap is not None:

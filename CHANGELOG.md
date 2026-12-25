@@ -488,12 +488,12 @@ and this project adheres to
   no longer `not-combined` ([#935])
 - A merge keeps apart two dependencies, base models or licences that share one
   id but not their ends, or two relationship types; they became one ([#936])
-- A named file or folder that is refused, or a model folder with only such a file,
-  is `[file-unreadable]` or `[dir-unlistable]`, not an errno ([#000])
-- A dependency whose installed `METADATA` cannot be read no longer stops `loom
-  project`; a `WARNING:` names the file ([#000])
-- A Hatchling project's `src` or package parent that cannot be listed is said:
-  `[dir-unlistable]` ([#000])
+- A named file or folder that is refused, a Hatchling project's `src` too, is
+  `[file-unreadable]` or `[dir-unlistable]`, not an errno ([#000])
+- An installed dependency with a file or folder that is refused no longer stops
+  `loom project` or `loom env`; a `WARNING:` says what is lost ([#000])
+- An SBOM fragment in UTF-16 or UTF-32 is no longer merged: like any SBOM, it must
+  be UTF-8 ([#000])
 - JSON not in UTF-8 is `[file-unreadable/not-utf8]`: an SBOM in a wheel, which
   `loom verify-wheel` fails, Croissant, `config.json` ([#000])
 - A line about a dependency over a cap, or a model card or Croissant file several

@@ -23,6 +23,7 @@ import os
 import sys
 import threading
 from collections.abc import Iterator
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
 from unittest import mock
@@ -154,14 +155,30 @@ def test_a_directory_above_a_named_path_is_said_once(
 
 
 @pytest.mark.platform
-def test_a_forced_include_the_system_refuses_says_its_directory(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+@pytest.mark.parametrize("refuse", ["src", None])
+def test_a_forced_include_the_system_refuses_is_not_said_to_be_missing(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    refuse: str | None,
 ) -> None:
-    """Hatchling stops as if it were not there."""
-    root = _hatch_project(tmp_path, 'force-include = {"src/demo" = "demo"}')
-    with caplog.at_level(logging.WARNING), refused(root / "src", monkeypatch):
+    """Hatchling stops as if it were not there. The line gives the cause
+    alone, as another names the directory; one that is missing keeps
+    Hatchling's words, which name it."""
+    source = "src/demo" if refuse else "src/gone"
+    root = _hatch_project(tmp_path, f'force-include = {{"{source}" = "demo"}}')
+    held = refused(root / "src", monkeypatch) if refuse else nullcontext()
+    with caplog.at_level(logging.WARNING), held:
         _discovered(root)
-    assert [m.partition(":")[0] for m in _dir_warnings(caplog)] == ["DIR=src"]
+    assert [m.partition(":")[0] for m in _dir_warnings(caplog)] == (
+        ["DIR=src"] if refuse else []
+    )
+    (failed,) = [m for m in caplog.messages if "Hatchling file discovery failed" in m]
+    cause = failed.partition("discovery failed; ")[2]
+    if refuse:
+        assert cause == os.strerror(errno.EACCES)
+    else:
+        assert "not found" in cause and "gone" in cause
 
 
 @pytest.mark.platform
@@ -190,7 +207,8 @@ def test_the_default_package_the_system_refuses_is_why_none_is_found(
     assert [m.partition(":")[0] for m in _dir_warnings(caplog)] == (
         [f"{_PREFIX}{refuse}"] if hidden else []
     )
-    assert [os.strerror(errno.EACCES) in m for m in failed] == (
+    causes = [m.partition("discovery failed; ")[2] for m in failed]
+    assert [cause == os.strerror(errno.EACCES) for cause in causes] == (
         [] if name == "two" else [hidden]
     )
 

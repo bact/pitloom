@@ -23,6 +23,7 @@ from pitloom.messages._installed_package import (
 )
 from pitloom.messages._installed_package_say import (
     warn_dependency_metadata_unread,
+    warn_dependency_record_refused,
     warn_package_left_out,
 )
 from pitloom.messages._metadata_dynamic import (
@@ -162,5 +163,6 @@ __all__ = [
     "VERSION_PLACEHOLDER_LINE",
     "relay_coded_warning",
     "warn_dependency_metadata_unread",
+    "warn_dependency_record_refused",
     "warn_package_left_out",
 ]

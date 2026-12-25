@@ -132,18 +132,21 @@ def _note_refused_paths(builder: WheelBuilder, project_dir: Path) -> None:
     (:func:`~pitloom.core._models_wheel_unlistable.note_refused`).
 
     Raises:
-        OSError: Hatchling finds no package to ship, and the system refuses
-            a place it looks for one: that is why, not what Hatchling says.
+        OSError: The system refuses a ``force-include`` source, or, when
+            Hatchling finds no package to ship, a place it looks for one:
+            that is why, not what Hatchling says.
     """
     try:
-        named = (*builder.config.only_include, *builder.config.force_include)
+        listed = (*builder.config.only_include,)
+        forced = (*builder.config.force_include,)
     except (TypeError, ValueError) as exc:
         reraise_internal(exc)
-        refused = note_refused(_default_paths(builder), project_dir)
-        if refused is not None:
-            raise refused from None
-        return  # the listing that comes next raises the same
-    note_refused(named, project_dir)
+        listed, forced = (), (*_default_paths(builder),)
+    note_refused(listed, project_dir)
+    refused = note_refused(forced, project_dir)
+    if refused is not None:
+        raise refused
+    # Else the listing that comes next raises what the settings did.
 
 
 def discover(

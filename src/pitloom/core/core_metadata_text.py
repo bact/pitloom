@@ -100,18 +100,17 @@ def distribution_metadata_text(dist: Distribution) -> tuple[str, bool]:
 
 
 def installed_files(dist: Distribution) -> list[PackagePath]:
-    """The files *dist* lists (:attr:`importlib.metadata.Distribution.files`,
-    ``[]`` for none, or a list that cannot be opened). That one ends in an
-    error when one byte of the list is not UTF-8; here the other files of
-    the ``RECORD`` are still listed."""
-    try:
-        return list(dist.files or ())
-    except OSError:
-        return []
-    except UnicodeDecodeError:
-        record, _ = _read(dist, "RECORD")
+    """The files the ``RECORD`` of *dist* lists, there or not; ``[]`` for
+    none, or a list that cannot be opened.
+
+    :attr:`importlib.metadata.Distribution.files` ends in an error when one
+    byte of the list is not UTF-8. It also asks for each file: when the
+    system refuses one, it ends in an error too (Python 3.13), or leaves the
+    file out and says nothing (3.14)."""
+    record, _ = _read(dist, "RECORD")
     found = []
-    for row in csv.reader(record.splitlines()):
+    # No file's name holds a NUL, which the reader refuses (Python 3.10).
+    for row in csv.reader(line for line in record.splitlines() if "\0" not in line):
         if row:
             path = PackagePath(row[0])
             path.dist = dist

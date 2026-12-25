@@ -294,7 +294,7 @@ and no SBOM is written. The lines, by cause:
   the operating system refused it (permission, a directory in its place).
 - `WARNING: FILE=<file>: SBOM fragment is not valid JSON (<failure>); not merged [fragment-invalid]`
   and `WARNING: FILE=<file>: SBOM fragment is not SPDX 3 JSON-LD Pitloom can merge (<failure>); not merged [fragment-invalid]`:
-  a syntax error or an encoding other than UTF-8, UTF-16 or UTF-32, or JSON
+  a syntax error or an encoding other than UTF-8, which JSON must be, or JSON
   the SPDX 3.0.1 reader does not take (including a number the merged document
   could not be written with, such as an integer beyond +-(2**53 - 1)).
 - `WARNING: FILE=<file>: SBOM fragment is the document being merged into (<spdx-id>); not merged [fragment-unusable]`:

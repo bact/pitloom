@@ -21,7 +21,7 @@ values pages.
 | --- | --- | --- | --- |
 | [`datetime-missing`](#datetime-missing) | WARNING | 'loom merge' (pitloom.assemble.generate_merged_sbom) dates the merged SBOM by SOURCE_DATE_EPOCH, else by the latest created of the fragments' creation info, never by the clock. Neither was there: SOURCE_DATE_EPOCH is not set and every fragment merged states no creation info (an empty @graph, or a file holding []). | 0.25.0 |
 | [`fragment-digest-invalid`](#fragment-digest-invalid) | WARNING | The bytes of a configured SBOM fragment do not have the SHA-256 its sha256 setting in [tool.pitloom.fragment] states: the file changed after the digest was configured, or the digest is of another file. Only 'loom fragment list' checks it; the merge does not. | 0.25.0 |
-| [`fragment-invalid`](#fragment-invalid) | WARNING | An SBOM fragment was read but is not one Pitloom can merge. Not valid JSON: a syntax error, bytes that are not UTF-8, UTF-16 or UTF-32, or nesting too deep to parse. Not SPDX 3 JSON-LD Pitloom can merge: JSON the SPDX 3.0.1 bindings do not read (not an object, an unknown property or type, a value of the wrong type), or a number with no RFC 8785 spelling (an integer beyond +-(2**53 - 1), a number past a double), or a NaN or infinite value of a decimal property (ai_energyQuantity, security_percentile, security_probability, security_score), which the merged document could not be written with. | 0.25.0 |
+| [`fragment-invalid`](#fragment-invalid) | WARNING | An SBOM fragment was read but is not one Pitloom can merge. Not valid JSON: a syntax error, bytes that are not UTF-8, or nesting too deep to parse. Not SPDX 3 JSON-LD Pitloom can merge: JSON the SPDX 3.0.1 bindings do not read (not an object, an unknown property or type, a value of the wrong type), or a number with no RFC 8785 spelling (an integer beyond +-(2**53 - 1), a number past a double), or a NaN or infinite value of a decimal property (ai_energyQuantity, security_percentile, security_probability, security_score), which the merged document could not be written with. | 0.25.0 |
 | [`fragment-invalid/claim-string`](#fragment-invalidclaim-string) | WARNING | 'loom fragment validate' found a comment line starting 'Source: ', with a Kind, Asserter, Basis or Role segment, that Pitloom cannot read as a claim string: another segment with an unknown key, a value outside its list, a '\|' not between two segments, or a repeated key. | 0.26.0 |
 | [`fragment-invalid/provenance`](#fragment-invalidprovenance) | WARNING | A provenance record of an SBOM fragment breaks the rules of its schema: a run record with an unknown key, a setting's value or a default Pitloom does not write, or a scope naming elements of another fragment, or scopes none of which reaches a hashed file or model of the fragment; a fields statement with a key its schema has not; or a list of source outcomes that is not a list of distinct, valid outcome strings. | 0.26.0 |
 | [`fragment-missing`](#fragment-missing) | ERROR | A merge went without a fragment it needed: configured fragments marked required = true were not merged (not found, not readable, not mergeable, or the project's own document), or 'loom merge' merged none of the *.json files of its directory. A WARNING line before it names each fragment and why. | 0.25.0 |
@@ -79,14 +79,13 @@ values pages.
 
 - **Level**: WARNING.
 - **Means**: An SBOM fragment was read but is not one Pitloom can merge. Not
-  valid JSON: a syntax error, bytes that are not UTF-8, UTF-16 or UTF-32, or
-  nesting too deep to parse. Not SPDX 3 JSON-LD Pitloom can merge: JSON the SPDX
-  3.0.1 bindings do not read (not an object, an unknown property or type, a
-  value of the wrong type), or a number with no RFC 8785 spelling (an integer
-  beyond +-(2**53 - 1), a number past a double), or a NaN or infinite value of a
-  decimal property (ai_energyQuantity, security_percentile,
-  security_probability, security_score), which the merged document could not be
-  written with.
+  valid JSON: a syntax error, bytes that are not UTF-8, or nesting too deep to
+  parse. Not SPDX 3 JSON-LD Pitloom can merge: JSON the SPDX 3.0.1 bindings do
+  not read (not an object, an unknown property or type, a value of the wrong
+  type), or a number with no RFC 8785 spelling (an integer beyond +-(2**53 - 1),
+  a number past a double), or a NaN or infinite value of a decimal property
+  (ai_energyQuantity, security_percentile, security_probability,
+  security_score), which the merged document could not be written with.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Merged the SBOM without it and wrote it (the build hook
   builds the wheel). For a fragment marked required = true (the line says so),

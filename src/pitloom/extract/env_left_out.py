@@ -40,6 +40,7 @@ from packaging.utils import canonicalize_name
 from pitloom.core import claim as cm
 from pitloom.core.claim.outcome_names import REASON_SOURCE_MALFORMED
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.wheel_dist_info import HeaderBlockOverCap, read_header_block
 from pitloom.messages.metadata import (
     METADATA_ABSENT,
@@ -131,8 +132,7 @@ def _left_out(path: Path, listed: set[str]) -> str | None:
     if read is None:
         return None
     block, problem = read
-    text = block.decode("utf-8", errors="replace")
-    name = (email.parser.HeaderParser().parsestr(text).get("Name") or "").strip()
+    name = _name_in(block)
     if problem is None and not name:
         problem = METADATA_NO_NAME
     if problem is None:
@@ -148,17 +148,48 @@ def _of_folder(path: Path) -> str:
     return of_folder[1] if of_folder else stem
 
 
-def unread_metadata(name: str) -> tuple[Path, str] | None:
-    """The first metadata file of the package *name*, installed where Pitloom
-    runs, that cannot be read, and why
-    (:data:`~pitloom.messages.metadata.METADATA_REFUSED` or
-    :data:`~pitloom.messages.metadata.METADATA_ABSENT`); ``None`` for none."""
+def _name_in(block: bytes) -> str:
+    """The ``Name`` in the header *block*, ``""`` for none."""
+    text = block.decode("utf-8", errors="replace")
+    return (email.parser.HeaderParser().parsestr(text).get("Name") or "").strip()
+
+
+def _installed_as(name: str) -> Iterator[Path]:
+    """The metadata file, there or not, of each package *name* installed
+    where Pitloom runs, by its folder's name."""
     wanted = canonicalize_name(name)
     for path in _metadata_files(one or os.curdir for one in sys.path):
         if canonicalize_name(_of_folder(path)) == wanted:
-            _, problem = _headers(path) or (b"", None)
-            if problem in (METADATA_REFUSED, METADATA_ABSENT):
-                return path, problem
+            yield path
+
+
+def unread_metadata(name: str) -> tuple[Path, str] | None:
+    """The first metadata file of the package *name*, installed where Pitloom
+    runs, that states nothing, and why
+    (:data:`~pitloom.messages.metadata.METADATA_REFUSED`,
+    :data:`~pitloom.messages.metadata.METADATA_ABSENT`, or for a blank one
+    :data:`~pitloom.messages.metadata.METADATA_NO_NAME`); ``None`` for none."""
+    for path in _installed_as(name):
+        block, problem = _headers(path) or (b"?", None)
+        if problem is None and not block.strip():
+            problem = METADATA_NO_NAME
+        if problem not in (None, METADATA_NOT_UTF8):
+            return path, problem
+    return None
+
+
+def refused_record(name: str) -> Path | None:
+    """The first list of installed files (``RECORD``) of the package *name*,
+    installed where Pitloom runs, that the system refuses to open; ``None``
+    for none."""
+    for path in _installed_as(name):
+        record = path.with_name("RECORD")
+        try:
+            with record.open("rb"):
+                pass
+        except OSError as exc:
+            if path.name != _folder_name(path) and not is_missing_errno(exc):
+                return record
     return None
 
 

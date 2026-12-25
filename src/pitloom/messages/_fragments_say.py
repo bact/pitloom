@@ -23,6 +23,7 @@ from types import MappingProxyType
 from typing import Final
 
 from pitloom.core.internal_error import InternalError
+from pitloom.logging_config import once_path
 from pitloom.messages._emit import emit
 from pitloom.messages._field_writers import failure_text, file_text
 from pitloom.messages._fragments import (
@@ -310,7 +311,7 @@ def say_words_unknown(
         FRAGMENT_UNSUPPORTED_WORD,
         logging.INFO,
         line=WORDS_UNKNOWN_MANY_LINE if many else WORDS_UNKNOWN_LINE,
-        once=f"words-unknown|{file}|{words}",
+        once=f"words-unknown|{once_path(file)}|{words}",
         file=file,
         spdx_id=spdx_id,
         number=len(words),
@@ -329,7 +330,7 @@ def say_words_superseded(
         FRAGMENT_UNSUPPORTED_WORD,
         logging.INFO,
         line=WORDS_SUPERSEDED_MANY_LINE if many else WORDS_SUPERSEDED_LINE,
-        once=f"words-superseded|{file}|{words}",
+        once=f"words-superseded|{once_path(file)}|{words}",
         file=file,
         spdx_id=spdx_id,
         number=len(words),

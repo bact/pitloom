@@ -43,6 +43,7 @@ from pitloom.extract._license_outcomes import (
     tried_files,
 )
 from pitloom.extract._license_resolve import resolve_value
+from pitloom.logging_config import once_path
 from pitloom.messages.files import (
     Cap,
     warn_file_unreadable,
@@ -364,7 +365,7 @@ def _read_capped(
             exc,
             file=_shown(path, root) if shown is None else shown,
             use="for license files",
-            once=f"license-unreadable:{path}",
+            once=f"license-unreadable:{once_path(path)}",
         )
         return not_opened(exc)
     if len(raw) > LICENSE_FILE_MAX_BYTES:

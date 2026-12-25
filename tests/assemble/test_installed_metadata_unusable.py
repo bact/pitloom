@@ -27,6 +27,7 @@ from pitloom import generate_project_sbom
 from pitloom.core.internal_error import InternalError
 from pitloom.messages.metadata import (
     METADATA_NO_NAME,
+    METADATA_NOT_UTF8,
     warn_dependency_metadata_unread,
 )
 from tests._code_records import coded
@@ -42,7 +43,7 @@ License-Expression: MIT
 """
 _REFUSED = "could not be opened"
 _NO_VERSION = "without a version"
-_VERSION_ONLY = "without the licence and authors it states"
+_VERSION_ONLY = "without a licence and authors from it"
 
 
 def _install(site: Path, content: bytes | None, info: str) -> Path:
@@ -92,7 +93,9 @@ _FILES: dict[str, tuple[bytes | None, int | None, str | None]] = {
     "looped": (_WHOLE, errno.ELOOP, _REFUSED),
     "bad-disk": (_WHOLE, errno.EIO, _REFUSED),
     "missing": (None, None, "no such file"),
-    "empty": (b"", None, None),
+    "empty": (b"", None, METADATA_NO_NAME),
+    "blank": (b"\n\n", None, METADATA_NO_NAME),
+    "no-name": (_WHOLE.replace(b"Name: Loom.Dep", b"Summary: x"), None, None),
     "no-version": (_WHOLE.replace(b"Version: 1.0", b"Summary: x"), None, None),
     "blank-version": (_WHOLE.replace(b"Version: 1.0", b"Version: "), None, None),
     "whole": (_WHOLE, None, None),
@@ -123,7 +126,7 @@ def test_a_dependency_is_kept_and_what_it_lacks_is_said(
         packages = _graph(tmp_path, dependency, f"{dependency}; python_version > '3'")
     (found,) = [p for p in packages if p["name"].lower().startswith("loom")]
     pinned = "==" in dependency
-    known = pinned or case == "whole"
+    known = pinned or case in ("whole", "no-name")
     assert found.get("software_packageVersion") == ("1.0" if known else None)
     lacks = _VERSION_ONLY if pinned else _NO_VERSION
     assert coded(caplog) == (
@@ -144,6 +147,6 @@ def test_a_problem_that_is_not_an_unread_file_is_a_programming_error() -> None:
         warn_dependency_metadata_unread(
             logging.getLogger("x"),
             file="f",
-            problem=METADATA_NO_NAME,
+            problem=METADATA_NOT_UTF8,
             version_known=True,
         )

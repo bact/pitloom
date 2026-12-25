@@ -19,6 +19,8 @@ project's own licence files).
 
 from __future__ import annotations
 
+import email
+import logging
 from collections.abc import Iterable, Sequence
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import distribution as get_pkg_distribution
@@ -27,7 +29,11 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 
 from pitloom.core._models_wheel_types import is_dist_info_path
 from pitloom.core.claim import KIND_PACKAGE_FILE, SourceRef
-from pitloom.core.core_metadata_text import installed_files
+from pitloom.core.core_metadata_text import (
+    distribution_metadata_text,
+    installed_files,
+)
+from pitloom.core.path_probe import stat_if_present
 from pitloom.core.stated_licence import LicenceFilesTried, StatedLicence
 from pitloom.extract._core_metadata import (
     licence_classifier_names,
@@ -48,7 +54,9 @@ from pitloom.extract._license_root_outcomes import file_outcome
 from pitloom.extract._license_root_read import read_alone
 from pitloom.extract._license_statement import NOT_READ, READ
 from pitloom.extract._license_words import tells_another_licence
+from pitloom.extract.env_left_out import refused_record
 from pitloom.logging_config import details_wanted
+from pitloom.messages.metadata import warn_dependency_record_refused
 
 if TYPE_CHECKING:
     from pitloom.extract._extract_utils import CoreMetadata
@@ -60,6 +68,8 @@ __all__ = [
     "read_dist_info_file",
     "read_dist_info_text",
 ]
+
+log = logging.getLogger(__name__)
 
 #: Kinds of a Core Metadata licence that name no SPDX licence: the licence
 #: files may.
@@ -111,6 +121,29 @@ def _listed_path(dist_info: str, value: str, entries: dict[str, Any]) -> str | N
     return None
 
 
+def _is_there(file: Any) -> bool:
+    """Whether the installed *file* is there, one the system refuses to look
+    at included: its reader says so."""
+    try:
+        return stat_if_present(file.locate()) is not None
+    except OSError:
+        return True
+
+
+def _installed_entries(dist: Any) -> dict[str, Any]:
+    """The files under a ``.dist-info`` that the ``RECORD`` of *dist* lists
+    and that are there, by their entry. A ``RECORD`` the system refuses is
+    said, unless the ``METADATA`` is unread too, which has its own line."""
+    listed = installed_files(dist)
+    if not listed:
+        text, _ = distribution_metadata_text(dist)
+        name = email.message_from_string(text).get("Name")
+        record = refused_record(name) if name else None
+        if record is not None:
+            warn_dependency_record_refused(log, file=record)
+    return {str(f): f for f in listed if is_dist_info_path(str(f)) and _is_there(f)}
+
+
 def dist_license_files(dist: Any, license_files: list[str]) -> list[Any]:
     """The licence files of the installed distribution *dist*, in order and
     once each: for each of *license_files* (its ``License-File`` values),
@@ -118,7 +151,7 @@ def dist_license_files(dist: Any, license_files: list[str]) -> list[Any]:
     none, the licence files at the ``<dist-info>`` root by name
     (:func:`~pitloom.extract._license_file_name.pick_license_names`). Only
     entries of its ``RECORD`` count; ``[]`` without a ``.dist-info``."""
-    by_entry = {str(f): f for f in installed_files(dist) if is_dist_info_path(str(f))}
+    by_entry = _installed_entries(dist)
     tops = sorted({entry.split("/", 1)[0] for entry in by_entry})
     if not tops:
         return []

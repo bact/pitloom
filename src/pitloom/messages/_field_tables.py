@@ -121,8 +121,10 @@ FRAGMENT_USE: Final = "for the SBOM fragment"
 #: ``file-unreadable/not-utf8`` line says it: one of :data:`SBOM_AGAIN`.
 AGAIN_EMBED: Final = "embed"
 AGAIN_IMPORT: Final = "import"
+AGAIN_MERGE: Final = "merge"
+AGAIN_VALIDATE: Final = "validate"
 #: A closed table.
-SBOM_AGAIN: Final = (AGAIN_EMBED, AGAIN_IMPORT)
+SBOM_AGAIN: Final = (AGAIN_EMBED, AGAIN_IMPORT, AGAIN_MERGE, AGAIN_VALIDATE)
 
 #: What a file was read for, or a directory listed for, as a
 #: ``file-unreadable`` or ``dir-unlistable`` line says it after ``could not

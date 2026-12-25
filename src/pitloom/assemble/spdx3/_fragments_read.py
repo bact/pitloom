@@ -34,8 +34,10 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._display_text_elements import escape_fragment_display_text
 from pitloom.core.internal_error import InternalError
+from pitloom.core.json_encoding import encoded_as_utf8, proven_encoding
 from pitloom.core.scalar_text import DECIMAL_PROPERTIES, scalar_text
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
+from pitloom.messages.files import AGAIN_MERGE, sbom_not_utf8_text
 from pitloom.messages.fragments import FragmentReadError
 from pitloom.messages.text import warn_lone_surrogates
 
@@ -71,15 +73,18 @@ def _json_of(raw: bytes) -> tuple[Any, bool]:
     """*raw* parsed as JSON, each lone surrogate written as text, and
     whether there was one.
 
-    ``json.loads(bytes)``, never ``json.loads(raw.decode())``: it detects
-    UTF-16 and UTF-32 and strips a UTF-8 BOM, which a decoded ``str`` would
-    fail on.
+    ``json.loads(bytes)``, never ``json.loads(raw.decode())``: it strips a
+    UTF-8 BOM, which a decoded ``str`` would fail on. It also reads UTF-16
+    and UTF-32, which no SBOM may be in, so those are refused first.
 
     Raises:
         pitloom.messages.fragments.FragmentReadError: Stage ``json``: not
-            JSON, not in a Unicode encoding JSON allows, or nested deeper
-            than the parser recurses.
+            JSON, not UTF-8, or nested deeper than the parser recurses.
     """
+    if not encoded_as_utf8(raw):
+        encoding = proven_encoding(raw)
+        why = sbom_not_utf8_text(encoding=encoding, again=AGAIN_MERGE)
+        raise FragmentReadError("json", ValueError(why))
     try:
         return escape_lone_surrogates_in(json.loads(raw))
     except (InternalError, MemoryError):

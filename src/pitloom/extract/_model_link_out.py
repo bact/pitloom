@@ -31,6 +31,7 @@ from pitloom.core.path_confine import is_inside
 from pitloom.extract._beside import in_linked_hub, link_leaves, read_head, shown_in
 from pitloom.extract._model_left_out import Cause, LeftOut
 from pitloom.extract.ai_model.directory_formats import marker_format
+from pitloom.logging_config import once_path
 from pitloom.messages import CodedValueError, emit
 from pitloom.messages.files import (
     FILE_UNREADABLE_LINKED_HUB_REPO,
@@ -88,7 +89,7 @@ def say_outside(
     first says it: a project's scan meets a file of a model as a candidate
     before its model lists it. Held in *left_out*, when given, until a
     folder's read knows whether it has a model."""
-    key = f"outside-model:{file}"
+    key = f"outside-model:{once_path(file)}"
     warn = functools.partial(
         emit,
         log,

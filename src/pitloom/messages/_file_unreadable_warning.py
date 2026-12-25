@@ -77,6 +77,14 @@ def sbom_not_utf8_error(
     )
 
 
+def sbom_not_utf8_text(*, encoding: str | None, again: str) -> str:
+    """What :func:`sbom_not_utf8_error` says, without the file: the failure
+    of a line of its own that names it."""
+    line = SBOM_NOT_UTF8_LINE if encoding is None else SBOM_ENCODING_LINE
+    values = {"file": "", "text_encoding": encoding, "again": again}
+    return (line.template % values).removeprefix("FILE=: ")
+
+
 def file_unwritable_error(
     exc: OSError, *, file: str | os.PathLike[str], use: str
 ) -> CodedOSError:
