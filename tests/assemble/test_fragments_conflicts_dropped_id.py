@@ -118,7 +118,7 @@ def test_a_candidate_names_the_id_kept(late: bool, tmp_path: Path) -> None:
         {
             "type": "Relationship",
             "spdxId": f"{_DOCS}/o#R",
-            "relationshipType": "dependsOn",
+            "relationshipType": "contains",
             "from": start,
             "to": [f"{_DOCS}/x#Q"],
         }

@@ -47,11 +47,14 @@ __all__ = ["AnnotationsAbout", "lookup_rank"]
 
 def lookup_rank(obj: spdx3.SHACLObject) -> int:
     """When *obj* looks for a survivor: a relationship after the elements it
-    names, an Annotation after its subject, which may be a relationship or
-    another Annotation."""
+    names, another relationship included, an Annotation after its subject, which
+    may be a relationship or another Annotation."""
     if not isinstance(obj, spdx3.Annotation):
-        return int(isinstance(obj, spdx3.Relationship))
-    rank, subject, met = 2, obj.subject, {id(obj)}
+        if not isinstance(obj, spdx3.Relationship):
+            return 0
+        ends = (obj.from_, *obj.to)
+        return 1 + any(isinstance(end, spdx3.Relationship) for end in ends)
+    rank, subject, met = 3, obj.subject, {id(obj)}
     while isinstance(subject, spdx3.Annotation) and id(subject) not in met:
         met.add(id(subject))
         rank, subject = rank + 1, subject.subject

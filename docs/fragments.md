@@ -217,8 +217,14 @@ one file with two accesses; an environment naming one requirement twice), is
 one statement when the two share the class, `from`, `relationshipType`, the
 set of `to` and, for a
 `LifecycleScopedRelationship`, the `scope` (a build-time and a runtime
-`dependsOn` stay two; so do a `LifecycleScopedRelationship` with no `scope`
-and a plain `Relationship`). The type `other` does not say what the
+`dependsOn` stay two). A `dependsOn`, or another type that SPDX 3.0.1 defines
+"during a LifecycleScopeType period", is read as a
+`LifecycleScopedRelationship` also when a fragment (of an older version, say)
+holds a plain `Relationship`; one with no `scope` is the same
+statement as the one with a `scope`, and has it, when these two are the only
+ones and do not conflict; else all stay, with no line for it. A `completeness`,
+`startTime` or `endTime` that the one with no `scope` alone states is a conflict
+here: nobody states it of that `scope`. The type `other` does not say what the
 relationship is, so two `other` relationships are one statement only when their
 `comment`, `name`, `description`, `summary`, `extension`, `externalIdentifier`,
 `externalRef` and `verifiedUsing` are also equal (a list in any order); one that
@@ -260,7 +266,13 @@ the base's own `spdxId` states one element, not two: its comment joins and
 `noAssertion` gives way as above, but a second `completeness`, `startTime` or
 `endTime` cannot be kept beside the first, so the base's stays, with the
 `fragment-conflict` `WARNING:` (`<property> differs`, as above). Use an id of
-the fragment's own to keep both.
+the fragment's own to keep both. Two SBOMs can number their relationships
+differently, so two of one `spdxId` can be two: those of another
+`relationshipType`, and dependencies (the types above with a lifecycle),
+`descendantOf` and licences (`hasDeclaredLicense`, `hasConcludedLicense`) of
+another `from`, `to` or `scope`. Both stay, the later under a new id that its
+`Annotation`s and references follow, with the `both kept` line. A `scope` that
+one lacks is filled in, unless they conflict as above.
 
 In a project build, fragment envelopes are dropped. The document's
 `profileConformance` gains `ai`/`dataset` as

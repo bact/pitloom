@@ -98,16 +98,14 @@ Measured 2026-12-25 with `pyshacl` 0.25.0, 0.30.0 and 0.40.2
 
 | SBOM | Finding |
 | --- | --- |
-| `loom wheel`, no extras | none |
-| `loom wheel` with an extra, `loom project` with an extra | plain `hasOptionalDependency` needs class `LifecycleScopedRelationship` |
-| `loom env` | plain `dependsOn` needs that class |
+| `loom wheel`, `loom project`, `loom env`, with an extra or without | none |
 | model folder with a card | none (`trainedOn` has no rule) |
 | one model file | no relationship to check |
 | `loom.run` with datasets | `hasInput` from a `DatasetPackage` (needs `Build`, `DefinedProcess` or `Action`); `publishedBy` from a `DatasetPackage` (needs `Vulnerability`) |
 
-The two class findings go when those relationships get that class (a
-change under way elsewhere); the test reads the class from the SBOM and
-passes either way. The `hasInput` and `publishedBy` findings are about
+The rules ask for the class `LifecycleScopedRelationship` of `dependsOn` and
+`hasOptionalDependency`; Pitloom writes both, and `hasInput`, with it (a plain
+one was a finding). The `hasInput` and `publishedBy` findings are about
 `from`, not the class. Both are also departures from the released 3.0.1
 prose, where the `from` of `publishedBy` is a `Vulnerability` and that of
 `hasInput` a `Build`

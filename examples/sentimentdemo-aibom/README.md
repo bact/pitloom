@@ -162,7 +162,7 @@ python -m sentimentdemo.preprocess
   each carrying a `dataset_dataPreprocessing` array of STAV IRIs.
 - A SHA-256 and a SHA-512 on every dataset package, and a `software_File` for
   it (with the same two hashes) that the package `contains` (a `contains` `Relationship`).
-- One SPDX `Relationship` (`hasInput`) per output dataset, linking it
+- One `LifecycleScopedRelationship` (`hasInput`) per output dataset, linking it
   back to both raw inputs. This is the **data lineage**.
 
 ---
@@ -390,9 +390,9 @@ A run with `SOURCE_DATE_EPOCH` set prints something like:
 Total elements: 79
   Annotation: 20
   CreationInfo: 3
-  LifecycleScopedRelationship: 5
+  LifecycleScopedRelationship: 7
   Person: 4
-  Relationship: 22
+  Relationship: 20
   SoftwareAgent: 1
   SpdxDocument: 1
   Tool: 1

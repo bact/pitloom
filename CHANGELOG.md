@@ -333,6 +333,10 @@ and this project adheres to
   concluded, when its provenance names no source ([#923])
 - A credential in a licence address that a claim of a model, a dataset or a file
   states is warned of, and refused with `--refuse-url-credentials` ([#923])
+- Its `resolution` and `expansion` say what LicenseID changed in each licence of
+  an expression, by its place as written, not in the whole value ([#935])
+- `dependsOn`, `hasOptionalDependency` and `hasInput` are always
+  `LifecycleScopedRelationship`; a merge joins one of an older SBOM ([#936])
 
 ### Fixed
 
@@ -478,6 +482,12 @@ and this project adheres to
   checked" (`validation-network-failed/replaced`), never valid or invalid ([#934])
 - `loom fragment validate` codes a file it cannot read (`file-unreadable`) or that
   holds no JSON object (`json-malformed`), and names every such file ([#934])
+- The `WARNING:` of a licence file that differs names the calling script, not
+  `pyproject.toml`, when a library caller changed the licence ([#935])
+- One licence beside a file's notice of another is `differs` in `no_conclusion`,
+  no longer `not-combined` ([#935])
+- A merge keeps apart two dependencies, base models or licences that share one
+  id but not their ends, or two relationship types; they became one ([#936])
 - A named file or folder that is refused, or a model folder with only such a file,
   is `[file-unreadable]` or `[dir-unlistable]`, not an errno ([#000])
 - A dependency whose installed `METADATA` cannot be read no longer stops `loom
@@ -617,6 +627,8 @@ and this project adheres to
 [#932]: https://github.com/bact/pitloom/pull/932
 [#933]: https://github.com/bact/pitloom/pull/933
 [#934]: https://github.com/bact/pitloom/pull/934
+[#935]: https://github.com/bact/pitloom/pull/935
+[#936]: https://github.com/bact/pitloom/pull/936
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
