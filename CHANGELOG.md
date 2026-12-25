@@ -467,9 +467,9 @@ and this project adheres to
   ([#924])
 - One byte that is not UTF-8 in an installed dependency's `METADATA` or `RECORD`
   no longer ends the run; `METADATA`, also a wheel's or an sdist's, is read with
-  U+FFFD and a `WARNING:` ([#000])
+  U+FFFD and a `WARNING:` ([#933])
 - `loom env` says which installed package pipdeptree passed over, and records it;
-  a package with no version has none, no longer an empty one ([#000])
+  a package with no version has none, no longer an empty one ([#933])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -594,7 +594,7 @@ and this project adheres to
 [#923]: https://github.com/bact/pitloom/pull/923
 [#924]: https://github.com/bact/pitloom/pull/924
 [#926]: https://github.com/bact/pitloom/pull/926
-[#000]: https://github.com/bact/pitloom/pull/000
+[#933]: https://github.com/bact/pitloom/pull/933
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
