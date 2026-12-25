@@ -198,18 +198,18 @@ entry reads `Source: deployed package metadata`.
 
 A shared library of a wheel (a file whose name ends `.so`, also with an ABI
 version as in `libz.so.1`, `.dylib` or `.dll`) is a package of its own. An
-extension module, told by its tag (`_c.cpython-313-darwin.so`, `_rust.abi3.so`,
-a PyPy or GraalPy one) or by `.pyd`, is none. `loom env` looks for no such
-file. The `name` is the file name less the suffix, but the whole file name when
-an ABI version follows `.so` (`libz.so.1`); that is no release, so no version
-is stated (`Kind: artifact-name`, `Method: synthesized`, `Technique:
-file-name-stem`, `Basis: inferred`). When it is in a directory a vendoring tool
-writes (`<package>.libs/` by auditwheel or delvewheel, `.dylibs/` by delocate),
-the main package `dependsOn` it (scope `runtime`) and its `dependency` is
-`Technique: bundled-library`. One found by its suffix alone elsewhere may be
-the project's own file: the main package `contains` it, and it has no
-`dependency` entry. In both cases its `primary_purpose` (`library`) is told by
-the file name's suffix (`Method: synthesized`, `Technique:
+extension module, told by its tag before `.so` (`_c.cpython-313-darwin.so`,
+`_rust.abi3.so`, a PyPy or GraalPy one) or by `.pyd`, is none. `loom env` looks
+for no such file. The `name` is the file name less the suffix, but the whole
+file name when an ABI version follows `.so` (`libz.so.1`); that is no release,
+so no version is stated (`Kind: artifact-name`, `Method: synthesized`,
+`Technique: file-name-stem`, `Basis: inferred`). When it is in a directory a
+vendoring tool writes (`<package>.libs/` by auditwheel or delvewheel,
+`.dylibs/` by delocate), the main package `dependsOn` it (scope `runtime`) and
+its `dependency` is `Technique: bundled-library`. One found by its suffix alone
+elsewhere may be the project's own file: the main package `contains` it, and it
+has no `dependency` entry. In both cases its `primary_purpose` (`library`) is
+told by the file name's suffix (`Method: synthesized`, `Technique:
 library-file-suffix`, `Basis: inferred`). Its `verified_using` is of its bytes:
 `Source: <the file's path>`, `Kind: artifact-content`, `Method: derived`,
 `Technique: content-hash`, `Basis: measured`.

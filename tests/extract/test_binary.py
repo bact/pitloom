@@ -34,6 +34,9 @@ from pitloom.extract.binary import find_phantom_dependencies
         ("mypkg/x.pypyfoo.so", "x.pypyfoo"),
         ("mypkg/x.cpythonfoo.so", "x.cpythonfoo"),
         ("mypkg/MSVCP140.DLL", "MSVCP140"),
+        ("mypkg/libpyside6.abi3.so.6.8", "libpyside6.abi3.so.6.8"),
+        ("mypkg/libpyside6.abi3.6.8.dylib", "libpyside6.abi3.6.8"),
+        ("mypkg/pyside6.abi3.dll", "pyside6.abi3"),
         # extension modules
         ("mypkg/_native.cpython-310-x86_64-linux-gnu.so", None),
         ("mypkg/_native.cpython-313t-darwin.so", None),

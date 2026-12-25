@@ -21,9 +21,10 @@ from pitloom.core.project import ProjectFile
 _LIBRARY_RE: Final = re.compile(
     r"(?P<stem>.+)(?:\.so(?P<abi>(?:\.[0-9]+[a-z]?)*)|\.dylib|\.(?i:dll))"
 )
-#: How the stem of an extension module ends: the tag of the interpreter or
-#: of the stable ABI (PEP 3149, ``_rust.abi3.so``, ``x.pypy311-pp73-....so``).
-_MODULE_TAG_RE: Final = re.compile(r"\.(?:cpython-|abi3|pypy[0-9]|graalpy)[^.]*\Z")
+#: How the name of an extension module ends: the tag of the interpreter or
+#: of the stable ABI (PEP 3149, ``_rust.abi3.so``, ``x.pypy311-pp73-....so``),
+#: then ``.so`` alone: ``libpyside6.abi3.so.6.8`` is a library.
+_MODULE_RE: Final = re.compile(r".+\.(?:cpython-|abi3|pypy[0-9]|graalpy)[^.]*\.so")
 
 
 def _library_name(filename: str) -> str | None:
@@ -35,8 +36,9 @@ def _library_name(filename: str) -> str | None:
 
     A library is a candidate in a vendoring tool's directory
     (:func:`in_vendor_directory`) or not."""
-    found = _LIBRARY_RE.fullmatch(Path(filename).name)
-    if found is None or _MODULE_TAG_RE.search(found["stem"]):
+    base = Path(filename).name
+    found = _LIBRARY_RE.fullmatch(base)
+    if found is None or _MODULE_RE.fullmatch(base):
         return None
     return found[0] if found["abi"] else found["stem"]
 

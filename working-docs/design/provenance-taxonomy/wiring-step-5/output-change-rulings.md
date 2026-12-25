@@ -199,4 +199,7 @@ URL was written); a lock entry with such a source was never written.
 ELF `SONAME` as a rule. Taken, owner to confirm. Rejected: `libz` (one name and
 one registry key for `libz.so`, `libz.so.1` and `libz.so.2`, and one id for
 `libcudart.so.11` and `.so.12`); `libz` with version `1` (an ABI version is no
-release); `libz.1` (a rewritten name). `libz.so` stays `libz`.
+release); `libz.1` (a rewritten name). `libz.so` stays `libz`. A tag of the
+interpreter or stable ABI makes a module of a plain `.so` only
+(`libpyside6.abi3.so.6.8` is a library); an unversioned `libshiboken6.abi3.so`
+is read as a module, as nothing in its name tells it from one.
