@@ -188,13 +188,17 @@ def test_deeply_nested_lock_file_never_aborts(
 
 
 @_LOADERS
-@pytest.mark.parametrize("error", [MemoryError, RecursionError])
+@pytest.mark.parametrize(
+    ("error", "said"),
+    [(MemoryError, "MemoryError"), (RecursionError, "nested too deeply")],
+)
 def test_a_parser_resource_error_is_a_bad_file(
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
     monkeypatch: pytest.MonkeyPatch,
     loader: Callable[[Path], object],
     error: type[BaseException],
+    said: str,
 ) -> None:
     """Raised by the parser itself (so the same on every Python version)."""
 
@@ -209,7 +213,7 @@ def test_a_parser_resource_error_is_a_bad_file(
         assert loader(lock_path) is None
     [(code, text)] = coded(caplog)
     assert code == "lock-file-malformed"
-    assert has_parts(text, "FILE=some.lock", error.__name__)
+    assert has_parts(text, "FILE=some.lock", said)
 
 
 @_LOADERS

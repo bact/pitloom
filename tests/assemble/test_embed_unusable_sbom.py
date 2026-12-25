@@ -48,7 +48,11 @@ _BAD: dict[str, tuple[str, bytes, tuple[str, str]]] = {
         b'{"@context": 1, "@graph": [], "x": Infinity}',
         _NOT_JSON,
     ),
-    "deeply-nested": ("a.json", b"[" * 100_000, _NOT_JSON),
+    "deeply-nested": (
+        "a.json",
+        b"[" * 100_000,
+        ("JSON not parsed for the SBOM; ", "json-malformed"),
+    ),
     "upper-case-name": ("A.SPDX3.JSON", _CYCLONEDX.encode(), _NOT_SPDX3),
     "non-utf8": (
         "a.spdx3.json",

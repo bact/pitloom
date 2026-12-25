@@ -178,7 +178,8 @@ the one list.
   *Found 2026-12-25, a review.*
 - [ ] **`loom fragment validate` has an uncoded `ERROR:` for bad JSON (low).**
   `ERROR: loom fragment validate: Invalid JSON in <file>: ...` carries no
-  `[code]`; `fragment-invalid` (stage `json`) fits. Also the merge's count
+  `[code]`; `fragment-invalid` (stage `json`) fits. It
+  relays `sys.` advice. Also the merge's count
   line is `INFO: merge: merged N fragment(s)` while its other lines say
   `Merge: `: align in PR 16 or 17.
   *Found 2026-11-23, stderr sweep of catalogue PR 15 (both pre-existing).*

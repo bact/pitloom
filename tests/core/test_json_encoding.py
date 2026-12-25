@@ -11,10 +11,11 @@ See also: tests/assemble/test_sbom_not_utf8.py (the lines that say it).
 from __future__ import annotations
 
 import codecs
+import json
 
 import pytest
 
-from pitloom.core.json_encoding import encoded_as_utf8, proven_encoding
+from pitloom.core.json_encoding import encoded_as_utf8, parser_limit, proven_encoding
 
 _TEXT = '{"a": "\u00e9"}'
 
@@ -49,3 +50,36 @@ def test_only_proof_names_an_encoding(
     data: bytes, proven: str | None, utf8: bool
 ) -> None:
     assert (proven_encoding(data), encoded_as_utf8(data)) == (proven, utf8)
+
+
+class _HookError(ValueError):
+    """A refusal by a caller's ``json.loads`` hook."""
+
+
+@pytest.mark.parametrize(
+    ("exc", "said"),
+    [
+        (RecursionError("maximum"), "arrays and objects nested too deeply"),
+        (
+            ValueError("Exceeds ...; use sys.set_int_max_str_digits() to increase"),
+            "an integer of too many digits",
+        ),
+        (ValueError("model.json is not an object"), None),
+        (json.JSONDecodeError("Expecting", "", 0), None),
+        (UnicodeDecodeError("utf-8", b"\xff", 0, 1, "invalid"), None),
+        (_HookError("NaN is not a JSON value"), None),
+        (OSError("gone"), None),
+    ],
+    ids=lambda value: type(value).__name__,
+)
+def test_only_a_limit_of_the_parser_is_one(exc: Exception, said: str | None) -> None:
+    limit = parser_limit(exc)
+    assert said == (None if limit is None else str(limit))
+
+
+def test_the_parser_still_raises_what_the_rule_reads() -> None:
+    """What a real over-long integer and a real nesting raise."""
+    for text in ("9" * 5000, "[" * 200_000):
+        with pytest.raises((ValueError, RecursionError)) as raised:
+            json.loads(text)
+        assert parser_limit(raised.value) is not None

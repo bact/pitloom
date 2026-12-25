@@ -17,10 +17,12 @@ from __future__ import annotations
 from pitloom.messages._card_malformed import (
     CARD_BASE_ITEMS_LINE,
     CARD_BASE_SHAPE_LINE,
+    CARD_DATASETS_SHAPE_LINE,
     CARD_LICENSE_ITEMS_LINE,
     CARD_LICENSE_SHAPE_LINE,
     CARD_MALFORMED,
     CARD_RELATION_SHAPE_LINE,
+    CARD_TAGS_SHAPE_LINE,
 )
 from pitloom.messages._json_malformed import (
     BOM_DROPPED_LINE,
@@ -28,6 +30,8 @@ from pitloom.messages._json_malformed import (
     JSON_MALFORMED_BOM,
     NOT_JSON_LINE,
     NOT_OBJECT_LINE,
+    NOT_PARSED_LINE,
+    json_failure,
 )
 from pitloom.messages._text_malformed import (
     TEXT_MALFORMED,
@@ -54,10 +58,12 @@ __all__ = [
     "BOM_DROPPED_LINE",
     "CARD_BASE_ITEMS_LINE",
     "CARD_BASE_SHAPE_LINE",
+    "CARD_DATASETS_SHAPE_LINE",
     "CARD_LICENSE_ITEMS_LINE",
     "CARD_LICENSE_SHAPE_LINE",
     "CARD_MALFORMED",
     "CARD_RELATION_SHAPE_LINE",
+    "CARD_TAGS_SHAPE_LINE",
     "DATASET_TEXT_LINE",
     "MERGED_TEXT_LINE",
     "JSON_MALFORMED",
@@ -65,9 +71,11 @@ __all__ = [
     "MODEL_TEXT_LINE",
     "NOT_JSON_LINE",
     "NOT_OBJECT_LINE",
+    "NOT_PARSED_LINE",
     "TEXT_MALFORMED",
     "TEXT_MALFORMED_REGISTRY",
     "TEXT_UNSAFE",
+    "json_failure",
     "registry_name_error",
     "warn_element_surrogates",
     "warn_license_surrogates",

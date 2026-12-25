@@ -31,6 +31,7 @@ from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMe
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import LICENSE_FIELD
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.json_encoding import parser_limit
 from pitloom.core.model_keys import MODEL_FORMAT_VERSION_KEY, property_key
 from pitloom.core.model_originators import (
     ORIGINATORS_PROVENANCE_KEY,
@@ -274,15 +275,14 @@ def _parse_pt2_tags(tags_raw: str) -> tuple[str, list[object] | None]:
     anything else is its raw text and ``None``."""
     try:
         tags = json.loads(tags_raw)
-    # pylint: disable-next=broad-exception-caught
-    except Exception as exc:
+    except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
         emit(
             log,
             MODEL_FIELD_UNREADABLE,
             logging.WARNING,
             line=PT2_TAGS_LINE,
-            error=one_line(exc),
+            error=one_line(parser_limit(exc) or exc),
             fields=("properties.tags (kept as raw string)",),
         )
         return tags_raw, None

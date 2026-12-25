@@ -76,7 +76,7 @@ from pitloom.messages.id_registry import (
     UNKNOWN_ENTRY_KEY_LINE,
     UNKNOWN_TOP_KEY_LINE,
 )
-from pitloom.messages.text import JSON_MALFORMED, NOT_OBJECT_LINE
+from pitloom.messages.text import JSON_MALFORMED, NOT_OBJECT_LINE, json_failure
 
 if TYPE_CHECKING:
     from pitloom.messages import Line
@@ -149,7 +149,7 @@ def _read_json(path: Path) -> Any:
         if failed_as_utf8(exc):
             raise file_unreadable_error(exc, file=path, use=REGISTRY_USE) from exc
         raise CodedValueError(
-            JSON_MALFORMED, file=path, use=REGISTRY_USE, failure=exc
+            JSON_MALFORMED, file=path, use=REGISTRY_USE, **json_failure(exc)
         ) from exc
 
 

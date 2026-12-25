@@ -41,7 +41,11 @@ from pitloom.core.base_model_card import (
     say_unread_card_relation,
 )
 from pitloom.core.claim import LICENSE_FIELD
-from pitloom.core.frontmatter import opens_frontmatter, split_frontmatter
+from pitloom.core.frontmatter import (
+    frontmatter_failure,
+    opens_frontmatter,
+    split_frontmatter,
+)
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.legacy_entry import record_claim
 from pitloom.core.path_probe import is_missing_errno
@@ -61,7 +65,7 @@ from pitloom.extract.card_licence import (
     card_licences,
 )
 from pitloom.logging_config import field_loss_suffix
-from pitloom.messages import emit
+from pitloom.messages import Line, emit
 from pitloom.messages.files import (
     FILE_UNREADABLE_OUTSIDE_MODEL,
     OUTSIDE_MODEL_LINE,
@@ -70,7 +74,12 @@ from pitloom.messages.files import (
     warn_file_unreadable,
     warn_over_cap,
 )
-from pitloom.messages.text import CARD_MALFORMED, warn_lone_surrogates
+from pitloom.messages.text import (
+    CARD_DATASETS_SHAPE_LINE,
+    CARD_MALFORMED,
+    CARD_TAGS_SHAPE_LINE,
+    warn_lone_surrogates,
+)
 
 log = logging.getLogger(__name__)
 
@@ -204,7 +213,7 @@ def _parse_frontmatter(
             once=f"card-malformed:{kind.label}:{shown}",
             file=shown,
             card=kind.label,
-            failure=exc,
+            failure=frontmatter_failure(text, exc),
         )
         return None
     return data if isinstance(data, dict) else None
@@ -251,6 +260,29 @@ def _read_card(
         warn_over_cap(log, kind.cap, shown, outcome, once=True)
         return None
     return text
+
+
+def _say_shape(line: Line, key: str, card: str) -> None:
+    """Say, once, by *line*, that *key* of the model card named *card* has a
+    shape nothing reads."""
+    emit(
+        log,
+        CARD_MALFORMED,
+        logging.WARNING,
+        line=line,
+        once=f"card-{key}-shape:{card}",
+        file=card,
+    )
+
+
+def say_unread_card_tags(value: object, card: str) -> bool:
+    """Whether *value*, the ``tags`` of the Hub model card *card*, holds no
+    tag: a number, a date or true/false; says so once. A text, a list and a
+    mapping (its keys are read) hold some, and ``None`` states nothing."""
+    if value is None or isinstance(value, (str, list, dict)):
+        return False
+    _say_shape(CARD_TAGS_SHAPE_LINE, "tags", card)
+    return True
 
 
 def _say_outside(shown: str) -> None:
@@ -347,6 +379,8 @@ class ReadmeEnricher:
             else card_licences(frontmatter.get("license"), str(card_path))
         )
         datasets_value = frontmatter.get("datasets")
+        if datasets_value is not None and not isinstance(datasets_value, list):
+            _say_shape(CARD_DATASETS_SHAPE_LINE, "datasets", str(card_path))
         relation_value = frontmatter.get("base_model_relation")
         say_unread_card_relation(relation_value, str(card_path))
         relation = card_base_model_relation(relation_value)

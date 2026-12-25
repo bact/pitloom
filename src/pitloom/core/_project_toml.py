@@ -24,6 +24,7 @@ from pathlib import Path
 
 from pitloom._toml_io import TOMLDecodeError, load_toml_bytes, load_toml_file
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.json_encoding import parser_limit
 from pitloom.messages import CodedValueError
 from pitloom.messages.config import CONFIG_MALFORMED, TOML_LINE
 from pitloom.messages.files import file_unreadable_error
@@ -101,5 +102,7 @@ def decode_member_text(raw: bytes, *, file: str, use: str) -> str:
 
 
 def _malformed(file: str | os.PathLike[str], exc: BaseException) -> CodedValueError:
-    """The ``config-malformed`` error for *file*, whose TOML *exc* stopped."""
-    return CodedValueError(CONFIG_MALFORMED, line=TOML_LINE, file=file, failure=exc)
+    """The ``config-malformed`` error for *file*, whose TOML *exc* stopped,
+    a limit of the parser in Pitloom's words."""
+    said = parser_limit(exc) or exc
+    return CodedValueError(CONFIG_MALFORMED, line=TOML_LINE, file=file, failure=said)

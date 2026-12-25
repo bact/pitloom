@@ -17,7 +17,6 @@ facts and their claims) and test_model_sidecar_surfaces.py (each surface).
 from __future__ import annotations
 
 import hashlib
-import json
 import logging
 import os
 import tracemalloc
@@ -162,12 +161,12 @@ def test_what_is_kept_of_each_file_is_its_facts_never_its_object() -> None:
         (
             "config.json",
             b'{"a": ' + b"9" * 5000 + b"}",
-            "not valid JSON for the model config; an integer of too many digits",
+            "JSON not parsed for the model config; an integer of too many digits",
         ),
         (
             "tokenizer.json",
             b"[" * 50_000,
-            "not valid JSON for the tokenizer; arrays and objects nested too deeply",
+            "JSON not parsed for the tokenizer; arrays and objects nested too deeply",
         ),
         ("tokenizer.json", b"[1]", "not a JSON object for the tokenizer"),
         ("config.json", b"[1]", "not a JSON object for the model config"),
@@ -224,7 +223,7 @@ def test_a_config_too_deep_for_the_parser_is_said_in_our_words(
     def deep(_raw: bytes) -> None:
         raise RecursionError("maximum recursion depth exceeded")
 
-    fake = SimpleNamespace(loads=deep, JSONDecodeError=json.JSONDecodeError)
+    fake = SimpleNamespace(loads=deep)
     monkeypatch.setattr(_model_sidecars, "json", fake)
     (tmp_path / "config.json").write_bytes(b"{}")
     with caplog.at_level(logging.INFO, logger="pitloom"):

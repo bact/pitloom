@@ -298,3 +298,19 @@ def test_tags_lone_surrogate_is_written_as_text_with_one_warning(
     assert meta.properties["tags"] == text
     assert "archive_content" in meta.properties
     assert len([m for m in messages if "lone surrogates" in m]) == int(lone)
+
+
+def test_read_pytorch_pt2_an_over_long_integer_gives_no_advice_on_python(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Python's own text tells the user to raise the interpreter's limit."""
+    model_file = tmp_path / "model.pt2"
+    huge = b"[" + b"9" * 5000 + b"]"
+    members = ("extra/tags", "METADATA.json", "models/model.json")
+    model_file.write_bytes(_make_pt2_zip(dict.fromkeys(members, huge)))
+    with caplog.at_level(logging.WARNING):
+        read_pytorch_pt2(model_file)
+    said = [r.message for r in caplog.records if "integer" in r.message]
+    assert len(said) == len(members)
+    assert all("an integer of too many digits" in line for line in said)
+    assert "set_int_max_str_digits" not in caplog.text

@@ -34,7 +34,7 @@ from pitloom.messages.network import (
     DOWNLOAD_TIMEOUT_LINE,
 )
 from pitloom.messages.targets import input_not_found
-from pitloom.messages.text import JSON_MALFORMED, NOT_JSON_LINE, NOT_OBJECT_LINE
+from pitloom.messages.text import JSON_MALFORMED, NOT_OBJECT_LINE, json_failure
 
 if TYPE_CHECKING:
     #: An installed or archived package's Core Metadata: parsed from its raw
@@ -276,7 +276,7 @@ def fetch_json(
         if url is None and failed_as_utf8(exc):
             raise file_unreadable_error(exc, file=source, use=use) from exc
         raise CodedValueError(
-            JSON_MALFORMED, line=NOT_JSON_LINE, file=source, use=use, failure=exc
+            JSON_MALFORMED, file=source, use=use, **json_failure(exc)
         ) from exc
 
     if not isinstance(data, dict):

@@ -28,6 +28,7 @@ from typing import Any, NamedTuple
 
 from pitloom.core.claim import TECHNIQUE_ELEMENT_COUNT
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.json_encoding import parser_limit
 from pitloom.core.model_keys import HYPERPARAMETER_PREFIX, INPUT_KEY, property_key
 from pitloom.core.source_metadata import record_scalar_property
 from pitloom.extract.ai_model._content_claims import (
@@ -165,7 +166,8 @@ def json_object(raw: str | bytes, what: str) -> dict[str, Any]:
     # JSONDecodeError, UnicodeDecodeError, or an over-long integer
     except ValueError as exc:
         reraise_internal(exc)
-        raise ConfigShapeError(what, f"is not valid JSON ({exc})") from exc
+        said = parser_limit(exc) or exc
+        raise ConfigShapeError(what, f"is not valid JSON ({said})") from exc
     if parsed is None:
         return {}
     if not isinstance(parsed, dict):

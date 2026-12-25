@@ -25,8 +25,9 @@ ID registry file).
 
 from __future__ import annotations
 
-from typing import Final
+from typing import Final, TypedDict
 
+from pitloom.core.json_encoding import parser_limit
 from pitloom.messages._types import ASK_FIRST, Line, Message
 
 #: The release that first prints the entry, for a Croissant document.
@@ -41,9 +42,19 @@ _SINCE_SIDECAR: Final = "0.26.0"
 #: The release that first prints it for an SBOM embedded in a wheel.
 _SINCE_BROKEN: Final = "0.26.0"
 
+#: The release that first tells a limit of the parser from invalid JSON.
+_SINCE_LIMIT: Final = "0.26.0"
+
 #: A document the JSON parser refused.
 NOT_JSON_LINE: Final = Line(
     level="ERROR", template="FILE=%(file)s: not valid JSON %(use)s; %(failure)s"
+)
+#: A document a limit of the parser stopped (nesting, the digits of an
+#: integer), which may be valid JSON.
+NOT_PARSED_LINE: Final = Line(
+    level="ERROR",
+    template="FILE=%(file)s: JSON not parsed %(use)s; %(failure)s",
+    since=_SINCE_LIMIT,
 )
 #: A document whose top level is an array, a string, a number or a literal.
 NOT_OBJECT_LINE: Final = Line(
@@ -55,8 +66,10 @@ JSON_MALFORMED: Final = Message(
     condition="malformed",
     lines=(
         NOT_JSON_LINE,
+        NOT_PARSED_LINE,
         NOT_OBJECT_LINE,
         Line(level="WARNING", template=NOT_JSON_LINE.template, since=_SINCE_SBOM),
+        Line(level="WARNING", template=NOT_PARSED_LINE.template, since=_SINCE_LIMIT),
         Line(level="WARNING", template=NOT_OBJECT_LINE.template, since=_SINCE_SBOM),
     ),
     summary="A JSON document Pitloom was given to read does not parse, or "
@@ -73,7 +86,9 @@ JSON_MALFORMED: Final = Message(
     "its vocabulary: the line names what the walk could not follow (a "
     "string never closed, an escape JSON does not have, a "
     "bracket that closes nothing). A local file that is not UTF-8 is "
-    "file-unreadable/not-utf8. "
+    "file-unreadable/not-utf8. The 'JSON not parsed' line is for a document "
+    "over a limit of the parser (arrays and objects nested too deeply, an "
+    "integer of too many digits), which may be valid JSON. "
     f"The lines print since {_SINCE} for a Croissant document, {_SINCE_PYPI} "
     f"for PyPI's release metadata and {_SINCE_SBOM} for an SBOM and an ID "
     "registry file.",
@@ -95,9 +110,9 @@ JSON_MALFORMED: Final = Message(
     "the SBOM records the file: Outcome failed, Reason source-malformed).",
     effect="not-written",
     actor="user",
-    advice="Tell the user which document is not valid JSON, or not a JSON "
-    "object, and what the parser reported, as the line says. They fix or "
-    "replace a local file (for an SBOM, generate it again; for an ID "
+    advice="Tell the user which document is not valid JSON, was not parsed, "
+    "or is not a JSON object, and what the parser reported, as the line "
+    "says. They fix or replace a local file (for an SBOM, generate it again; for an ID "
     "registry, restore it from version control: deleting it loses every id "
     "it pins) and run again; "
     "PyPI's answer is not theirs to fix, so they retry later. Do not edit, "
@@ -132,5 +147,28 @@ JSON_MALFORMED_BOM: Final = Message(
     subject_key="FILE",
     since=_SINCE_SBOM,
 )
+
+
+class JsonFailure(TypedDict):
+    """What :func:`json_failure` gives ``emit`` or an error."""
+
+    line: Line
+    failure: BaseException
+
+
+def json_failure(exc: BaseException, level: str = "ERROR") -> JsonFailure:
+    """The ``line`` and ``failure`` of a :data:`JSON_MALFORMED` at *level* for
+    *exc*, what :func:`json.loads` raised: :data:`NOT_PARSED_LINE` for a limit
+    of the parser (:func:`~pitloom.core.json_encoding.parser_limit`), else
+    :data:`NOT_JSON_LINE`."""
+    limit = parser_limit(exc)
+    said, failure = (NOT_JSON_LINE, exc) if limit is None else (NOT_PARSED_LINE, limit)
+    line = next(
+        ln
+        for ln in JSON_MALFORMED.lines
+        if (ln.level, ln.template) == (level, said.template)
+    )
+    return {"line": line, "failure": failure}
+
 
 ENTRIES: Final = (JSON_MALFORMED, JSON_MALFORMED_BOM)

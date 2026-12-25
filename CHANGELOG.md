@@ -483,6 +483,12 @@ and this project adheres to
   ([#000])
 - A line about a model card or a Croissant file is said once, not once per model
   that reads it ([#000])
+- JSON over a nesting or integer digit limit is "not parsed", no longer "not
+  valid JSON"; a TOML or model file over one no longer gives advice for a Python
+  programmer ([#000])
+- `loom id import` says a name it cannot record once, not per element ([#000])
+- `card-malformed` gives the line in the card file; a card whose `datasets` or
+  `tags` has a wrong shape is said ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

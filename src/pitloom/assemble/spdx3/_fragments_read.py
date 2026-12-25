@@ -34,6 +34,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._display_text_elements import escape_fragment_display_text
 from pitloom.core.internal_error import InternalError
+from pitloom.core.json_encoding import parser_limit
 from pitloom.core.scalar_text import DECIMAL_PROPERTIES, scalar_text
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
 from pitloom.messages.fragments import FragmentReadError
@@ -85,7 +86,7 @@ def _json_of(raw: bytes) -> tuple[Any, bool]:
     except (InternalError, MemoryError):
         raise
     except Exception as exc:
-        raise FragmentReadError("json", exc) from exc
+        raise FragmentReadError("json", parser_limit(exc) or exc) from exc
 
 
 def _check_decimals(objects: spdx3.SHACLObjectSet) -> None:

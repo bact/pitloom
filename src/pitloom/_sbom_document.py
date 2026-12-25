@@ -22,7 +22,7 @@ from pitloom.core.json_encoding import encoded_as_utf8, proven_encoding
 from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
 from pitloom.messages import CodedValueError
 from pitloom.messages.files import AGAIN_EMBED, SBOM_USE, sbom_not_utf8_error
-from pitloom.messages.text import JSON_MALFORMED, NOT_OBJECT_LINE
+from pitloom.messages.text import JSON_MALFORMED, NOT_OBJECT_LINE, json_failure
 
 #: How the IRI of every SPDX 3 JSON-LD context starts.
 _SPDX3_CONTEXT = "https://spdx.org/rdf/3."
@@ -156,7 +156,7 @@ def refuse_broken_spdx3_member(member: str, data: bytes, shown: str) -> None:
     except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
         raise CodedValueError(
-            JSON_MALFORMED, file=shown, use=SBOM_USE, failure=exc
+            JSON_MALFORMED, file=shown, use=SBOM_USE, **json_failure(exc)
         ) from exc
     if not isinstance(document, dict):
         raise CodedValueError(

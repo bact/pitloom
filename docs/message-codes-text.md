@@ -20,8 +20,8 @@ values pages.
 
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
-| [`card-malformed`](#card-malformed) | WARNING | The YAML frontmatter at the top of a card (the block between two --- lines) does not parse: a model card beside a local model, a dataset's own card, a Hugging Face model's card, or a Hugging Face dataset card a Hub model lists. The line gives what the parser reported. Or a model card (beside a local model, or a Hugging Face model's) states base_model in a shape no reader takes: a mapping, a number or true/false, or a list holding such items (or null); or a base_model_relation that is no text; or a license that is no text (a number, true/false or a mapping), or a list holding such items. Each line is said once per card. | 0.23.0 |
-| [`json-malformed`](#json-malformed) | ERROR, WARNING | A JSON document Pitloom was given to read does not parse, or its top level is not an object; the line says which document by what it was read for: a Croissant document, PyPI's release metadata, or an SBOM given to embed or to import into an ID registry, or an ID registry file; since 0.26.0, also an SBOM embedded in a wheel under a name that says SPDX 3 (.spdx3.json), which 'loom verify-wheel' and 'loom validate-wheel' check; as a WARNING (since 0.26.0), also a Hugging Face config file (config.json, generation_config.json, tokenizer_config.json) beside a local model, said 'for the model config', or its tokenizer.json, said 'for the tokenizer', which is not parsed but walked for the count of its vocabulary: the line names what the walk could not follow (a string never closed, an escape JSON does not have, a bracket that closes nothing). A local file that is not UTF-8 is file-unreadable/not-utf8. The lines print since 0.23.0 for a Croissant document, 0.24.0 for PyPI's release metadata and 0.25.0 for an SBOM and an ID registry file. | 0.23.0 |
+| [`card-malformed`](#card-malformed) | WARNING | The YAML frontmatter at the top of a card (the block between two --- lines) does not parse: a model card beside a local model, a dataset's own card, a Hugging Face model's card, or a Hugging Face dataset card a Hub model lists. The line gives what the parser reported. Or a model card (beside a local model, or a Hugging Face model's) states base_model in a shape no reader takes: a mapping, a number or true/false, or a list holding such items (or null); or a base_model_relation that is no text; or a license that is no text (a number, true/false or a mapping), or a list holding such items; or, beside a local model, a datasets that is no list (a Hugging Face model's: dataset-field-invalid); or, a Hugging Face model's, a tags that is a number, a date or true/false. Each line is said once per card. | 0.23.0 |
+| [`json-malformed`](#json-malformed) | ERROR, WARNING | A JSON document Pitloom was given to read does not parse, or its top level is not an object; the line says which document by what it was read for: a Croissant document, PyPI's release metadata, or an SBOM given to embed or to import into an ID registry, or an ID registry file; since 0.26.0, also an SBOM embedded in a wheel under a name that says SPDX 3 (.spdx3.json), which 'loom verify-wheel' and 'loom validate-wheel' check; as a WARNING (since 0.26.0), also a Hugging Face config file (config.json, generation_config.json, tokenizer_config.json) beside a local model, said 'for the model config', or its tokenizer.json, said 'for the tokenizer', which is not parsed but walked for the count of its vocabulary: the line names what the walk could not follow (a string never closed, an escape JSON does not have, a bracket that closes nothing). A local file that is not UTF-8 is file-unreadable/not-utf8. The 'JSON not parsed' line is for a document over a limit of the parser (arrays and objects nested too deeply, an integer of too many digits), which may be valid JSON. The lines print since 0.23.0 for a Croissant document, 0.24.0 for PyPI's release metadata and 0.25.0 for an SBOM and an ID registry file. | 0.23.0 |
 | [`json-malformed/bom`](#json-malformedbom) | WARNING | An SBOM given to read ('embed-wheel --sbom', 'loom id import') starts with a UTF-8 byte order mark (U+FEFF): RFC 8259 section 8.1 says JSON text must not, and a reader that does not drop it fails. | 0.25.0 |
 | [`text-malformed`](#text-malformed) | WARNING | Text Pitloom read holds lone surrogates (U+D800 to U+DFFF), which UTF-8 cannot hold: a JSON or YAML \ud800 escape in a file (a model's metadata, a model or dataset card, a Croissant document, an SBOM fragment, a licence value), or a file name that is not UTF-8. For the SBOM itself, the line names the first element holding one: a file by its name (FILE=), any other element by its spdxId (ELEMENT=; a blank node by its @id as read, else its type); for a licence value, the value (LICENSE=). A second line says that a name written so is also the name of another element of the SBOM (a file literally named \udcXX). | 0.23.0 |
 | [`text-malformed/registry`](#text-malformedregistry) | ERROR, WARNING | A name the ID registry is to hold holds lone surrogates (U+D800 to U+DFFF), which its UTF-8 file cannot hold: a file name that is not UTF-8 (loom id generate), the name or spdxId of an SBOM element (a \ud800 escape; loom id import, or the registry update of a run), or a name given to IdRegistry.register (a -e NAME). The value is shown escaped. | 0.25.0 |
@@ -37,8 +37,10 @@ values pages.
   local model, or a Hugging Face model's) states base_model in a shape no reader
   takes: a mapping, a number or true/false, or a list holding such items (or
   null); or a base_model_relation that is no text; or a license that is no text
-  (a number, true/false or a mapping), or a list holding such items. Each line
-  is said once per card.
+  (a number, true/false or a mapping), or a list holding such items; or, beside
+  a local model, a datasets that is no list (a Hugging Face model's:
+  dataset-field-invalid); or, a Hugging Face model's, a tags that is a number, a
+  date or true/false. Each line is said once per card.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Used nothing of the frontmatter and went on: a model card
   beside a local model sets no license or datasets; a Hugging Face model card
@@ -50,12 +52,13 @@ values pages.
   text and read the rest; of a base_model_relation that is no text, read no
   relation; of a license that is no text, read no license from the card (the
   licence files of a Hugging Face repository are still looked at); of a list,
-  declared each text and left out the rest.
+  declared each text and left out the rest; of a datasets or tags of another
+  shape, read nothing from it.
 - **Tell the user**: which card's frontmatter is not valid YAML and what the
-  parser reported, or which card's base_model, base_model_relation or license
-  was not read whole, as the line says. They fix the card and generate again; a
-  Hugging Face dataset card only its maintainers can fix. Do not edit the card
-  for them; ask first, and with nobody to ask, report it only.
+  parser reported, or which card's base_model, base_model_relation, license,
+  datasets or tags was not read whole, as the line says. They fix the card and
+  generate again; a Hugging Face dataset card only its maintainers can fix. Do
+  not edit the card for them; ask first, and with nobody to ask, report it only.
 - **Lines**:
 
   ```text
@@ -65,9 +68,11 @@ values pages.
   WARNING: FILE=<file>: model card base_model_relation is not a text; no relation read from it [card-malformed]
   WARNING: FILE=<file>: model card license is not a text; no license read from it [card-malformed]
   WARNING: FILE=<file>: model card license lists <number> item(s) that are no text; left out [card-malformed]
+  WARNING: FILE=<file>: model card datasets is not a list; no dataset read from it [card-malformed]
+  WARNING: FILE=<file>: model card tags is neither a text nor a list; no tag read from it [card-malformed]
   ```
 
-- **Since**: 0.23.0; lines 2-6: 0.26.0
+- **Since**: 0.23.0; lines 2-8: 0.26.0
 
 ### `json-malformed`
 
@@ -85,8 +90,10 @@ values pages.
   for the count of its vocabulary: the line names what the walk could not follow
   (a string never closed, an escape JSON does not have, a bracket that closes
   nothing). A local file that is not UTF-8 is file-unreadable/not-utf8. The
-  lines print since 0.23.0 for a Croissant document, 0.24.0 for PyPI's release
-  metadata and 0.25.0 for an SBOM and an ID registry file.
+  'JSON not parsed' line is for a document over a limit of the parser (arrays
+  and objects nested too deeply, an integer of too many digits), which may be
+  valid JSON. The lines print since 0.23.0 for a Croissant document, 0.24.0 for
+  PyPI's release metadata and 0.25.0 for an SBOM and an ID registry file.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: Read nothing of it: the call raises ValueError carrying the
   code (for PyPI's release metadata, RemoteSourceError, code
@@ -103,22 +110,25 @@ values pages.
   is still listed, with what its own file and the other files beside it state,
   and the file with its hash; the SBOM records the file: Outcome failed, Reason
   source-malformed).
-- **Tell the user**: which document is not valid JSON, or not a JSON object, and
-  what the parser reported, as the line says. They fix or replace a local file
-  (for an SBOM, generate it again; for an ID registry, restore it from version
-  control: deleting it loses every id it pins) and run again; PyPI's answer is
-  not theirs to fix, so they retry later. Do not edit, regenerate or replace the
-  document for them; ask first, and with nobody to ask, report it only.
+- **Tell the user**: which document is not valid JSON, was not parsed, or is not
+  a JSON object, and what the parser reported, as the line says. They fix or
+  replace a local file (for an SBOM, generate it again; for an ID registry,
+  restore it from version control: deleting it loses every id it pins) and run
+  again; PyPI's answer is not theirs to fix, so they retry later. Do not edit,
+  regenerate or replace the document for them; ask first, and with nobody to
+  ask, report it only.
 - **Lines**:
 
   ```text
   ERROR: FILE=<file>: not valid JSON <use>; <failure> [json-malformed]
+  ERROR: FILE=<file>: JSON not parsed <use>; <failure> [json-malformed]
   ERROR: FILE=<file>: not a JSON object <use> [json-malformed]
   WARNING: FILE=<file>: not valid JSON <use>; <failure> [json-malformed]
+  WARNING: FILE=<file>: JSON not parsed <use>; <failure> [json-malformed]
   WARNING: FILE=<file>: not a JSON object <use> [json-malformed]
   ```
 
-- **Since**: 0.23.0; lines 3-4: 0.25.0
+- **Since**: 0.23.0; lines 4, 6: 0.25.0; lines 2, 5: 0.26.0
 
 ### `json-malformed/bom`
 

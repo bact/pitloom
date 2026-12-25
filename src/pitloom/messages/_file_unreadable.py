@@ -286,12 +286,11 @@ FILE_UNREADABLE_OUTSIDE_REPOSITORY: Final = Message(
     ),
     summary="The build configuration of a project fetched from a Git URL lists "
     "files outside the downloaded repository (an absolute or .. path, as in "
-    "a Hatchling force-include, or its .git directory), or a file beside a "
-    "model links out of it, and Pitloom "
+    "a Hatchling force-include, or its .git directory), and Pitloom "
     "reads no file outside it: the repository is untrusted, and such a file "
-    "is the host's. A setting entry left out before the files are listed is "
-    "named as the configuration writes it, one line each; files left out "
-    "once listed are only counted, never named.",
+    "is the host's (for a link: git-link-unsafe). A setting entry left "
+    "out before the files are listed is named as the configuration writes it, "
+    "one line each; files left out once listed are only counted, never named.",
     did="Did not read them and left them out of the SBOM: no hash, no "
     "copyright or licence text from their headers, no AI model metadata.",
     effect="thinner",

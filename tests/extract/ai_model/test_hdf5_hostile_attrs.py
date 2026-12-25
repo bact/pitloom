@@ -107,7 +107,7 @@ def _read_attrs(
         ),
         pytest.param(  # over-long digits: a ValueError, not a decode error
             '{"class_name": ' + "1" * 5000 + "}",
-            "is not valid JSON",
+            "is not valid JSON (an integer of too many digits)",
             None,
             marks=pytest.mark.skipif(
                 not hasattr(sys, "get_int_max_str_digits"), reason="no digit limit"

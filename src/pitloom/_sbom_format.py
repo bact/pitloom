@@ -51,7 +51,7 @@ from pitloom.messages.fragments import (
     SBOM_INVALID,
     SBOM_WRONG_FORMAT,
 )
-from pitloom.messages.text import JSON_MALFORMED
+from pitloom.messages.text import JSON_MALFORMED, json_failure
 from pitloom.messages.wheel_sboms import (
     GAP_BOTH_PART_MISSING,
     GAP_NO_DOCUMENT,
@@ -380,7 +380,7 @@ def refuse_unusable_given_sbom(sbom_path: Path | str, text: str) -> dict[str, An
     except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
         raise CodedValueError(
-            JSON_MALFORMED, file=sbom_path, use=SBOM_USE, failure=exc
+            JSON_MALFORMED, file=sbom_path, use=SBOM_USE, **json_failure(exc)
         ) from exc
     if not isinstance(document, dict):
         raise CodedValueError(JSON_MALFORMED, file=sbom_path, use=SBOM_USE)

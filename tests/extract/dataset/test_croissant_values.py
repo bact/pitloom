@@ -130,7 +130,7 @@ def test_read_croissant_accepts_each_spelling(
     [
         (
             b'{"name": "ds", "version": ' + b"1" * 5000 + b"}",
-            "not valid JSON for the Croissant document; ",
+            "JSON not parsed for the Croissant document; an integer",
             "json-malformed",
         ),
         (

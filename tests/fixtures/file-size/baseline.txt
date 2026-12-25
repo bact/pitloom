@@ -42,7 +42,6 @@
 574 tests/extract/remote/test_git_hardening.py
 514 tests/extract/remote/test_git_redirect.py
 727 tests/extract/remote/test_git_url.py
-524 tests/extract/remote/test_huggingface_fetch.py
 531 tests/extract/scanner/test_scanner.py
 689 tests/extract/test_license_resolve.py
 501 tests/messages/test_fragments.py

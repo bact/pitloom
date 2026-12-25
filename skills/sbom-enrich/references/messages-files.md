@@ -26,7 +26,7 @@ values pages.
 | [`file-unreadable/not-utf8`](#file-unreadablenot-utf8) | ERROR, WARNING | A text file Pitloom read is not UTF-8, the encoding it must be in: a requirements file or a file a setup.cfg directive lists, a Python file read for the model usage scan whose coding cookie names no other encoding, or names no usable codec (that cookie is ignored without a message), a file read for its file header whose line opening (after a comment marker) with an SPDX- tag or the word copyright, in its first 30 non-blank lines, is not UTF-8 (a Python file read as for the usage scan) (a WARNING:), or an SBOM given to embed or to import into an ID registry, an ID registry file (an ERROR:, which prints since 0.25.0), or a configuration file (an ERROR:); since 0.26.0, also a local Croissant document (an ERROR:), a config or tokenizer file beside a model (a WARNING:; a config file in UTF-16 or UTF-32 is read), and an SBOM embedded in a wheel under a name that says SPDX 3 (.spdx3.json), which 'loom verify-wheel' and 'loom validate-wheel' check. The line of an SBOM names the encoding, UTF-16 or UTF-32, when its first bytes prove it, and guesses none. | 0.22.0 |
 | [`file-unreadable/outside-model`](#file-unreadableoutside-model) | ERROR, WARNING | A file of a model is a link (symbolic, or a junction) out of the model's directory, and not into the blobs/ of the Hugging Face hub cache the directory is a snapshot of; or a model file or model directory found in a directory or project scanned is one out of it. Hashing or reading it would confirm the content of any file the user can read. | 0.26.0 |
 | [`file-unreadable/outside-project`](#file-unreadableoutside-project) | WARNING | A file a project setting names, or a licence file, leads outside the project directory (a .. or absolute path, or a symbolic link out), and Pitloom reads no file outside it: its content is no part of the project. For an installed dependency, the directory is its .dist-info. | 0.22.0 |
-| [`file-unreadable/outside-repository`](#file-unreadableoutside-repository) | WARNING | The build configuration of a project fetched from a Git URL lists files outside the downloaded repository (an absolute or .. path, as in a Hatchling force-include, or its .git directory), or a file beside a model links out of it, and Pitloom reads no file outside it: the repository is untrusted, and such a file is the host's. A setting entry left out before the files are listed is named as the configuration writes it, one line each; files left out once listed are only counted, never named. | 0.23.4 |
+| [`file-unreadable/outside-repository`](#file-unreadableoutside-repository) | WARNING | The build configuration of a project fetched from a Git URL lists files outside the downloaded repository (an absolute or .. path, as in a Hatchling force-include, or its .git directory), and Pitloom reads no file outside it: the repository is untrusted, and such a file is the host's (for a link: git-link-unsafe). A setting entry left out before the files are listed is named as the configuration writes it, one line each; files left out once listed are only counted, never named. | 0.23.4 |
 | [`over-cap`](#over-cap) | ERROR, WARNING | An input is larger than a cap Pitloom puts on what it reads or records, so that a crafted or unusually large input cannot exhaust time, memory or disk. | 0.22.0 |
 | [`over-cap/dataset-hash-size`](#over-capdataset-hash-size) | WARNING | A dataset is larger than the max-dataset-hash-bytes cap (the setting dataset_hash_size of the run record). | 0.26.0 |
 | [`over-cap/model-extract-size`](#over-capmodel-extract-size) | WARNING | A model file in a wheel is larger than the max-model-extract-bytes cap (the setting model_extract_size of the run record). | 0.26.0 |
@@ -281,11 +281,11 @@ values pages.
 - **Level**: WARNING.
 - **Means**: The build configuration of a project fetched from a Git URL lists
   files outside the downloaded repository (an absolute or .. path, as in a
-  Hatchling force-include, or its .git directory), or a file beside a model
-  links out of it, and Pitloom reads no file outside it: the repository is
-  untrusted, and such a file is the host's. A setting entry left out before the
-  files are listed is named as the configuration writes it, one line each; files
-  left out once listed are only counted, never named.
+  Hatchling force-include, or its .git directory), and Pitloom reads no file
+  outside it: the repository is untrusted, and such a file is the host's (for a
+  link: git-link-unsafe). A setting entry left out before the files are listed
+  is named as the configuration writes it, one line each; files left out once
+  listed are only counted, never named.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Did not read them and left them out of the SBOM: no hash, no
   copyright or licence text from their headers, no AI model metadata.
@@ -314,18 +314,19 @@ values pages.
 - **Tell the user**: which input was over which cap and what the SBOM lacks for
   it. Four caps are settings, which they can raise for an input they trust and
   then generate again: max-model-extract-bytes (and with it the per-wheel
-  model-scan budget, four times it) by --max-model-extract-bytes or its
-  [tool.pitloom] key; max-download-bytes (a wheel or sdist downloaded from a
-  PyPI URL, a Git URL's checkout, or each metadata file of a Hugging Face
-  repository) by --max-download-bytes or its key (each Hugging Face file also
-  has its own fixed cap, Hub-JSON, model-card, license-detection or
-  dataset-card, which raising the setting does not lift); max-dataset-hash-bytes
-  by its key, by --max-dataset-hash-bytes of loom id generate or by the
-  max_dataset_hash_bytes argument of loom.Run; max-source-metadata-bytes (the
-  artifact-metadata annotation, the model's metadata as read) by
-  --max-source-metadata-bytes or its [tool.pitloom.provenance] key, 0 for no
-  cap. Every other cap is fixed. Do not raise a cap or generate again for them;
-  ask first, and with nobody to ask, report it only.
+  model-scan and model-marker budgets, four times it) by
+  --max-model-extract-bytes or its [tool.pitloom] key; max-download-bytes (a
+  wheel or sdist downloaded from a PyPI URL, a Git URL's checkout, or each
+  metadata file of a Hugging Face repository) by --max-download-bytes or its key
+  (each Hugging Face file also has its own fixed cap, Hub-JSON, model-card,
+  license-detection or dataset-card, which raising the setting does not lift);
+  max-dataset-hash-bytes by its key, by --max-dataset-hash-bytes of loom id
+  generate or by the max_dataset_hash_bytes argument of loom.Run;
+  max-source-metadata-bytes (the artifact-metadata annotation, the model's
+  metadata as read) by --max-source-metadata-bytes or its
+  [tool.pitloom.provenance] key, 0 for no cap. Every other cap is fixed. Do not
+  raise a cap or generate again for them; ask first, and with nobody to ask,
+  report it only.
 - **Lines**:
 
   ```text

@@ -37,8 +37,9 @@ limit, is not JSON its read can follow or holds no JSON object says one
 ``WARNING:`` per read and gives no fact (:class:`Problem`); the model is
 still read. A scan reads each file once (:class:`SidecarCache`), so it
 says the line once; a second run in one process says it again. In a Git
-URL's temporary clone a link out of the clone is not followed
-(``file-unreadable/outside-repository``; it is not listed either);
+URL's temporary clone a link out of the clone is removed before the scan
+(``git-link-unsafe``), and one left would not be followed
+(``file-unreadable/outside-repository``) nor listed;
 elsewhere a link is followed only inside the model's folder, or from a
 Hugging Face cache's ``snapshots/`` into its ``blobs/``
 (:func:`~pitloom.extract._model_directory_walk.link_out`): a link out of
@@ -116,7 +117,7 @@ from pitloom.messages.files import (
     warn_file_unreadable,
     warn_over_cap,
 )
-from pitloom.messages.text import JSON_MALFORMED
+from pitloom.messages.text import JSON_MALFORMED, json_failure
 
 __all__ = [
     "CONFIG_USE",
@@ -292,18 +293,6 @@ def _opened(
         return Problem(cm.OUTCOME_FAILED, cm.REASON_FILE_UNREADABLE)
 
 
-def _said(exc: Exception) -> Exception:
-    """*exc*, a failure to parse, as its line says it: the two whose text
-    is the interpreter's own advice (a nesting over its recursion limit;
-    an integer over its digit limit, the one :class:`ValueError` a parse
-    raises that is no decoding error) in Pitloom's words."""
-    if isinstance(exc, RecursionError):
-        return ValueError("arrays and objects nested too deeply")
-    if isinstance(exc, (json.JSONDecodeError, UnicodeDecodeError)):
-        return exc
-    return ValueError("an integer of too many digits")
-
-
 def _malformed() -> SidecarRead:
     """What a sidecar that is not the JSON its read needs gives."""
     return SidecarRead(problem=Problem(cm.OUTCOME_FAILED, REASON_SOURCE_MALFORMED))
@@ -332,7 +321,8 @@ def _counted(raw: bytes, shown: str, use: str) -> SidecarRead:
             failure=exc,
         )
     except TokenizerMalformed as exc:
-        emit(log, JSON_MALFORMED, logging.WARNING, file=shown, use=use, failure=exc)
+        said = json_failure(exc.__cause__ or exc, "WARNING")
+        emit(log, JSON_MALFORMED, logging.WARNING, file=shown, use=use, **said)
     return _malformed()
 
 
@@ -367,7 +357,7 @@ def _parsed(raw: bytes, name: str, shown: str) -> SidecarRead:
             logging.WARNING,
             file=shown,
             use=use,
-            failure=_said(exc),
+            **json_failure(exc, "WARNING"),
         )
         return _malformed()
     if not isinstance(data, dict):

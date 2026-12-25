@@ -32,7 +32,7 @@ _BROKEN = {
     "half": (_HALF, _NOT_JSON),
     "empty": (b"", _NOT_JSON),
     "text": (b"not json", _NOT_JSON),
-    "too-deep": (_DEEP, _NOT_JSON),
+    "too-deep": (_DEEP, "JSON not parsed for the SBOM; "),
     "nan": (b'{"a": [NaN, -Infinity]}', _NOT_JSON + "NaN is not a JSON value"),
     "array": (b"[]", _NOT_OBJECT),
     "null": (b"null", _NOT_OBJECT),

@@ -23,6 +23,7 @@ from typing import Any
 from pitloom._toml_io import load_toml_bytes
 from pitloom.core.given_file import FETCH_MAX_BYTES
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.json_encoding import parser_limit
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.logging_config import one_line
 from pitloom.messages import code_of, relay_extra
@@ -131,13 +132,13 @@ def warn_unreadable_lock_file(lock_path: Path, exc: BaseException) -> None:
 def _say_parse_failure(lock_path: Path, exc: BaseException) -> None:
     """The one ``WARNING:`` for a lock that does not parse: a parser's coded
     *exc* that has a ``WARNING`` line of its own text is said as it is, its
-    code forwarded; any other is ``lock-file-malformed``, *exc*'s text its
-    failure."""
+    code forwarded; any other is ``lock-file-malformed``, *exc*'s text (a
+    limit of the parser in Pitloom's words) its failure."""
     code = code_of(exc)
     text = one_line(exc)
     extra = None if code is None else relay_extra(code, "WARNING", text)
     if extra is None:
-        say_lock_file(log, PARSE_LINE, file=lock_path, failure=exc)
+        say_lock_file(log, PARSE_LINE, file=lock_path, failure=parser_limit(exc) or exc)
     else:
         log.warning("%s", text, extra=extra)
 

@@ -146,3 +146,50 @@ def test_the_cap_check_uses_the_line_rule(
         ReadmeEnricher().enrich(model, model_dir=tmp_path)
     assert (model.license == "mit") is read
     assert bool(caplog.messages) is not read
+
+
+@pytest.mark.parametrize(
+    ("lead", "indent", "end"),
+    [("", "", "\n"), ("\n \n", "", "\n"), ("", "  ", "\n"), ("", "", "\r\n")],
+    ids=["plain", "blank-lines", "indented", "crlf"],
+)
+def test_a_yaml_failure_gives_the_line_of_the_file(
+    lead: str, indent: str, end: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Not of the block, which starts a line later, and with no mention of the
+    string the parser was given."""
+    lines = ["---", "license: mit", "tags: [a", "x: : b", "---", "body"]
+    text = lead + "".join(f"{indent}{line}{end}" for line in lines)
+    with caplog.at_level(logging.WARNING):
+        assert _parse_frontmatter(text, shown="README.md") is None
+    (record,) = caplog.records
+    said = record.getMessage()
+    at = lead.count("\n")
+    column = len(indent)
+    assert f"flow sequence at line {at + 3}, column {column + 7}: " in said
+    assert f"but got ':' at line {at + 4}, column {column + 2}: " in said
+    assert "unicode string" not in said
+
+
+@pytest.mark.parametrize(
+    ("line", "failure"),
+    [
+        ("a: \x01", "character U+0001 at line 3: special characters are not allowed"),
+        ("a: 2024-02-30", "day is out of range for month"),
+        ("a: " + "9" * 5000, "an integer of too many digits"),
+        ("a: " + "[" * 5000, "arrays and objects nested too deeply"),
+    ],
+    ids=["character", "date", "digits", "deep"],
+)
+def test_a_yaml_failure_with_no_mark_is_said_without_a_made_up_place(
+    line: str, failure: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    text = f"---\nlicense: mit\n{line}\n---\n"
+    with caplog.at_level(logging.WARNING):
+        assert _parse_frontmatter(text, shown="README.md") is None
+    said = caplog.records[0].getMessage()
+    # the end is the interpreter's own words for a date
+    if "day is" in failure:
+        assert " at line " not in said and "unicode string" not in said
+    else:
+        assert said.endswith(f"; {failure}")

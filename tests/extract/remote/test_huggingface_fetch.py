@@ -27,10 +27,8 @@ from unittest.mock import create_autospec, patch
 import pytest
 from huggingface_hub.hf_api import ModelInfo
 
-from pitloom.enrich.readme import MODEL_CARD_CAP
 from pitloom.extract._license_rules import SINGLE_TEXT
 from pitloom.extract._license_text_match import LicenseTextReading
-from pitloom.extract.remote._card_description import card_description
 from pitloom.extract.remote._hub_claims import HubRepo
 from pitloom.extract.remote._hub_files import HUB_JSON_CAP, FileKind, HubFiles
 from pitloom.extract.remote._hub_outcomes import api_outcome
@@ -115,73 +113,6 @@ def test_safe_load_json_without_revision_says_nothing_itself(
 # ---------------------------------------------------------------------------
 # _load_model_card
 # ---------------------------------------------------------------------------
-
-
-def _card(tmp_path: Path, text: bytes) -> tuple[str | None, dict[str, Any]]:
-    """:func:`_load_model_card` of a downloaded card holding *text*."""
-    card = tmp_path / "README.md"
-    card.write_bytes(text)
-    hub = _hub(card)
-    got = _load_model_card(hub, "org/model", "1")
-    hub.read.assert_called_once_with(
-        "org/model",
-        "README.md",
-        revision="1",
-        kind=FileKind(MODEL_CARD_CAP, "model card not read", "card"),
-    )
-    return got
-
-
-def test_load_model_card_returns_the_whole_card_so_a_description_is_found(
-    tmp_path: Path,
-) -> None:
-    """The whole card, front matter included, as the file holds it (a BOM
-    dropped); the description helper still finds a description."""
-    raw = b"\xef\xbb\xbf---\nlicense: mit\n---\n\n# Title\n\nA small test model.\n"
-    text, data = _card(tmp_path, raw)
-    assert text is not None and text == raw[3:].decode()
-    assert data == {"license": "mit"}
-    assert card_description(text) == "A small test model."
-
-
-@pytest.mark.parametrize(
-    ("raw", "data"),
-    [
-        (b"", {}),
-        (b"# Card\n", {}),
-        (b"---\n- a list\n---\nx\n", {}),
-        (b"---\ntags: one\n---\n", {"tags": ["one"]}),
-        (b"---\ntags: [a, b, a, 3, 3]\n---\n", {"tags": ["a", "b", 3]}),
-        (b"---\ntags: {a: 1}\n---\n", {"tags": {"a": 1}}),
-        # As the file states it: ``huggingface_hub``'s card data rebuilt the
-        # model-index (and refused the whole card for a malformed one).
-        (b"---\nmodel-index: [{x: 1}]\n---\n", {"model-index": [{"x": 1}]}),
-    ],
-    ids=["empty", "no-frontmatter", "no-mapping", "tag", "tags", "odd-tags", "index"],
-)
-def test_a_model_card_s_frontmatter_is_as_the_file_states_it(
-    tmp_path: Path, raw: bytes, data: dict[str, Any]
-) -> None:
-    text, got = _card(tmp_path, raw)
-    assert got == data
-    assert text == (raw.decode() or None)
-
-
-def test_a_model_card_with_malformed_yaml_keeps_its_text(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
-) -> None:
-    """One ``card-malformed`` ``WARNING:`` naming the model; the card's text
-    (and so its description) is kept."""
-    text, data = _card(tmp_path, b"---\nlicense: [\n---\n\nA model.\n")
-    assert not data and text is not None and card_description(text) == "A model."
-    (record,) = [r for r in caplog.records if r.levelno >= logging.WARNING]
-    assert record.getMessage().startswith(
-        "FILE=org/model: model card frontmatter is not valid YAML; "
-    )
-
-
-def test_a_model_card_absent_or_not_fetched_is_empty() -> None:
-    assert _load_model_card(_hub(None), "org/model") == (None, {})
 
 
 # ---------------------------------------------------------------------------
