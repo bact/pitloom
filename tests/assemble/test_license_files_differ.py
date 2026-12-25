@@ -15,6 +15,7 @@ from the metadata, and what has no line).
 from __future__ import annotations
 
 import logging
+import shutil
 from pathlib import Path
 
 import pytest
@@ -26,6 +27,7 @@ from pitloom.extract.project import read_project
 from tests._code_records import coded
 from tests._installed_dependency import ROUTES as DEPENDENCY_ROUTES
 from tests._installed_dependency import install
+from tests._license_graph import hook_metadata
 from tests._root_licence import (
     APACHE_TEXT,
     LGPL3_TEXT,
@@ -89,11 +91,13 @@ def test_two_licence_files_of_a_project(
     )
 
 
+@pytest.mark.parametrize("more", [{}, {"LICENSE-APACHE": APACHE_TEXT}])
 def test_a_file_that_the_metadata_holds_beside_another(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
+    more: dict[str, bytes], tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """The metadata names ``LICENSE`` as its licence: only the files differ."""
-    files = {"LICENSE": APACHE_TEXT, "COPYING": MIT_TEXT}
+    """The metadata names ``LICENSE`` as its licence: only the files differ,
+    and the first of two of one text is named."""
+    files = {"LICENSE": APACHE_TEXT, "COPYING": MIT_TEXT, **more}
     sources = Sources('license = {file = "LICENSE"}\n', "", files)
     with caplog.at_level(logging.INFO, logger="pitloom"):
         found = said(ROUTES["directory"](tmp_path, sources))
@@ -102,6 +106,41 @@ def test_a_file_that_the_metadata_holds_beside_another(
         "FILE=LICENSE: license: the file states 'Apache-2.0', 'COPYING' states "
         "'MIT'; each is declared"
     ]
+
+
+def test_the_first_two_files_that_differ_are_named_once_for_each_project(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Two files that agree come before the one that differs; another project,
+    or a file that changed, has its own line."""
+    agree = {"LICENSE": MIT_TEXT, "LICENSE-MIT": MIT_TEXT}
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        for name, last in [("a", b"ISC\n"), ("b", b"ISC\n"), ("b", b"Zlib\n")] * 2:
+            root = tmp_path / name
+            shutil.rmtree(root, ignore_errors=True)
+            write_project(root, Sources("", "", {**agree, "LICENSE-OTHER": last}))
+            metadata = read_project(root)[0]
+            metadata.name = name
+            read_root_licences(metadata)
+    start = "FILE=LICENSE: license: the file states 'MIT', 'LICENSE-OTHER' states "
+    ends = [f"{start}'{other}'; each is declared" for other in ("ISC", "ISC", "Zlib")]
+    assert _said(caplog) == ends
+
+
+@pytest.mark.parametrize("route", ROUTES)
+def test_files_beside_a_conflict_of_the_metadata_have_no_line(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, route: str
+) -> None:
+    """The metadata's own line names both licences that the files hold."""
+    table, headers = _listed("Apache Software License")
+    stated = Sources(
+        'license = {text = "MIT"}\n' + table, "License: MIT\n" + headers, _BOTH
+    )
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        found = said(ROUTES[route](tmp_path, stated))
+    assert found.concluded == []
+    assert "metadata-conflict" in [code for code, _ in coded(caplog)]
+    assert _said(caplog) == []
 
 
 @pytest.mark.parametrize("route", DEPENDENCY_ROUTES)
@@ -230,6 +269,17 @@ def test_a_licence_a_caller_concludes_settles_the_files(
         record = read_root_licences(metadata).record
     assert record is not None and record.no_conclusion is None
     assert _said(caplog) == []
+
+
+def test_the_hook_says_a_licence_stated_twice_once(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A build reads the project for the sdist and for the wheel."""
+    table = 'license = "MIT"\n' + _listed("MIT License")[0]
+    root = write_project(tmp_path / "a", Sources(table))
+    for _ in range(2):
+        hook_metadata(root)
+    assert [code for code, _ in coded(caplog)] == ["license-conflict"]
 
 
 def test_the_cli_says_it_once(

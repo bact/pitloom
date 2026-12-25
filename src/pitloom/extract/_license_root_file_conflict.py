@@ -140,22 +140,20 @@ _LGPL_FILE: Final = re.compile(r"(?i)copying\.lesser(?:\.(?:txt|md))?")
 _GPL_FILE: Final = re.compile(r"(?i)copying(?:\.(?:txt|md))?")
 
 
-def _is_file_of(read: RootRead, name: re.Pattern[str], prefix: str) -> str | None:
-    """The folder or archive of the file of *read*, when it is called *name*
-    and each licence it states is one of the id *prefix*; else ``None``."""
+def _is_file_of(read: RootRead, name: re.Pattern[str], prefix: str) -> bool:
+    """Whether the file of *read* is called *name* and each licence it states
+    is one of the id *prefix*."""
     file = re.split(r"[/\\:]", read.shown)[-1]
     terms = [one.expression or "" for one in each_term(read.statement)]
-    if name.fullmatch(file) and all(one.startswith(prefix) for one in terms):
-        return read.shown[: -len(file)]
-    return None
+    return bool(name.fullmatch(file)) and all(t.startswith(prefix) for t in terms)
 
 
 def _is_gnu_pair(left: RootRead, right: RootRead) -> bool:
-    """Whether *left* and *right* are the ``COPYING`` (GPL) and
-    ``COPYING.LESSER`` (LGPL) of one folder."""
+    """Whether *left* and *right* are a package's ``COPYING`` (GPL) and
+    ``COPYING.LESSER`` (LGPL)."""
     return any(
-        (held := _is_file_of(lesser, _LGPL_FILE, "LGPL-")) is not None
-        and held == _is_file_of(whole, _GPL_FILE, "GPL-")
+        _is_file_of(lesser, _LGPL_FILE, "LGPL-")
+        and _is_file_of(whole, _GPL_FILE, "GPL-")
         for lesser, whole in ((left, right), (right, left))
     )
 
@@ -202,10 +200,8 @@ def say_differing_files(
     if listed and all(_is_listed(one, listed) for one in files):
         return
     for left, right in combinations(files, 2):
-        if (
-            left.shown == right.shown
-            or conflict_grade(left.statement, right.statement) is None
-            or _is_gnu_pair(left, right)
+        if conflict_grade(left.statement, right.statement) is None or _is_gnu_pair(
+            left, right
         ):
             continue
         line = FILES_DIFFER_LINE

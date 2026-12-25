@@ -209,12 +209,10 @@ def _from_pyproject(
     )
 
 
-def _states_licence(classifiers: object) -> bool:
-    """Whether *classifiers*, as a manifest holds them, state a licence, not
-    a category alone."""
-    if not isinstance(classifiers, list):
-        return False
-    return bool(license_from_classifiers(c for c in classifiers if isinstance(c, str)))
+def _states_licence(project: Mapping[str, Any]) -> bool:
+    """Whether the classifiers of the ``[project]`` table *project*, a list of
+    text (its validator read it), state a licence, not a category alone."""
+    return bool(license_from_classifiers(project["classifiers"]))
 
 
 def say_same_licence(
@@ -225,7 +223,7 @@ def say_same_licence(
     expression and in its classifiers; *once* per file and process. Nothing
     when it does not, or when the two differ: the project's licence rules say
     that (:mod:`pitloom.extract._license_root_list`)."""
-    if _states_licence(project.get("classifiers")) and _states_the_same(project):
+    if _states_licence(project) and _states_the_same(project):
         key = f"license-stated-twice|{pyproject_path}" if once else None
         emit(
             log,
@@ -243,7 +241,7 @@ def _states_the_same(project: Mapping[str, Any]) -> bool:
     if not isinstance(project.get("license"), str):
         return False
     label = SourceRef(label="pyproject.toml")
-    listed = tuple(c for c in project["classifiers"] if isinstance(c, str))
+    listed = tuple(project["classifiers"])
     held = source_licences(
         [
             StatedLicence(
@@ -311,7 +309,7 @@ def _parse_with_retry(
             raise _invalid_project(pyproject_path, exc) from exc
         # Classifiers that state no licence (a category alone) lose to
         # any `license`, a placeholder too, and are dropped silently.
-        states_licence = _states_licence(data.get("project", {}).get("classifiers"))
+        states_licence = _states_licence(data["project"])
         placeholder_dropped = (
             _drop_placeholder_license(data) if states_licence else None
         )
