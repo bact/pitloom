@@ -19,6 +19,7 @@ tests/core/test_base_model_conflict.py (the records made).
 from __future__ import annotations
 
 import itertools
+from collections.abc import Iterator
 from dataclasses import replace
 from typing import Any
 
@@ -171,3 +172,28 @@ def test_a_later_word_is_no_fault_of_the_schema() -> None:
     for rule in (cm.RULE_NO_RULE, cm.RULE_SOURCE_ORDER):
         later = _record(*_BOTH, cs.LATER, rule=rule)
         assert cs.meets(cs.CONFLICT, conflict_statement(later))
+
+
+class _Counted(tuple[Any, ...]):
+    """A tuple that counts how often it is read from its start."""
+
+    reads = 0
+
+    def __iter__(self) -> Iterator[Any]:
+        type(self).reads += 1
+        return super().__iter__()
+
+
+@pytest.mark.parametrize("fragment", [None, "f.json"])
+def test_the_candidates_are_read_as_often_however_many(fragment: str | None) -> None:
+    """Not once for each: a merge of many took a time that grew with the
+    square of their number."""
+    reads = []
+    for size in (2, 40):
+        record = _record(*[cm.COEXISTING] * size, rule="no-rule")
+        last = replace(record.candidates[-1], fragment=fragment)
+        held = _Counted((*record.candidates[:-1], last))
+        _Counted.reads = 0
+        assert not cm.conflict_problems(replace(record, candidates=held))
+        reads.append(_Counted.reads)
+    assert reads[0] == reads[1] > 0

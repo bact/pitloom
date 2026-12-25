@@ -20,7 +20,16 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3._fragments_props import _class_properties
 from pitloom.export._spdx3_credentials import REFERENCE_FIELDS
 
-__all__ = ["envelope_roots", "move_id", "references_of", "rewrite_references"]
+__all__ = [
+    "ENVELOPE_TYPES",
+    "envelope_roots",
+    "move_id",
+    "references_of",
+    "rewrite_references",
+]
+
+#: The envelope types of a fragment: kept apart from its elements.
+ENVELOPE_TYPES: tuple[type, ...] = (spdx3.SpdxDocument, spdx3.Bom)
 
 
 def move_id(
