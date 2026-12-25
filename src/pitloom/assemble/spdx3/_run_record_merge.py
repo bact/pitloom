@@ -70,18 +70,18 @@ from pitloom.assemble.spdx3._fragments_outcomes import drop_malformed_outcomes
 from pitloom.assemble.spdx3._fragments_reason_class import warn_bad_reason_class
 from pitloom.assemble.spdx3._provenance_fields_read import fields_annotation
 from pitloom.assemble.spdx3._run_record import (
+    HASH_DEFAULT_KINDS,
     SCOPE_KEY,
     default_kinds,
-    run_record_statement,
     scope_of,
     under,
 )
 from pitloom.assemble.spdx3._run_record_check import (
     default_words,
-    known_defaults,
     run_record_is_valid,
     unknown_settings,
 )
+from pitloom.assemble.spdx3._run_record_open import leave_out_unknown, run_records
 from pitloom.assemble.spdx3._run_record_write_out import (
     fold_written_out,
     own_entries,
@@ -93,7 +93,6 @@ from pitloom.core.claim import FIELDS_SCHEMA_V2, RUN_KIND
 from pitloom.core.internal_error import reraise_internal
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.messages.fragment_merges import (
-    say_defaults_unknown,
     say_run_records_differ,
     say_settings_unknown,
 )
@@ -130,35 +129,6 @@ def element_hashes(element: object) -> frozenset[tuple[str, str]]:
         if algorithm and isinstance(value, str):
             found.add((algorithm, value))
     return frozenset(found)
-
-
-def _records(
-    objects: Iterable[spdx3.SHACLObject],
-) -> list[tuple[spdx3.Annotation, dict[str, Any]]]:
-    """Every run record of *objects*, with its statement, by id."""
-    found = []
-    for obj in objects:
-        if isinstance(obj, spdx3.Annotation):
-            statement = run_record_statement(obj)
-            if statement is not None:
-                found.append((obj, statement))
-    return sorted(found, key=lambda r: str(r[0].spdxId))
-
-
-def _leave_out_unknown(objects: list[spdx3.SHACLObject], file: str) -> None:
-    """Leave unknown defaults out of *file*'s valid run records, and say it: a
-    merge can keep a default true only for a field it knows."""
-    left_out: dict[str, str] = {}  # field -> the first record with it
-    for annotation, statement in _records(objects):
-        if run_record_is_valid(statement):
-            known, unknown = known_defaults(statement)
-            for name in unknown:
-                left_out.setdefault(name, str(annotation.spdxId))
-            if unknown:
-                annotation.statement = canonical_json(known)
-    if left_out:
-        names = tuple(sorted(left_out))
-        say_defaults_unknown(log, file, min(left_out.values()), names)
 
 
 def _scope_parts(statement: Mapping[str, Any]) -> tuple[str | None, set[str]]:
@@ -226,12 +196,14 @@ class RunReach:
         self.scoped: dict[int, set[str]] = {}
         #: Of the fragment being merged: those a default read whole reaches.
         self.readable: set[int] = set()
+        #: Of its records: those left with no default of hashes, one left out.
+        self.hashless: set[int] = set()
         #: Of the fragment being merged: the elements an earlier merge took
         #: out of every scope.
         self.left_before: set[int] = set()
         #: The elements of the document that hold such a one, by object id.
         self.out: dict[int, spdx3.Element] = {}
-        for annotation, statement in _records(objects):
+        for annotation, statement in run_records(objects):
             reached, _ = _reach(statement, objects)
             self.members[str(annotation.spdxId)] = {id(e): e for e in reached}
             if not default_words(statement):
@@ -242,7 +214,8 @@ class RunReach:
     def open_fragment(self, fragment_set: spdx3.SHACLObjectSet, file: str) -> None:
         """Check, resolve and adopt the run records of the fragment *file*
         about to merge (see the module); warn when it has records and none of
-        them reaches a hashed element of a kind their defaults hold for,
+        them reaches a hashed element of a kind their defaults hold for (a
+        file or model, where the default of hashes can be the one left out),
         unless each has an entry of its own or an earlier merge took one out
         of its scopes (a merged SBOM's own record reaches nothing, by
         design: its fragments' records do); drop a malformed list of source
@@ -251,16 +224,16 @@ class RunReach:
         note which words of a closed list are not known, for
         :meth:`~pitloom.assemble.spdx3._fragments_later_words.LaterWords.say`."""
         objects = list(fragment_set.objects)
-        _leave_out_unknown(objects, file)
+        self.hashless = leave_out_unknown(objects, file)
         self.scoped = {}
         self.readable = set()
-        given = {id(a): str(a.spdxId) for a, _ in _records(objects)}
+        given = {id(a): str(a.spdxId) for a, _ in run_records(objects)}
         stated, written = own_entries(objects)
         dropped = []
         adopted = False
         unreached: list[tuple[str, int]] = []
         reached_any = False
-        for annotation, statement in _records(objects):
+        for annotation, statement in run_records(objects):
             if not run_record_is_valid(statement):
                 warn_run_record(log, file, str(annotation.spdxId))
                 dropped.append(annotation)
@@ -305,7 +278,9 @@ class RunReach:
         reached, outside = _reach(statement, objects)
         if outside:
             warn_run_record(log, file, record_id, outside=outside)
-        kinds = default_kinds(statement)
+        # The kinds a default of hashes is for, when the record lost its own.
+        lost = id(annotation) in self.hashless
+        kinds = HASH_DEFAULT_KINDS if lost else default_kinds(statement)
         hashed = {
             id(o)
             for o in objects
@@ -367,7 +342,7 @@ class RunReach:
         root = str(self.root_id)
         records = [
             (annotation, statement, _unscoped(statement))
-            for annotation, statement in _records(exporter.object_set.objects)
+            for annotation, statement in run_records(exporter.object_set.objects)
         ]
         apart = self._reached_by_differing(records, present)
         _say_differing(apart, self.covered, exporter.object_set.objects)

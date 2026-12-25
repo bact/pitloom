@@ -33,6 +33,7 @@ _CONTEXT = "https://spdx.org/rdf/3.0.1/spdx-context.jsonld"
 _CODE = "fragment-unsupported/default"
 _URL = "extra_data.hf.url"
 _LATER: dict[str, Any] = {"applies_to": ["dataset"], "technique": "new-technique"}
+_HASHED = ("software_File", "ai_AIPackage")
 _Graph = list[dict[str, Any]]
 
 
@@ -113,7 +114,7 @@ def test_the_default_is_left_out_and_the_rest_of_the_record_kept(
     assert _URL not in merged
     assert "new-technique" not in merged
     assert not _said(caplog, "fragment-unsupported/word")
-    assert not _said(caplog, "fragment-invalid/provenance")
+    assert bool(_said(caplog, "fragment-invalid/provenance")) is not also_known
     (record,) = [r for r in _records(merged) if "a_new_word" in r["setting"]]
     assert set(record["default"]) == ({"verified_using"} if also_known else set())
     # The known default still reaches its run's files.
@@ -265,6 +266,42 @@ def test_a_merged_document_merges_again_with_no_line(
         again = _merge(tmp_path / "b", json.loads(merged)["@graph"])
     assert not _said(caplog)
     assert _adopted(again) == _adopted(merged)
+
+
+@pytest.mark.parametrize(
+    ("known", "no_hash", "warned"),
+    [(False, False, True), (True, False, False), (False, True, False)],
+    ids=["lost", "still-there", "no-hash"],
+)
+def test_the_loss_of_the_default_of_hashes_is_a_warning(
+    graph: _Graph,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    known: bool,
+    no_hash: bool,
+    warned: bool,
+) -> None:
+    """A misspelt ``verified_using`` is an unknown default too."""
+
+    def edit(statement: dict[str, Any]) -> None:
+        default = statement["default"]["verified_using"]
+        statement["default"]["verified_usng"] = default
+        if not known:
+            del statement["default"]["verified_using"]
+
+    newer = _edit(graph, edit)
+    hashed = [e for e in newer if e.get("verifiedUsing") and e["type"] in _HASHED]
+    assert hashed
+    if no_hash:
+        for element in hashed:
+            del element["verifiedUsing"]
+    with caplog.at_level(logging.INFO):
+        _merge(tmp_path / "m", newer)
+    assert len(_said(caplog)) == 1
+    lines = _said(caplog, "fragment-invalid/provenance")
+    assert [f"none of its fragment's {len(hashed)} hashed" in x for x in lines] == (
+        [True] if warned else []
+    )
 
 
 def test_validate_says_nothing_of_it(
