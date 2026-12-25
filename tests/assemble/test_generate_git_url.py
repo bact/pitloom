@@ -203,6 +203,33 @@ def test_an_option_a_remote_repository_cannot_use_warns_once(
     assert seen["url"] == _URL
 
 
+@pytest.mark.parametrize(
+    "route", ["generate", "generate_git_sbom", "generate_git_project_sbom"]
+)
+def test_a_registry_update_with_no_registry_names_the_url_once(
+    seen: dict[str, object],
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    route: str,
+) -> None:
+    """Never the temporary clone; nothing when a registry is named."""
+    routes: dict[str, Callable[..., str]] = {
+        "generate": generate,
+        "generate_git_sbom": generate_git_sbom,
+        "generate_git_project_sbom": generate_git_project_sbom,
+    }
+    registry = tmp_path / "r.json"
+    IdRegistry.new("demo").save(registry)
+    said = f"Options: {_URL}: update_id_registry has no effect without an ID registry"
+    for given in (None, registry):
+        caplog.clear()
+        with caplog.at_level(logging.WARNING):
+            routes[route](_URL, update_id_registry=False, id_registry=given)
+        lines = [r.getMessage() for r in caplog.records if "registry" in r.getMessage()]
+        assert [line.startswith(said) for line in lines] == [True] * (given is None)
+    assert seen["url"] == _URL
+
+
 @pytest.mark.parametrize("given", [True, False, None])
 @pytest.mark.parametrize(
     "route", ["generate", "generate_git_sbom", "generate_git_project_sbom"]

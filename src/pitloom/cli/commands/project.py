@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from pitloom.assemble import generate_project_sbom
+from pitloom.assemble._generators_shared import settle_registry_update
 from pitloom.cli.commands._remote import run_remote
 from pitloom.cli.commands._remote_pypi import run_pypi
 from pitloom.cli.commands.utils import _print_sbom_output_path, cli_error_handler
@@ -87,6 +88,12 @@ def generate_project_from_args(
         options = {k: v for k, v in options.items() if k not in settled}
         # Consumed by the fetch (run_remote), not by the local project read.
         options.pop("trust_model_files", None)
+        options["update_id_registry"] = settle_registry_update(
+            options["update_id_registry"],
+            options["id_registry"],
+            pitloom_config,
+            remote_url,
+        )
         cap = options.pop("max_download_bytes", None)
         # Kept for the run record: the cap the checkout was fetched under.
         pitloom_config = apply_overrides(

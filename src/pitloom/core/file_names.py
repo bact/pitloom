@@ -4,8 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Keeping an SBOM file name a name, not a path: ``is_plain_file_name``
-(shared by ``sbom-basename`` and the embed), ``sbom_base_name`` (drops a
-stray ``.spdx3.json``), ``escape_file_name_part`` and
+(shared by ``sbom-basename`` and the embed), ``checked_sbom_base`` and
+``sbom_base_name`` (drop a stray ``.spdx3.json``), ``escape_file_name_part`` and
 ``default_sbom_basename`` (the default name, for the CLI, the hook and the
 embed).
 """
@@ -68,28 +68,20 @@ def is_plain_file_name(name: str) -> bool:
 
 
 def bare_sbom_base(value: str) -> str:
-    """*value* trimmed of surrounding whitespace and of one trailing
-    ``.spdx3.json`` (any case): what :func:`sbom_base_name` returns, without
-    its check or its ``WARNING:`` (a caller asking whether it will warn
-    compares the result with *value*)."""
+    """*value* trimmed of surrounding whitespace and of every trailing
+    ``.spdx3.json`` (any case), so that trimming the result again changes
+    nothing: what :func:`sbom_base_name` returns, without its check or its
+    ``WARNING:``."""
     clean = value.strip()
-    if clean.lower().endswith(SPDX3_JSONLD_EXTENSION):
-        return clean[: -len(SPDX3_JSONLD_EXTENSION)].strip()
+    while clean.lower().endswith(SPDX3_JSONLD_EXTENSION):
+        clean = clean[: -len(SPDX3_JSONLD_EXTENSION)].strip()
     return clean
 
 
-def sbom_base_name(value: str, where: ConfigPlace | Parameter) -> str:
-    """*value*, a base name (``sbom-basename``/``--sbom-basename``), without
-    one trailing ``.spdx3.json`` (any case), which every writer appends
-    itself. A strip is announced with one ``WARNING:`` naming *where*, however
-    often the same value is read in a run (config is parsed more than once).
-    *where* is the stage (``sbom-name-invalid``'s line, and the code of a
-    refusal): a :class:`~pitloom.messages.config.ConfigPlace`
-    (a configuration file) or a :class:`~pitloom.messages.config.Parameter`
-    (a library caller's value, or ``--sbom-basename``).
-
-    The result is trimmed of surrounding whitespace, which is announced the
-    same way; a value that needs neither is returned as given.
+def checked_sbom_base(value: str, where: ConfigPlace | Parameter) -> str:
+    """:func:`bare_sbom_base` of *value*, checked and said nowhere: for a
+    value that is read before it is known to name a file. The caller that
+    names the file with it says so (:func:`warn_not_bare`).
 
     Raises:
         ValueError: what is left is not a plain file name (nothing, ``.``,
@@ -101,14 +93,35 @@ def sbom_base_name(value: str, where: ConfigPlace | Parameter) -> str:
         return value
     if not is_plain_file_name(base):
         raise invalid_value(where, "bare-file-name", got=value)
-    _warn_not_bare(where, value, base)
     return base
 
 
-def _warn_not_bare(where: ConfigPlace | Parameter, value: str, base: str) -> None:
+def sbom_base_name(value: str, where: ConfigPlace | Parameter) -> str:
+    """*value*, a base name (``sbom-basename``/``--sbom-basename``) that
+    names the file written now, without a trailing ``.spdx3.json`` (any
+    case), which every writer appends itself, nor surrounding whitespace.
+    A value that has either is announced with one ``WARNING:`` naming
+    *where*, however often the same value is read in a run.
+    *where* is the stage (``sbom-name-invalid``'s line, and the code of a
+    refusal): a :class:`~pitloom.messages.config.ConfigPlace`
+    (a configuration file) or a :class:`~pitloom.messages.config.Parameter`
+    (a library caller's value, or ``--sbom-basename``).
+
+    Raises:
+        ValueError: as :func:`checked_sbom_base`.
+    """
+    base = checked_sbom_base(value, where)
+    if base != value:
+        warn_not_bare(where, value)
+    return base
+
+
+def warn_not_bare(where: ConfigPlace | Parameter, value: str) -> None:
     """The one ``WARNING:`` (``sbom-name-invalid``) per stage and value of
-    a run that *value*, given at *where*, is used as *base*: a configuration
-    file's place, or an option's or a parameter's name."""
+    a run that *value*, given at *where*, is used as its
+    :func:`bare_sbom_base`: a configuration file's place, or an option's or
+    a parameter's name."""
+    base = bare_sbom_base(value)
     once = f"{where.text if isinstance(where, ConfigPlace) else where.name} {value!r}"
     if isinstance(where, ConfigPlace):
         emit(
@@ -172,9 +185,11 @@ def default_sbom_basename(name: str | None, version: str | None) -> str:
 __all__ = [
     "CONFIG_BASENAME_PLACE",
     "bare_sbom_base",
+    "checked_sbom_base",
     "default_sbom_basename",
     "escape_file_name_part",
     "is_plain_file_name",
     "sbom_base_name",
     "sbom_file_name",
+    "warn_not_bare",
 ]

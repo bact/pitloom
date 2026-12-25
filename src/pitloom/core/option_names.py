@@ -86,6 +86,7 @@ REASON_NAMES: Final[Mapping[str, tuple[str, str]]] = MappingProxyType(
         },
         "sbom": ("--sbom", "sbom_path"),
         "sbom_basename": ("--sbom-basename", "sbom_basename"),
+        "allow_mismatch": ("--allow-mismatch", "allow_mismatch"),
         # enrich_model() names the project it enriches project_target.
         "enrich_project_dir": ("--project-dir", "project_target"),
     }

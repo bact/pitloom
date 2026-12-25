@@ -33,15 +33,18 @@ from __future__ import annotations
 import inspect
 import logging
 import os
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pitloom.core._inert_config_keys import configured_options, overridden_by_flags
 from pitloom.core.build_options import EXTERNAL_SBOM_REASON, NO_PROJECT_DIR_REASON
 from pitloom.core.internal_error import InternalError
 from pitloom.core.no_effect import warn_no_effect
 from pitloom.core.option_names import PARAM_TO_FLAG, option_name
+
+if TYPE_CHECKING:
+    from pitloom.core.config import PitloomConfig
 
 # Target kinds. One kind per distinct set of options a target can act on.
 PROJECT = "project"
@@ -393,6 +396,18 @@ def settle_inert(
     return frozenset(inert)
 
 
+def settle_configured(
+    kind: str, subject: object, config: PitloomConfig, given: Iterable[str] = ()
+) -> PitloomConfig:
+    """One ``INFO:`` per :func:`configured_options` key of *config* that
+    *kind* cannot act on, but one whose option is in *given*: that option wins
+    over the key, and has its own ``WARNING:``. Returns *config* without
+    those keys, for a callee that would note them again."""
+    config = overridden_by_flags(config, given)
+    noted = settle_inert(kind, subject, configured_options(config), configured=True)
+    return overridden_by_flags(config, noted)
+
+
 def forward_options(
     kind: str,
     subject: object,
@@ -406,7 +421,9 @@ def forward_options(
     layer that drops an option is always the one that warns about it, and
     one the callee accepts is left for the callee's own settling: every
     ignored option is reported exactly once however many layers it
-    crosses.
+    crosses. A key of the forwarded ``pitloom_config`` whose option is settled
+    here is taken out of it (:func:`overridden_by_flags`), so the callee does
+    not note the key too.
 
     Raises:
         pitloom.core.internal_error.InternalError: *callee* does not
@@ -431,7 +448,10 @@ def forward_options(
             f"{getattr(callee, '__name__', callee)}() does not accept "
             f"{', '.join(undeclared)}, which INERT[{kind!r}] does not declare"
         )
-    settle_inert(kind, subject, dropped)
+    settled = settle_inert(kind, subject, dropped)
+    config = forwarded.get("pitloom_config")
+    if config is not None:
+        forwarded["pitloom_config"] = overridden_by_flags(config, settled)
     return forwarded
 
 
@@ -459,5 +479,6 @@ __all__ = [
     "forward_options",
     "overridden_by_flags",
     "project_target_kind",
+    "settle_configured",
     "settle_inert",
 ]

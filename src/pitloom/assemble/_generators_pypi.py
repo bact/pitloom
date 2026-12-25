@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from pitloom._sbom_io import refuse_empty_output
+from pitloom.assemble._generators_shared import settle_registry_update
 from pitloom.core.acquisition import Acquisition
 from pitloom.core.bool_arguments import checked_bools
 from pitloom.core.build_options import BuildOptions
@@ -310,6 +311,9 @@ def generate_pypi_sbom_with_download(
     # temporary file in a warning.
     inert_kind = _KINDS[kind]
     settle_inert(inert_kind, subject, options)
+    options["update_id_registry"] = settle_registry_update(
+        update_id_registry, id_registry, pitloom_config, subject
+    )
     forwarded = {k: v for k, v in options.items() if k not in INERT[inert_kind]}
     with fetch_pypi_file(url, kind=kind, policy=policy) as download:
         sbom, metadata = _read_download(

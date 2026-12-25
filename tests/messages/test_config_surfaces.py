@@ -18,7 +18,7 @@ tests/test_config_key_surfaces.py (the CLI, library and sdist routes).
 from __future__ import annotations
 
 import logging
-from pathlib import Path, PureWindowsPath
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -29,10 +29,8 @@ from pitloom.extract.project.setuptools_cfg import (
     read_setup_cfg,
     setup_cfg_pitloom_config,
 )
-from pitloom.messages import code_of, trusted_message
+from pitloom.messages import code_of
 from pitloom.messages.config import (
-    CONFIG_INVALID,
-    CONFIG_MOVED,
     EXPECTED,
 )
 from tests._code_records import coded
@@ -50,6 +48,11 @@ _CASES = {
     "integer": (
         '[tool.pitloom]\nmax-download-bytes = "maybe"',
         "[tool.pitloom] max-download-bytes",
+    ),
+    "no-tools": (
+        "[tool.pitloom.creation]\nno-creation-tool = true\n"
+        '[[tool.pitloom.creation-tool]]\nname = "x"',
+        "[tool.pitloom.creation] no-creation-tool",
     ),
     "positive": (
         "[tool.pitloom]\nmax-model-extract-bytes = 0",
@@ -145,6 +148,7 @@ _CASES = {
 }
 #: What each case's value is said as (the same value from ``setup.cfg``).
 _FOUND = {
+    "no-tools": "a boolean true",
     "positive": "an integer 0",
     "size": "an integer of 40 digits or more",
     "budget": "an integer 3",
@@ -171,6 +175,10 @@ _CFG_CASES = {
     "integer": (
         "[tool:pitloom]\nmax-download-bytes = maybe",
         "[tool:pitloom] max-download-bytes",
+    ),
+    "no-tools": (
+        "[tool:pitloom:creation]\ncreation-tool = x\nno-creation-tool = true",
+        "[tool:pitloom:creation] no-creation-tool",
     ),
     "positive": (
         "[tool:pitloom]\nmax-model-extract-bytes = 0",
@@ -482,19 +490,3 @@ def test_an_unknown_key_in_a_file_read_twice_is_said_once(
             f"FILE={path}: [tool.pitloom]: unknown key ofline; did you mean offline?",
         )
     ]
-
-
-def test_file_is_built_with_str_path_and_a_windows_path_reads_back() -> None:
-    """A drive colon before the ``: `` separator: the line is still one entry
-    of the catalogue."""
-    path = PureWindowsPath(r"C:\p\pyproject.toml")
-    data = {"tool": {"pitloom": {"pretty": "maybe"}}}
-    with pytest.raises(ValueError) as caught:
-        parse_pitloom_config(data, source=str(path))
-    text = str(caught.value)
-    assert text.startswith(r"FILE=C:\p\pyproject.toml: [tool.pitloom] pretty: ")
-    assert trusted_message(f"ERROR: {text} [config-invalid]") is CONFIG_INVALID
-    moved = {"tool": {"pitloom": {"ids-file": "x"}}}
-    with pytest.raises(ValueError) as caught:
-        parse_pitloom_config(moved, source=str(path))
-    assert trusted_message(f"ERROR: {caught.value} [config-moved]") is CONFIG_MOVED

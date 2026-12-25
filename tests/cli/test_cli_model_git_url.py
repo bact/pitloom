@@ -167,6 +167,28 @@ def test_an_option_a_git_model_cannot_use_names_the_url(
     assert fetched["url"] == _URL
 
 
+@pytest.mark.parametrize("command", ["model", "generate"])
+def test_a_key_a_git_model_cannot_use_names_the_url_once(
+    command: str,
+    fetched: dict[str, object],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    config = tmp_path / "c.toml"
+    config.write_text("[tool.pitloom]\nupdate-id-registry = true\n", "utf-8")
+    argv = [command, _URL, "--config", str(config), "-o", "o.json"]
+    assert _run(monkeypatch, tmp_path / "w", *argv) == 0
+    err = capsys.readouterr().err
+    assert err.count("tool.pitloom.update-id-registry has no effect") == 1
+    assert f"INFO: Options: {_URL}: tool.pitloom.update-id-registry" in err
+    assert _run(monkeypatch, tmp_path / "w", *argv, "--no-update-id-registry") == 0
+    err = capsys.readouterr().err
+    assert err.count("update-id-registry has no effect") == 1
+    assert "tool.pitloom.update-id-registry" not in err
+    assert fetched["url"] == _URL
+
+
 @pytest.mark.parametrize("output", ["x.json", "-"])
 def test_generate_reads_a_model_file_url(
     output: str,

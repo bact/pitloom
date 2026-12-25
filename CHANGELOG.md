@@ -483,9 +483,22 @@ and this project adheres to
   ([#000])
 - A line about a model card or a Croissant file is said once, not once per model
   that reads it ([#000])
+- `sbom-basename` with a trailing `.spdx3.json` is said once, and only by a run
+  that names a file with it ([#000])
+- `--creation-tool` with `--no-creation-tool` is refused, `option-conflict`, exit
+  2; the same pair in the configuration is `config-invalid` ([#000])
+- An option with nothing to act on is said (`option-no-effect`):
+  `--allow-mismatch` without `--sbom`, `--update-id-registry` without a registry,
+  `id generate --max-dataset-hash-bytes` without a dataset ([#000])
+- The `INFO:` for an `update-id-registry` or `describe-relationship` key with no
+  effect is said on every command and library call it is true for ([#000])
+- `loom generate -v` on a model prints the details `loom model -v` prints
+  ([#000])
 - JSON over a nesting or integer digit limit is "not parsed", no longer "not
   valid JSON"; a TOML or model file over one no longer gives advice for a Python
   programmer ([#000])
+- `embed-wheel --sbom` with several wheels reads the SBOM once: a refused one is
+  one `ERROR:` and no wheel is changed ([#000])
 - `loom id import` says a name it cannot record once, not per element ([#000])
 - `card-malformed` gives the line in the card file; a card whose `datasets` or
   `tags` has a wrong shape is said ([#000])

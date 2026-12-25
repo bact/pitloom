@@ -64,10 +64,14 @@ def _run_enrich_command(args: argparse.Namespace) -> int:
         opened_path,
         output_path=output_path,
         project_target=args.project_dir,
-        pitloom_config=pitloom_config,
         # enrich_model settles use_lockfile itself (it depends on the
         # project target); forward_options warns only for the rest.
-        **forward_options(ENRICH, str(opened_path), enrich_model, options),
+        **forward_options(
+            ENRICH,
+            str(opened_path),
+            enrich_model,
+            {**options, "pitloom_config": pitloom_config},
+        ),
     )
     _print_sbom_output_path(output_path)
     say_summary(log, ENRICH_REGISTER_HINT)

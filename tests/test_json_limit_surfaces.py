@@ -1,0 +1,140 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""JSON over a limit of the parser (nesting, the digits of an integer) is said
+to be not parsed, never "not valid JSON", in Pitloom's words, by every reader;
+broken JSON is still "not valid JSON" in the parser's.
+
+See also: :mod:`tests.core.test_json_encoding` (the rule itself) and
+:mod:`tests.extract.model_sidecars.test_model_sidecars` (a model's own files).
+"""
+
+from __future__ import annotations
+
+import logging
+import sys
+from collections.abc import Callable
+from pathlib import Path
+
+import pytest
+
+from pitloom import __main__
+from pitloom._sbom_document import refuse_broken_spdx3_member
+from pitloom._sbom_format import refuse_unusable_given_sbom
+from pitloom.assemble.spdx3._fragments_read import parse_fragment
+from pitloom.core.config_cascade import load_config_file
+from pitloom.extract.dataset import read_croissant
+from pitloom.extract.lock._lock_io import load_lock_json, load_lock_toml
+from pitloom.id_registry import IdRegistry
+from pitloom.messages import code_of
+from pitloom.messages.fragments import FragmentReadError
+from tests.assemble.conftest import _make_dummy_wheel
+from tests.warning_helpers import error_lines
+
+pytestmark = pytest.mark.platform
+
+_DIGITS = '{"@context": "x", "@graph": [], "n": ' + "9" * 5000 + "}"
+_DEEP = "[" * 100_000 + "]" * 100_000
+_FAR = "an integer of too many digits"
+_NESTED = "arrays and objects nested too deeply"
+
+
+def _given(path: Path) -> None:
+    refuse_unusable_given_sbom("x.json", path.read_text(encoding="utf-8"))
+
+
+def _embedded(path: Path) -> None:
+    refuse_broken_spdx3_member("a.spdx3.json", path.read_bytes(), "x.json")
+
+
+#: Each reader and the documents it takes: a Croissant one has its own cap
+#: of nesting, met before the parse.
+_READERS: dict[str, tuple[Callable[[Path], object], str, list[str]]] = {
+    "given-sbom": (_given, "for the SBOM", [_DIGITS, _DEEP]),
+    "embedded-sbom": (_embedded, "for the SBOM", [_DIGITS, _DEEP]),
+    "registry": (IdRegistry.load, "for the ID registry", [_DIGITS, _DEEP]),
+    "croissant": (read_croissant, "for the Croissant document", [_DIGITS]),
+}
+
+
+@pytest.mark.parametrize("reader", sorted(_READERS))
+def test_a_limit_of_the_parser_is_not_called_invalid_json(
+    tmp_path: Path, reader: str
+) -> None:
+    read, use, documents = _READERS[reader]
+    path = tmp_path / "x.json"
+    for text in (*documents, '{"n": '):
+        path.write_text(text, encoding="utf-8")
+        with pytest.raises(ValueError) as raised:
+            read(path)
+        said = str(raised.value)
+        assert code_of(raised.value) == "json-malformed"
+        if text == '{"n": ':
+            assert f"x.json: not valid JSON {use}; Expecting value" in said
+            continue
+        why = _FAR if text == _DIGITS else _NESTED
+        assert said.endswith(f"x.json: JSON not parsed {use}; {why}")
+
+
+@pytest.mark.parametrize(
+    ("text", "toml", "why"),
+    [(_DIGITS, "n = " + "9" * 5000, _FAR), (_DEEP, "n = " + _DEEP, _NESTED)],
+    ids=["digits", "deep"],
+)
+def test_a_fragment_and_a_lock_file_give_the_limit_in_our_words(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, text: str, toml: str, why: str
+) -> None:
+    with pytest.raises(FragmentReadError) as raised:
+        parse_fragment(text.encode(), file="f.json")
+    assert (raised.value.stage, str(raised.value)) == ("json", why)
+    locks = {
+        "Pipfile.lock": (load_lock_json, text),
+        "uv.lock": (load_lock_toml, toml),
+    }
+    for name, (load, body) in locks.items():
+        lock = tmp_path / name
+        lock.write_text(body, encoding="utf-8")
+        with caplog.at_level(logging.WARNING):
+            assert load(lock) is None
+        assert why in caplog.records[-1].getMessage()
+    assert len(caplog.records) == len(locks)
+    settings = tmp_path / "c.toml"
+    settings.write_text(toml, encoding="utf-8")
+    with pytest.raises(ValueError, match=why) as refused:
+        load_config_file(settings)
+    assert code_of(refused.value) == "config-malformed"
+    assert "sys." not in caplog.text and "recursion" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("body", "code"),
+    [
+        (b"\xef\xbb\xbf" + b'{"@context": "x", "@graph": []}', "json-malformed/bom"),
+        (b"{", "json-malformed"),
+        (_DIGITS.encode(), "json-malformed"),
+    ],
+    ids=["byte-order-mark", "broken", "digits"],
+)
+def test_one_given_sbom_is_said_once_for_several_wheels(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    body: bytes,
+    code: str,
+) -> None:
+    wheels = [_make_dummy_wheel(tmp_path / n, n, "1.0.0") for n in ("one", "two")]
+    before = [wheel.read_bytes() for wheel in wheels]
+    sbom = tmp_path / "bom.json"
+    sbom.write_bytes(body)
+    argv = ["loom", "embed-wheel", *map(str, wheels), "--sbom", str(sbom)]
+    monkeypatch.setattr(sys, "argv", argv)
+    status = __main__.main()
+    err = capsys.readouterr().err
+    assert err.count(f"[{code}]") == 1
+    refused = code == "json-malformed"
+    assert status == len(error_lines(err)) == refused
+    # a refused SBOM changes no wheel; one only stripped of its mark is in all
+    changed = [w.read_bytes() != old for w, old in zip(wheels, before, strict=True)]
+    assert changed == [not refused] * 2

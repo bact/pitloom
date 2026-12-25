@@ -43,6 +43,7 @@ from pitloom.core.hub_model_url import asked_of_hub_url
 from pitloom.core.inert_options import (
     HF,
     MODEL_FILE,
+    settle_configured,
     settle_inert,
 )
 from pitloom.core.provenance import ProvenanceConfig
@@ -213,6 +214,8 @@ def generate_model_sbom(
             "provenance_scan": scan_given,
         },
     )
+    if pitloom_config is not None:
+        settle_configured(kind, source_str, pitloom_config)
     overrides = ConfigOverrides(
         provenance=provenance,
         enrich=enrich,

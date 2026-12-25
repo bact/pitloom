@@ -17,6 +17,11 @@ from __future__ import annotations
 
 from typing import Any
 
+from pitloom.core.file_names import (
+    CONFIG_BASENAME_PLACE,
+    checked_sbom_base,
+    is_plain_file_name,
+)
 from pitloom.messages.config import ConfigPlace, config_invalid
 
 _PITLOOM = ConfigPlace("tool.pitloom")
@@ -100,3 +105,31 @@ def _read_table(parent: dict[str, Any], key: str, place: ConfigPlace) -> dict[st
     if not isinstance(value, dict):
         raise config_invalid(place, "table", got=value)
     return value
+
+
+def checked_basename_setting(
+    value: str | None,
+) -> tuple[str | None, tuple[str, ConfigPlace] | None]:
+    """The base name to use for a configured ``sbom-basename`` *value*, with
+    *value* and its key when they differ: a trailing ``.spdx3.json`` is
+    dropped (:func:`pitloom.core.file_names.checked_sbom_base`), which the run
+    that uses the name says
+    (:meth:`~pitloom.core.config.PitloomConfig.used_sbom_basename`).
+
+    A value holding a path is refused, not cut: a configuration file must not
+    choose a directory to write to
+    (:func:`pitloom.core.file_names.is_plain_file_name`).
+
+    Raises:
+        pitloom.messages.config.ConfigError: ``config-invalid``: *value* is
+            empty (no request for the default name) or not a plain file
+            name.
+    """
+    if value is None:
+        return None, None
+    if not value:
+        raise config_invalid(CONFIG_BASENAME_PLACE, "non-empty", got=value)
+    if not is_plain_file_name(value):
+        raise config_invalid(CONFIG_BASENAME_PLACE, "file-name", got=value)
+    base = checked_sbom_base(value, CONFIG_BASENAME_PLACE)
+    return base, None if base == value else (value, CONFIG_BASENAME_PLACE)

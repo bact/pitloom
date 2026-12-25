@@ -72,7 +72,7 @@ Available on `project`/`generate`/`model`/`enrich`/`wheel`/`embed-wheel`/`env`
   reads dependencies, `embed-wheel` and `generate` on a wheel or `env` too, it
   also says what each
   [licence file of a dependency](licence-decision-rules.md#how-a-licence-file-is-read)
-  that was read gave. `generate` on a model and `embed-wheel --sbom` warn that
+  that was read gave. `embed-wheel --sbom` warns that
   `-v` has no effect.
 - `--project-dir DIR` -- on `wheel`, and `project`/`generate` with an sdist or
   wheel target: the project directory the archive was built from. With a Loom
@@ -87,8 +87,8 @@ Available on `project`/`generate`/`model`/`enrich`/`wheel`/`embed-wheel`/`env`
   that is missing, unreadable or invalid is an `ERROR:` and exit 1. See [Loom ID
   registry](id-registry.md).
 - `--update-id-registry` / `--no-update-id-registry` -- after generating,
-  write newly minted ids back into the declared registry (on by default; no
-  effect without one). `model` (and `generate` on a model), `enrich`,
+  write newly minted ids back into the declared registry (on by default; a
+  `WARNING:` with no registry declared). `model` (and `generate` on a model), `enrich`,
   `embed-wheel` and `wheel --embed` never update a registry and warn that
   the flag has no effect.
 - `--describe-relationship` / `--no-describe-relationship` -- include (or
@@ -190,7 +190,7 @@ flags](#useful-flags) where noted (`embed-wheel` takes both):
 | --- | --- | --- |
 | `embed-wheel` | `--sbom FILE` | Embed a pre-generated SBOM instead of generating one; invalid JSON, a non-object or a `.spdx3.json` that is not SPDX 3 is an `ERROR:` |
 | `embed-wheel` | `--sbom-basename NAME` | Name of the embedded file under `.dist-info/sboms/`, without extension |
-| `embed-wheel` | `--allow-mismatch` | With `--sbom`: embed with a `WARNING:` when its name/version differs from the wheel's |
+| `embed-wheel` | `--allow-mismatch` | With `--sbom`: embed with a `WARNING:` when its name/version differs from the wheel's. Without `--sbom`, a `WARNING:` that it has no effect |
 | `embed-wheel` | `--verify` / `--validate` | Run `verify-wheel` / `validate-wheel` on the result; with `--sbom`, `--validate` checks the file first |
 | `verify-wheel` | `--sbom-filename NAME` | The exact file expected under `.dist-info/sboms/` |
 | `verify-wheel` | `--fail-on-mismatch` | Exit non-zero (not only `WARNING:`) when the SBOM's name/version differs from the wheel's |
@@ -215,7 +215,8 @@ These flags apply to project, AI model and Hugging Face SBOM generation alike.
 order. `--creator-type` (`person` default, `organization`, `software-agent`,
 `agent`) and `--creator-email` set the type/email of the *most recently named*
 creator. `--creation-tool` records *what* produced the SBOM (default
-`"Pitloom"`, repeatable; `--no-creation-tool` omits it).
+`"Pitloom"`, repeatable; `--no-creation-tool` omits it, and is refused with
+`--creation-tool`, `option-conflict`, exit 2).
 `--creation-comment`/`--creation-datetime` set free-text provenance and an ISO
 8601 timestamp. A blank `--creator-name`, `--creator-email` or
 `--creation-tool`, a `--creator-type` or `--creator-email` before any

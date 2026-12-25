@@ -34,7 +34,9 @@ from pitloom.cli.options import positive_byte_ceiling
 from pitloom.core.current_dir import absolute_path, current_dir
 from pitloom.core.given_path import TypedPath, keep_spelling
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.no_effect import warn_no_effect
 from pitloom.id_registry import (
+    DATASET_PACKAGE_TYPE,
     IdRegistry,
     check_key_credentials,
     require_registry_namespace,
@@ -64,6 +66,12 @@ log = logging.getLogger("pitloom.id_registry")
 #: fallback (see :func:`_default_id_generate_paths`). CLI-only: no other
 #: id_registry consumer needs this list.
 _DEFAULT_ID_GENERATE_DIR_NAMES: tuple[str, ...] = ("src", "data", "models")
+
+#: Why ``--max-dataset-hash-bytes`` does nothing: no dataset is read.
+_NO_DATASET_TO_HASH = (
+    "without a dataset to hash (-e NAME:dataset_DatasetPackage, NAME a file "
+    "or folder below the project directory)"
+)
 
 
 def _load_or_create_registry(
@@ -263,12 +271,18 @@ def _register_entities(
         args.max_dataset_hash_bytes, project_dir, [t for t, _ in entities]
     )
     stored: list[tuple[str, EntityEntry]] = []
+    hashed = False
     for type_name, name in entities:
         # Before entity_entry says anything about the entity.
         check_key_credentials(type_name, name, refuse=registry.refuse_credentials)
         entry = entity_entry(registry, project_dir, type_name, name, ceiling)
         registry.register(type_name, entry.key, sha256=entry.sha256, path=entry.path)
         stored.append((name, entry))
+        hashed |= type_name == DATASET_PACKAGE_TYPE and entry.path
+    if args.max_dataset_hash_bytes is not None and not hashed:
+        warn_no_effect(
+            "loom id generate", ("--max-dataset-hash-bytes",), _NO_DATASET_TO_HASH
+        )
     return stored
 
 

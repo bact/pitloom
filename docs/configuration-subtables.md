@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -119,7 +119,7 @@ files = [
 | :-- | :--- | :------ | :------- | :------ |
 | `creation-datetime` | string (ISO 8601) | *(current time)* | `--creation-datetime` | Overrides the SBOM's recorded creation timestamp. |
 | `creation-comment` | string | `null` | `--creation-comment` | Free-text comment on `CreationInfo`. |
-| `no-creation-tool` | bool | `false` | `--no-creation-tool` | Omit the default `"Pitloom"` creation-tool entry. |
+| `no-creation-tool` | bool | `false` | `--no-creation-tool` | Omit the default `"Pitloom"` creation-tool entry. `true` beside a `creation-tool` is `config-invalid`. |
 
 **`creation-datetime` resolution order:** an explicit pin here (or
 `--creation-datetime`) always wins when set -- it is a deliberate,

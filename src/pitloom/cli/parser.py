@@ -414,7 +414,8 @@ def _build_parent_parser() -> argparse.ArgumentParser:
         metavar="EMAIL",
         help="Email of creator.",
     )
-    creator_group.add_argument(
+    tools = creator_group.add_mutually_exclusive_group()
+    tools.add_argument(
         "--creation-tool",
         action="append",
         type=_non_blank,
@@ -423,10 +424,10 @@ def _build_parent_parser() -> argparse.ArgumentParser:
         metavar="NAME",
         help="Tool name used to create SBOM.",
     )
-    creator_group.add_argument(
+    tools.add_argument(
         "--no-creation-tool",
         action="store_true",
-        help="Omit createdUsing tool list.",
+        help="Omit createdUsing tool list. Not with --creation-tool.",
     )
     creator_group.add_argument(
         "--creation-datetime",

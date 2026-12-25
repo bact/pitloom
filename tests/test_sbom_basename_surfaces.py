@@ -246,7 +246,9 @@ _SURFACES: dict[str, _Surface] = {
 
 
 @pytest.mark.parametrize("surface", sorted(_SURFACES))
-@pytest.mark.parametrize("base", ["x.spdx3.json", "x.SPDX3.Json"])
+@pytest.mark.parametrize(
+    "base", ["x.spdx3.json", "x.SPDX3.Json", "x.spdx3.json.spdx3.json"]
+)
 def test_base_name_with_the_extension_is_not_doubled(
     surface: str,
     base: str,

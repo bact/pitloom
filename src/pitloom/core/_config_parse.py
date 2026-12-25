@@ -42,6 +42,7 @@ from pitloom.core._config_read import (
     _read_bool_setting,
     _read_table,
     _require_choice,
+    checked_basename_setting,
 )
 from pitloom.core._config_types import _DEFAULT_PROVENANCE_SCHEMA, PitloomConfig
 from pitloom.core._project_toml import load_project_toml
@@ -52,11 +53,6 @@ from pitloom.core.creation import (
     iso_datetime_or_none,
 )
 from pitloom.core.credential_policy import read_accept_key, read_mode_key
-from pitloom.core.file_names import (
-    CONFIG_BASENAME_PLACE,
-    is_plain_file_name,
-    sbom_base_name,
-)
 from pitloom.core.provenance import (
     KNOWN_PROVENANCE_SCHEMAS,
     VALID_PRESERVE_SOURCE_METADATA,
@@ -211,34 +207,16 @@ def _read_use_lockfile_setting(pitloom_data: dict[str, Any]) -> bool:
 def _apply_no_creation_tool(
     creation_data: dict[str, Any], tools: list[Tool] | None
 ) -> list[Tool] | None:
-    """Apply ``[tool.pitloom.creation] no-creation-tool``."""
+    """Apply ``[tool.pitloom.creation] no-creation-tool``: with a
+    ``creation-tool`` also set, neither is the one meant
+    (``config-invalid``), as the two flags are refused together."""
     key = _present_key(creation_data, ("no-creation-tool", "no_creation_tool"))
     no_creation_tool = creation_data.get(key)
     if no_creation_tool is not None and not isinstance(no_creation_tool, bool):
         raise config_invalid(_CREATION.at(key), "boolean", got=no_creation_tool)
+    if no_creation_tool and tools:
+        raise config_invalid(_CREATION.at(key), "no-tools", got=no_creation_tool)
     return [] if no_creation_tool else tools
-
-
-def _check_sbom_basename(value: str | None) -> str | None:
-    """A file name, never a path: a config (possibly a third-party sdist's)
-    must not choose a directory to write to
-    (:func:`pitloom.core.file_names.is_plain_file_name`).
-
-    A trailing ``.spdx3.json`` is dropped with a ``WARNING:``
-    (:func:`pitloom.core.file_names.sbom_base_name`).
-
-    Raises:
-        pitloom.messages.config.ConfigError: ``config-invalid``: *value* is
-            empty (no request for the default name) or not a plain file
-            name.
-    """
-    if value is None:
-        return None
-    if not value:
-        raise config_invalid(CONFIG_BASENAME_PLACE, "non-empty", got=value)
-    if not is_plain_file_name(value):
-        raise config_invalid(CONFIG_BASENAME_PLACE, "file-name", got=value)
-    return sbom_base_name(value, CONFIG_BASENAME_PLACE)
 
 
 def _pick_str(
@@ -372,7 +350,7 @@ def _parse_pitloom_config(
     ) = _read_content_type_settings(pitloom_data, path=path, is_setup_cfg=is_setup_cfg)
     pretty = _read_bool_setting(pitloom_data, "pretty", default=False)
     desc_rel = _read_describe_relationship(pitloom_data)
-    sbom_basename = _check_sbom_basename(
+    sbom_basename, sbom_basename_given = checked_basename_setting(
         _picked(_pick_str((pitloom_data, _PITLOOM, ("sbom-basename",))))
     )
     offline = _read_offline_setting(pitloom_data)
@@ -398,6 +376,7 @@ def _parse_pitloom_config(
         fragments=fragments,
         describe_relationship=desc_rel,
         sbom_basename=sbom_basename,
+        sbom_basename_given=sbom_basename_given,
         creators=creators,
         tools=tools,
         creation_datetime=creation_datetime,

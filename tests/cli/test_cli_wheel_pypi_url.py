@@ -67,6 +67,22 @@ def test_the_sbom_is_the_librarys(
         assert "loom project" in captured.err
 
 
+def test_a_registry_update_with_no_registry_names_the_url(
+    fake: FakePypi,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Once, never the downloaded file's temporary path."""
+    del fake
+    argv = ["wheel", URL, "-o", str(tmp_path / "o.json"), "--no-update-id-registry"]
+    assert run(monkeypatch, tmp_path, *argv) == 0
+    err = capsys.readouterr().err
+    assert_clean_stderr(err)
+    said = [line for line in err.splitlines() if "without an ID registry" in line]
+    assert len(said) == 1 and said[0].startswith(f"WARNING: Options: {URL}: ")
+
+
 def test_the_default_name_is_the_wheel_filename_in_the_cwd(
     fake: FakePypi,
     tmp_path: Path,

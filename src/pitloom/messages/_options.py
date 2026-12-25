@@ -87,7 +87,7 @@ OPTION_NO_EFFECT: Final = Message(
     "the line says why, naming each option as the surface that ran spells "
     "it: a flag on the command line (--build-timeout), a parameter in the "
     "library (BuildOptions.timeout, use_lockfile). The INFO: line is a "
-    "[tool.pitloom] setting the build hook or 'embed-wheel' never acts on, "
+    "[tool.pitloom] setting the command or the build hook never acts on, "
     "named by its TOML key (tool.pitloom.describe-relationship). The "
     "FINGERPRINT= line is a fingerprint accepted (--accept-url-credential, "
     "accept-url-credentials in [tool.pitloom]) that no URL value of the "
@@ -200,8 +200,9 @@ OPTION_INVALID: Final = Message(
     "in [tool.pitloom] are config-invalid. An option given without its "
     "value is option-missing; two options argparse refuses together are "
     "option-conflict.",
-    did="Ran nothing: the command exits 2 (the Action step fails), 1 for a "
-    "PATH outside --project-dir. The library, the loom SDK included, raises "
+    did="Ran nothing: the command exits 2 (the Action step fails), or 1 for "
+    "a value checked once the command runs: a PATH outside --project-dir, or "
+    "an --sbom-basename that is a path. The library, the loom SDK included, raises "
     "TypeError (CodedTypeError) carrying the code for a value of the wrong "
     "type, and ValueError (CodedValueError) carrying the code for a value "
     "of the right type that the parameter does not take: a build timeout "
@@ -225,8 +226,6 @@ CANNOT_BE_USED_LINE: Final = Line(
     level="ERROR", template="%(option)s cannot be used %(when)s"
 )
 #: ``argparse``'s refusal of two options of one mutually exclusive group.
-#: Defensive: no command has such a group yet, so nothing prints it today;
-#: it keeps the refusal coded once one is added.
 CONFLICT_ARGUMENT_LINE: Final = Line(
     level="ERROR",
     template="argument %(option)s: not allowed with argument %(other)s",
@@ -284,8 +283,8 @@ OPTION_CONFLICT: Final = Message(
     "another namespace, or 'loom id generate' with a --project-dir (the "
     "current directory when not given), or 'loom id import' with an "
     "explicit one, other than the one the registry was made for. "
-    "The 'not allowed with' line is reserved for options of a mutually "
-    "exclusive group; no command has one yet.",
+    "The 'not allowed with' line is two options that contradict each other "
+    "(--creation-tool and --no-creation-tool).",
     did="Ran nothing: the command exits 1 (2 for the 'not allowed with' "
     "line), the library (IdRegistry) raises ValueError carrying the code, "
     "and an ID registry is left as it is.",

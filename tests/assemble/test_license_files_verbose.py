@@ -90,14 +90,32 @@ def test_verbose_says_what_a_dependency_file_gave(
     assert _NO_EFFECT not in err
 
 
-def test_verbose_for_a_model_names_the_command_that_prints(
+def test_verbose_for_a_model_prints_what_loom_model_prints(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    model = Path(__file__).parents[1] / "fixtures/aimodels/gguf"
-    file = str(model / "ggml-vocab-phi-3.gguf")
-    argv = ["generate", file, "--offline", "-o", str(tmp_path / "o.json")]
-    _run([*argv, "-v"], monkeypatch)
+    file = Path(__file__).parents[1] / "fixtures/aimodels/gguf/ggml-vocab-phi-3.gguf"
+    argv = [str(file), "--offline", "-o", str(tmp_path / "o.json")]
+    said = {}
+    for command in ("generate", "model"):
+        _run([command, *argv, "-v"], monkeypatch)
+        said[command] = capsys.readouterr().err
+        _run([command, *argv], monkeypatch)
+        quiet = capsys.readouterr().err
+        assert "MODEL_FILE" not in quiet and _NO_EFFECT not in quiet
+    assert said["generate"] == said["model"]
+    assert f"INFO: MODEL_FILE={file}" in said["generate"]
+
+
+def test_verbose_for_a_model_folder_leaves_the_file_to_its_own_line(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    folder = tmp_path / "m"
+    folder.mkdir()
+    file = Path(__file__).parents[1] / "fixtures/aimodels/gguf/ggml-vocab-phi-3.gguf"
+    (folder / file.name).write_bytes(file.read_bytes())
+    out = str(tmp_path / "o.json")
+    _run(["generate", str(folder), "--offline", "-o", out, "-v"], monkeypatch)
     err = capsys.readouterr().err
-    assert f"{_NO_EFFECT} for a model under 'generate' ('loom model -v' " in err
-    _run(argv, monkeypatch)
-    assert _NO_EFFECT not in capsys.readouterr().err
+    assert f"INFO: OUTPUT_PATH={out}" in err
+    assert "MODEL_FILE" not in err and _NO_EFFECT not in err
+    assert err.count("reading this AI model file") == 1

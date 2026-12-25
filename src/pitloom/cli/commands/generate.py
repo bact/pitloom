@@ -9,6 +9,8 @@ the target."""
 from __future__ import annotations
 
 import argparse
+import os
+from pathlib import Path
 from typing import Any
 
 from pitloom.assemble import (
@@ -27,6 +29,7 @@ from pitloom.cli.commands.utils import (
     cli_error_handler,
     refuse_non_wheel,
 )
+from pitloom.cli.kv_output import log_verbose
 from pitloom.cli.options import (
     add_allow_build_argument,
     add_build_timeout_argument,
@@ -38,7 +41,6 @@ from pitloom.cli.options import (
 from pitloom.cli.options_config import (
     add_archive_project_dir_argument,
     explicit_config_and_options,
-    warn_verbose_no_effect,
 )
 from pitloom.core.build_options import NON_PROJECT_TARGET_REASON
 from pitloom.core.current_dir import absolute_path
@@ -46,6 +48,7 @@ from pitloom.core.invocation import TARGET_ARGUMENT
 from pitloom.core.wheel_dist_info import looks_like_wheel_path
 from pitloom.extract.model_target import AUTO
 from pitloom.extract.project._readable import refuse_unreadable_project
+from pitloom.extract.remote import is_huggingface_source, require_hf_model_id
 from pitloom.extract.remote.pypi import WHEEL as WHEEL_FILE
 from pitloom.logging_config import print_error
 from pitloom.messages.options import (
@@ -70,6 +73,18 @@ def _run_project_target(args: argparse.Namespace) -> int:
     generate_project_from_args(args, target_path, build_options)
     _print_sbom_output_path(args.output)
     return 0
+
+
+def _log_model_details(args: argparse.Namespace, target: str) -> None:
+    """``-v`` for a model *target*: what ``loom model -v`` prints."""
+    if not args.verbose:
+        return
+    if is_huggingface_source(target):
+        log_verbose(HF_MODEL=require_hf_model_id(target), OUTPUT_PATH=args.output)
+        return
+    # The model file of a folder has its own INFO: line, from generate().
+    file = {} if os.path.isdir(target) else {"MODEL_FILE": Path(target).resolve()}
+    log_verbose(**file, OUTPUT_PATH=args.output)
 
 
 def _refused_before_dispatch(args: argparse.Namespace) -> bool:
@@ -131,11 +146,7 @@ def _run_generate_command(args: argparse.Namespace) -> int:
         target, NON_PROJECT_TARGET_REASON
     )
     if not target_is_environment_or_wheel(target):
-        warn_verbose_no_effect(
-            args,
-            target,
-            "for a model under 'generate' ('loom model -v' prints details)",
-        )
+        _log_model_details(args, target)
     pitloom_config, options = explicit_config_and_options(args)
     generate(
         args.target,

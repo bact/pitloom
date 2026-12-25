@@ -392,11 +392,10 @@ Each `--flag` also covers its `--no-flag` form where one exists (e.g.
 The `Hatchling build hook` row is not a command: the hook reads
 `[tool.pitloom]`, not flags, so a key set to `true` there is noted with one
 `INFO:` (same wording, the flag's spelling) rather than a warning. `false`
-agrees with what the hook does and is not noted. `embed-wheel --project-dir`
-does the same for those two keys in the project's `[tool.pitloom]`, except
-one whose flag was also given (that flag has its own warning). Other keys
-these surfaces cannot act on (`pretty`, and `use-lockfile` in the hook) are
-not noted yet.
+agrees with what the hook does and is not noted. Every command whose row lists
+one of those two flags does the same for its key in the configuration it reads,
+unless the flag is given too (that has its own warning). Other keys these
+surfaces cannot act on (`pretty`, and `use-lockfile` in the hook) are not noted.
 
 `--offline` on a local model file (`model`, `enrich`) warns only without
 `--provenance-scan` (the only network use there); `model`'s run record has it.
@@ -405,9 +404,10 @@ The `--describe-relationship` warning on `embed-wheel`/`enrich` is a current
 decision, not a permanent one. `--use-lockfile` is offered only by `project`,
 `generate` and `enrich`; the rows list it for the targets those commands (or
 the library's `use_lockfile=`) can reach without a lock-file cascade.
-`--allow-build`/`--no-build-isolation`/`--build-timeout` have their own
-no-effect warning: see [Building a project to discover its file
-list](allow-build.md).
+These warn when what they act on is not there: `--update-id-registry` (an ID
+registry), `embed-wheel --allow-mismatch` (`--sbom`), `id generate
+--max-dataset-hash-bytes` (a dataset given by `-e`). [The build
+flags](allow-build.md) have their own warning.
 
 ### Output
 

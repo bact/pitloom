@@ -53,9 +53,12 @@ from pitloom.core.inert_options import (
     EMBED_STANDALONE,
     INERT,
     configured_options,
+    settle_configured,
     settle_inert,
 )
 from pitloom.core.models import merkle_root_of_files
+from pitloom.core.no_effect import warn_no_effect
+from pitloom.core.option_names import option_name
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import require_max_source_metadata_bytes
 from pitloom.core.run_route import run_settings_of
@@ -82,8 +85,15 @@ from pitloom.messages.text import JSON_MALFORMED_BOM
 
 log = logging.getLogger(__name__)
 
+#: Why ``allow_mismatch`` does nothing for a generated SBOM.
+_MISMATCH_NO_SBOM = "without {sbom} (a generated SBOM states the wheel's own identity)"
 
-def _read_external_sbom(sbom_path: Path | str, credentials: CredentialPolicy) -> str:
+
+def _read_external_sbom(
+    sbom_path: Path | str,
+    credentials: CredentialPolicy,
+    file_cache: EmbedFileCache | None = None,
+) -> str:
     """The SBOM at *sbom_path* as written
     (:func:`~pitloom._sbom_format.read_given_sbom`), so what is embedded, and
     what ``-o`` copies, is the file. A dropped UTF-8 byte order mark is said
@@ -109,7 +119,9 @@ def _read_external_sbom(sbom_path: Path | str, credentials: CredentialPolicy) ->
     if "@graph" in document and rest:
         graph = [*graph, rest]
     check_graph_credentials(graph, credentials, every_string=True)
-    if given.dropped_bom:
+    if given.dropped_bom and (
+        file_cache is None or file_cache.first_use(("sbom-bom", str(sbom_path)))
+    ):
         emit(log, JSON_MALFORMED_BOM, logging.WARNING, file=sbom_path)
     return given.text
 
@@ -185,6 +197,14 @@ def _settle_build_options(
     return build_options.settle_not_applicable(subject, reason)
 
 
+def warn_mismatch_flag(subject: object, file_cache: EmbedFileCache | None) -> None:
+    """The one ``WARNING:`` that ``allow_mismatch`` has no effect without a
+    given SBOM (only that one is checked against the wheel), once per batch
+    through *file_cache* when given."""
+    if file_cache is None or file_cache.first_use(("allow-mismatch", "no-sbom")):
+        warn_no_effect(subject, (option_name("allow_mismatch"),), _MISMATCH_NO_SBOM)
+
+
 #: The byte caps of :class:`ConfigOverrides` and their validators: an
 #: invalid one is an error even where the target cannot use it.
 _BYTE_CAPS: tuple[tuple[str, Callable[[object], int]], ...] = (
@@ -238,28 +258,21 @@ def _settle_embed_options(
 
 
 def _note_inert_config(
-    proj_root: Path,
+    kind: str,
+    subject: object,
     cfg: PitloomConfig,
     given: dict[str, object],
     file_cache: EmbedFileCache | None,
 ) -> None:
-    """One ``INFO:`` per ``[tool.pitloom]`` key of the project set to
-    ``true`` that an embed cannot act on, unless the same option is *given*
+    """One ``INFO:`` per ``[tool.pitloom]`` key of *cfg* set to ``true``
+    that an embed cannot act on, unless the same option is *given*
     (that one has its own ``WARNING:``), once per batch through *file_cache*
     when given."""
-    configured = {
-        name: value
-        for name, value in configured_options(cfg).items()
-        if given.get(name) is None
-    }
-
-    def note() -> None:
-        settle_inert(EMBED_PROJECT, proj_root, configured, configured=True)
-
-    if file_cache is None:
-        note()
-    else:
-        file_cache.once(("inert-config", proj_root, frozenset(configured)), note)
+    flagged = frozenset(name for name, value in given.items() if value is not None)
+    # Not the subject: the wheel's name, of the first wheel of a batch.
+    key = (str(given["project_dir"]), frozenset(configured_options(cfg)), flagged)
+    if file_cache is None or file_cache.first_use(("inert-config", kind, *key)):
+        settle_configured(kind, subject, cfg, flagged)
 
 
 def _settle_project_build_options(
@@ -327,7 +340,7 @@ def _generate_embed_sbom_json(
         # Only the run's own flags: ``pitloom_config`` and the project's
         # config have no effect on a given SBOM.
         credentials = overrides.credentials or CredentialPolicy()
-        return _read_external_sbom(sbom_path, credentials), sbom_basename
+        return _read_external_sbom(sbom_path, credentials, file_cache), sbom_basename
 
     if project_dir is None:
         _settle_build_options(
@@ -339,6 +352,14 @@ def _generate_embed_sbom_json(
         overrides = _settle_embed_options(
             EMBED_STANDALONE, wheel_metadata.name, given, overrides, file_cache
         )
+        if pitloom_config is not None:
+            _note_inert_config(
+                EMBED_STANDALONE,
+                wheel_metadata.name,
+                pitloom_config,
+                given,
+                file_cache,
+            )
         cfg = resolve_standalone_config(pitloom_config, overrides)
         warn_author_splits(author_splits or [])
         sbom_json = _build_sbom_standalone_wheel(
@@ -354,7 +375,7 @@ def _generate_embed_sbom_json(
             ),
             (file_cache, overrides.trust_model_files is True),
         )
-        return sbom_json, sbom_basename or cfg.sbom_basename
+        return sbom_json, sbom_basename or cfg.used_sbom_basename()
 
     proj_root = absolute_path(project_dir).resolve()
     # This is the one branch that reaches file discovery, so settle a
@@ -387,7 +408,7 @@ def _generate_embed_sbom_json(
     overrides = _settle_embed_options(
         EMBED_PROJECT, proj_root, given, overrides, file_cache
     )
-    _note_inert_config(proj_root, cfg, given, file_cache)
+    _note_inert_config(EMBED_PROJECT, proj_root, cfg, given, file_cache)
     cfg = apply_overrides(cfg, overrides)
     sbom_json = build_sbom_from_project_and_wheel(
         proj_root,
@@ -405,7 +426,7 @@ def _generate_embed_sbom_json(
         file_cache=file_cache,
         author_splits=author_splits,
     )
-    return sbom_json, sbom_basename or cfg.sbom_basename
+    return sbom_json, sbom_basename or cfg.used_sbom_basename()
 
 
 def _build_sbom_standalone_wheel(

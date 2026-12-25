@@ -54,7 +54,7 @@ def _label(where: ConfigPlace | Parameter) -> str:
         ("x.spdx3.json", "x"),
         ("x.SPDX3.JSON", "x"),
         ("x.Spdx3.Json", "x"),
-        ("x.spdx3.json.spdx3.json", "x.spdx3.json"),
+        ("x.spdx3.json.spdx3.json", "x"),
         ("  x.spdx3.json  ", "x"),
         ("x .spdx3.json", "x"),
     ],

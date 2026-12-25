@@ -20,6 +20,8 @@ import os
 from pathlib import Path
 from typing import Any
 
+from pitloom._embed_generate import warn_mismatch_flag
+from pitloom._sbom_format import read_given_sbom
 from pitloom._wheel_sbom_location import (
     EmbeddedSbomLocation,
     read_wheel_name_version_from_path,
@@ -61,6 +63,7 @@ from pitloom.core.build_options import (
 from pitloom.embed import EmbedFileCache, checked_embed_basename
 from pitloom.logging_config import print_error
 from pitloom.messages import emit
+from pitloom.messages.files import AGAIN_EMBED
 from pitloom.messages.fragments import (
     SBOM_INVALID,
     SBOM_NOT_VALID_LINE,
@@ -183,6 +186,22 @@ def _settled_build_options(args: argparse.Namespace) -> BuildOptions:
     return build_options
 
 
+def _settle_mismatch_flag(args: argparse.Namespace) -> None:
+    """Warn of an ``--allow-mismatch`` with no ``--sbom`` once for the batch:
+    cleared, so not said again for each wheel."""
+    if args.allow_mismatch and args.sbom is None:
+        warn_mismatch_flag(args.project_dir or "embed-wheel", None)
+        args.allow_mismatch = False
+
+
+def _given_sbom_is_usable(args: argparse.Namespace, wheels: int) -> bool:
+    """Whether a batch of *wheels* may go on with its ``--sbom``: read once
+    first when it is for several, as each would be refused for the same file."""
+    if args.sbom is not None and wheels > 1:
+        read_given_sbom(args.sbom, again=AGAIN_EMBED)
+    return _given_sbom_is_valid(args)
+
+
 @cli_error_handler
 def _run_embed_wheel_command(args: argparse.Namespace) -> int:
     """Embed an SPDX 3 SBOM into one or more built wheels (PEP 770).
@@ -212,6 +231,7 @@ def _run_embed_wheel_command(args: argparse.Namespace) -> int:
     args.sbom_basename = checked_embed_basename(args.sbom_basename)
 
     build_options = _settled_build_options(args)
+    _settle_mismatch_flag(args)
 
     # An --sbom is embedded as is: --project-dir is not even checked (the
     # batch settle warns that it has no effect).
@@ -225,7 +245,7 @@ def _run_embed_wheel_command(args: argparse.Namespace) -> int:
     if resolved is None:
         return 1
     project_dir, project_config = resolved
-    if not _given_sbom_is_valid(args):
+    if not _given_sbom_is_usable(args, len(unique_wheels)):
         return 1
     options, pitloom_config = batch_options(args, project_dir, project_config)
     overrides = overrides_from_options(options, build_options)

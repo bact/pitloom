@@ -22,8 +22,9 @@ from pitloom.core.credential_policy import (
 from pitloom.core.enrich_config import EnrichConfig
 from pitloom.core.file_names import (
     bare_sbom_base,
+    checked_sbom_base,
     is_plain_file_name,
-    sbom_base_name,
+    warn_not_bare,
 )
 from pitloom.core.licence_settings import (
     DEFAULT_LICENSE_VARIANT,
@@ -45,8 +46,8 @@ from pitloom.core.provenance import (
     require_provenance_choices,
 )
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
-from pitloom.logging_config import configure_logging
 from pitloom.messages.config import (
+    ConfigPlace,
     Parameter,
     invalid_type,
     invalid_value,
@@ -207,6 +208,11 @@ class PitloomConfig:
     pretty: bool = False
     describe_relationship: bool | None = None
     sbom_basename: str | None = None
+    #: ``sbom-basename`` as given, and where, when Pitloom trims it: said only
+    #: by the run that names a file with it (:meth:`used_sbom_basename`).
+    sbom_basename_given: tuple[str, ConfigPlace | Parameter] | None = field(
+        default=None, compare=False, repr=False
+    )
     creators: list[Creator] = field(default_factory=list)
     tools: list[Tool] | None = None
     creation_datetime: str | None = None
@@ -259,9 +265,8 @@ class PitloomConfig:
         ``url_credentials``, size, ``id_registry`` or ``sbom_basename`` when
         the config is built, as ``loom.Run`` refuses one, not at its first use.
         A ``sbom_basename`` with white space or a trailing ``.spdx3.json``
-        keeps its base, with one ``WARNING:`` naming
-        ``PitloomConfig.sbom_basename``; ``None`` is no name (the
-        default), an empty one is refused.
+        keeps its base (:meth:`used_sbom_basename` says so); ``None`` is no
+        name (the default), an empty one is refused.
 
         Raises:
             pitloom.messages.CodedTypeError: a ``bool`` field holds another
@@ -297,11 +302,19 @@ class PitloomConfig:
             raise invalid_value(where, "non-empty", got=base)
         if not is_plain_file_name(base):
             raise invalid_value(where, "file-name", got=base)
-        if bare_sbom_base(base) != base:
-            # sbom_base_name warns: said here, before any entry point. Only
-            # then, so a library caller's own logger set-up is kept.
-            configure_logging()
-        self.sbom_basename = sbom_base_name(base, where)
+        self.sbom_basename = checked_sbom_base(base, where)
+        if self.sbom_basename != base:
+            self.sbom_basename_given = (base, where)
+
+    def used_sbom_basename(self) -> str | None:
+        """``sbom_basename``, for the run that names a file with it: a value
+        trimmed when the config was read is said here
+        (``sbom-name-invalid``), once per value, so a run that writes no file
+        of this name (``-o``, ``loom id generate``) says nothing."""
+        given = self.sbom_basename_given
+        if given is not None and bare_sbom_base(given[0]) == self.sbom_basename:
+            warn_not_bare(given[1], given[0])
+        return self.sbom_basename
 
     def _check_sizes(self) -> None:
         """Refuse a size its option does not take; keep it as an ``int``."""

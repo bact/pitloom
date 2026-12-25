@@ -357,8 +357,8 @@ def _resolve_output_path(
 ) -> Path:
     if explicit is not None:
         return explicit
-    if pitloom_config.sbom_basename:
-        return Path(sbom_file_name(pitloom_config.sbom_basename))
+    if used := pitloom_config.used_sbom_basename():
+        return Path(sbom_file_name(used))
     base = default_sbom_basename(document_name(metadata.name), metadata.version)
     return Path(base + SPDX3_JSONLD_EXTENSION)
 

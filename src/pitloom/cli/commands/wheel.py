@@ -17,6 +17,7 @@ from pitloom.assemble import (
     generate_wheel_sbom,
     generate_wheel_sbom_with_metadata,
 )
+from pitloom.assemble._generators_shared import names_registry
 from pitloom.cli.commands._embed_wheel_batch import report_embed_result
 from pitloom.cli.commands._remote_pypi import refuse_embed_of_pypi_url, run_pypi
 from pitloom.cli.commands.utils import (
@@ -34,6 +35,7 @@ from pitloom.cli.options_config import (
     add_archive_project_dir_argument,
     explicit_config_and_options,
 )
+from pitloom.core.config import PitloomConfig
 from pitloom.core.current_dir import absolute_path, current_dir
 from pitloom.core.given_file import require_readable
 from pitloom.core.inert_options import (
@@ -42,6 +44,7 @@ from pitloom.core.inert_options import (
     INERT,
     WHEEL,
     forward_options,
+    settle_configured,
     settle_inert,
 )
 from pitloom.core.no_effect import warn_no_effect
@@ -66,6 +69,23 @@ def _run_pypi_wheel(args: argparse.Namespace, url: str) -> int:
             "without --embed",
         )
     return run_pypi(args, url, WHEEL_FILE)
+
+
+def _settle_embed_options(
+    target: str, options: dict[str, Any], pitloom_config: PitloomConfig | None
+) -> None:
+    """Note, and take out of *options*, what an embedded SBOM never follows,
+    given as a flag or in *pitloom_config*."""
+    inert = INERT[EMBED_STANDALONE]
+    given = {name: options[name] for name in inert}
+    settled = settle_inert(EMBED_STANDALONE, target, given)
+    if pitloom_config is not None:
+        settle_configured(EMBED_STANDALONE, target, pitloom_config, settled)
+    options.update(dict.fromkeys(inert))
+    options.update(dict.fromkeys(EMBEDDED_SBOM_PARAMS, False))
+    if not names_registry(options["id_registry"], pitloom_config):
+        # Nothing to keep from writing: not given, for the generator.
+        options["update_id_registry"] = None
 
 
 @cli_error_handler
@@ -107,10 +127,7 @@ def _run_wheel_command(args: argparse.Namespace) -> int:
         # The same SBOM, and the same warnings, as embed-wheel without a
         # project: canonical, no relationship descriptions, no registry
         # harvest. -o writes a copy of it.
-        inert = INERT[EMBED_STANDALONE]
-        settle_inert(EMBED_STANDALONE, target, {name: options[name] for name in inert})
-        options.update(dict.fromkeys(inert))
-        options.update(dict.fromkeys(EMBEDDED_SBOM_PARAMS, False))
+        _settle_embed_options(target, options, pitloom_config)
     # With --embed, only write a standalone copy if the user explicitly
     # asked for one via -o; embedding into the wheel is the primary
     # output and shouldn't also litter cwd with a same-named file.
@@ -146,7 +163,7 @@ def _run_wheel_command(args: argparse.Namespace) -> int:
             wheel_path,
             sbom_json,
             sbom_filename=embed_filename(
-                pitloom_config.sbom_basename if pitloom_config else None
+                pitloom_config.used_sbom_basename() if pitloom_config else None
             ),
             # Already read (and warned about) by the generation above.
             identity=wheel_identity(wheel_metadata),

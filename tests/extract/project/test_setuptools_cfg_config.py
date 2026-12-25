@@ -121,8 +121,8 @@ no-creation-tool = true
     assert config.tools == []
 
 
-def test_read_setup_cfg_no_creation_tool_overrides_explicit_tool_name() -> None:
-    """``no-creation-tool = true`` forces ``tools == []`` even with creation-tool."""
+def test_read_setup_cfg_no_creation_tool_with_a_tool_name_is_refused() -> None:
+    """Neither key is the one meant: no silent drop of the tool named."""
     content = """
 [metadata]
 name = pkg
@@ -134,8 +134,8 @@ no_creation_tool = yes
 """
     with tempfile.TemporaryDirectory() as d:
         (Path(d) / "setup.cfg").write_text(content)
-        _, config = read_setup_cfg(Path(d))
-    assert config.tools == []
+        with pytest.raises(ValueError, match="must be false while a creation-tool"):
+            read_setup_cfg(Path(d))
 
 
 @pytest.mark.parametrize("value", ["maybe", ""])

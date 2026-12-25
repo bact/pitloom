@@ -315,6 +315,7 @@ _LEFT_OUT_FIELDS = {
     "creation_datetime": _IN_CREATION,
     "creation_comment": _IN_CREATION,
     "update_id_registry": _OTHER_FILE,
+    "sbom_basename_given": "how sbom_basename was written, no setting",
     "table_keys": "which keys were written, no setting",
     "provenance_schema": "one value; the statement's marker says it",
     "content_type_overrides": "each on its file's own entry",

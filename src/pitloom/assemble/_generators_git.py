@@ -23,6 +23,7 @@ from typing import Any
 
 from pitloom._sbom_io import refuse_empty_output
 from pitloom.assemble._generators import generate_project_sbom
+from pitloom.assemble._generators_shared import settle_registry_update
 from pitloom.assemble._model_generator import generate_model_sbom
 from pitloom.core.bool_arguments import checked_bools
 from pitloom.core.build_options import REMOTE_REPOSITORY_REASON, BuildOptions
@@ -33,7 +34,7 @@ from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.core.current_dir import absolute_path
 from pitloom.core.git_state import GitState
 from pitloom.core.given_path import GivenPath, given_spelling
-from pitloom.core.inert_options import GIT_MODEL, forward_options
+from pitloom.core.inert_options import GIT_MODEL, forward_options, settle_configured
 from pitloom.core.no_effect import warn_no_effect
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import ProvenanceConfig
@@ -71,11 +72,13 @@ def _git_model_sbom(
             ("project_metadata",),
             "for an AI model file (it is not a Python project)",
         )
+    forwarded = forward_options(GIT_MODEL, url, generate_model_sbom, options)
+    # Against the URL here: the callee would name the clone's file.
+    forwarded["pitloom_config"] = settle_configured(
+        GIT_MODEL, url, forwarded["pitloom_config"]
+    )
     return generate_model_sbom(
-        model.path,
-        shown=model.shown,
-        git_state=state,
-        **forward_options(GIT_MODEL, url, generate_model_sbom, options),
+        model.path, shown=model.shown, git_state=state, **forwarded
     )
 
 
@@ -215,6 +218,9 @@ def generate_git_sbom(
                     line=CONFIG_UNSAFE_REMOTE_LINE,
                     frame=GIT_FRAME,
                 )
+            update_id_registry = settle_registry_update(
+                update_id_registry, id_registry, pitloom_config, url
+            )
             return generate_project_sbom(
                 checkout.folder,
                 output_path=output_path,

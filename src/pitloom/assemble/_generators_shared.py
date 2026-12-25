@@ -19,6 +19,7 @@ from typing import Any
 
 from spdx_python_model.bindings import v3_0_1 as spdx3_bindings
 
+from pitloom.core.config import PitloomConfig
 from pitloom.core.given_path import TypedPath
 from pitloom.core.no_effect import warn_no_effect
 from pitloom.core.option_names import option_name
@@ -46,6 +47,9 @@ _PROJECT_DIR_NO_REGISTRY = (
     "without an ID registry (it only sets the registry key prefix)"
 )
 
+#: Why ``update_id_registry`` does nothing without a registry.
+_UPDATE_NO_REGISTRY = "without an ID registry (there is none to write ids to)"
+
 
 def archive_project_dir(
     project_dir: Path | str | None, registry: IdRegistry | None, subject: object
@@ -68,6 +72,34 @@ def archive_project_dir(
         warn_no_effect(subject, (option_name("project_dir"),), _PROJECT_DIR_NO_REGISTRY)
         return None
     return path
+
+
+def names_registry(
+    id_registry: str | Path | IdRegistry | None, config: PitloomConfig | None
+) -> bool:
+    """Whether a run is given an ID registry
+    (:func:`~pitloom.id_registry.resolve_registry`'s own rule): *id_registry*,
+    or *config*'s."""
+    return id_registry is not None or (
+        config is not None and config.id_registry is not None
+    )
+
+
+def settle_registry_update(
+    update: bool | None,
+    id_registry: str | Path | IdRegistry | None,
+    config: PitloomConfig | None,
+    subject: object,
+) -> bool | None:
+    """*update* (``update_id_registry`` as given, ``None`` when not), or
+    ``None`` with one ``WARNING:`` against *subject* when no ID registry is
+    named (:func:`names_registry`): there is none to write to, or to keep from
+    writing. A key of the configuration file is no option of this run, so it
+    is not noted."""
+    if update is None or names_registry(id_registry, config):
+        return update
+    warn_no_effect(subject, (option_name("update_id_registry"),), _UPDATE_NO_REGISTRY)
+    return None
 
 
 def _harvestable(obj: Any) -> bool:

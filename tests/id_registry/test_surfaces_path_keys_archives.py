@@ -207,8 +207,9 @@ def test_project_dir_with_no_effect_warns(
     project, registry = _monorepo(tmp_path)
     paths = {"wheel": wheel_of, "sdist": sdist_of}
     given = paths[target](tmp_path) if target in paths else project
-    argv = [command, str(given), "--no-update-id-registry"]
-    argv += [] if target in paths else ["--id-registry", str(registry)]
+    argv = [command, str(given)]
+    if target not in paths:
+        argv += ["--id-registry", str(registry), "--no-update-id-registry"]
     outputs: list[bytes] = []
     for extra in ([], ["--project-dir", str(project)]):
         out = tmp_path / f"out{len(outputs)}.spdx3.json"

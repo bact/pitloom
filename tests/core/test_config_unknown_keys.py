@@ -251,7 +251,7 @@ def test_known_keys_in_both_spellings_are_silent(
         "creation_comment": "c",
         "creator": [{"name": "n", "type": "person", "email": "e"}],
         "creation-tool": [{"name": "t"}],
-        "creation": {"no_creation_tool": True, "datetime": "2026-01-01T00:00:00Z"},
+        "creation": {"no_creation_tool": False, "datetime": "2026-01-01T00:00:00Z"},
         "provenance": {"preserve_source_metadata": "auto", "schema": "pitloom/2"},
         "content-type": {
             "enabled": True,

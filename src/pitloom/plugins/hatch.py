@@ -32,7 +32,7 @@ from pitloom.assemble.spdx3.document import build as assemble_spdx3
 from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core.config import PitloomConfig, read_pitloom_config
 from pitloom.core.file_names import sbom_file_name
-from pitloom.core.inert_options import HOOK, configured_options, settle_inert
+from pitloom.core.inert_options import HOOK, settle_configured
 from pitloom.core.run_route import run_settings_of
 from pitloom.core.temp_dirs import check_frame, remove_temp_dir
 from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
@@ -288,15 +288,11 @@ class PitloomBuildHook(PitloomBuildHookBase):
         pitloom_config: PitloomConfig = read_pitloom_config(
             project_dir / "pyproject.toml", source="pyproject.toml"
         )
-        settle_inert(
-            HOOK,
-            project_dir,
-            configured_options(pitloom_config),
-            configured=True,
-        )
+        settle_configured(HOOK, project_dir, pitloom_config)
+        used = pitloom_config.used_sbom_basename()
         sbom_filename: str = (
-            sbom_file_name(pitloom_config.sbom_basename)
-            if pitloom_config.sbom_basename
+            sbom_file_name(used)
+            if used
             else f"{default_hook_sbom_basename(self.metadata)}{SPDX3_JSONLD_EXTENSION}"
         )
         self._check_name_is_free(sbom_filename, build_data)

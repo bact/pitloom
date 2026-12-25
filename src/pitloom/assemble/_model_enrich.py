@@ -39,6 +39,7 @@ from pitloom.core.given_path import TypedPath
 from pitloom.core.inert_options import (
     ENRICH_STANDALONE,
     SDIST,
+    settle_configured,
     settle_inert,
 )
 from pitloom.core.models import generate_spdx_id, get_wheel_files
@@ -187,6 +188,8 @@ def enrich_model(
         settle_inert(ENRICH_STANDALONE, source_str, {"use_lockfile": use_lockfile})
     elif is_sdist_archive(Path(project_target)):
         settle_inert(SDIST, project_target, {"use_lockfile": use_lockfile})
+    if pitloom_config is not None:
+        settle_configured(ENRICH_STANDALONE, source_str, pitloom_config)
     cfg = resolve_standalone_config(
         pitloom_config,
         ConfigOverrides(

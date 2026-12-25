@@ -38,15 +38,16 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
   `[offline-unusable]`, as nothing can be fetched.
 - `-v` / `--verbose` -- `INFO:` lines: every effective option and its source
   for `project`/`generate` on a project or sdist; the version, target and
-  output path for `wheel`/`env`/`model`/`enrich`; a no-effect `WARNING:` on
-  `embed-wheel` and `generate` for other targets.
+  output path for `wheel`/`env`/`model`/`enrich` and for `generate` on a
+  model; a no-effect `WARNING:` on `embed-wheel --sbom`.
 - `--creator-name NAME` (repeatable), `--creator-type TYPE`, `--creator-email
   EMAIL` -- who created the SBOM (BSI: a person or organisation with an
   e-mail); the first creator that is not a `software-agent` is also the main
   package's supplier, never a dependency's or a model's. `--creation-datetime
   ISO8601`, else `SOURCE_DATE_EPOCH`, else the clock, sets `created`: pin
   one for a bit-for-bit reproducible SBOM. `--creation-comment`,
-  `--creation-tool`/`--no-creation-tool` set the rest of the creation info.
+  `--creation-tool` or `--no-creation-tool` (not both: `option-conflict`)
+  set the rest of the creation info.
   An empty or blank `--creator-name`, `--creator-email` or `--creation-tool`
   is a usage error (`must be a non-empty string`, `[option-invalid]`, exit 2).
 - `--enrich` / `--no-enrich` -- Pitloom's own deterministic, local,
@@ -158,7 +159,7 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
 - `--id-registry FILE` -- declare the Loom ID registry for this run.
 - `--update-id-registry`/`--no-update-id-registry` -- add newly minted
   ids to the declared registry (on by default; a `WARNING:` where it has
-  no effect). Both registry flags: [id-registry.md](id-registry.md).
+  no effect, as with no registry declared). Both registry flags: [id-registry.md](id-registry.md).
   `--project-dir DIR` on `wheel`/`project <sdist>` keys their files below
   DIR in a registry rooted above it (reads nothing from DIR).
 - `--refuse-url-credentials` (also `loom merge`, `loom id generate`/`import`)

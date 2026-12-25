@@ -228,6 +228,19 @@ def test_a_build_flag_has_no_effect_and_is_said_once(
     assert fetched["url"] == _URL
 
 
+def test_a_registry_update_with_no_registry_names_the_url(
+    fetched: dict[str, object],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert _run(monkeypatch, tmp_path, "project", _URL, "--update-id-registry") == 0
+    err = capsys.readouterr().err
+    said = [line for line in err.splitlines() if "without an ID registry" in line]
+    assert len(said) == 1 and said[0].startswith(f"WARNING: Options: {_URL}: ")
+    assert fetched["url"] == _URL
+
+
 def test_a_failure_to_read_the_fetched_project_names_the_projects_below(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

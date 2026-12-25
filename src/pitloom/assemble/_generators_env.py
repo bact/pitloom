@@ -18,7 +18,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from pitloom._sbom_io import refuse_empty_output, write_sbom_output
-from pitloom.assemble._generators_shared import _sync_registry
+from pitloom.assemble._generators_shared import _sync_registry, settle_registry_update
 from pitloom.assemble.spdx3.document import build_deployed
 from pitloom.core.bool_arguments import checked_bools
 from pitloom.core.config import PitloomConfig
@@ -75,6 +75,9 @@ def generate_env_sbom(
     """
     configure_logging()
     refuse_empty_output(output_path)
+    update_id_registry = settle_registry_update(
+        update_id_registry, id_registry, pitloom_config, "env"
+    )
     cfg = resolve_standalone_config(
         pitloom_config,
         ConfigOverrides(
