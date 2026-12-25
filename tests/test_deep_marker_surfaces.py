@@ -101,8 +101,15 @@ _ROUTES = {
             "setup.cfg": "[metadata]\nname = demo\nversion = 1.0\n[options]\n"
             f"install_requires =\n    alpha\n    {_DEEP}\n"
             f"[options.extras_require]\nx =\n    {_DEEP}\n"
-            f"y:os_name == 'a' =\n    {_DEEP}\n",
+            f"y =\n    {_DEEP}\n",
             "setup.py": "from setuptools import setup\nsetup()\n",
+        }
+    ),
+    "setup-py-extra-marker": _project(
+        {
+            "setup.py": "from setuptools import setup\n"
+            "setup(name='demo', version='1.0', install_requires=['alpha'],\n"
+            f"      extras_require={{'y:os_name == \"a\"': [{_DEEP!r}]}})\n"
         }
     ),
     "sdist-pkg-info": _sdist,

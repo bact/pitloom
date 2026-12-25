@@ -17,6 +17,7 @@ import logging
 import os
 import tarfile
 import zipfile
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -24,18 +25,24 @@ import pytest
 from pitloom.assemble.spdx3.fragments import fragment_files
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.core.given_file import require_readable
-from pitloom.extract import scanner_project
+from pitloom.core.path_confine import NotRegularFileError, OutsideRootError
+from pitloom.extract import _model_folder, scanner_project
 from pitloom.extract._model_left_out import LeftOut
+from pitloom.extract._model_named import read_model_directory
 from pitloom.extract._model_named_check import named_candidate
+from pitloom.extract.model_target import model_files_in, resolve_sbom_target
 from pitloom.extract.project import _sdist_scan
 from pitloom.extract.project._readable import refuse_unreadable_project
 from pitloom.messages import CodedOSError, code_of
 from pitloom.messages.files import SBOM_USE
 from tests._code_records import coded
+from tests._model_fixtures import copy_directory_fixture
 from tests._unreadable import refused
+from tests.extract.model_grouping._grouping_fixtures import put_read, put_unread
 
 pytestmark = pytest.mark.platform
 
+_F = AiModelFormat
 _LOG = logging.getLogger("pitloom.test")
 
 
@@ -54,6 +61,8 @@ def test_what_is_gone_is_left_to_the_read(
         named_candidate(gone.with_suffix(".gguf"), None).sniff()
     assert code_of(caught.value) is None
     held = LeftOut(_LOG)
+    for swapped in (NotRegularFileError(), OutsideRootError()):  # since it was listed
+        held.unread("p", swapped, _F.GGUF)
     held.unlisted(gone, "gone")
     held.unlisted(tmp_path, "there")
     held.say()
@@ -113,11 +122,17 @@ def _says_the_sdist(error: CodedOSError, path: Path) -> None:
 
 @pytest.mark.parametrize("suffix", [".zip", ".tar.gz"])
 @pytest.mark.parametrize("step", ["open", "list", "member", "caller"])
+@pytest.mark.parametrize("number", [errno.EIO, errno.ENOENT, None])
 def test_an_error_is_the_archives_only_where_it_is_read(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, suffix: str, step: str
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    suffix: str,
+    step: str,
+    number: int | None,
 ) -> None:
     """A bad disk at each step is the archive's, coded; what the caller does
-    while it is open is not."""
+    while it is open is not, nor is an archive that is gone, or one that is
+    damaged (``gzip.BadGzipFile``: no errno) refused."""
     path = tmp_path / f"demo-1.0{suffix}"
     (tmp_path / "LICENSE").write_bytes(b"MIT")
     if suffix == ".zip":
@@ -126,7 +141,7 @@ def test_an_error_is_the_archives_only_where_it_is_read(
     else:
         with tarfile.open(path, "w:gz") as tar:
             tar.add(tmp_path / "LICENSE", "demo-1.0/PKG-INFO")
-    failed = OSError(errno.EIO, os.strerror(errno.EIO))
+    failed = OSError("bad") if number is None else OSError(number, os.strerror(number))
 
     def fails(*_args: object, **_kwargs: object) -> None:
         raise failed
@@ -147,8 +162,79 @@ def test_an_error_is_the_archives_only_where_it_is_read(
     if step == "caller":
         with pytest.raises(OSError) as own, _sdist_scan._opened(path, None):
             raise failed
-        assert own.value is caught.value is failed
+        assert own.value is failed
+    if step == "caller" or number != errno.EIO:
+        assert caught.value is failed
         return
     assert isinstance(caught.value, CodedOSError)
     assert caught.value.errno == errno.EIO
     _says_the_sdist(caught.value, path)
+
+
+def _put_pointer(folder: Path) -> None:
+    text = b"version https://git-lfs.github.com/spec/v1\noid sha256:%s\nsize 9\n"
+    (folder / "p.gguf").write_bytes(text % (b"a" * 64))
+
+
+def _put_marked(folder: Path) -> None:
+    found = copy_directory_fixture(_F.TF_SAVEDMODEL, folder)
+    for path in found.iterdir():
+        path.rename(folder / path.name)
+
+
+#: What a folder holds beside the ``m.safetensors`` the system refuses, and
+#: how its read ends: with a model, or for the code of another cause.
+_FOLDERS: dict[str, tuple[Callable[[Path], object], str | None]] = {
+    "too-many-unread": (
+        lambda folder: [
+            put_unread(fmt, folder) for fmt in (_F.FLAX, _F.RUST_OT, _F.OPENVINO)
+        ],
+        "model-ambiguous/over-cap",
+    ),
+    "pointer": (_put_pointer, "lfs-pointer"),
+    "one-unread": (lambda folder: put_unread(_F.FLAX, folder), None),
+    "one-read": (
+        lambda folder: put_read(_F.SAFETENSORS, folder, "z.safetensors"),
+        None,
+    ),
+    "itself": (_put_marked, None),
+}
+
+
+@pytest.mark.parametrize("case", _FOLDERS)
+def test_what_a_folder_leaves_out_is_said_however_its_read_ends(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    case: str,
+) -> None:
+    """Each end of the read says the file it could not look at, once."""
+    monkeypatch.setattr(_model_folder, "MAX_FOLDER_CANDIDATES", 2)
+    put, code = _FOLDERS[case]
+    folder = tmp_path / "d"
+    put_read(_F.SAFETENSORS, folder, "m.safetensors")
+    put(folder)
+    with refused(folder / "m.safetensors", monkeypatch):
+        if code is None:
+            assert resolve_sbom_target(folder, subject="d").model is not None
+        else:
+            with pytest.raises(ValueError) as caught:
+                resolve_sbom_target(folder, subject="d")
+            assert code_of(caught.value) == code
+        if case in ("one-read", "one-unread"):
+            assert len(model_files_in(folder)) == 1  # its own reading, said too
+    held = [text for found, text in coded(caplog) if found == "file-unreadable"]
+    assert len(held) == 1 + (code is None and case != "itself")
+    assert all("m.safetensors: could not read header" in text for text in held)
+
+
+def test_a_directory_recognised_by_another_marker_says_the_one_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    folder = tmp_path / "d"
+    _put_marked(folder)
+    (folder / "_CHECKPOINT_METADATA").write_text('{"item_handlers": {}}')
+    with refused(folder / "saved_model.pb", monkeypatch):
+        read_model_directory(folder)
+    said = [text for code, text in coded(caplog) if code == "file-unreadable"]
+    assert "saved_model.pb: could not read header" in said[0]

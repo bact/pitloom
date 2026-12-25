@@ -16,7 +16,7 @@ import pytest
 from packaging.requirements import InvalidRequirement, Requirement
 from packaging.utils import canonicalize_name
 
-from pitloom.core import requirements
+from pitloom.core import _extra_expansion, requirements
 from pitloom.core.internal_error import InternalError
 from pitloom.core.pep508 import MAX_MARKER_NESTING
 from pitloom.core.requirements import (
@@ -325,7 +325,7 @@ def test_expansion_over_a_cap_keeps_self_references(
     """``_CAPPED`` takes 5 entries (3 read, 2 copied) and nests 2 markers.
     Over a cap every self-reference is kept as declared, with one
     ``WARNING:`` naming the table; *quiet* silences it."""
-    monkeypatch.setattr(requirements, cap, limit)
+    monkeypatch.setattr(_extra_expansion, cap, limit)
     with caplog.at_level(logging.WARNING):
         flat = flatten_optional_dependencies(
             [], _CAPPED, "demo", source=_SRC, quiet=quiet
@@ -458,15 +458,14 @@ def test_an_extra_entry_that_does_not_parse_again_is_skipped(
     marker is joined (packaging before 26.3 writes a marker value holding
     ``"`` as ``"a"b"``; simulated here for every packaging version) is
     skipped with one ``WARNING:``, and the extra's next entry kept."""
-    # pylint: disable-next=protected-access
-    real = requirements._with_marker
+    real = requirements.with_marker
 
     def with_marker(text: str, marker: str | None) -> str:
         if text.startswith("bad"):
             raise InvalidRequirement("does not parse again")
         return real(text, marker)
 
-    monkeypatch.setattr(requirements, "_with_marker", with_marker)
+    monkeypatch.setattr(requirements, "with_marker", with_marker)
     with caplog.at_level(logging.WARNING):
         flat = flatten_optional_dependencies([], {"dev": ["bad", "ok"]}, source=_SRC)
     assert flat == ['ok; extra == "dev"']

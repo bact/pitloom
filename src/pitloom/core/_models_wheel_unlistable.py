@@ -106,9 +106,7 @@ def _refuses_listing(directory: PurePath) -> bool:
     try:
         with os.scandir(directory):
             return False
-    except NotADirectoryError:
-        return False
-    except OSError as exc:
+    except OSError as exc:  # one that is no directory is as one missing
         return not is_missing_errno(exc)
 
 

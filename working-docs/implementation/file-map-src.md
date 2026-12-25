@@ -183,6 +183,7 @@ pitloom/
 │       │   ├── pep508.py  # Every PEP 508 requirement and marker Pitloom parses
 │       │   ├── no_effect.py  # warn_no_effect(): the one "has no effect" WARNING: shape
 │       │   ├── requirements.py  # Requires-Dist strings of a built wheel: names canonicalised, extras tagged
+│       │   ├── _extra_expansion.py  # An extra naming the project's own extras, expanded: Expansion
 │       │   ├── project.py  # ProjectMetadata, ProjectFile
 │       │   ├── provenance.py  # ProvenanceConfig, provenance-string parser, builders and sanitiser
 │       │   ├── scalar_text.py  # The one spelling of a scalar as text

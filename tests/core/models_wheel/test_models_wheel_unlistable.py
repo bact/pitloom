@@ -200,19 +200,22 @@ def test_a_path_that_only_its_own_look_refuses_is_named_itself(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     """A directory that lists but is not searchable names the path in it; a
-    file, which has no listing, none. Outside the block nothing is kept."""
-    (tmp_path / "src" / "a").mkdir(parents=True)
-    (tmp_path / "f").write_bytes(b"")
-    named = [str(tmp_path / "src" / "a"), str(tmp_path / "f")]
+    file, which has no listing, none. Nor is one above the project (``/home``
+    lists for few) the one that refused. Outside the block nothing is kept."""
+    root = tmp_path / "p"
+    (root / "src" / "a").mkdir(parents=True)
+    (root / "f").write_bytes(b"")
+    named = [str(root / "src" / "a"), str(root / "f")]
     denied = mock.Mock(side_effect=PermissionError(errno.EACCES, "denied"))
     monkeypatch.setattr(_models_wheel_unlistable, "stat_if_present", denied)
-    note_refused(named, tmp_path)
+    note_refused(named, root)
     with (
         caplog.at_level(logging.WARNING),
-        unlistable_with(tmp_path / "src" / "a", errno.EACCES, monkeypatch),
-        warn_unlistable_dirs(tmp_path),
+        unlistable_with(tmp_path, errno.EACCES, monkeypatch),
+        unlistable_with(root / "src" / "a", errno.EACCES, monkeypatch),
+        warn_unlistable_dirs(root),
     ):
-        note_refused(named, tmp_path)
+        note_refused(named, root)
     assert [m.partition(":")[0] for m in _dir_warnings(caplog)] == ["DIR=src/a"]
 
 
