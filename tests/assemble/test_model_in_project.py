@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -22,10 +23,11 @@ import pytest
 from pitloom.assemble import enrich_model, generate_project_sbom
 from pitloom.core.ai_metadata import AiModelFormat
 from pitloom.id_registry import AI_PACKAGE_TYPE, IdRegistry, RegistryEntry
-from pitloom.logging_config import configure_logging, unsaid_lines
+from pitloom.logging_config import configure_logging, unsaid_lines, warn_once
 from pitloom.messages import CodedFileNotFoundError, code_of
 from pitloom.messages.fragments import warn_reference_not_found
-from tests._model_fixtures import unread_files
+from tests._model_fixtures import copy_directory_fixture, unread_files
+from tests._symlink import CAN_SYMLINK
 
 pytestmark = pytest.mark.platform  # files written, linked and compared
 
@@ -155,6 +157,8 @@ def test_two_models_of_the_same_bytes(tmp_path: Path, linked: bool) -> None:
     want = ids["demo/b/m.safetensors"]
     assert ids["demo/a/m.safetensors"] != want
     assert _subject(second, project) == want
+    # ``..`` in the path: not taken off by its spelling
+    assert _subject(first.parent / ".." / "b" / second.name, project) == want
     if not linked:
         away = tmp_path / "away"
         away.mkdir()
@@ -175,6 +179,140 @@ def test_a_link_and_a_copy_are_the_model_of_their_content(tmp_path: Path) -> Non
     (away / "m.safetensors").unlink()
     os.link(model, away / "m.safetensors")
     assert _subject(away / "m.safetensors", project) == want
+
+
+def _package(folder: Path) -> Path:
+    package = copy_directory_fixture(AiModelFormat.COREML_PACKAGE, folder)
+    (folder / "README.md").write_bytes(_CARD.format("package").encode())
+    return package
+
+
+def test_a_model_directory_and_a_copy_of_one(tmp_path: Path) -> None:
+    project = _project(tmp_path / "p", "c")
+    for folder in "ab":
+        package = _package(project / "demo" / folder)
+    with (package / "Manifest.json").open("ab") as manifest:
+        manifest.write(b" ")
+    ids = _models(project)
+    want = ids[f"demo/b/{package.name}/Manifest.json"]
+    assert ids[f"demo/a/{package.name}/Manifest.json"] != want
+    assert _subject(package, project) == want
+    copied = tmp_path / "away" / package.name
+    shutil.copytree(package, copied)
+    (copied.parent / "README.md").write_bytes(_CARD.format("x").encode())
+    assert _subject(copied, project) == want
+    with (copied / "Manifest.json").open("ab") as manifest:
+        manifest.write(b" ")
+    with pytest.raises(CodedFileNotFoundError):
+        enrich_model(copied, project_target=project)
+
+
+def test_a_model_directory_that_is_another_serialisation(tmp_path: Path) -> None:
+    project = _project(tmp_path / "p", "a")
+    folder = project / "demo" / "b"
+    package = _package(folder)
+    _safetensors(folder / f"{package.stem}.safetensors", "b")
+    (folder / "config.json").write_bytes(b'{"model_type": "bert"}')
+    ids = _models(project)
+    want = ids[f"demo/b/{package.stem}.safetensors"]
+    assert ids[f"demo/b/{package.name}/Manifest.json"] == want
+    assert _subject(package, project) == want
+    # ``..`` in the paths: the file system is asked
+    given = folder / ".." / "b" / package.name
+    assert _subject(given, folder / ".." / "..") == want
+
+
+def test_a_copy_of_two_models_of_the_same_bytes(tmp_path: Path) -> None:
+    """The name says which; where it does not, the copy is of none."""
+    project = _project(tmp_path / "p", "a", "b")
+    first, second = (project / "demo" / f / "m.safetensors" for f in "ab")
+    second.unlink()
+    second = second.with_name("n.safetensors")
+    second.write_bytes(first.read_bytes())
+    away = tmp_path / "away"
+    away.mkdir()
+    (away / "README.md").write_bytes(_CARD.format("x").encode())
+    for name in ("m", "n"):
+        shutil.copyfile(first, away / f"{name}.safetensors")
+    ids = _models(project)
+    want = ids["demo/b/n.safetensors"]
+    assert _subject(away / "n.safetensors", project) == want
+    _safetensors(project / "demo" / "c" / "m.safetensors", "a")
+    with pytest.raises(CodedFileNotFoundError):
+        enrich_model(away / "m.safetensors", project_target=project)
+
+
+@pytest.mark.skipif(not CAN_SYMLINK, reason="needs the right to make a symlink")
+def test_a_folder_above_a_linked_one_is_the_file_systems(tmp_path: Path) -> None:
+    project = _project(tmp_path / "p", "b")
+    (tmp_path / "far" / "deep").mkdir(parents=True)
+    _safetensors(tmp_path / "far" / "m.safetensors", "far")
+    (project / "demo" / "b" / "lk").symlink_to(tmp_path / "far" / "deep", True)
+    given = os.path.join(project, "demo", "b", "lk", "..", "m.safetensors")
+    with pytest.raises(CodedFileNotFoundError):
+        enrich_model(given, project_target=project)
+
+
+@pytest.mark.skipif(not CAN_SYMLINK, reason="needs the right to make a symlink")
+@pytest.mark.parametrize("src", [False, True], ids=["flat", "src"])
+def test_a_file_listed_twice_through_a_linked_folder(tmp_path: Path, src: bool) -> None:
+    """setuptools lists the files of both folders, which are on disk the same:
+    two models of one file."""
+    project = _project(tmp_path / "p", "a")
+    (project / "pyproject.toml").write_bytes(
+        b'[build-system]\nrequires = ["setuptools"]\n'
+        b'build-backend = "setuptools.build_meta"\n'
+        b'[project]\nname = "demo"\nversion = "1.0"\n[tool.setuptools]\n'
+        b'packages = ["demo", "demo.a", "demo.c"]\n'
+        + (b'package-dir = {"" = "src"}\n' if src else b"")
+        + b'[tool.setuptools.package-data]\n"*" = ["*.safetensors"]\n'
+    )
+    if src:
+        (project / "src").mkdir()
+        (project / "demo").rename(project / "src" / "demo")
+    package = project / "src" / "demo" if src else project / "demo"
+    (package / "c").symlink_to(package / "a", True)
+    ids = _models(project)
+    assert len(set(ids.values())) == 2
+    got = {f: _subject(package / f / "m.safetensors", project) for f in "ac"}
+    first = ids["demo/a/m.safetensors"]
+    assert got == {"a": first, "c": first if src else ids["demo/c/m.safetensors"]}
+
+
+def test_a_model_directory_whose_file_is_the_projects_model(tmp_path: Path) -> None:
+    """The project's SBOM lists the readable file in the directory, not the
+    directory."""
+    project = _project(tmp_path / "p", "a")
+    saved = copy_directory_fixture(AiModelFormat.TF_SAVEDMODEL, project / "demo" / "b")
+    _safetensors(saved / "m.safetensors", "saved")
+    (saved.parent / "README.md").write_bytes(_CARD.format("saved").encode())
+    ids = _models(project)
+    held = [name for name in ids if name.startswith(f"demo/b/{saved.name}/")]
+    assert len({ids[name] for name in held}) == 1
+    assert _subject(saved, project) == ids[held[0]]
+
+
+def test_a_registry_does_not_overrule_the_projects_sbom(tmp_path: Path) -> None:
+    """One id held for two files goes to one of them; a file the project
+    leaves out is none of its models, whatever the registry holds."""
+    project = _project(tmp_path / "p", "a", "b", "c")
+    with (project / "pyproject.toml").open("ab") as config:
+        config.write(b'[tool.hatch.build]\nexclude = ["demo/c/**"]\n')
+    path = tmp_path / "ids.json"
+    registry = IdRegistry("https://example.org/ids", path=path)
+    registry.generate([project / "demo"], tmp_path)
+    keys = [(AI_PACKAGE_TYPE, f"p/demo/{f}/m.safetensors") for f in "ab"]
+    one, two = (registry.elements[key] for key in keys)
+    registry.elements[keys[1]] = RegistryEntry(one.spdx_id, two.sha256)
+    registry.save()
+    ids = _models(project, id_registry=path)
+    want = ids["demo/b/m.safetensors"]
+    assert ids["demo/a/m.safetensors"] == one.spdx_id != want
+    model = project / "demo" / "b" / "m.safetensors"
+    assert _subject(model, project, id_registry=path) == want
+    with pytest.raises(CodedFileNotFoundError):
+        left_out = project / "demo" / "c" / "m.safetensors"
+        enrich_model(left_out, project_target=project, id_registry=path)
 
 
 @pytest.mark.parametrize("folders", [("a",), ("a", "b")], ids=["one", "two"])
@@ -215,7 +353,12 @@ def test_lines_are_written_again_after_the_block(
     configure_logging()
     with pytest.raises(ValueError, match="stop"), unsaid_lines():
         warn_reference_not_found(log, spdx_id="u#1", prop="to", reference="u#2")
+        warn_once(log, "key", "said once")  # is still to be said
         raise ValueError("stop")
     assert capfd.readouterr().err == ""
     warn_reference_not_found(log, spdx_id="u#1", prop="to", reference="u#2")
-    assert "ELEMENT=u#1" in capfd.readouterr().err
+    for _ in range(2):
+        warn_once(log, "key", "said once")
+    err = capfd.readouterr().err
+    assert "ELEMENT=u#1" in err
+    assert err.count("said once") == 1

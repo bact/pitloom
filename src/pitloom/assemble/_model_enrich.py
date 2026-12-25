@@ -262,15 +262,13 @@ def enrich_model(
     # directory, the key from the registry's root (with --project-dir, the
     # project's registry).
     read_sha256 = functools.cache(functools.partial(model_file_sha256, model_path))
-    entity_spdx_id = model_registry_id(
-        resolved_registry, model, model_path, read_sha256
-    )
+    entity_spdx_id = None
     base_doc_identity = None
     if base is not None:
         with project_document(*base, resolved_registry) as (doc, doc_uuid):
             base_doc_identity = doc.project.name, doc_uuid
             # An sdist's SBOM reads no model.
-            if entity_spdx_id is None and not base[0].is_file():
+            if not base[0].is_file():
                 entity_spdx_id = model_id_in_project(
                     doc,
                     doc_uuid,
@@ -278,6 +276,12 @@ def enrich_model(
                     resolved_registry,
                     (model_path, model.resolve_name()[0], read_sha256),
                 )
+    # The id its SBOM gives the file is the project's to say; a registry can
+    # hold a model that the project leaves out, or one id for two.
+    if entity_spdx_id is None:
+        entity_spdx_id = model_registry_id(
+            resolved_registry, model, model_path, read_sha256
+        )
 
     exporter = build_enrichment_fragment(
         model,
