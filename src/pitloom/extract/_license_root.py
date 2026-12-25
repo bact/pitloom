@@ -67,7 +67,7 @@ from pitloom.extract._license_root_read import (
     subject_of,
 )
 from pitloom.extract._license_root_record import Statements, licence_record
-from pitloom.extract._license_root_statements import with_metadata
+from pitloom.extract._license_root_statements import disputed_texts, with_metadata
 from pitloom.extract._license_root_variant import variant_beside
 from pitloom.extract._license_statement import (
     NEAR_MISS,
@@ -110,6 +110,10 @@ class RootLicences(NamedTuple):
     declared: tuple[RootLicence, ...] = ()
     concluded: RootLicence | None = None
     record: ConflictRecord | None = None
+    #: The texts whose credentials are masked wherever the SBOM states them
+    #: (:func:`~pitloom.extract._license_root_statements.disputed_texts`), not
+    #: in *record* alone.
+    disputed: tuple[str, ...] = ()
 
     def recorded_in(self, provenance: dict[str, str]) -> dict[str, str]:
         """*provenance*, the main package's, with the entry of the first
@@ -452,7 +456,9 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
         # A file's own text or placeholder, with nothing beside it.
         name, entry = metadata.license_name, metadata.provenance.get(DECLARED_KEY)
         only = (RootLicence(name, entry),) if entry and name.strip() else ()
-        return RootLicences(only, caller)
+        texts = disputed_texts(metadata.field_conflicts.get(DECLARED_KEY, ()))
+        return RootLicences(only, caller, disputed=texts)
+    disagree = _disagree_beside(heard.listed, declared, caller)
     said = Statements(
         declared,
         heard.stated,
@@ -460,7 +466,7 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
         kept=heard.settled or next(iter(heard.listed), main),
         nameless=[r for r in heard.stated if r.is_value and r not in declared],
         concluded=caller or concluded,
-        disagree=_disagree_beside(heard.listed, declared, caller),
+        disagree=disagree,
     )
     reads = [r for r in (main, *heard.stated, *heard.others) if r is not None]
     said = with_metadata(said, metadata, reads, conflicts, heard.left_out)
@@ -469,4 +475,15 @@ def read_root_licences(metadata: ProjectMetadata) -> RootLicences:
         concluded = noted(concluded, heard.left_out)
     elif heard.left_out:
         licences[0] = noted(licences[0], heard.left_out)
-    return RootLicences(tuple(licences), caller or concluded, licence_record(said))
+    concluded = caller or concluded
+    differing = [one.value for one in (*licences, concluded) if one is not None]
+    if not disagree or recorded.issuperset(
+        _licence_of(r.licence.value) for r in declared
+    ):
+        differing = []
+    return RootLicences(
+        tuple(licences),
+        concluded,
+        licence_record(said),
+        disputed_texts(conflicts, differing),
+    )

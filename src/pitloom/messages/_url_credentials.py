@@ -103,6 +103,14 @@ CONFLICT_KEPT_LINE: Final = Line(
     template="URL=%(url)s: holds a credential that a conflict record holds; "
     "a statement of an earlier release still states it; remove it from the source",
 )
+#: The same, where the record alone is masked: another field of the SBOM (the
+#: text of a licence declared) states it as its source does.
+CONFLICT_WRITTEN_LINE: Final = Line(
+    level="WARNING",
+    template="URL=%(url)s: holds a credential that a conflict record holds; "
+    "the record states it masked, another field of the SBOM as written; "
+    "remove it from the source",
+)
 #: The ``[tool.pitloom]`` key that accepts a value by its fingerprint, as the
 #: Hatchling hook's refusal names it.
 ACCEPT_SETTING: Final = "accept-url-credentials"
@@ -242,7 +250,7 @@ CREDENTIALS_UNSAFE_MASKED: Final = Message(
 CREDENTIALS_UNSAFE_CONFLICT_MASKED: Final = Message(
     code="credentials-unsafe/conflict-masked",
     condition="unsafe",
-    lines=(CONFLICT_MASKED_LINE, CONFLICT_KEPT_LINE),
+    lines=(CONFLICT_MASKED_LINE, CONFLICT_KEPT_LINE, CONFLICT_WRITTEN_LINE),
     summary="A conflict record of the SBOM (two sources stating a field "
     "differently) holds a value with a credential: a user name or password in "
     "a URL, a query parameter named like a secret, an access token or an "
@@ -251,7 +259,10 @@ CREDENTIALS_UNSAFE_CONFLICT_MASKED: Final = Message(
     "that credential wherever else it stands in the SBOM; an id is never "
     "changed, nor a statement an earlier release wrote (a merged "
     "fragment's): one that holds the credential, or that cannot be read "
-    "and so may, is said to still state it. "
+    "and so may, is said to still state it. A record of a licence that "
+    "Pitloom adds only to report changes no licence of the SBOM: a "
+    "credential in a licence text is masked in that record alone, and the "
+    "line says where another field states it as written. "
     "The values are compared as the sources state them.",
     did="Wrote the SBOM with the credential masked, but in a statement of an "
     "earlier release, left as written; said once per value of "
@@ -263,7 +274,9 @@ CREDENTIALS_UNSAFE_CONFLICT_MASKED: Final = Message(
     advice="Tell the user which value, as the line shows it. Where the line "
     "says a statement of an earlier release still states it, the SBOM carries "
     "the credential: they remove it from that fragment or generate the "
-    "fragment again. Otherwise the SBOM does "
+    "fragment again. Where it says another field states it as written, the "
+    "SBOM carries it too: they remove it from the source and generate the "
+    "SBOM again. Otherwise the SBOM does "
     "not carry the credential. Either way it is in the "
     "project's files and their history, so they should consider it exposed, "
     "rotate it and remove it from the source. "

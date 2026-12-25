@@ -8,7 +8,8 @@ ruling, 2026-12-24), wherever the SBOM states that value, an id apart:
 :func:`mask_conflict_records`, over every ``conflict`` Annotation of the graph
 as written, whoever built it (a metadata, licence, base-model or dependency
 conflict, a merged fragment's), then :meth:`Records.copied` for each other
-string.
+string. The copy a record alone has to mask (:class:`Limits`) is masked in
+that record, and what else states the value stays as it is.
 
 It runs on the graph, after every comparison: two values that differ only in
 the credential are still two values, and two candidates.
@@ -22,9 +23,9 @@ from __future__ import annotations
 
 import json
 from bisect import bisect_left
-from collections.abc import Iterable, Iterator
+from collections.abc import Collection, Iterable, Iterator
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Final, NamedTuple
 
 from pitloom.core.canonical_json import canonical_json, json_int
 from pitloom.core.internal_error import reraise_internal
@@ -48,10 +49,30 @@ from pitloom.export._spdx3_credentials._find import (
 )
 from pitloom.export._spdx3_credentials._pieces import Pieces, is_one_url
 
-__all__ = ["Records", "mask_conflict_records", "masked_record_value"]
+__all__ = [
+    "NO_LIMITS",
+    "Limits",
+    "Records",
+    "mask_conflict_records",
+    "masked_record_value",
+]
 
 #: The keys of a conflict statement that hold no value: its ids and its form.
 _KEPT_KEYS = STATEMENT_ID_KEYS | {"kind", "schema"}
+
+
+class Limits(NamedTuple):
+    """Which conflict records mask no other copy of what they hold."""
+
+    #: The ids of the records masked in their own copy alone.
+    own: Collection[str] = ()
+    #: The texts masked wherever the SBOM states them, in those records too,
+    #: whether or not a record holds them.
+    texts: Collection[str] = ()
+
+
+#: Every record masks each copy.
+NO_LIMITS: Final = Limits()
 
 
 def _secret_masked(text: str, pieces: Pieces) -> str:
@@ -88,7 +109,11 @@ class Records:
 
     #: Each string of a record masked, to its mask.
     masks: dict[str, str] = field(default_factory=dict)
-    #: Each credential of them.
+    #: The same of a string masked in the record alone.
+    own: dict[str, str] = field(default_factory=dict)
+    #: Those of :attr:`masks` that no record holds and nothing stated yet.
+    unmet: set[str] = field(default_factory=set)
+    #: Each credential of :attr:`masks`.
     pieces: Pieces = field(default_factory=Pieces)
     #: Each line of them masked, to its mask, both without surrounding space.
     lines: dict[str, str] = field(default_factory=dict)
@@ -116,11 +141,15 @@ class Records:
         if not self.masks:
             return text
         masked = self.masks.get(text)
-        if masked is None:
+        if masked is not None:
+            self.unmet.discard(masked)
+        else:
             masked = self.pieces.replaced(text)
             masked = "\n".join(
                 self.lines.get(line, line) for line in masked.split("\n")
             )
+            if masked != text:
+                self.unmet.clear()
         if masked != text:
             self.produced.add(masked)
         return masked
@@ -147,6 +176,23 @@ class Records:
             if not self._held.isdisjoint(one.keys()):
                 found.add(masked)
         return found
+
+    def own_written(self, texts: Iterable[str]) -> set[str]:
+        """The masks of :attr:`own` whose credential one of *texts*, the
+        strings of the graph as written, still states."""
+        pieces = {raw: Pieces() for raw in self.own}
+        every = Pieces()
+        for raw, one in pieces.items():
+            one.learn(raw)
+            every.learn(raw)
+        held: set[str] = set()
+        for text in texts if pieces else ():
+            held |= every.found(text)
+        return {
+            self.own[raw]
+            for raw, one in pieces.items()
+            if not held.isdisjoint(one.keys())
+        }
 
     def cut(self, name: str) -> str:
         """*name*, the first words of a text cut with ``...``, masked when it
@@ -245,12 +291,50 @@ def _record(element: dict[str, Any]) -> tuple[Any, list[str]] | None:
     return None
 
 
-def mask_conflict_records(graph: list[dict[str, Any]]) -> Records:
-    """Mask, in place, each credential in a conflict record of *graph*; what
-    was masked. A record not in the canonical form is written in it."""
+def _mask_own(graph: list[dict[str, Any]], limits: Limits, records: Records) -> None:
+    """Mask, in place, each string of a record of ``limits.own`` in that
+    record alone, unless another record or a text of *limits* holds its
+    credential: that one is masked everywhere."""
+    own: list[tuple[dict[str, Any], Any, list[str]]] = []
+    shared = Pieces()
+    whole = set(limits.texts)
+    for element in graph if limits.own else ():
+        record = _record(element)
+        if record is None:
+            continue
+        if element.get("spdxId") in limits.own:
+            own.append((element, *record))
+        else:
+            whole.update(record[1])
+    for text in whole if own else ():
+        shared.learn(text)
+    for element, data, strings in own:
+        alone = Records()
+        for value in dict.fromkeys(strings):
+            one = Pieces()
+            one.learn(value)
+            if value in whole or not shared.keys().isdisjoint(one.keys()):
+                continue
+            masked = _secret_masked(value, one)
+            if masked != value:
+                alone.add(value, masked)
+        if alone.masks:
+            masked_data = _masked_node(data, "", alone, True)
+            element["statement"] = canonical_json(masked_data)
+            records.own.update(alone.masks)
+            records.produced.update(alone.masks.values())
+
+
+def mask_conflict_records(
+    graph: list[dict[str, Any]], limits: Limits = NO_LIMITS
+) -> Records:
+    """Mask, in place, each credential in a conflict record of *graph*, by its
+    *limits*; what was masked. A record not in the canonical form is written
+    in it."""
     records = Records()
+    _mask_own(graph, limits, records)
     found: list[tuple[dict[str, Any], Any, list[str]]] = []
-    values: dict[str, None] = {}
+    values: dict[str, None] = dict.fromkeys(limits.texts)
     for element in graph:
         record = _record(element)
         if record is None:
@@ -264,6 +348,9 @@ def mask_conflict_records(graph: list[dict[str, Any]]) -> Records:
         masked = _secret_masked(value, records.pieces)
         if masked != value:
             records.add(value, masked)
+    records.unmet = set(records.masks.values()) - {
+        records.masks.get(one) for _, _, strings in found for one in strings
+    }
     changed: list[tuple[dict[str, Any], str]] = []
     for element, data, strings in found:
         field_name = data.get("field")

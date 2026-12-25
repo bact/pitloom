@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-24
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -61,8 +61,20 @@ licence is still concluded, with no `WARNING:`; the record has the other one as
 the other (`setup.py` `MIT OR ISC`, `PKG-INFO` `License: MIT`: concluded is
 `ISC OR MIT`; and the reverse), and a family beside an id not on the SPDX list
 (`BSD License`, `LicenseRef-Foo`). Whether these are conflicts is for the
-comparison of every source (branch `licence-source-comparison`), as is a
-`WARNING:` that names every side.
+comparison of every source: see the next section.
+
+## For the branch `licence-source-comparison`
+
+What the reader makes of two sources is not changed here. Two examples of what
+the comparison of every source with every other has to settle:
+
+- `setup.py` `MIT OR ISC`, `PKG-INFO` `License: MIT`: `ISC OR MIT` is
+  concluded, with no `WARNING:`; the record has MIT as `passed-over`.
+- `setup.py` `ISC AND MIT`, the MIT and the ISC classifier in `setup.cfg`: said
+  to be a conflict (`metadata-conflict`, nothing concluded, `differs`), though
+  the two agree.
+
+So is a `WARNING:` that names every side.
 
 ## Rules worth knowing
 
@@ -75,19 +87,21 @@ comparison of every source (branch `licence-source-comparison`), as is a
 - **One Tool per claim** (`tool-differs`). In the Hatchling hook the reader
   (`hatchling`) is the Tool, so the change LicenseID made is left out there.
 - **The written form of a hostile value** goes through the display escapes of
-  every `conflict/2`; a credential in it is masked, with its `WARNING:`.
+  every `conflict/2`; a credential in it is masked, with its `WARNING:`
+  ([below](#a-credential-in-a-licence-text)).
 
 ## Known limits
 
-- When the value the order of sources chose names no licence and the licences
-  declared are a file's, a licence that gave way to it has no word that says
-  why: no claim in the slot can have `source-order` (`setup.py` a custom
-  text, `setup.cfg` `BSD`, an MIT and an Apache-2.0 file). 9 in 700 random
-  projects.
+- **Accepted: `passed-over` with no reason.** `setup.py` `Internal`,
+  `setup.cfg` MIT, `LICENSE` Apache-2.0: the order of sources chose
+  `Internal`, which names no licence and so stands in no slot; what stands is
+  the file's Apache-2.0, which that order did not choose. So no claim can have
+  `source-order`, and MIT is `passed-over` with nothing that says why. The
+  record has the three values and their sources, and no new word is made for
+  it. 9 in 700 random projects.
 - A licence text alone that holds a URL credential
   (`see https://user:secret@h/x`) is still written unmasked in its
   `simplelicensing_SimpleLicensingText`, with no conflict; so it was before.
-
 - The reader can say `metadata-conflict`, and conclude nothing, where there is
   no record: what gave way names no licence (item 1 below), is the licence
   declared in another form (a whole licence text and its id), or is declared
@@ -137,15 +151,26 @@ comparison of every source (branch `licence-source-comparison`), as is a
    `source-order` and names `setup.py` in `agrees`; `MIT/X11` is in the record
    as written, `not-comparable`.
 
-## For the owner
+## A credential in a licence text
 
-- **A credential in a declared licence is masked by a record.**
-  `project.license.text = "see https://user:s3cret@h.example/x"` and a
-  `LICENSE` of `MIT OR Foo`: both are declared, so there is a record, and the
-  existing rule of conflict records masks a credential it holds, in the text of
-  the declared licence element too (`WARNING:`
-  `credentials-unsafe/conflict-masked`). Without a record (the same text
-  alone) that element has the credential as written, and no line. This is
-  the one message the record adds, and the one way it changes a declared text. The owner's
-  ruling is to warn and never to rewrite prose, so either the rule of the
-  records or this element is an exception.
+The record changes no licence for it. The owner ruled that a credential a
+conflict record holds is masked wherever the SBOM states it (2026-12-24); that
+holds for the disagreements the readers found before this slice, and for no
+other:
+
+- **Masked everywhere** (`RootLicences.disputed`, made by `disputed_texts`):
+  both sides of a conflict between two sources of the metadata, and the
+  licences declared or concluded when they are several and disagree
+  (`see https://user:s3cret@h.example/x` beside a `LICENSE` of
+  `MIT OR Foo`). It is so whether or not there is a record.
+- **Masked in the record alone** (`Limits.own`): the text in any other licence
+  record, such as the same text beside a part of the MIT text. The declared
+  element keeps it as written, as it does with no record; the candidate's
+  `value` is masked and its `ref` points at that element. The two then differ,
+  and no rule of the record compares them.
+
+The line is `credentials-unsafe/conflict-masked` in both; where the SBOM still
+states the credential it says `the record states it masked, another field of
+the SBOM as written`, since `the SBOM states it masked` would be untrue. The
+`refuse` mode refuses nothing for the record's own copy. The code is
+`export/_spdx3_credentials/_conflicts.py` (`_mask_own`).

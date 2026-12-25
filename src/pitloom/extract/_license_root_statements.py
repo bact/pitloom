@@ -41,7 +41,20 @@ from pitloom.extract._license_root_read import (
 from pitloom.extract._license_root_record import Group, Statements
 from pitloom.extract._license_statement import StatementSource, read_statement
 
-__all__ = ["with_metadata"]
+__all__ = ["disputed_texts", "with_metadata"]
+
+
+def disputed_texts(
+    conflicts: Iterable[FieldConflict], differing: Collection[str] = ()
+) -> tuple[str, ...]:
+    """The texts whose credentials are masked wherever the SBOM states them,
+    each once: both sides of the *conflicts* its readers found, and the
+    licences declared or concluded that are *differing*, when they are
+    several. A credential in any other text is masked in the conflict record
+    alone: that record changes no licence."""
+    sides = [str(side["value"]) for side in conflict_candidates(conflicts)]
+    several = differing if len(set(differing)) > 1 else ()
+    return tuple(dict.fromkeys([*sides, *several]))
 
 
 def _each_alone(carried: StatedLicence, heard: Iterable[RootRead]) -> list[RootRead]:

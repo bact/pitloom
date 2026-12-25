@@ -90,5 +90,6 @@ def attach_package_licenses(
     if licences.concluded is not None:
         conclude = spdx3.RelationshipType.hasConcludedLicense
         add(licences.concluded, conclude, cm.LICENSE_CONCLUDED_SLOT)
+    exporter.masked_texts += licences.disputed
     add_licence_record(licences.record, refs, package, doc, exporter)
     return bool(related)

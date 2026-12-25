@@ -164,6 +164,13 @@ values are compared as the sources state them, so two that differ only in the
 credential are still two candidates. A user name alone on an `ssh` or `git`
 URL and a parameter that may be a credential only (`session`) are kept.
 
+A licence is the exception. Where the sources of a licence do not state it
+differently, and the declared licences do not disagree (a text beside a part of
+the MIT text, say), the conflict record is only a report: a credential in the
+licence text is masked in that record alone, and the licence states it as
+its source does. The line then says `the record states it masked, another field
+of the SBOM as written`.
+
 Each is one `WARNING: ... the SBOM states it masked
 [credentials-unsafe/conflict-masked]`, and the fingerprint of an accepted
 value does not bring the credential back. The `refuse` mode still refuses a

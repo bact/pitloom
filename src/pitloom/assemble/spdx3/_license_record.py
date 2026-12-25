@@ -73,7 +73,8 @@ def add_licence_record(
     slot and its value as given. *doc* is the creation info, document name and
     uuid. A record that breaks a rule (a library caller's claim on the licence
     it gives) is left out, with one ``WARNING:``; a bad entry of a claim's
-    ``agrees`` alone (:func:`~pitloom.core.agrees_left_out.kept_record`)."""
+    ``agrees`` alone (:func:`~pitloom.core.agrees_left_out.kept_record`). A
+    credential in it is masked in the record, and in no licence for it."""
     if record is None:
         return
     record = kept_record(record)
@@ -87,14 +88,16 @@ def add_licence_record(
             broken_rules=problems,
         )
         return
+    spdx_id = generate_spdx_id(CONFLICT_ID_PREFIX, doc_name=doc_name, doc_uuid=doc_uuid)
     exporter.add_annotation(
         build_conflict_record_annotation(
             require_spdx_id(package),
             _with_refs(record, refs),
             creation_info,
-            generate_spdx_id(CONFLICT_ID_PREFIX, doc_name=doc_name, doc_uuid=doc_uuid),
+            spdx_id,
         )
     )
+    exporter.own_masked.add(spdx_id)
 
 
 def licence_statement(text: object) -> dict[str, Any] | None:
