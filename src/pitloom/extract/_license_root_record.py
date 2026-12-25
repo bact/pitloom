@@ -315,10 +315,12 @@ def _passed_over(
     gave_way: Licences,
     beside: Iterable[cm.Claim],
     conclusion: conclude.Conclusion | None,
-) -> list[cm.Candidate]:
+) -> tuple[list[cm.Candidate], bool]:
     """The licences that *gave_way*, and those a text only names
     (:func:`_named_only`), *beside* the claims that stand; of the texts
-    that block the *conclusion*, when some do."""
+    that block the *conclusion*, when some do. Not what Pitloom detects in a
+    text that is a candidate itself, which is no other source's; whether it
+    left out one of those."""
     blocks = conclusion is not None and conclusion.reason == conclude.STATEMENT_BLOCKS
     only = conclusion.blocked_by if conclusion is not None and blocks else None
     passed = [
@@ -331,7 +333,10 @@ def _passed_over(
     read = {one.source for one in found.read}
     others = (one for group in found.metadata for one in group.reads)
     texts = [*found.read, *(one for one in others if one.source not in read)]
-    return passed + _named_only(texts, values, only)
+    held = {same_words(one) for one in (*values, *(str(p.claim.value) for p in passed))}
+    own = [one for one in texts if same_words(one.licence.value) in held]
+    passed += _named_only((one for one in texts if one not in own), values, only)
+    return passed, bool(_named_only(own, values, only))
 
 
 def _chosen(
@@ -363,8 +368,8 @@ def licence_record(found: Statements) -> cm.ConflictRecord | None:
         conclusion = conclude.conclude([read.statement for read in found.read])
     else:
         beside.append(concluded)
-    passed = _passed_over(found, gave_way, beside, conclusion)
-    if not sides or not (passed or found.disagree or unread):
+    passed, detected = _passed_over(found, gave_way, beside, conclusion)
+    if not sides or not (passed or detected or found.disagree or unread):
         return None
     passed += named + _nameless(
         _values_of_none(found, sides), sides, [*sides, *gave_way.sides.values()]
@@ -373,7 +378,6 @@ def licence_record(found: Statements) -> cm.ConflictRecord | None:
     grades = _grades(sides)
     rules = [(cm.LICENSE_DECLARED_SLOT, cm.RULE_SOURCE_ORDER)] if chosen else []
     differ = found.conflict and gave_way.sides or grades and found.disagree
-    why = None if conclusion is None else _why_none(found, conclusion, bool(differ))
     if concluded is not None:
         candidates.append(_in_concluded_slot(concluded))
         if concluded.rule is not None:
@@ -386,6 +390,10 @@ def licence_record(found: Statements) -> cm.ConflictRecord | None:
             candidates=tuple(candidates),
             grades=grades,
             rules=tuple(sorted(rules)),
-            no_conclusion=why,
+            no_conclusion=(
+                None
+                if conclusion is None
+                else _why_none(found, conclusion, bool(differ))
+            ),
         )
     )

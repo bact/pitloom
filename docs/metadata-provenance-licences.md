@@ -70,7 +70,8 @@ wheel` has only the wheel's own metadata, one statement.
 
 When the sources of a package, the project or a dependency, state licences
 that differ, one `conflict` Annotation (`conflict/2`) of it lists them, those
-declared and those that gave way, in every format and at every `detail`. For `MIT` in `pyproject.toml` and an Apache 2.0 `LICENSE`:
+declared and those that gave way, in every format and at every `detail`. A
+package has at most one in an SBOM that Pitloom generates. For `MIT` in `pyproject.toml` and an Apache 2.0 `LICENSE`:
 
 ```json
 {
@@ -136,7 +137,15 @@ less exact name of a declared licence (`BSD`), or its family, gives none.
 Where that name was chosen over a licence that differs (`MIT/X11` over `BSD
 License`, with an MIT `LICENSE`), the licence it names has the `rule`.
 
-A licence element that a merge joins with another takes its `ref` along.
+What Pitloom itself detects in a declared text is no other source than the
+text, and no candidate beside it.
+
+A record tells of the build it came from. A merge of SBOMs of one package makes
+equal records one; those of different inputs each stay, so the package may have
+several. A licence element that a merge joins with another takes its `ref`
+along. When two such builds gave one id to different licences, the merge says so
+([`fragment-conflict`](message-codes-fragment-merges.md#fragment-conflict)) and keeps the first: read the `value`
+of a candidate then, not its `ref`.
 When a merged fragment concludes another licence, Pitloom's conclusion leaves
 the record with its relationship. A record of another author stays as it is. A record that would break a rule of its
 form, such as one of a library caller's own claim, is left out with

@@ -75,25 +75,28 @@ def claim_of_entry(entry: str) -> cm.Claim | None:
 
 
 def side_of(read: RootRead) -> Side:
-    """*read* with its claim, that of its entry, or, with only words, the
-    library caller's. A value read has what changed it from the form written;
-    a licence text is ``matched``."""
+    """*read* with its claim: that of its entry, else one of its source.
+    With neither it is a library caller's, its words the note: what a reader
+    of Pitloom states has a source. A value read has what changed it from
+    the form written."""
     statement, entry = read.statement, read.licence.entry
     claim = claim_of_entry(entry)
     source = read.source or (None if claim is None else claim.source)
-    if source is not None and statement.method == typed.MATCHED:
+    if claim is None and source is not None:
         claim = statement_facets(statement, source, "", licenseid_tool())
     elif claim is None:
         claim = caller_claim(cm.LICENSE_FIELD, entry.strip() or None)
     key = licence_key(read.licence.value)
     value = read.licence.value if key is None else key[1]
     if statement.written is not None and statement.expression is not None:
-        for made in statement_claims(statement, source=source).claims:
+        for made in statement_claims(read.alone, source=source).claims:
+            changed_by = made.change and made.change.tool
             claim = replace(
                 claim,
-                # a claim names one tool: the one that read the value goes
-                # before the one that changed it
-                change=None if claim.tool else made.change,
+                # a claim names one tool: the one that changed the value goes
+                # before the build backend that gave it
+                tool=None if changed_by else claim.tool,
+                change=made.change,
                 superseded=made.superseded,
                 resolutions=made.resolutions,
                 expansions=made.expansions,
@@ -142,17 +145,12 @@ class Licences:
 
     def chosen_by(self, kept: RootRead) -> tuple[set[tuple[str, str]], bool]:
         """Those of the file or record of *kept*, the statement the order of
-        sources chose, or of its value, which a source before it may state;
-        else, *named*, the one its value is a less exact name of
+        sources chose; else, *named*, the one its value is a less exact name of
         (``MIT/X11``), which its source then agrees with."""
-        place, own = place_of(side_of(kept).claim), licence_key(kept.licence.value)
+        place = place_of(side_of(kept).claim)
         if place is None:
             return set(), False
-        found = {
-            key
-            for key, side in self.sides.items()
-            if key == own or place_of(side.claim) == place
-        }
+        found = {k for k, side in self.sides.items() if place_of(side.claim) == place}
         if found:
             return found, False
         written = kept.statement.written or ""

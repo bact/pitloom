@@ -13,8 +13,10 @@ each a test, and the design), [conflict.md](../conflict.md) (the record),
 [metadata-conflicts-as-built.md](metadata-conflicts-as-built.md) (the other
 fields; its items 6, 8 and 9 are settled here).
 
-A package, the project or a dependency, has at most one conflict record of its
-licence, `conflict/2`, on every route. Its candidates in a slot are exactly
+In an SBOM that Pitloom generates, a package, the project or a dependency, has
+at most one conflict record of its licence, `conflict/2`, on every route; a
+merge of SBOMs may have more ([below](#a-merge-keeps-the-record-of-each-build)).
+Its candidates in a slot are exactly
 the licences the relationship of that slot goes to. No licence is in a
 `conflict/1` Pitloom writes; one in a fragment is read and kept as before.
 The declared and the concluded licences did not change.
@@ -29,7 +31,7 @@ The declared and the concluded licences did not change.
 | `assemble/spdx3/_license_record.py` | adds the `ref`s, checks the record and writes it, for the main package and a dependency; `without_conclusion`, for a merge |
 | `assemble/spdx3/_document_conflicts.py` | skips the field `license` |
 | `assemble/spdx3/_fragments_concluded.py` | a fragment's conclusion takes the concluded candidate, its rule and its place in the grades out; a record left with one candidate goes |
-| `assemble/spdx3/_fragments_licence_records.py` | a merge: each `ref` follows its licence element, and no `no_conclusion` beside a concluded licence, in Pitloom's own records only (told by the id, else by the Tool) |
+| `assemble/spdx3/_fragments_licence_records.py` | a merge: each `ref` follows its licence element, and no `no_conclusion` beside a concluded licence, in Pitloom's own records only (told by the id) |
 | `core/claim/_defaults.py` | `licence_slots`: kind `caller` may fill the declared slot too |
 | `messages/_license_record_invalid.py` | `license-record-invalid`: a record that breaks a rule is said and not written |
 
@@ -88,8 +90,19 @@ So is a `WARNING:` that names every side.
   can be compared; else the reason of the conclusion, and `not-combined` for
   several classifiers of one list. `no-statement` is a lone family
   (`BSD License`): none that a licence can be concluded from.
-- **One Tool per claim** (`tool-differs`). In the Hatchling hook the reader
-  (`hatchling`) is the Tool, so the change LicenseID made is left out there.
+- **One Tool per claim** (`tool-differs`). In the Hatchling hook the Tool of a
+  value LicenseID changed is LicenseID, that of any other `hatchling`.
+- **What Pitloom detects in a text is not another source than the text.** Part
+  of a licence text alone in the metadata has no record, though Pitloom finds
+  MIT in it; in a record there is for another reason only the text is a
+  candidate. A licence file that differs is another source.
+- **A caller's claim is one that no reader made.** What a reader gives keeps
+  the claim of its field, a licence matched from its text included. The
+  `source` of a caller's is the calling script, as for every other field
+  ([source.md](../source.md)); on a route with no library caller there is none.
+- **The LGPLv2 classifier beside a licence of LGPL-2.1** has the `value`
+  LGPL-2.1, the id it was read as beside it, and a `resolution` that names
+  LGPL-2.0, the id of the classifier.
 - **The written form of a hostile value** goes through the display escapes of
   every `conflict/2`; a credential in it is masked, with its `WARNING:`
   ([below](#a-credential-in-a-licence-text)).
@@ -107,53 +120,73 @@ So is a `WARNING:` that names every side.
   (`see https://user:secret@h/x`) is still written unmasked in its
   `simplelicensing_SimpleLicensingText`, with no conflict; so it was before.
 - The reader can say `metadata-conflict`, and conclude nothing, where there is
-  no record: what gave way names no licence (item 1 below), is the licence
+  no record: what gave way names no licence (ruled below), is the licence
   declared in another form (a whole licence text and its id), or is declared
   by another source of the same package. 8 in 700 random projects.
 
+## A merge keeps the record of each build
+
+A record tells of the build it came from. Two SBOMs of one package made from
+the same inputs have equal records, which become one in the merge. Made from
+different inputs, each keeps its record, as `conflict/1` did; two then have one
+package as their subject. When the two builds gave one licence id to different
+licences, the merge keeps the first element, with its `fragment-conflict`
+line, and a `ref` of the second record then names a licence of another value
+than its candidate; the `value` is what that build read.
+
+## Ruled by the owner, 2026-12-25
+
+- **A value that names no licence makes no record** beside a declared
+  licence (`Dual`, `see LICENSE`, `Commercial`): `licence_record` returns
+  `None` when all that gave way is `not-comparable`. In a record there is for
+  another reason it is a candidate, once however often it is written (letter
+  case and spaces aside, the first spelling), and so is one of a list. Why: in
+  a real environment of 147 packages (`loom env --offline`, 2026-12-24) such
+  values made all 3 licence records there were, each of them noise: `Expat
+  license` beside MIT (mccabe), `PSFL` beside PSF-2.0 (defusedxml), `Public
+  Domain` and `Public domain` beside Unlicense (pyelftools); now there is
+  none. The `INFO:` `metadata-no-effect/no-license-named` still names each.
+  *The other option*: a record for each, as built first. conflict.md rules
+  (2026-12-08) that such a value "is kept only in the conflict record", and
+  with no record no part of the SBOM has it. One exception: two such values
+  that differ with **no licence declared** (`Commercial` against `Internal`)
+  have a record, `relation-unknown`, as before.
+- **The declared text stays as written; only the record's copy is masked**
+  ([below](#a-credential-in-a-licence-text)).
+
 ## Taken, owner to confirm
 
-1. **A value that names no licence makes no record** beside a declared
-   licence (`Dual`, `see LICENSE`, `Commercial`): `licence_record` returns
-   `None` when all that gave way is `not-comparable`. In a record there is for
-   another reason it is a candidate, once however often it is written (letter
-   case and spaces aside, the first spelling), and so is one of a list. Why: in
-   a real environment of 147 packages (`loom env --offline`, 2026-12-24) such
-   values made all 3 licence records there were, each of them noise: `Expat
-   license` beside MIT (mccabe), `PSFL` beside PSF-2.0 (defusedxml), `Public
-   Domain` and `Public domain` beside Unlicense (pyelftools); now there is
-   none. The `INFO:` `metadata-no-effect/no-license-named` still names each.
-   *The other option*: a record for each, as built first. conflict.md rules
-   (2026-12-08) that such a value "is kept only in the conflict record", and
-   with no record no part of the SBOM has it. One exception: two such values
-   that differ with **no licence declared** (`Commercial` against `Internal`)
-   have a record, `relation-unknown`, as before.
-2. **A file that names a licence without declaring it has one too**: a part
+1. **Two builds of different inputs keep a record each** in a merge
+   ([above](#a-merge-keeps-the-record-of-each-build)). *The other option*: one
+   record of all, which no build read.
+2. **A licence that Pitloom detects in the declared text itself** makes no
+   record and is no candidate (see "Rules worth knowing").
+3. **A file that names a licence without declaring it has one too**: a part
    of a notice, a near miss, several texts. Its candidates are Pitloom's
    detection, `passed-over`, with a `reason`.
-3. **The entry's `Rule` is the record's.** `setup.py` MIT, `setup.cfg` and
+4. **The entry's `Rule` is the record's.** `setup.py` MIT, `setup.cfg` and
    `LICENSE` GPL-2.0-only: the entry has no `source-order` any more, as ruling
    1 has none in the record. An SPDX license expression over a classifier has
    it now.
-4. **A caller's words are the `note`** of a claim of kind `caller`, whatever
+5. **A caller's words are the `note`** of a claim of kind `caller`, whatever
    they say (`Source: my review`).
-5. **A lone surrogate in a licence value is U+FFFD in the record**, as in the
+6. **A lone surrogate in a licence value is U+FFFD in the record**, as in the
    licence element, and no longer its escape: a candidate that stands has the
    value declared.
-6. **Sources of one file are not in `agrees`**: a classifier beside the field
+7. **Sources of one file are not in `agrees`**: a classifier beside the field
    it repeats, in one `pyproject.toml`.
-7. **The message code** is `license-record-invalid`, beside
+8. **The message code** is `license-record-invalid`, beside
    `license-relationship-invalid`, not a variant of `metadata-invalid`.
-8. **`grade` in the schema**: a list of one word is a `const` there, which
+9. **`grade` in the schema**: a list of one word is a `const` there, which
    keeps the file below 500 lines and says the same.
-9. **A library caller's declared licence has no `rule`.** `license_name="Zlib"`
-   over a project read as MIT against ISC: Zlib is `coexisting`, kind
-   `caller`, and MIT and ISC are `passed-over`. The registry has no rule for
-   a value the caller put first (`caller`, say).
-10. **A value chosen that is a less exact name** (`setup.py` `MIT/X11`,
-   `setup.cfg` the BSD classifier, `LICENSE` MIT): the MIT that stands has
-   `source-order` and names `setup.py` in `agrees`; `MIT/X11` is in the record
-   as written, `not-comparable`.
+10. **A library caller's declared licence has no `rule`.** `license_name="Zlib"`
+    over a project read as MIT against ISC: Zlib is `coexisting`, kind
+    `caller`, and MIT and ISC are `passed-over`. The registry has no rule for
+    a value the caller put first (`caller`, say).
+11. **A value chosen that is a less exact name** (`setup.py` `MIT/X11`,
+    `setup.cfg` the BSD classifier, `LICENSE` MIT): the MIT that stands has
+    `source-order` and names `setup.py` in `agrees`; `MIT/X11` is in the record
+    as written, `not-comparable`.
 
 ## A credential in a licence text
 

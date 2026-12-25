@@ -150,6 +150,13 @@ CASES: dict[str, Case] = {
             grades=graded("Proprietary", "BSD-3-Clause"),
         ),
     ),
+    # each names one licence, whichever that is
+    "two-names-of-a-family": Case(
+        with_setup_py("license='GPL'", "license = GPL+"),
+        ["GPL"],
+        [],
+        differ(kept("GPL", "setup.py"), passed("GPL+", "setup.cfg")),
+    ),
     "a-choice-a-classifier-and-an-installed-copy": Case(
         with_setup_py(
             f"license='BSD-3-Clause OR MIT', classifiers=['{TROVE}{APACHE}']",

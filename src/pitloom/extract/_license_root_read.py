@@ -49,7 +49,7 @@ from pitloom.extract._license_statement import (
     StatementSource,
     read_statement,
 )
-from pitloom.extract._licenseid_tool import with_tool
+from pitloom.extract._licenseid_tool import licenseid_tool, with_tool
 
 __all__ = [
     "CONCLUDED_KEY",
@@ -95,6 +95,14 @@ class RootRead:
     classified: bool = False
     #: The dependency it is of; ``None`` for the main package.
     package: str | None = None
+    #: The statement as it was first read, when it reads otherwise beside
+    #: another (:meth:`beside`); ``None`` when it does not.
+    first: LicenseStatement | None = None
+
+    @property
+    def alone(self) -> LicenseStatement:
+        """The statement as its source writes it."""
+        return self.first or self.statement
 
     def beside(self, others: Iterable[RootRead]) -> RootRead:
         """It as it reads beside *others* (:func:`as_classified`)."""
@@ -102,7 +110,9 @@ class RootRead:
         if self.classified:
             for other in others:
                 statement = as_classified(statement, other.statement)
-        return replace(self, statement=statement)
+        if statement is self.statement:
+            return self
+        return replace(self, statement=statement, first=self.alone)
 
     @property
     def declares(self) -> bool:
@@ -155,9 +165,18 @@ def is_project_file(licence: StatedLicence) -> bool:
 
 
 def _matched(entry: str) -> str:
-    """*entry*, of a licence text in the metadata, with how it was read."""
-    method = f"Method: {DETECTION_METHOD}"
-    return with_tool(f"{entry} | {method}")
+    """*entry*, of a licence text in the metadata, with how it was read: in
+    its words, and in the claim it keeps."""
+    text = with_tool(f"{entry} | Method: {DETECTION_METHOD}")
+    if not isinstance(entry, LegacyEntry):
+        return text
+    how = replace(
+        entry.claim,
+        method=cm.MATCHED,
+        technique=cm.TECHNIQUE_LICENSE_TEXT,
+        tool=licenseid_tool(),
+    )
+    return LegacyEntry.of(text, how)
 
 
 def read_alone(licence: StatedLicence, *, beside_stated: bool) -> RootRead | None:

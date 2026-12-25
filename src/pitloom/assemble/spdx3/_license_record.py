@@ -46,30 +46,30 @@ __all__ = ["add_licence_record", "licence_statement", "without_conclusion"]
 log = logging.getLogger(__name__)
 
 
-def _with_refs(
-    record: cm.ConflictRecord, refs: Mapping[tuple[str, str], str]
-) -> cm.ConflictRecord:
+def _with_refs(record: cm.ConflictRecord, refs: Mapping[str, str]) -> cm.ConflictRecord:
     """*record* with the element of each candidate that stands, by *refs*:
-    the slot and the licence as declared or concluded, to the element's id."""
-    ids = {(slot, licence_key(value)): ref for (slot, value), ref in refs.items()}
-    found = (
-        (one, (one.slot or "", licence_key(one.claim.value or "")))
+    the licence as declared or concluded, to the element's id. A licence is
+    one element, whatever the slot."""
+    ids = {licence_key(value): ref for value, ref in refs.items()}
+    candidates = tuple(
+        replace(one, ref=ids.get(licence_key(one.claim.value or "")))
+        if one.slot
+        else one
         for one in record.candidates
     )
-    candidates = tuple(replace(one, ref=ids.get(key)) for one, key in found)
     return replace(record, candidates=candidates)
 
 
 def add_licence_record(
     record: cm.ConflictRecord | None,
-    refs: Mapping[tuple[str, str], str],
+    refs: Mapping[str, str],
     package: spdx3.software_Package,
     doc: tuple[spdx3.CreationInfo, str, str],
     exporter: Spdx3JsonExporter,
 ) -> None:
     """Add to *exporter* the Annotation of *record* on *package*; nothing for
     ``None``. *refs* is the element id of each licence of the package, by its
-    slot and its value as given. *doc* is the creation info, document name and
+    value as given. *doc* is the creation info, document name and
     uuid. A record that breaks a rule (a library caller's claim on the licence
     it gives) is left out, with one ``WARNING:``; a bad entry of a claim's
     ``agrees`` alone (:func:`~pitloom.core.agrees_left_out.kept_record`). A

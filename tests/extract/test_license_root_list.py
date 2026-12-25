@@ -75,6 +75,6 @@ def test_a_conflict_a_library_caller_recorded_is_in_the_record(
         (c.claim.value, c.status, c.claim.asserter, c.claim.note)
         for c in found.record.candidates
     ] == [
-        ("MIT", cm.SELECTED, cm.SBOM_AUTHOR, None),
+        ("MIT", cm.COEXISTING, cm.SBOM_AUTHOR, None),
         ("ISC", cm.PASSED_OVER, cm.SBOM_AUTHOR, "my words"),
     ]

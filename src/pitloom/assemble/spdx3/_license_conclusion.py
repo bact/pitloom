@@ -25,7 +25,6 @@ from pitloom.assemble.spdx3._license_elements import (
 from pitloom.assemble.spdx3._license_record import add_licence_record
 from pitloom.assemble.spdx3._license_relationship import build_license_relationship
 from pitloom.assemble.spdx3.provenance import ProvenanceEncoder
-from pitloom.core import claim as cm
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract._license_root import RootLicence, RootLicences
@@ -61,13 +60,13 @@ def attach_package_licenses(
     )
 
     related: set[tuple[str, str]] = set()
-    refs: dict[tuple[str, str], str] = {}
+    refs: dict[str, str] = {}
 
-    def add(licence: RootLicence, kind: str, slot: str) -> None:
+    def add(licence: RootLicence, kind: str) -> None:
         element = element_of(licence.value, licence.entry)
         if element is None:
             return
-        refs[slot, licence.value] = element.spdx_id
+        refs[licence.value] = element.spdx_id
         if (kind, element.spdx_id) in related:
             return
         related.add((kind, element.spdx_id))
@@ -86,10 +85,10 @@ def attach_package_licenses(
 
     declare = spdx3.RelationshipType.hasDeclaredLicense
     for licence in licences.declared:
-        add(licence, declare, cm.LICENSE_DECLARED_SLOT)
+        add(licence, declare)
     if licences.concluded is not None:
         conclude = spdx3.RelationshipType.hasConcludedLicense
-        add(licences.concluded, conclude, cm.LICENSE_CONCLUDED_SLOT)
+        add(licences.concluded, conclude)
     exporter.masked_texts += licences.disputed
     add_licence_record(licences.record, refs, package, doc, exporter)
     return bool(related)

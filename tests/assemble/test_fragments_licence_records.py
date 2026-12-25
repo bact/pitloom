@@ -186,16 +186,80 @@ def test_a_project_and_its_merged_sbom_have_one_record(
     assert "no_conclusion" not in _record(_merge(tmp_path, files), package)
 
 
-def test_one_record_whatever_the_licences_ids_are(tmp_path: Path) -> None:
-    """Two SBOMs of one project that name its licences by other ids: their
-    records are one, once the refs of the second name the licences kept."""
+def _respelled(sbom: Path, *swaps: tuple[str, str]) -> Path:
+    """*sbom* with each of *swaps*, an id and another, made."""
+    text = sbom.read_text(encoding="utf-8")
+    for old, new in swaps:
+        assert old in text
+        text = text.replace(old, new)
+    again = sbom.with_name("again.spdx3.json")
+    again.write_text(text, encoding="utf-8")
+    return again
+
+
+@pytest.mark.parametrize(
+    "swap",
+    [("#License-", "#License-9"), ("#Annotation-conflict-1", "#Annotation-conflict-7")],
+    ids=["the-licences", "the-record"],
+)
+def test_one_record_whatever_the_ids_are(swap: tuple[str, str], tmp_path: Path) -> None:
+    """Two SBOMs of one project that differ by an id: their records are one,
+    once the refs of the second name the licences kept."""
     sbom = _built(tmp_path)
-    text, package = sbom.read_text(encoding="utf-8"), _package(sbom)
-    again = tmp_path / "again.spdx3.json"
-    again.write_text(text.replace("#License-", "#License-9"), encoding="utf-8")
-    before, other = (
-        _record(graph_of_sbom(one.read_text(encoding="utf-8")), package)
-        for one in (sbom, again)
+    package = _package(sbom)
+    before = _record(graph_of_sbom(sbom.read_text(encoding="utf-8")), package)
+    assert _record(_merge(tmp_path, [sbom, _respelled(sbom, swap)]), package) == before
+
+
+def test_builds_of_different_inputs_keep_a_record_each(tmp_path: Path) -> None:
+    files = [_built(tmp_path)]
+    apache = 'license = {text = "Apache-2.0"}'
+    files.append(_built(tmp_path / "other", licence=apache))
+    package = _package(files[0])
+    records = [r for _, r in licence_records(_merge(tmp_path, files), package)]
+    values = [[one["value"] for one in r["candidate"]] for r in records]
+    assert sorted(values) == [["Apache-2.0", "MIT"], ["GPL-2.0-only", "MIT"]]
+
+
+def test_a_ref_is_not_of_an_id_that_a_later_sbom_has_too(tmp_path: Path) -> None:
+    """The licences of the second SBOM become the first's; the third then has
+    a licence of its own under the id one of them had."""
+    sbom = _built(tmp_path)
+    package = _package(sbom)
+    before = _record(graph_of_sbom(sbom.read_text(encoding="utf-8")), package)
+    swap = ("#License-", "#License-9")
+    again = _respelled(sbom, swap)
+    taken = before["candidate"][0]["ref"].replace(*swap)
+    licence = {"type": "simplelicensing_LicenseExpression", "spdxId": taken}
+    zlib = {**licence, "simplelicensing_licenseExpression": "Zlib"}
+    other = tmp_path / "zlib.spdx3.json"
+    other.write_text(json.dumps(fragment_graph([zlib], _NS)), encoding="utf-8")
+    graph = _merge(tmp_path, [sbom, again, other])
+    assert taken in [e.get("spdxId") for e in graph]
+    assert _record(graph, package) == before
+
+
+def test_a_ref_follows_a_licence_whose_id_another_element_has(tmp_path: Path) -> None:
+    """The licence is kept under an id of its own."""
+    other = _built(tmp_path, "other")
+    taken = _package(other)
+    sbom = _built(tmp_path, licence='license = {text = "Apache-2.0"}')
+    package = _package(sbom)
+    text = sbom.read_text(encoding="utf-8")
+    first = _record(graph_of_sbom(text), package)["candidate"][0]["ref"]
+    graph = _merge(
+        tmp_path,
+        [
+            other,
+            _respelled(
+                sbom, (f'"{first}"', f'"{taken}"'), (f'\\"{first}\\"', f'\\"{taken}\\"')
+            ),
+        ],
     )
-    assert before != other
-    assert _record(_merge(tmp_path, [sbom, again]), package) == before
+    named = {
+        e["spdxId"]: e.get("simplelicensing_licenseExpression")
+        for e in graph
+        if "spdxId" in e
+    }
+    found = _record(graph, package)["candidate"][0]
+    assert found["ref"] != taken and named[found["ref"]] == found["value"]

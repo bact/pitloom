@@ -13,7 +13,7 @@ See also: :mod:`pitloom.extract._license_root` (which statements stand) and
 
 from __future__ import annotations
 
-from collections.abc import Callable, Collection, Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import replace
 
 from pitloom.core import claim as cm
@@ -28,7 +28,6 @@ from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
-from pitloom.extract._license_compare import same_place
 from pitloom.extract._license_reading import licence_text
 from pitloom.extract._license_root_read import (
     DECLARED_KEY,
@@ -73,19 +72,11 @@ def _each_alone(carried: StatedLicence, heard: Iterable[RootRead]) -> list[RootR
 
 
 def _source_of(side: ConflictCandidate, conflict: FieldConflict) -> cm.Claim | None:
-    """The claim of *side* in the record *conflict* holds, if it holds one."""
+    """The claim of *side* in the record *conflict* holds; ``None`` when a
+    library caller recorded it, with its words."""
     record, value = record_of(conflict), side["value"]
     held = () if record is None else record.candidates
     return next((one.claim for one in held if one.claim.value == value), None)
-
-
-def _is_side(
-    carried: StatedLicence, side: ConflictCandidate, claim: cm.Claim | None
-) -> bool:
-    """Whether *carried* is the statement *side*, of *claim*, is of. A side of
-    a list of classifiers has the names of all."""
-    whole = isinstance(carried.text, str) or licence_text(carried) == side["value"]
-    return whole and claim is not None and carried.source == claim.source
 
 
 def _side_alone(side: ConflictCandidate, claim: cm.Claim | None) -> list[RootRead]:
@@ -144,25 +135,30 @@ def _callers_own(
     ]
 
 
+def _name_of(read: RootRead) -> str:
+    """The value of *read* as its source wrote it."""
+    return (read.alone.written or "").strip()
+
+
 def _groups(
     metadata: ProjectMetadata,
     heard: Sequence[RootRead],
     dropped: Sequence[tuple[ConflictCandidate, cm.Claim | None]],
-    is_left_out: Callable[[RootRead], bool],
+    left_out: Collection[str],
     passed: Collection[StatedLicence],
 ) -> list[Group]:
     """What each source of the *metadata* states, in order, as it reads beside
     those *heard*; then the sides *dropped* that no source carries. A list
-    *passed* over gave way, as a side does."""
+    *passed* over gave way, as a side does, and so did each name *left_out*."""
     found: list[Group] = []
     sides = list(dropped)
     for carried in metadata.stated_licences:
         if is_project_file(carried):
             continue
-        mine = [one for one in sides if _is_side(carried, *one)]
+        mine = [s for s in sides if s[1] and s[1].source == carried.source]
         sides = [one for one in sides if one not in mine]
         reads = [one.beside(heard) for one in _each_alone(carried, heard)]
-        apart = [one for one in reads if not mine and is_left_out(one)]
+        apart = [r for r in reads if not mine and _name_of(r) in left_out]
         gave_way = bool(mine) or carried in passed
         found.append(Group([r for r in reads if r not in apart], gave_way))
         found.append(Group(apart, True))
@@ -180,29 +176,19 @@ def with_metadata(
     """*found*, the statements that stand, with all that the sources of the
     *metadata* state: what gave way in the *conflicts* its reader found, the
     classifiers *left_out* for an expression, the lists *passed* over, and
-    every other statement. One
-    that the reader *heard* is as it was read then."""
+    every other statement. One that the reader *heard* is as it was read
+    then."""
     kept = None if found.kept is None else _callers_own([found.kept], metadata)[0]
-    source = None if kept is None else kept.source
-
-    def is_left_out(read: RootRead) -> bool:
-        name = (read.statement.written or "").strip()
-        if not read.classified or name not in left_out:
-            return False
-        if source is None or read.source is None:
-            return False
-        return same_place(source, read.source)
 
     own = _callers_own(heard, metadata)
     sides = _sides_of(conflicts)
     dropped = sides[1:]
-    if kept is not None and source is None:
+    if kept is not None and kept.source is None:
         # a library caller's: no order of sources chose it
-        if not sides or kept.licence.value != str(sides[0][0]["value"]):
-            kept, dropped = None, sides
+        kept, dropped = None, sides
     return found._replace(
         declared=_callers_own(found.declared, metadata),
         kept=kept,
-        metadata=_groups(metadata, own, dropped, is_left_out, passed),
+        metadata=_groups(metadata, own, dropped, left_out, passed),
         conflict=bool(conflicts or left_out),
     )

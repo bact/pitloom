@@ -24,6 +24,7 @@ from pitloom.core import claim as cm
 from pitloom.extract import _license_conclude as conclude
 from pitloom.extract import _license_root_record, _license_words
 from pitloom.extract import _license_statement as typed
+from pitloom.extract._license_claims import licenseid_tool
 from pitloom.extract._license_root_record import Group
 from pitloom.extract._license_statement import LicenseStatement, StatementSource
 from tests.extract._license_records import (
@@ -72,19 +73,19 @@ def test_statements_that_differ_are_coexisting_and_graded() -> None:
     assert record.no_conclusion == cm.NO_CONCLUSION_DIFFERS
 
 
-@pytest.mark.parametrize("tool", [None, "hatchling 1"], ids=["read", "by-a-tool"])
+@pytest.mark.parametrize("tool", [None, "hatchling 1"], ids=["read", "of-a-backend"])
 def test_a_candidate_has_what_changed_it_from_the_form_written(
     tool: str | None,
 ) -> None:
-    """But for one that a tool read: a claim names one tool."""
+    """A claim names one tool: the one that changed the value, before the one
+    that gave it."""
     one, other = root_read(stated("GPLv2"), tool=tool), root_read(stated("MIT"))
     record = record_of(stated("GPLv2"), stated("MIT"), declared=[one, other])
     assert record is not None and not cm.conflict_problems(record)
     first = record.candidates[0].claim
     assert (first.value, first.asserter) == ("GPL-2.0", cm.ORIGINATOR)
-    assert first.tool == tool
-    written = None if first.change is None else first.change.written
-    assert written == ("GPLv2" if tool is None else None)
+    assert first.tool is None and first.change is not None
+    assert (first.change.written, first.change.tool) == ("GPLv2", licenseid_tool())
 
 
 @pytest.mark.parametrize(

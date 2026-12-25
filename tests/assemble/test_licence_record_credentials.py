@@ -69,6 +69,10 @@ _SPELT = _TABLE + _classifiers(_ISC, "Apache Software License")
 #: Projects whose licence text a record holds, and nothing else masks.
 _KEPT: dict[str, Build] = {
     "part-of-a-text": on_route("directory", _TABLE, LICENSE=_PART),
+    # two licences that Pitloom cannot compare do not disagree
+    "in-a-part-of-a-text": on_route(
+        "directory", licence_text(f"{_PART.decode()}\n{_TEXT}"), LICENSE=APACHE_TEXT
+    ),
     "setup-py": with_setup_py(f"license={_TEXT!r}", "", LICENSE=_PART.decode()),
     "part-hook": on_route("hook", _TABLE, LICENSE=_PART),
     "part-sdist": on_route("sdist", _TABLE, _HEADER, LICENSE=_PART),
@@ -153,11 +157,11 @@ def test_a_record_changes_no_licence(
     (record,) = _records(graph)
     assert _SECRET not in json.dumps(record)
     assert not parse_conflict_statement(record).problems
-    (side,) = [c for c in record["candidate"] if c["value"] == _MASKED]
+    (side,) = [c for c in record["candidate"] if _MASKED in c["value"]]
     (line,) = _lines(caplog)
     if name in _KEPT:
         by_id = {str(e.get("spdxId")): e for e in graph}
-        assert license_value(text_behind(by_id, by_id[side["ref"]])) == _TEXT
+        assert _TEXT in str(license_value(text_behind(by_id, by_id[side["ref"]])))
         assert "the record states it masked, another field of the SBOM as" in line
     else:
         assert "ref" not in side
