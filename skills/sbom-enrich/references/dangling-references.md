@@ -17,7 +17,7 @@ The lines, one `WARNING:` per dangling reference in sorted order, then the
 
 ```text
 WARNING: Merge: ELEMENT=<spdx-id>: <property> names <reference>, which is not in the merged document [reference-not-found]
-ERROR: loom <command>: <number> reference(s) to elements not in the merged document; take the fragment out, regenerate the base SBOM, then run the enrichment again; for a wheel of a project with a lock or pin file, set use-lockfile = false in [tool.pitloom] first (a wheel's SBOM does not read that file) [reference-not-found]
+ERROR: loom <command>: <number> reference(s) to elements not in the merged document; take the fragment out, regenerate the base SBOM, then run the enrichment again; for a wheel's own SBOM (build hook, embed-wheel --project-dir) of a project with a lock or pin file, set use-lockfile = false in [tool.pitloom] first [reference-not-found]
 ```
 
 The merge runs in the same command that generates the base, so with your
@@ -72,7 +72,8 @@ Why each cause makes the ids miss, in the order to check:
   sdist that leaves the lock out), and with the hook the wheel build itself
   fails. The way out is `use-lockfile = false` in `[tool.pitloom]`.
   Embed: `loom embed-wheel WHEEL --sbom <merged-sbom>` keeps the lock. Hook:
-  tell the user the choice. That setting gives both SBOMs the same ids, but the
+  tell the user the choice. That setting gives both SBOMs the same ids (not
+  where a build hook makes a file of the wheel: embed instead), but the
   project's then lists only the direct dependencies, at the version installed
   where `loom` runs. Or they leave the fragment unregistered in the build and
   embed the merged SBOM as above: the only way for a fragment about a package

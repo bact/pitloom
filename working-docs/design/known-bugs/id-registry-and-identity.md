@@ -44,7 +44,10 @@ entries stay in the last section for history.
   (the wheel says `2024.1.5`), so a fragment of the project's SBOM fails to
   merge, `reference-not-found`, with `use-lockfile = false` too. The build hook
   takes the project's version and merges. Fix: seed both with the PEP 440 normal
-  form; the ids of such projects then change once. *Found 2026-12-25, #914.*
+  form; the ids of such projects then change once. A wheel that holds a file
+  `loom project` does not list (made by a build hook; for `embed-wheel` also
+  shared data) has other ids as well, by the file list: that is by design, and
+  the way out is `embed-wheel --sbom`. *Found 2026-12-25, #914.*
 - [ ] **A merge keeps one of two objects of one `spdxId` in a fragment, in
   silence (S).** The binding's reader, `spdx3.JSONLDDeserializer`, keeps one
   object per id, so the merge never sees the other. Repro: a fragment with two
