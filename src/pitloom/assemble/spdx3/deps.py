@@ -481,7 +481,6 @@ def add_dependencies(
         edge = scopes.edge(declared_constraints)
         rel_kwargs: dict[str, Any] = {}
         if edge.scope is not None:
-            rel_kwargs["rel_class"] = spdx3.LifecycleScopedRelationship
             rel_kwargs["scope"] = edge.scope
         if edge.comment is not None:
             rel_kwargs["comment"] = edge.comment

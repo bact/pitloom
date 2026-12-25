@@ -40,6 +40,7 @@ from pitloom.assemble.spdx3._fragments_ids import mint_extra_id
 from pitloom.assemble.spdx3._fragments_license_ranges import (
     find_license_range_violations,
 )
+from pitloom.assemble.spdx3._fragments_lifecycle import read_lifecycle_class
 from pitloom.assemble.spdx3._fragments_load import (
     declared_profiles,
     fragment_file,
@@ -349,6 +350,7 @@ def _load_fragment(
         return None
     escaped = escaped_fragment(fragment_set, shown)
     mask_object_values(escaped)
+    read_lifecycle_class(escaped)
     return escaped, frag_doc_id
 
 

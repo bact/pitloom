@@ -218,7 +218,7 @@ def _build_deployed_inter_relationships(
             child_key = dep.get("key")
             child_spdx_id = package_spdx_ids.get(child_key)
             if child_spdx_id:
-                # Plain edge: an installed package is no evidence of runtime use.
+                # No scope: an installed package is no evidence of runtime use.
                 dep_rel = build_relationship(
                     from_id=parent_spdx_id,
                     to_ids=[child_spdx_id],

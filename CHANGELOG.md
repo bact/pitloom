@@ -313,6 +313,9 @@ and this project adheres to
   whose `Annotation`s differ ([#912])
 - The ids of a model file's own SBOM (`loom model`, `loom generate`, `loom
   enrich`) take in its SHA-256: ids change once ([#915])
+- Every `dependsOn`, `hasOptionalDependency` and `hasInput` is a
+  `LifecycleScopedRelationship`, with no `scope` where no source states it; a
+  merge joins it with the plain one of an older SBOM ([#000])
 
 ### Fixed
 
@@ -560,6 +563,7 @@ and this project adheres to
 [#914]: https://github.com/bact/pitloom/pull/914
 [#915]: https://github.com/bact/pitloom/pull/915
 [#916]: https://github.com/bact/pitloom/pull/916
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

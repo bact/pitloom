@@ -7,7 +7,9 @@
 
 Two relationships are one statement when they share the class, ``from``,
 ``relationshipType``, the set of ``to`` and (a lifecycle-scoped one) the
-``scope``: a build-time and a runtime ``dependsOn`` stay two. Of one
+``scope``: a build-time and a runtime ``dependsOn`` stay two. One that states
+no ``scope`` is the statement of the only one that is stated, and takes it;
+where two are, nothing says which, and it stays. Of one
 statement the document's own relationship survives (a project build's),
 else the lowest id (:func:`_natural_id`: ``Relationship-9`` before
 ``Relationship-10``), so the order the fragments merged in does not
@@ -101,14 +103,23 @@ def _natural_id(spdx_id: str) -> tuple[str, int, str]:
 
 
 def _edge_key(rel: spdx3.Relationship) -> tuple[Any, ...]:
-    """What makes two relationships one statement."""
+    """What makes two relationships one statement, their scopes aside
+    (:func:`_by_scope`)."""
     return (
         type(rel).__name__,
         _endpoint_id(rel.from_),
         str(rel.relationshipType),
         frozenset(_endpoint_id(t) for t in rel.to),
-        str(getattr(rel, "scope", None) or ""),
     )
+
+
+def _by_scope(rels: list[spdx3.Relationship]) -> list[list[spdx3.Relationship]]:
+    """*rels*, equal but for their scopes, by scope, each in its order; all
+    together when at most one scope is stated."""
+    groups: dict[str, list[spdx3.Relationship]] = {}
+    for rel in rels:
+        groups.setdefault(str(getattr(rel, "scope", None) or ""), []).append(rel)
+    return list(groups.values()) if len(groups.keys() - {""}) > 1 else [rels]
 
 
 def _weak(prop: str, value: Any) -> bool:
@@ -156,6 +167,9 @@ def _fold(kept: spdx3.Relationship, other: spdx3.Relationship, merge: bool) -> N
     when *kept*'s comment gains a part of *other*'s."""
     mine = one_comment_form(str(kept.comment or ""))
     _merge_properties(kept, other, _IDENTITY_PROPS)
+    scope = getattr(other, "scope", None)
+    if scope and isinstance(kept, spdx3.LifecycleScopedRelationship):
+        kept.scope = scope  # the only one stated (:func:`_by_scope`)
     kept_id, other_id = require_spdx_id(kept), require_spdx_id(other)
     if mine and kept.comment != mine:
         say_relationship_comments_joined(
@@ -218,7 +232,7 @@ def _amend_once(
     id_map: dict[str, str] = {}
     apart: _Apart = {}
     notes = Notes(exporter.object_set.objects)
-    for group in groups.values():
+    for group in (part for rels in groups.values() for part in _by_scope(rels)):
         if len(group) > 1:
             _amend_group(group, id_map, apart, notes, merge)
     if id_map:

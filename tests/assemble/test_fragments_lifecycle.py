@@ -1,0 +1,164 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""A merge of an SBOM that holds a ``dependsOn`` as a plain ``Relationship``
+with one that holds it as a ``LifecycleScopedRelationship``: one edge, of the
+more exact class and with the scope that is stated, in both file orders.
+
+See also: tests/assemble/test_fragments_relationships.py (the other fields),
+tests/core/test_relationship_class.py (the types).
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+from spdx_python_model.bindings import v3_0_1 as spdx3
+
+from pitloom.assemble import generate_merged_sbom
+from pitloom.assemble.spdx3._fragments_lifecycle import read_lifecycle_class
+from tests._license_graph import fragment_graph
+from tests._spdx3_validate import assert_spdx3_valid
+
+pytestmark = pytest.mark.platform  # files written, read and merged
+
+_BASE = "https://example.org/base"
+_FRAG = "https://example.org/frag"
+_KEPT = f"{_BASE}#Relationship-1"
+_OTHER = f"{_FRAG}#Relationship-9"
+_SCOPED = "LifecycleScopedRelationship"
+
+
+def _edge(spdx_id: str, scope: str | None = "", **extra: Any) -> dict[str, Any]:
+    """A plain ``dependsOn``; a scoped one with a *scope*, or ``None``."""
+    edge: dict[str, Any] = {
+        "type": "Relationship" if scope == "" else _SCOPED,
+        "spdxId": spdx_id,
+        "from": f"{_BASE}#a",
+        "to": [f"{_BASE}#b"],
+        "relationshipType": "dependsOn",
+    }
+    return edge | ({"scope": scope} if scope else {}) | extra
+
+
+def _document(namespace: str, *elements: dict[str, Any]) -> dict[str, Any]:
+    packages = [
+        {"type": "software_Package", "spdxId": f"{_BASE}#{n}", "name": n} for n in "ab"
+    ]
+    return fragment_graph([*packages, *elements], namespace)
+
+
+def _merged(tmp_path: Path, *documents: dict[str, Any]) -> list[dict[str, Any]]:
+    """The relationships and notes of the merge of *documents*, the same in
+    both file orders; each merge is valid."""
+    found: list[list[dict[str, Any]]] = []
+    for order in (documents, documents[::-1]):
+        directory = tmp_path / str(len(found))
+        directory.mkdir()
+        for at, document in enumerate(order):
+            (directory / f"{at}.json").write_text(json.dumps(document), "utf-8")
+        merged = generate_merged_sbom(directory)
+        (tmp_path / f"{len(found)}.json").write_text(merged, encoding="utf-8")
+        assert_spdx3_valid(tmp_path / f"{len(found)}.json")
+        graph = json.loads(merged)["@graph"]
+        elements = [
+            e
+            for e in graph
+            if e["type"] in ("Relationship", _SCOPED)
+            or (e["type"] == "Annotation" and e["spdxId"].startswith(_FRAG))
+        ]
+        found.append(sorted(elements, key=lambda e: str(e["spdxId"])))
+    ids = [[(e["spdxId"], e["type"], e.get("scope")) for e in part] for part in found]
+    assert ids[0] == ids[1]
+    return found[0]
+
+
+@pytest.mark.parametrize("other_id", [_KEPT, _OTHER], ids=["one-id", "two-ids"])
+@pytest.mark.parametrize(
+    ("first", "second", "scope"),
+    [
+        pytest.param("", None, None, id="plain-scoped"),
+        pytest.param(None, "", None, id="scoped-plain"),
+        pytest.param("", "runtime", "runtime", id="plain-runtime"),
+        pytest.param("runtime", "", "runtime", id="runtime-plain"),
+        pytest.param(None, "build", "build", id="scoped-build"),
+        pytest.param("", "", None, id="plain-plain"),
+    ],
+)
+def test_an_edge_of_an_older_sbom_is_the_same_edge(
+    tmp_path: Path,
+    first: str | None,
+    second: str | None,
+    scope: str | None,
+    other_id: str,
+) -> None:
+    (edge,) = _merged(
+        tmp_path,
+        _document(_BASE, _edge(_KEPT, first)),
+        _document(_FRAG, _edge(other_id, second, comment="why")),
+    )
+    assert (edge["spdxId"], edge["type"], edge.get("scope"), edge["comment"]) == (
+        _KEPT,
+        _SCOPED,
+        scope,
+        "why",
+    )
+
+
+def test_two_scopes_stay_two_and_neither_takes_a_third(tmp_path: Path) -> None:
+    """Nothing says which of the two an edge without a scope is."""
+    edges = _merged(
+        tmp_path,
+        _document(_BASE, _edge(_KEPT, "build"), _edge(f"{_BASE}#Relationship-2")),
+        _document(_FRAG, _edge(_OTHER, "runtime")),
+    )
+    assert [e.get("scope") for e in edges] == ["build", None, "runtime"]
+
+
+def test_a_note_on_a_plain_edge_follows_it(tmp_path: Path) -> None:
+    note = {
+        "type": "Annotation",
+        "spdxId": f"{_FRAG}#Annotation-1",
+        "subject": _OTHER,
+        "annotationType": "other",
+        "statement": "a note on the edge",
+    }
+    edge, annotation = _merged(
+        tmp_path,
+        _document(_BASE, _edge(_KEPT, None)),
+        _document(_FRAG, _edge(_OTHER), note),
+    )
+    assert (edge["type"], annotation["subject"]) == (_SCOPED, _KEPT)
+
+
+def test_two_values_keep_two_edges_and_no_scope_moves(tmp_path: Path) -> None:
+    edges = _merged(
+        tmp_path,
+        _document(_BASE, _edge(_KEPT, completeness="complete")),
+        _document(_FRAG, _edge(_OTHER, "runtime", completeness="incomplete")),
+    )
+    assert [(e["type"], e.get("scope")) for e in edges] == [
+        (_SCOPED, None),
+        (_SCOPED, "runtime"),
+    ]
+
+
+def test_a_type_with_no_lifecycle_keeps_its_class(tmp_path: Path) -> None:
+    edges = _merged(
+        tmp_path,
+        _document(_BASE, _edge(_KEPT, relationshipType="contains")),
+        _document(_FRAG, _edge(_OTHER, None, relationshipType="contains")),
+    )
+    assert [e["type"] for e in edges] == ["Relationship", _SCOPED]
+
+
+def test_a_relationship_without_an_id_is_read_too() -> None:
+    objects = spdx3.SHACLObjectSet()
+    objects.add(spdx3.Relationship(relationshipType=spdx3.RelationshipType.dependsOn))
+    read_lifecycle_class(objects)
+    assert [type(o) for o in objects.objects] == [spdx3.LifecycleScopedRelationship]

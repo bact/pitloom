@@ -37,6 +37,14 @@ add elements, so the relation had no way onto that edge.
 ## The rule now (`amend_relationships`)
 
 - Identity: class, `from`, `relationshipType`, set of `to`, `scope`.
+- Class (owner ruling, 2026-12-25): a type SPDX 3.0.1 defines "during a
+  LifecycleScopeType period" (16 of them, `core/relationship_class.py`, tested
+  against the model) is written as a `LifecycleScopedRelationship`, with no
+  `scope` where no source states it. A merge reads a plain one as that class
+  (`_fragments_lifecycle.py`), before any id is compared: an older SBOM of one
+  project holds the edge under the same id. An edge with no `scope` folds into
+  the only stated one; of two, nothing says which, so all stay (merging the
+  files one at a time can then differ from merging them at once).
 - Type `other` (owner ruling R-82, 2026-12-23: the fold stays in every
   builder, but two `other` relationships can be different ones, so other
   metadata is looked at): the type says nothing, so its texts (`comment`,
