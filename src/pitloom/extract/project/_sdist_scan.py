@@ -250,8 +250,9 @@ def _scan(
     strip_top = _top_directory([e[0] for e in entries_list], (PKG_INFO,))
     names = [] if root_only else [e[0] for e in entries_list]
     licence_names = _licence_member_names(names, archive)
-    basenames = frozenset(name.rsplit("/", 1)[-1] for name in licence_names)
-    members = ArchiveMembers({}, [], {}, basenames)
+    members = ArchiveMembers(
+        {}, [], {}, frozenset(name.rsplit("/", 1)[-1] for name in licence_names)
+    )
     for name, open_member in entries_list:
         basename = name.rsplit("/", 1)[-1]
         wanted = _wanted_root(name, basename, members)

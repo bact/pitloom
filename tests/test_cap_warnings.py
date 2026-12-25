@@ -108,6 +108,13 @@ _ALLOWED = {
         "a comparison: deeper JSON is not read as the same, and the plain merge "
         "reports a differing value"
     ),
+    "extract/_license_link.py:_STEPS_MAX": (
+        "validity: more links than a system follows is a loop, said as a dangling link"
+    ),
+    "extract/_license_link.py:_TARGET_MAX_BYTES": (
+        "validity: a target longer than a path can be leads to no file, and "
+        "the link is said as dangling"
+    ),
     "extract/remote/_card_description.py:MAX_DESCRIPTION_CHARS": _SUMMARY,
     "core/run_settings.py:RUN_RECORD_TEXT_MAX": (
         "validity: a scope naming a longer id is malformed, and the record "
