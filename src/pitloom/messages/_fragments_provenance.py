@@ -10,9 +10,10 @@ get no default from it), a ``fields`` statement holding a key its
 schema has not (not read), and a list of source outcomes that breaks the
 grammar or the rules of an outcome (dropped from its statement); and what
 a later Pitloom wrote that this one does not know, a setting of a run
-record (``fragment-unsupported/setting``: kept as written). Also a claim
-string in a comment that ``loom fragment validate`` cannot read
-(``fragment-invalid/claim-string``).
+record (``fragment-unsupported/setting``) and a word of a closed list
+(``fragment-unsupported/word``), both kept as written, the word unless what
+held it was superseded. Also a claim string in a comment that ``loom
+fragment validate`` cannot read (``fragment-invalid/claim-string``).
 
 See also: :mod:`pitloom.messages._fragments_say` (its helpers),
 :mod:`pitloom.assemble.spdx3._run_record_merge` (the caller)
@@ -167,8 +168,62 @@ FRAGMENT_UNSUPPORTED_SETTING: Final = Message(
     since="0.26.0",
 )
 
+#: Words of a closed list a later Pitloom added, in the merged document as
+#: written. Said once per fragment, naming the first element (by id).
+WORDS_UNKNOWN_LINE: Final = Line(
+    level="INFO",
+    template=f"{_ELEMENT}provenance merged; kept as written %(number)s word(s) "
+    "this version does not know: %(entries)s",
+)
+#: The same, over :data:`SHOWN_SETTINGS` words: the first are named.
+WORDS_UNKNOWN_MANY_LINE: Final = Line(
+    level="INFO",
+    template=f"{_ELEMENT}provenance merged; kept as written %(number)s word(s) "
+    "this version does not know, among them: %(entries)s",
+)
+#: Such words in provenance that the merge supersedes, whatever its words:
+#: they are not in the merged document.
+WORDS_SUPERSEDED_LINE: Final = Line(
+    level="INFO",
+    template=f"{_ELEMENT}provenance superseded in the merge; %(number)s word(s) "
+    "this version does not know went with it: %(entries)s",
+)
+#: The same, over :data:`SHOWN_SETTINGS` words: the first are named.
+WORDS_SUPERSEDED_MANY_LINE: Final = Line(
+    level="INFO",
+    template=f"{_ELEMENT}provenance superseded in the merge; %(number)s word(s) "
+    "this version does not know went with it, among them: %(entries)s",
+)
+
+FRAGMENT_UNSUPPORTED_WORD: Final = Message(
+    code="fragment-unsupported/word",
+    condition="unsupported",
+    lines=(
+        WORDS_UNKNOWN_LINE,
+        WORDS_UNKNOWN_MANY_LINE,
+        WORDS_SUPERSEDED_LINE,
+        WORDS_SUPERSEDED_MANY_LINE,
+    ),
+    summary="A claim, source outcome or conflict record of an SBOM fragment "
+    "holds a word of a closed list (a reason, a technique, a candidate "
+    "status or another) that this version of Pitloom does not know: usually "
+    "a later version wrote the fragment.",
+    did="Merged what holds the word as it merges any provenance: the word is "
+    "kept as written, unless the merged document supersedes what held it (a "
+    "reason for no concluded licence, or Pitloom's conclusion, once a fragment "
+    "concludes one), which a line of its own says. No entry is written out for "
+    "the elements of a run record whose default holds one.",
+    effect="none",
+    actor="none",
+    advice="Nothing to do when a later Pitloom wrote the fragment. In a "
+    "fragment written by hand, a word the line names may be misspelt.",
+    subject_key="ELEMENT",
+    since="0.26.0",
+)
+
 ENTRIES: Final = (
     FRAGMENT_INVALID_PROVENANCE,
     FRAGMENT_INVALID_CLAIM,
     FRAGMENT_UNSUPPORTED_SETTING,
+    FRAGMENT_UNSUPPORTED_WORD,
 )

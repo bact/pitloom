@@ -215,7 +215,6 @@ could give would be missing above.
 | `assemble.spdx3.provenance` | `build_enrichment_annotation` | `field` |
 | `assemble.spdx3.provenance` | `build_enrichment_annotation` | `joined_records(records)` |
 | `core.claim._conflict_json` | `conflict_statement` | `text.translate(_ESCAPES)` |
-| `core.claim._conflict_json` | `parse_conflict_statement` | `_text(field)` |
 | `core.claim._conflict_json` | `parse_conflict_statement` | `reader.required('field')` |
 | `core.claim._fields` | `_claims` | `name` |
 | `core.dataset_merge` | `merge_dataset_into` | `item.name` |
