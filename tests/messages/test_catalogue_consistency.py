@@ -165,6 +165,8 @@ R1_OUTLIERS: Final[Mapping[str, str]] = MappingProxyType(
         "and the user can pull it",
         "fragment-unsupported/default": "step 9 P7: the merged SBOM leaves a "
         "later Pitloom's default out, so it says less",
+        "field-not-recordable/fragment-merge": "#820: the described model's "
+        "own entry stands, without what the fragment adds",
     }
 )
 

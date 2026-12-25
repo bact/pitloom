@@ -13,17 +13,21 @@ which re-exports the public names here) and
 
 from __future__ import annotations
 
+import contextlib
 import dataclasses
 import functools
+from collections.abc import Iterator
 from pathlib import Path
 
 from pitloom._sbom_io import refuse_empty_output, write_sbom_output
+from pitloom.assemble._model_in_project import model_id_in_project
 from pitloom.assemble._model_local import (
     asks_for_scan,
     model_file_sha256,
     model_folder,
     model_registry_id,
     read_local_model,
+    say_alias_hit,
 )
 from pitloom.assemble.spdx3.document import build_enrichment_fragment
 from pitloom.core.bool_arguments import checked_bools
@@ -42,7 +46,7 @@ from pitloom.core.inert_options import (
     settle_inert,
 )
 from pitloom.core.models import generate_spdx_id, get_wheel_files
-from pitloom.core.project import ProjectMetadata, is_sdist_archive
+from pitloom.core.project import FilesOrigin, ProjectMetadata, is_sdist_archive
 from pitloom.core.provenance_scan_options import (
     ScanArgument,
     provenance_scan_argument,
@@ -65,13 +69,15 @@ from pitloom.messages.targets import MODEL_FILE_KIND, refuse_empty_input
 __all__ = ["enrich_model", "project_document_id"]
 
 
-def doc_identity_of(
+@contextlib.contextmanager
+def project_document(
     project_dir: Path,
     project_metadata: ProjectMetadata,
     registry: IdRegistry | None = None,
-) -> tuple[str, str]:
-    """``(doc_name, doc_uuid)`` for *project_metadata*, resolved from
-    *project_dir* as its SBOM's are
+) -> Iterator[tuple[DocumentModel, str]]:
+    """The document of *project_metadata* (no model read) and its
+    ``doc_uuid``, resolved from *project_dir* as its SBOM's are; its files are
+    there to be read within the block
     (:func:`~pitloom.core.document.project_document_fields`,
     :func:`~pitloom.core.document.document_uuid`).
 
@@ -91,22 +97,27 @@ def doc_identity_of(
     """
     # No build_options (no --allow-build) for either caller, enrich_model()
     # and project_document_id(); the cleanup still removes a PDM
-    # discovery's build directory, after the Merkle root is taken.
+    # discovery's build directory, once the block ends.
     merkle_root: str | None = None
-    if not project_dir.is_file():  # an sdist has no file walk, as in its SBOM
-        merkle_root, project_files, _cleanup = get_wheel_files(
-            project_dir, exclude_path=registry_file_path(registry)
+    with contextlib.ExitStack() as cleanups:
+        if not project_dir.is_file():  # an sdist has no file walk, as in its SBOM
+            merkle_root, project_files, cleanup = get_wheel_files(
+                project_dir, exclude_path=registry_file_path(registry)
+            )
+            cleanups.callback(cleanup)
+            project_metadata.files = project_files
+        doc = DocumentModel(
+            files_origin=FilesOrigin(project_dir=project_dir),
+            **project_document_fields(project_metadata, project_dir),
         )
-        _cleanup()
-        project_metadata.files = project_files
-    doc = DocumentModel(**project_document_fields(project_metadata, project_dir))
-    return doc.project.name, document_uuid(doc, merkle_root)
+        yield doc, document_uuid(doc, merkle_root)
 
 
 def project_document_id(project_dir: Path) -> str:
     """The ``SpdxDocument`` id a ``loom project`` build of *project_dir*
-    gives (without ``--allow-build``), resolved as :func:`doc_identity_of`
-    resolves it; ``loom fragment list`` compares fragments with it."""
+    gives (without ``--allow-build``), resolved as
+    :func:`project_document` resolves it; ``loom fragment list`` compares
+    fragments with it."""
     configure_logging()
     metadata, config, _path = resolve_project_with_lockfile(project_dir, None)
     registry = resolve_registry(
@@ -115,8 +126,10 @@ def project_document_id(project_dir: Path) -> str:
         registry_base_dir(project_dir),
         refuse_credentials=config.credential_policy.refuse,
     )
-    doc_name, doc_uuid = doc_identity_of(project_dir, metadata, registry)
-    return generate_spdx_id("SpdxDocument", doc_name=doc_name, doc_uuid=doc_uuid)
+    with project_document(project_dir, metadata, registry) as (doc, doc_uuid):
+        return generate_spdx_id(
+            "SpdxDocument", doc_name=doc.project.name, doc_uuid=doc_uuid
+        )
 
 
 @checked_bools
@@ -204,8 +217,8 @@ def enrich_model(
     # Registry resolved before read_local_model()/run_enrichers() below -- a
     # declared-but-missing/malformed registry should fail fast, never
     # after paying for a model read and enrichment first.
+    base: tuple[Path, ProjectMetadata] | None = None
     if project_target is None:
-        base_doc_identity = None
         resolved_registry = resolve_registry(
             id_registry,
             cfg.id_registry,
@@ -217,11 +230,12 @@ def enrich_model(
         # is: its identity and registry come from the config that SBOM
         # used (an explicit config, else the project's own). Registry
         # resolved right after resolve_project_with_lockfile(), before
-        # doc_identity_of()'s own file walk.
+        # project_document()'s own file walk.
         project_dir = TypedPath(project_target)  # named as given
         base_metadata, base_config, _ = resolve_project_with_lockfile(
             project_dir, use_lockfile, pitloom_config
         )
+        base = project_dir, base_metadata
         # Accepted, but given for the project's SBOM, not this fragment: a
         # fingerprint of them that matches nothing here is not stale.
         accepted = accepted.inheriting(base_config.credential_policy)
@@ -232,28 +246,44 @@ def enrich_model(
             registry_base_dir(project_dir),
             refuse_credentials=accepted.refuse,
         )
-        base_doc_identity = doc_identity_of(
-            project_dir, base_metadata, resolved_registry
-        )
 
     # Named as typed. Not grouped: the fragment lists no file of the model,
     # so it says none.
     model = read_local_model(model_path, source_str, group=False)
-    # Calling enrich_model() is itself the opt-in, so the config's enrich
-    # setting is no gate here; only an explicit enrich=False turns it off.
-    enrich_config = dataclasses.replace(cfg.enrich, local=enrich is not False)
-    results = run_model_enrichers(
-        model, enrich_config, model_folder(model_path), runner
-    )
-
     # The fragment has no ai_AIPackage to hold the hash: it gates the lookup,
     # and is part of the ids of a model's own SBOM. A project's ids have none,
     # so there it is read for a lookup only. The argument is from the current
     # directory, the key from the registry's root (with --project-dir, the
     # project's registry).
     read_sha256 = functools.cache(functools.partial(model_file_sha256, model_path))
-    entity_spdx_id = model_registry_id(
-        resolved_registry, model, model_path, read_sha256
+    entity_spdx_id = None
+    base_doc_identity = None
+    if base is not None:
+        with project_document(*base, resolved_registry) as (doc, doc_uuid):
+            base_doc_identity = doc.project.name, doc_uuid
+            # An sdist's SBOM reads no model.
+            if not base[0].is_file():
+                entity_spdx_id = model_id_in_project(
+                    doc,
+                    doc_uuid,
+                    base[0],
+                    resolved_registry,
+                    (model_path, model.resolve_name()[0], read_sha256),
+                )
+    # The id its SBOM gives the file is the project's to say; a registry can
+    # hold a model that the project leaves out, or one id for two.
+    if entity_spdx_id is None:
+        entity_spdx_id = model_registry_id(
+            resolved_registry, model, model_path, read_sha256
+        )
+    elif resolved_registry is not None:
+        say_alias_hit(resolved_registry, model, model_path, read_sha256, entity_spdx_id)
+
+    # Calling enrich_model() is itself the opt-in, so the config's enrich
+    # setting is no gate here; only an explicit enrich=False turns it off.
+    enrich_config = dataclasses.replace(cfg.enrich, local=enrich is not False)
+    results = run_model_enrichers(
+        model, enrich_config, model_folder(model_path), runner
     )
 
     exporter = build_enrichment_fragment(

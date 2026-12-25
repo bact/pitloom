@@ -286,33 +286,40 @@ of the base model and the stub, and the noted object was gone. Rejected.)
 - For a fragment written otherwise: two `descendantOf` under one id whose ends
   differ are never folded; the later one gets a new id (`same_lineage`, one
   `INFO:`).
-- A fragment names its model by the first id of the model's name, so
+- A fragment names its model by the id its name gets in build order, so
   `settled_model_ids` (`_ai_batches.py`) settles the ids of every described
   model, those of both batches, before any base model is drawn: a stub of that
   name drawn earlier took the enrichment.
-- Several described models of one name (`_fragments_same_name.py`): with no
-  registry, every one's fragment names the first. Such a fragment is known by
-  its enrichment annotation and its subject, a minted `AIPackage-<name>-1`
-  beside another number of that name; its lineage is taken out before the
-  join, one `WARNING:` (`field-not-recordable/fragment-merge`). A statement
-  written by hand has no such annotation and is drawn.
+- Several described models of one name: `loom enrich --project-dir` reads the
+  project's models as its SBOM does and takes the number that SBOM gives the
+  file (`_model_in_project.py`), so each fragment names its own model. The
+  rule is small on purpose: the file or directory listed at that path (of one
+  file packaged at several places, the one listed by its path in the
+  project (without a leading `src/`), else the first, said in an `INFO:`; two hard
+  links are two files, told apart only by their own path); else, for a
+  file, the only model with its bytes, said in an `INFO:`; else refused where
+  one has its bytes or its name (`input-not-found/project-model`). Tried and
+  taken back: a directory as a copy by its files, a name preferred among equal
+  bytes, the end of a path, the listed path of the model's main file for another of its files, any file of one inode; each gave a wrong model in silence in some case. Built first: every
+  fragment named the first model, and the merge left its base models out with a `WARNING:`; no
+  release wrote a fragment with base models then, so that is gone.
 
 Known gaps:
 
-- The enrichment annotation (and a dataset the card adds) of one of several
-  models of a name still lands on the first of them, as before.
-- A registry that a run filled itself can pin `AIPackage-<name>-1`; the merge
-  cannot tell that settled id from a minted one, so the first model's lineage
-  is left out as well. Ids from `loom id generate` have another form.
 - One base SBOM edge to `Llama` 2, one fragment naming `Llama` and another
   `Llama` 3: the first merge joins `Llama` to 2. Merged again with both
   fragments, `Llama` can be either, and gets a package of its own. Fragments
   that describe one stub in several ways (a version or an organisation in only
   some) can add packages on a second merge in the same way.
-- "One of several of its name" is told by the ids. A base SBOM made with a
-  registry that holds only the first of two models named `m`, and that model
-  enriched without the registry: its base models are drawn on the second, with
-  no line.
+- A registry on one side only: with one that holds only the first of two
+  models named `m`, the second is `AIPackage-m-1`, which without it is the
+  first. A base SBOM made with it and a fragment without, or the reverse: what
+  the fragment states is drawn on the other model, with no line. The merge has
+  no record of the registry each side used.
+- `--project-dir` with a model the project has not, whose name is that of a base
+  model the SBOM names without an owner (`basey`): the fragment's subject is
+  `AIPackage-basey-1`, the id of that base model, and its facts are drawn on it,
+  with no line. Any other name the SBOM has not fails at the merge.
 - A described base model with an author, and a file that names the same author
   and an organisation, are kept apart, as are the versions `v2` and `2`; the
   `INFO:` says so. `loom project --enrich` keeps one.

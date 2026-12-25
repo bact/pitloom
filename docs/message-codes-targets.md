@@ -26,6 +26,7 @@ values pages.
 | [`input-not-found`](#input-not-found) | ERROR, WARNING | A path named for Pitloom to read does not exist: a model file, wheel, sdist, project directory, configuration, ID registry or SBOM file, or a PATH given to 'loom id generate' to index, on disk (or something else is there: the line says it is not a file, or not a directory), the file or directory a Git URL names in the repository at its branch (a symbolic link there is not followed, so it counts as absent: its line says it is a link), or a pattern or directory that holds nothing of what was asked for (or a wheel pattern nested too deeply to expand: its line says so). | 0.23.4 |
 | [`input-not-found/fragment`](#input-not-foundfragment) | WARNING | An SBOM fragment the project configures ([tool.pitloom.fragment]) does not exist. | 0.25.0 |
 | [`input-not-found/hub`](#input-not-foundhub) | ERROR | A Hugging Face model id (owner/name, no local path) or Hub model URL names no model the Hub lets this run read: model_info() said not found, or no model can have the id. Without a token the Hub answers so for a private model too; a gated model is found. | 0.25.0 |
+| [`input-not-found/project-model`](#input-not-foundproject-model) | ERROR, INFO | The project's SBOM does not list the model given to 'loom enrich --project-dir' under one model. INFO: one model there has a file of the same bytes, or the SBOM lists the file as several models. ERROR: several have its bytes, or one has its name. | 0.26.0 |
 | [`project-not-found`](#project-not-found) | ERROR | A directory read as a Python project holds no project config (pyproject.toml, setup.cfg or setup.py). | 0.23.4 |
 | [`project-not-found/model-files`](#project-not-foundmodel-files) | ERROR | A project SBOM was asked for a directory of a Git URL that holds no Python project (pyproject.toml, setup.cfg or setup.py) but files whose names could be AI models. | 0.23.4 |
 | [`project-or-model-not-found`](#project-or-model-not-found) | ERROR | A directory named for an SBOM holds neither a Python project (pyproject.toml, setup.cfg or setup.py) nor, directly in it, an AI model file of a supported format. | 0.23.4 |
@@ -217,6 +218,30 @@ values pages.
   ```text
   ERROR: target not found: '<path>' is no local path, and the Hugging Face Hub knows no model <url>; if it is private, set HF_TOKEN to a token with access, or run 'hf auth login' [input-not-found/hub]
   ERROR: URL=<url>: the Hugging Face Hub knows no such model; if it is private, set HF_TOKEN to a token with access, or run 'hf auth login' [input-not-found/hub]
+  ```
+
+### `input-not-found/project-model`
+
+- **Level**: ERROR, INFO. As an ERROR, the command stops for that input and
+  writes nothing for it (exit 1).
+- **Means**: The project's SBOM does not list the model given to 'loom enrich
+  --project-dir' under one model. INFO: one model there has a file of the same
+  bytes, or the SBOM lists the file as several models. ERROR: several have its
+  bytes, or one has its name.
+- **SBOM effect**: not-written: no SBOM is written for the input.
+- **Pitloom did**: INFO: wrote the fragment of that model. ERROR: wrote none;
+  the command exits 1, enrich_model raises FileNotFoundError carrying the code.
+- **Tell the user**: Tell the user, for the ERROR, which models it names, by
+  their paths as packaged (on disk one can be under src/). They give that
+  model's own file in the project, add this one to the files the project
+  packages, or leave --project-dir out for a fragment of the file's own SBOM. Do
+  not pick one for them; ask first, and with nobody to ask, report it only.
+- **Lines**:
+
+  ```text
+  ERROR: model file not found in the project <dir>: '<path>'; it may be one of the models there (<files>); give the project's own file [input-not-found/project-model]
+  INFO: model file not found in the project <dir>: '<path>'; taken as the one there with the same bytes, FILE=<file> [input-not-found/project-model]
+  INFO: model file not found as just one model of the project <dir>: '<path>'; taken as the first of them, FILE=<file> [input-not-found/project-model]
   ```
 
 ### `project-not-found`
