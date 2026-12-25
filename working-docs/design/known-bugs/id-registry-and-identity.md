@@ -408,7 +408,7 @@ release ships.
 ### Fixed, Found in review rounds, not yet prioritised
 
 - [x] **Two local models of one name and version share one document id (S).**
-  Fixed in 0.26.0: the file's SHA-256 joins the seed (`_ai_model_identity`), so
+  Fixed in 0.26.0 (owner ruling, 2026-12-25): the file's SHA-256 joins the seed (`_ai_model_identity`), so
   a fragment of one no longer merges onto the other in silence; the ids of
   `loom model FILE` and `loom enrich FILE` change once. A model directory and a
   Hub model keep name and version alone (D3,
