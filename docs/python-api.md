@@ -105,15 +105,16 @@ below.
 ### Explicit config (`pitloom_config=`)
 
 Every generator function (`generate()`, `generate_project_sbom()`,
-`generate_wheel_sbom()`, `generate_model_sbom()`, `generate_env_sbom()`,
-the Git and PyPI URL ones, `enrich_model()`) and `embed_wheel_sbom()` take
+`generate_wheel_sbom()`, `generate_model_sbom()`, `generate_env_sbom()`, the
+Git and PyPI URL ones, `enrich_model()`) and `embed_wheel_sbom()` take
 `pitloom_config=`, the library equivalent of `--config FILE`: an already-built
-`PitloomConfig`. It **replaces** the target's own `[tool.pitloom]` outright: a field left at its
-default reverts to the default, not to what the target's config would set. On a
-target with no `[tool.pitloom]` of its own (a wheel, an installed environment,
-a model file, `enrich_model()` without `project_target=`) it is the *only*
-config that call can get: nothing is read from the current directory. See
-[Where settings come from](configuration.md#where-settings-come-from).
+`PitloomConfig`. It **replaces** the target's own `[tool.pitloom]` outright: a
+field left at its default reverts to the default, not to what the target's
+config would set. On a target with no `[tool.pitloom]` of its own (a wheel, an
+installed environment, a model file, `enrich_model()` without
+`project_target=`) it is the *only* config that call can get: nothing is read
+from the current directory. See [Where settings come
+from](configuration.md#where-settings-come-from).
 
 A `PitloomConfig` checks its sizes (`max_dataset_hash_bytes`,
 `max_model_extract_bytes`, `max_download_bytes`,
@@ -299,7 +300,8 @@ format-only entry. Both raise `ValueError` for a file that is not a model
 (empty, an unknown format, a header that contradicts the suffix),
 `FileNotFoundError` for an absent one (a path spelt `folder/name` that does not
 exist is taken for a Hugging Face ID instead) and `OSError` for an unreadable
-one; see [AI model scan limits](ai-model-scan-limits.md#which-scans-apply-which-limits).
+one; see
+[AI model scan limits](ai-model-scan-limits.md#which-scans-apply-which-limits).
 
 The refusal of a file that is not a model carries the code
 `model-wrong-format`, and of a file that opens like a Git LFS pointer
