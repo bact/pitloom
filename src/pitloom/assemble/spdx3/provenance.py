@@ -55,6 +55,7 @@ from pitloom.assemble.spdx3._provenance_minimal import (
     is_dataset,
     is_license_concluded,
 )
+from pitloom.core.agrees_left_out import kept_agrees
 from pitloom.core.annotation_id import annotation_id
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import (
@@ -320,6 +321,15 @@ def build_provenance_annotation(
         ) from exc
 
 
+def _sound_entry(entry: str) -> str:
+    """*entry* with each bad entry of ``agrees`` left out of its claims
+    (:func:`~pitloom.core.agrees_left_out.kept_agrees`); an entry that
+    keeps no claims as it is."""
+    if not isinstance(entry, ClaimEntry):
+        return entry
+    return ClaimEntry.of(tuple(kept_agrees(claim) for claim in entry.claims))
+
+
 # pylint: disable-next=too-many-arguments
 def emit_provenance(
     subject: spdx3.Element,
@@ -350,6 +360,8 @@ def emit_provenance(
     if provenance_detail not in VALID_PROVENANCE_DETAIL:
         raise InternalError(f"unknown provenance detail {provenance_detail!r}")
 
+    # A library caller's entry may reach here as given.
+    provenance = {field: _sound_entry(src) for field, src in provenance.items()}
     if provenance_detail == "minimal":
         provenance = filter_high_signal(provenance, of_dataset=is_dataset(subject))
 

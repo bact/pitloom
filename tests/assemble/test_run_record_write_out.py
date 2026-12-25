@@ -246,6 +246,7 @@ def test_equal_entries_of_two_elements_have_two_ids() -> None:
             spdxId=f"urn:x#File-{name}", creationInfo=spdx3.CreationInfo()
         )
         _add_annotation(exporter, "urn:x", element, {"value": "sha256:a"})
-    ids = [str(o.spdxId) for o in exporter.object_set.objects]
+    held = exporter.object_set.objects
+    ids = [str(o.spdxId) for o in held if isinstance(o, spdx3.Annotation)]
     assert len(set(ids)) == 2
     assert all(i.startswith("urn:x#Annotation-fields-") for i in ids)

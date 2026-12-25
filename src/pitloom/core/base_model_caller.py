@@ -47,9 +47,9 @@ from pitloom.core.base_model_words import StatedBase, say_no_base, settle_bases
 from pitloom.core.base_models import (
     BASE_MODEL_FIELD,
     BASE_MODEL_RELATION_FIELD,
-    base_models_entry,
     stated_base_models,
 )
+from pitloom.core.invalid_claim import caller_entry
 from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.messages import emit
@@ -105,19 +105,24 @@ def _is_callers(model: AiModelMetadata) -> bool:
     if entry == read.entry:
         return False
     claims = claims_of_bases(entry, len(read.texts))
-    return claims is None or claims != _of_texts(claims, read.texts)
+    return claims is None or any(
+        claim.value not in (None, text)
+        for claim, text in zip(claims, read.texts or [""], strict=True)
+    )
 
 
-def _of_texts(claims: Sequence[cm.Claim], texts: Sequence[str]) -> tuple[cm.Claim, ...]:
+def _of_texts(
+    claims: Sequence[cm.Claim], texts: Sequence[str], file: str
+) -> tuple[cm.Claim, ...]:
     """The caller's *claims* of the base models *texts* (none: of the
     statement that there is none), one whose ``Value`` is not its base
     model's text as the caller's claim of that text
     (:func:`~pitloom.core.invocation.caller_claim`), its own as the
-    ``Note``."""
+    ``Note``, less each bad entry of ``agrees`` (said, naming *file*)."""
     return tuple(
         claim
         if claim.value in (None, text)
-        else caller_claim(BASE_MODEL_FIELD, cm.claim_string(claim))
+        else caller_claim(BASE_MODEL_FIELD, cm.claim_string(kept_agrees(claim, file)))
         for claim, text in zip(claims, texts or [""], strict=True)
     )
 
@@ -180,7 +185,7 @@ def _claims(
     if read is not None:
         sources = claims_of_bases(read.entry, len(read.texts)) or ()
     if own is not None:
-        return list(_of_texts(own, texts)), sources
+        return list(_of_texts(own, texts, model.shown_source)), sources
     words = _own_words(model)
     caller = caller_claim(BASE_MODEL_FIELD, words)
     claims = [
@@ -194,13 +199,17 @@ def _write_entry(model: AiModelMetadata, claims: list[cm.Claim]) -> list[cm.Clai
     """Make *claims*, one of each base model, the entry of *model*, unless
     it holds them already; return them less each bad entry of ``agrees``. An
     entry kept but for such an entry is not checked again: a claim of it
-    that breaks another rule stays as the caller gave it."""
+    that breaks another rule stays as the caller gave it.
+
+    Raises:
+        pitloom.messages.CodedValueError: The entry is written anew and a
+            claim breaks a rule (``claim-invalid/entry``)."""
     file = model.shown_source
     sound = [kept_agrees(claim, file) for claim in claims]
     entry = model.provenance.get(BASE_MODEL_FIELD, "")
     held = claims_of_bases(entry, len(model.base_models or []))
     if held != tuple(claims):
-        model.provenance[BASE_MODEL_FIELD] = base_models_entry(sound, cut=False)
+        model.provenance[BASE_MODEL_FIELD] = caller_entry(*claims, file=file)
     elif sound != claims:
         model.provenance[BASE_MODEL_FIELD] = claims_entry(held=sound)
     return sound

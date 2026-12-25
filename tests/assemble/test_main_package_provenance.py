@@ -35,9 +35,9 @@ from pitloom.assemble.spdx3._provenance_minimal import (
 from pitloom.core import claim as cm
 from pitloom.core.claim import entry as ce
 from pitloom.core.field_origin import stated_claim, table_entry
-from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import claims_entry, stand_in_mark
 from pitloom.core.project import ProjectMetadata
+from pitloom.messages import CodedValueError
 
 
 def _claim(field: str, location: str, kind: cm.SourceKind = "manifest") -> cm.Claim:
@@ -133,9 +133,11 @@ def test_placeholder_name_marked() -> None:
     )
 
 
-def test_urls_entry_without_claims_is_an_internal_error() -> None:
-    metadata = ProjectMetadata(name="p", provenance={"urls": "Source: x"})
-    with pytest.raises(InternalError, match="urls entry"):
+def test_urls_entry_without_claims_is_a_coded_error() -> None:
+    metadata = ProjectMetadata(
+        name="p", urls={"Homepage": "h"}, provenance={"urls": "Source: x"}
+    )
+    with pytest.raises(CodedValueError, match="urls: .*no-claim"):
         held_project_provenance(metadata, _package())
 
 
