@@ -55,12 +55,11 @@ Package, a `to` naming a `CreationInfo`, and an id nothing has are refused
   relationships (`_fragments_license_ranges.py`) and wrong types of
   reference properties (`_fragments_reference_types.py`). No other
   relationship type is checked anywhere.
-- **The 3.1 draft has rules.** Its
-  [model](https://spdx.github.io/spdx-spec/v3.1-dev/rdf/spdx-model.ttl)
-  (read 2026-12-25) has `sh:sparql` rules on `Relationship` for many
-  types, not for `trainedOn`, `hasDataFile` or `availableFrom`. Planned:
-  a later change applies them in a test with `pyshacl`, as a test tool,
-  never a gate on users. No shapes of our own are written.
+- **The 3.1 draft has rules.** Its model (vendored, a draft) has 71
+  `sh:sparql` rules on `Relationship`, none for `trainedOn`, `hasDataFile`
+  or `availableFrom`. A test tool applies them, never a gate on users:
+  [below](#the-31-drafts-relationship-end-rules). No shapes of our own are
+  written.
 - **An imported id has no type**: listed in `SpdxDocument.import`, it
   passes anywhere.
 - **A record in `statement` or `comment` is opaque.** `loom fragment
@@ -76,7 +75,39 @@ Each half misses what the other finds:
 | `suppliedBy` a Tool | accepts (an id is a string) | refuses |
 | an unknown property on an element | refuses | accepts (the context gives the key no meaning) |
 
-`pyshacl` is not a direct dependency: no test imports it.
+## The 3.1 draft's relationship-end rules
+
+`tests/_spdx31_relationship_ends.py` expands a 3.0.1 SBOM, renames
+`rdf/3.0.1/terms/` to `rdf/3/terms/` and runs the rules with `pyshacl`, the
+model's `rdfs:subClassOf` triples as the ontology graph. A rule reads only
+the classes and `relationshipType` of a relationship and its ends, so each
+distinct combination is checked once: `pyshacl` over a whole 3.5 MB SBOM
+did not finish in 300 s, the reduced graph of a 0.9 MB one took seconds.
+
+Measured 2026-12-25 with `pyshacl` 0.25.0, 0.30.0 and 0.40.2
+(`tests/test_spdx31_relationship_ends.py`):
+
+| SBOM | Finding |
+| --- | --- |
+| `loom wheel`, no extras | none |
+| `loom wheel` with an extra, `loom project` with an extra | plain `hasOptionalDependency` needs class `LifecycleScopedRelationship` |
+| `loom env` | plain `dependsOn` needs that class |
+| model folder with a card | none (`trainedOn` has no rule) |
+| one model file | no relationship to check |
+| `loom.run` with datasets | `hasInput` from a `DatasetPackage` (needs `Build`, `DefinedProcess` or `Action`); `publishedBy` from a `DatasetPackage` (needs `Vulnerability`) |
+
+The two class findings go when those relationships get that class (a
+change under way elsewhere); the test reads the class from the SBOM and
+passes either way. The `hasInput` and `publishedBy` findings are about
+`from`, not the class.
+
+Read a finding with the draft in mind:
+
+- The class rules ask for that exact class, not a subclass of it.
+- A licence only imported (`https://spdx.org/licenses/MIT` in
+  `SpdxDocument.import`) has no type in the graph and is refused.
+- `publishedBy` "from must be a Vulnerability" may be a draft fault. Not
+  checked with upstream.
 
 ## Kinds written and not validated
 
