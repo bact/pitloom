@@ -21,7 +21,13 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.__main__ import main
 from pitloom.assemble.spdx3 import _display_text
+from pitloom.assemble.spdx3._fragments_stated import field_of
 from pitloom.core.untrusted_text import escape_display_controls_in_iri
+from pitloom.export._spdx3_credentials._fields import (
+    URL_FIELDS,
+    URL_READING,
+    is_url_record_field,
+)
 
 pytestmark = pytest.mark.platform  # fragments written and read
 
@@ -208,3 +214,11 @@ def test_a_relationship_s_description_keeps_a_form_feed_alone(
     assert relation["summary"] == "a\\u000cb"
     (said,) = (m for m in caplog.messages if "control characters" in m)
     assert ("description" in said) == (kept != control)
+
+
+def test_the_field_of_a_url_property_is_read_as_a_url() -> None:
+    """The masker knows each name a merge gives the field of one."""
+    names = {field_of(k, None) for k, v in URL_FIELDS.items() if v == URL_READING}
+    assert {"home_page_url", "download_url"} <= names
+    assert [name for name in sorted(names) if not is_url_record_field(name)] == []
+    assert not is_url_record_field(field_of("description", None))

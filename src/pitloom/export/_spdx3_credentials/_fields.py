@@ -200,7 +200,8 @@ def is_value_key(key: str) -> bool:
 
 
 #: The ``field`` names of a conflict record whose value is a URL: those of
-#: the SPDX fields read as one, less the profile, and Pitloom's own.
+#: the SPDX fields read as one, less the profile, and Pitloom's own (a test
+#: compares them with the names a merge writes).
 _URL_RECORD_FIELDS: Final[frozenset[str]] = frozenset(
     {
         "project_url",

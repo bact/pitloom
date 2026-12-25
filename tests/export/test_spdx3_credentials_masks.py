@@ -18,14 +18,8 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import generate_merged_sbom
-from pitloom.assemble.spdx3._fragments_stated import field_of
 from pitloom.core.credential_policy import CredentialPolicy, fingerprint
 from pitloom.export._spdx3_credentials import check_graph_credentials, mask_graph_values
-from pitloom.export._spdx3_credentials._fields import (
-    URL_FIELDS,
-    URL_READING,
-    is_url_record_field,
-)
 from tests.export.test_spdx3_credentials_conflicts import _S, _conflict
 
 pytestmark = pytest.mark.platform  # fragments written and read
@@ -218,16 +212,3 @@ def test_a_mask_before_a_comma_stays_as_it_is() -> None:
     assert "more text" in before and _S not in before
     mask_graph_values(graph)
     assert json.dumps(graph) == before
-
-
-def test_a_merge_names_each_url_property_as_the_masker_knows_it() -> None:
-    """The masker reads the ``field`` a merge writes: a name one of them alone
-    has would have a URL field read as text."""
-    named = {
-        key: field_of(key, None)
-        for key, reading in URL_FIELDS.items()
-        if reading is URL_READING
-    }
-    assert named["software_homePage"] == "home_page_url"
-    assert [key for key, name in named.items() if not is_url_record_field(name)] == []
-    assert not is_url_record_field(field_of("description", None))
