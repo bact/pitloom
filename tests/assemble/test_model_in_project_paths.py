@@ -151,3 +151,26 @@ def test_a_model_outside_the_registrys_root_is_not_hashed(
     model = project / "demo" / "a" / "m.safetensors"
     assert subject_of(model, project, id_registry=registry.path)
     assert not hashed
+
+
+@pytest.mark.skipif(not CAN_SYMLINK, reason="needs the right to make a symlink")
+def test_a_linked_file_packaged_beside_its_target(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """Through a link to its folder it is the linked one; a link to the target
+    is of both, one file on disk, and the first is taken."""
+    project = twin_project(tmp_path / "p", "a", "b")
+    first, second = (project / "demo" / f / "m.safetensors" for f in "ab")
+    second.unlink()
+    second.symlink_to(first)
+    ids = model_ids(project)
+    (tmp_path / "z").symlink_to(second.parent, True)
+    capfd.readouterr()
+    linked = tmp_path / "z" / "m.safetensors"
+    assert subject_of(linked, project) == ids["demo/b/m.safetensors"]
+    assert capfd.readouterr().err == ""
+    (tmp_path / "n.safetensors").symlink_to(first)
+    (tmp_path / "README.md").write_bytes(CARD.format("x").encode())
+    given = tmp_path / "n.safetensors"
+    assert subject_of(given, project) == ids["demo/a/m.safetensors"]
+    assert "the first of them, FILE=demo/a/m" in capfd.readouterr().err
