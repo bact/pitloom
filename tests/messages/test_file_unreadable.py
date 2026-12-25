@@ -36,6 +36,7 @@ from pitloom.messages._field_tables import CWD_USE
 from pitloom.messages.files import (
     CONFIG_USE,
     DIR_UNLISTABLE,
+    DISCOVERY_USE,
     FILE_UNREADABLE,
     FILE_UNREADABLE_NOT_DECLARED_ENCODING,
     FILE_UNREADABLE_NOT_UTF8,
@@ -334,6 +335,7 @@ def _texts(tree: ast.Module) -> dict[str, str]:
 #: imported, not defined.
 _SHARED_USES = {
     "CONFIG_USE": CONFIG_USE,
+    "DISCOVERY_USE": DISCOVERY_USE,
     "FRAGMENT_USE": FRAGMENT_USE,
     "INPUT_USE": INPUT_USE,
     "METADATA_USE": METADATA_USE,
@@ -349,11 +351,14 @@ _USE_TAKERS = frozenset(
         "coded_write",
         "decode_member_text",
         "dir_unlistable_error",
+        "dir_unlistable_os_error",
         "fetch_json",
         "file_unreadable_error",
+        "file_unreadable_os_error",
         "load_project_toml",
         "load_project_toml_bytes",
         "Limits",  # the files beside a local model
+        "require_readable",
         "warn_dir_unlistable",
         "warn_file_unreadable",
     }
