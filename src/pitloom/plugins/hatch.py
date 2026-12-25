@@ -36,7 +36,6 @@ from pitloom.core.inert_options import HOOK, configured_options, settle_inert
 from pitloom.core.run_route import run_settings_of
 from pitloom.core.temp_dirs import check_frame, remove_temp_dir
 from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
-from pitloom.extract.lock.cascade import has_lock_file
 from pitloom.id_registry import resolve_registry
 from pitloom.logging_config import configure_logging, error_frame, print_error
 from pitloom.messages import (
@@ -327,12 +326,7 @@ class PitloomBuildHook(PitloomBuildHookBase):
                 build_options=None,
             ),
         )
-        merged = merge_fragments(
-            project_dir,
-            pitloom_config.fragments,
-            exporter,
-            lock_unread=pitloom_config.use_lockfile and has_lock_file(project_dir),
-        )
+        merged = merge_fragments(project_dir, pitloom_config.fragments, exporter)
 
         # Wheels (and sdists) must always contain a compact, RFC 8785 (JCS)
         # canonical SBOM regardless of the project's [tool.pitloom] pretty

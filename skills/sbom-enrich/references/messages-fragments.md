@@ -266,21 +266,22 @@ values pages.
 - **Tell the user**: which references name nothing, as the WARNING lines say.
   They take the fragment out of [tool.pitloom.fragment] (the base cannot be
   generated with it), regenerate the base SBOM, run the enrichment again against
-  it, and merge again; the same merge run again fails the same way. When the
-  line names use-lockfile, that setting gives 'loom project' and the wheel the
-  same ids; its cost: the project's SBOM then lists only the direct
-  dependencies, at the version installed where loom runs, not the locked ones.
-  Do not write or change an ID registry to make the ids match, and do not edit
-  the fragments for them; ask first, and with nobody to ask, report it only.
+  it, and merge again; the same merge run again fails the same way. For a wheel,
+  also one built from an sdist that leaves the lock file out, use-lockfile =
+  false gives 'loom project' and the wheel the same ids ('embed-wheel': where
+  the project states its version as the wheel does, 1.0 not v1.0); its cost: the
+  project's SBOM then lists only the direct dependencies, at the version
+  installed where loom runs, not the locked ones. Do not write or change an ID
+  registry to make the ids match, and do not edit the fragments for them; ask
+  first, and with nobody to ask, report it only.
 - **Lines**:
 
   ```text
   WARNING: Merge: ELEMENT=<spdx-id>: <property> names <reference>, which is not in the merged document [reference-not-found]
-  ERROR: <number> reference(s) to elements not in the merged document; take the fragment out, regenerate the base SBOM, then run the enrichment again [reference-not-found]
-  ERROR: <number> reference(s) to elements not in the merged document; take the fragment out, set use-lockfile = false in [tool.pitloom] (a wheel's SBOM reads no lock file), regenerate the base SBOM, then run the enrichment again [reference-not-found]
+  ERROR: <number> reference(s) to elements not in the merged document; take the fragment out, regenerate the base SBOM, then run the enrichment again; for a wheel of a project with a lock or pin file, set use-lockfile = false in [tool.pitloom] first (a wheel's SBOM does not read that file) [reference-not-found]
   ```
 
-- **Since**: 0.25.0; lines 1-3: 0.26.0
+- **Since**: 0.25.0; lines 1-2: 0.26.0
 
 ### `reference-not-found/dataset`
 

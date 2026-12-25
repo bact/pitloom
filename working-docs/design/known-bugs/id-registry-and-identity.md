@@ -38,6 +38,13 @@ entries stay in the last section for history.
 
 ### Found in review rounds, not yet prioritised
 
+- [ ] **`embed-wheel --project-dir` seeds the document id with the wheel's
+  version, `loom project` with the project's as written (S).** A project of
+  version `2024.01.05`, `1.0.0-rc1`, `v1.0` or `1.0-1` has other ids in the two
+  (the wheel says `2024.1.5`), so a fragment of the project's SBOM fails to
+  merge, `reference-not-found`, with `use-lockfile = false` too. The build hook
+  takes the project's version and merges. Fix: seed both with the PEP 440 normal
+  form; the ids of such projects then change once. *Found 2026-12-25, #914.*
 - [ ] **A merge keeps one of two objects of one `spdxId` in a fragment, in
   silence (S).** The binding's reader, `spdx3.JSONLDDeserializer`, keeps one
   object per id, so the merge never sees the other. Repro: a fragment with two
@@ -408,7 +415,8 @@ release ships.
 
 - [x] **A fragment drafted on a `loom project` SBOM fails the wheel build when
   the project has a lock file.** Owner ruling, 2026-12-25: the ids stay, and
-  the error names the cause and the way out (0.26.0). The document id takes the
+  the error names the cause and the way out (0.26.0), in one line for every merge:
+  the build cannot know of a lock an sdist left out. The document id takes the
   lock ([lock-file-cascade.md](../../implementation/lock-file-cascade.md),
   "Document UUID seeding"); the Hatchling hook and `embed-wheel --project-dir`
   read none, so every id under it differs. With `use-lockfile = false` in

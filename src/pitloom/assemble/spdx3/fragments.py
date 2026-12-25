@@ -362,7 +362,6 @@ def merge_fragments(
     exporter: Spdx3JsonExporter,
     *,
     adopt_fragment_roots: bool = False,
-    lock_unread: bool = False,
 ) -> int:
     """Load SPDX 3 JSON-LD fragment files and merge them into the exporter;
     return how many were merged (a missing or unreadable one is not).
@@ -383,9 +382,6 @@ def merge_fragments(
     :mod:`pitloom.assemble.spdx3._fragments_evidence`). A relationship
     stated twice is amended, not dropped
     (:func:`~pitloom.assemble.spdx3._fragments_relationships.amend_relationships`).
-
-    *lock_unread*: the document is a wheel's, of a project with a lock file
-    that ``loom project`` reads; the error of a dangling reference says so.
 
     A fragment left out is said in one ``WARNING:`` naming it as
     configured (with *adopt_fragment_roots*, the directory *project_dir* as
@@ -471,7 +467,7 @@ def merge_fragments(
         )
 
     if loaded_fragments:
-        _raise_on_dangling_references(exporter, lock_unread)
+        _raise_on_dangling_references(exporter)
         _raise_on_license_range_violations(exporter)
         raise_on_reference_types(exporter)
     return len(loaded_fragments)

@@ -17,7 +17,7 @@ The lines, one `WARNING:` per dangling reference in sorted order, then the
 
 ```text
 WARNING: Merge: ELEMENT=<spdx-id>: <property> names <reference>, which is not in the merged document [reference-not-found]
-ERROR: loom <command>: <number> reference(s) to elements not in the merged document; take the fragment out, regenerate the base SBOM, then run the enrichment again [reference-not-found]
+ERROR: loom <command>: <number> reference(s) to elements not in the merged document; take the fragment out, regenerate the base SBOM, then run the enrichment again; for a wheel of a project with a lock or pin file, set use-lockfile = false in [tool.pitloom] first (a wheel's SBOM does not read that file) [reference-not-found]
 ```
 
 The merge runs in the same command that generates the base, so with your
@@ -68,8 +68,9 @@ Why each cause makes the ids miss, in the order to check:
   differs between the base run and `loom enrich`.
 - **The merge runs in the Hatchling build hook or `embed-wheel --project-dir`**
   and the project has a lock or pin file: a wheel's SBOM reads none, so its ids
-  are not those of a `loom project` base (the `ERROR:` says `set use-lockfile =
-  false in [tool.pitloom]`), and with the hook the wheel build itself fails.
+  are not those of a `loom project` base (also when the wheel is built from an
+  sdist that leaves the lock out), and with the hook the wheel build itself
+  fails. The way out is `use-lockfile = false` in `[tool.pitloom]`.
   Embed: `loom embed-wheel WHEEL --sbom <merged-sbom>` keeps the lock. Hook:
   tell the user the choice. That setting gives both SBOMs the same ids, but the
   project's then lists only the direct dependencies, at the version installed
