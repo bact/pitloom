@@ -188,7 +188,10 @@ def test_findings_of_an_sbom_pitloom_writes(
     sbom = _SBOMS[name](tmp_path, monkeypatch)
     graph = json.loads(sbom)["@graph"]
     present, fixed = _EXPECTED[name]
-    # Else a rule had nothing to check.
-    assert set(present) <= {e.get("relationshipType") for e in graph}
+    kinds = [e.get("relationshipType") for e in graph]
+    assert set(present) <= set(kinds)  # else a rule had nothing to check
+    # Like findings are one line, so another departure shows in the count only.
+    departures = kinds.count("publishedBy"), kinds.count("hasInput")
+    assert departures == ((1, 1) if name == "loom-run" else (0, 0))
     expected = sorted(_expected_of_class(graph) | set(fixed))
     assert relationship_end_findings(sbom) == expected

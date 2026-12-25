@@ -56,8 +56,11 @@ Package, a `to` naming a `CreationInfo`, and an id nothing has are refused
   reference properties (`_fragments_reference_types.py`). No other
   relationship type is checked anywhere.
 - **The 3.1 draft has rules.** Its model (vendored, a draft) has 71
-  `sh:sparql` rules on `Relationship`, none for `trainedOn`, `hasDataFile`
-  or `availableFrom`; 44 of them are for types 3.0.1 has. A test tool
+  `sh:sparql` rules on `Relationship`; 44 of them are for types 3.0.1 has.
+  Wrong ends still pass for `trainedOn`, `hasDataFile`, `availableFrom`,
+  `contains`, `descendantOf` and `generates` (no rule), for a scoped
+  `dependsOn` (a rule on its class only), and at the `from` of a licence
+  relationship. A test tool
   applies them, never a gate on users:
   [below](#the-31-drafts-relationship-end-rules). No shapes of our own are
   written.

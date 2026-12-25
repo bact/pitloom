@@ -339,7 +339,7 @@ ledger's.
 - Status: noted
 - Date: 2026-12-24
 
-### FG-49 No relationship type says who published a dataset
+### FG-49 `publishedBy` is not for a dataset
 
 - Format and version: SPDX 3.0.1 and the 3.1-dev model, Core profile
 - Element or property: `RelationshipType` `publishedBy`
@@ -350,14 +350,15 @@ ledger's.
 - Why imprecise: wrong meaning. The released 3.0.1 prose defines
   `publishedBy` for a `from` Vulnerability, so this is Pitloom's departure;
   no shape of 3.0.1 refuses it, the 3.1 draft's rule does
-- Proposal: to SPDX, widen `publishedBy` to any Artifact, or name the
-  property a dataset's publisher goes in (see FG-5)
+- Proposal: Pitloom could write the dataset's `originatedBy`, a property of
+  every Artifact, as it does for a model. To SPDX: widen `publishedBy` to any
+  Artifact, or name the property a dataset's publisher goes in (see FG-5)
 - Evidence: [validator-limits.md](../implementation/validator-limits.md),
   `tests/test_spdx31_relationship_ends.py`
 - Status: noted
 - Date: 2026-12-25
 
-### FG-50 No relationship says a dataset was made from datasets without a Build
+### FG-50 `hasInput` is not from a dataset
 
 - Format and version: SPDX 3.0.1 and the 3.1-dev model, Core profile
 - Element or property: `RelationshipType` `hasInput`
@@ -367,8 +368,10 @@ ledger's.
 - Why imprecise: wrong meaning. The 3.0.1 prose says the `from` of
   `hasInput` is a Build. The 3.1 draft's prose says "`from` Element", while
   its rule still asks for a Build, DefinedProcess or Action
-- Proposal: to SPDX, a relationship type for data made from data, or make
-  the draft's prose and rule for `hasInput` agree
+- Proposal: Pitloom could write `descendantOf` from the output to the inputs,
+  or `generates` from an input to the output: neither needs a Build, and
+  `descendantOf` is what it writes for a model made from a model. To SPDX:
+  make the draft's prose and rule for `hasInput` agree
 - Evidence: [validator-limits.md](../implementation/validator-limits.md),
   `tests/test_spdx31_relationship_ends.py`
 - Status: noted
