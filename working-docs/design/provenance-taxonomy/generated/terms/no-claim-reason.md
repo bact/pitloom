@@ -20,5 +20,5 @@ See also: [../README.md](../README.md) (every generated file) and
 | `near-miss` | `inconclusive` | The text is close to a licence and is not its text. |
 | `tie-unbroken` | `inconclusive` | Two licences match equally well, and nothing picks one. |
 | `no-match` | `inconclusive` | What was compared matches nothing in the known set. |
-| `names-no-license` | `inconclusive` | The stated value names no licence. |
+| `names-no-license` | `inconclusive` | The stated value, or the text of the file, names no licence. |
 | `no-weight-signals` | `inconclusive` | A tool computed nothing from the model's weights that it could compare. |

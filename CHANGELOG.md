@@ -82,6 +82,8 @@ and this project adheres to
   of a later Pitloom, with an `INFO:` for each fragment ([#917])
 - The docs site has the JSON Schema of each provenance statement at its marker
   and a page for each term, at `provenance/` ([#926])
+- A licence file that gave no licence and a stated value passed over leave a source
+  outcome; a dependency's file read, only if it stops a conclusion ([#932])
 
 ### Changed
 
@@ -593,6 +595,7 @@ and this project adheres to
 [#926]: https://github.com/bact/pitloom/pull/926
 [#928]: https://github.com/bact/pitloom/pull/928
 [#930]: https://github.com/bact/pitloom/pull/930
+[#932]: https://github.com/bact/pitloom/pull/932
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

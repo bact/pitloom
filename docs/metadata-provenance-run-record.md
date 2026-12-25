@@ -46,6 +46,7 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
     "download_size": "536870912 B",
     "file_header_read": "on",
     "id_registry": "off",
+    "license_file_limit": "fixed",
     "license_variant": "only",
     "local_enrichment": "off",
     "lock_file_use": "on",
@@ -79,7 +80,10 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   built-in limits on one field or part of a model file, and on a whole
   model file ([the caps](ai-model-scan-limits-caps.md)); a
   [source outcome](metadata-provenance-source-outcomes.md) that gives one
-  as its reason names the limit reached in its `Note`. A run that reads a
+  as its reason names the limit reached in its `Note`. So is
+  `license_file_limit`, for the size of a licence file and the number read of
+  one package ([its records](metadata-provenance-licence-claims.md#a-source-that-gave-no-licence)).
+  A run that reads a
   Hugging Face Hub model adds the Hub route's two: `hub_fetch_limit`
   (`fixed`) and `hub_timeout`, the time one socket operation of each
   request Pitloom makes to the Hub may take, as in force (`30 s`; not the

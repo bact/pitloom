@@ -65,6 +65,7 @@ from pitloom.assemble.spdx3.provenance import (
     ProvenanceEncoder,
     emit_provenance,
 )
+from pitloom.core.claim import SourceOutcome
 from pitloom.core.licence_settings import DEFAULT_LICENCE_SETTINGS, LicenceSettings
 from pitloom.core.lock_origin import LOCKED_DEPENDENCIES
 from pitloom.core.locked_hash import LockedHash
@@ -208,8 +209,9 @@ def _finish_dependency_enrichment(
     entries: dict[str, str] | None = None,
     installed_source: str = INSTALLED_DEPENDENCY_SOURCE,
     pypi: bool = True,
-) -> None:
-    """Apply the shared dependency-package completeness policy.
+) -> tuple[SourceOutcome, ...]:
+    """Apply the shared dependency-package completeness policy; the source
+    outcomes of the package's licence, for its provenance.
 
     *installed_source* names the installed-metadata record: a project's
     dependency (default) or a deployed package's own (``loom env``).
@@ -222,7 +224,7 @@ def _finish_dependency_enrichment(
         dep_name, dep_version if dep_version != UNKNOWN_VERSION else None
     )
 
-    weak = WeakLicense()
+    weak, doc = WeakLicense(), (creation_info, doc_name, doc_uuid)
     filled = _enrich_from_installed(
         dep_name,
         dep_package,
@@ -271,15 +273,10 @@ def _finish_dependency_enrichment(
         )
 
     if "license" not in filled:
-        emit_weak_license(
-            weak,
-            dep_package,
-            (creation_info, doc_name, doc_uuid),
-            exporter,
-            entries,
-        )
+        emit_weak_license(weak, dep_package, doc, exporter, entries)
     if "copyright" not in filled:
         dep_package.software_copyrightText = COPYRIGHT_NOASSERTION
+    return weak.recorded()
 
 
 def _memo_of(memo: set[str] | None) -> set[str]:
@@ -436,7 +433,7 @@ def add_dependencies(
         dep_package.software_primaryPurpose = spdx3.software_SoftwarePurpose.library
 
         _say_direct_reference(display_dep_name, group.on_pypi or offline, said)
-        _finish_dependency_enrichment(
+        outcomes = _finish_dependency_enrichment(
             display_dep_name,
             dep_version,
             dep_package,
@@ -467,6 +464,7 @@ def add_dependencies(
         emit_provenance(
             subject=dep_package,
             provenance=dep_provenance_fields,
+            source_outcome=outcomes,
             creation_info=creation_info,
             doc_name=doc_name,
             doc_uuid=doc_uuid,
