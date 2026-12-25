@@ -308,6 +308,7 @@ def test_no_claim_is_made_up_in_a_merge(
         "pitloom.core.invocation.find_caller_file", lambda *_: threading.__file__
     )
     refs = [_ref("trainedOn", license=v) for v in ("BSD License", "BSD-3-Clause")]
+    refs[0].metadata.provenance = {"license": " "}
     refs[1].metadata.provenance = dict(held)
     metadata = _one(refs).metadata
     assert (metadata.license, metadata.provenance) == ("BSD-3-Clause", held)

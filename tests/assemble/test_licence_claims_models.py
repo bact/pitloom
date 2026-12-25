@@ -316,22 +316,23 @@ def test_a_licence_given_with_no_entry_is_the_callers(
 
 
 @_KINDS
+@pytest.mark.parametrize("entry", [None, " "], ids=["absent", "blank"])
 def test_no_claim_is_made_up_where_no_script_called(
-    kind: str, monkeypatch: pytest.MonkeyPatch
+    kind: str, entry: str | None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
         "pitloom.core.invocation.find_caller_file", lambda *_: threading.__file__
     )
-    graph = _one(kind, None)
+    graph = _one(kind, entry)
     assert _claims(graph, kind) == []
     assert _relationships(graph) == ["hasDeclaredLicense"]
 
 
 @_KINDS
-def test_an_entry_with_no_licence_stays_as_given(kind: str) -> None:
+def test_an_entry_with_no_licence_is_dropped(kind: str) -> None:
+    """In today's form too: nothing of the SBOM is what it states."""
     graph = _one(kind, "Source: x", None)
-    (element,) = [e for e in graph if e["type"] == kind]
-    assert licence_claims(graph, element["spdxId"]) == []
+    assert not [e for e in graph if '"license"' in e.get("statement", "")]
     assert _relationships(graph) == []
 
 

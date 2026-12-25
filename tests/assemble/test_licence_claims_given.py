@@ -13,6 +13,7 @@ Pitloom's readers, and a caller's plain words).
 
 from __future__ import annotations
 
+import threading
 from typing import Any
 
 import pytest
@@ -99,6 +100,17 @@ def test_a_claim_goes_to_the_licence_of_its_value(
         (c["value"], c["source"], [a["source"] for a in c.get("agrees", [])])
         for c in found
     ] == expected
+
+
+@_KINDS
+def test_a_licence_no_script_gave_has_no_claim(
+    kind: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        "pitloom.core.invocation.find_caller_file", lambda *_: threading.__file__
+    )
+    (claim,) = _found(kind, "MIT", claims_entry(_claim("MIT", "a")), "ISC")
+    assert claim["value"] == "MIT"
 
 
 @_KINDS
