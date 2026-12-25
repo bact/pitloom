@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -210,7 +210,7 @@ those, and `truncated_key_count` counts them and the unnamed ones.
 
 Every JSON text Pitloom writes -- each `Annotation.statement`,
 `ai_informationAboutApplication`, a list-valued `ai_hyperparameter`, and
-the text of a model property holding a list or an object (fastText and
+the text of a model property holding a list or an object (such as fastText and
 CRFsuite `label`, HDF5 `loss`/`metrics`, an HDF5 attribute holding an array
 of floating-point or complex numbers, up to 65536 of them) -- is serialised via RFC 8785 (JSON Canonicalization
 Scheme, JCS), the same canonicalisation the whole SBOM document uses: no

@@ -350,6 +350,18 @@ class Pieces:
                 yield found.start(), found.start() + len(token), _MASK, _key(token)
 
     def _spans(self, view: str, *, prose: bool = False) -> Iterator[_Span]:
+        yield from self._userinfo_spans(view, prose)
+        for found in TOKEN_RE.finditer(view):
+            if found[0] in self.tokens:
+                mask = masked_given_path(found[0])
+                yield found.start(), found.end(), mask, found[0]
+        if self.headers:
+            for start, end in header_secret_spans(view):
+                if _key(view[start:end]) in self.headers:
+                    yield start, end, _MASK, _key(view[start:end])
+        yield from self._param_spans(view, prose)
+
+    def _userinfo_spans(self, view: str, prose: bool) -> Iterator[_Span]:
         for start, at, scheme in _openings(view):
             userinfo = view[start:at]
             if prose and _HOST_RE.match(userinfo):
@@ -361,30 +373,25 @@ class Pieces:
         for start, at, _ in _words(view):
             if _key(view[start:at]) in self.userinfo:
                 yield start, at, _USERINFO_MASK, _key(view[start:at])
-        for found in TOKEN_RE.finditer(view):
-            if found[0] in self.tokens:
-                mask = masked_given_path(found[0])
-                yield found.start(), found.end(), mask, found[0]
-        if self.headers:
-            for start, end in header_secret_spans(view):
-                if _key(view[start:end]) in self.headers:
-                    yield start, end, _MASK, _key(view[start:end])
-        yield from self._param_spans(view, prose)
 
     def _param_spans(self, view: str, in_prose: bool) -> Iterator[_Span]:
         if not self.params:
             return
-        for prose in (False, True):
-            for weak in (False, True):
-                for start, end in secret_value_spans(view, prose=prose, weak=weak):
-                    value = view[start:end]
-                    if in_prose and not prose and _SPACE_RE.search(value):
-                        # The value is a word, which the prose reading may miss.
-                        word = _FIRST_WORD_RE.match(value)
-                        if word is not None and _key(value) in self.params:
-                            yield start, start + word.end(), _MASK, _key(value)
-                        continue
-                    for form in (value, value.rstrip(_TRAIL)):
-                        if _key(form) in self.params:
-                            yield start, start + len(form), _MASK, _key(form)
-                            break
+        for prose, weak in ((False, False), (False, True), (True, False), (True, True)):
+            for start, end in secret_value_spans(view, prose=prose, weak=weak):
+                value = view[start:end]
+                if in_prose and not prose and _SPACE_RE.search(value):
+                    # The value is a word, which the prose reading may miss.
+                    word = _FIRST_WORD_RE.match(value)
+                    if word is not None and _key(value) in self.params:
+                        yield start, start + word.end(), _MASK, _key(value)
+                else:
+                    yield from self._value_span(start, value)
+
+    def _value_span(self, start: int, value: str) -> Iterator[_Span]:
+        """The span of *value*, a parameter's at *start*, when it is held,
+        else of it without what may follow a value in text."""
+        for form in (value, value.rstrip(_TRAIL)):
+            if _key(form) in self.params:
+                yield start, start + len(form), _MASK, _key(form)
+                return

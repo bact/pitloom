@@ -36,6 +36,7 @@ _TYPES = (
 #: Each text field a merge can keep, and whether it holds a list.
 _TEXT_FIELDS = {
     prop: is_list
+    # pylint: disable-next=protected-access
     for prop, escape, is_list in _display_text._FIELDS
     if escape is not escape_display_controls_in_iri
     and prop != "standardName"
@@ -73,6 +74,21 @@ def _merged(folder: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, dict[str
     return {one["spdxId"]: one for one in graph if "spdxId" in one}
 
 
+def _two_that_differ(tmp_path: Path, prop: str, *values: str) -> Path:
+    """A folder of fragments, each with one of *values* as an element's *prop*."""
+    folder = tmp_path / "in"
+    folder.mkdir()
+    for number, value in enumerate(values):
+        held = [value] if _TEXT_FIELDS[prop] else value
+        element = {"type": _type_of(prop), "spdxId": _AT + "x", prop: held}
+        if prop != "simplelicensing_licenseText" and "Text" in element["type"]:
+            element["simplelicensing_licenseText"] = "T"
+        if element["type"] == "dataset_DatasetPackage":
+            element["dataset_datasetType"] = ["text"]
+        _write(folder / f"{number}.json", element)
+    return folder
+
+
 @pytest.mark.parametrize(
     "text, written",
     [
@@ -84,7 +100,8 @@ def _merged(folder: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, dict[str
     ids=["parameter", "tab", "password", "email"],
 )
 @pytest.mark.parametrize("prop", sorted(_TEXT_FIELDS))
-def test_the_words_after_a_url_stay(  # pylint: disable=too-many-arguments,too-many-positional-arguments
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def test_the_words_after_a_url_stay(
     prop: str,
     text: str,
     written: str | None,
@@ -94,17 +111,8 @@ def test_the_words_after_a_url_stay(  # pylint: disable=too-many-arguments,too-m
 ) -> None:
     """Two fragments state *prop* differently, the kept value a text that
     starts with a URL."""
-    folder = tmp_path / "in"
-    folder.mkdir()
     other = f"or {text}"
-    for name, value in (("a", text), ("b", other)):
-        held = [value] if _TEXT_FIELDS[prop] else value
-        element = {"type": _type_of(prop), "spdxId": _AT + "x", prop: held}
-        if prop != "simplelicensing_licenseText" and "Text" in element["type"]:
-            element["simplelicensing_licenseText"] = "T"
-        if element["type"] == "dataset_DatasetPackage":
-            element["dataset_datasetType"] = ["text"]
-        _write(folder / f"{name}.json", element)
+    folder = _two_that_differ(tmp_path, prop, text, other)
     found = _merged(folder, monkeypatch)
     kept = found[_AT + "x"][prop]
     if _TEXT_FIELDS[prop]:

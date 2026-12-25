@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -40,9 +40,9 @@ is in [Measured or declared](#measured-or-declared):
 
 | `Technique` | `Method` | Meaning |
 | --- | --- | --- |
-| `code-lookup` | `derived` | (`Basis: declared`) The word for a code the file stores: a GGUF `general.file_type`, a fastText model kind, loss and quantisation flag, a CRFsuite header type, the encoding a `.npy` format version implies, a Keras HDF5 file's format generation (`format_version`, `Location: /@keras_version`: `v1` for Keras 1.x, `v2` for any later version, none when the version's major part is not a number), the type of model an ONNX-ML operator is, when the graph is one model of one kind (`Location: /graph/node/<i>/op_type`, the first model node; the rule and table: [What each format holds](ai-model-formats-fields.md#what-each-format-holds), note 17); a Core ML model's `Type` member, the property `model_type`, and the type of model a generalised linear model, a support vector machine or a tree ensemble is (`Location: /<member>`, `/glmClassifier`; note 34 there). |
-| `element-count` | `derived` | (`Basis: measured`) A count of things Pitloom met one by one: a Keras model's layers (`layer_count`), a `.npz` archive's arrays (`array_count`), a ZIP archive's members (`archive_member_count`), the length of a GGUF array of strings or of arrays (`<key>.length`). |
-| `stated-count` | none written | (`Asserter: originator`, `Basis: declared`) A count a header states, taken as it is: Pitloom counted nothing. The length of a GGUF array of fixed-size elements (numbers, booleans), or of any GGUF array the read did not reach the end of; a CRFsuite model's parameter count (its `FEAT` feature count, one weight each). |
+| `code-lookup` | `derived` | (`Basis: declared`) The word for a code the file stores: a GGUF `general.file_type`, a fastText model kind, loss and quantisation flag, a CRFsuite header type, the encoding a `.npy` format version implies, a Keras HDF5 file's format generation (`format_version`, `Location: /@keras_version`: `v1` for Keras 1.x, `v2` for any later version, none when the version's major part is not a number), the type of model an ONNX-ML operator is, when the graph is one model of one kind (`Location: /graph/node/<i>/op_type`, the first model node; the rule and table: [What each format holds](ai-model-formats-fields.md#what-each-format-holds), note 17); a TensorFlow Lite model's operators and tensor types; a Core ML model's `Type` member, the property `model_type`, and the type of model a generalised linear model, a support vector machine or a tree ensemble is (`Location: /<member>`, `/glmClassifier`; note 34 there). |
+| `element-count` | `derived` | (`Basis: measured`) A count of things Pitloom met one by one: a Keras model's layers (`layer_count`), a `.npz` archive's arrays (`array_count`), a ZIP archive's members (`archive_member_count`), the length of a GGUF array of strings or of arrays (`<key>.length`), a TensorFlow Lite model's subgraphs, tensors and weight buffers. |
+| `stated-count` | none written | (`Asserter: originator`, `Basis: declared`) A count a header states, taken as it is: Pitloom counted nothing. The length of a GGUF array of fixed-size elements (numbers, booleans), or of any GGUF array the read did not reach the end of; a CRFsuite model's parameter count (its `FEAT` feature count, one weight each); a TensorFlow Lite model's `buffer_count`. |
 | `packed-version` | `derived` | (`Basis: declared`) An ONNX integer `model_version` decoded as bit-packed SemVer. |
 | `format-signature` | `derived` | (`Basis: measured`) A model's format told by its own bytes (`model_format`): a magic, a header only that format opens, an HDF5 file's `/@keras_version`; a model directory's by a marker file in it (`Location`: the marker). A PyTorch file told to be a raw pickle, not a ZIP. Bytes told under the file's suffix only (Core ML, OpenVINO, an unconfirmed GGUF or CRFsuite magic) say `Note: admitted by its .mlmodel suffix`. Also the `content_type` of a model's own file, when its format has a registered media type (HDF5). |
 | `file-extension` | `synthesized` | (`Kind: artifact-name`, `Basis: inferred`) A model's format told by its file's suffix (`model_format`), its bytes no signature; `Note: its bytes open a ZIP archive` (or a pickle) when they were checked. |
@@ -51,7 +51,7 @@ is in [Measured or declared](#measured-or-declared):
 | `url-path` | `parsed` | A GGUF training dataset's name, the Hugging Face Hub id in its `repo_url`. |
 | `identifier-composition` | `synthesized` | A GGUF training dataset's download location, its Hub page built from the Hub id taken from the model-path URL its `repo_url` holds (`Basis: inferred`; the location is that key). A `repo_url` that is already the page is read as stated. |
 | `label-summary` | `synthesized` | A CRFsuite model's description, written from its labels (`Basis: inferred`). |
-| `format-implied` | `synthesized` | A value the format fixes and the file does not state: a fastText model's domain and outputs, a CRFsuite model's outputs, a `.keras` archive's format version (`Basis: inferred`). |
+| `format-implied` | `synthesized` | A value the format fixes and the file does not state: a fastText model's domain and outputs, a CRFsuite model's outputs, a `.keras` archive's format version, the tool that wrote a Core ML model (coremltools, from its version key) (`Basis: inferred`). |
 | `file-name-stem` | `synthesized` | A model's name made from its file's name (`Kind: artifact-name`): the file names no model. `Note: named m.onnx in the distribution` when the name it was made from is not its source's (a Git URL clone's file renamed in the distribution). |
 | `same-folder-grouping` | `synthesized` | Several model files judged to be one model, from the folder they lie in (`Basis: inferred`): [below](#files-judged-to-be-one-model). |
 
@@ -95,7 +95,8 @@ technique, and carries `Agrees`, the claim of that base model.
 
 A model card's relation to its base models (`base_model_relation`, one
 for the model) is a claim under that field key; a Hub model's relation
-tags state one per base model. One of a base model that is
+tags state one per base model, and a GGUF file's `general.source` key the
+relation `converted`. One of a base model that is
 [not linked](ai-model-formats-base-models.md#conflict-records) is in the
 claim's `Note`. When the relation of a base model the SBOM
 draws is `finetune` or `adapter` (the first such base model's, in stated
@@ -123,7 +124,8 @@ file names keeps its own role.
 
 `Change: cut` says the value shown is the start of what the file holds:
 the archive listing past 20 names, an HDF5 `model_config` kept raw past 500
-characters, a name past 1024 characters.
+characters, a name past 1024 characters, a value over a reader's limit on
+one field.
 
 A file inside a wheel or a Git URL's repository is named as its source
 outcome names it: `Source` is its path there, `Container` the wheel's file
@@ -149,8 +151,9 @@ Pitloom counted nothing, so the file says it (`Asserter: originator`,
 `Technique: stated-count`, `Basis: declared`). The length of a GGUF
 array of fixed-size elements (numbers, booleans: the count the array
 states, checked only to fit in the file; no element is read), the
-length of a GGUF array the read did not reach the end of, and a
-CRFsuite model's parameter count (its `FEAT` chunk's feature count).
+length of a GGUF array the read did not reach the end of, a CRFsuite
+model's parameter count (its `FEAT` chunk's feature count) and a TensorFlow
+Lite model's `buffer_count`.
 
 A value derived from several things is no stronger than the weakest of
 them. So `Basis: measured` marks only what Pitloom saw of the file
@@ -171,7 +174,7 @@ itself; a parameter count is as right as the shapes the file states.
 | PT2 | a member whose text is the value; a key in a JSON member | its name as the ZIP lists it, root folder included; that, `#`, a JSON Pointer | `rich_model/extra/author`, `rich_model/models/model.json#/graph_module/signature/input_specs` |
 | TensorFlow Lite | a field of the root `Model` table or of the first subgraph; a field met in every table of a vector; a key of the TFLite Model Metadata | `/<field>`, `/subgraphs/0/<field>`; the schema's field names joined by `.`; `TFLITE_METADATA#/<key>` | `/version`, `/subgraphs/0/inputs`, `subgraphs.tensors.type`, `TFLITE_METADATA#/author` |
 | Core ML | a field of the `Model` message; an entry of `userDefined` by its key; a field of a multi-function model's default function by its index | protobuf's JSON field names joined by `/` (a JSON Pointer); in an `.mlpackage`, after the file's path in it and `#` | `/specificationVersion`, `Data/com.apple.CoreML/model.mlmodel#/specificationVersion`, `Manifest.json#/fileFormatVersion`, `/description/metadata/author`, `/description/metadata/userDefined/com.github.apple.coremltools.version`, `/description/functions/0/input` |
-| fastText | a field of the `Args` block; the quantisation flag; the dictionary | `args/<name>`; `quant_input`; `dictionary` | `args/model` |
+| fastText | a header field; a field of the `Args` block; the quantisation flag; the dictionary | `header/<field>[bytes a-b]`; `args/<name>`; `quant_input`; `dictionary` | `header/version[bytes 4-7]`, `args/model` |
 | CRFsuite | a header field; a chunk's field; the labels chunk | `header/<field>[bytes a-b]`; `<chunk>/<field>` (a chunk lies where the header says: no fixed bytes); `labels` | `header/type[bytes 8-11]`, `FEAT/num` |
 
 `[bytes a-b]` counts from 0 and includes both ends. One entry picked from
@@ -186,9 +189,8 @@ A key read from the file is written as it is, its line ends and its `|`
 as escapes (`\u007c`), like every value of a claim string; the claim
 record holds it as read (`a|b`).
 
-The step-2 count of a CRFsuite model's parameters reads `FEAT.num` (a
-dot), the feature count `FEAT/num`: one field, two spellings, until that
-count's location is aligned.
+One CRFsuite field has two spellings: the location of the parameter count
+is `FEAT.num` (a dot), that of the feature count `FEAT/num`.
 
 ## Files judged to be one model
 
@@ -227,7 +229,8 @@ such fact has a claim whose source is the file, of the kind
 address, and not part of the model. `Source` is the file's name,
 `Container` the folder that holds the file and the model (its path in the
 project; for a model named on its own, the folder's name), `Location` `#`
-and a JSON Pointer into the file. Real entries (`detail = "full"`):
+and a JSON Pointer into the file. Real entries (`detail = "full"`; the
+statement holds them all, the comment line only the last):
 
 ```text
 type_of_model: Source: config.json | Kind: companion-file | Location: #/model_type | Container: hf | Asserter: originator | Basis: declared
@@ -317,5 +320,5 @@ A licence (`license`) stays in the older form (`Source: <file> | Field:
 <where>`, under `legacy` of the statement and on the `Metadata provenance:`
 line): its written form changes with every licence's.
 
-The format version, the framework and the framework version a reader finds
-have no entry: the SBOM holds none of these values.
+The framework and the framework version a reader finds have no entry: the
+SBOM holds neither value.

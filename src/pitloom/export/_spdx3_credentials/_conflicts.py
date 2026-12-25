@@ -288,10 +288,30 @@ def _record(element: dict[str, Any]) -> tuple[Any, list[str]] | None:
     return None
 
 
+def _records_of(values: dict[tuple[str, bool], None]) -> Records:
+    """What *values*, each string of a record and whether it is of a URL
+    field, hold: read by its own field, and by one of the other kind for the
+    value that copies it there."""
+    records = Records()
+
+    def masked_as(value: str, url: bool) -> str:
+        prose = _is_prose(value, url=url)
+        return _secret_masked(value, records.pieces, prose=prose)
+
+    for value, url in values:
+        records.pieces.learn(value, prose=_is_prose(value, url=url))
+    for value, url in values:
+        masked = masked_as(value, url)
+        if masked != value:
+            records.add(value, masked, url=url)
+            if (value, not url) not in values:
+                records.copies[value, not url] = masked_as(value, not url)
+    return records
+
+
 def mask_conflict_records(graph: list[dict[str, Any]]) -> Records:
     """Mask, in place, each credential in a conflict record of *graph*; what
     was masked. A record not in the canonical form is written in it."""
-    records = Records()
     found: list[tuple[dict[str, Any], Any, list[str], bool]] = []
     values: dict[tuple[str, bool], None] = {}
     for element in graph:
@@ -303,18 +323,7 @@ def mask_conflict_records(graph: list[dict[str, Any]]) -> Records:
         url = isinstance(named, str) and is_url_record_field(named)
         found.append((element, data, strings, url))
         values.update(dict.fromkeys((value, url) for value in strings))
-    for value, url in values:
-        records.pieces.learn(value, prose=_is_prose(value, url=url))
-    for value, url in values:
-        prose = _is_prose(value, url=url)
-        masked = _secret_masked(value, records.pieces, prose=prose)
-        if masked != value:
-            records.add(value, masked, url=url)
-            if (value, not url) not in values:  # a copy in a field of the other kind
-                prose = _is_prose(value, url=not url)
-                records.copies[value, not url] = _secret_masked(
-                    value, records.pieces, prose=prose
-                )
+    records = _records_of(values)
     changed: list[tuple[dict[str, Any], str]] = []
     for element, data, strings, url in found:
         field_name = data.get("field")
