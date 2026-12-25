@@ -15,7 +15,7 @@ See also: [output-plan-form.md](output-plan-form.md) (the plan, 7.3d),
 rules and the worked cases).
 
 **Status:** built, slice 7.3d. Choice 2 is **ruled**; the others below are
-**taken, owner to confirm**. What changed is in the licence claim, on the package and as a
+**confirmed (owner, 2026-12-25)**, but for item 3. What changed is in the licence claim, on the package and as a
 candidate of its `conflict/2` record: `resolution` and `expansion`, and the
 `change` and `written` of items 6 and 8.
 
@@ -25,7 +25,7 @@ version_spelling)` and `Expansion-2: gpl-2.0+ -> GPL-2.0-or-later
 `value_change` in `extract/_license_change.py`, and
 `core/claim/numbered_keys.py` for the numbers.
 
-## Ruled, and taken for the owner to confirm
+## Confirmed (owner, 2026-12-25), but for item 3
 
 1. **Question 8 as recommended:** `Expansion-<n>` is `from -> to (kind)`, the
    kinds of form alone (`id_case`, `reorder`) are left out, and a compound with
@@ -38,10 +38,11 @@ version_spelling)` and `Expansion-2: gpl-2.0+ -> GPL-2.0-or-later
    released, held an empty string there; it is not read, and no shim is kept.
    RFC 8785 sorts `"10"` before `"2"`: the key gives the place, not the order.
    The comment is in the order of the numbers.
-3. **A bad key or value is left out as a problem of the parser** (a code, which
-   a merge does not print), the rest of the object is read; a conflict record
-   with one is passed over whole, as with any problem of a candidate: `map-not-object`, `map-empty`, `unknown-key` (`"0"`, `"01"`, a word,
-   seven digits), `value-not-string`, and `empty-string` for an empty value, also
+3. **Taken, owner to confirm: a bad key or value is left out as a problem of
+   the parser** (a code, which a merge does not print), the rest of the object is
+   read; a conflict record with one is passed over whole, as with any problem of
+   a candidate: `map-not-object`, `map-empty`, `unknown-key` (`"0"`, `"01"`, a
+   word, seven digits), `value-not-string`, and `empty-string` for an empty value, also
    in the comment (`Resolution-1: ` with nothing after it). With no places to
    fill, `numbering-gap` and the limit of 100 are gone.
 4. **An operand re-spelt and expanded** (`GPLv2+`) has both entries under its
