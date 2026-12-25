@@ -24,8 +24,7 @@ the claim and the legacy mapping's rows and composes today's string
 through
 :func:`~pitloom.core.provenance.provenance_source`,
 :func:`~pitloom.core.provenance.provenance_segment` and
-:func:`~pitloom.core.evidence.evidence_segment`;
-:func:`record_legacy_claim` writes it. :func:`relabel_entry` rewrites the
+:func:`~pitloom.core.evidence.evidence_segment`. :func:`relabel_entry` rewrites the
 source label of an entry of either form, and :func:`place_entry` names a
 file read inside an archive or a repository as each form names it.
 
@@ -52,7 +51,6 @@ from pitloom.core.provenance import provenance_segment, provenance_source
 
 __all__ = [
     "NO_FIELD",
-    "PLAIN_FORM",
     "LegacyForm",
     "LegacySource",
     "NoField",
@@ -63,7 +61,6 @@ __all__ = [
     "needs_source",
     "place_entry",
     "record_claim",
-    "record_legacy_claim",
     "relabel_entry",
     "stand_in_mark",
     "states_same_fact",
@@ -122,11 +119,6 @@ class LegacyForm:
     evidence: str | None = None
     note: str | None = None
     source: LegacySource | None = None
-
-
-#: The form of an entry with no ``Method``, ``Evidence`` or ``Note``, and
-#: the claim's location as its ``Field``.
-PLAIN_FORM: Final = LegacyForm()
 
 
 def _agrees(row: cm.LegacyMapping, claim: cm.Claim) -> bool:
@@ -242,19 +234,6 @@ def legacy_claim_entry(claim: cm.Claim, form: LegacyForm) -> str:
     if form.evidence is not None:
         entry = f"{entry} | {evidence_segment(form.evidence, claim.reason)}"
     return entry
-
-
-def record_legacy_claim(
-    provenance: dict[str, str], claim: cm.Claim, form: LegacyForm
-) -> None:
-    """Write *claim* in *provenance* under its field, as
-    :func:`legacy_claim_entry` gives it, replacing what was there.
-
-    Raises:
-        pitloom.core.internal_error.InternalError: As
-            :func:`legacy_claim_entry`.
-    """
-    provenance[claim.field] = legacy_claim_entry(claim, form)
 
 
 def needs_source(claim: cm.Claim) -> bool:

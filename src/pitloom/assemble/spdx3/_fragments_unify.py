@@ -42,6 +42,7 @@ from pitloom.assemble.spdx3._fragments_model_names import ModelNames
 from pitloom.assemble.spdx3._fragments_one_edge import HeldEdges, differs_in
 from pitloom.assemble.spdx3._fragments_props import _merge_properties, _signature
 from pitloom.assemble.spdx3._fragments_rewrite import (
+    ENVELOPE_TYPES,
     envelope_roots,
     move_id,
     rewrite_references,
@@ -55,9 +56,6 @@ log = logging.getLogger(__name__)
 #: A recorded fragment-unification event: survivor id -> criterion ->
 #: ``{"unified": set of dropped distinct ids, "fragments": set of origin paths}``.
 _UnificationEvents = dict[str, dict[str, dict[str, set[str]]]]
-
-#: The envelope types of a fragment: kept apart from its elements.
-ENVELOPE_TYPES: tuple[type, ...] = (spdx3.SpdxDocument, spdx3.Bom)
 
 _HASHABLE_TYPES: tuple[type, ...] = (
     spdx3.software_File,

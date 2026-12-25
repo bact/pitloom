@@ -80,7 +80,7 @@ BAD_CONFLICT_STATEMENTS: dict[str, tuple[object, list[tuple[str, str]]]] = {
         [("value-not-string", "candidate[0].status")],
     ),
     "status-word": (
-        _with(*_C0, "status", to="won"),
+        _with(*_C0, "status", to="Won"),
         [("value-not-in-list", "candidate[0].status")],
     ),
     "no-value": (_with(*_C0, "value"), [("key-missing", "candidate[0].value")]),
@@ -102,7 +102,7 @@ BAD_CONFLICT_STATEMENTS: dict[str, tuple[object, list[tuple[str, str]]]] = {
         [("value-not-string", "candidate[0].fragment")],
     ),
     "basis-word": (
-        _with(*_C0, "basis", to="known"),
+        _with(*_C0, "basis", to="Known"),
         [("value-not-in-list", "candidate[0].basis")],
     ),
     "nested-source": (
@@ -150,7 +150,7 @@ BAD_CONFLICT_STATEMENTS: dict[str, tuple[object, list[tuple[str, str]]]] = {
     "grade-key": (_with(*_G0, "value", to="x"), [("unknown-key", "grade[0]")]),
     "no-grade-word": (_with(*_G0, "grade"), [("key-missing", "grade[0].grade")]),
     "grade-word": (
-        _with(*_G0, "grade", to="maybe"),
+        _with(*_G0, "grade", to="may_be"),
         [("value-not-in-list", "grade[0].grade")],
     ),
     "no-pair": (_with(*_G0, "pair"), [("pair-not-places", "grade[0].pair")]),

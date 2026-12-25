@@ -50,7 +50,8 @@ its schema lacks is unreadable (no entry is read from it); each gives a
 `WARNING:` with `[fragment-invalid/provenance]`. A setting this version does
 not know is kept as written when its name is snake_case (at most 64
 characters) and its value printable text (at most 2048), with
-`INFO: Merge: FILE=<file> ELEMENT=<spdx-id>: run record adopted; kept as written <number> setting(s) this version does not know: <entries> [fragment-unsupported/setting]`. A valid record whose scope
+`INFO: Merge: FILE=<file> ELEMENT=<spdx-id>: run record adopted; kept as written <number> setting(s) this version does not know: <entries> [fragment-unsupported/setting]`.
+So is [a word this version does not know](#a-word-of-a-later-pitloom). A valid record whose scope
 reaches none of its fragment's hashed files or models, those with no entry of their hashes (an empty scope, or one
 naming only packages) is adopted, but warned the same way when no record of
 the fragment reaches one. Every such line
@@ -67,6 +68,33 @@ keeps the kept element's value (an empty one takes the fragment's), with a
 naming the dropped one. A value is cut to its first 120 characters in the line.
 A [conflict record](#a-field-two-files-state-differently) on the element lists
 each value whole, but for a placeholder such as `UNKNOWN`.
+
+### A word of a later Pitloom
+
+A later Pitloom may add a word to a closed list: a reason, a technique, a
+candidate status, an asserter, a basis or another. A merge keeps the word as
+written, and says once for each fragment:
+
+```text
+INFO: Merge: FILE=<file> ELEMENT=<spdx-id>: provenance merged; kept as written <number> word(s) this version does not know: <key>=<word>, ... [fragment-unsupported/word]
+```
+
+What the merged document supersedes goes, whatever its words: once a fragment
+concludes a licence, a reason for having no conclusion, or Pitloom's own
+conclusion with its rule. If such a word went with it, a line of the same code
+says `provenance superseded in the merge` and names it.
+
+Such a word is kebab-case, at most 64 characters and in no list this version
+has. Any other wrong word, and any second fault, is treated as before. A
+[reason class](metadata-provenance-reasons.md#reason-classes) beside an
+unknown reason is not checked. A record of
+[a difference](#a-field-two-files-state-differently) that an earlier merge wrote
+stays as it is if this version cannot write its words back. No entry is written
+out for hashes that only a run record whose default holds one stood for.
+
+`loom fragment validate` is not so lenient: it warns about a claim string
+with an unknown asserter, basis, method or source kind, so that a misspelt
+word in a hand-written fragment is seen. Its exit status is unchanged.
 
 ### A field two files state differently
 
@@ -355,53 +383,9 @@ other subcommand's compact default.
 
 ## Validate fragments
 
-```bash
-loom fragment validate combined.spdx3.json
-loom fragment validate base.spdx3.json fragment.spdx3.json  # + merged-graph check
-```
-
-Checks JSON Schema and SHACL conformance via
-[`spdx3-validate`](https://pypi.org/project/spdx3-validate/)'s library
-API (requires the `validate` extra, see [Installation](cli.md#installation)).
-Works on any SPDX 3 JSON document, not just Pitloom's own output. Passing
-more than one path also validates the graph formed by merging them, which
-catches type errors across `ExternalMap` references -- pass `--no-merge`
-to skip that and check each document only in isolation. Non-zero exit reports every
-finding to stderr, each line
-`ERROR: loom fragment validate: spdx3-validate: <line>` -- a SHACL
-violation's Severity/Source Shape/Focus Node breakdown spans several lines, not
-just one, and a finding given twice is said once. Each document then gets one
-coded `ERROR: FILE=<file>: not valid SPDX 3 (<number> finding(s) above)
-[sbom-invalid]` line (`ERROR: the SBOMs together are not valid SPDX 3 (<number>
-finding(s) above) [sbom-invalid]` for the merged graph), and no empty `ERROR:`
-line. A document the validator could not load says why the same way, then ends
-`could not be validated; spdx3-validate says why above`. See
-[Message codes: SBOM fragments](message-codes-fragments.md#sbom-invalid).
-
-`FILE=<file> STATUS=valid` lines are printed only when every check
-passes: if only the merged check fails, no document gets one, though each
-is valid on its own.
-
-A comment line that starts `Source: `, holds a `Kind`, `Asserter`, `Basis`
-or `Role` segment and does not read as a claim string
-(see [Metadata provenance](metadata-provenance.md)) gets one `WARNING:` per
-file ([`fragment-invalid/claim-string`](message-codes-fragments.md#fragment-invalidclaim-string));
-it does not change the exit status.
-
-**The merged check can fail two valid SBOMs.** spdx3-validate builds the
-merged graph by joining the documents' blank nodes, which are local to
-each file, by their labels. Two valid SBOMs whose `created` times differ
-(two Pitloom runs at different times, each with its own
-`_:CreationInfo0`) then fail the merged check with `More than 1 values on
-... _:CreationInfo0` (`sh:MaxCountConstraintComponent` on `created`),
-exit 1. To check several separate SBOMs, pass `--no-merge`. To check a
-base SBOM and its fragments together, validate the output of [`loom
-merge`](#merge-fragments) (or of a `loom project` build that merges them):
-it holds one `CreationInfo` and validates.
-
-A Pitloom enrichment fragment names its base SBOM's ids directly, with no
-`ExternalMap`, so it usually fails on its own and paired with its base,
-even when it is correct: validate the merged SBOM instead.
+`loom fragment validate` checks one SPDX 3 JSON document or several, and the
+graph they form together: see
+[Validate an SPDX 3 document](fragments-validate.md).
 
 ## List configured fragments
 

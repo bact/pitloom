@@ -246,7 +246,7 @@ def _source(facets: _Facets, method: MethodClass | None) -> list[ClaimProblem]:
             return []
         return [problem("source-missing", "source")]
     if facets.source.kind is None:
-        return [problem("kind-missing", "kind")]
+        return [problem("kind-missing", "kind"), *source_part_problems(facets.source)]
     return source_part_problems(facets.source)
 
 

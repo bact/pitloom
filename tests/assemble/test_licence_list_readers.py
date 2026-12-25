@@ -29,6 +29,7 @@ from pitloom.extract.dataset.card import read_dataset_card
 from pitloom.extract.dataset.croissant import read_croissant
 from pitloom.extract.project import read_project
 from pitloom.extract.remote import huggingface_fetch
+from pitloom.extract.remote._hub_claims import HubRepo
 from pitloom.extract.remote._hub_files import HubFiles
 from tests._installed_dependency import install, library_graph, package_id
 from tests._root_licence import APACHE_TEXT, MIT_TEXT, ROUTES, Sources, said
@@ -99,7 +100,9 @@ def _hub(tmp_path: Path, card: dict[str, object], files: list[str]) -> list[str]
     hub.read.side_effect = lambda _model, name, **_kwargs: tmp_path / name
     data = {"card_data": card, "hub_info": {"license_files": files}}
     # pylint: disable-next=protected-access
-    licence, further, _vague = huggingface_fetch._resolve_license(hub, data, "a/b", {})
+    licence, further, _vague = huggingface_fetch._resolve_license(
+        hub, data, "a/b", {}, HubRepo("https://huggingface.co/a/b")
+    )
     return [licence, *(further.texts if further else ())] if licence else []
 
 

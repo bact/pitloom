@@ -52,7 +52,10 @@ def test_modelspec_license_is_the_model_licence(
     )
 
     assert meta.license == expected
-    assert meta.provenance["license"].endswith("Field: __metadata__.modelspec.license")
+    assert meta.provenance["license"].endswith(
+        "Location: #/__metadata__/modelspec.license"
+        " | Asserter: originator | Basis: declared"
+    )
     # the key stays a property and in the verbatim metadata either way
     assert meta.properties["modelspec.license"] == value
 
@@ -115,7 +118,7 @@ def test_the_plain_license_key_is_the_fallback(
 
     assert meta.license == expected
     field = key or "modelspec.license"
-    assert meta.provenance["license"].endswith(f"Field: __metadata__.{field}")
+    assert f"Location: #/__metadata__/{field} | " in meta.provenance["license"]
 
 
 @pytest.mark.parametrize(

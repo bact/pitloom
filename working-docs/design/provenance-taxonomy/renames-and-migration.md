@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-25
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -137,7 +137,7 @@ The key `Evidence` (JSON `evidence`) becomes `Basis` (JSON `basis`; ruled
 | `File` | `Container`, or the label itself |
 | `Normalized-From` | `Written` |
 | `Deprecated-License-Id` | `Superseded` |
-| `Narrowed-From` (2026-12-23, the 16th key) | `Rule: narrowed` on the conclusion, the family a claim of its own |
+| `Narrowed-From` (2026-12-23; removed in 7.3b, never released) | `Rule: narrowed` on the conclusion, the family a claim of its own |
 | `Method` | `Method` (class) and `Technique` |
 | `Role` | `Asserter` and `Basis` |
 | `Evidence` | `Basis` |
@@ -204,9 +204,10 @@ The key `Evidence` (JSON `evidence`) becomes `Basis` (JSON `basis`; ruled
    7e5d3715 also of each dataset's provenance) and
    `_relog_reader_records` (the same rewrite of log
    text). Since 2026-12-02 (pull requests 585, 588; `main` d60a1473)
-   the first four read typed origins (`FieldOrigin`, `LockOrigin`); a
-   string is parsed again only as the fallback for a caller-built
-   `ProjectMetadata` (`_base_origin`, `_previous_lock_source`). The
+   the first four read typed origins (`FieldOrigin`, `LockOrigin`); since
+   slice 14.1 `_optional_dependencies.py` reads only claims, and a string
+   is parsed again only in `_previous_lock_source`, for a caller's text
+   with no claim (until 14.1c). The
    scanner's rewrite and the sites below stand: [fourth look](findings-to-fix-first.md#fourth-look-on-main-2026-12-04-d60a1473-release-0252).
    Not in the list before:
    - `assemble/spdx3/_license_elements.py` (`_is_noted`:
@@ -339,9 +340,9 @@ The key `Evidence` (JSON `evidence`) becomes `Basis` (JSON `basis`; ruled
 10. **Missing `Evidence` read as declared.** `core/evidence.py`
     (`_entry_rank`) ranks an entry with no `Evidence` segment as
     `declared`. `Basis` is always written (ruled 2026-11-23), so the
-    new writer leaves none out; an old entry with no segment keeps
-    the old reading. Holds: `core/evidence.py` (`_entry_rank`) (read at
-    dfa11c14).
+    new writer leaves none out. Since slice 14.1 the rank is read from
+    the claim, and a string that is no claim ranks as `declared`,
+    whatever it says (`core/evidence.py`, `_entry_rank`).
 11. **Detail level `minimal` changes output.** Today it drops entries by
     source label (`TRANSPARENT_SOURCES`), so a plain read from
     `PyPI JSON API`, `installed metadata`, `CITATION.cff` or
@@ -363,8 +364,8 @@ The key `Evidence` (JSON `evidence`) becomes `Basis` (JSON `basis`; ruled
     `detected` (ruled 2026-11-16); both texts change with the code.
     `core/evidence.py` ranks a level it does not know as `declared`
     (`_entry_rank`): give `detected` and `inferred` an explicit rank,
-    with `declared`, below `measured` (still so: `core/evidence.py`,
-    `_entry_rank`, read at dfa11c14). Unchanged: a value Pitloom did
+    with `declared`, below `measured` (done: `core/evidence.py`,
+    `_entry_rank`). Unchanged: a value Pitloom did
     not measure never gates a cap or a read.
 13. **Format gaps ledger.** Each mapping that stretches an SPDX term (the
     licence table, the basis values, a passed-over candidate) gets an

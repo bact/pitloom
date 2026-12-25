@@ -31,6 +31,7 @@ from pitloom.enrich.readme import MODEL_CARD_CAP
 from pitloom.extract._license_rules import SINGLE_TEXT
 from pitloom.extract._license_text_match import LicenseTextReading
 from pitloom.extract.remote._card_description import card_description
+from pitloom.extract.remote._hub_claims import HubRepo
 from pitloom.extract.remote._hub_files import HUB_JSON_CAP, FileKind, HubFiles
 from pitloom.extract.remote._hub_outcomes import api_outcome
 from pitloom.extract.remote.huggingface_fetch import (
@@ -322,7 +323,7 @@ def test_load_model_info_reads_the_licence_files_from_the_siblings(
 def test_detect_license_from_hf_files_pinned_revision_detects_license(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    # A matching licence file: its SPDX ID, the rule that decided, no warning
+    # A matching licence file: its SPDX ID and its name, no warning
     license_file = tmp_path / "LICENSE"
     license_file.write_text("MIT License text...", encoding="utf-8")
 
@@ -331,7 +332,7 @@ def test_detect_license_from_hf_files_pinned_revision_detects_license(
         return_value=LicenseTextReading("MIT", rule=SINGLE_TEXT),
     ):
         with caplog.at_level(logging.WARNING, logger=_LOGGER_NAME):
-            detected_id, provenance = _detect_license_from_hf_files(
+            detected_id, file = _detect_license_from_hf_files(
                 _hub(license_file),
                 "org/model",
                 revision="deadbeef",
@@ -339,10 +340,7 @@ def test_detect_license_from_hf_files_pinned_revision_detects_license(
             )
 
     assert detected_id == "MIT"
-    assert provenance == (
-        "Source: Hugging Face Hub | File: LICENSE | Method: licenseid_detection"
-        " | Rule: single-text"
-    )
+    assert file == "LICENSE"
     assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
 
 
@@ -361,13 +359,13 @@ def test_detect_license_from_hf_files_undetected_continues_to_next_file(
         return_value=LicenseTextReading(None),
     ):
         hub = _hub(license_file)
-        detected_id, provenance = _detect_license_from_hf_files(
+        detected_id, file = _detect_license_from_hf_files(
             hub, "org/model", license_files=["LICENSE", "COPYING"]
         )
     assert hub.read.call_count == 2
 
     assert detected_id is None
-    assert provenance is None
+    assert file is None
 
 
 _SEVERAL = LicenseTextReading(None, several=("Apache-2.0", "MIT"))
@@ -516,7 +514,8 @@ def test_the_licence_file_is_read_at_the_revision_model_info_listed_it_in(
     ):
         card.return_value = (None, {})
         data = _fetch_all_hf_data(hub, "org/model")
-        found, *_ = _resolve_license(hub, data, "org/model", {})
+        repo = HubRepo("https://huggingface.co/org/model")
+        found, *_ = _resolve_license(hub, data, "org/model", {}, repo)
     assert found == "MIT"
     request.assert_called_once()
     licence_reads = [c for c in hub.read.call_args_list if c.args[1] == "LICENSE"]

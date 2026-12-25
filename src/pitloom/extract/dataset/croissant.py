@@ -39,6 +39,7 @@ from pitloom.core.untrusted_text import escape_lone_surrogates_in
 from pitloom.extract._extract_utils import fetch_json, first_key, get_first
 from pitloom.extract.dataset._claims import (
     ValuePath,
+    dataset_claim,
     record_dataset_claim,
     record_dataset_word,
 )
@@ -59,7 +60,7 @@ from pitloom.extract.dataset.croissant_key import (
 )
 from pitloom.extract.dataset.licence import (
     CROISSANT_FILE,
-    DatasetLicence,
+    LICENSE_FIELD,
     apply_dataset_licence,
     dataset_licence,
 )
@@ -212,9 +213,9 @@ class _Reader(NamedTuple):
         return texts
 
 
-def _read_core_fields(doc: _Reader, meta: DatasetMetadata) -> DatasetLicence | None:
-    """Set on *meta* the version, description, download URL, keywords and
-    creator *doc* states; return its licence."""
+def _read_core_fields(doc: _Reader, meta: DatasetMetadata) -> None:
+    """Set on *meta* the version, description, download URL, licence,
+    keywords and creator *doc* states."""
     value, key = doc.at(VERSION_KEYS)
     meta.version = stated_version(value, doc.label, numbers=True)
     doc.stated("version", meta.version, key)
@@ -225,11 +226,11 @@ def _read_core_fields(doc: _Reader, meta: DatasetMetadata) -> DatasetLicence | N
     meta.download_url = stated_url(value, doc.label, "url")
     doc.stated("download_url", meta.download_url, key)
 
-    licence = dataset_licence(
-        get_first(doc.data, *LICENSE_KEYS), source=doc.label, lister=CROISSANT_FILE
+    value, key = doc.at(LICENSE_KEYS)
+    licence = dataset_licence(value, where=doc.label, lister=CROISSANT_FILE)
+    apply_dataset_licence(
+        meta, licence, lambda _: dataset_claim(LICENSE_FIELD, doc.label, [(key,)])
     )
-    if licence is not None:  # set again, in place, by apply_dataset_licence
-        doc.provenance["license"] = licence.provenance
 
     # No SBOM property holds the keywords, so they have no entry.
     meta.keywords = stated_texts(doc.at(KEYWORDS_KEYS)[0], doc.label, "keywords")
@@ -237,7 +238,6 @@ def _read_core_fields(doc: _Reader, meta: DatasetMetadata) -> DatasetLicence | N
     value, key = doc.at(CREATOR_KEYS)
     meta.creator, where = stated_name_at(value, doc.label, "creator")
     doc.stated(DATASET_CREATOR_KEY, meta.creator, key, *where)
-    return licence
 
 
 def _read_rai_fields(doc: _Reader, meta: DatasetMetadata) -> None:
@@ -343,7 +343,7 @@ def _metadata(
     meta = DatasetMetadata(name=_name(data, source))
     doc = _Reader(data, src_label, meta.provenance)
     doc.stated("name", meta.name, first_key(data, *NAME_KEYS))
-    licence = _read_core_fields(doc, meta)
+    _read_core_fields(doc, meta)
     types = _dataset_types(data, src_label)
     if types:
         meta.dataset_types = list(types)
@@ -352,7 +352,6 @@ def _metadata(
         )
     _read_rai_fields(doc, meta)
     meta.croissant_url = str(source) if _is_url(source) else None
-    apply_dataset_licence(meta, licence)
     if escape_lone_surrogates_in(meta)[1]:
         warn_lone_surrogates(log, file=src_label or str(source))
     return meta

@@ -130,7 +130,7 @@ def test_read_huggingface_provenance_populated() -> None:
         + declared
     )
     assert meta.provenance["license"] == (
-        "Source: Hugging Face Hub | Field: model card YAML (license)"
+        "Source: README.md | Kind: card | Location: #/license" + declared
     )
 
 

@@ -61,7 +61,8 @@ def validate_sbom_data(data: bytes, shown: str, *, per_document: bool = True) ->
     """Validate SPDX 3 JSON *data* (schema and SHACL), naming it *shown* (a
     raw name) in the messages. Prints the validator's findings, each as one
     ``ERROR:`` line, then (*per_document*) one ``sbom-invalid`` line; a caller
-    that says the outcome itself passes ``per_document=False``. ``True`` when
+    that says the outcome itself passes ``per_document=False``, and catches
+    :exc:`~pitloom.cli.commands.utils.ValidationNotRunError`. ``True`` when
     valid."""
     # delete=False + manual cleanup: on Windows, spdx3_validate can't reopen
     # the file by path while our own handle still holds it open (see

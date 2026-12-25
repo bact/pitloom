@@ -5,7 +5,9 @@
 
 """Leave out of a claim Pitloom did not write (a library caller's, a
 fragment's) each entry of ``agrees`` that breaks a rule, and say so: the
-rest of the claim, and of the record that holds it, stays.
+rest of the claim, and of the record that holds it, stays. And say when
+the reason class of a library caller's claim string is ignored
+(:func:`say_bad_reason_class`).
 
 See also: :func:`pitloom.core.claim.agrees.sound_agrees` (which entries).
 """
@@ -18,9 +20,12 @@ from dataclasses import replace
 from pitloom.core import claim as cm
 from pitloom.core.claim.agrees import sound_agrees
 from pitloom.messages import emit
-from pitloom.messages.claims import CLAIM_INVALID_AGREEING_SOURCE
+from pitloom.messages.claims import (
+    CLAIM_INVALID_AGREEING_SOURCE,
+    CLAIM_INVALID_REASON_CLASS,
+)
 
-__all__ = ["kept_agrees", "kept_record"]
+__all__ = ["kept_agrees", "kept_record", "say_bad_reason_class"]
 
 log = logging.getLogger(__name__)
 
@@ -55,4 +60,19 @@ def kept_record(record: cm.ConflictRecord) -> cm.ConflictRecord:
             replace(one, claim=kept_agrees(one.claim, one.fragment))
             for one in record.candidates
         ),
+    )
+
+
+def say_bad_reason_class(claim: cm.Claim, rules: str) -> None:
+    """The one ``WARNING:`` for the claim string of *claim*, a library
+    caller's, whose reason class breaks *rules* and is ignored; once for
+    each source and set of rules."""
+    named = (claim.source.label if claim.source else "") or "-"
+    emit(
+        log,
+        CLAIM_INVALID_REASON_CLASS,
+        logging.WARNING,
+        once=f"reason-class|{named}|{rules}",
+        file=named,
+        broken_rules=rules,
     )

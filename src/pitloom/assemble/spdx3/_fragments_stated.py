@@ -147,10 +147,13 @@ def merge_made(annotation: spdx3.Annotation) -> cm.ConflictRecord | None:
     except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
         return None
-    record = parse_conflict_statement(statement, keep_unread=True).record
-    # A bad entry of `agrees` does not cost the record: it is left out where
-    # the merge writes one anew, and stays in one passed through.
-    if record is None or cm.conflict_problems(_sound(record)):
+    parsed = parse_conflict_statement(statement, keep_unread=True)
+    record = parsed.record
+    # One read past a word a later Pitloom added is left as it is: written
+    # anew, it would lose the word. A bad entry of `agrees` does not cost the
+    # record: it is left out where the merge writes one anew, and stays in one
+    # passed through.
+    if parsed.skipped or record is None or cm.conflict_problems(_sound(record)):
         return None
     if all(one.fragment is None for one in record.candidates):
         return None

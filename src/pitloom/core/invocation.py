@@ -34,6 +34,7 @@ from pitloom.messages import SURFACE_CLI, current_surface
 __all__ = [
     "COMMAND_LINE",
     "TARGET_ARGUMENT",
+    "called_by_script",
     "caller_claim",
     "find_caller_file",
     "invocation_claim",
@@ -93,6 +94,27 @@ def find_caller_file(root: Path = _PACKAGE_DIR) -> str | None:
             return file
         frame = frame.f_back
     return None
+
+
+def _is_stdlib_file(path: str) -> bool:
+    """Whether *path* is a file of the standard library, not of a package
+    installed below it (``site-packages``, ``dist-packages``). An
+    interpreter whose ``os`` has no file shows none."""
+    library = getattr(os, "__file__", None)
+    if library is None:
+        return False
+    root, file = Path(library).resolve().parent, Path(path).resolve()
+    return under(file, root) and not (
+        {"site-packages", "dist-packages"} & set(file.parts[len(root.parts) :])
+    )
+
+
+def called_by_script() -> bool:
+    """Whether the code that called Pitloom is someone's: not only the
+    interpreter's or the standard library's own (the import system, a
+    thread's runner), nor of an interpreter that hides its frames."""
+    path = find_caller_file()
+    return not (path is None or path.startswith("<frozen ") or _is_stdlib_file(path))
 
 
 def caller_file(root: Path = _PACKAGE_DIR) -> str:
