@@ -17,6 +17,7 @@ tests/core/test_loom_claims.py (the entries of a ``loom`` run).
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import threading
@@ -187,12 +188,10 @@ def test_a_declared_licence_with_no_loom_caller_names_the_script_or_nothing(
     entry = f"license: Source: {Path(__file__).name} | Field: license_declared"
     if hidden:
         assert "license_declared" not in json.dumps(graph)
+        assert _made_up((tmp_path / "f.json").read_text("utf-8")) <= set(_LEFT)
     else:
         assert package["comment"].endswith(entry)
     assert any(e.get("simplelicensing_licenseExpression") == "MIT" for e in graph)
-
-
-_ROUTES = ["model", "dataset", "project-model", "lock", "library"]
 
 
 def _of_a_caller(route: str) -> Any:
@@ -266,14 +265,30 @@ def test_a_made_up_source_is_seen_wherever_it_is_written(
     assert _made_up(json.dumps({"@graph": [element]})) == {label}
 
 
+_LIB = Path(os.__file__).parent
+
+
 @pytest.mark.parametrize(
-    "file", ["<frozen importlib._bootstrap>", threading.__file__], ids=["frozen", "lib"]
+    ("file", "named"),
+    [
+        ("<frozen importlib._bootstrap>", None),
+        (threading.__file__, None),
+        ("<stdin>", "<stdin>"),
+        (str(_LIB / "site-packages" / "p" / "loom.py"), "loom.py"),
+        (str(_LIB / "dist-packages" / "loom.py"), "loom.py"),
+    ],
+    ids=["frozen", "lib", "stdin", "site", "dist"],
 )
+@pytest.mark.parametrize("known", [True, False], ids=["os-file", "no-os-file"])
 def test_the_interpreters_own_code_is_no_script(
-    file: str, monkeypatch: pytest.MonkeyPatch
+    file: str, named: str | None, known: bool, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("pitloom.core.invocation.find_caller_file", lambda: file)
+    monkeypatch.setattr("pitloom.core.invocation.find_caller_file", lambda *_: file)
+    if not known:
+        monkeypatch.delattr(os, "__file__")
+        named = None if file.startswith("<frozen") else Path(file).name
     sources = read_sources("d", croissant=None, license_declared="MIT", caller_info="")
     (stated,) = sources.declared
     assert stated.license == "MIT"
-    assert not stated.provenance
+    entry = f"Source: {named} | Field: license_declared"
+    assert stated.provenance == ({} if named is None else {"license": entry})

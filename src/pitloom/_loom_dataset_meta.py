@@ -80,8 +80,6 @@ _FOLLOWERS = frozenset(FOLLOWER_FIELDS.values())
 
 #: A URL of any scheme, also as a ``Path`` writes it (not a Windows drive).
 _URL_RE = URL_AS_PATH_RE
-#: The folder of the standard library.
-_STDLIB = Path(os.__file__).resolve().parent
 
 
 @dataclasses.dataclass(frozen=True)
@@ -127,6 +125,19 @@ def _declared_licence(value: str | None) -> str | None:
     return None if licence is None else licence.text
 
 
+def _is_stdlib_file(path: str) -> bool:
+    """Whether *path* is a file of the standard library, not of a package
+    installed below it (``site-packages``, ``dist-packages``). An
+    interpreter whose ``os`` has no file shows none."""
+    library = getattr(os, "__file__", None)
+    if library is None:
+        return False
+    root, file = Path(library).resolve().parent, Path(path).resolve()
+    return invocation.under(file, root) and not (
+        {"site-packages", "dist-packages"} & set(file.parts[len(root.parts) :])
+    )
+
+
 def _script_text() -> str:
     """The start of a declared licence's entry when the loom caller was not
     found, printed as every licence entry is: the script that called
@@ -136,9 +147,7 @@ def _script_text() -> str:
     own code called (the import system, a thread's runner), or the
     interpreter hides its frames."""
     path = invocation.find_caller_file()
-    if path is None or path.startswith("<frozen "):
-        return ""
-    if invocation.under(Path(path).resolve(), _STDLIB):
+    if path is None or path.startswith("<frozen ") or _is_stdlib_file(path):
         return ""
     claim = invocation.caller_claim("license", asserter=ORIGINATOR)
     return legacy_claim_entry(claim, LegacyForm(field=NO_FIELD))

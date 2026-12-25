@@ -78,11 +78,19 @@ def _inside(filename: str, root: Path) -> bool:
 def find_caller_file(root: Path = _PACKAGE_DIR) -> str | None:
     """The file of the nearest frame whose code lies outside *root* (the
     package): the code that called Pitloom. ``None`` when every frame is
-    inside it, or the interpreter shows none."""
+    inside it, or the interpreter shows none. Compiled code that was moved
+    without its source names the folder it was compiled in: that one is the
+    package's too."""
     frame = inspect.currentframe()
+    if frame is None:
+        return None
+    own = os.path.dirname(os.path.dirname(frame.f_code.co_filename))
+    compiled_in = os.path.join(own, "") if own else None
     while frame is not None:
-        if not _inside(frame.f_code.co_filename, root):
-            return frame.f_code.co_filename
+        file = frame.f_code.co_filename
+        moved = compiled_in is not None and file.startswith(compiled_in)
+        if not (root == _PACKAGE_DIR and moved) and not _inside(file, root):
+            return file
         frame = frame.f_back
     return None
 
