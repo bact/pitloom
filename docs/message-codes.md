@@ -99,7 +99,8 @@ the table of prefixes.
   `over-cap/size-number-limit`
 - [Text and documents](message-codes-text.md): `card-malformed`,
   `json-malformed`, `json-malformed/bom`, `text-malformed`,
-  `text-malformed/not-utf8`, `text-malformed/registry`, `text-unsafe`
+  `text-malformed/no-headers`, `text-malformed/not-utf8`,
+  `text-malformed/registry`, `text-unsafe`
 - [Lock files](message-codes-lock-files.md): `lock-entry-conflict`,
   `lock-entry-malformed`, `lock-entry-unsupported`, `lock-file-conflict`,
   `lock-file-malformed`, `lock-file-unusable`, `lock-file-wrong-format`

@@ -19,6 +19,7 @@ from pitloom.messages._installed_package import (
     METADATA_ABSENT,
     METADATA_NO_NAME,
     METADATA_NOT_UTF8,
+    METADATA_OVER_CAP,
     METADATA_REFUSED,
 )
 from pitloom.messages._installed_package_say import warn_package_left_out
@@ -119,6 +120,7 @@ __all__ = [
     "METADATA_INVALID_KEPT",
     "METADATA_MALFORMED",
     "METADATA_NOT_UTF8",
+    "METADATA_OVER_CAP",
     "METADATA_NO_EFFECT",
     "METADATA_NO_EFFECT_EMPTY",
     "METADATA_NO_EFFECT_NO_LICENSE_NAMED",

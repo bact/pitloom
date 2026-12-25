@@ -459,7 +459,8 @@ def read_header_block(stream: ByteReader) -> bytes:
     """The bytes of *stream* up to the blank line that ends its headers.
 
     Reading stops there: a ``METADATA`` description follows, and may be any
-    size.
+    size. A stream that opens with a blank line gives that line, which tells
+    it from an empty one.
 
     Raises:
         HeaderBlockOverCap: The block is over :data:`MAX_METADATA_BYTES` or
@@ -469,6 +470,8 @@ def read_header_block(stream: ByteReader) -> bytes:
     total = headers = 0
     for line in _lines(stream):
         if line in _BLANK_LINES:
+            if not kept:
+                kept.append(line)
             break
         total += len(line)
         if total > MAX_METADATA_BYTES:

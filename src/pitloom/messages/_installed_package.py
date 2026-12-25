@@ -24,11 +24,13 @@ METADATA_NOT_UTF8: Final = "not UTF-8"
 METADATA_REFUSED: Final = "could not be opened"
 METADATA_ABSENT: Final = "no such file"
 METADATA_NO_NAME: Final = "names no package"
+METADATA_OVER_CAP: Final = "headers over the cap, not read"
 PACKAGE_PROBLEMS: Final = (
     METADATA_NOT_UTF8,
     METADATA_REFUSED,
     METADATA_ABSENT,
     METADATA_NO_NAME,
+    METADATA_OVER_CAP,
 )
 
 #: One installed package ``pipdeptree`` left out for its metadata file.
@@ -45,8 +47,10 @@ INSTALLED_METADATA_UNUSABLE_PACKAGE: Final = Message(
     summary="A package installed in the environment 'loom env' describes has a "
     "metadata file (METADATA of its .dist-info, PKG-INFO of its .egg-info) "
     "whose headers are not UTF-8 or name no package, that could not be opened, "
-    "or that is not there. pipdeptree, which lists the environment, passes over such a "
-    "package and does not say so.",
+    "or that is not there. pipdeptree, which lists the environment, passes over "
+    "such a package and does not say so. A package it does not list whose headers "
+    "are over the cap of Pitloom (16 MiB, 10000 headers) is named too: Pitloom "
+    "does not look for what else is wrong with it.",
     did="Left the package and its dependency relationships out of the SBOM, and "
     "went on: a package that only it requires is listed under the root. The root "
     "package's provenance has a source outcome (failed) for each such file.",

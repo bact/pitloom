@@ -14,7 +14,7 @@ says which one is missing, and the root package's provenance records it.
 
 ``pipdeptree`` also passes over metadata in a form no current tool writes (a
 ``.dist-info`` that is a file, a folder in capitals, a ``Name`` on a line of its
-own). Pitloom does not look for these.
+own, bare CR line ends). Pitloom does not look for these.
 
 See also: :mod:`pitloom.extract.env` (the list itself).
 """
@@ -34,13 +34,17 @@ from typing import Any, Final
 from packaging.utils import canonicalize_name
 
 from pitloom.core import claim as cm
-from pitloom.core.claim.outcome_names import REASON_SOURCE_MALFORMED
+from pitloom.core.claim.outcome_names import (
+    REASON_FORMAT_UNSUPPORTED,
+    REASON_SOURCE_MALFORMED,
+)
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.wheel_dist_info import HeaderBlockOverCap, read_header_block
 from pitloom.messages.metadata import (
     METADATA_ABSENT,
     METADATA_NO_NAME,
     METADATA_NOT_UTF8,
+    METADATA_OVER_CAP,
     METADATA_REFUSED,
     warn_package_left_out,
 )
@@ -93,19 +97,31 @@ def _metadata_files(folders: Iterable[str]) -> Iterator[Path]:
                 yield path / file if os.path.isdir(path) else path
 
 
-def _headers(path: Path) -> tuple[bytes, str | None] | None:
+#: What is read of a header block over the cap, for the ``Name``.
+_FIRST_BYTES: Final = 64 * 1024
+#: The reason of the outcome of each problem that is not of the content.
+_REASONS: Final = {
+    METADATA_REFUSED: cm.REASON_FILE_UNREADABLE,
+    METADATA_ABSENT: cm.REASON_FILE_UNREADABLE,
+    METADATA_OVER_CAP: REASON_FORMAT_UNSUPPORTED,
+}
+
+
+def _headers(path: Path) -> tuple[bytes, str | None]:
     """The header block of the metadata file *path*, and what is wrong with
-    the file when ``pipdeptree`` cannot read it. It reads no further.
-    ``None`` for a block over the cap: not judged."""
+    the file when ``pipdeptree`` cannot read it. It reads no further. Of a
+    block over the cap, its start: nothing else is known to be wrong."""
     try:
         with path.open("rb") as stream:
-            block = read_header_block(stream)
+            try:
+                block = read_header_block(stream)
+            except HeaderBlockOverCap:
+                stream.seek(0)
+                return stream.read(_FIRST_BYTES), METADATA_OVER_CAP
     except FileNotFoundError:
         return b"", METADATA_ABSENT
     except OSError:
         return b"", METADATA_REFUSED
-    except HeaderBlockOverCap:
-        return None
     try:
         block.decode("utf-8")
     except UnicodeDecodeError:
@@ -123,12 +139,11 @@ def _left_out(path: Path, listed: set[str]) -> str | None:
     """Why the package of the metadata file *path* is not in *listed*;
     ``None`` when it is, or when nothing is wrong with the file. Its ``Name``
     says which package it is, else its folder does."""
-    read = _headers(path)
-    if read is None:
-        return None
-    block, problem = read
+    block, problem = _headers(path)
     text = block.decode("utf-8", errors="replace")
-    name = (email.parser.HeaderParser().parsestr(text).get("Name") or "").strip()
+    # pipdeptree reads past a byte-order mark too (4.2.23).
+    headers = email.parser.HeaderParser().parsestr(text.removeprefix("\ufeff"))
+    name = (headers.get("Name") or "").strip()
     if problem is None and not name:
         problem = METADATA_NO_NAME
     if problem is None:
@@ -153,18 +168,13 @@ def packages_left_out(
         if problem is None:
             continue
         warn_package_left_out(log, file=path, problem=problem)
-        reason = (
-            cm.REASON_FILE_UNREADABLE
-            if problem in (METADATA_REFUSED, METADATA_ABSENT)
-            else REASON_SOURCE_MALFORMED
-        )
         folder = _folder_name(path)
         label = folder if path.name == folder else f"{folder}/{path.name}"
         outcomes.append(
             cm.SourceOutcome(
                 source=cm.SourceRef(label=label, kind=cm.KIND_ENVIRONMENT),
                 outcome=cm.OUTCOME_FAILED,
-                reason=reason,
+                reason=_REASONS.get(problem, REASON_SOURCE_MALFORMED),
                 note=problem,
             )
         )

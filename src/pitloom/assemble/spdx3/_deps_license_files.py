@@ -19,6 +19,7 @@ project's own licence files).
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable, Iterable, Sequence
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import distribution as get_pkg_distribution
@@ -43,9 +44,12 @@ from pitloom.extract._license_statement import NOT_READ, READ
 from pitloom.extract._license_words import tells_another_licence
 from pitloom.extract.copyright_notices import read_license_text
 from pitloom.logging_config import details_wanted
+from pitloom.messages.text import warn_record_not_utf8
 
 if TYPE_CHECKING:
     from pitloom.extract._extract_utils import CoreMetadata
+
+log = logging.getLogger(__name__)
 
 #: Kinds of a Core Metadata licence that name no SPDX licence: the licence
 #: files may.
@@ -88,14 +92,21 @@ def _listed_path(dist_info: str, value: str, entries: dict[str, Any]) -> str | N
     return None
 
 
-def dist_license_files(dist: Any, license_files: list[str]) -> list[Any]:
+def dist_license_files(
+    dist: Any, license_files: list[str], *, say_lost: str | None = None
+) -> list[Any]:
     """The licence files of the installed distribution *dist*, in order and
     once each: for each of *license_files* (its ``License-File`` values),
     ``<dist-info>/licenses/<value>``, else ``<dist-info>/<value>``; with
     none, the licence files at the ``<dist-info>`` root by name
     (:func:`~pitloom.extract._license_file_name.pick_license_names`). Only
-    entries of its ``RECORD`` count; ``[]`` without a ``.dist-info``."""
-    by_entry = {str(f): f for f in installed_files(dist) if is_dist_info_path(str(f))}
+    entries of its ``RECORD`` count; ``[]`` without a ``.dist-info``. One of
+    these whose path is not UTF-8 names no file: a ``WARNING:`` says so of
+    the package *say_lost*, when one is given."""
+    listed, lost = installed_files(dist)
+    if say_lost is not None and any(map(is_dist_info_path, lost)):
+        warn_record_not_utf8(log, package=say_lost)
+    by_entry = {str(f): f for f in listed if is_dist_info_path(str(f))}
     tops = sorted({entry.split("/", 1)[0] for entry in by_entry})
     if not tops:
         return []
@@ -238,7 +249,9 @@ def dist_licences(
     except PackageNotFoundError:
         return ()
     headers = pkg_meta.get_all("License-File") or []
-    files = {_listed_as(str(p)): p for p in dist_license_files(dist, headers)}
+    # With License-File headers, the copyright reader says what is lost.
+    found = dist_license_files(dist, headers, say_lost=None if headers else dist_name)
+    files = {_listed_as(str(p)): p for p in found}
 
     def read(listed: str) -> StatedLicence | None:
         path = files.get(listed)

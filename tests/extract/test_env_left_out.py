@@ -126,8 +126,22 @@ def test_a_file_the_system_refuses_is_said(site: Path) -> None:
     assert (outcome.reason, outcome.note) == ("file-unreadable", "could not be opened")
 
 
-def test_headers_over_the_cap_are_not_judged(site: Path) -> None:
-    _install(site, INFO, b"X: y\n" * (MAX_METADATA_HEADERS + 1))
+def test_headers_over_the_cap_are_said_when_the_package_is_not_listed(
+    site: Path,
+) -> None:
+    """The cap bounds what is read: the package is named all the same, and
+    its ``Name``, at the start, says whether another folder's is listed."""
+    _install(site, INFO, b"Name: Other\n" + b"X: y\n" * MAX_METADATA_HEADERS)
+    outcomes = packages_left_out([], sys.executable)
+    assert [(one.reason, one.note) for one in outcomes] == [
+        ("format-unsupported", "headers over the cap, not read")
+    ]
+    assert not _left_out("other")
+    assert not _left_out("acme")
+
+
+def test_a_byte_order_mark_is_no_problem(site: Path) -> None:
+    _install(site, INFO, b"\xef\xbb\xbf" + GOOD)
     assert not _left_out()
 
 

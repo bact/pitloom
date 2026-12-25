@@ -6,6 +6,7 @@
 """``text-malformed``: text Pitloom read holds lone surrogates, which no
 UTF-8 output can hold (in a licence value, each is replaced with U+FFFD).
 ``text-malformed/not-utf8``: Core Metadata Pitloom read is not UTF-8.
+``text-malformed/no-headers``: no header can be read in it.
 ``text-malformed/registry``: a name the ID registry is to hold does, so it
 is left out (``WARNING``) or refused (``ERROR``).
 
@@ -100,21 +101,44 @@ METADATA_FILE_LINE: Final = Line(
 METADATA_PACKAGE_LINE: Final = Line(
     level="WARNING", template=f"PACKAGE=%(package)s: installed metadata: {_REPLACED}"
 )
+#: What is added when a ``Name`` or a ``Version`` did not decode.
+_UNSTATED: Final = "; %(identity)s taken as not stated"
+METADATA_FILE_UNSTATED_LINE: Final = Line(
+    level="WARNING", template=METADATA_FILE_LINE.template + _UNSTATED
+)
+METADATA_PACKAGE_UNSTATED_LINE: Final = Line(
+    level="WARNING", template=METADATA_PACKAGE_LINE.template + _UNSTATED
+)
+#: The ``RECORD`` of a dependency, a path under its ``.dist-info`` in it.
+RECORD_LINE: Final = Line(
+    level="WARNING",
+    template="PACKAGE=%(package)s: installed RECORD: not UTF-8; a licence file "
+    "whose path does not decode is not read",
+)
 
 TEXT_MALFORMED_NOT_UTF8: Final = Message(
     code="text-malformed/not-utf8",
     condition="malformed",
-    lines=(METADATA_FILE_LINE, METADATA_PACKAGE_LINE),
+    lines=(
+        METADATA_FILE_LINE,
+        METADATA_PACKAGE_LINE,
+        METADATA_FILE_UNSTATED_LINE,
+        METADATA_PACKAGE_UNSTATED_LINE,
+        RECORD_LINE,
+    ),
     summary="The Core Metadata Pitloom read is not UTF-8, the encoding it must "
     "be in: a wheel's METADATA, an sdist's PKG-INFO or that of a .dist-info or "
     ".egg-info beside the project (FILE=), or the installed metadata of a "
     "dependency (PACKAGE=). Most often an old build wrote it as Latin-1. The "
-    "long description is not counted: no SBOM holds it.",
+    "long description is not counted: no SBOM holds it. Or the RECORD of a "
+    "dependency has such a path in its .dist-info, where its licence files are.",
     did="Read what is not UTF-8 as U+FFFD, the replacement character, and "
     "went on: a value that held it (a summary, an author's name) is in the "
     "SBOM with U+FFFD in its place, and its claim does not say so. A name or a "
-    "version that held it is taken as not stated. The other values are as the "
-    "file states them.",
+    "version that held it is taken as not stated, and the line says which: a "
+    "package without a name is 'unknown' in the SBOM and has no package URL. The "
+    "other values are as the file states them. For a RECORD, read the licence "
+    "files whose paths decode, and no other.",
     effect="weaker",
     actor="user",
     advice="Tell the user which file or package it is, and that a U+FFFD in "
@@ -122,6 +146,37 @@ TEXT_MALFORMED_NOT_UTF8: Final = Message(
     "text matters, the project that built it builds it again with UTF-8 "
     f"metadata, or they install a release that is. Do not edit it for "
     f"them; {ASK_FIRST}",
+    subject_key="FILE",
+    since="0.26.0",
+)
+
+#: What each line of a Core Metadata file without headers says.
+_NO_HEADERS: Final = "no header can be read; taken as stating nothing"
+NO_HEADERS_FILE_LINE: Final = Line(
+    level="WARNING", template=f"FILE=%(file)s: {_NO_HEADERS}"
+)
+NO_HEADERS_PACKAGE_LINE: Final = Line(
+    level="WARNING",
+    template=f"PACKAGE=%(package)s: installed metadata: {_NO_HEADERS}",
+)
+
+TEXT_MALFORMED_NO_HEADERS: Final = Message(
+    code="text-malformed/no-headers",
+    condition="malformed",
+    lines=(NO_HEADERS_FILE_LINE, NO_HEADERS_PACKAGE_LINE),
+    summary="The Core Metadata Pitloom read is not empty, and its first line is "
+    "no header (Name: value), so none can be read in it: a wheel's METADATA or "
+    "an sdist's PKG-INFO (FILE=), or the installed metadata of a dependency "
+    "(PACKAGE=). It is damaged, in another encoding (UTF-16), or not Core "
+    "Metadata. A UTF-8 byte-order mark alone does not cause it.",
+    did="Took no value from it and went on: a wheel or sdist is 'unknown' in the "
+    "SBOM, without a version or package URL; a dependency has only what the "
+    "project declares of it.",
+    effect="weaker",
+    actor="user",
+    advice="Tell the user which file or package it is, and that the SBOM states "
+    "nothing from its metadata. The project that built it builds it again, or "
+    f"they install the package again. Do not edit it for them; {ASK_FIRST}",
     subject_key="FILE",
     since="0.26.0",
 )
@@ -164,4 +219,9 @@ TEXT_MALFORMED_REGISTRY: Final = Message(
     since="0.25.0",
 )
 
-ENTRIES: Final = (TEXT_MALFORMED, TEXT_MALFORMED_NOT_UTF8, TEXT_MALFORMED_REGISTRY)
+ENTRIES: Final = (
+    TEXT_MALFORMED,
+    TEXT_MALFORMED_NOT_UTF8,
+    TEXT_MALFORMED_NO_HEADERS,
+    TEXT_MALFORMED_REGISTRY,
+)

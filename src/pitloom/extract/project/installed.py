@@ -31,7 +31,11 @@ from pathlib import Path
 
 from packaging.utils import canonicalize_name
 
-from pitloom.core.core_metadata_text import decode_core_metadata
+from pitloom.core.core_metadata_text import (
+    CoreMetadataText,
+    decode_core_metadata,
+    say_core_metadata,
+)
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.placeholder_words import is_placeholder_word
 from pitloom.core.project import ProjectMetadata
@@ -58,7 +62,6 @@ from pitloom.messages.metadata import (
     NO_MARKER_LINE,
     OTHER_NAME_LINE,
 )
-from pitloom.messages.text import warn_metadata_not_utf8
 
 log = logging.getLogger(__name__)
 
@@ -87,7 +90,7 @@ def _marker_filename(candidate_dir: Path) -> str:
     return "PKG-INFO" if candidate_dir.name.endswith(".egg-info") else "METADATA"
 
 
-def _read_marker_text(marker_path: Path) -> tuple[str, bool] | OSError:
+def _read_marker_text(marker_path: Path) -> CoreMetadataText | OSError:
     """*marker_path* as :func:`~pitloom.core.core_metadata_text
     .decode_core_metadata` reads it, so a malformed/binary marker file never
     raises. Returns the ``OSError`` on a genuine access failure."""
@@ -188,8 +191,7 @@ def _evaluate_candidate_dir(
         if not quiet:
             _warn_unread(read, marker_path, project_dir)
         return None
-    text, replaced = read
-    msg = email.message_from_string(text)
+    msg = email.message_from_string(read.text)
     candidate_name = msg.get("Name") if field_declared(msg, "Name") else None
     if not candidate_name or (
         canonicalize_name(candidate_name) != canonicalize_name(resolved_name)
@@ -197,8 +199,8 @@ def _evaluate_candidate_dir(
         if not quiet:
             _warn_name(project_dir, label, candidate_name)
         return None
-    if replaced and not quiet:
-        warn_metadata_not_utf8(log, file=marker_path)
+    if not quiet:
+        say_core_metadata(log, read, file=str(marker_path))
     return _Candidate(marker_path=marker_path, label=label, message=msg)
 
 

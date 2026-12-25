@@ -120,8 +120,8 @@ the table of prefixes.
   `over-cap/reader-field-limit`, `over-cap/reader-model-limit`,
   `over-cap/size-number-limit`
 - [Text and documents](messages-text.md): `card-malformed`, `json-malformed`,
-  `json-malformed/bom`, `text-malformed`, `text-malformed/not-utf8`,
-  `text-malformed/registry`, `text-unsafe`
+  `json-malformed/bom`, `text-malformed`, `text-malformed/no-headers`,
+  `text-malformed/not-utf8`, `text-malformed/registry`, `text-unsafe`
 - [Lock files](messages-lock-files.md): `lock-entry-conflict`,
   `lock-entry-malformed`, `lock-entry-unsupported`, `lock-file-conflict`,
   `lock-file-malformed`, `lock-file-unusable`, `lock-file-wrong-format`

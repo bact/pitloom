@@ -80,6 +80,10 @@ the one list.
   the wheel reader keeps it. A dist-info with no metadata file stays silent for
   a project's dependency. The bytes need a public route to the dist-info (not
   its private `_path`).
+- [ ] **A `RECORD` field over 131,072 characters ends the run with an uncoded
+  error (S).** `importlib.metadata` reads the installed `RECORD` with `csv`,
+  whose field limit is global to the process: `_csv.Error` out of
+  `Distribution.files`. No tool writes such a path.
 - [ ] **`loom env` states Pitloom's own copy of a package's metadata for
   another environment (M, needs a decision).** With `VIRTUAL_ENV` or
   `CONDA_PREFIX` set, pipdeptree describes that environment, and licence,

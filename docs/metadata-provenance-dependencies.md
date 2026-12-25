@@ -199,7 +199,8 @@ entry, as for a project; unlike there, no line says so.
 A package whose metadata headers are not UTF-8 or name no package, or whose
 metadata file cannot be opened or is not there, is not in the SBOM: pipdeptree
 gives nothing to state of it (tried with 4.2.3 and 4.2.23), so its dependencies
-are not known. A `WARNING:` names the file
+are not known. Nor is one it does not list whose headers are over Pitloom's cap
+(16 MiB, 10000 headers), so not read (`Reason: format-unsupported`). A `WARNING:` names the file
 ([`installed-metadata-unusable/package`](message-codes-metadata.md#installed-metadata-unusablepackage)),
 and the root package has a source outcome for it:
 
@@ -210,8 +211,12 @@ Source outcome/1: Source: acme-1.0.dist-info/METADATA | Kind: environment | Outc
 The reason is `file-unreadable` for a file that cannot be opened or is not
 there. The version of a project's dependency whose installed metadata is not
 UTF-8 is read all the same, what does not decode as U+FFFD, with a `WARNING:`
-([`text-malformed/not-utf8`](message-codes-text.md#text-malformednot-utf8)); a
-wheel's `METADATA` and an sdist's `PKG-INFO` are read so too.
+([`text-malformed/not-utf8`](message-codes-text.md#text-malformednot-utf8)),
+which also says when a name or version did not decode, so is not stated, and
+when a licence file's path in the package's `RECORD` did not, so is not read. A
+wheel's `METADATA` and an sdist's `PKG-INFO` are read so too. One without any
+header gives no value, with a `WARNING:`
+([`text-malformed/no-headers`](message-codes-text.md#text-malformedno-headers)).
 
 ## A bundled library
 
