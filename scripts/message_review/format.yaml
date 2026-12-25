@@ -1,0 +1,257 @@
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: CC0-1.0
+
+# The format of the data files, as JSON Schema (draft 2020-12), read by
+# _mr_load.py. A key, a word or a type it does not name stops the review: an
+# expectation nobody can meet, or one never looked at, would read as "fine".
+# What each key means: working-docs/design/message-review.md.
+
+$defs:
+  text: {type: string, minLength: 1}
+  texts: {type: array, minItems: 1, uniqueItems: true, items: {$ref: "#/$defs/text"}}
+  licences: {type: array, items: {$ref: "#/$defs/text"}}
+  surface: {enum: [cli, library, hook, action]}
+  surfaces: {type: array, minItems: 1, uniqueItems: true, items: {$ref: "#/$defs/surface"}}
+  level: {enum: [ERROR, WARNING, INFO]}
+  count: {type: integer, minimum: 0}
+  text_map: {type: object, minProperties: 1, additionalProperties: {type: string}}
+  object_map: {type: object, minProperties: 1, additionalProperties: {type: object}}
+  elements: {type: object, minProperties: 1, additionalProperties: {type: array, minItems: 1, items: {type: object}}}
+
+  line:
+    type: object
+    additionalProperties: false
+    required: [level]
+    oneOf: [{required: [code]}, {required: [any_code]}]
+    properties:
+      code: {$ref: "#/$defs/text"}
+      any_code: {const: true}
+      level: {$ref: "#/$defs/level"}
+      has: {$ref: "#/$defs/texts"}
+      times: {type: integer, minimum: 1}
+      optional: {const: true}
+      on: {$ref: "#/$defs/surfaces"}
+
+  said:
+    oneOf:
+      - {$ref: "#/$defs/text"}
+      - type: object
+        additionalProperties: false
+        required: [text, on]
+        properties: {text: {$ref: "#/$defs/text"}, on: {$ref: "#/$defs/surfaces"}}
+
+  package:
+    type: object
+    additionalProperties: false
+    minProperties: 1
+    properties:
+      name: {$ref: "#/$defs/text"}
+      version: {type: [string, "null"], minLength: 1}
+      declared: {$ref: "#/$defs/licences"}
+      concluded: {$ref: "#/$defs/licences"}
+      licence_from: {$ref: "#/$defs/licences"}
+      hashed: {type: boolean}
+      purl: {type: [string, "null"], minLength: 1}
+      copyright: {$ref: "#/$defs/text"}
+      concluded_by: {$ref: "#/$defs/licences"}
+      hyperparameters: {type: object, additionalProperties: {type: string}}
+
+  conflict:
+    type: object
+    additionalProperties: false
+    required: [field, candidates]
+    properties:
+      field: {$ref: "#/$defs/text"}
+      of: {$ref: "#/$defs/text"}
+      rule: {$ref: "#/$defs/text_map"}
+      no_conclusion: {$ref: "#/$defs/text"}
+      candidates:
+        type: array
+        minItems: 2
+        items:
+          type: array
+          minItems: 5
+          maxItems: 5
+          prefixItems:
+            - {$ref: "#/$defs/text"}
+            - {enum: [selected, passed-over, coexisting]}
+            - {type: [string, "null"]}
+            - {enum: [declared, detected, inferred, measured, null]}
+            - {enum: [originator, sbom-tool, sbom-author, other-party, null]}
+
+  outcome:
+    type: object
+    additionalProperties: false
+    required: [source, outcome, reason, class]
+    properties:
+      source: {$ref: "#/$defs/text"}
+      outcome: {$ref: "#/$defs/text"}
+      reason: {$ref: "#/$defs/text"}
+      class: {$ref: "#/$defs/text"}
+      note: {$ref: "#/$defs/text"}
+
+  sbom:
+    type: object
+    additionalProperties: false
+    properties: {name: {$ref: "#/$defs/text"}, version: {$ref: "#/$defs/text"}, file: {$ref: "#/$defs/text"}, text: {type: string}}
+
+  wheel:
+    type: object
+    additionalProperties: false
+    required: [file]
+    properties:
+      file: {$ref: "#/$defs/text"}
+      meta: {type: string}
+      metadata_hex: {type: string}
+      bare: {const: true}
+      copies: {$ref: "#/$defs/text_map"}
+      files: {$ref: "#/$defs/text_map"}
+      lfs: {$ref: "#/$defs/text_map"}
+      sboms: {type: object, minProperties: 1, additionalProperties: {$ref: "#/$defs/sbom"}}
+
+  input:
+    type: object
+    additionalProperties: false
+    minProperties: 1
+    properties:
+      demo:
+        type: object
+        additionalProperties: false
+        properties: {version: {$ref: "#/$defs/text"}, project: {$ref: "#/$defs/text"}, tool: {$ref: "#/$defs/text"}}
+      files: {$ref: "#/$defs/text_map"}
+      files_hex: {$ref: "#/$defs/text_map"}
+      copies: {$ref: "#/$defs/text_map"}
+      joined: {type: object, minProperties: 1, additionalProperties: {$ref: "#/$defs/texts"}}
+      cut: {type: object, minProperties: 1, additionalProperties: {type: integer, minimum: 1}}
+      lfs: {$ref: "#/$defs/text_map"}
+      links: {$ref: "#/$defs/text_map"}
+      wheels: {type: array, minItems: 1, items: {$ref: "#/$defs/wheel"}}
+      sdist:
+        type: object
+        additionalProperties: false
+        required: [file, files]
+        properties: {file: {$ref: "#/$defs/text"}, files: {$ref: "#/$defs/text_map"}}
+      fragments: {$ref: "#/$defs/elements"}
+      root_fragment: {$ref: "#/$defs/object_map"}
+      root_licence: {$ref: "#/$defs/text_map"}
+      safetensors:
+        type: object
+        minProperties: 1
+        additionalProperties:
+          type: object
+          additionalProperties: false
+          properties:
+            metadata: {$ref: "#/$defs/text_map"}
+            extra_keys: {type: integer, minimum: 1}
+            header_bytes: {type: integer, minimum: 1}
+      gguf:
+        type: object
+        minProperties: 1
+        additionalProperties: {type: object, minProperties: 1, additionalProperties: {type: [string, integer]}}
+      sboms: {type: object, minProperties: 1, additionalProperties: {$ref: "#/$defs/sbom"}}
+
+  scenario:
+    type: object
+    additionalProperties: false
+    required: [id, problem, docs, run, on]
+    properties:
+      id: {type: string, pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"}
+      problem: {$ref: "#/$defs/text"}
+      docs: {$ref: "#/$defs/texts"}
+      run: {$ref: "#/$defs/text"}
+      on: {$ref: "#/$defs/surfaces"}
+      input: {$ref: "#/$defs/input"}
+      library: {type: object, minProperties: 1}
+      stand_in:
+        type: object
+        additionalProperties: false
+        minProperties: 1
+        properties:
+          missing: {$ref: "#/$defs/text"}
+          broken: {$ref: "#/$defs/text"}
+          validator: {$ref: "#/$defs/text"}
+          environment: {$ref: "#/$defs/text"}
+          unreadable: {$ref: "#/$defs/text"}
+      network: {const: loopback}
+      hub_timeout: {$ref: "#/$defs/text"}
+      lines: {type: array, minItems: 1, items: {$ref: "#/$defs/line"}}
+      says: {type: array, minItems: 1, items: {$ref: "#/$defs/said"}}
+      relays: {$ref: "#/$defs/texts"}
+      exit: {enum: [0, 1, 2]}
+      sbom: {type: boolean}
+      counts:
+        type: object
+        additionalProperties: false
+        properties: {files: {$ref: "#/$defs/count"}, packages: {$ref: "#/$defs/count"}, models: {$ref: "#/$defs/count"}, datasets: {$ref: "#/$defs/count"}}
+      package: {$ref: "#/$defs/package"}
+      packages: {type: object, minProperties: 1, additionalProperties: {$ref: "#/$defs/package"}}
+      conflict: {type: array, minItems: 1, items: {$ref: "#/$defs/conflict"}}
+      outcome: {type: array, minItems: 1, items: {$ref: "#/$defs/outcome"}}
+      holds: {$ref: "#/$defs/texts"}
+      never: {$ref: "#/$defs/texts"}
+      stdout: {$ref: "#/$defs/texts"}
+      unchanged: {$ref: "#/$defs/texts"}
+      embeds: {type: boolean}
+      relationships: {type: object, minProperties: 1, additionalProperties: {type: integer, minimum: 1}}
+      repeat: {const: true}
+      secret: {type: string, minLength: 8}
+      secret_in: {$ref: "#/$defs/texts"}
+      unsettled: {$ref: "#/$defs/texts"}
+      questions:
+        type: array
+        minItems: 1
+        items:
+          type: object
+          additionalProperties: false
+          required: [ask, given, grade]
+          properties:
+            ask: {$ref: "#/$defs/text"}
+            given: {type: array, minItems: 1, uniqueItems: true, items: {enum: [sbom, lines]}}
+            grade: {$ref: "#/$defs/texts"}
+
+  # One difference of one run, whole: nothing here is a pattern.
+  seen:
+    type: object
+    additionalProperties: false
+    required: [scenario, on, key, text]
+    properties:
+      scenario: {$ref: "#/$defs/text"}
+      on:
+        type: array
+        minItems: 1
+        uniqueItems: true
+        items: {enum: [cli, library, hook, action, all]}
+      key: {type: string, minLength: 1, not: {pattern: "^(crash|secret)"}}
+      text: {$ref: "#/$defs/text"}
+
+  finding:
+    type: object
+    additionalProperties: false
+    required: [id, title, kind, repro, detail]
+    properties:
+      id: {type: string, pattern: "^F[0-9]+$"}
+      title: {$ref: "#/$defs/text"}
+      kind: {$ref: "#/$defs/text"}
+      repro: {$ref: "#/$defs/text"}
+      detail: {$ref: "#/$defs/text"}
+      seen: {type: array, minItems: 1, uniqueItems: true, items: {$ref: "#/$defs/seen"}}
+
+  codes: {type: array, uniqueItems: true, items: {$ref: "#/$defs/text"}}
+  pairs:
+    type: object
+    additionalProperties: false
+    required: [reasons, always_outcome, always_conflict, may_conflict, claims, relay_details]
+    properties:
+      reasons:
+        type: object
+        additionalProperties:
+          type: object
+          additionalProperties: false
+          required: [class, codes]
+          properties: {class: {$ref: "#/$defs/text"}, codes: {$ref: "#/$defs/codes"}}
+      always_outcome: {$ref: "#/$defs/codes"}
+      always_conflict: {$ref: "#/$defs/codes"}
+      may_conflict: {$ref: "#/$defs/codes"}
+      claims: {type: object, additionalProperties: {type: array, minItems: 1, items: {type: array, minItems: 2, maxItems: 2, items: {$ref: "#/$defs/text"}}}}
+      relay_details: {$ref: "#/$defs/texts"}

@@ -291,9 +291,9 @@ Built for RG-S1 (9.6): `scripts/claim_schemas/publish.py` writes
 
 Ruled 2026-12-25: a JSON validator is a test dependency. `jsonschema`
 (and `referencing`, `types-jsonschema`) are in the `test` and `typecheck`
-groups, never a runtime dependency. `pyshacl` is not named: no test
-imports it. What each validator misses:
-[validator-limits.md](validator-limits.md).
+groups, never a runtime dependency. `pyshacl` and `rdflib` are in `test`
+too: the test of the 3.1 draft's relationship rules imports them. What each
+validator misses: [validator-limits.md](validator-limits.md).
 
 `tests/scripts/test_published_schemas_corpus.py` is RG-S2: with
 `Draft202012Validator`, named and not chosen by the library, each schema

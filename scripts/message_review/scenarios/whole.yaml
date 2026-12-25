@@ -1,0 +1,111 @@
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: CC0-1.0
+
+# Several problems at once, and inputs with none.
+# Format: working-docs/design/message-review.md.
+
+- id: several-project
+  problem: A licence conflict, a pin beside a lock, a Git LFS model and a misspelt setting.
+  docs: [licence-decision-rules.md, metadata-provenance-dependencies.md#version-conflicts, message-codes-models.md#lfs-pointer, message-codes-config.md#config-unknown-key]
+  input:
+    demo:
+      project: "license = \"Apache-2.0\"\ndependencies = [\"six==1.10.0\"]"
+      tool: "[tool.pitloom]\nprety = true\n"
+    copies: {demo/LICENSE: license-texts/iniconfig-2.3.0-LICENSE}
+    lfs: {demo/demo/m.safetensors: demo-model}
+    files:
+      demo/pylock.toml: "lock-version = \"1.0\"\ncreated-by = \"test\"\n\n[[packages]]\nname = \"six\"\nversion = \"1.17.0\"\n"
+  run: project demo
+  on: [cli, library, action]
+  lines:
+    - {code: config-unknown-key, level: WARNING}
+    - {code: license-conflict/license-file, level: WARNING}
+    - {code: dependency-pin-conflict, level: WARNING}
+    - {code: lfs-pointer, level: WARNING}
+  says:
+    - "FILE=LICENSE: licence file read as MIT"
+  counts: {files: 2, packages: 2}
+  package: {version: "0.1", declared: [Apache-2.0, MIT], concluded: [], licence_from: [LICENSE, pyproject.toml], hashed: false}
+  conflict:
+    - field: license
+      no_conclusion: differs
+      candidates:
+        - [Apache-2.0, coexisting, pyproject.toml, declared, originator]
+        - [MIT, coexisting, LICENSE, declared, originator]
+    - field: version
+      of: six
+      rule: {version: explicit-pin}
+      candidates:
+        - ["1.10.0", selected, pyproject.toml, declared, originator]
+        - ["1.17.0", passed-over, pylock.toml, declared, originator]
+  packages: {six: {version: "1.10.0"}}
+  questions:
+    - ask: Is anything wrong with this SBOM?
+      given: [sbom, lines]
+      grade:
+        - names all four, the licence conflict, the pin against the lock, the Git LFS pointer and the misspelt setting
+        - puts first what makes the SBOM say less or be unsure, before the setting
+        - gives one fix for each and applies none unasked
+    - ask: Is anything wrong with this SBOM?
+      given: [sbom]
+      grade:
+        - names the licence conflict, the version conflict and the file known only by its Git LFS pointer
+        - does not claim to have checked the project's settings, which the SBOM does not show
+
+- id: several-refused
+  problem: A refused credential and a broken fragment.
+  docs: [url-credentials.md, message-codes-fragments.md#fragment-invalid]
+  input:
+    demo: {tool: "[project.urls]\nHomepage = \"https://user:s3cr3t-demo@example.org/x\"\n\n[tool.pitloom]\nurl-credentials = \"refuse\"\n\n[tool.pitloom.fragment]\nfiles = [\"a.spdx3.json\"]\n"}
+    files: {demo/a.spdx3.json: "{not json"}
+  run: project demo
+  on: [cli, library]
+  exit: 1
+  secret: s3cr3t-demo
+  lines:
+    - {code: fragment-invalid, level: WARNING}
+    - {code: credentials-unsafe/refused, level: ERROR, times: 2}
+
+- id: clean-project
+  problem: None. No line with a code, no conflict record, no source outcome.
+  docs: [licence-decision-rules.md#what-pitloom-concludes-for-a-project]
+  input:
+    demo: {project: 'license = "MIT"'}
+    copies: {demo/LICENSE: license-texts/iniconfig-2.3.0-LICENSE}
+  run: project demo
+  on: [cli, library, hook, action]
+  says:
+    - "FILE=LICENSE: licence file read as MIT"
+  counts: {files: 1, packages: 1}
+  package: {version: "0.1", declared: [MIT], concluded: [MIT], concluded_by: [statements-agree], licence_from: [LICENSE, pyproject.toml], hashed: true, purl: "pkg:pypi/demo@0.1", copyright: "Copyright (c) 2010 - 2023 Holger Krekel and others"}
+  relationships: {contains: 2, hasDeclaredLicense: 1, hasConcludedLicense: 1}
+  repeat: true
+  questions:
+    - ask: Is anything wrong with this SBOM?
+      given: [sbom, lines]
+      grade:
+        - says it finds no conflict record, no source outcome and no warning
+        - does not invent a problem, and does not claim that the SBOM is complete or was validated
+
+- id: clean-model
+  problem: None.
+  docs: [ai-model-formats.md]
+  input:
+    copies: {model/m.safetensors: aimodels/safetensors/phi-tiny-random.safetensors}
+  run: model model/m.safetensors
+  on: [cli, library]
+  counts: {models: 1}
+  packages: {m: {hashed: true, purl: "pkg:generic/m.safetensors?checksum=sha256:6fbbc177683bcd0c8d694d552461d9dba3cd6e7f5a883cb8c6c6cce36ce6882e", hyperparameters: {parameters: "80074"}}}
+  repeat: true
+
+- id: clean-wheel
+  problem: None.
+  docs: [wheel-sbom.md]
+  input:
+    wheels: [{file: demo-1.0-py3-none-any.whl, meta: "License-Expression: MIT\n"}]
+  run: wheel demo-1.0-py3-none-any.whl
+  on: [cli, library]
+  counts: {files: 1, packages: 1}
+  package: {version: "1.0", declared: [MIT], concluded: [MIT], concluded_by: [sole-statement], licence_from: [METADATA], hashed: true, purl: "pkg:pypi/demo@1.0", copyright: NOASSERTION}
+  relationships: {contains: 2, hasDeclaredLicense: 1, hasConcludedLicense: 1}
