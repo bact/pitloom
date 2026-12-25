@@ -299,7 +299,7 @@ def test_unreadable_licence_file_is_warned_and_no_assertion(
         sbom = generate_project_sbom(project, creation_metadata=CREATED, offline=True)
     finally:
         licence.chmod(0o644)
-    assert _main_copyright(sbom) == ("NOASSERTION", None)
+    assert _main_copyright(sbom) == ("NOASSERTION", [])
     err = capsys.readouterr().err.splitlines()
     [warning] = [line for line in err if "LICENSE" in line]
     # Named in the project, the system's description, the code last.

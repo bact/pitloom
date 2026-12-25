@@ -319,7 +319,7 @@ def test_each_source_of_a_shared_licence_has_its_own_claim(
     rels = [e for e in graph if e["type"] == "Relationship"]
     assert len(rels) == 2
     for subject in (element["spdxId"], *(r["spdxId"] for r in rels)):
-        assert provenance_fields(graph, subject) == []
+        assert not provenance_fields(graph, subject)
     found: list[list[str] | None] = []
     for rel in rels:
         fields = provenance_fields(graph, rel["from"])
