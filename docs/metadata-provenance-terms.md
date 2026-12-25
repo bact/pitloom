@@ -13,7 +13,9 @@ says what provenance, a claim, a source and an asserter are, with an example.
 
 This page is the word list: one line for each key of a claim and for each
 word a key can hold, with a link to the page that says more. The words of a
-table are a closed list: Pitloom writes no other word there in a claim.
+table are a closed list: Pitloom writes no other word there in a claim. The
+other closed lists, and the JSON Schema of each statement, are under [schemas
+and terms](provenance/index.md), one page per word.
 
 The entry of a stated licence, and of a package's copyright text, still has an
 older form, with other keys: `Field` (where in the source), `File` (what holds

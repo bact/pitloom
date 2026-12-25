@@ -80,6 +80,8 @@ and this project adheres to
   ignored, with a `WARNING:` ([#901])
 - A merge keeps provenance holding a reason, technique, status or other word
   of a later Pitloom, with one `INFO:` for each fragment ([#917])
+- The docs site has the JSON Schema of each provenance statement at its marker
+  and a page for each term, at `provenance/` ([#000])
 
 ### Changed
 
@@ -563,6 +565,7 @@ and this project adheres to
 [#915]: https://github.com/bact/pitloom/pull/915
 [#916]: https://github.com/bact/pitloom/pull/916
 [#917]: https://github.com/bact/pitloom/pull/917
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

@@ -16,7 +16,11 @@ The code is the source of truth. The script writes, under
   whether a schema says it (``scripts/claim_schemas/checks.py``);
 * ``terms/<vocabulary>.md``, one page per vocabulary, and
   ``terms/README.md``, every term with its vocabulary;
-* ``README.md``, the index of these files.
+* ``README.md``, the index of these files;
+
+and, under ``docs/provenance/``, what the user site publishes: each
+schema and a page at its marker's address, and a page per term
+(``scripts/claim_schemas/publish.py``).
 
 Every file is ASCII with LF line ends, one final newline and no date, so
 it is byte-for-byte reproducible. A file over :data:`MAX_BYTES` or
@@ -38,7 +42,7 @@ from __future__ import annotations
 
 import argparse
 import sys
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Final
 
@@ -55,10 +59,15 @@ from scripts.claim_schemas.layout import json_text  # noqa: E402
 from scripts.claim_schemas.pages import pages  # noqa: E402
 
 # pylint: disable-next=wrong-import-position
+from scripts.claim_schemas.publish import published  # noqa: E402
+
+# pylint: disable-next=wrong-import-position
 from scripts.claim_schemas.records import schemas  # noqa: E402
 
 #: Where the files are written.
 OUTPUT: Final = ROOT / "working-docs" / "design" / "provenance-taxonomy" / "generated"
+#: Where the files of the user site are written.
+PUBLISHED: Final = ROOT / "docs" / "provenance"
 #: A generated file may not pass these (CLAUDE.md: the soft limits).
 MAX_BYTES: Final = 30_720
 MAX_LINES: Final = 500
@@ -76,6 +85,15 @@ def expected_files() -> dict[str, bytes]:
     found = schemas()
     texts = {name: json_text(schema) for name, schema in found.items()}
     texts.update(pages(found))
+    return _encoded(texts)
+
+
+def published_files() -> dict[str, bytes]:
+    """As :func:`expected_files`, for the folder of the user site."""
+    return _encoded(published(schemas()))
+
+
+def _encoded(texts: Mapping[str, str]) -> dict[str, bytes]:
     files: dict[str, bytes] = {}
     for name, text in sorted(texts.items()):
         try:
@@ -111,14 +129,22 @@ def orphans(output: Path, files: dict[str, bytes]) -> list[str]:
     return sorted(name for name in found if name not in files)
 
 
-def run(output: Path, *, check: bool) -> int:
-    """Update (or with *check*, only compare) the files under *output*;
-    the exit status: 0, or 1 for a stale or oversize file or an orphan."""
-    files = expected_files()
+def run(
+    output: Path,
+    *,
+    check: bool,
+    files: dict[str, bytes] | None = None,
+    label: str = "",
+) -> int:
+    """Update (or with *check*, only compare) *files*
+    (:func:`expected_files` when ``None``) under *output*, each named in a
+    line with *label* before it; the exit status: 0, or 1 for a stale or
+    oversize file or an orphan."""
+    files = expected_files() if files is None else files
     status = 0
     for name, wanted in files.items():
         path = output.joinpath(*name.split("/"))
-        big = too_big(name, wanted)
+        big = too_big(label + name, wanted)
         current = path.read_bytes() if path.is_file() else None
         if big:
             print(f"ERROR: {big}", file=sys.stderr)
@@ -126,15 +152,18 @@ def run(output: Path, *, check: bool) -> int:
         elif current == wanted:
             continue
         elif check:
-            print(f"ERROR: {name}: stale; run '{_COMMAND}'", file=sys.stderr)
+            print(
+                f"ERROR: {label}{name}: stale; run '{_COMMAND}'", file=sys.stderr
+            )
             status = 1
         else:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(wanted)
-            print(f"INFO: {name}: updated", file=sys.stderr)
+            print(f"INFO: {label}{name}: updated", file=sys.stderr)
     for name in orphans(output, files):
         print(
-            f"ERROR: {name}: the script does not produce it; remove it", file=sys.stderr
+            f"ERROR: {label}{name}: the script does not produce it; remove it",
+            file=sys.stderr,
         )
         status = 1
     return status
@@ -154,7 +183,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     try:
-        return run(OUTPUT, check=args.check)
+        internal = run(OUTPUT, check=args.check)
+        site = run(
+            PUBLISHED,
+            check=args.check,
+            files=published_files(),
+            label="docs/provenance/",
+        )
+        return max(internal, site)
     except ValueError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2

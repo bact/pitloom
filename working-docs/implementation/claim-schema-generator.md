@@ -21,7 +21,8 @@ See also:
 one Markdown page per vocabulary, under
 `working-docs/design/provenance-taxonomy/generated/`. `--check` writes
 nothing and exits 1 with one `ERROR:` line per stale, oversize or orphan
-file. Nothing is published: the pages move under `docs/` in a later step.
+file. It also writes what the user site publishes: see
+[Published under docs/](#published-under-docs).
 
 ## Which tool: what was weighed
 
@@ -255,14 +256,36 @@ so no page has one.
 - **Generated pages carry no `Created` or `Last-Modified`**: a date
   would make the output depend on the day.
 
-## Moves at 9.6
+## Published under docs/
 
-When the pages move under `docs/` (9.6):
+Built for RG-S1 (9.6): `scripts/claim_schemas/publish.py` writes
+`docs/provenance/`, by the same command and `--check`.
 
-- The generated `README.md` links the generator's page as
-  `../../../implementation/claim-schema-generator.md`; the user-facing
-  site never links into `working-docs/`, so that link changes (to a PR
-  or issue number) in `scripts/claim_schemas/pages.py`.
+| Address (under `https://bact.github.io/pitloom/provenance/`) | File under `docs/provenance/` |
+| --- | --- |
+| `<kind>/<version>` (a marker) | `<kind>/<version>/index.md` |
+| `<kind>/<version>/schema.json` (the schema's `$id`) | `<kind>/<version>/schema.json` |
+| `terms/<term>` | `terms/<term>.md` |
+
+- MkDocs serves a page at `<address>/`; a host that redirects an address
+  with no final `/` to it (GitHub Pages does) resolves the marker. Built
+  and looked at locally with `mkdocs build --strict`; **not checked** on
+  the live site.
+- Every path follows from the schemas and registries: 14.6 (markers to 1)
+  and a new word move or add files. The old folder of a marker is then an
+  orphan, which `--check` names; it is removed by hand.
+- Not published: `fields/1` (read only) and `conflict/1` (still written
+  where no typed record holds a conflict), neither with a schema, both
+  gone at 14; the source outcome schema (no marker, so no address; the
+  `fields` schema holds it); `checks.md`. A test holds the list against
+  `SCHEMA_BASE`.
+- The schemas are written twice, here and under `generated/`, both held
+  by `--check`.
+- A term page holds the definition, the vocabulary and the class; the
+  decision question, the example and the mappings of Q4 are not on it
+  (Q6 b: after the release).
+- `docs/` is deployed from `main`, so the pages are public before the
+  release that freezes the names.
 
 ## The validator of the tests
 

@@ -140,11 +140,13 @@ def test_main_writes_by_default_and_checks_on_request(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(gen, "OUTPUT", tmp_path / "out")
+    monkeypatch.setattr(gen, "PUBLISHED", tmp_path / "site")
+    every = len(_FILES) + len(gen.published_files())
     assert gen.main(["--check"]) == 1
-    assert len(_lines(capsys)) == len(_FILES)
+    assert len(_lines(capsys)) == every
     assert gen.main([]) == 0 and gen.main(["--write"]) == 0
     assert gen.main(["--check"]) == 0
-    assert len(_lines(capsys)) == len(_FILES)
+    assert len(_lines(capsys)) == every
     with pytest.raises(SystemExit):
         gen.main(["--check", "--write"])
     capsys.readouterr()
@@ -161,6 +163,7 @@ def test_a_character_outside_ascii_stops_the_script(
 ) -> None:
     _technique(monkeypatch, "caf\u00e9")
     monkeypatch.setattr(gen, "OUTPUT", tmp_path)
+    monkeypatch.setattr(gen, "PUBLISHED", tmp_path)
     assert gen.main([]) == 2
     (line,) = _lines(capsys)
     assert line.startswith("ERROR: terms/technique.md: a character outside ASCII")
