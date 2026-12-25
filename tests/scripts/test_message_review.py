@@ -143,7 +143,7 @@ def test_loader_refuses_an_id_used_twice(mr: SimpleNamespace, tmp_path: Path) ->
         mr.load.load(tmp_path)
 
 
-MAIN_KEYS = {"new": [], "known": {}, "gone": []}
+MAIN_KEYS: dict[str, object] = {"new": [], "known": {}, "gone": []}
 
 
 @pytest.mark.parametrize(
