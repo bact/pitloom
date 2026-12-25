@@ -84,12 +84,11 @@ def _side_alone(side: ConflictCandidate, claim: cm.Claim | None) -> list[RootRea
     """What *side*, which no statement carried is, says itself."""
     value, entry = str(side["value"]), side.get("source", "")
     source = None if claim is None else claim.source
-    statement = read_statement(value, StatementSource(DECLARED_KEY))
-    if statement is None:
-        return []
     if claim is not None:
         entry = ClaimEntry.of((claim,))
-    return [RootRead(statement, RootLicence(value, entry), entry, value, source)]
+    reads = (read_statement(value, StatementSource(DECLARED_KEY)),)
+    licence = RootLicence(value, entry)
+    return [RootRead(r, licence, entry, value, source) for r in reads if r is not None]
 
 
 def _sides_of(
@@ -121,12 +120,11 @@ def _is_changed(name: str, carried: StatedLicence, entry: str | None) -> bool:
 def settled_entry(metadata: ProjectMetadata) -> str | None:
     """The provenance entry of the settled licence of *metadata*: a library
     caller's when one set it after the reader (:func:`_is_changed`), whose
-    entry is of another value; as it is when the caller gave one too."""
+    entry is of another value. An entry the caller gave names no statement
+    carried, so it is as it is."""
     name, carried = metadata.license_name, settled_licence(metadata)
     entry = metadata.provenance.get(DECLARED_KEY)
     if name is None or carried is None or not _is_changed(name, carried, entry):
-        return entry
-    if entry and not isinstance(entry, LegacyEntry):
         return entry
     argument = LICENCE_ARGUMENTS[DECLARED_KEY]
     return claims_entry(caller_claim(DECLARED_KEY, argument=argument))
